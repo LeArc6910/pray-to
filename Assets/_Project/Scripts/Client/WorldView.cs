@@ -31,6 +31,8 @@ namespace Game.Client
             public SpriteRenderer Glow;
             // Makes the white picture of the frame just set, when the animation leaves it until it is shown (WhiteOf).
             public System.Func<Sprite> White;
+            // Whose summon it is, for how strongly it is drawn (WorldView.FxInk.cs).
+            public FxBy By;
             // A druid's form (DruidForms; 0 a person): drawn as the beast's own body (DruidFormArt).
             public int Form;
             public SpriteRenderer Shadow;
@@ -304,6 +306,7 @@ namespace Game.Client
             public float Age;
             public float Life;
             public Color Color;
+            public FxBy By;
         }
 
         // What a flash looks like: a pixel effect from EffectArt, run frame by frame.
@@ -370,6 +373,8 @@ namespace Game.Client
             public float Age;
             // A crit's or a finisher's number, drawn larger (2026-11-19).
             public bool Big;
+            // A skill's name goes with its effects (WorldView.FxInk.cs); None for words and numbers that tell something.
+            public FxBy By;
             // A damage number (E7, WorldView.HitFx.cs): the body it came off, its place among that body's numbers
             // and which way the blow went (-1 to 1 across the screen).
             public bool Number;
@@ -967,7 +972,8 @@ namespace Game.Client
             {
                 float t = text.Age / FloatSeconds;
                 var color = text.Color;
-                color.a = 1 - t * t;
+                color.a = (1 - t * t) * InkOf(text.By);
+                if (color.a <= 0) continue;
                 // A big one pops in larger and settles (1.6 times, then 1.35).
                 if (text.Number) NumberLabel(text, color);
                 else if (text.Big) BigLabel(text.Position + new Vector3(0, 0.6f + t * 0.8f, 0), text.Text, color, text.Age < 0.08f ? 1.6f : 1.35f);
@@ -1065,6 +1071,8 @@ namespace Game.Client
             if (_darkTexture != null) Object.Destroy(_darkTexture);
             FreeHazardPictures();
             foreach (var whale in _whales.Values) whale.Dispose();
+            foreach (var dragon in _dragons.Values) dragon.Dispose();
+            foreach (var hydra in _hydras.Values) hydra.Dispose();
         }
 
         void DrawEntities(float deltaTime)
@@ -1102,6 +1110,7 @@ namespace Game.Client
                         : view.Kind == EntityKind.Minion ? MakeBody(BodyKind.Minion, CreatureArt.MinionLook(view.Skill.Id, view.MinionHealth > 0), view.Id, view.Radius, CreatureArt.MinionColor(view.Skill.Id, Sprites.ToRgba(Palette.Of(view.Skill.Tags))))
                         : MakeBody(BodyKind.Player, "player", view.Id, view.Radius, OtherTunics[view.Id % OtherTunics.Length]);
                     body.EntityId = view.Id;
+                    if (view.Kind == EntityKind.Minion) body.By = ByNearest(new Vector3(view.Position.X, view.Position.Y, 0));
                     _others[view.Id] = body;
                 }
                 body.Name = view.IsPlayer ? view.Name : view.Kind == EntityKind.Boss && view.BossState != BossState.Dormant ? view.Boss.Name : null;
@@ -1195,6 +1204,8 @@ namespace Game.Client
                 }
                 // A spirit flickers in its last two seconds (its health counts down the ticks it has left).
                 if (view.Kind == EntityKind.Minion && view.Health < World.TicksPerSecond * 2) tint = new Color(1, 1, 1, 0.35f + 0.65f * Mathf.Abs(Mathf.Sin(Time.time * 12)));
+                // A summon stands over warnings as an effect does, so it thins with its owner's (never away: one fights beside it).
+                if (view.Kind == EntityKind.Minion) tint.a *= InkOf(body.By, StandingFloor);
                 if (view.Kind == EntityKind.Boss)
                 {
                     WatchBoss(view);
@@ -1473,6 +1484,9 @@ namespace Game.Client
             DrawKyleClearing();
             DrawPlagueGround();
             DrawApostleCourt();
+            DrawDragonCrater();
+            DrawHydraLakebed();
+            UpdateHydraLake();
             DrawVoidSea();
             DrawDreamHall();
             UpdateBelly(Time.deltaTime);
@@ -2297,7 +2311,9 @@ namespace Game.Client
                     if (!own) renderer.transform.localRotation = Quaternion.Euler(0, 0, projectile.Velocity.Angle * Mathf.Rad2Deg);
                     renderer.sortingOrder = 20000;
                     _projectiles[projectile.Id] = renderer;
+                    if (projectile.Friendly) _shotInk[projectile.Id] = (ByNearest(new Vector3(projectile.Position.X, projectile.Position.Y, 0)), renderer.color);
                 }
+                if (_shotInk.TryGetValue(projectile.Id, out var inked)) renderer.color = Faded(inked.Color, inked.Color.a * InkOf(inked.By));
                 renderer.transform.localPosition = new Vector3(projectile.Position.X, projectile.Position.Y, 0);
                 if (projectile.Friendly && (projectile.Look == ShotLook.Boomerang || projectile.Look == ShotLook.Shield))
                     renderer.transform.localRotation = Quaternion.Euler(0, 0, -(Time.time * 1080 + projectile.Id * 47) % 360);
@@ -2326,11 +2342,16 @@ namespace Game.Client
                 if (_seen.Contains(pair.Key)) continue;
                 if (_shotLooks.TryGetValue(pair.Key, out var shotLook))
                 {
+                    _by = _shotInk.TryGetValue(pair.Key, out var shotInk) ? shotInk.By : FxBy.Mine;
                     _shotLooks.Remove(pair.Key);
                     if (shotLook.Look == ShotLook.Orb) OrbBurst(pair.Value.transform.localPosition, shotLook.Color, shotLook.Radius);
                     // A wand's spark ends in a small star (the barrage's sparks and its plain shots alike).
                     else if (shotLook.Look == ShotLook.Spark && Feel.SkillFx)
-                        AddFx(FxProgram.Cast, SkillFx.SparkHit, pair.Value.transform.localPosition, new FxContext { Main = FxRamp.Steel }, true);
+                    {
+                        var spark = AddFx(FxProgram.Cast, SkillFx.SparkHit, pair.Value.transform.localPosition, new FxContext { Main = FxRamp.Steel }, true);
+                        if (spark != null) spark.By = _by;
+                    }
+                    _by = FxBy.None;
                 }
                 // An enemy's ends in a ring and bits, the rocks and a monster's too; venom and crescents end their way.
                 EnemyShotGone(pair.Key, pair.Value.transform.localPosition, pair.Value.sprite != CrescentSprite && pair.Value.sprite != VenomGlobSprite);
@@ -2347,6 +2368,7 @@ namespace Game.Client
             foreach (int id in _gone)
             {
                 _projectiles.Remove(id);
+                _shotInk.Remove(id);
                 SkillShotGone(id);
                 MonsterShotGone(id);
             }
@@ -2369,6 +2391,8 @@ namespace Game.Client
 
         // Players' shots of a kind with its own look, to end in their way when they go (an orb's burst).
         readonly Dictionary<int, (ShotLook Look, Color Color, float Radius)> _shotLooks = new Dictionary<int, (ShotLook, Color, float)>();
+        // Whose each of them is, by the player it was first seen nearest to, and the colour it was made in.
+        readonly Dictionary<int, (FxBy By, Color Color)> _shotInk = new Dictionary<int, (FxBy, Color)>();
         public int OrbBurstsShown { get; private set; }
         // For the playtest (Docs/Weapons.md 묶음 B): the kind one strikes with, how long one's last strike's picture
         // runs, the jolt and the hit stop one's last blow that landed gave, and the kinds' own shots drawn.
@@ -2402,6 +2426,13 @@ namespace Game.Client
         public int StarfallsShown { get; private set; }
 
         void Show(SimEvent e)
+        {
+            _by = ByOf(e);
+            ShowEvent(e);
+            _by = FxBy.None;
+        }
+
+        void ShowEvent(SimEvent e)
         {
             // The things to find in the rooms (WorldView.Pois.cs).
             if (ShowPoi(e) || ShowTravel(e) || ShowPace(e) || ShowDungeon(e)) return;
@@ -2553,7 +2584,7 @@ namespace Game.Client
                     // The striker's weapon kind's feel (WeaponFeel): a heavy one knocks further, stops longer, shakes more.
                     var blowFeel = hitter != null && hitter.Kind == BodyKind.Player ? WeaponFeel.Of(hitter.Gear.Style) : WeaponFeel.Sword;
                     // The number pops, leans away from the blow and stands beside the others off the same body (E7).
-                    AddNumber(target.Position, e.Target, e.Critical && !guarded ? e.Amount + "!" : e.Amount.ToString(), color, (e.Critical || heavy) && !guarded,
+                    AddNumber(target.Id == DragonId ? DragonMet(target, new Vector2(e.Direction.X, e.Direction.Y)) : target.Id == HydraId ? HydraMet(target, new Vector2(e.Direction.X, e.Direction.Y)) : target.Position, e.Target, e.Critical && !guarded ? e.Amount + "!" : e.Amount.ToString(), color, (e.Critical || heavy) && !guarded,
                         away.sqrMagnitude > 1e-4f ? away.normalized.x : 0);
                     if (away.sqrMagnitude > 1e-4f)
                     {
@@ -2653,6 +2684,20 @@ namespace Game.Client
                     {
                         // A straw dummy cut in two by the hero's stroke (World.FellDummies).
                         DummyFelled(new Vector3(e.Position.X, e.Position.Y, 0));
+                        break;
+                    }
+                    if (e.Target == 0 && (e.Amount == 3 || e.Amount == 5) && Find(e.Source)?.Id == DragonId)
+                    {
+                        // A part of the red dragon broken, or the star in its breast (World.RedDragon.cs).
+                        DragonPartBreaks(e.Source, new Vector3(e.Position.X, e.Position.Y, 0), e.Amount == 5);
+                        break;
+                    }
+                    if (e.Target == 0 && (e.Amount == 3 || e.Amount == 4) && Find(e.Source)?.Id == HydraId)
+                    {
+                        // A head of the black hydra cut off, or grown again (World.BlackHydra.cs).
+                        var headAt = new Vector3(e.Position.X, e.Position.Y, 0);
+                        if (e.Amount == 4) HydraHeadCut(e.Source, headAt);
+                        else HydraHeadGrows(e.Source, headAt);
                         break;
                     }
                     if (e.Target == 0 && e.Amount == 3 && Find(e.Source)?.Id == CrystalQueenId)
@@ -3134,6 +3179,8 @@ namespace Game.Client
                         else if (fallen.Kind == BodyKind.Boss && fallen.Id == WhaleId) WhaleFalls(e.Source, fallen.Position);
                         else if (fallen.Kind == BodyKind.Boss && fallen.Id == MarshalId) MarshalFalls(e.Source, fallen.Position);
                         else if (fallen.Kind == BodyKind.Boss && fallen.Id == ApostleId) ApostleFalls(e.Source, fallen.Position);
+                        else if (fallen.Kind == BodyKind.Boss && fallen.Id == DragonId) DragonFalls(e.Source, fallen.Position);
+                        else if (fallen.Kind == BodyKind.Boss && fallen.Id == HydraId) HydraFalls(e.Source, fallen.Position);
                         else if (fallen.Kind != BodyKind.Player) Burst(fallen.Position, BodyColor(fallen), fallen.Kind == BodyKind.Minion ? 0.6f : fallen.Diameter);
                     }
                     else if (_departed.TryGetValue(e.Source, out var gone))
@@ -3151,6 +3198,8 @@ namespace Game.Client
                         else if (gone.Kind == BodyKind.Boss && gone.Id == WhaleId && _bossesSeen.ContainsKey(e.Source)) WhaleFalls(e.Source, gone.Position);
                         else if (gone.Kind == BodyKind.Boss && gone.Id == MarshalId && _bossesSeen.ContainsKey(e.Source)) MarshalFalls(e.Source, gone.Position);
                         else if (gone.Kind == BodyKind.Boss && gone.Id == ApostleId && _bossesSeen.ContainsKey(e.Source)) ApostleFalls(e.Source, gone.Position);
+                        else if (gone.Kind == BodyKind.Boss && gone.Id == DragonId && _bossesSeen.ContainsKey(e.Source)) DragonFalls(e.Source, gone.Position);
+                        else if (gone.Kind == BodyKind.Boss && gone.Id == HydraId && _bossesSeen.ContainsKey(e.Source)) HydraFalls(e.Source, gone.Position);
                         else if (gone.Kind != BodyKind.Player) Burst(gone.Position, gone.Color, gone.Kind == BodyKind.Boss ? 2.4f : gone.Kind == BodyKind.Minion ? 0.6f : 0.8f);
                     }
                     if (_bossesSeen.TryGetValue(e.Source, out var boss))
@@ -3201,7 +3250,7 @@ namespace Game.Client
             if (caster != _self && skill.Class != null) caster.ClassId = skill.Class.Id;
             _castTags[e.Source] = (skill.Tags | skill.Grants, Time.time);
             var color = Palette.Of(skill.Tags | skill.Grants | GrantedTags(e.Source));
-            _floating.Add(new Floating { Position = caster.Position + new Vector3(0, 0.4f, 0), Text = skill.Name, Color = color });
+            _floating.Add(new Floating { Position = caster.Position + new Vector3(0, 0.4f, 0), Text = skill.Name, Color = color, By = _by });
             // Each skill its own sound (SoundArt.Skill). One without: its kind's, cold skills ringing like ice, and the
             // big novas landing with a boom too.
             if (!Sounds.PlaySkillAt(skill.Id, caster.Position, _self.Position))
@@ -3446,7 +3495,7 @@ namespace Game.Client
             body.Aura.enabled = count > 0;
             if (count == 0) return;
             mixed /= count;
-            mixed.a = 0.7f + 0.2f * Mathf.Sin(Time.time * 6);
+            mixed.a = (0.7f + 0.2f * Mathf.Sin(Time.time * 6)) * InkOf(ByOf(playerId), StandingFloor);
             body.Aura.color = mixed;
             // Its dashes walk round, a step every tenth of a second.
             int frame = Mathf.FloorToInt(Time.time * 10) % EffectArt.AuraFrames;
@@ -3465,6 +3514,7 @@ namespace Game.Client
             public Color Color;
             // Twice as thick, for a boss changing phase or falling (2026-11-19, the person: the phase ring thicker).
             public bool Bold;
+            public FxBy By;
         }
 
         readonly List<Wave> _waves = new List<Wave>();
@@ -3475,7 +3525,7 @@ namespace Game.Client
             var renderer = Renderer(_root.transform, "Wave", null, color);
             renderer.transform.localPosition = position;
             renderer.sortingOrder = 18990;
-            _waves.Add(new Wave { Renderer = renderer, Life = 0.22f + 0.04f * Mathf.Min(4, radius) + (bold ? 0.12f : 0), Radius = radius, Color = color, Bold = bold });
+            _waves.Add(new Wave { Renderer = renderer, Life = 0.22f + 0.04f * Mathf.Min(4, radius) + (bold ? 0.12f : 0), Radius = radius, Color = color, Bold = bold, By = _by });
             UpdateWave(_waves[_waves.Count - 1]);
         }
 
@@ -3503,7 +3553,7 @@ namespace Game.Client
             int thickness = (t < 0.4f ? 3 : t < 0.75f ? 2 : 1) * (wave.Bold ? 2 : 1);
             wave.Renderer.sprite = Sprites.Centered($"fx/wave/{diameter}/{thickness}", () => EffectArt.Shockwave(diameter, thickness));
             var color = wave.Color;
-            color.a *= (1 - t) * (1 - t * 0.5f);
+            color.a *= (1 - t) * (1 - t * 0.5f) * InkOf(wave.By);
             wave.Renderer.color = color;
         }
 
@@ -3520,7 +3570,7 @@ namespace Game.Client
             renderer.sortingOrder = 19000;
             // Sparkles drift up for a little longer than a blast lasts.
             float life = kind == FlashKind.Sparkles ? FlashLife * 1.6f : FlashLife;
-            _flashes.Add(new Flash { Renderer = renderer, Kind = kind, Diameter = diameter, Life = life, Color = color });
+            _flashes.Add(new Flash { Renderer = renderer, Kind = kind, Diameter = diameter, Life = life, Color = color, By = _by });
         }
 
         // Each flash runs through its frames, drawn at its own size, and fades over the last of them.
@@ -3540,7 +3590,7 @@ namespace Game.Client
                 int frame = Mathf.Min(EffectArt.Frames - 1, Mathf.FloorToInt(t * EffectArt.Frames));
                 flash.Renderer.sprite = EffectSprite(flash.Kind, flash.Diameter, frame);
                 var color = flash.Color;
-                color.a = t < 0.7f ? 0.9f : 0.9f * (1 - t) / 0.3f;
+                color.a = (t < 0.7f ? 0.9f : 0.9f * (1 - t) / 0.3f) * InkOf(flash.By);
                 flash.Renderer.color = color;
             }
         }
@@ -3608,7 +3658,7 @@ namespace Game.Client
             ShowWeapon(body, weapon, facing, order, dead, offset);
             // A fallen player lies there in their own colours, dimmed; anything else dead is a grey ghost, but the cave
             // warden, whose fall is drawn on its own (WardenFalls).
-            body.Shape.color = dead ? (body.Kind == BodyKind.Player ? DownColor : body.Kind == BodyKind.Boss && (body.Id == "cave_warden" || body.Id == "crystal_queen" || body.Id == "crown_wraith" || IsGateTwin(body.Id) || body.Id == ColossusId || body.Id == KyleId || body.Id == WhaleId || body.Id == MarshalId || body.Id == ApostleId || body.Id == DemonKingId) ? Color.clear : DeadColor) : tint;
+            body.Shape.color = dead ? (body.Kind == BodyKind.Player ? DownColor : body.Kind == BodyKind.Boss && (body.Id == "cave_warden" || body.Id == "crystal_queen" || body.Id == "crown_wraith" || IsGateTwin(body.Id) || body.Id == ColossusId || body.Id == DragonId || body.Id == HydraId || body.Id == KyleId || body.Id == WhaleId || body.Id == MarshalId || body.Id == ApostleId || body.Id == DemonKingId) ? Color.clear : DeadColor) : tint;
             body.Shape.sortingOrder = order;
             body.Glow.transform.localScale = body.Shape.transform.localScale;
             body.Glow.color = dead ? Color.clear : body.FlashTime > 0 ? HitFlash : glow;
@@ -3624,7 +3674,7 @@ namespace Game.Client
                 int size = body.SwingDiameter;
                 body.Swing.sprite = Sprites.Centered($"fx/swing/{size}/{frame}", () => EffectArt.Swing(size, frame));
             }
-            body.Swing.color = new Color(1, 1, 1, 0.85f);
+            body.Swing.color = new Color(1, 1, 1, 0.85f * InkOf(ByOf(body)));
             body.Swing.sortingOrder = order + 3;
 
             float share = maxHealth > 0 ? Mathf.Clamp01(health / maxHealth) : 0;
@@ -3732,6 +3782,16 @@ namespace Game.Client
             if (body.Kind == BodyKind.Boss && body.Id == "crown_wraith")
             {
                 AnimateCrownWraith(body, facing, dead, moving);
+                return;
+            }
+            if (body.Kind == BodyKind.Boss && body.Id == DragonId)
+            {
+                AnimateDragon(body, facing, dead, moving);
+                return;
+            }
+            if (body.Kind == BodyKind.Boss && body.Id == HydraId)
+            {
+                AnimateHydra(body, facing, dead, moving);
                 return;
             }
             if (body.Kind == BodyKind.Boss && body.Id == ApostleId)
@@ -4205,8 +4265,9 @@ namespace Game.Client
 
         // The priest's marks on a player (W1 사제), on allies and on oneself: a gold bubble while the holy shield holds,
         // a halo with wings while the guardian angel watches, and a gold star circling one who carries a blessing.
-        static void ShowHoly(Body body, int id, bool shield, bool angel, bool graced)
+        void ShowHoly(Body body, int id, bool shield, bool angel, bool graced)
         {
+            float ink = InkOf(ByOf(body), StandingFloor);
             float px = Sprites.PixelsPerUnit / 16f;
             if (shield)
             {
@@ -4216,7 +4277,7 @@ namespace Game.Client
                 float width = body.Diameter * (1.45f + 0.04f * Mathf.Sin(Time.time * 3 + id));
                 body.Bubble.transform.localPosition = new Vector3(0, body.Diameter * 0.35f, 0);
                 body.Bubble.transform.localScale = Vector3.one * (width * px * 16f / 24f);
-                body.Bubble.color = new Color(1, 1, 1, 0.75f + 0.15f * Mathf.Sin(Time.time * 4 + id));
+                body.Bubble.color = new Color(1, 1, 1, (0.75f + 0.15f * Mathf.Sin(Time.time * 4 + id)) * ink);
                 body.Bubble.sortingOrder = body.Shape.sortingOrder + 2;
             }
             else if (body.Bubble != null) body.Bubble.enabled = false;
@@ -4228,7 +4289,7 @@ namespace Game.Client
                 float bob = 0.06f * body.Diameter * Mathf.Sin(Time.time * 2.5f + id);
                 body.Halo.transform.localPosition = new Vector3(0, body.Diameter * 1.25f + bob, 0);
                 body.Halo.transform.localScale = Vector3.one * (body.Diameter * px);
-                body.Halo.color = Color.white;
+                body.Halo.color = new Color(1, 1, 1, ink);
                 body.Halo.sortingOrder = body.Shape.sortingOrder + 3;
             }
             else if (body.Halo != null) body.Halo.enabled = false;
@@ -4241,7 +4302,7 @@ namespace Game.Client
                 body.Grace.transform.localPosition = new Vector3(Mathf.Cos(angle) * body.Diameter * 0.6f,
                     body.Diameter * (0.45f + 0.18f * Mathf.Sin(angle)), 0);
                 body.Grace.transform.localScale = Vector3.one * (body.Diameter * 0.35f * px * 16f / 5f);
-                body.Grace.color = new Color(1, 1, 1, 0.7f + 0.3f * Mathf.Abs(Mathf.Sin(Time.time * 6 + id)));
+                body.Grace.color = new Color(1, 1, 1, (0.7f + 0.3f * Mathf.Abs(Mathf.Sin(Time.time * 6 + id))) * ink);
                 body.Grace.sortingOrder = body.Shape.sortingOrder + (Mathf.Sin(angle) > 0 ? -1 : 3);
             }
             else if (body.Grace != null) body.Grace.enabled = false;
@@ -4564,6 +4625,8 @@ namespace Game.Client
             // And the marshal's wood, rotten through.
             if (lair?.Gate.Lair?.Id == MarshalId) return ArenaKind.Rot;
             if (lair?.Gate.Lair?.Id == ApostleId) return ArenaKind.Sanctum;
+            if (lair?.Gate.Lair?.Id == DragonId) return ArenaKind.Crater;
+            if (lair?.Gate.Lair?.Id == LakebedOf) return ArenaKind.Lakebed;
             return null;
         }
 
@@ -4770,7 +4833,7 @@ namespace Game.Client
                 if (body.Kind == BodyKind.Player) _lights.Add(WorldLights.Carried(new Vec2(body.Position.x, body.Position.y)));
             int carried = _lights.Count;
             foreach (var body in _others.Values)
-                if (body.Kind == BodyKind.Minion) _lights.Add(new LightSource(new Vec2(body.Position.x, body.Position.y), MinionLight, 0.7f, body.Color, tints: true));
+                if (body.Kind == BodyKind.Minion) _lights.Add(new LightSource(new Vec2(body.Position.x, body.Position.y), MinionLight, 0.7f * InkOf(body.By), body.Color, tints: true));
             // The dungeons' gate rooms burn their dungeon's colour (B1c), worked out again when the gates are found.
             if (_gateColorsFor != _client.Gates || _gateColorsEnding != _client.Ending)
             {
@@ -4790,7 +4853,7 @@ namespace Game.Client
                 var shot = pair.Value;
                 if (shot.sprite == ArrowSprite || _shotLooks.TryGetValue(pair.Key, out var kindShot) && kindShot.Look is ShotLook.Bolt or ShotLook.Boomerang or ShotLook.Shield) continue;
                 var at = shot.transform.localPosition;
-                _lights.Add(new LightSource(new Vec2(at.x, at.y), ShotLight, 0.8f, ShotLightColor(pair.Key, shot), tints: true));
+                _lights.Add(new LightSource(new Vec2(at.x, at.y), ShotLight, 0.8f * (_shotInk.TryGetValue(pair.Key, out var inked) ? InkOf(inked.By) : 1), ShotLightColor(pair.Key, shot), tints: true));
             }
             // The abyss swallows light (B4b, LavaVoidLight).
             AbyssLightsDimmed = LavaVoidLight.Dim(_lights, _biomeAt, carried);

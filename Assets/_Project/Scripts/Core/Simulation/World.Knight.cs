@@ -294,7 +294,7 @@ namespace Game.Core
                 var spot = player.Position + (aim.IsFinite && aim.Length > 1f ? aim : player.Facing * Math.Min(2, reach));
                 Enemy nearestEnemy = _enemies.Where(e => !e.IsDead && !e.Away && Vec2.Distance(e.Position, player.Position) <= reach + e.Definition.Radius)
                     .OrderBy(e => Vec2.Distance(e.Position, spot)).ThenBy(e => e.Id).FirstOrDefault();
-                Boss nearestBoss = _bosses.Where(b => !b.IsDead && Vec2.Distance(b.Position, player.Position) <= reach + b.Definition.Radius)
+                Boss nearestBoss = _bosses.Where(b => !b.IsDead && Vec2.Distance(b.Meet(player.Position), player.Position) <= reach + b.Definition.Radius)
                     .OrderBy(b => Vec2.Distance(b.Position, spot)).ThenBy(b => b.Id).FirstOrDefault();
                 int challenge = Ticks(ChallengeSeconds);
                 if (nearestBoss != null && (nearestEnemy == null || Vec2.Distance(nearestBoss.Position, spot) <= Vec2.Distance(nearestEnemy.Position, spot)))
@@ -321,7 +321,7 @@ namespace Game.Core
             }
             foreach (var boss in _bosses)
             {
-                if (boss.IsDead || Vec2.Distance(boss.Position, player.Position) > reach + boss.Definition.Radius) continue;
+                if (boss.IsDead || Vec2.Distance(boss.Meet(player.Position), player.Position) > reach + boss.Definition.Radius) continue;
                 Taunt(boss, player.Id, Math.Max(1, (int)MathF.Round(ticks * BossTauntShare)));
                 if (roar) _roars[boss.Id] = Ticks(RoarSeconds);
             }
@@ -375,7 +375,7 @@ namespace Game.Core
                 }
                 foreach (var boss in _bosses)
                 {
-                    if (boss.IsDead || hit.Contains(boss.Id) || Vec2.Distance(boss.Position, player.Position) > reach + boss.Definition.Radius) continue;
+                    if (boss.IsDead || hit.Contains(boss.Id) || Vec2.Distance(boss.Meet(player.Position), player.Position) > reach + boss.Definition.Radius) continue;
                     bool first = hit.Count == 0;
                     hit.Add(boss.Id);
                     HitBoss(player, boss, damage, critical, tags, slot + 1);
@@ -468,7 +468,7 @@ namespace Game.Core
         {
             float damage = RollSkill(player, skill, out bool critical);
             bool heavy = player.Forked(skill, SkillForkRules.HeavyShield);
-            var first = Targets().Where(t => Combat.InArc(player.Position, player.Facing, t.Position, t.Radius, skill.Range, ThrowArc))
+            var first = Targets(player.Position).Where(t => Combat.InArc(player.Position, player.Facing, t.Position, t.Radius, skill.Range, ThrowArc))
                 .OrderBy(t => Vec2.Distance(t.Position, player.Position)).ThenBy(t => t.Id).FirstOrDefault();
             var flight = new ShieldFlight
             {
@@ -582,7 +582,7 @@ namespace Game.Core
         {
             if (!flight.Back && flight.Struck.Count < flight.Count)
             {
-                var next = Targets().Where(t => !flight.Struck.Contains(t.Id) && Vec2.Distance(t.Position, from) <= BounceReach + t.Radius)
+                var next = Targets(from).Where(t => !flight.Struck.Contains(t.Id) && Vec2.Distance(t.Position, from) <= BounceReach + t.Radius)
                     .OrderBy(t => Vec2.Distance(t.Position, from)).ThenBy(t => t.Id).FirstOrDefault();
                 if (next.Id != 0)
                 {
@@ -599,13 +599,14 @@ namespace Game.Core
             flight.Home = true;
         }
 
-        // Every living monster and boss as (id, where, how big); the default has id 0.
-        IEnumerable<(int Id, Vec2 Position, float Radius)> Targets()
+        // Every living monster and boss as (id, where, how big); the default has id 0. A boss of many parts stands where it is
+        // met from there (Boss.Meet).
+        IEnumerable<(int Id, Vec2 Position, float Radius)> Targets(Vec2? near = null)
         {
             foreach (var enemy in _enemies)
                 if (!enemy.IsDead && !enemy.Away) yield return (enemy.Id, enemy.Position, enemy.Definition.Radius);
             foreach (var boss in _bosses)
-                if (!boss.IsDead) yield return (boss.Id, boss.Position, boss.Definition.Radius);
+                if (!boss.IsDead) yield return (boss.Id, near is Vec2 from ? boss.Meet(from) : boss.Position, boss.Definition.Radius);
         }
 
         void StrikeTarget(Player player, int id, float damage, bool critical, SkillTag tags, int cause)

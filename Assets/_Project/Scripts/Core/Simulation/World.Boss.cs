@@ -420,7 +420,7 @@ namespace Game.Core
             if (Spend(boss)) return;
             // A vein to eat only while one of its own stands (R2b).
             bool vein = VeinFor(boss) != null;
-            var choices = boss.Definition.Attacks.Where(a => boss.Uses(a) && a.Weight > 0 && (a.Shape != AttackShape.Eat || vein) && (!a.Joint || CanJoin(boss, a)) && CanEcho(a) && CanRead(a, fighters) && LampsAllow(boss, a, fighters)).ToList();
+            var choices = boss.Definition.Attacks.Where(a => boss.Uses(a) && a.Weight > 0 && (a.Shape != AttackShape.Eat || vein) && (!a.Joint || CanJoin(boss, a)) && boss.Device?.Can(a) != false && CanEcho(a) && CanRead(a, fighters) && LampsAllow(boss, a, fighters)).ToList();
             // A finisher cast is over now; one not ready (FinisherReady) is not chosen, unless nothing else is left. A new
             // phase's opening blow is chosen among the rest.
             Over(boss);
@@ -1524,8 +1524,10 @@ namespace Game.Core
             amount = HeartTakes(boss, amount);
             // Struck itself, its mirror images scatter (R4b).
             if (amount > 0) ScatterClones(boss);
-            boss.Health -= amount;
-            _events.Add(new SimEvent(SimEventType.Hit, source, boss.Id, amount, critical, cause: cause, tags: tags));
+            if (boss.Device?.Takes(ref amount) != true) boss.Health -= amount;
+            // Which way from its middle the part lies that was met, for the number over it.
+            _events.Add(new SimEvent(SimEventType.Hit, source, boss.Id, amount, critical, cause: cause, tags: tags,
+                direction: boss.Device?.Told is Vec2 met ? (met - boss.Position).Normalized : Vec2.Zero));
             if (!boss.IsDead) Heat(boss, amount);
             if (boss.Definition.Swarms) boss.Frayed += amount;
             if (boss.IsDead)
@@ -1553,8 +1555,9 @@ namespace Game.Core
                 TwinPhase(boss);
                 return;
             }
-            int phase = PhaseAt(boss, boss.Health * 100 / boss.MaxHealth);
+            int phase = boss.Device?.PhaseNow ?? PhaseAt(boss, boss.Health * 100 / boss.MaxHealth);
             if (phase > boss.Phase) EnterPhase(boss, phase);
+            boss.Device?.Struck(source);
         }
 
         static int PhaseAt(Boss boss, float percent)

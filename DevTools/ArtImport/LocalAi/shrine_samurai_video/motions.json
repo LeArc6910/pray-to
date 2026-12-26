@@ -13,8 +13,8 @@
   {"id": "enter", "title": "앉아 있다 일어서기(등장)", "hope": "될 것 같다", "way": "Front", "first": "Seiza_00.png", "last": "Seiza_29.png", "frames": 49, "parts": [["Seiza", 30, null]], "sword": "any", "area": 1.6, "clip": "enter"},
   {"id": "draw", "title": "가로 발도 베기", "hope": "어려울 것 같다", "way": "Side", "first": "Pull_11.png", "last": "Draw_10.png", "frames": 25, "parts": [["Draw", 11, 1]], "sword": "any", "blow": true, "clip": "iai"},
   {"id": "whirl", "title": "회전 베기", "hope": "어려울 것 같다", "way": "Side", "first": "Pull_11.png", "last": "Whirl_10.png", "frames": 33, "parts": [["Whirl", 11, 1]], "sword": "any", "blow": true, "area": 1.5, "lift": 4, "clip": "kaiten"},
-  {"id": "walk", "title": "걷기(반복)", "hope": "어려울 것 같다", "way": "Side", "first": "Walk_00.png", "last": "Walk_00.png", "frames": 33, "parts": [["Walk", 8, null]], "sword": "any", "lift": 2, "each": 0.09, "clip": "walk"},
-  {"id": "broken", "title": "자세가 무너졌다 버티기(기절)", "hope": "어려울 것 같다", "way": "Side", "first": "Broken_00.png", "last": "Broken_14.png", "frames": 33, "parts": [["Broken", 15, null]], "sword": "any", "area": 1.6, "lift": 4, "clip": "stun"},
+  {"id": "walk", "title": "걷기(반복)", "hope": "어려울 것 같다", "way": "Side", "first": "Walk_00.png", "last": "Walk_00.png", "frames": 33, "parts": [["Walk", 8, null]], "loop": 0, "sword": "any", "lift": 2, "each": 0.09, "clip": "walk"},
+  {"id": "broken", "title": "자세가 무너졌다 버티기(기절)", "hope": "어려울 것 같다", "way": "Side", "first": "Broken_00.png", "last": "Broken_14.png", "frames": 33, "parts": [["Broken", 15, null]], "loop": 9, "sword": "any", "area": 1.6, "lift": 4, "clip": "stun"},
   {"id": "fall", "title": "쓰러짐(지금 게임에는 없는 동작)", "hope": "어려울 것 같다", "way": "Side", "first": "Broken_08.png", "last": null, "frames": 49, "parts": [["Fall", 24, null]], "sword": "any", "area": 1.8, "lift": 8, "each": 0.07, "clip": "fall"}
  ]
 }

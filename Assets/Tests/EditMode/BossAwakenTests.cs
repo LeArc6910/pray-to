@@ -201,16 +201,20 @@ namespace Game.Core.Tests
         {
             Assert.IsEmpty(Bosses.Shipped.Errors);
             var apostle = Bosses.Shipped.Find("fallen_apostle");
-            Assert.AreEqual(10, apostle.AwakenSteps.Count);
-            Assert.AreEqual(1, apostle.AwakenStep(0).Health);
-            Assert.AreEqual(1, apostle.AwakenStep(0).Damage);
-            for (int i = 1; i <= 10; i++)
+            // The red dragon's and the black hydra's too (EB8, EB9): all three are fought at the end, where the rifts' steps would stand too steep.
+            foreach (var own in new[] { apostle, Bosses.Shipped.Find("red_dragon"), Bosses.Shipped.Find("black_hydra") })
             {
-                var step = apostle.AwakenStep(i);
-                Assert.Greater(step.Health, apostle.AwakenStep(i - 1).Health, $"health at {i}");
-                Assert.Greater(step.Damage, apostle.AwakenStep(i - 1).Damage, $"damage at {i}");
+                Assert.AreEqual(10, own.AwakenSteps.Count, own.Id);
+                Assert.AreEqual(1, own.AwakenStep(0).Health, own.Id);
+                Assert.AreEqual(1, own.AwakenStep(0).Damage, own.Id);
+                for (int i = 1; i <= 10; i++)
+                {
+                    var step = own.AwakenStep(i);
+                    Assert.Greater(step.Health, own.AwakenStep(i - 1).Health, $"{own.Id} health at {i}");
+                    Assert.Greater(step.Damage, own.AwakenStep(i - 1).Damage, $"{own.Id} damage at {i}");
+                }
             }
-            foreach (var other in Bosses.Shipped.Bosses.Where(b => b.Awakenings > 0 && b != apostle))
+            foreach (var other in Bosses.Shipped.Bosses.Where(b => b.Awakenings > 0 && b != apostle && b.Id != "red_dragon" && b.Id != "black_hydra"))
                 for (int i = 1; i <= other.Awakenings; i++)
                 {
                     Assert.AreEqual(RiftStageSheet.Current.Of(i).Health, other.AwakenStep(i).Health, other.Id);

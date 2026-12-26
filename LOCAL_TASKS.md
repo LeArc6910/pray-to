@@ -1671,7 +1671,55 @@ $PY -I $T/wan_put.py $V/motions.json overhead 1 $V/px/overhead/1 --top <칼을 �
 
 **그다음(클라우드)**: 가지를 받아 같은 장면을 `dotnet run -c Release --project DevTools/ArtPreview/PatternStage -- shrine_samurai --clip <장면> --frames <pick/동작 폴더> --out <폴더>`로 찍어 페이지의 셋째 칸에 넣는다(`Docs/BossMotion.md` 5절). 장면은 `motions.json`의 `clip`이다
 
-- [ ] 1 `stance` / [ ] 2 `overhead` / [ ] 3 `sheathe` / [ ] 4 `enter` / [ ] 5 `draw` / [ ] 6 `whirl` / [ ] 7 `walk` / [ ] 8 `broken` / [ ] 9 `fall`
+- [x] 1 `stance` / [x] 2 `overhead` / [x] 3 `sheathe` / [x] 4 `enter`(숫자 하나 모자람) / [x] 5 `draw` / [x] 6 `whirl` / [x] 7 `walk` / [x] 8 `broken` / [x] 9 `fall`
+
+**결과 (2026-12-26, 로컬 세션)**: 아홉 가운데 여덟이 합격했다. 등장은 눈 점검을 모두 통과했고 숫자 하나(발 높이)만 기준 밖이다. 걸린 시간은 앞모습 셋을 더해 약 35분(영상 30토막, 한 토막 40~120초). 도구 오류는 없었다. 자세한 것은 `results.json`
+
+| 동작 | 결과 | 고른 번호 | 만드는 법과 겪은 것 |
+|---|---|---|---|
+| `stance` | 합격 | 1 | 첫 그림과 끝 그림만으로 됐다 |
+| `overhead` | 합격 | 2 | 끝 그림이 없으면 끝 자세가 게임과 달라진다(0.33). `Kiri_10`을 넣어 됐다 |
+| `sheathe` | 합격 | 5 | 한 번에 만들면 칼을 칼집에 넣지 않고 사라지게 한다. `Chiburi_00`→`Noto_02`, `Noto_03`→`Noto_12` 둘로 나누자 정말로 밀어 넣는다. 문서에 적힌 `Noto_03`을 가운데로 쓰면 칼 든 손이 가는 길이 정해지지 않는다 |
+| `enter` | 숫자 하나 모자람 | 3 | `Seiza_15`에서 나눈 것이 자연스럽다. 발 높이 7점(기준 4점) |
+| `draw` | 합격 | 3 | "한순간에 뽑고 깊이 내디딘 채 멈춘다"고 적고 17장으로 줄이자 허리 높이로 곧게 벤다 |
+| `whirl` | 합격 | 3 | 도는 순서(뒷모습 → 왼쪽 → 오른쪽)와 "정확히 한 번", "허리 높이"를 적고 21장으로 줄이자 한 바퀴만 돈다 |
+| `walk` | 합격 | 1 | 첫 장과 겹치는 끝 장을 빼고 골라 이음매가 없다 |
+| `broken` | 합격 | 3 | 한 번에 만들면 칼을 들어 땅에 찍는 공격이 된다. `Broken_04`에서 나누자 휘청이다 주저앉는다 |
+| `fall` | 합격 | 1 | 엎드린 채 멈춘다(반듯이 눕지는 않는다) |
+
+- 앞모습(시간이 남아 더 만든 것): `pick/stance/Front` 합격, `pick/overhead/Front`와 `pick/sheathe/Front`는 발 높이만 기준 밖이다. 설정은 `motions_front.json`, 결과는 `results.json`의 `stance_front`·`overhead_front`·`sheathe_front`, 비교 그림은 `pick/<동작>/side_front.gif`
+- **발 높이 기준에 대해(클라우드가 볼 것)**: `enter`, 앞모습 `overhead`·`sheathe`는 게임의 첫 그림과 끝 그림만으로 이미 5·7·8점 달라서 `lift` 4·4·6점을 넘는 영상이 나올 수 없다. 기준은 고치지 않고 "합격 아님"으로 두었고, 10번까지 돌려도 결과가 같으므로 거기서 멈췄다. `motions.json`의 `lift`를 게임 그림의 차이만큼 늘리면 세 동작 모두 다시 볼 수 있다
+- `draw`·`whirl`은 준비와 타격 사이에 보이는 장이 하나뿐이다. 도구는 그 장을 정확히 가운데에서 고르는데, 그러면 준비 자세와 이어지지 않아 영상에서 사이 장 몇 개를 빼고 골랐다(타격 장은 칼이 다 나온 장, 회전은 돌기 시작한 장 그대로). `check.json`의 `clips`가 `px/draw_pick`, `px/whirl_pick`인 까닭이다. `walk_loop`도 끝 장을 뺀 것이다
+- 시드만 바꾸는 1~3번을 다 채우지 않고 원인이 뚜렷하면 바로 글을 고치거나 나누었다(동작마다 많아야 5번)
+- 영상 원본(`clips/`)은 이 컴퓨터의 작업 폴더에 남아 있다
+
+**클라우드 확인 (2026-12-26 19시)**: 움직이는 재생으로 보고 비교 페이지의 셋째 칸에 넣었다. 판정표는 `Docs/BossMotion.md` 5절의 "로컬 AI 판정". 통과 2(월광참, 쓰러짐), 조건부 5, 다시 만들기 1(비틀거림). 발 높이 지적은 맞다. `wan_put.py`가 게임 그림의 첫 장과 끝 장 차이 + 2점까지 허용하게 고쳤고, 그러면 `enter`는 숫자도 통과한다
+
+### 2026-12-26 시구레 기절의 되풀이만 다시 (비교용, 로컬 세션)
+
+- 무엇: `broken`의 뒤쪽 여섯 장(`Broken_09`~`Broken_14`)만 다시 만든다. 앞의 아홉 장(휘청이다 주저앉기)은 지금 것이 좋으니 그대로 쓴다
+- 왜: 기절해 있는 동안 게임은 이 여섯 장을 되풀이한다(한 바퀴 0.9초). 지금 것은 끝 장(고개 숙임)에서 첫 장(고개 듦)으로 돌아갈 때 몸이 툭 튀어 오른다. 이음매 변화가 47%로, 지금 게임 그림은 10%다. 펼친 그림으로는 안 보이고 움직여야 보인다
+- 사람 손: 필요 없다. 게임(main)에는 넣지 않는다. 준비·눈 점검·10번 한도(이미 3번 썼다)는 위 시구레 절과 같다
+
+```
+git fetch origin && git switch motion/local-shrine_samurai && git pull
+git checkout origin/main -- DevTools/ArtImport/LocalAi/wan_put.py DevTools/ArtImport/LocalAi/shrine_samurai_video/motions.json DevTools/ArtImport/LocalAi/shrine_samurai_video/prompts/broken_loop.txt
+# 주저앉은 마지막 장에서 시작해 같은 장으로 끝난다(걷기처럼)
+$PY -I $T/wan_key.py 5 22 $V/keys/broken_loop.png $V/pick/broken/Side/Broken_14.png
+$PY $T/wan_motion.py $V/clips/broken_loop/1 $V/keys/broken_loop.png $V/keys/broken_loop.png $V/prompts/broken_loop.txt 33 11
+$PY -I $T/wan_frames.py 5 $V/game/Side $V/px/broken/4c $V/clips/broken_loop/1/s11/*.png
+# --loop는 이은 장 가운데 되풀이가 시작되는 번호: 3a의 장 수 + 3b의 장 수 - 2
+$PY -I $T/wan_put.py $V/motions.json broken 4 $V/px/broken/3a $V/px/broken/3b $V/px/broken/4c --loop <번호>
+```
+
+- 새 숫자 점검 "되풀이 이음매"(0.2 이하)가 통과해야 한다. `side.gif`를 되풀이로 열어 고개가 튀어 오르지 않는지, 숨 쉬는 움직임이 보이는지 본다. 아주 멈춰 있어도 불합격이다
+- `px/broken/3a`, `3b`가 지워졌으면 `clips/`에서 `wan_frames.py`로 다시 뽑는다
+- 올리는 것: `pick/broken/`(열다섯 장, `check.json`, `side.gif`, `sheet.png`)과 `results.json`의 `broken`. 이 가지의 이 자리에 결과를 적는다
+- 로컬 세션을 시작하는 글: "git pull 하고 `LOCAL_TASKS.md`의 '2026-12-26 시구레 기절의 되풀이만 다시' 절을 그대로 해 줘. 다른 동작은 건드리지 말고, 끝나면 가지에 푸시하고 결과를 적어 줘."
+- [ ] 되풀이 여섯 장
+- 결과: (비어 있음)
+
+**사람이 AI 쪽을 고르면 그때 고칠 것**(지금은 하지 않는다): `walk`(모은 발이 한 장 만에 활짝 벌어짐), `draw`(칼이 칼집에서 한 장 늦게 나옴, 끝에 벌린 다리에서 선 자세로 튐, 번진 장 하나), `whirl`(도는 중 칼이 둘로 보이는 장, 칼 방향과 궤적이 어긋남), `sheathe`(칼날이 줄어들며 사라짐), `overhead` 정면(칼이 궤적보다 늦음)
 
 ### 2026-12-26 사무라이 기술 모션을 로컬 영상 모델로 (비교용, 로컬 세션)
 
@@ -1711,7 +1759,168 @@ V=DevTools/ArtImport/LocalAi/samurai_video
 
 **결과 보고에 적을 것**(이 가지의 이 자리): 통과한 수, 모자란 동작과 이유, 걸린 시간, 도구가 멈췄으면 오류 그대로
 
-- [ ] 하나만 돌려 보기 / [ ] `Side` 13개 / [ ] `DownSide` 13개
+- [x] 하나만 돌려 보기 / [x] `Side` 13개 / [x] `DownSide` 13개
+- 결과(2026-12-26 로컬): **26개 모두 통과.** 숫자 점검과 눈 점검(위 네 가지)을 다 했다. 결과표는 `$V/video/report.csv`
+  - 걸린 시간: 약 1시간(15:38~16:38, RTX 5080). 시도 37번 가운데 11번을 떨어뜨렸다. 가장 많이 한 동작이 4번이다(`Side`의 발도·간파). 도구가 오류로 멈춘 일은 없다
+  - **영상이 맡은 것은 베기가 끝난 뒤다.** 베는 순간까지는 코드 장면을 그대로 썼다(모델이 빠른 가로 베기를 못 한다). 코드로 둔 앞쪽 장 수 / 전체: 발도 4/22, 납도 3/27, 잔월 31/50, 물러나 베기 11/32, 질풍참 5/25, 벚꽃 베기 23/55, 비연 22/45, 삼단 발도 12/30, 일섬 9/27(`DownSide` 12/27), 천본앵 2/29(`DownSide` 12/29), 간파·명경지수·무념은 1장. 비교 페이지에 이 점을 적어 두면 좋다
+  - **도구를 고쳤다**(이 가지의 `hero_video.py`, `actions.csv`. 결과와 다른 커밋). 원래대로는 칼이 칼집에 들어가지 않고 손 안에서 줄어들어 사라졌고, 멈춰 있는 자세를 건너뛰었다. `actions.csv`에 거쳐 갈 코드 장 번호(`via` 칼집에 넣는 장, `low` 가장 낮은 장, `key` 가운데 자세)를 적으면 구간마다 영상을 하나씩 뽑아 잇는다. 번진 장은 덜 고르고, 얼굴에 튄 칼 손잡이 색은 옆 색으로 메운다. main에 가져갈지는 클라우드가 정한다
+  - 아쉬운 점(떨어뜨릴 정도는 아님): ① 자세가 크게 바뀌는 순간 흐린 장이 동작마다 한두 장 있다. 눈에 띄는 것은 `Side` 납도 23번·질풍참 8번, `DownSide` 물러나 베기 15번·납도 13번·일섬 22번 ② 칼집에 넣은 뒤 코드보다 일찍 일어서서 끝에 서 있는 시간이 길다(납도·일섬 빼고) ③ 칼집에 넣는 기술 일곱 개는 끝 동작이 서로 거의 같다 ④ 칼을 거꾸로 돌려 칼집에 대는 순간은 코드처럼 한 장에 바뀐다
+  - `actions.csv`의 설명과 코드 장면이 다르다: 간파·무념은 글에는 칼이 칼집에 있고 코드 그림은 뽑아 들고 있다. 천본앵은 글에는 칼집에 넣고 코드는 다시 세워 든다. 영상은 코드 그림을 따랐다
+  - 확인하지 못한 것: 움직이는 재생은 보지 않았다. 장을 펼친 그림으로만 봤다
+- **클라우드 확인 (2026-12-26 19시)**: 기술 13개를 비교 페이지에 넣었다. 판정표는 `Docs/PlayerMotion.md` 10절. 코드 모션보다 나은 기술은 없고, 다시 맡기지 않는다. 고친 도구(`hero_video.py`, `actions.csv`)는 main에 가져왔다. 그림과 `report.csv`는 가지에만 있다
+
+### 2026-12-26 고른 그림으로 다른 자세 그리기 (직업 이펙트의 큰 형상, 로컬 세션)
+
+- 무엇: 사람이 고른 그림 여섯 장을 고쳐 다른 자세 16장면을 6장씩(96장) 그려 가지 `art/local-figures`에 올린다. **게임(main)에는 넣지 않는다**
+- 왜: 한 장에서 부분을 떼어 옮기는 것으로는 안 되는 자세다(내리꽂는 매, 달리는 늑대의 걸음, 쥐는 손 등). 고른 그림을 고쳐야 같은 인물로 보인다. 클라우드가 하나씩 골라 이펙트에 넣는다(`Docs/FigureArt.md` 6·7절)
+- 사람 손: 필요 없다. `.cs`는 고치지 않는다. 새 모델은 받지 않는다(`Docs/ArtSources.md`의 Qwen-Image-Edit-2511과 Lightning LoRA를 그대로 쓴다. Apache-2.0)
+- 걸리는 시간: 전에 잰 값이 장당 40초쯤이라 한 시간 남짓으로 본다. 그래픽카드를 다른 세션이 쓰면 도구가 기다린다. **남의 잠금 파일과 ComfyUI는 건드리지 않는다**
+
+**준비** (Git Bash. 앞 절에서 만든 폴더를 그대로 쓴다)
+
+```
+cd ../pray-to-figures
+export GIT_LFS_SKIP_SMUDGE=1
+git pull
+git lfs pull --include "DevTools/ArtImport/LocalAi/figures/made/**" --exclude ""
+```
+
+- 폴더가 없으면 저장소 폴더에서 `git fetch origin`, `export GIT_LFS_SKIP_SMUDGE=1`, `git worktree add ../pray-to-figures art/local-figures`를 먼저 친다
+
+**그리기** (오래 걸리므로 뒤에서 돌리고 출력은 파일로 받는다)
+
+```
+DevTools/Local/figures.sh edits archer_hawk_dive   # 먼저 하나만. 끝까지 도는지, 고른 그림과 같은 매인지 본다
+DevTools/Local/figures.sh edits                    # 나머지 전부. 끊기면 같은 명령을 다시 친다
+DevTools/Local/figures.sh status                   # 어디까지 됐는지(표가 둘인데 아래가 이번 것)
+```
+
+- PowerShell은 `DevTools/Local/figures.ps1`. 인자는 같다
+- **`edits` 없이 `figures.sh`만 치지 않는다.** 그러면 앞 절의 2회차(다시 뽑기 넷)를 뽑는데, 지금은 하지 않기로 했다
+- 하나만 그렸을 때 고른 그림과 거의 똑같이 나오거나(자세가 안 바뀜) 전혀 다른 그림이 나오면, 멈추고 그 `sheet.jpg`를 올린 뒤 결과에 적는다. 글은 클라우드가 고친다
+
+**눈으로 점검**: 장면마다 `DevTools/ArtImport/LocalAi/figures/made/<id>/sheet.jpg`를 연다(맨 앞이 고른 그림). **망가진 것만** 뺀다
+
+1. 머리·팔·다리·날개·손가락이 더 있거나 모자라다
+2. 고른 그림과 다른 인물이나 짐승이 됐다
+3. 자세가 고른 그림 그대로다
+4. 글자, 틀, 바탕의 풍경이 있다
+
+```
+DevTools/Local/figures.sh reject monk_stance_kick 1102 "다리가 셋이다"
+DevTools/Local/figures.sh edits                    # 뺀 자리를 새로 채우고 올린다
+```
+
+- 빼고 채우기는 장면마다 두 번까지만 한다
+
+| id | 고친 그림 | 그릴 자세 |
+|---|---|---|
+| `archer_hawk_dive` | 궁수 매 | 머리를 아래로 하고 내리꽂는다 |
+| `summoner_king_roar` | 소환사 뿔 달린 왕 | 턱을 벌리고 으르렁댄다 |
+| `summoner_run_gather`·`_push`·`_stretch` | 소환사 달리는 늑대 | 다리를 모음, 땅을 밂, 쭉 뻗음 |
+| `druid_oak_stump`·`_young` | 드루이드 고목 | 밑동만, 어린 나무 |
+| `druid_wolf_bite` | 드루이드 늑대 | 앞으로 문다 |
+| `monk_stance_kick`·`_horse`·`_push`·`_sweep`·`_crane` | 무도가 자세 | 차기, 기마 자세, 밀기, 쓸기, 학 자세 |
+| `cryo_hand_bend`·`_half`·`_fist` | 빙결술사 손 | 조금 굽힘, 반쯤 쥠, 주먹 |
+
+- [ ] 하나만 그려 보기 / [ ] 16장면 모두 / [ ] 눈으로 점검
+- 결과: (비어 있음. 걸린 시간, 뺀 것과 이유, 못 그린 장면을 적는다)
+
+### 2026-12-26 직업 이펙트의 큰 형상 후보를 로컬 그림 모델로 (고르기용, 로컬 세션)
+
+- 무엇: 직업 기술에 나오는 큰 사람·짐승 그림 36개(기본 30, 부속 4, 더 찾은 것 2)를 형상마다 후보 8장씩 뽑아 가지 `art/local-figures`에 올린다. **처음부터 전부** 뽑는다
+- 왜: 지금 코드 그림은 도형을 조립한 느낌이 난다. 클라우드가 형상마다 3~4장을 추려 비교 페이지에 올리고 사람이 하나씩 고른다. **게임(main)에는 넣지 않는다.** 규칙은 `Docs/FigureArt.md`
+- 사람 손: 필요 없다. `.cs`는 고치지 않는다. 새 모델은 받지 않는다(`Docs/ArtSources.md`의 Z-Image-Turbo와 도트 LoRA를 그대로 쓴다. 둘 다 Apache-2.0)
+- 시구레·사무라이 절(위)과 함께 진행해도 된다. 작업 폴더와 포트(8199)가 따로이고, 그래픽카드는 도구가 잠금 파일을 보고 앞 작업이 끝날 때까지 12시간까지 기다린다. **남의 잠금 파일과 ComfyUI는 건드리지 않는다**
+- 걸리는 시간: 한 장에 4초쯤이라(전에 잰 값) 288장과 다시 뽑는 것까지 30~40분으로 본다. 기다리는 시간은 따로다
+
+**준비** (Git Bash, 저장소 폴더에서 한 번. 다른 세션이 쓰는 폴더의 가지를 바꾸지 않으려고 폴더를 따로 만든다)
+
+```
+git fetch origin
+export GIT_LFS_SKIP_SMUDGE=1        # 새 폴더에 게임 그림 전체를 받지 않는다
+git worktree add --no-track ../pray-to-figures -b art/local-figures origin/main
+cd ../pray-to-figures
+```
+
+- 가지가 이미 있으면(이어서 하는 세션) 셋째 줄 대신 `git worktree add ../pray-to-figures art/local-figures`. 폴더까지 있으면 `cd`만 한다
+
+**뽑기** (오래 걸리므로 뒤에서 돌리고 출력은 파일로 받는다)
+
+```
+DevTools/Local/figures.sh run summoner_wolf      # 먼저 하나만. 끝까지 도는지, 가지에 올라가는지 본다
+DevTools/Local/figures.sh                        # 나머지 전부. 끊기면 같은 명령을 다시 친다
+DevTools/Local/figures.sh status                 # 어디까지 됐는지
+```
+
+- PowerShell은 `DevTools/Local/figures.ps1`. 인자는 같다
+- 도구가 ComfyUI를 켜고, 뽑고, 숫자로 거르고, 형상마다 커밋·푸시하고, 끝나면 ComfyUI와 잠금 파일을 치운다. 이미 만든 것은 건너뛴다
+- 파이썬이나 모델 폴더를 못 찾으면 `FIGURES_PYTHON`, `COMFY_DIR`, `COMFY_MODELS`로 알려 준다
+
+**눈으로 점검**: 형상마다 `DevTools/ArtImport/LocalAi/figures/made/<id>/sheet.jpg`를 연다(맨 앞이 지금 그림). **망가진 것만** 뺀다. 예쁜지, 어울리는지는 클라우드와 사람이 본다
+
+1. 머리·팔·다리·날개·눈이 더 있거나 모자라다(무도가 수호신은 팔이 여섯이 맞다)
+2. 다른 것을 그렸다(늑대 자리에 여우, 손만 있어야 하는데 사람)
+3. 글자, 틀, 바탕의 풍경이 있다
+4. 보는 방향이 지금 그림과 반대다
+
+```
+DevTools/Local/figures.sh reject summoner_wolf 1203 "앞다리가 셋이다"
+DevTools/Local/figures.sh                        # 뺀 자리를 새로 채우고 올린다
+```
+
+- 빼고 채우기는 형상마다 두 번까지만 한다. 그래도 8장이 안 되면 그대로 두고 결과에 적는다. 글을 고치는 일은 클라우드가 한다
+
+**형상 목록**: 영어 글(프롬프트)과 네 가지 모습은 `DevTools/ArtImport/LocalAi/figures/figures.json`에 형상마다 있고 도구가 읽는다. 후보는 모두 8장, 저장은 `DevTools/ArtImport/LocalAi/figures/made/<id>/<id>_<번호>.png`. 바탕은 지우지 않고 한 색 그대로 올린다
+
+| id | 형상 | 뽑는 크기 | 바탕 | 잘려도 되는 변 |
+|---|---|---|---|---|
+| `summoner_king` | 소환사 뿔 달린 왕 | 1152×864 | 자홍 | 아래 |
+| `summoner_guard` | 소환사 근위병 | 1152×864 | 초록 | 아래 |
+| `summoner_wolf` | 소환사 늑대 | 1152×864 | 초록 | 아래 |
+| `summoner_run` | 소환사 달리는 늑대 | 1280×768 | 자홍 | 없음 |
+| `summoner_wraith` | 소환사 망령 | 1024×1024 | 자홍 | 없음 |
+| `necro_reaper` | 네크로맨서 사신 | 1088×928 | 자홍 | 아래 |
+| `necro_king` | 네크로맨서 망자의 왕 | 1120×896 | 자홍 | 아래 |
+| `necro_ranks` | 네크로맨서 해골 병사 줄 | 1408×704 | 자홍 | 아래 |
+| `necro_hand` | 네크로맨서 손 | 864×1152 | 자홍 | 아래 |
+| `necro_skull` | 네크로맨서 해골 | 896×1152 | 자홍 | 없음 |
+| `druid_oak` | 드루이드 고목 | 1360×768 | 자홍 | 아래 |
+| `druid_dragon` | 드루이드 용 | 1024×1024 | 자홍 | 아래, 왼쪽 |
+| `druid_wolf` | 드루이드 늑대 | 1024×1024 | 자홍 | 아래 |
+| `druid_bear` | 드루이드 곰 | 1152×912 | 자홍 | 아래 |
+| `druid_paw` | 드루이드 큰 앞발 | 1024×1024 | 자홍 | 위 |
+| `monk_guardian` | 무도가 수호신 | 1184×880 | 자홍 | 아래 |
+| `monk_fist` | 무도가 주먹 | 1088×976 | 초록 | 없음 |
+| `monk_palm` | 무도가 손바닥 | 928×1088 | 초록 | 없음 |
+| `monk_stance` | 무도가 자세 잡은 사람 | 1072×976 | 초록 | 없음 |
+| `cryo_queen` | 빙결술사 여왕 | 1120×896 | 초록 | 아래 |
+| `cryo_hand` | 빙결술사 손 | 1024×1024 | 초록 | 아래 |
+| `samurai_warrior` | 검객 무사 | 1056×976 | 초록 | 아래 |
+| `samurai_swallow` | 검객 제비 | 1024×1024 | 초록 | 없음 |
+| `archer_hawk` | 궁수 매 | 1168×896 | 자홍 | 없음 |
+| `bers_maw` | 광전사 짐승 아가리(위) | 1136×864 | 초록 | 없음 |
+| `fire_phoenix` | 화염술사 불새 | 1200×864 | 초록 | 없음 |
+| `priest_angel` | 성직자 천사 | 1120×896 | 자홍 | 아래 |
+| `rogue_hood` | 도적 두건 쓴 인물 | 1152×896 | 초록 | 아래 |
+| `storm_god` | 폭풍술사 뇌신 | 1232×832 | 초록 | 아래 |
+| `warrior_knight` | 전사 기사 | 1088×928 | 초록 | 아래 |
+| `bers_jaw` | 광전사 아래턱 | 1408×624 | 초록 | 없음 |
+| `fire_soar` | 화염술사 불새 나는 모습 | 1024×1024 | 초록 | 없음 |
+| `druid_wing` | 드루이드 용 날개 | 1024×1024 | 자홍 | 왼쪽 |
+| `priest_wings` | 성직자 천사 날개 | 1216×864 | 자홍 | 없음 |
+| `rogue_eyes` | 도적 어둠 속의 두 눈 | 1536×512 | 초록 | 없음 |
+| `archer_eye` | 궁수 매의 눈 | 1408×704 | 자홍 | 없음 |
+
+**올리는 것**: `figures/made/`만(도구가 알아서 한다. 원본 `figures/raw/`는 `.gitignore`에 있다). 가지는 `art/local-figures` 하나, main에는 올리지 않는다
+
+**결과 보고에 적을 것**(이 가지의 이 자리): 8장이 안 된 형상과 이유, 눈으로 뺀 수, 걸린 시간과 한 장에 걸린 시간, 도구가 멈췄으면 오류 그대로(`figures/raw/comfy.log`의 끝도)
+
+**2회차(2026-12-26 준비, 아직 치지 않는다)**: 네 형상(`summoner_wraith`, `druid_paw`, `bers_jaw`, `archer_eye`)의 글을 고치고 `round`를 2로 올려 두었다. 사람이 비교 페이지에서 고르고 "모두 별로" 형상까지 더한 뒤, 클라우드가 시작 글을 주면 `../pray-to-figures`에서 `DevTools/Local/figures.sh`를 한 번 친다. 1회차 후보는 그대로 둔다
+
+**그다음(클라우드)**: 형상마다 3~4장을 골라 비교 페이지에 올린다. 모자란 형상은 가지의 `figures.json`에서 글을 고치고 `round`를 올린다. 로컬은 `figures.sh`를 다시 치면 그 형상만 새로 뽑는다
+
+- [ ] 하나만 돌려 보기 / [ ] 전부 뽑기 / [ ] 눈으로 점검하고 채우기
 - 결과: (비어 있음)
 
 ## 결과 보고

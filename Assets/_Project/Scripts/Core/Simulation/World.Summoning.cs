@@ -411,7 +411,7 @@ namespace Game.Core
             if (minion.OrderTicks > 0)
             {
                 minion.OrderTicks--;
-                var (found, at, radius) = Body(minion.OrderTarget);
+                var (found, at, radius) = Body(minion.OrderTarget, minion.Position);
                 if (!found || minion.OrderTicks == 0) minion.OrderTicks = 0;
                 else
                 {
@@ -513,25 +513,25 @@ namespace Game.Core
             }
             foreach (var boss in _bosses)
             {
-                if (boss.IsDead || boss.State == BossState.Dormant || !Near(boss.Position, boss.Definition.Radius)) continue;
-                if (boss.Id == minion.TargetId) return (boss.Id, boss.Position, boss.Definition.Radius);
-                float distance = Vec2.Distance(boss.Position, minion.Position) - boss.Definition.Radius;
+                if (boss.IsDead || boss.State == BossState.Dormant || !Near(boss.Meet(minion.Position), boss.Definition.Radius)) continue;
+                if (boss.Id == minion.TargetId) return (boss.Id, boss.Meet(minion.Position), boss.Definition.Radius);
+                float distance = Vec2.Distance(boss.Meet(minion.Position), minion.Position) - boss.Definition.Radius;
                 if (distance < bestDistance)
                 {
                     bestDistance = distance;
-                    best = (boss.Id, boss.Position, boss.Definition.Radius);
+                    best = (boss.Id, boss.Meet(minion.Position), boss.Definition.Radius);
                 }
             }
             return best;
         }
 
         // Where a live monster or awake boss of this id stands.
-        (bool found, Vec2 position, float radius) Body(int id)
+        (bool found, Vec2 position, float radius) Body(int id, Vec2? near = null)
         {
             var enemy = FindEnemy(id);
             if (enemy != null && !enemy.IsDead && !enemy.Away) return (true, enemy.Position, enemy.Definition.Radius);
             var boss = FindBoss(id);
-            if (boss != null && !boss.IsDead && boss.State != BossState.Dormant) return (true, boss.Position, boss.Definition.Radius);
+            if (boss != null && !boss.IsDead && boss.State != BossState.Dormant) return (true, near is Vec2 from ? boss.Meet(from) : boss.Position, boss.Definition.Radius);
             return (false, default, 0);
         }
 
@@ -727,7 +727,7 @@ namespace Game.Core
             }
             foreach (var boss in _bosses.ToList())
             {
-                if (boss.IsDead || boss.State == BossState.Dormant || Vec2.Distance(boss.Position, minion.Anchor) > reach + boss.Definition.Radius
+                if (boss.IsDead || boss.State == BossState.Dormant || Vec2.Distance(boss.Meet(minion.Anchor), minion.Anchor) > reach + boss.Definition.Radius
                     || !InFront(minion.Anchor, minion.AnchorFacing, boss.Position)) continue;
                 HitBoss(owner, boss, damage, critical, tags, cause);
             }
@@ -769,8 +769,8 @@ namespace Game.Core
             }
             foreach (var boss in _bosses)
             {
-                if (boss.IsDead || boss.State == BossState.Dormant || Vec2.Distance(boss.Position, from) > reach + boss.Definition.Radius) continue;
-                float distance = Vec2.Distance(boss.Position, spot) - boss.Definition.Radius;
+                if (boss.IsDead || boss.State == BossState.Dormant || Vec2.Distance(boss.Meet(from), from) > reach + boss.Definition.Radius) continue;
+                float distance = Vec2.Distance(boss.Meet(spot), spot) - boss.Definition.Radius;
                 if (distance < bestDistance) (best, bestDistance) = (boss.Id, distance);
             }
             return best;
@@ -787,7 +787,7 @@ namespace Game.Core
             _events.Add(new SimEvent(SimEventType.Attack, minion.Id, direction: minion.Facing));
             if (owner.Forked(skill, SkillForkRules.ScatterCommand))
             {
-                var (_, at, _) = Body(minion.OrderTarget);
+                var (_, at, _) = Body(minion.OrderTarget, minion.Position);
                 HitArea(owner, at, owner.RadiusOf(skill), damage, minion.OrderCritical, minion.OrderCause, tags);
                 return;
             }
@@ -830,7 +830,7 @@ namespace Game.Core
                     if (!enemy.IsDead && !enemy.Away && Vec2.Distance(enemy.Position, burst.At) <= burst.Reach + enemy.Definition.Radius)
                         Take(enemy.Id, damage * burst.Factor, burst.At);
                 foreach (var boss in _bosses)
-                    if (!boss.IsDead && Vec2.Distance(boss.Position, burst.At) <= burst.Reach + boss.Definition.Radius)
+                    if (!boss.IsDead && Vec2.Distance(boss.Meet(burst.At), burst.At) <= burst.Reach + boss.Definition.Radius)
                         Take(boss.Id, damage * burst.Factor, burst.At);
                 _events.Add(new SimEvent(SimEventType.Burst, player.Id, amount: slot, position: burst.At));
             }
@@ -911,7 +911,7 @@ namespace Game.Core
             }
             foreach (var boss in _bosses.ToList())
             {
-                if (boss.IsDead || boss.State == BossState.Dormant || SegmentDistance(boss.Position, from, to) > SpiritPathWidth + boss.Definition.Radius) continue;
+                if (boss.IsDead || boss.State == BossState.Dormant || SegmentDistance(boss.MeetLine(from, to), from, to) > SpiritPathWidth + boss.Definition.Radius) continue;
                 HitBoss(player, boss, damage, critical, player.ContextFor(skill), slot + 1);
             }
         }

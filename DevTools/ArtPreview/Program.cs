@@ -61,6 +61,16 @@ namespace Game.Client
                 // --only fallen_apostle [look|sheet|turn|lair|gif|fx|sound]: the black-winged apostle, the motions, effects and sounds (out/anim/fallen_apostle/, FallenApostleMotions).
                 return Motions.FallenApostle(Path.Combine(FindFolder(Path.Combine("DevTools", "ArtPreview")), "out", "anim", "fallen_apostle"), args.Length > 2 ? args[2] : null) ? 0 : 1;
             }
+            if (args.Length >= 2 && args[0] == "--only" && args[1] == "black_hydra" && !(args.Length > 2 && (args[2] == "lair" || args[2] == "places")))
+            {
+                // --only black_hydra [look|idle|sleep|enter|walk|turn|roar|stun|cut|regrow|fall|riser|hydra_bite …]: the black hydra of the lake's bed, its looks and motions (out/anim/black_hydra/, BlackHydraMotions).
+                return Motions.BlackHydra(Path.Combine(FindFolder(Path.Combine("DevTools", "ArtPreview")), "out", "anim", "black_hydra"), args.Length > 2 ? args[2] : null) ? 0 : 1;
+            }
+            if (args.Length >= 2 && args[0] == "--only" && args[1] == "red_dragon")
+            {
+                // --only red_dragon [look]: the red dragon of the fallen star, its motions, effects and sounds (out/anim/red_dragon/, RedDragonMotions).
+                return Motions.RedDragon(Path.Combine(FindFolder(Path.Combine("DevTools", "ArtPreview")), "out", "anim", "red_dragon"), args.Length > 2 ? args[2] : null) ? 0 : 1;
+            }
             if (args.Length == 2 && args[0] == "--only" && args[1] == "endings")
             {
                 // --only endings: the endings' pictures, the old king of the watchers and the four tunes (out/endings/, EB7).
@@ -269,6 +279,12 @@ namespace Game.Client
             }
 
             var lights = new WorldLights(tiles);
+            // --only black_hydra places: where its two finishers are, and their names (BlackHydraPlacesPreview).
+            if (args.Length == 3 && args[0] == "--only" && args[1] == "black_hydra" && args[2] == "places")
+                return BlackHydraPlacesPreview.Write(Path.Combine(FindFolder(Path.Combine("DevTools", "ArtPreview")), "out", "anim", "black_hydra"));
+            // --only black_hydra lair: the bed of its lake, black and cleared (BlackHydraLairPreview).
+            if (args.Length == 3 && args[0] == "--only" && args[1] == "black_hydra" && args[2] == "lair")
+                return HydraLair(lights, monsters, Path.Combine(FindFolder(Path.Combine("DevTools", "ArtPreview")), "out", "anim", "black_hydra"));
             if (args.Length == 2 && args[0] == "--only" && args[1] == "flat")
             {
                 string flatOut = Path.Combine(FindFolder(Path.Combine("DevTools", "ArtPreview")), "out");
@@ -509,7 +525,7 @@ namespace Game.Client
         static readonly string[] BossIds = { "cave_warden", "crystal_queen", "lava_titan", "void_lord", "tide_serpent", "antlion", "mad_general", "crown_wraith", "silk_mother" };
 
         // The bosses that joined later: only the songs of their finishers are written (MusicArt.HasFinale).
-        static readonly string[] LaterBossIds = { "shrine_samurai", "black_knight", "vein_eater", "gate_twins", "royal_colossus", "plague_marshal", "void_devourer", "fallen_apostle", "old_demon_king", "hero_kyle" };
+        static readonly string[] LaterBossIds = { "shrine_samurai", "black_knight", "vein_eater", "gate_twins", "royal_colossus", "plague_marshal", "void_devourer", "fallen_apostle", "old_demon_king", "hero_kyle", "red_dragon", "black_hydra" };
 
         // How long a sound may last: two seconds, but for the few that run the length of a longer moment on the screen (a
         // boss's entrance, a finisher's wind-up), each by its own length.
@@ -532,6 +548,12 @@ namespace Game.Client
             Sound.WhaleBreath => 3.5f,
             Sound.WhaleWorldCharge => 3.3f,
             Sound.WhaleFall => 3.1f,
+            Sound.DragonRoar => 2.15f,
+            Sound.DragonFall => 3.45f,
+            Sound.DragonRainCharge => 2.2f,
+            Sound.DragonNovaCharge => 2.15f,
+            Sound.HydraFall => 3.35f,
+            Sound.HydraClear => 2.95f,
             _ => 2,
         };
 
