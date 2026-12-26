@@ -94,6 +94,9 @@ def lay(code, video, start):
     # A clip passes from pose to pose through a few smeared frames: sharper ones beside them are taken when there are any.
     noise = np.array([lone(v) for v in video])
     unlike = unlike + 0.6 * np.maximum(0, noise - np.median(noise))
+    # On the head it shows the most.
+    noise = np.array([lone(np.where(head(v)[..., None], v, 0)) for v in video])
+    unlike = unlike + 0.4 * np.maximum(0, noise - np.median(noise) - 0.05)
     unlike = unlike + 0.08 * np.array([[stains(code[start + i], v).sum() for v in video] for i in range(n)])
     pace = (m - 1) / max(1, n - 1)
     cost = np.full((n, m), 1e9)
@@ -131,14 +134,18 @@ def hilt(tile):
     return solid(tile) & (tile[..., 0] > 150) & (tile[..., 2] < 90)
 
 
+def head(tile):
+    """Where the head is: the top of what stands in the middle."""
+    top = np.nonzero(solid(tile)[:, TILE // 2 - 6:TILE // 2 + 7])[0]
+    where = np.zeros(tile.shape[:2], bool)
+    if len(top):
+        where[top.min():top.min() + 17, TILE // 2 - 10:TILE // 2 + 11] = True
+    return where
+
+
 def stains(code, tile):
     """The pixels of the head that took the hilt's colours, where the code's frame has no hilt near."""
-    top = np.nonzero(solid(tile)[:, TILE // 2 - 6:TILE // 2 + 7])[0]
-    if not len(top):
-        return np.zeros(tile.shape[:2], bool)
-    head = np.zeros(tile.shape[:2], bool)
-    head[top.min():top.min() + 17, TILE // 2 - 10:TILE // 2 + 11] = True
-    return hilt(tile) & head & ~ndimage.binary_dilation(hilt(code), np.ones((3, 3)), 2)
+    return hilt(tile) & head(tile) & ~ndimage.binary_dilation(hilt(code), np.ones((3, 3)), 2)
 
 
 def clean(code, tile):
@@ -252,7 +259,8 @@ def film(hero, clip, first, last, prompt, length, seed):
 
 
 def one(hero, work, skill, view, a):
-    action, held, via, low, key = a["action"], *(int(a.get(k) or 0) for k in ("held", "via", "low", "key"))
+    # A frame number may differ by view: "9/12" is 9 for the first of VIEWS and 12 for the second.
+    action, held, via, low, key = a["action"], *(int((a.get(k) or "0").split("/")[-1 if view != "Side" else 0]) for k in ("held", "via", "low", "key"))
     code, frames = tiles(os.path.join(hero, "code", view, skill + ".png")), frames_of(hero, skill)
     name = f"{view}_{skill}"
     path, tries = note(work, name)
