@@ -41,7 +41,7 @@
  },
  "black_rain": {
   "title": "검은 비: 머리를 젖혔다가 뿜기",
-  "state": "눈 점검",
+  "state": "합격",
   "picked": 1,
   "missing": [],
   "tries": [
@@ -54,7 +54,8 @@
     "size": "960x816",
     "seconds": 133,
     "mark": 1.0,
-    "faults": []
+    "faults": [],
+    "eye": "ok"
    }
   ]
  },
