@@ -135,11 +135,11 @@ namespace Game.Client
                 {
                     // A hawk's wings open where they stood and close where they come to.
                     float go = Out(U(t, 0, 0.2f)), from = -c.Length, x = dx * from * (1 - go), y = Body + 6 + dy * from * (1 - go);
-                    Aura(o, ArcherWind, 120, x, y, 0.7f * (1 - U(t, 0.2f, 0.55f)), true);
-                    ArcherThrow(o, ArcherWind, t, 0, 0.4f, dx * from, Body + dy * from, face + 180, 104, 26);
+                    Aura(o, ArcherWind, 144, x, y, 0.85f * (1 - U(t, 0.2f, 0.55f)), true);
+                    ArcherThrow(o, ArcherWind, t, 0, 0.4f, dx * from, Body + dy * from, face + 180, 116, 28);
                     ArcherBeam(o, ArcherWind, t, 0.02f, 0.46f, dx * (from - 20), Body - 4 + dy * (from - 20), face, Math.Max(96, c.Length + 60), 0.9f, true, 0.2f, seed);
-                    ArcherHawk(o, SkillFxArt.ArcGlides, 104 + 24 * go, x, y + 8, 0.9f, U(t, 0.24f, 0.56f), ArcherFar, ArcherLeaf);
-                    ArcherThrow(o, ArcherLeaf, t, 0.2f, 0.36f, 0, Body, face, 112, 34);
+                    ArcherHawk(o, t < 0.06f ? SkillFxArt.ArcRears : t < 0.12f ? SkillFxArt.ArcHalf : t < 0.22f ? SkillFxArt.ArcBeats : SkillFxArt.ArcGlides, 112 + 28 * go, x, y + 8, 0.95f, U(t, 0.24f, 0.56f), 0, ArcherLeaf);
+                    ArcherThrow(o, ArcherLeaf, t, 0.2f, 0.36f, 0, Body, face, 124, 36);
                     Surge(o, ArcherWind, t, 0.2f, 0.4f, 58);
                     ArcherPlumes(o, 4, t, 0.2f, 0.7f, 0, Body + 26, 90, 34, seed, 24);
                     break;
@@ -174,17 +174,25 @@ namespace Game.Client
                 case "eagle_eye":
                 {
                     // The hawk passes over, and its eye opens above the one it lends it to.
-                    const float open = 0.3f;
+                    const float open = 0.3f, EagleUp = 38;
                     float x = c.AwayX, y = c.AwayY, wing = U(t, 0, 0.42f);
                     Night(o, FxRamp.Night, t, 0, 0.1f, 0.9f, 0.4f, 0.55f);
-                    if (t < 0.42f) ArcherHawk(o, SkillFxArt.ArcGlides, 256, x + (wing - 0.5f) * 210, y + 66 - 16 * (float)Math.Sin(wing * Math.PI), 0.9f, U(wing, 0.7f, 1), ArcherDeep, ArcherLeaf);
+                    if (t < 0.42f) ArcherHawk(o, SkillFxArt.ArcBeating(t + 0.36f, 0.42f), 256, x + (wing - 0.5f) * 210, y + 44 - 14 * (float)Math.Sin(wing * Math.PI), 0.9f, U(wing, 0.7f, 1), ArcherDeep, ArcherLeaf);
                     Aura(o, ArcherGold, 256, x, y + 46, 0.85f * U(t, open - 0.1f, open + 0.05f) * (1 - U(t, 0.8f, 1.25f)), true);
                     if (t >= 0.18f)
                     {
                         int lid = t < open - 0.04f ? 0 : t < open ? 1 : t < open + 0.05f ? 2 : In(t, 0.7f, 0.76f) ? 1 : 3;
-                        ArcherPiece(o, ArcherGold, SkillFxArt.ArcEye + lid, 224, x, y + 52, U(t, 0.16f, 0.22f), U(t, 0.94f, 1.3f), 0, true, ArcherFar);
+                        ArcherPiece(o, ArcherGold, SkillFxArt.ArcEye + lid, 224, x, y + EagleUp, U(t, 0.16f, 0.22f), U(t, 0.94f, 1.3f), 0, true, ArcherFar);
                     }
-                    Flare(o, ArcherGold, t, open + 0.03f, 0.3f, 192, x, y + 52, seed, 0.9f, true);
+                    if (SkillFxArt.ArcPainted && t >= open + 0.05f && !In(t, 0.7f, 0.76f))
+                    {
+                        // Its eyes, brighter than its face, and a spark in each as they open.
+                        float look = 1 - U(t, 0.94f, 1.15f);
+                        for (int k = -1; k < 2; k += 2) Aura(o, ArcherGold, 64, x + 28 * k + 3, y + EagleUp + 5, look * 0.8f, true);
+                        ArcherPiece(o, ArcherGold, SkillFxArt.ArcEye + SkillFxArt.ArcGaze, 224, x, y + EagleUp, look, 0, 0, true, 0xFFFFFF);
+                        for (int k = -1; k < 2; k += 2) Flare(o, ArcherGold, t, open + 0.05f, 0.26f, 72, x + 28 * k + 3, y + EagleUp + 5, seed + k, 1);
+                    }
+                    Flare(o, ArcherGold, t, open + 0.03f, 0.3f, 192, x, y + EagleUp + 6, seed, 0.9f, true);
                     Surge(o, ArcherLeaf, t, 0, 0.36f, 74, x, y);
                     Surge(o, ArcherGold, t, open + 0.03f, 0.6f, 160, x, y);
                     Tide(o, ArcherGold, t, open + 0.03f, 0.45f, 0.26f);
@@ -244,8 +252,8 @@ namespace Game.Client
                     Aura(o, ArcherLeaf, 320, x, y + 40, 0.8f * U(t, 0, 0.12f) * (1 - U(t, 0.9f, 1.3f)), true);
                     Aura(o, ArcherGold, 128, x, y + Body, 0.8f * (1 - U(t, 0.1f, 0.4f)), true);
                     if (t >= 0.02f && t < beat) ArcherHawk(o, SkillFxArt.ArcRears, 112 + 80 * rise, x, y + 18 + 4 * rise, 0.95f, 0, ArcherDeep);
-                    else if (t >= beat && t < gone) ArcherHawk(o, SkillFxArt.ArcGlides, 224, x, y + 2 + 8 * U(t, beat, gone), 0.95f, 0, ArcherShade);
-                    else if (t >= gone) ArcherHawk(o, SkillFxArt.ArcRears, 224, x, y + 14 + 50 * U(t, gone, 1.36f), 0.95f, U(t, gone + 0.1f, 1.36f), ArcherDeep);
+                    else if (t >= beat && t < gone) ArcherHawk(o, SkillFxArt.ArcBeating(t - beat, gone - beat), 224, x, y + 2 + 8 * U(t, beat, gone), 0.95f, 0, ArcherShade);
+                    else if (t >= gone) ArcherHawk(o, SkillFxArt.ArcBeating(t - gone, gone - beat), 224, x, y + 10 + 54 * U(t, gone, 1.36f), 0.95f, U(t, gone + 0.1f, 1.36f), ArcherDeep);
                     for (int k = 0; k < 3; k++)
                     {
                         float at = k == 0 ? up : k == 1 ? beat : gone;
@@ -425,8 +433,8 @@ namespace Game.Client
                 ArcherHoop(o, t, SkyLast + 0.03f * k, 0.9f, x, y, face, size * 1.45f, 1, ramp, true, 0.2f);
             }
             // The hawk over it, dim, its wings from edge to edge.
-            if (In(t, 0.5f, SkyLast)) ArcherHawk(o, SkillFxArt.ArcGlides, 224, 0, 2 + 6 * U(t, 0.5f, SkyLast), 0.9f * U(t, 0.5f, 0.75f), 0, ArcherShade, ArcherGold);
-            else if (In(t, SkyLast, SkyEnd)) ArcherHawk(o, SkillFxArt.ArcRears, 256, 0, 10 + 22 * U(t, SkyLast, SkyEnd), 0.95f, U(t, SkyLast + 0.35f, SkyEnd - 0.4f), ArcherDeep, ArcherGold);
+            if (In(t, 0.5f, SkyLast)) ArcherHawk(o, SkillFxArt.ArcBeating(t - 0.16f, 0.68f), 224, 0, 2 + 6 * U(t, 0.5f, SkyLast), 0.9f * U(t, 0.5f, 0.75f), 0, ArcherShade, ArcherGold);
+            else if (In(t, SkyLast, SkyEnd)) ArcherHawk(o, t < SkyLast + 0.08f ? SkillFxArt.ArcBeats : t < SkyLast + 0.15f ? SkillFxArt.ArcHalf : SkillFxArt.ArcRears, 256, 0, 10 + 22 * U(t, SkyLast, SkyEnd), 0.95f, U(t, SkyLast + 0.35f, SkyEnd - 0.4f), ArcherDeep, ArcherGold);
             Drift(o, ArcherGold, SkillFxArt.Falling, t, 0.6f, SkyLast - 0.1f, 320, 40, dx * 40, Body + dy * 40, 0.9f, 0.7f, true);
             // The whole line at once.
             ArcherBeam(o, ArcherWind, t, SkyLast, 0.9f, hx - dx * 110, hy - dy * 110, face, 448, 1, true, 0.3f, seed + 5);

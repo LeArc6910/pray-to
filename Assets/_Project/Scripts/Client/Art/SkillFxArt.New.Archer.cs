@@ -21,7 +21,7 @@ namespace Game.Client
         {
             int kind = frame & ~255, one = frame & 7, worn = frame >> 3 & 3;
             image = kind == ArcBow ? ArcherBow(r, size, one, worn)
-                : kind == ArcHawk ? ArcherHawk(r, size, one, worn)
+                : kind == ArcHawk ? FigurePictures.Has(ArcHawkFile) ? ArcherPaintedHawk(r, size, one, worn) : ArcherHawk(r, size, one > ArcStoops ? ArcGlides : one, worn)
                 : kind == ArcArrow ? ArcherArrow(r, size, worn)
                 : kind == ArcLine ? ArcherLine(r, size, one, worn)
                 : kind == ArcRing ? ArcherRing(r, size, one, worn)
@@ -30,7 +30,7 @@ namespace Game.Client
                 : kind == ArcFeather ? ArcherFeather(r, size, one, worn)
                 : kind == ArcFlock ? ArcherFlock(r, size, one, worn)
                 : kind == ArcJaw ? ArcherJaw(r, size, one, worn)
-                : ArcherEye(r, size, one, worn);
+                : FigurePictures.Has(ArcEyeFile) ? ArcherPaintedEye(r, size, one, worn) : ArcherEye(r, size, one, worn);
         }
 
         // An angle as a share (0 to 1) of an eighth of a turn's cycle.
@@ -91,7 +91,7 @@ namespace Game.Client
         // ---- the hawk ----
 
         // From the front, 224 across; its height is 0.8 of that, or 1.05 when it stoops.
-        public static int ArcHawkHeight(int pose, int size) => 2 * (int)(size * (pose == ArcStoops ? 0.62f : 0.78f) / 2);
+        public static int ArcHawkHeight(int pose, int size) => 2 * (int)(size * (pose == ArcStoops && !FigurePictures.Has(ArcHawkFile) ? 0.62f : pose == ArcStoops ? 0.9f : 0.78f) / 2);
 
         static PixelImage ArcherHawk(Rgba[] r, int size, int pose, int worn)
         {
