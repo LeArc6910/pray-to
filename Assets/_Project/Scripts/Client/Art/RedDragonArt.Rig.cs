@@ -45,6 +45,28 @@ namespace Game.Client
             return pose;
         }
 
+        // Set on someone: its head low and before it, where a sword finds it once it stoops, its tail out behind.
+        static readonly DragonPose Ready = MakeGuard();
+        public static DragonPose Guard() => Ready.Copy();
+
+        static DragonPose MakeGuard()
+        {
+            var pose = Stand();
+            pose[Joint.HeadAhead] = 5.6f;
+            pose[Joint.HeadUp] = 3.6f;
+            pose[Joint.HeadPitch] = -9;
+            pose[Joint.Jaw] = 6;
+            pose[Joint.TailOn] = 24;
+            pose[Joint.TailCurl] = 46;
+            for (int side = 0; side < 2; side++)
+            {
+                pose[Joint.WingUp0 + side * 3] = 40;
+                pose[Joint.WingBack0 + side * 3] = 30;
+                pose[Joint.WingOpen0 + side * 3] = 0.72f;
+            }
+            return pose;
+        }
+
         public static void Mix(DragonPose a, DragonPose b, float t, DragonPose into)
         {
             for (int i = 0; i < (int)Joint.Count; i++) into._at[i] = a._at[i] + (b._at[i] - a._at[i]) * t;

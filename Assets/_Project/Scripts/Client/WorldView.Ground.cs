@@ -305,6 +305,8 @@ namespace Game.Client
                 if (DrawKnightSlab(prop)) continue;
                 // The ore in the vein eater's belly goes round him (WorldView.VeinEater.cs).
                 if (prop.Kind == PropKind.Lode) continue;
+                // The red dragon's parts are drawn on it, and the stones of its star its own way (WorldView.RedDragon.Beats.cs).
+                if (DrawDragonProp(prop)) continue;
                 // The lava titan's boulders (WorldView.LavaTitan.Rocks.cs).
                 if (DrawTitanStone(prop)) continue;
                 // The cave warden's pillars (WorldView.Warden.Pillars.cs).
@@ -466,6 +468,7 @@ namespace Game.Client
                 _propsKnown.Remove(id);
             }
             ClearTitanStones();
+            ClearDragonStones();
         }
 
         // A trap or a spring a player laid: flat under everyone, a spring stretched to its reach, faded in.

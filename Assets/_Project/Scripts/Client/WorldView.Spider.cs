@@ -774,6 +774,8 @@ namespace Game.Client
             public int Frame = -1;
             // The apostle's (WorldView.FallenApostle.cs).
             public bool Apostle;
+            // The red dragon's (WorldView.RedDragon.cs): it goes on being posed as it goes down.
+            public Dragon Dragon;
             // The cave warden's fall (WorldView.Warden.cs) rather than the silk mother's.
             public bool Warden;
             // The crystal queen's (WorldView.CrystalQueen.cs), and whether its crystal has shattered yet.
@@ -836,6 +838,11 @@ namespace Game.Client
                 if (fall.Marshal)
                 {
                     if (!UpdateMarshalFall(fall)) _falls.RemoveAt(i);
+                    continue;
+                }
+                if (fall.Dragon != null)
+                {
+                    if (!UpdateDragonFall(fall)) _falls.RemoveAt(i);
                     continue;
                 }
                 if (fall.Apostle)

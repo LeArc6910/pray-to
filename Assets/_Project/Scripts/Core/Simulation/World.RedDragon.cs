@@ -24,7 +24,8 @@ namespace Game.Core
         // Shut away behind its scales in its last phase, its chest takes this much of a blow.
         const float ChestShut = 0.4f;
         const float DrawSeconds = 12, DrawAlone = 18, DrawSpine = 2, DrawNeeds = 0.22f, DrawBlast = 6;
-        const float PartStun = 3, NovaStun = 5, NovaNeeds = 0.15f;
+        public const float PartStun = 3, NovaStun = 5;
+        const float NovaNeeds = 0.15f;
         const float DragonTurn = 90, DragonTurnFast = 210;
 
         // Where a part is from the middle of the body: ahead, to its left, up; and its round. With its head low, or up.
@@ -62,6 +63,26 @@ namespace Game.Core
             if (deep <= give) return at;
             var side = new Vec2(-along.Y, along.X).Normalized;
             return at + (from.LengthSquared > 1e-4f ? from.Normalized : side) * deep;
+        }
+
+        // The same for one who only has its parts as they were told (WorldClient): where it stands and which way it lies are
+        // read off its tail and its chest. In the air it is in no one's way.
+        internal static Vec2 OutOfDragon(IReadOnlyList<PropState> props, Vec2 at, float radius, float give)
+        {
+            Vec2? tail = null, chest = null;
+            for (int i = 0; i < props.Count; i++)
+            {
+                if (props[i].Kind != PropKind.Limb) continue;
+                if ((props[i].Mark & 128) != 0) return at;
+                if ((props[i].Order & 15) == (int)DragonPart.Tail) tail = props[i].Position;
+                else if ((props[i].Order & 15) == (int)DragonPart.Chest) chest = props[i].Position;
+            }
+            if (!(tail is Vec2 behind) || !(chest is Vec2 before)) return at;
+            var (last, first) = (DragonForm[(int)DragonPart.Tail], DragonForm[(int)DragonPart.Chest]);
+            var lies = new Vec2(before.X - behind.X, (before.Y - behind.Y - (first.Up - last.Up) * DragonRise) / DragonFlat);
+            if (lies.Length < 1) return at;
+            var way = lies.Normalized;
+            return OutOfDragon(before - DragonOnGround(way, first.Ahead, first.Side) - new Vec2(0, first.Up * DragonRise), way, at, radius, give);
         }
 
         internal sealed class DragonBody : BossDevice
@@ -360,7 +381,8 @@ namespace Game.Core
                 }
                 if (Is(beat, "neck"))
                 {
-                    if (run == 0) _mouthWay = way;
+                    // Its body squares up to where it began; the neck does the sweeping.
+                    if (run == 0) _aim = _mouthWay = way;
                     return new[] { new DeviceSpot(Boss.Position + _mouthWay * 1.5f, _mouthWay) };
                 }
                 if (Is(beat, "ember")) return _embers.Select(e => new DeviceSpot(e, way)).ToList();
@@ -386,7 +408,7 @@ namespace Game.Core
 
             public override void Laid(Hazard hazard, BossBeat beat, int run)
             {
-                if (Is(beat, "neck")) _aim = hazard.Direction;
+                if (Is(beat, "puff") || Is(beat, "flame")) _aim = hazard.Direction;
                 if (Is(beat, "dive"))
                 {
                     _from = Boss.Position;

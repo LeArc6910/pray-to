@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace Game.Client
 {
@@ -314,6 +315,66 @@ namespace Game.Client
             Build(Easel, pose);
             Easel.End(into, white);
             return into;
+        }
+
+        // ---- A stone of the star ----
+
+        const int StoneWide = 58, StoneHigh = 66;
+        static readonly Rgba[] StarStone = Palette("0f090d", "1d1217", "30201f", "4a312b", "6a4a3e", "92705c", "c09a80");
+
+        // One of the stones standing about the crater (kind 0 to 3): cut flat on every side as something that broke is, dark,
+        // and split along its joins to the red in it. Its foot is the picture's bottom row.
+        public static PixelImage Stone(int kind)
+        {
+            var image = new PixelImage(StoneWide, StoneHigh);
+            var planes = new List<(Bone3 N, float D, int Id)>();
+            for (int i = 0; i < 15; i++)
+            {
+                float turn = i * 2.399963f + kind * 1.3f, up = -0.25f + 1.2f * i / 14f + 0.16f * (PixelNoise.Value(i, kind, 7) - 0.5f), flat = (float)Math.Sqrt(Math.Max(0.02f, 1 - up * up));
+                // Taller than it is wide, and leaning.
+                planes.Add((new Bone3((float)Math.Cos(turn) * flat, (float)Math.Sin(turn) * flat, up), 0.82f + 0.22f * PixelNoise.Value(i, kind, 11), i));
+            }
+            const float half = StoneWide / 2f;
+            for (int y = 0; y < StoneHigh; y++)
+                for (int x = 0; x < StoneWide; x++)
+                {
+                    float sx = (x + 0.5f - half) / 27f, sy = (y - 24) / 32f - 0.12f * (kind % 2 == 0 ? 1 : -1) * sx;
+                    // Looked down on from the south: from (across, up the picture) along the way in.
+                    float near = float.MinValue, far = float.MaxValue, second = float.MinValue;
+                    int face = -1;
+                    bool hit = true;
+                    foreach (var (n, d, id) in planes)
+                    {
+                        // The eye's ray: start (sx, sy up), going north and down.
+                        float start = n.X * sx + n.Y * sy * 0.5f + n.Z * sy * 0.86f, go = n.Y * 0.86f - n.Z * 0.5f;
+                        float left = d - start;
+                        if (Math.Abs(go) < 1e-4f) { if (left < 0) { hit = false; break; } continue; }
+                        float at = left / go;
+                        if (go < 0) { if (at > near) (second, near, face) = (near, at, id); else if (at > second) second = at; }
+                        else far = Math.Min(far, at);
+                    }
+                    if (!hit || near > far || face < 0) continue;
+                    var normal = planes[face].N;
+                    float light = 0.5f + 0.42f * (-0.5f * normal.X + 0.74f * normal.Z - 0.35f * normal.Y) + 0.14f * (PixelNoise.Value(x / 2, y / 2, kind) - 0.5f);
+                    int step = Math.Clamp((int)(light * 7.2f), 0, 6);
+                    // Where two of its faces meet: an edge that catches light, and by some of them the red showing through.
+                    float join = near - second;
+                    if (join < 0.045f) step = Math.Min(6, step + 1);
+                    var ink = StarStone[step];
+                    bool split = PixelNoise.Value(face, kind, 23) > 0.62f && join < 0.075f;
+                    if (split) ink = Hot[Math.Clamp(2 + (int)(3 * PixelNoise.Value(x / 3, y / 3, 31)), 0, 5)];
+                    else if (split || (PixelNoise.Value(face, kind, 23) > 0.62f && join < 0.13f)) ink = Skin[Math.Min(6, step + 1)];
+                    // Darker to its foot.
+                    if (y < 7 && !split) ink = StarStone[Math.Max(0, step - 2)];
+                    image[x, y] = ink;
+                }
+            for (int y = 0; y < StoneHigh; y++)
+                for (int x = 0; x < StoneWide; x++)
+                {
+                    if (image[x, y].A == 0) continue;
+                    if (x == 0 || y == 0 || x == StoneWide - 1 || y == StoneHigh - 1 || image[x - 1, y].A == 0 || image[x + 1, y].A == 0 || image[x, y - 1].A == 0 || image[x, y + 1].A == 0) image[x, y] = Edge;
+                }
+            return image;
         }
     }
 }

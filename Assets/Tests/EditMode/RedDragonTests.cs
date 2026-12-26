@@ -338,5 +338,22 @@ namespace Game.Core.Tests
             Assert.AreEqual(ground.Count, struck.Count);
             Assert.LessOrEqual(most, 16);
         }
+
+        // A guest walks round it where the host has it: read off its parts alone, its trunk is where its trunk is.
+        [Test]
+        public void ItsTrunkIsReadOffItsParts([Values(0, 1, 2, 3, 4, 5, 6, 7)] int turned)
+        {
+            var middle = new Vec2(20, 30);
+            var way = Vec2.FromAngle(turned * MathF.PI / 4 + 0.2f);
+            var told = new List<PropState>();
+            for (int i = 0; i < World.DragonParts; i++) told.Add(new PropState(i + 1, PropKind.Limb, World.DragonAt(middle, way, i, false), 1, 255, (byte)(i << 1)));
+            for (int x = -12; x <= 12; x++)
+                for (int y = -12; y <= 12; y++)
+                {
+                    var at = middle + new Vec2(x, y) * 0.5f;
+                    if (x == 0 && y == 0) continue;
+                    Assert.Less(Vec2.Distance(World.OutOfDragon(middle, way, at, World.PlayerRadius, World.TrunkGive), World.OutOfDragon(told, at, World.PlayerRadius, World.TrunkGive)), 0.02f, $"{x},{y}");
+                }
+        }
     }
 }

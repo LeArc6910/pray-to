@@ -106,6 +106,7 @@ namespace Game.Client
             "black_knight" => ShotElement.Stone,
             "royal_colossus" => ShotElement.Cog,
             "void_devourer" => ShotElement.Void,
+            "red_dragon" => ShotElement.Lava,
             "fallen_apostle" => ShotElement.Feather,
             "old_demon_king" => ShotElement.Blackfire,
             _ => ShotElement.Ember,
