@@ -83,7 +83,7 @@ namespace Game.Client
                 stamps.Clear();
                 SkillFx.Stamps(program, skill, c, t, stamps);
                 most = Math.Max(most, stamps.Count);
-                foreach (var stamp in stamps) SkillFxArt.Draw(stamp.Shape, stamp.Ramp, stamp.Size, stamp.Frame);
+                foreach (var stamp in stamps) if (stamp.Shape != FxShape.Veil && stamp.Shape != FxShape.Shake) SkillFxArt.Draw(stamp.Shape, stamp.Ramp, stamp.Size, stamp.Frame);
             }
             return (most, life);
         }
