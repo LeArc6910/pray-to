@@ -653,7 +653,9 @@ namespace Game.Core.Tests
             Assert.AreEqual(36, story.Steps[32].Next, "chapter 5 goes on to chapter 6 (EB0)");
             Assert.AreEqual("black_knight", story.Steps[36].Boss, "chapter 6 opens with the black knight (Docs/Scenario.md 4.11)");
             Assert.AreEqual(40, story.Steps[36].Level, "at level 40");
-            Assert.AreEqual(59, story.Steps.Count, "steps 1~59 so far (60~64 come with chapter 8, EB8)");
+            Assert.AreEqual(60, story.Steps.Count, "steps 1~60 so far (61~64 come with EB9)");
+            Assert.AreEqual("red_dragon", story.Steps[58].Boss, "the red star calls after every ending (EB8)");
+            Assert.AreEqual(59, story.Steps[58].Next, "and goes home");
             Assert.AreEqual("void_lord", story.Steps[31].Boss);
 
             var host = Host();

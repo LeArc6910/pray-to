@@ -43,6 +43,7 @@
 | **카일(후, 7.7)** | **0 / 6 / 16** | **0 / 0 / 3** | 85% · 57% · 4.1 | 100% · 5.7 | 11 · 0 | 5.4배 |
 | **모르비스(후, 7.7)** | **0 / 2 / 10** | **0 / 0 / 3** | 68% · 45% · 5.0 | 100% · 15.0 | 5 · 0 | 5.7배 |
 | **포식자(후, 7.7)** | **0 / 0 / 12** | **0 / 0 / 3** | 65% · 51% · 5.0 | 99% · 13.3 | 11 · 0 | 4.8배 |
+| **붉은 별의 용(새로, 2026-12-26)** | **0 / 0~2 / 13~15** | **0 / 0 / 3** | 85% · 60% · 6.5 | 100% · 12.0 | 8 · 1(8판) | 재지 않음 |
 
 "후" 줄은 2026-12-24에 최신 main에서 한꺼번에 다시 잰 값이다(시드 1). 4절에 적힌 값과 다른 것은 포식자의 봇 칸뿐이다(4.6절은 12 · 0, 4.0배. 7.1절). 사도는 그 뒤 약점을 고치고 다시 잰 값이고(7.6절), 옛 마왕·쌍둥이·카일·모르비스·포식자는 좁은 평타를 넓히고 다시 잰 값이다(7.7절). 한 방의 피해나 봇 승률이 아니라 앞의 두 칸이 판정이다. 4절의 봇 표는 다시 만든 직후에 잰 값이고, 가장 새 값은 이 표다. 봇 칸은 참고로만 둔다(받은 피해 = 늘 구르는 봇이 한 판에 받은 피해 ÷ 최대 생명력). 예를 들어 거신은 봇이 14판밖에 못 이겼지만 시곗바늘 하나 때문이고, 나머지 패턴은 모두 쉬움이다.
 
@@ -347,6 +348,7 @@
 | 모르비스 | **썩는 바닥**: 바닥이 썩어 줄고, 쥐 더미를 깨면 되살아난다 | 길 관리 |
 | 포식자 | **삼키고 뱉기**: 바닥을 삼켜 구멍을 내고 삼킨 것을 다른 데 뱉는다 | 땅 모양 |
 | 사도 | **빛과 박힌 깃**: 박힌 깃이 빛이 옮겨 간 석등으로 되돌아온다 | 지나갈 길 |
+| 붉은 별의 용 | **부위 파괴와 달아오름**: 부순 부위의 기술이 약해지고, 달아오른 부위를 못 깎으면 터진다 | 어디를 때릴지 |
 
 ### 봇 승률 (참고 지표 하나)
 
@@ -411,6 +413,7 @@
 | 옛 마왕 | 검은 불꽃 | 검은 불 / **보라** |
 | 포식자 | 이빨 | 보라 / 얼음 |
 | 사도 | 깃 | 그늘 / 빛 |
+| 붉은 별의 용 | 비늘(몸) · 불꽃(숨결·가슴·초신성) · 별(운석·사슬·별비) | 핏빛 / 불 |
 
 - 확인: `ArtPreview -- --only bossfx <보스>`가 네 모양의 층을 줄로 그린다. 움직이는 것은 `ArtPreview/PatternStage -- <보스> [공격] --sheet`(먼저 Release로 빌드). 웹 점검 상태에 `surges`(떨어진 박자 수)와 `repeats`(다시 온 수)가 있다
 - 통신은 `HazardState.Beat` 한 바이트(0.174.0)
@@ -939,6 +942,7 @@
 | 모르비스 | `World.PlagueMarshal.cs` `WorldView.PlagueMarshal.cs` `Art/PlagueMarshal*.cs` `Art/BossFx.PlagueMarshal.cs` `ArtPreview/PlagueMarshalMotions.cs` | `swarm` | `PlagueMarshalTests` |
 | 포식자 | `World.VoidDevourer*.cs` `WorldView.VoidDevourer*.cs` `Art/VoidDevourer*.cs` `ArtPreview/VoidDevourerMotions.cs` | `devourer` | `VoidDevourerTests` |
 | 사도 | `World.FallenApostle*.cs` `WorldView.FallenApostle*.cs` `Art/FallenApostle*.cs` `Art/BossFx.FallenApostle.cs` `ArtPreview/FallenApostleMotions.cs` | `apostle` | `FallenApostleTests` |
+| 붉은 별의 용 | `World.RedDragon*.cs` `WorldView.RedDragon*.cs` `Art/RedDragon*.cs` `Art/BossFx.RedDragon.cs` `ArtPreview/RedDragon*.cs` | `dragon` | `RedDragonTests` |
 
 공통 파일에서 고쳐도 되는 자리(푸시 전 `git fetch` 뒤 `git rebase origin/main`, 부딪히면 양쪽 다 남긴다):
 

@@ -39,6 +39,9 @@ namespace Game.Client
         Grass,
         // Specks of light that hang in a beam and climb out of it.
         Mote,
+        // Scales thrown up off the floor turning over, dark on one side and red-hot on the other, fire where they were (the
+        // red dragon's).
+        Scale,
     }
 
     // A boss's look for its beats. Glow is the light's and the sparks' ramp, Echo what a beat that comes again
@@ -91,6 +94,14 @@ namespace Game.Client
                     return attack is "tail_lash" or "swallow" or "isle_crash" or "world_swallow"
                         ? new SurgeTheme(SurgeMotif.Star, FxRamp.Night, FxRamp.Cold, FxRamp.Night)
                         : new SurgeTheme(SurgeMotif.Star, FxRamp.Cold, FxRamp.Night, FxRamp.Spirit);
+
+                case "red_dragon":
+                    // Fire where its fire goes; where its own weight comes down, scales and what burns under them.
+                    return attack is "dragon_breath" or "dragon_heart" or "red_nova"
+                        ? new SurgeTheme(SurgeMotif.Flame, FxRamp.Fire, FxRamp.Fire, FxRamp.Danger)
+                        : attack is "dragon_meteor" or "star_chain" or "star_draw" or "star_rain"
+                        ? new SurgeTheme(SurgeMotif.Star, FxRamp.Danger, FxRamp.Fire, FxRamp.Danger)
+                        : new SurgeTheme(SurgeMotif.Scale, FxRamp.Blood, FxRamp.Fire, FxRamp.Danger);
 
                 case "fallen_apostle":
                     return new SurgeTheme(SurgeMotif.Feather, FxRamp.Shade, FxRamp.Holy, FxRamp.Holy);
@@ -241,6 +252,13 @@ namespace Game.Client
                     // Down out of the dark, fewer than the rest and each brighter as it nears the floor.
                     if (i % 2 == 0) Put(o, FxShape.Glint, i % 4 == 0 ? c.Glow : c.Ramp, Odd(3 + 6 * u), 0, x, y + 22 * (1 - u), Math.Min(1, 3 * u) * (0.4f + 0.6f * p));
                 }
+                else if (motif == SurgeMotif.Scale)
+                {
+                    // Grit jumping where the weight is about to come down, a coal among it here and there.
+                    float hop = 9 * p * Sin(180 * u);
+                    if (i % 3 == 0) Put(o, FxShape.Ember, c.Glow, 5, 0, x, y + 1.6f * hop, alpha, 90);
+                    else Put(o, FxShape.Chunk, FxRamp.Dust, Even(3 + 3 * p), i & 3, x, y + hop, Math.Min(1, 3 * u) * (0.4f + 0.6f * p), 40 * i);
+                }
                 else if (motif == SurgeMotif.Mote) Put(o, FxShape.Ember, c.Ramp, 5, u < 0.5f ? 0 : 1, x, y + 12 * u, alpha, 90);
                 else if (motif == SurgeMotif.Blade || motif == SurgeMotif.Grass) Put(o, FxShape.Streak, c.Glow, Even(8 + 8 * p), 1, x, y + 8 * (1 - u), alpha, way + 90);
                 else if (motif == SurgeMotif.Gear) Put(o, FxShape.Glint, c.Ramp, Odd(5 + 4 * p), 0, x, y, alpha);
@@ -343,6 +361,15 @@ namespace Game.Client
                     if (u < 0.22f) Put(o, FxShape.Streak, c.Glow, Even(tall * 1.1f), 1, x, y + tall * (1.6f - 6 * u), 1, 90);
                     else if (i % 3 != 2) Put(o, FxShape.Glint, i % 2 == 0 ? c.Glow : c.Ramp, Odd(tall * 0.95f * (1.1f - 0.7f * u)), 0, x, y + 3 * u, fade);
                     break;
+                case SurgeMotif.Scale:
+                {
+                    // Up, over and down again: dark, then its hot side, then dark.
+                    float hop = 4 * tall * 1.15f * u * (1 - u), turn = 540 * u + 70 * i;
+                    bool hot = ((int)(turn / 180) & 1) == 0;
+                    if (i % 4 == 3) Tongue(o, x, y, tall * 0.8f, u, i, c.Glow);
+                    else Put(o, FxShape.Shard, hot ? c.Glow : c.Ramp, Even(tall * 0.62f * grown * (0.55f + 0.45f * Math.Abs(Cos(turn)))), i % 3 == 0 ? 1 : 0, x + Cos(way) * 9 * u, y + 3 + hop, fade, way + turn);
+                    break;
+                }
                 case SurgeMotif.Grass:
                     // Cut off where the edge went by, up and over, and down the way the blow ran.
                     if (i % 2 == 0) Put(o, FxShape.Streak, c.Ramp, Even(5 + tall * 0.25f), 1, x + Cos(way) * 16 * Out(u), y + Sin(way) * 16 * Out(u) + 4 * 15 * u * (1 - u), fade, way + 60 + 260 * u * (i % 4 == 0 ? 1 : -1));
@@ -425,6 +452,11 @@ namespace Game.Client
                 case SurgeMotif.Star:
                     // Few, and they twinkle.
                     if (i % 2 == 0) Put(o, FxShape.Glint, i % 4 == 0 ? c.Glow : c.Ramp, Odd(tall * (0.45f + 0.35f * beat)), 0, x, y, fade * beat);
+                    break;
+                case SurgeMotif.Scale:
+                    // Splits in the floor still red inside, a scale stuck in it by some.
+                    Put(o, FxShape.Crack, i % 2 == 0 ? c.Glow : FxRamp.Danger, SkillFxArt.Step4(tall * 1.5f), SkillFxArt.SplitFrame(i, 1), x, y, fade * beat, way + 80 * lean, true);
+                    if (i % 3 == 0) Put(o, FxShape.Shard, c.Ramp, Even(tall * 0.7f), 0, x + 3, y + 3, fade, 90 + 60 * lean);
                     break;
                 case SurgeMotif.Grass:
                     // Where the blades came down.

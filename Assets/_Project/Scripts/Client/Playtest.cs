@@ -54,6 +54,7 @@ namespace Game.Client
     //                             boss <id> breakrats [n]   (EB4: n of the heaps the plague marshal scattered into broken)
     //                             boss <id> breaknests [n] | breakbanner   (EB4: n of its rat nests broken; one of its banners)
     //                             boss <id> breaklights [n]   (EB6: n of the lights in the devourer's belly put out, its holes given back)
+    //                             boss <id> breakpart <n>   (EB8: the nth part of the red dragon broken, World.DragonPart's order)
     //                             boss <id> fell   goto callspot <id>   (BE5: felled now, to its empty place; by it, for [부르기])
     //   drop item <base> [rarity] [sockets] | rune | potion <id> | material <id>   (at the player's feet)
     //   goto spawn | <dx> <dy> | boss <id> | arena <id> (its middle) | pool | biome <name> | tile <type> | near <type>
@@ -606,6 +607,8 @@ namespace Game.Client
                         var lights = world.Props.Where(p => p.Owner == boss.Id && p.Kind == PropKind.Belly).ToList();
                         foreach (var light in lights.Take(words.Length > 3 ? (int)Float(words[3]) : lights.Count)) world.ForceBreak(light);
                     }
+                    // boss <id> breakpart <n>: the nth part of the red dragon broken (EB8, 0 to 8 in World.DragonPart's order).
+                    else if (words[2] == "breakpart") world.ForcePart(boss, (int)Float(words[3]));
                     // boss <id> far: across its ground from the player, further than a screen is sent anything else (EB6).
                     else if (words[2] == "far")
                     {
@@ -3891,6 +3894,10 @@ namespace Game.Client
                     .Field("stills", root.View?.ApostleStills ?? 0).Field("glints", root.View?.ApostleGlints ?? 0).Field("shades", root.View?.ApostleShades ?? 0).Field("judged", root.View?.ApostleJudged ?? 0).Field("name", root.View?.ApostleNameShown ?? false)
                     .Field("softShades", root.View?.ApostleSoftShades ?? 0).Field("raysStopped", root.View?.ApostleRaysStopped ?? 0).Field("greatPlumes", root.View?.ApostleGreatPlumes ?? 0)
                     .Field("fell", root.View?.ApostleFell ?? 0).Field("awakening", fighting?.Awakening ?? 0).Raw('}'));
+                // EB8 (the red dragon, sweep.js "dragon"): its rows drawn, what it does, its ten parts whole (1) or broken (0) in
+                // World.DragonPart's order, how many broke, and the bars over them.
+                json.Field("dragon", new Json('{').Field("drawn", root.View?.DragonDrawn ?? 0).Field("does", root.View?.DragonDoes ?? "").Field("parts", root.View?.DragonPartsShown ?? "")
+                    .Field("breaks", root.View?.DragonBreaks ?? 0).Field("bars", GameRoot.DragonPartBars).Field("awakening", fighting?.Awakening ?? 0).Raw('}'));
                 // EB5 (the old demon king): his memories lit, the hall's floor changed and the sky seen through it, shadows that
                 // walk behind, the child he plays and what striking her gave him, mirrors broken, the night and its lantern.
                 json.Field("shadow", new Json('{').Field("memories", root.View?.DemonMemoriesLit ?? 0).Field("blows", root.View?.DemonBlowsShown ?? 0)

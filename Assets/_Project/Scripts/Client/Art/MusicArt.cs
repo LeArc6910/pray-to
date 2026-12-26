@@ -506,6 +506,14 @@ namespace Game.Client
                 Lead = Wave.Bell, LeadOctave = 1, LeadVolume = 0.22f, LeadDouble = 0.06f, Arp = Wave.Triangle, ArpRate = 4, ArpVolume = 0.085f, Rest = 0.3f,
                 Pad = Wave.Saw, PadVolume = 0.085f, Kick = "x..x....x.......", Snare = "............X...", Tom = "..........x...xx", Tek = "....x.......x...", Echo = 0.4f, Seed = 50,
             },
+            // The dragon of the red star (EB8): something very heavy walking, on a horn's two notes, with a saw under it that
+            // hardly moves and high bells falling out of the sky over the top.
+            "red_dragon" => new Style
+            {
+                Bpm = 132, Root = 36, Scale = Phrygian, Chords = new[] { 0, 0, 1, 0, 5, 4, 1, 0 }, BarsPerChord = 2, Bars = 16, Bass = Wave.Saw, BassNotes = 4, BassVolume = 0.24f,
+                Lead = Wave.Saw, LeadOctave = 1, LeadVolume = 0.13f, LeadDouble = 0.06f, Arp = Wave.Bell, ArpRate = 2, ArpVolume = 0.07f, ArpOctave = 2, Rest = 0.4f,
+                Pad = Wave.Saw, PadVolume = 0.07f, Kick = "x...x..xx...x...", Snare = "....x.......x...", Tom = "x..x..x.x..x..xx", Tek = "..x...x...x...x.", Echo = 0.28f, Seed = 80,
+            },
             // The old demon king (EB5): the lullaby of a child's music box, slow and mostly silence, with a pipe organ's
             // held chords and its pedal under it instead of a band.
             "old_demon_king" => new Style

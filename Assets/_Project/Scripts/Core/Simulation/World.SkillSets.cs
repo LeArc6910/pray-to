@@ -27,7 +27,7 @@ namespace Game.Core
         {
             if (player == null) return false;
             float reach = ClassRules.CombatRange * ClassRules.CombatRange;
-            foreach (var target in Targets())
+            foreach (var target in Targets(player.Position))
                 if ((target.Position - player.Position).LengthSquared <= reach) return true;
             return false;
         }

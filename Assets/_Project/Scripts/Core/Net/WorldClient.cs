@@ -1664,6 +1664,12 @@ namespace Game.Core
                     if (latest.Props != null)
                         foreach (var prop in latest.Props)
                             if (prop.Kind == PropKind.Pit) Position = World.PitStep(Map, Position, prop.Position, prop.Radius, _myDoors);
+                    // A dragon's trunk is not walked through.
+                    if (latest.Props != null && !Rolling)
+                    {
+                        var out_ = World.OutOfDragon(latest.Props, Position, World.PlayerRadius, World.TrunkGive);
+                        if (Vec2.Distance(out_, Position) > 1e-3f) Position = Collision.Resolve(Map, out_, World.PlayerRadius);
+                    }
                 }
             }
             if (!Map.InPocket(Position)) Visited = BiomeVisits.Mark(Visited, Biomes.At(Position));

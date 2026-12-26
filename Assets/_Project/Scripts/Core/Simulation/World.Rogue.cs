@@ -326,9 +326,9 @@ namespace Game.Core
             foreach (var boss in _bosses)
             {
                 if (boss.IsDead || !boss.CountedFor.Contains(player.Id)) continue;
-                float distance = Vec2.Distance(boss.Position, player.Position);
+                float distance = Vec2.Distance(boss.Meet(player.Position), player.Position);
                 if (distance > reach + boss.Definition.Radius || distance >= best) continue;
-                if (!Combat.InArc(player.Position, toward, boss.Position, boss.Definition.Radius, reach, StepCone)) continue;
+                if (!Combat.InArc(player.Position, toward, boss.Meet(player.Position, toward), boss.Definition.Radius, reach, StepCone)) continue;
                 best = distance;
                 bestBoss = boss;
                 bestEnemy = null;
@@ -404,7 +404,7 @@ namespace Game.Core
             }
             // A boss only picks again, from those not hidden.
             foreach (var boss in _bosses)
-                if (!boss.IsDead && Vec2.Distance(boss.Position, player.Position) <= radius + boss.Definition.Radius) boss.TargetId = 0;
+                if (!boss.IsDead && Vec2.Distance(boss.Meet(player.Position), player.Position) <= radius + boss.Definition.Radius) boss.TargetId = 0;
             if (player.Forked(skill, SkillForkRules.ToxicSmoke))
                 foreach (var (id, amount) in struck) Poison(player, id, amount * ToxicSmokeShare, slot + 1, false);
             if (player.Forked(skill, SkillForkRules.ThickSmoke))
@@ -471,7 +471,7 @@ namespace Game.Core
             }
             foreach (var boss in _bosses)
             {
-                if (boss.IsDead || !Combat.InArc(player.Position, player.Facing, boss.Position, boss.Definition.Radius, player.RadiusOf(skill), AssassinateArc)) continue;
+                if (boss.IsDead || !Combat.InArc(player.Position, player.Facing, boss.Meet(player.Position, player.Facing), boss.Definition.Radius, player.RadiusOf(skill), AssassinateArc)) continue;
                 HitBoss(player, boss, damage, critical, player.ContextFor(skill), slot + 1);
                 if (boss.IsDead) killed = true;
             }
@@ -508,7 +508,7 @@ namespace Game.Core
                 if (!enemy.IsDead && !enemy.Away && Vec2.Distance(enemy.Position, player.Position) <= reach + enemy.Definition.Radius)
                     targets.Add((enemy.Id, _deathMarks.ContainsKey(enemy.Id), enemy.Health / Math.Max(1, enemy.MaxHealth)));
             foreach (var boss in _bosses)
-                if (!boss.IsDead && boss.CountedFor.Contains(player.Id) && Vec2.Distance(boss.Position, player.Position) <= reach + boss.Definition.Radius)
+                if (!boss.IsDead && boss.CountedFor.Contains(player.Id) && Vec2.Distance(boss.Meet(player.Position), player.Position) <= reach + boss.Definition.Radius)
                     targets.Add((boss.Id, _deathMarks.ContainsKey(boss.Id), boss.Health / Math.Max(1, boss.MaxHealth)));
             state.Executions.Clear();
             if (targets.Count == 0) return;

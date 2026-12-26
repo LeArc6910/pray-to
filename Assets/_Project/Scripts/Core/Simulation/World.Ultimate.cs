@@ -30,6 +30,7 @@ namespace Game.Core
         static partial void FallenApostleUltimates(UltimateBook book);
         static partial void OldDemonKingUltimates(UltimateBook book);
         static partial void HeroKyleUltimates(UltimateBook book);
+        static partial void RedDragonUltimates(UltimateBook book);
 
         internal sealed class UltimateRule
         {
@@ -74,6 +75,7 @@ namespace Game.Core
             FallenApostleUltimates(book);
             OldDemonKingUltimates(book);
             HeroKyleUltimates(book);
+            RedDragonUltimates(book);
             return book;
         }
 

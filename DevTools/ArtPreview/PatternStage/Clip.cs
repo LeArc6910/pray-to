@@ -13,7 +13,7 @@ using UnityEngine;
 //
 //   ... -- <boss id> --clip <what>[,<what>...] [--face side|front|frontside|back|backside|left] [--phase n] [--portrait] [--frames folder] --out folder
 //
-// <what> is the id of an attack, or enter, walk, roar, stun or fall (last). Each is a film of the game's picture
+// <what> is the id of an attack, or enter, idle, walk, roar, hurt, stun or fall (last). Each is a film of the game's picture
 // (clip_<what>.mp4), one of the body alone (body_<what>.mp4) and a list of the pictures shown (clip_<what>.csv).
 namespace Game.Client
 {
@@ -32,7 +32,7 @@ namespace Game.Client
             var way = Faces[face];
             var body = Bodies.First(b => b.Definition.Id == id);
             var attack = body.Definition.Attacks.FirstOrDefault(a => a.Id == what);
-            if (attack == null && what != "enter" && what != "walk" && what != "roar" && what != "stun" && what != "fall") return false;
+            if (attack == null && what != "enter" && what != "idle" && what != "hurt" && what != "walk" && what != "roar" && what != "stun" && what != "fall") return false;
             if (what == "enter" && _boss.State != BossState.Dormant) return false;
             if (what != "enter") Prepare(id, attack, what == "roar" ? Math.Max(1, phase - 1) : phase, 0);
             float reach = attack == null ? 4.5f : Math.Clamp(attack.Shape == AttackShape.Cone ? attack.Radius * 0.7f : 5, body.Definition.Radius + 1.2f, 5);
@@ -46,7 +46,11 @@ namespace Game.Client
             _camera.aspect = _width / (float)_height;
             string name = $"{what}{tag}";
             using var movie = new Movie(Path.Combine(folder, $"clip_{name}.mp4"), _width, _height, FramesPerSecond, 3);
-            using var bare = new Movie(Path.Combine(folder, $"body_{name}.mp4"), BareSide, BareSide, FramesPerSecond, 3);
+            // The dragon is as long as the screen is wide: a wider picture of it, drawn as large as the others'.
+            bool wide = id == "red_dragon";
+            BareSide = wide ? 352 : 112;
+            BareLow = wide ? 70 : BareSide / 3;
+            using var bare = new Movie(Path.Combine(folder, $"body_{name}.mp4"), BareSide, BareSide, FramesPerSecond, wide ? 2 : 3);
             var log = new StringBuilder("t,state,key,flip,x,y\n");
             int filmed = 0, quiet = 0;
             var held = Follow;
@@ -94,6 +98,17 @@ namespace Game.Client
                     foreach (var b in Bodies) World.Hurt(b, (int)Math.Max(1, b.Health - b.MaxHealth * (line - 0.02f)));
                     for (int i = 0; i < Frames(ClipMost) && (i < Frames(0.8f) || body.State == BossState.Roar || body.State == BossState.Interlude); i++) Shoot(Vec2.Zero, true);
                     break;
+                case "idle":
+                    for (int i = 0; i < Frames(4); i++) Shoot(Vec2.Zero, false);
+                    break;
+                case "hurt":
+                    // Small blows while it stands: only the flinch, no phase and no broken part.
+                    for (int i = 0; i < Frames(2.8f); i++)
+                    {
+                        if (i % Frames(0.7f) == 0) World.Hurt(body, (int)Math.Max(1, body.MaxHealth * 0.002f));
+                        Shoot(Vec2.Zero, false);
+                    }
+                    break;
                 case "stun":
                     body.State = BossState.Stun;
                     body.StateTicks = World.Ticks(2.4f);
@@ -111,8 +126,14 @@ namespace Game.Client
                     }
                     break;
                 case "fall":
-                    foreach (var b in Bodies.ToList()) World.Hurt(b, (int)Math.Ceiling(b.Health));
-                    for (int i = 0; i < Frames(3); i++) Shoot(Vec2.Zero, true);
+                    // One blow takes no more than the part it lands on (World.RedDragon.cs): struck until it is dead.
+                    foreach (var b in Bodies.ToList())
+                        for (int i = 0; i < 60 && !b.IsDead; i++)
+                        {
+                            World.Hurt(b, (int)Math.Ceiling(b.Health));
+                            if (!b.IsDead) Shoot(Vec2.Zero, true);
+                        }
+                    for (int i = 0; i < Frames(wide ? 5.6f : 3); i++) Shoot(Vec2.Zero, true);
                     break;
                 default:
                     if (!World.ForceAttack(body, attack.Id)) return false;

@@ -305,6 +305,8 @@ namespace Game.Client
                 if (DrawKnightSlab(prop)) continue;
                 // The ore in the vein eater's belly goes round him (WorldView.VeinEater.cs).
                 if (prop.Kind == PropKind.Lode) continue;
+                // The red dragon's parts are drawn on it (WorldView.RedDragon.Beats.cs).
+                if (DrawDragonProp(prop)) continue;
                 // The lava titan's boulders (WorldView.LavaTitan.Rocks.cs).
                 if (DrawTitanStone(prop)) continue;
                 // The cave warden's pillars (WorldView.Warden.Pillars.cs).

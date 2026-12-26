@@ -180,6 +180,7 @@ namespace Game.Client
             int half = HalfShadeOf(hazard);
             int shown = step | (blink ? 256 : 0) | (lit ? 512 : 0) | (held ? 1024 : 0) | (storm ? _stormGround << 11 : half << 11);
             DimGlassMark(layer, hazard);
+            SinkDragonMark(layer, hazard);
             if (shown == layer.Shown) return;
             layer.Shown = shown;
             HazardArt.Warn(layer.Field, held ? WarnTone.Still : ToneOf(hazard), step / (float)HazardArt.FillSteps, blink, lit, layer.Buffer, true);
@@ -212,7 +213,7 @@ namespace Game.Client
         {
             // A beat's own layers go over whatever its boss lays (WorldView.Surge.cs).
             SurgeLands(hazard);
-            if (VeinEaterLanded(hazard) || KnightLanded(hazard) || SpiderLanded(hazard) || WardenLanded(hazard) || AntlionLanded(hazard) || SerpentLanded(hazard) || VoidLordLanded(hazard) || CrownWraithLanded(hazard) || LavaTitanLanded(hazard) || CrystalQueenLanded(hazard) || GeneralLanded(hazard) || GateTwinsLanded(hazard) || ColossusLanded(hazard) || KyleLanded(hazard) || VoidDevourerLanded(hazard) || MarshalLanded(hazard) || ApostleLanded(hazard) || DemonLanded(hazard)) return;
+            if (VeinEaterLanded(hazard) || KnightLanded(hazard) || SpiderLanded(hazard) || WardenLanded(hazard) || AntlionLanded(hazard) || SerpentLanded(hazard) || VoidLordLanded(hazard) || CrownWraithLanded(hazard) || LavaTitanLanded(hazard) || CrystalQueenLanded(hazard) || GeneralLanded(hazard) || GateTwinsLanded(hazard) || ColossusLanded(hazard) || KyleLanded(hazard) || VoidDevourerLanded(hazard) || MarshalLanded(hazard) || ApostleLanded(hazard) || DragonLanded(hazard) || DemonLanded(hazard)) return;
             if (ElementLanded(hazard)) return;
             BlastLanded(hazard, SurgeRamp(hazard));
         }

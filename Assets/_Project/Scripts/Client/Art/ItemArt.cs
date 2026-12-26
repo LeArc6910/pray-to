@@ -368,6 +368,40 @@ namespace Game.Client
             ".......g..",
         };
 
+        // The dragon's heart that will not cool (red_dragon): a splinter of it held in two black claws on a cord.
+        static readonly string[] HeartSplinter =
+        {
+            "m........m",
+            ".m......m.",
+            "..m....m..",
+            "...mMMm...",
+            "..LMggMm..",
+            ".LMgwgGMm.",
+            ".LMwwgGMm.",
+            ".LmgwgGmd.",
+            "..mGggGd..",
+            "..m.gG.d..",
+            "...mgGd...",
+            "....GG....",
+            ".....G....",
+        };
+
+        // Its eye set in a ring, the slit down the middle of it (red_dragon).
+        static readonly string[] EyeRing =
+        {
+            "..mMMMMm..",
+            ".MgwddgGm.",
+            ".MwgddgGm.",
+            "..mgddGm..",
+            "..LMmmMm..",
+            ".LM....mm.",
+            ".L......m.",
+            ".M......m.",
+            ".Mm....md.",
+            "..mm..dd..",
+            "...dddd...",
+        };
+
         // The old throne's (old_demon_king): his crown of horns with the fire in its brow, his black robe with its collar of
         // fur and red lining, the ring with the wedge of his house, and his sceptre gone to ash with the fire still in it.
         static readonly string[] HornCrown =
@@ -544,6 +578,14 @@ namespace Game.Client
                 (colors['g'], colors['G'], colors['B'], colors['b']) = (Rgba.Hex("#C8DC6A"), Rgba.Hex("#7FA03A"), Rgba.Hex("#C89A48"), Rgba.Hex("#8A6A2C"));
                 return PixelImage.FromRows(colors, Censer).Outlined(Outline);
             }
+            if (item.Id is "dragon_heartstone" or "dragon_ring")
+            {
+                bool ring = item.Id == "dragon_ring";
+                foreach (var (key, hex) in ring
+                    ? new[] { ('g', "#FFB43C"), ('G', "#D8641E"), ('w', "#FFF0B0"), ('L', "#E05A48"), ('M', "#B82A24"), ('m', "#7E1A1E"), ('d', "#33101A") }
+                    : new[] { ('g', "#FF9A3C"), ('G', "#C8341E"), ('w', "#FFF0B0"), ('L', "#6A5A62"), ('M', "#4A3C46"), ('m', "#33282F"), ('d', "#211820") }) colors[key] = Rgba.Hex(hex);
+                return PixelImage.FromRows(colors, ring ? EyeRing : HeartSplinter).Outlined(Outline);
+            }
             if (item.Id == "apostle_charm")
             {
                 (colors['g'], colors['G'], colors['L'], colors['B'], colors['b']) =
@@ -616,6 +658,8 @@ namespace Game.Client
             "void_devourer" => (Rgba.Hex("#7FE6FF"), Rgba.Hex("#223A8C")),
             // Spore green on rusted brass.
             "plague_marshal" => (Rgba.Hex("#A8C850"), Rgba.Hex("#6E5A2C")),
+            // A dragon's fire over its red scales.
+            "red_dragon" => (Rgba.Hex("#FFC36A"), Rgba.Hex("#A3201C")),
             // White feather light over violet black.
             "fallen_apostle" => (Rgba.Hex("#D6C0FF"), Rgba.Hex("#5A34A8")),
             // Violet fire over the red of his robe.
@@ -1531,6 +1575,26 @@ namespace Game.Client
 
 
         // A watering can (Ninja Adventure, pixel-boy and AAA, CC0, 2026-11-11, Docs/ArtSources.md).
+        // A scale off the red dragon: ribbed down the middle, a warm glow still along its root.
+        static readonly PixelImage DragonScale = PixelImage.FromRows(new Dictionary<char, Rgba>
+        {
+            ['L'] = Rgba.Hex("#F0705A"), ['M'] = Rgba.Hex("#C8322A"), ['m'] = Rgba.Hex("#8E1E22"), ['d'] = Rgba.Hex("#561620"),
+            ['g'] = Rgba.Hex("#FFC36A"), ['G'] = Rgba.Hex("#F07A2E"),
+        }, new[]
+        {
+            "...GggG...",
+            "..GMggMm..",
+            ".LMMLMMmm.",
+            "LMMMLMMmmd",
+            "LMMmLMMmmd",
+            "LMMMLMmmmd",
+            ".MMmLMmmd.",
+            ".MmMLMmmd.",
+            "..MmLmmd..",
+            "...mLmd...",
+            "....md....",
+        }).Outlined(Outline);
+
         // A black pinion the apostle left in the court: a pale quill down a dark vane, violet where the light catches it.
         static readonly PixelImage Feather = PixelImage.FromRows(new Dictionary<char, Rgba>
         {
@@ -1698,6 +1762,7 @@ namespace Game.Client
                 case "slime_gel": return Ramped(Goo, Ramp.Of("#8CD94D"));
                 // Hunting trophies (2026-11-27, Docs/Gear.md): a hide, a shell, a stinger, a hank of silk, a scale.
                 case "apostle_feather": return Feather;
+                case "dragon_scale": return DragonScale;
                 case "rat_pelt": return Ramped(Pelt, Ramp.Of("#9A7A5A"));
                 case "frost_pelt": return Ramped(Pelt, Ramp.Of("#D8ECF4"));
                 case "beetle_shell": return Ramped(Carapace, Ramp.Of("#6E8A4A"));

@@ -151,7 +151,7 @@
 
 ```
 dotnet build -c Release DevTools/ArtPreview/PatternStage
-# 동작 하나씩: enter(등장) walk stun(기절) roar(포효) fall(쓰러짐)과 공격 id. 가로, 휴대폰 세로
+# 동작 하나씩: enter(등장) idle(대기) walk hurt(맞음) stun(기절) roar(포효) fall(쓰러짐)과 공격 id. 가로, 휴대폰 세로
 dotnet run -c Release --no-build --project DevTools/ArtPreview/PatternStage -- <보스> --clip enter,walk,<공격>,stun,fall --out <폴더>
 dotnet run -c Release --no-build --project DevTools/ArtPreview/PatternStage -- <보스> --clip <공격> --portrait --out <폴더>
 # 싸움을 통째로 48초. 1절의 숫자를 재는 자료(motion_*.csv)와 영상
@@ -172,7 +172,7 @@ dotnet run -c Release --no-build --project DevTools/ArtPreview/PatternStage -- s
 
 **비교 페이지**("보스 모션 비교", 사람만 본다. 주소와 id는 저장소에 두지 않고 맡기는 글에 적는다)
 
-- 보스 하나 = 문서 하나(`motion/<id>`). 보스 세션은 자기 문서만 쓴다. 페이지(HTML)는 고치지 않는다. 문서가 없는 보스는 "준비 중"으로 나온다
+- 보스 하나 = 문서 하나(`motion/<id>`). 보스 세션은 자기 문서만 쓴다. 페이지(HTML)는 고치지 않는다. 문서가 없는 보스는 "준비 중"으로 나온다. 문서에 `picture`(`url`, `text`)를 넣으면 고른 시안 그림이 설명 아래에 나온다(새 보스)
 - 동작마다 칸 둘(지금 / 코드 모션)이고 시구레만 셋(로컬 AI 모션)이다. 화면은 셋: 가까이(`body`), 가로(`land`), 세로(`port`)
 - 사람이 고른 것은 `picks/<id>`(동작마다 `now|code|ai`, 보스 전체 의견 `note`), 동작 의견은 `comments/<id>--<동작>`에 저장된다. 세션은 읽기만 한다
 

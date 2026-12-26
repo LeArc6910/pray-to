@@ -33,6 +33,9 @@ dotnet run --project DevTools/ArtPreview -- --only plague_marshal [quick]
 dotnet run --project DevTools/CoreSandbox -- --boss 600 1 --boss-id void_devourer --arena form --gear stardust_sword,stardust_armor,stardust_helmet,stardust_boots,stardust_ring,stardust_amulet --classes warrior,fire_mage --reaction 0.5 --level 60 --build --awaken 5
 # 그 그림·모션 GIF·소리는 out/anim/void_devourer/. 종류를 하나만: sketch, sheet(모션마다 여덟 순간), gif, fx(공허·뱃속·숨·부위 없는 모습·각성), sound. 웹 점검 구역은 devourer
 dotnet run --project DevTools/ArtPreview -- --only void_devourer fx
+# 붉은 별의 용(EB8). 종류를 하나만: enter, idle, walk, turn, roar, stun, fall 또는 공격 id. 웹 점검 구역은 dragon
+dotnet run --project DevTools/ArtPreview -- --only red_dragon [enter|roar|stun|fall|idle|walk|turn|dragon_claw …]
+dotnet run --project DevTools/CoreSandbox -- --boss 600 1 --boss-id red_dragon --arena form --gear stardust_sword,stardust_armor,stardust_helmet,stardust_boots,stardust_ring,stardust_amulet --classes warrior,fire_mage --reaction 0.5 --level 60 --build
 # 검은 날개의 사도(EB10, 레벨 60). 그림·모션 GIF는 out/anim/fallen_apostle/. 종류를 하나만: look, sheet, turn, lair, gif. 웹 점검 구역은 apostle
 dotnet run --project DevTools/CoreSandbox -- --boss 600 1 --boss-id fallen_apostle --arena form --gear stardust_sword,stardust_armor,stardust_helmet,stardust_boots,stardust_ring,stardust_amulet --classes warrior,fire_mage --reaction 0.5 --level 60 --build
 dotnet run --project DevTools/ArtPreview -- --only fallen_apostle sheet
@@ -278,6 +281,8 @@ python3 -I DevTools/ArtImport/LocalAi/wan_put.py DevTools/ArtImport/LocalAi/shri
 dotnet run -c Release --project DevTools/ArtPreview/PatternStage -- <보스> --wide --out /tmp/persona
 python3 DevTools/ArtPreview/PatternStage/compare.py movies /tmp/persona /tmp/persona-mp4
 python3 DevTools/ArtPreview/PatternStage/compare.py version <보스> --root $PWD --notes 메모.json --table 판정.md --movies /tmp/persona-mp4 --assets 목록.json --out <보스>.json
+# 페이지에 남은 용량이 적으면 movies 끝에 --small(크기 3분의 2쯤, 오래 걸림). 필살기의 휴대폰 세로 영상도 넣으려면 version에 --phone-movies <폴더>
+python3 DevTools/ArtPreview/PatternStage/compare.py movies /tmp/persona /tmp/persona-mp4 --small
 # 필살기를 이름이 뜨는 1초부터(--announce), 휴대폰 세로 화면으로(--portrait)
 dotnet run --project DevTools/ArtPreview/PatternStage -- shrine_samurai ougi --phase 3 --announce --portrait --sheet
 # 플레이어 직업 기술의 모션·이펙트를 게임 화면 그대로 찍기(브라우저와 배포 없이, Docs/PlayerMotion.md 7절). 기술마다 mp4, walk는 서기·걷기·방향 전환·평타·구르기

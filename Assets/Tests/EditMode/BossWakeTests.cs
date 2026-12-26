@@ -107,14 +107,15 @@ namespace Game.Core.Tests
                 Assert.IsNotNull(step, boss.Id);
                 Assert.AreEqual(StoryGoal.Boss, step.Goal, boss.Id);
                 Assert.AreEqual(boss.Id, step.Boss, boss.Id);
+                Assert.Greater(step.Lines.Count, 2, boss.Id);
+                told++;
+                if (boss.Arena.Wake == BossWake.Threshold) continue; // it wakes as you step in: nothing to be told of
                 var first = boss.Arena.Steps[0].Kind;
                 string verb = first == GimmickKind.Props ? "캐" : Verb(first);
                 StringAssert.Contains(verb, step.Hint, boss.Id);
                 if (step.Rumor.Length > 0) StringAssert.Contains(verb, step.Rumor, boss.Id + " (hearsay)");
-                Assert.Greater(step.Lines.Count, 2, boss.Id);
-                told++;
             }
-            Assert.AreEqual(12, told, "the field six and the six lairs whose steps are written");
+            Assert.AreEqual(13, told, "the field six and the seven lairs whose steps are written");
         }
 
         [Test]

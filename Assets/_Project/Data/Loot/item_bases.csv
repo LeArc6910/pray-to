@@ -312,3 +312,8 @@ throne_crown,옛 왕의 뿔 왕관,helmet,55,,Armor+174~204;CritChance+4,2,0,,ol
 throne_cloak,옛 왕의 검은 털옷,chest,55,,Armor+297~346;MaxHealth+272~336;HealthRegen+4,2,0,,old_demon_king,25,,old_throne
 throne_signet,쐐기 문장 반지,ring,55,,MaxHealth+264~314;Fire:Damage+12%,1,0,,old_demon_king,25,,old_throne
 crown_scepter,재로 돌아간 왕홀,weapon,55,magic,Damage+232~270;Fire:Damage+75%;AttackSpeed-12%;MaxMana+40,3,0,,old_demon_king,10,,,vs_burning:40;kill_heal:30
+dragonscale_mail,붉은 비늘 갑옷,chest,60,,Armor+296~346;MaxHealth+301~366;Damage+7%,2,0,,red_dragon,25,,red_star
+dragonscale_boots,재를 밟는 비늘 장화,boots,60,,Armor+118~142;MoveSpeed+8%,2,0,,red_dragon,25,,red_star
+dragon_ring,용의 눈 반지,ring,60,,MaxHealth+271~322;Fire:Damage+14%,1,0,,red_dragon,25,,red_star
+dragon_heartstone,식지 않는 심장 조각,amulet,60,,Damage+27~32%;Fire:Damage+16%,1,0
+red_star_blade,별을 가른 대검,weapon,60,melee,Damage+294~340;Fire:Damage+45%;AttackSpeed-10%,3,0,,red_dragon,10,,,vs_burning:45;kill_heal:30

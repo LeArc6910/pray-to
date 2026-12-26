@@ -3571,9 +3571,10 @@ namespace Game.Client
             var bar = new Rect(x, top + titleHeight, width, 18);
             if (boss.Boss.Twin == null) UiSkin.Bar(bar, boss.MaxHealth > 0 ? Mathf.Clamp01(boss.Health / boss.MaxHealth) : 0, "", boss: true);
             else DrawTwinBars(boss, twin, bar);
-            if (Event.current.type == EventType.Repaint) BossBarShown = new Rect(x, top, width, titleHeight + 18);
-            DrawFinisherName(boss, new Rect(x, top + titleHeight + 18 + 4, width, 0), _view != null && _view.NameShown);
-            DrawInterlude(boss, new Rect(x, top + titleHeight + 18 + 4, width, 0));
+            float parts = DrawDragonParts(new Rect(x, top + titleHeight + 18, width, 0));
+            if (Event.current.type == EventType.Repaint) BossBarShown = new Rect(x, top, width, titleHeight + 18 + parts);
+            DrawFinisherName(boss, new Rect(x, top + titleHeight + 18 + parts + 4, width, 0), _view != null && _view.NameShown);
+            DrawInterlude(boss, new Rect(x, top + titleHeight + 18 + parts + 4, width, 0));
         }
 
         // A pair of bosses (EB1): a bar each, side by side, so both are read at once and one can be held back for the

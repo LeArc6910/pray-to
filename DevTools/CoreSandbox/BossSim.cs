@@ -245,6 +245,14 @@ namespace CoreSandbox
                 target = throat.Position;
                 targetRadius = throat.Radius;
             }
+            // The dragon's body (EB8): what burns with the star's light first, or else whatever of it is nearest.
+            var limb = boss == null ? null : world.Props.Where(p => p.Owner == boss.Id && p.Kind == PropKind.Limb && !p.Hidden && !p.Broken)
+                .OrderBy(p => p.Lit ? 0 : 1).ThenBy(p => Vec2.Distance(p.Position, player.Position) - p.Radius).FirstOrDefault();
+            if (limb != null)
+            {
+                target = limb.Position;
+                targetRadius = limb.Radius;
+            }
             var toTarget = target - player.Position;
             if (player.SwallowedBy != 0)
             {
