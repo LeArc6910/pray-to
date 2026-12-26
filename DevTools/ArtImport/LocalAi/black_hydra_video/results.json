@@ -222,11 +222,9 @@
  },
  "walk": {
   "title": "걷기(되풀이)",
-  "state": "다시",
-  "picked": 2,
-  "missing": [
-   "발 높이가 원본에서 벗어난 거리"
-  ],
+  "state": "합격",
+  "picked": 4,
+  "missing": [],
   "tries": [
    {
     "try": 1,
@@ -264,6 +262,18 @@
     "mark": 1.0,
     "faults": [],
     "eye": "눈: 앞다리 둘은 번갈아 걷지만 뒷다리가 땅에 붙어 있다"
+   },
+   {
+    "try": 4,
+    "how": "back",
+    "frames": 49,
+    "seed": 11,
+    "cell": 3,
+    "size": "960x816",
+    "seconds": 132,
+    "mark": 1.0,
+    "faults": [],
+    "eye": "ok"
    }
   ]
  }
