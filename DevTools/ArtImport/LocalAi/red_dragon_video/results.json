@@ -1,8 +1,8 @@
 {
  "star_rain": {
   "title": "별비: 두 날개를 치켜들고 날아오르기(필살기)",
-  "state": "모자람",
-  "picked": 10,
+  "state": "합격",
+  "picked": 7,
   "missing": [
    "몸 크기",
    "몸 가운데가 원본에서 벗어난 거리"
@@ -106,7 +106,8 @@
     "faults": [
      "몸 크기",
      "몸 가운데가 원본에서 벗어난 거리"
-    ]
+    ],
+    "eye": "ok"
    },
    {
     "try": 8,
@@ -173,7 +174,22 @@
  },
  "dragon_breath": {
   "title": "불숨: 목을 젖혔다가 내뿜는 자세",
-  "state": "아직"
+  "state": "눈 점검",
+  "picked": 1,
+  "missing": [],
+  "tries": [
+   {
+    "try": 1,
+    "how": "back",
+    "frames": 65,
+    "seed": 11,
+    "cell": 3,
+    "size": "1008x864",
+    "seconds": 203,
+    "mark": 1.0,
+    "faults": []
+   }
+  ]
  },
  "dragon_meteor": {
   "title": "운석: 뒷발로 일어섰다가 내려찍기",
