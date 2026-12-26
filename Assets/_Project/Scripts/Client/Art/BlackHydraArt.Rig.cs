@@ -165,7 +165,7 @@ namespace Game.Client
             }
             const int Rings = 10;
             // Cut, only a stump of it is left; growing again, it is as long as it has grown, and thin.
-            float shown = gone ? 0.24f : grown;
+            float shown = gone ? 0.3f : grown;
             float flesh = gone ? 1 : 0.55f + 0.45f * grown;
             var was = Along(0);
             for (int i = 0; i < Rings; i++)
@@ -183,18 +183,27 @@ namespace Game.Client
             if (gone)
             {
                 var way = (Along(shown) - Along(shown * 0.8f)).Unit;
-                on.Limb(was, was + way * 0.12f, 0.6f, 0.5f, Coat.Flesh, -1, new Bone3(0, 0, 1), 0, 1, -2, 1);
-                on.Limb(was + way * 0.12f, was + way * 0.2f, 0.3f, 0.24f, Coat.Water, -1, new Bone3(0, 0, 1), 0, 1, -2, 2);
+                // Torn through: the raw of it, the bone snapped off in the middle, and its hide in rags about the edge.
+                Bone3 a = Bone3.Cross(way, new Bone3(0.2f, 0.9f, 0.4f)).Unit, b = Bone3.Cross(way, a).Unit;
+                on.Limb(was + way * 0.12f, was + way * 0.3f, 0.7f, 0.62f, Coat.Flesh, -1, new Bone3(0, 0, 1), 0, 1, -2, 1);
+                on.Limb(was + way * 0.6f + a * 0.1f, was + way * 1.02f + a * 0.14f, 0.22f, 0.15f, Coat.Nail, -1, new Bone3(0, 0, 1), 0, 1, -2, 2);
+                on.Limb(was + way * 0.76f - a * 0.26f, was + way * 0.8f - a * 0.3f, 0.17f, 0.12f, Coat.Mouth, -1, new Bone3(0, 0, 1), 0, 1, -2, 2);
+                for (int i = 0; i < 7; i++)
+                {
+                    float turn = i * 0.898f + head, far = 0.5f + 0.34f * ((i * 5 + head) % 7) / 6f;
+                    var rim = a * MathF.Cos(turn) + b * MathF.Sin(turn);
+                    on.Limb(was + rim * 0.56f, was + rim * (0.62f + 0.3f * far) + way * far, 0.24f, 0.05f, Coat.Hide, -1, rim, 0, 1, -2, 1.5f);
+                }
                 Last.Head[head] = Last.Mouth[head] = was;
                 Last.Look[head] = way;
                 return;
             }
             // Growing again, the head comes at the end of what there is of its neck.
             if (grown < 0.999f) skull = was + HeadWay(0.3f, 0, 0);
-            Head(on, head, skull, HeadWay, pose[HydraJoint.Jaw, head], 0.45f + 0.55f * grown);
+            Head(on, head, skull, HeadWay, pose[HydraJoint.Jaw, head], 0.45f + 0.55f * grown, on.Look.Lid(head));
         }
 
-        static void Head(Canvas on, int head, Bone3 skull, Func<float, float, float, Bone3> way, float jaw, float size)
+        static void Head(Canvas on, int head, Bone3 skull, Func<float, float, float, Bone3> way, float jaw, float size, float lids)
         {
             Bone3 At(float a, float s, float u) => skull + way(a, s, u) * size;
             Bone3 up = way(0, 0, 1);
@@ -231,9 +240,12 @@ namespace Game.Client
                 Bit(h0, h1, 0.22f, 0.17f, Coat.Horn, 0, 0.6f);
                 Bit(h1, h2, 0.17f, 0.11f, Coat.Horn, 0.6f, 1.2f);
                 Bit(h2, h3, 0.11f, 0.04f, Coat.Horn, 1.2f, 1.7f);
-                Bit(At(0.36f, s * 0.42f, 0.2f), At(0.58f, s * 0.4f, 0.17f), 0.19f, 0.17f, Coat.Eye, 0, 1, 2.0f);
-                Bit(At(0.52f, s * 0.55f, 0.21f), At(0.53f, s * 0.55f, 0.13f), 0.07f, 0.065f, Coat.Pupil, 0, 1, 3.4f);
-                float lid = head == 2 ? 0.32f : head == 1 ? 0.4f : 0.42f;
+                // The lids come down over it from its brow; shut, there is only the slit between them.
+                bool shut = lids > 0.7f;
+                Bit(At(0.36f, s * 0.42f, 0.2f), At(0.58f, s * 0.4f, 0.17f), 0.19f, 0.17f, shut ? Coat.Hide : Coat.Eye, 0, 1, 2.0f);
+                if (shut) Bit(At(0.3f, s * 0.6f, 0.13f), At(0.68f, s * 0.56f, 0.1f), 0.035f, 0.03f, Coat.Pupil, 0, 1, 3.4f);
+                else Bit(At(0.52f, s * 0.55f, 0.21f), At(0.53f, s * 0.55f, 0.13f), 0.07f, 0.065f, Coat.Pupil, 0, 1, 3.4f);
+                float lid = (head == 2 ? 0.32f : head == 1 ? 0.4f : 0.42f) - 0.1f * MathF.Min(1, lids);
                 Bit(At(0.28f, s * 0.36f, lid + 0.02f), At(0.74f, s * 0.34f, lid - (head == 0 ? 0.08f : 0.02f)), 0.12f, 0.08f, Coat.Hide, 0, 1, 3.6f);
             }
             Last.Head[head] = skull;
