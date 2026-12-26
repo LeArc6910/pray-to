@@ -530,6 +530,7 @@ namespace Game.Client
                 };
                 Person(note, step.Who);
                 note.Lines.Add(($"할 일: {StoryGoal(step, taken)}", InkDark));
+                if (StoryScreen.Hint(step, taken) is string hint) note.Lines.Add((hint, InkFaint));
                 var site = _client.SiteOf(taken ? step.Target : step.Who.Place);
                 if (site != null) note.Lines.Add(($"길: {WayTo(site)}", InkFaint));
                 if (taken && step.Goal == Game.Core.StoryGoal.Have)

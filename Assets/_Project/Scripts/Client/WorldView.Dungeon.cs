@@ -67,7 +67,7 @@ namespace Game.Client
                     var dungeon = _client.DungeonAt(e.Position);
                     if (dungeon == null) break;
                     int minutes = dungeon.Definition?.Minutes ?? 0;
-                    ShowDungeonCard(dungeon.Name, $"레벨 {dungeon.Level}" + (minutes > 0 ? $" · 약 {minutes}분" : "") + " · 쓰러지면 입구에서 다시 일어난다");
+                    ShowDungeonCard(dungeon.Name, Zones.Text(dungeon) + (minutes > 0 ? $" · 약 {minutes}분" : "") + " · 쓰러지면 입구에서 다시 일어난다");
                     break;
                 case World.DungeonLeft:
                     Hear(Sound.Door, at, mine ? 1 : 0.5f);

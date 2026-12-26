@@ -3046,7 +3046,7 @@ namespace Game.Client
         // once done, its time (묶음 5b).
         string DungeonLine(DungeonInstance dungeon)
         {
-            string line = $"{dungeon.Name} · 레벨 {dungeon.Level}";
+            string line = $"{dungeon.Name} · {Zones.Text(dungeon)}";
             int packs = dungeon.Layout.Nodes.Count(n => DungeonSheet.HasPack(n.Letter));
             if (packs == 0) return line;
             int cleared = dungeon.Layout.Nodes.Count(n => DungeonSheet.HasPack(n.Letter) && dungeon.RoomCleared(n.Index));

@@ -758,11 +758,20 @@ namespace Game.Client
                 var site = _client.SiteOf(taken ? step.Target : step.Who.Place);
                 if (site != null && (step.Goal == StoryGoal.Reach || !taken || step.Goal == StoryGoal.Have))
                     text += " · " + Way(site);
-                string hint = Settings.Rumors ? step.Rumor : step.Hint;
-                if (!Ui.Short && !side && !string.IsNullOrEmpty(hint) && taken) text += "\n" + hint;
+                string hint = Hint(step, taken);
+                if (!Ui.Short && !side && hint != null) text += "\n" + hint;
                 entries.Add((title, text));
             }
             return entries;
+        }
+
+        // How to do a taken step, as [길 안내] says it (the sheet's hint or rumor), or null. The goal list writes the main
+        // story's where it has the room; the journal's card always does, the only place it reads on a phone, whose list
+        // folds to its title or is too short.
+        public static string Hint(StoryStep step, bool taken)
+        {
+            string hint = Settings.Rumors ? step.Rumor : step.Hint;
+            return taken && !string.IsNullOrEmpty(hint) ? hint : null;
         }
 
         // Why nobody gives the step yet (World.Ready, EB0): its boss is still to come, or it wants a higher level. Null

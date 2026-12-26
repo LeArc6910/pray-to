@@ -1,3 +1,4 @@
+using System.Linq;
 using NUnit.Framework;
 
 namespace Game.Core.Tests
@@ -25,6 +26,35 @@ namespace Game.Core.Tests
             Assert.AreEqual(0, Zones.Danger(30, range));
             Assert.AreEqual(1, Zones.Danger(10, range), "a few short: orange");
             Assert.AreEqual(2, Zones.Danger(8, range), "far short: red");
+        }
+
+        // A dungeon's Level is a zone: the screen says it as the field does, and a lair by its boss's level.
+        [Test]
+        public void ADungeonSaysTheLevelItIsForNotItsZone()
+        {
+            var host = new WorldHost(2, Monsters.Shipped, Gear.Data, new HostConfig { MapSize = WorldGenerator.GameSize, MapVersion = WorldGenerator.NewWorldVersion },
+                new WorldConfig { EnemyTarget = 0 }, Bosses.Shipped, Classes.Shipped, Tiles.Shipped, story: Tales.Shipped);
+            var world = host.World;
+            int lairs = 0, others = 0;
+            foreach (var gate in world.Gates.ToList())
+            {
+                foreach (var open in world.Dungeons.ToList()) world.CloseDungeon(open);
+                var dungeon = world.OpenDungeon(gate);
+                Assert.IsNotNull(dungeon, gate.Index.ToString());
+                if (gate.Lair != null)
+                {
+                    lairs++;
+                    Assert.AreEqual($"권장 레벨 {gate.Lair.Level}", Zones.Text(dungeon), dungeon.Name);
+                    Assert.AreEqual(Zones.LevelRange(gate.Lair.Level), Zones.LevelRange(dungeon), dungeon.Name);
+                }
+                else
+                {
+                    others++;
+                    Assert.AreEqual(Zones.Text(Zones.LevelRange(gate.Biome, dungeon.Level)), Zones.Text(dungeon), dungeon.Name);
+                }
+            }
+            Assert.Greater(lairs, 5);
+            Assert.Greater(others, 5);
         }
     }
 }

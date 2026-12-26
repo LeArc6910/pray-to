@@ -24,8 +24,22 @@ namespace Game.Core
             return (Math.Max(1, middle - Spread), middle + Spread);
         }
 
-        // A dungeon's: its own level, the same spread.
+        // The range around a level itself (a boss's, a rift's), the same spread.
         public static (int Low, int High) LevelRange(int level) => (Math.Max(1, level - Spread), level + Spread);
+
+        // A dungeon's. Its Level is a zone, not a level (DungeonInstance.Level), so it reads as the field's does at that zone
+        // of its biome; but a lair is for its boss's level, and a rift's Level is a real one.
+        public static (int Low, int High) LevelRange(DungeonInstance dungeon) =>
+            dungeon.Gate.Lair != null ? LevelRange(dungeon.Gate.Lair.Level)
+            : dungeon.Gate.Rift ? LevelRange(dungeon.Level)
+            : LevelRange(dungeon.Biome, dungeon.Level);
+
+        // What a dungeon's card and the line under the minimap say of it: "Lv 5~9", a lair "권장 레벨 60" (as its boss's
+        // entrance says it), a rift its own level.
+        public static string Text(DungeonInstance dungeon) =>
+            dungeon.Gate.Lair != null ? $"권장 레벨 {dungeon.Gate.Lair.Level}"
+            : dungeon.Gate.Rift ? $"레벨 {dungeon.Level}"
+            : Text(LevelRange(dungeon));
 
         // 0: the player is up to it; 1: below it (orange); 2: far below (red).
         public static int Danger(int playerLevel, (int Low, int High) range) =>

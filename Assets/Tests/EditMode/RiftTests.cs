@@ -48,6 +48,7 @@ namespace Game.Core.Tests
             Assert.IsTrue(world.OpenRiftDefense(player.Id, level, stage));
             Run(world, World.EnterSeconds + 0.2f);
             var run = world.RiftRuns.Single();
+            Assert.AreEqual($"레벨 {level}", Zones.Text(run.Dungeon), "a rift's own level, not a zone");
             Assert.IsTrue(world.RiftChallenge(player.Id));
             return run;
         }

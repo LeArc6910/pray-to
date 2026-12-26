@@ -10050,8 +10050,8 @@ async function dungeon(browser) {
     const inside = await game.until(d => d.inPocket && d.clientInPocket, 5000, () => game.ask('dungeon'));
     check(!!inside && inside.slot >= 0 && inside.clientSlot === inside.slot && inside.pocketSame && inside.atEntrance,
       `${name}: 던전 입구에 들어왔다 (칸 ${inside ? inside.slot : '-'}, 화면 ${inside ? inside.clientSlot : '-'}, 주머니가 호스트와 같다 ${inside ? inside.pocketSame : '-'})`);
-    check(!!inside && inside.cards >= 1 && inside.cardShowing && inside.dungeons.length > 0 && inside.cardName === inside.dungeons[0].name,
-      `${name}: 던전 이름이 크게 뜬다 (${inside ? inside.cardName : ''}, ${inside && inside.run ? inside.run.letters : '-'})`);
+    check(!!inside && inside.cards >= 1 && inside.cardShowing && inside.dungeons.length > 0 && inside.cardName === inside.dungeons[0].name && /^Lv \d+~\d+ /.test(inside.cardLine),
+      `${name}: 던전 이름이 크게 뜨고 들판과 같은 레벨 구간을 말한다 (${inside ? `${inside.cardName} · ${inside.cardLine}` : ''}, ${inside && inside.run ? inside.run.letters : '-'})`);
     await game.wait(300);
     await game.shot('dungeon-inside', '던전 입구 방(이름 띠, 횃불, 나가는 문)');
 
@@ -15085,11 +15085,14 @@ async function apostlestory(browser) {
     await game.wait(500);
     const book = await game.allText();
     check(/검은 날개/.test(book), `${profileName}: [일지]에 「검은 날개」`);
+    check(/석등 여섯/.test(book), `${profileName}: [일지]의 카드에 석등 여섯을 켜라는 도움말`);
     await game.shot(`apostlestory-journal-${profileName}`, '[일지]의 할 일');
     await closeBag(game);
 
     door = await lair();
     check(door.pressed && door.lair === 'fallen_apostle', `${profileName}: 말을 들은 뒤에는 문이 열린다 (${door.lair})`);
+    const court = await game.ask('dungeon');
+    check(/^권장 레벨 60 /.test(court.cardLine), `${profileName}: 안뜰의 카드는 사도의 레벨을 말한다 (${court.cardLine})`);
     await game.send('bosses wake; heal');
     await game.shot(`apostlestory-court-${profileName}`, '무너진 안뜰');
     const him = t => (t.bosses || '').split(' ').find(b => b.startsWith('fallen_apostle')) || '';

@@ -197,7 +197,7 @@ namespace Game.Client
                     var definition = world.DungeonFor(gate);
                     TestGround.Move(player, Game.Core.Collision.Resolve(world.Map, gate.Center, World.PlayerRadius));
                     bool going = world.EnterDungeon(player.Id, gate.Index);
-                    return Done("dungeon", $"{definition.NameFor(gate.Biome)} · 던전 레벨 {definition.Level}" + (going ? " · 들어가는 중" : " · 문 앞"));
+                    return Done("dungeon", $"{definition.NameFor(gate.Biome)} · {definition.Level}구역" + (going ? " · 들어가는 중" : " · 문 앞"));
                 }
                 case "field":
                 {
