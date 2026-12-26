@@ -355,25 +355,25 @@ namespace Game.Client
                     _hangs = true;
                     break;
                 }
-                case "shade1":
-                case "shade":
+                case "lane":
                 {
-                    // One stroke of its wings to each star it goes under, leaning into the turn.
+                    // Low over whoever it is after, one long stroke of its wings to each pass, leaning into the turn to the next.
                     float s = run % 2 == 0 ? 1 : -1;
-                    if (beat == "shade1") s = -1;
                     var bank = Glide(9 * s);
                     Wings(bank, 58, 10, 1);
                     var stroke = Flown(6, 5.8f, 4.2f, -14, 4, 30, 8);
                     stroke[Joint.Roll] = 5 * s;
-                    Put(at - 0.62f, bank, Sway.Both);
-                    Put(at - 0.3f, stroke, Sway.In);
-                    Put(at, Glide(3 * s), Sway.Out);
-                    Put(at + 0.7f, Glide(0), Sway.Both, true);
+                    var sheds = Glide(-3 * s);
+                    Wings(sheds, 14, 26, 1);
+                    Put(at - 0.55f, bank, Sway.Both);
+                    Put(at - 0.22f, stroke, Sway.In);
+                    Put(at, sheds, Sway.Out);
+                    Put(at + 0.4f, Glide(0), Sway.Both, true);
                     break;
                 }
                 case "plunge":
                 {
-                    // It stands up in the air, its wings above it, and drops on where its shelter was.
+                    // It stands up in the air, its wings above it, and drops into the pit.
                     var rears = Flown(24, 4.6f, 5.4f, -26, 72, 4, -10);
                     var stoop = Flown(-16, 6.0f, 2.2f, -34, 74, 42, 26);
                     for (int foot = 0; foot < 4; foot++) Foot(stoop, foot, foot < 2 ? 0.9f : 0.3f, 0.3f, -0.35f);
@@ -410,15 +410,13 @@ namespace Game.Client
                     Put(at + 0.8f, DragonPose.Guard(), Sway.Both, true);
                     break;
                 }
-                case "swish":
                 case "tail":
                 {
-                    // Its tail right up over it and round, all of its weight behind it. In the red nova the star is in it.
-                    bool star = beat == "tail";
-                    float s = star ? -1 : 1;
-                    var wind = Wings(Of((Joint.Bend, 20 * s), (Joint.Roll, 6 * s), (Joint.TailRoot, 66 * s), (Joint.TailOn, 74 * s), (Joint.TailCurl, 50 * s), (Joint.TailLift, star ? 34 : 16), (Joint.HeadYaw, 64 * s), (Joint.HeadSide, 1.4f * s), (Joint.HeadAhead, 4.7f), (Joint.HeadUp, 4.2f), (Joint.Jaw, 18)), 52, 32, 0.75f);
+                    // Its tail right up over it and round, all of its weight behind it, and the star in it.
+                    const float s = -1;
+                    var wind = Wings(Of((Joint.Bend, 20 * s), (Joint.Roll, 6 * s), (Joint.TailRoot, 66 * s), (Joint.TailOn, 74 * s), (Joint.TailCurl, 50 * s), (Joint.TailLift, 34), (Joint.HeadYaw, 64 * s), (Joint.HeadSide, 1.4f * s), (Joint.HeadAhead, 4.7f), (Joint.HeadUp, 4.2f), (Joint.Jaw, 18)), 52, 32, 0.75f);
                     var high = wind.Copy();
-                    high[Joint.TailLift] = star ? 52 : 26;
+                    high[Joint.TailLift] = 52;
                     high[Joint.TailRoot] = 78 * s;
                     high[Joint.Up] = -0.2f;
                     var through = Wings(Of((Joint.Bend, -14 * s), (Joint.TailRoot, 0), (Joint.TailOn, 50 * s), (Joint.TailCurl, 80 * s), (Joint.TailLift, 2), (Joint.HeadYaw, 10 * s), (Joint.Jaw, 34), (Joint.Pitch, -4)), 26, 44, 1);
@@ -433,6 +431,19 @@ namespace Game.Client
                     Put(at + 0.13f, past, Sway.Out);
                     Put(at + 0.32f, Blend(past, DragonPose.Guard(), 0.2f), Sway.Both, true);
                     Put(at + 0.9f, DragonPose.Guard(), Sway.Both, true);
+                    break;
+                }
+                case "choke":
+                {
+                    // Its head round to the pit it is after, back, and all it has down into it.
+                    float to = Math.Clamp(way, -75, 75);
+                    var draws = Wings(Of((Joint.HeadAhead, 4.2f), (Joint.HeadUp, 5.2f), (Joint.HeadPitch, 10), (Joint.HeadYaw, to * 0.7f), (Joint.HeadSide, 0.012f * to), (Joint.Pitch, 6), (Joint.Breath, 3.2f), (Joint.Jaw, 12)), 48, 24, 0.8f);
+                    var pours = Wings(Of((Joint.HeadAhead, 6.0f), (Joint.HeadUp, 2.6f), (Joint.HeadPitch, -16), (Joint.HeadYaw, to), (Joint.HeadSide, 0.016f * to), (Joint.Pitch, -7), (Joint.Breath, -0.4f), (Joint.Jaw, 52), (Joint.TailLift, 12)), 20, 40, 0.9f);
+                    Put(at - 0.46f, draws, Sway.Both);
+                    Put(at - 0.12f, draws, Sway.Both);
+                    Put(at, pours, Sway.In);
+                    Put(at + 0.3f, pours, Sway.Both, true);
+                    Put(at + 0.65f, DragonPose.Guard(), Sway.Both, true);
                     break;
                 }
                 case "last":
@@ -477,48 +488,65 @@ namespace Game.Client
                     Put(at + 0.6f, Blend(other, DragonPose.Guard(), 0.4f), Sway.Both, true);
                     break;
                 }
-                case "nest":
+                case "swell":
                 {
-                    // Curled down about the star in its breast, with one wing held out low over what room there is and the other shut.
+                    // The star grows in its breast: each time it is further open, and what is over drives out of it.
+                    float more = MathF.Min(run, 2);
+                    var holds = Wings(Of((Joint.Up, -0.35f), (Joint.HeadAhead, 4.4f), (Joint.HeadUp, 3.2f), (Joint.HeadPitch, -24), (Joint.Breath, 1.8f + 0.7f * more), (Joint.Pitch, -3)), 26, -20, 0.8f);
+                    var swells = Wings(Of((Joint.Up, 0.05f + 0.08f * more), (Joint.HeadAhead, 4.8f), (Joint.HeadUp, 5.0f + 0.5f * more), (Joint.HeadPitch, 16 + 6 * more), (Joint.Jaw, 26 + 8 * more), (Joint.Pitch, 6 + 2 * more), (Joint.Breath, 2.6f + 0.6f * more), (Joint.TailLift, 12)), 48 + 10 * more, 20, 1);
+                    Put(at - 0.34f, holds, Sway.Both);
+                    Put(at - 0.12f, holds, Sway.Both);
+                    Put(at, swells, Sway.In);
+                    Put(at + 0.3f, Blend(swells, DragonPose.Guard(), 0.3f), Sway.Out, true);
+                    Put(at + 0.7f, DragonPose.Guard(), Sway.Both, true);
+                    break;
+                }
+                case "cave":
+                {
+                    // Curled down about what falls in on it, one wing held out low over the room there is and the other shut;
+                    // tighter with each.
                     int w = way > 0 ? 0 : 1;
-                    float s = w == 0 ? 1 : -1;
-                    var curls = One(Of((Joint.Up, -0.6f), (Joint.HeadAhead, 4.0f), (Joint.HeadUp, 3.0f), (Joint.HeadPitch, -34), (Joint.HeadSide, -0.7f * s), (Joint.HeadYaw, -30 * s), (Joint.Breath, 2.2f), (Joint.Roll, -5 * s), (Joint.TailRoot, -34 * s), (Joint.TailOn, -80 * s), (Joint.TailCurl, -60 * s)), w, 12, 2, 1, 38, 64, 0.2f);
+                    float s = w == 0 ? 1 : -1, more = MathF.Min(run, 2);
+                    var curls = One(Of((Joint.Up, -0.5f - 0.12f * more), (Joint.HeadAhead, 4.0f), (Joint.HeadUp, 3.0f - 0.2f * more), (Joint.HeadPitch, -34), (Joint.HeadSide, -0.7f * s), (Joint.HeadYaw, -30 * s), (Joint.Breath, 2.8f - 0.5f * more), (Joint.Roll, -5 * s), (Joint.TailRoot, -34 * s), (Joint.TailOn, -80 * s), (Joint.TailCurl, -60 * s)), w, 16, 2, 1, 38, 64, 0.2f);
                     var tight = curls.Copy();
-                    tight[Joint.Up] = -0.85f;
-                    tight[Joint.Breath] = 3.4f;
-                    tight[Joint.HeadUp] = 2.5f;
-                    var lets = curls.Copy();
-                    lets[Joint.Up] = -0.35f;
-                    lets[Joint.Breath] = 0.4f;
-                    Put(at - lead * 0.55f, curls, Sway.Both);
-                    Put(at - 0.16f, tight, Sway.Both);
-                    Put(at, lets, Sway.In);
-                    Put(at + 0.5f, Blend(lets, DragonPose.Guard(), 0.1f), Sway.Both, true);
+                    tight[Joint.Up] -= 0.3f;
+                    tight[Joint.Breath] -= 1.2f;
+                    tight[Joint.HeadUp] -= 0.5f;
+                    if (run == 0) Put(at - lead * 0.45f, curls, Sway.Both);
+                    Put(at - 0.14f, curls, Sway.Both);
+                    Put(at, tight, Sway.In);
+                    Put(at + 0.26f, curls, Sway.Out);
+                    Put(at + 0.7f, DragonPose.Guard(), Sway.Both, true);
+                    break;
+                }
+                case "ray":
+                case "flip":
+                {
+                    // Shut tight, and flung open with its light coming out of every part of it; the second time from the other side.
+                    float s = beat == "ray" ? 1 : -1;
+                    var shut = Wings(Of((Joint.Up, -0.7f), (Joint.HeadAhead, 4.0f), (Joint.HeadUp, 2.9f), (Joint.HeadPitch, -30), (Joint.HeadYaw, -20 * s), (Joint.Breath, 2.4f), (Joint.Roll, 5 * s), (Joint.TailRoot, 34 * s), (Joint.TailOn, 60 * s)), 24, -36, 0.85f);
+                    var flung = Wings(Of((Joint.Up, 0.05f), (Joint.HeadAhead, 6.1f), (Joint.HeadUp, 4.4f), (Joint.HeadPitch, 6), (Joint.Jaw, 48), (Joint.Pitch, 2), (Joint.Roll, -4 * s), (Joint.Breath, 0.2f), (Joint.TailLift, 14)), 22, 14, 1);
+                    Put(at - 0.36f, shut, Sway.Both);
+                    Put(at - 0.12f, shut, Sway.Both);
+                    Put(at, flung, Sway.In);
+                    Put(at + 0.2f, Blend(flung, shut, 0.15f), Sway.Out);
+                    Put(at + 0.6f, DragonPose.Guard(), Sway.Both, true);
                     break;
                 }
                 case "core":
                 {
-                    // Shut round it with both wings, smaller and smaller; and its breast gives.
+                    // Shut round it with both wings, smaller and smaller; its breast gives, and it stands in the roar of it
+                    // with its head thrown back until it is over. What goes out past it then ("shell") is the same stroke.
                     var shut = Wings(Of((Joint.Up, -0.7f), (Joint.HeadAhead, 3.9f), (Joint.HeadUp, 2.7f), (Joint.HeadPitch, -40), (Joint.Breath, 2.6f), (Joint.Pitch, -2), (Joint.TailRoot, 30), (Joint.TailOn, 90), (Joint.TailCurl, 70)), 22, -46, 0.85f);
                     var tight = shut.Copy();
                     tight[Joint.Up] = -1;
                     tight[Joint.Breath] = 3.8f;
                     tight[Joint.HeadUp] = 2.2f;
                     var open = Wings(Of((Joint.Up, 0.15f), (Joint.HeadAhead, 4.4f), (Joint.HeadUp, 6.2f), (Joint.HeadPitch, 34), (Joint.Jaw, 50), (Joint.Pitch, 11), (Joint.Breath, 0.6f), (Joint.TailLift, 22), (Joint.TailOn, 10)), 56, 6, 1);
-                    Put(at - lead * 0.55f, shut, Sway.Both);
+                    Put(at - lead * 0.5f, shut, Sway.Both);
                     Put(at - 0.16f, tight, Sway.Both);
                     Put(at, open, Sway.In);
-                    break;
-                }
-                case "shell":
-                {
-                    // It stays up in the roar of it, and what it let out goes on over the crater with the stroke of its wings.
-                    var holds = Wings(Of((Joint.Up, 0.2f), (Joint.HeadAhead, 4.2f), (Joint.HeadUp, 6.4f), (Joint.HeadPitch, 40), (Joint.Jaw, 46), (Joint.Pitch, 12), (Joint.Breath, 2.6f), (Joint.TailLift, 26)), 84, -4, 1);
-                    var throws = Wings(Of((Joint.Up, -0.3f), (Joint.HeadAhead, 6.0f), (Joint.HeadUp, 3.6f), (Joint.HeadPitch, 0), (Joint.Jaw, 54), (Joint.Pitch, -7), (Joint.Breath, -1), (Joint.TailLift, 10)), -6, 24, 1);
-                    Put(at - lead * 0.45f, holds, Sway.Both);
-                    Put(at - 0.15f, holds, Sway.Both);
-                    Put(at, throws, Sway.In);
-                    Put(at + 0.5f, Blend(throws, DragonPose.Guard(), 0.15f), Sway.Out);
+                    Put(at + 0.55f, Blend(open, DragonPose.Guard(), 0.15f), Sway.Out);
                     Put(at + 1.3f, DragonPose.Guard(), Sway.Both, true);
                     break;
                 }

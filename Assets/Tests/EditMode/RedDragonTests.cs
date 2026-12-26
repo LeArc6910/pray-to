@@ -305,73 +305,125 @@ namespace Game.Core.Tests
 
         static bool Falls(World world, Boss boss, Hazard h, string id) => h.Source == boss.Id && h.Beat != 0 && h.Damage > 0 && h.ResolveTick - world.Tick == 1 && boss.Attack?.BeatAt(h.Beat)?.Id.StartsWith(id) == true;
 
-        // The star goes about in it: only the side away from the part it is in is spared, then the room under one wing,
-        // then the ground its burst has already been over.
+        static string BeatAt(Boss boss, Hazard h) => boss.Attack.BeatAt(h.Beat).Id;
+
+        // The star swells in it and drives them out, it strikes after them from the part the star is in, and then caves
+        // in to a hollow under the wing it had left free; and goes out in six rays, each time between where they were.
         [Test]
-        public void TheRedStarBurnsRoundThePartItIsIn([Values(1ul, 5ul, 9ul)] ulong seed)
+        public void TheRedStarSwellsCavesInAndGoesOutInRays([Values(1ul, 5ul, 9ul)] ulong seed)
         {
             var world = Lair(out var boss, out var player, seed: seed);
             Force(world, boss, "red_nova", 3);
             var told = new List<string>();
-            Vec2 lit = Vec2.Zero;
-            Run(world, 11, () =>
+            var leans = new List<Vec2>();
+            float swollen = 0, room = float.MaxValue;
+            Vec2 hollow = Vec2.Zero;
+            var rays = new List<Hazard>();
+            Run(world, 12, () =>
+            {
+                var falling = world.Hazards.Where(h => Falls(world, boss, h, "")).ToList();
+                foreach (var id in falling.Select(h => BeatAt(boss, h)).Distinct()) told.Add(id);
+                foreach (var h in falling)
+                {
+                    string id = BeatAt(boss, h);
+                    if (id == "swell")
+                    {
+                        Assert.Greater(h.Size, swollen, "it reaches further each time");
+                        swollen = h.Size;
+                    }
+                    if (id == "tail" || id == "wing" || id == "crown")
+                    {
+                        leans.Add(h.Direction);
+                        Assert.IsTrue(h.Contains(boss.Home + h.Direction * 14, 0), $"{id}: out where the star drives them");
+                    }
+                    if (id == "cave")
+                    {
+                        Assert.Less(h.Width, room, "less room each time");
+                        room = h.Width;
+                        hollow = h.Position;
+                        Assert.IsFalse(h.Contains(h.Position, World.PlayerRadius), "under its wing");
+                        Assert.IsTrue(h.Contains(h.Position + (boss.Home - h.Position).Normalized * 14, 0), "and not out on its other side");
+                        Assert.Greater(Vec2.Distance(World.OutOfDragon(boss.Position, boss.BodyWay, h.Position, World.PlayerRadius, 0), boss.Position), 2, "there is room to stand");
+                    }
+                }
+                var now = falling.Where(h => BeatAt(boss, h) is string id && (id == "ray" || id == "flip" || id == "shell")).ToList();
+                if (now.Count == 0) return;
+                Assert.AreEqual(6, now.Count);
+                foreach (var ray in now)
+                {
+                    var at = boss.Home + ray.Direction * 13;
+                    Assert.IsTrue(now.Any(h => h.Contains(at, 0)));
+                    if (rays.Count > 0) Assert.IsFalse(rays.Any(h => h.Contains(at, 0)), "where the last ones left them");
+                }
+                rays = now;
+            });
+            CollectionAssert.AreEqual(new[] { "swell", "tail", "swell", "wing", "swell", "crown", "cave", "cave", "cave", "ray", "flip" }, told.Take(11));
+            CollectionAssert.AreEquivalent(new[] { "core", "shell" }, told.Skip(11));
+            Assert.AreEqual(3, leans.Count);
+            Assert.Less(Vec2.Distance(hollow, boss.Home), 6);
+            Assert.Greater(Vec2.Distance(hollow, boss.Home), 4);
+        }
+
+        // Six of its nine are broken by the time it does this, and those burn less wide.
+        [Test]
+        public void ABrokenPartSendsOutANarrowerRay()
+        {
+            var world = Lair(out var boss, out var player);
+            Break(world, boss, player, Three);
+            Run(world, 4);
+            Break(world, boss, player, More);
+            Run(world, 4);
+            Force(world, boss, "red_nova", 3);
+            var widths = new List<float>();
+            Run(world, 10, () => widths.AddRange(world.Hazards.Where(h => Falls(world, boss, h, "ray")).Select(h => h.Width)));
+            Assert.AreEqual(6, widths.Count);
+            Assert.AreEqual(4, widths.Count(w => w < widths.Max()), "its tail, two claws and a wing");
+        }
+
+        // Its stars fall after whoever it is after, apart from one another; each leaves a pit where it lay, and in the end
+        // there is one pit fewer each time that keeps anyone: it lies in the first, fills the second, and the third is all.
+        [Test]
+        public void OnlyThePitsOfItsStarsKeepAnyoneAndOneFewerEachTime([Values(1ul, 5ul, 9ul)] ulong seed)
+        {
+            var world = Lair(out var boss, out var player, seed: seed);
+            Force(world, boss, "star_rain", 3);
+            var pits = new List<Vec2>();
+            var burst = new List<Vec2>();
+            Vec2 down = Vec2.Zero, spent = Vec2.Zero;
+            var told = new List<string>();
+            Run(world, 13, () =>
             {
                 foreach (var h in world.Hazards.Where(h => Falls(world, boss, h, "")).ToList())
                 {
-                    string id = boss.Attack.BeatAt(h.Beat).Id;
-                    if (id == "ash") continue;
+                    string id = BeatAt(boss, h);
                     told.Add(id);
-                    if (id == "tail" || id == "wing" || id == "crown")
+                    if (id == "seed")
                     {
-                        var part = Enumerable.Range(0, World.DragonParts).Select(i => Limb(world, boss, (World.DragonPart)i)).Single(p => p.Lit);
-                        Assert.AreEqual(id == "tail" ? (int)World.DragonPart.Tail : id == "crown" ? (int)World.DragonPart.Head : part.Order & 15, part.Order & 15);
-                        Assert.IsTrue(h.Contains(boss.Home + h.Direction * 6, 0), $"{id}: where it burns");
-                        Assert.IsFalse(h.Contains(boss.Home - h.Direction * 6, World.PlayerRadius), $"{id}: the far side of the body");
-                        var way = (part.Position - boss.Position).Normalized;
-                        Assert.Greater(Vec2.Dot(way, h.Direction), 0.4f, $"{id}: it burns on the side of the part that is lit");
-                        lit = h.Direction;
+                        foreach (var pit in pits) Assert.Greater(Vec2.Distance(pit, h.Position), 6.4f, "apart from the others");
+                        pits.Add(h.Position);
                     }
-                    if (id == "nest")
+                    if (id == "lane") Assert.IsTrue(boss.Device.Flown, "it flies over as it falls");
+                    if (id == "bloom")
                     {
-                        Assert.IsFalse(h.Contains(h.Position, World.PlayerRadius), "under its wing");
-                        Assert.IsTrue(h.Contains(boss.Home * 2 - h.Position, 0), "and not on its other side");
-                        Assert.Greater(Vec2.Distance(World.OutOfDragon(boss.Position, boss.BodyWay, h.Position, World.PlayerRadius, 0), boss.Position), 2, "there is room to stand");
+                        burst.Add(h.Position);
+                        Assert.IsTrue(h.Contains(h.Position, 0));
                     }
-                    if (id == "core") Assert.IsFalse(h.Contains(boss.Home + new Vec2(0, 14), 0));
-                    if (id == "shell") Assert.IsFalse(h.Contains(boss.Home + new Vec2(0, 5), World.PlayerRadius));
+                    if (id == "plunge") down = h.Position;
+                    if (id == "choke") spent = h.Position;
+                    if (id != "quake" && id != "last") continue;
+                    Assert.AreEqual(3, pits.Count);
+                    var kept = pits.Where(pit => !world.StrikesAt(h, pit)).ToList();
+                    Assert.AreEqual(id == "quake" ? 2 : 1, kept.Count, id);
+                    Assert.IsFalse(kept.Any(pit => Vec2.Distance(pit, down) < 0.1f), $"{id}: it lies in that one");
+                    if (id == "last") Assert.IsFalse(kept.Any(pit => Vec2.Distance(pit, spent) < 0.1f), "that one is full of fire");
+                    foreach (var pit in kept) Assert.IsTrue(world.StrikesAt(h, pit + (boss.Home - pit).Normalized * 3.2f + new Vec2(0, 0.01f)), $"{id}: only within it");
+                    int marked = world.Hazards.Count(s => s.Safe && s.Source == boss.Id && s.ResolveTick == h.ResolveTick);
+                    Assert.AreEqual(kept.Count, marked, $"{id}: and they are told so");
                 }
             });
-            CollectionAssert.AreEqual(new[] { "tail", "wing", "crown", "nest", "core", "shell" }, told);
-        }
-
-        // Up it goes, and only under it does no star fall: where it is as each falls is the one place spared. Down again
-        // where it was last, and from there on the ground.
-        [Test]
-        public void ItFliesWithTheOnlyShelterFromItsRainAndComesDownOnIt([Values(1ul, 5ul, 9ul)] ulong seed)
-        {
-            var world = Lair(out var boss, out var player, seed: seed);
-            Force(world, boss, "star_rain", 2);
-            var shades = new List<Vec2>();
-            bool came = false;
-            Run(world, 12, () =>
-            {
-                foreach (var h in world.Hazards.Where(h => Falls(world, boss, h, "shade")).ToList())
-                {
-                    Assert.IsTrue(boss.Device.Flown, "it is up there");
-                    Assert.Less(Vec2.Distance(boss.Position, h.Position), 0.6f, "over the ground it spares");
-                    Assert.IsFalse(h.Contains(h.Position, World.PlayerRadius));
-                    Assert.IsTrue(h.Contains(h.Position + (boss.Home - h.Position).Normalized * 6 + new Vec2(0, 0.1f), 0));
-                    if (shades.Count > 0 && shades.Count < 3) Assert.Greater(Vec2.Distance(shades.Last(), h.Position), 5, "never twice in one place");
-                    shades.Add(h.Position);
-                }
-                foreach (var h in world.Hazards.Where(h => Falls(world, boss, h, "plunge")).ToList())
-                {
-                    came = true;
-                    Assert.Less(Vec2.Distance(shades.Last(), h.Position), 0.1f, "the shelter is where it comes down");
-                }
-            });
-            Assert.AreEqual(4, shades.Count);
-            Assert.IsTrue(came);
+            CollectionAssert.AreEqual(new[] { "lift", "seed", "lane", "seed", "lane", "seed", "lane", "bloom", "bloom", "bloom", "plunge", "quake", "choke", "last" }, told);
+            for (int i = 0; i < 3; i++) Assert.Less(Vec2.Distance(pits[i], burst[i]), 0.1f, "in the order they fell");
+            Assert.IsTrue(pits.Any(pit => Vec2.Distance(pit, down) < 0.1f), "it comes down in one of them");
             Assert.IsFalse(boss.Device.Flown, "it does not stay up");
         }
 
@@ -385,13 +437,13 @@ namespace Game.Core.Tests
             for (int x = -30; x <= 30; x++) for (int y = -30; y <= 30; y++) if (boss.Arena.Holds(boss.Home + new Vec2(x, y) * 0.5f, 0)) ground.Add(boss.Home + new Vec2(x, y) * 0.5f);
             var struck = new HashSet<Vec2>();
             int most = 0;
-            Run(world, 12, () =>
+            Run(world, 13, () =>
             {
                 most = Math.Max(most, world.Hazards.Count(h => h.Source == boss.Id && !h.Safe));
-                var falling = world.Hazards.Where(h => h.Source == boss.Id && h.Beat != 0 && h.Damage > 0 && h.ResolveTick - world.Tick == 1).ToList();
+                var falling = world.Hazards.Where(h => h.Source == boss.Id && h.Beat != 0 && !h.Safe && h.Damage > 0 && h.ResolveTick - world.Tick == 1).ToList();
                 if (falling.Count == 0) return;
-                foreach (var at in ground) if (falling.Any(h => h.Contains(at, World.PlayerRadius))) struck.Add(at);
-                Assert.IsTrue(ground.Any(at => !falling.Any(h => h.Contains(at, World.PlayerRadius))), "somewhere to go");
+                foreach (var at in ground) if (falling.Any(h => world.StrikesAt(h, at))) struck.Add(at);
+                Assert.IsTrue(ground.Any(at => !falling.Any(h => world.StrikesAt(h, at))), "somewhere to go");
             });
             Assert.AreEqual(ground.Count, struck.Count);
             Assert.LessOrEqual(most, 16);

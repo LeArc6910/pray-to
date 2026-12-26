@@ -14,6 +14,9 @@ namespace Game.Client
             book.Add(new DragonShells(this));
         }
 
+        // Whether such a mark takes all the crater but what is spared.
+        static bool TakesCrater(HazardState hazard) => (hazard.Shape == HazardShape.Ring || hazard.Shape == HazardShape.Circle) && hazard.Size > 15;
+
         // It is so large, and what it lays so wide, that what is laid would hide it: these lie under it, and those that take
         // all the crater but one place stay pale until the last moment, for the place is what is looked for.
         void SinkDragonMark(ShapeLayer layer, HazardState hazard)
@@ -21,7 +24,7 @@ namespace Game.Client
             if (hazard.Beat == 0 || !(SceneOf(hazard) is DragonPlace)) return;
             layer.Renderer.sortingOrder = ScarOrder + 2;
             float left = hazard.TicksLeft * World.TickSeconds;
-            bool all = hazard.Shape == HazardShape.Ring && hazard.Size > 15;
+            bool all = TakesCrater(hazard);
             layer.Renderer.color = new Color(1, 1, 1, left < 0.3f ? all ? 0.75f : 1 : all ? 0.42f : 0.8f);
         }
 
@@ -62,13 +65,23 @@ namespace Game.Client
         }
 
         // The star_rain: black glass, and in it the shower going by overhead and the great one coming, larger each second,
-        // until it is there. Then the glass breaks.
+        // until it is there. Then the glass breaks. What the first stars leave in it stays: they lie in it, burst, and are
+        // pits; and one of those is on fire before the end.
         sealed class DragonGlass : DragonPlace
         {
-            const float Lands = 11.7f, Breaks = 0.75f;
+            const float Lands = 11.9f, Breaks = 0.75f;
             readonly List<SpriteRenderer> _streaks = new List<SpriteRenderer>();
             SpriteRenderer _star, _broken;
             float _gone = -1;
+
+            // One of its first stars: when it is down, when it bursts and when its pit is full of fire (seconds; none: later than all).
+            sealed class Fallen
+            {
+                public Vector3 At;
+                public float Down = float.MaxValue, Bursts = float.MaxValue, Burns = float.MaxValue;
+            }
+            readonly List<Fallen> _fallen = new List<Fallen>();
+            readonly List<SpriteRenderer> _pits = new List<SpriteRenderer>();
 
             public DragonGlass(WorldView view) : base(view, "star_rain") { }
 
@@ -84,6 +97,7 @@ namespace Game.Client
 
             static Sprite StreakOf(bool near) => Sprites.Centered($"fx/dragonglass/streak{near}", () => DragonSkyArt.Streak(near));
             static Sprite StarOf(int frame) => Sprites.Centered($"fx/dragonglass/star{frame}", () => DragonSkyArt.Coming(frame));
+            static Sprite PitOf(bool lit) => Sprites.Centered($"fx/dragonglass/pit{lit}", () => DragonSkyArt.Pit(lit));
             static Sprite BrokenOf() => Sprites.Centered("fx/dragonglass/broken", DragonSkyArt.Broken);
 
             protected override void Plan()
@@ -97,15 +111,61 @@ namespace Game.Client
                     Ready(() => StarOf(frame));
                 }
                 Ready(BrokenOf);
+                Ready(() => PitOf(true));
+                Ready(() => PitOf(false));
             }
 
-            protected override void Begins() => _gone = -1;
+            protected override void Begins()
+            {
+                _gone = -1;
+                _fallen.Clear();
+            }
+
+            // What the marks tell of its first stars.
+            void Follows()
+            {
+                foreach (var view in View._client.Hazards())
+                {
+                    if (view.State.Warning == AttackWarning.Safe || View.SceneOf(view.State) != this || !(View.BeatOf(view.State) is BossBeat beat) || !(beat.Id is "seed" or "bloom" or "choke")) continue;
+                    var at = At3(view.State.Position);
+                    float lands = Time.time + view.State.TicksLeft * World.TickSeconds;
+                    var star = _fallen.Find(f => (f.At - at).sqrMagnitude < 1);
+                    if (star == null) _fallen.Add(star = new Fallen { At = at });
+                    if (beat.Id == "seed") star.Down = lands;
+                    else if (beat.Id == "bloom") (star.Down, star.Bursts) = (Mathf.Min(star.Down, Time.time), lands);
+                    else (star.Down, star.Bursts, star.Burns) = (Mathf.Min(star.Down, Time.time), Mathf.Min(star.Bursts, Time.time), lands);
+                }
+            }
+
+            void ShowsPits(float strength)
+            {
+                for (int i = 0; i < Mathf.Max(_fallen.Count, _pits.Count); i++)
+                {
+                    var part = View.Part(_pits, i, GroundOrder + 3);
+                    var star = i < _fallen.Count ? _fallen[i] : null;
+                    float now = Time.time;
+                    part.enabled = star != null && strength > 0 && now >= star.Bursts;
+                    if (star == null || strength <= 0 || now < star.Down) continue;
+                    bool burns = now >= star.Burns;
+                    if (part.enabled)
+                    {
+                        part.sprite = PitOf(burns);
+                        part.transform.localPosition = star.At;
+                        part.color = new Color(1, 1, 1, strength);
+                    }
+                    int stage = burns ? 2 : now >= star.Bursts ? 1 : 0;
+                    float soon = stage == 0 && star.Bursts < float.MaxValue ? Mathf.Clamp01(1 - (star.Bursts - now) / 1.3f) : 0;
+                    View._bossDraws.Add((BossFx.DragonPit, new BossContext { Size = 2.4f * 16, Progress = soon, Count = stage, Seed = 31 * (i + 1) }, star.At));
+                }
+            }
             protected override void Ends(bool whole) => _gone = whole ? Time.time : -1;
 
             protected override void Moves(float strength)
             {
                 base.Moves(strength);
                 bool still = Settings.ReduceMotion, over = _gone >= 0;
+                if (strength > 0 && !over) Follows();
+                ShowsPits(over ? 0 : strength);
                 var falls = new Vector3(DragonSkyArt.FallX, -DragonSkyArt.FallY, 0);
                 var side = new Vector3(falls.y, -falls.x, 0);
                 const float Long = 40;
@@ -147,8 +207,8 @@ namespace Game.Client
             }
         }
 
-        // The red_nova: inside what a star leaves. Before each burst its shells are drawn in to the heart of it, and with
-        // the burst they go out again past everything.
+        // The red_nova: inside what a star leaves. Its shells go out with it as it swells, are dragged in with it to the
+        // hollow it leaves as it caves in, and with the last burst go out past everything.
         sealed class DragonShells : DragonPlace
         {
             const float Out = 0.85f;
@@ -160,8 +220,12 @@ namespace Game.Client
             // The star it has swallowed: where in it that is now, as it goes from one part of it to the next, and when it
             // last let some of itself go.
             Vector3 _starAt;
-            float _flared = -10;
+            float _flared = -10, _grown;
             int _in = -1;
+
+            // Six rays at once: each is a blade of its own (BossFx.DragonRay), and the bursts all beats share would take
+            // the room those need in a frame.
+            public override bool Own(BossBeat beat) => beat.Id is "ray" or "flip" or "shell";
 
             public DragonShells(WorldView view) : base(view, "red_nova") { }
 
@@ -192,7 +256,7 @@ namespace Game.Client
 
             protected override void Begins()
             {
-                (_burst, _drawn, _over, _in) = (-10, 0, false, -1);
+                (_burst, _drawn, _over, _in, _grown) = (-10, 0, false, -1, 40);
                 _heard.Clear();
             }
 
@@ -202,19 +266,25 @@ namespace Game.Client
             {
                 base.Moves(strength);
                 CarriesStar(strength);
-                float drawn = 0;
+                float drawn = 0, furthest = 0;
+                // What the shells do now, and about where: out as far as it swells, or in as far as it falls in.
+                HazardState? told = null;
+                string does = "";
                 if (strength > 0 && !_over)
                     foreach (var view in View._client.Hazards())
                     {
-                        if (View.SceneOf(view.State) != this || !(View.BeatOf(view.State) is BossBeat beat) || !(beat.Id is "nest" or "core" or "shell")) continue;
+                        if (View.SceneOf(view.State) != this || !(View.BeatOf(view.State) is BossBeat beat) || !(beat.Id is "swell" or "cave" or "core")) continue;
                         if (view.Progress >= 1) continue;
-                        drawn = Mathf.Max(drawn, view.Progress);
-                        if (_heard.Add(view.State.Id)) View.Hear(Sound.DragonNovaCharge, Middle, 1);
+                        // It caves in three times on end: heard once.
+                        if (_heard.Add(beat.Id == "cave" ? -1 : view.State.Id)) View.Hear(Sound.DragonNovaCharge, Middle, 1);
+                        if (beat.Id == "core") drawn = Mathf.Max(drawn, view.Progress);
+                        if (view.Progress > furthest) (furthest, told, does) = (view.Progress, view.State, beat.Id);
                     }
-                // It was being drawn in and is not any more: it has burst.
+                // It was being drawn in for the last time and is not any more: it has burst.
                 if (_drawn > 0.6f && drawn < 0.3f && !_over) _burst = Time.time;
                 _drawn = drawn;
                 float gone = (Time.time - _burst) / Out;
+                var about = does == "cave" && told is HazardState into ? At3(into.Position) : Middle;
                 for (int k = 0; k < 3; k++)
                 {
                     // Size of a shell (1: 9 tiles out) and how much of it is seen: out with a burst, in before one, and
@@ -226,10 +296,15 @@ namespace Game.Client
                         float late = Mathf.Clamp01(gone * 1.25f - k * 0.12f);
                         (size, seen, hot) = (0.1f + 2.1f * (1 - (1 - late) * (1 - late)), late <= 0 ? 0 : Mathf.Clamp01((1 - late) * 2.4f), k == 0);
                     }
-                    else if (drawn > 0)
+                    else if (told is HazardState one && does == "swell")
                     {
-                        float pull = Mathf.Clamp01(drawn * 1.3f - k * 0.14f);
-                        (size, seen) = (Mathf.Lerp(1.9f - 0.35f * k, 0.12f, pull * pull), pull >= 1 ? 0 : Mathf.Clamp01(pull * 5) * 0.75f);
+                        float push = Mathf.Clamp01(furthest * 1.2f - k * 0.1f);
+                        (size, seen, hot) = (Mathf.Lerp(0.15f, (one.Size - 1.6f * k) / 9, push), Mathf.Clamp01(push * 4) * 0.8f, k == 0 && furthest > 0.8f);
+                    }
+                    else if (told is HazardState falls)
+                    {
+                        float pull = Mathf.Clamp01(furthest * 1.3f - k * 0.14f), least = does == "cave" ? (falls.Width + 0.8f * k) / 9 : 0.12f;
+                        (size, seen) = (Mathf.Lerp(1.9f - 0.35f * k, least, pull * pull), pull >= 1 && does != "cave" ? 0 : Mathf.Clamp01(pull * 5) * 0.75f);
                     }
                     else (size, seen) = (0, 0);
                     for (int q = 0; q < 4; q++)
@@ -238,7 +313,7 @@ namespace Game.Client
                         part.enabled = seen > 0.01f && (strength > 0 || _over);
                         if (!part.enabled) continue;
                         part.sprite = WaveOf(hot);
-                        part.transform.localPosition = Middle;
+                        part.transform.localPosition = about;
                         part.transform.localRotation = Quaternion.Euler(0, 0, q * 90 + k * 37);
                         part.transform.localScale = new Vector3(size, size, 1);
                         part.color = new Color(1, 1, 1, seen * (_over ? 1 : strength));
@@ -248,7 +323,7 @@ namespace Game.Client
                 _heart.enabled = strength > 0 && !_over;
                 if (!_heart.enabled) return;
                 int beats = Settings.ReduceMotion ? 1 : Mathf.FloorToInt(Since * 5) % 2;
-                _heart.sprite = HeartOf(Mathf.Clamp(drawn > 0 ? 1 + Mathf.FloorToInt(drawn * 2.6f) : beats, 0, 3));
+                _heart.sprite = HeartOf(Mathf.Clamp(furthest > 0 ? 1 + Mathf.FloorToInt(furthest * 2.6f) : beats, 0, 3));
                 _heart.transform.localPosition = Middle;
                 _heart.color = new Color(1, 1, 1, strength * 0.9f);
             }
@@ -258,7 +333,7 @@ namespace Game.Client
             {
                 var (body, dragon) = View.DragonNear();
                 if (strength <= 0 || _over || body == null) return;
-                float soonest = float.MaxValue, near = 0;
+                float soonest = float.MaxValue, near = 0, big = 40;
                 int part = -1;
                 foreach (var view in View._client.Hazards())
                 {
@@ -270,11 +345,13 @@ namespace Game.Client
                         "tail" => World.DragonPart.Tail,
                         "wing" => TurnFrom(dragon.Yaw, view.State.Direction) > 0 ? World.DragonPart.LeftWing : World.DragonPart.RightWing,
                         "crown" => World.DragonPart.Head,
-                        "nest" or "core" or "shell" => World.DragonPart.Chest,
+                        "swell" or "cave" or "ray" or "flip" or "core" or "shell" => World.DragonPart.Chest,
                         _ => (World.DragonPart)255,
                     };
                     if ((int)at == 255) continue;
                     (soonest, near, part) = (left, view.Progress, (int)at);
+                    // As large in its breast as what is coming of it reaches.
+                    big = beat.Id == "swell" ? 34 + 4.5f * view.State.Size : beat.Id == "cave" ? 44 + 4 * view.State.Width : at == World.DragonPart.Chest ? 60 : 40;
                 }
                 if (part < 0) part = _in;
                 if (part < 0) return;
@@ -287,8 +364,9 @@ namespace Game.Client
                 if (_in >= 0 && _in != part) _flared = Time.time;
                 _in = part;
                 _starAt = Vector3.Lerp(_starAt, to, 1 - Mathf.Exp(-Time.deltaTime * 7));
+                _grown = Mathf.Lerp(_grown, big, 1 - Mathf.Exp(-Time.deltaTime * 6));
                 float flare = Mathf.Clamp01(1 - (Time.time - _flared) / 0.4f);
-                View._bossDraws.Add((BossFx.DragonCore, new BossContext { Size = (part == (int)World.DragonPart.Chest ? 52 : 40) + 12 * near + 10 * flare, Progress = near }, body.Position + _starAt));
+                View._bossDraws.Add((BossFx.DragonCore, new BossContext { Size = _grown + 12 * near + 10 * flare, Progress = near }, body.Position + _starAt));
             }
         }
     }

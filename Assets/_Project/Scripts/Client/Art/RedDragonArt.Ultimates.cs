@@ -166,6 +166,40 @@ namespace Game.Client
                     if (image.Inside(x + ox, y + oy)) image[x + ox, y + oy] = color;
         }
 
+        // What one of its stars leaves in the glass: a bowl with its near wall in the dark and its far one lit, a lip of
+        // splinters turned up round it, and in its bottom what is left of the star. Lit: the fire has come up in it.
+        public const int PitSize = 104;
+
+        public static PixelImage Pit(bool lit)
+        {
+            var image = new PixelImage(PitSize, PitSize);
+            float m = PitSize / 2f;
+            const float bowl = 37;
+            for (int y = 0; y < PitSize; y++)
+                for (int x = 0; x < PitSize; x++)
+                {
+                    float dx = x + 0.5f - m, dy = y + 0.5f - m, far = MathF.Sqrt(dx * dx + dy * dy);
+                    double way = Math.Atan2(dy, dx);
+                    int tooth = (int)Math.Floor((way + Math.PI) / (Math.PI * 2) * 26);
+                    float rim = bowl + 2.4f * (PixelNoise.Value(tooth, 1, 741) - 0.5f), lip = rim + 3 + 9 * PixelNoise.Value(tooth, 2, 742);
+                    if (far > lip) continue;
+                    float slope = dy / MathF.Max(1, far);
+                    Rgba pixel;
+                    if (far > rim) pixel = far > lip - 1.4f ? GlassSeam : slope > 0.25f ? GlassLip : slope < -0.35f ? Burn : BurnHot;
+                    else if (far > rim - 1.6f) pixel = Fire[lit ? 5 : 3];
+                    else
+                    {
+                        // Steps down to its floor, the far wall catching what light there is.
+                        int step = (int)(far / rim * 5);
+                        pixel = lit ? Fire[Math.Clamp(4 - step, 0, 4)] : step >= 3 ? slope < -0.2f ? Burn : slope > 0.3f ? Glass[4] : Glass[2] : step == 2 ? Glass[0] : GlassSeam;
+                        if (!lit && far < 9 + 3 * PixelNoise.Value(x / 3, y / 3, 743)) pixel = far < 5 ? Fire[3] : Fire[1];
+                        if (!lit && step >= 2 && PixelNoise.Value(x / 2, y / 2, 744) > 0.9f) pixel = BurnHot;
+                    }
+                    image[x, y] = pixel;
+                }
+            return image;
+        }
+
         // ---- 초신성: 터진 별의 껍질 ----
 
         // Torn shells one round another, each a thread of light with its cloud on the inside, broken where the next comes

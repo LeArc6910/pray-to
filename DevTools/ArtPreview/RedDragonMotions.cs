@@ -40,7 +40,7 @@ namespace Game.Client
                 for (int run = 0; run < again; run++)
                 {
                     float told = Number(4, 0) + run * Number(17, 0);
-                    float way = at[3] == "neck" ? Number(9, 0) + run * Number(18, 0) : at[3].StartsWith("maw") ? 20 : at[3] == "wing" ? 90 : at[3] == "nest" ? -90 : 0;
+                    float way = at[3] == "neck" ? Number(9, 0) + run * Number(18, 0) : at[3].StartsWith("maw") ? 20 : at[3] == "wing" ? 90 : at[3] == "cave" ? -90 : at[3] == "choke" ? 50 : 0;
                     tells.Add((told, at[3], run, Number(5, 0), way));
                     length = MathF.Max(length, told + Number(5, 0) + 1.1f);
                 }

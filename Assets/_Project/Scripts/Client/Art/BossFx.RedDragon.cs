@@ -29,6 +29,12 @@ namespace Game.Client
                 case BossFx.DragonShower: DragonShower(c, t, o); life = float.MaxValue; return true;
                 case BossFx.DragonShowerFell: life = DragonShowerFell(c, t, o); return true;
                 case BossFx.DragonCore: DragonCore(c, t, o); life = float.MaxValue; return true;
+                case BossFx.DragonDrag: DragonDrag(c, t, o); life = float.MaxValue; return true;
+                case BossFx.DragonCave: DragonCave(c, t, o); life = float.MaxValue; return true;
+                case BossFx.DragonCaved: life = DragonCaved(c, t, o); return true;
+                case BossFx.DragonRayComes: DragonRayComes(c, t, o); life = float.MaxValue; return true;
+                case BossFx.DragonRay: life = DragonRay(c, t, o); return true;
+                case BossFx.DragonPit: DragonPit(c, t, o); life = float.MaxValue; return true;
                 default: life = 0; return false;
             }
         }
@@ -290,18 +296,35 @@ namespace Game.Client
             return life;
         }
 
-        // Where each of a shower's stars comes down: all about what is spared (Inner round where it is put), as far as Size
-        // from the crater's middle, which lies Width off along Dir. False: this one would fall where there is nothing.
-        const int ShowerStars = 58;
-        static bool ShowerAt(in BossContext c, int i, out float x, out float y)
+        // Two places on the floor in one number, from where the effect is put and to two pixels: what a shower spares. A
+        // place that is not there is none of either (0).
+        internal static uint DragonPlaces(float ax, float ay, float bx, float by) => Place(ax, ay) | Place(bx, by) << 16;
+        static uint Place(float x, float y)
         {
-            float way = i * 137.5f + 40 * Rnd(c.Seed, i, 985) + c.Seed % 360, far = c.Size * MathF.Sqrt((i + 0.5f) / ShowerStars), mx = Cos(c.Dir) * c.Width, my = Sin(c.Dir) * c.Width;
-            (x, y) = (mx + Cos(way) * far, my + Sin(way) * far);
-            return x * x + y * y > (c.Inner + 10) * (c.Inner + 10);
+            byte Half(float v) => (byte)(sbyte)Math.Clamp((int)MathF.Round(v / 2), -127, 127);
+            return Math.Max(1u, (uint)(Half(x) << 8 | Half(y)));
+        }
+        static bool PlaceOf(uint places, int i, out float x, out float y)
+        {
+            uint one = places >> (16 * i) & 0xFFFF;
+            (x, y) = (2 * (sbyte)(one >> 8), 2 * (sbyte)(one & 0xFF));
+            return one != 0;
         }
 
-        // Its star's rain on its way down everywhere but one place: under each of them the floor's own small mark, over it
-        // the star, on a slant. About the place it spares, gold. Count 1: stones shaken loose in place of stars.
+        // Where each of a shower's stars comes down: as far as Size from where it is put, and in none of the places that
+        // are spared (Tint, each Inner round). False: this one would fall in one of them.
+        const int ShowerStars = 62;
+        static bool ShowerAt(in BossContext c, int i, out float x, out float y)
+        {
+            float way = i * 137.5f + 40 * Rnd(c.Seed, i, 985) + c.Seed % 360, far = c.Size * MathF.Sqrt((i + 0.5f) / ShowerStars);
+            (x, y) = (Cos(way) * far, Sin(way) * far);
+            for (int k = 0; k < 2; k++)
+                if (PlaceOf(c.Tint, k, out float px, out float py) && (x - px) * (x - px) + (y - py) * (y - py) < (c.Inner + 10) * (c.Inner + 10)) return false;
+            return true;
+        }
+
+        // Its star's rain on its way down everywhere but into the pits: under each of them the floor's own small mark, over
+        // it the star, on a slant. About each pit, gold. Count 1: stones shaken loose in place of stars.
         static void DragonShower(in BossContext c, float t, List<FxStamp> o)
         {
             float p = Math.Clamp(c.Progress, 0, 1);
@@ -314,32 +337,51 @@ namespace Game.Client
                 float fall = U(p, 0.42f + 0.22f * Rnd(c.Seed, i, 987), 1);
                 if (fall <= 0) continue;
                 float left = 1 - fall, sx = x - 70 * left, sy = y + 190 * left;
-                // Its wings take what would come down on the place under them.
-                float over = MathF.Sqrt(sx * sx + sy * sy);
-                if (over < c.Inner + 4) continue;
                 if (c.Count > 0)
                 {
                     Put(o, FxShape.Chunk, FxRamp.Blood, Even(12), i & 3, sx + 60 * left, sy, 1, 300 * t + i * 40);
                     Put(o, FxShape.Ember, FxRamp.Fire, 5, 0, sx + 60 * left, sy + 8, 0.9f);
                     continue;
                 }
-                Put(o, FxShape.Streak, FxRamp.Danger, 36, 2, sx - 13, sy + 35, 0.7f, -70);
-                Put(o, FxShape.Streak, FxRamp.Fire, 24, 2, sx - 6, sy + 16, 1, -70);
-                Put(o, FxShape.Glint, FxRamp.Gold, Odd(11), 0, sx, sy, 1, 200 * t);
+                RainDrop(o, sx, sy, t);
             }
-            Spared(c, t, o, p);
+            // A pit that keeps whoever is in it: a gold ring round it, its arcs going about, and the closer it is the brighter.
+            for (int k = 0; k < 2; k++)
+            {
+                if (!PlaceOf(c.Tint, k, out float px, out float py)) continue;
+                int arcs = Math.Max(8, (int)(c.Inner / 6));
+                float long_ = 2 * MathF.PI * c.Inner / arcs * 0.62f;
+                for (int i = 0; i < arcs; i++)
+                {
+                    float way = 360f * i / arcs + 34 * t;
+                    Put(o, FxShape.Streak, p > 0.7f && (int)(t * 12) % 2 == 0 ? FxRamp.Holy : FxRamp.Gold, Even(long_ + 4), 2, px + Cos(way) * c.Inner, py + Sin(way) * c.Inner, 0.55f + 0.45f * p, way + 90);
+                }
+            }
         }
 
-        // The place that is spared: a gold ring round it, its arcs going about, and the closer it is the brighter.
-        static void Spared(in BossContext c, float t, List<FxStamp> o, float p)
+        // One star of the rain, on its slant.
+        static void RainDrop(List<FxStamp> o, float x, float y, float t)
         {
-            if (c.Inner < 8) return;
-            int arcs = Math.Max(8, (int)(c.Inner / 6));
-            float long_ = 2 * MathF.PI * c.Inner / arcs * 0.62f;
-            for (int i = 0; i < arcs; i++)
+            Put(o, FxShape.Streak, FxRamp.Danger, 36, 2, x - 13, y + 35, 0.7f, -70);
+            Put(o, FxShape.Streak, FxRamp.Fire, 24, 2, x - 6, y + 16, 1, -70);
+            Put(o, FxShape.Glint, FxRamp.Gold, Odd(11), 0, x, y, 1, 200 * t);
+        }
+
+        // The rain it drags after it as it flies over: over a lane from its near end to its far one, the stars hanging
+        // lower the nearer its passing. Size how long, Width how broad, along Dir.
+        static void DragonDrag(in BossContext c, float t, List<FxStamp> o)
+        {
+            float p = Math.Clamp(c.Progress, 0, 1);
+            int n = Math.Clamp((int)(c.Size / 16), 6, 34);
+            for (int i = 0; i < n; i++)
             {
-                float way = 360f * i / arcs + 34 * t;
-                Put(o, FxShape.Streak, p > 0.7f && (int)(t * 12) % 2 == 0 ? FxRamp.Holy : FxRamp.Gold, Even(long_ + 4), 2, Cos(way) * c.Inner, Sin(way) * c.Inner, 0.55f + 0.45f * p, way + 90);
+                float along = (i + 0.5f) / n, side = c.Width * 0.84f * (Rnd(c.Seed, i, 991) - 0.5f);
+                float x = Cos(c.Dir) * along * c.Size - Sin(c.Dir) * side, y = Sin(c.Dir) * along * c.Size + Cos(c.Dir) * side;
+                float shown = Math.Clamp(3 * p - along, 0, 1);
+                if (shown <= 0) continue;
+                Put(o, FxShape.Edge, p > 0.75f ? FxRamp.Gold : FxRamp.Danger, Even(24 - 11 * p), 1, x, y, 0.8f * shown, 0, true);
+                float fall = U(p, 0.45f + 0.25f * along, 0.9f + 0.1f * along);
+                if (fall > 0) RainDrop(o, x - 70 * (1 - fall), y + 190 * (1 - fall), t);
             }
         }
 
@@ -381,6 +423,154 @@ namespace Game.Client
             Put(o, FxShape.Lump, FxRamp.Gold, Even(c.Size * (0.42f + 0.08f * beat)), 4 + (turn + 2 & 3), 0, 0, 1);
             Put(o, FxShape.Lump, FxRamp.Holy, Even(c.Size * (0.22f + 0.06f * beat)), 4 + (turn + 3 & 3), 0, 0, 1);
             Put(o, FxShape.Glint, FxRamp.Holy, Odd(c.Size * (0.75f + 0.35f * beat)), 0, 0, 0, 1, 40 * t);
+        }
+
+        // What a star left, seen from above: Count 0 the star itself still in it, about to burst (Progress how soon); 1 the
+        // pit, its embers going up; 2 the pit on fire, no place for anyone. Size how far across it is from its middle.
+        static void DragonPit(in BossContext c, float t, List<FxStamp> o)
+        {
+            float p = Math.Clamp(c.Progress, 0, 1), R = c.Size;
+            if (c.Count == 0)
+            {
+                float beat = 0.5f + 0.5f * Sin(t * (420 + 1100 * p)), big = 13 + 13 * p + 4 * beat;
+                FxLayers.Light(o, FxRamp.Danger, 40 + 60 * p, 0.7f + 0.3f * p, 0, 0, 1);
+                Put(o, FxShape.Lump, FxRamp.Danger, Even(big * 1.5f), 4 + ((int)(t * 12) & 3), 0, 0, 0.9f);
+                Put(o, FxShape.Lump, FxRamp.Gold, Even(big), 4 + ((int)(t * 12) + 2 & 3), 0, 1, 1);
+                Put(o, FxShape.Glint, FxRamp.Holy, Odd(big * (1.1f + 0.7f * p)), 0, 0, 1, 1, 50 * t);
+                // Its light getting out along the floor before it does.
+                int rays = 3 + (int)(6 * p);
+                for (int i = 0; i < rays; i++)
+                {
+                    float way = i * 360f / rays + 30 * t, long_ = 12 + 34 * p + 6 * beat;
+                    Put(o, FxShape.Streak, i % 2 == 0 ? FxRamp.Gold : FxRamp.Fire, Even(long_), 2, Cos(way) * long_ * 0.7f, Sin(way) * long_ * 0.7f, 0.5f + 0.5f * p, way);
+                }
+                return;
+            }
+            bool burns = c.Count == 2;
+            int n = burns ? 15 : 5;
+            for (int i = 0; i < n; i++)
+            {
+                float own = burns ? 0.5f : 1.3f, u = t / own + Rnd(c.Seed, i, 992);
+                int round = (int)u;
+                u -= round;
+                float way = 360 * Rnd(c.Seed + round * 7, i, 993), far = R * 0.82f * MathF.Sqrt(Rnd(c.Seed + round * 7, i, 994));
+                float x = Cos(way) * far, y = Sin(way) * far;
+                if (burns) Tongue(o, x, y, 28, u, i, DragonHeat(u));
+                else Put(o, FxShape.Ember, FxRamp.Fire, 5, u < 0.5f ? 0 : 1, x, y + 26 * u, 0.8f * (1 - u), 90);
+            }
+            if (burns) FxLayers.Light(o, FxRamp.Fire, R * 1.5f, 0.6f, 0, 0, 2);
+        }
+
+        // The swollen star about to give way: broken shells of it standing where the blow reaches, dragging inwards. Size
+        // where they stand, Inner how small a hollow is left; the middle of the crater lies Width off along Dir.
+        static void DragonCave(in BossContext c, float t, List<FxStamp> o)
+        {
+            float p = Math.Clamp(c.Progress, 0, 1);
+            for (int i = 0; i < 48; i++)
+            {
+                float own = 0.75f - 0.35f * p, u = t / own + Rnd(c.Seed, i, 995);
+                u -= (int)u;
+                float way = i * 137.5f, far = c.Inner + (c.Size - c.Inner) * (0.15f + 0.85f * Rnd(c.Seed, i, 996)) * (1 - 0.55f * u * u);
+                float x = Cos(way) * far, y = Sin(way) * far;
+                if (Outside(c, x, y)) continue;
+                Put(o, FxShape.Streak, u < 0.5f ? FxRamp.Danger : FxRamp.Fire, Even(12 + 22 * u), u < 0.5f ? 1 : 2, x, y, Math.Min(1, 3 * u) * (0.35f + 0.65f * p), way);
+            }
+            // The lip of the hollow: white where it holds.
+            int arcs = Math.Max(10, (int)(c.Inner / 7));
+            for (int i = 0; i < arcs; i++)
+            {
+                float way = 360f * i / arcs - 50 * t, x = Cos(way) * c.Inner, y = Sin(way) * c.Inner;
+                if (Outside(c, x, y)) continue;
+                Put(o, FxShape.Streak, p > 0.7f ? FxRamp.Holy : FxRamp.Gold, Even(2 * MathF.PI * c.Inner / arcs * 0.7f), 2, x, y, 0.45f + 0.55f * p, way + 90);
+            }
+        }
+
+        static bool Outside(in BossContext c, float x, float y)
+        {
+            const float rim = 17f * 16;
+            float mx = Cos(c.Dir) * c.Width - x, my = Sin(c.Dir) * c.Width - y;
+            return mx * mx + my * my > rim * rim;
+        }
+
+        // It falls in on itself: a front of fire from the rim to the hollow, tongues standing where it has gone by.
+        static float DragonCaved(in BossContext c, float t, List<FxStamp> o)
+        {
+            const float life = 0.85f, runs = 0.26f;
+            float gone = U(t, 0, runs), front = c.Inner + (c.Size - c.Inner) * (1 - gone * gone);
+            for (int k = 0; k < 2; k++)
+            {
+                float at = Math.Min(c.Size, front + 16 * k), shown = 1 - U(t, runs, runs + 0.2f);
+                const int sides = 44;
+                for (int i = 0; i < sides && shown > 0.03f; i++)
+                {
+                    float way = 360f * i / sides, x = Cos(way) * at, y = Sin(way) * at;
+                    if (Outside(c, x, y)) continue;
+                    Put(o, FxShape.Streak, k == 0 ? FxRamp.Gold : FxRamp.Danger, Even(2 * MathF.PI * at / sides * 1.2f), 2, x, y, shown, way + 90);
+                }
+            }
+            for (int i = 0; i < 58; i++)
+            {
+                float way = i * 137.5f, share = MathF.Sqrt((i + 0.5f) / 58), far = c.Inner + 12 + (c.Size - c.Inner - 12) * share, passes = runs * MathF.Sqrt(1 - share);
+                float u = (t - passes) / (0.34f + 0.25f * Rnd(c.Seed, i, 997)), x = Cos(way) * far, y = Sin(way) * far;
+                if (u < 0 || u >= 1 || Outside(c, x, y)) continue;
+                if (i % 3 == 0) Put(o, FxShape.Streak, DragonHeat(u), Even(44 * (1 - u)), 2, x * (1 - 0.12f * u), y * (1 - 0.12f * u), 1 - u, way);
+                else Tongue(o, x, y, 30, u, i, DragonHeat(u));
+            }
+            return life;
+        }
+
+        // A ray about to break out of one part of it: a thread of light along the way it will go, running out to its end
+        // and then hard and white. Size how long, Width how many degrees it will open to, Dir where.
+        static void DragonRayComes(in BossContext c, float t, List<FxStamp> o)
+        {
+            float p = Math.Clamp(c.Progress, 0, 1), out_ = Out(Math.Min(1, p * 1.7f));
+            // Six are drawn at once while the six before them burn, so each keeps to about twenty pieces (DragonRay).
+            int n = (int)(c.Size / 32);
+            for (int i = 0; i < n; i++)
+            {
+                float along = (i + 0.5f) / n;
+                if (along > out_) break;
+                bool hot = p > 0.72f || (int)(t * 20 - i) % 5 == 0;
+                Put(o, FxShape.Streak, hot ? FxRamp.Gold : FxRamp.Fire, 28, hot ? 2 : 1, Cos(c.Dir) * along * c.Size, Sin(c.Dir) * along * c.Size, 0.5f + 0.5f * p, c.Dir);
+                // Its sides close in on the edges of what it will burn.
+                if (i % 4 == 1)
+                    foreach (int side in Sides)
+                    {
+                        float way = c.Dir + side * c.Width * 0.5f * p;
+                        Put(o, FxShape.Streak, FxRamp.Danger, 14, 1, Cos(way) * along * c.Size, Sin(way) * along * c.Size, 0.35f + 0.5f * p, way);
+                    }
+            }
+            Put(o, FxShape.Glint, FxRamp.Holy, Odd(9 + 16 * p + 3 * Sin(t * 1300)), 0, Cos(c.Dir) * 34, Sin(c.Dir) * 34, 1, 90 * t);
+        }
+
+        // And out: a blade of white light the breadth of it, gold and red at its edges, that thins to a thread while what it
+        // went over burns on.
+        static float DragonRay(in BossContext c, float t, List<FxStamp> o)
+        {
+            const float life = 0.8f;
+            float head = Out(U(t, 0, 0.1f)), thin = 1 - U(t, 0.12f, 0.42f);
+            // Six go out at once and a frame lays only so many pieces (WorldView.FxMostStamps): one ray keeps to about
+            // forty of them, long strokes set wide apart, or the last rays would have no fire at all.
+            int n = (int)(c.Size / 30);
+            for (int i = 0; i < n; i++)
+            {
+                float along = (i + 0.7f) / n, far = along * c.Size;
+                if (along > head) break;
+                float half = c.Width * 0.5f;
+                if (thin > 0)
+                    for (int k = -1; k <= 1; k++)
+                    {
+                        if (k != 0 && (i + k & 2) == 0) continue;
+                        float way = c.Dir + k * half * 0.7f * thin;
+                        Put(o, FxShape.Streak, k == 0 ? FxRamp.Holy : FxRamp.Gold, Even(30 + 12 * along), k == 0 ? 3 : 2, Cos(way) * far, Sin(way) * far, Math.Min(1, 1.6f * thin), way);
+                    }
+                float u = (t - 0.1f * along) / (0.4f + 0.3f * Rnd(c.Seed, i, 998));
+                if (u < 0 || u >= 1) continue;
+                float off = c.Dir + half * 1.5f * (Rnd(c.Seed, i, 999) - 0.5f);
+                Tongue(o, Cos(off) * far, Sin(off) * far, 30, u, i, DragonHeat(u));
+            }
+            FxLayers.Light(o, FxRamp.Gold, Math.Min(160, c.Size * 0.6f), 1 - U(t, 0.05f, 0.4f), Cos(c.Dir) * c.Size * 0.4f, Sin(c.Dir) * c.Size * 0.4f, t < 0.1f ? 3 : 1);
+            return life;
         }
     }
 }

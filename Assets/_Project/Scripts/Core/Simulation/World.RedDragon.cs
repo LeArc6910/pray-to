@@ -415,7 +415,7 @@ namespace Game.Core
                     if (run == 0) _pawWay = Vec2.FromAngle(World._random.Next(360) * MathF.PI / 180);
                     return Links(beat.Out + beat.Grow * run, run, _pawWay.Angle + run * 0.35f).Select(l => new DeviceSpot(l.At - l.Way * (beat.Out + beat.Grow * run), l.Way, l.Size)).ToList();
                 }
-                return FinisherSpot(beat, run, target, way) is DeviceSpot spot ? new[] { spot } : Array.Empty<DeviceSpot>();
+                return FinisherSpots(beat, run, target, way);
             }
 
             public override void Laid(Hazard hazard, BossBeat beat, int run)
@@ -429,7 +429,7 @@ namespace Game.Core
                     _leave = Math.Min(_land - 2, World.Tick + Ticks(0.3f));
                     _aim = Toward(_to);
                 }
-                LaidFinisher(hazard, beat);
+                LaidFinisher(hazard, beat, run);
             }
 
             public override void Landed(Hazard hazard, BossBeat beat, int run)
