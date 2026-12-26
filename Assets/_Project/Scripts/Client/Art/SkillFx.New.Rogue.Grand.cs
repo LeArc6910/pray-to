@@ -64,10 +64,21 @@ namespace Game.Client
             int worn = Math.Max((int)((1 - came) * 3.9f), (int)((1 - left) * 3.9f)), size = SkillFxArt.Wide(wide);
             // A slice out of place on its way in and out.
             float slip = worn == 0 ? 0 : ((int)(t * 30) & 1) == 0 ? worn : -worn;
+            if (SkillFxArt.RoguePainted)
+            {
+                // The painted one: its cloth blown about. Its face is the thing: as large as the view holds, hood to daggers, and no larger.
+                int frame = SkillFxArt.RogueFrame(SkillFxArt.RogueHood, pose + (blind ? SkillFxArt.HoodBlind : 0), worn) + (((int)(t * 7) & 1) != 0 ? SkillFxArt.RogueBlown : 0);
+                Put(o, FxShape.OfRogue, ramp, size, frame, x + slip, eyes - size * SkillFxArt.RogueHoodEyes, alpha * (0.55f + 0.45f * Math.Min(came, left)), 0, true);
+                RogueShaded(o, 0xD6D8EA);
+                return;
+            }
             RoguePiece(o, ramp, SkillFxArt.RogueHood, pose + (blind ? SkillFxArt.HoodBlind : 0), worn, size, x + slip, eyes - size * 0.184f, alpha * (0.55f + 0.45f * Math.Min(came, left)));
             // What it holds is behind whoever stands before it: no brighter than they are.
             if (pose != SkillFxArt.HoodLooms) RogueShaded(o, 0xB4B8D2);
         }
+
+        // What a measure of the hooded one is: as it was drawn, and painted, when its hood and its daggers are both to be in view.
+        static float RogueTall(float drawn, float painted) => SkillFxArt.RoguePainted ? painted : drawn;
 
         // Its eyes with nothing round them: a line, open, a line.
         static void RogueGreatEyes(List<FxStamp> o, float t, float from, float until, float wide, float x, float y, bool ground = true, float alpha = 1)
@@ -113,7 +124,7 @@ namespace Game.Client
                     Aura(o, Dusk, 160, 0, 0, 0.9f * U(t, 0, 0.1f) * (1 - U(t, 0.4f, 0.8f)), true);
                     // The dark they stand in comes up behind them as somebody, and shuts over them.
                     RogueSpillOut(o, Dusk, t, 0, 0.86f, 144, 0, -1, seed);
-                    RogueHoodUp(o, t, 0.02f, 0.6f, 144, 0, 34 - 14 * U(t, 0.24f, 0.5f), SkillFxArt.HoodLooms, false, 1, 0.12f, 0.24f);
+                    RogueHoodUp(o, t, 0.02f, 0.6f, 144, 0, RogueTall(34, 44) - 14 * U(t, 0.24f, 0.5f), SkillFxArt.HoodLooms, false, 1, 0.12f, 0.24f);
                     RogueWheelOut(o, Dusk, t, 0, 0.3f, 22, 0, 0, seed, 3.4f);
                     RogueWheelOut(o, Dusk, t, 0.26f, 0.42f, 62, 0, 0, seed + 1);
                     Flare(o, Dusk, t, 0.25f, 0.24f, 160, 0, Body, seed, 1, true);
@@ -148,7 +159,7 @@ namespace Game.Client
                     RogueSpillOut(o, Dusk, t, 0.06f, 0.72f, 128, 0, -1, seed + 1);
                     RogueWheelOut(o, Dusk, t, 0, 0.26f, 14, bx, by, seed, 3.2f);
                     RogueGreatCut(o, Dusk, t, 0.03f, bx / 2, by / 2, face, Math.Max(96, L + 48), seed, 0.34f);
-                    RogueHoodUp(o, t, 0.08f, 0.5f, 144, 0, 34, SkillFxArt.HoodFlings, false, 1, 0.08f, 0.2f);
+                    RogueHoodUp(o, t, 0.08f, 0.5f, 144, 0, RogueTall(34, 44), SkillFxArt.HoodFlings, false, 1, 0.08f, 0.2f);
                     RogueWheelOut(o, Dusk, t, 0.1f, 0.42f, 58, 0, 0, seed + 1);
                     Flare(o, Dusk, t, 0.1f, 0.22f, 128, 0, Body, seed, 1, true);
                     RogueGreatCross(o, Dusk, t, 0.3f, dx * 12, RogueLow + dy * 10, 0, 176, seed, 0.36f);
@@ -168,10 +179,11 @@ namespace Game.Client
                     RogueWheelOut(o, Dusk, t, burst, 0.4f, wide * 0.46f, 0, 0, seed);
                     RogueWheelOut(o, Dusk, t, burst + 0.16f, 0.46f, wide * 0.6f, 0, 0, seed + 1);
                     Flare(o, Dusk, t, burst, 0.26f, 208, 0, 2, seed, 1, true);
-                    RogueHoodUp(o, t, 0.36f, 0.98f, 224, ax, ay + 32, SkillFxArt.HoodLooms, true, 0.9f, 0.14f, 0.3f);
+                    if (!SkillFxArt.RoguePainted) RogueHoodUp(o, t, 0.36f, 0.98f, 224, ax, ay + 32, SkillFxArt.HoodLooms, true, 0.9f, 0.14f, 0.3f);
                     Roller(o, FxRamp.Smoke, 9, t, burst + 0.05f, 1f, 20, wide * 0.52f, 72, seed, 0, 0, 0.8f);
                     // Somebody in it, for a look.
-                    RogueGreatEyes(o, t, 0.44f, 0.86f, 88, ax, ay + 32, false);
+                    if (SkillFxArt.RoguePainted) RogueGreatEyes(o, t, 0.2f, 0.86f, 144, ax, ay + 38);
+                    else RogueGreatEyes(o, t, 0.44f, 0.86f, 88, ax, ay + 32, false);
                     // And as they shut, what was in there is gone out through the side of it.
                     RogueGreatCut(o, Dusk, t, 0.86f, ax, ay + 14, 14, 352, seed, 0.4f);
                     Drift(o, Dusk, SkillFxArt.Motes, t, 0.2f, 1.36f, wide * 0.8f, 26, 0, 6, 0.8f);
@@ -255,10 +267,10 @@ namespace Game.Client
                     Quake(o, t, down, 0.16f);
                     Quake(o, t, open, 0.25f, 0.12f);
                     Aura(o, Dusk, 288, tx, ty, U(t, 0.02f, 0.08f) * (t < drawn ? 0.7f : 1) * (1 - U(t, 0.8f, 1.35f)), true);
-                    RogueSpillOut(o, Dusk, t, down, 1.3f, 256, tx, ty - 1, seed);
+                    RogueSpillOut(o, Dusk, t, down, 1.3f, RogueTall(256, 176), tx, ty - 1, seed);
                     // It stands over the place with its hand up while the blade is in; then both arms out.
-                    RogueHoodUp(o, t, 0, 1.2f, 288, tx, ty + 48, t < drawn - 0.03f ? SkillFxArt.HoodStabs : SkillFxArt.HoodFlings, false, 1, 0.08f, 0.4f);
-                    if (t < drawn + 0.24f)
+                    RogueHoodUp(o, t, 0, 1.2f, RogueTall(288, 208), tx, ty + RogueTall(48, 40), t < drawn - 0.03f ? SkillFxArt.HoodStabs : SkillFxArt.HoodFlings, false, 1, 0.08f, 0.4f);
+                    if (t < drawn + 0.24f && !SkillFxArt.RoguePainted)
                     {
                         float fall = U(t, 0, down), up = Out(U(t, drawn - 0.02f, drawn + 0.2f));
                         RogueBlade(o, Dusk, 144, tx, ty + 72 + 60 * (1 - fall * fall) + 26 * up, -90, (int)(3.9f * U(t, drawn, drawn + 0.24f)), U(t, 0, 0.02f));
@@ -283,7 +295,7 @@ namespace Game.Client
                     Aura(o, Dusk, 256, 0, 0, U(t, 0.04f, 0.2f) * (1 - U(t, 1.1f, 1.6f)), true);
                     RogueSpillOut(o, Dusk, t, 0, 0.4f, 288, 0, -2, seed);
                     // Behind the one who points, the one who comes for it.
-                    RogueHoodUp(o, t, 0.06f, 1.5f, 320, 0, 54, t < 0.2f ? SkillFxArt.HoodLooms : t < throat ? SkillFxArt.HoodCrosses : SkillFxArt.HoodFlings, false, 1, 0.14f, 0.5f);
+                    RogueHoodUp(o, t, 0.06f, 1.5f, RogueTall(320, 224), 0, RogueTall(54, 42), t < 0.2f ? SkillFxArt.HoodLooms : t < throat ? SkillFxArt.HoodCrosses : SkillFxArt.HoodFlings, false, 1, 0.14f, 0.5f);
                     RogueGreatCut(o, Dusk, t, 0.09f, gx * 1.4f, Body + dy * 84, face, 240, seed, 0.34f);
                     RogueWheelOut(o, Dusk, t, 0.06f, throat - 0.06f, 30, 0, 0, seed, 4.6f);
                     // Across the throat, across everything.
@@ -320,7 +332,7 @@ namespace Game.Client
             bool struck = one >= 1 && one < 6 && since < 0.075f;
             int pose = t < 0.17f ? SkillFxArt.HoodLooms : t < open - 0.02f ? struck ? (one & 1) == 0 ? SkillFxArt.HoodStabs : SkillFxArt.HoodFlings : SkillFxArt.HoodCrosses : SkillFxArt.HoodFlings;
             float shaken = In(t, open, open + 0.12f) ? ((int)(t * 40) & 1) == 0 ? 3 : -3 : 0;
-            RogueHoodUp(o, t, 0.05f, 2.45f, 320, shaken, 40, pose, false, 1, 0.14f, 0.75f);
+            RogueHoodUp(o, t, 0.05f, 2.45f, RogueTall(320, 272), shaken, RogueTall(40, 52), pose, false, 1, 0.14f, 0.75f);
             // The air itself lit behind the last of it.
             if (In(t, open, open + 0.2f)) Aura(o, FxRamp.Violet, 448, 0, Body, 1 - U(t, open + 0.08f, open + 0.2f), true);
 
@@ -383,20 +395,21 @@ namespace Game.Client
                 }
             }
 
-            // The one in it: up out of the coil's middle to look, and at the end with both arms out.
-            RogueHoodUp(o, t, 0.5f, 1.5f, 288, 0, 38, SkillFxArt.HoodLooms, false, 0.95f, 0.3f, 0.3f);
-            RogueHoodUp(o, t, all - 0.3f, 2.95f, 320, 0, 40, t < all ? SkillFxArt.HoodCrosses : SkillFxArt.HoodFlings, false, 1, 0.14f, 0.6f);
+            // The one in it. Painted, it keeps to its eyes till the end, and then it is there with both arms out.
+            if (!SkillFxArt.RoguePainted) RogueHoodUp(o, t, 0.5f, 1.5f, 288, 0, 38, SkillFxArt.HoodLooms, false, 0.95f, 0.3f, 0.3f);
 
             // Eyes, larger each time, and where they shut, the pair.
             for (int i = 0; i < 7; i++)
             {
                 float at = 0.46f + i * 0.2f + (i & 1) * RogueOff, turn = i * 137.5f + 50 * Rnd(seed, i, 431), x = Cos(turn) * (52 + 6 * i), y = 10 + Sin(turn) * (34 + 3 * i), shut = at + 0.2f;
-                RogueGreatEyes(o, t, at, shut, 64 + 8 * i, x, y);
+                RogueGreatEyes(o, t, at, shut, SkillFxArt.RoguePainted ? 104 + 10 * i : 64 + 8 * i, x, y);
                 RogueGreatCut(o, Dusk, t, shut, x * 0.6f, y * 0.7f, Rnd(seed, i, 433) * 180, 256 + 32 * i, seed + i, 0.34f);
                 RogueWheelOut(o, Dusk, t, shut + 0.02f, 0.32f, 64 + 12 * i, x * 0.6f, y * 0.7f, seed + i);
                 Quake(o, t, shut, 0.12f + 0.04f * i);
-                RogueGreatEyes(o, t, all - 0.18f, all, 72 + 8 * (i & 3), x * 1.5f, y * 1.4f);
+                RogueGreatEyes(o, t, all - 0.18f, all, SkillFxArt.RoguePainted ? 96 + 8 * (i & 3) : 72 + 8 * (i & 3), x * 1.5f, y * 1.4f);
             }
+
+            RogueHoodUp(o, t, all - 0.3f, RogueTall(2.95f, 3.25f), RogueTall(320, 272), 0, RogueTall(40, 52), t < all ? SkillFxArt.HoodCrosses : SkillFxArt.HoodFlings, false, 1, 0.14f, 0.5f);
 
             // Every cut there is.
             for (int i = 0; i < 4; i++) RogueGreatCut(o, Dusk, t, all + 0.03f * i, 0, Body, 22 + i * 45, 448, seed + i, 0.55f);
@@ -434,7 +447,7 @@ namespace Game.Client
                     float hung = 1.5f * (float)Math.Sin(t * 10), down = U(t, falls - 0.05f, falls + 0.03f), gone = U(t, 1.1f, life);
                     Aura(o, Dusk, 160, 0, 0, U(t, 0.02f, 0.2f) * (1 - U(t, 1f, life)), true);
                     RogueSpillOut(o, Dusk, t, 0.1f, life, 144, 0, -2, seed);
-                    if (t > 0.08f) RogueBlade(o, Dusk, 112, 0, 84 + hung - 26 * down * down, -90, Math.Max((int)(3.9f * gone), (int)(3.9f * (1 - U(t, 0.08f, 0.24f)))), 1, false, 0xD2D6E6);
+                    if (t > 0.08f) RogueBlade(o, Dusk, RogueTall(112, 80), 0, 84 + hung - 26 * down * down, -90, Math.Max((int)(3.9f * gone), (int)(3.9f * (1 - U(t, 0.08f, 0.24f)))), 1, false, 0xD2D6E6);
                     RogueWheelOut(o, Dusk, t, 0.1f, 0.34f, 22, 0, 0, seed, 3);
                     RogueWheelOut(o, Dusk, t, falls + 0.03f, 0.5f, 78, 0, 0, seed + 1);
                     Flare(o, Dusk, t, falls + 0.03f, 0.24f, 144, 0, 2, seed, 1, true);

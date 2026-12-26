@@ -17,12 +17,16 @@ namespace Game.Client
         public static int RogueFrame(int kind, int one, int worn = 0) => kind + (one & 7) + 8 * Math.Clamp(worn, 0, 3);
 
         // How tall each is at a width.
-        public static int RogueHeight(int kind, int width) => 2 * (int)(width * (kind == RogueHood ? 0.78f : kind == RogueKnife ? 0.26f : kind == RogueGash ? 0.26f : kind == RogueSpill ? 0.8f : kind == RogueStare ? 0.34f : 1) / 2);
+        public static int RogueHeight(int kind, int width) =>
+            RoguePainted && (kind == RogueHood || kind == RogueStare) ? FigurePictures.HeightOf(kind == RogueHood ? RogueHoodFile : RogueEyesFile, width) :
+            2 * (int)(width * (kind == RogueHood ? 0.78f : kind == RogueKnife ? 0.26f : kind == RogueGash ? 0.26f : kind == RogueSpill ? 0.8f : kind == RogueStare ? 0.34f : 1) / 2);
 
         static partial void RogueArt(ref PixelImage image, Rgba[] r, int size, int frame)
         {
             int kind = frame & ~255, one = frame & 7, worn = frame >> 3 & 3, height = RogueHeight(kind, size);
-            image = kind == RogueHood ? Hooded(r, size, height, one & 3, (one & 4) != 0, worn)
+            image = kind == RogueHood && RoguePainted ? RoguePaintedHood(size, height, one & 3, (one & 4) != 0, worn, (frame & RogueBlown) != 0)
+                : kind == RogueStare && RoguePainted ? RoguePaintedEyes(size, height, one, worn)
+                : kind == RogueHood ? Hooded(r, size, height, one & 3, (one & 4) != 0, worn)
                 : kind == RogueKnife ? LongKnife(r, size, height, worn)
                 : kind == RogueGash ? Gash(r, size, height, one, worn)
                 : kind == RogueWheel ? SliceWheel(r, size, one, worn)
