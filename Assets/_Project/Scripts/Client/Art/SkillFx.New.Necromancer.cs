@@ -12,9 +12,9 @@ namespace Game.Client
         {
             switch (program)
             {
-                case FxProgram.Cast: life = NecromancerCast(skill, c, t, o); break;
-                case FxProgram.Hit: life = NecromancerHit(skill, c, t, o); break;
-                case FxProgram.Shot: life = NecromancerShot(skill, c, t, o); break;
+                case FxProgram.Cast: NecromancerGrand(skill, c, t, o); life = NecromancerCast(skill, c, t, o); break;
+                case FxProgram.Hit: NecromancerGrandHit(skill, c, t, o); life = NecromancerHit(skill, c, t, o); break;
+                case FxProgram.Shot: NecromancerGrandShot(skill, c, t, o); life = NecromancerShot(skill, c, t, o); break;
                 case FxProgram.Loop: life = NecromancerLoop(skill, c, t, o); break;
             }
         }
@@ -86,38 +86,6 @@ namespace Game.Client
                 float lift = 13 * (float)Math.Sin(Math.PI * Math.Min(1, u * 1.1f));
                 Put(o, FxShape.Bone, ramp, 7 + 2 * (i % 3), LongBone, Cos(angle + 90 * e) * r, cy * e + Sin(angle + 90 * e) * r * 0.6f + lift, Math.Min(1, u * 8), angle + 420 * u);
             }
-        }
-
-        // The skull of whatever keeps the dead, drawn in soul light in the air: a dome, two burning eyes, a jaw of bones that
-        // drops open once and shakes. It comes up out of the dark and goes the same way, piece by piece.
-        static void NecromancerGreatSkull(List<FxStamp> o, float t, float from, float until, float x, float y, int seed)
-        {
-            if (!In(t, from, until)) return;
-            float rise = Out(U(t, from, from + 0.16f)), gone = U(t, until - 0.5f, until), jaw = 11 * Out(U(t, from + 0.14f, from + 0.3f)) * (1 - U(t, from + 0.62f, from + 0.72f)) + 3 * U(gone, 0, 0.6f);
-            float shake = In(t, from + 0.16f, from + 0.62f) ? (float)Math.Sin(t * 100) : 0;
-            x += shake;
-            y += -26 * (1 - rise);
-            float dome = rise * (1 - U(gone, 0.4f, 1));
-            Put(o, FxShape.Moon, Wraith, 32, 250, x, y - 1, dome, 90);
-            for (int side = -1; side <= 1; side += 2)
-            {
-                float lit = rise * (1 - U(gone, 0.7f, 1));
-                Put(o, FxShape.Fireball, FxRamp.Violet, 18, ((int)(t * 13) + side) & 3, x + side * 12, y - 3, 0.85f * lit, 90 + side * 24);
-                Put(o, FxShape.Fireball, Wraith, 11, ((int)(t * 16) + side) & 3, x + side * 12, y - 4, lit, 90 + side * 24);
-                // The socket's rim, the cheek under it, and the corner of the jaw.
-                Put(o, FxShape.Edge, Wraith, 22, 1, x + side * 12, y - 3, dome);
-                Put(o, FxShape.Bone, Wraith, 14, LongBone, x + side * 21, y - 15, dome, side * 40);
-                Put(o, FxShape.Bone, Wraith, 14, LongBone, x + side * 17, y - 27 - 0.6f * jaw, dome, side * 72);
-            }
-            Put(o, FxShape.Shard, FxRamp.Violet, 7, 2, x, y - 13, dome, 90);
-            for (int i = 0; i < 6; i++)
-            {
-                float own = 1 - U(gone, 0.1f * i, 0.1f * i + 0.3f), at = (i - 2.5f) * 5;
-                Put(o, FxShape.Bone, Wraith, 8, LongBone, x + at, y - 22 - 0.12f * at * at * 0.3f, rise * own, 90);
-                if (i < 5) Put(o, FxShape.Bone, Wraith, 7, LongBone, x + at + 2.5f, y - 30 - jaw, rise * own, 90);
-            }
-            Put(o, FxShape.Bone, Wraith, 20, LongBone, x - 7, y - 35 - jaw, dome, -10);
-            Put(o, FxShape.Bone, Wraith, 20, LongBone, x + 7, y - 35 - jaw, dome, 10);
         }
 
         // Souls let go: wisps rising from about a place, swaying, thinning to nothing.
@@ -386,7 +354,6 @@ namespace Game.Client
             // The first of them stands up behind on the left, whichever way the caster faces (World.WaitOffset).
             float px = -17, py = 14;
             int seed = c.Seed;
-            Darken(o, Gloom, t, 0, 0.08f, 0.7f, 0.5f, 56, 0.6f, px, py);
             if (In(t, knock, 1.3f)) Put(o, FxShape.Rune, FxRamp.Violet, SkillFxArt.Even(52 * Out(U(t, knock, 0.2f))), 0, px, py, 1 - U(t, 0.95f, 1.3f), t * 60, true);
             FxLayers.Splits(o, Wraith, 6, t, knock, 1.2f, 26, seed, px, py);
             FxLayers.Rubble(o, Ivory, 4, t, lift, 18, seed, px, py);
@@ -431,14 +398,14 @@ namespace Game.Client
             float R = c.Radius, face = c.Dir * Deg, dx = (float)Math.Cos(c.Dir), dy = (float)Math.Sin(c.Dir);
             int seed = c.Seed;
             float seep = Out(U(t, 0.06f, 0.6f));
-            Put(o, FxShape.Puddle, Murk, SkillFxArt.Even(2 * R * (0.25f + 0.73f * seep)), (int)(t * 5) & 3, 0, 0, 0.75f * U(t, 0.02f, 0.12f) * (1 - U(t, 1.2f, 1.58f)), 0, true);
+            Put(o, FxShape.Puddle, Murk, SkillFxArt.Even(2 * R * (0.25f + 0.73f * seep)), (int)(t * 5) & 3, 0, 0, 0.5f * U(t, 0.02f, 0.12f) * (1 - U(t, 1.2f, 1.58f)), 0, true);
             if (In(t, 0.3f, 1.4f)) Put(o, FxShape.Broken, Murk, SkillFxArt.Even(2 * R), SkillFxArt.BrokenFrame(2, 6, (int)(t * 5)), 0, 0, U(t, 0.3f, 0.45f) * (1 - U(t, 1.1f, 1.4f)), 0, true);
             // A bank of fog: low clouds in two shades, each born as the stone goes by, rolling out to the rim and thinning.
-            for (int i = 0; i < 15; i++)
+            for (int i = 0; i < 9; i++)
             {
-                float born = swept * i / 15f, u = (t - born) / (1 + 0.25f * Rnd(seed, i, 1));
+                float born = swept * i / 9f, u = (t - born) / (1 + 0.25f * Rnd(seed, i, 1));
                 if (u < 0 || u >= 1) continue;
-                float angle = face - 30 + 390 * i / 15f + 34 * Out(u), r = 14 + (R * (i % 2 == 0 ? 0.78f : 0.5f) - 14) * Out(u);
+                float angle = face - 30 + 390 * i / 9f + 34 * Out(u), r = 14 + (R * (i % 2 == 0 ? 0.78f : 0.5f) - 14) * Out(u);
                 float swell = (9 + 11 * Out(U(u, 0, 0.5f)) + 4 * Rnd(seed, i, 3)) * (1 - 0.55f * U(u, 0.6f, 1)), fade = Math.Min(1, u * 9) * (1 - U(u, 0.55f, 1));
                 float x = Cos(angle) * r, y = 1 + Sin(angle) * r * 0.9f + 5 * u;
                 int waver = ((int)(t * 6) + i) & 3;
@@ -486,13 +453,9 @@ namespace Game.Client
         // they strike the floor opens and every grave about lets its soul go.
         static float NecromancerArmyFx(in FxContext c, float t, List<FxStamp> o)
         {
-            const float grip = 0.06f, give = 0.40f, high = 0.76f, down = 1.10f, slam = 1.17f, crumble = 1.6f;
+            const float grip = 0.06f, give = 0.40f, high = 0.76f, slam = 1.17f;
             const float Ends = 3.3f;
             int seed = c.Seed;
-            Darken(o, Gloom, t, 0, 0.12f, 2.1f, 1.1f, 128, 0.85f);
-            // The seal under it all, only once it has given.
-            if (In(t, give, 2.7f))
-                Put(o, FxShape.Rune, Wraith, SkillFxArt.Even(168 * (0.35f + 0.65f * Out(U(t, give, high)))), 0, 0, -3, 0.75f * U(t, give, 0.55f) * (1 - U(t, 2.1f, 2.7f)), t * 22, true);
             // First: the claw goes in, and the cracks run out. Two beats of a heart, inward.
             FxLayers.Shock(o, Wraith, t, grip, 18, 0, -3, 0.3f, true);
             FxLayers.Splits(o, Wraith, 7, t, grip, 1.15f, 54, seed, 0, -3);
@@ -511,31 +474,15 @@ namespace Game.Client
                 Put(o, FxShape.Shadow, Wraith, 12, 0, x, y - 4, 0.6f * up, 0, true);
                 Put(o, FxShape.Bone, i % 3 == 0 ? Wraith : Ivory, 9, BoneHand, x + 0.8f * (float)Math.Sin(t * 19 + i), y - 3 + 7 * up, U(up, 0, 0.3f));
             }
-            // The great hands.
-            if (In(t, give - 0.02f, 2.15f))
+            // Rubble where the great hands of the great layer come up and where they land.
+            for (int side = -1; side <= 1; side += 2)
             {
-                float up = U(t, give, high), rise = up * up * (3 - 2 * up), fall = U(t, down, slam), broken = U(t, crumble, 2.15f);
-                float strain = t > high && t < down ? 1.3f * (float)Math.Sin(t * 70) : 0;
-                for (int side = -1; side <= 1; side += 2)
-                {
-                    // Out of the floor fingers first; at the blow the wrist goes over and the palm comes down flat.
-                    float x = side * (50 + 6 * fall), y = -56 + 66 * rise - 13 * fall * fall + strain, turn = 90 + side * (10 - 4 * rise) - side * 72 * fall * fall;
-                    float curl = fall > 0 ? 0.34f * (1 - fall) + 0.04f : 0.12f + 0.22f * U(t, 0.62f, high);
-                    float floor = -9 - 12 * fall;
-                    if (fall < 0.5f && y > -4)
-                        for (int k = -1; k <= 1; k += 2) Put(o, FxShape.Bone, Ivory, 20, LongBone, x + k * 3, y - 9, 1, 90 + k * 5);
-                    NecromancerHand(o, Ivory, x, y, turn, 1.75f, curl, side, 1, 1.05f + 0.25f * fall, floor, broken, seed + side);
-                    Put(o, FxShape.Shadow, Wraith, 30, 0, x, -9, 0.8f * U(t, give, 0.5f) * (1 - U(t, 1.6f, 2)), 0, true);
-                    FxLayers.Rubble(o, FxRamp.Dust, 3, t, give + 0.03f, 26, seed + side, x, -8);
-                    // Where it lands.
-                    FxLayers.Shock(o, Wraith, t, slam, 40, side * 84, -4, 0.42f, true);
-                    FxLayers.Splits(o, Wraith, 4, t, slam, 2.5f, 34, seed + side * 3, side * 84, -4);
-                }
+                FxLayers.Rubble(o, FxRamp.Dust, 3, t, give + 0.03f, 26, seed + side, side * 66, -30);
+                FxLayers.Rubble(o, FxRamp.Dust, 4, t, slam, 34, seed + side * 3, side * 88, -20);
             }
             // Everything is drawn toward the caster while they haul.
             SoulsIn(o, Wraith, 16, t, 0.36f, 0.86f, 60, 118, seed, 0, 16, 7, 80);
             // The blow: one white moment, a wall of dust and soul out over the floor, a shaft out of every grave.
-            if (In(t, slam, slam + 0.07f)) Put(o, FxShape.Glint, FxRamp.Steel, 25, 2, 0, 12);
             FxLayers.Shock(o, Wraith, t, slam, 104, 0, -3, 0.5f, true);
             Ring(o, Wraith, t, slam, 118, 3, 0.22f, 0.5f, 0, -3, true);
             Ring(o, FxRamp.Violet, t, slam + 0.1f, 100, 2, 0.26f, 0.5f, 0, -3, true);
@@ -547,9 +494,8 @@ namespace Game.Client
                 Put(o, FxShape.Beam, i % 3 == 1 ? FxRamp.Violet : Wraith, u < 0.5f ? 9 : 5, ((int)(t * 16) + i) & 3, x, y + 14, 1 - u * u, 90);
                 if (u < 0.6f) Put(o, FxShape.Bone, Wraith, 9, LitSkull, x, y + 6 + 40 * Out(u), 1 - U(u, 0.35f, 0.6f));
             }
-            Fly(o, FxShape.Bone, Ivory, 8, LongBone, 16, t, slam, 0.62f, 20, 116, seed, hop: 22, aimed: true);
+            Fly(o, FxShape.Bone, Ivory, 8, LongBone, 12, t, slam, 0.62f, 20, 116, seed, hop: 22, aimed: true);
             // After: the cold comes down again, and the souls go up out of it for a long time.
-            NecromancerGreatSkull(o, t, slam - 0.02f, 2.3f, 0, 60, seed);
             for (int i = 0; i < 9; i++)
             {
                 // A light left standing on each grave; they go out one after another.
@@ -558,7 +504,7 @@ namespace Game.Client
                 float seen = U(t, from, from + 0.15f) * (1 - U(t, gone - 0.18f, gone));
                 Put(o, FxShape.Flame, Wraith, (int)(4 + 7 * seen), ((int)(t * 11) + i) & 3, Cos(angle) * r * 1.2f, Sin(angle) * r * 0.75f + 3, 0.4f + 0.6f * seen);
             }
-            NecromancerSoulsUp(o, Wraith, 26, t, slam + 0.1f, Ends, 96, 46, seed + 9, 0, 0, 7);
+            NecromancerSoulsUp(o, Wraith, 20, t, slam + 0.1f, Ends, 96, 46, seed + 9, 0, 0, 7);
             Float(o, FxShape.Dot, Wraith, 1, 2, 16, t, slam + 0.3f, Ends, 90, 34, seed + 11);
             FxLayers.Light(o, Wraith, 90, 0.85f * U(t, give, high) * (1 - U(t, 1.5f, 2.6f)), 0, 6, 2);
             for (int side = -1; side <= 1; side += 2) FxLayers.Light(o, side < 0 ? Wraith : FxRamp.Violet, 46, 0.8f * U(t, slam - 0.03f, slam) * (1 - U(t, 1.4f, 2.1f)), side * 84, 4);
@@ -578,7 +524,6 @@ namespace Game.Client
             int turns = Math.Min(5, (int)beat);
             bool final = turns == 5;
             float cy = ay + 5;
-            Darken(o, Gloom, t, 0, 0.12f, Last, 0.9f, 128, 0.8f, ax, ay);
             if (t < Last + 0.3f)
             {
                 float edge = 0.8f * U(t, 0, 0.2f) * (1 - U(t, Last, Last + 0.3f));
@@ -601,39 +546,15 @@ namespace Game.Client
                 float r = R * (0.72f + 0.16f * Rnd(seed, i + 18 * turns, 67));
                 Put(o, FxShape.Flame, i % 3 == 0 ? FxRamp.Violet : Wraith, (int)(4 + (7 + turns) * left), ((int)(t * 14) + i) & 3, ax + Cos(at) * r, ay + Sin(at) * r * 0.97f + 2, 0.4f + 0.6f * left);
             }
-            // The scythe.
-            float seen = U(t, 0, 0.04f) * (t < Last ? 1 : 0), reach = R * (0.88f + 0.02f * turns);
-            if (seen > 0)
+            // The point of the scythe; it and those that come after it are in the great layer.
+            if (t < Last)
             {
-                // The wind of it: broad and pale behind the blade, a violet one inside, and on the last turn the whole ring.
-                int span = t < 0.1f ? 60 : final ? 210 : 150;
-                Put(o, FxShape.Smear, Wraith, SkillFxArt.Even(reach), span, ax, cy, 0.95f, angle + 8 - span / 2f);
-                Put(o, FxShape.Smear, FxRamp.Violet, SkillFxArt.Even(reach * 0.74f), Math.Min(span, 120), ax, cy, 0.8f, angle - Math.Min(span, 120) / 2f);
-                if (final) Put(o, FxShape.Smear, Wraith, SkillFxArt.Even(reach * 0.5f), 120, ax, cy, 0.7f, angle - 60);
-                // The haft, bone after bone.
-                for (float d = 17; d < reach - 6; d += 15) Put(o, FxShape.Bone, Ivory, 19, LongBone, ax + Cos(angle) * d, cy + Sin(angle) * d, seen, angle);
-                // The blade: a crescent hung from the haft's end, its point curving back in; twice, for the edge.
-                float r = reach * 0.6f, bx = ax + Cos(angle) * (reach - r), by = cy + Sin(angle) * (reach - r);
-                Put(o, FxShape.Moon, FxRamp.Shade, SkillFxArt.Even(r + 2), 110, bx, by, seen, angle + 41);
-                Put(o, FxShape.Moon, FxRamp.Plain, SkillFxArt.Even(r - 1), 120, bx, by, seen, angle + 44);
-                Put(o, FxShape.Bone, Ivory, 18, LitSkull, ax + Cos(angle) * (reach - 2), cy + Sin(angle) * (reach - 2), seen);
-                float tip = angle + 98;
-                Put(o, FxShape.Glint, Wraith, final ? 13 : 9, 1, bx + Cos(tip) * (r - 5), by + Sin(tip) * (r - 5), seen);
-                FxLayers.Light(o, Wraith, 40, 0.8f, ax + Cos(angle + 16) * reach * 0.86f, cy + Sin(angle + 16) * reach * 0.86f);
-            }
-            // From the fourth turn on it is not alone: the scythes of those already reaped come round behind it.
-            if (t >= 3 * Turn && t < Last)
-            {
-                float there = U(t, 3 * Turn, 3 * Turn + 0.2f);
-                for (int k = 1; k <= (turns >= 4 ? 2 : 1); k++)
-                {
-                    float at = angle - (turns >= 4 ? 120 : 180) * k, far = reach * 0.8f, r = far * 0.6f, bx = ax + Cos(at) * (far - r), by = cy + Sin(at) * (far - r);
-                    Put(o, FxShape.Moon, k == 1 ? Wraith : FxRamp.Violet, SkillFxArt.Even(r), 110, bx, by, 0.75f * there, at + 43);
-                    for (float d = 26; d < far - 6; d += 18) Put(o, FxShape.Bone, k == 1 ? Wraith : FxRamp.Violet, 18, LongBone, ax + Cos(at) * d, cy + Sin(at) * d, 0.6f * there, at);
-                }
+                float reach = R * (1.02f + 0.04f * turns), tip = angle + 12;
+                Put(o, FxShape.Glint, Wraith, final ? 13 : 9, 1, ax + Cos(tip) * reach, cy + Sin(tip) * reach, U(t, 0, 0.04f));
+                FxLayers.Light(o, Wraith, 40, 0.8f, ax + Cos(tip) * reach * 0.8f, cy + Sin(tip) * reach * 0.8f);
             }
             // The reaped: torn up where the blade has just been, and in to the ball.
-            float ballY = ay + 33 + (float)Math.Sin(t * 5);
+            float ballY = ay + 27 + (float)Math.Sin(t * 5);
             for (int i = 0; i < 40; i++)
             {
                 float from = 0.06f + i * 0.0755f, u = (t - from) / 0.62f;
@@ -646,10 +567,10 @@ namespace Game.Client
             // The ball over their head, a size bigger for every turn.
             if (In(t, 0.4f, Last + 0.04f))
             {
-                float swell = beat * 3.4f + 2 * (1 - Frac(beat));
+                float swell = beat * 1.2f + 2 * (1 - Frac(beat));
                 Put(o, FxShape.Edge, FxRamp.Violet, SkillFxArt.Even(swell + 12), 1, ax, ballY, 0.8f);
-                Put(o, FxShape.Fireball, Wraith, (int)(6 + swell), (int)(t * 14) & 3, ax, ballY, 1, 90);
-                if (turns >= 2) Put(o, FxShape.Bone, Wraith, turns >= 4 ? 18 : 9, LitSkull, ax, ballY, 0.9f);
+                Put(o, FxShape.Fireball, Wraith, (int)(4 + swell), (int)(t * 14) & 3, ax, ballY, 1, 90);
+                if (turns >= 2) Put(o, FxShape.Bone, Wraith, 9, LitSkull, ax, ballY, 0.9f);
             }
             for (int k = 0; k < 6; k++)
             {
@@ -660,8 +581,7 @@ namespace Game.Client
             // Let go: white for a moment, the haft and the blade in pieces, everything that was in the ball up and out.
             if (t >= Last)
             {
-                if (t < Last + 0.07f) Put(o, FxShape.Glint, FxRamp.Steel, 29, 2, ax, ballY);
-                FxLayers.Ball(o, Wraith, t, Last, 30, 1, ax, ballY);
+                FxLayers.Ball(o, Wraith, t, Last, 19, 1, ax, ballY);
                 FxLayers.Shock(o, Wraith, t, Last, R, ax, ay, 0.5f, true);
                 Ring(o, Wraith, t, Last, R + 8, 3, 0.2f, 0.5f, ax, ay, true);
                 Ring(o, FxRamp.Violet, t, Last + 0.08f, 62, 2, 0.2f, 0.44f, ax, ballY);
