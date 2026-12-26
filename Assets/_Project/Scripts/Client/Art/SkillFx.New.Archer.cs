@@ -261,26 +261,15 @@ namespace Game.Client
                         }
                     return 0.98f;
                 }
-                // 15: the hawk goes over, and for a while its eyes are the ranger's.
+                // 15: for a while the hawk's eyes are the ranger's. No hawk is seen but its face (SkillFx.New.Archer.Grand.cs).
                 case "eagle_eye":
                 {
                     if (In(t, 0, 0.3f)) Put(o, FxShape.Glint, ArcherGold, t < 0.05f ? 7 : t < 0.16f ? 15 : 9, t < 0.16f ? 2 : 1, dx * 5, Body + 9, 1 - U(t, 0.18f, 0.3f));
-                    if (In(t, 0.02f, 0.72f))
-                    {
-                        // Over the head from behind, its shadow on the ground under it.
-                        float u = U(t, 0.02f, 0.72f), side = dx < 0 ? -1 : 1, bx = side * (-54 + 108 * u), by = Body + 34 - 12 * (float)Math.Sin(u * Math.PI);
-                        int beat = u < 0.2f || u > 0.75f ? (int)(t * 14) % 3 : 0;
-                        float seen = Math.Min(1, 6 * u) * (1 - U(u, 0.8f, 1));
-                        Put(o, FxShape.Bird, FxRamp.Night, 26, beat, bx, -5, 0.4f * seen, side < 0 ? 180 : 0, true);
-                        Put(o, FxShape.Bird, FxRamp.Sand, 26, beat, bx, by, seen, side < 0 ? 180 + 8 : -8 + 16 * u);
-                        for (int i = 0; i < 2; i++) Put(o, FxShape.Streak, ArcherWind, 18, 1, bx - side * (22 + 3 * i), by + 5 - 10 * i, 0.7f * seen, side < 0 ? 180 : 0);
-                    }
                     for (int i = 0; i < 3; i++)
                     {
                         float at = 0.05f + 0.13f * i, u = U(t, at, at + 0.42f);
                         if (In(t, at, at + 0.42f)) Put(o, i == 1 ? FxShape.Edge : FxShape.Reticle, i == 1 ? ArcherWind : ArcherGold, SkillFxArt.Even(12 + (26 + 14 * i) * Out(u)), 1, 0, Body, 1 - u * u, 40 * u);
                     }
-                    ArcherQuills(o, 5, t, 0.2f, 0.9f, 0, Body + 26, 20, 26, seed, 9);
                     ArcherLeaves(o, 5, t, 0.1f, 0.8f, dx < 0 ? 14 : -14, Body, 12, 34, dx < 0 ? 180 : 0, seed);
                     if (In(t, 0, 0.5f)) FxLayers.Light(o, ArcherGold, 30, 0.6f * (1 - U(t, 0.1f, 0.5f)), 0, Body + 4);
                     return 1.12f;

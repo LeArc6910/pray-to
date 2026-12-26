@@ -173,16 +173,15 @@ namespace Game.Client
                 }
                 case "eagle_eye":
                 {
-                    // The hawk passes over, and its eye opens above the one it lends it to.
-                    const float open = 0.3f, EagleUp = 38;
-                    float x = c.AwayX, y = c.AwayY, wing = U(t, 0, 0.42f);
+                    // The hawk's face alone, opening its eyes above the one it lends them to; no hawk flies in before it.
+                    const float open = 0.18f, EagleUp = 38;
+                    float x = c.AwayX, y = c.AwayY;
                     Night(o, FxRamp.Night, t, 0, 0.1f, 0.9f, 0.4f, 0.55f);
-                    if (t < 0.42f) ArcherHawk(o, SkillFxArt.ArcBeating(t + 0.36f, 0.42f), 256, x + (wing - 0.5f) * 210, y + 44 - 14 * (float)Math.Sin(wing * Math.PI), 0.9f, U(wing, 0.7f, 1), ArcherDeep, ArcherLeaf);
                     Aura(o, ArcherGold, 256, x, y + 46, 0.85f * U(t, open - 0.1f, open + 0.05f) * (1 - U(t, 0.8f, 1.25f)), true);
-                    if (t >= 0.18f)
+                    if (t >= 0.04f)
                     {
                         int lid = t < open - 0.04f ? 0 : t < open ? 1 : t < open + 0.05f ? 2 : In(t, 0.7f, 0.76f) ? 1 : 3;
-                        ArcherPiece(o, ArcherGold, SkillFxArt.ArcEye + lid, 224, x, y + EagleUp, U(t, 0.16f, 0.22f), U(t, 0.94f, 1.3f), 0, true, ArcherFar);
+                        ArcherPiece(o, ArcherGold, SkillFxArt.ArcEye + lid, 224, x, y + EagleUp, U(t, 0.02f, 0.1f), U(t, 0.94f, 1.3f), 0, true, ArcherFar);
                     }
                     if (SkillFxArt.ArcPainted && t >= open + 0.05f && !In(t, 0.7f, 0.76f))
                     {
@@ -197,7 +196,6 @@ namespace Game.Client
                     Surge(o, ArcherGold, t, open + 0.03f, 0.6f, 160, x, y);
                     Tide(o, ArcherGold, t, open + 0.03f, 0.45f, 0.26f);
                     Surge(o, ArcherLeaf, t, 0.74f, 0.44f, 120, x, y);
-                    ArcherPlumes(o, 7, t, 0.34f, 1.0f, x, y + 54, 230, 60, seed, 32);
                     break;
                 }
                 case "explosive_arrow":
