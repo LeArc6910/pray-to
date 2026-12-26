@@ -107,6 +107,9 @@ namespace Game.Core
         // radius half its length, Order which way its head lies, Lit while it is in the air. Walked over; stood on, the
         // shaking of the floor does not reach one.
         Fallen,
+        // One part of a body in parts (EB8, World.RedDragon.cs), by its order; it goes about with its boss, and is met through
+        // the boss (Boss.Meet), not struck as a thing of the arena.
+        Limb,
     }
 
     // What a boss's interlude asks (R4a, interlude column): its eggs broken before they hatch, or its legion's charges

@@ -368,6 +368,130 @@ namespace Game.Client
             ".......g..",
         };
 
+        // The dragon's heart that will not cool (red_dragon): a splinter of it held in two black claws on a cord.
+        static readonly string[] HeartSplinter =
+        {
+            "m........m",
+            ".m......m.",
+            "..m....m..",
+            "...mMMm...",
+            "..LMggMm..",
+            ".LMgwgGMm.",
+            ".LMwwgGMm.",
+            ".LmgwgGmd.",
+            "..mGggGd..",
+            "..m.gG.d..",
+            "...mgGd...",
+            "....GG....",
+            ".....G....",
+        };
+
+        // Its eye set in a ring, the slit down the middle of it (red_dragon).
+        static readonly string[] EyeRing =
+        {
+            "..mMMMMm..",
+            ".MgwddgGm.",
+            ".MwgddgGm.",
+            "..mgddGm..",
+            "..LMmmMm..",
+            ".LM....mm.",
+            ".L......m.",
+            ".M......m.",
+            ".Mm....md.",
+            "..mm..dd..",
+            "...dddd...",
+        };
+
+        // The black lake's mother (black_hydra), her set: a hood of her hide with her three horns and the yellow eye that
+        // is always open in its brow, a coat of her scales that parts over the lit marks of her belly, boots wet to the
+        // ankle.
+        static readonly string[] ThreeHorns =
+        {
+            ".....hH.....",
+            "h....hH....H",
+            "hH...hH...hH",
+            ".hH.LhHm.hH.",
+            ".hHLMhHMmHH.",
+            "..LMMMMMMm..",
+            ".LMMMeeMMMm.",
+            ".MMmeddemMm.",
+            ".MMd.ee.dmm.",
+            ".Mm......md.",
+            ".gG......Gg.",
+            "..g......g..",
+        };
+
+        static readonly string[] MotherHide =
+        {
+            ".hL......mh.",
+            "hLMM....MmmH",
+            "LMmMMggMMmMm",
+            "LmMMwggGMMmm",
+            "dMm.gGGG.Mmd",
+            ".LMMggGGMMm.",
+            ".MmMwggGMmm.",
+            ".LMMgGGGMMd.",
+            ".MmMMgGMMmd.",
+            "..LMMMMMmd..",
+            "..gGdddGgd..",
+        };
+
+        static readonly string[] BedBoots =
+        {
+            ".hLMh.......",
+            ".LMMm.hLMh..",
+            ".LgMm.LMMm..",
+            ".LMMm.LgMm..",
+            ".LgMm.LMMm..",
+            ".LMMMmLgMm..",
+            ".hMhMhLMMMm.",
+            "..gGggLMMMMm",
+            ".g.gGhMhMhMh",
+            "...gGggwggGg",
+            "....g.gGg.g.",
+        };
+
+        // One of her fangs on a haft of black bone, bound in hide: water still runs out of the hollow of it.
+        static readonly string[] MotherFang =
+        {
+            "..........LL.",
+            ".........LLMm",
+            "........LLMm.",
+            ".......LLMMm.",
+            "......LLMgm..",
+            "......LMgGm..",
+            ".....RrMGm.g.",
+            "....yRRrm..G.",
+            "....hyRr.....",
+            "...hH.y...g..",
+            "..hH.........",
+            ".hH..........",
+            "hH...........",
+            "H............",
+        };
+
+        // The eye of the spring that does not run dry: clear water standing in the shape of an eye, three threads of it
+        // wound about it and hanging on a cord.
+        static readonly string[] SpringEye =
+        {
+            "m...........m",
+            ".m.........m.",
+            "..mG.....Gm..",
+            "..gG.GGG.Gg..",
+            ".gG.......Gg.",
+            "gG..ggggg..Gg",
+            "G.gwwgbggg..G",
+            ".gwwgbBbgGgG.",
+            "GgwggBwBgGGg.",
+            ".GggGbBbGGG.G",
+            "..GGGGbGGG.Gg",
+            "gG..GGGGG.Gg.",
+            ".gGg.....gG..",
+            "...gGGwGGg...",
+            "......g......",
+            "......w......",
+        };
+
         // The old throne's (old_demon_king): his crown of horns with the fire in its brow, his black robe with its collar of
         // fur and red lining, the ring with the wedge of his house, and his sceptre gone to ash with the fire still in it.
         static readonly string[] HornCrown =
@@ -449,6 +573,8 @@ namespace Game.Client
             var metal = item.IsLegendary ? Ramp.Of(Rgba.Hex("#E8B23A").Mix(LegendaryStones(item.Legendary).Light, 0.3f)) : Metal(item.Level);
             // A set or unique piece is drawn in its sheet's colour (item_bases.csv tint, Docs/Gear.md).
             if (item.Tint.Length > 0) metal = Ramp.Of(item.Tint);
+            // The mother's fang is bone in the hand too, not gold.
+            if (item.Id == "mother_fang_spear") metal = Ramp.Of("#D8D6BC");
             var stones = item.Slot == ItemSlot.Weapon ? (Rgba.Hex("#C88CFF"), Rgba.Hex("#7E46D0")) : (Rgba.Hex("#E8485A"), Rgba.Hex("#9A2234"));
             if (item.IsLegendary) stones = LegendaryStones(item.Legendary);
             // A weapon that adds an element's damage (2026-11-09) wears that element's stone: ember, frost or spark.
@@ -544,6 +670,31 @@ namespace Game.Client
                 (colors['g'], colors['G'], colors['B'], colors['b']) = (Rgba.Hex("#C8DC6A"), Rgba.Hex("#7FA03A"), Rgba.Hex("#C89A48"), Rgba.Hex("#8A6A2C"));
                 return PixelImage.FromRows(colors, Censer).Outlined(Outline);
             }
+            if (item.Id is "dragon_heartstone" or "dragon_ring")
+            {
+                bool ring = item.Id == "dragon_ring";
+                foreach (var (key, hex) in ring
+                    ? new[] { ('g', "#FFB43C"), ('G', "#D8641E"), ('w', "#FFF0B0"), ('L', "#E05A48"), ('M', "#B82A24"), ('m', "#7E1A1E"), ('d', "#33101A") }
+                    : new[] { ('g', "#FF9A3C"), ('G', "#C8341E"), ('w', "#FFF0B0"), ('L', "#6A5A62"), ('M', "#4A3C46"), ('m', "#33282F"), ('d', "#211820") }) colors[key] = Rgba.Hex(hex);
+                return PixelImage.FromRows(colors, ring ? EyeRing : HeartSplinter).Outlined(Outline);
+            }
+            if (item.Id == "spring_eye")
+            {
+                (colors['g'], colors['G'], colors['w'], colors['b'], colors['B'], colors['m']) =
+                    (Rgba.Hex("#8CEBDD"), Rgba.Hex("#38A9B4"), Rgba.Hex("#F0FFFA"), Rgba.Hex("#1F6F8A"), Rgba.Hex("#0B2A3A"), Rgba.Hex("#8E9C98"));
+                return PixelImage.FromRows(colors, SpringEye).Outlined(Outline);
+            }
+            if (item.Id == "mother_fang_spear")
+            {
+                (colors['h'], colors['H'], colors['R'], colors['r'], colors['y']) = (Rgba.Hex("#4D6664"), Rgba.Hex("#22302F"), Rgba.Hex("#2A7A66"), Rgba.Hex("#173A34"), Rgba.Hex("#7FE0BE"));
+                return PixelImage.FromRows(colors, MotherFang).Outlined(Outline);
+            }
+            if (item.SetId == "black_water")
+            {
+                (colors['L'], colors['M'], colors['m'], colors['d']) = (Rgba.Hex("#5C7876"), Rgba.Hex("#2E4040"), Rgba.Hex("#1C2A2C"), Rgba.Hex("#10181A"));
+                (colors['h'], colors['H'], colors['e']) = (Rgba.Hex("#9AA898"), Rgba.Hex("#56655E"), Rgba.Hex("#FFE21A"));
+                return PixelImage.FromRows(colors, item.Slot == ItemSlot.Helmet ? ThreeHorns : item.Slot == ItemSlot.Chest ? MotherHide : BedBoots).Outlined(Outline);
+            }
             if (item.Id == "apostle_charm")
             {
                 (colors['g'], colors['G'], colors['L'], colors['B'], colors['b']) =
@@ -616,6 +767,10 @@ namespace Game.Client
             "void_devourer" => (Rgba.Hex("#7FE6FF"), Rgba.Hex("#223A8C")),
             // Spore green on rusted brass.
             "plague_marshal" => (Rgba.Hex("#A8C850"), Rgba.Hex("#6E5A2C")),
+            // A dragon's fire over its red scales.
+            "red_dragon" => (Rgba.Hex("#FFC36A"), Rgba.Hex("#A3201C")),
+            // The lit marks on her hide over deep water.
+            "black_hydra" => (Rgba.Hex("#8CEBC8"), Rgba.Hex("#1F7F78")),
             // White feather light over violet black.
             "fallen_apostle" => (Rgba.Hex("#D6C0FF"), Rgba.Hex("#5A34A8")),
             // Violet fire over the red of his robe.
@@ -1531,6 +1686,48 @@ namespace Game.Client
 
 
         // A watering can (Ninja Adventure, pixel-boy and AAA, CC0, 2026-11-11, Docs/ArtSources.md).
+        // A scale off the red dragon: ribbed down the middle, a warm glow still along its root.
+        static readonly PixelImage DragonScale = PixelImage.FromRows(new Dictionary<char, Rgba>
+        {
+            ['L'] = Rgba.Hex("#F0705A"), ['M'] = Rgba.Hex("#C8322A"), ['m'] = Rgba.Hex("#8E1E22"), ['d'] = Rgba.Hex("#561620"),
+            ['g'] = Rgba.Hex("#FFC36A"), ['G'] = Rgba.Hex("#F07A2E"),
+        }, new[]
+        {
+            "...GggG...",
+            "..GMggMm..",
+            ".LMMLMMmm.",
+            "LMMMLMMmmd",
+            "LMMmLMMmmd",
+            "LMMMLMmmmd",
+            ".MMmLMmmd.",
+            ".MmMLMmmd.",
+            "..MmLmmd..",
+            "...mLmd...",
+            "....md....",
+        }).Outlined(Outline);
+
+        // A scale off the hydra's neck: black and long, a ridge down it, its lit mark at the root and a drop still coming
+        // out from under it.
+        static readonly PixelImage HydraScale = PixelImage.FromRows(new Dictionary<char, Rgba>
+        {
+            ['L'] = Rgba.Hex("#6E8C88"), ['M'] = Rgba.Hex("#32464A"), ['m'] = Rgba.Hex("#1E2C30"), ['d'] = Rgba.Hex("#121A1E"),
+            ['g'] = Rgba.Hex("#8CEBC8"), ['G'] = Rgba.Hex("#2E8F82"), ['w'] = Rgba.Hex("#F0FFFA"), ['b'] = Rgba.Hex("#38B1AC"),
+        }, new[]
+        {
+            "..LL....mm..",
+            ".LMMLLLMMmd.",
+            ".LMgMLMgMmd.",
+            ".LMGgLgGMmd.",
+            "..LMGLGMmd..",
+            "..LMMLMMmd..",
+            "...LMLMmd...",
+            "...LMLMmd...",
+            "....LLmd..g.",
+            "....LMmd.gwb",
+            ".....Ld..gbb",
+            ".....d....b.",
+        }).Outlined(Outline);
+
         // A black pinion the apostle left in the court: a pale quill down a dark vane, violet where the light catches it.
         static readonly PixelImage Feather = PixelImage.FromRows(new Dictionary<char, Rgba>
         {
@@ -1698,6 +1895,8 @@ namespace Game.Client
                 case "slime_gel": return Ramped(Goo, Ramp.Of("#8CD94D"));
                 // Hunting trophies (2026-11-27, Docs/Gear.md): a hide, a shell, a stinger, a hank of silk, a scale.
                 case "apostle_feather": return Feather;
+                case "dragon_scale": return DragonScale;
+                case "hydra_scale": return HydraScale;
                 case "rat_pelt": return Ramped(Pelt, Ramp.Of("#9A7A5A"));
                 case "frost_pelt": return Ramped(Pelt, Ramp.Of("#D8ECF4"));
                 case "beetle_shell": return Ramped(Carapace, Ramp.Of("#6E8A4A"));

@@ -438,7 +438,7 @@ namespace Game.Core
             foreach (var boss in _bosses)
             {
                 if (boss.IsDead) continue;
-                if (!Combat.InArc(player.Position, player.Facing, boss.Position, boss.Definition.Radius, reach, arc)) continue;
+                if (!Combat.InArc(player.Position, player.Facing, boss.Meet(player.Position, player.Facing), boss.Definition.Radius, reach, arc)) continue;
                 if (!ClearLine(player.Position, boss.Position, ThinLine)) continue;
                 hit = true;
                 if (boss.Invulnerable) continue;
