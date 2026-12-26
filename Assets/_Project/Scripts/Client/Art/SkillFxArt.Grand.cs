@@ -22,7 +22,7 @@ namespace Game.Client
         }
 
         // One pixel at a strength from nought to one, in six steps run together by the pattern.
-        static void Soft(PixelImage image, int x, int y, Rgba colour, float level)
+        internal static void Soft(PixelImage image, int x, int y, Rgba colour, float level)
         {
             if (level <= 0 || x < 0 || y < 0 || x >= image.Width || y >= image.Height) return;
             float steps = Math.Min(1, level) * 6;
@@ -31,7 +31,7 @@ namespace Game.Client
         }
 
         // Which of the five colours by how far from the heart (0 to 1), the borders run together by the pattern.
-        static Rgba Shade5(Rgba[] r, float dim, int x, int y)
+        internal static Rgba Shade5(Rgba[] r, float dim, int x, int y)
         {
             float at = Math.Max(0, dim) * 5;
             int i = (int)at + (Thin(x, y, (at - (int)at) * 1.6f - 0.6f) ? 1 : 0);

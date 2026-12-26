@@ -29,6 +29,7 @@ namespace Game.Client
                 else if (args[i] == "--portrait" || args[i] == "--sheet" || args[i] == "--dark" || args[i] == "--before" || args[i] == "--check" || args[i] == "--clips" || args[i] == "--measure") options[args[i]] = "";
                 else options[args[i]] = args[++i];
             }
+            if (options.TryGetValue("--piece", out string pieces)) return Pieces(pieces, options.TryGetValue("--out", out string picture) ? picture : "pieces.png");
             var data = GameData.Load();
             string classId = words.Count > 0 ? words[0] : "samurai";
             if (options.ContainsKey("--check")) return Check(data);
