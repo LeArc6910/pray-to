@@ -12,8 +12,14 @@ namespace Game.Client
         {
             switch (program)
             {
-                case FxProgram.Cast: life = BerserkerCast(skill, c, t, o); break;
-                case FxProgram.Hit: life = BerserkerHit(skill, c, t, o); break;
+                case FxProgram.Cast:
+                    BerserkerGrand(skill, c, t, o);
+                    life = BerserkerCast(skill, c, t, o);
+                    break;
+                case FxProgram.Hit:
+                    BerserkerGrandHit(skill, c, t, o);
+                    life = BerserkerHit(skill, c, t, o);
+                    break;
                 case FxProgram.Loop: life = BerserkerLoop(skill, c, t, o); break;
             }
         }
@@ -65,34 +71,6 @@ namespace Game.Client
                 bool lit = i % 3 == 0;
                 Put(o, FxShape.Crack, lit ? Blood : FxRamp.Dust, size, SkillFxArt.SplitFrame(i + seed, lit ? age < 0.3f ? 0 : age < 0.7f ? 1 : 2 : 2), cx + Cos(at) * size / 2, cy + Sin(at) * size / 2 * 0.9f, fade, at, true);
             }
-        }
-
-        // A slab heaved out of the floor on its end: up in a jolt, it stands, and it goes to pieces where it stood.
-        static void BerserkerSlab(List<FxStamp> o, float t, float from, float stands, int tall, float x, float y, float lean, int seed)
-        {
-            float age = t - from;
-            if (age < 0 || age >= stands + 0.34f) return;
-            if (age < stands)
-            {
-                float up = age < 0.07f ? 0.35f + 0.8f * age / 0.07f : 1.1f - 0.1f * U(age, 0.07f, 0.13f);
-                // A heaved-up lump of dark rock, every other one with a slab tipped over behind it, and rubble round the
-                // foot. (Slabs standing straight in pairs read as fir trees.)
-                int size = Math.Max(5, (int)(tall * up)), side = (seed & 2) == 0 ? 1 : -1;
-                bool slab = (seed & 1) == 0;
-                float tilt = 90 + lean * 0.5f - side * 32;
-                if (slab) Put(o, FxShape.Shard, FxRamp.Smoke, size, 2, x + Cos(tilt) * size * 0.38f, y + Sin(tilt) * size * 0.38f, 1, tilt);
-                else Put(o, FxShape.Puddle, FxRamp.Smoke, SkillFxArt.Even(Math.Max(6, size * 0.85f)), seed >> 1 & 3, x, y + size * 0.34f);
-                Put(o, FxShape.Puddle, FxRamp.Dust, SkillFxArt.Even(Math.Max(6, size * 0.52f)), (seed >> 1) + 1 & 3, x - side * size * (slab ? 0.1f : 0.32f), y + size * 0.14f);
-                Put(o, FxShape.Chunk, FxRamp.Smoke, 5, 4 + (seed & 3), x + side * 5, y);
-                return;
-            }
-            float u = (age - stands) / 0.34f;
-            for (int k = 0; k < 2; k++)
-            {
-                float way = k == 0 ? -1 : 1;
-                Put(o, FxShape.Chunk, FxRamp.Dust, 5 - k, 4 + ((seed + k) & 3), x + way * (2 + 7 * u), y + tall * (0.3f + 0.35f * k) * (1 - u * u) + 6 * u * (1 - u), 1 - U(u, 0.75f, 1));
-            }
-            Put(o, FxShape.Smoke, FxRamp.Dust, 9, Math.Min(3, (int)(u * 4)), x, y + 3 + 4 * u, 0.6f * (1 - 0.6f * u));
         }
 
         // Blood coming off a body as steam: clots of it climbing, swelling and thinning, never a flame's tongue.
@@ -269,11 +247,6 @@ namespace Game.Client
                     Puffs(o, FxRamp.Dust, 6, t, down, 0.4f, 5, R * 0.55f, seed + 9, 6, 0.7f, hx, hy + 1, 3);
                     BerserkerShove(o, Blood, t, down, R * 0.75f, 0.3f, hx, hy, seed);
                     BerserkerDrops(o, 8, t, down, 0.42f, 4, R * 1.1f, seed, hx, hy + 3, 150, face);
-                    for (int k = 0; k < 5; k++)
-                    {
-                        float at = face + (k - 2) * 27, far = R * (k % 2 == 0 ? 0.92f : 0.56f);
-                        BerserkerSlab(o, t, stamp + 0.02f * Math.Abs(k - 2), 0.36f + 0.05f * (k & 1), k == 2 ? 19 : k % 2 == 0 ? 15 : 12, Cos(at) * far, Sin(at) * far * 0.95f - 3, Cos(at) * -14 + (k - 2) * 4, seed + k);
-                    }
                     BerserkerShove(o, FxRamp.Dust, t, stamp, R * 0.85f, 0.34f, hx, hy, seed + 3);
                     Puffs(o, FxRamp.Dust, 5, t, stamp, 0.95f, 5, R * 0.8f, seed, 8, 0.5f, hx, hy, 6);
                     if (In(t, down, 0.6f)) FxLayers.Light(o, Blood, R * 1.1f, 0.85f * (1 - U(t, 0.2f, 0.6f)), hx, hy + 3, 2);
@@ -284,9 +257,8 @@ namespace Game.Client
                 // 32: down on a knee, and the floor sinks with them; what is left climbs up off them; and they stand.
                 case "last_stand":
                 {
-                    const float down = 0.1f, rise = 0.32f, stand = 0.6f, life = 1.5f;
+                    const float down = 0.1f, rise = 0.32f, stand = 0.6f, life = 1.7f;
                     float sx = c.AwayX, sy = c.AwayY;
-                    Darken(o, FxRamp.Smoke, t, 0, 0.1f, stand, 0.3f, 54, 0.5f, sx, sy);
                     BerserkerGround(o, t, down, life, 34, 9, sx, sy, 360, seed * 23, seed);
                     BerserkerShove(o, FxRamp.Dust, t, down, 30, 0.3f, sx, sy, seed);
                     FxLayers.Embers(o, FxRamp.Steel, 5, t, down, 14, seed, sx + dx * 6, sy + dy * 6, life: 0.2f);
@@ -299,12 +271,6 @@ namespace Game.Client
                             float p = Frac(u * 1.6f + Rnd(seed, i, 84)), at = i * 25.7f + 60 * p, far = 40 * (1 - p) + 3;
                             Put(o, FxShape.Ember, Blood, p < 0.5f ? 4 : 6, 1, sx + Cos(at) * far, sy + Sin(at) * far * 0.7f + 10 * p * p, 0.3f + 0.7f * p, at + 190);
                         }
-                    }
-                    for (int k = 0; k < 6; k++)
-                    {
-                        // A ring of slabs stands up with them, leaning out.
-                        float at = 30 + 60 * k;
-                        BerserkerSlab(o, t, stand + 0.015f * k, 0.44f + 0.04f * (k & 1), 14 + 4 * (k & 1), sx + Cos(at) * 29, sy + Sin(at) * 21 - 3, Cos(at) * -20, seed + k);
                     }
                     for (int k = 0; k < 2; k++)
                     {
@@ -325,7 +291,7 @@ namespace Game.Client
 
         static float BerserkerChainFx(in FxContext c, float t, List<FxStamp> o, float dx, float dy, float face)
         {
-            const float thrown = 0.07f, bites = 0.15f, first = 0.24f, second = 0.38f, home = 0.5f, life = 0.98f;
+            const float thrown = 0.07f, bites = 0.15f, first = 0.24f, second = 0.38f, home = 0.5f, life = 1.4f;
             int seed = c.Seed;
             float reach = c.Length > 0 ? Math.Max(12, c.Length - 6) : ChainReach, x0 = dx * 7, y0 = 6 + dy * 7;
             float tip = t < bites ? reach * U(t, thrown, bites) : t < first ? reach : t < second ? reach * (1 - 0.45f * Out(U(t, first, first + 0.09f))) : reach * 0.55f * (1 - Out(U(t, second, home)));
@@ -372,7 +338,6 @@ namespace Game.Client
             BerserkerRip(o, t, home - 0.02f, 0.34f, 32, 170, dx * 2, 5 + dy * 2, face, seed, 8, true);
             BerserkerShove(o, FxRamp.Dust, t, home, 34, 0.34f, dx * 10, dy * 10, seed + 1);
             BerserkerDrops(o, 7, t, home, 0.4f, 8, 38, seed + 4, dx * 8, 5 + dy * 8, 170, face);
-            for (int k = 0; k < 3; k++) BerserkerSlab(o, t, home + 0.02f * k, 0.22f, 13 + 3 * (k & 1), Cos(face + 48 * (k - 1)) * 27, Sin(face + 48 * (k - 1)) * 24 - 3, (k - 1) * 9, seed + k);
             if (In(t, bites, 0.4f)) FxLayers.Light(o, Blood, 30, 0.8f * (1 - U(t, 0.2f, 0.4f)), ex, ey, 2);
             if (In(t, home - 0.05f, 0.75f)) FxLayers.Light(o, Blood, 34, 0.7f * (1 - U(t, home, 0.75f)), dx * 8, 6 + dy * 8, 2);
             return life;
@@ -383,10 +348,9 @@ namespace Game.Client
         // the blade into the floor, slabs up all round. Then blood rains, and they steam.
         static float BerserkerFrenzyFx(in FxContext c, float t, List<FxStamp> o, float dx, float dy, float face)
         {
-            const float breaks = HeroArt.BerserkerBreaks, final = HeroArt.BerserkerFinal, life = 2.7f;
+            const float breaks = HeroArt.BerserkerBreaks, final = HeroArt.BerserkerFinal, life = BerserkerFrenzyLife;
             float sx = c.AwayX, sy = c.AwayY, hx = sx + dx * 14, hy = sy + dy * 14;
             int seed = c.Seed;
-            Darken(o, FxRamp.Smoke, t, 0, 0.3f, final + 0.1f, 0.6f, 112, 0.68f, sx, sy);
             // 1. Drawn in, in rounds that come quicker, the heart under it.
             if (In(t, 0.02f, breaks))
             {
@@ -406,7 +370,6 @@ namespace Game.Client
                 BerserkerBeat(o, t, 0.24f, 34, sx, sy);
             }
             // 2. Out.
-            BerserkerGround(o, t, breaks, life - 0.3f, 52, 12, sx, sy, 360, seed * 29, seed);
             for (int k = 0; k < 3; k++)
             {
                 float from = breaks + 0.05f * k, u = U(t, from, from + 0.42f);
@@ -440,13 +403,6 @@ namespace Game.Client
             BerserkerShove(o, Blood, t, final, 78, 0.46f, hx, hy, seed);
             BerserkerShove(o, Blood, t, final + 0.1f, 58, 0.4f, hx, hy, seed + 5);
             BerserkerShove(o, FxRamp.Dust, t, final + 0.04f, 80, 0.5f, hx, hy, seed + 2);
-            BerserkerGround(o, t, final, life, 72, 11, hx, hy, 360, face, seed + 5);
-            for (int k = 0; k < 12; k++)
-            {
-                bool outer = k % 2 == 1;
-                float at = face + 15 + 30 * k, far = outer ? 56 : 32;
-                BerserkerSlab(o, t, final + (outer ? 0.07f : 0.02f), 0.5f + 0.16f * Rnd(seed, k, 86), (outer ? 24 : 17) + (k & 2), hx + Cos(at) * far, hy + Sin(at) * far * 0.78f - 4, Cos(at) * -22, seed + k);
-            }
             for (int k = 0; k < 6; k++)
             {
                 float u = U(t, final + 0.02f, final + 0.62f);
@@ -473,12 +429,10 @@ namespace Game.Client
         // length of it stands up in rock.
         static float BerserkerRiftFx(in FxContext c, float t, List<FxStamp> o, float dx, float dy, float face)
         {
-            const float splits = HeroArt.BerserkerSplits, runs = 0.34f, erupts = HeroArt.BerserkerErupts, life = 2.9f;
+            const float splits = HeroArt.BerserkerSplits, runs = 0.34f, erupts = HeroArt.BerserkerErupts, life = BerserkerRiftLife;
             const int parts = 7;
             int seed = c.Seed;
             float step = (RiftReach - 10f) / parts;
-            for (int k = 0; k < 3; k++)
-                Darken(o, FxRamp.Smoke, t, 0, 0.1f, erupts + 0.1f, 0.6f, 66, 0.6f, dx * (10 + 62 * k), dy * (10 + 62 * k));
             if (In(t, 0.03f, splits + 0.1f))
             {
                 float u = U(t, 0.03f, splits + 0.1f);
@@ -521,10 +475,7 @@ namespace Game.Client
                     Put(o, FxShape.Smoke, Blood, 8, Math.Min(3, (int)(q * 4)), x + 3 * Rnd(seed, j, 93), y + 14 * q, 0.7f * (1 - 0.7f * q));
                     if (t > 1) Put(o, FxShape.Dot, FxRamp.Dust, 2, 3, x - dy * 6 + dx * 5, y + dx * 6 + dy * 5 + 6 * Math.Abs((float)Math.Sin(t * 26 + j)), 1);
                 }
-                // The second blow: slabs up along both lips, the tallest in the middle of the way, blood behind them.
-                float grown = 20 + 12 * (float)Math.Sin((j + 1f) / (parts + 1) * Math.PI);
-                for (int side = -1; side <= 1; side += 2)
-                    BerserkerSlab(o, t, up + (side > 0 ? 0.03f : 0), 0.52f + 0.2f * Rnd(seed, j * 2 + side, 94), (int)(grown * (side > 0 ? 0.78f : 1)), x - dy * 9 * side + dx * 4 * side, y + dx * 9 * side + dy * 4 * side - 5, side * dy * 14 + (j % 2 == 0 ? 8 : -8), seed + j * 2 + side);
+                // The second blow: blood up out of every stretch of it.
                 float g = U(t, up, up + 0.44f);
                 if (g > 0 && g < 1)
                 {
@@ -576,7 +527,6 @@ namespace Game.Client
                     Puffs(o, FxRamp.Dust, 8, t, down, 0.5f, R * 0.35f, R * 0.95f, seed, 9, 0.6f, 0, 0, 4);
                     BerserkerShove(o, Blood, t, down, R, 0.34f, 0, 0, seed);
                     BerserkerRip(o, t, down - 0.03f, 0.24f, R * 0.6f, 170, 0, 4, face, seed, 4);
-                    for (int k = 0; k < 3; k++) BerserkerSlab(o, t, down + 0.02f, 0.26f + 0.05f * k, 10 + 2 * (k & 1), Cos(80 + 120 * k) * R * 0.72f, Sin(80 + 120 * k) * R * 0.6f - 2, Cos(80 + 120 * k) * -16, seed + k);
                     BerserkerDrops(o, 5, t, down, 0.4f, 5, R, seed, 0, 4, 360, face);
                     if (In(t, down, 0.45f)) FxLayers.Light(o, Blood, R * 1.3f, 0.9f * (1 - U(t, 0.16f, 0.45f)), 0, 0, 2);
                     return 0.98f;
