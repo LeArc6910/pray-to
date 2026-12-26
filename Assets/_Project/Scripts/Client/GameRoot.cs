@@ -3120,6 +3120,16 @@ namespace Game.Client
                 var content = new GUIContent(line);
                 float height = style.CalcHeight(content, area.width), wide = Mathf.Min(area.width, style.CalcSize(content).x);
                 var letters = new Rect(area.xMax - wide, y, wide, height);
+                // Held upright a boss's bar with its parts comes down beside these lines: a long one breaks beside it.
+                float beside = area.xMax - BossBarShown.xMax - 6;
+                if (BossBarShown.width > 0 && beside >= 60 && letters.Overlaps(BossBarShown))
+                {
+                    line = Ui.Wrap(line, style, beside);
+                    content.text = line;
+                    height = style.CalcHeight(content, area.width);
+                    wide = Mathf.Min(area.width, style.CalcSize(content).x);
+                    letters = new Rect(area.xMax - wide, y, wide, height);
+                }
                 under |= letters.Overlaps(WorldView.BannerShown);
                 if (under)
                 {

@@ -26,7 +26,8 @@ namespace Game.Client
             _hydraWindowStyle ??= new GUIStyle(_hydraHeadStyle) { alignment = TextAnchor.MiddleCenter };
             Ui.Text(_hydraHeadStyle, 9, bold: true);
             Ui.Text(_hydraWindowStyle, 9, bold: true);
-            const float bar = 6, words = 13, gap = 4, water = 13;
+            const float bar = 6, gap = 4;
+            float words = PartWordHeight(_hydraHeadStyle), water = words;
             float seconds = _view.HydraWindowSeconds;
             bool runs = seconds > 0;
             float tall = 2 + bar + words + (runs ? water + 2 : 0) + 1;
