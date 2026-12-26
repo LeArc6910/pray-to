@@ -142,6 +142,8 @@ namespace Game.Core
             boss.CountedFor.Clear();
             boss.Fallen.Clear();
             foreach (var p in counted) boss.CountedFor.Add(p.Id);
+            // With no steps to its waking, finding it was all there was to find out (boss_hints.csv).
+            if (StepsOf(boss).Count == 0) LearnWaking(boss);
             boss.MaxHealth = BossHealth(boss) * (1 + definition.HealthPerPlayer / 100f * (players - 1));
             boss.Health = boss.MaxHealth;
             boss.Phase = 1;

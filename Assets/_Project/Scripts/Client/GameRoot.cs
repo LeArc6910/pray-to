@@ -1235,7 +1235,7 @@ namespace Game.Client
                     // One still finding out how it is woken is told only what can be seen (boss_hints.csv see).
                     var hints = Settings.Rumors ? _client.HintsOf(boss.Boss.Id) : null;
                     var clue = hints == null ? null : _client.ClueOf(hints.Boss);
-                    if (hints != null && !(clue != null && clue.Open) && !hints.ShowsOrder(clue)) text = hints.SeenWith(gimmick.Done, World.StepTotal(step));
+                    if (hints != null && !(clue != null && clue.Open) && !hints.ShowsOrder(clue)) text = hints.SeenWith(gimmick.Step, gimmick.Done, World.StepTotal(step));
                     else
                     {
                         text = $"{StepName(arena, step, boss.Boss.Id)} {gimmick.Done}/{World.StepTotal(step)}";
@@ -1320,19 +1320,25 @@ namespace Game.Client
         }
 
         static string BreakName(ArenaDefinition arena) =>
-            arena.Kind == ArenaKind.Mine ? "광맥" : arena.Kind == ArenaKind.Warcamp ? "깃발" : arena.Kind == ArenaKind.Web ? "고치" : arena.Kind == ArenaKind.Clearing ? "허수아비" : "알";
+            arena.Kind == ArenaKind.Mine ? "공허석 광맥" : arena.Kind == ArenaKind.Warcamp ? "군기" : arena.Kind == ArenaKind.Web ? "고치" : arena.Kind == ArenaKind.Clearing ? "허수아비" : "알";
 
-        // The crown wraith's things are candles; the other bosses' are lamps.
+        // Its things by the names the people of the story give them (boss_hints.csv).
         string StepName(ArenaDefinition arena, GimmickStep step, string boss) => step.Kind switch
         {
             GimmickKind.Plates => "발판 밟기",
-            GimmickKind.Light => boss == "crown_wraith" ? "촛대 켜기" : "등불 켜기",
+            GimmickKind.Light => boss switch
+            {
+                "crown_wraith" => "촛대 켜기",
+                "shrine_samurai" or "fallen_apostle" => "석등 켜기",
+                "void_lord" or "void_devourer" => "공허 등불 켜기",
+                _ => "등불 켜기",
+            },
             GimmickKind.Chains => "사슬 끊기",
             GimmickKind.Memories => "기억 만지기",
-            GimmickKind.Strike => "종 울리기",
+            GimmickKind.Strike => boss == "crystal_queen" ? "수정 첨탑 울리기" : "종 울리기",
             GimmickKind.Bait => $"미끼 놓기 · {ItemName(step.Item)}",
-            GimmickKind.Duel => "결투",
-            GimmickKind.Wedge => "쐐기 캐기 (곡괭이)",
+            GimmickKind.Duel => "부하 이기기",
+            GimmickKind.Wedge => "검은 쐐기 캐기 (곡괭이)",
             GimmickKind.Dawn => "새벽(4~7시) 기다리기",
             _ => BreakName(arena) + " 부수기",
         };

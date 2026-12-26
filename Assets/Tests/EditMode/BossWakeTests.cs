@@ -68,7 +68,7 @@ namespace Game.Core.Tests
             Is("tide_serpent", "light:3", 34);
             Is("antlion", "bait:miner_bait", 16);
             Is("mad_general", "duel:3>props:3", 20);
-            Is("shrine_samurai", "light:5:order>strike:1", 36);
+            Is("shrine_samurai", "light:5:walk>strike:1", 36);
             // And the lair six (BE4); the black knight's and the silk mother's story steps are not yet written.
             Is("crown_wraith", "light:4:walk", 23);
             Is("lava_titan", "wedge:4", 29);
@@ -109,7 +109,7 @@ namespace Game.Core.Tests
                 told++;
                 if (boss.Arena.Wake == BossWake.Threshold) continue; // it wakes as you step in: nothing to be told of
                 var first = boss.Arena.Steps[0].Kind;
-                string verb = first == GimmickKind.Props ? "캐" : Verb(first);
+                string verb = first == GimmickKind.Props ? "부수" : Verb(first);
                 StringAssert.Contains(verb, step.Hint, boss.Id);
                 // One whose way is asked of people is not told by the hearsay (boss_hints.csv).
                 if (Tales.Shipped.Hints.Any(h => h.Boss == boss.Id)) StringAssert.DoesNotContain(verb, step.Rumor, boss.Id + " (hearsay)");

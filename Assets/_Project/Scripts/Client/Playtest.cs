@@ -1702,12 +1702,12 @@ namespace Game.Client
             if (!player.Clues.TryGetValue(hints.Boss, out var clue)) player.Clues[hints.Boss] = clue = new BossClue();
             for (int i = 2; i + 1 < words.Length; i++)
             {
-                if (words[i] == "minutes") clue.ArenaTicks = (long)(Float(words[i + 1]) * 60 * World.TicksPerSecond);
+                if (words[i] == "minutes") clue.StuckTicks = (long)(Float(words[i + 1]) * 60 * World.TicksPerSecond);
             }
             if (words.Length > 2) player.ClueVersion++;
             var told = root.LocalClient?.ClueOf(hints.Boss);
             return new Json('{').Field("given", clue.Given).Field("open", clue.Open).Field("stage", hints.StageOf(clue))
-                .Field("minutes", clue.ArenaTicks / (60f * World.TicksPerSecond)).Field("think", root.ThoughtShown).Field("marked", root.MarkedPeople)
+                .Field("minutes", clue.StuckTicks / (60f * World.TicksPerSecond)).Field("think", root.ThoughtShown).Field("marked", root.MarkedPeople)
                 .Field("heard", string.Join(",", clue.Heard.Select(h => $"{h.Key}:{h.Value}")))
                 .Field("told", told == null ? "" : string.Join(" | ", hints.Lines(told))).Field("over", root.WakeLineShown).Field("signs", root.WakingSigns)
                 .Field("goals", string.Join(" | ", root.HudLines.Select(l => l.Replace('\n', ' '))))
