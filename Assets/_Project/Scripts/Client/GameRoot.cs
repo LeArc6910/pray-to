@@ -436,6 +436,7 @@ namespace Game.Client
             if (ScreenStack.IsEncounter(_screens.Current) && _inventory != null && !_inventory.InReach(_screens.Current)) _screens.Close();
             SaveProgress(Time.deltaTime);
             FinisherLetters.Read ??= style => Resources.Load<TextAsset>("Letters/" + style)?.bytes;
+            FigurePictures.Read ??= name => Resources.Load<TextAsset>("Figures/" + name)?.bytes;
             _view ??= new WorldView(_client, _camera);
             // A world of rooms made before its map was kept under the generator (2026-11-22) left it under the seed alone.
             _map ??= new MapView(_client, SaveStore.Read(MapKey)
@@ -3571,9 +3572,11 @@ namespace Game.Client
             var bar = new Rect(x, top + titleHeight, width, 18);
             if (boss.Boss.Twin == null) UiSkin.Bar(bar, boss.MaxHealth > 0 ? Mathf.Clamp01(boss.Health / boss.MaxHealth) : 0, "", boss: true);
             else DrawTwinBars(boss, twin, bar);
-            if (Event.current.type == EventType.Repaint) BossBarShown = new Rect(x, top, width, titleHeight + 18);
-            DrawFinisherName(boss, new Rect(x, top + titleHeight + 18 + 4, width, 0), _view != null && _view.NameShown);
-            DrawInterlude(boss, new Rect(x, top + titleHeight + 18 + 4, width, 0));
+            float parts = DrawDragonParts(new Rect(x, top + titleHeight + 18, width, 0));
+            parts += DrawHydraHeads(new Rect(x, top + titleHeight + 18 + parts, width, 0));
+            if (Event.current.type == EventType.Repaint) BossBarShown = new Rect(x, top, width, titleHeight + 18 + parts);
+            DrawFinisherName(boss, new Rect(x, top + titleHeight + 18 + parts + 4, width, 0), _view != null && _view.NameShown);
+            DrawInterlude(boss, new Rect(x, top + titleHeight + 18 + parts + 4, width, 0));
         }
 
         // A pair of bosses (EB1): a bar each, side by side, so both are read at once and one can be held back for the

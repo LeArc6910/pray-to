@@ -12,6 +12,7 @@ case $boss in
   gate_twins) level=53 ;;
   hero_kyle) level=56 ;;
   old_demon_king) level=57 ;;
+  red_dragon) level=59 ;;
   *) level=60 ;;
 esac
 gear=${kit}_sword,${kit}_armor,${kit}_helmet,${kit}_boots,${kit}_ring,${kit}_amulet

@@ -180,6 +180,7 @@ namespace Game.Client
             int half = HalfShadeOf(hazard);
             int shown = step | (blink ? 256 : 0) | (lit ? 512 : 0) | (held ? 1024 : 0) | (storm ? _stormGround << 11 : half << 11);
             DimGlassMark(layer, hazard);
+            SinkDragonMark(layer, hazard);
             if (shown == layer.Shown) return;
             layer.Shown = shown;
             HazardArt.Warn(layer.Field, held ? WarnTone.Still : ToneOf(hazard), step / (float)HazardArt.FillSteps, blink, lit, layer.Buffer, true);
@@ -212,7 +213,7 @@ namespace Game.Client
         {
             // A beat's own layers go over whatever its boss lays (WorldView.Surge.cs).
             SurgeLands(hazard);
-            if (VeinEaterLanded(hazard) || KnightLanded(hazard) || SpiderLanded(hazard) || WardenLanded(hazard) || AntlionLanded(hazard) || SerpentLanded(hazard) || VoidLordLanded(hazard) || CrownWraithLanded(hazard) || LavaTitanLanded(hazard) || CrystalQueenLanded(hazard) || GeneralLanded(hazard) || GateTwinsLanded(hazard) || ColossusLanded(hazard) || KyleLanded(hazard) || VoidDevourerLanded(hazard) || MarshalLanded(hazard) || ApostleLanded(hazard) || DemonLanded(hazard)) return;
+            if (VeinEaterLanded(hazard) || KnightLanded(hazard) || SpiderLanded(hazard) || WardenLanded(hazard) || AntlionLanded(hazard) || SerpentLanded(hazard) || VoidLordLanded(hazard) || CrownWraithLanded(hazard) || LavaTitanLanded(hazard) || CrystalQueenLanded(hazard) || GeneralLanded(hazard) || GateTwinsLanded(hazard) || ColossusLanded(hazard) || KyleLanded(hazard) || VoidDevourerLanded(hazard) || MarshalLanded(hazard) || ApostleLanded(hazard) || DragonLanded(hazard) || HydraLanded(hazard) || DemonLanded(hazard)) return;
             if (ElementLanded(hazard)) return;
             BlastLanded(hazard, SurgeRamp(hazard));
         }
@@ -235,7 +236,9 @@ namespace Game.Client
         {
             var (boss, attack) = BlowOf(hazard);
             if (boss == null && hazard.Id < StagedIds) boss = _bossInView?.Id;
-            var element = boss == null ? null : ElementOf(boss, attack);
+            // The hydra's shots are water, but its blows have their own (WorldView.BlackHydra.Beats.cs), over a landing in
+            // its lake's colours and not the sea's blue.
+            var element = boss == null || boss == HydraId ? null : ElementOf(boss, attack);
             if (!element.HasValue) return false;
             var field = FieldOf(hazard);
             // A place to gather burns gold as it warned; fire and lightning and the void bring their own light.

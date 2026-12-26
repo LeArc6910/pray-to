@@ -76,6 +76,7 @@ namespace Game.Core
         // without its tail, its body slimmer with each fin lost.
         (float Size, float Width) Slimmed(Boss boss, BossAttack attack, BossBeat beat, float size, float width)
         {
+            if (boss.Device != null) return boss.Device.Shaped(attack, beat, size, width);
             if (!boss.Definition.Floats || attack.Warning == AttackWarning.Strong) return (size, width);
             if (attack.Id == TailLash && PartGone(boss, PropKind.Tail)) return (size * 0.85f, width * 0.75f);
             if (IsCrossing(beat) || beat.Id.StartsWith("fin", StringComparison.Ordinal)) return (size, width * (1 - 0.2f * ((PartGone(boss, PropKind.Fin, 1) ? 1 : 0) + (PartGone(boss, PropKind.Fin, 2) ? 1 : 0))));

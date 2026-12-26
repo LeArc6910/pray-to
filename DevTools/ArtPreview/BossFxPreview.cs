@@ -9,7 +9,7 @@ namespace Game.Client
     // effect, a frame a moment, each laid over the blow's own shape burning under it as the game lays it. Each sheet
     // again in greys, and report.txt with the most pieces and lights each effect lays at once. Fails when one lays
     // more than the limits (72 pieces, 3 lights; a finisher's row 160 and 5).
-    static class BossFxPreview
+    static partial class BossFxPreview
     {
         sealed class Row
         {
@@ -381,6 +381,7 @@ namespace Game.Client
             Fired("round of 32 (void)", FxRamp.Violet, 32, 360, 26);
             Fired("one (sand)", FxRamp.Sand, 1, 0, 14);
             Fired("one (a kind's own colour)", FxRamp.Plain, 1, 0, 8, MonsterFx.TintOf(Rgba.Hex("#8CD94D")));
+            HydraRows((name, fx, form, size, width, more) => Add("black_hydra", name, fx, form, size, width, 0, FxRamp.Lake, more));
             // A finisher's rows (warn strong in the sheet) have the finisher's limits (F1).
             var finishers = Finishers();
             foreach (var row in rows) row.Finisher |= finishers.Contains(row.Boss + "/" + row.Name);

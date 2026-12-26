@@ -299,7 +299,7 @@ namespace Game.Core
                     HitEnemy(owner, enemy, glacier.Damage, glacier.Critical, glacier.Centre, tags, glacier.Cause);
             foreach (var boss in _bosses.ToList())
             {
-                if (boss.IsDead || Vec2.Distance(boss.Position, glacier.Centre) > reach + boss.Definition.Radius) continue;
+                if (boss.IsDead || Vec2.Distance(boss.Meet(glacier.Centre), glacier.Centre) > reach + boss.Definition.Radius) continue;
                 if (InFront(glacier.Centre, glacier.Facing, boss.Position)) HitBoss(owner, boss, glacier.Damage, glacier.Critical, tags, glacier.Cause);
             }
             _events.Add(new SimEvent(SimEventType.Burst, owner.Id, amount: glacier.Cause - 1, position: glacier.Centre + glacier.Facing * owner.RadiusOf(glacier.Skill) * 0.5f));

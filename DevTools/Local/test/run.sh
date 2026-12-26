@@ -45,7 +45,7 @@ mkdir -p DevTools/Local
 cp "$root/DevTools/Local/setup.sh" "$root/DevTools/Local/setup.ps1" "$root/DevTools/Local/watch.sh" "$root/DevTools/Local/watch.ps1" "$root/DevTools/Local/figures.sh" "$root/DevTools/Local/figures.ps1" DevTools/Local/
 mkdir -p DevTools/ArtImport/LocalAi/figures
 cp "$root/DevTools/ArtImport/LocalAi/figures.py" DevTools/ArtImport/LocalAi/
-cp "$root/DevTools/ArtImport/LocalAi/figures/figures.json" DevTools/ArtImport/LocalAi/figures/
+cp "$root/DevTools/ArtImport/LocalAi/figures/edits.json" "$root/DevTools/ArtImport/LocalAi/figures/figures.json" DevTools/ArtImport/LocalAi/figures/
 cp "$root/.gitignore" .
 cp "$root/LOCAL_TASKS.md" .
 git config user.name test
@@ -256,6 +256,17 @@ PY
     expect "$work/out.txt" "그릴 것 1개"
     git -C "$work/remote.git" ls-tree -r --name-only art/local-figures -- "$made" > "$work/tree.txt"
     expect "$work/tree.txt" "samurai_swallow_2101.png"
+
+    # Another pose, over a picture that was chosen.
+    case_run "$name: a pose cannot be drawn without the chosen picture" 1 "$@" edits archer_hawk_dive
+    expect "$work/out.txt" "고른 그림이 없다"
+    mkdir -p "$made/archer_hawk"
+    cp "$(ls "$made"/necro_skull/necro_skull_*.png | head -1)" "$made/archer_hawk/archer_hawk_1102.png"
+    case_run "$name: a pose is drawn over the chosen picture" 0 "$@" edits archer_hawk_dive
+    expect "$work/out.txt" "archer_hawk_dive 내리꽂는 매: 후보 6장"
+    git -C "$work/remote.git" ls-tree -r --name-only art/local-figures -- "$made" > "$work/tree.txt"
+    expect "$work/tree.txt" "archer_hawk_dive_1201.png"
+    rm -rf "$made/archer_hawk"
     git checkout -q main
     unset FIGURES_PYTHON COMFY_DIR GPU_LOCK
 }
