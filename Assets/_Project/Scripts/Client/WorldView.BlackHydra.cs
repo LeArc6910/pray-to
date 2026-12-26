@@ -272,6 +272,7 @@ namespace Game.Client
             }
             int lit = 0;
             for (int i = 0; i < World.HydraHeads; i++) if (Time.time - hydra.Struck[i] < 0.1f) lit |= 1 << i;
+            hydra.Shut = HydraShuts(body, hydra);
             motion.Heads(hydra.Shut < 0 ? 0 : 1 << hydra.Shut, lit, body.BossState == BossState.Dormant ? 0.15f : Mathf.Clamp01(0.3f + 0.35f * HydraPhase(body)));
             // It looks at whoever stands nearest before it, where nothing else has its eyes.
             var toward = At3(_client.Position) - body.Position;
@@ -323,7 +324,7 @@ namespace Game.Client
         void ReadHydraParts(Body body, Hydra hydra, Vec2 facing)
         {
             Vec2? tail = null, breast = null;
-            int cut = 0, low = 0, shut = -1;
+            int cut = 0, low = 0;
             float window = 0;
             bool any = false, sunk = false;
             foreach (var prop in _client.Props())
@@ -339,7 +340,6 @@ namespace Game.Client
                 bool gone = (prop.Mark & 32) != 0;
                 if (gone) cut |= 1 << part;
                 if ((prop.Mark & 64) != 0) low |= 1 << part;
-                if (prop.Lit && !gone) shut = part;
                 float left = gone ? 0 : prop.Health / 255f;
                 if (hydra.Met && left < hydra.Left[part] - 0.001f) hydra.Struck[part] = Time.time;
                 hydra.Left[part] = left;
@@ -360,7 +360,7 @@ namespace Game.Client
                 foreach (var other in _client.Others()) if (other.Kind == EntityKind.Player && !other.IsDead) alive++;
             }
             hydra.ReadWindow(window, alive);
-            (hydra.Cut, hydra.Low, hydra.Shut, hydra.Sunk) = (cut, low, shut, sunk);
+            (hydra.Cut, hydra.Low, hydra.Sunk) = (cut, low, sunk);
             var way = facing;
             if (tail is Vec2 behind && breast is Vec2 before)
             {

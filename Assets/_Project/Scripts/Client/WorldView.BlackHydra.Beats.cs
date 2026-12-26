@@ -211,7 +211,7 @@ namespace Game.Client
                 case "wave": case "wave2":
                     if (hazard.Shape != HazardShape.Cone) break;
                     Fills(-1);
-                    HydraKeepsDry(body, hydra, progress);
+                    HydraKeepsDry(body, hazard, progress);
                     break;
                 case "ebb": Fills(-1); break;
                 case "eye": case "eye2":
@@ -224,12 +224,17 @@ namespace Game.Client
             }
         }
 
-        // The ground before the mouth that stays shut: its third of the round is left dry (World.BlackHydra.cs, Tide).
-        void HydraKeepsDry(Body body, Hydra hydra, float progress)
+        // The ground before the mouth that stays shut, or where a head is off: its third of the round is left dry.
+        void HydraKeepsDry(Body body, in HazardState wave, float progress)
         {
-            if (body == null || hydra.Shut < 0 || !KyleOnce(_hydraStruck, HydraMouthsKey - 9, Time.deltaTime * 0.5f)) return;
-            var way = hydra.OnScreen(HydraThird(hydra.Shut)).normalized;
-            _bossDraws.Add((BossFx.HydraDry, new BossContext { Form = HazardForm.Cone, Size = 12 * Ppu, Width = 62, Dir = Mathf.Atan2(way.y, way.x) * Mathf.Rad2Deg, Progress = progress, Seed = hydra.Shut }, body.Position));
+            if (body == null) return;
+            int ways = HydraDryWays(wave, out var one, out var two);
+            if (ways == 0 || !KyleOnce(_hydraStruck, HydraMouthsKey - 9, Time.deltaTime * 0.5f)) return;
+            for (int i = 0; i < ways; i++)
+            {
+                var way = i == 0 ? one : two;
+                _bossDraws.Add((BossFx.HydraDry, new BossContext { Form = HazardForm.Cone, Size = 12 * Ppu, Width = 62, Dir = Mathf.Atan2(way.y, way.x) * Mathf.Rad2Deg, Progress = progress, Seed = i }, body.Position));
+            }
         }
 
         static Bone3 HydraThird(int head) => head == 1 ? new Bone3(8, 0, 0) : new Bone3(-4, head == 0 ? 6.9f : -6.9f, 0);
@@ -498,7 +503,8 @@ namespace Game.Client
                     ScreenFlash(Faded(HydraDeep, 0.3f), 0.25f);
                     Say(Sound.HydraPillar, at);
                     Jolt(0.5f, 0.06f);
-                    break;
+                    // The shared burst is as wide as the arena: it would hide who stands in it and where it is calm next.
+                    return true;
                 }
                 case "drip": case "drip2":
                     Column(0, false);
@@ -527,7 +533,7 @@ namespace Game.Client
                     Say(Sound.HydraWave, at);
                     ScreenFlash(Faded(HydraDeep, 0.22f), 0.2f);
                     Jolt(0.5f, 0.06f);
-                    break;
+                    return true;
                 case "ebb":
                     Round(wide, 1, true);
                     Say(Sound.HydraEbb, at);
