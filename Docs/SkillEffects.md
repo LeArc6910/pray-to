@@ -151,6 +151,8 @@ Core를 읽어 실제 판정에 맞췄다. 프로토콜과 Core는 바꾸지 않
 
 **새 이펙트가 지킬 길**: `Client/WorldView.FxInk.cs`. 조각은 `EmitFx`를 바로 부르지 말고 `EmitPlayerFx`(플레이어의 것)나 `EmitInked`(누구 것인지 아는 것)로 내보낸다. 거기서 놓인 조각과 빛을 한꺼번에 옅게 하므로 `SkillFx`에 새 조각이나 큰 겹을 더해도 저절로 걸린다. 사건에서 생기는 새 종류의 그림은 만들 때 `_by`를 기억했다가 그릴 때 `InkOf`를 곱한다. 시안 가지의 큰 겹(화면을 덮는 `FxShape.Veil`까지)도 이 길로 나온다: `motion/samurai`를 임시로 합쳐 컴파일하고 확인했다(2026-12-26).
 
+`WorldView*.cs`에서 `Settings`의 새 항목을 읽으면 Unity 없는 무대의 대역(`DevTools/ArtPreview/PatternStage/Stubs.cs`)에도 같은 항목을 더한다. `UnityCompileCheck`만으로는 빠진 것이 드러나지 않으니 `dotnet run -c Release --project DevTools/ArtPreview/SkillStage -- --check`도 돌린다.
+
 웹 확인은 `sweep.js --only fxink`, 명령은 `fxalpha <mine|ally> <0..100>`(`Docs/Playtest.md`).
 
 ## 보는 법
