@@ -1,0 +1,50 @@
+{
+ "motion": "broken",
+ "try": 3,
+ "clips": [
+  "DevTools/ArtImport/LocalAi/shrine_samurai_video/px/broken/3a",
+  "DevTools/ArtImport/LocalAi/shrine_samurai_video/px/broken/3b"
+ ],
+ "numbers": {
+  "몸 크기 변화": {
+   "value": 1.15,
+   "bound": "1.6 이하",
+   "ok": true
+  },
+  "한 장 사이 가장 큰 변화": {
+   "value": 0.26,
+   "bound": "0.5 이하(영상 17번째 장, 평소 0.16)",
+   "ok": true
+  },
+  "칼이 둘인 장": {
+   "value": 0,
+   "bound": "2장 이하 []",
+   "ok": true
+  },
+  "발 높이 흔들림": {
+   "value": 4,
+   "bound": "4점 이하",
+   "ok": true
+  },
+  "첫 장이 게임 자세와 같은 정도": {
+   "value": 1.0,
+   "bound": "0.8 이상",
+   "ok": true
+  },
+  "끝 장이 게임 자세와 같은 정도": {
+   "value": 1.0,
+   "bound": "0.75 이상",
+   "ok": true
+  },
+  "멈춰 있는 장의 비율": {
+   "value": 0.03,
+   "bound": "0.6 이하",
+   "ok": true
+  },
+  "화면 밖으로 잘린 점": {
+   "value": 0,
+   "bound": "20 이하",
+   "ok": true
+  }
+ }
+}
