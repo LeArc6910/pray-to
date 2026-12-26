@@ -524,7 +524,7 @@ namespace Game.Client
 
         static readonly string[] BossIds = { "cave_warden", "crystal_queen", "lava_titan", "void_lord", "tide_serpent", "antlion", "mad_general", "crown_wraith", "silk_mother" };
 
-        // The bosses that joined later: only the songs of their finishers are written (MusicArt.HasFinale).
+        // The bosses that joined later: only their songs are written.
         static readonly string[] LaterBossIds = { "shrine_samurai", "black_knight", "vein_eater", "gate_twins", "royal_colossus", "plague_marshal", "void_devourer", "fallen_apostle", "old_demon_king", "hero_kyle", "red_dragon", "black_hydra" };
 
         // How long a sound may last: two seconds, but for the few that run the length of a longer moment on the screen (a
@@ -640,8 +640,7 @@ namespace Game.Client
             var songs = ((Tune[])Enum.GetValues(typeof(Tune))).Where(t => t != Tune.Boss)
                 .SelectMany(t => new[] { Song.Field(t), Song.Field(t, battle: true) })
                 .Concat(MusicArt.PlaceTunes.Select(t => Song.Field(t, night: true)))
-                .Concat(BossIds.SelectMany(id => Enumerable.Range(1, MusicArt.BossPhases).Select(phase => Song.Of(id, phase))))
-                .Concat(BossIds.Concat(LaterBossIds).SelectMany(id => new[] { 1, 2 }.Where(which => MusicArt.HasFinale(id, which)).Select(which => Song.Finale(id, which))))
+                .Concat(BossIds.Concat(LaterBossIds).SelectMany(id => Enumerable.Range(1, MusicArt.BossPhases).Select(phase => Song.Of(id, phase))))
                 .Where(song => song.Key.StartsWith(named, StringComparison.Ordinal))
                 .ToList();
             var loops = songs.Select(song => (song.Key, MusicArt.Make(song)))
@@ -669,7 +668,7 @@ namespace Game.Client
                 // The largest step between neighbouring samples inside the loop; the seam may not jump much more.
                 float step = 0;
                 for (int i = 1; i < samples.Length; i++) step = Math.Max(step, Math.Abs(samples[i] - samples[i - 1]));
-                if (seconds < 1.5f || seconds > 40 || loudest < 0.05f || loudest > 1 || samples.Any(float.IsNaN) || seam > step * 1.5f + 0.01f)
+                if (seconds < 1.5f || seconds > 60 || loudest < 0.05f || loudest > 1 || samples.Any(float.IsNaN) || seam > step * 1.5f + 0.01f)
                 {
                     Console.Error.WriteLine($"{name}: {seconds:0.00}s, peak {loudest:0.00}, seam {seam:0.000} (largest step {step:0.000})");
                     fine = false;

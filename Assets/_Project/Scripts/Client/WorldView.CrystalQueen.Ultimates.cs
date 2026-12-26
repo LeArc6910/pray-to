@@ -58,7 +58,6 @@ namespace Game.Client
             public QueenGem(WorldView view) : base(view, CrystalQueenId, "prison") { }
 
             public override Color Edge => new Color(0.52f, 0.86f, 0.98f);
-            public override int Song => 1;
             protected override float Half => 11.3f;
             public override bool Last(BossBeat beat) => beat.Id == "beyond3";
             public override bool Own(BossBeat beat) => CrystalQueenArt.Plain(beat.Id) is "rim" or "blaze" or "glint";
@@ -222,7 +221,6 @@ namespace Game.Client
             public QueenSky(WorldView view) : base(view, CrystalQueenId, "shard_hail") { }
 
             public override Color Edge => new Color(0.74f, 0.7f, 1);
-            public override int Song => 2;
             protected override float Half => 11.3f;
             public override bool Last(BossBeat beat) => beat.Id == "lone3";
             public override bool Own(BossBeat beat) => CrystalQueenArt.Plain(beat.Id) == "sign";

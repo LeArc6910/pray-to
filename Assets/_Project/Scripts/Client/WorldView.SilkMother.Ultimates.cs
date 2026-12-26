@@ -54,7 +54,6 @@ namespace Game.Client
             public SilkCave(WorldView view) : base(view, SilkMotherId, "thread_drop") { }
 
             public override Color Edge => new Color(0.42f, 0.52f, 0.62f);
-            public override int Song => 1;
             // (The host has her down as the third shaking of the floor ends, if she is to be; else there is a blow or two yet.)
             public override bool Last(BossBeat beat) => beat.Id == (View._bossPhaseInView >= 3 ? "thud3" : "strum3");
 
@@ -245,7 +244,6 @@ namespace Game.Client
             public SilkNet(WorldView view) : base(view, SilkMotherId, "web_burst") { }
 
             public override Color Edge => new Color(0.74f, 0.82f, 0.92f);
-            public override int Song => 2;
             public override bool Last(BossBeat beat) => beat.Id == "flood3";
 
             // Cocoons cut open in the net there is now, for the playtests.

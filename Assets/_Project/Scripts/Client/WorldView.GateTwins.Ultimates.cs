@@ -152,7 +152,6 @@ namespace Game.Client
             public MirrorScene(WorldView view) : base(view, World.FrostMirror) { }
 
             public override Color Edge => new Color(0.72f, 0.86f, 1f);
-            public override int Song => 1;
             public override bool Last(BossBeat beat) => beat.Id == "break";
             public override bool Own(BossBeat beat) => IsGlassCrack(beat.Id);
 
@@ -382,7 +381,6 @@ namespace Game.Client
             public VowScene(WorldView view) : base(view, World.DoorVow) { }
 
             public override Color Edge => new Color(0.6f, 0.6f, 0.7f);
-            public override int Song => 2;
             public override bool Last(BossBeat beat) => beat.Id == "door9";
             public override bool Own(BossBeat beat) => IsVowDoor(beat.Id) || IsVowSill(beat.Id);
 

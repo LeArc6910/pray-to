@@ -234,7 +234,6 @@ namespace Game.Client
 
             public VeinSection(WorldView view) : base(view, "burrow") { }
 
-            public override int Song => 1;
             public override Color Edge => new Color(0.86f, 0.66f, 0.42f);
             public override bool Last(BossBeat beat) => beat.Id == "rise";
             protected override Rgba Beyond => VeinSectionArt.Beyond;
@@ -386,7 +385,6 @@ namespace Game.Client
 
             public VeinWorking(WorldView view) : base(view, "cave_in") { }
 
-            public override int Song => 2;
             public override Color Edge => new Color(0.95f, 0.68f, 0.34f);
             // Darker with every lamp that goes out.
             public override float Dark => 0.05f + 0.02f * _dark;

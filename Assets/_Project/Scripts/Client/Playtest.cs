@@ -141,6 +141,7 @@ namespace Game.Client
     //                             burst (its cloud covers both and the player)
     //   timescale <x>             the game's clock at that share of real time (a short moment pictured slowly)
     //   motion reduced|normal     the menu's less-motion choice (the finisher frame with no flash, shake or drawing back, F1)
+    //   sounds made|recorded      the menu's sound kind (the boss's songs made in code turn with its phases; recorded, one plays on)
     //   scene torch               (B1b) a torch a tile west of the player and five rats eight and a half tiles east, let loose
     //   goto timber [n]           (B1b) the middle of the nth nearest dirt cave way three wide, out of the light, where rats come
     //                             out of the timbers;   director timber   the timber ambush now, where the player stands
@@ -725,6 +726,10 @@ namespace Game.Client
                 // frame without its flash, shake and drawing back (F1).
                 case "motion":
                     Settings.ReduceMotion = words[1] == "reduced";
+                    return null;
+                // sounds made|recorded: the menu's sound kind (Settings.RecordedSounds), e.g. to follow a boss's made songs.
+                case "sounds":
+                    Settings.RecordedSounds = words[1] != "made";
                     return null;
                 // timescale <x>: the game's clock (and the host's ticks) at that share of real time, so a picture can be
                 // taken inside a short moment (the finisher's big card, F1); timescale 1 back.
@@ -3683,6 +3688,8 @@ namespace Game.Client
                 json.Field("recordedSets", Recordings.SetCount);
                 // The recorded music (2026-11-26): the loop playing now, music_<place> when it is a recording.
                 json.Field("musicClip", Music.ClipNow);
+                // Whether it is left alone (a boss's finisher, 2026-12-27): clips begun so far, how far into its loop of how long, how loud.
+                json.Field("musicTurns", Music.Turns).Field("musicPlace", Music.PlaceNow).Field("musicLength", Music.LengthNow).Field("musicVolume", Music.VolumeNow);
                 // How loud it is meant to be against the menu's setting, and the effects under a boss's song (2026-11-28).
                 json.Field("musicTarget", Music.TargetNow).Field("musicSetting", Settings.MusicVolume / (float)Settings.MaxVolume).Field("effectsDuck", Sounds.Duck);
                 // Timber walls round the player (a shop's, 2026-11-11, WorldGenerator.CarveShops).
@@ -3825,7 +3832,7 @@ namespace Game.Client
                 json.Field("finisher", GameRoot.FinisherName ?? "");
                 json.Field("finisherShown", GameRoot.FinisherShown.width > 0);
                 // The shared finisher frame (F1): the card (big, shrink, band), its width and middle in points, the
-                // beat (gather, release, after), the dark, the view drawn back, the music, and the long scars.
+                // beat (gather, release, after), the dark, the view drawn back, and the long scars.
                 json.Field("finisherCard", GameRoot.FinisherCard);
                 json.Field("finisherCardWidth", GameRoot.FinisherShown.width);
                 json.Field("finisherCardMiddle", GameRoot.FinisherShown.center.y);
@@ -3836,7 +3843,6 @@ namespace Game.Client
                 // A finisher's own place (WorldView.Ultimate.cs): whose it is, how much of it is there (0 to 1), and whether its name is written over the picture.
                 json.Field("scene", root.View?.SceneName ?? "").Field("sceneShown", root.View?.SceneShown ?? 0).Field("nameWritten", root.View?.NameShown ?? false);
                 json.Field("viewScale", root.ViewScale);
-                json.Field("musicLowered", root.MusicLowered);
                 json.Field("finisherReleases", root.FinisherReleases);
                 json.Field("finisherScars", root.FinisherScars);
                 // A boss's own finisher effects (F2): frames drawn gathering, gone off, laid after, and the most pieces and

@@ -372,9 +372,11 @@ node DevTools/WebPlaytest/sweep.js --wait <커밋> --only hunt
 
 
 ```
-# 보스 필살기 연출 틀(F1, Docs/BossFinishers.md 3): 큰 이름 카드 → 막대 밑 띠, 보스 색 어둠, 카메라 물러서기, 음악 낮추기,
+# 보스 필살기 연출 틀(F1, Docs/BossFinishers.md 3): 큰 이름 카드 → 막대 밑 띠, 보스 색 어둠, 카메라 물러서기, 보스 곡 그대로,
 # 터짐 한 번, 여운 흔적, 움직임 줄이기(시험 명령 motion reduced|normal). 용암 거인·시구레·공허·발두인(2페이즈) PC, 앞 둘 휴대폰 세로. 사진 finisher-*
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only finishers
+# 필살기 동안의 보스 곡: 모든 보스의 모든 필살기에서 곡이 바뀌거나 다시 시작하거나 작아지지 않는지(사진 없음, 합성 소리도 둘). FINISHERS=boss,boss로 나눠 함께 돌리면 빠르다
+node DevTools/WebPlaytest/sweep.js --wait <커밋> --only finishersongs
 # F3 2페이즈 필살기 아홉만(2페이즈로 넘긴 뒤 use, 초록 없음, 남는 것 확인). FINISHERS=boss,boss로 보스를 좁힌다
 FINISHERS_F3=1 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only finishers
 # 아레나와 입장 연출은 ENTRANCES=boss,boss로 보스를 좁힌다

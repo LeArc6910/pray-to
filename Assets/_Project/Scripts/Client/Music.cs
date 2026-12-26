@@ -71,6 +71,14 @@ namespace Game.Client
 
         // The song playing, by its key (MusicArt Song.Key); null for none.
         public static string Playing => _song?.Key;
+        public static Song? Now => _song;
+
+        // For the playtests: how many times one clip has given way to another, where the playing one is (seconds into its
+        // loop, and how long that is) and how loud it really is now (TargetNow once its fade is over).
+        public static int Turns { get; private set; }
+        public static float PlaceNow => _tunes == null || _tunes[_current].clip == null ? 0 : _tunes[_current].timeSamples / (float)_tunes[_current].clip.frequency;
+        public static float LengthNow => _tunes == null || _tunes[_current].clip == null ? 0 : _tunes[_current].clip.length;
+        public static float VolumeNow => _tunes == null ? 0 : _tunes[_current].volume;
 
         // Songs that may be wanted soon (the fight version of the field's tune, a boss's next phases): made ahead,
         // one at a time.
@@ -104,11 +112,6 @@ namespace Game.Client
                 _makingSong = null;
             }
         }
-
-        // The share of the music's volume let through (a boss finisher lowers it, WorldView.Finisher.cs): it goes down
-        // and comes back over about a third of a second, whatever the song's own fades.
-        public static float Lowered { get; set; } = 1;
-        static float _lowered = 1;
 
         public static void Update(Tune? tune, Ambience? ambience, float hum, float deltaTime) =>
             Update(tune is Tune t ? Song.Field(t) : (Song?)null, ambience, hum, deltaTime);
@@ -145,6 +148,7 @@ namespace Game.Client
                 var clip = song is Song s ? Clip(s) : null;
                 _song = song;
                 _current = 1 - _current;
+                Turns++;
                 var next = _tunes[_current];
                 next.Stop();
                 // The recording faded out before this one is let go, unless it is still wanted.
@@ -153,7 +157,7 @@ namespace Game.Client
                 next.clip = clip;
                 bool inStep = before is Song a && song is Song b && a.InStepWith(b) && playing.isPlaying && playing.clip != null && next.clip != null
                     && playing.clip.samples == next.clip.samples;
-                _fade = song is Song great && great.IsFinale ? IntoFightSeconds : !inStep ? FadeSeconds : song.Value.Battle || song.Value.Phase > before.Value.Phase ? IntoFightSeconds : OutOfFightSeconds;
+                _fade = !inStep ? FadeSeconds : song.Value.Battle || song.Value.Phase > before.Value.Phase ? IntoFightSeconds : OutOfFightSeconds;
                 if (inStep)
                 {
                     next.Play();
@@ -166,16 +170,11 @@ namespace Game.Client
             }
             if (_song is Song now && Used.ContainsKey(now.Key)) Used[now.Key] = Time.unscaledTime;
             float music = Settings.MusicVolume / (float)Settings.MaxVolume * TuneLevel;
-            float lowered = Mathf.Clamp01(Lowered);
-            float wasLowered = _lowered;
-            _lowered = Mathf.MoveTowards(_lowered, lowered, deltaTime * 3);
             for (int i = 0; i < _tunes.Length; i++)
             {
                 var source = _tunes[i];
-                // The song's own level (its fades) with the lowering taken off, moved, and the lowering put back.
-                float own = wasLowered > 0.01f ? source.volume / wasLowered : source.volume;
                 float target = i == _current && source.clip != null ? music * TrimOf(source.clip) : 0;
-                source.volume = Mathf.MoveTowards(own, target, TuneLevel * deltaTime / _fade) * _lowered;
+                source.volume = Mathf.MoveTowards(source.volume, target, TuneLevel * deltaTime / _fade);
                 if (target > 0 && !source.isPlaying) source.Play();
                 else if (target <= 0 && source.volume <= 0 && source.isPlaying) source.Stop();
             }
@@ -209,8 +208,6 @@ namespace Game.Client
             // A recording has no bars the game knows of.
             if (Recordings.IsLoop(playing.clip)) return true;
             if (now.InStepWith(song.Value)) return true;
-            // A great blow's song comes with the blow and goes with it.
-            if (now.IsFinale || song.Value.IsFinale) return true;
             _barWait += deltaTime;
             if (_barWait >= MostBarWait) return true;
             int bar = MusicArt.BarSamples(now);

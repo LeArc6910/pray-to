@@ -46,7 +46,6 @@ namespace Game.Client
             public SamuraiInk(WorldView view) : base(view, SamuraiId, RenkaId) { }
 
             public override Color Edge => new Color(0.93f, 0.82f, 0.84f);
-            public override int Song => 1;
             public override bool Last(BossBeat beat) => beat.Id == "lotus3";
             // What falls beside the way is all ink of its own.
             public override bool Own(BossBeat beat) => SamuraiArt.StrokeOf(beat.Id) == SamuraiStroke.Bloom;
@@ -280,7 +279,6 @@ namespace Game.Client
             public SamuraiNight(WorldView view) : base(view, SamuraiId, OugiId) { }
 
             public override Color Edge => new Color(0.72f, 0.66f, 0.85f);
-            public override int Song => 2;
             public override bool Parts => true;
             public override float Slope => SamuraiNightArt.Slope;
             public override bool Last(BossBeat beat) => LastOpening(beat);

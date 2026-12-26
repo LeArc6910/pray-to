@@ -195,7 +195,6 @@ namespace Game.Client
             public CrownBallroom(WorldView view) : base(view, "procession") { }
 
             public override Color Edge => HallGold;
-            public override int Song => 1;
             public override bool Last(BossBeat beat) => beat.Id == "waltz8";
             public override bool Own(BossBeat beat) => CrownWraithArt.WayOf(beat.Id) is "waltz" or "core" or "rim";
 
@@ -456,7 +455,6 @@ namespace Game.Client
             public CrownStorm(WorldView view) : base(view, "storm_brand") { }
 
             public override Color Edge => new Color(0.7f, 0.84f, 1f);
-            public override int Song => 2;
             public override bool Last(BossBeat beat) => beat.Id == "eye2";
             public override bool Own(BossBeat beat) => CrownWraithArt.WayOf(beat.Id) == "eye";
 

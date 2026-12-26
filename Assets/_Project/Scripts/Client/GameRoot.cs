@@ -233,7 +233,6 @@ namespace Game.Client
         internal bool FinisherWeak => _view?.FinisherWeak ?? false;
         internal float FinisherDim => _view?.FinisherDim ?? 0;
         internal float ViewScale => _view?.ViewScale ?? 1;
-        internal float MusicLowered => _view?.MusicLowered ?? 1;
         internal int FinisherReleases => _view?.FinisherReleases ?? 0;
         internal int FinisherOwnGather => _view?.FinisherOwnGather ?? 0;
         internal int FinisherOwnRelease => _view?.FinisherOwnRelease ?? 0;
@@ -668,8 +667,6 @@ namespace Game.Client
 
         void UpdateMusic(float deltaTime)
         {
-            // A boss finisher lowers the music while it gathers and goes off (WorldView.Finisher.cs).
-            Music.Lowered = _client != null && _client.Status == ClientStatus.Playing ? _view?.MusicLowered ?? 1 : 1;
             if (_client == null || _client.Status != ClientStatus.Playing || _client.Map == null)
             {
                 Music.Update(Song.Title, null, 0, deltaTime);
@@ -700,12 +697,9 @@ namespace Game.Client
                 string whose = boss.Boss.IsSecond ? boss.Boss.Twin.Id : boss.Boss.Id;
                 song = Song.Of(whose, boss.Phase);
                 for (int phase = song.Phase + 1; phase <= MusicArt.BossPhases; phase++) Music.Prepare(Song.Of(whose, phase));
-                // A finisher may have a song of its own (WorldView.Ultimate.cs).
-                if (boss.Phase >= 2)
-                {
-                    foreach (int which in _view.FinalesOf(whose)) Music.Prepare(Song.Finale(whose, which));
-                    if (_view.FinaleNow > 0) song = Song.Finale(whose, _view.FinaleNow);
-                }
+                // A finisher changes nothing (the owner, 2026-12-27): the boss's song that plays as it begins plays on to its
+                // last landing, and a phase's song that was due meanwhile comes after it.
+                if (_view.FinisherOn && Music.Now is Song playing && playing.Boss == whose) song = playing;
             }
             else
             {

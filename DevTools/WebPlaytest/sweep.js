@@ -6,7 +6,7 @@
 //
 //   node DevTools/WebPlaytest/sweep.js [--wait [SHA]] [--only menu,basics,...] [--profile pc] [--url URL] [--out DIR]
 //
-// Sections: endings apostlestory fxink menu gates gimmick bosscall bosscontrol title ultimate pyromancer cryomancer electromancer knightclass rogue samuraiclass necromancer druid monk wardenclass bardclass chronoclass summoner skillrows forks testground hunt harvest zones towns time difficulty basics first firstphone hour bag combat hero roll weapons arts bosses patterns tempo finishers reviewb review2 review3 review4 ground props forces order veineater samurai knight bosstalk warden antlion serpent titan voidlord wraith queen general spider bossplain clues talkbox arenas world farm life npc factory defense riftdef riftbuild riftmachines gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs starfall
+// Sections: endings apostlestory fxink menu gates gimmick bosscall bosscontrol title ultimate pyromancer cryomancer electromancer knightclass rogue samuraiclass necromancer druid monk wardenclass bardclass chronoclass summoner skillrows forks testground hunt harvest zones towns time difficulty basics first firstphone hour bag combat hero roll weapons arts bosses patterns tempo finishers finishersongs reviewb review2 review3 review4 ground props forces order veineater samurai knight bosstalk warden antlion serpent titan voidlord wraith queen general spider bossplain clues talkbox arenas world farm life npc factory defense riftdef riftbuild riftmachines gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs starfall
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -874,7 +874,7 @@ async function bosses(browser) {
     const opener = await game.until(t => new RegExp(`${id}:\\d+/\\d+:p2:(?!Roar)\\w+:(?!-)`).test(t.bosses || ''), 14000);
     const first = ((opener || {}).bosses || '').match(new RegExp(`${id}:\\d+/\\d+:p2:\\w+:(\\w+)`));
     check(!!first && BossFirstPhase[`${id}/${first[1]}`] === 2, `${name}: 2페이즈는 새 공격으로 연다 (${first ? first[1] : '없음'})`);
-    // The finisher that opens the phase has a song of its own (_4); the phase's own comes in after it.
+    // The song that played as the finisher opened the phase plays on through it; the phase's own comes in after it.
     await opened(game);
     const second = await game.until(t => t.music === `boss_${id}_2`, 3000);
     check(!!second, `${name}: 2페이즈에 곡도 바뀐다 (${(second || await game.state()).music})`);
@@ -2263,7 +2263,7 @@ async function review2(browser) {
 // ---------------------------------------------------------------- 필살기 연출 틀 (2026-11-29, F1, Docs/BossFinishers.md 3)
 // Every finisher (warn strong) in one frame: its name large in the middle of the screen on a brush stroke in the
 // boss's colour, then small under the bar; the room steeped in that colour; the view drawn back to the whole arena;
-// the music lowered; on its first landing a hold, a flash and a shake; its scars six seconds. The pictures are taken
+// the music left as it is; on its first landing a hold, a flash and a shake; its scars six seconds. The pictures are taken
 // while it still winds up (the card big, then the band with the dark), and just after it goes off. A finisher of an
 // earlier phase (the knight's leap) a step weaker; with less motion no drawing back. PC, then the phone held upright.
 async function finishers(browser) {
@@ -2314,8 +2314,8 @@ async function finishers(browser) {
   // the fallen pillars to stand on are there to be seen.
   const safe = { fire_rain: '식은 바위' };
   if (process.env.FINISHERS) all = all.filter(([boss]) => process.env.FINISHERS.split(',').includes(boss));
-  // Each has a place of its own (WorldView.Ultimate.cs) since the bosses' new finishers: the place is the dark, it has a
-  // song of its own from the second phase on, and it goes off once, as the last of its beats lands.
+  // Each has a place of its own (WorldView.Ultimate.cs) since the bosses' new finishers: the place is the dark, the
+  // boss's song plays on through it (finishersongs), and it goes off once, as the last of its beats lands.
   await finisherNamed(browser);
   for (const profile of [Profiles.pc, Profiles.phone]) {
     const pc = profile === Profiles.pc;
@@ -2333,7 +2333,7 @@ async function finishers(browser) {
       await game.wait(4500);
       await game.send('heal; clear');
       await game.wait(1200);
-      // Used in the phase it belongs to: its song waits for it.
+      // Used in the phase it belongs to.
       for (const to of weak ? [2] : [2, 3]) {
         await game.send(`heal 100000; boss ${boss} hurt ${to === 2 ? 0.36 : 0.33}`);
         await game.until(t => t.bossPhase === to, 4000);
@@ -2350,7 +2350,8 @@ async function finishers(browser) {
         await game.send('heal 100000');
         await game.wait(150);
       }
-      const before = (await game.state()).finisherReleases || 0;
+      const song = await songWatch(game);
+      const before = song.first.finisherReleases || 0;
       await game.send(`heal 100000; timescale 0.125; boss ${boss} use ${attack}`);
       await game.wait(250);
       // The first read just after use can come before the boss's tick (known): read again until it gathers.
@@ -2371,8 +2372,6 @@ async function finishers(browser) {
       check(s.scene === attack && s.sceneShown > 0.9, `${where} ${name}: 제 전장이 다 떠올랐다 (${s.scene || '없음'}, ${Number(s.sceneShown).toFixed(2)})`);
       if (reduced) check(Math.abs(s.viewScale - 1) < 0.01, `${where} ${name}: 움직임 줄이기면 카메라는 그대로 (배율 ${Number(s.viewScale).toFixed(2)})`);
       else check(s.viewScale > 1.15, `${where} ${name}: 카메라가 물러선다 (배율 ${Number(s.viewScale).toFixed(2)})`);
-      const song = `boss_${boss}_${weak ? 4 : 5}`;
-      check(s.music === song || !!await game.until(t => t.music === song, 6000), `${where} ${name}: 제 노래가 흐른다 (${s.music})`);
       // Its first beat may be laid a while after the card has gone.
       if (!(s.marksShown > 0)) s = (await game.until(t => t.marksShown > 0, 12000)) || await game.state();
       check(s.marksShown > 0, `${where} ${name}: 전장 위에서도 예고 표시가 보인다 (표시 ${s.marksShown})`);
@@ -2386,11 +2385,13 @@ async function finishers(browser) {
       let left = null;
       for (const end = Date.now() + 25000; Date.now() < end;) {
         const t = await game.state();
+        song.look(t);
         if (leaves[attack] && !left && leaves[attack][1](t)) left = t;
         if ((t.finisherReleases || 0) > before) break;
         await game.send('heal 100000');
         await game.wait(120);
       }
+      check(song.result().ok, `${where} ${name}: 보스 곡이 그대로 이어진다 (${song.result().text})`);
       await game.send('timescale 0.125');
       await game.shot(`${tag}-release`, `${name}: 터진 순간(시계 1/8)`);
       await game.send('timescale 1');
@@ -2413,10 +2414,114 @@ async function finishers(browser) {
         // What is left to see is the place's own: most of the new ones sweep the shared scars away.
         check(s.finisherStage === 'after', `${where} ${name}: 여운이 이어진다 (${s.finisherStage})`);
         // Seen as it comes back: a few seconds on, the boss may be at another of its own.
-        const back = await game.until(t => t.finisherStage === '' && Math.abs(t.viewScale - 1) < 0.01 && t.musicLowered > 0.99, 9000);
+        const back = await game.until(t => t.finisherStage === '' && Math.abs(t.viewScale - 1) < 0.01, 9000);
         s = back || await game.state();
-        check(!!back, `${where} ${name}: 여운이 끝나면 카메라·음악이 돌아온다 (${s.finisherStage || '없음'}, 배율 ${Number(s.viewScale).toFixed(2)}, 음악 ${Number(s.musicLowered).toFixed(2)})`);
+        check(!!back, `${where} ${name}: 여운이 끝나면 카메라가 돌아온다 (${s.finisherStage || '없음'}, 배율 ${Number(s.viewScale).toFixed(2)})`);
       }
+      await game.context.close();
+    }
+  }
+}
+
+// ---------------------------------------------------------------- 필살기 동안의 보스 곡 (2026-12-27, Docs/BossUltimate.md 1)
+// A boss's song plays on through its finishers as if nothing had begun: the same song and clip, never begun again, never
+// put back in its loop, never quieter. Watched from just before the name is written to the last landing.
+async function songWatch(game) {
+  const first = await game.state();
+  let last = first, at = Date.now(), seen = 0, moved = 0;
+  const wrong = [];
+  const blame = text => { if (wrong.length < 3 && !wrong.includes(text)) wrong.push(text); };
+  return {
+    first,
+    look(t) {
+      const now = Date.now();
+      if (t.music !== first.music) blame(`곡 ${first.music} → ${t.music}`);
+      if (t.musicClip !== first.musicClip || t.musicTurns !== first.musicTurns) blame(`클립 ${first.musicClip} → ${t.musicClip}, 바뀐 횟수 +${t.musicTurns - first.musicTurns}`);
+      if (Math.abs(t.musicTarget - first.musicTarget) > 1e-3 || t.musicVolume < Math.min(last.musicVolume, first.musicTarget * 0.95) - 1e-3) blame(`크기 ${Number(t.musicVolume).toFixed(3)} / ${Number(first.musicTarget).toFixed(3)}`);
+      // As far on in its loop as the clock is, over its seam too (the page's own pauses leave a second or two between).
+      const on = (t.musicPlace - last.musicPlace + t.musicLength) % t.musicLength, real = (now - at) / 1000;
+      if (Math.min(Math.abs(on - real), t.musicLength - Math.abs(on - real)) > 2) blame(`자리 ${Number(last.musicPlace).toFixed(1)} → ${Number(t.musicPlace).toFixed(1)}초(지난 시간 ${real.toFixed(1)}초)`);
+      moved += on;
+      seen++;
+      last = t;
+      at = now;
+    },
+    result: () => ({ ok: wrong.length === 0 && seen > 3 && moved > 1 && !!first.music, text: `${first.music}, ${first.musicClip}, ${moved.toFixed(1)}초 이어짐, ${seen}번 봄${wrong.length ? `: ${wrong.join('; ')}` : ''}` }),
+  };
+}
+
+// Every boss's every finisher (warn strong in boss_attacks.csv), for the song alone: no pictures. FINISHERS=boss,boss
+// narrows it. The recorded song is one for all three phases; made in code (SongsMade) they are three, and the third,
+// due as the finisher is used, waits for its last landing.
+const SongsMade = ['cave_warden', 'hero_kyle'];
+async function finishersongs(browser) {
+  const sheet = fs.readFileSync(path.join(__dirname, '../../Assets/_Project/Data/Bosses/boss_attacks.csv'), 'utf8').split(/\r?\n/).map(line => line.split(','));
+  const [warn, phases] = ['warn', 'phases'].map(name => sheet[0].indexOf(name));
+  // The twins' second lays its finishers with the first.
+  const rows = sheet.filter(row => row[warn] === 'strong' && row[0] !== 'gate_twins_ember');
+  let all = [...new Set(rows.map(row => row[0]))].map(id => [id, false]).concat(SongsMade.map(id => [id, true]));
+  if (process.env.FINISHERS) all = all.filter(([id]) => process.env.FINISHERS.split(',').includes(id));
+  note(`\n## 필살기 동안의 보스 곡\n`);
+  for (const [id, made] of all) {
+    const what = `${id}${made ? '(합성 소리)' : ''}`;
+    const game = await open(browser, run, Profiles.pc, url);
+    try {
+      const state = t => (t.bosses || '').split(' ').find(b => b.startsWith(`${id}:`)) || '';
+      const phaseOf = t => Number((state(t).match(/:p(\d)/) || [])[1] || 0);
+      const free = t => /:(Approach|Recover)/.test(state(t)) && !t.finisherStage;
+      for (let i = 0; i < 20 && !(await game.find('게임 시작')).length; i++) await game.wait(300);
+      await game.toWorldList({ name: 'playtest', newCharacter: true });
+      await game.press('시험장');
+      await game.press('시험장 들어가기');
+      await game.until(r => r.playing && r.testground, 45000);
+      await game.wait(1000);
+      await game.send(`test undying on; sounds ${made ? 'made' : 'recorded'}`);
+      await game.send(`xp 2000000; equip void_sword void_helmet void_armor void_boots; journey 60 taken; bosses wake; heal; clear; goto arena ${id}`);
+      await game.wait(500);
+      await game.send(`boss ${id} enter again`);
+      const woke = await game.until(free, 25000, game.state);
+      check(!!woke, `${what}: 싸움을 시작한다 (${woke ? state(woke) : state(await game.state()) || '없음'})`);
+      if (!woke) continue;
+      for (const row of rows.filter(r => r[0] === id).sort((a, b) => a[phases].length < b[phases].length ? 1 : -1)) {
+        const [, attack, name] = row, to = row[phases].startsWith('2') ? 2 : 3;
+        for (let i = 0; i < 30 && phaseOf(await game.state()) < to; i++) {
+          await game.send(`heal; boss ${id} hurt 0.06`);
+          await game.wait(120);
+        }
+        // The made third song is due now: used at once, it has to wait. Any other time the fight's song has settled.
+        const due = made && to === 3;
+        if (!due) await game.wait(4000);
+        const ready = await game.until(due ? t => phaseOf(t) === 3 : free, 30000, game.state);
+        check(!!ready && phaseOf(ready) === to, `${what} ${name}: ${to}페이즈에서 쓴다 (${state(ready || await game.state())})`);
+        await game.send(`heal; clear; goto boss ${id}`);
+        // Its song has to be up in full first (its own fade in).
+        if (!due) await game.until(t => t.musicVolume >= t.musicTarget * 0.99, 8000, game.state);
+        const before = (await game.state()).finisherReleases || 0;
+        let watch = due ? null : await songWatch(game);
+        await game.send(`heal; boss ${id} use ${attack} named`);
+        if (due) {
+          await game.until(t => t.finisherStage === 'gather', 3000, game.state);
+          watch = await songWatch(game);
+        }
+        let over = null, begun = false;
+        for (const end = Date.now() + 40000; Date.now() < end && !over;) {
+          const t = await game.state();
+          const on = t.finisherStage === 'gather' || t.finisherStage === 'release';
+          if (on && t.finisher === name) begun = true;
+          // Past its last landing the next phase's song may come.
+          if ((t.finisherReleases || 0) > before && !on) over = t;
+          else watch.look(t);
+          await game.wait(150);
+        }
+        const { ok, text } = watch.result();
+        check(begun && !!over, `${what} ${name}: 이름부터 마지막 착지까지 지켜봤다`);
+        check(ok && watch.first.music.startsWith(`boss_${id}_`), `${what} ${name}: 보스 곡이 바뀌지도, 처음으로 돌아가지도, 줄지도 않는다 (${text})`);
+        if (made) {
+          const after = await game.until(t => t.music === `boss_${id}_${to}`, 8000, game.state);
+          check(!!after, `${what} ${name}: 끝난 뒤 ${to}페이즈 곡이다 (${(after || await game.state()).music})`);
+        }
+      }
+    } finally {
       await game.context.close();
     }
   }
@@ -15600,7 +15705,7 @@ async function apostlestory(browser) {
   }
 }
 
-const Sections = { alertroom, endings, apostlestory, fxink, menu, twins, dial, echo, swarm, devourer, hydra, dragon, apostle, shadow, gates, gimmick, clues, cluesall, cluesasked, talkbox, bosscall, bosscontrol, title, ultimate, pyromancer, cryomancer, electromancer, knightclass, rogue, samuraiclass, necromancer, druid, monk, wardenclass, bardclass, chronoclass, ranger, priest, berserker, summoner, forks, testground, hunt, harvest, zones, towns, time, difficulty, basics, first, firstphone, hour, bag, bagdrag, shopdrag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, bossplain, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, riftmachines, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, lifeskills, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall, skillrows, hints };
+const Sections = { alertroom, endings, apostlestory, fxink, menu, twins, dial, echo, swarm, devourer, hydra, dragon, apostle, shadow, gates, gimmick, clues, cluesall, cluesasked, talkbox, bosscall, bosscontrol, title, ultimate, pyromancer, cryomancer, electromancer, knightclass, rogue, samuraiclass, necromancer, druid, monk, wardenclass, bardclass, chronoclass, ranger, priest, berserker, summoner, forks, testground, hunt, harvest, zones, towns, time, difficulty, basics, first, firstphone, hour, bag, bagdrag, shopdrag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, finishersongs, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, bossplain, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, riftmachines, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, lifeskills, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall, skillrows, hints };
 
 (async () => {
   fs.mkdirSync(out, { recursive: true });

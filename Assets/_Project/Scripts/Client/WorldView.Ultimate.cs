@@ -5,7 +5,7 @@ using UnityEngine;
 namespace Game.Client
 {
     // ---- What only a finisher may put on the picture (Docs/BossUltimate.md): the court gone and a place of its own there,
-    // its name written large over the top of it (never a picture of the boss: 2026-12-24), a song of its own, and all of it over as the last of its blows lands. The
+    // its name written large over the top of it (never a picture of the boss: 2026-12-24), and all of it over as the last of its blows lands. The
     // shared frame (WorldView.Finisher.cs: the dark, the view drawn back, the flash as it goes off) goes on under it.
     // Here is what every one of them does alike. What one shows is an UltimateScene in a file of its boss's own
     // (WorldView.<Boss>.Ultimates.cs), told of through the boss's line below, so that all of them can be made side by
@@ -109,14 +109,6 @@ namespace Game.Client
             }
         }
         UltimateScene FinisherScene => FinisherStage == FinisherBeat.None || _finisherAttack == null ? null : SceneOf(FinisherBoss, _finisherAttack.Id);
-
-        // For the music (GameRoot): the songs a boss's finishers have, and the one that is wanted now (0 none).
-        public IEnumerable<int> FinalesOf(string boss)
-        {
-            boss = WholeOf(boss);
-            foreach (var scene in Ultimates) if (scene.Boss == boss && scene.Song > 0) yield return scene.Song;
-        }
-        public int FinaleNow => SceneNow?.Song ?? 0;
 
         // For the playtests: which place is there and how much of it, and whether its name is up.
         public string SceneName { get; private set; } = "";
@@ -224,8 +216,6 @@ namespace Game.Client
             public virtual float Dark => 0.06f;
             // What the light round the arena's edge turns to.
             public virtual Color Edge => Color.white;
-            // Which of its boss's own songs it plays (Song.Finale): 1 the second phase's, 2 the third's, 0 the fight's goes on.
-            public virtual int Song => 0;
             // Whether it comes apart along a cut at its end, and how far down that goes for each tile across.
             public virtual bool Parts => false;
             public virtual float Slope => 0.42f;

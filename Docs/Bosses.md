@@ -234,7 +234,7 @@ M3에서 만든 보스전 규칙과 시트 작성법이다. 코드는 `Assets/_P
 - **서서 피하는 자리**: 홀 구석, 벽 토막 뒤, 문간, 앞방(6칸)까지 0.5칸마다 한 사람을 세워 보는 시험이 지킨다. 어디에 서 있어도 맞는다
 - **실제 싸움에서**: 두 필살기 모두 기둥을 스스로 세우므로 앞선 공격이 남긴 것에 기대지 않는다. 봇의 싸움에서 기둥이 다 서는지도 시험이 지킨다
 - **봇 24판**(전 → 시안): 모두 잡음, 56.7 → 52.8초, 쓰러짐 0. 구르기를 열에 넷 놓치게 하면 판마다 받은 피해 23 → 36, 코어 폭주로 받은 피해 96 → 233. 조금 빨라진 것은 무너짐 동안 더 때리기 때문으로 보인다
-- 코드는 `World.CaveWarden.Ultimates.cs`, 화면은 `WorldView.CaveWarden.Ultimates.cs`·`WorldView.Warden.Pillars.cs`, 그림은 `Art/WardenTempleArt.cs`·`Art/WardenCoreArt.cs`, 곡은 `Art/MusicArt.CaveWarden.cs`, 시험은 `CaveWardenUltimateTests`
+- 코드는 `World.CaveWarden.Ultimates.cs`, 화면은 `WorldView.CaveWarden.Ultimates.cs`·`WorldView.Warden.Pillars.cs`, 그림은 `Art/WardenTempleArt.cs`·`Art/WardenCoreArt.cs`, 시험은 `CaveWardenUltimateTests`
 - **사람이 봐야 할 것**: 소리와 손맛, 실제 휴대폰, 금 간 기둥을 때리면 된다는 것이 처음 보는 사람에게 읽히는지, 첫 보스로 12.5초가 긴지. 웹 점검은 가지가 배포되지 않아 돌리지 못했다(`sweep.js`의 확인은 고쳐 두었다)
 
 ### 가르치는 패턴 (2026-12-24 전)
@@ -380,7 +380,7 @@ M3에서 만든 보스전 규칙과 시트 작성법이다. 코드는 `Assets/_P
 
 ### 필살기: 거대한 수정의 속과 무지갯빛 별자리 (2026-12-25, 2026-12-25 게임에 넣음)
 
-필살기 둘은 저마다 제 자리, 제 곡, 한 문장 규칙, 제 끝을 갖는다(`Docs/BossUltimate.md`). 규칙은 `World.CrystalQueen.Ultimates.cs`, 화면은 `WorldView.CrystalQueen.Ultimates.cs`와 `Art/QueenGemArt.cs`·`Art/QueenSkyArt.cs`, 곡은 `Art/MusicArt.CrystalQueen.cs`에 있다. 시작에는 이름만 크게 뜨고(보스의 모습은 없다), 글자는 `boss_attacks.csv`의 `name` 칸만 고치면 바뀐다. 감옥의 이름은 여섯 조각으로 깨진 수정이 맞춰지며 비치고, 별자리의 이름은 빛 한 줄이 윤곽을 긋고 네 색이 차례로 찬다.
+필살기 둘은 저마다 제 자리, 한 문장 규칙, 제 끝을 갖는다(`Docs/BossUltimate.md`). 규칙은 `World.CrystalQueen.Ultimates.cs`, 화면은 `WorldView.CrystalQueen.Ultimates.cs`와 `Art/QueenGemArt.cs`·`Art/QueenSkyArt.cs`에 있다. 시작에는 이름만 크게 뜨고(보스의 모습은 없다), 글자는 `boss_attacks.csv`의 `name` 칸만 고치면 바뀐다. 감옥의 이름은 여섯 조각으로 깨진 수정이 맞춰지며 비치고, 별자리의 이름은 빛 한 줄이 윤곽을 긋고 네 색이 차례로 찬다.
 
 **수정 감옥**(2·3페이즈, 이름부터 12.9초). 바닥이 거대한 수정의 속이 되고 여섯 면에 여왕이 비친다. 한 문장 규칙은 **벽이 닫히면 안과 밖을 넘나들고, 수정을 깨면 그 벽이 틈이 된다**이다.
 
@@ -592,7 +592,7 @@ M3에서 만든 보스전 규칙과 시트 작성법이다. 코드는 `Assets/_P
 | 화산 폭발 | 화구 안. 떨어진 용암 덩이가 식어 검은 껍질이 되고, 용암이 방 전체로 차오르면 **방금 식은 껍질만** 뜬다. 묶음은 세 번이고 덩이는 다섯, 넷, 셋으로 준다. 껍질로 가는 동안 불덩이가 가는 앞을 노리고, 용암이 빠질 때마다 거인 발밑에서 용암 줄기(`vein`)가 사람 쪽으로 터져 나온다 | 떨어지는 것을 피하되 떨어진 자리를 외웠다가, 차오르기 전에 그 위로 올라선다. 용암이 빠지면 줄기에서 옆으로 비키고, 다음에는 새로 식은 곳으로 옮긴다 | 용암이 검게 굳는다 |
 
 - **닿지 않는 곳과 가만히 서 있기**: 싸움은 홀 밖 6칸(`ArenaMargin`)까지 이어지므로 홀 안과 입구 문간·앞방의 설 수 있는 모든 자리를 0.5칸 간격으로 보았다(2페이즈 4170곳, 3페이즈 1281곳, 그 가운데 홀 밖 124곳). 어디든 가만히 서 있으면 대지 균열은 다섯 번 이상, 화산 폭발은 열한 번 이상 맞는다. 그러려고 균열의 열(`heat`)은 반지름 52칸(건너편에서 터져도 앞방 끝까지), 화산의 용암(`flood`)은 32칸이다. 전의 24칸으로는 건너편에서 터질 때 반대쪽 다리 끝이 비었다. `LavaTitanTests`가 홀의 모든 칸과 문간을 본다. 평타의 열은 전과 같은 크기라 같은 구멍이 있을 수 있다
-- 코드: 규칙 `World.LavaTitan.cs`(그늘의 폭, `fall`·`flood`), 화면 `WorldView.LavaTitan.Ultimates.cs`(`TitanPlace`를 바탕으로 협곡과 화구), 그림 `TitanCanyonArt`·`TitanCraterArt`, 곡 `MusicArt.LavaTitan.cs`. 이름은 `boss_attacks.csv`의 `name`만 바꾸면 된다(두 글자와 여덟 글자로 가로·세로 화면에 찍어 봄)
+- 코드: 규칙 `World.LavaTitan.cs`(그늘의 폭, `fall`·`flood`), 화면 `WorldView.LavaTitan.Ultimates.cs`(`TitanPlace`를 바탕으로 협곡과 화구), 그림 `TitanCanyonArt`·`TitanCraterArt`. 이름은 `boss_attacks.csv`의 `name`만 바꾸면 된다(두 글자와 여덟 글자로 가로·세로 화면에 찍어 봄)
 - 균열은 두 번 갈라지는(`repeat`) 필살기라 틀이 둘째 예고에서 장면을 처음부터 다시 연다. `TitanPlace`가 연 장면을 끝까지 붙들고, 거인이 사라지면 스스로 걷는다
 - **재기**(`--patterns`, 시드 1~12, 전 → 후): 대지 균열 2페이즈 넓이 98~99 → 100%, 한순간 90~93 → 98%, 박자 6 → 12, 걸으면 맞음 0~1 → 2, 11~12 → 모두 12점 / 3페이즈 한순간 91~93 → 98%, 박자 6 → 12, 맞음 0~1 → 3, 11~12 → 모두 12점 / 화산 폭발 한순간 94~95 → 96%, 박자 10 → 14, 맞음 0~1 → 0~2, 여유 0.2 → -0.4~-0.1초, 11 → 모두 12점. 예고 길이는 그대로(1.3·1.2·1.0초). 발 떼기는 대지 균열 3~4 → 9~10번, 화산 폭발 8~9 → 8~11번(열두 판 평균 8.8 → 9.7. 시드 12 한 판만 9 → 8)이고 화산 폭발의 표시 모양은 원과 직선 2가지로 전과 같다. 용암 줄기를 넣기 전에는 5~7번과 1가지로 낮아졌었다. 평타에서 가장 높은 것은 2페이즈 용암 고리 11점, 3페이즈 용암 쏟기 12점(한순간 46%, 박자 10)
 - **봇**(참고, 전사·화염 마법사, 앞뒤 192판씩): 쓰러짐 없이 이긴 판 161 → 114, 쓰러짐 145 → 241, 한 번에 받는 피해 화산 폭발 157 → 250, 대지 균열 76 → 128. 끝내 못 이긴 판은 27 → 23
@@ -733,7 +733,7 @@ M3에서 만든 보스전 규칙과 시트 작성법이다. 코드는 `Assets/_P
 
 ### 필살기: 깊은 바다 밑과 폭풍 속의 모래톱 (2026-12-25, 2026-12-25 게임에 넣음)
 
-필살기 둘은 저마다 제 자리, 제 곡, 한 문장 규칙, 제 끝을 갖는다(`Docs/BossUltimate.md`). 규칙은 `World.TideSerpent.Ultimates.cs`, 화면은 `WorldView.TideSerpent.Ultimates.cs`와 `Art/SerpentDeepArt.cs`·`Art/SerpentStormArt.cs`, 곡은 `Art/MusicArt.TideSerpent.cs`에 있다. 시작에는 이름만 크게 뜨고(보스의 모습은 없다), 글자는 `boss_attacks.csv`의 `name` 칸만 고치면 바뀐다. 포효의 이름은 깊은 물 밑의 얼룩에서 떠올라 커지며 또렷해지고, 해일의 이름은 파도가 쓸고 간 자리에 젖은 채 남는다.
+필살기 둘은 저마다 제 자리, 한 문장 규칙, 제 끝을 갖는다(`Docs/BossUltimate.md`). 규칙은 `World.TideSerpent.Ultimates.cs`, 화면은 `WorldView.TideSerpent.Ultimates.cs`와 `Art/SerpentDeepArt.cs`·`Art/SerpentStormArt.cs`에 있다. 시작에는 이름만 크게 뜨고(보스의 모습은 없다), 글자는 `boss_attacks.csv`의 `name` 칸만 고치면 바뀐다. 포효의 이름은 깊은 물 밑의 얼룩에서 떠올라 커지며 또렷해지고, 해일의 이름은 파도가 쓸고 간 자리에 젖은 채 남는다.
 
 **심해의 포효**(2·3페이즈). 바닥이 큰 뼈가 누운 깊은 바다 밑이 되고 위에서 빛줄기가 든다. 한 문장 규칙은 **물속과 뭍이 번갈아 터지고, 끝에는 S자로 누운 몸의 굽은 안쪽에 선다**이다.
 
@@ -854,7 +854,7 @@ M3에서 만든 보스전 규칙과 시트 작성법이다. 코드는 `Assets/_P
 - 예고 길이 1.6초와 한 방의 몫은 그대로다(`--hits`: 집어삼키는 모래 88.8%, 개미지옥의 입 89.8%, doom 115.6%·116.8%). 구르기 없이도 살 길이 있고 한 동작으로는 못 깬다
 - **전갈이 섞인 `--patterns` 표**에서도 점수·넓이·한순간·발 떼기·박자·종류는 모두 같거나 올랐다(셋 다 12점). `걸으면 맞음`만 개미지옥의 입에서 평균 3.7 → 1.9번으로 내려갔다. 이 칸은 "4번까지"라는 위쪽 한계이고, 전갈을 빼면 2 → 2로 같다. 집어삼키는 모래는 1.6 → 2.4(2페이즈), 1.7 → 3.2(3페이즈)로 올랐다
 - **봇**(참고, 전사·화염 마법사, 철 여섯 벌, 레벨 12, 반응 0.5초, `--build`, 앞뒤 48판씩): 끝내 못 잡은 판은 앞뒤 모두 0. 쓰러짐 0 → 8, 처치 41 → 47초, 한 판에 받는 피해 62 → 202. 개미지옥의 입이 한 판에 주는 피해 3 → 122, 집어삼키는 모래 0 → 12
-- 코드: 규칙 `World.Antlion.Ultimates.cs`(끌림·뒤집힘, 밟은 모래)와 `World.BossArenaForms.cs`, 화면 `WorldView.Antlion.Ultimates.cs`(`SandSea`, `WellBottom`), 그림 `AntlionDuskArt`·`AntlionWellArt`, 쓰러진 몸 `AntlionPose.Broken`, 곡 `MusicArt.Antlion.cs`, 시험 `AntlionUltimateTests`
+- 코드: 규칙 `World.Antlion.Ultimates.cs`(끌림·뒤집힘, 밟은 모래)와 `World.BossArenaForms.cs`, 화면 `WorldView.Antlion.Ultimates.cs`(`SandSea`, `WellBottom`), 그림 `AntlionDuskArt`·`AntlionWellArt`, 쓰러진 몸 `AntlionPose.Broken`, 시험 `AntlionUltimateTests`
 
 ### 제 그림과 몸짓 (2026-11-27)
 
@@ -977,7 +977,7 @@ M3에서 만든 보스전 규칙과 시트 작성법이다. 코드는 `Assets/_P
 | 천 개의 불화살 | 밤의 불타는 진지. 이름은 군기 천에 적혀 있다가 가장자리부터 타들어 가며 드러난다 | 장군이 **가리킨 분대만** 쏘고 화살은 멀리 떨어진다. 그 분대의 코앞(4.6칸)만 안전하다. 하나, 둘(두 분대 사이 구석), 다시 다른 둘(그 옆 구석). 사이마다 불티가 사람을 쫓는다 | 군기가 다 타서 내려앉는다 |
 
 - 표시는 협곡 끝까지 닿는다(`GorgeEnd`). 패턴 반지름은 12칸인데 협곡은 남북으로 16칸이라, 반지름에 맞추면 양 끝에 규칙 없이 서 있을 곳이 생긴다. 시험이 협곡의 모든 칸을 본다
-- 코드: 규칙 `World.MadGeneral.cs`(`rank`·`wheel`·`flank`·`aim`), 화면 `WorldView.MadGeneral.Ultimates.cs`(`GeneralField`·`GeneralCamp`), 그림 `GeneralFieldArt`·`GeneralCampArt`, 곡 `MusicArt.MadGeneral.cs`. 이름은 `boss_attacks.csv`의 `name`만 바꾸면 된다(두 글자와 여덟 글자로 찍어 봄)
+- 코드: 규칙 `World.MadGeneral.cs`(`rank`·`wheel`·`flank`·`aim`), 화면 `WorldView.MadGeneral.Ultimates.cs`(`GeneralField`·`GeneralCamp`), 그림 `GeneralFieldArt`·`GeneralCampArt`. 이름은 `boss_attacks.csv`의 `name`만 바꾸면 된다(두 글자와 여덟 글자로 찍어 봄)
 - **재기**(`--patterns`, 시드 1~12, 전 → 후): 유령 기병대 2페이즈 한순간 34~37 → 86~96%, 박자 24~25 → 30, 발 4~6 → 8~11, 10~12 → 모두 12점 / 3페이즈 한순간 35~42 → 86~96%, 박자 26~28 → 38~44, 발 10~17 → 18~25 / 불화살 한순간 45~56 → 96~97%, 박자 9~15 → 21~29, 발 4~7 → 7~11, 11~12 → 모두 12점. 평타에서 가장 높은 한순간은 2페이즈 48%, 3페이즈 68%
 
 ### 처음 만들 때 (2026-11-10)
@@ -1047,7 +1047,7 @@ M3에서 만든 보스전 규칙과 시트 작성법이다. 코드는 `Assets/_P
 
 ### 필살기: 촛불 무도회장과 폭풍의 홀 (2026-12-25, 2026-12-25 게임에 넣음)
 
-필살기 둘은 평타의 박자를 이어 붙이지 않고 저마다 제 자리, 제 곡, 제 규칙, 제 끝을 갖는다(`Docs/BossUltimate.md`). 규칙은 `World.CrownWraith.Ultimates.cs`, 화면은 `WorldView.CrownWraith.Ultimates.cs`와 `Art/CrownBallroomArt.cs`·`Art/CrownStormArt.cs`, 곡은 `Art/MusicArt.CrownWraith.cs`에 있다. 시작에는 필살기 이름이 크게 뜨고(보스의 모습은 없다), 글자는 `boss_attacks.csv`의 `name` 칸만 고치면 바뀐다. 두 자리는 같은 홀이다. 앞의 것은 왕이 살아 있던 밤, 뒤의 것은 지붕이 날아간 밤이다.
+필살기 둘은 평타의 박자를 이어 붙이지 않고 저마다 제 자리, 제 규칙, 제 끝을 갖는다(`Docs/BossUltimate.md`). 규칙은 `World.CrownWraith.Ultimates.cs`, 화면은 `WorldView.CrownWraith.Ultimates.cs`와 `Art/CrownBallroomArt.cs`·`Art/CrownStormArt.cs`에 있다. 시작에는 필살기 이름이 크게 뜨고(보스의 모습은 없다), 글자는 `boss_attacks.csv`의 `name` 칸만 고치면 바뀐다. 두 자리는 같은 홀이다. 앞의 것은 왕이 살아 있던 밤, 뒤의 것은 지붕이 날아간 밤이다.
 
 **망령의 행렬**(2·3페이즈, 10초 안쪽). 바닥이 촛불 켜진 금빛 무도회장으로 바뀌고 춤꾼 여섯이 세 짝으로 선다. 이름은 금박으로 왈츠의 강-약-약에 맞춰 앉는다. 한 문장 규칙은 **왕관이 앉은 짝 곁만 안전하니, 그 짝과 함께 돈다**이다.
 
@@ -1152,7 +1152,7 @@ M3에서 만든 보스전 규칙과 시트 작성법이다. 코드는 `Assets/_P
 - **넘기면 무너진다**: 파고드는 이빨은 광맥을 깼고 맞은 사람이 절반 이하일 때(2페이즈 3초, 3페이즈 5초), 갱도 붕괴는 아무도 안 맞았을 때(5초). 몸은 `VeinPose.Broken`
 - 3페이즈의 파고드는 이빨에서는 철의 두 터짐(굴 안과 양옆)이 8.4초에 함께 온다. 2페이즈는 0.4초 차이다. 석탄 둑은 3페이즈에서만 0.1초 늦게 깔리고 터지는 때는 같다. 두 번째 지층과 겹치면 한꺼번에 뜬 표시가 19개가 되어 보낼 수 있는 16개를 넘었기 때문이다
 - **닿지 않는 곳과 가만히 서 있기**: 싸움은 홀 밖 6칸(`ArenaMargin`)까지 이어지므로 굴방 셋, 문간과 앞방, 흙더미 뒤까지 설 수 있는 자리 1,323곳(그중 홀 밖 134곳)을 0.5칸 간격으로 보았다. 어느 광석이든 가만히 서서 다 피해지는 자리는 없다. `VeinBellyTests.NowhereInTheFightIsOutOfReachOfHisFinishers`가 지킨다
-- 코드: 규칙 `World.VeinEater.Ultimates.cs`, 화면 `WorldView.VeinEater.Ultimates.cs`, 그림 `VeinSectionArt`·`VeinMineArt`, 곡 `MusicArt.VeinEater.cs`, 소리 `VeinEaterSound.cs`. 이름은 `boss_attacks.csv`의 `name`만 바꾸면 된다(두 글자와 여덟 글자로 가로·세로 화면에 찍어 봄)
+- 코드: 규칙 `World.VeinEater.Ultimates.cs`, 화면 `WorldView.VeinEater.Ultimates.cs`, 그림 `VeinSectionArt`·`VeinMineArt`, 소리 `VeinEaterSound.cs`. 이름은 `boss_attacks.csv`의 `name`만 바꾸면 된다(두 글자와 여덟 글자로 가로·세로 화면에 찍어 봄)
 
 - **재기**(`--patterns`, 시드 1~24, 전 → 후. 괄호는 평균). 상한(구르기 1번, 걸으면 맞음 4번)을 넘은 판은 없다
 
@@ -1319,7 +1319,7 @@ M3에서 만든 보스전 규칙과 시트 작성법이다. 코드는 `Assets/_P
 
 **필살기 시안: 밤의 벚꽃 한 송이**(2026-12-25, 2026-12-25 게임에 넣음). 사람이 "보스 전체적으로 일반 패턴이 화려하고 범위가 커져서 막상 필살기가 필살기 느낌이 안나는 것 같아. 이 부분 개선할 방법이 있을까?"라고 해서 오의 천섬 하나로 만든 시안이다. 연화 삼섬은 아래 "먹으로 핀 연꽃"으로 뒤에 따로 만들었다. 다른 보스는 그대로다.
 
-- **보스의 세계**: 이름이 뜨는 1초(`BossState.Announce`) 안에 필살기 이름이 화면 위쪽 띠에 큰 붓글씨로 뜨고(어둡던 글자가 비스듬히 베이며 희게 드러나고 꽃잎이 진다) 바닥과 배경이 달 비친 밤 연못과 벚나무로 바뀐다. 첫 예고는 그 1초 뒤에 시작하므로 컷이 피할 시간을 빼앗지 않는다. 밤은 예고와 사람 아래에 깔린다. 곡은 필살기 곡(`boss_shrine_samurai_4`, 133bpm, 14.4초 반복)으로 바뀐다. 평타는 이 셋을 쓰지 않는다
+- **보스의 세계**: 이름이 뜨는 1초(`BossState.Announce`) 안에 필살기 이름이 화면 위쪽 띠에 큰 붓글씨로 뜨고(어둡던 글자가 비스듬히 베이며 희게 드러나고 꽃잎이 진다) 바닥과 배경이 달 비친 밤 연못과 벚나무로 바뀐다. 첫 예고는 그 1초 뒤에 시작하므로 컷이 피할 시간을 빼앗지 않는다. 밤은 예고와 사람 아래에 깔린다. 곡은 보스 곡이 그대로 이어진다(2026-12-27). 평타는 이 셋을 쓰지 않는다
 - **이 기술만의 규칙**: 벤 자국이 허공에 걸려 남고, 칼을 넣을 때마다 그때까지 그은 자국이 **모두 한꺼번에** 터진다(평타의 납도는 그은 차례대로 하나씩). 걸린 자국 위를 걸어도 아프지 않다. 지금 서 있는 꽃잎은 다음 막에 **반드시** 베이므로 가만히 서서 끝나는 막이 없다. 납도 사이의 빈 시간에는 시구레가 대상을 쫓아 가로지르는 획이 온다(2번, 3번, 3번, 0.35초 간격). 첫 예고부터 10.35초. 아래 시각은 떨어지는 때다
   - 1막: 가운데를 60도씩 어긋나게 지나는 획 셋(2.3, 2.75, 3.2초), 쫓는 획 둘(3.6, 3.95초), 4.6초에 셋이 함께 터진다. 꽃잎 모양 자리 여섯이 남는다
   - 2막: 꽃잎 하나 걸러 획 셋(5.3, 5.75, 6.2초), 쫓는 획 셋(6.6, 6.95, 7.3초), 7.5초에 여섯이 함께. 셋이 남는다
@@ -1348,7 +1348,7 @@ M3에서 만든 보스전 규칙과 시트 작성법이다. 코드는 `Assets/_P
 
 **필살기 시안: 먹으로 핀 연꽃**(2026-12-25, 연화 삼섬, 2026-12-25 게임에 넣음). 사람이 "연화 삼섬도 천섬처럼 필살기 연출 만들어줘. 다른 보스들도 필살기 작업하고 보스들 전부 2,3 페이즈에 각각 필살기가 1개씩 있어서 총 2개가 있을텐데 둘 다 작업하도록 해줘."라고 해서 만들었다. 모든 보스에 쓰는 틀과 나머지 보스의 안은 `Docs/BossUltimate.md`(main)에 있다.
 
-- **보스의 세계**: 이름이 뜨는 1초에 화선지 조각 위에 필살기 이름이 붓으로 써지고 먹이 번진 뒤 곁에 연꽃이 피며, 신사가 화선지에 그린 연못(먹 갈대, 먹 산)으로 바뀐다. 색은 분홍 연꽃과 붉은 낙관뿐이다. 끝나면 갈라지지 않고 먹이 스미듯 걷힌다. 곡은 2페이즈 필살기 곡(`boss_shrine_samurai_3`)이다
+- **보스의 세계**: 이름이 뜨는 1초에 화선지 조각 위에 필살기 이름이 붓으로 써지고 먹이 번진 뒤 곁에 연꽃이 피며, 신사가 화선지에 그린 연못(먹 갈대, 먹 산)으로 바뀐다. 색은 분홍 연꽃과 붉은 낙관뿐이다. 끝나면 갈라지지 않고 먹이 스미듯 걷힌다. 곡은 보스 곡이 그대로 이어진다(2026-12-27)
 - **이 기술만의 규칙**: 피한 길이 살 길이다. 섬광 셋이 하나, 둘, 셋 획으로 늘고, 섬광마다 **마지막 획이 지나간 길**(3.2칸)에만 연꽃이 차례로 피며 나머지 바닥이 모두 떨어진다. 획은 모두 대상을 지나고 60도씩 돈다. 둘째와 셋째 연꽃에는 그 길 위, 대상에게 가장 가까운 자리에 **꽃술 원**(2.6칸, 2.8칸)이 함께 떨어져 길에 들어선 것만으로는 살지 못한다. 획의 폭은 4.2칸, 획 사이는 0.3초. 첫 예고부터 6.0초. 아래 시각은 떨어지는 때다
   - 1섬: 획 0.95초, 연꽃 1.85초
   - 2섬: 획 2.7, 3.0초, 연꽃과 꽃술 3.85초
@@ -1367,7 +1367,7 @@ M3에서 만든 보스전 규칙과 시트 작성법이다. 코드는 `Assets/_P
 | 지금, 2페이즈와 3페이즈 | 100% · 91% | 0.95초 · 0.1초 | 9 | 3+3+3+3 = 12 어려움(모든 시드) |
 
 - 공통 틀로 갈라내며 두 필살기에 같이 고쳐진 것: 마지막 표시에만 맞은 사람이 맞은 것으로 세어지지 않아, 다 맞고도 보스가 무너지던 것(`World.SpareTheRest`)
-- 코드: 규칙 `World.Ultimate.cs`(틀)·`World.ShrineSamurai.cs`, 화면 `WorldView.Ultimate.cs`(틀)·`WorldView.ShrineSamurai.Night.cs`(두 장면), 그림 `Art/UltimateArt.cs`(틀)·`Art/SamuraiInkArt.cs`·`Art/SamuraiNightArt.cs`, 곡 `Art/MusicArt.Finales.cs`(틀)·`Art/MusicArt.ShrineSamurai.cs`. 시험 `ShrineSamuraiTests`
+- 코드: 규칙 `World.Ultimate.cs`(틀)·`World.ShrineSamurai.cs`, 화면 `WorldView.Ultimate.cs`(틀)·`WorldView.ShrineSamurai.Night.cs`(두 장면), 그림 `Art/UltimateArt.cs`(틀)·`Art/SamuraiInkArt.cs`·`Art/SamuraiNightArt.cs`. 시험 `ShrineSamuraiTests`
 - **사람이 봐야 할 것**: 방금 비킨 길로 다시 들어가라는 뜻이 화면만 보고 읽히는지, 곡이 귀에 어떤지, 실제 휴대폰에서 흰 바닥 위의 붉은 예고가 잘 보이는지. 웹 데모로는 돌려 보지 않았다
 
 **시안의 난이도 점검**(2026-12-25). 사람이 "필살기의 난이도 자체는 유지해줘. 평범한 패턴들보다는 확실하게 어려워야해", "시구레의 패턴도 점검해보고 만약 이번 작업으로 인해 난이도가 낮아졌다면 난이도 조정을 진행해"라고 해서 개성판(`persona/shrine_samurai`)과 시안을 견주었다.
@@ -1501,7 +1501,7 @@ M3에서 만든 보스전 규칙과 시트 작성법이다. 코드는 `Assets/_P
 - **봇 48판**(같은 시드, 전 → 시안): 처치 37 → 44판, 한 번에 잡은 판 34 → 37, 걸린 시간 239 → 184초, 쓰러짐 10 → 15번, 판마다 받은 피해 1578 → 1840(도약 359 → 433, 심판 584 → 965). 필살기는 더 아프고 더 많이 쓰러뜨린다. 처치가 늘고 빨라진 것은 무너짐 3초와 5초에 더 때리기 때문으로 보인다. **싸움 전체로는 봇이 더 자주 이긴다**
 - **판돌의 운**: 무너지는 천장의 돌 수는 앞선 공격이 끝난 때에 따라 달라진다. 도약의 끝을 6.4초로 맞춰 시드 1~12에서는 시험 하한을 지킨다. 전 판도 시드 13~36에서는 24번에 한 번 벗어났다
 - **도중에 쓰러지면**: 전용 틀은 장소를 잠깐 껐다가 다시 켜서 걷는다. 기사는 자기 파일(`KnightPlacesGo`)에서 바로 걷어 이 깜박임이 없다. 틀은 고치지 않았다
-- 코드는 `World.BlackKnight.Ultimates.cs`, 화면은 `WorldView.BlackKnight.Ultimates.cs`, 그림은 `Art/KnightDeepArt.cs`(지하)·`Art/KnightIronArt.cs`(쇠판), 곡은 `Art/MusicArt.BlackKnight.cs`. 시험은 `BlackKnightTests`(새 여덟)
+- 코드는 `World.BlackKnight.Ultimates.cs`, 화면은 `WorldView.BlackKnight.Ultimates.cs`, 그림은 `Art/KnightDeepArt.cs`(지하)·`Art/KnightIronArt.cs`(쇠판). 시험은 `BlackKnightTests`(새 여덟)
 - **사람이 봐야 할 것**: 소리와 손맛, 실제 휴대폰, 가장 가까운 매듭이 뛰는 자리라는 것과 살아남는 벽쪽 절반이 처음 보는 사람에게 읽히는지. 웹 점검은 가지가 배포되지 않아 돌리지 못했다(`sweep.js`의 확인은 고쳐 두었다)
 
 - **균형**(샌드박스 `--boss 600 <seed> --boss-id black_knight --gear void_sword,void_helmet,void_armor,void_boots --classes warrior --level 34 --build`): 전사 혼자 반응 0.25초 69~82초, 반응 0.6초 65~72초, 화염 마법사 54~61초, 둘이 62초. 쓰러짐 없음(전조가 길어 봇이 대부분 피한다)
@@ -1597,7 +1597,7 @@ M3에서 만든 보스전 규칙과 시트 작성법이다. 코드는 `Assets/_P
 
 ### 필살기: 이슬 굴과 은빛 그물 (2026-12-25, 2026-12-25 게임에 넣음)
 
-필살기 둘은 평타의 박자를 이어 붙이지 않고 저마다 제 자리, 제 곡, 제 규칙, 제 끝을 갖는다(`Docs/BossUltimate.md`). 규칙은 `World.SilkMother.Ultimates.cs`, 화면은 `WorldView.SilkMother.Ultimates.cs`와 `Art/SilkCaveArt.cs`·`Art/SilkNetArt.cs`, 곡은 `Art/MusicArt.SilkMother.cs`에 있다. 시작에는 필살기 이름이 크게 뜨고(보스의 모습은 없다), 글자는 `boss_attacks.csv`의 `name` 칸만 고치면 바뀐다. 떨리는 그물(`silk_net`)은 따로 나오는 공격이 아니라 매달린 죽음의 땅울림으로 들어갔다.
+필살기 둘은 평타의 박자를 이어 붙이지 않고 저마다 제 자리, 제 규칙, 제 끝을 갖는다(`Docs/BossUltimate.md`). 규칙은 `World.SilkMother.Ultimates.cs`, 화면은 `WorldView.SilkMother.Ultimates.cs`와 `Art/SilkCaveArt.cs`·`Art/SilkNetArt.cs`에 있다. 시작에는 필살기 이름이 크게 뜨고(보스의 모습은 없다), 글자는 `boss_attacks.csv`의 `name` 칸만 고치면 바뀐다. 떨리는 그물(`silk_net`)은 따로 나오는 공격이 아니라 매달린 죽음의 땅울림으로 들어갔다.
 
 **매달린 죽음**(2·3페이즈, 14초 안쪽). 바닥이 이슬 맺힌 검은 굴로 바뀌고, 천장에서 사람마다 실 한 가닥이 내려온다. 한 문장 규칙은 **말뚝 뒤로 돌아가 실을 감으면 아라네가 말뚝에 떨어진다**이다.
 
@@ -2806,7 +2806,7 @@ dotnet run --project DevTools/CoreSandbox -- --boss 600 1 --boss-id void_lord --
 - **서서 피하는 자리**: 방 구석, 문간, 앞방, 벽 토막 뒤까지 0.5칸마다 한 사람을 세워 보는 시험이 지킨다(`PlagueMarshalUltimateTests`). 어디에 서 있어도 맞는다
 - **봇 120판**(전 → 시안, 시드 1~120): 깃발로 받은 피해 508 → 884, 처치 80 → 81, 쓰러짐 166 → 188. 두 묶음 모두 올랐다(1~60은 413 → 822, 61~120은 604 → 946). 홍수로 받은 피해는 715 → 648이다. 홍수의 값은 첫 안에서 바꾸지 않았고, 판마다 홍수가 나온 횟수가 줄어서다(마지막 도전만 세면 317번 → 226번). 60판 사이에도 크게 흔들리므로 봇 숫자는 방향만 본다
 - **비슷한 보스와 견주기**: 동굴 수호자의 신전도 "안전한 것이 셋 → 둘 → 하나"다. 저쪽은 올라선 기둥이 울린 **뒤에** 부서지고, 이쪽은 표적 곁의 갓이 **먼저** 시들어 그 자리를 떠나게 한다. 저쪽은 방이 울리는 한 박자, 이쪽은 두 방향의 벽과 끓음이 잇는 흐름이다
-- 코드는 `World.PlagueMarshal.Ultimates.cs`, 화면은 `WorldView.PlagueMarshal.Ultimates.cs`, 그림은 `Art/PlagueCampArt.cs`·`Art/PlagueSewerArt.cs`(무릎 꿇는 몸은 `PlagueMarshalArt`의 `Broken`), 곡은 `Art/MusicArt.PlagueMarshal.cs`
+- 코드는 `World.PlagueMarshal.Ultimates.cs`, 화면은 `WorldView.PlagueMarshal.Ultimates.cs`, 그림은 `Art/PlagueCampArt.cs`·`Art/PlagueSewerArt.cs`(무릎 꿇는 몸은 `PlagueMarshalArt`의 `Broken`)
 - **촬영 도구**: `PatternStage`의 사람은 칼이 약해 깃발을 제때 못 부순다. 깃발 곁에 서면 도구가 대신 깎는다(`Stage.Tick`의 `strike`)
 - **사람이 봐야 할 것**: 소리와 손맛, 실제 휴대폰, 깃발을 부숴야 산다는 것이 한 번 맞고 읽히는지, 만개의 빗금 위에 얼룩이 겹치는 2.5초가 어지럽지 않은지, 12.8초가 긴지. 웹 점검은 가지가 배포되지 않아 돌리지 못했다(`sweep.js`·`patterns.js`의 확인은 고쳐 두었다)
 
@@ -2885,7 +2885,7 @@ dotnet run --project DevTools/CoreSandbox -- --boss 600 1 --boss-id void_lord --
 - 봇은 등불 밑에서 `World.StandInLight`가 알려 주는 자리(빛 가운데, 가장자리, 밖)에 선다
 - **조절할 값**: 쉽게 하려면 왕관은 `other`의 때(지금은 `split`이 깨진 뒤 0.35~0.55초), 새벽은 `ShadeInLight` 셋째 줄의 0.3초를 늘린다. 싸움 전체를 쉽게 하려면 `CrownBrokenSeconds`·`DawnBrokenSeconds`를 늘린다
 - 한 번에 보내는 표시는 16개까지다(처음에는 3페이즈 왕관이 22개였다)
-- 코드는 `World.OldDemonKing.Ultimates.cs`, 화면은 `WorldView.OldDemonKing.Ultimates.cs`, 그림은 `Art/OldDemonKingArt.Ultimates.cs`, 곡은 `Art/MusicArt.OldDemonKing.cs`, 시험은 `OldDemonKingUltimateTests`
+- 코드는 `World.OldDemonKing.Ultimates.cs`, 화면은 `WorldView.OldDemonKing.Ultimates.cs`, 그림은 `Art/OldDemonKingArt.Ultimates.cs`, 시험은 `OldDemonKingUltimateTests`
 - **남은 흠**: 필살기 도중에 보스가 죽으면 장면이 걷히지 않고 바로 사라져 전장이 잠깐 다시 밝아진다(틀 `WorldView.Ultimate.cs`의 `Draw`)
 - **사람이 봐야 할 것**: 소리와 손맛, 실제 휴대폰. 웹 점검은 가지가 배포되지 않아 돌리지 못했다(`sweep.js`·`patterns.js`의 확인은 고쳐 두었다)
 
@@ -2961,7 +2961,7 @@ dotnet run --project DevTools/CoreSandbox -- --boss 600 1 --boss-id void_lord --
 - **봇 48판**(시드 1~48, 기준 장비, 반응 0.5초, 전 → 시안): 처치 47 → 43, 한 번에 이김 45 → 35, 쓰러짐 6 → 43, 처치 평균 172 → 198초. 한 번 쓸 때 받은 피해는 지는 날개 234 → 470, 심판 0 → 397
 - **각성 5단계 24판**: 처치 16 → 18, 한 번에 이김 14 → 12, 쓰러짐 48 → 40. 한 번 쓸 때 받은 피해는 지는 날개 496 → 502, 심판 0 → 325. 처치가 둘 는 것은 24판의 흔들림 안이고 필살기 하나하나는 쉬워지지 않았다. 각성 0·5·10단계에서 두 필살기가 끝까지 다 나오는지는 시험이 지킨다(`AwakenedItsFinishersAreWhole`)
 - `--hits`는 둘 다 89.9%(기준 86~95%)
-- 코드는 `World.FallenApostle.Ultimates.cs`, 화면은 `WorldView.FallenApostle.Ultimates.cs`, 그림은 `Art/FallenApostleArt.Cathedral.cs`·`Art/FallenApostleArt.Whiteout.cs`, 곡은 `Art/MusicArt.FallenApostle.cs`, 시험은 `FallenApostleUltimateTests`. 예전 필살기 그림(`BossFx.Apostle*`)은 미리보기가 쓰므로 남겨 두었다
+- 코드는 `World.FallenApostle.Ultimates.cs`, 화면은 `WorldView.FallenApostle.Ultimates.cs`, 그림은 `Art/FallenApostleArt.Cathedral.cs`·`Art/FallenApostleArt.Whiteout.cs`, 시험은 `FallenApostleUltimateTests`. 예전 필살기 그림(`BossFx.Apostle*`)은 미리보기가 쓰므로 남겨 두었다
 - **사람이 봐야 할 것**: 소리와 손맛, 실제 휴대폰, 마지막 심판에서 겹친 그늘이 한눈에 보이는지. 웹 점검은 가지가 배포되지 않아 돌리지 못했다(`sweep.js`의 확인은 고쳐 두었다)
 
 **비슷한 다른 보스와의 차이**
@@ -3023,7 +3023,7 @@ dotnet run --project DevTools/CoreSandbox -- --boss 600 1 --boss-id void_lord --
 
 ### 필살기: 흐르는 은하와 턱 속 (2026-12-25, 2026-12-25 게임에 넣음)
 
-필살기 둘은 저마다 제 자리, 제 곡, 한 문장 규칙, 제 끝을 갖는다(`Docs/BossUltimate.md`). 규칙은 `World.VoidDevourer.Ultimates.cs`와 `boss_beats.csv`, 화면은 `WorldView.VoidDevourer.Ultimates.cs`와 `Art/DevourerGalaxyArt.cs`·`Art/DevourerJawsArt.cs`, 곡은 `Art/MusicArt.VoidDevourer.cs`에 있다. 시작에는 이름만 크게 뜨고(보스의 모습은 없다), 글자는 `boss_attacks.csv`의 `name` 칸만 고치면 바뀐다. 별의 숨은 흩어진 별이 소용돌이치며 모여 이름이 되고, 세계를 삼키는 자는 이름의 위아래 반쪽이 이빨처럼 맞물린다.
+필살기 둘은 저마다 제 자리, 한 문장 규칙, 제 끝을 갖는다(`Docs/BossUltimate.md`). 규칙은 `World.VoidDevourer.Ultimates.cs`와 `boss_beats.csv`, 화면은 `WorldView.VoidDevourer.Ultimates.cs`와 `Art/DevourerGalaxyArt.cs`·`Art/DevourerJawsArt.cs`에 있다. 시작에는 이름만 크게 뜨고(보스의 모습은 없다), 글자는 `boss_attacks.csv`의 `name` 칸만 고치면 바뀐다. 별의 숨은 흩어진 별이 소용돌이치며 모여 이름이 되고, 세계를 삼키는 자는 이름의 위아래 반쪽이 이빨처럼 맞물린다.
 
 **별의 숨**(2·3페이즈, 이름부터 11.9초 · 12.4초). 바닥이 흐르는 은하가 되고, 포식자가 섬을 돌며 은하를 끌고 간다. 한 문장 규칙은 **도는 숨의 꼬리를 따라 돌고, 별이 꺼진 쪽은 길이 끊긴다**이다.
 
@@ -3124,7 +3124,7 @@ dotnet run --project DevTools/CoreSandbox -- --boss 600 1 --boss-id void_lord --
 - **실제 싸움에서**: 두 필살기 모두 앞선 공격이 남긴 것에 기대지 않는다. 봇의 싸움에서 끝까지 다 나오는지도 시험이 지킨다
 - **봇 96판**(시드 1~96, 기준 장비, 반응 0.5초, 전 → 시안): 처치 87 → 77, 한 번에 이김 80 → 71, 쓰러짐 77 → 140, 처치 평균 168 → 165초. 첫 도전만 보면 정오의 종으로 받은 피해 607 → 669, 시간 정지 19 → 76. 48판만 재면 거듭 지는 몇 판에 휘둘려 거꾸로 나올 수 있다
 - 시간 정지는 장면 길이(13초)와 한 번에 보내는 표시 수(16개) 안에 들도록 둘째·셋째 막을 1.1초 전에 띄운다
-- 코드는 `World.RoyalColossus.Ultimates.cs`, 화면은 `WorldView.RoyalColossus.Ultimates.cs`, 그림은 `Art/ColossusArt.Clockwork.cs`·`Art/ColossusArt.Stillness.cs`, 곡은 `Art/MusicArt.RoyalColossus.cs`, 시험은 `RoyalColossusUltimateTests`
+- 코드는 `World.RoyalColossus.Ultimates.cs`, 화면은 `WorldView.RoyalColossus.Ultimates.cs`, 그림은 `Art/ColossusArt.Clockwork.cs`·`Art/ColossusArt.Stillness.cs`, 시험은 `RoyalColossusUltimateTests`
 - **사람이 봐야 할 것**: 소리와 손맛, 실제 휴대폰, 정오의 종 곡이 3페이즈의 박자(0.6초)와 조금 어긋나 들리는지. 웹 점검은 가지가 배포되지 않아 돌리지 못했다(`sweep.js`·`patterns.js`의 확인은 고쳐 두었다)
 
 드랍: 거신 세트(`colossus_helm`·`plate`·`boots`), 전설 목걸이 `colossus_watch`(재사용 대기 줄임), 공허 주괴 5.
@@ -3201,7 +3201,7 @@ dotnet run --project DevTools/CoreSandbox -- --boss 600 1 --boss-id void_lord --
 - **실제 싸움에서**: 일섬은 첫 획의 길에 허수아비가 없으면 그때 둘을 세우므로 앞선 공격이 남긴 것에 기대지 않는다(페이즈 둘 × 시드 여섯의 시험). 마지막 날은 남은 것을 쓰지 않는다
 - **봇 48판**(시드 1~48, 같은 장비, 전 → 시안): 이김 29 → 32, 한 번에 이김 25 → 24, 쓰러짐 112 → 97, 평균 170 → 197초. 필살기 한 번에 받은 피해는 일섬 1266 → 1049, 마지막 날 561 → 589. **일섬은 봇에게 조금 덜 아프다**: 전에는 넓은 줄 뒤 0.5초의 마지막 칼이 봇의 구르기 쉬는 시간(0.9초) 안에 떨어져 가장 많이 맞혔는데, 새 `away`는 봇이 걸어 벗어나고 `last`는 거의 맞지 않는다. 사람에게는 읽을 것과 갈 곳이 늘었다
 - **조절할 값**: `last`의 때(3.0). 2.95로 당기면 이김이 13/48, 쓰러짐이 209로 뛰어 지나치다. 그 밖에 `away`·`last`의 폭과 무너지는 시간 둘
-- 코드는 `World.HeroKyle.Ultimates.cs`, 화면은 `WorldView.HeroKyle.Ultimates.cs`, 그림은 `Art/HeroKyleArt.Ultimates.cs`, 곡은 `Art/MusicArt.HeroKyle.cs`, 시험은 `HeroKyleUltimateTests`
+- 코드는 `World.HeroKyle.Ultimates.cs`, 화면은 `WorldView.HeroKyle.Ultimates.cs`, 그림은 `Art/HeroKyleArt.Ultimates.cs`, 시험은 `HeroKyleUltimateTests`
 - **남은 흠**: 마지막 날은 촬영 봇이 60번 가운데 50번 넘게 한 번 맞는다. 다 피하는 영상은 난수를 바꿔 가며 찾았다
 - **사람이 봐야 할 것**: 소리와 손맛, 실제 휴대폰, 마지막 날이 사람에게 지나치게 빠르지 않은지. 웹 점검은 가지가 배포되지 않아 돌리지 못했다(`sweep.js`·`patterns.js`의 확인은 고쳐 두었다)
 

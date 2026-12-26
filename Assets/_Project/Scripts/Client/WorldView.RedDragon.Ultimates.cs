@@ -86,7 +86,6 @@ namespace Game.Client
             public DragonGlass(WorldView view) : base(view, "star_rain") { }
 
             public override Color Edge => new Color(1, 0.62f, 0.26f);
-            public override int Song => 1;
             public override bool Last(BossBeat beat) => beat.Id == "last";
 
             protected override NameCut Cut { get; } = new NameCut
@@ -230,7 +229,6 @@ namespace Game.Client
             public DragonShells(WorldView view) : base(view, "red_nova") { }
 
             public override Color Edge => new Color(1, 0.36f, 0.2f);
-            public override int Song => 2;
             public override bool Last(BossBeat beat) => beat.Id == "shell";
 
             protected override NameCut Cut { get; } = new NameCut
