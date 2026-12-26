@@ -22,6 +22,7 @@
   - 저장·안내 목표: 바뀔 것 없음
   - Playtest: 상태 `musicTurns`·`musicPlace`·`musicLength`·`musicVolume`, 명령 `sounds made|recorded`. 웹 점검 구역 `finishersongs`를 새로 만들고 `finishers`의 곡 확인을 바꿈
   - 문서: 앞으로의 규칙을 `Docs/BossUltimate.md` 1절 3번과 `Docs/BossRework.md` 2절에 적음
+- **함께 고침**: 알림 가림 작업(`332e354`) 뒤로 `SkillStage`·`PatternStage` 빌드가 깨져 CI가 실패했다. 빌드용 대체 클래스에 `Ui.OffButtons`·`WorldShown`·`Presses`와 `Rect` 비교를 채웠다
 - **로컬에서 할 일**: 없음(지운 `.cs`는 아직 `.meta`가 없던 파일이다). 들어 볼 것: 필살기 효과음이 보스 곡 위에서 잘 들리는지
 - **로컬 확인**: [ ]
 
