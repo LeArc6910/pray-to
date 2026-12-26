@@ -331,7 +331,20 @@ namespace Game.Client
                 else if (t < Last) (pose, burning) = (t > Last - 0.12f ? 0 : (tick >> 1 & 1) == 0 ? 3 : 0, (tick & 3) == 0 || t > Last - 0.12f);
                 else (pose, burning) = (3, t < Last + 0.35f);
                 float drop = pose == 0 ? 0 : -2, rise = 10 * U(t, Last + 0.35f, Gone);
-                Put(o, FxShape.OfStormCaller, burning ? FxRamp.Bolt : FxRamp.Violet, SkillFxArt.Wide(208), SkillFxArt.StormGod + pose + (burning ? 4 : 0) + 8 * Math.Clamp(worn, 0, 3), ax, ay + 32 - 26 * (1 - up) + drop + rise, 1 - 0.6f * U(t, Last + 0.5f, Gone), 0, true);
+                // The painted one is wide enough for its arms flung out, stands whole under the edge of a screen lying on its
+                // side, and has an arm half way between.
+                bool whole = SkillFxArt.StormPainted, half = false;
+                if (whole && t >= Stamp && t < Last - 0.12f)
+                {
+                    int struck = beat == 0 ? 3 : 1 + (beat & 1);
+                    if (t < Roll) (pose, half) = since > 0.19f ? (0, false) : (struck, since > 0.13f);
+                    else (pose, half) = ((tick & 3) == 3 ? 0 : 3, (tick & 3) == 2);
+                }
+                Put(o, FxShape.OfStormCaller, burning ? FxRamp.Bolt : FxRamp.Violet, SkillFxArt.Wide(whole ? 320 : 208), SkillFxArt.StormGod + pose + (burning ? 4 : 0) + 8 * Math.Clamp(worn, 0, 3) + (half ? SkillFxArt.StormHalf : 0), ax, ay + (whole ? 28 : 32) - 26 * (1 - up) + drop + rise, 1 - 0.6f * U(t, Last + 0.5f, Gone), 0, true);
+                // Its waist is in cloud, until the last stroke blows that away.
+                if (whole && t < Last)
+                    for (int side = -1; side <= 1; side += 2)
+                        StormBank(o, ax + side * 32 + 3 * (float)Math.Sin(t * 1.7f + side), ay - 51, 112, side + 1, 0, t < Stamp + 0.2f && hit > 0.6f ? 1 : 0, 0.9f * up, true);
             }
 
             // What its strokes do to the floor.
@@ -377,7 +390,7 @@ namespace Game.Client
             Roller(o, FxRamp.Violet, 10, t, Last + 0.06f, 1f, 30, 170, 88, seed + 1, ax, ay, 0.7f);
             Spray(o, FxRamp.Bolt, SkillFxArt.Outward, t, Last + 0.02f, 0.6f, 352, ax, ay, seed);
             Drift(o, FxRamp.Bolt, SkillFxArt.Motes, t, 0.3f, 4.35f, 224, 60, ax, ay + 20, 0.9f);
-            Drift(o, FxRamp.Violet, SkillFxArt.Motes, t, Last + 0.2f, 4.35f, 320, 40, ax, ay, 1, 0.8f);
+            Drift(o, FxRamp.Violet, SkillFxArt.Motes, t, Last + (SkillFxArt.StormPainted ? 0.55f : 0.2f), 4.35f, 320, 40, ax, ay, 1, 0.8f);
         }
 
         // The storm itself: out of the bolt that takes the staff a wheel of cloud opens over the whole floor and turns round

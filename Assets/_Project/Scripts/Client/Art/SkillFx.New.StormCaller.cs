@@ -589,9 +589,12 @@ namespace Game.Client
             {
                 float u = (t - Roll) / (Last - Roll), p = Frac(u * u * 6);
                 StormCallerSaw(o, t, t - 0.11f, 92 - 70 * p, 0.3f, 8, seed + 60, ax, ay, (tick & 2) == 0 ? FxRamp.Bolt : FxRamp.Violet, false, 0.1f);
-                for (int i = 0; i < 6; i++)
+                // Only from the drums low at its sides when it is the painted one: from the high ones they cross its face.
+                bool low = SkillFxArt.StormPainted;
+                for (int i = 0; i < (low ? 4 : 6); i++)
                 {
-                    var (x, y) = StormGodDrum((i * 3 + tick) % 8, 1, ax, ay);
+                    int drum = low ? (i + tick) % 4 : (i * 3 + tick) % 8;
+                    var (x, y) = StormGodDrum(low && drum > 1 ? drum + 4 : drum, 1, ax, ay);
                     Zap(o, t, x, y, ax + 2, ay + 14, seed + i, u > 0.6f && i < 2, halo: true);
                 }
             }

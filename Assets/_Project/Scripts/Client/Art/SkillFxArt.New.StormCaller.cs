@@ -15,7 +15,8 @@ namespace Game.Client
         static partial void StormCallerArt(ref PixelImage image, Rgba[] r, int size, int frame)
         {
             int kind = frame & ~63, variant = frame & 3, spent = frame >> 2 & 3;
-            image = kind == StormGod ? ThunderGod(r, size, variant, (frame & 4) != 0, frame >> 3 & 3)
+            image = kind == StormGod && StormPainted ? StormPaintedGod(r, size, variant, (frame & StormHalf) != 0, (frame & 4) != 0, frame >> 3 & 3)
+                : kind == StormGod ? ThunderGod(r, size, variant, (frame & 4) != 0, frame >> 3 & 3)
                 : kind == StormDrum ? ThunderDrum(r, size, variant, spent)
                 : kind == StormTrunk ? Trunk(r, size, variant, spent)
                 : kind == StormTree ? Tree(r, size, variant, spent)
