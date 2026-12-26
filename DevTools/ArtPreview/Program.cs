@@ -63,7 +63,7 @@ namespace Game.Client
             }
             if (args.Length >= 2 && args[0] == "--only" && args[1] == "black_hydra")
             {
-                // --only black_hydra [look]: the black hydra of the lake's bed, its looks and motions (out/anim/black_hydra/, BlackHydraMotions).
+                // --only black_hydra [look|idle|sleep|enter|walk|turn|roar|stun|cut|regrow|fall|riser|hydra_bite …]: the black hydra of the lake's bed, its looks and motions (out/anim/black_hydra/, BlackHydraMotions).
                 return Motions.BlackHydra(Path.Combine(FindFolder(Path.Combine("DevTools", "ArtPreview")), "out", "anim", "black_hydra"), args.Length > 2 ? args[2] : null) ? 0 : 1;
             }
             if (args.Length >= 2 && args[0] == "--only" && args[1] == "red_dragon")
