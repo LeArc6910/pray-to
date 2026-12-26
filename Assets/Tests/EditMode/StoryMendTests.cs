@@ -95,10 +95,9 @@ namespace Game.Core.Tests
             foreach (int told in Told)
                 foreach (int crown in Crowns)
                 {
-                    var lines = Said(32, Answers(told, crown)).Where(l => l.Text.Contains("공허 등불 셋")).ToList();
+                    var lines = Said(32, Answers(told, crown)).Where(l => l.Text.Contains("봉인된 제단 너머")).ToList();
                     Assert.AreEqual(1, lines.Count, $"{told} {crown}: said once");
                     Assert.AreEqual(crown == 1, lines[0].Text.Contains("루가 그러는데"), $"{told} {crown}: the memories come back only with the crown given back (step 26)");
-                    Assert.AreEqual(crown != 1, lines[0].Text.Contains("우르가 그러는데"), $"{told} {crown}");
                 }
         }
 

@@ -42,6 +42,7 @@ namespace Game.Core.Tests
         {
             var player = world.AddPlayer(name, null);
             world.RestoreJourney(player, Asked, false, null, sides: SidesDone);
+            world.RestoreClues(player, null); // the bosses before it are known
             StandBeside(world, player, Maren);
             Assert.IsTrue(world.TalkInStory(player.Id));
             Assert.IsTrue(player.JourneyTaken);
@@ -86,12 +87,12 @@ namespace Game.Core.Tests
             CollectionAssert.AreEquivalent(new[] { Ida, Keeper }, Hints.Asked.Select(w => w.Id));
             CollectionAssert.AreEquivalent(new[] { (2, Ida), (3, Maren) }, Hints.Hints.Where(h => h.Stage > 1).Select(h => (h.Stage, h.Who.Id)));
             // What is seen says neither the hand's work nor the order.
-            foreach (string seen in new[] { Hints.SeenWith(0, 4), Hints.SeenWith(2, 4) })
+            foreach (string seen in new[] { Hints.SeenWith(0, 0, 4), Hints.SeenWith(0, 2, 4) })
             {
                 StringAssert.DoesNotContain("차례", seen);
                 StringAssert.DoesNotContain("순서", seen);
             }
-            Assert.AreEqual("켜진 촛대 2/4", Hints.SeenWith(2, 4));
+            Assert.AreEqual("켜진 촛대 2/4", Hints.SeenWith(0, 2, 4));
         }
 
         [Test]
@@ -109,8 +110,8 @@ namespace Game.Core.Tests
             Wrong(hintSheet.Replace("[놀람] 아직 못 불러냈어", "[졸림] 아직 못 불러냈어"), rules, "표정");
             Wrong(string.Join("\n", hintSheet.Split('\n').Where(l => !l.StartsWith("crown_wraith,see"))), rules, "see");
             Wrong(hintSheet.Replace("…이다한테 좀 더 물어봐야겠어", ""), rules, "혼잣말");
-            Wrong(hintSheet, rules.Split('\n')[0] + "\n*,2,1,\n", "3단계");
-            Wrong(hintSheet, rules + "*,2,2,\n", "두 번");
+            Wrong(hintSheet, rules.Split('\n')[0] + "\n*,2,1,,\n", "3단계");
+            Wrong(hintSheet, rules + "*,2,2,,\n", "두 번");
             Wrong(hintSheet, rules.Replace(",10,", ",0,"), "minutes");
         }
 
@@ -120,17 +121,17 @@ namespace Game.Core.Tests
         public void TenMinutesInItsArenaThenThirty()
         {
             foreach (var (minutes, stage) in new[] { (0f, 1), (9.9f, 1), (10f, 2), (29.9f, 2), (30f, 3), (300f, 3) })
-                Assert.AreEqual(stage, Hints.StageOf(new BossClue { Given = true, ArenaTicks = Minutes(minutes) }), $"{minutes}");
+                Assert.AreEqual(stage, Hints.StageOf(new BossClue { Given = true, StuckTicks = Minutes(minutes) }), $"{minutes}");
             // A boss's own row stands before everyone's, for that stage alone.
-            var own = Story(Sheet(BossHintSheet.File), Sheet(BossHintSheet.RulesFile) + "crown_wraith,2,3,\n").Hints.Single();
-            Assert.AreEqual(2, own.StageOf(new BossClue { ArenaTicks = Minutes(3) }));
-            Assert.AreEqual(3, own.StageOf(new BossClue { ArenaTicks = Minutes(30) }));
+            var own = Story(Sheet(BossHintSheet.File), Sheet(BossHintSheet.RulesFile) + "crown_wraith,2,3,,\n").Hints.Single(h => h.Boss == Wraith);
+            Assert.AreEqual(2, own.StageOf(new BossClue { StuckTicks = Minutes(3) }));
+            Assert.AreEqual(3, own.StageOf(new BossClue { StuckTicks = Minutes(30) }));
         }
 
         [Test]
         public void GettingStuckIsAThoughtOnce()
         {
-            BossClue At(float minutes, bool given = true, bool woken = false) => new BossClue { Given = given, Woken = woken, ArenaTicks = Minutes(minutes) };
+            BossClue At(float minutes, bool given = true, bool woken = false) => new BossClue { Given = given, Woken = woken, StuckTicks = Minutes(minutes) };
             Assert.AreEqual("…이다한테 좀 더 물어봐야겠어", Hints.ThoughtOn(At(9), At(10)));
             Assert.AreEqual("…마렌한테도 더 물어봐야겠어", Hints.ThoughtOn(At(29), At(30)));
             Assert.AreEqual("", Hints.ThoughtOn(At(10), At(11)));
@@ -151,7 +152,7 @@ namespace Game.Core.Tests
             clue.Hear(Said(Keeper, 1));
             Assert.AreEqual(2, Hints.Lines(clue).Count, "both heard, no one has more");
             Assert.AreEqual("", Hints.ShortLine(clue));
-            clue.ArenaTicks = Minutes(99);
+            clue.StuckTicks = Minutes(99);
             StringAssert.Contains("어부 이다에게 다시 물어보자", string.Join("\n", Hints.Lines(clue)));
             StringAssert.Contains("마렌에게도 물어보자", string.Join("\n", Hints.Lines(clue)));
             clue.Woken = true;
@@ -201,6 +202,8 @@ namespace Game.Core.Tests
         {
             var world = Host().World;
             var player = world.AddPlayer("a", null);
+            world.RestoreJourney(player, Asked, false, null);
+            world.RestoreClues(player, null);
             world.RestoreJourney(player, Asked, true, null);
             Run(world, 1);
             Assert.IsTrue(Ask(world, player, Ida));
@@ -212,7 +215,7 @@ namespace Game.Core.Tests
             // What was brought is handed over first.
             var minnows = Tales.Shipped.Steps.Single(s => s.Chain == player.SideTaken.Single() && s.Who.Id == Ida && s.Goal == StoryGoal.Have);
             player.Inventory.AddMaterial(minnows.Material, minnows.Count);
-            player.Clues[Wraith].ArenaTicks = Minutes(10);
+            player.Clues[Wraith].StuckTicks = Minutes(10);
             Assert.IsTrue(Ask(world, player, Ida));
             Assert.AreEqual(1, HeardFrom(player, Ida));
             CollectionAssert.IsEmpty(player.SideTaken);
@@ -240,13 +243,13 @@ namespace Game.Core.Tests
             var unasked = world.AddPlayer("c", null);
             unasked.Position = player.Position = boss.Home;
             Run(world, 3);
-            Assert.AreEqual(World.Ticks(3), player.Clues[Wraith].ArenaTicks, World.TicksPerSecond / 2);
+            Assert.AreEqual(World.Ticks(3), player.Clues[Wraith].StuckTicks, World.TicksPerSecond / 2);
             StandBeside(world, player, Maren);
             Run(world, 3);
             player.Position = boss.Home;
             Run(world, 3);
-            Assert.AreEqual(World.Ticks(6), player.Clues[Wraith].ArenaTicks, World.TicksPerSecond);
-            Assert.AreEqual(0, away.Clues[Wraith].ArenaTicks);
+            Assert.AreEqual(World.Ticks(6), player.Clues[Wraith].StuckTicks, World.TicksPerSecond);
+            Assert.AreEqual(0, away.Clues[Wraith].StuckTicks);
             Assert.IsFalse(unasked.Clues.ContainsKey(Wraith), "nobody asked them for it");
             // The game's days are not looked at.
             world.RestoreClock(world.Clock + 3 * Calendar.TicksPerDay);
@@ -258,7 +261,7 @@ namespace Game.Core.Tests
         public void StuckLongerThePeopleSayMore_AndTheNumbersShow()
         {
             var (world, boss, player) = Given();
-            player.Clues[Wraith].ArenaTicks = Minutes(10);
+            player.Clues[Wraith].StuckTicks = Minutes(10);
             // One who never asked hears the first word first, then the next.
             Assert.IsTrue(Ask(world, player, Ida));
             Assert.AreEqual(1, HeardFrom(player, Ida));
@@ -266,7 +269,7 @@ namespace Game.Core.Tests
             Assert.AreEqual(2, HeardFrom(player, Ida));
             Ask(world, player, Maren); // her step, said again
             Assert.AreEqual(0, HeardFrom(player, Maren));
-            player.Clues[Wraith].ArenaTicks = Minutes(30);
+            player.Clues[Wraith].StuckTicks = Minutes(30);
             Assert.AreEqual(0, world.PropMark(Candles(world, boss)[0], player) >> 1, "not before she is asked");
             Assert.IsTrue(Ask(world, player, Maren));
             Assert.AreEqual(3, HeardFrom(player, Maren));
@@ -320,6 +323,7 @@ namespace Game.Core.Tests
         public void WhatIsFoundOutIsSavedAndReachesTheClient()
         {
             var bytes = CharacterSave.Write(new Equipment(), new Inventory(), 10, journeyStep: Asked, sideStories: SidesDone.ToList());
+            // (The bosses before it are taken for known: nothing is saved of them.)
             Assert.AreEqual(0, CharacterSave.Read(bytes, Gear.Data).Clues.Count);
             var host = Host();
             WorldClient Join(ulong connection, byte[] character)
@@ -354,7 +358,7 @@ namespace Game.Core.Tests
             Assert.IsTrue(player.TellsAll);
 
             var saved = first.SaveCharacter();
-            Assert.AreEqual(1, CharacterSave.Read(saved, Gear.Data).Clues.Single().Clue.Heard[Ida]);
+            Assert.AreEqual(1, CharacterSave.Read(saved, Gear.Data).Clues.Single(c => c.Boss == Wraith).Clue.Heard[Ida]);
             var later = Join(2, saved);
             Pass(2, later);
             var back = later.ClueOf(Wraith);
@@ -364,7 +368,7 @@ namespace Game.Core.Tests
             // The moment ten minutes in the arena are full, and on that player's own screen alone.
             Assert.AreEqual(0, later.ThoughtVersion);
             var stuck = host.World.Players.Last();
-            stuck.Clues[Wraith].ArenaTicks = Minutes(10) - World.TicksPerSecond / 2;
+            stuck.Clues[Wraith].StuckTicks = Minutes(10) - World.TicksPerSecond / 2;
             stuck.Position = host.World.OpenLairOf(Wraith).Home;
             for (int i = 0; i < 10; i++) Pass(2, later);
             Assert.AreEqual(1, later.ThoughtVersion);
@@ -401,7 +405,7 @@ namespace Game.Core.Tests
             var (boss, clue) = BossClue.Read(new BinaryReader(stream), counted: true).Single();
             Assert.AreEqual(Wraith, boss);
             Assert.IsTrue(clue.Given && !clue.Open);
-            Assert.AreEqual(Minutes(12), clue.ArenaTicks);
+            Assert.AreEqual(Minutes(12), clue.StuckTicks);
             Assert.AreEqual(1, clue.Heard[Ida]);
             Assert.AreEqual(stream.Length, stream.Position);
         }

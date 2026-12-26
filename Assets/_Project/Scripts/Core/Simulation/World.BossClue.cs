@@ -9,7 +9,7 @@ namespace Game.Core
     // with no word of it heard. What each has found out is their own (Player.Clues).
     public sealed partial class World
     {
-        // How much time in an arena goes by between two tellings (ten seconds).
+        // How much counted time goes by between two tellings (ten seconds).
         const int ToldEvery = 10 * TicksPerSecond;
 
         public BossHints HintsOf(BossDefinition boss) => Story?.Hints.FirstOrDefault(h => h.Boss == boss.Id);
@@ -46,7 +46,8 @@ namespace Game.Core
             return true;
         }
 
-        // Every half second: the time in the arena of a boss still asleep, from when it was asked for.
+        // Every half second: the time in the arena of a boss still asleep, from when it was asked for; or all of the time
+        // since then, for a boss that fights whoever steps in (hint_rules.csv from).
         void UpdateClues()
         {
             const int Every = TicksPerSecond / 2;
@@ -63,19 +64,25 @@ namespace Game.Core
                         player.ClueVersion++;
                         continue;
                     }
-                    if (!clue.Given || player.IsDead) continue;
-                    var boss = _bosses.FirstOrDefault(b => b.Definition.Id == hints.Boss && !b.IsSecond && !b.IsDead);
-                    if (boss == null || boss.State != BossState.Dormant || StepNow(boss) == null || !boss.Arena.Holds(player.Position, ArenaMargin)) continue;
+                    if (!clue.Given || player.IsDead || !hints.FromAsking && !BesideAsleep(player, hints)) continue;
                     int stage = hints.StageOf(clue);
-                    long told = clue.ArenaTicks / ToldEvery;
-                    clue.ArenaTicks += Every;
+                    long told = clue.StuckTicks / ToldEvery;
+                    clue.StuckTicks += Every;
                     // Told when it means something new, and now and then so the save (the client's) keeps up.
-                    if (hints.StageOf(clue) != stage || clue.ArenaTicks / ToldEvery != told) player.ClueVersion++;
+                    if (hints.StageOf(clue) != stage || clue.StuckTicks / ToldEvery != told) player.ClueVersion++;
                 }
             }
         }
 
-        // Its steps done: everyone there knows how it is woken from now on (the journal keeps it).
+        // Whether the player stands in the boss's arena while it waits to be woken.
+        bool BesideAsleep(Player player, BossHints hints)
+        {
+            var boss = _bosses.FirstOrDefault(b => b.Definition.Id == hints.Boss && !b.IsSecond && !b.IsDead);
+            return boss != null && boss.State == BossState.Dormant && StepNow(boss) != null && boss.Arena.Holds(player.Position, ArenaMargin);
+        }
+
+        // Its steps done, or the way to one with none found: everyone there knows how it is woken from now on (the journal
+        // keeps it).
         void LearnWaking(Boss boss)
         {
             if (HintsOf(boss.Definition) == null) return;

@@ -29,22 +29,26 @@ namespace Game.Core
     }
 
     // When a player counts as stuck enough for a stage's words (hint_rules.csv): so many minutes in the arena while it
-    // sleeps, all their visits together. The numbers are the sheet's alone, and a boss may have its own.
+    // sleeps, all their visits together; or, for a boss that fights whoever steps in, so many since they were asked. The
+    // numbers are the sheet's alone, and a boss may have its own.
     public sealed class HintRule
     {
-        internal HintRule(int stage, float minutes, bool marks)
+        internal HintRule(int stage, float minutes, bool marks, bool fromAsking = false)
         {
             Stage = stage;
             Minutes = minutes;
             Marks = marks;
+            FromAsking = fromAsking;
         }
 
         public int Stage { get; }
         public float Minutes { get; }
         // Whether one who has heard this stage's words sees the order over the things (PropMark).
         public bool Marks { get; }
+        // Whether the minutes are the player's since the step was given, wherever they are, and not the arena's.
+        public bool FromAsking { get; }
 
-        public bool Met(BossClue clue) => clue != null && clue.ArenaTicks >= Minutes * 60 * World.TicksPerSecond;
+        public bool Met(BossClue clue) => clue != null && clue.StuckTicks >= Minutes * 60 * World.TicksPerSecond;
     }
 
     // How a boss's waking is found out (boss_hints.csv, hint_rules.csv): whom to ask, what its arena shows to one who does
@@ -57,9 +61,9 @@ namespace Game.Core
         // The story step (index) from which people can be asked: the arena's clue, or the step whose goal the boss is.
         public int Step { get; internal set; } = -1;
         public string Ask { get; internal set; } = "";
-        // What can be seen of it: before anything is done, and with how many are done ("켜진 촛대 {0}/{1}").
-        public string See { get; internal set; } = "";
-        public string SeeSome { get; internal set; } = "";
+        // What can be seen of each step of its waking: before anything is done, and with how many are done ("켜진 촛대
+        // {0}/{1}"). None for a boss that fights whoever steps in.
+        public IReadOnlyList<(string None, string Some)> Sights { get; internal set; } = Array.Empty<(string, string)>();
         public string Known { get; internal set; } = "";
         // In stage order, and the sheet's within one.
         public IReadOnlyList<BossHint> Hints { get; internal set; } = Array.Empty<BossHint>();
@@ -68,8 +72,15 @@ namespace Game.Core
         // Those to ask first, each once.
         public IEnumerable<CharacterDefinition> Asked => Hints.Where(h => h.Stage == 1).Select(h => h.Who);
 
-        public string SeenWith(int done, int total) =>
-            done <= 0 || SeeSome.Length == 0 ? See : string.Format(System.Globalization.CultureInfo.InvariantCulture, SeeSome, done, total);
+        public string SeenWith(int step, int done, int total)
+        {
+            if (step < 0 || step >= Sights.Count) return "";
+            var (none, some) = Sights[step];
+            return done <= 0 || some.Length == 0 ? none : string.Format(System.Globalization.CultureInfo.InvariantCulture, some, done, total);
+        }
+
+        // Whether being stuck is counted from the asking and not in the arena (all of a boss's stages the same way).
+        public bool FromAsking => Rules.Any(r => r.FromAsking);
 
         // How stuck the player is: the highest stage whose rule is met, 1 from the start.
         public int StageOf(BossClue clue) => Rules.Where(r => r.Met(clue)).Select(r => r.Stage).DefaultIfEmpty(1).Max();
@@ -138,8 +149,9 @@ namespace Game.Core
         public bool Woken { get; internal set; }
         // By person, the last stage of theirs heard.
         public SortedDictionary<string, int> Heard { get; } = new SortedDictionary<string, int>(StringComparer.Ordinal);
-        // How long they have stood in its arena while it sleeps, since the step was given; every visit adds to it.
-        public long ArenaTicks { get; internal set; }
+        // How long they have been at it since the step was given: the time in its arena while it sleeps, every visit added
+        // up, or all their time in the game for a boss counted from the asking (BossHints.FromAsking).
+        public long StuckTicks { get; internal set; }
 
         public bool Open => All || Woken;
 
@@ -155,7 +167,7 @@ namespace Game.Core
             {
                 w.Write(boss);
                 w.Write((byte)((clue.All ? 1 : 0) | (clue.Woken ? 2 : 0) | (clue.Given ? 4 : 0)));
-                w.Write(clue.ArenaTicks);
+                w.Write(clue.StuckTicks);
                 w.Write((byte)clue.Heard.Count);
                 foreach (var pair in clue.Heard)
                 {
@@ -180,7 +192,7 @@ namespace Game.Core
                     Given = (flags & 4) != 0,
                 };
                 if (counted) r.ReadInt32();
-                clue.ArenaTicks = Math.Max(0, r.ReadInt64());
+                clue.StuckTicks = Math.Max(0, r.ReadInt64());
                 if (counted) r.ReadBytes(8 + 4 + 8 + 8);
                 for (int heard = r.ReadByte(); heard > 0; heard--) clue.Heard[r.ReadString()] = r.ReadByte();
                 clues.Add((boss, clue));
@@ -209,6 +221,7 @@ namespace Game.Core
                 return all;
             }
             var said = new Dictionary<BossHints, List<BossHint>>();
+            var seen = new Dictionary<BossHints, SortedDictionary<int, (string, string)>>();
             foreach (var row in table.Rows)
             {
                 try
@@ -220,6 +233,7 @@ namespace Game.Core
                     {
                         all.Add(hints = new BossHints(id));
                         said[hints] = new List<BossHint>();
+                        seen[hints] = new SortedDictionary<int, (string, string)>();
                     }
                     var lines = row["lines"].Split('|').Select(l => l.Trim()).Where(l => l.Length > 0).ToList();
                     if (lines.Count == 0) throw new FormatException("lines가 비었습니다.");
@@ -228,16 +242,18 @@ namespace Game.Core
                         case "ask":
                             hints.Ask = lines[0];
                             break;
-                        case "see":
-                            hints.See = lines[0];
-                            hints.SeeSome = lines.Count > 1 ? lines[1] : "";
+                        // see, see2, see3: a step of its waking each.
+                        case string see when see.StartsWith("see", StringComparison.Ordinal):
+                            int nth = see.Length == 3 ? 1 : SheetValues.ParseNumber(see.Substring(3), "see");
+                            if (seen[hints].ContainsKey(nth)) throw new FormatException($"'{see}'가 두 번 있습니다.");
+                            seen[hints][nth] = (lines[0], lines.Count > 1 ? lines[1] : "");
                             break;
                         case "known":
                             hints.Known = lines[0];
                             break;
                         default:
                             int stage = SheetValues.ParseNumber(row["when"], "when");
-                            if (stage < 1 || stage > Stages) throw new FormatException($"when은 ask, see, known이나 1~{Stages}입니다.");
+                            if (stage < 1 || stage > Stages) throw new FormatException($"when은 ask, see(see2, see3), known이나 1~{Stages}입니다.");
                             var who = story.Characters.FirstOrDefault(c => c.Id == row["who"]) ?? throw new FormatException($"인물 '{row["who"]}'가 {StorySheet.CharactersFile}에 없습니다.");
                             foreach (string line in lines) StoryMood.Check(line);
                             if (row["note"].Length == 0) throw new FormatException("note(퀘스트 창에 남는 한 줄)가 비었습니다.");
@@ -257,9 +273,17 @@ namespace Game.Core
             {
                 hints.Hints = said[hints].OrderBy(h => h.Stage).ToList();
                 hints.Rules = rules.Where(r => r.Boss == hints.Boss || r.Boss == Everyone && !rules.Any(own => own.Boss == hints.Boss && own.Rule.Stage == r.Rule.Stage)).Select(r => r.Rule).ToList();
-                int clue = bosses?.Bosses.FirstOrDefault(b => b.Id == hints.Boss)?.Arena?.Clue ?? 0;
+                hints.Sights = seen[hints].Values.ToList();
+                var arena = bosses?.Bosses.FirstOrDefault(b => b.Id == hints.Boss)?.Arena;
+                int clue = arena?.Clue ?? 0;
                 hints.Step = clue > 0 ? clue - 1 : story.Steps.FirstOrDefault(s => s.Boss == hints.Boss)?.Index ?? -1;
-                if (hints.Ask.Length == 0 || hints.See.Length == 0 || hints.Known.Length == 0) errors.Add($"{File}: '{hints.Boss}'에 ask, see, known 줄이 모두 있어야 합니다.");
+                if (hints.Ask.Length == 0 || hints.Known.Length == 0) errors.Add($"{File}: '{hints.Boss}'에 ask, known 줄이 모두 있어야 합니다.");
+                int steps = arena?.Wake == BossWake.Gimmick ? arena.Steps.Count : 0;
+                if (arena != null && (seen[hints].Count != steps || !seen[hints].Keys.SequenceEqual(Enumerable.Range(1, steps))))
+                    errors.Add($"{File}: '{hints.Boss}'의 see 줄은 깨우는 걸음마다 하나입니다(see, see2, …; 걸음 {steps}).");
+                // Nobody waits asleep in the arena of a boss that fights whoever steps in: its time is from the asking.
+                if (hints.Rules.Any(r => r.FromAsking != hints.FromAsking)) errors.Add($"{RulesFile}: '{hints.Boss}'의 단계마다 from이 다릅니다.");
+                if (arena != null && steps == 0 && !hints.FromAsking) errors.Add($"{RulesFile}: '{hints.Boss}'는 들어가면 바로 싸우므로 from이 ask인 줄이 있어야 합니다.");
                 if (!hints.Asked.Any()) errors.Add($"{File}: '{hints.Boss}'에 1단계 힌트가 없습니다.");
                 if (hints.Step < 0) errors.Add($"{File}: '{hints.Boss}'를 부탁하는 이야기 단계가 없습니다.");
                 foreach (var hint in hints.Hints.Where(h => h.Stage > 1 && hints.Rules.All(r => r.Stage != h.Stage)))
@@ -276,7 +300,7 @@ namespace Game.Core
             var rules = new List<(string Boss, HintRule Rule)>();
             if (string.IsNullOrWhiteSpace(csv)) return rules;
             var table = CsvTable.Read(csv);
-            var missing = table.MissingColumns("boss", "stage", "minutes", "marks");
+            var missing = table.MissingColumns("boss", "stage", "minutes", "from", "marks");
             if (missing.Count > 0)
             {
                 errors.Add($"{RulesFile}: 열이 없습니다: {string.Join(", ", missing)}");
@@ -293,7 +317,9 @@ namespace Game.Core
                     if (rules.Any(r => r.Boss == boss && r.Rule.Stage == stage)) throw new FormatException($"'{boss}' {stage}단계가 두 번 있습니다.");
                     float minutes = SheetValues.ParseDecimal(row["minutes"], "minutes");
                     if (minutes <= 0) throw new FormatException("minutes는 0보다 커야 합니다.");
-                    rules.Add((boss, new HintRule(stage, minutes, row["marks"] == "yes")));
+                    string from = row["from"];
+                    if (from.Length > 0 && from != "ask") throw new FormatException("from은 비우거나(아레나에 머문 시간) ask(부탁받은 때부터)입니다.");
+                    rules.Add((boss, new HintRule(stage, minutes, row["marks"] == "yes", from == "ask")));
                 }
                 catch (FormatException e)
                 {
