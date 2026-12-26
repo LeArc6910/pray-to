@@ -15050,7 +15050,7 @@ async function apostlestory(browser) {
     const lair = async () => {
       await game.send('heal; clear; goto lairdoor fallen_apostle');
       await game.wait(1200);
-      const pressed = await game.press(/굴 들어가기/);
+      const pressed = await game.press(/신전 안뜰 들어가기/);
       await game.wait(2000);
       return { pressed, lair: (await game.state()).lair };
     };
@@ -15085,12 +15085,12 @@ async function apostlestory(browser) {
     await game.wait(500);
     const book = await game.allText();
     check(/검은 날개/.test(book), `${profileName}: [일지]에 「검은 날개」`);
-    await game.shot(`apostlestory-journal-${profileName}`, '[일지]의 할 일과 도움말');
+    await game.shot(`apostlestory-journal-${profileName}`, '[일지]의 할 일');
     await closeBag(game);
 
     door = await lair();
     check(door.pressed && door.lair === 'fallen_apostle', `${profileName}: 말을 들은 뒤에는 문이 열린다 (${door.lair})`);
-    await game.send('bosses wake; test undying on');
+    await game.send('bosses wake; heal');
     await game.shot(`apostlestory-court-${profileName}`, '무너진 안뜰');
     const him = t => (t.bosses || '').split(' ').find(b => b.startsWith('fallen_apostle')) || '';
     for (const n of [1, 2, 3, 4, 5, 6]) {

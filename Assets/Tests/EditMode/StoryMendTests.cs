@@ -171,6 +171,22 @@ namespace Game.Core.Tests
             Assert.AreEqual("black_hydra", host.World.StepOf(half).Boss);
         }
 
+        // The hint sends the player to the east of the temple: so it stands in every world, not only in one.
+        [Test]
+        public void TheApostlesHintPointsTheWayItsDoorStands()
+        {
+            StringAssert.Contains("신전 동쪽 문", Story.Steps[62].Hint);
+            for (ulong seed = 1; seed <= 6; seed++)
+            {
+                var world = new WorldHost(seed, Monsters.Shipped, Gear.Data, new HostConfig { MapVersion = WorldGenerator.LairVersion, MapSize = WorldGenerator.GameSize },
+                    new WorldConfig { EnemyTarget = 0 }, Bosses.Staged, Classes.Shipped, Tiles.Shipped, story: Story).World;
+                var gate = world.Gates.Single(g => g.Lair?.Id == "fallen_apostle");
+                var temple = world.Places.Single(p => p.Definition.Id == gate.Lair.GatePlace);
+                Assert.Greater(gate.X, temple.X, $"world {seed}: east of the temple's middle");
+                Assert.Greater(gate.Center.X, Beside(world, "temple_keeper").X, $"world {seed}: east of Aila");
+            }
+        }
+
         // The whole of it as the game goes, with the host's player and a friend: the door shut before Aila speaks and
         // open after, the lair, the fall, the name, the end.
         [Test]
