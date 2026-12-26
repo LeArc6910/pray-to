@@ -199,6 +199,7 @@ namespace Game.Client
             _dungeonCardName = name;
             _dungeonCardLine = line;
             _dungeonCardAge = 0;
+            _dungeonCardTop = -1;
             DungeonCardsShown++;
         }
 
@@ -237,7 +238,15 @@ namespace Game.Client
             float lineHeight = _dungeonLine.CalcHeight(new GUIContent(line), room);
             float nameHeight = nameSize * 1.35f, height = nameHeight + lineHeight + 18;
             float fade = Mathf.Clamp01(Mathf.Min(_dungeonCardAge / 0.3f, (DungeonCardSeconds - _dungeonCardAge) / 0.5f));
-            float top = Mathf.Max(64, Ui.Height * 0.3f);
+            // Off the buttons over the world, as a banner is; the HUD's columns it lies over anyway, being as wide as the
+            // screen.
+            var band = new Rect(0, Mathf.Max(64, Ui.Height * 0.3f), Ui.Width, height);
+            float top = Ui.OffButtons(band, Ui.WorldShown, System.Array.Empty<Rect>(), Ui.Height * 0.72f, _dungeonCardTop).y;
+            if (Event.current.type == EventType.Repaint)
+            {
+                _dungeonCardTop = top;
+                _dungeonCardShown = new Rect(0, top, Ui.Width, height);
+            }
             GUI.color = new Color(0.04f, 0.02f, 0.08f, 0.66f * fade);
             GUI.DrawTexture(new Rect(0, top, Ui.Width, height), Texture2D.whiteTexture);
             GUI.color = new Color(GateGlow.r, GateGlow.g, GateGlow.b, 0.85f * fade);
@@ -249,6 +258,8 @@ namespace Game.Client
         }
 
         // The card's box on the screen while it shows (zero when none), for the playtests' layout checks.
-        public Rect DungeonCardRect => !DungeonCardShowing ? default : new Rect(0, Mathf.Max(64, Ui.Height * 0.3f), Ui.Width, 80);
+        public Rect DungeonCardRect => !DungeonCardShowing ? default : _dungeonCardShown;
+        Rect _dungeonCardShown;
+        float _dungeonCardTop = -1;
     }
 }

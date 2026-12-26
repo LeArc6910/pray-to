@@ -161,6 +161,23 @@ namespace Game.Client.Tests
             Assert.IsEmpty(problems, string.Join("\n", problems));
         }
 
+        // An alert moves off the buttons over the world to the nearest clear place, stays there when they go, and does not
+        // move when none covers it (2026-12-27: a phone held sideways, [웨이포인트] and [균열] over its words).
+        [Test]
+        public void AnAlertKeepsOffTheWorldButtons()
+        {
+            var strip = new Rect(400, 98, 260, 72);
+            var buttons = new List<Rect> { new Rect(362, 88, 118, 36), new Rect(391, 132, 62, 36) };
+            var rest = new List<Rect> { new Rect(12, 12, 335, 218), new Rect(708, 4, 132, 175), new Rect(400, 172, 44, 44) };
+            var moved = Ui.OffButtons(strip, buttons, rest, 280);
+            foreach (var other in buttons.Concat(rest)) Assert.IsFalse(Overlap(moved, other), $"{moved} / {other}");
+            Assert.AreEqual(strip.x, moved.x);
+            Assert.GreaterOrEqual(moved.y, 0);
+            var none = new List<Rect>();
+            Assert.AreEqual(strip, Ui.OffButtons(strip, none, rest, 280));
+            Assert.AreEqual(moved, Ui.OffButtons(strip, none, rest, 280, moved.y));
+        }
+
         // The goal list folds to one line on a phone held upright, and in a boss fight whose bar goes under it (U0,
         // phone-boss-bar: the list took 40% of the top and pushed the bar over the player). The boss bar lies inside the
         // screen, clear of the minimap column, and above the player (the middle of the screen) by a head's height.

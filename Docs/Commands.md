@@ -436,6 +436,8 @@ node DevTools/WebPlaytest/sweep.js --wait <커밋> --only skillrows
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only talkbox
 # 웹 점검 구역 clues(왕관의 망령, 세 화면)·cluesall(나머지 보스 스물의 할 일과 보스 위 글, PC)·cluesasked(수정 거미 여왕·모르비스를 3단계까지 묻기, PC). Docs/BossEncounters.md 4절. 셋을 따로 띄우면 동시에 돈다
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only cluesall
+# 웹 점검 구역 alertroom: 알림 글과 던전 이름 카드를 월드 단추가 가리지 않는다(PC, 휴대폰 세로·가로)
+node DevTools/WebPlaytest/sweep.js --wait <커밋> --only alertroom
 # 웹 점검 구역 hints(PC·휴대폰 가로, 안내 문구 처음 한 번 2026-12-14, Docs/HintText.md 안 B): 목표 힌트가 처음 한 번 기기 말로, 창 설명이 처음 열 때만 펼쳐지고 그 뒤 [?], 일지 도움말 접힘, hints forget. Playtest 명령 `hints once|all|off|forget`
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only hints,npc,basics
 

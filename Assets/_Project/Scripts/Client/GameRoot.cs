@@ -2360,7 +2360,10 @@ namespace Game.Client
             // A finisher's big card stands where a banner does on a low screen (a phone held sideways): the banner waits
             // the second it is up, else the two are read through each other (EB1, 2026-12-23).
             if (BossShown && FinisherCard is "big" or "shrink" && FinisherShown.Overlaps(bannerRoom)) bannerRoom = default;
-            _view?.DrawBanner(bannerRoom);
+            var bar = BossShown ? BossBarShown : default;
+            if (bar.width > 0) bar.height += 32; // The finisher's name under it (UnderBossBar).
+            var (leftColumn, rightColumn) = Columns();
+            _view?.DrawBanner(bannerRoom, new[] { leftColumn, rightColumn, bar, PlayerOnScreen });
             // The "획득: …" lines under every window (Docs/UiRework.md 4-7 그리는 순서): drawn after the bag, they ran
             // over it on a phone (phone-bag-gear).
             DrawAcquired(dead);
@@ -2454,6 +2457,11 @@ namespace Game.Client
 
         bool HasSkillPoints => _client.SkillPoints > 0 || _client.Classes.Count < ClassRules.SlotsAt(_client.Level);
 
+        // The HUD's column with the goals under it, and the minimap's with its buttons and lines.
+        static (Rect Left, Rect Right) Columns() => (
+            Rect.MinMaxRect(Ui.HudArea.x, Ui.HudArea.y, Ui.HudArea.xMax, Mathf.Max(Ui.HudArea.yMax, Ui.LeftColumnBottom)),
+            Rect.MinMaxRect(Ui.MinimapArea.x, Ui.MinimapArea.y, Ui.MinimapArea.xMax, Mathf.Max(Ui.RightColumnBottom, Ui.InfoBottom)));
+
         // Where a banner may go: a quarter down the screen, across what a side window leaves, beside the HUD's column and
         // the minimap's (and the hub's panel) where it would meet them, or under them where too little is left beside.
         // No width when there is no room (a window across the middle): the banner then waits (WorldView.HoldBanner).
@@ -2470,8 +2478,8 @@ namespace Game.Client
             float top = Mathf.Round(Ui.Height * 0.25f);
             var obstacles = new List<Rect>
             {
-                Rect.MinMaxRect(Ui.HudArea.x, Ui.HudArea.y, Ui.HudArea.xMax, Mathf.Max(Ui.HudArea.yMax, Ui.LeftColumnBottom)),
-                Rect.MinMaxRect(Ui.MinimapArea.x, Ui.MinimapArea.y, Ui.MinimapArea.xMax, Mathf.Max(Ui.RightColumnBottom, Ui.InfoBottom)),
+                Columns().Left,
+                Columns().Right,
             };
             if (hub is Rect panel) obstacles.Add(panel);
             // The test ground's hit log (Docs/TestGround.md).

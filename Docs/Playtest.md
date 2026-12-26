@@ -36,6 +36,10 @@ Playtest 명령 `clue <보스> [minutes <n>] [forget]`: 막힌 시간(분, 아�
 
 Playtest 명령 `hints once|all|off|forget`.
 
+## 알림과 월드 단추 (`alertroom`, 2026-12-27)
+
+`node DevTools/WebPlaytest/sweep.js --only alertroom`. PC, 휴대폰 세로·가로에서 알림이 떠 있는 동안 자리를 거듭 재어, 가까운 것의 단추([○○와 말하기], [균열], [웨이포인트])가 알림 글(`alertroom-banner-*`)과 던전 이름 카드(`alertroom-dungeon-*`)를 가리지 않는지, 알림이 왔다 갔다 하지 않는지 본다. 상태의 `ui.worldButtons`(단추 자리들), `ui.dungeonCard`.
+
 ## 상점 끌어 놓기 (`shopdrag`, 2026-12-04)
 
 `Docs/UiRework.md`의 상점 끌어 놓기를 웹에서 본다. `node DevTools/WebPlaytest/sweep.js --only shopdrag`. PC와 휴대폰 세로에서 상인 노점 곁에 금화 30·별 수박 2·돌 5를 주고 상점 창을 열어:

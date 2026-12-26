@@ -991,7 +991,8 @@ namespace Game.Client
 
         // Over the HUD (GameRoot draws it after its panels), in the room GameRoot leaves it (U7: across what a window, the
         // hub and the two columns leave, never over them): a level's banner is long enough to need it (2026-11-19).
-        public void DrawBanner(Rect room)
+        // `keepOff` is what else it stays clear of when a button over the world would cover it (Ui.OffButtons).
+        public void DrawBanner(Rect room, IReadOnlyList<Rect> keepOff)
         {
             if (Event.current.type == EventType.Repaint) BannerShown = Rect.zero;
             // A dungeon's name card and the dark of going in or out (WorldView.Dungeon.cs).
@@ -1009,6 +1010,16 @@ namespace Game.Client
                 var (text, size2) = BannerText(room.width > 0 ? room.width - 24 : Ui.Width - 24);
                 var rect = new Rect(room.x, room.y, room.width, Mathf.Max(60, size2.y + 8));
                 var strip = new Rect(rect.center.x - size2.x / 2 - 12, rect.center.y - size2.y / 2 - 4, size2.x + 24, size2.y + 8);
+                if (_bannerRoom != room || _bannerPlaced != _banner) _bannerTop = -1;
+                var clear = Ui.OffButtons(strip, Ui.WorldShown, keepOff, Ui.Height * 0.72f, _bannerTop);
+                rect.y += clear.y - strip.y;
+                strip = clear;
+                if (Event.current.type == EventType.Repaint)
+                {
+                    _bannerRoom = room;
+                    _bannerPlaced = _banner;
+                    _bannerTop = strip.y;
+                }
                 // A dim strip behind it, so it reads over a bright floor.
                 var previous = GUI.color;
                 GUI.color = new Color(0, 0, 0, 0.5f * fade);
@@ -1037,6 +1048,11 @@ namespace Game.Client
             Ui.Text(_bannerStyle, 34, bold: true);
             return Mathf.Max(60, size.y + 8);
         }
+
+        // Where the banner showing now was put (its strip's top), for which banner in which room.
+        float _bannerTop = -1;
+        Rect _bannerRoom;
+        string _bannerPlaced;
 
         bool _bannerHeld;
 

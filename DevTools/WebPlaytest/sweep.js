@@ -6055,6 +6055,48 @@ async function hints(browser) {
   }
 }
 
+// ---------------------------------------------------------------- 알림과 월드 단추 (2026-12-27)
+// An alert's words are never under a button over the world ([○○와 말하기], [균열], [웨이포인트]): the banner keeps off
+// them, the HUD's columns and the player (Ui.OffButtons), and so does a dungeon's name card. Read all the while it shows.
+async function alertroom(browser) {
+  for (const name of ['pc', 'phone', 'phone-wide']) {
+    const profile = Profiles[name];
+    note(`\n## 알림과 월드 단추 (${name})\n`);
+    const game = await open(browser, run, profile, url);
+    check(await game.startSolo(), `${name}: 혼자 하기가 시작된다`);
+    await game.wait(1500);
+    await game.send('monsters hold; potion map_scrap 3');
+    const watch = async (key, start, photo, about) => {
+      let shown = 0, buttons = 0;
+      const covered = new Set(), tops = new Set();
+      await start();
+      for (let i = 0; i < 14; i++) {
+        const ui = (await game.state()).ui;
+        const rect = ui[key];
+        if (rect && rect[2] > 0) {
+          shown++;
+          buttons = Math.max(buttons, ui.worldButtons.length);
+          tops.add(Math.round(rect[1]));
+          for (const b of ui.worldButtons) if (overlapping(rect, b)) covered.add(`${rect.map(Math.round)} / ${b.map(Math.round)}`);
+          if (shown === 3) await game.shot(photo, about);
+        }
+        await game.wait(120);
+      }
+      return { shown, buttons, covered: [...covered], tops: [...tops] };
+    };
+    const line = r => `본 횟수 ${r.shown}, 단추 ${r.buttons}, 위쪽 자리 ${r.tops.join('→')}, 겹침 ${r.covered.join(' | ') || '없음'}`;
+    const banner = await watch('banner', () => game.send('drink map_scrap'), `alertroom-banner-${name}`, '단추 곁의 알림');
+    // The first look may come before the buttons of that spot were ever drawn: one frame, not a covered alert.
+    check(banner.shown > 3 && banner.buttons > 0 && banner.covered.length === 0, `${name}: 알림 글을 단추가 가리지 않는다 (${line(banner)})`);
+    check(banner.tops.length <= 2, `${name}: 알림이 떠 있는 동안 왔다 갔다 하지 않는다 (${banner.tops.join('→')})`);
+    await game.send('goto dungeon');
+    await game.wait(1500);
+    const card = await watch('dungeonCard', () => game.send('dungeon enter'), `alertroom-dungeon-${name}`, '던전에 들어갈 때의 이름 카드');
+    check(card.shown > 0 && card.covered.length === 0, `${name}: 던전 이름 카드를 단추가 가리지 않는다 (${line(card)})`);
+    await game.context.close();
+  }
+}
+
 // ---------------------------------------------------------------- 스킬 서른 가지의 이펙트 (2026-11-21, Docs/SkillEffects.md)
 // Every skill of every class cast at slimes, with a picture of each phase of its effect: the gathering before the blow,
 // the blow, and what is left to thin out. "fxhold <seconds>" stops effects at that age so the picture catches the
@@ -15555,7 +15597,7 @@ async function apostlestory(browser) {
   }
 }
 
-const Sections = { endings, apostlestory, fxink, menu, twins, dial, echo, swarm, devourer, hydra, dragon, apostle, shadow, gates, gimmick, clues, cluesall, cluesasked, talkbox, bosscall, bosscontrol, title, ultimate, pyromancer, cryomancer, electromancer, knightclass, rogue, samuraiclass, necromancer, druid, monk, wardenclass, bardclass, chronoclass, ranger, priest, berserker, summoner, forks, testground, hunt, harvest, zones, towns, time, difficulty, basics, first, firstphone, hour, bag, bagdrag, shopdrag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, bossplain, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, riftmachines, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, lifeskills, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall, skillrows, hints };
+const Sections = { alertroom, endings, apostlestory, fxink, menu, twins, dial, echo, swarm, devourer, hydra, dragon, apostle, shadow, gates, gimmick, clues, cluesall, cluesasked, talkbox, bosscall, bosscontrol, title, ultimate, pyromancer, cryomancer, electromancer, knightclass, rogue, samuraiclass, necromancer, druid, monk, wardenclass, bardclass, chronoclass, ranger, priest, berserker, summoner, forks, testground, hunt, harvest, zones, towns, time, difficulty, basics, first, firstphone, hour, bag, bagdrag, shopdrag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, bossplain, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, riftmachines, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, lifeskills, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall, skillrows, hints };
 
 (async () => {
   fs.mkdirSync(out, { recursive: true });
