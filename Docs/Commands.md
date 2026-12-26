@@ -299,6 +299,12 @@ dotnet run -c Release --project DevTools/ArtPreview/SkillStage -- samurai --stri
 dotnet run -c Release --project DevTools/ArtPreview/SkillStage -- samurai --ai DevTools/ArtImport/LocalAi/samurai_video/video --out <폴더>
 # 로컬 영상 모델로 직업 기술 모션을 통과할 때까지(최대 10번) 만들기(로컬 전용, 파이썬과 COMFY는 Docs/MotionVideo.md 3·4절)
 $PY DevTools/ArtImport/LocalAi/hero_video.py run DevTools/ArtImport/LocalAi/samurai_video DevTools/ArtImport/LocalAi/samurai_video/tries all Side
+# 직업 이펙트의 큰 형상 후보를 로컬 그림 모델로 뽑기 / 하나 빼기 / 어디까지 됐나(로컬 전용, 가지 art/local-figures, Docs/FigureArt.md)
+DevTools/Local/figures.sh [run <id> ...]
+DevTools/Local/figures.sh reject <id> <번호> "<이유>"
+DevTools/Local/figures.sh status
+# 로컬 스크립트 시험을 한 갈래만(sh, ps1, figures. 안 적으면 셋을 함께)
+bash DevTools/Local/test/run.sh figures
 # 움직임 줄이기를 켠 화면(--still)
 dotnet run --project DevTools/ArtPreview/PatternStage -- shrine_samurai renka,ougi --phase 3 --announce --still --sheet
 # 한두 틱짜리 대시를 볼 때는 초당 장수를 올린다(--fps 10~50, 기본 20. 기본으로는 대시 하나에 한 장도 안 찍힐 수 있다)

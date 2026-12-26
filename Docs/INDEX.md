@@ -48,6 +48,7 @@
 | EndgameHandover.md | 남은 엔드게임 보스 나란히 만들기: 묶음·의존·파일 나누기·확인 페이지 | 진행 | 9 |
 | Farming.md | 농사 규칙과 시트 | 참고 | 14 |
 | Feel.md | 손맛: 사건과 피드백 조각 | 참고 | 12 |
+| FigureArt.md | 직업 이펙트의 큰 형상 그림: 로컬에서 후보 뽑기, 고르는 기준, 움직일 부분 | 진행 | 12 |
 | FinisherFixesA.md | 필살기 개선 묶음 A 기록 | 끝남 | 4 |
 | FinisherReview.md | 필살기별 사람 개선 사유 | 끝남 | 9 |
 | FinisherReview2.md | 필살기 2차 개선 | 끝남 | 8 |
