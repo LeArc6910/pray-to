@@ -99,9 +99,7 @@ namespace Game.Core.Tests
                 _ => "",
             };
             int told = 0;
-            // The apostle's own step waits for the one fight before it (steps 63 and 64): the story is not written that far yet.
-            Assert.IsNull(Tales.Shipped.Step(Bosses.Staged.Find("fallen_apostle").Arena.Clue - 1), "written now: drop the exception");
-            foreach (var boss in Bosses.Staged.Fights.Where(b => b.Arena?.Clue > 0 && b.Id != "fallen_apostle"))
+            foreach (var boss in Bosses.Staged.Fights.Where(b => b.Arena?.Clue > 0))
             {
                 var step = Tales.Shipped.Step(boss.Arena.Clue - 1); // the sheet numbers its steps from 1
                 Assert.IsNotNull(step, boss.Id);
@@ -115,7 +113,7 @@ namespace Game.Core.Tests
                 StringAssert.Contains(verb, step.Hint, boss.Id);
                 if (step.Rumor.Length > 0) StringAssert.Contains(verb, step.Rumor, boss.Id + " (hearsay)");
             }
-            Assert.AreEqual(14, told, "the field six and the eight lairs whose steps are written");
+            Assert.AreEqual(15, told, "the field's and the lairs'");
         }
 
         [Test]

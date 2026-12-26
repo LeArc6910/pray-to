@@ -6,7 +6,7 @@
 //
 //   node DevTools/WebPlaytest/sweep.js [--wait [SHA]] [--only menu,basics,...] [--profile pc] [--url URL] [--out DIR]
 //
-// Sections: endings fxink menu gates gimmick bosscall bosscontrol title ultimate pyromancer cryomancer electromancer knightclass rogue samuraiclass necromancer druid monk wardenclass bardclass chronoclass summoner skillrows forks testground hunt harvest zones towns time difficulty basics first firstphone hour bag combat hero roll weapons arts bosses patterns tempo finishers reviewb review2 review3 review4 ground props forces order veineater samurai knight bosstalk warden antlion serpent titan voidlord wraith queen general spider bossplain arenas world farm life npc factory defense riftdef riftbuild riftmachines gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs starfall
+// Sections: endings apostlestory fxink menu gates gimmick bosscall bosscontrol title ultimate pyromancer cryomancer electromancer knightclass rogue samuraiclass necromancer druid monk wardenclass bardclass chronoclass summoner skillrows forks testground hunt harvest zones towns time difficulty basics first firstphone hour bag combat hero roll weapons arts bosses patterns tempo finishers reviewb review2 review3 review4 ground props forces order veineater samurai knight bosstalk warden antlion serpent titan voidlord wraith queen general spider bossplain arenas world farm life npc factory defense riftdef riftbuild riftmachines gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs starfall
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -15018,7 +15018,108 @@ async function endings(browser) {
   }
 }
 
-const Sections = { endings, fxink, menu, twins, dial, echo, swarm, devourer, hydra, dragon, apostle, shadow, gates, gimmick, bosscall, bosscontrol, title, ultimate, pyromancer, cryomancer, electromancer, knightclass, rogue, samuraiclass, necromancer, druid, monk, wardenclass, bardclass, chronoclass, ranger, priest, berserker, summoner, forks, testground, hunt, harvest, zones, towns, time, difficulty, basics, first, firstphone, hour, bag, bagdrag, shopdrag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, bossplain, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, riftmachines, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, lifeskills, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall, skillrows, hints };
+// ---------------------------------------------------------------- 어긋난 이야기 고치기 (Docs/StoryReview.md 1.4절)
+// The apostle's two steps after the lake (63, 64): his door shut until the keeper's word, opened by it, the six lamps,
+// his fall, and the end; with the lines that now follow the answers given (32, 42, 46, 59; read on the PC alone).
+async function apostlestory(browser) {
+  const Given = '9=2,25=2,54=2'; // told the queen nothing, broke the crown, Lu stayed by the gate
+  for (const profileName of profile ? [profile] : ['pc', 'phone']) {
+    note(`\n## 남은 것들: 검은 날개의 사도 (${profileName})\n`);
+    const game = await open(browser, run, Profiles[profileName], url);
+    await game.startSolo();
+    await game.wait(1200);
+    await game.send('still; heal; clear; xp 2000000; equip void_sword void_helmet void_armor void_boots');
+    // Everything said at one step, page by page; picks the page to take a picture of by its words.
+    const hear = async (person, label, picture) => {
+      await game.send(`goto person ${person}`);
+      await game.wait(1000);
+      const spoke = await game.press(new RegExp(`${label}.*말하기`));
+      let heard = '';
+      for (let page = 0; page < 14; page++) {
+        await game.wait(300);
+        const text = await game.allText();
+        heard += ` ${text}`;
+        if (picture && picture.words.test(text)) {
+          await game.shot(`${picture.name}-${profileName}`, picture.what);
+          picture = null;
+        }
+        if (!(await game.press('다음', undefined, { quiet: true }))) break;
+      }
+      return { spoke, heard };
+    };
+    const lair = async () => {
+      await game.send('heal; clear; goto lairdoor fallen_apostle');
+      await game.wait(1200);
+      const pressed = await game.press(/굴 들어가기/);
+      await game.wait(2000);
+      return { pressed, lair: (await game.state()).lair };
+    };
+
+    if (profileName === 'pc') {
+      for (const [step, person, label, yes, no, what] of [
+        [32, 'hero', '카일', /우르가 그러는데/, /루가 그러는데/, '왕관을 부순 갈래의 32단계: 봉인은 우르가 알려 준다'],
+        [42, 'queen', '세라핀', /오두막의 아이가 마왕이었군/, null, '여왕에게 숨긴 갈래의 42단계: 여왕이 언제 알았는지'],
+        [46, 'hero', '카일', /여왕도 거신 때문에 루를 알게 됐지/, /너한테만 지운 비밀/, '여왕에게 숨긴 갈래의 46단계: 카일도 여왕이 안다는 것을 안다'],
+        [59, 'temple_keeper', '에일라', /네게도 알려 두마/, /삼촌/, '엔딩 B의 59단계: 루시엔이 플레이어에게 쓴 편지'],
+      ]) {
+        await game.send(`skiptalk; journey ${step} ${Given}`);
+        const { spoke, heard } = await hear(person, label, { words: yes, name: `apostlestory-line-${step}`, what });
+        check(spoke && yes.test(heard) && !(no && no.test(heard)), `${step}단계: ${what} (${(heard.match(yes) || ['없음'])[0]})`);
+      }
+    }
+
+    // After the lake: the keeper has not spoken yet, and the door does not move.
+    await game.send(`skiptalk; bosses hold; journey 63 ${Given}`);
+    await game.wait(600);
+    let door = await lair();
+    check(door.pressed && door.lair !== 'fallen_apostle', `${profileName}: 에일라의 말을 듣기 전에는 사도의 문이 열리지 않는다 (${door.lair})`);
+    await game.shot(`apostlestory-shut-${profileName}`, '말을 듣기 전: 문이 꿈쩍하지 않는다');
+    const { spoke, heard } = await hear('temple_keeper', '에일라', { words: /석등이 사도의 길/, name: 'apostlestory-talk', what: '63단계: 석등 여섯을 차례로 켜라는 말' });
+    check(spoke && /지워진 신의 사도/.test(heard) && /문을 처음 연 자다/.test(heard), `${profileName}: 63단계 「검은 날개」, 엔딩 B에서는 루시엔의 편지도`);
+    await game.press('알겠다');
+    let s = (await game.until(t => t.journeyTaken && !t.talking, 4000)) || (await game.state());
+    check(s.journey === 63 && s.journeyTaken, `${profileName}: [알겠다]로 63단계를 받는다 (${s.journey})`);
+    await game.wait(700);
+    await game.shot(`apostlestory-goal-${profileName}`, '받은 뒤 화면의 할 일');
+    await bagTab(game, '일지');
+    await game.wait(500);
+    const book = await game.allText();
+    check(/검은 날개/.test(book), `${profileName}: [일지]에 「검은 날개」`);
+    await game.shot(`apostlestory-journal-${profileName}`, '[일지]의 할 일과 도움말');
+    await closeBag(game);
+
+    door = await lair();
+    check(door.pressed && door.lair === 'fallen_apostle', `${profileName}: 말을 들은 뒤에는 문이 열린다 (${door.lair})`);
+    await game.send('bosses wake; test undying on');
+    await game.shot(`apostlestory-court-${profileName}`, '무너진 안뜰');
+    const him = t => (t.bosses || '').split(' ').find(b => b.startsWith('fallen_apostle')) || '';
+    for (const n of [1, 2, 3, 4, 5, 6]) {
+      await game.send(`heal; goto gimmick ${n}`);
+      await game.wait(700);
+      await game.press(/^켜기/);
+      await game.until(t => (n === 6 ? him(t) && !/:Dormant/.test(him(t)) : t.gimmickLit === n), 5000, game.state);
+    }
+    s = await game.state();
+    check(him(s) && !/:Dormant/.test(him(s)), `${profileName}: 석등 여섯을 차례로 켜면 내려온다 (${him(s)})`);
+    await game.until(t => /:(Approach|Recover|Telegraph|Strike)/.test(him(t)), 12000, game.state);
+    await game.shot(`apostlestory-woke-${profileName}`, '내려온 사도');
+    await game.send('heal; boss fallen_apostle hurt 1');
+    s = (await game.until(t => t.journey === 64, 15000, game.state)) || (await game.state());
+    check(s.journey === 64, `${profileName}: 쓰러뜨리면 64단계로 (${s.journey})`);
+    const last = await hear('temple_keeper', '에일라', { words: /남은 이름은 잠들었단다/, name: 'apostlestory-last', what: '64단계: 이야기의 마지막 말' });
+    check(/이름은 끝내 듣지 못했구나/.test(last.heard) && /남은 이름은 잠들었단다/.test(last.heard), `${profileName}: 64단계 「지워진 이름」의 말`);
+    await game.press('알겠다', undefined, { quiet: true });
+    s = (await game.until(t => t.journey === 65, 4000)) || (await game.state());
+    check(s.journey === 65, `${profileName}: 이야기 「남은 것들」이 끝난다 (${s.journey})`);
+    await bagTab(game, '일지');
+    await game.press('이야기');
+    await game.wait(500);
+    await game.shot(`apostlestory-end-${profileName}`, '[일지]의 끝난 이야기');
+    await game.context.close();
+  }
+}
+
+const Sections = { endings, apostlestory, fxink, menu, twins, dial, echo, swarm, devourer, hydra, dragon, apostle, shadow, gates, gimmick, bosscall, bosscontrol, title, ultimate, pyromancer, cryomancer, electromancer, knightclass, rogue, samuraiclass, necromancer, druid, monk, wardenclass, bardclass, chronoclass, ranger, priest, berserker, summoner, forks, testground, hunt, harvest, zones, towns, time, difficulty, basics, first, firstphone, hour, bag, bagdrag, shopdrag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, bossplain, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, riftmachines, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, lifeskills, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall, skillrows, hints };
 
 (async () => {
   fs.mkdirSync(out, { recursive: true });

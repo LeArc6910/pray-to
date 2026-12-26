@@ -36,7 +36,7 @@ r_pearl,royal_trader,진주 다섯 알이면 왕관 장식을 손볼 수 있어�
 r_crest,royal_trader,장군의 문장을 왕실 보물고에 두고 싶어요. 정중히 사겠습니다.,general_crest:1,coin:300|support_power:1,3,45
 r_story1,royal_trader,왕도 곳간이 비었어요. 눈 배추 열 포기와 동굴 감자 열 개면 겨울을 나요.,snow_cabbage:10|cave_potato:10,coin:150|recall_scroll:3,1,40,1,왕도의 곳간
 r_story2,royal_trader,폐하께 드릴 선물로 달빛 포도주 셋과 치즈 셋을 모아 주세요.,moon_wine:3|cheese:3,coin:300|essence:8,3,50,2,여왕의 만찬
-r_story3,royal_trader,가라앉은 왕관을 되찾으셨다지요. 그 왕관을 왕실에 돌려주시면 크게 보답할게요.,sunken_crown:1,coin:600|essence:20|rift_shard:5,5,60,3,돌아온 왕관
+r_story3,royal_trader,호수의 망령이 쓰고 나오는 왕관 말이에요. 쓰러뜨려도 망령은 왕관을 또 지어 쓴대요. 그 왕관 하나를 왕실에 맡겨 주시면 크게 보답할게요.,sunken_crown:1,coin:600|essence:20|rift_shard:5,5,60,3,돌아온 왕관
 d_ore,demon_trader,공허석 광석 다섯. 우리 대장간 불이 꺼져 간다.,void_ore:5,coin:120|void_bean_seed:2,,30
 d_food,demon_trader,인간의 동굴 버섯이 그렇게 맛있다던데. 열 개 가져와 봐.,mushroom:10,coin:70|pickled_bean:2,1,35
 d_obsidian,demon_trader,흑요석 주괴 넷. 둥지의 문을 다시 달아야 해.,obsidian_bar:4,coin:180|essence:6,2,40

@@ -211,6 +211,8 @@ node DevTools/WebPlaytest/playtest.js --wait
 node DevTools/WebPlaytest/sweep.js --wait
 # 엔딩 넷(EB7). --profile pc|phone|phone-wide로 화면 하나만(셋을 나란히 돌릴 때는 --out을 따로)
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only endings --profile phone
+# 엔딩 뒤 이야기 63·64단계와 사도의 문, 갈래 대사(32·42·46·59)
+node DevTools/WebPlaytest/sweep.js --wait <커밋> --only apostlestory
 # 필살기 칸(W0b): 전사가 시험용 필살기를 배워 T·큰 단추로 쓰고 컷신·대기를 본다(PC, 휴대폰 세로·가로 작은 화면). Playtest 명령 `ultimate`, `ultimate ready`, 장면 `scene ultimate`
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only ultimate
 # 내·동료 이펙트 투명도(Docs/SkillEffects.md 투명도 설정): 보스 예고 위의 스킬 투명도 0·70·100%, 100%에 남는 것, 설정 단추, 새로 고침 뒤 유지. 가로는 --profile phone-wide
