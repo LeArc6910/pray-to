@@ -31,7 +31,8 @@ namespace Game.Client
         static partial void BerserkerArt(ref PixelImage image, Rgba[] r, int size, int frame)
         {
             int kind = frame & ~255, one = frame & 7, worn = frame >> 3 & 3, sunk = frame >> 5 & 7, height = BersHeight(kind, size);
-            image = kind == BersUpper ? BersUpperJaw(r, size, height, worn)
+            image = kind == BersUpper && BersPainted ? BersPaintedBeast(r, size, one, worn)
+                : kind == BersUpper ? BersUpperJaw(r, size, height, worn)
                 : kind == BersLower ? BersLowerJaw(r, size, height, worn)
                 : kind == BersAxe ? BersGreatAxe(r, size, height, worn)
                 : kind == BersRip ? BersRipped(r, size, one, worn)

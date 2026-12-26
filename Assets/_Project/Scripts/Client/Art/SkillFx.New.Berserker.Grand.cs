@@ -23,6 +23,14 @@ namespace Game.Client
         static void BerserkerBeast(List<FxStamp> o, float width, float x, float y, float gape, float alpha, int worn = 0, float shake = 0, uint tint = 0xC4BED0u)
         {
             int wide = SkillFxArt.Wide(width);
+            if (SkillFxArt.BersPainted)
+            {
+                // Painted whole, its jaw a part of it; the mouth, not the picture, has its middle at x, y.
+                int open = (int)(gape * SkillFxArt.BersGapes + 0.5f);
+                Put(o, FxShape.OfBerserker, Blood, wide, SkillFxArt.BersFrame(SkillFxArt.BersUpper, worn, open), x + shake, y + wide * (SkillFxArt.BersTeeth + SkillFxArt.BersDrop * 0.5f * gape), alpha, 0, true);
+                BerserkerShade(o, tint);
+                return;
+            }
             Put(o, FxShape.OfBerserker, Blood, wide, SkillFxArt.BersFrame(SkillFxArt.BersUpper, worn), x + shake, y + wide * (0.2f + 0.17f * gape), alpha, 0, true);
             BerserkerShade(o, tint);
             Put(o, FxShape.OfBerserker, Blood, wide, SkillFxArt.BersFrame(SkillFxArt.BersLower, worn), x - shake, y - wide * (0.12f + 0.2f * gape), alpha, 0, true);
