@@ -24,6 +24,18 @@ MOST = 10           # Tries for one motion seen one way, the first among them.
 # since the model cannot do quick sideways cuts. Then the frames of the clip and the seed.
 TRIES = [("free", 49, 11), ("after", 33, 11), ("round", 49, 11), ("after", 33, 12), ("free", 49, 12),
          ("round", 49, 12), ("after", 49, 13), ("free", 49, 13), ("round", 65, 14), ("after", 49, 14)]
+# For a skill that ends by sheathing (actions.csv's via, the code's frame where the hilt stands out in front with the blade
+# already in the scabbard): "via" goes from the held stance to the frame before it, and from it to standing, two clips one
+# after the other. The code turns the sword round between those two frames; a clip across them, or one for the whole, lets the
+# blade shrink away in the hand instead. With actions.csv's low (the code's frame of the deepest crouch or bow after the
+# sheathing) the second clip goes to that frame and a third from it to standing; without it he only straightens up.
+VIA_TRIES = [("via", 33, 11), ("via", 33, 12), ("via", 41, 13), ("via", 25, 14), ("free", 49, 11),
+             ("via", 33, 15), ("round", 49, 11), ("after", 33, 12), ("via", 41, 16), ("round", 49, 12)]
+# For a skill that goes to one pose and back without sheathing (actions.csv's key, the code's frame of that pose): "key" goes
+# there and back in two clips, in the words of actions.csv's there and back. Left to itself the model skips the pose.
+KEY_TRIES = [("key", 17, 11), ("key", 17, 12), ("key", 25, 13), ("key", 17, 14), ("key", 25, 15), ("free", 49, 11),
+             ("key", 33, 16), ("key", 17, 17), ("round", 49, 11), ("key", 25, 18)]
+VIA_FIRST = 17      # Frames of the first of the two.
 VIEWS = {
     "Side": "Seen from the side in profile, facing right; he stays in profile the whole time and never turns toward the viewer.",
     "DownSide": "Seen in a three-quarter front view, facing the viewer and a little to the right; he keeps facing that way the whole time.",
@@ -79,6 +91,10 @@ def lay(code, video, start):
     leaping where the code does not."""
     n, m = len(code) - start, len(video)
     unlike = np.array([[1 - overlap(code[start + i], v) for v in video] for i in range(n)])
+    # A clip passes from pose to pose through a few smeared frames: sharper ones beside them are taken when there are any.
+    noise = np.array([lone(v) for v in video])
+    unlike = unlike + 0.6 * np.maximum(0, noise - np.median(noise))
+    unlike = unlike + 0.08 * np.array([[stains(code[start + i], v).sum() for v in video] for i in range(n)])
     pace = (m - 1) / max(1, n - 1)
     cost = np.full((n, m), 1e9)
     came = np.zeros((n, m), int)
@@ -98,7 +114,7 @@ def lay(code, video, start):
 
 def bake(code, video, start):
     chosen = lay(code, video, start)
-    return [t for t in code[:start]] + [video[j] for j in chosen], chosen
+    return [t for t in code[:start]] + [clean(code[start + i], video[j]) for i, j in enumerate(chosen)], chosen
 
 
 def lone(tile):
@@ -108,6 +124,32 @@ def lone(tile):
     for dy, dx in ((0, 1), (1, 0), (0, -1), (-1, 0)):
         same |= s & (np.roll(s, (dy, dx), (0, 1))) & (np.abs(a - np.roll(a, (dy, dx), (0, 1))).sum(-1) < 24)
     return (s & ~same).sum() / max(1, s.sum())
+
+
+def hilt(tile):
+    """Where the picture has the gold and red of the guard and the grip."""
+    return solid(tile) & (tile[..., 0] > 150) & (tile[..., 2] < 90)
+
+
+def stains(code, tile):
+    """The pixels of the head that took the hilt's colours, where the code's frame has no hilt near."""
+    top = np.nonzero(solid(tile)[:, TILE // 2 - 6:TILE // 2 + 7])[0]
+    if not len(top):
+        return np.zeros(tile.shape[:2], bool)
+    head = np.zeros(tile.shape[:2], bool)
+    head[top.min():top.min() + 17, TILE // 2 - 10:TILE // 2 + 11] = True
+    return hilt(tile) & head & ~ndimage.binary_dilation(hilt(code), np.ones((3, 3)), 2)
+
+
+def clean(code, tile):
+    """The picture with those few pixels painted over in the commonest colour beside them, the outline aside."""
+    bad, out = stains(code, tile), tile.copy()
+    for y, x in zip(*np.nonzero(bad)):
+        near = [tuple(tile[b, a]) for b in range(max(0, y - 1), y + 2) for a in range(max(0, x - 1), min(TILE, x + 2))
+                if solid(tile)[b, a] and not bad[b, a] and tile[b, a, :3].astype(int).sum() > 120]
+        if near:
+            out[y, x] = max(set(near), key=near.count)
+    return out
 
 
 def feet(tile):
@@ -202,7 +244,15 @@ def keep(path, tries):
     json.dump(tries, open(path, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 
 
-def one(hero, work, skill, view, action, held):
+def film(hero, clip, first, last, prompt, length, seed):
+    """One clip asked for and turned into game pixels."""
+    subprocess.run([sys.executable, os.path.join(HERE, "wan_motion.py"), clip, first, last, prompt, str(length), str(seed)], check=True,
+                   env={**os.environ, "SIZE": str(TILE * CELL)})
+    return pixels(hero, None, os.path.join(clip, f"s{seed}"), os.path.join(clip, "px"))
+
+
+def one(hero, work, skill, view, a):
+    action, held, via, low, key = a["action"], *(int(a.get(k) or 0) for k in ("held", "via", "low", "key"))
     code, frames = tiles(os.path.join(hero, "code", view, skill + ".png")), frames_of(hero, skill)
     name = f"{view}_{skill}"
     path, tries = note(work, name)
@@ -211,22 +261,47 @@ def one(hero, work, skill, view, action, held):
     prompt = os.path.join(work, name, "prompt.txt")
     os.makedirs(os.path.join(work, name), exist_ok=True)
     for number in range(len(tries), MOST):
-        how, length, seed = TRIES[number]
+        how, length, seed = (VIA_TRIES if via else KEY_TRIES if key else TRIES)[number]
         if how == "after" and not held:
             how = "round"
             seed += 20
-        # The words of the blow would only confuse a clip that begins after it.
-        said = action if how != "after" else ("He holds this stance for a moment, his weight settling, then slowly and "
-            "smoothly lowers the sword, slides it back into the scabbard at his hip, and comes to rest standing.")
-        open(prompt, "w", encoding="utf-8").write(" ".join((LOOKS, VIEWS[view], said, KEEP, GROUND)))
-        first = still(code[held if how == "after" else 0], os.path.join(work, name, how + "_first.png"))
-        last = still(code[-1], os.path.join(work, name, how + "_last.png")) if how != "free" else "-"
+        late = how in ("after", "via", "key")
         clip = os.path.join(work, name, f"clip{number + 1:02d}")
-        subprocess.run([sys.executable, os.path.join(HERE, "wan_motion.py"), clip, first, last, prompt, str(length), str(seed)], check=True,
-                       env={**os.environ, "SIZE": str(TILE * CELL)})
-        video = pixels(hero, work, os.path.join(clip, f"s{seed}"), os.path.join(clip, "px"))
-        made, chosen = bake(code, video, held if how == "after" else 1)
-        faults, mark = measure(code, made, frames, held if how == "after" else 1)
+        def words(said):
+            open(prompt, "w", encoding="utf-8").write(" ".join((LOOKS, VIEWS[view], said, KEEP, GROUND)))
+        first = still(code[held if late else 0], os.path.join(work, name, how + "_first.png"))
+        last = still(code[-1], os.path.join(work, name, how + "_last.png")) if how != "free" else "-"
+        if how == "via":
+            before = still(code[via - 1], os.path.join(work, name, "via_before.png"))
+            middle = still(code[via], os.path.join(work, name, "via_middle.png"))
+            words("He holds this stance for a moment, his weight settling, then slowly and smoothly brings the sword in close to himself, "
+                  "drawing his feet together under him. The blade keeps its full length and stays in sight the whole time.")
+            # With held at via itself the code's own frames go up to the sheathing, and there is no first clip.
+            video = film(hero, os.path.join(clip, "a"), first, before, prompt, VIA_FIRST, seed) if held < via else []
+            sheathed = "The blade is inside the scabbard at his hip and stays hidden. "
+            home = "His hand pushes the hilt slowly and smoothly back to the hip until the guard clicks home, "
+            if low:
+                bent = still(code[low], os.path.join(work, name, "via_low.png"))
+                words(sheathed + home + "while his knees bend and he sinks into a low crouch with his head bowed, and stays there.")
+                video += film(hero, os.path.join(clip, "b"), middle, bent, prompt, length - 8, seed)
+                words(sheathed + "He stays crouched for a moment, then his knees straighten slowly and smoothly and he comes to rest standing.")
+                video += film(hero, os.path.join(clip, "c"), bent, last, prompt, VIA_FIRST, seed)
+            else:
+                words(sheathed + home + "then his knees straighten and he comes to rest standing.")
+                video += film(hero, os.path.join(clip, "b"), middle, last, prompt, length, seed)
+        elif how == "key":
+            pose = still(code[key], os.path.join(work, name, "key_pose.png"))
+            words(a["there"])
+            video = film(hero, os.path.join(clip, "a"), first, pose, prompt, length, seed)
+            words(a["back"])
+            video += film(hero, os.path.join(clip, "b"), pose, last, prompt, length, seed)[1:]
+        else:
+            # The words of the blow would only confuse a clip that begins after it.
+            words(action if how != "after" else ("He holds this stance for a moment, his weight settling, then slowly and "
+                  "smoothly lowers the sword, slides it back into the scabbard at his hip, and comes to rest standing."))
+            video = film(hero, clip, first, last, prompt, length, seed)
+        made, chosen = bake(code, video, held if late else 1)
+        faults, mark = measure(code, made, frames, held if late else 1)
         join(made).save(os.path.join(clip, "made.png"))
         sheet(code, made, os.path.join(hero, "looks", f"{name}_{number + 1:02d}.png"))
         tries.append({"try": number + 1, "how": how, "seed": seed, "mark": mark, "faults": faults})
@@ -277,7 +352,7 @@ if __name__ == "__main__":
         for view in views:
             for skill in skills:
                 try:
-                    one(hero, work, skill, view, actions[skill]["action"], int(actions[skill]["held"]))
+                    one(hero, work, skill, view, actions[skill])
                 except subprocess.CalledProcessError as error:
                     print(view, skill, "stopped:", error, flush=True)
                 report(hero, work, actions)
