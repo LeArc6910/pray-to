@@ -90,16 +90,20 @@ namespace Game.Core.Tests
         [Test]
         public void TheQuestionsOpenWithTheirStepAndStayTheUnaskedFirst()
         {
-            var maren = Tales.Shipped.Character(Maren);
-            var step = Tales.Shipped.Step(Step23);
+            // The two of the wraith's step alone, so that what is written later for the same people changes nothing here.
+            const string two = "id,who,step,ask,lines,when\nsinking,harbor_master,23,그 밤에는?,말,\nwraith,harbor_master,23,무섭지 않아?,말,!boss:crown_wraith\n";
+            var tale = Read(asks: two);
+            Assert.IsEmpty(tale.Errors, string.Join("\n", tale.Errors));
+            var maren = tale.Character(Maren);
+            var step = tale.Step(Step23);
             var none = new HashSet<string>();
-            string[] Of(StoryPast past, ICollection<string> asked, StoryStep hearing = null) => Tales.Shipped.AsksOf(maren, past, asked, hearing).Select(a => a.Id).ToArray();
+            string[] Of(StoryPast past, ICollection<string> asked, StoryStep hearing = null) => tale.AsksOf(maren, past, asked, hearing).Select(a => a.Id).ToArray();
             CollectionAssert.IsEmpty(Of(Past(Step23), none), "not yet told of the wraith");
-            CollectionAssert.AreEqual(new[] { "maren_sinking", "maren_wraith" }, Of(Past(Step23), none, step), "being told just now");
-            CollectionAssert.AreEqual(new[] { "maren_sinking", "maren_wraith" }, Of(Past(Step23, true), none));
-            CollectionAssert.AreEqual(new[] { "maren_sinking", "maren_wraith" }, Of(Past(Step23, true), new HashSet<string> { "maren_sinking" }), "asked ones stay");
-            CollectionAssert.AreEqual(new[] { "maren_sinking" }, Of(Past(Step23 + 1, false, Wraith), none), "nobody fears it once it is gone");
-            Assert.IsEmpty(Tales.Shipped.AsksOf(Tales.Shipped.Character(Ida), Past(Step23, true), none));
+            CollectionAssert.AreEqual(new[] { "sinking", "wraith" }, Of(Past(Step23), none, step), "being told just now");
+            CollectionAssert.AreEqual(new[] { "sinking", "wraith" }, Of(Past(Step23, true), none));
+            CollectionAssert.AreEqual(new[] { "sinking", "wraith" }, Of(Past(Step23, true), new HashSet<string> { "sinking" }), "asked ones stay");
+            CollectionAssert.AreEqual(new[] { "sinking" }, Of(Past(Step23 + 1, false, Wraith), none), "nobody fears it once it is gone");
+            Assert.IsEmpty(tale.AsksOf(tale.Character(Ida), Past(Step23, true), none));
 
             // Five to ask: the three not asked yet show, in the sheet's order.
             var many = Read(asks: "id,who,step,ask,lines\n" + string.Concat(Enumerable.Range(1, 5).Select(i => $"q{i},harbor_master,23,물음{i}?,답{i}\n")));
@@ -222,6 +226,106 @@ namespace Game.Core.Tests
             Assert.AreEqual(2, before.Where(s => s.Length > 0).Distinct().Count());
             Assert.AreEqual(2, after.Where(s => s.Length > 0).Distinct().Count());
             Assert.IsEmpty(before.Intersect(after).Where(s => s.Length > 0));
+        }
+
+        // What chapters 1 to 4 say (Docs/StoryReview.md 7절 5번, 2026-12-27).
+
+        // The steps of chapters 1 to 4 and the side stories told beside them.
+        static bool Early(StoryStep step) => step.Index < 28 || step.Index == 33;
+
+        // Every way through the two questions of chapters 3 and 4: not answered yet, and each answer.
+        static IEnumerable<Dictionary<int, int>> Ways()
+        {
+            foreach (int told in new[] { -1, 0, 1 })
+                foreach (int stood in new[] { -1, 0, 1, 2 })
+                {
+                    var way = new Dictionary<int, int>();
+                    if (told >= 0) way[8] = told;
+                    if (stood >= 0) way[24] = stood;
+                    yield return way;
+                }
+        }
+
+        static string Bare(string text) => StoryMood.Split(text).Text;
+
+        [Test]
+        public void ATalkOfTheFirstFourChaptersStaysShort()
+        {
+            foreach (var step in Tales.Shipped.Steps.Where(Early))
+            {
+                foreach (var (_, text, _) in step.Lines) Assert.LessOrEqual(Bare(text).Length, 45, $"{step.Index + 1}: {text}");
+                foreach (var way in Ways()) Assert.That(step.LinesFor(way).Count, Is.InRange(2, 7), $"step {step.Index + 1}");
+                // The last line is said again to one who comes back, so it is for all; 19 ends with a word to the answer given.
+                if (step.Index != 18) Assert.IsNull(step.Lines.Last().When, $"step {step.Index + 1}");
+            }
+            foreach (var ask in Tales.Shipped.Asks) Assert.That(ask.Lines.Count, Is.InRange(2, 5), ask.Id);
+        }
+
+        [Test]
+        public void EveryoneMetInTheFirstFourChaptersMayBeAskedSomething()
+        {
+            var past = Past(28);
+            foreach (var who in Tales.Shipped.Steps.Where(s => Early(s) && s.Who != null).Select(s => s.Who.Id).Append("mina").Append("lu").Append("demon_watch").Append("captain").Distinct())
+                Assert.IsTrue(Tales.Shipped.Asks.Any(a => a.Who.Id == who && Early(a.Step)), who);
+            // Nobody is left with nothing to ask once the four chapters are behind.
+            foreach (string who in Tales.Shipped.Asks.Select(a => a.Who.Id).Distinct())
+                Assert.IsNotEmpty(Tales.Shipped.AsksOf(Tales.Shipped.Character(who), past, null), who);
+        }
+
+        [Test]
+        public void SomeoneOfEveryTownHasAWordWhateverHasPassed()
+        {
+            var kinds = TownsfolkSheet.Parse(Tale(TownsfolkSheet.File), null, Tales.Shipped, Bosses.Shipped);
+            foreach (var kind in kinds)
+                foreach (var past in Enumerable.Range(0, 29).SelectMany(step => new[] { Past(step), Past(step, true, Bosses.Shipped.Fights.Select(b => b.Id).ToArray()) }))
+                    Assert.IsTrue(kind.Says.Any(s => s.When == null || s.When.Holds(past)), $"{kind.Place} {kind.Id}");
+        }
+
+        // Everything one may hear outside the talk that gives a step, with that much of the story done.
+        static IEnumerable<string> HeardAt(StoryPast past, StoryStep hearing)
+        {
+            foreach (var who in Tales.Shipped.Characters)
+                foreach (var (text, when) in who.Lines)
+                    if (when == null || when.Holds(past)) yield return Bare(text);
+            foreach (var ask in Tales.Shipped.Asks.Where(a => a.OpenTo(a.Who, past, hearing)))
+            {
+                yield return ask.Question;
+                foreach (var (_, text, _) in ask.LinesFor(past)) yield return Bare(text);
+            }
+        }
+
+        [Test]
+        public void NothingAskedGivesAwayWhatIsToldLater()
+        {
+            // The step (its number) that tells it, and the words that would give it away before.
+            var later = new[]
+            {
+                (7, new[] { "루가 마왕", "마왕 루", "루는 마왕" }), (30, new[] { "문지기" }), (35, new[] { "봉인" }), (36, new[] { "시구레" }),
+                (42, new[] { "거신" }), (53, new[] { "포식자" }),
+            };
+            // The order the story is told in: 34 comes between 22 and 23.
+            foreach (var (told, words) in later)
+                foreach (var step in Tales.Shipped.Steps.Where(s => Early(s) && s.Chain.Length == 0 && (s.Index < told - 1 || s.Index == 33)))
+                {
+                    if (step.Index == 33 && told < 22) continue;
+                    var past = new StoryPast(Tales.Shipped, step.Index, true, SidesDone.ToDictionary(c => c.Item1, c => c.Item2), new HashSet<string>(), new Dictionary<int, int>(), null);
+                    foreach (string text in HeardAt(past, step))
+                        foreach (string word in words) StringAssert.DoesNotContain(word, text, $"at step {step.Index + 1}, told at {told}");
+                }
+        }
+
+        [Test]
+        public void NothingAskedOrOverheardTellsHowABossOfTheFirstFourChaptersIsWoken()
+        {
+            // What only the hints tell (Docs/BossEncounters.md 4.2절), after the player has asked for them.
+            string[] ways = { "문양을 밟", "발판", "첨탑을", "알을 깨", "군기", "옛 등불을", "등불 셋", "촛대", "차례로", "꾸러미를 놓", "받침" };
+            var kinds = TownsfolkSheet.Parse(Tale(TownsfolkSheet.File), null, Tales.Shipped, Bosses.Shipped);
+            var texts = Tales.Shipped.Asks.SelectMany(a => a.Lines.Select(l => l.Text).Append(a.Question))
+                .Concat(Tales.Shipped.Characters.SelectMany(c => c.Lines.Select(l => l.Text)))
+                .Concat(Tales.Shipped.Steps.Where(Early).SelectMany(s => s.Lines.Select(l => l.Text)))
+                .Concat(kinds.SelectMany(k => k.Says.Select(s => s.Text)));
+            foreach (string text in texts)
+                foreach (string way in ways) StringAssert.DoesNotContain(way, text);
         }
     }
 }

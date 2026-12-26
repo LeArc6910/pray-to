@@ -9157,9 +9157,9 @@ async function talkbox(browser) {
     s = await settle(t => t.talkAsks);
     await game.wait(1800);
     const doing = await game.allText();
-    check(/그 배가 가라앉던 밤에는\?/.test(s.talkAsks) && /망령이 무섭지 않아\?/.test(s.talkAsks) && !s.talkSkip, `${profileName}: 할 일 줄로 가고 물음이 둘 (${s.talkAsks})`);
+    check(/피난민은 얼마나 날랐어\?/.test(s.talkAsks) && /그 배가 가라앉던 밤에는\?/.test(s.talkAsks) && /망령이 무섭지 않아\?/.test(s.talkAsks) && !s.talkSkip, `${profileName}: 할 일 줄로 가고 물음이 셋 (${s.talkAsks})`);
     check(/망령/.test(doing), `${profileName}: 건너뛰어도 할 일을 말한다`);
-    await game.shot(`talkbox-asks-${profileName}`, '건너뛴 뒤: 할 일과 더 묻기 둘, [알겠다]');
+    await game.shot(`talkbox-asks-${profileName}`, '건너뛴 뒤: 할 일과 더 묻기 셋, [알겠다]');
     check(await game.press('망령이 무섭지 않아?'), `${profileName}: 물음을 누른다`);
     await game.wait(1600);
     await game.shot(`talkbox-answer-${profileName}`, '물음의 답');
@@ -9218,6 +9218,34 @@ async function talkbox(browser) {
       await game.send('journey 24');
       await game.wait(6000);
       await says(false, 'after');
+    }
+
+    // Others of the first four chapters (Docs/StoryReview.md 7절 5번): three to ask each, and the answer's longest line whole.
+    await game.send('journey 8 taken');
+    for (const [id, name, ask, longest] of [
+      ['queen', '세라핀', '전쟁은 왜 시작됐어?', '루미나는 무릎 꿇지 않는다고'], ['hero', '카일', '마지막 날 무슨 일이 있었어?', '문을 열고 나니 벨 것이 없더군'],
+      ['lu', '루', '무서운 꿈은 어떤 꿈이야?', '울고 있는데 왜 우는지'], ['demon_elder', '우르', '이 둥지는 어떤 곳이야?', '칼을 든 적도 없는'],
+    ]) {
+      await game.send(`clear; heal; goto person ${id}`);
+      await game.wait(1500);
+      if (!check(await game.press(new RegExp(`${name}.*말하기`)), `${profileName}: ${name}에게 [말하기]`)) continue;
+      await game.wait(600);
+      for (let i = 0; i < 8 && !(await game.state()).talkAsks && (await game.press('다음', undefined, { quiet: true })); i++) await game.wait(500);
+      s = await settle(q => q.talkAsks);
+      await game.wait(2000);
+      check((s.talkAsks || '').includes(ask) && (s.talkAsks.match(/\?/g) || []).length === 3, `${profileName}: ${name}의 물음 셋 (${s.talkAsks})`);
+      await game.shot(`talkbox-asks-${id}-${profileName}`, `${name}의 물음`);
+      if (!check(await game.press(ask), `${profileName}: "${ask}"`)) continue;
+      let seen = false;
+      for (let i = 0; i < 6 && !seen; i++) {
+        await game.wait(2600);
+        seen = (await game.allText()).includes(longest);
+        if (seen) await game.shot(`talkbox-answer-${id}-${profileName}`, `${name}의 긴 답`);
+        else if (!(await game.press('다음', undefined, { quiet: true }))) break;
+      }
+      check(seen, `${profileName}: ${name}의 긴 답이 다 보인다`);
+      await game.send('skiptalk');
+      await game.wait(500);
     }
     await game.context.close();
   }
