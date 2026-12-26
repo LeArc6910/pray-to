@@ -12,19 +12,37 @@ namespace Game.Client
         {
             public float X0, Y0, R0, X1, Y1, R1, Z, Light;
             public (float X, float Y)[] Points;
+            public Rgba[] Ramp;
         }
 
         readonly List<Part> _parts = new List<Part>();
         readonly float _scale;
+        Rgba[] _ramp;
+        float _left, _top;
 
         // Everything after is given in units of this many pixels.
         public FxSculpture(float scale) => _scale = scale;
+
+        // Everything after is moved by this much: room over a head for a raised arm, or beside it.
+        public FxSculpture At(float x, float y)
+        {
+            _left = x;
+            _top = y;
+            return this;
+        }
+
+        // Everything after is of these colours (gold on a knight of steel); null for those given to Draw.
+        public FxSculpture Of(Rgba[] ramp)
+        {
+            _ramp = ramp;
+            return this;
+        }
 
         // A limb from one round end to the other. Z is how near it is; light makes it paler or (below nought) darker.
         public FxSculpture Limb(float x0, float y0, float r0, float x1, float y1, float r1, float z = 0, float light = 0)
         {
             float s = _scale;
-            _parts.Add(new Part { X0 = x0 * s, Y0 = y0 * s, R0 = r0 * s, X1 = x1 * s, Y1 = y1 * s, R1 = r1 * s, Z = z * s, Light = light });
+            _parts.Add(new Part { X0 = (x0 + _left) * s, Y0 = (y0 + _top) * s, R0 = r0 * s, X1 = (x1 + _left) * s, Y1 = (y1 + _top) * s, R1 = r1 * s, Z = z * s, Light = light, Ramp = _ramp });
             return this;
         }
 
@@ -34,8 +52,8 @@ namespace Game.Client
         public FxSculpture Plate(float z, float light, params float[] xy)
         {
             var points = new (float, float)[xy.Length / 2];
-            for (int i = 0; i < points.Length; i++) points[i] = (xy[2 * i] * _scale, xy[2 * i + 1] * _scale);
-            _parts.Add(new Part { Points = points, Z = z * _scale, Light = light });
+            for (int i = 0; i < points.Length; i++) points[i] = ((xy[2 * i] + _left) * _scale, (xy[2 * i + 1] + _top) * _scale);
+            _parts.Add(new Part { Points = points, Z = z * _scale, Light = light, Ramp = _ramp });
             return this;
         }
 
@@ -60,8 +78,8 @@ namespace Game.Client
         }
 
         // The picture. From fade (a share of the height) down it goes to nothing; rim is how strongly its outline burns; worn
-        // (0 to 1) how far it has come apart.
-        public PixelImage Draw(Rgba[] r, int width, int height, float fade = 0.7f, float rim = 1, float worn = 0, float solid = 0.95f)
+        // (0 to 1) how far it has come apart; glow, the colours its outline burns in if not its own.
+        public PixelImage Draw(Rgba[] r, int width, int height, float fade = 0.7f, float rim = 1, float worn = 0, float solid = 0.95f, Rgba[] glow = null)
         {
             var image = new PixelImage(width, height);
             var owner = new int[width * height];
@@ -122,6 +140,7 @@ namespace Game.Client
                     int at = y * width + x, one = owner[at];
                     if (one == 0) continue;
                     if (worn > 0 && PixelNoise.Value(x / 4, y / 4, 241) * 0.75f + PixelNoise.Value(x, y, 242) * 0.25f < worn) continue;
+                    var own = _parts[one - 1].Ramp ?? r;
                     bool edge = false, seam = false;
                     float up = 0;
                     for (int k = 0; k < 4; k++)
@@ -131,9 +150,9 @@ namespace Game.Client
                         else if (other != one && depth[ny * width + nx] > depth[at] + 1.5f) seam = true;
                     }
                     if (!edge && rim > 0 && (Of(x, y - 2) == 0 || Of(x - 2, y) == 0)) light[at] += 0.35f * rim;
-                    if (edge && rim > 0) SkillFxArt.Soft(image, x, y, r[up > 0 ? 0 : 1], left * rim);
-                    else if (seam) SkillFxArt.Soft(image, x, y, r[4], left * solid);
-                    else SkillFxArt.Soft(image, x, y, SkillFxArt.Shade5(r, 0.98f - light[at], x, y), left * solid);
+                    if (edge && rim > 0) SkillFxArt.Soft(image, x, y, (glow ?? own)[up > 0 ? 0 : 1], left * rim);
+                    else if (seam) SkillFxArt.Soft(image, x, y, own[4], left * solid);
+                    else SkillFxArt.Soft(image, x, y, SkillFxArt.Shade5(own, 0.98f - light[at], x, y), left * solid);
                 }
             }
             return image;

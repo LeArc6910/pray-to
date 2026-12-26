@@ -66,7 +66,7 @@ namespace Game.Client
                 UnityEngine.Random.InitState(1);
                 var stage = new Stage(data, classId, portrait ? narrow : wide, portrait ? wide : narrow);
                 var film = stage.Film(id);
-                if (options.ContainsKey("--measure")) Tell(id, film, stage, far);
+                if (options.ContainsKey("--measure")) Tell(id, film, stage, data.Classes.Skills.First(s => s.Id == id).Level, far);
                 else if (sheet) Sheet(film, stage.Width, stage.Height, every, options, Path.Combine(folder, id + ".png"));
                 else Mp4(film, stage.Width, stage.Height, Path.Combine(folder, id + (portrait ? "_portrait" : "") + ".mp4"));
                 if (!options.ContainsKey("--measure")) Console.WriteLine($"{id}: {film.Count} frames, most {stage.MostStamps} stamps, {clock.Elapsed.TotalSeconds:0.0}s");
