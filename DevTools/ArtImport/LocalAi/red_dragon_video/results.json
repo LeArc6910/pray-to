@@ -174,9 +174,11 @@
  },
  "dragon_breath": {
   "title": "불숨: 목을 젖혔다가 내뿜는 자세",
-  "state": "눈 점검",
+  "state": "다시",
   "picked": 1,
-  "missing": [],
+  "missing": [
+   "눈: 내뿜는 순간 주둥이가 앞이 아니라 땅을 향하고, 버티지 않고 바로 돌아온다"
+  ],
   "tries": [
    {
     "try": 1,
@@ -187,7 +189,8 @@
     "size": "1008x864",
     "seconds": 203,
     "mark": 1.0,
-    "faults": []
+    "faults": [],
+    "eye": "눈: 내뿜는 순간 주둥이가 앞이 아니라 땅을 향하고, 버티지 않고 바로 돌아온다"
    }
   ]
  },
@@ -213,11 +216,82 @@
  },
  "stun": {
   "title": "기절: 주저앉음",
-  "state": "아직"
+  "state": "합격",
+  "picked": 1,
+  "missing": [],
+  "tries": [
+   {
+    "try": 1,
+    "how": "back",
+    "frames": 49,
+    "seed": 11,
+    "cell": 3,
+    "size": "1008x864",
+    "seconds": 221,
+    "mark": 1.0,
+    "faults": [],
+    "eye": "ok"
+   }
+  ]
  },
  "fall": {
   "title": "쓰러짐",
-  "state": "아직"
+  "state": "눈 점검",
+  "picked": 4,
+  "missing": [],
+  "tries": [
+   {
+    "try": 1,
+    "how": "free",
+    "frames": 65,
+    "seed": 11,
+    "cell": 3,
+    "size": "1008x864",
+    "seconds": 205,
+    "mark": 0.967,
+    "faults": [
+     "발 높이가 원본에서 벗어난 거리"
+    ]
+   },
+   {
+    "try": 2,
+    "how": "free",
+    "frames": 65,
+    "seed": 12,
+    "cell": 3,
+    "size": "1008x864",
+    "seconds": 179,
+    "mark": 0.892,
+    "faults": [
+     "발 높이가 원본에서 벗어난 거리",
+     "몸에서 떨어진 조각"
+    ]
+   },
+   {
+    "try": 3,
+    "how": "free",
+    "frames": 65,
+    "seed": 13,
+    "cell": 3,
+    "size": "1008x864",
+    "seconds": 179,
+    "mark": 0.95,
+    "faults": [
+     "발 높이가 원본에서 벗어난 거리"
+    ]
+   },
+   {
+    "try": 4,
+    "how": "chain",
+    "frames": 65,
+    "seed": 11,
+    "cell": 3,
+    "size": "1008x864",
+    "seconds": 185,
+    "mark": 1.0,
+    "faults": []
+   }
+  ]
  },
  "enter": {
   "title": "등장: 웅크렸다가 날개를 펴고 서기(거꾸로 만든다)",
