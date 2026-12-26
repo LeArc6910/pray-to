@@ -214,6 +214,8 @@ namespace Game.Client
             for (int at = Piece; at < text.Length; at += Piece) Debug.Log("[playtest]+" + text.Substring(at, Math.Min(Piece, text.Length - at)));
         }
 
+        static bool Ally(string[] words) => words[words.Length - 1] == "ally";
+
         static int Int(string text) => int.Parse(text, CultureInfo.InvariantCulture);
 
         static float Float(string text) => float.Parse(text, CultureInfo.InvariantCulture);
@@ -348,9 +350,10 @@ namespace Game.Client
                     return null;
                 case "blast":
                     // blast <skill> <dx> <dy> <radius in tiles>: that skill's landing put beside the player, as its
-                    // projectile would leave it (WorldView.StageBlast, E3 of Docs/EffectsRework.md). Hold its age with fxhold.
+                    // projectile would leave it (WorldView.StageBlast, E3 of Docs/EffectsRework.md). A last word "ally"
+                    // makes it another player's; so for hit and castfx. Hold its age with fxhold.
                     if (root.View == null) return "no view";
-                    root.View.StageBlast(words[1], player.Position + new Vec2(Float(words[2]), Float(words[3])), Float(words[4]));
+                    root.View.StageBlast(words[1], player.Position + new Vec2(Float(words[2]), Float(words[3])), Float(words[4]), !Ally(words));
                     return null;
                 case "hit":
                     // hit <plain|fire|cold|bolt|poison|crystal|sand|stone|water|void> <dx> <dy> [degrees] [amount] [strong|added|mine]:
@@ -361,14 +364,21 @@ namespace Game.Client
                     if (!Enum.TryParse<HitElement>(words[1], true, out var hitElement)) return $"no element '{words[1]}'";
                     string hitHow = words.Length > 6 ? words[6] : "";
                     root.View.StageHit(hitElement, player.Position + new Vec2(Float(words[2]), Float(words[3])), words.Length > 4 ? Float(words[4]) : 0,
-                        hitHow == "strong", words.Length > 5 ? Int(words[5]) : 0, hitHow == "added", hitHow == "mine");
+                        hitHow == "strong", words.Length > 5 ? Int(words[5]) : 0, hitHow == "added", hitHow == "mine", Ally(words));
                     return null;
                 case "castfx":
                     // castfx <skill> <dx> <dy> <radius in tiles> [degrees]: that skill's own effect put beside the
                     // player as if cast there (WorldView.StageCast, E4 of Docs/EffectsRework.md). Hold its age with fxhold.
                     if (root.View == null) return "no view";
-                    root.View.StageCast(words[1], player.Position + new Vec2(Float(words[2]), Float(words[3])), Float(words[4]), words.Length > 5 ? Float(words[5]) * Mathf.Deg2Rad : 0);
+                    root.View.StageCast(words[1], player.Position + new Vec2(Float(words[2]), Float(words[3])), Float(words[4]), words.Length > 5 && words[5] != "ally" ? Float(words[5]) * Mathf.Deg2Rad : 0, !Ally(words));
                     return null;
+                case "fxalpha":
+                    // fxalpha <mine|ally> <0..100>: how strongly this player's or the others' effects are drawn, as the
+                    // settings page has it (Settings.MyFx, WorldView.FxInk).
+                    if (words[1] == "mine") Settings.MyFx = Int(words[2]);
+                    else if (words[1] == "ally") Settings.AllyFx = Int(words[2]);
+                    else return $"no effects of '{words[1]}'";
+                    return $"ok fxalpha {Settings.MyFx} {Settings.AllyFx}";
                 case "fxhold":
                     // fxhold <seconds|off>: skill effects stop at that age, for a picture of one phase (Docs/SkillEffects.md).
                     Feel.SkillFxHold = words[1] == "off" ? -1 : Float(words[1]);
@@ -3296,7 +3306,7 @@ namespace Game.Client
             json.Field("screen", $"{Ui.Width:0}x{Ui.Height:0}");
             // Device pixels a point and the menu's "UI 크기" (Ui.PointScale), and the safe area's edges in points (none
             // in a browser; a test may stand one in, "inset" below).
-            json.Field("uiScale", Ui.Scale).Field("uiSize", Settings.UiSize).Field("inset", Ui.Inset.ToString());
+            json.Field("uiScale", Ui.Scale).Field("uiSize", Settings.UiSize).Field("myFx", Settings.MyFx).Field("allyFx", Settings.AllyFx).Field("inset", Ui.Inset.ToString());
             // How many times leaving the page or app (a hidden tab, the window's focus) saved the game (GameRoot.SaveOnLeaving).
             json.Field("leaveSaves", root.LeaveSaves);
             json.Field("touch", Controls.UsingTouch);
@@ -4012,6 +4022,9 @@ namespace Game.Client
                 json.Field("blastPieces", root.BlastPieces);
                 json.Field("bossFx", root.BossFxCount);
                 json.Field("bossFxPieces", root.BossFxPieces);
+                json.Field("playerFxPieces", root.PlayerFxPieces);
+                json.Field("playerFxStrongest", root.PlayerFxStrongest);
+                json.Field("bossFxStrongest", root.BossFxStrongest);
                 json.Field("hitFx", root.HitFxCount);
                 json.Field("hitFxPieces", root.HitFxPieces);
                 json.Field("hitFxAll", root.HitFxAll);

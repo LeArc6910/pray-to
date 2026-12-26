@@ -17,6 +17,8 @@ namespace Game.Client
             public Vector3 At;
             public float Age;
             public float Alpha;
+            // None for the bosses' own; a player's when it is their fire going off (Explode).
+            public FxBy By;
         }
 
         readonly List<BossEffect> _bossFx = new List<BossEffect>();
@@ -59,7 +61,7 @@ namespace Game.Client
         {
             if (_bossFx.Count >= FxMostAlive) return;
             context.Seed = ++_fxSeed & 0xFFFF;
-            _bossFx.Add(new BossEffect { Fx = fx, Context = context, At = at, Age = age, Alpha = alpha });
+            _bossFx.Add(new BossEffect { Fx = fx, Context = context, At = at, Age = age, Alpha = alpha, By = _by });
         }
 
         // What comes down onto a boss's warning while it fills, gathered here and drawn with the rest.
@@ -129,7 +131,7 @@ namespace Game.Client
         // Every piece of the bosses' effects for this frame.
         void DrawBossFx(float deltaTime)
         {
-            int most = 0;
+            int most = 0, first = _fxUsed;
             foreach (var draw in _bossDraws)
             {
                 _fxStamps.Clear();
@@ -152,10 +154,11 @@ namespace Game.Client
                 }
                 most = Mathf.Max(most, Pieces(_fxStamps));
                 CountFinisherFx(fx.Fx, _fxStamps);
-                EmitFx(fx.At, fx.Alpha, null);
+                EmitInked(fx.At, fx.Alpha, null, fx.By);
             }
             most = Mathf.Max(most, DrawAshes(deltaTime));
             BossFxPieces = most;
+            BossFxStrongest = StrongestFrom(first);
         }
 
         static int Pieces(List<FxStamp> stamps)

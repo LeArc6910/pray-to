@@ -1325,6 +1325,11 @@ namespace Game.Client
             // 60 or 30 frames a second, on a phone's own build only (FrameRate).
             if (FrameRate.Choosable && SettingRow(Strings.T("menu.frames", "프레임"), Settings.SmoothFrames ? "60" : "30")) Later(() => Settings.SmoothFrames = !Settings.SmoothFrames);
             if (SettingRow(Strings.T("menu.shake", "화면 흔들림"), Strings.OnOff(Settings.ScreenShake))) Later(() => Settings.ScreenShake = !Settings.ScreenShake);
+            // The players' own effects fainter, so that a boss's telegraphs show through them (WorldView.FxInk): each
+            // press a step fainter, and from none back to full.
+            if (SettingRow(Strings.T("menu.fx_mine", "내 이펙트 진하기"), Settings.MyFx + "%")) Later(() => Settings.MyFx = Settings.NextFx(Settings.MyFx));
+            if (SettingRow(Strings.T("menu.fx_ally", "동료 이펙트 진하기"), Settings.AllyFx + "%")) Later(() => Settings.AllyFx = Settings.NextFx(Settings.AllyFx));
+            PageNote(Strings.T("menu.fx_note", "이펙트 진하기: 낮추면 보스 예고가 잘 보인다. 보스와 몬스터의 이펙트는 그대로다. 0%여도 장판 자리, 보호막, 소환수는 옅게 남는다"));
             if (SettingRow(Strings.T("menu.bossintro", "보스 등장 연출"), Strings.OnOff(Settings.BossIntro))) Later(() => Settings.BossIntro = !Settings.BossIntro);
             // Canopies and roofs fading while someone is behind them (WorldView's standing layer, 묶음 B0).
             if (SettingRow(Strings.T("menu.fade", "물체 뒤 흐리게"), Strings.OnOff(Settings.FadeBehind))) Later(() => Settings.FadeBehind = !Settings.FadeBehind);

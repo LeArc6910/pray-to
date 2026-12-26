@@ -14,6 +14,7 @@ namespace Game.Client
             public Vector3 At;
             public float Age, Dir, Alpha;
             public HitElement Element;
+            public FxBy By;
             public FxRamp Ramp;
             public FxRamp? Star;
             public bool Strong, Thin;
@@ -48,7 +49,7 @@ namespace Game.Client
             if (!Feel.Impact || _hitSparks.Count >= HitFxMostAlive) return;
             _hitSparks.Add(new HitSpark
             {
-                At = at, Element = element, Ramp = ramp, Star = star, Dir = degrees, Strong = strong, Alpha = alpha,
+                At = at, Element = element, Ramp = ramp, Star = star, Dir = degrees, Strong = strong, Alpha = alpha, By = _by,
                 Thin = _hitSparks.Count >= HitFxThinOver, Seed = ++_hitSeed & 0xFFFF,
             });
         }
@@ -69,7 +70,7 @@ namespace Game.Client
                     continue;
                 }
                 int before = _fxUsed;
-                EmitFx(hit.At, hit.Alpha, null);
+                EmitInked(hit.At, hit.Alpha, null, hit.By);
                 most = Mathf.Max(most, _fxUsed - before);
                 all += _fxUsed - before;
             }
@@ -206,10 +207,12 @@ namespace Game.Client
 
         // A blow put on the floor by hand for the playtests' pictures (the command hit): the same effect and number a
         // real one gets. strong: a crit (gold star, big number). amount 0: no number. mine: struck oneself (red).
-        public void StageHit(HitElement element, Vec2 at, float degrees, bool strong, int amount, bool added, bool mine)
+        public void StageHit(HitElement element, Vec2 at, float degrees, bool strong, int amount, bool added, bool mine, bool ally = false)
         {
+            _by = ally ? FxBy.Ally : mine ? FxBy.None : FxBy.Mine;
             var place = new Vector3(at.X, at.Y, 0);
             AddHitFx(place, element, HitFx.RampOf(element), added ? (FxRamp?)null : mine ? FxRamp.Danger : strong ? FxRamp.Gold : FxRamp.Steel, degrees, strong, 1);
+            _by = FxBy.None;
             if (amount <= 0) return;
             var tag = element == HitElement.Fire ? SkillTag.Fire : element == HitElement.Cold ? SkillTag.Cold : element == HitElement.Bolt ? SkillTag.Lightning : SkillTag.None;
             var color = mine ? HurtNumber : added && tag != SkillTag.None ? Palette.Of(tag) : strong ? CritNumber : Color.white;

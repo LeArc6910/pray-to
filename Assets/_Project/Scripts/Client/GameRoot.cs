@@ -219,6 +219,10 @@ namespace Game.Client
         // The bosses' own effects (WorldView.BossFx.cs, E6): how many run and the most pieces one laid last frame.
         internal int BossFxCount => _view?.BossFxCount ?? 0;
         internal int BossFxPieces => _view?.BossFxPieces ?? 0;
+        // The players' own effects last frame and how strongly each side's were drawn (WorldView.FxInk).
+        internal int PlayerFxPieces => _view?.PlayerFxPieces ?? 0;
+        internal float PlayerFxStrongest => _view?.PlayerFxStrongest ?? 0;
+        internal float BossFxStrongest => _view?.BossFxStrongest ?? 0;
         // The shared finisher frame (WorldView.Finisher.cs, F1): its beat, the dark, the view drawn back, the music.
         internal string FinisherStage => _view == null || _view.FinisherStage == WorldView.FinisherBeat.None ? "" : _view.FinisherStage.ToString().ToLowerInvariant();
         internal bool FinisherWeak => _view?.FinisherWeak ?? false;

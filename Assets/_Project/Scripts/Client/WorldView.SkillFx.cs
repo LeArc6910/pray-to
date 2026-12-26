@@ -18,6 +18,9 @@ namespace Game.Client
             public float Age;
             // The player's own; others' are drawn a little dimmer so one's own read first.
             public bool Mine;
+            // Whose it is for how strongly it is drawn (WorldView.FxInk.cs), and the least that leaves of it.
+            public FxBy By;
+            public float Floor;
             // Whoever the effect stays on (a buff, a summoning), or null for one that stays where it happened.
             public Body Follow;
             // Who used it, for what is drawn at their body later on (FxContext.AwayX).
@@ -104,7 +107,7 @@ namespace Game.Client
         {
             if (_fx.Count >= FxMostAlive) return null;
             context.Seed = ++_fxSeed & 0xFFFF;
-            var fx = new Fx { Program = program, Skill = skill, Context = context, At = at, Mine = mine, Follow = follow, Light = light };
+            var fx = new Fx { Program = program, Skill = skill, Context = context, At = at, Mine = mine, By = mine ? FxBy.Mine : FxBy.Ally, Follow = follow, Light = light };
             _fx.Add(fx);
             return fx;
         }
@@ -248,24 +251,25 @@ namespace Game.Client
 
         // A skill's blast put on the floor by hand, for the playtests' pictures (the command blast, E3 of
         // Docs/EffectsRework.md): the same effect a landed projectile of that skill gets, at this radius in tiles.
-        public void StageBlast(string skill, Vec2 at, float radius) =>
-            AddFx(FxProgram.Hit, skill, new Vector3(at.X, at.Y, 0), new FxContext { Radius = radius * Sprites.PixelsPerUnit, Main = FxRamp.Fire }, mine: true, light: radius + 2.5f);
+        public void StageBlast(string skill, Vec2 at, float radius, bool mine = true) =>
+            AddFx(FxProgram.Hit, skill, new Vector3(at.X, at.Y, 0), new FxContext { Radius = radius * Sprites.PixelsPerUnit, Main = FxRamp.Fire }, mine, light: radius + 2.5f);
 
         // A skill's own effect put on the floor by hand as if cast there, facing dir (radians), for the playtests'
         // pictures (the command castfx, E4 of Docs/EffectsRework.md): several can be set side by side and held at an age.
-        public void StageCast(string skill, Vec2 at, float radius, float dir) =>
+        public void StageCast(string skill, Vec2 at, float radius, float dir, bool mine = true) =>
             AddFx(FxProgram.Cast, skill, new Vector3(at.X, at.Y, 0), new FxContext
             {
                 Radius = radius > 0 ? (radius + World.PlayerRadius) * Sprites.PixelsPerUnit : 0, Dir = dir, Length = 4.5f * Sprites.PixelsPerUnit,
                 Main = SkillFx.MainOf(skill, false, false, false),
-            }, mine: true);
+            }, mine);
 
         // Lightning's jump between two bodies, or the priest's chain of light binding them (holy).
         void ShowChainFx(Vector3 from, Vector3 to, bool holy = false)
         {
             var along = to - from;
-            AddFx(FxProgram.Chain, holy ? "light_chain" : "chain_lightning", (from + to) / 2,
+            var fx = AddFx(FxProgram.Chain, holy ? "light_chain" : "chain_lightning", (from + to) / 2,
                 new FxContext { Length = along.magnitude * Sprites.PixelsPerUnit, Dir = Mathf.Atan2(along.y, along.x) }, mine: true, light: 2.5f);
+            if (fx != null) fx.By = _by;
             if (!holy) Hear(Sound.Zap, to, 0.5f);
         }
 
@@ -322,7 +326,7 @@ namespace Game.Client
                 Length = shot.Skill.Range * Sprites.PixelsPerUnit, Span = shot.Skill.Speed > 0 ? shot.Skill.Range / shot.Skill.Speed : 0,
                 MarkX = markX, MarkY = markY, Mark = mark,
             }, shot.Age, _fxStamps);
-            EmitFx(at, shot.Mine ? 1 : OthersFxAlpha, null);
+            EmitPlayerFx(at, shot.Mine, null);
             _skillShotsDrawn++;
             return true;
         }
@@ -345,6 +349,7 @@ namespace Game.Client
             _youngShots.Remove(id);
             var shot = new SkillShot { Skill = best.Skill, Mine = best.Mine, Main = best.Main, Seed = ++_fxSeed & 0xFFFF };
             _skillShots[id] = shot;
+            if (_shotInk.TryGetValue(id, out var inked)) _shotInk[id] = (shot.Mine ? FxBy.Mine : FxBy.Ally, inked.Color);
             return shot;
         }
 
@@ -397,6 +402,7 @@ namespace Game.Client
         void UpdateSkillFx(float deltaTime)
         {
             EndGoneShots();
+            int first = _fxUsed;
             for (int i = _fx.Count - 1; i >= 0; i--)
             {
                 var fx = _fx[i];
@@ -416,7 +422,7 @@ namespace Game.Client
                     continue;
                 }
                 // An effect that lights the floor with its own pieces needs no flash of the old kind.
-                if (EmitFx(fx.At, fx.Mine ? 1 : OthersFxAlpha, fx.Ghost)) fx.Light = 0;
+                if (EmitPlayerFx(fx.At, fx.Mine, fx.Ghost, fx.By, fx.Floor)) fx.Light = 0;
             }
             if (Feel.SkillFx)
             {
@@ -432,6 +438,8 @@ namespace Game.Client
                 }
             }
             UpdateHitFx(deltaTime);
+            PlayerFxPieces = _fxUsed - first;
+            PlayerFxStrongest = StrongestFrom(first);
             for (int i = _fxUsed; i < _fxPool.Count; i++)
             {
                 if (_fxPool[i].enabled) _fxPool[i].enabled = false;
@@ -454,7 +462,7 @@ namespace Game.Client
                 if (skill.Id == "spirit_pact") context.Points = SpiritsNear(body, feet);
                 _fxStamps.Clear();
                 SkillFx.Stamps(FxProgram.Loop, skill.Id, context, Time.time + playerId * 0.37f, _fxStamps);
-                EmitFx(feet, mine ? 1 : OthersFxAlpha, null);
+                EmitPlayerFx(feet, mine, null, floor: StandingFloor);
             }
         }
 
@@ -531,7 +539,7 @@ namespace Game.Client
                     : fx.Skill == "fire_ring" || fx.Skill == "inferno" ? FxRamp.Fire
                     : fx.Skill == "frost_ring" || fx.Skill == "blizzard" ? FxRamp.Cold
                     : fx.Skill == "spirit_blast" ? FxRamp.Spirit : fx.Context.Main;
-                _lights.Add(new LightSource(new Vec2(fx.At.x, fx.At.y), fx.Light, 0.9f * (1 - fx.Age / 0.45f), SkillFxArt.Ramp(ramp)[1], tints: true));
+                _lights.Add(new LightSource(new Vec2(fx.At.x, fx.At.y), fx.Light, 0.9f * (1 - fx.Age / 0.45f) * InkOf(fx.By, fx.Floor), SkillFxArt.Ramp(ramp)[1], tints: true));
             }
         }
     }

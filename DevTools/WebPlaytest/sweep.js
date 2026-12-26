@@ -6,7 +6,7 @@
 //
 //   node DevTools/WebPlaytest/sweep.js [--wait [SHA]] [--only menu,basics,...] [--profile pc] [--url URL] [--out DIR]
 //
-// Sections: endings menu gates gimmick bosscall bosscontrol title ultimate pyromancer cryomancer electromancer knightclass rogue samuraiclass necromancer druid monk wardenclass bardclass chronoclass summoner skillrows forks testground hunt harvest zones towns time difficulty basics first firstphone hour bag combat hero roll weapons arts bosses patterns tempo finishers reviewb review2 review3 review4 ground props forces order veineater samurai knight bosstalk warden antlion serpent titan voidlord wraith queen general spider bossplain arenas world farm life npc factory defense riftdef riftbuild riftmachines gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs starfall
+// Sections: endings fxink menu gates gimmick bosscall bosscontrol title ultimate pyromancer cryomancer electromancer knightclass rogue samuraiclass necromancer druid monk wardenclass bardclass chronoclass summoner skillrows forks testground hunt harvest zones towns time difficulty basics first firstphone hour bag combat hero roll weapons arts bosses patterns tempo finishers reviewb review2 review3 review4 ground props forces order veineater samurai knight bosstalk warden antlion serpent titan voidlord wraith queen general spider bossplain arenas world farm life npc factory defense riftdef riftbuild riftmachines gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs starfall
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -214,7 +214,7 @@ async function menu(browser) {
 
   await menuPage(game, '설정');
   labels = (await game.buttons()).map(b => b.label);
-  for (const word of ['어둠과 빛:', '효과음:', '음악:', '소리 종류:', '개발 정보:', '글꼴:', '목표 안내:', '화면 흔들림:', '키 바꾸기']) {
+  for (const word of ['어둠과 빛:', '효과음:', '음악:', '소리 종류:', '개발 정보:', '글꼴:', '목표 안내:', '화면 흔들림:', '내 이펙트 진하기:', '동료 이펙트 진하기:', '키 바꾸기']) {
     check(labels.some(l => l.startsWith(word)), `[설정]에 [${word}…] 단추`);
   }
   await game.shot('menu-settings', '설정 화면');
@@ -6335,6 +6335,128 @@ async function hazards(browser) {
   await phone.shot('hazards-phone-blast', '휴대폰 세로: 착지 0.11초');
   await phone.send('fxhold off; monsters go');
   await phone.context.close();
+}
+
+// ---------------------------------------------------------------- 이펙트 진하기 (2026-12-26, Docs/SkillEffects.md 진하기 설정)
+// The players' own effects thinned (Settings.MyFx, AllyFx): a storm of landings and casts over bosses' warnings and a
+// boss's own blow, drawn at 100, 30 and 0 percent, one's own and another player's each on its own. The warnings and the
+// boss's effects must stay as strong as they were. Then a shield, a spring and summons at 0, which stay faintly; and
+// the two rows of the settings, on the title's page and in play, pressed as a player would and kept over a reload.
+async function fxink(browser) {
+  for (const name of profile ? [profile] : ['pc', 'phone']) {
+    note(`\n## 이펙트 진하기 (${name})\n`);
+    const game = await open(browser, run, Profiles[name], url);
+    await game.startSolo('playtest', false, 'priest');
+    await game.wait(1200);
+    await game.send('goto wild');
+    const tall = name !== 'pc';
+    await clearRoom(game, tall ? 7 : 12, 7);
+    await game.send('monsters hold; heal; face 1 0; fxalpha mine 100; fxalpha ally 100');
+    const warns = tall ? 'warn ring 0 0 3 1.5 0 0.7; warn circle 0 4 1.6 0 0 0.7; warn cone 0 -3 3.5 80 -90 0.7'
+      : 'warn ring 0 0 3.4 1.7 0 0.7; warn circle -6.5 2 2 0 0 0.7; warn cone 4 0 4 80 0 0.7; warn line -8 -3.6 6 1.3 0 0.7';
+    const count = tall ? 3 : 4;
+    const storm = (tall ? ['castfx whirlwind 0 0 2.5', 'castfx fire_ring 0 3.5 2.6', 'blast meteor 0 -3.5 2.6', 'castfx thunderclap 0 0.5 2.9']
+      : ['castfx whirlwind 0 0 2.5', 'castfx thunderclap 0 0 3', 'castfx frost_ring -6.5 2 2.5', 'blast meteor 5.5 0 2.6', 'castfx ground_slam -5 -3.4 3', 'blast fireball 7 2 1.2']);
+    // Whose they are, how strong: what the screen shows of them.
+    const at = async (mine, ally, whose) => {
+      await game.send(`fxhold off; warn clear; fxalpha mine ${mine}; fxalpha ally ${ally}`);
+      await pollState(game, s => s.skillFx === 0, 3000);
+      await game.send(`fxhold 0.14; ${warns}; ${storm.map(c => c + (whose === 'ally' ? ' ally' : '')).join('; ')}`);
+      const st = await pollState(game, s => s.skillFx > 0 && s.warnsShown === count, 3000);
+      await game.wait(250);
+      const shown = await game.state();
+      check(st.warnsShown === count && shown.warnsShown === count, `${name}: ${whose === 'ally' ? '동료' : '내'} 이펙트 ${whose === 'ally' ? ally : mine}%: 보스 예고 ${count}개가 그대로 (${shown.warnsShown}개)`);
+      return shown;
+    };
+    const full = await at(100, 100, 'mine');
+    await game.shot(`fxink-mine-100-${name}`, '내 이펙트 100%: 보스 예고 위에 겹친 스킬들');
+    const thin = await at(30, 100, 'mine');
+    await game.shot(`fxink-mine-30-${name}`, '내 이펙트 30%: 같은 장면');
+    const none = await at(0, 100, 'mine');
+    await game.shot(`fxink-mine-0-${name}`, '내 이펙트 0%: 예고만 남는다');
+    check(full.playerFxPieces > 0 && full.playerFxStrongest > 0.8, `${name}: 100%에서 조각이 진하다 (${full.playerFxPieces}조각, 가장 진한 것 ${full.playerFxStrongest.toFixed(2)})`);
+    check(thin.playerFxPieces > 0 && thin.playerFxStrongest > 0 && thin.playerFxStrongest <= 0.301, `${name}: 30%에서 모든 조각이 30% 아래 (${thin.playerFxPieces}조각, ${thin.playerFxStrongest.toFixed(2)})`);
+    check(none.playerFxPieces === 0, `${name}: 0%에서 조각이 없다 (${none.playerFxPieces}조각)`);
+    const other = await at(0, 100, 'ally');
+    check(other.playerFxPieces > 0 && other.playerFxStrongest > 0.4, `${name}: 내 것이 0%여도 동료 것은 그대로 (${other.playerFxPieces}조각, ${other.playerFxStrongest.toFixed(2)})`);
+    await game.shot(`fxink-ally-100-${name}`, '동료 이펙트 100%(내 것은 0%)');
+    const otherThin = await at(100, 30, 'ally');
+    check(otherThin.playerFxPieces > 0 && otherThin.playerFxStrongest <= 0.301, `${name}: 동료 이펙트 30% (${otherThin.playerFxPieces}조각, ${otherThin.playerFxStrongest.toFixed(2)})`);
+    await game.shot(`fxink-ally-30-${name}`, '동료 이펙트 30%');
+    const otherNone = await at(100, 0, 'ally');
+    check(otherNone.playerFxPieces === 0, `${name}: 동료 이펙트 0%에서 조각이 없다 (${otherNone.playerFxPieces}조각)`);
+    const own = await at(100, 0, 'mine');
+    check(own.playerFxStrongest > 0.8, `${name}: 동료 것이 0%여도 내 것은 그대로 (${own.playerFxStrongest.toFixed(2)})`);
+
+    // A boss's own blow is drawn alike at 100 and at 0.
+    const blow = 'warn circle 0 1.5 2.4 0 0 0.9 cave_warden slam';
+    const strikes = [];
+    for (const share of [100, 0]) {
+      await game.send(`fxhold off; warn clear; fxalpha mine ${share}; fxalpha ally ${share}`);
+      await pollState(game, s => s.bossFx === 0 && s.skillFx === 0, 3000);
+      await game.send(`fxhold 0.14; ${blow}; warn land`);
+      const st = await pollState(game, s => s.bossFx > 0 && s.bossFxPieces > 0, 3000);
+      strikes.push(st);
+      await game.shot(`fxink-boss-${share}-${name}`, `보스의 내려찍기, 이펙트 진하기 ${share}%`);
+    }
+    check(strikes[1].bossFxPieces > 0 && strikes[1].bossFxStrongest >= strikes[0].bossFxStrongest * 0.9,
+      `${name}: 보스 타격은 0%에서도 그대로 (${strikes[0].bossFxPieces} → ${strikes[1].bossFxPieces}조각, 진하기 ${strikes[0].bossFxStrongest.toFixed(2)} → ${strikes[1].bossFxStrongest.toFixed(2)})`);
+
+    // What stands stays faintly: a shield, a spring; and real casts, not staged ones.
+    await game.send('fxhold off; warn clear; classes priest; xp 400000; teach 5; classes priest 1,3,5,8; mana 1000; scene priest; monsters hold');
+    await game.wait(700);
+    await game.send('skill 1');
+    await game.wait(500);
+    await game.send('mana 1000; skill 2');
+    const held = await game.until(t => (t.holyMarksClient & 1) !== 0 && t.springsClient >= 1, 3000);
+    check(!!held, `${name}: 0%에서도 보호막과 치유의 샘이 걸린다`);
+    await game.wait(900);
+    await game.shot(`fxink-stands-0-${name}`, '0%: 보호막 방울과 치유의 샘은 옅게 남는다');
+    await game.send('fxalpha mine 100');
+    await game.wait(300);
+    await game.shot(`fxink-stands-100-${name}`, '100%: 같은 장면');
+    await game.send('classes summoner; xp 21300; teach 2; heal; mana 1000; clear; fxalpha mine 0');
+    await game.wait(700);
+    const slot = (await game.inventory()).skills.split(',').indexOf('spirits');
+    await game.send(`skill ${slot}`);
+    const called = await game.until(t => t.minions > 0, 3000);
+    await game.wait(700);
+    check(!!called, `${name}: 정령이 나온다 (${called ? called.minions : 0}마리)`);
+    await game.shot(`fxink-summons-0-${name}`, '0%: 소환수는 옅게 남는다');
+
+    // In play, from the menu, by the buttons themselves.
+    await game.send('fxalpha mine 100; fxalpha ally 100');
+    if (game.touch) await game.press('메뉴');
+    else await game.page.keyboard.press('Escape');
+    await game.until(r => r.hub, 3000);
+    await game.press('설정', '메뉴');
+    await game.until(t => t.window === '설정', 2000);
+    for (const [row, field] of [['내 이펙트 진하기', 'myFx'], ['동료 이펙트 진하기', 'allyFx']]) {
+      const seen = [];
+      for (let i = 0; i < 6; i++) {
+        const b = (await game.find(new RegExp(`^${row}:`)))[0];
+        if (!b) break;
+        await game.press(b.label);
+        await game.wait(300);
+        seen.push((await game.state())[field]);
+        if (i === 2) await game.shot(`fxink-settings-${field}-${name}`, `게임 안 설정: [${row}] 30%`);
+      }
+      check(seen.join(' ') === '70 50 30 15 0 100', `${name}: 게임 안 설정 [${row}]가 70 → 50 → 30 → 15 → 0 → 100% (${seen.join(' → ')})`);
+    }
+    await game.press('내 이펙트 진하기: 100%');
+    await game.press('동료 이펙트 진하기: 100%');
+    await game.press('동료 이펙트 진하기: 70%');
+    await game.wait(1500);
+    await game.page.reload();
+    await game.page.waitForFunction(() => !!window.unityInstance, null, { timeout: 240000 });
+    await game.wait(2500);
+    await game.send('probe on');
+    await game.wait(300);
+    await menuPage(game, '설정');
+    check((await game.find('내 이펙트 진하기: 70%')).length === 1 && (await game.find('동료 이펙트 진하기: 50%')).length === 1, `${name}: 새로 고쳐도 70%·50%가 남는다`);
+    await game.shot(`fxink-title-${name}`, '시작 화면 설정의 두 줄');
+    await game.context.close();
+  }
 }
 
 // ---------------------------------------------------------------- 보스 고유 이펙트 (이펙트 개편 E6, Docs/EffectsRework.md 11절)
@@ -14658,7 +14780,7 @@ async function endings(browser) {
   }
 }
 
-const Sections = { endings, menu, twins, dial, echo, swarm, devourer, apostle, shadow, gates, gimmick, bosscall, bosscontrol, title, ultimate, pyromancer, cryomancer, electromancer, knightclass, rogue, samuraiclass, necromancer, druid, monk, wardenclass, bardclass, chronoclass, ranger, priest, berserker, summoner, forks, testground, hunt, harvest, zones, towns, time, difficulty, basics, first, firstphone, hour, bag, bagdrag, shopdrag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, bossplain, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, riftmachines, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, lifeskills, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall, skillrows, hints };
+const Sections = { endings, fxink, menu, twins, dial, echo, swarm, devourer, apostle, shadow, gates, gimmick, bosscall, bosscontrol, title, ultimate, pyromancer, cryomancer, electromancer, knightclass, rogue, samuraiclass, necromancer, druid, monk, wardenclass, bardclass, chronoclass, ranger, priest, berserker, summoner, forks, testground, hunt, harvest, zones, towns, time, difficulty, basics, first, firstphone, hour, bag, bagdrag, shopdrag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, bossplain, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, riftmachines, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, lifeskills, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall, skillrows, hints };
 
 (async () => {
   fs.mkdirSync(out, { recursive: true });
