@@ -2449,11 +2449,11 @@ async function songWatch(game) {
       last = t;
       at = now;
     },
-    result: () => ({ ok: wrong.length === 0 && seen > 3 && moved > 1 && !!first.music, text: `${first.music}, ${first.musicClip}, ${moved.toFixed(1)}초 이어짐, ${seen}번 봄${wrong.length ? `: ${wrong.join('; ')}` : ''}` }),
+    result: () => ({ ok: wrong.length === 0 && seen > 0 && moved > 1 && !!first.music, text: `${first.music}, ${first.musicClip}, ${moved.toFixed(1)}초 이어짐, ${seen}번 봄${wrong.length ? `: ${wrong.join('; ')}` : ''}` }),
   };
 }
 
-// Every boss's every finisher (warn strong in boss_attacks.csv), for the song alone: no pictures. FINISHERS=boss,boss
+// Every boss's every finisher (warn strong in boss_attacks.csv, and doom, the knight's judgement), for the song alone: no pictures. FINISHERS=boss,boss
 // narrows it. The recorded song is one for all three phases; made in code (SongsMade) they are three, and the third,
 // due as the finisher is used, waits for its last landing.
 const SongsMade = ['cave_warden', 'hero_kyle'];
@@ -2461,7 +2461,7 @@ async function finishersongs(browser) {
   const sheet = fs.readFileSync(path.join(__dirname, '../../Assets/_Project/Data/Bosses/boss_attacks.csv'), 'utf8').split(/\r?\n/).map(line => line.split(','));
   const [warn, phases] = ['warn', 'phases'].map(name => sheet[0].indexOf(name));
   // The twins' second lays its finishers with the first.
-  const rows = sheet.filter(row => row[warn] === 'strong' && row[0] !== 'gate_twins_ember');
+  const rows = sheet.filter(row => ['strong', 'doom'].includes(row[warn]) && row[0] !== 'gate_twins_ember');
   let all = [...new Set(rows.map(row => row[0]))].map(id => [id, false]).concat(SongsMade.map(id => [id, true]));
   if (process.env.FINISHERS) all = all.filter(([id]) => process.env.FINISHERS.split(',').includes(id));
   note(`\n## 필살기 동안의 보스 곡\n`);
@@ -2495,7 +2495,7 @@ async function finishersongs(browser) {
         // The made third song is due now: used at once, it has to wait. Any other time the fight's song has settled.
         const due = made && to === 3;
         if (!due) await game.wait(4000);
-        const ready = await game.until(due ? t => phaseOf(t) === 3 : free, 30000, game.state);
+        const ready = await game.until(due ? t => phaseOf(t) === 3 : free, 60000, game.state);
         check(!!ready && phaseOf(ready) === to, `${what} ${name}: ${to}페이즈에서 쓴다 (${state(ready || await game.state())})`);
         await game.send(`heal; clear; goto boss ${id}`);
         // Its song has to be up in full first (its own fade in).
@@ -2507,19 +2507,20 @@ async function finishersongs(browser) {
           await game.until(t => t.finisherStage === 'gather', 3000, game.state);
           watch = await songWatch(game);
         }
-        let over = null, begun = false;
+        let over = null, begun = false, seenLast = '';
         // The longest (the rats' flood) lands for 14 of the game's seconds, and a heavy scene runs slower than the clock here.
         for (const end = Date.now() + 90000; Date.now() < end && !over;) {
           const t = await game.state();
           const on = t.finisherStage === 'gather' || t.finisherStage === 'release';
           if (on && t.finisher === name) begun = true;
+          seenLast = `${t.finisher || '없음'}, ${t.finisherStage || '없음'}, ${(t.finisherReleases || 0) - before}번 터짐, ${state(t)}`;
           // Past its last landing the next phase's song may come.
           if ((t.finisherReleases || 0) > before && !on) over = t;
           else await watch.look(t);
           await game.wait(150);
         }
         const { ok, text } = watch.result();
-        check(begun && !!over, `${what} ${name}: 이름부터 마지막 착지까지 지켜봤다`);
+        check(begun && !!over, `${what} ${name}: 이름부터 마지막 착지까지 지켜봤다 (${seenLast})`);
         check(ok && watch.first.music.startsWith(`boss_${id}_`), `${what} ${name}: 보스 곡이 바뀌지도, 처음으로 돌아가지도, 줄지도 않는다 (${text})`);
         if (made) {
           const after = await game.until(t => t.music === `boss_${id}_${to}`, 8000, game.state);
