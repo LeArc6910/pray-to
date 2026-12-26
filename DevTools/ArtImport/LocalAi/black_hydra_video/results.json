@@ -125,7 +125,7 @@
  },
  "fall": {
   "title": "쓰러짐: 녹아내리기 전까지",
-  "state": "눈 점검",
+  "state": "합격",
   "picked": 3,
   "missing": [],
   "tries": [
@@ -162,7 +162,8 @@
     "size": "960x816",
     "seconds": 183,
     "mark": 1.0,
-    "faults": []
+    "faults": [],
+    "eye": "ok"
    }
   ]
  },
