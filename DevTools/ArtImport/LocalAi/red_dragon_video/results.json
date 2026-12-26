@@ -1,0 +1,217 @@
+{
+ "star_rain": {
+  "title": "별비: 두 날개를 치켜들고 날아오르기(필살기)",
+  "state": "모자람",
+  "picked": 10,
+  "missing": [
+   "몸 크기",
+   "몸 가운데가 원본에서 벗어난 거리"
+  ],
+  "tries": [
+   {
+    "try": 1,
+    "how": "free",
+    "frames": 49,
+    "seed": 11,
+    "cell": 3,
+    "size": "1008x864",
+    "seconds": 165,
+    "mark": 0.926,
+    "faults": [
+     "몸 크기",
+     "몸 가운데가 원본에서 벗어난 거리",
+     "화면 끝에 닿은 점"
+    ]
+   },
+   {
+    "try": 2,
+    "how": "free",
+    "frames": 49,
+    "seed": 12,
+    "cell": 3,
+    "size": "1008x864",
+    "seconds": 123,
+    "mark": 0.896,
+    "faults": [
+     "몸 크기",
+     "몸 가운데가 원본에서 벗어난 거리",
+     "화면 끝에 닿은 점"
+    ]
+   },
+   {
+    "try": 3,
+    "how": "free",
+    "frames": 49,
+    "seed": 13,
+    "cell": 3,
+    "size": "1008x864",
+    "seconds": 120,
+    "mark": 0.983,
+    "faults": [
+     "몸 크기",
+     "몸 가운데가 원본에서 벗어난 거리"
+    ]
+   },
+   {
+    "try": 4,
+    "how": "chain",
+    "frames": 49,
+    "seed": 11,
+    "cell": 3,
+    "size": "1008x864",
+    "seconds": 145,
+    "mark": 0.982,
+    "faults": [
+     "몸 크기"
+    ]
+   },
+   {
+    "try": 5,
+    "how": "chain",
+    "frames": 49,
+    "seed": 12,
+    "cell": 3,
+    "size": "1008x864",
+    "seconds": 147,
+    "mark": 0.982,
+    "faults": [
+     "몸 크기",
+     "몸 가운데가 원본에서 벗어난 거리"
+    ]
+   },
+   {
+    "try": 6,
+    "how": "free",
+    "frames": 65,
+    "seed": 14,
+    "cell": 3,
+    "size": "1008x864",
+    "seconds": 205,
+    "mark": 0.943,
+    "faults": [
+     "몸 크기",
+     "몸 가운데가 원본에서 벗어난 거리",
+     "화면 끝에 닿은 점"
+    ]
+   },
+   {
+    "try": 7,
+    "how": "free",
+    "frames": 33,
+    "seed": 14,
+    "cell": 3,
+    "size": "1008x864",
+    "seconds": 76,
+    "mark": 0.977,
+    "faults": [
+     "몸 크기",
+     "몸 가운데가 원본에서 벗어난 거리"
+    ]
+   },
+   {
+    "try": 8,
+    "how": "chain",
+    "frames": 65,
+    "seed": 13,
+    "cell": 3,
+    "size": "1008x864",
+    "seconds": 185,
+    "mark": 0.984,
+    "faults": [
+     "몸 크기"
+    ]
+   },
+   {
+    "try": 9,
+    "how": "free",
+    "frames": 49,
+    "seed": 15,
+    "cell": 3,
+    "size": "1008x864",
+    "seconds": 140,
+    "mark": 0.983,
+    "faults": [
+     "몸 크기",
+     "몸 가운데가 원본에서 벗어난 거리"
+    ]
+   },
+   {
+    "try": 10,
+    "how": "free",
+    "frames": 49,
+    "seed": 16,
+    "cell": 3,
+    "size": "1008x864",
+    "seconds": 121,
+    "mark": 0.989,
+    "faults": [
+     "몸 크기",
+     "몸 가운데가 원본에서 벗어난 거리"
+    ]
+   }
+  ]
+ },
+ "dragon_claw": {
+  "title": "발톱: 앞발을 들어 내려찍기",
+  "state": "합격",
+  "picked": 1,
+  "missing": [],
+  "tries": [
+   {
+    "try": 1,
+    "how": "back",
+    "frames": 49,
+    "seed": 11,
+    "cell": 3,
+    "size": "1008x864",
+    "seconds": 143,
+    "mark": 1.0,
+    "faults": [],
+    "eye": "ok"
+   }
+  ]
+ },
+ "dragon_breath": {
+  "title": "불숨: 목을 젖혔다가 내뿜는 자세",
+  "state": "아직"
+ },
+ "dragon_meteor": {
+  "title": "운석: 뒷발로 일어섰다가 내려찍기",
+  "state": "눈 점검",
+  "picked": 1,
+  "missing": [],
+  "tries": [
+   {
+    "try": 1,
+    "how": "back",
+    "frames": 49,
+    "seed": 11,
+    "cell": 3,
+    "size": "1008x864",
+    "seconds": 143,
+    "mark": 1.0,
+    "faults": []
+   }
+  ]
+ },
+ "stun": {
+  "title": "기절: 주저앉음",
+  "state": "아직"
+ },
+ "fall": {
+  "title": "쓰러짐",
+  "state": "아직"
+ },
+ "enter": {
+  "title": "등장: 웅크렸다가 날개를 펴고 서기(거꾸로 만든다)",
+  "state": "아직"
+ },
+ "idle": {
+  "title": "숨쉬기와 으르렁(되풀이)",
+  "state": "아직"
+ },
+ "walk": {
+  "title": "걷기(되풀이)",
+  "state": "아직"
+ }
+}
