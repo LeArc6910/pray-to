@@ -21,11 +21,9 @@
  },
  "star_ring": {
   "title": "별 고리: 몸을 둥글게 말기",
-  "state": "다시",
-  "picked": 1,
-  "missing": [
-   "눈: 뒤로 말리고, 고리 안쪽에 둘째 몸과 꼬리가 하나 더 생긴다"
-  ],
+  "state": "합격",
+  "picked": 4,
+  "missing": [],
   "tries": [
    {
     "try": 1,
@@ -62,6 +60,18 @@
     "mark": 1.0,
     "faults": [],
     "eye": "눈: 고리는 잘 말리지만 원본에 없는 등지느러미가 자란다"
+   },
+   {
+    "try": 4,
+    "how": "chain",
+    "frames": 49,
+    "seed": 11,
+    "cell": 3,
+    "size": "816x816",
+    "seconds": 155,
+    "mark": 1.0,
+    "faults": [],
+    "eye": "ok"
    }
   ]
  },
