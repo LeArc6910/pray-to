@@ -174,11 +174,9 @@
  },
  "dragon_breath": {
   "title": "불숨: 목을 젖혔다가 내뿜는 자세",
-  "state": "다시",
-  "picked": 1,
-  "missing": [
-   "눈: 내뿜는 순간 주둥이가 앞이 아니라 땅을 향하고, 버티지 않고 바로 돌아온다"
-  ],
+  "state": "눈 점검",
+  "picked": 2,
+  "missing": [],
   "tries": [
    {
     "try": 1,
@@ -191,6 +189,17 @@
     "mark": 1.0,
     "faults": [],
     "eye": "눈: 내뿜는 순간 주둥이가 앞이 아니라 땅을 향하고, 버티지 않고 바로 돌아온다"
+   },
+   {
+    "try": 2,
+    "how": "back",
+    "frames": 65,
+    "seed": 12,
+    "cell": 3,
+    "size": "1008x864",
+    "seconds": 203,
+    "mark": 1.0,
+    "faults": []
    }
   ]
  },
@@ -296,11 +305,283 @@
  },
  "enter": {
   "title": "등장: 웅크렸다가 날개를 펴고 서기(거꾸로 만든다)",
-  "state": "아직"
+  "state": "모자람",
+  "picked": 6,
+  "missing": [
+   "한 장 사이 가장 큰 변화"
+  ],
+  "tries": [
+   {
+    "try": 1,
+    "how": "free",
+    "frames": 49,
+    "seed": 11,
+    "cell": 3,
+    "size": "1008x864",
+    "seconds": 141,
+    "mark": 0.908,
+    "faults": [
+     "몸 가운데가 원본에서 벗어난 거리",
+     "몸에서 떨어진 조각"
+    ]
+   },
+   {
+    "try": 2,
+    "how": "free",
+    "frames": 49,
+    "seed": 12,
+    "cell": 3,
+    "size": "1008x864",
+    "seconds": 121,
+    "mark": 0.987,
+    "faults": [
+     "주황 가슴판",
+     "몸 가운데가 원본에서 벗어난 거리"
+    ]
+   },
+   {
+    "try": 3,
+    "how": "free",
+    "frames": 49,
+    "seed": 13,
+    "cell": 3,
+    "size": "1008x864",
+    "seconds": 120,
+    "mark": 0.967,
+    "faults": [
+     "주황 가슴판",
+     "몸 가운데가 원본에서 벗어난 거리",
+     "발 높이가 원본에서 벗어난 거리"
+    ]
+   },
+   {
+    "try": 4,
+    "how": "free",
+    "frames": 65,
+    "seed": 11,
+    "cell": 3,
+    "size": "1008x864",
+    "seconds": 185,
+    "mark": 0.981,
+    "faults": [
+     "주황 가슴판",
+     "몸 가운데가 원본에서 벗어난 거리"
+    ]
+   },
+   {
+    "try": 5,
+    "how": "free",
+    "frames": 65,
+    "seed": 12,
+    "cell": 3,
+    "size": "1008x864",
+    "seconds": 179,
+    "mark": 0.955,
+    "faults": [
+     "주황 가슴판",
+     "몸 가운데가 원본에서 벗어난 거리",
+     "발 높이가 원본에서 벗어난 거리"
+    ]
+   },
+   {
+    "try": 6,
+    "how": "chain",
+    "frames": 49,
+    "seed": 11,
+    "cell": 3,
+    "size": "1008x864",
+    "seconds": 144,
+    "mark": 0.994,
+    "faults": [
+     "한 장 사이 가장 큰 변화"
+    ]
+   },
+   {
+    "try": 7,
+    "how": "chain",
+    "frames": 49,
+    "seed": 12,
+    "cell": 3,
+    "size": "1008x864",
+    "seconds": 145,
+    "mark": 0.919,
+    "faults": [
+     "끝 여섯 장과 원본의 색 비율 차이",
+     "한 장 사이 가장 큰 변화",
+     "몸 가운데가 원본에서 벗어난 거리",
+     "발 높이가 원본에서 벗어난 거리"
+    ]
+   },
+   {
+    "try": 8,
+    "how": "free",
+    "frames": 33,
+    "seed": 14,
+    "cell": 3,
+    "size": "1008x864",
+    "seconds": 92,
+    "mark": 0.979,
+    "faults": [
+     "한 장 사이 가장 큰 변화",
+     "몸 가운데가 원본에서 벗어난 거리"
+    ]
+   },
+   {
+    "try": 9,
+    "how": "free",
+    "frames": 49,
+    "seed": 15,
+    "cell": 3,
+    "size": "1008x864",
+    "seconds": 125,
+    "mark": 0.985,
+    "faults": [
+     "주황 가슴판",
+     "몸 가운데가 원본에서 벗어난 거리"
+    ]
+   },
+   {
+    "try": 10,
+    "how": "free",
+    "frames": 49,
+    "seed": 16,
+    "cell": 3,
+    "size": "1008x864",
+    "seconds": 120,
+    "mark": 0.953,
+    "faults": [
+     "몸 가운데가 원본에서 벗어난 거리",
+     "발 높이가 원본에서 벗어난 거리"
+    ]
+   }
+  ]
  },
  "idle": {
   "title": "숨쉬기와 으르렁(되풀이)",
-  "state": "아직"
+  "state": "합격",
+  "picked": 9,
+  "missing": [],
+  "tries": [
+   {
+    "try": 1,
+    "how": "back",
+    "frames": 49,
+    "seed": 11,
+    "cell": 3,
+    "size": "1008x864",
+    "seconds": 141,
+    "mark": 0.998,
+    "faults": [
+     "몸 가운데가 원본에서 벗어난 거리"
+    ]
+   },
+   {
+    "try": 2,
+    "how": "back",
+    "frames": 49,
+    "seed": 12,
+    "cell": 3,
+    "size": "1008x864",
+    "seconds": 120,
+    "mark": 0.999,
+    "faults": [
+     "몸 가운데가 원본에서 벗어난 거리"
+    ]
+   },
+   {
+    "try": 3,
+    "how": "back",
+    "frames": 49,
+    "seed": 13,
+    "cell": 3,
+    "size": "1008x864",
+    "seconds": 120,
+    "mark": 0.999,
+    "faults": [
+     "몸 가운데가 원본에서 벗어난 거리"
+    ]
+   },
+   {
+    "try": 4,
+    "how": "back",
+    "frames": 65,
+    "seed": 11,
+    "cell": 3,
+    "size": "1008x864",
+    "seconds": 185,
+    "mark": 0.998,
+    "faults": [
+     "몸 가운데가 원본에서 벗어난 거리"
+    ]
+   },
+   {
+    "try": 5,
+    "how": "back",
+    "frames": 65,
+    "seed": 12,
+    "cell": 3,
+    "size": "1008x864",
+    "seconds": 179,
+    "mark": 0.989,
+    "faults": [
+     "몸 가운데가 원본에서 벗어난 거리"
+    ]
+   },
+   {
+    "try": 6,
+    "how": "chain",
+    "frames": 49,
+    "seed": 11,
+    "cell": 3,
+    "size": "1008x864",
+    "seconds": 145,
+    "mark": 0.963,
+    "faults": [
+     "몸 크기",
+     "몸 가운데가 원본에서 벗어난 거리"
+    ]
+   },
+   {
+    "try": 7,
+    "how": "chain",
+    "frames": 49,
+    "seed": 12,
+    "cell": 3,
+    "size": "1008x864",
+    "seconds": 145,
+    "mark": 0.956,
+    "faults": [
+     "몸 크기",
+     "몸 가운데가 원본에서 벗어난 거리"
+    ]
+   },
+   {
+    "try": 8,
+    "how": "back",
+    "frames": 33,
+    "seed": 14,
+    "cell": 3,
+    "size": "1008x864",
+    "seconds": 92,
+    "mark": 0.96,
+    "faults": [
+     "몸 크기",
+     "몸 가운데가 원본에서 벗어난 거리"
+    ]
+   },
+   {
+    "try": 9,
+    "how": "back",
+    "frames": 49,
+    "seed": 15,
+    "cell": 3,
+    "size": "1008x864",
+    "seconds": 124,
+    "mark": 1.0,
+    "faults": [],
+    "eye": "ok"
+   }
+  ]
  },
  "walk": {
   "title": "걷기(되풀이)",
