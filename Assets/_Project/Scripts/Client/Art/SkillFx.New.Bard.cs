@@ -13,8 +13,8 @@ namespace Game.Client
         {
             switch (program)
             {
-                case FxProgram.Cast: life = BardCast(skill, c, t, o); break;
-                case FxProgram.Hit: life = BardHit(skill, c, t, o); break;
+                case FxProgram.Cast: BardGrand(skill, c, t, o); life = BardCast(skill, c, t, o); break;
+                case FxProgram.Hit: BardGrandHit(skill, c, t, o); life = BardHit(skill, c, t, o); break;
                 case FxProgram.Shot: life = BardShot(skill, c, t, o); break;
                 case FxProgram.Loop: life = BardLoop(skill, c, t, o); break;
             }
@@ -154,30 +154,6 @@ namespace Game.Client
         static readonly int[] BellRows = { 12, 20, 24, 24, 24, 24, 28, 28, 32, 40 };
         static readonly float[] BellSide = { 5, 0, 11, 4, 13, 18, 20, 30 };
 
-        static void BardBell(List<FxStamp> o, float x, float y, float tilt, float swing, float alpha, bool struck)
-        {
-            float down = tilt - 90, ax = Cos(down), ay = Sin(down), bx = Cos(tilt), by = Sin(tilt);
-            Put(o, FxShape.Edge, FxRamp.Gold, 10, 2, x - ax * 4, y - ay * 4, alpha);
-            for (int i = 0; i < BellRows.Length; i++)
-                Put(o, FxShape.Strip, FxRamp.Night, 5, SkillFxArt.StripFrame(BellRows[i] - 7, 0), x + ax * (1 + i * 3), y + ay * (1 + i * 3), alpha, tilt);
-            // A point of the bell: so far to its side, so far down from where it hangs.
-            void Line(FxRamp ramp, float s0, float d0, float s1, float d1, int frame)
-            {
-                float x0 = x + ax * d0 + bx * s0, y0 = y + ay * d0 + by * s0, x1 = x + ax * d1 + bx * s1, y1 = y + ay * d1 + by * s1;
-                Put(o, FxShape.Cut, ramp, CutLength((float)Math.Sqrt((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0)) + 2), frame, (x0 + x1) / 2, (y0 + y1) / 2, alpha, (float)Math.Atan2(y1 - y0, x1 - x0) * Deg);
-            }
-            FxRamp rim = struck ? FxRamp.Holy : FxRamp.Violet;
-            for (int side = -1; side <= 1; side += 2)
-                for (int i = 0; i + 3 < BellSide.Length; i += 2)
-                    Line(rim, side * BellSide[i], BellSide[i + 1], side * BellSide[i + 2], BellSide[i + 3], struck ? 2 : 6);
-            Line(rim, -5, 0, 5, 0, 6);
-            Line(FxRamp.Holy, -7, 7, -8, 17, 1);
-            Line(FxRamp.Gold, -12, 21, 12, 21, 5);
-            Line(FxRamp.Gold, -21, 30, 21, 30, 2);
-            float cd = 34, cs = swing;
-            Put(o, FxShape.Dot, FxRamp.Holy, 5, 0, x + ax * cd + bx * cs, y + ay * cd + by * cs, alpha);
-        }
-
         static float BardCast(string skill, in FxContext c, float t, List<FxStamp> o)
         {
             const FxRamp Gold = FxRamp.Gold, Violet = FxRamp.Violet, Dawn = FxRamp.Dawn;
@@ -294,7 +270,7 @@ namespace Game.Client
                     float spin = t < 0.31f ? 620 * U(t, 0.05f, 0.31f) : 620 + 240 * Out(U(t, 0.31f, 0.8f)), go = Out(U(t, 0.31f, 0.6f));
                     BardPath coil = BardRound(0, -1, 19 + 19 * go, face - spin, -290 + 70 * go, 2.2f + 1.4f * go, 1.6f, 1.5f, t * 14, 0.5f + 0.32f * go);
                     coil.Far = 3.4f + 2.5f * go;
-                    BardStaff(o, FxRamp.Wind, Gold, t, 0.06f, 0.78f, coil, 9, 0.12f, seed);
+                    BardStaff(o, FxRamp.Wind, Gold, t, 0.06f, 0.78f, coil, 7, 0.12f, seed);
                     BardRiders(o, Gold, FxRamp.Wind, t, 0.14f, 0.82f, coil, 4, 0.5f, seed);
                     Sweep(o, FxRamp.Wind, t, 0.09f, 0.22f, 30, 200, 0, 1, face, false, 0.55f);
                     Sweep(o, FxRamp.Wind, t, 0.31f, 0.26f, 46, 160, 0, 0, face + 160, false, 0.7f);
@@ -346,7 +322,6 @@ namespace Game.Client
                     for (int say = 0; say < 3; say++)
                     {
                         float at = 0.1f + 0.24f * say, faint = 1 - 0.28f * say;
-                        BardRings(o, say == 0 ? Gold : Violet, say == 2 ? FxRamp.Mist : Dawn, t, at, Math.Min(80, R * (0.62f + 0.19f * say)), 0.56f, ax, ay + 3, 0.035f, 4, false, 5 - say, faint);
                         for (int i = 0; i < 7; i++)
                         {
                             float u = U(t, at, at + 0.62f);
@@ -429,7 +404,6 @@ namespace Game.Client
             const float last = 2.22f;
             int seed = c.Seed;
             float far = Math.Max(c.Radius + 8, 112);
-            Darken(o, FxRamp.Night, t, 0, 0.16f, last, 0.9f, 128, 0.5f, 0, 6);
             if (t < 0.11f)
             {
                 Gather(o, Gold, t, 0.11f, 60, 16, seed);
@@ -494,7 +468,6 @@ namespace Game.Client
             if (s < 0.1f) Put(o, FxShape.Glint, FxRamp.Holy, 17, 2, 0, 9);
             FxLayers.Shock(o, FxRamp.Holy, t, last, 78, 0, 7, 0.4f);
             BardRings(o, Gold, Dawn, t, last + 0.04f, 80, 0.62f, 0, 2, 0.05f, 8, true);
-            Flower(o, Dawn, t, last + 0.02f, 0.6f, 52, 0, 0, 0, true);
             // The staff flung back out over the screen, coming apart into notes that drift down.
             BardPath wide = BardRound(0, 8, 18 + (far + 6) * Out(U(s, 0, 0.45f)), 90 + 40 * s, 360, 2 + 5 * Out(U(s, 0, 0.45f)), 5 * (1 - U(s, 0.2f, 1.2f)), 3, t * 7, 0.84f);
             BardStaff(o, Gold, Violet, t, last, 1.5f, wide, 19, 0.02f, seed + 1, s < 0.25f ? 2 : 1);
@@ -522,7 +495,6 @@ namespace Game.Client
             const FxRamp Violet = FxRamp.Violet, Shade = FxRamp.Shade;
             int seed = c.Seed;
             float R = Math.Max(c.Radius, 100);
-            Darken(o, FxRamp.Night, t, 0, 0.3f, 3.7f, 0.7f, 128, 0.55f, 0, 2);
             if (t < 0.12f) Gather(o, Violet, t, 0.12f, 50, 12, seed);
             if (t < 0.1f) Put(o, FxShape.Glint, Violet, 9, 1, 0, 5);
             // The staff lies round it on the floor, and breathes.
@@ -549,27 +521,20 @@ namespace Game.Client
                 BardStaff(o, Violet, FxRamp.Soul, t, 3.06f + 0.03f * (side + 1), 1.1f, BardLine(side * 16, -6, 90 - side * 6, 92, 1.5f, 6, 3, 1.3f, t * 9 * side, -side * 34), 6, 0.3f, seed + 11 + side);
             FxLayers.Shock(o, FxRamp.Soul, t, 3.1f, 78, 0, 2, 0.5f);
             if (In(t, 0.05f, 4.2f)) FxLayers.Light(o, Violet, 60, 0.4f * Math.Min(U(t, 0.05f, 0.3f), 1 - U(t, 3.4f, 4.2f)), 0, 6, 2);
-            return 4.4f;
+            return 5f;
         }
 
-        // One toll: a bell as tall as a man swings over the bard's head, and the sound goes out as five black strings.
+        // One toll: the sound goes out as five black strings. The bell itself is the cast's (BardBelfry).
         static float BardToll(in FxContext c, float t, List<FxStamp> o)
         {
             const FxRamp Violet = FxRamp.Violet, Shade = FxRamp.Shade;
             int seed = c.Seed;
-            float R = c.Radius, tilt = 24 * (float)Math.Cos(t * 7.2f) * (1 - 0.45f * U(t, 0, 0.9f)), hung = 74;
-            float shown = Math.Min(0.45f + U(t, 0, 0.06f), 1 - U(t, 0.78f, 0.95f));
-            if (t < 0.12f) Put(o, FxShape.Glint, FxRamp.Holy, t < 0.06f ? 17 : 11, 2, Sin(tilt) * 33, hung - 34);
+            float R = c.Radius;
             float go = Out(U(t, 0.02f, 0.62f));
-            BardCircles(o, Violet, FxRamp.Soul, t, 0.02f, 0.72f, 16 + 64 * go, 9 * go + 1, 2.5f, 14, 0, 4);
             // Its furthest reach, one black string.
             BardStaff(o, Violet, Shade, t, 0.04f, 0.8f, BardRound(0, 0, 20 + (R - 20) * go, 90, 360, 0, 2 * (1 - go), 4, t * 12), 26, 0.01f, seed, t < 0.3f ? 3 : 2, 1, false, 1);
             BardNotes(o, Violet, FxRamp.Soul, 12, t, 0.08f, 1.0f, 14, R, seed + 1, 0, 6, 8, 360, 0, 3);
-            // What the bell leaves when it goes: notes and splinters of dark.
-            Fly(o, FxShape.Shard, Shade, 5, 0, 8, t, 0.8f, 0.5f, 6, 34, seed + 2, 0, -16, 0, hung - 18);
-            BardNotes(o, Violet, FxRamp.Holy, 6, t, 0.8f, 0.62f, 6, 34, seed + 3, 0, hung - 18, 14);
             FxLayers.Shock(o, Shade, t, 0.04f, R * 0.7f, 0, -2, 0.5f, true);
-            if (shown > 0) BardBell(o, 0, hung, tilt, -tilt * 0.35f, shown, t < 0.14f);
             if (t < 0.6f) FxLayers.Light(o, Violet, 80, 0.7f * (1 - U(t, 0.05f, 0.6f)), 0, 22, 2);
             return 1.44f;
         }
