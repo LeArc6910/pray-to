@@ -200,7 +200,7 @@ namespace Game.Client
                     PriestPeal(o, FxRamp.Gold, Holy, t, opened, 0.6f, 104);
                     Flare(o, FxRamp.Gold, t, opened, 0.26f, 176, 0, 46, seed, 1, true);
                     Roller(o, Holy, 8, t, opened + 0.02f, 0.75f, 64, 140, 52, seed, 0, -4, 0.45f);
-                    PriestSeraph(o, 192, t < 0.4f ? 0 : t < opened ? 1 : t < 0.9f ? 2 : 3, PriestWorn(t, come - 0.06f, 0.2f, 1.02f, 0.34f), 0, 40 + 34 * (1 - Out(U(t, 0.06f, 0.4f))) + 12 * U(t, 1, 1.38f), 1, In(t, opened, opened + 0.16f));
+                    PriestSeraph(o, 232, t < 0.4f ? 0 : t < opened ? 1 : t < 0.9f ? 2 : 3, PriestWorn(t, come - 0.06f, 0.2f, 1.02f, 0.34f), 0, 40 + 34 * (1 - Out(U(t, 0.06f, 0.4f))) + 12 * U(t, 1, 1.38f), 1, In(t, opened, opened + 0.16f));
                     PriestFeathers(o, 14, t, opened, 1.38f, 96, 54, seed + 3, 0, 0, 14);
                     Drift(o, FxRamp.Gold, SkillFxArt.Motes, t, 0.2f, 1.38f, 208, 46, 0, 14);
                     break;
@@ -347,7 +347,7 @@ namespace Game.Client
             Spray(o, Holy, SkillFxArt.Outward, t, last + 0.02f, 0.6f, 384, 0, 6, seed, 1, true);
             // The angel, before all of its light.
             int pose = t < wings - 0.1f ? 0 : t < wings ? 1 : t < still ? (t - struck < 0.18f && stroke > 0 ? 3 : 2) : t < last ? 0 : 3;
-            PriestSeraph(o, t >= last ? 256 : 224, pose, PriestWorn(t, open, 0.26f, leave, 0.8f), 0, ay + (pose == 3 ? 3 : 0) + 2 * (float)Math.Sin(t * 3) + (t >= last ? 6 : 0), 1 - 0.45f * hush, t - struck < 0.12f && t >= wings || In(t, last, last + 0.3f));
+            PriestSeraph(o, t >= last ? 312 : 272, pose, PriestWorn(t, open, 0.26f, leave, 0.8f), 0, ay + (pose == 3 ? 3 : 0) + 2 * (float)Math.Sin(t * 3) + (t >= last ? 6 : 0), 1 - 0.45f * hush, t - struck < 0.12f && t >= wings || In(t, last, last + 0.3f));
             PriestFeathers(o, 26, t, last + 0.1f, life, 150, 80, seed + 5, 0, -6, 16);
             Drift(o, FxRamp.Gold, SkillFxArt.Motes, t, open + 0.2f, still, 288, 60, 0, 10);
             Drift(o, FxRamp.Gold, SkillFxArt.Motes, t, last + 0.1f, life, 384, 64, 0, 10, 1, 0.8f);
@@ -488,7 +488,7 @@ namespace Game.Client
                     const float down = 0.3f, opened = 0.66f;
                     Tide(o, FxRamp.Gold, t, opened, 0.45f, 0.24f);
                     Column(o, FxRamp.Gold, t, 0, 1.3f, 0, -6, 60, 144, 0.6f, true);
-                    PriestSeraph(o, 160, t < 0.56f ? 0 : t < opened ? 1 : 2, PriestWorn(t, 0, down, 1.15f, 0.36f), 0, 34 + 30 * (1 - Out(U(t, 0, down))) + 10 * U(t, 1.1f, 1.5f), 1, In(t, opened, opened + 0.14f));
+                    PriestSeraph(o, 194, t < 0.56f ? 0 : t < opened ? 1 : 2, PriestWorn(t, 0, down, 1.15f, 0.36f), 0, 34 + 30 * (1 - Out(U(t, 0, down))) + 10 * U(t, 1.1f, 1.5f), 1, In(t, opened, opened + 0.14f));
                     PriestPeal(o, FxRamp.Gold, Holy, t, opened, 0.56f, 76);
                     break;
                 }

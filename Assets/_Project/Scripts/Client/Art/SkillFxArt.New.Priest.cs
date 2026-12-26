@@ -30,7 +30,7 @@ namespace Game.Client
         }
 
         // How tall they are for their width.
-        public const float PriestAngelTall = 0.88f, PriestSpanTall = 0.68f, PriestPaneTall = 1.9f, PriestBellTall = 1.12f, PriestFontTall = 1.2f;
+        public const float PriestAngelTall = 0.806f, PriestSpanTall = 0.712f, PriestPaneTall = 1.9f, PriestBellTall = 1.12f, PriestFontTall = 1.2f;
 
         // Whether a pixel is gone at this step of coming apart: in flakes, not in dots.
         static bool Flaked(int x, int y, int worn, int grain = 4) => worn > 0 && Noise(x / grain, y / grain, 261) * 0.75f + Noise(x, y, 262) * 0.25f < worn * 0.25f;
@@ -73,7 +73,7 @@ namespace Game.Client
         static PixelImage WingSpan(Rgba[] r, int width, int pose, int worn)
         {
             const float M = 112;
-            var body = new FxSculpture(width / 300f).At(38, 38);
+            var body = new FxSculpture(width / 312f).At(44, 50);
             if (pose == 0) WingPair(body, M, 10, 70, 58, -78, -58, 118, 0, 10);
             else if (pose == 1) WingPair(body, M, 8, 82, 48, -84, 12, 128, 0, 11);
             else if (pose == 2) WingPair(body, M, 7, 88, 34, -86, 44, 142, 0, 12);
@@ -86,7 +86,7 @@ namespace Game.Client
         static PixelImage Seraph(Rgba[] r, int width, int pose, int worn)
         {
             const float M = 112, H = 62;
-            var body = new FxSculpture(width / 296f).At(36, 46);
+            var body = new FxSculpture(width / 360f).At(68, 60);
             var gold = Ramp5(FxRamp.Gold);
             // The crown of rays behind its head: twelve, every third the longer.
             body.Of(gold);
