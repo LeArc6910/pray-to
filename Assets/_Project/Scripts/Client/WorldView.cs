@@ -1011,7 +1011,7 @@ namespace Game.Client
                 var rect = new Rect(room.x, room.y, room.width, Mathf.Max(60, size2.y + 8));
                 var strip = new Rect(rect.center.x - size2.x / 2 - 12, rect.center.y - size2.y / 2 - 4, size2.x + 24, size2.y + 8);
                 if (_bannerRoom != room || _bannerPlaced != _banner) _bannerTop = -1;
-                var clear = Ui.OffButtons(strip, Ui.WorldShown, keepOff, Ui.Height * 0.72f, _bannerTop);
+                var clear = Ui.OffButtons(strip, Ui.Presses, keepOff, Ui.Height * 0.72f, _bannerTop);
                 rect.y += clear.y - strip.y;
                 strip = clear;
                 if (Event.current.type == EventType.Repaint)

@@ -2363,7 +2363,8 @@ namespace Game.Client
             var bar = BossShown ? BossBarShown : default;
             if (bar.width > 0) bar.height += 32; // The finisher's name under it (UnderBossBar).
             var (leftColumn, rightColumn) = Columns();
-            _view?.DrawBanner(bannerRoom, new[] { leftColumn, rightColumn, bar, PlayerOnScreen });
+            var at = PlayerOnScreen.position;
+            _view?.DrawBanner(bannerRoom, new[] { leftColumn, rightColumn, bar, new Rect(at.x - 16, at.y - 26, 32, 40) });
             // The "획득: …" lines under every window (Docs/UiRework.md 4-7 그리는 순서): drawn after the bag, they ran
             // over it on a phone (phone-bag-gear).
             DrawAcquired(dead);

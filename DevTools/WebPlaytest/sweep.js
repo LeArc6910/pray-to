@@ -6067,7 +6067,7 @@ async function alertroom(browser) {
     await game.wait(1500);
     await game.send('monsters hold; potion map_scrap 3');
     const watch = async (key, start, photo, about) => {
-      let shown = 0, buttons = 0;
+      let shown = 0, buttons = 0, at = '';
       const covered = new Set(), tops = new Set();
       await start();
       for (let i = 0; i < 14; i++) {
@@ -6077,19 +6077,22 @@ async function alertroom(browser) {
           shown++;
           buttons = Math.max(buttons, ui.worldButtons.length);
           tops.add(Math.round(rect[1]));
-          for (const b of ui.worldButtons) if (overlapping(rect, b)) covered.add(`${rect.map(Math.round)} / ${b.map(Math.round)}`);
-          if (shown === 3) await game.shot(photo, about);
+          at = rect.map(Math.round).join(',');
+          // A dungeon's card is as wide as the screen, over the HUD: only its words' own middle matters there.
+          const over = key === 'banner' ? [...ui.pressable, [ui.player[0] - 12, ui.player[1] - 20, 24, 30]] : ui.worldButtons;
+          for (const b of over) if (overlapping(rect, b)) covered.add(`${rect.map(Math.round)} / ${b.map(Math.round)}`);
+          if (shown === 1) await game.shot(photo, about); // At once: it is gone in a few looks.
         }
         await game.wait(120);
       }
-      return { shown, buttons, covered: [...covered], tops: [...tops] };
+      return { shown, buttons, at, covered: [...covered], tops: [...tops] };
     };
-    const line = r => `본 횟수 ${r.shown}, 단추 ${r.buttons}, 위쪽 자리 ${r.tops.join('→')}, 겹침 ${r.covered.join(' | ') || '없음'}`;
+    const line = r => `본 횟수 ${r.shown}, 단추 ${r.buttons}, 자리 ${r.at}, 겹침 ${r.covered.join(' | ') || '없음'}`;
     const banner = await watch('banner', () => game.send('drink map_scrap'), `alertroom-banner-${name}`, '단추 곁의 알림');
     // The first look may come before the buttons of that spot were ever drawn: one frame, not a covered alert.
-    check(banner.shown > 3 && banner.buttons > 0 && banner.covered.length === 0, `${name}: 알림 글을 단추가 가리지 않는다 (${line(banner)})`);
+    check(banner.shown > 1 && banner.buttons > 0 && banner.covered.length === 0, `${name}: 알림이 단추·터치 조작·플레이어와 겹치지 않는다 (${line(banner)})`);
     check(banner.tops.length <= 2, `${name}: 알림이 떠 있는 동안 왔다 갔다 하지 않는다 (${banner.tops.join('→')})`);
-    await game.send('goto dungeon');
+    await game.send('clear; goto gate abandoned_mine');
     await game.wait(1500);
     const card = await watch('dungeonCard', () => game.send('dungeon enter'), `alertroom-dungeon-${name}`, '던전에 들어갈 때의 이름 카드');
     check(card.shown > 0 && card.covered.length === 0, `${name}: 던전 이름 카드를 단추가 가리지 않는다 (${line(card)})`);

@@ -3445,7 +3445,7 @@ namespace Game.Client
                 // strong the low-health red is at the screen's edges, and whether the goal list was folded by hand.
                 .Field("hud", Rect(Ui.HudArea)).Field("buffs", Rect(GameRoot.BuffsShown)).Field("death", Rect(GameRoot.DeathShown))
                 .Field("banner", Rect(WorldView.BannerShown))// The buttons over the world, and a dungeon's name card: no alert goes under them (2026-12-27).
-                .Field("worldButtons", Rects(Ui.WorldShown)).Field("dungeonCard", Rect(root.View?.DungeonCardRect ?? default))
+                .Field("worldButtons", Rects(Ui.WorldShown)).Field("pressable", Rects(Ui.Presses)).Field("dungeonCard", Rect(root.View?.DungeonCardRect ?? default))
                 .Field("infoLines", Rect(GameRoot.InfoShown)).Field("hub", Rect(root.HubOpen ? ScreenStack.HubLayout().Panel : default))
                 .Field("lowHealth", UiMotion.LowHealthGlow(GameRoot.LowHealthShare)).Field("foldedByHand", GameRoot.TrackerFoldedByHand).Raw('}'));
             var world = root.HostWorld;

@@ -213,6 +213,9 @@ namespace Game.Client
             return slots;
         }
 
+        // What Block was told this pass.
+        internal static IReadOnlyList<Rect> BlockedAreas => _blocked;
+
         // Marks a UI area, in points, where new touches belong to the UI. Call from OnGUI.
         public static void Block(Rect area)
         {

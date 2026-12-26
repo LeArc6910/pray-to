@@ -173,6 +173,9 @@ namespace Game.Client.Tests
             foreach (var other in buttons.Concat(rest)) Assert.IsFalse(Overlap(moved, other), $"{moved} / {other}");
             Assert.AreEqual(strip.x, moved.x);
             Assert.GreaterOrEqual(moved.y, 0);
+            // The guard button of a touch screen, low on the right: below the player is no place either, so above.
+            var touch = buttons.Append(new Rect(592, 202, 52, 52)).ToList();
+            Assert.Less(Ui.OffButtons(new Rect(387, 98, 290, 78), touch, rest, 280).yMax, 88);
             var none = new List<Rect>();
             Assert.AreEqual(strip, Ui.OffButtons(strip, none, rest, 280));
             Assert.AreEqual(moved, Ui.OffButtons(strip, none, rest, 280, moved.y));
