@@ -22,6 +22,7 @@ namespace Game.Client
         static partial void VoidDevourerFinales(int which, ref Style style);
         static partial void FallenApostleFinales(int which, ref Style style);
         static partial void RedDragonFinales(int which, ref Style style);
+        static partial void BlackHydraFinales(int which, ref Style style);
         static partial void OldDemonKingFinales(int which, ref Style style);
         static partial void HeroKyleFinales(int which, ref Style style);
 
@@ -49,6 +50,7 @@ namespace Game.Client
                 case "void_devourer": VoidDevourerFinales(which, ref style); break;
                 case "fallen_apostle": FallenApostleFinales(which, ref style); break;
                 case "red_dragon": RedDragonFinales(which, ref style); break;
+                case "black_hydra": BlackHydraFinales(which, ref style); break;
                 case "old_demon_king": OldDemonKingFinales(which, ref style); break;
                 case "hero_kyle": HeroKyleFinales(which, ref style); break;
             }
