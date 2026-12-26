@@ -531,6 +531,8 @@ namespace Game.Client
                 Person(note, step.Who);
                 note.Lines.Add(($"할 일: {StoryGoal(step, taken)}", InkDark));
                 if (StoryScreen.Hint(step, taken) is string hint) note.Lines.Add((hint, InkFaint));
+                if (StoryScreen.Waking(_client, step, taken) is BossHints waking)
+                    foreach (string line in waking.Lines(_client.ClueOf(step.Boss))) note.Lines.Add((line, InkFaint));
                 var site = _client.SiteOf(taken ? step.Target : step.Who.Place);
                 if (site != null) note.Lines.Add(($"길: {WayTo(site)}", InkFaint));
                 if (taken && step.Goal == Game.Core.StoryGoal.Have)
@@ -668,6 +670,7 @@ namespace Game.Client
             {
                 Person(current, now.Who);
                 current.Lines.Add((StoryGoal(now, _client.JourneyTaken), InkDark));
+                if (_client.JourneyTaken && now.Goal == Game.Core.StoryGoal.Boss) AddWaking(current, now.Boss);
                 var site = _client.SiteOf(_client.JourneyTaken ? now.Target : now.Who.Place);
                 if (site != null) current.Buttons.Add(("지도에서 보기", () => ShowPlaceOnMap(site), Ui.Look.Normal));
             }
@@ -701,6 +704,24 @@ namespace Game.Client
                 }
                 DrawNote(note);
             }
+        }
+
+        // How the step's boss is woken (boss_hints.csv): what each person told, whole and in their words, and who has more
+        // to say and where they are; the way itself once known, or with arrows (Settings.Rumors off).
+        void AddWaking(Note note, string boss)
+        {
+            var hints = _client.HintsOf(boss);
+            if (hints == null) return;
+            var clue = _client.ClueOf(boss);
+            if (!Settings.Rumors || clue != null && clue.Open)
+            {
+                note.Lines.Add(($"깨우는 법: {hints.Known}", InkDark));
+                return;
+            }
+            foreach (var heard in hints.HeardBy(clue))
+                note.Lines.Add(($"{heard.Who.Name}: \"{string.Join(" ", heard.Lines.Select(l => StoryMood.Split(l).Text))}\"", InkFaint));
+            string ask = string.Join(", ", hints.ToAsk(clue).Select(who => $"{who.Name} ({who.Place.Name})"));
+            if (ask.Length > 0) note.Lines.Add(($"불러내는 법을 물어볼 사람: {ask}", InkRed));
         }
 
         void DrawChain(StoryData story, StoryChain chain)
@@ -924,6 +945,7 @@ namespace Game.Client
                 }
                 case RecordKind.Boss:
                     lines.Add(known ? $"쓰러뜨린 수 {count}" : "아직 쓰러뜨리지 못했다");
+                    if (_client.HintsOf(entry.Id) is BossHints hints && _client.ClueOf(entry.Id) is BossClue clue && clue.Open) lines.Add($"깨우는 법: {hints.Known}");
                     break;
                 case RecordKind.Gear:
                 {

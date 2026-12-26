@@ -2718,6 +2718,7 @@ namespace Game.Client
                         DreamFalls(new Vector3(e.Position.X, e.Position.Y, 0));
                         break;
                     }
+                    if (WakingAnswers(e)) break;
                     if (e.Target != 0) HazardLanded(e.Target);
                     FinisherImpact(e.Source);
                     WhaleImpact(e);

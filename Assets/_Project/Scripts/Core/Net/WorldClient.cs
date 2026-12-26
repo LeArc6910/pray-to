@@ -976,7 +976,8 @@ namespace Game.Core
             GatePassed >= 0 && GatePassed < LevelGates.All.Count ? LevelGates.All[GatePassed].Boss : "", SealedExperience,
             _autoSkills.Select(s => s.Id), _skillSets.Select(set => set == null
                 ? ((IReadOnlyList<string>)Array.Empty<string>(), (IReadOnlyList<string>)Array.Empty<string>())
-                : ((IReadOnlyList<string>)set.Slots.Select(s => s.Id).ToList(), (IReadOnlyList<string>)set.Auto.Select(s => s.Id).ToList())).ToList(), EndingsSeen);
+                : ((IReadOnlyList<string>)set.Slots.Select(s => s.Id).ToList(), (IReadOnlyList<string>)set.Auto.Select(s => s.Id).ToList())).ToList(), EndingsSeen,
+            Clues.Select(pair => (pair.Key, pair.Value)).ToList());
 
         // When this character was last played as of its last save: the save's, until SaveCharacter is given a clock.
         public long LastPlayedAt => _lastPlayedAt;
@@ -1148,6 +1149,14 @@ namespace Game.Core
         public HashSet<string> SideTaken { get; } = new HashSet<string>();
         // Goes up whenever the host tells the player's place in the story, for the screen to notice.
         public int JourneyVersion { get; private set; }
+        // What this player has found out of how each boss with hints is woken (CluesMessage), by boss.
+        public SortedDictionary<string, BossClue> Clues { get; } = new SortedDictionary<string, BossClue>(StringComparer.Ordinal);
+        public BossClue ClueOf(string boss) => Clues.TryGetValue(boss, out var clue) ? clue : null;
+        // The hints of the boss, or null with none in the sheet.
+        public BossHints HintsOf(string boss) => Story?.Hints.FirstOrDefault(h => h.Boss == boss);
+        // Whether the person has something new to tell of a boss (StoryData.HintFrom), and what they told last.
+        public BossHint HintFrom(CharacterDefinition who) => who == null ? null : Story?.HintFrom(who, Clues);
+        public BossHint HeardFrom(CharacterDefinition who) => who == null ? null : Story?.HeardFrom(who, Clues);
 
         public StoryStep CurrentStep => Story?.Step(JourneyStep) is StoryStep step && step.Chain.Length == 0 ? step : null;
         // The steps this player has now, main then side, and whether each is taken (StoryData.Current).
@@ -1164,6 +1173,7 @@ namespace Game.Core
         public (CharacterDefinition Character, Vec2 At)? CharacterNear() => World.CharacterNear(Places, Position, Clock, dayMinutes: DayMinutes, choices: StoryChoices);
         public PlaceSite WaypointNear() => World.WaypointNear(Places, Position);
         public PlaceSite PlaceHere() => Places.FirstOrDefault(p => p.Contains(Position));
+        public byte[] TellAllCommand(bool all) => new InventoryCommandMessage(InventoryCommand.TellAll, 0, index: all ? 1 : 0).Encode();
         public byte[] TalkStoryCommand() => new InventoryCommandMessage(InventoryCommand.TalkStory, 0).Encode();
 
         // Answers what the person of the story asked (World.ChooseInStory, 2026-11-10).
@@ -1540,6 +1550,10 @@ namespace Game.Core
                             if (taken) SideTaken.Add(chain);
                         }
                         JourneyVersion++;
+                        break;
+                    case MessageType.Clues:
+                        Clues.Clear();
+                        foreach (var (boss, clue) in CluesMessage.Decode(data).Clues) Clues[boss] = clue;
                         break;
                     case MessageType.Pois:
                         ApplyPois(PoisMessage.Decode(data));

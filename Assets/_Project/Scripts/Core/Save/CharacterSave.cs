@@ -38,7 +38,10 @@ namespace Game.Core
         // 26: the skills on auto and the three kept slot layouts (each its slots and its auto skills), by skill id
         // (Docs/Classes.md 스킬 칸 여덟, 2026-12-03), after the bag's slots; an older save's order of four comes back as the
         // A row, nothing on auto. 27: the endings lived through (Player.EndingsSeen, EB7), last; none for a save from before.
-        public const int FormatVersion = 27;
+        // 28: what it has found out of how the bosses are woken (Player.Clues, boss_hints.csv), last; a save from before
+        // knows it whole for a boss whose step was already given (World.RestoreClues).
+        public const int FormatVersion = 28;
+        public const int ClueVersion = 28;
         public const int EndingVersion = 27;
         public const int SkillSlotsVersion = 26;
         public const int GateVersion = 24;
@@ -138,6 +141,8 @@ namespace Game.Core
         public IReadOnlyList<(int Step, int Choice)> StoryChoices { get; }
         // The endings lived through, a bit to each (Player.EndingsSeen); none before format 27.
         public int EndingsSeen { get; private set; }
+        // What it has found out of each boss's waking (Player.Clues); none before format 28.
+        public IReadOnlyList<(string Boss, BossClue Clue)> Clues { get; private set; }
         // Where each side story stands (Player.SideSteps and SideTaken): its chain id, the step index and whether taken.
         public IReadOnlyList<(string Chain, int Step, bool Taken)> SideStories { get; }
         // How it looks; CharacterLook.Default for a save from before format 20.
@@ -183,7 +188,8 @@ namespace Game.Core
             IEnumerable<(int Step, int Choice)> storyChoices = null, IEnumerable<(string Chain, int Step, bool Taken)> sideStories = null,
             CharacterLook? look = null, double playedSeconds = 0, long createdAt = 0, long lastPlayedAt = 0, int visited = 0,
             string gatePassed = null, int sealedExperience = 0, IEnumerable<string> autoSkills = null,
-            IReadOnlyList<(IReadOnlyList<string> Slots, IReadOnlyList<string> Auto)> skillSets = null, int endingsSeen = 0)
+            IReadOnlyList<(IReadOnlyList<string> Slots, IReadOnlyList<string> Auto)> skillSets = null, int endingsSeen = 0,
+            IReadOnlyList<(string Boss, BossClue Clue)> clues = null)
         {
             using var stream = new MemoryStream();
             using (var w = new BinaryWriter(stream, Encoding.UTF8, leaveOpen: true))
@@ -315,6 +321,7 @@ namespace Game.Core
                     WriteIds(w, auto ?? Array.Empty<string>());
                 }
                 w.Write((byte)endingsSeen);
+                BossClue.Write(w, clues ?? Array.Empty<(string, BossClue)>());
             }
             return stream.ToArray();
         }
@@ -523,6 +530,7 @@ namespace Game.Core
                 var skillSets = new List<(IReadOnlyList<string>, IReadOnlyList<string>)>();
                 for (int count = version >= SkillSlotsVersion ? r.ReadByte() : 0; count > 0; count--) skillSets.Add((ReadIds(r), ReadIds(r)));
                 int endingsSeen = version >= EndingVersion ? r.ReadByte() : 0;
+                var clues = version >= ClueVersion ? BossClue.Read(r) : new List<(string, BossClue)>();
                 bool reshaped = version < OverhaulVersion && ReshapeForOverhaul(kit, ranks, order, passives, warnings);
                 return new CharacterSave(equipment, bag, experience, warnings, claimed, passives, friendships, life, ranks, stories, supports, records, achievements, pet,
                     grown, names, kit, order, journeyStep, journeyTaken, waypoints, answers, sides)
@@ -539,6 +547,7 @@ namespace Game.Core
                     AutoSkills = autoSkills,
                     SkillSets = skillSets,
                     EndingsSeen = endingsSeen,
+                    Clues = clues,
                 };
             }
             catch (Exception e) when (e is EndOfStreamException || e is IOException || e is ArgumentException)

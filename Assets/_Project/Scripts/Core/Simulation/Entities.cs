@@ -154,6 +154,13 @@ namespace Game.Core
         public Dictionary<string, int> SideSteps { get; } = new Dictionary<string, int>();
         public HashSet<string> SideTaken { get; } = new HashSet<string>();
         public int JourneyVersion { get; internal set; }
+        // How far the player is in finding out how each boss with hints is woken (boss_hints.csv, World.BossClue.cs), by
+        // boss, a counter that moves with it, and the clock when it was last looked at.
+        public SortedDictionary<string, BossClue> Clues { get; } = new SortedDictionary<string, BossClue>(StringComparer.Ordinal);
+        public int ClueVersion { get; internal set; }
+        internal long ClueClock { get; set; } = -1;
+        // Plays with everything told outright (World.TellAll).
+        public bool TellsAll { get; internal set; }
 
         public int RankOf(SkillDefinition skill) => skill != null && SkillRanks.TryGetValue(skill, out int rank) ? rank : 0;
 

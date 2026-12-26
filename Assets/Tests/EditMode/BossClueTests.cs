@@ -1,0 +1,335 @@
+using System.IO;
+using System.Linq;
+using NUnit.Framework;
+
+namespace Game.Core.Tests
+{
+    // How a boss's waking is found out (Docs/BossEncounters.md 4절, boss_hints.csv, World.BossClue.cs): asked of the people
+    // who know, who say more the longer one is stuck. The crown wraith is the first made so.
+    public class BossClueTests
+    {
+        const string Wraith = "crown_wraith";
+        const string Ida = "fisher_ida";
+        const string Keeper = "temple_keeper";
+        const string Maren = "harbor_master";
+        const int Asked = 22; // story.csv step 23
+
+        static string Sheet(string file) => File.ReadAllText(RepoFile.Find("Assets/_Project/Data/Bosses/" + file));
+        static string Tale(string file) => File.ReadAllText(RepoFile.Find("Assets/_Project/Data/Story/" + file));
+
+        static StoryData Story(string hints, string rules) =>
+            StorySheet.Parse(Tale(StorySheet.PlacesFile), Tale(StorySheet.CharactersFile), Tale(StorySheet.StoryFile), Gear.Data, Bosses.Staged, hints, rules);
+
+        static BossHints Hints => Tales.Shipped.Hints.Single(h => h.Boss == Wraith);
+
+        // Every side story over: nobody has a new one to give, which would come before a hint.
+        static readonly (string, int, bool)[] SidesDone = Tales.Shipped.Steps.Where(s => s.Chain.Length > 0).Select(s => s.Chain).Distinct()
+            .Select(chain => (chain, Tales.Shipped.Steps.Count, false)).ToArray();
+
+        static WorldHost Host(StoryData story = null) => new WorldHost(4, Monsters.Shipped, Gear.Data, new HostConfig { MapVersion = WorldGenerator.LairVersion, MapSize = WorldGenerator.GameSize },
+            new WorldConfig { EnemyTarget = 0 }, Bosses.Staged, Classes.Shipped, Tiles.Shipped, story: story ?? Tales.Shipped);
+
+        // A world with the wraith asleep in its lair and a player who has had its step from Maren.
+        static (World World, Boss Boss, Player Player) Given(StoryData story = null)
+        {
+            var world = Host(story).World;
+            var player = Joined(world, "a");
+            var boss = world.OpenLairOf(Wraith);
+            return (world, boss, player);
+        }
+
+        static Player Joined(World world, string name)
+        {
+            var player = world.AddPlayer(name, null);
+            world.RestoreJourney(player, Asked, false, null, sides: SidesDone);
+            StandBeside(world, player, Maren);
+            Assert.IsTrue(world.TalkInStory(player.Id));
+            Assert.IsTrue(player.JourneyTaken);
+            return player;
+        }
+
+        static void StandBeside(World world, Player player, string id) =>
+            player.Position = world.Places.SelectMany(p => p.PeopleAt(world.Clock, world.DayMinutes, player.StoryChoices)).Single(p => p.Character.Id == id).At + new Vec2(0, -0.9f);
+
+        static bool Ask(World world, Player player, string id)
+        {
+            StandBeside(world, player, id);
+            return world.TalkInStory(player.Id);
+        }
+
+        static int HeardFrom(Player player, string id) => player.Clues.TryGetValue(Wraith, out var clue) && clue.Heard.TryGetValue(id, out int stage) ? stage : 0;
+
+        static void Run(World world, float seconds)
+        {
+            for (int i = 0; i < World.Ticks(seconds); i++) world.Step();
+        }
+
+        static BossProp[] Candles(World world, Boss boss) => world.Props.Where(p => p.Owner == boss.Id && p.Wakes).OrderBy(p => p.Order).ToArray();
+
+        static void Light(World world, Player player, BossProp candle)
+        {
+            player.Position = candle.Position + new Vec2(0, -0.8f);
+            Assert.IsTrue(world.Kindle(player.Id, candle.Id));
+            for (int i = 0; i < World.Ticks(World.KindleSeconds + 0.3f); i++)
+            {
+                player.Position = candle.Position + new Vec2(0, -0.8f);
+                player.Health = player.Stats.MaxHealth;
+                world.Step();
+            }
+        }
+
+        [Test]
+        public void TheShippedSheetsRead()
+        {
+            Assert.IsTrue(Tales.Shipped.Success, string.Join("\n", Tales.Shipped.Errors));
+            Assert.AreEqual(Asked, Hints.Step);
+            CollectionAssert.AreEquivalent(new[] { Ida, Keeper }, Hints.Asked.Select(w => w.Id));
+            CollectionAssert.AreEquivalent(new[] { (2, Ida), (3, Maren) }, Hints.Hints.Where(h => h.Stage > 1).Select(h => (h.Stage, h.Who.Id)));
+            // What is seen says neither the hand's work nor the order.
+            foreach (string seen in new[] { Hints.SeenWith(0, 4), Hints.SeenWith(2, 4) })
+            {
+                StringAssert.DoesNotContain("차례", seen);
+                StringAssert.DoesNotContain("순서", seen);
+            }
+            Assert.AreEqual("켜진 촛대 2/4", Hints.SeenWith(2, 4));
+        }
+
+        [Test]
+        public void ABrokenSheetSaysWhere()
+        {
+            string rules = Sheet(BossHintSheet.RulesFile);
+            void Wrong(string hints, string rule, string says)
+            {
+                var errors = Story(hints, rule).Errors;
+                Assert.IsTrue(errors.Any(e => e.Contains(says)), $"'{says}': {string.Join(" / ", errors)}");
+            }
+            string hintSheet = Sheet(BossHintSheet.File);
+            Wrong(hintSheet.Replace("crown_wraith,2,fisher_ida", "crown_wraith,2,nobody"), rules, "nobody");
+            Wrong(hintSheet.Replace("crown_wraith,2,", "no_boss,2,"), rules, "no_boss");
+            Wrong(hintSheet.Replace("[놀람] 또 꺼졌어", "[졸림] 또 꺼졌어"), rules, "표정");
+            Wrong(string.Join("\n", hintSheet.Split('\n').Where(l => !l.StartsWith("crown_wraith,see"))), rules, "see");
+            Wrong(hintSheet, rules.Split('\n')[0] + "\n*,2,1,,,any,given,\n", "3단계");
+            Wrong(hintSheet, rules + "*,2,2,,,any,given,\n", "두 번");
+            Wrong(hintSheet, rules.Replace("any", "some"), "match");
+        }
+
+        [Test]
+        public void TheRulesAreTheSheets()
+        {
+            // The numbers are still being settled with the person: only that the sheet's own way of joining them works.
+            string head = Sheet(BossHintSheet.RulesFile).Split('\n')[0].Trim() + "\n";
+            HintRule Rule(string row) => Story(Sheet(BossHintSheet.File), head + row + "\n*,3,9,,,any,given,yes\n").Hints.Single().Rules.Single(r => r.Stage == 2);
+            var clue = new BossClue { Fumbles = 2, ArenaTicks = World.TicksPerSecond * 60 * 3 };
+            Assert.IsTrue(Rule("*,2,2,9,,any,given,").Met(clue));
+            Assert.IsFalse(Rule("*,2,2,9,,all,given,").Met(clue));
+            Assert.IsTrue(Rule("*,2,2,2.5,,all,given,").Met(clue));
+            Assert.IsFalse(Rule("*,2,,,1,any,given,").Met(clue));
+            Assert.IsFalse(Rule("*,2,1,,,any,asked,").Met(clue), "nobody asked yet");
+            clue.Hear(Hints.Hints[0]);
+            Assert.IsFalse(Rule("*,2,1,,,any,asked,").Met(clue), "counted from the asking");
+            clue.Fumbles++;
+            Assert.IsTrue(Rule("*,2,1,,,any,asked,").Met(clue));
+            // A boss's own row stands before everyone's.
+            Assert.AreEqual(7, Story(Sheet(BossHintSheet.File), head + "*,2,1,,,any,given,\n*,3,9,,,any,given,yes\ncrown_wraith,2,7,,,any,given,\n").Hints.Single().Rules.Single(r => r.Stage == 2).Fumbles);
+        }
+
+        [Test]
+        public void TheGoalListKeepsWhatWasSaid()
+        {
+            var clue = new BossClue { Given = true };
+            CollectionAssert.AreEqual(new[] { Hints.Ask }, Hints.Lines(clue));
+            Assert.AreEqual("어부 이다, 신전지기 에일라에게 물어보기", Hints.ShortLine(clue));
+            BossHint Said(string who, int stage) => Hints.Hints.Single(h => h.Who.Id == who && h.Stage == stage);
+            clue.Hear(Said(Ida, 1));
+            CollectionAssert.AreEqual(new[] { "어부 이다: \"불이 그 사람을 따라서 켜졌어\"", "신전지기 에일라에게도 물어보자" }, Hints.Lines(clue));
+            clue.Hear(Said(Keeper, 1));
+            Assert.AreEqual(2, Hints.Lines(clue).Count, "both heard, no one has more");
+            Assert.AreEqual("", Hints.ShortLine(clue));
+            clue.Fumbles = 99;
+            StringAssert.Contains("어부 이다에게 다시 물어보자", string.Join("\n", Hints.Lines(clue)));
+            StringAssert.Contains("마렌에게도 물어보자", string.Join("\n", Hints.Lines(clue)));
+            clue.Woken = true;
+            CollectionAssert.AreEqual(new[] { Hints.Known }, Hints.Lines(clue));
+        }
+
+        [Test]
+        public void TheCandlesStandAlongTheWayToTheSeat()
+        {
+            var (world, boss, _) = Given();
+            var candles = Candles(world, boss);
+            Assert.AreEqual(4, candles.Length);
+            CollectionAssert.AreEqual(new[] { 1, 2, 3, 4 }, candles.Select(c => c.Order));
+            for (int i = 1; i < candles.Length; i++) Assert.Greater(candles[i].Position.Y, candles[i - 1].Position.Y + 2, "each further in than the one before");
+            Assert.IsTrue(candles.All(c => boss.Arena.Holds(c.Position, 0)));
+            Assert.Less(candles[0].Position.Y, boss.Home.Y);
+            Assert.Greater(candles[3].Position.Y, boss.Home.Y);
+        }
+
+        [Test]
+        public void TheTwoWhoKnowEachTellTheirPiece()
+        {
+            var (world, boss, player) = Given();
+            Assert.AreEqual(0, HeardFrom(player, Ida));
+            Assert.IsTrue(Ask(world, player, Ida));
+            Assert.AreEqual(1, HeardFrom(player, Ida));
+            Assert.IsFalse(Ask(world, player, Ida), "nothing more until one is stuck");
+            Assert.IsTrue(Ask(world, player, Keeper));
+            Ask(world, player, Maren); // her step, said again
+            Assert.AreEqual(0, HeardFrom(player, Maren), "she does not know yet");
+            CollectionAssert.AreEquivalent(new[] { Ida, Keeper }, Hints.HeardBy(player.Clues[Wraith]).Select(h => h.Who.Id));
+            Assert.AreEqual(0, world.PropMark(Candles(world, boss)[0], player) >> 1, "no number over the candles");
+        }
+
+        [Test]
+        public void NobodyTellsOneWhoWasNotAsked()
+        {
+            var world = Host().World;
+            var player = world.AddPlayer("a", null);
+            world.RestoreJourney(player, Asked, false, null, sides: SidesDone);
+            Assert.IsFalse(Ask(world, player, Ida));
+            Assert.AreEqual(0, HeardFrom(player, Ida));
+        }
+
+        [Test]
+        public void OutOfTurnCountsForAllThere_AndTheyAreToldMore()
+        {
+            var (world, boss, player) = Given();
+            var other = Joined(world, "b");
+            var away = Joined(world, "c");
+            Ask(world, player, Ida);
+            other.Position = boss.Home + new Vec2(3, 0);
+            Light(world, player, Candles(world, boss)[2]);
+            Assert.AreEqual(BossState.Dormant, boss.State);
+            Assert.AreEqual(1, player.Clues[Wraith].Fumbles);
+            Assert.AreEqual(1, other.Clues[Wraith].Fumbles);
+            Assert.AreEqual(0, away.Clues[Wraith].Fumbles);
+            Assert.AreEqual(2, Hints.StageOf(player.Clues[Wraith]));
+
+            Assert.IsTrue(Ask(world, player, Ida));
+            Assert.AreEqual(2, HeardFrom(player, Ida));
+            // One who never asked hears the first word first, then the next.
+            Assert.IsTrue(Ask(world, other, Ida));
+            Assert.AreEqual(1, HeardFrom(other, Ida));
+            Assert.IsTrue(Ask(world, other, Ida));
+            Assert.AreEqual(2, HeardFrom(other, Ida));
+        }
+
+        [Test]
+        public void TheThirdTimeMarenSaysItPlainlyAndTheNumbersShow()
+        {
+            var (world, boss, player) = Given();
+            for (int i = 0; i < 3; i++) Light(world, player, Candles(world, boss)[3]);
+            Assert.AreEqual(3, player.Clues[Wraith].Fumbles);
+            Assert.AreEqual(0, world.PropMark(Candles(world, boss)[0], player) >> 1, "not before she is asked");
+            Assert.IsTrue(Ask(world, player, Maren));
+            Assert.AreEqual(3, HeardFrom(player, Maren));
+            Assert.AreEqual(1, world.PropMark(Candles(world, boss)[0], player) >> 1);
+        }
+
+        [Test]
+        public void TimeInItsArenaAndTimeGoneByCountToo()
+        {
+            var (world, boss, player) = Given();
+            player.Position = boss.Home;
+            Run(world, 3);
+            Assert.AreEqual(World.Ticks(3), player.Clues[Wraith].ArenaTicks, World.TicksPerSecond / 2);
+            Assert.AreEqual(1, Hints.StageOf(player.Clues[Wraith]));
+            player.Clues[Wraith].ArenaTicks = World.Ticks(5 * 60);
+            Assert.AreEqual(2, Hints.StageOf(player.Clues[Wraith]));
+            long waited = player.Clues[Wraith].Waited;
+            Assert.Greater(waited, 0);
+            world.RestoreClock(world.Clock + Calendar.TicksPerDay);
+            Run(world, 1);
+            Assert.AreEqual(3, Hints.StageOf(player.Clues[Wraith]));
+        }
+
+        [Test]
+        public void ItWakesWithNoWordHeard_AndAllThereLearnIt()
+        {
+            var (world, boss, player) = Given();
+            var stranger = world.AddPlayer("b", null);
+            stranger.Position = boss.Home + new Vec2(3, 0);
+            foreach (var candle in Candles(world, boss)) Light(world, player, candle);
+            Assert.AreNotEqual(BossState.Dormant, boss.State);
+            Assert.IsTrue(player.Clues[Wraith].Open);
+            Assert.IsTrue(stranger.Clues[Wraith].Open);
+            Assert.IsFalse(Ask(world, player, Ida), "no more hints of what is known");
+        }
+
+        [Test]
+        public void PlayingWithEverythingToldShowsTheOrderFromTheStep()
+        {
+            var (world, boss, player) = Given();
+            var candle = Candles(world, boss)[1];
+            Assert.AreEqual(0, world.PropMark(candle, player) >> 1);
+            world.TellAll(player.Id, true);
+            Assert.AreEqual(2, world.PropMark(candle, player) >> 1);
+            var early = world.AddPlayer("b", null);
+            world.TellAll(early.Id, true);
+            Assert.AreEqual(0, world.PropMark(candle, early) >> 1, "still not before the story step");
+        }
+
+        [Test]
+        public void ASaveFromBeforeTheHintsKnowsItWhole_AndAFreshOneDoesNot()
+        {
+            var world = Host().World;
+            void Is(bool open, int step, bool taken, bool given, string why)
+            {
+                var player = world.AddPlayer("a", null);
+                world.RestoreJourney(player, step, taken, null);
+                world.RestoreClues(player, null);
+                Assert.AreEqual(given, player.Clues.ContainsKey(Wraith), why);
+                if (given) Assert.AreEqual(open, player.Clues[Wraith].Open, why);
+            }
+            Is(true, Asked, true, true, "the step taken");
+            Is(true, Asked + 1, false, true, "past it");
+            Is(false, Asked, false, false, "not yet given");
+        }
+
+        [Test]
+        public void WhatIsFoundOutIsSavedAndReachesTheClient()
+        {
+            var bytes = CharacterSave.Write(new Equipment(), new Inventory(), 10, journeyStep: Asked, sideStories: SidesDone.ToList());
+            Assert.AreEqual(0, CharacterSave.Read(bytes, Gear.Data).Clues.Count);
+            var host = Host();
+            WorldClient Join(ulong connection, byte[] character)
+            {
+                var client = new WorldClient("key" + connection, "앨리스", Monsters.Shipped, Bosses.Staged, Gear.Data, Classes.Shipped, null, Tiles.Shipped) { Story = Tales.Shipped, Character = character };
+                host.Receive(connection, client.JoinMessage());
+                return client;
+            }
+            void Pass(ulong connection, WorldClient client)
+            {
+                for (int i = 0; i < 4; i++)
+                {
+                    host.Tick();
+                    foreach (var message in host.TakeOutgoing()) if (message.Connection == connection) client.Receive(message.Data);
+                }
+            }
+            var first = Join(1, bytes);
+            Pass(1, first);
+            var player = host.World.Players.Single();
+            var ida = Tales.Shipped.Character(Ida);
+            Assert.IsNull(first.HintFrom(ida));
+            StandBeside(host.World, player, Maren);
+            host.Receive(1, first.TalkStoryCommand());
+            Pass(1, first);
+            Assert.AreEqual(1, first.HintFrom(ida)?.Stage);
+            StandBeside(host.World, player, Ida);
+            host.Receive(1, first.TalkStoryCommand());
+            host.Receive(1, first.TellAllCommand(true));
+            Pass(1, first);
+            Assert.IsNull(first.HintFrom(ida));
+            Assert.AreEqual(1, first.HeardFrom(ida)?.Stage);
+            Assert.IsTrue(player.TellsAll);
+
+            var saved = first.SaveCharacter();
+            Assert.AreEqual(1, CharacterSave.Read(saved, Gear.Data).Clues.Single().Clue.Heard[Ida]);
+            var later = Join(2, saved);
+            Pass(2, later);
+            var back = later.ClueOf(Wraith);
+            Assert.IsTrue(back.Given && !back.Open);
+            Assert.AreEqual(1, back.Heard[Ida]);
+        }
+    }
+}

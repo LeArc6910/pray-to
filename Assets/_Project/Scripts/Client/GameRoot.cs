@@ -126,6 +126,9 @@ namespace Game.Client
         // BE7: the fog wall round a fight under way, and gimmick things in their boss's own look.
         internal int FogWallShown => _view?.FogWallShown ?? 0;
         internal string GimmickSounds => _view?.GimmickSounds ?? "";
+        internal string WakingSigns => _view?.WakingSigns ?? "";
+        // The line over the boss asleep nearby, as last drawn (DrawTriggerCount), for the playtests.
+        internal string WakeLineShown { get; private set; } = "";
         internal (Vec2 At, Vec2 Middle)? FogWallNear(Vec2 from) => _view?.FogWallNear(from);
         internal int GimmickLooksShown => _view?.GimmickLooksShown ?? 0;
         internal int ShadesShown => _view?.ShadesShown ?? 0;
@@ -429,6 +432,7 @@ namespace Game.Client
             if (ticks == MaxTicksPerFrame) _tickClock = 0;
 
             if (_client.Status != ClientStatus.Playing) return;
+            TellGuidance();
             // Time played, for the lists (Docs/TitleRework.md 4-2): the character's on this device, the world's on its host.
             _client.NotePlayed(Time.unscaledDeltaTime);
             _host?.NotePlayed(Time.unscaledDeltaTime);
@@ -1215,6 +1219,7 @@ namespace Game.Client
         // its steps, "발판 밟기 1/3 (걸음 1/2)"), and over each thing of an ordered step its place, for one with the clue.
         void DrawTriggerCount()
         {
+            WakeLineShown = "";
             foreach (var boss in _client.Others())
             {
                 if (boss.Kind != EntityKind.Boss || boss.BossState != BossState.Dormant) continue;
@@ -1225,8 +1230,15 @@ namespace Game.Client
                 if (arena.Wake == BossWake.Gimmick)
                 {
                     if (_client.GimmickOf(boss.Id) is not GimmickState gimmick || _client.GimmickStepOf(boss) is not GimmickStep step) continue;
-                    text = $"{StepName(arena, step)} {gimmick.Done}/{World.StepTotal(step)}";
-                    if (step.Ordered) text += " · 순서대로";
+                    // One still finding out how it is woken is told only what can be seen (boss_hints.csv see).
+                    var hints = Settings.Rumors ? _client.HintsOf(boss.Boss.Id) : null;
+                    var clue = hints == null ? null : _client.ClueOf(hints.Boss);
+                    if (hints != null && !(clue != null && clue.Open) && !hints.ShowsOrder(clue)) text = hints.SeenWith(gimmick.Done, World.StepTotal(step));
+                    else
+                    {
+                        text = $"{StepName(arena, step)} {gimmick.Done}/{World.StepTotal(step)}";
+                        if (step.Ordered) text += " · 순서대로";
+                    }
                     if (arena.Steps.Count > 1) text += $" (걸음 {gimmick.Step + 1}/{arena.Steps.Count})";
                 }
                 else
@@ -1241,6 +1253,7 @@ namespace Game.Client
                 var point = Ui.FromScreen(screen);
                 float width = Mathf.Min(Ui.Width - 16, 30 + 12 * text.Length);
                 SmallBox(new Rect(point.x - width / 2, point.y - 12, width, 24), text);
+                WakeLineShown = text;
             }
             // The order of an ordered step's things, over each (the host sends it only to those with the clue).
             foreach (var prop in _client.Props())
@@ -1596,6 +1609,19 @@ namespace Game.Client
             if (player == null || player.Rolls <= _rollHitRolls || ++_rollHitTicks < _rollHitAfter) return;
             HostWorld.Hurt(player, _rollHit);
             _rollHit = 0;
+        }
+
+        // The host leaves the order over a waking boss's things to be found out, unless this player has the way told
+        // outright (Settings.Rumors off): it hears so on joining and whenever the setting changes.
+        WorldClient _guidedClient;
+        bool _guidedRumors;
+
+        void TellGuidance()
+        {
+            if (_guidedClient == _client && _guidedRumors == Settings.Rumors) return;
+            _guidedClient = _client;
+            _guidedRumors = Settings.Rumors;
+            SendToHost(_client.TellAllCommand(!Settings.Rumors));
         }
 
         void SendToHost(byte[] data)

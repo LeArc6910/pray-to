@@ -60,7 +60,7 @@ namespace Game.Core.Tests
             {
                 var arena = Bosses.Staged.Find(boss).Arena;
                 Assert.AreEqual(BossWake.Gimmick, arena.Wake, boss);
-                Assert.AreEqual(steps, string.Join(">", arena.Steps.Select(s => s.Kind.ToString().ToLowerInvariant() + ":" + (s.Item.Length > 0 ? s.Item : s.Count.ToString()) + (s.Ordered ? ":order" : ""))), boss);
+                Assert.AreEqual(steps, string.Join(">", arena.Steps.Select(s => s.Kind.ToString().ToLowerInvariant() + ":" + (s.Item.Length > 0 ? s.Item : s.Count.ToString()) + (s.Walk ? ":walk" : s.Ordered ? ":order" : ""))), boss);
                 Assert.AreEqual(clue, arena.Clue, boss);
             }
             Is("cave_warden", "plates:4", 2);
@@ -70,7 +70,7 @@ namespace Game.Core.Tests
             Is("mad_general", "duel:3>props:3", 20);
             Is("shrine_samurai", "light:5:order>strike:1", 36);
             // And the lair six (BE4); the black knight's and the silk mother's story steps are not yet written.
-            Is("crown_wraith", "light:4:order", 23);
+            Is("crown_wraith", "light:4:walk", 23);
             Is("lava_titan", "wedge:4", 29);
             Is("vein_eater", "props:3", 35);
             Is("void_lord", "light:3", 32);
@@ -111,7 +111,9 @@ namespace Game.Core.Tests
                 var first = boss.Arena.Steps[0].Kind;
                 string verb = first == GimmickKind.Props ? "캐" : Verb(first);
                 StringAssert.Contains(verb, step.Hint, boss.Id);
-                if (step.Rumor.Length > 0) StringAssert.Contains(verb, step.Rumor, boss.Id + " (hearsay)");
+                // One whose way is asked of people is not told by the hearsay (boss_hints.csv).
+                if (Tales.Shipped.Hints.Any(h => h.Boss == boss.Id)) StringAssert.DoesNotContain(verb, step.Rumor, boss.Id + " (hearsay)");
+                else if (step.Rumor.Length > 0) StringAssert.Contains(verb, step.Rumor, boss.Id + " (hearsay)");
             }
             Assert.AreEqual(15, told, "the field's and the lairs'");
         }

@@ -6,7 +6,7 @@
 //
 //   node DevTools/WebPlaytest/sweep.js [--wait [SHA]] [--only menu,basics,...] [--profile pc] [--url URL] [--out DIR]
 //
-// Sections: endings apostlestory fxink menu gates gimmick bosscall bosscontrol title ultimate pyromancer cryomancer electromancer knightclass rogue samuraiclass necromancer druid monk wardenclass bardclass chronoclass summoner skillrows forks testground hunt harvest zones towns time difficulty basics first firstphone hour bag combat hero roll weapons arts bosses patterns tempo finishers reviewb review2 review3 review4 ground props forces order veineater samurai knight bosstalk warden antlion serpent titan voidlord wraith queen general spider bossplain arenas world farm life npc factory defense riftdef riftbuild riftmachines gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs starfall
+// Sections: endings apostlestory fxink menu gates gimmick bosscall bosscontrol title ultimate pyromancer cryomancer electromancer knightclass rogue samuraiclass necromancer druid monk wardenclass bardclass chronoclass summoner skillrows forks testground hunt harvest zones towns time difficulty basics first firstphone hour bag combat hero roll weapons arts bosses patterns tempo finishers reviewb review2 review3 review4 ground props forces order veineater samurai knight bosstalk warden antlion serpent titan voidlord wraith queen general spider bossplain clues arenas world farm life npc factory defense riftdef riftbuild riftmachines gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs starfall
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -8743,6 +8743,126 @@ async function gimmick(browser) {
   }
 }
 
+// How a boss is woken is asked of people (Docs/StoryReview.md 4·5, boss_hints.csv; the crown wraith is the first): the
+// quest list names who to ask, each says their piece (kept in the list and the journal), the boss's own line says what
+// is seen and never the answer, a candle out of turn puts all out, and the hints grow with failing (hint_rules.csv).
+async function clues(browser) {
+  for (const profileName of profile ? [profile] : ['pc', 'phone', 'phone-wide']) {
+    note(`\n## 보스를 불러내는 단서: 왕관의 망령 (${profileName})\n`);
+    const game = await open(browser, run, Profiles[profileName], url);
+    await game.startSolo();
+    await game.wait(1200);
+    await game.send('still; guidance rumor; heal; clear; xp 2000000; equip void_sword void_helmet void_armor void_boots; bosses wake; skiptalk; journey 23 taken');
+    await game.wait(1200);
+    const clue = (rest = '') => game.ask(`clue crown_wraith${rest}`);
+    const hear = async (person, label, picture) => {
+      await game.send(`clear; heal; goto person ${person}`);
+      await game.wait(1000);
+      if (picture) await game.shot(`clues-near-${picture}-${profileName}`, `${label} 곁: 단추에 "!"`);
+      const button = (await game.find(new RegExp(`${label}.*말하기`)))[0];
+      const spoke = await game.press(new RegExp(`${label}.*말하기`));
+      let heard = '';
+      for (let page = 0; page < 14; page++) {
+        await game.wait(300);
+        heard += ` ${await game.allText()}`;
+        if (picture && page === 1) await game.shot(`clues-talk-${picture}-${profileName}`, `${label}의 말`);
+        if (!(await game.press('다음', undefined, { quiet: true }))) break;
+      }
+      if (picture) await game.shot(`clues-last-${picture}-${profileName}`, `${label}의 마지막 줄과 "일지에 적었다"`);
+      if (!(await game.press('알겠다', undefined, { quiet: true }))) await game.press('닫기', undefined, { quiet: true });
+      await game.wait(600);
+      return { spoke, heard, marked: !!button && button.label.startsWith('!') };
+    };
+
+    let c = await clue();
+    check(c.given && !c.open && c.stage === 1, `${profileName}: 23단계를 받으면 단서 찾기가 시작된다 (단계 ${c.stage})`);
+    check(/이다/.test(c.goals) && /에일라/.test(c.goals) && !/차례로/.test(c.goals), `${profileName}: 할 일에 물어볼 사람 둘, 답은 없다 (${c.goals.slice(0, 200)})`);
+    await game.shot(`clues-ask-${profileName}`, '할 일: 물어볼 사람');
+
+    const ida = await hear('fisher_ida', '이다', 'ida');
+    check(ida.spoke && ida.marked && /불이 그 사람을 따라서 켜졌/.test(ida.heard) && /일지에 적었다/.test(ida.heard), `${profileName}: 이다가 본 것을 말한다 ("!" ${ida.marked})`);
+    c = await clue();
+    check(/불이 그 사람을 따라서 켜졌어/.test(c.told) && /에일라/.test(c.told), `${profileName}: 들은 말이 할 일에 남고 에일라가 남는다 (${c.told})`);
+    const eila = await hear('temple_keeper', '에일라', 'eila');
+    check(eila.spoke && eila.marked && /왕의 걸음은 뒤로 가지 않는단다/.test(eila.heard), `${profileName}: 에일라가 까닭을 말한다 ("!" ${eila.marked})`);
+    c = await clue();
+    check(/fisher_ida:1/.test(c.heard) && /temple_keeper:1/.test(c.heard) && !c.open, `${profileName}: 두 사람의 말을 다 들었다 (${c.heard})`);
+    await game.shot(`clues-heard-${profileName}`, '할 일: 들은 두 마디');
+    await bagTab(game, '일지');
+    await game.press('이야기');
+    await game.wait(500);
+    const book = await game.allText();
+    check(/불이 그 사람을 따라서/.test(book) && /불러내는 법을 물어볼 사람/.test(book), `${profileName}: [일지] 이야기에 들은 말과 물어볼 사람`);
+    await game.shot(`clues-journal-${profileName}`, '[일지] 이야기: 들은 말');
+    await closeBag(game);
+
+    // The place itself: what is seen, never how. The candles say nothing of their order.
+    await game.send('heal; clear; goto arena crown_wraith');
+    await game.wait(1500);
+    c = await clue();
+    let s = await game.state();
+    check(/꺼진 촛대 넷/.test(c.over), `${profileName}: 보스 위 글은 보이는 것만 (${c.over})`);
+    check(s.gimmickThings === 4 && !s.gimmickOrderShown, `${profileName}: 촛대 넷, 순서 번호 없음 (${s.gimmickThings}개, 번호 ${s.gimmickOrderShown})`);
+    await game.shot(`clues-arena-${profileName}`, '꺼진 촛대 넷');
+    const light = async n => {
+      await game.send(`heal; clear; goto gimmick ${n}`);
+      await game.wait(700);
+      return game.press(/^켜기/);
+    };
+    check(await light(1), `${profileName}: 입구 촛대에 [켜기]`);
+    await game.until(t => t.gimmickLit === 1, 4000);
+    await game.shot(`clues-lit-${profileName}`, '첫 촛대가 켜지며 퍼지는 금빛 고리');
+    c = await clue();
+    check(/켜진 촛대 1\/4/.test(c.over) && /lit 1/.test(c.signs), `${profileName}: 켜진 수와 켜지는 표시 (${c.over}, ${c.signs})`);
+    await light(3);
+    await game.wait(350);
+    await game.shot(`clues-out-${profileName}`, '건너뛰어 켠 순간: 촛대가 모두 꺼지며 연기');
+    s = (await game.until(t => t.gimmickLit === 0, 4000)) || (await game.state());
+    c = await clue();
+    check(s.gimmickLit === 0 && /out/.test(c.signs) && c.fumbles === 1, `${profileName}: 건너뛰면 모두 꺼지고 한 번 틀린 것으로 센다 (켜짐 ${s.gimmickLit}, ${c.signs}, 틀림 ${c.fumbles})`);
+    check(c.stage === 2 && /이다/.test(c.told), `${profileName}: 막히면 이다에게 다시 물어보라는 줄 (단계 ${c.stage}, ${c.told})`);
+    const again = await hear('fisher_ida', '이다', null);
+    check(/혹시 가운데부터/.test(again.heard), `${profileName}: 이다의 두 번째 힌트`);
+    await clue(' fumbles 3');
+    await game.wait(900);
+    const maren = await hear('harbor_master', '마렌', 'maren');
+    check(/앞에서부터 하나씩/.test(maren.heard), `${profileName}: 더 막히면 마렌이 답을 말한다`);
+    await game.send('heal; clear; goto arena crown_wraith');
+    await game.wait(1500);
+    s = await game.state();
+    c = await clue();
+    check(s.gimmickOrderShown === 4, `${profileName}: 그 뒤로는 촛대에 순서 번호 (들은 말 ${c.heard}, 번호 ${s.gimmickOrderShown})`);
+    await game.shot(`clues-numbers-${profileName}`, '순서 번호가 붙은 촛대');
+    const him = t => (t.bosses || '').split(' ').find(b => b.startsWith('crown_wraith')) || '';
+    for (const n of [1, 2, 3, 4]) {
+      await light(n);
+      await game.until(t => (n === 4 ? him(t) && !/:Dormant/.test(him(t)) : t.gimmickLit === n), 5000);
+    }
+    s = await game.state();
+    check(him(s) && !/:Dormant/.test(him(s)), `${profileName}: 앞에서부터 차례로 켜면 깬다 (${him(s)})`);
+    await game.shot(`clues-woke-${profileName}`, '왕좌에 맺힌 망령');
+    c = await clue();
+    check(c.open, `${profileName}: 깨운 뒤에는 불러내는 법을 아는 것으로 남는다`);
+    await game.context.close();
+  }
+
+  // Told at once by choice: the arrows' mode gives the way without asking anyone.
+  note('\n## 단서: 바로 알려 주기 (pc)\n');
+  const game = await open(browser, run, Profiles.pc, url);
+  await game.startSolo();
+  await game.wait(1200);
+  await game.send('still; guidance arrow; heal; clear; xp 2000000; equip void_sword void_helmet void_armor void_boots; bosses wake; skiptalk; journey 23 taken');
+  await game.wait(1500);
+  await game.send('heal; clear; goto arena crown_wraith');
+  await game.wait(1500);
+  const s = await game.state();
+  const c = await game.ask('clue crown_wraith');
+  check(s.gimmickOrderShown === 4, `화살표 모드: 묻지 않아도 순서 번호 (${s.gimmickOrderShown}, ${c.over})`);
+  await game.shot('clues-arrow-pc', '화살표 모드: 순서 번호와 답이 담긴 안내');
+  await game.send('guidance rumor');
+  await game.context.close();
+}
+
 async function arenas(browser) {
   note('\n## 아레나 컨셉 (PC)\n');
   const game = await open(browser, run, Profiles.pc, url);
@@ -15122,7 +15242,7 @@ async function apostlestory(browser) {
   }
 }
 
-const Sections = { endings, apostlestory, fxink, menu, twins, dial, echo, swarm, devourer, hydra, dragon, apostle, shadow, gates, gimmick, bosscall, bosscontrol, title, ultimate, pyromancer, cryomancer, electromancer, knightclass, rogue, samuraiclass, necromancer, druid, monk, wardenclass, bardclass, chronoclass, ranger, priest, berserker, summoner, forks, testground, hunt, harvest, zones, towns, time, difficulty, basics, first, firstphone, hour, bag, bagdrag, shopdrag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, bossplain, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, riftmachines, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, lifeskills, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall, skillrows, hints };
+const Sections = { endings, apostlestory, fxink, menu, twins, dial, echo, swarm, devourer, hydra, dragon, apostle, shadow, gates, gimmick, clues, bosscall, bosscontrol, title, ultimate, pyromancer, cryomancer, electromancer, knightclass, rogue, samuraiclass, necromancer, druid, monk, wardenclass, bardclass, chronoclass, ranger, priest, berserker, summoner, forks, testground, hunt, harvest, zones, towns, time, difficulty, basics, first, firstphone, hour, bag, bagdrag, shopdrag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, bossplain, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, riftmachines, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, lifeskills, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall, skillrows, hints };
 
 (async () => {
   fs.mkdirSync(out, { recursive: true });

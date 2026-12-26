@@ -98,6 +98,8 @@ namespace Game.Core
             public int SentDungeons;
             // The player's JourneyVersion when their place in the story was last sent.
             public int SentJourney = -1;
+            // The player's ClueVersion when what they know of the bosses' wakings was last sent.
+            public int SentClues = -1;
         }
 
         // How many times over one craft command may make its recipe.
@@ -304,6 +306,14 @@ namespace Game.Core
                     .ToList();
                 Send(pair.Key, new JourneyMessage(player.JourneyStep, player.JourneyTaken, open, answers, sides, player.EndingsSeen).Encode(), reliable: true);
             }
+            // What each has found out of the bosses' wakings.
+            foreach (var pair in _connections)
+            {
+                var player = pair.Value.Player;
+                if (player == null || pair.Value.SentClues == player.ClueVersion) continue;
+                pair.Value.SentClues = player.ClueVersion;
+                Send(pair.Key, new CluesMessage(player.Clues.Select(c => (c.Key, c.Value)).ToList()).Encode(), reliable: true);
+            }
             // Locked doors before the snapshot too, so an owner's client lets them through as soon as the host does.
             foreach (var pair in _connections)
             {
@@ -426,6 +436,7 @@ namespace Game.Core
             if (saved != null) World.RestoreRecords(player, saved.Records, saved.Achievements);
             if (saved != null) World.RestorePet(player, saved.Pet, saved.PetExperience);
             if (saved != null) World.RestoreJourney(player, saved.JourneyStep, saved.JourneyTaken, saved.Waypoints, saved.StoryChoices, saved.SideStories, saved.EndingsSeen);
+            if (saved != null) World.RestoreClues(player, saved.Clues);
             if (saved != null) World.RestoreGate(player, saved.GatePassed, saved.SealedExperience, saved.Version < CharacterSave.GateVersion);
             player.RefreshStats();
             GivePickaxe(player);
@@ -796,6 +807,9 @@ namespace Game.Core
                     break;
                 case InventoryCommand.ChooseStory:
                     World.ChooseInStory(player.Id, command.Index);
+                    break;
+                case InventoryCommand.TellAll:
+                    World.TellAll(player.Id, command.Index != 0);
                     break;
                 case InventoryCommand.ChooseEnding:
                     World.ChooseEndingAgain(player.Id, command.Index);

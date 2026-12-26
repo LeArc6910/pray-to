@@ -60,7 +60,7 @@ level15,레벨 15 되기,보스를 잡을 때마다 몬스터가 주는 경험�
 rank3,스킬을 3단계로 올리기,[스킬] 탭의 [올리기]로 단계를 올리면 피해가 늘고 대기가 준다,,rank:3,mana_potion:3,
 mad_general,미쳐 버린 장군 쓰러뜨리기,마족 둥지 곁 붉은 고리에 장군 모르그가 있다. 맞으면 불탄다,,have:general_crest,healing_potion:4,
 serpent,물살 뱀 쓰러뜨리기,깊은 아레나에서 굴을 따라가면 지하 호수다. 물살 뱀은 맞으면 느려진다,,have:serpent_scale,healing_potion:4,
-wraith,왕관의 망령 쓰러뜨리기,4장 끝 물안개 항구 아레나에서 만난다. 번개에 맞서는 장비를 챙긴다,,boss:crown_wraith,healing_potion:4,
+wraith,왕관의 망령 쓰러뜨리기,물안개 항구 아레나에서 만난다. 불러내는 법은 이다와 에일라에게 묻는다. 번개에 맞서는 장비를 챙긴다,,boss:crown_wraith,healing_potion:4,
 vein_eater,광맥 포식자 쓰러뜨리기,뒤로 젖히면 할퀴기·머리를 낮추면 돌진·몸을 말면 회전. 몸짓을 본다,,boss:vein_eater,healing_potion:5,
 shrine_samurai,벚꽃 검귀 쓰러뜨리기,칼자루에 손을 얹고 웅크리면 발도가 온다. 붉은 표시를 보고 미리 비킨다,,boss:shrine_samurai,healing_potion:5,
 black_knight,흑철 기사 쓰러뜨리기,망치를 들어 올리면 한참 뒤 내려친다. 빠져나간 뒤 빈틈에 때린다,,boss:black_knight,healing_potion:6,

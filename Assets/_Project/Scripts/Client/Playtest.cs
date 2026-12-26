@@ -75,6 +75,9 @@ namespace Game.Client
     //   answer <n>, memory, skiptalk   (EB7) an answer of the talk by its number; the rift's memory; the talk or scene over
     //   rumors                    JSON (묶음 4c): the menu's two choices, the rumours heard, how well the way to where the story
     //                             leads and to each arena is known, and the goal list's story line
+    //   clue <boss> [fumbles <n>] [minutes <n>] [days <n>] [forget]   JSON: what the player has found out of how the boss is
+    //                             woken (boss_hints.csv), first made this stuck, or back to nothing heard; with the line shown
+    //                             over it, what its lamps last answered and the goal list
     //   guidance rumor|arrow      the menu's [길 안내]     quickrest on|off   the menu's [쉴 때 회복], and the running world's
     //   director [build|peak|relax|rest [tension] | ambush | raid]   JSON: the pacing director for the player (state, tension,
     //                             clocks, what it sent, the dust and howls the screen showed, B5c: a raid's howl to its first
@@ -972,6 +975,8 @@ namespace Game.Client
                         return root.TalkMerchantNear() ? null : "error talk: no stall keeper in reach";
                     if (!root.TalkNear()) return "error talk: nobody of the story in reach";
                     return "talk " + new Json('{').Field("text", root.TalkText ?? "").Field("rumor", root.LastRumor ?? "").Close('}');
+                case "clue":
+                    return "clue " + ClueJson(root, world, player, words);
                 case "rumors":
                     return "rumors " + RumorsJson(root);
                 case "guidance":
@@ -1688,6 +1693,28 @@ namespace Game.Client
         }
 
         // The rumours (묶음 4c): the choices, what has been heard, how well the ways are known, the story's goal line.
+        // clue <boss> ...: how far the player is with a boss's waking, set and told (see the list above).
+        static string ClueJson(GameRoot root, World world, Player player, string[] words)
+        {
+            var hints = world.Story?.Hints.FirstOrDefault(h => h.Boss == words[1]) ?? throw new ArgumentException($"no hints for '{words[1]}' (boss_hints.csv)");
+            if (words.Contains("forget")) player.Clues[hints.Boss] = new BossClue { Given = true };
+            if (!player.Clues.TryGetValue(hints.Boss, out var clue)) player.Clues[hints.Boss] = clue = new BossClue();
+            for (int i = 2; i + 1 < words.Length; i++)
+            {
+                if (words[i] == "fumbles") clue.Fumbles = Int(words[i + 1]);
+                else if (words[i] == "minutes") clue.ArenaTicks = (long)(Float(words[i + 1]) * 60 * World.TicksPerSecond);
+                else if (words[i] == "days") clue.Waited = (long)(Float(words[i + 1]) * Calendar.TicksPerDay);
+            }
+            if (words.Length > 2) player.ClueVersion++;
+            var told = root.LocalClient?.ClueOf(hints.Boss);
+            return new Json('{').Field("given", clue.Given).Field("open", clue.Open).Field("stage", hints.StageOf(clue)).Field("fumbles", clue.Fumbles)
+                .Field("minutes", clue.ArenaTicks / (60f * World.TicksPerSecond)).Field("days", clue.Waited / (float)Calendar.TicksPerDay)
+                .Field("heard", string.Join(",", clue.Heard.Select(h => $"{h.Key}:{h.Value}")))
+                .Field("told", told == null ? "" : string.Join(" | ", hints.Lines(told))).Field("over", root.WakeLineShown).Field("signs", root.WakingSigns)
+                .Field("goals", string.Join(" | ", root.HudLines.Select(l => l.Replace('\n', ' '))))
+                .Close('}');
+        }
+
         static string RumorsJson(GameRoot root)
         {
             var client = root.LocalClient;

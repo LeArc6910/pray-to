@@ -37,6 +37,8 @@ namespace Game.Core
         MapData = 30,
         // What a boss's fight has done to its ground (BossFloor).
         BossFloor = 31,
+        // What the player has found out of how the bosses are woken (Player.Clues).
+        Clues = 32,
     }
 
     // Every message is one byte of MessageType followed by little-endian fields, so host and clients read them the
@@ -49,7 +51,7 @@ namespace Game.Core
 
         // Host and client must run the same rules and sheets, so a different version is refused (Docs/CrossPlay.md 버전 정책:
         // every change to the rules, the sheets or a message goes up; PC, phone and web of the same version play together).
-        public const string Version = "0.186.0";
+        public const string Version = "0.187.0";
 
         // Why a joiner of another version is refused, and who has to update: the older side.
         public static string VersionRefusal(string theirs)
@@ -559,6 +561,19 @@ namespace Game.Core
             for (int n = r.ReadByte(); n > 0; n--) sides.Add((r.ReadString(), r.ReadUInt16(), r.ReadBoolean()));
             return new JourneyMessage(step, taken, waypoints, choices, sides, r.ReadByte());
         });
+    }
+
+    // What the player has found out of how the bosses with hints are woken (Player.Clues, boss_hints.csv). Sent when it
+    // changes and when they join.
+    public sealed class CluesMessage
+    {
+        public CluesMessage(IReadOnlyList<(string Boss, BossClue Clue)> clues) => Clues = clues;
+
+        public IReadOnlyList<(string Boss, BossClue Clue)> Clues { get; }
+
+        public byte[] Encode() => Protocol.Build(MessageType.Clues, w => BossClue.Write(w, Clues));
+
+        public static CluesMessage Decode(byte[] data) => Protocol.Read(data, MessageType.Clues, r => new CluesMessage(BossClue.Read(r)));
     }
 
     // One dungeon standing in the pocket, as the host tells it (DungeonsMessage): where, which, from what seed, and how

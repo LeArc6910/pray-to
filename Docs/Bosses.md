@@ -1875,7 +1875,7 @@ M3에서 만든 보스전 규칙과 시트 작성법이다. 코드는 `Assets/_P
 | fall | (선택, 2026-11-30) 쓰러질 때 말 띠에 나오는 마지막 말. 48자까지 |
 | shape | (선택, A1 2026-11-29) 아레나 모양(`ArenaForm`): `Round`, `Pillars`, `Gorge`, `Islands`, `Funnel`, `Warren`, `Moat`, `Tiers`, `Ring`, `Dial`, `Split`. 비우면 `Round`. 모양을 쓰는 생성기 판부터 쓰인다(`Docs/BossArenas.md` A2) |
 | wake | (선택, A1·A3) 깨우는 규칙(`BossWake`): `Near`(다가가면), `Threshold`(땅에 2칸 들어서면), `Roam`(잠든 채 돌다 8칸 안에서 보면), `Summon`(제단 [바치기]), `Trigger`(둘레 소품을 다 부수면), `Ambush`(숨은 자리를 지나면), `Dawn`(4~7시에만), `Gimmick`(걸음 잇기, BE2). 비우면 `Near`. `Docs/BossArenas.md` 8절 A3 |
-| trigger | (선택) `Trigger`일 때 소품 수(1~8, 비우면 3). 소품은 아레나 종류로: 광산 광맥, 진지 깃발, 나머지 알. `Gimmick`일 때는 걸음을 `>`로 셋까지(`Docs/BossArenaGuide.md` 공통 규칙의 기믹 쓰는 법) |
+| trigger | (선택) `Trigger`일 때 소품 수(1~8, 비우면 3). 소품은 아레나 종류로: 광산 광맥, 진지 깃발, 나머지 알. `Gimmick`일 때는 걸음을 `>`로 셋까지, 차례는 `:order`(섞임)나 `:walk`(입구부터 안쪽으로)(`Docs/BossArenaGuide.md` 공통 규칙의 기믹 쓰는 법) |
 | clue | (선택, BE2) `Gimmick`일 때 단서를 주는 이야기 단계 번호. 그 단계를 받은 사람(또는 이 보스를 쓰러뜨린 적 있는 사람)만 순서 숫자를 본다. 비우면 모두에게 보인다 |
 | offer | (선택) `Summon`일 때 다시 부를 때 바치는 재료 id. 비우면 언제나 공물 없이 |
 

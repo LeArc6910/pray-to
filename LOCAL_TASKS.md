@@ -1337,6 +1337,14 @@ DevTools/Local/setup.sh --commit
   - (사람) 촌장·여왕·카일·루와 이야기하며 줄마다 초상화 표정이 감정에 맞게 바뀌는지(예: 1단계 셋째 줄 촌장 슬픔, 26단계 루 놀람→슬픔). 어색한 줄은 단계 번호와 함께 적는다
   - (사람) 이야기를 이어서: 3장 여왕의 물음 뒤 마족 둥지의 가르가 모르그를 부탁하는지, 4장 카일 → 항구지기 마렌의 물살 뱀 → 왕관의 망령, 5장 우르 → 광부 반장 도르의 그룸 → 에일라의 광석 → 에일라의 시구레 → 공허의 군주 순서로 이어지는지
 
+### 2026-12-26 보스를 불러내는 단서(왕관의 망령) 받기 (로컬 세션 + 사람)
+
+- 무엇: `git pull` 뒤 명령 한 줄(`DevTools/Local/setup.ps1 -Commit` 또는 `setup.sh --commit`). 새 시트 둘(`Data/Bosses/boss_hints.csv`, `hint_rules.csv`)을 `SceneSetup`이 씬에 잇는다. 새 `.meta`: 두 시트, `Scripts/Core/Simulation/BossHints.cs`·`World.BossClue.cs`, `Tests/EditMode/BossClueTests.cs`
+- 왜: 씬에 시트를 잇지 않으면 게임에서 단서가 비어 있다. 클라우드는 씬과 `.meta`를 고치지 않는다
+- 기대: EditMode 모두 통과, Console에 오류 없음. 통신 0.187.0(함께 하는 사람 모두 새로 받는다)
+- (사람) 23단계 「호수 밑의 망령」을 받고 이다·에일라의 말만으로 풀리는지, 너무 쉽거나 어렵지 않은지. 촛대가 꺼질 때의 소리
+- 결과: (비어 있음)
+
 ### 2026-12-25 보스 시안 열아홉 받기 (로컬 세션 + 사람)
 
 - 무엇: `git pull` 뒤 명령 한 줄(`DevTools/Local/setup.ps1 -Commit` 또는 `setup.sh --commit`). 새 파일 207개와 새 폴더 `Resources/Letters`의 `.meta`가 생기면 커밋한다(목록은 아래). 바뀐 시트: `boss_attacks.csv`, `boss_beats.csv`, `bosses.csv` 등은 이미 물려 있어 손댈 것이 없다

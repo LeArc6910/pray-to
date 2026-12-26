@@ -109,12 +109,17 @@ namespace Game.Core
                 return true;
             }
             var near = CharacterNear(Places, player.Position, Clock, TalkReach + TalkSlack, DayMinutes, player.StoryChoices);
-            if (near == null || !(GivenBy(player, near.Value.Character) is (StoryStep step, bool taken))) return false;
+            if (near == null) return false;
+            var given = GivenBy(player, near.Value.Character);
+            // What the person has to tell of a boss comes before a step only being said again (StoryStep.ComesFirst).
+            if (!(given is (StoryStep now, bool had) && now.ComesFirst(had, GoalMet(player, now))) && HearHint(player, near.Value.Character)) return true;
+            if (!(given is (StoryStep step, bool taken))) return false;
             if (!taken)
             {
                 if (step.Chain.Length == 0) player.JourneyTaken = true;
                 else player.SideTaken.Add(step.Chain);
                 player.JourneyVersion++;
+                GiveClues(player);
                 _events.Add(new SimEvent(SimEventType.Story, player.Id, target: step.Index, amount: StoryTaken, position: near.Value.At));
             }
             // A step that asks waits for the answer (ChooseInStory).

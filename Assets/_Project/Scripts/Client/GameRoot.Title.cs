@@ -1354,7 +1354,7 @@ namespace Game.Client
                 Later(() => Settings.QuickRest = !Settings.QuickRest);
             // The length of a day, also on the new world page (2026-11-25): it holds for the worlds this player opens or hosts.
             DayLengthRow();
-            PageNote(Strings.T("menu.rumors_note", "소문: 갈 곳을 방향과 생물군계로만 알려 주고 지도에는 옅은 원을 그린다. 느림: 쉬면 8초 뒤 초당 1.5% 찬다(예전은 6초 뒤 3%). 야영지·제단·물약으로 회복한다"));
+            PageNote(Strings.T("menu.rumors_note", "소문: 갈 곳을 방향과 생물군계로만 알려 주고 지도에는 옅은 원을 그린다. 보스를 불러내는 법도 사람들에게 물어 알아낸다(화살표는 바로 알려 준다). 느림: 쉬면 8초 뒤 초당 1.5% 찬다(예전은 6초 뒤 3%). 야영지·제단·물약으로 회복한다"));
             // Frames a second, the dark's cost and the last inputs, for checking the game on a device (DevInfo).
             if (SettingRow(Strings.T("menu.devinfo", "개발 정보"), Strings.OnOff(Settings.DevInfo))) Later(() => Settings.DevInfo = !Settings.DevInfo);
             // Keys only matter with a keyboard.

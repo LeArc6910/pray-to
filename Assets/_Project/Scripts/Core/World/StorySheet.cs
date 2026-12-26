@@ -292,6 +292,9 @@ namespace Game.Core
         // What the player may answer at the end of the talk (story.csv choices, 2026-11-10), each with the step it
         // leads to (index); none for a step that only talks or asks for something.
         public IReadOnlyList<StoryChoice> Choices { get; internal set; } = Array.Empty<StoryChoice>();
+        // Whether talking to its giver does something with it now: given, asked, or done. A step only said again waits
+        // behind what the person has to tell of a boss (World.TalkInStory; StoryScreen shows them in the same order).
+        public bool ComesFirst(bool taken, bool met) => !taken || Choices.Count > 0 || Goal == StoryGoal.None || met;
         // The step that follows this one when done (story.csv next): the next row unless the sheet says another, or
         // the end (Steps.Count).
         public int Next { get; internal set; }
@@ -373,6 +376,29 @@ namespace Game.Core
         {
             Townsfolk = kinds ?? Array.Empty<TownsfolkKind>();
             return this;
+        }
+        // How the bosses' wakings are found out (boss_hints.csv, BossHints.cs): none when the sheet is not given.
+        public IReadOnlyList<BossHints> Hints { get; internal set; } = Array.Empty<BossHints>();
+
+        // What the person has new to tell a player of a boss they were asked for and cannot wake yet, or null. The same
+        // on host and client.
+        public BossHint HintFrom(CharacterDefinition who, IReadOnlyDictionary<string, BossClue> clues)
+        {
+            foreach (var hints in Hints)
+            {
+                if (clues.TryGetValue(hints.Boss, out var clue) && clue.Given && !clue.Open && hints.Next(who, clue) is BossHint hint) return hint;
+            }
+            return null;
+        }
+
+        // What the person last told the player of such a boss, said again when they have nothing new; or null.
+        public BossHint HeardFrom(CharacterDefinition who, IReadOnlyDictionary<string, BossClue> clues)
+        {
+            foreach (var hints in Hints)
+            {
+                if (clues.TryGetValue(hints.Boss, out var clue) && clue.Given && !clue.Open && hints.LastFrom(who, clue) is BossHint hint) return hint;
+            }
+            return null;
         }
         // Everyone who lives in a place, each once: their own rows (the rows with a condition are in their Others).
         public IReadOnlyList<CharacterDefinition> Characters { get; }
@@ -476,7 +502,7 @@ namespace Game.Core
         public const int MaxShops = 4;
         public static readonly string[] Styles = { "village", "kingdom", "hut", "nest", "harbor", "ruins", "mine" };
 
-        public static StoryData Parse(string placesCsv, string charactersCsv, string storyCsv, LootData loot, BossData bosses = null)
+        public static StoryData Parse(string placesCsv, string charactersCsv, string storyCsv, LootData loot, BossData bosses = null, string hintsCsv = null, string hintRulesCsv = null)
         {
             var errors = new List<string>();
             var places = new List<PlaceDefinition>();
@@ -741,7 +767,9 @@ namespace Game.Core
                     }
                 }
             }
-            return new StoryData(places, characters, steps, errors, chains, voices);
+            var data = new StoryData(places, characters, steps, errors, chains, voices);
+            data.Hints = BossHintSheet.Parse(hintsCsv, hintRulesCsv, data, bosses, errors);
+            return data;
         }
 
         // The answers of a step, apart at each "|" outside braces (an answer's condition and its reason stand in them).

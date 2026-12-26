@@ -135,7 +135,7 @@ namespace Game.Client
             var near = _client.CharacterNear();
             if (near is var (character, at))
             {
-                bool turn = _client.StepGivenBy(character) != null;
+                bool turn = _client.StepGivenBy(character) != null || _client.HintFrom(character) != null;
                 string talk = TalkLabel(character.Name);
                 if (WorldButton(camera, new Vector3(at.X, at.Y + 1.35f, 0), (turn ? "! " + talk : talk) + KeyHint)) Talk(character);
                 return;
@@ -203,7 +203,18 @@ namespace Game.Client
             _merchant = null;
             StartLine();
             LastRumor = null;
-            if (_client.StepGivenBy(character) is (StoryStep step, bool taken))
+            var given = _client.StepGivenBy(character);
+            // What they know of a boss that is asked for (boss_hints.csv) comes before a step only being said again; the
+            // host judges the same way (StoryStep.ComesFirst, World.TalkInStory).
+            if (_client.HintFrom(character) is BossHint hint
+                && !(given is (StoryStep now, bool had) && now.ComesFirst(had, now.Goal == StoryGoal.Have && Held(now) >= now.Count)))
+            {
+                _lines = hint.Lines.Select(l => (character.Name, l)).ToList();
+                _lines[_lines.Count - 1] = (character.Name, hint.Lines[hint.Lines.Count - 1] + "\n(일지에 적었다)");
+                _tellsHost = true;
+                return;
+            }
+            if (given is (StoryStep step, bool taken))
             {
                 if (step.IsEnding)
                 {
@@ -228,6 +239,12 @@ namespace Game.Client
                     _tellsHost = true;
                 }
                 else _lines = new List<(string, string)> { (character.Name, said[said.Count - 1].Text), ("", Doing(step)) };
+                return;
+            }
+            // Asked again before the boss is woken: what they told last, over again.
+            if (_client.HeardFrom(character) is BossHint heard)
+            {
+                _lines = heard.Lines.Select(l => (character.Name, l)).ToList();
                 return;
             }
             _lines = new List<(string, string)> { (character.Name, character.LineFor(_client.Today, _client.StoryChoices)) };
@@ -760,6 +777,14 @@ namespace Game.Client
                     text += " · " + Way(site);
                 string hint = Hint(step, taken);
                 if (!Ui.Short && !side && hint != null) text += "\n" + hint;
+                // How its boss is woken: whom to ask and what they said (BossHints.Lines); with arrows the step's own
+                // hint tells it outright.
+                if (Waking(_client, step, taken) is BossHints waking)
+                {
+                    var clue = _client.ClueOf(step.Boss);
+                    string more = Ui.Short ? waking.ShortLine(clue) : string.Join("\n", waking.Lines(clue));
+                    if (more.Length > 0) text += "\n" + more;
+                }
                 entries.Add((title, text));
             }
             return entries;
@@ -773,6 +798,10 @@ namespace Game.Client
             string hint = Settings.Rumors ? step.Rumor : step.Hint;
             return taken && !string.IsNullOrEmpty(hint) ? hint : null;
         }
+
+        // The hints to be asked for on a taken step's boss, or null: none are kept for it, or arrows tell it outright.
+        public static BossHints Waking(WorldClient client, StoryStep step, bool taken) =>
+            Settings.Rumors && taken && step.Goal == StoryGoal.Boss ? client.HintsOf(step.Boss) : null;
 
         // Why nobody gives the step yet (World.Ready, EB0): its boss is still to come, or it wants a higher level. Null
         // when it can be taken.
