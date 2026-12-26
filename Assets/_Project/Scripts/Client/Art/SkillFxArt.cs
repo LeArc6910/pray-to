@@ -173,6 +173,44 @@ namespace Game.Client
         // A drift of petals (leaves, flakes, embers by its colours) round +x, a sixth of a turn each way, size its radius:
         // frames 0 to 3 four scatters. One piece for some two dozen of them, for a storm.
         Swarm,
+
+        // ---- the widest pieces and the staging, for every class (SkillFxArt.Grand.cs, SkillFx.Grand.cs) ----
+
+        // One colour over the whole screen (VeilColour). On the ground, the floor sunk in dark under every mark; over
+        // everything, a flash. Only for the one whose skill it is: another player's screen never shows it.
+        Veil,
+        // No picture: the view shakes by Alpha, for the one whose skill it is.
+        Shake,
+        // Soft light round a point, size its diameter: 0 round, 1 lying flat, 2 with an empty heart.
+        Halo,
+        // Spikes of light from a point, size their span: 0 to 3 four throws, +4 thinning.
+        Rays,
+        // A great wave with a broad comb behind its rim, size its diameter, frames 0 to 3 as it spends itself.
+        Wave,
+        // A column of light on its foot, size its width, frame from PillarFrame.
+        Pillar,
+        // A bank of cloud or dust, size its width, frame from BillowFrame.
+        Billow,
+        // Dozens of bits in one picture, size its diameter: Motes, Falling, Shards, Outward, +0 to 3 four scatters.
+        Field,
+
+        // ---- each class's own great shapes, a file for each (SkillFxArt.New.<Class>.cs) ----
+        OfWarrior,
+        OfFireMage,
+        OfArcher,
+        OfPriest,
+        OfSummoner,
+        OfStormCaller,
+        OfCryomancer,
+        OfBerserker,
+        OfRogue,
+        OfSamurai,
+        OfNecromancer,
+        OfDruid,
+        OfMonk,
+        OfWarden,
+        OfBard,
+        OfChronomancer,
     }
 
     // An element's colours, dark to core.
@@ -333,7 +371,13 @@ namespace Game.Client
                 case FxShape.Swarm: return Swarm(Ramp5(ramp), size, frame);
                 case FxShape.Rent: return Rent(Ramp5(ramp), size, frame);
                 case FxShape.Quill: return FallenApostleArt.Plume(size, (frame & 1) == 1);
-                default: return null;
+                case FxShape.Halo: return Halo(Ramp5(ramp), size, frame);
+                case FxShape.Rays: return Rays(Ramp5(ramp), size, frame);
+                case FxShape.Wave: return Wave(Ramp5(ramp), size, frame);
+                case FxShape.Pillar: return Pillar(Ramp5(ramp), size, frame);
+                case FxShape.Billow: return Billow(Ramp5(ramp), size, frame);
+                case FxShape.Field: return Field(Ramp5(ramp), size, frame);
+                default: return shape >= FxShape.OfWarrior ? Own(shape, Ramp5(ramp), size, frame) : null;
             }
         }
 
