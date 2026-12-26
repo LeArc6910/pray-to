@@ -165,22 +165,6 @@ namespace Game.Client
             return (cx + Cos(angle) * R, cy + Body + 6 + Sin(angle) * R * 0.86f);
         }
 
-        // A bank of storm cloud lying on the floor: lumps that heave, dark, never one flat round.
-        static void StormCallerBank(List<FxStamp> o, float t, float from, float until, float R, int count, int size, int seed, float cx, float cy)
-        {
-            if (!In(t, from, until)) return;
-            for (int i = 0; i < count; i++)
-            {
-                Spot(seed, i, count, R, out float x, out float y);
-                float born = from + 0.3f * i / count, gone = until - 0.7f * Rnd(seed, i, 209);
-                if (!In(t, born, gone)) continue;
-                float open = Out(U(t, born, born + 0.35f)), left = U(gone - t, 0, 0.45f);
-                float sway = (float)Math.Sin(t * 1.7f + i * 2.1f) * 3;
-                int frame = left < 1 ? 3 + (int)((1 - left) * 2.9f) : 2 + ((i + (int)(t * 2.5f)) & 1);
-                Put(o, FxShape.Plume, FxRamp.Smoke, SkillFxArt.Even(size * (0.5f + 0.5f * open) * (0.8f + 0.4f * Rnd(seed, i, 210))), frame, cx + x * open + sway, cy + y * open, 0.7f, 0, true);
-            }
-        }
-
         // ---- where a skill is used ----
 
         static float StormCallerCast(string skill, in FxContext c, float t, List<FxStamp> o)
