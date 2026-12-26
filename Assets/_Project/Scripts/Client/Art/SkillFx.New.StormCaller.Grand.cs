@@ -82,9 +82,9 @@ namespace Game.Client
                 case "chain_lightning":
                 {
                     var (sx, sy) = StormCallerHand("chain", c, HeroArt.StormCallerHold.Stone);
-                    Aura(o, FxRamp.Violet, 128, sx, 2, 0.9f * (1 - U(t, 0.12f, 0.5f)) * U(t, 0.02f, 0.05f), true, true);
+                    Aura(o, FxRamp.Violet, 160, sx, 2, 0.9f * (1 - U(t, 0.12f, 0.5f)) * U(t, 0.02f, 0.05f), true, true);
                     StormTree(o, t, 0.05f, 0, 0, 80, seed, 0.6f);
-                    StormRing(o, FxRamp.Bolt, t, 0.05f, 0.3f, 34, sx, sy, seed);
+                    StormRing(o, FxRamp.Bolt, t, 0.05f, 0.3f, 42, sx, sy, seed);
                     Flare(o, FxRamp.Bolt, t, 0.05f, 0.24f, 88, sx, sy, seed);
                     StormTrunk(o, t, 0.05f, sx + dx * 72, sy + dy * 72, 72, seed, 0, way + 90);
                     Spray(o, FxRamp.Bolt, SkillFxArt.Outward, t, 0.06f, 0.36f, 104, sx + dx * 14, sy + dy * 14, seed);
@@ -144,11 +144,11 @@ namespace Game.Client
                 case "ball_lightning":
                 {
                     var (px, py) = StormCallerHand("ball", c, HeroArt.StormCallerHold.Both);
-                    Tide(o, FxRamp.Violet, t, 0.08f, 0.4f, 0.24f);
+                    Night(o, FxRamp.Violet, t, 0, 0.09f, 0.45f, 0.35f, 0.46f);
                     Aura(o, FxRamp.Violet, 160, px, 2, U(t, 0, 0.07f) * (1 - U(t, 0.15f, 0.6f)), true, true);
                     StormRing(o, FxRamp.Bolt, t, 0, 0.09f, 40, px, py, seed, false, 1.4f);
                     StormTree(o, t, 0.09f, -dx * 6, -dy * 6, 128, seed, 0.75f);
-                    Flare(o, FxRamp.Bolt, t, 0.08f, 0.28f, 128, px, py, seed);
+                    Flare(o, FxRamp.Bolt, t, 0.08f, 0.28f, 144, px, py, seed);
                     StormRing(o, FxRamp.Violet, t, 0.09f, 0.44f, 66, px, py, seed + 1);
                     Roller(o, FxRamp.Smoke, 7, t, 0.09f, 0.6f, 10, 52, 40, seed, 0, 0, 0.8f);
                     Spray(o, FxRamp.Violet, SkillFxArt.Outward, t, 0.09f, 0.45f, 136, px, py, seed);
@@ -495,7 +495,7 @@ namespace Game.Client
                 case "ball_lightning":
                 {
                     float r = R > 0 ? R : 32;
-                    StormBlow(o, t, 0, 0, 0, 2 * r + 16, seed, 0.5f);
+                    StormBlow(o, t, 0, 0, 0, 2 * r + 32, seed, 0.5f);
                     StormRing(o, FxRamp.Bolt, t, 0.02f, 0.36f, r * 1.1f, 0, 0, seed);
                     break;
                 }
