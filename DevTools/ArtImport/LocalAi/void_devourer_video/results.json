@@ -1,0 +1,46 @@
+{
+ "star_breath": {
+  "title": "별숨: 몸을 틀며 숨을 모으기(필살기)",
+  "state": "합격",
+  "picked": 1,
+  "missing": [],
+  "tries": [
+   {
+    "try": 1,
+    "how": "free",
+    "frames": 49,
+    "seed": 11,
+    "cell": 3,
+    "size": "816x816",
+    "seconds": 169,
+    "mark": 1.0,
+    "faults": [],
+    "eye": "ok"
+   }
+  ]
+ },
+ "star_ring": {
+  "title": "별 고리: 몸을 둥글게 말기",
+  "state": "아직"
+ },
+ "swallow": {
+  "title": "삼키기: 입을 벌리고 덮치기",
+  "state": "아직"
+ },
+ "stun": {
+  "title": "기절: 몸이 늘어짐",
+  "state": "아직"
+ },
+ "roar": {
+  "title": "포효(단계가 바뀔 때)",
+  "state": "아직"
+ },
+ "idle": {
+  "title": "떠서 헤엄치기(대기와 이동이 같은 동작, 되풀이)",
+  "state": "아직"
+ },
+ "fall": {
+  "title": "쓰러짐: 별로 흩어지기 전까지",
+  "state": "아직"
+ }
+}
