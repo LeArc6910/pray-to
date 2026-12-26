@@ -600,10 +600,9 @@
  },
  "walk": {
   "title": "걷기(되풀이)",
-  "state": "다시",
-  "picked": 1,
+  "state": "합격",
+  "picked": 4,
   "missing": [
-   "몸 크기",
    "몸 가운데가 원본에서 벗어난 거리"
   ],
   "tries": [
@@ -646,6 +645,104 @@
     "mark": 1.0,
     "faults": [],
     "eye": "눈: 앞발 하나만 들었다 놓고 뒷다리가 움직이지 않는다"
+   },
+   {
+    "try": 4,
+    "how": "back",
+    "frames": 49,
+    "seed": 11,
+    "cell": 3,
+    "size": "1008x864",
+    "seconds": 143,
+    "mark": 1.0,
+    "faults": [
+     "몸 가운데가 원본에서 벗어난 거리"
+    ],
+    "eye": "ok"
+   },
+   {
+    "try": 5,
+    "how": "back",
+    "frames": 49,
+    "seed": 12,
+    "cell": 3,
+    "size": "1008x864",
+    "seconds": 120,
+    "mark": 0.967,
+    "faults": [
+     "몸 크기",
+     "몸 가운데가 원본에서 벗어난 거리"
+    ]
+   },
+   {
+    "try": 6,
+    "how": "chain",
+    "frames": 33,
+    "seed": 11,
+    "cell": 3,
+    "size": "1008x864",
+    "seconds": 109,
+    "mark": 0.909,
+    "faults": [
+     "몸 크기",
+     "몸 가운데가 원본에서 벗어난 거리"
+    ]
+   },
+   {
+    "try": 7,
+    "how": "chain",
+    "frames": 33,
+    "seed": 12,
+    "cell": 3,
+    "size": "1008x864",
+    "seconds": 109,
+    "mark": 0.931,
+    "faults": [
+     "몸 크기",
+     "주황 가슴판",
+     "몸 가운데가 원본에서 벗어난 거리"
+    ]
+   },
+   {
+    "try": 8,
+    "how": "back",
+    "frames": 17,
+    "seed": 14,
+    "cell": 3,
+    "size": "1008x864",
+    "seconds": 54,
+    "mark": 0.944,
+    "faults": [
+     "몸 크기",
+     "몸 가운데가 원본에서 벗어난 거리"
+    ]
+   },
+   {
+    "try": 9,
+    "how": "back",
+    "frames": 33,
+    "seed": 15,
+    "cell": 3,
+    "size": "1008x864",
+    "seconds": 78,
+    "mark": 0.99,
+    "faults": [
+     "몸 가운데가 원본에서 벗어난 거리"
+    ]
+   },
+   {
+    "try": 10,
+    "how": "back",
+    "frames": 33,
+    "seed": 16,
+    "cell": 3,
+    "size": "1008x864",
+    "seconds": 74,
+    "mark": 0.975,
+    "faults": [
+     "몸 크기",
+     "몸 가운데가 원본에서 벗어난 거리"
+    ]
    }
   ]
  }
