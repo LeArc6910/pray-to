@@ -4272,6 +4272,128 @@ async function dragon(browser) {
   }
 }
 
+// ---------------------------------------------------------------- 검은 히드라 (EB9, 2026-12-26)
+// Three heads over a black lake: walked in on and woken, a head cut off and grown back, every attack mid wind-up and as it
+// lands, the two finishers, its fall and the lake left clear; then called again awakened.
+async function hydra(browser) {
+  for (const profileName of ['pc', 'phone', 'phone-wide']) {
+    if (profile && profileName !== profile) continue;
+    note(`\n## 검은 히드라 (${profileName})\n`);
+    const game = await open(browser, run, Profiles[profileName], url);
+    const pc = profileName === 'pc';
+    const shot = (name, text) => game.shot(`hydra-${name}${pc ? '' : `-${profileName}`}`, text);
+    const rest = async ms => {
+      for (let left = ms; left > 0; left -= 250) {
+        await game.send('heal');
+        await game.wait(Math.min(250, left));
+      }
+    };
+    const id = 'black_hydra';
+    const state = t => ((t.bosses || '').split(' ').find(b => b.startsWith(id)) || '');
+    const quiet = () => game.until(t => !t.warningSign && !((t.marksShown || 0) > 0) && !/:(Announce|Roar|Telegraph|Strike|Stun)/.test(state(t)), 20000, game.state);
+    for (let i = 0; i < 20 && !(await game.find('게임 시작')).length; i++) await game.wait(300);
+    await game.toWorldList({ name: 'playtest', newCharacter: true });
+    await game.press('시험장');
+    await game.press('시험장 들어가기');
+    await game.until(r => r.playing && r.testground, 45000);
+    await game.wait(1200);
+    await game.send('test undying on; test hits hide');
+    await game.send(`xp 2000000; equip void_sword void_helmet void_armor void_boots; journey 60 taken; bosses wake; heal; clear; goto arena ${id}`);
+    for (const [n, text] of [[1, '검은 물이 부푼다'], [2, '머리가 하나씩 솟는다'], [3, '세 머리가 함께 운다'], [4, '이름과 함께 자세를 잡는다']]) {
+      await rest(1000);
+      await shot(`entrance-${n}`, `등장: ${text}`);
+    }
+    const woke = await game.until(t => /:(Approach|Recover|Telegraph|Strike)/.test(state(t)), 20000, game.state);
+    check(!!woke, `싸움을 시작한다 (${woke ? state(woke) : '없음'})`);
+    let s = await game.state();
+    check(s.arenaForm === 'Lakebed', `검은 호수의 바닥에 들어왔다 (${s.arenaForm})`);
+    check(s.hydra.drawn > 0 && s.hydra.heads === '111', `몸이 그려지고 머리 셋이 붙어 있다 (${s.hydra.drawn}, ${s.hydra.heads})`);
+    check(s.hydra.bars === 3 && s.hydra.window === 0, `머리 막대가 셋이고 남은 시간은 아직 없다 (${s.hydra.bars}, ${s.hydra.window})`);
+    await quiet();
+    await game.send(`heal; clear; goto boss ${id}`);
+    await rest(700);
+    await shot('fight', '세 머리의 히드라 곁: 몸의 크기와 머리 막대');
+    // [attack, name, telegraph seconds, finisher, the phase it belongs to]
+    const uses = [
+      ['hydra_bite', '세 머리의 물기', 0.85, false, 1], ['hydra_jets', '엇갈린 물줄기', 1.0, false, 1], ['black_rain', '검은 비', 1.0, false, 1], ['hydra_sweep', '목 휩쓸기', 1.0, false, 1],
+      ['hydra_dive', '세 구멍', 1.35, false, 2], ['hydra_rope', '꼬인 목', 1.1, false, 2], ['black_pillar', '검은 물기둥', 1.6, true, 2],
+      ['hydra_quarrel', '먹이 다툼', 0.8, false, 3], ['mother_tide', '어미의 해일', 1.6, true, 3],
+    ];
+    const slow = 0.3;
+    let phase = 1;
+    for (const [attack, name, telegraph, strong, from] of uses) {
+      if (from > phase) {
+        await quiet();
+        // One head off leaves it two thirds of its health (its second phase), two a third (its last).
+        const cuts = from === 2 ? [0] : [0, 1], left = from === 2 ? '011' : '001';
+        await game.send(`timescale 1; heal; clear; goto boss ${id}`);
+        const before = (await game.state()).hydra.regrowths;
+        for (const head of cuts) await game.send(`boss ${id} breakpart ${head}`);
+        const off = await game.until(t => t.hydra.heads === left && t.hydra.window > 0, 4000, game.state);
+        check(!!off, `머리를 베면 그 머리가 떨어지고 남은 초가 나온다 (${off ? `${off.hydra.heads}, ${off.hydra.window}초` : '안 나옴'})`);
+        await shot(`cut-${from}`, `머리 ${cuts.length}개를 벤 모습: 금 간 막대와 남은 시간`);
+        await rest(1200);
+        await shot(`phase-${from}`, `${from}페이즈로 넘어간다`);
+        const grown = await (async () => {
+          for (let i = 0; i < 40; i++) {
+            const t = await game.state();
+            if (t.hydra.heads === '111' && t.hydra.regrowths > before) return t;
+            await rest(500);
+          }
+          return null;
+        })();
+        check(!!grown && grown.hydra.window === 0, `제때 다 베지 못하면 머리가 다시 자란다 (${grown ? grown.hydra.regrowths : '안 자람'}번)`);
+        await shot(`regrown-${from}`, '다시 자란 머리');
+        phase = from;
+      }
+      await quiet();
+      await game.send(`heal; clear; goto boss ${id}; timescale ${slow}; boss ${id} use ${attack}`);
+      await game.until(t => has(t.bosses, `:Telegraph:${attack}`), 9000, game.state);
+      await game.wait(Math.max(50, Math.round(telegraph * 450 / slow) - 250));
+      s = await game.state();
+      const marked = (s.marksShown || 0) > 0 ? s : await game.until(t => (t.marksShown || 0) > 0 && has(t.bosses, attack), 2500, game.state);
+      check(!!marked, `${name}: 전조 동안 바닥 표시가 있다 (${marked ? marked.marksShown : 0})`);
+      check(!!s.warningSign === strong, `${name}: 경고 표지 ${strong ? '있음' : '없음'} (${s.warningSign})`);
+      await shot(`${attack}-tell`, `${name}: 전조`);
+      await game.until(t => has(t.bosses, `:Strike:${attack}`), Math.round(telegraph * 1000 / slow) + 3000, game.state);
+      let under = false;
+      for (let i = 1; i <= (strong ? 5 : 3); i++) {
+        await rest(strong ? 5000 : 2600);
+        under = under || (await game.state()).hydra.under;
+        await shot(`${attack}-hit-${i}`, `${name}: 내지르는 동안 ${i}`);
+      }
+      if (attack === 'hydra_dive') check(under, `세 구멍: 몸이 물 밑으로 들어간다 (${under})`);
+      await game.send('timescale 1');
+      await rest(1200);
+    }
+    await quiet();
+    await game.send(`heal; clear; goto boss ${id}; timescale ${slow}; boss ${id} hurt 1`);
+    for (const [n, text] of [[1, '세 목이 몸부림친다'], [2, '물에 쓰러진다'], [3, '가라앉는다']]) {
+      await game.wait(2600);
+      await shot(`fall-${n}`, `쓰러짐: ${text}`);
+    }
+    await game.send('timescale 1');
+    const clear = await game.until(t => t.hydra.lake >= 0.99, 12000, game.state);
+    check(!!clear, `호수가 맑아진다 (${clear ? clear.hydra.lake : (await game.state()).hydra.lake})`);
+    await shot('clear', '쓰러진 뒤 맑아진 호수');
+    s = await game.state();
+    check(!has(s.bosses, id), `싸움이 끝난다 (${s.bosses})`);
+    // Called again, awakened: the step picked beside [부르기].
+    await game.send(`heal; clear; give call_stardust 1; goto callspot ${id}`);
+    await game.wait(1500);
+    const place = await game.state();
+    check(place.callNear === true, `쓰러뜨린 뒤 빈자리에 [부르기] (${place.callNear}, ${place.callSpots})`);
+    check(await game.press('단계 올리기'), '[+]로 각성 단계를 올린다');
+    await game.wait(300);
+    check(await game.press(/^각성 1/), '[각성 1 · 부르기]를 눌렀다');
+    const again = await game.until(t => state(t) && !/:Dormant/.test(state(t)), 8000, game.state);
+    check(!!again && again.hydra.awakening === 1, `각성 1로 온다 (${again ? again.hydra.awakening : '안 옴'})`);
+    await rest(1500);
+    await shot('awakened-enter', '각성 1의 등장: 물이 다시 검어진다');
+    await game.context.close();
+  }
+}
+
 // ---------------------------------------------------------------- 검은 날개의 사도 (EB10, 2026-12-22, Docs/Bosses.md 석등·날개 막기)
 // An angel over a ruined court: six lamps lit in order wake it, every attack mid wind-up and as it lands, the lamps it puts
 // out, the two finishers, its fall; then called again awakened.
@@ -14767,7 +14889,7 @@ async function endings(browser) {
   }
 }
 
-const Sections = { endings, menu, twins, dial, echo, swarm, devourer, dragon, apostle, shadow, gates, gimmick, bosscall, bosscontrol, title, ultimate, pyromancer, cryomancer, electromancer, knightclass, rogue, samuraiclass, necromancer, druid, monk, wardenclass, bardclass, chronoclass, ranger, priest, berserker, summoner, forks, testground, hunt, harvest, zones, towns, time, difficulty, basics, first, firstphone, hour, bag, bagdrag, shopdrag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, bossplain, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, riftmachines, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, lifeskills, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall, skillrows, hints };
+const Sections = { endings, menu, twins, dial, echo, swarm, devourer, dragon, hydra, apostle, shadow, gates, gimmick, bosscall, bosscontrol, title, ultimate, pyromancer, cryomancer, electromancer, knightclass, rogue, samuraiclass, necromancer, druid, monk, wardenclass, bardclass, chronoclass, ranger, priest, berserker, summoner, forks, testground, hunt, harvest, zones, towns, time, difficulty, basics, first, firstphone, hour, bag, bagdrag, shopdrag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, bossplain, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, riftmachines, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, lifeskills, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall, skillrows, hints };
 
 (async () => {
   fs.mkdirSync(out, { recursive: true });

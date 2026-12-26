@@ -786,6 +786,14 @@ namespace Game.Client
                 _hydraFellAt = -1;
                 return;
             }
+            // Called again on the same bed: the water goes black round her once more.
+            foreach (var again in _hydras.Values)
+                if (_hydraClear > 0 && again.SeenAt > _hydraFellAt + 1 && Time.time - again.SeenAt < 0.3f)
+                {
+                    _hydraFellAt = -1;
+                    HydraLakeClears(_hydraClear - Time.deltaTime / HydraClears);
+                    return;
+                }
             if (_hydraFellAt >= 0)
             {
                 float since = Time.time - _hydraFellAt - HydraClearsAt;
