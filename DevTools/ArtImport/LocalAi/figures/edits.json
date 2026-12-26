@@ -1,0 +1,127 @@
+{
+ "style": "Redraw the same character in a new pose: {look}. It must stay the same {subject}: same face, same clothes or fur, same colours, same bold dark outline, same pixel art style with the same pixel size. {view}. Keep the same plain flat single-colour background with nothing on it: no ground line, no shadow, no text.",
+ "keep": 6,
+ "tries_per_look": 6,
+ "edits": [
+  {
+   "id": "archer_hawk_dive", "from": "archer_hawk_1102", "name": "내리꽂는 매", "round": 1, "game": [286, 220], "size": [1168, 896], "cut": [], "loose": false,
+   "subject": "giant golden hawk",
+   "view": "The whole bird is inside the picture with empty space on every side",
+   "looks": [
+    "diving straight down head first, the beak at the bottom, both wings folded back tight along the body, the tail feathers at the top",
+    "stooping straight down, the head and open beak at the bottom, the wings half folded into a sharp V pointing up, the talons tucked in"
+   ]
+  },
+  {
+   "id": "summoner_king_roar", "from": "summoner_king_1102", "name": "입 벌린 왕", "round": 1, "game": [320, 240], "size": [1152, 864], "cut": ["bottom"], "loose": false,
+   "subject": "horned teal spirit beast",
+   "view": "The body, legs, tail and horns stay exactly where they are, only the face changes",
+   "looks": [
+    "roaring with its mouth wide open, long fangs and a dark throat, the lower jaw dropped far down",
+    "snarling with its mouth open, the teeth bared, the brow angry"
+   ]
+  },
+  {
+   "id": "summoner_run_gather", "from": "summoner_run_1302", "name": "달리는 늑대, 모으기", "round": 1, "game": [176, 105], "size": [1280, 768], "cut": [], "loose": false,
+   "subject": "teal wolf",
+   "view": "Pure side view facing right, the same body size, the whole wolf inside the picture",
+   "looks": [
+    "galloping, all four legs gathered together under the belly, the back arched up, no paw touching the ground",
+    "galloping, the hind legs swung far forward past the front legs, the body curled"
+   ]
+  },
+  {
+   "id": "summoner_run_push", "from": "summoner_run_1302", "name": "달리는 늑대, 차기", "round": 1, "game": [176, 105], "size": [1280, 768], "cut": [], "loose": false,
+   "subject": "teal wolf",
+   "view": "Pure side view facing right, the same body size, the whole wolf inside the picture",
+   "looks": [
+    "galloping, pushing off with both hind legs stretched out behind, both front legs lifted and folded under the chest",
+    "leaping forward, the hind legs just leaving the ground, the front legs reaching forward"
+   ]
+  },
+  {
+   "id": "summoner_run_stretch", "from": "summoner_run_1302", "name": "달리는 늑대, 뻗기", "round": 1, "game": [176, 105], "size": [1280, 768], "cut": [], "loose": false,
+   "subject": "teal wolf",
+   "view": "Pure side view facing right, the same body size, the whole wolf inside the picture",
+   "looks": [
+    "galloping at full stretch in the air, both front legs straight forward, both hind legs straight back, the body long and low",
+    "galloping, landing on one front leg, the other front leg reaching ahead, both hind legs trailing behind"
+   ]
+  },
+  {
+   "id": "druid_oak_stump", "from": "druid_oak_1203", "name": "고목, 밑동", "round": 1, "game": [276, 154], "size": [1360, 768], "cut": ["bottom"], "loose": true,
+   "subject": "ancient oak tree spirit",
+   "view": "Seen from straight ahead, the roots stay exactly where they are at the bottom, a lot of empty space above",
+   "looks": [
+    "it is only just growing out of the ground: only the roots and a low thick trunk with a few small leaf shoots, no crown and no hanging leaves",
+    "it is a short young trunk with the face still asleep in the bark, two or three small branches with a few leaves, no crown"
+   ]
+  },
+  {
+   "id": "druid_oak_young", "from": "druid_oak_1203", "name": "고목, 줄기", "round": 1, "game": [276, 154], "size": [1360, 768], "cut": ["bottom"], "loose": true,
+   "subject": "ancient oak tree spirit",
+   "view": "Seen from straight ahead, the roots and trunk stay exactly where they are",
+   "looks": [
+    "it is half grown: the trunk with its face, bare branches spread to both sides, a small crown half as wide as before, no hanging vines",
+    "it is half grown: the full trunk with its face, the crown only a few round clumps of leaves on the branches"
+   ]
+  },
+  {
+   "id": "druid_wolf_bite", "from": "druid_wolf_1101", "name": "무는 늑대", "round": 1, "game": [160, 160], "size": [1024, 1024], "cut": ["bottom", "left", "right"], "loose": false,
+   "subject": "wolf made of green leaves and wood",
+   "view": "Side view facing left, only the head, neck and shoulders, the shoulders stay where they are",
+   "looks": [
+    "lunging forward to bite, the head low and level, the jaws wide open with long teeth",
+    "snapping its jaws shut on something, the head thrust forward and level, the teeth bared, the ears laid back"
+   ]
+  },
+  {
+   "id": "monk_stance_kick", "from": "monk_stance_1102", "name": "무도가, 높이 차기", "round": 1, "game": [105, 96], "size": [1072, 976], "cut": [], "loose": false,
+   "subject": "martial artist in gold with a trailing headband",
+   "view": "Pure side view facing right, the whole body inside the picture with empty space on every side, the same body size",
+   "looks": ["a high side kick to the right, one leg fully stretched at head height, the body leaning back", "a high front kick to the right, the raised leg straight, both fists guarding the chest"]
+  },
+  {
+   "id": "monk_stance_horse", "from": "monk_stance_1102", "name": "무도가, 기마 자세", "round": 1, "game": [105, 96], "size": [1072, 976], "cut": [], "loose": false,
+   "subject": "martial artist in gold with a trailing headband",
+   "view": "Side view facing right, the whole body inside the picture with empty space on every side, the same body size",
+   "looks": ["a low horse stance, knees bent deep and wide apart, both fists pulled back at the waist", "a low horse stance, knees bent deep and wide apart, both arms stretched out level to the left and right"]
+  },
+  {
+   "id": "monk_stance_push", "from": "monk_stance_1102", "name": "무도가, 두 손 밀기", "round": 1, "game": [105, 96], "size": [1072, 976], "cut": [], "loose": false,
+   "subject": "martial artist in gold with a trailing headband",
+   "view": "Pure side view facing right, the whole body inside the picture with empty space on every side, the same body size",
+   "looks": ["lunging and pushing both open palms forward to the right at chest height, both arms straight", "deep bow stance, both open palms thrust forward together, the back leg straight"]
+  },
+  {
+   "id": "monk_stance_sweep", "from": "monk_stance_1102", "name": "무도가, 쓸어 차기", "round": 1, "game": [105, 96], "size": [1072, 976], "cut": [], "loose": false,
+   "subject": "martial artist in gold with a trailing headband",
+   "view": "Pure side view facing right, the whole body inside the picture with empty space on every side, the same body size",
+   "looks": ["a low leg sweep: crouching on one bent leg, the other leg stretched straight along the ground to the right, one hand on the ground", "crouched very low, one leg swept out straight to the right just above the ground, the arms balancing"]
+  },
+  {
+   "id": "monk_stance_crane", "from": "monk_stance_1102", "name": "무도가, 학다리", "round": 1, "game": [105, 96], "size": [1072, 976], "cut": [], "loose": false,
+   "subject": "martial artist in gold with a trailing headband",
+   "view": "Side view facing right, the whole body inside the picture with empty space on every side, the same body size",
+   "looks": ["crane stance: standing on one straight leg, the other knee raised high, both arms spread up like wings with the hands bent down", "standing on one leg, the other knee raised to the chest, one arm high above the head, the other palm forward"]
+  },
+  {
+   "id": "cryo_hand_bend", "from": "cryo_hand_1201", "name": "얼음 손, 굽히기 시작", "round": 1, "game": [112, 112], "size": [1024, 1024], "cut": ["bottom"], "loose": false,
+   "subject": "giant hand made of ice",
+   "view": "Seen from the palm side, upright, the wrist and the ice shards stay exactly where they are",
+   "looks": ["the fingers beginning to curl, the fingertips bent forward a little", "the hand tensed like a claw, every finger bent at the middle joint"]
+  },
+  {
+   "id": "cryo_hand_half", "from": "cryo_hand_1201", "name": "얼음 손, 반쯤 쥠", "round": 1, "game": [112, 112], "size": [1024, 1024], "cut": ["bottom"], "loose": false,
+   "subject": "giant hand made of ice",
+   "view": "Seen from the palm side, upright, the wrist and the ice shards stay exactly where they are",
+   "looks": ["half closed, the fingers folded halfway over the palm, the thumb coming in", "grabbing, the fingers bent deep over the palm but not yet closed"]
+  },
+  {
+   "id": "cryo_hand_fist", "from": "cryo_hand_1201", "name": "얼음 손, 주먹", "round": 1, "game": [112, 112], "size": [1024, 1024], "cut": ["bottom"], "loose": false,
+   "subject": "giant hand made of ice",
+   "view": "Seen from the palm side, upright, the wrist and the ice shards stay exactly where they are",
+   "looks": ["closed into a tight fist, all four fingers folded onto the palm, the thumb across them", "clenched hard into a fist, small chips of ice breaking off the knuckles"]
+  }
+ ]
+}

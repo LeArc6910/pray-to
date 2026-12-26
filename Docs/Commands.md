@@ -314,8 +314,11 @@ dotnet run -c Release --project DevTools/ArtPreview/SkillStage -- samurai --ai D
 $PY DevTools/ArtImport/LocalAi/hero_video.py run DevTools/ArtImport/LocalAi/samurai_video DevTools/ArtImport/LocalAi/samurai_video/tries all Side
 # 직업 이펙트의 큰 형상 후보를 로컬 그림 모델로 뽑기 / 하나 빼기 / 어디까지 됐나(로컬 전용, 가지 art/local-figures, Docs/FigureArt.md)
 DevTools/Local/figures.sh [run <id> ...]
+DevTools/Local/figures.sh edits [<id> ...]
 DevTools/Local/figures.sh reject <id> <번호> "<이유>"
 DevTools/Local/figures.sh status
+# 고른 큰 형상을 게임 파일(Resources/Figures/*.bytes)로 굽기. 조리법은 figures/bake/<이름>.json, --look은 부분을 나란히 본 판(Docs/FigureArt.md 7절)
+python3 -I DevTools/ArtImport/LocalAi/figure_bake.py <figures/made 폴더> Assets/_Project/Resources/Figures [<이름>,<이름>] --look <폴더>
 # 로컬 스크립트 시험을 한 갈래만(sh, ps1, figures. 안 적으면 셋을 함께)
 bash DevTools/Local/test/run.sh figures
 # 움직임 줄이기를 켠 화면(--still)

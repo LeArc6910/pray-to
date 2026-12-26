@@ -1769,6 +1769,63 @@ V=DevTools/ArtImport/LocalAi/samurai_video
   - 확인하지 못한 것: 움직이는 재생은 보지 않았다. 장을 펼친 그림으로만 봤다
 - **클라우드 확인 (2026-12-26 19시)**: 기술 13개를 비교 페이지에 넣었다. 판정표는 `Docs/PlayerMotion.md` 10절. 코드 모션보다 나은 기술은 없고, 다시 맡기지 않는다. 고친 도구(`hero_video.py`, `actions.csv`)는 main에 가져왔다. 그림과 `report.csv`는 가지에만 있다
 
+### 2026-12-26 고른 그림으로 다른 자세 그리기 (직업 이펙트의 큰 형상, 로컬 세션)
+
+- 무엇: 사람이 고른 그림 여섯 장을 고쳐 다른 자세 16장면을 6장씩(96장) 그려 가지 `art/local-figures`에 올린다. **게임(main)에는 넣지 않는다**
+- 왜: 한 장에서 부분을 떼어 옮기는 것으로는 안 되는 자세다(내리꽂는 매, 달리는 늑대의 걸음, 쥐는 손 등). 고른 그림을 고쳐야 같은 인물로 보인다. 클라우드가 하나씩 골라 이펙트에 넣는다(`Docs/FigureArt.md` 6·7절)
+- 사람 손: 필요 없다. `.cs`는 고치지 않는다. 새 모델은 받지 않는다(`Docs/ArtSources.md`의 Qwen-Image-Edit-2511과 Lightning LoRA를 그대로 쓴다. Apache-2.0)
+- 걸리는 시간: 전에 잰 값이 장당 40초쯤이라 한 시간 남짓으로 본다. 그래픽카드를 다른 세션이 쓰면 도구가 기다린다. **남의 잠금 파일과 ComfyUI는 건드리지 않는다**
+
+**준비** (Git Bash. 앞 절에서 만든 폴더를 그대로 쓴다)
+
+```
+cd ../pray-to-figures
+export GIT_LFS_SKIP_SMUDGE=1
+git pull
+git lfs pull --include "DevTools/ArtImport/LocalAi/figures/made/**" --exclude ""
+```
+
+- 폴더가 없으면 저장소 폴더에서 `git fetch origin`, `export GIT_LFS_SKIP_SMUDGE=1`, `git worktree add ../pray-to-figures art/local-figures`를 먼저 친다
+
+**그리기** (오래 걸리므로 뒤에서 돌리고 출력은 파일로 받는다)
+
+```
+DevTools/Local/figures.sh edits archer_hawk_dive   # 먼저 하나만. 끝까지 도는지, 고른 그림과 같은 매인지 본다
+DevTools/Local/figures.sh edits                    # 나머지 전부. 끊기면 같은 명령을 다시 친다
+DevTools/Local/figures.sh status                   # 어디까지 됐는지(표가 둘인데 아래가 이번 것)
+```
+
+- PowerShell은 `DevTools/Local/figures.ps1`. 인자는 같다
+- **`edits` 없이 `figures.sh`만 치지 않는다.** 그러면 앞 절의 2회차(다시 뽑기 넷)를 뽑는데, 지금은 하지 않기로 했다
+- 하나만 그렸을 때 고른 그림과 거의 똑같이 나오거나(자세가 안 바뀜) 전혀 다른 그림이 나오면, 멈추고 그 `sheet.jpg`를 올린 뒤 결과에 적는다. 글은 클라우드가 고친다
+
+**눈으로 점검**: 장면마다 `DevTools/ArtImport/LocalAi/figures/made/<id>/sheet.jpg`를 연다(맨 앞이 고른 그림). **망가진 것만** 뺀다
+
+1. 머리·팔·다리·날개·손가락이 더 있거나 모자라다
+2. 고른 그림과 다른 인물이나 짐승이 됐다
+3. 자세가 고른 그림 그대로다
+4. 글자, 틀, 바탕의 풍경이 있다
+
+```
+DevTools/Local/figures.sh reject monk_stance_kick 1102 "다리가 셋이다"
+DevTools/Local/figures.sh edits                    # 뺀 자리를 새로 채우고 올린다
+```
+
+- 빼고 채우기는 장면마다 두 번까지만 한다
+
+| id | 고친 그림 | 그릴 자세 |
+|---|---|---|
+| `archer_hawk_dive` | 궁수 매 | 머리를 아래로 하고 내리꽂는다 |
+| `summoner_king_roar` | 소환사 뿔 달린 왕 | 턱을 벌리고 으르렁댄다 |
+| `summoner_run_gather`·`_push`·`_stretch` | 소환사 달리는 늑대 | 다리를 모음, 땅을 밂, 쭉 뻗음 |
+| `druid_oak_stump`·`_young` | 드루이드 고목 | 밑동만, 어린 나무 |
+| `druid_wolf_bite` | 드루이드 늑대 | 앞으로 문다 |
+| `monk_stance_kick`·`_horse`·`_push`·`_sweep`·`_crane` | 무도가 자세 | 차기, 기마 자세, 밀기, 쓸기, 학 자세 |
+| `cryo_hand_bend`·`_half`·`_fist` | 빙결술사 손 | 조금 굽힘, 반쯤 쥠, 주먹 |
+
+- [ ] 하나만 그려 보기 / [ ] 16장면 모두 / [ ] 눈으로 점검
+- 결과: (비어 있음. 걸린 시간, 뺀 것과 이유, 못 그린 장면을 적는다)
+
 ### 2026-12-26 직업 이펙트의 큰 형상 후보를 로컬 그림 모델로 (고르기용, 로컬 세션)
 
 - 무엇: 직업 기술에 나오는 큰 사람·짐승 그림 36개(기본 30, 부속 4, 더 찾은 것 2)를 형상마다 후보 8장씩 뽑아 가지 `art/local-figures`에 올린다. **처음부터 전부** 뽑는다

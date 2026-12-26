@@ -6,7 +6,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 import numpy as np
 from PIL import Image, ImageDraw
 
-jobs = {}
+jobs, uploads = {}, []
 
 
 def draw(words, seed, w, h):
@@ -30,7 +30,16 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_POST(self):
-        graph = json.loads(self.rfile.read(int(self.headers["Content-Length"])))["prompt"]
+        body = self.rfile.read(int(self.headers["Content-Length"]))
+        if self.path == "/upload/image":  # The picture an edit starts from.
+            uploads.append(Image.open(io.BytesIO(body[body.index(b"\x89PNG"):])).convert("RGB"))
+            return self.reply(b'{"name": "from.png"}')
+        graph = json.loads(body)["prompt"]
+        if "15" in graph:  # Qwen-Image-Edit: the same background and size, the figure turned over.
+            seed, out = graph["15"]["inputs"]["seed"], io.BytesIO()
+            uploads[-1].transpose(Image.FLIP_LEFT_RIGHT).save(out, "PNG")
+            jobs[str(seed)] = out.getvalue()
+            return self.reply(json.dumps({"prompt_id": str(seed)}).encode())
         size = graph["8"]["inputs"]
         seed = graph["9"]["inputs"]["seed"]
         jobs[str(seed)] = draw(graph["6"]["inputs"]["text"], seed, size["width"], size["height"])

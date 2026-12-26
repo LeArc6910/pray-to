@@ -3,6 +3,8 @@
 # and commits and pushes figure by figure. Stopped halfway, the same command goes on from there: what is made is skipped.
 # DevTools/Local/figures.ps1 and figures.sh find the Python and call this; use those.
 #   figures.py run [<id> ...]                 all figures, or only these
+#   figures.py edits [<id> ...]               other poses of the figures already chosen (figures/edits.json), drawn over the
+#                                             chosen picture with Qwen-Image-Edit instead of from words alone
 #   figures.py reject <id> <seed> "<why>"     throw a candidate out by eye; the next run draws another in its place
 #   figures.py status                         how far each figure is
 # --comfy <url>: a ComfyUI that is already on (its owner holds the lock and turns it off). --no-push: commit only.
@@ -48,7 +50,22 @@ def load():
         return json.load(f)
 
 
+def load_edits():
+    """figures/edits.json in the shape of figures.json: each row takes its job and background from the figure it changes."""
+    with open(os.path.join(HOME, "edits.json"), encoding="utf-8") as f:
+        book = json.load(f)
+    base = {f["id"]: f for f in load()["figures"]}
+    book["figures"] = [{**{k: base[e["from"].rsplit("_", 1)[0]][k] for k in ("job", "bg")}, **e} for e in book.pop("edits")]
+    return book
+
+
+def source(fig):
+    return os.path.join(MADE, fig["from"].rsplit("_", 1)[0], fig["from"] + ".png")
+
+
 def words(book, fig, look):
+    if "from" in fig:
+        return book["style"].format(subject=fig["subject"], look=fig["looks"][look], view=fig["view"])
     return book["style"].format(subject=fig["subject"], look=fig["looks"][look], view=fig["view"], palette=fig["palette"],
                                 background=book["backgrounds"][fig["bg"]])
 
@@ -177,6 +194,11 @@ def sheet(fig, made):
         draw.text((x, y), f"{fig['id']}  NOW" if seed is None else seed, fill=(255, 255, 255))
         if seed is None:
             try:
+                if "from" in fig:  # The chosen picture it was made from.
+                    first = Image.open(source(fig)).convert("RGB")
+                    first.thumbnail(big, Image.LANCZOS)
+                    page.paste(first, (x, y + 14))
+                    continue
                 now = Image.open(os.path.join(HOME, "now", fig["id"] + ".png")).convert("RGBA")
             except OSError:
                 continue  # Its LFS file is not here; the sheet is as good without it.
@@ -367,13 +389,25 @@ def stop_comfy(process):
 
 # ---- the commands
 
+def is_picture(path):
+    try:
+        with Image.open(path):
+            return True
+    except OSError:  # Not there, or only its LFS pointer.
+        return False
+
+
 def draw(book, fig, seed):
     look = int(seed) // 100 % 10 - 1
     prefix = f"{fig['id']}_{seed}"
     raw = os.path.join(RAW, prefix + ".png")
     if not os.path.exists(raw):
         comfy.OUT = RAW
-        comfy.run(comfy.t2i(words(book, fig, look), int(seed), 1.0, *fig["size"]), prefix)
+        if "from" in fig:
+            graph = comfy.edit(comfy.upload(source(fig)), words(book, fig, look), int(seed))
+        else:
+            graph = comfy.t2i(words(book, fig, look), int(seed), 1.0, *fig["size"])
+        comfy.run(graph, prefix)
     im = Image.open(raw).convert("RGB")
     why = check(im, fig)
     if not why:
@@ -385,11 +419,14 @@ def draw(book, fig, seed):
 
 def run(book, figs, args):
     ready_git(not args.no_push)
-    book = load()  # The pull may have changed the words.
+    book = load_edits() if args.command == "edits" else load()  # The pull may have changed the words.
     ids = {f["id"] for f in figs}
     figs = [f for f in book["figures"] if f["id"] in ids]
     os.makedirs(RAW, exist_ok=True)
     todo = [f for f in figs if next_seed(book, f, notes(f))]
+    lost = sorted({f["from"] for f in todo if "from" in f and not is_picture(source(f))})
+    if lost:
+        stop("고른 그림이 없다(git lfs pull이 됐는지 본다): " + ", ".join(lost))
     say(f"형상 {len(figs)}개 가운데 그릴 것 {len(todo)}개")
     process, pushed, started, drawn, failed = None, True, time.time(), 0, 0
     comfy.HOST = args.comfy or f"http://127.0.0.1:{PORT}"
@@ -438,7 +475,7 @@ def run(book, figs, args):
 
 def reject(book, args):
     on_branch()
-    fig = next((f for f in book["figures"] if f["id"] == args.id), None)
+    fig = next((f for f in book["figures"] + load_edits()["figures"] if f["id"] == args.id), None)
     if not fig:
         stop(f"그런 형상이 없다: {args.id}")
     made = notes(fig)
@@ -466,11 +503,12 @@ def main():
         stream.reconfigure(encoding="utf-8", errors="replace")
     parser = argparse.ArgumentParser()
     sub = parser.add_subparsers(dest="command", required=True)
-    one = sub.add_parser("run")
-    one.add_argument("ids", nargs="*")
-    one.add_argument("--comfy", default="")
-    one.add_argument("--no-push", action="store_true")
-    one.add_argument("--wait", type=float, default=720)
+    for name in ("run", "edits"):
+        one = sub.add_parser(name)
+        one.add_argument("ids", nargs="*")
+        one.add_argument("--comfy", default="")
+        one.add_argument("--no-push", action="store_true")
+        one.add_argument("--wait", type=float, default=720)
     one = sub.add_parser("reject")
     one.add_argument("id")
     one.add_argument("seed")
@@ -481,11 +519,18 @@ def main():
     book = load()
     if args.command == "reject":
         return reject(book, args)
+    if args.command == "edits":
+        book = load_edits()
     unknown = set(args.ids) - {f["id"] for f in book["figures"]}
     if unknown:
         stop("그런 형상이 없다: " + ", ".join(sorted(unknown)))
     figs = [f for f in book["figures"] if not args.ids or f["id"] in args.ids]
-    return run(book, figs, args) if args.command == "run" else status(book, figs)
+    if args.command in ("run", "edits"):
+        return run(book, figs, args)
+    status(book, figs)
+    edits = load_edits()
+    if not args.ids:
+        status(edits, edits["figures"])
 
 
 if __name__ == "__main__":

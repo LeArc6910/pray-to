@@ -436,6 +436,7 @@ namespace Game.Client
             if (ScreenStack.IsEncounter(_screens.Current) && _inventory != null && !_inventory.InReach(_screens.Current)) _screens.Close();
             SaveProgress(Time.deltaTime);
             FinisherLetters.Read ??= style => Resources.Load<TextAsset>("Letters/" + style)?.bytes;
+            FigurePictures.Read ??= name => Resources.Load<TextAsset>("Figures/" + name)?.bytes;
             _view ??= new WorldView(_client, _camera);
             // A world of rooms made before its map was kept under the generator (2026-11-22) left it under the seed alone.
             _map ??= new MapView(_client, SaveStore.Read(MapKey)
