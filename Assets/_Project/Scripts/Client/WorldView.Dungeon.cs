@@ -57,7 +57,7 @@ namespace Game.Client
                     break;
                 case World.DungeonLeavingMenu:
                     Hear(Sound.Cast, at, mine ? 1 : 0.5f);
-                    if (mine) ShowBanner($"{World.MenuLeaveSeconds:0}초 뒤 던전 밖 문 앞으로 나간다 (맞으면 멈춘다)");
+                    if (mine) ShowBanner($"{World.MenuLeaveSeconds:0}초 뒤 던전 밖 문 앞으로 나간다" + Hints.Tail("banner.leave", " (맞으면 멈춘다)"));
                     break;
                 case World.DungeonEntered:
                     Hear(Sound.Story, at, mine ? 1 : 0.5f);
@@ -67,7 +67,7 @@ namespace Game.Client
                     var dungeon = _client.DungeonAt(e.Position);
                     if (dungeon == null) break;
                     int minutes = dungeon.Definition?.Minutes ?? 0;
-                    ShowDungeonCard(dungeon.Name, Zones.Text(dungeon) + (minutes > 0 ? $" · 약 {minutes}분" : "") + " · 쓰러지면 입구에서 다시 일어난다");
+                    ShowDungeonCard(dungeon.Name, Zones.Text(dungeon) + (minutes > 0 ? $" · 약 {minutes}분" : "") + Hints.Tail("banner.dungeon", " · 쓰러지면 입구에서 다시 일어난다"));
                     break;
                 case World.DungeonLeft:
                     Hear(Sound.Door, at, mine ? 1 : 0.5f);
@@ -89,7 +89,7 @@ namespace Game.Client
                 case World.DungeonCellarOpened:
                     Hear(Sound.Door, at, 1);
                     AddFlash(at, 2f, EliteKeyGold, FlashKind.Ring);
-                    if (Vector3.Distance(at, _self.Position) < 24) ShowBanner("야영지의 뚜껑 문이 열렸다: 지하실로 내려갈 수 있다");
+                    if (Vector3.Distance(at, _self.Position) < 24) ShowBanner("야영지의 뚜껑 문이 열렸다" + Hints.Tail("banner.cellar", ": 지하실로 내려갈 수 있다"));
                     break;
                 case World.DungeonSealed:
                     if (mine) ShowBanner("싸움 중 — 던전 문이 닫혀 들어갈 수 없다");
@@ -112,7 +112,7 @@ namespace Game.Client
                 case World.DungeonKey:
                     Hear(Sound.LevelUp, at, 1);
                     AddFlash(at, 2.4f, EliteKeyGold, FlashKind.Burst);
-                    ShowBanner("열쇠를 얻었다: 잠긴 방의 창살 앞에 서면 열린다");
+                    ShowBanner("열쇠를 얻었다" + Hints.Tail("banner.key", ": 잠긴 방의 창살 앞에 서면 열린다"));
                     break;
                 case World.DungeonDoorOpened:
                     Hear(Sound.Door, at, 1);
@@ -123,13 +123,13 @@ namespace Game.Client
                     HearRoar(Find(e.Source)?.Id, at, 1);
                     var woke = _client.DungeonAt(e.Position);
                     string master = BodyName(e.Source);
-                    ShowDungeonCard(master ?? "던전의 주인", $"{woke?.Name ?? "던전"}의 주인이 깨어났다 · 크게 휘두르기 전에 비켜서라");
+                    ShowDungeonCard(master ?? "던전의 주인", $"{woke?.Name ?? "던전"}의 주인이 깨어났다" + Hints.Tail("banner.master", " · 크게 휘두르기 전에 비켜서라"));
                     break;
                 }
                 case World.DungeonBossDown:
                     Hear(Sound.Victory, at, 1);
                     AddFlash(at, 3f, EliteKeyGold, FlashKind.Burst);
-                    ShowDungeonCard("주인을 쓰러뜨렸다", "끝 방의 창살이 열렸다 · 보상 상자를 열자");
+                    ShowDungeonCard("주인을 쓰러뜨렸다", "끝 방의 창살이 열렸다" + Hints.Tail("banner.spoils", " · 보상 상자를 열자"));
                     break;
                 case World.DungeonRoomCleared:
                 {
@@ -148,7 +148,7 @@ namespace Game.Client
                 case World.DungeonShortcutOpened:
                     Hear(Sound.Cast, at, 1);
                     AddFlash(at, 2f, GateGlow, FlashKind.Ring);
-                    ShowBanner("지름길이 열렸다: 입구의 푸른 돌에 닿으면 이 쉼터로 온다");
+                    ShowBanner("지름길이 열렸다" + Hints.Tail("banner.shortcut", ": 입구의 푸른 돌에 닿으면 이 쉼터로 온다"));
                     break;
                 case World.DungeonShortcutTaken:
                     Hear(Sound.Blink, at, mine ? 1 : 0.5f);
@@ -167,7 +167,7 @@ namespace Game.Client
                     string line = $"{done.ClearSeconds / 60}분 {done.ClearSeconds % 60}초 · 쓰러짐 {done.Deaths}";
                     if (done.Has(DungeonFlags.BestTime)) line += " · 가장 빠른 기록";
                     if (done.Has(DungeonFlags.FirstToday)) line += " · 오늘 첫 완주: 희귀 장비와 룬 하나 더";
-                    ShowDungeonCard($"{done.Name} 완주!", line + " · 끝 방의 문으로 나간다");
+                    ShowDungeonCard($"{done.Name} 완주!", line + Hints.Tail("banner.cleared", " · 끝 방의 문으로 나간다"));
                     ClearsShown++;
                     break;
                 }

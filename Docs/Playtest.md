@@ -31,6 +31,7 @@ Playtest 명령 `clue <보스> [minutes <n>] [forget]`: 막힌 시간(분, 아�
 - [특성]을 처음 열면 하는 법이 펼쳐져 있고(texts의 `hints`에 `passives`, `hints-window-first-*`), 닫고 다시 열면 접혀 [?](`도움말 passives`)만 있다(`hints-window-again-*`). [?]를 누르면 다시 펼쳐진다
 - 일지의 도움말은 [도움말 보기 (n)]로 접혀 있다
 - `hints forget`(메뉴의 [안내 다시 보기]) 뒤에는 다시 처음처럼 펼쳐진다
+- 상황 알림의 꼬리말(`Hints.Tail`): 지도 조각을 읽으면 처음에만 "(지도에 표시)"가 붙고 다음부터는 앞말만, 모두·끄기·다시 보기도 따른다(`hints-alert-first-*`, `hints-alert-again-*`)
 - `npc`: 따라가지 않는 상인의 부탁은 목표 상자에 없다(일지에서 본다)
 
 Playtest 명령 `hints once|all|off|forget`.

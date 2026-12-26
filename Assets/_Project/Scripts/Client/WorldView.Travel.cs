@@ -164,12 +164,12 @@ namespace Game.Client
                     {
                         Hear(Sound.Hammer, at, mine ? 1 : 0.6f);
                         Burst(at + new Vector3(0, 0.4f, 0), LampColor, 1);
-                        if (mine) ShowBanner("선로를 고쳤다: 이제 이 광차는 양쪽 역에서 탄다");
+                        if (mine) ShowBanner("선로를 고쳤다" + Hints.Tail("banner.mended", ": 이제 이 광차는 양쪽 역에서 탄다"));
                     }
                     else if (e.Target == World.RailSet)
                     {
                         Hear(Sound.Dash, at, mine ? 1 : 0.5f);
-                        if (mine) ShowBanner("광차를 탔다: 가는 동안 맞지 않는다");
+                        if (mine) ShowBanner("광차를 탔다" + Hints.Tail("banner.cart", ": 가는 동안 맞지 않는다"));
                     }
                     else Hear(Sound.Thump, at, mine ? 0.8f : 0.4f);
                     return true;
@@ -177,7 +177,7 @@ namespace Game.Client
                     Hear(Sound.Learn, at, mine ? 1 : 0.5f);
                     AddFlash(at + new Vector3(0, 0.8f, 0), 1.4f, FlameColor, FlashKind.Burst);
                     if (mine && e.Target == World.StoneOpened)
-                        ShowBanner("웨이포인트를 만졌다: 웨이포인트와 다른 웨이포인트에서 여기로 올 수 있다");
+                        ShowBanner("웨이포인트를 만졌다" + Hints.Tail("banner.waystone", ": 웨이포인트와 다른 웨이포인트에서 여기로 올 수 있다"));
                     return true;
                 case SimEventType.MapRead:
                     if (!mine) return true;
@@ -187,7 +187,7 @@ namespace Game.Client
                     else
                     {
                         var way = found.Center - _client.WorldPosition;
-                        ShowBanner($"지도 조각: {found.Definition.Name}, {Compass(way.X, way.Y)} {Mathf.RoundToInt(way.Length)}칸 (지도에 표시)");
+                        ShowBanner($"지도 조각: {found.Definition.Name}, {Compass(way.X, way.Y)} {Mathf.RoundToInt(way.Length)}칸" + Hints.Tail("banner.scrap", " (지도에 표시)"));
                     }
                     return true;
             }

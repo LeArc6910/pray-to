@@ -60,6 +60,11 @@ namespace Game.Client
             return show;
         }
 
+        // The how-to after an alert's fact ("열쇠를 얻었다" + ": 잠긴 방의 창살 앞에 서면 열린다"): there the first time only,
+        // by the same setting. Call it only as the alert is shown, since it marks it seen. A warning to act on in a fight
+        // and why something cannot be done are said whole every time, without this.
+        public static string Tail(string id, string text) => FirstTime(id) ? text : "";
+
         // A window's how-to this frame: written out, or folded to [?].
         public static bool Open(string id)
         {

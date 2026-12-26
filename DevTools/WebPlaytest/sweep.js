@@ -6023,6 +6023,32 @@ async function hints(browser) {
     await game.wait(800);
     check(((await game.texts()).hints || []).includes('passives'), `${profile.name}: [안내 다시 보기] 뒤에는 다시 처음처럼 펼쳐진다`);
     await closeBag(game);
+    // An alert's how-to tail (Hints.Tail): there the first time, gone the second, back after [안내 다시 보기], always
+    // with 모두 and never with 끄기. A map scrap says where a place is each time, and "(지도에 표시)" once.
+    await game.send('hints forget; hints once; monsters hold; give map_scrap 5');
+    const readScrap = async () => {
+      // The banner before it has to be gone, or this one waits behind it.
+      await game.until(t => !t.banner, 15000, game.texts);
+      await game.send('drink map_scrap');
+      const shown = await game.until(t => has(t.banner, '지도 조각'), 5000, game.texts);
+      return shown ? shown.banner : '';
+    };
+    const tail = '(지도에 표시)';
+    const first = await readScrap();
+    check(first.includes(tail), `${profile.name}: 처음 뜬 알림에는 하는 법이 붙는다 ("${first}")`);
+    await game.shot(`hints-alert-first-${profile.name}`, '처음 뜬 알림(뒤에 하는 법)');
+    const second = await readScrap();
+    check(/칸$/.test(second), `${profile.name}: 두 번째부터는 앞말만 나온다 ("${second}")`);
+    await game.shot(`hints-alert-again-${profile.name}`, '다시 뜬 알림(앞말만)');
+    await game.send('hints all');
+    const all = await readScrap();
+    check(all.includes(tail), `${profile.name}: [안내 문구: 모두]면 늘 붙는다 ("${all}")`);
+    await game.send('hints forget; hints off');
+    const off = await readScrap();
+    check(/칸$/.test(off), `${profile.name}: [안내 문구: 끄기]면 처음에도 안 붙는다 ("${off}")`);
+    await game.send('hints forget; hints once');
+    const again = await readScrap();
+    check(again.includes(tail), `${profile.name}: [안내 다시 보기] 뒤에는 한 번 더 붙는다 ("${again}")`);
     await game.context.close();
   }
 }

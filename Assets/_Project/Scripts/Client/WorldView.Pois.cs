@@ -298,7 +298,7 @@ namespace Game.Client
             if (poi.Kind == PoiKind.Camp)
             {
                 Hear(Sound.Heal, at, mine ? 1 : 0.5f);
-                if (mine) ShowBanner($"{poi.Definition.Name}에서 쉬었다: {PoiText.RestedLine(poi.Definition)}");
+                if (mine) ShowBanner($"{poi.Definition.Name}에서 쉬었다{PoiText.RestedLine(poi.Definition)}" + Hints.Tail("banner.camp", " · 쓰러지면 여기서 일어난다"));
                 return true;
             }
             Hear(Sound.Learn, at, mine ? 1 : 0.5f);
@@ -478,7 +478,7 @@ namespace Game.Client
         public static string RestedLine(PoiDefinition camp)
         {
             var rested = camp.Reward(PoiRewardKind.Rested);
-            return rested == null ? "쓰러지면 여기서 일어난다" : $"{rested.Min / 60}분 동안 경험치 +{World.RestedExperiencePercent}%, 쓰러지면 여기서 일어난다";
+            return rested == null ? "" : $": {rested.Min / 60}분 동안 경험치 +{World.RestedExperiencePercent}%";
         }
 
         // What the button over it says.

@@ -24,7 +24,7 @@
 | 세션 | id | 상태 |
 |---|---|---|
 | 보스 남은 약점 2: 이펙트·좁은 평타 (BossRework 7.5의 7·8) | `session_01SfAJxiZJvX1DzriZuVcqsn` | 2026-12-24 05:20 시작 |
-| 안내 문구·툴팁 | `session_01SfAJxjmdNJiUdRz1QEVEiX` | 안 B 반영(c3cfa32), `goals.csv` 순서 점검 끝(2026-12-26). 남은 것: 배너 아래 문구. 사람 답이 오면 새 세션이 이어받음 |
+| 안내 문구·툴팁 | `session_01SfAJxjmdNJiUdRz1QEVEiX` | 안 B 반영(c3cfa32), `goals.csv` 순서 점검 끝(2026-12-26). 상황 알림 꼬리말 처음 한 번 끝(2026-12-27, `HintText.md` 4절 끝) |
 | 용어 점검 | `session_01SfAJxmoiSXjrsXTjzbmHU7` | 사람이 https://claude.ai/artifact/4w1q98AyeUnfhwu4VnZYTU 에서 고르기를 기다림(`Docs/TermReview.md`) |
 | 시나리오 | `session_01SfAJxiLPYzKLHPk8e6jbpW` | 사람 결정으로 열어 둠. 진행 중 작업 없음 |
 

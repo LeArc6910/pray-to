@@ -2792,7 +2792,7 @@ namespace Game.Client
                         _trampleHintShown = true;
                         // Once on this device (Docs/HintText.md 안 B), not once a session.
                         if (Hints.FirstTime("trample"))
-                        ShowBanner($"밤에는 몬스터가 밭을 밟는다. 허수아비를 세우면 주변 {World.ScarecrowReach}칸을 지킨다");
+                            ShowBanner($"밤에는 몬스터가 밭을 밟는다. 허수아비를 세우면 주변 {World.ScarecrowReach}칸을 지킨다");
                     }
                     break;
                 case SimEventType.Crafted:
@@ -3117,7 +3117,7 @@ namespace Game.Client
                     bool stepped = Leveling.StepsAt(e.Amount) > Leveling.StepsAt(e.Amount - 1);
                     string gained = $"{(stepped ? "계단! " : "")}생명력 +{gainedHealth} · 피해 +{gainedDamage}%";
                     ShowBanner(ClassRules.SlotsAt(e.Amount) > ClassRules.SlotsAt(e.Amount - 1) || _client.Classes.Count > 0 && _client.Classes.Count < ClassRules.SlotsAt(e.Amount)
-                        ? $"레벨 {e.Amount}! {gained} · 클래스를 하나 더 고를 수 있다([스킬] 화면)"
+                        ? $"레벨 {e.Amount}! {gained} · 클래스를 하나 더 고를 수 있다" + Hints.Tail("banner.class", "([스킬] 화면)")
                         : $"레벨 {e.Amount}! {gained} · 스킬·특성 포인트 +1");
                     // And over the head, the health and damage it gave, a moment after the level.
                     _floating.Add(new Floating { Position = climber.Position + new Vector3(0, 1.1f, 0), Text = $"+{gainedHealth} 생명력 · +{gainedDamage}% 피해", Color = LevelColor, Big = stepped });
