@@ -13,8 +13,8 @@ namespace Game.Client
         {
             switch (program)
             {
-                case FxProgram.Cast: life = ChronoCast(skill, c, t, o); break;
-                case FxProgram.Hit: life = ChronoHit(skill, c, t, o); break;
+                case FxProgram.Cast: ChronomancerGrand(skill, c, t, o); life = ChronoCast(skill, c, t, o); break;
+                case FxProgram.Hit: ChronomancerGrandHit(skill, c, t, o); life = ChronoHit(skill, c, t, o); break;
                 case FxProgram.Shot: life = ChronoShot(skill, c, t, o); break;
                 case FxProgram.Loop: life = ChronoLoop(skill, t, o); break;
             }
@@ -138,31 +138,6 @@ namespace Game.Client
                 float angle = Rnd(seed, i, 72) * 360, d = radius * (float)Math.Sqrt(Rnd(seed, i, 73));
                 Put(o, FxShape.Dot, ramp, 1 + (i & 1), 2 + (i % 3 == 0 ? 1 : 0), cx + Cos(angle) * d, cy + Sin(angle) * d * 0.6f + height * (1 - fallen), 1 - u * u * 0.8f);
             }
-        }
-
-        // An hourglass W wide and H high, turned by angle; run is how much of the sand has gone from the upper bulb.
-        static void ChronoGlass(List<FxStamp> o, float cx, float cy, float W, float H, float angle, float run, float alpha, FxRamp frame, FxRamp glass, FxRamp sand, bool pouring)
-        {
-            float cos = Cos(angle), sin = Sin(angle);
-            void Local(FxRamp ramp, float x0, float y0, float x1, float y1, int thick, float a) =>
-                ChronoLine(o, ramp, cx + x0 * cos - y0 * sin, cy + x0 * sin + y0 * cos, cx + x1 * cos - y1 * sin, cy + x1 * sin + y1 * cos, thick, a);
-            float w = W / 2, h = H / 2, bulb = w * 0.78f;
-            const int rows = 5;
-            for (int k = 0; k < rows; k++)
-            {
-                // The upper bulb empties from its top, the lower one fills from its floor.
-                float at = (k + 0.8f) / (rows + 0.4f), wide = 1 + (bulb - 2) * at;
-                if (at < 1 - run + 0.02f) Local(sand, -wide, h * at, wide, h * at, 3, alpha);
-                float low = (k + 0.5f) / (rows + 0.4f), heap = (bulb - 1) * (1 - low * 0.8f);
-                if (low < run) Local(sand, -heap, -h + h * low, heap, -h + h * low, 3, alpha);
-            }
-            Local(glass, -bulb, h, -1, 0, 1, alpha);
-            Local(glass, bulb, h, 1, 0, 1, alpha);
-            Local(glass, -bulb, -h, -1, 0, 1, alpha);
-            Local(glass, bulb, -h, 1, 0, 1, alpha);
-            Local(frame, -w, h, w, h, 3, alpha);
-            Local(frame, -w, -h, w, -h, 3, alpha);
-            if (pouring) Local(sand, 0, 0, 0, -h * (1 - run * 0.7f), 1, alpha);
         }
 
         static float ChronoCast(string skill, in FxContext c, float t, List<FxStamp> o)
@@ -360,8 +335,6 @@ namespace Game.Client
                             float side = (i - 2.5f) * 4.6f, far = 10 + 46 * Rnd(seed, i, 95);
                             Put(o, FxShape.Streak, i % 2 == 0 ? ChronoSand : ChronoHeld, 18, 1 + (i & 1), -dx * far - dy * side, Body + -dy * far + dx * side, 1 - U(t, 0.05f + 0.02f * i, 0.18f + 0.02f * i), face);
                         }
-                    float worn = U(t, 0.62f, 0.95f), D = 26 * Out(U(t, 0, 0.06f));
-                    ChronoDial(o, 0, 0, D, ChronoTop - 30 * ChronoSnap(t, 0.28f), ChronoTop - 270 * Out(U(t, 0, 0.24f)) - 90 * ChronoSnap(t, 0.28f), 1, ChronoSand, ChronoHeld, 12, (int)(8 * Out(U(t, 0, 0.3f))), worn);
                     if (In(t, 0, 0.12f)) Put(o, FxShape.Glint, ChronoHeld, t < 0.05f ? 23 : 13, 2, 0, Body, 1 - U(t, 0.05f, 0.12f));
                     FxLayers.Shock(o, ChronoSand, t, 0.28f, 24, 0, 0, 0.3f, true);
                     ChronoFall(o, ChronoSand, 7, t, 0.2f, 0.95f, 18, 22, seed, 0, 0, 0.06f);
@@ -525,54 +498,11 @@ namespace Game.Client
         // fist closes, the glass of the moment breaks, and the sand comes down, and one small hand begins to tick again.
         static float ChronoStop(in FxContext c, float t, List<FxStamp> o)
         {
-            const float plant = 0.1f, one = 0.41f, two = 0.61f, stop = 0.82f, shut = 2.2f, end = 4.2f, R = 80;
+            const float one = 0.41f, two = 0.61f, stop = 0.82f, shut = 2.2f, end = 4.2f, R = 80;
             int seed = c.Seed;
             bool held = t >= stop && t < shut;
-            FxRamp rim = t < stop ? ChronoSand : held ? ChronoGrey : ChronoSand, inner = t < stop ? ChronoDawn : held ? ChronoGrey : ChronoHeld;
-            Darken(o, FxRamp.Night, t, 0, 0.3f, shut, 0.9f, 128, 0.78f);
             float ticks = ChronoSnap(t, one) + ChronoSnap(t, two), last = ChronoSnap(t, stop);
             float minute = ChronoTop - 210 - 60 * ticks - 30 * last, hour = ChronoTop + 40 - 20 * ticks - 0 * last;
-            if (t < shut)
-            {
-                float grown = Out(U(t, plant, plant + 0.14f));
-                // The works first, then the hours, then the rim: each with a tick.
-                if (t >= plant)
-                {
-                    Put(o, FxShape.Broken, inner, SkillFxArt.Even(2 * R * 0.3f * grown), SkillFxArt.BrokenFrame(3, 8, (int)(2 * ticks) & 7), 0, 0, 1, 0, true);
-                    Put(o, FxShape.Edge, rim, SkillFxArt.Even(2 * R * 0.38f * grown), 1, 0, 0, 0.8f, 0, true);
-                    for (int k = 0; k < 3; k++)
-                    {
-                        float turn = 30 + 120 * k, at = R * 0.55f;
-                        if (t < one) break;
-                        Put(o, FxShape.Broken, inner, 26 - 4 * k, SkillFxArt.BrokenFrame(3, 8, 7 - ((int)(2 * ticks) & 7)), Cos(turn) * at, Sin(turn) * at, 0.75f, 0, true);
-                        Put(o, FxShape.Edge, rim, 14 - 2 * k, 1, Cos(turn) * at, Sin(turn) * at, 0.75f, 0, true);
-                    }
-                }
-                if (t >= one)
-                    for (int i = 0; i < 12; i++)
-                    {
-                        float turn = ChronoTop - 30 * i, far = R * 0.85f, born = one + 0.012f * i;
-                        if (t < born) continue;
-                        bool quarter = i % 3 == 0;
-                        Put(o, FxShape.Shard, rim, quarter ? 22 : 12, quarter ? 1 : 0, Cos(turn) * far, Sin(turn) * far, 1, turn + 180, true);
-                    }
-                if (t >= two)
-                {
-                    float wide = Out(U(t, two, two + 0.09f));
-                    Put(o, FxShape.Edge, rim, SkillFxArt.Even(2 * R * wide), 3, 0, 0, 1, 0, true);
-                    Put(o, FxShape.Edge, inner, SkillFxArt.Even(2 * R * 1.07f * wide), 1, 0, 0, 0.8f, 0, true);
-                    for (int i = 0; i < 24; i++)
-                        if (i % 2 == 1) Put(o, FxShape.Dot, rim, 2, 2, Cos(i * 15) * R * 0.95f * wide, Sin(i * 15) * R * 0.95f * wide, 0.9f, 0, true);
-                }
-                if (t >= plant)
-                {
-                    float jolt = held && t < stop + 0.12f ? 3 * Sin((t - stop) * 9000) * (1 - U(t, stop, stop + 0.12f)) : 0;
-                    ChronoGreatHand(o, rim, 0, 0, minute + jolt, R * 0.86f * grown, 1, true);
-                    ChronoGreatHand(o, inner, 0, 0, hour, R * 0.52f * grown, 1, true);
-                    for (int k = 1; k <= 2 && t < stop; k++) ChronoHand(o, ChronoSand, 0, 0, minute + 12 * k, R * 0.8f * grown, 0.5f - 0.15f * k, 1, true);
-                    Put(o, FxShape.Dot, rim, 6, 3, 0, 0, 1, 45, true);
-                }
-            }
             // The sand: round and round with the clock, slower each tick; stopped, every grain hangs where it was.
             float when = Math.Min(t, stop), flow = 170 * Out(U(when, 0, stop + 0.05f));
             for (int i = 0; i < 34 && t < shut + 0.9f; i++)
@@ -585,10 +515,8 @@ namespace Game.Client
                 Put(o, shard ? FxShape.Shard : FxShape.Dot, held ? ChronoGrey : shard ? ChronoHeld : ChronoSand, shard ? 10 : 1 + (i & 1), shard ? 2 : 3,
                     Cos(turn) * far, Sin(turn) * far * 0.85f + up * (1 - fall * fall), t < stop ? 0.9f : 1 - 0.5f * fall, shard ? 60 + 60 * Rnd(seed, i, 103) : 0);
             }
-            // The stop: one ring of drained light to the end of its reach, and the two bars.
+            // The stop: the two bars.
             if (In(t, stop, stop + 0.12f)) Put(o, FxShape.Glint, ChronoGrey, t < stop + 0.05f ? 39 : 23, 2, -6, Body + 16, 1 - U(t, stop + 0.06f, stop + 0.12f));
-            FxLayers.Shock(o, ChronoGrey, t, stop, 88, 0, 0, 0.4f, true);
-            Ring(o, ChronoGrey, t, stop, 118, 3, 0.2f, 0.42f, 0, 0, true);
             if (In(t, stop, shut))
                 for (int k = -1; k <= 1; k += 2)
                     for (int j = 0; j < 2; j++) ChronoLine(o, ChronoGrey, k * 5 + j * 2 - 1, Body + 28, k * 5 + j * 2 - 1, Body + 28 + 15 * Out(U(t, stop, stop + 0.07f)), 2, 1);
@@ -618,13 +546,6 @@ namespace Game.Client
                 float u = U(t, shut, shut + 0.75f);
                 if (u < 1)
                 {
-                    for (int k = 0; k < 3; k++)
-                        Put(o, FxShape.Broken, k == 1 ? ChronoHeld : ChronoSand, SkillFxArt.Even(2 * R * (1.02f - 0.3f * k) * (1 + (0.22f + 0.1f * k) * Out(u))), SkillFxArt.BrokenFrame(u < 0.5f ? 3 : u < 0.75f ? 2 : 1, 5 + k, (int)(u * 6) + k & 7), 0, 0, 1 - u * u, 0, true);
-                    for (int i = 0; i < 12; i++)
-                    {
-                        float turn = ChronoTop - 30 * i + 12 * Out(u), far = R * (0.85f + 0.55f * Out(u));
-                        Put(o, FxShape.Shard, i % 3 == 0 ? ChronoSand : ChronoHeld, i % 3 == 0 ? 22 : 12, i % 3 == 0 ? 1 : 0, Cos(turn) * far, Sin(turn) * far - 10 * u * u, 1 - u * u, turn + 180 + 220 * u * (i % 2 == 0 ? 1 : -1), true);
-                    }
                     ChronoGreatHand(o, ChronoSand, Cos(minute) * 30 * Out(u), Sin(minute) * 30 * Out(u), minute - 150 * u, R * 0.8f, 1 - u, true);
                     ChronoGreatHand(o, ChronoHeld, Cos(hour) * 26 * Out(u), Sin(hour) * 26 * Out(u), hour + 170 * u, R * 0.5f, 1 - u, true);
                 }
@@ -642,14 +563,6 @@ namespace Game.Client
                 FxLayers.Embers(o, ChronoSand, 16, t, shut, 58, seed, 0, 4, 360, 0, 0.6f);
                 // Afterwards: sand coming down everywhere, and a pale face whose hand starts to go again, tick by tick.
                 ChronoFall(o, ChronoSand, 30, t, shut + 0.5f, end, 92, 46, seed + 3, 0, -4, 0.1f);
-                float back = U(t, shut + 0.6f, shut + 0.9f) * (1 - U(t, end - 0.45f, end));
-                if (back > 0)
-                {
-                    float beat = ChronoTicks(t - shut - 0.75f, 0.3f);
-                    ChronoDial(o, 0, 0, 40, ChronoTop - 5 * beat, ChronoTop - 30 * beat, 0.85f * back, ChronoSand, ChronoDawn, 12, (int)beat, t > end - 0.45f ? 0.3f : 0);
-                    float since = t - shut - 0.75f - 0.3f * (int)Math.Max(0, (t - shut - 0.75f) / 0.3f);
-                    if (t > shut + 1 && since < 0.24f) Put(o, FxShape.Edge, ChronoSand, SkillFxArt.Even(80 + 40 * Out(since / 0.24f)), 1, 0, 0, 0.7f * back * (1 - since / 0.24f), 0, true);
-                }
             }
             if (t < stop) FxLayers.Light(o, ChronoSand, 70, 0.3f + 0.25f * ticks / 2);
             else if (held) FxLayers.Light(o, ChronoGrey, 120, t < stop + 0.1f ? 1 : 0.5f);
@@ -662,21 +575,10 @@ namespace Game.Client
         // given out to all of them, a morning opening on the floor, and the clock goes on from there the right way.
         static float ChronoRegress(in FxContext c, float t, List<FxStamp> o)
         {
-            const float race = 0.56f, home = 1.28f, give = 1.74f, end = 4f, R = 80;
+            const float race = 0.56f, home = 1.28f, give = 1.74f, end = 4f;
             int seed = c.Seed;
-            Darken(o, FxRamp.Night, t, 0, 0.35f, give, 0.5f, 128, 0.74f);
             float notches = ChronoSnap(t, 0.08f) + ChronoSnap(t, 0.26f) + ChronoSnap(t, 0.44f), run = U(t, race, home);
             float back = 30 * notches + 1440 * run * run * (1.6f - 0.6f * run);
-            if (t < home + 0.12f)
-            {
-                float opened = Out(U(t, 0, 0.12f)), gone = U(t, home - 0.12f, home + 0.12f), D = R * opened * (1 - 0.75f * gone * gone), minute = ChronoTop + back, hour = ChronoTop - 150 + back / 6;
-                ChronoDial(o, 0, Body * gone, D, 0, 0, 1, ChronoSand, ChronoHeld, 12, 7 - ((int)(back / 15) & 7), 0, true, 3, false);
-                ChronoGreatHand(o, ChronoSand, 0, Body * gone, minute, D * 0.86f, 1, true);
-                ChronoGreatHand(o, ChronoHeld, 0, Body * gone, hour, D * 0.52f, 1, true);
-                // The faster it runs back, the longer the trail of hands on the side it came from.
-                int trail = t < race ? 2 : 3 + (int)(5 * run);
-                for (int k = 1; k <= trail; k++) ChronoHand(o, k % 2 == 0 ? ChronoHeld : ChronoSand, 0, Body * gone, minute - (t < race ? 11 : 9 + 9 * run) * k, D * 0.84f, 0.65f * (1 - (k - 1f) / trail), 1, true);
-            }
             // With each notch, and then ever closer together, a ring closes on them.
             for (int k = 0; k < 9; k++)
             {
@@ -715,8 +617,6 @@ namespace Game.Client
                         Put(o, FxShape.Shard, i % 3 == 0 ? ChronoSand : i % 2 == 0 ? ChronoHeld : ChronoDawn, Math.Max(6, SkillFxArt.Even(reach * (1 - 0.4f * u))), 1, Cos(turn) * (near + reach / 2), Sin(turn) * (near + reach / 2), 1 - u * u, turn, i % 3 != 0);
                     }
                 if (In(t, give, give + 0.17f)) Put(o, FxShape.Glint, ChronoSand, t < give + 0.06f ? 49 : 29, 2, 0, Body, 1 - U(t, give + 0.07f, give + 0.17f));
-                Sweep(o, ChronoSand, t, give, 0.4f, 72, 200, 0, 0, 20, true, 0.85f);
-                Sweep(o, ChronoHeld, t, give + 0.06f, 0.42f, 56, 200, 0, 0, 200, true, 0.8f);
                 FxLayers.Shock(o, ChronoSand, t, give, 88, 0, 0, 0.45f, true);
                 Ring(o, ChronoHeld, t, give + 0.08f, 122, 3, 0.2f, 0.45f, 0, 0, true);
                 Ring(o, ChronoDawn, t, give + 0.2f, 126, 2, 0.24f, 0.5f, 0, 0, true);
@@ -727,11 +627,6 @@ namespace Game.Client
                     float at = give + 0.08f + 1.3f * (i / 32f), v = U(t, at, at + 0.6f), turn = i * 137.5f, far = 92 * (float)Math.Sqrt((i + 0.5f) / 32f);
                     if (v > 0 && v < 1) Put(o, i % 4 == 0 ? FxShape.Glint : FxShape.Streak, i % 3 == 0 ? ChronoHeld : ChronoSand, i % 4 == 0 ? 7 : 12, 1, Cos(turn) * far, Sin(turn) * far * 0.8f + 34 * Out(v), 1 - v * v, i % 4 == 0 ? 0 : 90);
                 }
-                // And the clock goes on, the right way round.
-                float shown = Out(U(t, give + 0.1f, give + 0.4f)), ticks = ChronoTicks(t - give - 0.5f, 0.26f);
-                ChronoDial(o, 0, 0, R * shown, ChronoTop - 60 - 5 * ticks, ChronoTop - 30 * ticks, 0.95f, ChronoSand, ChronoDawn, 12, (int)ticks, after, true, 2);
-                float since = t - give - 0.5f - 0.26f * (int)Math.Max(0, (t - give - 0.5f) / 0.26f);
-                if (In(t, give + 0.76f, end - 0.5f) && since < 0.22f) Put(o, FxShape.Edge, ChronoDawn, SkillFxArt.Even(2 * R * (1 + 0.2f * Out(since / 0.22f))), 1, 0, 0, 0.7f * (1 - since / 0.22f), 0, true);
                 Float(o, FxShape.Dot, ChronoSand, 2, 3, 16, t, give + 0.6f, end + 0.2f, 84, 30, seed + 5, 0, 0);
             }
             if (t < give) FxLayers.Light(o, t < home ? ChronoSand : ChronoHeld, t < home ? 70 : 46, t < home ? 0.3f + 0.4f * run : 0.8f, 0, Body);
@@ -783,7 +678,6 @@ namespace Game.Client
                         float u = U(t, 0, 0.26f);
                         for (int k = -1; k <= 1; k++) ChronoLine(o, k == 0 ? ChronoSand : ChronoHeld, k * 7 * Out(u), Body - 14 + Math.Abs(k) * 5, k * 7 * Out(u), Body + 20 - Math.Abs(k) * 5, k == 0 && u < 0.5f ? 3 : 1, 1 - u);
                     }
-                    ChronoDial(o, 0, 0, 17, ChronoTop, ChronoTop - 90 * ChronoSnap(t, 0.12f), 0.9f, ChronoHeld, ChronoSand, 4, -1, U(t, 0.24f, 0.5f), true, 1);
                     FxLayers.Embers(o, ChronoSand, 6, t, 0, 10, seed, 0, Body);
                     return 0.5f;
                 }
@@ -827,9 +721,7 @@ namespace Game.Client
             float run = U(t, turned + 0.02f, dry), angle = 180 * (1 - ChronoSnap(Math.Min(t, 0.26f), 0.2f)), worn = U(t, dry + 0.05f, 1.12f);
             if (t < 0.2f) angle = 180 - 14 * U(t, 0.1f, 0.2f) * -1;
             float grown = Out(U(t, 0, 0.08f));
-            if (t < dry + 0.05f)
-                ChronoGlass(o, 0, cy, 25 * grown, 36 * grown, angle, t < turned ? 0 : run, 1, ChronoSand, ChronoHeld, ChronoSand, In(t, turned, dry));
-            else if (worn < 1)
+            if (t >= dry + 0.05f && worn < 1)
             {
                 for (int i = 0; i < 12; i++)
                 {
