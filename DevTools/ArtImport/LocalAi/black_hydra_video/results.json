@@ -80,7 +80,7 @@
  },
  "roar": {
   "title": "포효(단계가 바뀔 때)",
-  "state": "눈 점검",
+  "state": "합격",
   "picked": 1,
   "missing": [],
   "tries": [
@@ -93,7 +93,8 @@
     "size": "960x816",
     "seconds": 131,
     "mark": 1.0,
-    "faults": []
+    "faults": [],
+    "eye": "ok"
    }
   ]
  },
