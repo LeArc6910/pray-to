@@ -13,8 +13,8 @@ namespace Game.Client
         {
             switch (program)
             {
-                case FxProgram.Cast: life = WarriorCast(skill, c, t, o); break;
-                case FxProgram.Hit: life = WarriorHit(skill, c, t, o); break;
+                case FxProgram.Cast: WarriorGrand(skill, c, t, o); life = WarriorCast(skill, c, t, o); break;
+                case FxProgram.Hit: WarriorGrandHit(skill, c, t, o); life = WarriorHit(skill, c, t, o); break;
                 case FxProgram.Loop: life = WarriorLoop(skill, c, t, o); break;
             }
         }
@@ -79,7 +79,11 @@ namespace Game.Client
             if (t < until)
             {
                 Put(o, FxShape.Cut, light ? Gold : Steel, CutLength(size), 2 + (t < at + 0.12f ? 0 : 4), x, y - 1, 0.9f, 0, true);
-                if (!light) Put(o, FxShape.Shield, Steel, size, 0, x, foot);
+                if (!light)
+                {
+                    Put(o, FxShape.Shield, Steel, size, 0, x, foot);
+                    if (size > 24) Shaded(o, 0xB4BED2u);
+                }
                 if (light || t < at + 0.1f || t > until - 0.08f) Put(o, FxShape.Shield, Gold, size, 1, x, foot);
                 return;
             }
@@ -90,23 +94,6 @@ namespace Game.Client
                 float side = (i - 1) * (0.7f + 0.5f * Rnd(seed, i, 720)), go = Out(v);
                 Put(o, FxShape.Shard, i == 1 ? Gold : Steel, v < 0.6f ? 5 : 3, 2, x + side * (3 + 9 * go), foot + (i - 1) * 2 + 7 * go - 20 * v * v, 1 - 0.8f * v, 70 * i + 160 * v * side);
             }
-        }
-
-        // The great sword of light, standing on its point at x, y: a broad blade built of a core and two edges, a guard with
-        // the crest on it. Nine pieces.
-        static void WarriorGreatSword(List<FxStamp> o, float t, float x, float y, int length, float alpha, int faded = 0)
-        {
-            float guard = y + length * 6 / 7f - 1;
-            int edge = CutLength(length * 0.72f);
-            for (int side = -1; side <= 1; side += 2)
-            {
-                if (length > 60) Put(o, FxShape.Cut, Steel, CutLength(length * 0.5f), 2 + 4 * faded, x + side * 7, guard - length * 0.25f + 3, alpha, 90);
-                Put(o, FxShape.Cut, Gold, edge, 3 + 4 * faded, x + side * 4, guard - edge / 2f + 4, alpha, 90);
-            }
-            Put(o, FxShape.Blade, Gold, length, 1, x, y + length / 2f, alpha, -90);
-            Put(o, FxShape.Cut, Gold, CutLength(length * 0.34f), 3 + 4 * faded, x, guard, alpha);
-            Put(o, FxShape.Cut, Steel, CutLength(length * 0.26f), 1, x, guard, alpha);
-            Put(o, FxShape.Shield, Steel, length > 80 ? 17 : 11, 0, x, guard - 1, alpha);
         }
 
         // Iron on iron: a star, a small hard hexagon and chips thrown back.
@@ -454,7 +441,7 @@ namespace Game.Client
             const float lie = 0.8f;
             float R = c.Radius, r = R * 0.62f;
             int seed = c.Seed;
-            Darken(o, FxRamp.Night, t, 0, 0.2f, 1.9f, 0.6f, R * 1.25f, 0.6f);
+            WarriorBulwarkGrand(c, t, o);
             // The sword goes in: his own crest cut into the floor, the lines running out to where the wall will be.
             WarriorClang(o, t, plant, seed, 0, 3);
             WarriorHex(o, Gold, t, plant, 0.5f, 26, 3);
@@ -472,28 +459,14 @@ namespace Game.Client
                 int pair = (n + 1) / 2;
                 float a = 90 + (n % 2 == 0 ? 1 : -1) * pair * (360f / plates), at = first + step * n;
                 float x = Cos(a) * r, y = Sin(a) * r * lie;
-                WarriorPlate(o, t, at, fall + 0.01f * pair, x, y, 32, seed + n, false, 120);
+                // The far ones go down again as the lord of the wall comes up behind them.
+                WarriorPlate(o, t, at, (y > 8 ? crown - 0.06f : fall) + 0.01f * pair, x, y, 32, seed + n, false, 120);
                 Puffs(o, FxRamp.Dust, 1, t, at, at + 0.26f, 2, 9, seed + n, 9, 0.6f, x, y - 2, 3);
-                // The second course, light on the iron, once the ring is shut.
-                float over = crown + 0.012f * n;
-                if (In(t, over, fall + 0.02f * pair))
-                {
-                    float rise = Out(U(t, over, over + 0.1f));
-                    Put(o, FxShape.Shield, Gold, 32, 1, x, y + 13 + 25 * rise, (0.55f + 0.35f * (1 - U(t, over, over + 0.3f))) * rise);
-                }
             }
             // Shut: one heavy ring of iron, then quiet.
             WarriorHex(o, Gold, t, shut, 0.5f, R, 3, 0, 0, true, 0.75f);
             WarriorHex(o, Steel, t, shut + 0.04f, 0.44f, r * 0.7f, 1, 0, 0, true, 0.3f);
             if (In(t, shut, shut + 0.16f)) Put(o, FxShape.Glint, Gold, t < shut + 0.08f ? 15 : 11, 2, 0, -r * lie + 14);
-            // Over him the crest of the wall, while it stands.
-            if (In(t, crown, fall + 0.1f))
-            {
-                float land = U(t, crown, crown + 0.08f), y = 44 + 26 * (1 - land * land);
-                Put(o, FxShape.Shield, Gold, 32, 1, 0, y, 1 - U(t, fall - 0.05f, fall + 0.1f));
-                Put(o, FxShape.Shield, Steel, 21, 0, 0, y + 1, 1 - U(t, fall - 0.05f, fall + 0.1f));
-                if (t < crown + 0.2f && land >= 1) Put(o, FxShape.Glint, Gold, 15, 1, 0, y + 6);
-            }
             // The last blow: the wall goes out as a wave, in two hexagons, and the slivers rain down.
             WarriorHex(o, Gold, t, fall, 0.6f, R * 1.12f, 3, 0, 0, true, 0.7f, 0, 0.16f);
             WarriorHex(o, Steel, t, fall + 0.06f, 0.6f, R * 0.9f, 3, 0, 0, true, 0.3f, 30, 0.2f);
@@ -518,7 +491,7 @@ namespace Game.Client
             const float up = 0.09f, word = 0.38f, life = 2.0f;
             float dx = (float)Math.Cos(c.Dir), dy = (float)Math.Sin(c.Dir), face = c.Dir * Deg;
             int seed = c.Seed;
-            Darken(o, FxRamp.Night, t, 0, 0.14f, 1.1f, 0.6f, 150, 0.5f, dx * 24, dy * 24);
+            WarriorRaiseGrand(c, t, o);
             if (In(t, 0.02f, word))
             {
                 float rise = Out(U(t, 0.02f, up)), thin = 1 - U(t, 0.26f, word);
@@ -576,24 +549,13 @@ namespace Game.Client
         // knight's word, stands in the split floor while everything is still, and then its crest cracks and it all goes.
         static float WarriorJudgement(in FxContext c, float t, List<FxStamp> o)
         {
-            const float hang = 0.12f, drop = 0.36f, land = 0.42f, crack = 1.5f, burst = 1.76f, life = 2.9f;
-            const int tall = 92;
+            const float land = 0.42f, crack = 1.5f, burst = 1.76f, life = 2.9f;
             float R = c.Radius;
             int seed = c.Seed;
+            WarriorJudgementGrand(c, t, o);
             // The place is marked first: a hexagon ruled on the floor at the true reach.
             WarriorHex(o, Gold, t, 0, 0.5f, R, 2, 0, 0, true, 1.15f, 0, 0.3f);
-            if (In(t, 0.04f, burst))
-            {
-                float foot = t < drop ? 46 + 10 * U(t, hang, drop) : t < land ? 56 - 61 * (float)Math.Pow(U(t, drop, land), 2) : -5;
-                float shown = t < drop ? 0.25f + 0.75f * U(t, 0.04f, 0.2f) : 1;
-                // The light it hangs in, shut off as it lands.
-                float column = t < land ? shown * 0.45f : 0.8f * (1 - U(t, land, 0.86f));
-                if (column > 0.02f)
-                    for (int k = 0; k < 5; k++) Put(o, FxShape.Beam, Gold, t < land ? 2 : SkillFxArt.Even(12 + 28 * (1 - U(t, land, 0.86f))), (int)(t * 24) & 3, 0, 14 + k * 32, column * (1 - 0.12f * k), 90);
-                WarriorGreatSword(o, t, 0, foot + (In(t, land, land + 0.1f) ? 2 * Cos(t * 3600) : 0), tall, shown, t > crack + 0.12f ? 1 : 0);
-                if (t < land) Put(o, FxShape.Shadow, FxRamp.Smoke, SkillFxArt.Even(10 + 20 * U(t, 0.04f, land)), 0, 0, 0, 0.6f, 0, true);
-                if (In(t, drop, land)) for (int i = -1; i <= 1; i += 2) Put(o, FxShape.Streak, Gold, 11, 3, i * 14, foot + 60, 1, 90);
-            }
+            if (t < land) Put(o, FxShape.Shadow, FxRamp.Smoke, SkillFxArt.Even(10 + 20 * U(t, 0.04f, land)), 0, 0, 0, 0.6f, 0, true);
             if (In(t, land, land + 0.05f)) Put(o, FxShape.Glint, Gold, 15, 2, 0, 4);
             // It strikes: the floor splits to the edge, in six straight ways.
             WarriorHex(o, Gold, t, land, 0.6f, R, 3, 0, 0, true, 0.25f);
@@ -603,20 +565,6 @@ namespace Game.Client
             FxLayers.Rubble(o, FxRamp.Dust, 14, t, land, R * 0.6f, seed);
             FxLayers.Embers(o, Gold, 12, t, land, R * 0.6f, seed, 0, 6);
             WarriorDust(o, 9, t, land, R * 0.95f, seed + 2, 0, 0, 11);
-            // Six lesser blades answer round it, one after another, at the corners.
-            for (int i = 0; i < 6; i++)
-            {
-                float a = i * 60 + 30, at = 0.62f + 0.06f * i, x = Cos(a) * R * 0.74f, y = Sin(a) * R * 0.74f * WarriorLie;
-                if (In(t, at - 0.07f, burst))
-                {
-                    float u = U(t, at - 0.07f, at);
-                    Put(o, FxShape.Blade, Gold, 32, 1, x, y + 12 + 70 * (1 - u * u), 1, -90);
-                    if (t >= at) Put(o, FxShape.Cut, Gold, 20, 2 + (t < at + 0.15f ? 0 : 4), x, y - 1, 0.9f, 0, true);
-                    if (In(t, at, at + 0.12f)) Put(o, FxShape.Glint, Gold, 11, 1, x, y + 2);
-                }
-                // Its last: broken off with the great one.
-                Fly(o, FxShape.Shard, i % 2 == 0 ? Gold : Steel, 5, 2, 3, t, burst, 0.45f, 2, 14, seed + 20 + i, 12, 0, x, y + 14);
-            }
             // The crest cracks: light runs up the blade, and stops.
             if (In(t, crack, burst))
             {
