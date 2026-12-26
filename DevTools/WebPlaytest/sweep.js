@@ -8803,18 +8803,20 @@ async function clues(browser) {
     check(ida.spoke && ida.marked && /불이 그 사람을 따라서 켜졌/.test(ida.heard) && /일지에 적었다/.test(ida.heard), `${profileName}: 이다가 본 것을 말한다 ("!" ${ida.marked})`);
     c = await clue();
     check(/불이 그 사람을 따라서 켜졌어/.test(c.told) && /에일라/.test(c.told), `${profileName}: 들은 말이 할 일에 남고 에일라가 남는다 (${c.told})`);
+    // While one is still to be asked: the journal names only who has something left to say.
+    await bagTab(game, '일지');
+    await game.press('이야기');
+    await game.wait(500);
+    const book = await game.allText();
+    const askLine = (book.match(/불러내는 법을 물어볼 사람:[^\n]*/) || [''])[0];
+    check(/불이 그 사람을 따라서/.test(book) && /에일라/.test(askLine), `${profileName}: [일지] 이야기에 들은 말과 남은 물어볼 사람 (${askLine.slice(0, 60)})`);
+    await game.shot(`clues-journal-${profileName}`, '[일지] 이야기: 들은 말과 물어볼 사람');
+    await closeBag(game);
     const eila = await hear('temple_keeper', '에일라', 'eila');
     check(eila.spoke && eila.marked && /왕의 걸음은 뒤로 가지 않는단다/.test(eila.heard), `${profileName}: 에일라가 까닭을 말한다 ("!" ${eila.marked})`);
     c = await clue();
     check(/fisher_ida:1/.test(c.heard) && /temple_keeper:1/.test(c.heard) && !c.open, `${profileName}: 두 사람의 말을 다 들었다 (${c.heard})`);
     await game.shot(`clues-heard-${profileName}`, '할 일: 들은 두 마디');
-    await bagTab(game, '일지');
-    await game.press('이야기');
-    await game.wait(500);
-    const book = await game.allText();
-    check(/불이 그 사람을 따라서/.test(book) && /불러내는 법을 물어볼 사람/.test(book), `${profileName}: [일지] 이야기에 들은 말과 물어볼 사람`);
-    await game.shot(`clues-journal-${profileName}`, '[일지] 이야기: 들은 말');
-    await closeBag(game);
 
     // The place itself: what is seen, never how. The candles say nothing of their order.
     await game.send('heal; clear; goto arena crown_wraith');
@@ -8842,6 +8844,9 @@ async function clues(browser) {
     check(s.gimmickLit === 0 && /out/.test(c.signs) && c.stage === 1, `${profileName}: 건너뛰면 모두 꺼지고, 틀린 것만으로는 막힌 것이 아니다 (켜짐 ${s.gimmickLit}, ${c.signs}, 단계 ${c.stage})`);
     // The last second before the time is full, standing by a candle: what they say to themselves then.
     const stuck = async (minutes, stage, name, id, picture) => {
+      // Its own arena first: from the harbour another boss's things may be the nearest.
+      await game.send('heal; clear; goto arena crown_wraith');
+      await game.wait(1500);
       await game.send('heal; clear; goto gimmick 1');
       await game.wait(900);
       c = await clue(` minutes ${minutes}`);

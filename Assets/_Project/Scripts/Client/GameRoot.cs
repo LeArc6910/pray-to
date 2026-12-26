@@ -1299,6 +1299,7 @@ namespace Game.Client
             // Its foot stays over the head however many lines it takes, and its sides on the screen.
             float width = size.x + 20, height = size.y + 8;
             var box = new Rect(Mathf.Clamp(point.x - width / 2, 8, Mathf.Max(8, Ui.Width - 8 - width)), point.y - height, width, height);
+            box = Ui.OverWorldButtons(box);
             var before = GUI.color;
             float strength = Mathf.Clamp01(Mathf.Min(ThoughtSeconds - _thoughtLeft, _thoughtLeft) * 4);
             GUI.color = new Color(1, 1, 1, strength);
@@ -2364,8 +2365,6 @@ namespace Game.Client
             }
             if (_client.Status == ClientStatus.Playing && !side && !_screens.HubOpen && !(_storyScreen?.ListOpen ?? false) && !dead)
             {
-                // Under every button, so it is never in the way of one.
-                DrawThought();
                 DrawMachineSwitch();
                 DrawDoorButtons();
                 DrawPoiButton();
@@ -2380,6 +2379,8 @@ namespace Game.Client
                 DrawDefenseButton();
                 DrawRiftPrepButtons();
                 DrawRiftBuildButtons();
+                // After the buttons over the world, to stand above the one at the player's hand (a candle's [켜기]).
+                DrawThought();
                 DrawRiftWindow();
                 if (!(_storyScreen?.TalkOpen ?? false))
                 {

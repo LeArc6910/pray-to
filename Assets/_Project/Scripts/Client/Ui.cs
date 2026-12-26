@@ -561,6 +561,9 @@ namespace Game.Client
             return Button(new Rect(rect.x + height + 2, rect.y, rect.width - 2 * height - 4, height), text);
         }
 
+        // Where words over the world go so that no button drawn before them this pass covers them: above it.
+        public static Rect OverWorldButtons(Rect wanted) => Stack(wanted, WorldTaken, Width);
+
         // Where a button wanted at that rect goes: on the screen across, and above any taken one it would touch.
         internal static Rect Stack(Rect wanted, IReadOnlyList<Rect> taken, float screenWidth)
         {
