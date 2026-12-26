@@ -521,12 +521,11 @@ namespace Game.Client
             }
         }
 
-        int _shut, _lit;
+        int _lit;
         float _anger;
-        readonly float[] _shutting = new float[3];
 
-        // Heads shut fast for the next wave, and lit, as bits; how angry it is, 0 to 1.
-        public void Heads(int shut, int lit, float glow) => (_shut, _lit, _anger) = (shut, lit, glow);
+        // Heads lit, as bits; how angry it is, 0 to 1.
+        public void Heads(int lit, float glow) => (_lit, _anger) = (lit, glow);
 
         // How a stump writhes: flung back as it is cut, thrashing, and then a twitch now and again.
         void Stump(int head, float[] pose)
@@ -616,7 +615,6 @@ namespace Game.Client
                 Array.Copy(_heads[i].Now, _poses[i], HeadParts);
             }
             Live(seconds, turned, look, walking);
-            Shut(seconds);
             _look.Grown0 = _look.Grown1 = _look.Grown2 = 1;
             for (int i = 0; i < 3; i++)
             {
@@ -631,28 +629,6 @@ namespace Game.Client
             }
             Lids(seconds);
             Show(seconds, walked, turned, walking);
-        }
-
-        // For the mother's tide: the mouth that stays shut is drawn back and up, its chin on its throat, whatever the others do.
-        void Shut(float seconds)
-        {
-            for (int i = 0; i < 3; i++)
-            {
-                float want = (_shut >> i & 1) != 0 && Doing == Whole.None ? 1 : 0;
-                _shutting[i] += (want - _shutting[i]) * (1 - MathF.Exp(-seconds * 8));
-                float t = _shutting[i];
-                if (t < 0.01f) continue;
-                var pose = _poses[i];
-                float side = 1 - i;
-                pose[Ahead] += ((i == 1 ? 2.7f : 1.2f) - pose[Ahead]) * t;
-                pose[Side] += (side * 2.6f - pose[Side]) * t;
-                pose[Up] += ((i == 1 ? 7.6f : 6.8f) - pose[Up]) * t;
-                pose[Pitch] += (-34 - pose[Pitch]) * t;
-                pose[Yaw] += (side * 60 - pose[Yaw]) * t;
-                pose[Jaw] *= 1 - t;
-                pose[Water] *= 1 - t;
-                pose[Pin] *= 1 - t;
-            }
         }
 
         readonly float[] _lids = new float[3];
@@ -747,7 +723,7 @@ namespace Game.Client
             if (shake > 0 && Doing != Whole.Fall && Doing != Whole.Stun) pose[HydraJoint.Up] += MathF.Sin(Clock * 51) * 0.02f * MathF.Min(1, shake);
 
             _look.Gone = (_gone[0] ? 1 : 0) | (_gone[1] ? 2 : 0) | (_gone[2] ? 4 : 0);
-            _look.Lit = _lit | _shut;
+            _look.Lit = _lit;
             _look.Glow += (_anger - _look.Glow) * (1 - MathF.Exp(-seconds * 3));
             _look.Water0 = Clamp01(_poses[0][Water]);
             _look.Water1 = Clamp01(_poses[1][Water]);

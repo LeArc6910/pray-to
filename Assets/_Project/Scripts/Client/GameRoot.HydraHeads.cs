@@ -40,13 +40,12 @@ namespace Game.Client
             }
             Fill(new Rect(under.x, under.y, under.width, tall), new Color(0.02f, 0.04f, 0.05f), 0.6f);
             float wide = (under.width - gap * (left.Length - 1)) / left.Length;
-            int shut = _view.HydraHeadShut;
             for (int i = 0; i < left.Length; i++)
             {
                 bool cut = (_view.HydraHeadsCut >> i & 1) != 0;
                 var at = new Rect(under.x + i * (wide + gap), under.y + 2, wide, bar);
                 Fill(at, cut ? new Color(0.17f, 0.2f, 0.2f) : HydraBarDeep, 0.95f);
-                if (!cut) Fill(new Rect(at.x, at.y, Mathf.Max(1, at.width * Mathf.Clamp01(left[i])), at.height), _view.HydraHeadStruck(i) ? Color.white : i == shut ? HydraBarWater : HydraBarFull);
+                if (!cut) Fill(new Rect(at.x, at.y, Mathf.Max(1, at.width * Mathf.Clamp01(left[i])), at.height), _view.HydraHeadStruck(i) ? Color.white : HydraBarFull);
                 else
                     foreach (var (along, lean) in HydraCracks)
                         for (int k = 0; k < 3; k++)
@@ -56,7 +55,7 @@ namespace Game.Client
                             Fill(new Rect(x, y, 2, bar / 3), new Color(0.01f, 0.02f, 0.02f));
                             Fill(new Rect(x + 2, y, 1, bar / 3), new Color(0.5f, 0.58f, 0.56f), 0.8f);
                         }
-                var word = cut ? new Color(0.5f, 0.56f, 0.55f) : i == shut ? HydraBarWater : new Color(0.82f, 0.95f, 0.9f);
+                var word = cut ? new Color(0.5f, 0.56f, 0.55f) : new Color(0.82f, 0.95f, 0.9f);
                 word.a = previous.a * (cut ? 0.85f : 1);
                 GUI.color = word;
                 GUI.Label(new Rect(at.x, at.yMax, at.width, words), WorldView.HydraHeadNames[i], _hydraHeadStyle);

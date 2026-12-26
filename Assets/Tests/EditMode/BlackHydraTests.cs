@@ -206,61 +206,219 @@ namespace Game.Core.Tests
             Assert.IsTrue(low);
         }
 
+        // Its marks as they come up, once each, with the beat that laid them.
+        static void Watch(World world, Boss boss, string id, int phase, float seconds, Action<Hazard, BossBeat> laid, Action each = null)
+        {
+            var seen = Force(world, boss, id, phase);
+            Run(world, seconds, () =>
+            {
+                each?.Invoke();
+                foreach (var hazard in world.Hazards.Where(h => h.Source == boss.Id && !h.Safe).ToList())
+                    if (boss.Attack?.Id == id && boss.Attack.BeatAt(hazard.Beat) is BossBeat beat && seen.Add(hazard.Id)) laid(hazard, beat);
+            });
+        }
+
         [Test]
-        public void TheCalmOfThePillarSparesAndTheShutMouthDoesNotReach([Values(World.BlackPillar, World.MotherTide)] string id)
+        public void EachNeckOfThePillarBecomesTwoAndOneComesAtWhoeverFled([Values(2, 3)] int phase)
         {
             var world = Lair(out var boss, out var player);
-            var old = Force(world, boss, id, 3);
-            int waves = 0, open = 0;
-            var seen = new HashSet<int>();
-            Run(world, 12, () =>
+            var grown = new Dictionary<string, List<Vec2>>();
+            bool reached = true;
+            Watch(world, boss, World.BlackPillar, phase, 12.6f, (hazard, beat) =>
             {
-                foreach (var hazard in world.Hazards.Where(h => h.Source == boss.Id && !h.Safe && !old.Contains(h.Id)))
+                if (!grown.TryGetValue(beat.Id, out var many)) grown[beat.Id] = many = new List<Vec2>();
+                many.Add(hazard.Position);
+                if (beat.Id == "twin" && many.Count == 2) reached = many.Any(at => Vec2.Distance(at, player.Position) < 1f);
+            }, () => { if (!grown.ContainsKey("four")) player.Position += new Vec2(0.15f, 0); });
+            Assert.AreEqual(1, grown["stem"].Count);
+            Assert.AreEqual(2, grown["twin"].Count);
+            Assert.AreEqual(4, grown["four"].Count);
+            Assert.AreEqual(phase == 3, grown.ContainsKey("eight"), "it grows once more in the last phase");
+            if (phase == 3) Assert.AreEqual(8, grown["eight"].Count);
+            Assert.AreEqual(6, grown["split"].Count, "two for each of the three heads");
+            Assert.IsTrue(reached, "one of the two comes at whoever fled the first");
+        }
+
+        [Test]
+        public void ThePillarPoursOnAllButTheNewestStumpsAndThenOnAllButTheFirst([Values(2, 3)] int phase)
+        {
+            var world = Lair(out var boss, out var player);
+            Vec2 root = Vec2.Zero;
+            var newest = new List<Vec2>();
+            int pours = 0;
+            Watch(world, boss, World.BlackPillar, phase, 12.6f, (hazard, beat) =>
+            {
+                if (beat.Id == "stem") root = hazard.Position;
+                if (beat.Id == (phase == 3 ? "eight" : "four")) newest.Add(hazard.Position);
+                if (beat.Id != "pour" && beat.Id != "fall") return;
+                pours++;
+                var dry = world.Hazards.Where(h => h.Safe && h.ResolveTick == hazard.ResolveTick).Select(h => h.Position).ToList();
+                CollectionAssert.AreEquivalent(beat.Id == "fall" ? new List<Vec2> { root } : newest, dry);
+                foreach (var at in dry) Assert.IsTrue(boss.Device.Spares(hazard, at));
+                if (beat.Id == "fall" || dry.All(at => Vec2.Distance(at, root) > World.StumpDry)) Assert.AreEqual(beat.Id == "fall", boss.Device.Spares(hazard, root), "the first stump is dry only at the last");
+            }, () => { if (newest.Count == 0) player.Position += new Vec2(0.15f, 0); });
+            Assert.AreEqual(2, pours);
+        }
+
+        [Test]
+        public void TheTideIsKeptOffOnlyBehindANeckOnTheSideTheWaterDoesNotComeFrom()
+        {
+            var world = Lair(out var boss, out var player);
+            var necks = new List<int>();
+            Watch(world, boss, World.MotherTide, 3, 12.6f, (hazard, beat) =>
+            {
+                if (hazard.Shape != HazardShape.Circle || Vec2.Distance(hazard.Position, boss.Home) > 0.1f || hazard.Size < 15) return;
+                var behind = world.Hazards.Where(h => h.Safe && h.ResolveTick == hazard.ResolveTick).ToList();
+                necks.Add(behind.Count);
+                foreach (var lee in behind)
                 {
-                    if (boss.Attack?.Id != id || !(boss.Attack.BeatAt(hazard.Beat) is BossBeat beat) || !seen.Add(hazard.Id)) continue;
-                    if (beat.Id.StartsWith("eye"))
-                    {
-                        waves++;
-                        var calm = world.Hazards.First(h => h.Safe && h.ResolveTick == hazard.ResolveTick);
-                        Assert.IsTrue(boss.Device.Spares(hazard, calm.Position));
-                        Assert.IsFalse(boss.Device.Spares(hazard, calm.Position + new Vec2(World.PillarEye + 0.5f, 0)));
-                    }
-                    else if (beat.Id.StartsWith("wave")) open++;
+                    Assert.IsTrue(boss.Device.Spares(hazard, boss.Home + lee.Direction * 6));
+                    Assert.IsFalse(boss.Device.Spares(hazard, boss.Home + lee.Direction * (World.LeeFar + 0.5f)), "a neck reaches no farther");
+                    var over = Vec2.FromAngle(lee.Direction.Angle + lee.Width * MathF.PI / 180);
+                    var back = Vec2.FromAngle(lee.Direction.Angle - lee.Width * MathF.PI / 180);
+                    Assert.IsFalse(boss.Device.Spares(hazard, boss.Home + over * 6) || boss.Device.Spares(hazard, boss.Home + back * 6), "nor to its other side");
                 }
             });
-            if (id == World.BlackPillar) Assert.AreEqual(5, waves);
-            else Assert.AreEqual(6, open, "two of three, three times");
+            CollectionAssert.AreEqual(new[] { 3, 3, 6, 6, 1 }, necks, "three, dragged; six, and round the other way; one");
         }
 
         [Test]
-        public void TheHeadThatIsGoneIsNotTheOneKeepingItsMouthShut()
-        {
-            var world = Lair(out var boss, out var player);
-            Cut(world, boss, player, World.HydraHead.Fierce);
-            Run(world, 0.1f);
-            Assert.IsTrue(Limbs(world, boss)[0].Broken, "the fierce one is gone");
-            bool other = false;
-            Force(world, boss, World.MotherTide, 3);
-            Run(world, 6, () =>
-            {
-                var limbs = Limbs(world, boss);
-                if (limbs[0].Broken) Assert.IsFalse(limbs[0].Lit, "a stump keeps no mouth shut");
-                other |= limbs[0].Broken && limbs.Skip(1).Any(l => l.Lit);
-            });
-            Assert.IsTrue(other, "one of the two left was seen to keep it shut");
-        }
-
-        [Test]
-        public void WithTwoHeadsGoneTheTideHasOneMouth()
+        public void AHeadThatIsGoneHasNoNeckToLieAcrossTheLake()
         {
             var world = Lair(out var boss, out var player);
             Cut(world, boss, player, World.HydraHead.Fierce);
             Cut(world, boss, player, World.HydraHead.Drowsy);
             Run(world, 0.1f);
-            Force(world, boss, World.MotherTide, 3);
             int most = 0;
-            Run(world, 5, () => most = Math.Max(most, world.Hazards.Where(h => h.Source == boss.Id && h.Shape == HazardShape.Cone).GroupBy(h => h.ResolveTick).Select(g => g.Count()).DefaultIfEmpty(0).Max()));
-            Assert.LessOrEqual(most, 1);
+            Watch(world, boss, World.MotherTide, 3, 5, (hazard, beat) => { if (beat.Id == "neck") most++; });
+            Assert.AreEqual(1, most);
+        }
+
+        // Someone who sees what lies on the ground a quarter of a second after it came up, rolls no more often than one can,
+        // and knows one thing of each: not to be driven far from the first stump, and to stay close to the body in the tide.
+        [Test]
+        public void WhoeverReadsAFinisherGetsThroughIt([Values(World.BlackPillar, World.MotherTide)] string id, [Values(2, 3)] int phase, [Values(0, 1, 2, 3, 4, 5)] int from)
+        {
+            if (id == World.MotherTide && phase == 2) return;
+            var world = Lair(out var boss, out var player, seed: (ulong)(20 + from));
+            player.Position = boss.Home + Vec2.FromAngle(from * 1.1f) * (4 + from);
+            Run(world, 0.1f);
+            var reader = new Reader(world, boss, player, id == World.BlackPillar ? player.Position : boss.Home);
+            var old = Force(world, boss, id, phase);
+            Run(world, 12.6f, () => reader.Step(h => !old.Contains(h.Id)));
+            TestContext.WriteLine($"{id} {phase} {from}: rolls {reader.Rolls}, walked {reader.Walked:0}");
+            Assert.IsEmpty(reader.Hits, string.Join(", ", reader.Hits));
+        }
+
+        // Plans its way over a grid each time something new comes up: a cell is what one walks in a tenth of a second.
+        sealed class Reader
+        {
+            const float Cell = 0.45f, Tenth = 0.1f, Close = 5;
+            const int Side = 61, Rest = 9, RollSteps = 3, RollCost = 9;
+            static readonly (int X, int Y)[] Ways = { (0, 0), (1, 0), (-1, 0), (0, 1), (0, -1) };
+            static readonly (int X, int Y)[] Rolled = { (7, 0), (-7, 0), (0, 7), (0, -7), (5, 5), (5, -5), (-5, 5), (-5, -5) };
+            readonly World _world;
+            readonly Boss _boss;
+            readonly Player _player;
+            readonly Vec2 _near;
+            readonly HashSet<int> _known = new HashSet<int>();
+            // Where one is at each tenth to come, and whether a roll carries one there.
+            readonly List<(Vec2 At, bool Safe)> _way = new List<(Vec2, bool)>();
+            int _tick, _rest;
+            public readonly List<string> Hits = new List<string>();
+            public int Rolls;
+            public float Walked;
+
+            public Reader(World world, Boss boss, Player player, Vec2 near) => (_world, _boss, _player, _near) = (world, boss, player, near);
+
+            public void Step(Func<Hazard, bool> its)
+            {
+                var marks = _world.Hazards.Where(h => h.Source == _boss.Id && h.Damage > 0 && !h.Safe && its(h)).ToList();
+                bool safe = _way.Count > 0 && _way[0].Safe;
+                foreach (var h in marks)
+                    if (h.ResolveTick == _world.Tick + 1 && !safe && _world.StrikesAt(h, _player.Position)) Hits.Add($"{_boss.Attack?.BeatAt(h.Beat)?.Id} {_tick * World.TickSeconds:0.0}");
+                _tick++;
+                if (_rest > 0) _rest--;
+                var seen = marks.Where(h => _world.Tick - h.StartTick >= World.Ticks(0.25f)).ToList();
+                // Never out of the middle of a roll.
+                if (!safe && _tick % World.Ticks(Tenth) == 0 && seen.Any(h => !_known.Contains(h.Id)))
+                {
+                    foreach (var h in seen) _known.Add(h.Id);
+                    Plan(seen);
+                }
+                if (_way.Count == 0) return;
+                var to = _way[0].At - _player.Position;
+                int left = World.Ticks(Tenth) - _tick % World.Ticks(Tenth);
+                if (left == World.Ticks(Tenth) && _way[0].Safe && _rest == 0) { Rolls++; _rest = World.Ticks(Rest * Tenth); }
+                Walked += to.Length / left;
+                _player.Position += to / left;
+                if (left == 1) _way.RemoveAt(0);
+            }
+
+            // The shortest way under none of them as they land, and out from under them as soon as can be.
+            void Plan(List<Hazard> marks)
+            {
+                _way.Clear();
+                var start = _player.Position;
+                int per = World.Ticks(Tenth), last = (int)(marks.Max(h => h.ResolveTick) - _world.Tick) / per + 2, all = Side * Side, middle = Side / 2;
+                Vec2 At(int i) => start + new Vec2(i % Side - middle, i / Side - middle) * Cell;
+                var open = Enumerable.Range(0, all).Select(i => Vec2.Distance(At(i), _boss.Home) < _boss.Arena.Span - 0.8f && (_boss.Attack?.Id != World.MotherTide || Vec2.Distance(At(i), _boss.Home) > 4)).ToArray();
+                // One does not wait under any of them.
+                var under = Enumerable.Range(0, all).Select(i => open[i] && marks.Any(h => _world.StrikesAt(h, At(i))) ? 0.8f : 0).ToArray();
+                // By the tenth, by how long until one can roll again, by the cell.
+                var cost = new float[last + RollSteps + 1][][];
+                var came = new int[cost.Length][][];
+                for (int t = 0; t < cost.Length; t++)
+                {
+                    cost[t] = Enumerable.Range(0, Rest + 1).Select(_ => Enumerable.Repeat(float.MaxValue, all).ToArray()).ToArray();
+                    came[t] = Enumerable.Range(0, Rest + 1).Select(_ => new int[all]).ToArray();
+                }
+                cost[0][Math.Min(Rest, (_rest + per - 1) / per)][middle * Side + middle] = 0;
+                int reached = 0;
+                for (int t = 0; t <= last; t++)
+                {
+                    if (t > 0)
+                    {
+                        // Between two of them it counts for both.
+                        long then = _world.Tick + t * per;
+                        foreach (var h in marks.Where(h => h.ResolveTick > then - per && h.ResolveTick <= then + per))
+                            for (int i = 0; i < all; i++)
+                                if (cost[t].Any(c => c[i] < float.MaxValue) && _world.StrikesAt(h, At(i))) foreach (var c in cost[t]) c[i] = float.MaxValue;
+                    }
+                    if (cost[t].All(c => c.All(v => v == float.MaxValue))) break;
+                    reached = t;
+                    if (t == last) break;
+                    for (int rest = 0; rest <= Rest; rest++)
+                        for (int i = 0; i < all; i++)
+                        {
+                            float now = cost[t][rest][i];
+                            if (now == float.MaxValue) continue;
+                            foreach (var (x, y) in Ways) Go(t, 1, rest, Math.Max(0, rest - 1), i, x, y, now + under[i] + (x == 0 && y == 0 ? 0 : 1));
+                            if (rest == 0) foreach (var (x, y) in Rolled) Go(t, RollSteps, rest, Rest - RollSteps, i, x, y, now + RollCost + under[i] * RollSteps);
+                        }
+                }
+                void Go(int t, int steps, int rest, int then, int i, int x, int y, float c)
+                {
+                    int nx = i % Side + x, ny = i / Side + y;
+                    if (nx < 0 || ny < 0 || nx >= Side || ny >= Side || !open[ny * Side + nx] || c >= cost[t + steps][then][ny * Side + nx]) return;
+                    cost[t + steps][then][ny * Side + nx] = c;
+                    came[t + steps][then][ny * Side + nx] = i + all * (rest + (Rest + 1) * steps);
+                }
+                (int Left, int Cell) at = (0, 0);
+                float best = float.MaxValue;
+                for (int rest = 0; rest <= Rest; rest++)
+                    for (int i = 0; i < all; i++)
+                    {
+                        float ends = cost[reached][rest][i] == float.MaxValue ? float.MaxValue : cost[reached][rest][i] + Math.Max(0, Vec2.Distance(At(i), _near) - Close) * 1.5f;
+                        if (ends < best) (best, at) = (ends, (rest, i));
+                    }
+                for (int t = reached; t > 0;)
+                {
+                    int from = came[t][at.Left][at.Cell], cell = from % all, rest = from / all % (Rest + 1), steps = from / all / (Rest + 1);
+                    for (int k = steps; k > 0; k--) _way.Insert(0, (At(cell) + (At(at.Cell) - At(cell)) * (k / (float)steps), steps > 1));
+                    (t, at) = (t - steps, (rest, cell));
+                }
+            }
         }
 
         [Test]

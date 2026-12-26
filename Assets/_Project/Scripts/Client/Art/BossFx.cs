@@ -247,10 +247,10 @@ namespace Game.Client
         // The black hydra's (BossFx.BlackHydra.cs): teeth meeting and their holes, a jet and its groove, a pillar of black
         // water and the pool of one, a neck's scales and the water it shoves, its lake in a fan and in a ring, what falls (a
         // loop), what comes up (a loop), a road of water pulled in (a loop) and gone, necks laid up as a rope (a loop), that
-        // brought down and its print, a mouth filling (a loop), a head off and grown again, the dry way (a loop), rain by the
+        // brought down and its print, a mouth filling (a loop), a head off and grown again, rain by the
         // pailful, and the lake left clear.
-        HydraFangs, HydraHoles, HydraJet, HydraGouge, HydraColumn, HydraPool, HydraScales, HydraSweep, HydraTide, HydraRings, HydraDropping, HydraWell,
-        HydraTugging, HydraTug, HydraBraiding, HydraRopeHit, HydraRopeFell, HydraMaw, HydraCut, HydraSprout, HydraDry, HydraPelt, HydraClear, HydraFroth,
+        HydraFangs, HydraHoles, HydraJet, HydraGouge, HydraColumn, HydraPool, HydraScales, HydraSweep, HydraWhirl, HydraRings, HydraDropping, HydraWell,
+        HydraTugging, HydraTug, HydraBraiding, HydraRopeHit, HydraRopeFell, HydraMaw, HydraCut, HydraSprout, HydraPelt, HydraClear, HydraFroth,
     }
 
     // What one of the bosses' effects is told. Lengths in pixels, angles in degrees.

@@ -23,8 +23,6 @@ namespace Game.Client
         readonly List<HydraStroke> _hydraStrokes = new List<HydraStroke>();
         readonly List<(HazardState Hazard, BossBeat Beat, float Lands)> _hydraNew = new List<(HazardState, BossBeat, float)>();
         readonly Dictionary<int, float> _hydraStruck = new Dictionary<int, float>();
-        // Where each downpour of the pillar leaves its eye, by the downpour's mark.
-        readonly Dictionary<int, Vector3> _hydraEyes = new Dictionary<int, Vector3>();
         // What is over each mouth is shown once in a frame: keys off this one.
         const int HydraMouthsKey = -100;
 
@@ -41,7 +39,8 @@ namespace Game.Client
             if (body.BossState == BossState.Approach || body.BossState == BossState.Stun)
             {
                 _hydraStrokes.Clear();
-                _hydraEyes.Clear();
+                _hydraGrown.Clear();
+                _hydraLain.Clear();
             }
             _hydraNew.Clear();
             foreach (var view in _client.Hazards())
@@ -78,6 +77,8 @@ namespace Game.Client
                     if (first) HydraHoles(body, hydra, hazard.Beat, run, lands);
                     continue;
                 }
+                if (body.BossAttack?.Id == "black_pillar") HydraSprouts(hydra, hazard, beat.Id, lands);
+                if (body.BossAttack?.Id == "mother_tide") HydraLies(hazard, beat.Id, first, lands);
                 hydra.Motion.Tell(beat.Id, run, lands - now, HydraAim(body, hydra, hazard));
             }
             for (int i = _hydraStrokes.Count - 1; i >= 0; i--)
@@ -136,18 +137,6 @@ namespace Game.Client
             return at;
         }
 
-        // Whose third of the round that wave goes out over.
-        static int HydraMouthOf(Hydra hydra, in HazardState wave)
-        {
-            if (hydra == null) return -1;
-            for (int i = 0; i < World.HydraHeads; i++)
-            {
-                var way = hydra.OnScreen(HydraThird(i)).normalized;
-                if (way.x * wave.Direction.X + way.y * wave.Direction.Y > 0.6f) return i;
-            }
-            return -1;
-        }
-
         // The nth head of those there still are, as its body counts them.
         static int HydraStanding(Hydra hydra, int nth)
         {
@@ -184,7 +173,7 @@ namespace Game.Client
                 if (body == null || hydra.Sunk || left > 0.7f) return;
                 for (int i = 0; i < World.HydraHeads; i++)
                 {
-                    if ((hydra.Cut >> i & 1) != 0 || i == hydra.Shut || only >= 0 && i != only || !KyleOnce(_hydraStruck, HydraMouthsKey - i, Time.deltaTime * 0.5f)) continue;
+                    if ((hydra.Cut >> i & 1) != 0 || only >= 0 && i != only || !KyleOnce(_hydraStruck, HydraMouthsKey - i, Time.deltaTime * 0.5f)) continue;
                     _bossDraws.Add((BossFx.HydraMaw, new BossContext { Size = 40, Progress = 1 - left / 0.7f, Seed = 11 + i }, body.Position + hydra.Mouth[i]));
                 }
             }
@@ -192,14 +181,9 @@ namespace Game.Client
             switch (beat.Id)
             {
                 case "jet_l": case "jet_r": case "jet_mid": Fills(HydraHeadOf(beat.Id)); break;
-                case "splash": case "spit": case "flood": case "last": Fills(-1); break;
-                case "drop": case "drip": case "drip2": case "chase":
+                case "splash": case "spit": case "flood": Fills(-1); break;
+                case "drop": case "drip": case "drip2": case "drip3": case "drip4": case "chase":
                     _bossDraws.Add((BossFx.HydraDropping, c, at));
-                    break;
-                case "fall": case "crash":
-                    c.Big = true;
-                    _bossDraws.Add((BossFx.HydraDropping, c, at));
-                    Fills(-1);
                     break;
                 case "hole": _bossDraws.Add((BossFx.HydraWell, c, at)); break;
                 case "body":
@@ -220,37 +204,23 @@ namespace Game.Client
                     c.Width = hazard.Width * Ppu;
                     _bossDraws.Add((BossFx.HydraTugging, c, at));
                     break;
-                case "wave":
-                    if (hazard.Shape != HazardShape.Cone) break;
-                    Fills(-1);
-                    HydraKeepsDry(body, hazard, progress);
+                // 검은 물기둥: the lake boils where a neck is on its way up, and all of it before it comes down.
+                case "stem": case "twin": case "four": case "eight": case "split":
+                case "fierce" when hydra != null && hydra.Sunk: case "sly" when hydra != null && hydra.Sunk: case "drowsy" when hydra != null && hydra.Sunk:
+                    _bossDraws.Add((BossFx.HydraWell, c, at));
+                    foreach (var grown in _hydraGrown)
+                    {
+                        // Where it comes from: water runs to it from the stump it grows out of.
+                        if (grown.Mark != hazard.Id || !(grown.From is Vector3 from) || Vector3.Distance(from, at) < 1) continue;
+                        c.Size = Vector3.Distance(from, at) * Ppu;
+                        c.Width = 1.5f * Ppu;
+                        c.Dir = Mathf.Atan2(from.y - at.y, from.x - at.x) * Mathf.Rad2Deg;
+                        _bossDraws.Add((BossFx.HydraTugging, c, at));
+                    }
                     break;
-                case "round": Fills(HydraMouthOf(hydra, hazard)); break;
-                case "ebb": case "back": Fills(-1); break;
-                case "eye": case "eye2":
-                    // Where it will not rain: two are marked at times, so the one that ends with this.
-                    if (_hydraEyes.ContainsKey(hazard.Id)) break;
-                    foreach (var other in _client.Hazards())
-                        if (other.State.Warning == AttackWarning.Safe && other.State.Cause == hazard.Cause && Mathf.Abs((1 - other.Progress) * other.State.Duration / World.TicksPerSecond - left) < 0.2f)
-                            _hydraEyes[hazard.Id] = At3(other.State.Position);
-                    break;
+                case "last": Fills(-1); break;
             }
         }
-
-        // The ground before the mouth that stays shut, or where a head is off: its third of the round is left dry.
-        void HydraKeepsDry(Body body, in HazardState wave, float progress)
-        {
-            if (body == null) return;
-            int ways = HydraDryWays(wave, out var one, out var two);
-            if (ways == 0 || !KyleOnce(_hydraStruck, HydraMouthsKey - 9, Time.deltaTime * 0.5f)) return;
-            for (int i = 0; i < ways; i++)
-            {
-                var way = i == 0 ? one : two;
-                _bossDraws.Add((BossFx.HydraDry, new BossContext { Form = HazardForm.Cone, Size = 12 * Ppu, Width = 62, Dir = Mathf.Atan2(way.y, way.x) * Mathf.Rad2Deg, Progress = progress, Seed = i }, body.Position));
-            }
-        }
-
-        static Bone3 HydraThird(int head) => head == 1 ? new Bone3(8, 0, 0) : new Bone3(-4, head == 0 ? 6.9f : -6.9f, 0);
 
         // The holes its heads are out of go on seething, and what is under the water between them is seen as a shade.
         void DrawHydraWells(Body body, Hydra hydra)
@@ -258,7 +228,7 @@ namespace Game.Client
             if (!hydra.Sunk) return;
             foreach (var neck in hydra.Necks)
                 if (neck.Up && Time.time > neck.Opens) _bossDraws.Add((BossFx.HydraWell, new BossContext { Size = 2.6f * Ppu, Count = 2, Progress = 0.55f, Seed = 5 }, neck.Hole));
-            if (hydra.Motion.High < -4) _bossDraws.Add((BossFx.HydraWell, new BossContext { Size = 5.5f * Ppu, Count = 1, Progress = 0.4f, Seed = 3 }, body.Position));
+            if (hydra.Motion.High < -4 && _hydraGrown.Count == 0) _bossDraws.Add((BossFx.HydraWell, new BossContext { Size = 5.5f * Ppu, Count = 1, Progress = 0.4f, Seed = 3 }, body.Position));
         }
 
         // ---- As they land ----
@@ -320,7 +290,8 @@ namespace Game.Client
             {
                 case "fierce": case "fierce2": case "sly": case "drowsy": case "fierce_q": case "sly_q":
                 {
-                    var from = body == null ? along : (at - body.Position).normalized;
+                    // Out of the lake it comes up under one, and bites from there.
+                    var from = body == null || hydra.Sunk ? (At3(_client.Position) - at).normalized : (at - body.Position).normalized;
                     Bites(at, size, whose, Mathf.Atan2(from.y, from.x) * Mathf.Rad2Deg);
                     Cracks(at, size * 0.8f, whose == 2 ? 8 : 4);
                     Chips(at, Vector3.up, whose == 2 ? FxRamp.Blackwater : FxRamp.Lake, whose == 2 ? 12 : 7, 30, 180);
@@ -503,64 +474,90 @@ namespace Game.Client
                     Say(Sound.HydraYank, at);
                     Jolt(0.32f, 0.05f);
                     break;
-                // ---- 검은 물기둥, 어미의 해일 ----
-                case "eye": case "eye2":
+                // ---- 검은 물기둥 ----
+                case "stem": case "twin": case "four": case "eight": case "split":
+                    // A neck comes up through the lake and stands there: water only about its foot, or it would hide it.
+                    Column(2, kind == "stem");
+                    Pool(size * 0.8f);
+                    Chips(at, Vector3.up, FxRamp.Blackwater, kind == "stem" ? 14 : 8, 40, 200);
+                    Shockwave(at, size * (kind == "stem" ? 1.5f : 1.15f), HydraWater, bold: kind == "stem");
+                    Say(Sound.HydraGeyser, at, kind == "stem" ? 1 : 0.8f);
+                    Jolt(kind == "stem" ? 0.5f : 0.34f, kind == "stem" ? 0.08f : 0.04f);
+                    break;
+                case "pour": case "fall":
                 {
-                    // Rain by the pailful, but in one place.
-                    if (!_hydraEyes.TryGetValue(hazard.Id, out var eye)) eye = at;
-                    _hydraEyes.Remove(hazard.Id);
-                    float calm = World.PillarEye;
-                    (c.Width, c.Inner, c.Progress) = (calm * Ppu, (eye.x - at.x) * Ppu, (eye.y - at.y) * Ppu);
+                    // All of the lake thrown up and down again, but on the stumps it is kept off (HydraPelt).
+                    BossEffects.HydraKept.Clear();
+                    foreach (var grown in _hydraGrown)
+                    {
+                        if (kind == "fall" ? !grown.Root : grown.Gen != HydraNewest()) continue;
+                        BossEffects.HydraKept.Add(((grown.At.x - at.x) * Ppu, (grown.At.y - at.y) * Ppu));
+                        Shockwave(grown.At, World.StumpDry, HydraGreen, bold: true);
+                    }
+                    c.Width = World.StumpDry * Ppu;
+                    c.Big = kind == "fall";
                     AddBossFx(BossFx.HydraPelt, at, c);
-                    Shockwave(eye, calm, HydraGreen, bold: true);
-                    ScreenFlash(Faded(HydraDeep, 0.3f), 0.25f);
+                    ScreenFlash(Faded(kind == "fall" ? HydraWater : HydraDeep, kind == "fall" ? 0.4f : 0.3f), kind == "fall" ? 0.35f : 0.25f);
                     Say(Sound.HydraPillar, at);
-                    Jolt(0.5f, 0.06f);
-                    // The shared burst is as wide as the arena: it would hide who stands in it and where it is calm next.
+                    if (kind == "fall") Say(Sound.HydraSurface, at);
+                    Jolt(kind == "fall" ? 0.8f : 0.5f, kind == "fall" ? 0.14f : 0.06f);
+                    // The shared burst is as wide as the arena: it would hide who stands in it and where it is dry.
                     return true;
                 }
-                case "drip": case "drip2":
+                case "drip": case "drip2": case "drip3": case "drip4":
                     Column(0, false);
                     Pool(size * 0.9f);
                     Say(Sound.HydraDrip, at, 0.8f);
                     Jolt(0.18f);
                     break;
-                case "fall": case "crash":
-                    Column(0, true);
-                    Round(0, 0, true);
-                    Pool(size);
-                    Shockwave(at, size * 1.5f, HydraWater, bold: true);
-                    ScreenFlash(Faded(HydraWater, 0.4f), 0.35f);
-                    Say(Sound.HydraGeyser, at);
-                    Jolt(0.8f, 0.14f);
-                    break;
-                case "wave" when attack != "mother_tide":
-                    // Its belly has come down: what lay in the lake goes out from under.
+                // Its belly has come down (the dive): what lay in the lake goes out from under.
+                case "wave":
                     Round(wide, 0, true);
                     Say(Sound.HydraWave, at);
                     Jolt(0.4f, 0.05f);
                     break;
-                case "wave": case "round":
+                // ---- 어미의 해일 ----
+                case "neck": case "fork": case "alone":
+                    // The whole of a neck along the lake: it splits the water before it.
+                    c.Width = wide * Ppu;
+                    AddBossFx(BossFx.HydraRopeFell, at, c);
+                    if (kind != "fork") Print(0, wide * Ppu, 0);
+                    for (int i = 1; i <= 4; i++) Chips(at + along * 2.4f * i, Vector3.up, i % 2 == 0 ? FxRamp.Blackwater : FxRamp.Lake, 4, 30, 170);
+                    Cracks(at + along * 8.5f, 2.2f, 6);
+                    Say(Sound.HydraCrack, at + along * 6);
+                    Jolt(kind == "alone" ? 0.55f : 0.42f, kind == "alone" ? 0.1f : 0.06f);
+                    break;
+                case "drag":
                     c.Width = wide;
-                    AddBossFx(BossFx.HydraTide, at, c);
+                    c.Count = _hydraTurns.TryGetValue(hazard.Id, out int drags) ? drags : 1;
+                    AddBossFx(BossFx.HydraSweep, at, c);
+                    Print(0, wide, c.Count);
+                    Say(Sound.HydraBraid, at, 0.9f);
+                    Jolt(0.36f, 0.05f);
+                    break;
+                case "whirl": case "whirl2": case "whirl3": case "last":
+                {
+                    // The lake goes round once, and breaks on every neck that lies in it.
+                    BossEffects.HydraLees.Clear();
+                    if (_hydraLees.TryGetValue(hazard.Id, out var lee))
+                    {
+                        BossEffects.HydraLees.AddRange(lee);
+                        c.Width = World.LeeWide;
+                        if (lee.Count > World.HydraHeads) c.Width = World.LeeNarrow;
+                    }
+                    (c.Count, c.Inner, c.Big) = (_hydraTurns.TryGetValue(hazard.Id, out int turns) ? turns : 1, World.LeeFar * Ppu, kind == "last");
+                    AddBossFx(BossFx.HydraWhirl, at, c);
+                    if (kind == "last")
+                    {
+                        Column(1, true);
+                        Shockwave(at, 12, HydraGreen, bold: true);
+                        Say(Sound.HydraPillar, at);
+                    }
+                    ScreenFlash(Faded(kind == "last" ? HydraGreen : HydraDeep, kind == "last" ? 0.36f : 0.22f), kind == "last" ? 0.35f : 0.2f);
                     Say(Sound.HydraWave, at);
-                    ScreenFlash(Faded(HydraDeep, 0.22f), 0.2f);
-                    Jolt(0.5f, 0.06f);
+                    Jolt(kind == "last" ? 0.8f : 0.5f, kind == "last" ? 0.14f : 0.06f);
                     return true;
-                case "ebb": case "back":
-                    Round(wide, 1, true);
-                    Say(Sound.HydraEbb, at);
-                    Jolt(0.3f);
-                    break;
-                case "last":
-                    Column(1, true);
-                    Round(0, 0, true);
-                    Pool(size);
-                    Shockwave(at, size * 1.5f, HydraGreen, bold: true);
-                    ScreenFlash(Faded(HydraGreen, 0.36f), 0.35f);
-                    Say(Sound.HydraPillar, at);
-                    Jolt(0.8f, 0.14f);
-                    break;
+                }
             }
             return false;
         }

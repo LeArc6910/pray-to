@@ -11,7 +11,7 @@ namespace Game.Client
         public static int Write(string folder)
         {
             Directory.CreateDirectory(folder);
-            foreach (var (name, floor) in new (string, Func<int, int, PixelImage>)[] { ("mirror", HydraWaterArt.MirrorFloor), ("falls", HydraWaterArt.FallsFloor) })
+            foreach (var (name, floor) in new (string, Func<int, int, PixelImage>)[] { ("mirror", HydraWaterArt.MirrorFloor), ("whirl", HydraWaterArt.WhirlFloor) })
             {
                 var whole = new PixelImage(HydraWaterArt.Chunks * UltimateArt.ChunkSize, HydraWaterArt.Chunks * UltimateArt.ChunkSize);
                 for (int y = 0; y < HydraWaterArt.Chunks; y++)
@@ -20,10 +20,15 @@ namespace Game.Client
             }
             var parts = new List<PixelImage>();
             for (int i = 0; i < HydraWaterArt.PillarFrames; i++) parts.Add(HydraWaterArt.Pillar(i));
-            for (int i = 0; i < HydraWaterArt.SheetKinds; i++) parts.Add(HydraWaterArt.Sheet(i));
             for (int i = 0; i < HydraWaterArt.RingFrames; i++) parts.Add(HydraWaterArt.Ring(i));
             parts.Add(HydraWaterArt.Swell());
-            parts.Add(HydraWaterArt.DryStone());
+            parts.Add(HydraWaterArt.Arm());
+            parts.Add(HydraWaterArt.LeeStone(30));
+            parts.Add(HydraWaterArt.LeeStone(20));
+            parts.Add(HydraWaterArt.Stump(true));
+            parts.Add(HydraWaterArt.Stump(false));
+            parts.Add(HydraWaterArt.Lier());
+            for (int i = 0; i < 3; i++) parts.Add(HydraWaterArt.Wet(BlackHydraArt.DrawRiser(i, 1, -0.75f, 24, 1)));
             Row(parts, Path.Combine(folder, "place_parts.png"));
             string assets = Path.Combine(folder, "..", "..", "..", "..", "..", "Assets", "_Project");
             FinisherLetters.Read = style => File.ReadAllBytes(Path.Combine(assets, "Resources", "Letters", style + ".bytes"));

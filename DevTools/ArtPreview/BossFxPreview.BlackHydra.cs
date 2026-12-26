@@ -64,11 +64,12 @@ namespace Game.Client
             Band("tug", BossFx.HydraTug, 16, 3.4f);
             Fan("sweep", BossFx.HydraSweep, 15, 170, null, false, r => r.Context.Count = 1);
             Fan("scales", BossFx.HydraScales, 15, 170, Stays, false, r => r.Context.Count = 1);
-            Fan("tide", BossFx.HydraTide, 20, 120);
-            Fan("dry", BossFx.HydraDry, 12, 50, null, true, r => r.NoShape = true);
+            BossEffects.HydraLees.AddRange(new[] { 15f, 135, 255 });
+            BossEffects.HydraKept.AddRange(new[] { (90f, 50f), (-90f, -50f) });
+            Round("whirl", BossFx.HydraWhirl, 20, 0, null, false, r => (r.Context.Width, r.Context.Inner, r.Context.Count) = (30, 10 * T, 1));
             Ring("ring", BossFx.HydraRings, 18, 9);
             Ring("ring scales", BossFx.HydraScales, 17, 8, Stays);
-            Round("pelt", BossFx.HydraPelt, 20, 0, null, false, r => (r.Context.Width, r.Context.Inner, r.Context.Progress) = (3.4f * T, 90, 50));
+            Round("pelt", BossFx.HydraPelt, 20, 0, null, false, r => r.Context.Width = 2.4f * T);
             Round("froth", BossFx.HydraFroth, 5, 0, null, false, r => (r.NoShape, r.Context.Width, r.Context.Dir, r.Context.Big) = (true, 20, 30, true));
             Round("clear", BossFx.HydraClear, 9, 0, new[] { 0.2f, 0.6f, 1f, 1.5f, 2f, 2.6f, 3.2f, 3.8f }, false, r => r.NoShape = true);
             foreach (var (name, fx, times, warned) in new[] { ("ripple gather", BossFx.SurgeGather, (float[])null, true), ("ripple burst", BossFx.SurgeBurst, null, false), ("ripple ash", BossFx.SurgeAsh, Stays, false) })

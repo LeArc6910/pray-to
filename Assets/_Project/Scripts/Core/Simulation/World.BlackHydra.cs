@@ -27,10 +27,15 @@ namespace Game.Core
         const float DrowsyBehind = 1.4f;
         // A blow at a neck or at the trunk goes on to a head for this much.
         const float NeckShare = 0.8f, TrunkShare = 0.6f;
-        // How far from its middle a head can come down, and the calm in the middle of the pillar.
+        // How far from its middle a head can come down.
         const float HeadNear = 3, HeadFar = 9;
-        public const float PillarEye = 3.4f;
-        const float PillarStep = 4.3f;
+        // The black pillar: how wide a stump keeps the water off, and how far from its stump a neck grows at the least.
+        public const float StumpDry = 2.4f;
+        const float SproutFar = 5.4f;
+        // The mother's tide: how far a neck keeps the whirl off behind it, how wide while they are three (or the last one)
+        // and once each has become two, how far the necks are dragged, and how far apart the two of one lie.
+        public const float LeeFar = 10, LeeWide = 30, LeeNarrow = 20;
+        const float NeckDrag = 44, NeckFork = 30;
 
         // Where each head rests from the middle of the body: ahead, to its left, up.
         static readonly (float Ahead, float Side, float Up)[] HeadRest = { (5.0f, 3.1f, 5.0f), (3.0f, 0, 8.0f), (5.1f, -3.1f, 4.3f) };
@@ -76,23 +81,29 @@ namespace Game.Core
             readonly List<(Vec2 At, float Radius)> _bodies = new List<(Vec2, float)>();
             readonly List<int> _fell = new List<int>();
             readonly Dictionary<int, List<Vec2>> _been = new Dictionary<int, List<Vec2>>();
-            readonly Dictionary<int, Vec2> _eyes = new Dictionary<int, Vec2>();
             readonly Vec2[] _holes = new Vec2[HydraHeads];
-            readonly List<int> _shut = new List<int>();
+            // The pillar's stumps: the first of all, those of the last growth, and which of them each whole pour leaves dry.
+            readonly List<Vec2> _stumps = new List<Vec2>();
+            readonly Dictionary<int, Vec2[]> _dry = new Dictionary<int, Vec2[]>();
+            Vec2 _root;
+            // The tide's necks as they lie, by their way out from the middle, which way the water goes round (1 or -1) for each
+            // whirl, and what each leaves behind the necks.
+            readonly List<Vec2> _necks = new List<Vec2>();
+            readonly List<int> _whirls = new List<int>();
+            readonly Dictionary<int, (Vec2[] Necks, int Whirl, float Wide)> _lees = new Dictionary<int, (Vec2[], int, float)>();
+            int _whirled;
             List<Player> _fighters = new List<Player>();
             int _met = -1;
             float _set = -1, _max;
             // Until when the others have to fall, and how long that was to be; nothing while all three stand.
             long _until = -1, _window = 1;
             Vec2? _aim;
-            Vec2 _way, _middle, _eye;
+            Vec2 _way, _middle;
             // From where to where it goes under the water, when it leaves, comes to rest and rises.
             Vec2 _from, _to;
             long _sinks = -1, _there = -1, _rises = -1;
             float _turn;
-            // Which way round the mouths follow one another in the tide.
-            int _spin = 1;
-            bool _set_up;
+            bool _set_up, _bitten;
 
             public float LeftOf(HydraHead head) => _heads[(int)head].Left;
             public bool Gone(HydraHead head) => _heads[(int)head].Gone;
@@ -312,30 +323,40 @@ namespace Game.Core
             public override void Begins(BossAttack attack)
             {
                 Settle();
-                _eyes.Clear();
-                _shut.Clear();
+                _dry.Clear();
+                _lees.Clear();
+                _stumps.Clear();
+                _necks.Clear();
+                _whirls.Clear();
+                _whirled = 0;
                 var target = _fighters.FirstOrDefault(p => p.Id == Boss.TargetId) ?? _fighters.FirstOrDefault();
                 _way = target == null ? Boss.BodyWay : Toward(target.Position);
-                _eye = target?.Position ?? Boss.Home;
-                if (attack.Id == MotherTide)
-                {
-                    var from = target == null ? Boss.BodyWay : target.Position - Boss.Home;
-                    _way = from.LengthSquared > 0.25f ? from.Normalized : Boss.BodyWay;
-                    _spin = World._random.Next(2) * 2 - 1;
-                    int last = -1;
-                    for (int i = 0; i < 8; i++)
-                    {
-                        int next = World._random.Next(last < 0 ? HydraHeads : HydraHeads - 1);
-                        if (last >= 0 && next >= last) next++;
-                        // It never opens on the side one already stands on.
-                        if (i == 0 && next == 1) next = World._random.Next(2) * 2;
-                        _shut.Add(last = next);
-                    }
-                }
+                _root = target?.Position ?? Boss.Home;
+                if (attack.Id != MotherTide) return;
+                // The third whirl turns against the second, and the fourth against the third; the others go as they will.
+                for (int i = 0; i < 5; i++) _whirls.Add(i == 3 ? -_whirls[2] : World._random.Next(2) * 2 - 1);
             }
 
-            // Which way each head faces from the middle for the mother's tide.
-            Vec2 Third(int head) => Turned(_way, head == 0 ? 120 : head == 2 ? -120 : 0);
+            // Out from the middle of the lake to someone.
+            Vec2 Out(Vec2 at) => (at - Boss.Home).LengthSquared > 0.25f ? (at - Boss.Home).Normalized : Boss.BodyWay;
+
+            // Each stump grows two again: one comes at the one it is after (where one stands, where one is going, by turns),
+            // the other goes the opposite way. The stump itself stays free of both.
+            List<DeviceSpot> Sprouts(BossBeat beat, Player target)
+            {
+                var grown = new List<Vec2>();
+                for (int i = 0; i < _stumps.Count; i++)
+                {
+                    var to = Seen(i % 2, beat, target) - _stumps[i];
+                    float far = Math.Max(SproutFar, to.Length);
+                    var way = to.LengthSquared > 0.25f ? to.Normalized : Turned(_way, 90 + 180 * i);
+                    grown.Add(Within(_stumps[i] + way * far, 1));
+                    grown.Add(Within(_stumps[i] - way * far, 1));
+                }
+                _stumps.Clear();
+                _stumps.AddRange(grown);
+                return grown.Select(at => new DeviceSpot(at, _way)).ToList();
+            }
 
             public override IReadOnlyList<DeviceSpot> Spots(BossBeat beat, int run, Player target)
             {
@@ -405,26 +426,56 @@ namespace Game.Core
                     case BlackPillar:
                         if (own >= 0)
                         {
-                            if (own == 0) _aim = way;
-                            return One(Reach(Seen(own, beat, target)), way);
+                            // The heads themselves leave three stumps more.
+                            if (own == 0 || !_bitten) _stumps.Clear();
+                            _bitten = true;
+                            var bite = Within(Seen(own, beat, target), 1);
+                            _stumps.Add(bite);
+                            return One(bite, way);
                         }
-                        if (Is(beat, "eye"))
+                        if (Is(beat, "stem"))
                         {
-                            // It walks on from where one is after the bites.
-                            if (Is(beat, "eye2") && run == 0) _eye = target.Position;
-                            NextEye();
-                            return One(Boss.Home, way);
+                            _bitten = false;
+                            _way = way;
+                            _root = Within(target.Position, 1);
+                            _stumps.Clear();
+                            _stumps.Add(_root);
+                            return One(_root, way);
                         }
-                        return One(_eye, way);
+                        if (Is(beat, "pour") || Is(beat, "fall")) return One(Boss.Home, way);
+                        return Sprouts(beat, target);
 
                     case MotherTide:
                     {
-                        // One mouth after another, all round: from the side one was safe on, so one goes in behind it.
-                        if (Is(beat, "round")) return Standing().Where(i => i == (_shut[2] + _spin * run + 15) % HydraHeads).Select(i => new DeviceSpot(Boss.Home, Third(i))).ToList();
-                        // A road for each, and then between where those were.
-                        if (Is(beat, "yank")) return Standing().Select(i => new DeviceSpot(Boss.Home, Turned(Third(i), run == 0 ? 40 : -20))).ToList();
-                        int shut = _shut[run % _shut.Count];
-                        return Standing().Where(i => i != shut).Select(i => new DeviceSpot(Boss.Home, Third(i))).ToList();
+                        if (Is(beat, "neck"))
+                        {
+                            // One at whom it is after; the others a third of the lake away on either side.
+                            _way = Out(target.Position);
+                            _necks.Clear();
+                            foreach (int i in Standing()) _necks.Add(Turned(_way, _necks.Count == 0 ? 0 : _necks.Count == 1 ? 120 : -120));
+                        }
+                        // They are dragged over what lay behind them.
+                        if (Is(beat, "drag"))
+                        {
+                            var over = _necks.Select(n => new DeviceSpot(Boss.Home, Turned(n, _whirls[_whirled - 1] * NeckDrag / 2))).ToList();
+                            for (int i = 0; i < _necks.Count; i++) _necks[i] = Turned(_necks[i], _whirls[_whirled - 1] * NeckDrag);
+                            return over;
+                        }
+                        // Each becomes two.
+                        if (Is(beat, "fork"))
+                        {
+                            var forked = _necks.SelectMany(n => new[] { Turned(n, NeckFork), Turned(n, -NeckFork) }).ToList();
+                            _necks.Clear();
+                            _necks.AddRange(forked);
+                        }
+                        // All but one are drawn up, and that one falls not where one stands but beside it.
+                        if (Is(beat, "alone"))
+                        {
+                            _necks.Clear();
+                            _necks.Add(Turned(Out(target.Position), (World._random.Next(2) * 2 - 1) * (40 + World._random.Next(20))));
+                        }
+                        if (Is(beat, "whirl") || Is(beat, "last")) return One(Boss.Home, _way);
+                        return _necks.Select(n => new DeviceSpot(Boss.Home, n)).ToList();
                     }
                 }
                 return Array.Empty<DeviceSpot>();
@@ -433,21 +484,6 @@ namespace Game.Core
             static DeviceSpot[] One(Vec2 at, Vec2 way) => new[] { new DeviceSpot(at, way) };
             IEnumerable<int> Standing() => Enumerable.Range(0, HydraHeads).Where(i => !_heads[i].Gone);
             Vec2 Corner(int i) => _middle + Turned(_way, i * 120 + 60) * 5.6f;
-
-            // The calm in the pillar walks on, never back the way it came and never against the wall.
-            void NextEye()
-            {
-                var from = _eye;
-                float turn = World._random.Next(360);
-                for (int i = 0; i < 12; i++)
-                {
-                    var at = from + Vec2.FromAngle((turn + i * 37) * MathF.PI / 180) * PillarStep;
-                    if (Vec2.Distance(at, Boss.Home) > Boss.Arena.Span - PillarEye - 0.5f || Vec2.Distance(at, Boss.Home) < 3.6f) continue;
-                    _eye = at;
-                    return;
-                }
-                _eye = from + (Boss.Home - from).Normalized * PillarStep;
-            }
 
             public override void Laid(Hazard hazard, BossBeat beat, int run)
             {
@@ -459,13 +495,71 @@ namespace Game.Core
                 if (Boss.Attack?.Id == HydraDive && Is(beat, "body")) _rises = hazard.ResolveTick;
                 if (Boss.Attack?.Id == HydraRope && Is(beat, "rope"))
                     for (int i = 0; i < HydraHeads; i++) Dart(i, Boss.Position + _way * (HeadFar - 1) + new Vec2(-_way.Y, _way.X) * (1 - i) * 1.2f, hazard.ResolveTick, 0.6f);
-                if (!Is(beat, "eye")) return;
-                hazard.SparedOn = BossFloor.Shaded;
-                _eyes[hazard.Id] = _eye;
-                World.AddHazard(Boss, hazard.Cause, HazardShape.Circle, _eye, Boss.BodyWay, PillarEye, 0, 0, hazard.ResolveTick).Safe = true;
+                if (Boss.Attack?.Id == BlackPillar) LaidPillar(hazard, beat, own);
+                if (Boss.Attack?.Id == MotherTide) LaidTide(hazard, beat);
             }
 
-            public override bool Spares(Hazard hazard, Vec2 at) => _eyes.TryGetValue(hazard.Id, out var eye) && Vec2.Distance(at, eye) <= PillarEye;
+            void LaidPillar(Hazard hazard, BossBeat beat, int own)
+            {
+                // It is under the water from the first neck to the last pour.
+                if (Is(beat, "stem"))
+                {
+                    Sink(Boss.Home, World.Tick + Ticks(beat.Tell * 0.8f));
+                    _rises = World.Tick + Ticks(20);
+                }
+                if (Is(beat, "fall")) _rises = hazard.ResolveTick;
+                if (!Is(beat, "pour") && !Is(beat, "fall"))
+                {
+                    if (own >= 0) return;
+                    // As many of the new necks as it has heads carry one.
+                    int free = Array.FindIndex(_heads, h => !h.Gone && h.Lands < World.Tick);
+                    if (free >= 0) Dart(free, hazard.Position, hazard.ResolveTick, 0.6f);
+                    return;
+                }
+                hazard.SparedOn = BossFloor.Shaded;
+                // The first pour leaves the newest stumps dry, the last one only the first of all.
+                var dry = Is(beat, "fall") ? new[] { _root } : _stumps.ToArray();
+                _dry[hazard.Id] = dry;
+                foreach (var at in dry) World.AddHazard(Boss, hazard.Cause, HazardShape.Circle, at, Boss.BodyWay, StumpDry, 0, 0, hazard.ResolveTick).Safe = true;
+            }
+
+            void LaidTide(Hazard hazard, BossBeat beat)
+            {
+                if (!Is(beat, "whirl") && !Is(beat, "last"))
+                {
+                    // Its heads lie at the ends of their necks.
+                    int k = 0;
+                    if (hazard.Id == World._hazards.Where(h => h.Source == Boss.Id && h.Beat == hazard.Beat).Min(h => h.Id))
+                        foreach (int i in Standing())
+                        {
+                            int of = Is(beat, "fork") ? k * 2 : k;
+                            k++;
+                            if (of < _necks.Count) Dart(i, Boss.Home + _necks[of] * (HeadFar - 0.5f), hazard.ResolveTick, 2.4f);
+                        }
+                    return;
+                }
+                int whirl = _whirls[Math.Min(_whirled, _whirls.Count - 1)];
+                _whirled++;
+                float wide = _necks.Count > HydraHeads ? LeeNarrow : LeeWide;
+                hazard.SparedOn = BossFloor.Shaded;
+                _lees[hazard.Id] = (_necks.ToArray(), whirl, wide);
+                foreach (var neck in _necks) World.AddHazard(Boss, hazard.Cause, HazardShape.Cone, Boss.Home, Turned(neck, whirl * wide / 2), LeeFar, wide, 0, hazard.ResolveTick).Safe = true;
+            }
+
+            public override bool Spares(Hazard hazard, Vec2 at)
+            {
+                if (_dry.TryGetValue(hazard.Id, out var dry)) return dry.Any(d => Vec2.Distance(at, d) <= StumpDry);
+                if (!_lees.TryGetValue(hazard.Id, out var lee)) return false;
+                var out_ = at - Boss.Home;
+                if (out_.Length > LeeFar || out_.LengthSquared < 0.01f) return false;
+                foreach (var neck in lee.Necks)
+                {
+                    float off = (out_.Angle - neck.Angle) * 180 / MathF.PI * lee.Whirl;
+                    off -= MathF.Floor((off + 180) / 360) * 360;
+                    if (off >= 0 && off <= lee.Wide) return true;
+                }
+                return false;
+            }
 
             void Dart(int i, Vec2 at, long lands, float stays)
             {
@@ -504,7 +598,7 @@ namespace Game.Core
                 if (Boss.State == BossState.Stun || Boss.State == BossState.Roar) _sinks = _there = _rises = -1;
                 if (Sunk)
                 {
-                    if (World.Tick >= _rises || Boss.Attack?.Id != HydraDive) _sinks = _there = _rises = -1;
+                    if (World.Tick >= _rises || Boss.Attack?.Id != HydraDive && Boss.Attack?.Id != BlackPillar) _sinks = _there = _rises = -1;
                     // It goes once it is under, and is there before its heads come up.
                     else if (World.Tick <= _there)
                     {
@@ -610,21 +704,8 @@ namespace Game.Core
                     prop.Health = Math.Max(0, _heads[i].Left);
                     prop.Broken = _heads[i].Gone;
                     prop.Bared = _heads[i].Up < 1.6f && !_heads[i].Gone;
-                    prop.Lit = Boss.Attack?.Id == MotherTide && Boss.Score != null && MouthShut == i;
-                }
-            }
-
-            // The head whose mouth stays shut for the wave that comes next.
-            int MouthShut
-            {
-                get
-                {
-                    var next = World._hazards.Where(h => h.Source == Boss.Id && Boss.Attack.BeatAt(h.Beat) is BossBeat beat && Is(beat, "wave")).OrderBy(h => h.ResolveTick).FirstOrDefault();
-                    if (next == null) return -1;
-                    var open = World._hazards.Where(h => h.Source == Boss.Id && h.ResolveTick == next.ResolveTick && h.Shape == HazardShape.Cone).ToList();
-                    // A stump is silent too, but it is not the head that keeps its mouth shut.
-                    for (int i = 0; i < HydraHeads; i++) if (!_heads[i].Gone && !open.Any(h => Vec2.Dot(h.Direction, Third(i)) > 0.9f)) return i;
-                    return -1;
+                    // The one neck that stays down for the last of the tide.
+                    prop.Lit = Boss.Attack?.Id == MotherTide && Boss.Score != null && _necks.Count == 1 && _heads.Count(h => !h.Gone) > 1 && _heads[i].Stays >= World.Tick;
                 }
             }
 
@@ -644,7 +725,8 @@ namespace Game.Core
             {
                 Settle();
                 _been.Clear();
-                _eyes.Clear();
+                _dry.Clear();
+                _lees.Clear();
             }
         }
     }

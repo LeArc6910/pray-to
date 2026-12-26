@@ -43,6 +43,8 @@ namespace Game.Client
         {
             { "drop", new[] { 60f, 180, 300 } }, { "geyser", new[] { 60f, 180, 300 } }, { "hole", new[] { 60f, 180, 300 } }, { "channel", new[] { 0f } }, { "untwist", new[] { 90f, -90 } },
             { "untwist2", new[] { 90f, -90 } }, { "yank", new[] { 0f, 120, 240 } }, { "wave", new[] { 120f, 0, -120 } }, { "necks", new[] { 50f, 0, -50 } },
+            { "neck", new[] { 0f, 120, -120 } }, { "drag", new[] { 22f, 142, -98 } }, { "fork", new[] { 74f, 14, 194, 134, -46, -106 } }, { "alone", new[] { 50f } },
+            { "twin", new[] { 0f, 180 } }, { "four", new[] { 0f, 180, 90, -90 } }, { "split", new[] { 0f, 180, 60, 240, 120, 300 } },
             { "left", new[] { 68f } }, { "left2", new[] { 68f } }, { "right", new[] { -68f } },
         };
 
@@ -122,17 +124,15 @@ namespace Game.Client
                     if (mark.Beat == "fierce_q") way = 60 - 25 * mark.Run;
                     var at = Ahead(way, far);
                     if (HydraWays.TryGetValue(mark.Beat, out var ways)) at = Ahead(ways[mark.Nth % ways.Length], mark.Beat == "geyser" || mark.Beat == "drop" ? 5.6f : 8);
-                    else if (mark.Beat == "round") at = Ahead(120 - 120 * (mark.Run % 3), 8);
                     else if (mark.Beat == "jet_l" || mark.Beat == "jet_r") at = Ahead((52 - 21 * mark.Run) * (mark.Beat == "jet_l" ? 1 : -1), 8);
                     else if (mark.Beat == "rope" || mark.Beat == "rope2" || mark.Beat == "splash" || mark.Beat == "snap") at = Ahead(way * 0.4f, 8);
-                    else if (mark.Beat == "whip" || mark.Beat == "rim" || mark.Beat == "coil" || mark.Beat == "ebb" || mark.Beat == "crash" || mark.Beat == "back" || mark.Beat == "last" || mark.Beat == "fill" || mark.Beat == "fill2" || mark.Beat == "flood" || mark.Beat == "fall") at = default;
+                    else if (mark.Beat == "whip" || mark.Beat == "rim" || mark.Beat == "coil" || mark.Beat.StartsWith("whirl") || mark.Beat == "stem" || mark.Beat == "pour" || mark.Beat == "last" || mark.Beat == "fill" || mark.Beat == "fill2" || mark.Beat == "flood" || mark.Beat == "fall") at = default;
                     float a = heading * MathF.PI / 180;
                     spots.Add((mark, x + at.X * MathF.Cos(a) - at.Y * MathF.Sin(a), y + at.X * MathF.Sin(a) + at.Y * MathF.Cos(a)));
                     moves.Tell(mark.Beat, mark.Run, mark.Lands - t, at);
                 }
                 if (name == "cut" && t < 0.6f && t + step >= 0.6f) { moves.Cut(1); moves.Begin(HydraMotion.Whole.Stun, 2); }
                 if (name == "regrow" && t < 0.6f && t + step >= 0.6f) { moves.Begin(HydraMotion.Whole.Regrow, 1.6f); moves.Grow(1.4f); }
-                if (name == "mother_tide") moves.Heads(t < 1.4f ? 1 : t < 3.0f ? 2 : t < 4.6f ? 4 : 0, 0, 1);
                 if (moves.Doing != HydraMotion.Whole.None && moves.Doing != HydraMotion.Whole.Asleep && moves.Doing != HydraMotion.Whole.Fall && moves.WholeShare >= 1) moves.Begin(HydraMotion.Whole.None, 1);
                 bool goes = walked > 0 && t > 0.5f && t < 2.8f, turns = turned > 0 && (name != "turn" || t > 0.4f && t < 2.2f);
                 float on = goes ? walked * step : 0, round = turns ? turned * step : 0;

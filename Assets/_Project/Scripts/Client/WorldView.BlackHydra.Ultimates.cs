@@ -11,57 +11,198 @@ namespace Game.Client
         partial void BlackHydraUltimates(UltimateBook book)
         {
             book.Add(new HydraMirror(this));
-            book.Add(new HydraBehindFalls(this));
+            book.Add(new HydraWhirlpool(this));
         }
 
-        // Which ways the ground lies that a wave of the tide leaves dry, of the three thirds of the round: across from the
-        // two that go out with it, or both others where one goes out alone (a head that is off sends none, and its third
-        // stays dry like that of the mouth that is shut).
-        int HydraDryWays(in HazardState wave, out Vector2 one, out Vector2 two)
+        // ---- The necks its finishers are made of: those that come up through the lake, and those that lie along it ----
+
+        // One that has come up, or is on its way, and the stump it leaves. Its own heads are on the first of them (Head; it
+        // has a picture of its own, HydraNeck); the others are of black water.
+        sealed class HydraGrownNeck
         {
-            var sum = Vector2.zero;
-            int waves = 0;
-            foreach (var other in _client.Hazards())
+            public int Mark, Gen, Head = -1;
+            public Vector3 At;
+            public Vector3? From;
+            public float Lands, Stays;
+            public bool Root, Bites, Told, Broke;
+        }
+
+        // One that lies there: which way (degrees), whether it is of water.
+        struct HydraLainNeck
+        {
+            public float Way, Lands;
+            public bool Water;
+        }
+
+        const float HydraNeckComes = 0.22f, HydraNeckSinks = 0.3f;
+        readonly List<HydraGrownNeck> _hydraGrown = new List<HydraGrownNeck>();
+        readonly List<HydraLainNeck> _hydraLain = new List<HydraLainNeck>();
+        // By the mark: which way round the lake goes, and the middles of what the necks keep dry (degrees).
+        readonly Dictionary<int, int> _hydraTurns = new Dictionary<int, int>();
+        readonly Dictionary<int, List<float>> _hydraLees = new Dictionary<int, List<float>>();
+        readonly float[] _hydraHeadLands = new float[World.HydraHeads];
+        readonly List<SpriteRenderer> _hydraRisers = new List<SpriteRenderer>(), _hydraStumps = new List<SpriteRenderer>(), _hydraLiers = new List<SpriteRenderer>();
+        int _hydraGenBeat;
+
+        static Sprite HydraRiserOf(int head, int step) => Sprites.Get($"fx/hydra/riser{head}{step}", () => HydraWaterArt.Wet(BlackHydraArt.DrawRiser(head, HydraRiserUps[step], -0.75f, 24, 1)), new Vector2(0.5f, BlackHydraArt.RiserFloor / (float)BlackHydraArt.RiserHeight));
+        static readonly float[] HydraRiserUps = { 0.32f, 0.62f, 1 };
+        static Sprite HydraStumpOf(bool root) => Sprites.Centered($"fx/hydra/stump{(root ? 1 : 0)}", () => HydraWaterArt.Stump(root));
+        static Sprite HydraLierOf() => Sprites.Get("fx/hydra/lier", HydraWaterArt.Lier, new Vector2(0, 0.5f));
+
+        // A mark of the black pillar: from which stump it grows, and whose head it carries (as World.BlackHydra.cs LaidPillar has it).
+        void HydraSprouts(Hydra hydra, HazardState hazard, string beat, float lands)
+        {
+            int bites = beat == "fierce" ? 0 : beat == "sly" ? 1 : beat == "drowsy" ? 2 : -1;
+            if (beat == "stem")
             {
-                var state = other.State;
-                if (state.Shape != HazardShape.Cone || state.Cause != wave.Cause || Mathf.Abs(state.TicksLeft - wave.TicksLeft) > 2) continue;
-                sum += new Vector2(state.Direction.X, state.Direction.Y);
-                waves++;
+                _hydraGrown.Clear();
+                for (int i = 0; i < World.HydraHeads; i++) _hydraHeadLands[i] = -99;
             }
-            one = two = -sum.normalized;
-            if (waves == 0 || waves > 2 || one == Vector2.zero) return 0;
-            if (waves == 2) return 1;
-            // Sixty degrees to either side of straight across from it.
-            const float cos = 0.5f, sin = 0.8660254f;
-            var across = one;
-            one = new Vector2(across.x * cos - across.y * sin, across.x * sin + across.y * cos);
-            two = new Vector2(across.x * cos + across.y * sin, across.y * cos - across.x * sin);
-            return 2;
+            else if (bites < 0 && beat != "twin" && beat != "four" && beat != "eight" && beat != "split") return;
+            var last = _hydraGrown.Count == 0 ? null : _hydraGrown[_hydraGrown.Count - 1];
+            bool same = last != null && (hazard.Beat == _hydraGenBeat || bites >= 0 && last.Bites);
+            _hydraGenBeat = hazard.Beat;
+            var one = new HydraGrownNeck { Mark = hazard.Id, Gen = last == null ? 0 : same ? last.Gen : last.Gen + 1, At = At3(hazard.Position), Lands = lands, Root = last == null, Bites = bites >= 0, Stays = bites >= 0 ? 0.75f : 0.6f };
+            int nth = 0, olds = 0;
+            foreach (var other in _hydraGrown) if (other.Gen == one.Gen) nth++;
+            float nearest = float.MaxValue;
+            foreach (var other in _hydraGrown)
+            {
+                if (other.Gen != one.Gen - 1) continue;
+                float far = Vector3.Distance(other.At, one.At);
+                if (one.Bites ? far < nearest : olds == nth / 2) (one.From, nearest) = (other.At, far);
+                olds++;
+            }
+            if (bites >= 0) one.Head = (hydra.Cut >> bites & 1) == 0 ? bites : -1;
+            else
+                for (int i = 0; i < World.HydraHeads && one.Head < 0; i++)
+                    if ((hydra.Cut >> i & 1) == 0 && _hydraHeadLands[i] < Time.time + 0.05f) one.Head = i;
+            if (one.Head >= 0) _hydraHeadLands[one.Head] = lands;
+            _hydraGrown.Add(one);
         }
 
-        // One of the waves two mouths let go at once, not those that go round one after the other.
-        bool HydraTwoMouths(in HazardState wave) => wave.Shape == HazardShape.Cone && BlowOf(wave).Boss == HydraId && BeatOf(wave)?.Id == "wave";
-
-        // The head whose mouth stays shut for the wave that comes next: one still on, and no wave goes out its way.
-        int HydraShuts(Body body, Hydra hydra)
+        // Which of them came up last: the ones it leaves dry at the first pour.
+        int HydraNewest()
         {
-            if (body.BossAttack?.Id != "mother_tide") return -1;
-            int next = int.MaxValue, seen = 0;
-            foreach (var other in _client.Hazards())
-                if (HydraTwoMouths(other.State)) next = Mathf.Min(next, other.State.TicksLeft);
-            if (next == int.MaxValue) return -1;
-            foreach (var other in _client.Hazards())
+            int newest = -1;
+            foreach (var one in _hydraGrown) if (one.Lands <= Time.time + 0.05f) newest = Mathf.Max(newest, one.Gen);
+            return newest;
+        }
+
+        // A mark of the mother's tide: where its necks lie now, which way the lake goes round, and what they keep off.
+        void HydraLies(HazardState hazard, string beat, bool first, float lands)
+        {
+            float way = hazard.Direction.Angle * Mathf.Rad2Deg;
+            switch (beat)
             {
-                var state = other.State;
-                if (!HydraTwoMouths(state) || state.TicksLeft - next > 2) continue;
-                for (int i = 0; i < World.HydraHeads; i++)
+                case "neck": case "fork": case "alone":
+                    if (first) _hydraLain.Clear();
+                    _hydraLain.Add(new HydraLainNeck { Way = way, Lands = lands, Water = beat == "fork" && _hydraLain.Count % 2 == 1 });
+                    break;
+                case "drag":
                 {
-                    var way = hydra.OnScreen(HydraThird(i)).normalized;
-                    if (way.x * state.Direction.X + way.y * state.Direction.Y > 0.6f) seen |= 1 << i;
+                    // Its fan's middle is half the way it goes.
+                    int near = -1;
+                    for (int i = 0; i < _hydraLain.Count; i++) if (near < 0 || Mathf.Abs(Mathf.DeltaAngle(_hydraLain[i].Way, way)) < Mathf.Abs(Mathf.DeltaAngle(_hydraLain[near].Way, way))) near = i;
+                    if (near < 0) break;
+                    var neck = _hydraLain[near];
+                    float goes = Mathf.DeltaAngle(neck.Way, way);
+                    _hydraTurns[hazard.Id] = goes < 0 ? -1 : 1;
+                    neck.Way = way + goes;
+                    _hydraLain[near] = neck;
+                    break;
+                }
+                case "whirl": case "whirl2": case "whirl3": case "last":
+                {
+                    var lees = new List<float>();
+                    int turn = 1;
+                    foreach (var view in _client.Hazards())
+                    {
+                        var safe = view.State;
+                        if (safe.Warning != AttackWarning.Safe || safe.Shape != HazardShape.Cone || safe.Cause != hazard.Cause || Mathf.Abs(safe.TicksLeft - hazard.TicksLeft) > 2) continue;
+                        float middle = safe.Direction.Angle * Mathf.Rad2Deg;
+                        lees.Add(middle);
+                        foreach (var neck in _hydraLain)
+                        {
+                            float off = Mathf.DeltaAngle(neck.Way, middle);
+                            if (Mathf.Abs(Mathf.Abs(off) - safe.Width / 2) < 2) turn = off < 0 ? -1 : 1;
+                        }
+                    }
+                    _hydraTurns[hazard.Id] = turn;
+                    _hydraLees[hazard.Id] = lees;
+                    break;
                 }
             }
-            for (int i = 0; i < World.HydraHeads; i++) if (((seen | hydra.Cut) >> i & 1) == 0) return i;
-            return -1;
+        }
+
+        void HydraNecksGone()
+        {
+            foreach (var part in _hydraRisers) part.enabled = false;
+            foreach (var part in _hydraStumps) part.enabled = false;
+            foreach (var part in _hydraLiers) part.enabled = false;
+        }
+
+        void GrowHydraNecks(Body body, Hydra hydra)
+        {
+            HydraNecksGone();
+            if (_hydraTurns.Count > 60) _hydraTurns.Clear();
+            if (_hydraLees.Count > 60) _hydraLees.Clear();
+            string attack = body.BossAttack?.Id;
+            float now = Time.time;
+            if (attack != "black_pillar") _hydraGrown.Clear();
+            if (attack != "mother_tide") _hydraLain.Clear();
+            int newest = HydraNewest();
+            for (int i = 0; i < _hydraGrown.Count; i++)
+            {
+                var one = _hydraGrown[i];
+                float since = now - one.Lands;
+                if (one.Head >= 0 && !one.Told && since > -0.25f)
+                {
+                    // The head goes down where it was and comes up here.
+                    one.Told = true;
+                    var neck = hydra.Necks[one.Head];
+                    (neck.Hole, neck.Opens, neck.Yaw) = (one.At, one.Lands, hydra.Yaw);
+                    hydra.Motion.Grows(one.Head, Mathf.Max(0, -since), one.Stays);
+                }
+                float up = since < 0 ? 1 + since / HydraNeckComes : 1 - (since - one.Stays) / HydraNeckSinks;
+                if (one.Head < 0 && up > 0)
+                {
+                    var part = Part(_hydraRisers, i, 0);
+                    int step = up > 0.75f ? 2 : up > 0.4f ? 1 : 0;
+                    part.sprite = HydraRiserOf(i % 3, step);
+                    part.flipX = _client.Position.X < one.At.x;
+                    part.transform.localPosition = one.At;
+                    part.sortingOrder = FootOrder(one.At.y);
+                    part.color = new Color(1, 1, 1, since > one.Stays ? 0.8f : 1);
+                }
+                if (since > one.Stays && !one.Broke)
+                {
+                    // What was over the stump goes back to water.
+                    one.Broke = true;
+                    Chips(one.At + new Vector3(0, 1.6f, 0), Vector3.down, FxRamp.Blackwater, 10, 30, 220);
+                    Chips(one.At, Vector3.up, FxRamp.Lake, 5, 24, 120);
+                }
+                // The stumps that hold the lake off: the newest till others come up, the first of all till the very end.
+                if (since < 0 || !one.Root && one.Gen != newest) continue;
+                var stump = Part(_hydraStumps, i, 0);
+                stump.sprite = HydraStumpOf(one.Root);
+                stump.transform.localPosition = one.At;
+                stump.sortingOrder = ScarOrder + 2;
+                stump.color = new Color(1, 1, 1, Mathf.Clamp01(since * 6));
+            }
+            for (int i = 0; i < _hydraLain.Count; i++)
+            {
+                var one = _hydraLain[i];
+                float comes = (now - one.Lands) / 0.16f + 1;
+                if (!one.Water || comes <= 0) continue;
+                var part = Part(_hydraLiers, i, 0);
+                part.sprite = HydraLierOf();
+                part.transform.localPosition = body.Position;
+                part.transform.localRotation = Quaternion.Euler(0, 0, one.Way);
+                part.transform.localScale = new Vector3(Mathf.Clamp01(comes), 1, 1);
+                part.sortingOrder = ScarOrder + 3;
+                part.color = Color.white;
+            }
         }
 
         abstract class HydraPlace : UltimateScene
@@ -100,13 +241,12 @@ namespace Game.Client
             }
         }
 
-        // The black_pillar: the lake lies still, and it lies in it: the beast on its head, and the pillar that is on its way
-        // down, longer each second. Then it is there, and the lake goes to rings.
+        // The black_pillar: the lake lies still, and whatever comes up through it stands in it on its head; and the pillar that
+        // is on its way down, longer each second. Then it is there, and the lake goes to rings.
         sealed class HydraMirror : HydraPlace
         {
-            const float Lands = 12.5f, Struck = 1.1f, BeastFeet = 1.2f;
-            readonly List<SpriteRenderer> _rings = new List<SpriteRenderer>(), _swells = new List<SpriteRenderer>(), _pillars = new List<SpriteRenderer>();
-            SpriteRenderer _beast;
+            const float Lands = 11.4f, Struck = 1.1f;
+            readonly List<SpriteRenderer> _rings = new List<SpriteRenderer>(), _swells = new List<SpriteRenderer>(), _pillars = new List<SpriteRenderer>(), _hung = new List<SpriteRenderer>();
             float _gone = -1;
 
             public HydraMirror(WorldView view) : base(view, "black_pillar") { }
@@ -115,7 +255,7 @@ namespace Game.Client
             public override int Song => 1;
             public override bool Last(BossBeat beat) => beat.Id == "fall";
             // The downpour is over the whole of it: a surge as wide would hide where the next one leaves off.
-            public override bool Own(BossBeat beat) => beat.Id == "eye" || beat.Id == "eye2" || beat.Id == "back";
+            public override bool Own(BossBeat beat) => beat.Id == "pour" || beat.Id == "fall";
 
             protected override NameCut Cut { get; } = new NameCut
             {
@@ -141,6 +281,13 @@ namespace Game.Client
                     Ready(() => RingOf(step));
                 }
                 Ready(SwellOf);
+                for (int i = 0; i < 9; i++)
+                {
+                    int of = i;
+                    Ready(() => HydraRiserOf(of / 3, of % 3));
+                }
+                Ready(() => HydraStumpOf(true));
+                Ready(() => HydraStumpOf(false));
             }
 
             protected override void Begins() => _gone = -1;
@@ -166,20 +313,25 @@ namespace Game.Client
                     part.transform.localScale = new Vector3(size * (great ? 0.8f + 0.5f * comes : 1), size, 1);
                     part.color = new Color(1, 1, 1, strength * (great ? 0.35f + 0.4f * comes : 0.5f));
                 }
-                // The beast, on its head under its own feet.
-                Lay(ref _beast, "Hydra in the lake", GroundOrder + 2);
-                Body seen = null;
-                foreach (var pair in View._hydras) if (pair.Value.Met && !pair.Value.Sunk) seen = pair.Key;
-                _beast.enabled = strength > 0 && !over && seen != null;
-                if (_beast.enabled)
+                // The necks, each on its head under its own hole.
+                int hung = 0;
+                void Hang(SpriteRenderer neck, Vector3 floor)
                 {
-                    var shape = seen.Shape.transform;
-                    _beast.sprite = seen.Shape.sprite;
-                    _beast.flipY = true;
-                    _beast.transform.position = shape.position + new Vector3(still ? 0 : 0.06f * Mathf.Sin(runs * 2.1f), -2 * BeastFeet, 0);
-                    _beast.transform.localScale = shape.lossyScale;
-                    _beast.color = new Color(0.4f, 0.64f, 0.62f, 0.62f * strength);
+                    var part = View.Part(_hung, hung++, GroundOrder + 2);
+                    part.sprite = neck.sprite;
+                    (part.flipX, part.flipY) = (neck.flipX, true);
+                    // Its foot is on the floor both ways; a sprite turns over about its own pivot.
+                    part.transform.position = new Vector3(neck.transform.position.x + (still ? 0 : 0.06f * Mathf.Sin(runs * 2.1f + hung)), 2 * floor.y - neck.transform.position.y, 0);
+                    part.color = new Color(0.4f, 0.64f, 0.62f, 0.5f * strength);
                 }
+                if (strength > 0 && !over)
+                {
+                    foreach (var part in View._hydraRisers) if (part.enabled) Hang(part, part.transform.position);
+                    foreach (var pair in View._hydras)
+                        foreach (var neck in pair.Value.Necks)
+                            if (neck.Up && neck.Renderer != null) Hang(neck.Renderer, neck.Renderer.transform.position - new Vector3(0, (BlackHydraArt.RiserHeight / 2f - BlackHydraArt.RiserFloor) / Sprites.PixelsPerUnit, 0));
+                }
+                for (int i = hung; i < _hung.Count; i++) _hung[i].enabled = false;
                 // Drops, one here and one there.
                 for (int i = 0; i < 14; i++)
                 {
@@ -210,23 +362,23 @@ namespace Game.Client
             }
         }
 
-        // The mother_tide: behind a waterfall. It comes down before everything but the third of the round that the mouth that
-        // is shut keeps, and there the stone is dry. At its end the last of the water goes by and there is no more.
-        sealed class HydraBehindFalls : HydraPlace
+        // The mother_tide: the lake gone round about her, the way the next whirl goes, faster as it comes on. Behind every neck
+        // that lies in it (in its lee) the bed is dry. At its end the last of it runs out along the rim and there is no more.
+        sealed class HydraWhirlpool : HydraPlace
         {
             const float RunsOut = 0.9f;
-            readonly List<SpriteRenderer> _sheets = new List<SpriteRenderer>();
-            SpriteRenderer _dry, _dry2;
-            Vector2 _dryWay, _dryWay2;
-            float _dries, _gone = -1;
+            const float Arms = 4;
+            readonly List<SpriteRenderer> _arms = new List<SpriteRenderer>(), _lees = new List<SpriteRenderer>();
+            float _turn, _gone = -1;
+            int _way = 1;
 
-            public HydraBehindFalls(WorldView view) : base(view, "mother_tide") { }
+            public HydraWhirlpool(WorldView view) : base(view, "mother_tide") { }
 
             public override Color Edge => new Color(0.5f, 0.95f, 0.84f);
             public override int Song => 2;
             public override bool Last(BossBeat beat) => beat.Id == "last";
-            // Walls of water of their own (HydraTide), and the ebb goes the other way.
-            public override bool Own(BossBeat beat) => beat.Id == "wave" || beat.Id == "round" || beat.Id == "ebb";
+            // Water that goes round, not out (HydraWhirl).
+            public override bool Own(BossBeat beat) => beat.Id == "whirl" || beat.Id == "whirl2" || beat.Id == "whirl3" || beat.Id == "last";
 
             protected override NameCut Cut { get; } = new NameCut
             {
@@ -234,83 +386,59 @@ namespace Game.Client
                 Band = false, High = 0.42f, Up = 0.56f, Drift = 0, Sounds = Sound.HydraWave, SoundsAt = 0,
             };
 
-            static Sprite SheetOf(int kind) => Sprites.Centered($"fx/hydrafalls/sheet{kind}", () => HydraWaterArt.Sheet(kind));
-            static Sprite DryOf() => Sprites.Get("fx/hydrafalls/dry", HydraWaterArt.DryStone, new Vector2(0, 0.5f));
+            static Sprite ArmOf() => Sprites.Get("fx/hydrawhirl/arm", HydraWaterArt.Arm, Vector2.zero);
+            static Sprite LeeOf(bool wide) => Sprites.Get($"fx/hydrawhirl/lee{(wide ? 1 : 0)}", () => HydraWaterArt.LeeStone(wide ? World.LeeWide : World.LeeNarrow), new Vector2(0, 0.5f));
 
             protected override void Plan()
             {
-                Floor("hydrafalls", HydraWaterArt.FallsDeep, HydraWaterArt.FallsFloor);
-                for (int i = 0; i < HydraWaterArt.SheetKinds; i++)
-                {
-                    int kind = i;
-                    Ready(() => SheetOf(kind));
-                }
-                Ready(DryOf);
+                Floor("hydrawhirl", HydraWaterArt.WhirlDeep, HydraWaterArt.WhirlFloor);
+                Ready(ArmOf);
+                Ready(() => LeeOf(true));
+                Ready(() => LeeOf(false));
+                Ready(HydraLierOf);
             }
 
-            protected override void Begins() => (_gone, _dries) = (-1, 0);
+            protected override void Begins() => (_gone, _turn, _way) = (-1, 0, 1);
             protected override void Ends(bool whole) => _gone = whole ? Time.time : -1;
 
             protected override void Moves(float strength)
             {
                 base.Moves(strength);
                 bool still = Settings.ReduceMotion, over = _gone >= 0;
-                // The wave that comes next says which third is dry.
-                float next = -1;
-                HazardState wave = default;
+                // The whirl that comes next: how near, and which way round it goes.
+                float next = 0, left = float.MaxValue;
+                int lees = 0;
                 if (strength > 0 && !over)
                     foreach (var view in View._client.Hazards())
                     {
-                        if (!View.HydraTwoMouths(view.State) || view.Progress >= 1 || View.SceneOf(view.State) != this) continue;
-                        if (view.Progress > next) (next, wave) = (view.Progress, view.State);
+                        var state = view.State;
+                        if (view.Progress >= 1 || View.SceneOf(state) != this) continue;
+                        if (state.Warning == AttackWarning.Safe && state.Shape == HazardShape.Cone)
+                        {
+                            var part = View.Part(_lees, lees++, GroundOrder + 3);
+                            part.sprite = LeeOf(state.Width > (World.LeeWide + World.LeeNarrow) / 2);
+                            part.transform.localPosition = Middle;
+                            part.transform.localRotation = Quaternion.Euler(0, 0, state.Direction.Angle * Mathf.Rad2Deg);
+                            part.color = new Color(1, 1, 1, strength * Mathf.Clamp01(view.Progress * 4));
+                        }
+                        else if (View._hydraLees.ContainsKey(state.Id) && state.TicksLeft < left) (next, left, _way) = (view.Progress, state.TicksLeft, View._hydraTurns[state.Id]);
                     }
-                Vector2 one = default, two = default;
-                int keeps = next >= 0 ? View.HydraDryWays(wave, out one, out two) : 0;
-                if (keeps > 0) Turns(one, keeps == 2 ? two : one);
-                _dries = Mathf.MoveTowards(_dries, keeps > 0 ? 1 : 0, Time.deltaTime * (keeps > 0 ? 5 : 3));
-                DryThird(ref _dry, _dryWay, strength, true);
-                DryThird(ref _dry2, _dryWay2, strength, _dryWay2 != _dryWay);
-                float ends = over ? (Time.time - _gone) / RunsOut : 0;
-                for (int i = 0; i < 30; i++)
+                for (int i = lees; i < _lees.Count; i++) _lees[i].enabled = false;
+                if (!still) _turn += _way * Time.deltaTime * (over ? 60 : 34 + 190 * next * next);
+                // In steps, as everything drawn here goes.
+                float turned = Mathf.Floor(_turn / 4) * 4, ends = over ? (Time.time - _gone) / RunsOut : 0;
+                for (int i = 0; i < Arms; i++)
                 {
-                    var part = View.Part(_sheets, i, GroundOrder + 2);
-                    bool near = i % 3 == 0;
-                    float run = (still ? 0 : Since) * (near ? 26 : 17) + i * 7.93f;
-                    int round = Mathf.FloorToInt(run / 46);
-                    var at = new Vector3(((i * 11 + round * 7) * 0.618f % 1 - 0.5f) * 38, 23 - run % 46, 0);
-                    float shown = strength * Mathf.Clamp01((19.5f - Mathf.Abs(at.y)) / 3);
-                    // Nothing more comes over the edge once it is done: the last of it passes from the top down.
-                    if (over) shown = at.y > 20 - 44 * ends || ends >= 1 ? 0 : Mathf.Clamp01((19.5f - Mathf.Abs(at.y)) / 3);
-                    if (_dries > 0)
-                    {
-                        // The foot of it is what is seen most.
-                        var foot = new Vector2(at.x, at.y - 3);
-                        if (Mathf.Max(foot.x * _dryWay.x + foot.y * _dryWay.y, foot.x * _dryWay2.x + foot.y * _dryWay2.y) > 0.47f * foot.magnitude) shown *= 1 - _dries;
-                    }
-                    part.enabled = shown > 0.01f;
+                    var part = View.Part(_arms, i, GroundOrder + 2);
+                    part.enabled = strength > 0 && ends < 1;
                     if (!part.enabled) continue;
-                    part.sprite = SheetOf((i + round) % HydraWaterArt.SheetKinds);
-                    part.transform.localPosition = Middle + at;
-                    part.transform.localScale = near ? new Vector3(1, 1.25f, 1) : Vector3.one;
-                    part.color = new Color(1, 1, 1, shown * (near ? 0.62f : 0.4f));
+                    part.sprite = ArmOf();
+                    part.transform.localPosition = Middle;
+                    part.transform.localRotation = Quaternion.Euler(0, 0, turned + i * 360 / Arms);
+                    // Its hollow side is ahead: the other way round it is turned over.
+                    part.transform.localScale = new Vector3(1 + 0.3f * ends, _way * (1 + 0.3f * ends), 1);
+                    part.color = new Color(1, 1, 1, strength * (over ? 1 - ends : 0.5f + 0.4f * next));
                 }
-            }
-
-            // Another third than the last one: it dries from nothing.
-            void Turns(Vector2 one, Vector2 two)
-            {
-                if (one.x * _dryWay.x + one.y * _dryWay.y < 0.94f || two.x * _dryWay2.x + two.y * _dryWay2.y < 0.94f) (_dryWay, _dryWay2, _dries) = (one, two, 0);
-            }
-
-            void DryThird(ref SpriteRenderer part, Vector2 way, float strength, bool there)
-            {
-                Lay(ref part, "Dry third", GroundOrder + 1);
-                part.enabled = there && strength > 0 && _dries > 0.01f;
-                if (!part.enabled) return;
-                part.sprite = DryOf();
-                part.transform.localPosition = Middle;
-                part.transform.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(way.y, way.x) * Mathf.Rad2Deg);
-                part.color = new Color(1, 1, 1, strength * _dries);
             }
         }
     }

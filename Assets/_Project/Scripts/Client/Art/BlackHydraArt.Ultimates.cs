@@ -4,14 +4,15 @@ namespace Game.Client
 {
     // The places of the black hydra's two finishers (Docs/BossUltimate.md), both of water that hides nothing of the marks
     // laid on it. The black pillar's: the face of the lake lying black and still, with the sky and what is coming down out
-    // of it upside down in it. The mother's tide's: behind a waterfall, wet rock and the water coming down before it.
+    // of it upside down in it. The mother's tide's: the same lake gone round and round, and its bed dry behind what lies in it.
+    // And the necks of water, the stumps and the necks that lie along it, which are in no other fight.
     static class HydraWaterArt
     {
         const int S = UltimateArt.ChunkSize;
         public const int Chunks = 5;
         const float Mid = Chunks * S / 2f;
 
-        public static readonly Rgba MirrorDeep = Rgba.Hex("#04090C"), FallsDeep = Rgba.Hex("#050B0D");
+        public static readonly Rgba MirrorDeep = Rgba.Hex("#04090C"), WhirlDeep = Rgba.Hex("#050B0D");
         static readonly Rgba[] Sky = { Rgba.Hex("#060C10"), Rgba.Hex("#091318"), Rgba.Hex("#0D1B21"), Rgba.Hex("#13272D"), Rgba.Hex("#1C393C"), Rgba.Hex("#2C5552") };
         static readonly Rgba[] Water = { Rgba.Hex("#0B2A30"), Rgba.Hex("#13505A"), Rgba.Hex("#1F7F86"), Rgba.Hex("#38B1AC"), Rgba.Hex("#6BDCC9"), Rgba.Hex("#AEF5E0"), Rgba.Hex("#F0FFFA") };
         static readonly Rgba[] Rock = { Rgba.Hex("#070C0D"), Rgba.Hex("#0D1415"), Rgba.Hex("#141E1E"), Rgba.Hex("#1D2A29"), Rgba.Hex("#2A3B38") };
@@ -130,93 +131,190 @@ namespace Game.Client
             return image;
         }
 
-        // ---- 어미의 해일: 폭포의 안쪽 ----
+        // ---- 솟은 목과 그루터기 ----
 
-        // The rock behind the water, in ledges, and the water that clings to it and comes down it in strands; it breaks white
-        // on every ledge it meets. All of it goes one way: down.
-        public static PixelImage FallsFloor(int across, int down)
+        // A neck as black water has it: its own drawing, told over in the water's tones, the light coming through at its edge.
+        public static PixelImage Wet(PixelImage from)
+        {
+            var image = new PixelImage(from.Width, from.Height);
+            for (int y = 0; y < from.Height; y++)
+                for (int x = 0; x < from.Width; x++)
+                {
+                    var own = from[x, y];
+                    if (own.A < 40) continue;
+                    float light = (own.R * 0.3f + own.G * 0.55f + own.B * 0.15f) / 255 * 1.7f + 0.12f + Grain(x, y) * 0.07f;
+                    bool rim = from[x - 1, y].A < 40 || from[x, y - 1].A < 40, shade = from[x + 1, y].A < 40 || from[x, y + 1].A < 40;
+                    // Runs of it, going down.
+                    if (UltimateArt.Smooth(x / 2.2f + 9, y / 13f, 881) > 0.68f) light += 0.16f;
+                    var pixel = rim ? Water[5] : shade ? Water[0] : Water[Math.Clamp((int)(light * 6), 0, 5)];
+                    image[x, y] = pixel.WithAlpha(rim ? 255 : 236);
+                }
+            return image;
+        }
+
+        // Where a neck was: a ring of torn scales round wet flesh, and the lake kept off about it. The first of all is the
+        // thickest, and pale at its rim.
+        public static PixelImage Stump(bool root)
+        {
+            const int w = 80, h = 80;
+            var image = new PixelImage(w, h);
+            // The bed of the lake, dry, as far as it keeps the water off.
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                {
+                    float dx = x + 0.5f - w / 2f, dy = y + 0.5f - h / 2f, far = MathF.Sqrt(dx * dx + dy * dy), way = MathF.Atan2(dy, dx);
+                    float edge = 37.6f + 0.9f * MathF.Sin(way * 3 + 1);
+                    if (far > edge) continue;
+                    float lit = 0.36f + 0.55f * (UltimateArt.Smooth(x / 8f, y / 6f, 891) - 0.5f) + Grain(x, y) * 0.14f - 0.006f * MathF.Max(0, 26 - far);
+                    image[x, y] = far > edge - 1.6f ? Water[dy < 0 ? 4 : 3] : far > edge - 3.4f ? Water[1] : Dry[Math.Clamp((int)(lit * 5), 0, 3)];
+                }
+            float rx = root ? 21 : 15, ry = root ? 12.5f : 9, high = root ? 9 : 6, cx = w / 2f, cy = h / 2f - 1;
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                {
+                    float dx = (x + 0.5f - cx) / rx;
+                    if (MathF.Abs(dx) >= 1) continue;
+                    // The side of it under the cut, scales in rows, torn at its foot.
+                    float half = ry * MathF.Sqrt(1 - dx * dx), top = cy, low = cy + half + high + 2 * MathF.Sin(x * 1.1f);
+                    if (y > top && y < low)
+                    {
+                        bool seam = (y + (x / 4 % 2) * 2) % 5 == 0 || x % 4 == 0;
+                        image[x, y] = y > low - 1.5f ? Sky[0] : seam ? Strand[1] : dx < -0.35f ? Strand[4] : dx < 0.4f ? Strand[3] : Strand[2];
+                    }
+                    float dy = (y + 0.5f - cy) / ry, far = MathF.Sqrt(dx * dx + dy * dy);
+                    if (far > 1) continue;
+                    // The cut: a pale rim, dark red flesh in rings, black water standing in the middle.
+                    float ring = far + 0.05f * MathF.Sin(MathF.Atan2(dy, dx) * 7);
+                    image[x, y] = ring > 0.86f ? (root ? Water[dy < 0 ? 6 : 5] : Water[dy < 0 ? 4 : 3]) : ring > 0.72f ? Flesh[3] : ring > 0.6f ? Flesh[1] : ring > 0.46f ? Flesh[2] : ring > 0.34f ? Flesh[0] : dx < -0.08f && dy < 0 ? Water[2] : Sky[0];
+                }
+            return image;
+        }
+
+        static readonly Rgba[] Flesh = { Rgba.Hex("#2A1118"), Rgba.Hex("#451B24"), Rgba.Hex("#6B2A33"), Rgba.Hex("#9A4648") };
+
+        // A neck of water that lies along the lake, from above, its head at the far end. It points right, its root at the
+        // middle of the left side.
+        public const int LierLong = 164, LierTall = 60;
+
+        public static PixelImage Lier()
+        {
+            var image = new PixelImage(LierLong, LierTall);
+            for (int x = 6; x < LierLong; x++)
+            {
+                float far = x / 158f, bow = 3.5f * MathF.Sin(far * 7.5f) * MathF.Min(1, far * 4);
+                // The neck, thinner outward, then the skull: wide at the jaws, narrow at the nose.
+                float half = far < 0.76f ? 14.5f - 5.5f * far : far < 0.87f ? 10.3f + 7.5f * MathF.Sin((far - 0.76f) / 0.11f * 1.9f) : 17 * MathF.Sqrt(MathF.Max(0, 1 - MathF.Pow((far - 0.87f) / 0.15f, 2))) * 0.82f + 2;
+                for (int y = 0; y < LierTall; y++)
+                {
+                    float off = (y + 0.5f - LierTall / 2f - bow) / half;
+                    if (MathF.Abs(off) > 1) continue;
+                    float light = 0.52f - 0.42f * off + 0.3f * (UltimateArt.Smooth(x / 12f, y / 2.6f, 901) - 0.5f) + Grain(x, y) * 0.12f;
+                    // Rows of scales across it, bent back.
+                    float row = x + 5 * MathF.Abs(off);
+                    if (far < 0.8f && row % 8 < 1.4f) light -= 0.24f;
+                    if (MathF.Abs(off) < 0.12f && far < 0.84f && x % 8 < 5) light += 0.24f;
+                    var pixel = off < -0.88f ? Water[5] : off > 0.86f ? Water[0] : Water[Math.Clamp((int)(light * 5.4f), 0, 4)];
+                    // Its eyes.
+                    if (far > 0.88f && far < 0.915f && MathF.Abs(MathF.Abs(off) - 0.52f) < 0.14f) pixel = Water[6];
+                    image[x, y] = pixel.WithAlpha(244);
+                }
+                // The water heaped against it on both sides.
+                for (int side = -1; side <= 1; side += 2)
+                    if (PixelNoise.Value(x / 2, side + 4, 902) > 0.3f)
+                    {
+                        int y = (int)(LierTall / 2f + bow + side * (half + 2 + 2 * PixelNoise.Value(x / 3, side + 7, 903)));
+                        image[x, y] = Water[6].WithAlpha(225);
+                    }
+            }
+            return image;
+        }
+
+        // ---- 어미의 해일: 도는 호수 ----
+
+        // The lake gone round: ring after ring of it, torn into long strokes that lie along the way it goes, darker toward the
+        // middle where it goes down. Which way it goes is not to be seen in it: that is the arms' (Arm).
+        public static PixelImage WhirlFloor(int across, int down)
         {
             var image = new PixelImage(S, S);
             for (int j = 0; j < S; j++)
                 for (int i = 0; i < S; i++)
                 {
                     int px = across * S + i, py = down * S + j;
-                    float x = px + 0.5f - Mid, y = py + 0.5f - Mid, dither = Grain(px, py) * 0.1f;
-                    // Ledges: the rock's own steps, uneven, each lit on its lip and dark under it.
-                    float step = (y + 62 * UltimateArt.Smooth(x / 52 + 40, y / 95 + 40, 831) + 12 * UltimateArt.Smooth(x / 11 + 40, y / 40 + 40, 832)) / 76, under = (step - MathF.Floor(step)) * 76;
-                    int row = (int)MathF.Floor(step);
-                    float face = 0.6f - under / 130 + 0.35f * (UltimateArt.Smooth(x / 13 + 40, y / 17 + 40, 833) - 0.5f) + dither;
-                    var pixel = Rock[Math.Clamp((int)(face * 5), 0, 3)];
-                    bool lip = UltimateArt.Smooth(x / 26 + 40, row + 40, 839) > 0.36f;
-                    if (under < 1.4f && lip) pixel = Rock[4];
-                    else if (under > 72 && lip) pixel = Rock[0];
-                    // The strands: where each hangs is the ledge's own, so that they part and meet again.
-                    float lean = 5 * (UltimateArt.Smooth(x / 30 + 40, row * 0.8f + 40, 834) - 0.5f) * (under / 76);
-                    float thread = UltimateArt.Smooth((x + lean) / 7 + 60, row * 0.35f + 60, 835), fine = PixelNoise.Value((int)MathF.Floor(x + lean), row, 836);
-                    if (thread > 0.4f)
-                    {
-                        float run = UltimateArt.Smooth((x + lean) / 2.4f + 60, y / 34 + 60, 837);
-                        float wet = (thread - 0.4f) * 1.5f + 0.5f * run + 0.18f * (fine - 0.5f) + dither;
-                        pixel = Strand[Math.Clamp((int)(wet * 5), 0, 4)];
-                        // Broken on the lip it comes over.
-                        if (lip && under < 5 && PixelNoise.Value(px, py, 838) < 0.62f - under * 0.12f) pixel = under < 2.4f ? Water[2] : Water[1];
-                    }
+                    float x = px + 0.5f - Mid, y = py + 0.5f - Mid, far = MathF.Sqrt(x * x + y * y), way = MathF.Atan2(y, x) / (2 * MathF.PI) + 0.5f, dither = Grain(px, py) * 0.1f;
+                    int ring = (int)MathF.Floor(far / 5.5f);
+                    float girth = MathF.Max(5, ring * 0.55f), at = (way + PixelNoise.Value(ring, 1, 911)) % 1 * MathF.Floor(girth);
+                    // Joined where the round closes.
+                    float a = PixelNoise.Value(ring, (int)at, 912), b = PixelNoise.Value(ring, ((int)at + 1) % (int)MathF.Floor(girth), 912), run = at - MathF.Floor(at), stroke = a + (b - a) * run * run * (3 - 2 * run);
+                    float slow = UltimateArt.Smooth(x / 48 + 40, y / 48 + 40, 913);
+                    float light = 0.1f + 0.34f * Math.Clamp(far / 300, 0, 1) + 0.42f * (stroke - 0.42f) + 0.3f * (slow - 0.5f) + dither;
+                    if (far < 34) light -= (34 - far) / 90;
+                    var pixel = Sky[Math.Clamp((int)(light * 6), 0, 4)];
+                    float lip = far / 5.5f - ring;
+                    if (stroke > 0.74f && lip < 0.3f && far > 26) pixel = far > 150 ? Water[1] : Water[0];
                     image[i, j] = pixel;
                 }
             return image;
         }
 
-        // A sheet of it on its way down before the rock: ragged at its foot, thinning upward, all of it let through.
-        public const int SheetWide = 40, SheetTall = 150, SheetKinds = 3;
+        // One arm of the whirl, a quarter of it, its corner (left bottom) the middle: a long crest that falls behind as it
+        // goes out, white on its lip where it breaks, threads of foam let out after it. It goes round left about (up from the
+        // right); turned over it goes the other way.
+        public const int ArmSize = 290;
 
-        public static PixelImage Sheet(int kind)
+        public static PixelImage Arm()
         {
-            var image = new PixelImage(SheetWide, SheetTall);
-            for (int x = 0; x < SheetWide; x++)
-            {
-                float middle = 1 - MathF.Abs(x + 0.5f - SheetWide / 2f) / (SheetWide / 2f), own = PixelNoise.Value(x / (kind == 2 ? 1 : 2), kind, 841);
-                float foot = SheetTall - 4 - 34 * own * (1.3f - middle), top = SheetTall * (0.72f - 0.7f * middle * (0.45f + 0.55f * PixelNoise.Value(x / 2, kind, 842)));
-                if (own < (kind == 2 ? 0.55f : 0.3f)) continue;
-                for (int y = (int)top; y < foot; y++)
+            var image = new PixelImage(ArmSize, ArmSize);
+            for (int y = 0; y < ArmSize; y++)
+                for (int x = 0; x < ArmSize; x++)
                 {
-                    float near = (y - top) / MathF.Max(1, foot - top);
-                    if (near < 0.5f && ((x + y) & 1) == 0) continue;
-                    var pixel = foot - y < 3 ? Water[5] : foot - y < 9 ? Water[4] : own > 0.8f ? Water[3] : own > 0.55f ? Water[2] : Water[1];
-                    image[x, y] = pixel.WithAlpha((int)(40 + 120 * near));
+                    float dx = x + 0.5f, dy = ArmSize - y - 0.5f, far = MathF.Sqrt(dx * dx + dy * dy);
+                    if (far > ArmSize - 2 || far < 22) continue;
+                    // How far behind the lip this is, along the round (pixels): the lip is at 80 degrees in the middle, 12 at the rim.
+                    float lip = 80 - 68 * MathF.Pow(far / ArmSize, 0.75f) + 0.7f * MathF.Sin(far * 0.045f), behind = (lip - MathF.Atan2(dy, dx) * 180 / MathF.PI) * MathF.PI / 180 * far;
+                    float thick = 7 + far * 0.06f, thin = far > ArmSize - 40 ? (ArmSize - far) / 40 : 1;
+                    if (behind < 0 || thin < Grain(x, y) + 0.375f) continue;
+                    float torn = UltimateArt.Smooth(far / 6, behind / 30, 921);
+                    if (behind < 2.4f) image[x, y] = Water[torn > 0.25f ? 6 : 4].WithAlpha(245);
+                    else if (behind < thick) image[x, y] = Water[torn > 0.6f ? 4 : 3].WithAlpha(225);
+                    else if (behind < thick * 2.3f) image[x, y] = Water[torn > 0.5f ? 2 : 1].WithAlpha(190);
+                    else
+                    {
+                        float trail = 1 - (behind - thick * 2.3f) / (60 + far * 0.35f);
+                        if (trail > 0 && torn > 0.92f - 0.36f * trail && ((x + y) & 1) == 0) image[x, y] = Water[torn > 0.8f ? 3 : 2].WithAlpha(180);
+                    }
                 }
-            }
             return image;
         }
 
-        // The third the water keeps off: bare stone, dry and pale and split by the sun, let into the wet at its sides, with
-        // the last of the wet running back from it. It points right, its corner at the middle of the left side.
-        public const int DryLong = 290, DryTall = 470;
+        // Behind a neck: the bed of the lake, dry, pale and split, the water running by along its three sides. So many degrees
+        // of the round; it points right, its corner at the middle of the left side.
+        public const int LeeLong = 160;
 
-        public static PixelImage DryStone()
+        public static PixelImage LeeStone(float wide)
         {
-            var image = new PixelImage(DryLong, DryTall);
-            for (int y = 0; y < DryTall; y++)
-                for (int x = 0; x < DryLong; x++)
+            int tall = (int)(2 * LeeLong * MathF.Sin(wide * MathF.PI / 360)) + 6;
+            var image = new PixelImage(LeeLong, tall);
+            for (int y = 0; y < tall; y++)
+                for (int x = 0; x < LeeLong; x++)
                 {
-                    float dx = x + 0.5f, dy = y + 0.5f - DryTall / 2f, far = MathF.Sqrt(dx * dx + dy * dy), way = MathF.Abs(MathF.Atan2(dy, dx)) * 180 / MathF.PI;
-                    float side = (57 - way) * MathF.PI / 180 * far + 9 * (UltimateArt.Smooth(far / 12, dy < 0 ? 1 : 2, 851) - 0.5f);
-                    if (side < 0 || far > DryLong - 4 || far < 14) continue;
-                    if (side < 7 && Grain(x, y) + 0.375f > side / 8 || far > DryLong - 40 && Grain(x, y) + 0.375f > (DryLong - 4 - far) / 38) continue;
-                    // Slabs of it, by the nearest of scattered points.
-                    int gx = (int)MathF.Floor(x / 34f), gy = (int)MathF.Floor(y / 34f), who = 0;
+                    float dx = x + 0.5f, dy = y + 0.5f - tall / 2f, far = MathF.Sqrt(dx * dx + dy * dy), way = MathF.Abs(MathF.Atan2(dy, dx)) * 180 / MathF.PI;
+                    float side = MathF.Min((wide / 2 - way) * MathF.PI / 180 * far, LeeLong - far);
+                    if (side < 0 || far < 10) continue;
+                    int gx = (int)MathF.Floor(x / 20f), gy = (int)MathF.Floor(y / 20f), who = 0;
                     float first = 1e9f, second = 1e9f;
                     for (int oy = -1; oy <= 1; oy++)
                         for (int ox = -1; ox <= 1; ox++)
                         {
-                            float ax = (gx + ox + PixelNoise.Value(gx + ox, gy + oy, 852)) * 34, ay = (gy + oy + PixelNoise.Value(gx + ox, gy + oy, 853)) * 34, d = MathF.Sqrt((ax - x) * (ax - x) + (ay - y) * (ay - y));
+                            float ax = (gx + ox + PixelNoise.Value(gx + ox, gy + oy, 852)) * 20, ay = (gy + oy + PixelNoise.Value(gx + ox, gy + oy, 853)) * 20, d = MathF.Sqrt((ax - x) * (ax - x) + (ay - y) * (ay - y));
                             if (d < first) (second, first, who) = (first, d, (gx + ox) * 57 + gy + oy);
                             else if (d < second) second = d;
                         }
-                    float lit = 0.42f + 0.4f * (PixelNoise.Value(who, 1, 854) - 0.5f) + 0.4f * (UltimateArt.Smooth(x / 9f, y / 9f, 855) - 0.5f) + Grain(x, y) * 0.12f;
-                    var pixel = Dry[Math.Clamp((int)(lit * 5), 0, 3)];
-                    if (second - first < 1.3f) pixel = Rock[1];
-                    else if (second - first < 2.8f) pixel = Dry[Math.Clamp((int)(lit * 5) + 1, 1, 4)];
-                    if (side < 5) pixel = Strand[3];
+                    float lit = 0.5f + 0.4f * (PixelNoise.Value(who, 1, 854) - 0.5f) + 0.4f * (UltimateArt.Smooth(x / 9f, y / 9f, 855) - 0.5f) + Grain(x, y) * 0.12f;
+                    int tone = Math.Clamp((int)(lit * 5), 0, 4);
+                    var pixel = second - first < 1.2f ? Rock[1] : Dry[tone];
+                    if (side < 1.6f) pixel = Water[5];
+                    else if (side < 3.4f) pixel = Water[2];
+                    else if (side < 6) pixel = Rock[2];
                     image[x, y] = pixel;
                 }
             return image;

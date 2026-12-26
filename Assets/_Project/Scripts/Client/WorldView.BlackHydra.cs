@@ -89,7 +89,7 @@ namespace Game.Client
             public readonly float[] Left = { 1, 1, 1 };
             public readonly float[] Struck = { -10, -10, -10 };
             public readonly Vector3[] At = new Vector3[World.HydraHeads];
-            public int Cut, Low, Shut = -1;
+            public int Cut, Low;
             // What its picture has been told is cut.
             public int Told;
             public bool Sunk;
@@ -191,7 +191,6 @@ namespace Game.Client
         internal float[] HydraHeadsLeft => HydraFought?.Left;
         internal int HydraHeadsCut => HydraFought?.Cut ?? 0;
         // The head whose mouth is shut for the wave that comes next, or -1.
-        internal int HydraHeadShut => HydraFought?.Shut ?? -1;
         // What is left of the time to cut the rest off, a share and in seconds.
         internal float HydraWindowShare => HydraFought?.Window ?? 0;
         internal float HydraWindowSeconds => HydraFought is Hydra hydra ? hydra.Window * hydra.WindowFor : 0;
@@ -235,6 +234,7 @@ namespace Game.Client
                 body.Shape.sprite = body.Glow.sprite = null;
                 hydra.Shade.enabled = false;
                 foreach (var neck in hydra.Necks) if (neck.Renderer != null) neck.Renderer.enabled = false;
+                HydraNecksGone();
                 return;
             }
             float since = Time.time - body.BossSince;
@@ -272,8 +272,7 @@ namespace Game.Client
             }
             int lit = 0;
             for (int i = 0; i < World.HydraHeads; i++) if (Time.time - hydra.Struck[i] < 0.1f) lit |= 1 << i;
-            hydra.Shut = HydraShuts(body, hydra);
-            motion.Heads(hydra.Shut < 0 ? 0 : 1 << hydra.Shut, lit, body.BossState == BossState.Dormant ? 0.15f : Mathf.Clamp01(0.3f + 0.35f * HydraPhase(body)));
+            motion.Heads(lit, body.BossState == BossState.Dormant ? 0.15f : Mathf.Clamp01(0.3f + 0.35f * HydraPhase(body)));
             // It looks at whoever stands nearest before it, where nothing else has its eyes.
             var toward = At3(_client.Position) - body.Position;
             float look = _client.IsDead || toward.magnitude > 24 ? 0 : TurnFrom(hydra.Yaw, new Vec2(toward.x, toward.y / World.DragonFlat));
@@ -286,6 +285,7 @@ namespace Game.Client
             body.Glow.sprite = hydra.White;
             if (motion.Stepped != 0 && !hydra.Sunk && Mathf.Abs(motion.High) < 0.1f) HydraTreads(body, hydra, motion.Stepped);
             HydraFroths(body.Position, hydra, 0.12f, body.BossState != BossState.Enter);
+            GrowHydraNecks(body, hydra);
             DrawHydraNecks(body, hydra);
             DrawHydraWells(body, hydra);
         }
@@ -552,7 +552,6 @@ namespace Game.Client
                     float soon = 1 - hydra.Window;
                     if (Random.value < 0.25f + 0.65f * soon) Chips(from + hydra.Stump[i], Vector3.up, soon > 0.6f && Random.value < 0.5f ? FxRamp.Lake : FxRamp.Blackwater, 1, 12 + 14 * soon, 70);
                 }
-                else if (i == hydra.Shut) Chips(from + hydra.Mouth[i], Vector3.down, FxRamp.Lake, 1, 14, 50);
                 else if (look.Water(i) > 0.35f && Random.value < look.Water(i)) Chips(from + hydra.Mouth[i], Vector3.down, FxRamp.Lake, 1, 12, 90);
             }
         }
@@ -695,10 +694,11 @@ namespace Game.Client
             var hydra = _hydras[fallen];
             _hydras.Remove(fallen);
             foreach (var neck in hydra.Necks) if (neck.Renderer != null) neck.Renderer.enabled = false;
+            HydraNecksGone();
             var renderer = Renderer(_root.transform, "Fallen hydra", hydra.Skin, Color.white);
             renderer.transform.localPosition = at + new Vector3(0, HydraMiddle, 0);
             renderer.sortingOrder = FootOrder(at.y + 0.4f);
-            hydra.Motion.Heads(0, 0, 0.2f);
+            hydra.Motion.Heads(0, 0.2f);
             hydra.Motion.Begin(HydraMotion.Whole.Fall, HydraFallSeconds);
             hydra.Shade.enabled = true;
             hydra.Shade.transform.localPosition = at + new Vector3(0, HydraMiddle * 0.34f - 0.25f, 0);
@@ -767,6 +767,7 @@ namespace Game.Client
                 if (since < 0.3f) continue;
                 pair.Value.Shade.enabled = false;
                 foreach (var neck in pair.Value.Necks) if (neck.Renderer != null) neck.Renderer.enabled = false;
+                HydraNecksGone();
                 // Not at once: its fall may be told of a moment after it is gone.
                 if (since > 3) left = pair.Key;
             }
