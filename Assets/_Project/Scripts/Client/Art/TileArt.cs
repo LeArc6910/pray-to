@@ -1175,6 +1175,8 @@ namespace Game.Client
             Style("#2A2536", "#242030", "#443C58", "#120F1A", crack: "#7A4AC8"),
             // Crater: the ground the red star fell on, burnt black and gone to grit.
             Style("#33282B", "#2B2124", "#49373A", "#1A1215", loose: true),
+            // Lakebed: the black lake's bottom, wet mud.
+            Style("#2E3634", "#262D2C", "#414B47", "#181E1E", loose: true),
         };
 
         // The boss arena: flagstones, one to a tile, so it reads as a made place and not a cave; or loose ground,

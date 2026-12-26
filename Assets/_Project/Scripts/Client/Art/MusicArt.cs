@@ -164,6 +164,10 @@ namespace Game.Client
             public float LeadVolume = 0.22f;
             // The melody again an octave up, this loud (0 for none).
             public float LeadDouble;
+            // The melody as a round (EB9): twice more, this loud, each so many eighths after the one before, the second an
+            // octave down and the third an octave up; in the last phrase of four all of them together (0 for none).
+            public float Round;
+            public int RoundStep = 3;
             // The share of melody eighths left silent.
             public float Rest = 0.4f;
             // The chord held under everything, swelling in (0 for none).
@@ -514,6 +518,8 @@ namespace Game.Client
                 Lead = Wave.Saw, LeadOctave = 1, LeadVolume = 0.13f, LeadDouble = 0.06f, Arp = Wave.Bell, ArpRate = 2, ArpVolume = 0.07f, ArpOctave = 2, Rest = 0.4f,
                 Pad = Wave.Saw, PadVolume = 0.07f, Kick = "x...x..xx...x...", Snare = "....x.......x...", Tom = "x..x..x.x..x..xx", Tek = "..x...x...x...x.", Echo = 0.28f, Seed = 80,
             },
+            // The black hydra (EB9): a round for three throats (MusicArt.BlackHydra.cs).
+            "black_hydra" => BlackHydraStyle(),
             // The old demon king (EB5): the lullaby of a child's music box, slow and mostly silence, with a pipe organ's
             // held chords and its pedal under it instead of a band.
             "old_demon_king" => new Style
@@ -668,6 +674,13 @@ namespace Game.Client
                     float vibrato = style.Lead == Wave.Sine || style.Lead == Wave.Triangle ? 0.006f : 0;
                     Note(lead, style.Lead, at, length * eighth * 0.85f, fitted, style.LeadVolume, decay: 1.5f, vibrato: vibrato);
                     if (style.LeadDouble > 0) Note(lead, Wave.Pulse, at, length * eighth * 0.7f, fitted + 12, style.LeadDouble, decay: 2);
+                    for (int voice = 1; voice < 3 && style.Round > 0; voice++)
+                    {
+                        int late = p % phrases.Length == phrases.Length - 1 ? 0 : voice * style.RoundStep;
+                        int under = style.Chords[(p * 2 + (slot + late) / 8) / style.BarsPerChord % style.Chords.Length];
+                        int sung = Fit(style, note, under, (slot + late) % 8 == 0) + (voice == 1 ? -12 : 12);
+                        Note(lead, voice == 1 ? Wave.Triangle : Wave.Sine, at + late * eighth, length * eighth * 0.85f, sung, style.Round * (voice == 1 ? 1.2f : 0.7f), decay: 1.7f);
+                    }
                 }
                 yield return null;
             }
