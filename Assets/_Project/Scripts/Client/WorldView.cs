@@ -1034,7 +1034,9 @@ namespace Game.Client
         // The banner's letters for this width: smaller until it fits, then over lines (the style is left at that size).
         (string Text, Vector2 Size) BannerText(float width)
         {
-            for (int size = 32; size >= 20 && _bannerStyle.CalcSize(new GUIContent(_banner)).x > width; size -= 2) Ui.Text(_bannerStyle, size, bold: true);
+            // Two lines at 20 are a point too tall to go over the buttons on a phone held sideways (Ui.OffButtons): 16 there.
+            int smallest = Ui.Short ? 16 : 20;
+            for (int size = 32; size >= smallest && _bannerStyle.CalcSize(new GUIContent(_banner)).x > width; size -= 2) Ui.Text(_bannerStyle, size, bold: true);
             string text = _bannerStyle.CalcSize(new GUIContent(_banner)).x > width ? Ui.Wrap(_banner, _bannerStyle, width) : _banner;
             return (text, _bannerStyle.CalcSize(new GUIContent(text)));
         }
