@@ -33,6 +33,17 @@ dotnet run --project DevTools/ArtPreview -- --only plague_marshal [quick]
 dotnet run --project DevTools/CoreSandbox -- --boss 600 1 --boss-id void_devourer --arena form --gear stardust_sword,stardust_armor,stardust_helmet,stardust_boots,stardust_ring,stardust_amulet --classes warrior,fire_mage --reaction 0.5 --level 60 --build --awaken 5
 # 그 그림·모션 GIF·소리는 out/anim/void_devourer/. 종류를 하나만: sketch, sheet(모션마다 여덟 순간), gif, fx(공허·뱃속·숨·부위 없는 모습·각성), sound. 웹 점검 구역은 devourer
 dotnet run --project DevTools/ArtPreview -- --only void_devourer fx
+# 붉은 별의 용(EB8). 종류를 하나만: enter, idle, walk, turn, roar, stun, fall 또는 공격 id. 웹 점검 구역은 dragon
+dotnet run --project DevTools/ArtPreview -- --only red_dragon [enter|roar|stun|fall|idle|walk|turn|dragon_claw …]
+# 검은 히드라의 방(싸울 때·맑아진 뒤, 빛 있고 없이)과 전리품 아이콘: out/anim/black_hydra/lair_*.png
+dotnet run --project DevTools/ArtPreview -- --only black_hydra lair
+# 검은 히드라의 필살기 두 장소와 이름 글자, 박자마다의 이펙트
+dotnet run --project DevTools/ArtPreview -- --only black_hydra places
+dotnet run --project DevTools/ArtPreview -- --only bossfx black_hydra
+dotnet run --project DevTools/CoreSandbox -- --boss 600 1 --boss-id red_dragon --arena form --gear stardust_sword,stardust_armor,stardust_helmet,stardust_boots,stardust_ring,stardust_amulet --classes warrior,fire_mage --reaction 0.5 --level 60 --build
+# 검은 히드라(EB9). 공격은 네 방향, 나머지 동작은 두 방향에서 본 strip과 GIF를 out/anim/black_hydra/에 뽑고, 물기가 자리에서 벗어난 칸 수와 머리가 가장 빨리 움직인 때를 적는다. 종류를 하나만. 웹 점검 구역은 hydra
+dotnet run --project DevTools/ArtPreview -- --only black_hydra [look|riser|idle|sleep|enter|walk|turn|roar|stun|cut|regrow|fall|hydra_bite …]
+DevTools/CoreSandbox/boss-seeds.sh black_hydra 8
 # 검은 날개의 사도(EB10, 레벨 60). 그림·모션 GIF는 out/anim/fallen_apostle/. 종류를 하나만: look, sheet, turn, lair, gif. 웹 점검 구역은 apostle
 dotnet run --project DevTools/CoreSandbox -- --boss 600 1 --boss-id fallen_apostle --arena form --gear stardust_sword,stardust_armor,stardust_helmet,stardust_boots,stardust_ring,stardust_amulet --classes warrior,fire_mage --reaction 0.5 --level 60 --build
 dotnet run --project DevTools/ArtPreview -- --only fallen_apostle sheet
@@ -202,6 +213,8 @@ node DevTools/WebPlaytest/sweep.js --wait
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only endings --profile phone
 # 필살기 칸(W0b): 전사가 시험용 필살기를 배워 T·큰 단추로 쓰고 컷신·대기를 본다(PC, 휴대폰 세로·가로 작은 화면). Playtest 명령 `ultimate`, `ultimate ready`, 장면 `scene ultimate`
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only ultimate
+# 내·동료 이펙트 투명도(Docs/SkillEffects.md 투명도 설정): 보스 예고 위의 스킬 투명도 0·70·100%, 100%에 남는 것, 설정 단추, 새로 고침 뒤 유지. 가로는 --profile phone-wide
+node DevTools/WebPlaytest/sweep.js --wait <커밋> --only fxink
 # 월드 난이도(Docs/Difficulty.md 난이도 고르기): 새 월드 만들기의 난이도 단추 셋(쉬움 처음 켜짐, 어려움·보통을 누르면 배수 설명이 바뀜), 만든 월드가 어려움, 호스트·클라이언트 난이도, 게임 안 [설정]의 "난이도: 어려움 — …"을 PC·휴대폰·작은 가로 휴대폰에서. 사진 difficulty-make·list·settings-*
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only difficulty
 # 생활 스킬 아홉(2026-12-02, Docs/LifeSkills.md): [생활]의 아홉 줄과 [자세히], 패시브, 20레벨 알림(PC, 휴대폰 세로·가로 작은 화면). Playtest 명령 `lifexp <스킬> <경험치>`(알림 없이), `lifegain <스킬> <경험치>`(그 일을 한 것처럼), JSON `lifeLevels`·`lifeSpeed`
@@ -276,6 +289,8 @@ python3 -I DevTools/ArtImport/LocalAi/wan_put.py DevTools/ArtImport/LocalAi/shri
 dotnet run -c Release --project DevTools/ArtPreview/PatternStage -- <보스> --wide --out /tmp/persona
 python3 DevTools/ArtPreview/PatternStage/compare.py movies /tmp/persona /tmp/persona-mp4
 python3 DevTools/ArtPreview/PatternStage/compare.py version <보스> --root $PWD --notes 메모.json --table 판정.md --movies /tmp/persona-mp4 --assets 목록.json --out <보스>.json
+# 페이지에 남은 용량이 적으면 movies 끝에 --small(크기 3분의 2쯤, 오래 걸림). 필살기의 휴대폰 세로 영상도 넣으려면 version에 --phone-movies <폴더>
+python3 DevTools/ArtPreview/PatternStage/compare.py movies /tmp/persona /tmp/persona-mp4 --small
 # 필살기를 이름이 뜨는 1초부터(--announce), 휴대폰 세로 화면으로(--portrait)
 dotnet run --project DevTools/ArtPreview/PatternStage -- shrine_samurai ougi --phase 3 --announce --portrait --sheet
 # 플레이어 직업 기술의 모션·이펙트를 게임 화면 그대로 찍기(브라우저와 배포 없이, Docs/PlayerMotion.md 7절). 기술마다 mp4, walk는 서기·걷기·방향 전환·평타·구르기
@@ -285,6 +300,10 @@ dotnet run -c Release --project DevTools/ArtPreview/SkillStage -- samurai iaido 
 # 직업 동작만 다섯 방향 × 장마다, 그리고 직업 목록·타격 시각·조각 수 검사
 dotnet run -c Release --project DevTools/ArtPreview/SkillStage -- samurai --clips [iaido]
 dotnet run -c Release --project DevTools/ArtPreview/SkillStage -- --check
+# 화려함과 무게 재기(바뀐 넓이, 밝은 넓이, 덧칠, 그림 메모리, 기준 미달), 큰 형상 하나만 보기, 어두운 던전(가지 motion/fx-common, Docs/PlayerMotion.md 4절)
+dotnet run -c Release --project DevTools/ArtPreview/SkillStage -- warrior [bulwark] --measure
+dotnet run -c Release --project DevTools/ArtPreview/SkillStage -- --piece 'OfWarrior:Steel:256:0,1' --out pieces.png
+dotnet run -c Release --project DevTools/ArtPreview/SkillStage -- warrior bulwark --sheet --dark
 # 비교 페이지용: 찍은 장면을 직업마다 한 영상으로 잇기, 페이지 문서 만들기(Docs/PlayerMotion.md 9절)
 python3 DevTools/ArtPreview/SkillStage/reel.py join samurai code <찍은 폴더> <모으는 폴더>
 python3 DevTools/ArtPreview/SkillStage/reel.py doc samurai <모으는 폴더> <새 문서.json> --into <지금 문서.json> --status ready --summary "한 줄" --notes 메모.json --url code_w=/_blob/<id> --url code_p=/_blob/<id>
@@ -293,6 +312,15 @@ dotnet run -c Release --project DevTools/ArtPreview/SkillStage -- samurai --stri
 dotnet run -c Release --project DevTools/ArtPreview/SkillStage -- samurai --ai DevTools/ArtImport/LocalAi/samurai_video/video --out <폴더>
 # 로컬 영상 모델로 직업 기술 모션을 통과할 때까지(최대 10번) 만들기(로컬 전용, 파이썬과 COMFY는 Docs/MotionVideo.md 3·4절)
 $PY DevTools/ArtImport/LocalAi/hero_video.py run DevTools/ArtImport/LocalAi/samurai_video DevTools/ArtImport/LocalAi/samurai_video/tries all Side
+# 직업 이펙트의 큰 형상 후보를 로컬 그림 모델로 뽑기 / 하나 빼기 / 어디까지 됐나(로컬 전용, 가지 art/local-figures, Docs/FigureArt.md)
+DevTools/Local/figures.sh [run <id> ...]
+DevTools/Local/figures.sh edits [<id> ...]
+DevTools/Local/figures.sh reject <id> <번호> "<이유>"
+DevTools/Local/figures.sh status
+# 고른 큰 형상을 게임 파일(Resources/Figures/*.bytes)로 굽기. 조리법은 figures/bake/<이름>.json, --look은 부분을 나란히 본 판(Docs/FigureArt.md 7절)
+python3 -I DevTools/ArtImport/LocalAi/figure_bake.py <figures/made 폴더> Assets/_Project/Resources/Figures [<이름>,<이름>] --look <폴더>
+# 로컬 스크립트 시험을 한 갈래만(sh, ps1, figures. 안 적으면 셋을 함께)
+bash DevTools/Local/test/run.sh figures
 # 움직임 줄이기를 켠 화면(--still)
 dotnet run --project DevTools/ArtPreview/PatternStage -- shrine_samurai renka,ougi --phase 3 --announce --still --sheet
 # 한두 틱짜리 대시를 볼 때는 초당 장수를 올린다(--fps 10~50, 기본 20. 기본으로는 대시 하나에 한 장도 안 찍힐 수 있다)

@@ -61,19 +61,20 @@ namespace Game.Client
                 float t = age < InSeconds ? age / InSeconds : age < HoldSeconds ? 1 : 1 - (age - HoldSeconds) / (Seconds - HoldSeconds);
                 t = Mathf.Clamp01(t);
                 t = t * t * (3 - 2 * t);
-                return Mathf.Lerp(1, CloseIn, t);
+                return Mathf.Lerp(1, CloseIn, t * Settings.MyFx / 100f);
             }
         }
 
         // Over the world and under the HUD. Sized in Ui points to the screen's width, so it fits a phone held upright.
         public static void Draw()
         {
-            if (!Playing) return;
+            // One's own effects thinned (Settings.MyFx) thin this too: it covers the middle of the screen.
+            if (!Playing || Settings.MyFx <= 0) return;
             float age = Time.time - _since;
             var tint = ToColor(GrowthArt.ClassColor(_skill.Class));
             float come = Settings.ReduceMotion ? 1 : Mathf.Clamp01(age / InSeconds);
             float go = age < HoldSeconds ? 1 : 1 - Mathf.Clamp01((age - HoldSeconds) / (Seconds - HoldSeconds));
-            float fade = Mathf.Min(come, go);
+            float fade = Mathf.Min(come, go) * Settings.MyFx / 100f;
             var previous = GUI.color;
             if (Event.current.type == EventType.Repaint)
             {

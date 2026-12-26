@@ -255,8 +255,8 @@ namespace Game.Core
             }
             foreach (var boss in _bosses)
             {
-                if (boss.IsDead || !Combat.InArc(player.Position, player.Facing, boss.Position, boss.Definition.Radius, art.Reach, art.Arc)) continue;
-                float d = Vec2.Distance(boss.Position, player.Position);
+                if (boss.IsDead || !Combat.InArc(player.Position, player.Facing, boss.Meet(player.Position, player.Facing), boss.Definition.Radius, art.Reach, art.Arc)) continue;
+                float d = Vec2.Distance(boss.Meet(player.Position), player.Position);
                 if (d < nearest && ClearLine(player.Position, boss.Position, ThinLine)) (best, nearest) = (boss, d);
             }
             return best;
@@ -358,8 +358,8 @@ namespace Game.Core
             }
             foreach (var boss in _bosses)
             {
-                if (boss.IsDead || !inside(boss.Position, boss.Definition.Radius)) continue;
-                if (line && !ClearLine(from, boss.Position, ThinLine)) continue;
+                if (boss.IsDead || !(boss.MeetIn(inside, from) is Vec2 at)) continue;
+                if (line && !ClearLine(from, at, ThinLine)) continue;
                 if (skip != null && !skip.Add(boss.Id)) continue;
                 if (boss.Invulnerable) continue;
                 HitBoss(player, boss, RollDamage(stats, out bool critical) * more, critical, stats.AttackTags, ArtCause);

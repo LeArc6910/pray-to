@@ -1,9 +1,11 @@
 # Video frames (wan_frames.py's game pixels) -> a boss's frames for the comparison film, checked and laid side by side
 # with the drawn ones (LOCAL_TASKS.md, Docs/BossMotion.md). Unlike wan_bake.py nothing here goes into the game: the film
 # tool reads the PNGs (DevTools/ArtPreview/PatternStage --clip ... --frames <folder>).
-#   python -I wan_put.py <motions.json> <motion id> <try no> <px dir> [<px dir> ...] [--top n] [--strike n]
+#   python -I wan_put.py <motions.json> <motion id> <try no> <px dir> [<px dir> ...] [--top n] [--strike n] [--loop n]
 # <px dir>s are one try's clips in order, joined; the first frame of each after the first is dropped (it is the last of
 # the one before). --top is the last frame the weapon is held up, --strike the one it lands on (a motion with a blow).
+# A motion the game holds by going round its last frames has "loop" in motions.json, the first of them; --loop is the
+# clip's frame that begins the round, whose last frame is that one again and is left out.
 # Writes beside motions.json:
 #   tries/<motion>/<no>/<Way>/<Pose>_<nn>.png   the frames the game would show, on the game's own canvas
 #   tries/<motion>/<no>/sheet.png               drawn above, video below, frame by frame
@@ -27,6 +29,14 @@ def crop(a, corner, w, h):
     out[max(0, -y):max(0, -y) + part.shape[0], max(0, -x):max(0, -x) + part.shape[1]] = part
     lost = int((a[..., 3] > 0).sum() - (part[..., 3] > 0).sum())
     return out, lost
+
+
+def rounds(n, begin, parts, loop):
+    """The clip's frame for each game frame of a held motion: the way there over the start to begin, then the round."""
+    (pose, count, _), = parts
+    way = [round(begin * k / loop) for k in range(loop)]
+    turn = count - loop
+    return [(pose, way + [round(begin + (n - 1 - begin) * k / turn) for k in range(turn)])]
 
 
 def pick(n, top, strike, parts):
@@ -139,10 +149,16 @@ def check(motion, frames, clip, first, last, blades):
     if motion.get("ground", True):
         lows = [feet(a, blades) for a in clip]
         sink = max(lows) - min(lows)
-        out["발 높이 흔들림"] = (sink, f"{motion.get('lift', 4)}점 이하", sink <= motion.get("lift", 4))
+        # The drawn first and last poses may themselves stand apart (sitting to standing): no clip between them can do better.
+        own = abs(feet(first, blades) - feet(last, blades)) if last is not None else 0
+        most = max(motion.get("lift", 4), own + 2 if own else 0)
+        out["발 높이 흔들림"] = (sink, f"{most}점 이하(게임 그림의 첫 장과 끝 장 차이 {own})", sink <= most)
     out["첫 장이 게임 자세와 같은 정도"] = (round(alike(frames[0], first), 2), "0.8 이상", alike(frames[0], first) >= 0.8)
     if last is not None:
         out["끝 장이 게임 자세와 같은 정도"] = (round(alike(frames[-1], last), 2), "0.75 이상", alike(frames[-1], last) >= 0.75)
+    if "loop" in motion:
+        seam = 1 - alike(frames[-1], frames[motion["loop"]])
+        out["되풀이 이음매"] = (round(seam, 2), f"0.2 이하(끝 장 → {motion['loop']}번 장)", seam <= 0.2)
     still = float(np.mean([a_ < 0.01 for a_ in jumps])) if jumps else 1
     out["멈춰 있는 장의 비율"] = (round(still, 2), "0.6 이하", still <= 0.6)
     return out
@@ -188,7 +204,7 @@ def gif(old, new, seconds, path, slow=1, zoom=4):
 
 
 def main(argv):
-    options = {k: int(argv[argv.index(k) + 1]) for k in ("--top", "--strike") if k in argv}
+    options = {k: int(argv[argv.index(k) + 1]) for k in ("--top", "--strike", "--loop") if k in argv}
     plain = [a for i, a in enumerate(argv) if not a.startswith("--") and not (i and argv[i - 1] in options)]
     spec_path, name, number, dirs = plain[0], plain[1], int(plain[2]), plain[3:]
     spec = json.load(open(spec_path, encoding="utf-8"))
@@ -208,11 +224,15 @@ def main(argv):
     parts = motion["parts"]
     if any(hit is not None for _, _, hit in parts) and "--strike" not in options:
         sys.exit("이 동작은 --strike(칼이 닿는 장)가 있어야 한다. 앞의 준비가 있으면 --top(칼을 든 마지막 장)도")
+    if "--loop" in options and "loop" not in motion:
+        sys.exit("--loop는 motions.json에 loop가 있는 동작에만 쓴다")
     times = dict(line.split() for line in open(os.path.join(here, "game", "times.txt"), encoding="utf-8") if line.strip())
     out_dir = os.path.join(here, "tries", name, str(number))
     os.makedirs(os.path.join(out_dir, motion["way"]), exist_ok=True)
     new, old, seconds = [], [], []
-    for pose, chosen in pick(len(clip), options.get("--top", 0), options.get("--strike", 0), parts):
+    chosen_frames = rounds(len(clip), options["--loop"], parts, motion["loop"]) if "--loop" in options \
+        else pick(len(clip), options.get("--top", 0), options.get("--strike", 0), parts)
+    for pose, chosen in chosen_frames:
         print(pose, chosen)
         for k, i in enumerate(chosen):
             file = f"{pose}_{k:02d}.png"

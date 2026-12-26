@@ -26,6 +26,9 @@ menu.rest_slow,느림,Slow
 menu.rumors_note,소문: 갈 곳을 방향과 생물군계로만 알려 주고 지도에는 옅은 원을 그린다. 느림: 쉬면 8초 뒤 초당 1.5% 찬다(예전은 6초 뒤 3%). 야영지·제단·물약으로 회복한다,Rumours: the way is told only as a direction and a biome and the map draws a faint circle. Slow: resting heals 1.5% a second after 8 seconds (before: 3% after 6). Camps and shrines and potions heal.
 menu.shake,화면 흔들림,Screen shake
 menu.ui_size,UI 크기,UI size
+menu.fx_mine,내 이펙트 투명도,My FX transparency
+menu.fx_ally,동료 이펙트 투명도,Ally FX transparency
+menu.fx_note,"이펙트 투명도: 높이면 보스 예고가 잘 보인다. 보스와 몬스터의 이펙트는 그대로다. 100%여도 장판 자리, 보호막, 소환수는 옅게 남는다","Effect transparency: raise it to see boss warnings better. Boss and monster effects stay as they are. Even at 100%, zones, shields and summons stay faintly visible."
 menu.frames,프레임,Frame rate
 menu.bossintro,보스 등장 연출,Boss entrances
 menu.fade,물체 뒤 흐리게,Fade what hides you
