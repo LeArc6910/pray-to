@@ -10,8 +10,13 @@ namespace Game.Client
         // The widest a piece may be: a phone's long side at the game's zoom is some 400 to 480 pixels.
         public const int Widest = 448;
 
-        // A wide piece's size, in steps of eight below 160 and sixteen above.
-        public static int Wide(float diameter) => diameter < 160 ? Math.Max(8, 8 * (int)Math.Round(diameter / 8)) : Math.Min(Widest, 16 * (int)Math.Round(diameter / 16));
+        // A wide piece's size, in steps of eight below 160, sixteen to 256 and thirty-two above: each size is a picture to
+        // draw and keep, and at that width a wave opens so fast that no eye counts its steps.
+        public static int Wide(float diameter)
+        {
+            int step = diameter < 160 ? 8 : diameter < 256 ? 16 : 32;
+            return Math.Clamp(step * (int)Math.Round(diameter / step), 8, Widest);
+        }
 
         // A veil's colour: frames 0 to 3 the ramp's, dark to core, 4 its night (the ramp's darkest, sunk).
         public static Rgba VeilColour(FxRamp ramp, int frame)
@@ -22,7 +27,7 @@ namespace Game.Client
         }
 
         // One pixel at a strength from nought to one, in six steps run together by the pattern.
-        static void Soft(PixelImage image, int x, int y, Rgba colour, float level)
+        internal static void Soft(PixelImage image, int x, int y, Rgba colour, float level)
         {
             if (level <= 0 || x < 0 || y < 0 || x >= image.Width || y >= image.Height) return;
             float steps = Math.Min(1, level) * 6;
@@ -31,10 +36,10 @@ namespace Game.Client
         }
 
         // Which of the five colours by how far from the heart (0 to 1), the borders run together by the pattern.
-        static Rgba Shade5(Rgba[] r, float dim, int x, int y)
+        internal static Rgba Shade5(Rgba[] r, float dim, int x, int y)
         {
             float at = Math.Max(0, dim) * 5;
-            int i = (int)at + (Thin(x, y, (at - (int)at) * 1.6f - 0.6f) ? 1 : 0);
+            int i = (int)at + (Thin(x, y, (at - (int)at) * 1.3f - 0.3f) ? 1 : 0);
             return r[Math.Min(4, i)];
         }
 
@@ -144,15 +149,19 @@ namespace Game.Client
 
         static PixelImage Billow(Rgba[] r, int width, int frame)
         {
-            int variant = frame & 3, worn = frame >> 2 & 3, tall = width * 6 / 10, count = 12 + width / 24;
+            int variant = frame & 3, worn = frame >> 2 & 3, tall = width * 6 / 10, count = 18 + width / 16;
             bool lit = (frame & 16) != 0;
             var image = new PixelImage(width, tall);
             var lump = new (float X, float Y, float R)[count];
+            // Big lumps behind along the crown, small ones in front and below: a heap, not a row.
             for (int i = 0; i < count; i++)
             {
-                float along = (i + 0.5f) / count * 2 - 1, crown = (float)Math.Sqrt(1 - along * along);
-                float size = tall * (0.16f + 0.2f * crown) * (0.75f + 0.5f * Noise(i, variant, 211));
-                lump[i] = (width / 2f + along * (width / 2f - tall * 0.2f), tall * (0.54f + 0.34f * crown * (Noise(i, variant, 212) - 0.62f)), size);
+                bool back = i < count / 3;
+                int row = back ? i : i - count / 3, all = back ? count / 3 : count - count / 3;
+                float along = (row + 0.2f + 0.6f * Noise(i, variant, 215)) / all * 2 - 1, crown = (float)Math.Sqrt(Math.Max(0, 1 - along * along));
+                float size = tall * (back ? 0.17f + 0.17f * crown : 0.1f + 0.11f * crown) * (0.8f + 0.45f * Noise(i, variant, 211));
+                float high = back ? 0.52f - 0.2f * crown : 0.6f + 0.26f * crown * (Noise(i, variant, 212) * 1.7f - 0.75f);
+                lump[i] = (width / 2f + along * (width / 2f - size), Math.Clamp(tall * high, size, tall - size), size);
             }
             for (int y = 0; y < tall; y++)
             {
@@ -165,7 +174,7 @@ namespace Game.Client
                         if (far >= 1) continue;
                         float up = (float)Math.Sqrt(1 - far);
                         inside = Math.Max(inside, up);
-                        up = up * one.R + one.Y * 0.35f;
+                        up = up * one.R + one.Y * 0.9f;
                         if (up > high) { high = up; nx = u; ny = v; }
                     }
                     if (high < 0) continue;
