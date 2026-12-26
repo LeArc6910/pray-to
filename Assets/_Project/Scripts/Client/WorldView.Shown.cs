@@ -24,6 +24,7 @@ namespace Game.Client
         readonly List<SpriteRenderer> _corpseViews = new List<SpriteRenderer>();
         SpriteRenderer _timeVeil;
         float _veil;
+        FxBy _veilBy;
 
         // For the playtests: what is drawn now, and the brief marks seen since the start.
         public int StandingShown { get; private set; }
@@ -63,6 +64,7 @@ namespace Game.Client
                     case ShownKind.TimeStop:
                         standing++;
                         stopped = true;
+                        _veilBy = mine ? FxBy.Mine : FxBy.Ally;
                         Again(mark, at, SkillFx.MarkTimeStop, FxRamp.Sand, mine);
                         break;
                     case ShownKind.Smoke:
@@ -174,7 +176,8 @@ namespace Game.Client
         {
             string key = mark.Serial != 0 ? "s" + mark.Serial : $"{(int)mark.Kind}:{mark.Subject}:{Mathf.RoundToInt(mark.At.X * 4)}:{Mathf.RoundToInt(mark.At.Y * 4)}";
             if (!Due(key, SkillFx.MarkSeconds) || !Feel.SkillFx) return;
-            AddFx(FxProgram.Cast, skill, at, new FxContext { Radius = mark.Radius * Sprites.PixelsPerUnit, Main = ramp }, mine);
+            var fx = AddFx(FxProgram.Cast, skill, at, new FxContext { Radius = mark.Radius * Sprites.PixelsPerUnit, Main = ramp }, mine);
+            if (fx != null) fx.Floor = StandingFloor;
         }
 
         // A mark over a body's head, following it. False when the body is not in view.
@@ -183,8 +186,16 @@ namespace Game.Client
             var body = Find(mark.Subject);
             if (body?.Root == null) return false;
             if (Due((int)mark.Kind + "/" + mark.Subject, SkillFx.MarkSeconds) && Feel.SkillFx)
-                AddFx(FxProgram.Cast, skill, body.Position - new Vector3(0, body.Feet, 0),
+            {
+                var fx = AddFx(FxProgram.Cast, skill, body.Position - new Vector3(0, body.Feet, 0),
                     new FxContext { Main = ramp, Lift = (body.Feet + body.Top) * Sprites.PixelsPerUnit + 2 }, mark.Subject == _client.PlayerId, body);
+                if (fx != null)
+                {
+                    fx.Floor = StandingFloor;
+                    // Over a monster: whoever put it there is not named, so the nearest player's.
+                    if (body.Kind != BodyKind.Player) fx.By = ByNearest(body.Position);
+                }
+            }
             return true;
         }
 
@@ -215,7 +226,7 @@ namespace Game.Client
             _timeVeil.enabled = _veil > 0;
             var camera = _camera.transform.position;
             _timeVeil.transform.localPosition = new Vector3(camera.x, camera.y, 0) - _root.transform.position;
-            _timeVeil.color = new Color(VeilColor.r, VeilColor.g, VeilColor.b, _veil * (0.85f + 0.15f * Mathf.Sin(Time.time * 2)));
+            _timeVeil.color = new Color(VeilColor.r, VeilColor.g, VeilColor.b, _veil * (0.85f + 0.15f * Mathf.Sin(Time.time * 2)) * InkOf(_veilBy));
         }
     }
 }

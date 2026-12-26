@@ -16,6 +16,8 @@ namespace Game.Client
         Ice,
         // The knight of embers: a tongue of fire that wavers and lies back along the way it came.
         Flame,
+        // The red dragon: three claws side by side, the middle one longest, torn at their ends.
+        Claw,
     }
 
     // The strokes, drawn along +x (Line) or bent round an arc centred on +x (Arc), in white and greys for the view to
@@ -66,6 +68,7 @@ namespace Game.Client
                 case BossStroke.Spear: return Spear(x, v, length);
                 case BossStroke.Ice: return Ice(x, v, u);
                 case BossStroke.Flame: return Flame(x, v, u);
+                case BossStroke.Claw: return Claw(x, v, u);
                 default: return Echo(x, v, u);
             }
         }
@@ -160,6 +163,20 @@ namespace Game.Client
             float wide = (up >= 0 ? lick : 2.4f + 1.1f * (float)Math.Sin(x * 0.33f + 1)) * full, off = Math.Abs(up);
             if (off > wide + 0.2f) return Rgba.Clear;
             return Shade(off / Math.Max(1, wide), x, v);
+        }
+
+        static Rgba Claw(float x, float v, float u)
+        {
+            for (int k = -1; k <= 1; k++)
+            {
+                // The outer two start later and end sooner, and lean in towards the middle one's end.
+                float from = k == 0 ? 0 : 0.1f, to = k == 0 ? 1 : 0.86f;
+                if (u <= from || u >= to) continue;
+                float own = (u - from) / (to - from), middle = k * (6.1f - 1.6f * own), full = own < 0.16f ? own / 0.16f : (float)Math.Pow((1 - own) / 0.84f, 0.7);
+                float wide = 2.1f * full + 0.3f * Noise((int)(x / 5), 31 + k), off = Math.Abs(v - middle);
+                if (off <= wide) return Shade(off / Math.Max(1, wide), x, v);
+            }
+            return Rgba.Clear;
         }
     }
 }

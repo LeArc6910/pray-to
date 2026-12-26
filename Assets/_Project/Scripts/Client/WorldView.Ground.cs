@@ -305,6 +305,8 @@ namespace Game.Client
                 if (DrawKnightSlab(prop)) continue;
                 // The ore in the vein eater's belly goes round him (WorldView.VeinEater.cs).
                 if (prop.Kind == PropKind.Lode) continue;
+                // The red dragon's parts are drawn on it (WorldView.RedDragon.Beats.cs).
+                if (DrawDragonProp(prop)) continue;
                 // The lava titan's boulders (WorldView.LavaTitan.Rocks.cs).
                 if (DrawTitanStone(prop)) continue;
                 // The cave warden's pillars (WorldView.Warden.Pillars.cs).
@@ -464,9 +466,13 @@ namespace Game.Client
                     if (gone.Kind == PropKind.Pillar && stunned) Hear(Sound.CoreExposed, at, 0.9f);
                 }
                 _propsKnown.Remove(id);
+                _markBy.Remove(id);
             }
             ClearTitanStones();
         }
+
+        // Whose each trap and spring is (the snapshot does not say: the player nearest to it when first seen).
+        readonly Dictionary<int, FxBy> _markBy = new Dictionary<int, FxBy>();
 
         // A trap or a spring a player laid: flat under everyone, a spring stretched to its reach, faded in.
         void DrawGroundMark(PropState prop)
@@ -479,7 +485,10 @@ namespace Game.Client
                 sprite.sortingOrder = snare ? 33 : 32;
                 _propSprites[prop.Id] = sprite;
                 _propsKnown[prop.Id] = (Time.time, prop.Kind, prop.Position, prop.Health, -1);
+                _markBy[prop.Id] = ByNearest(new Vector3(prop.Position.X, prop.Position.Y, 0));
             }
+            // Thinned with the effects of whoever laid it, never away: one stands in a spring and keeps to a trap.
+            sprite.color = new Color(1, 1, 1, InkOf(_markBy.TryGetValue(prop.Id, out var by) ? by : FxBy.Mine, StandingFloor));
             int frame = Mathf.FloorToInt(Time.time * (snare ? 3 : 5) + prop.Id) % GroundArt.Frames;
             sprite.sprite = MarkSprite(snare, holy, frame);
             sprite.transform.localPosition = new Vector3(prop.Position.X, prop.Position.Y, 0);

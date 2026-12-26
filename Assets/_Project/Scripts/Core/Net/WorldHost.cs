@@ -982,7 +982,7 @@ namespace Game.Core
             var defense = new DefenseState(World.DefenseLevel, World.DefendedToday, defending?.Level ?? 0, defending?.Wave ?? 0, defending?.MonstersLeft ?? 0,
                 defending == null ? 0 : (int)Math.Ceiling(defending.StoneHealth / defending.MaxStoneHealth * 100));
             var props = World.Props.Where(p => InView(p.Position, p.Radius))
-                .Select(p => new PropState(p.Id, p.Kind, p.Position, p.Radius, p.Breakable ? (byte)Math.Clamp((int)MathF.Ceiling(p.Health / p.MaxHealth * 255), 0, 255) : (byte)255,
+                .Select(p => new PropState(p.Id, p.Kind, p.Position, p.Radius, p.Kind == PropKind.Limb ? (byte)MathF.Ceiling(p.Health * 255) : p.Breakable ? (byte)Math.Clamp((int)MathF.Ceiling(p.Health / p.MaxHealth * 255), 0, 255) : (byte)255,
                     World.PropMark(p, viewer)))
                 .Concat(World.GroundMarks().Where(m => InView(m.At, m.Radius))
                     .Select(m => new PropState(m.Id, m.Kind, m.At, m.Radius, 255, m.Mark)))

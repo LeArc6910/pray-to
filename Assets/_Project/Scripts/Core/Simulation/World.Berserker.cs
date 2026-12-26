@@ -296,7 +296,7 @@ namespace Game.Core
             }
             foreach (var boss in _bosses)
             {
-                if (boss.IsDead || !Combat.InArc(player.Position, player.Facing, boss.Position, boss.Definition.Radius, reach, arc)) continue;
+                if (boss.IsDead || !Combat.InArc(player.Position, player.Facing, boss.Meet(player.Position, player.Facing), boss.Definition.Radius, reach, arc)) continue;
                 float before = boss.Health;
                 HitBoss(player, boss, damage, critical, tags, cause);
                 struck.Add((boss.Id, (int)MathF.Round(before - Math.Max(0, boss.Health))));
@@ -377,18 +377,18 @@ namespace Game.Core
                 float width = player.RadiusOf(skill);
                 var enemy = _enemies.Where(e => !e.IsDead && !e.Away && Combat.DistanceToSegment(e.Position, player.Position, end) <= width + e.Definition.Radius)
                     .OrderBy(e => Vec2.Distance(e.Position, player.Position)).FirstOrDefault();
-                var boss = _bosses.Where(b => !b.IsDead && Combat.DistanceToSegment(b.Position, player.Position, end) <= width + b.Definition.Radius)
+                var boss = _bosses.Where(b => !b.IsDead && Combat.DistanceToSegment(b.MeetLine(player.Position, end), player.Position, end) <= width + b.Definition.Radius)
                     .OrderBy(b => Vec2.Distance(b.Position, player.Position)).FirstOrDefault();
-                if (boss != null && (enemy == null || Vec2.Distance(boss.Position, player.Position) < Vec2.Distance(enemy.Position, player.Position)))
+                if (boss != null && (enemy == null || Vec2.Distance(boss.Meet(player.Position), player.Position) < Vec2.Distance(enemy.Position, player.Position)))
                 {
                     // A boss does not come: the berserker goes to it.
                     var start = player.Position;
                     var doors = DoorsFor(player);
                     float stop = boss.Definition.Radius + PlayerRadius + 0.2f;
-                    for (int guard = 0; guard < 200 && Vec2.Distance(player.Position, boss.Position) > stop; guard++)
+                    for (int guard = 0; guard < 200 && Vec2.Distance(player.Position, boss.Meet(player.Position)) > stop; guard++)
                     {
-                        var toward = (boss.Position - player.Position).Normalized;
-                        var next = Collision.Move(Map, player.Position, PlayerRadius, toward * Math.Min(DashStep, Vec2.Distance(player.Position, boss.Position) - stop), passable: doors);
+                        var toward = (boss.Meet(player.Position) - player.Position).Normalized;
+                        var next = Collision.Move(Map, player.Position, PlayerRadius, toward * Math.Min(DashStep, Vec2.Distance(player.Position, boss.Meet(player.Position)) - stop), passable: doors);
                         if (Vec2.Distance(next, player.Position) < 1e-4f) break;
                         player.Position = next;
                     }
@@ -452,7 +452,7 @@ namespace Game.Core
             }
             foreach (var boss in _bosses)
             {
-                if (boss.IsDead || Combat.DistanceToSegment(boss.Position, start, end) > halfWidth + boss.Definition.Radius) continue;
+                if (boss.IsDead || Combat.DistanceToSegment(boss.MeetLine(start, end), start, end) > halfWidth + boss.Definition.Radius) continue;
                 HitBoss(player, boss, damage, critical, tags, cause);
             }
         }
