@@ -1475,6 +1475,7 @@ namespace Game.Client
             DrawPlagueGround();
             DrawApostleCourt();
             DrawDragonCrater();
+            DrawHydraLakebed();
             DrawVoidSea();
             DrawDreamHall();
             UpdateBelly(Time.deltaTime);
@@ -4580,6 +4581,7 @@ namespace Game.Client
             if (lair?.Gate.Lair?.Id == MarshalId) return ArenaKind.Rot;
             if (lair?.Gate.Lair?.Id == ApostleId) return ArenaKind.Sanctum;
             if (lair?.Gate.Lair?.Id == DragonId) return ArenaKind.Crater;
+            if (lair?.Gate.Lair?.Id == LakebedOf) return ArenaKind.Lakebed;
             return null;
         }
 
