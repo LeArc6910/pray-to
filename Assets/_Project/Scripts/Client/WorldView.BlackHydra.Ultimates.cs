@@ -39,18 +39,21 @@ namespace Game.Client
             return 2;
         }
 
+        // One of the waves two mouths let go at once, not those that go round one after the other.
+        bool HydraTwoMouths(in HazardState wave) => wave.Shape == HazardShape.Cone && BlowOf(wave).Boss == HydraId && BeatOf(wave)?.Id == "wave";
+
         // The head whose mouth stays shut for the wave that comes next: one still on, and no wave goes out its way.
         int HydraShuts(Body body, Hydra hydra)
         {
             if (body.BossAttack?.Id != "mother_tide") return -1;
             int next = int.MaxValue, seen = 0;
             foreach (var other in _client.Hazards())
-                if (other.State.Shape == HazardShape.Cone && BlowOf(other.State).Boss == HydraId) next = Mathf.Min(next, other.State.TicksLeft);
+                if (HydraTwoMouths(other.State)) next = Mathf.Min(next, other.State.TicksLeft);
             if (next == int.MaxValue) return -1;
             foreach (var other in _client.Hazards())
             {
                 var state = other.State;
-                if (state.Shape != HazardShape.Cone || BlowOf(state).Boss != HydraId || state.TicksLeft - next > 2) continue;
+                if (!HydraTwoMouths(state) || state.TicksLeft - next > 2) continue;
                 for (int i = 0; i < World.HydraHeads; i++)
                 {
                     var way = hydra.OnScreen(HydraThird(i)).normalized;
@@ -101,7 +104,7 @@ namespace Game.Client
         // down, longer each second. Then it is there, and the lake goes to rings.
         sealed class HydraMirror : HydraPlace
         {
-            const float Lands = 8.7f, Struck = 1.1f, BeastFeet = 1.2f;
+            const float Lands = 12.5f, Struck = 1.1f, BeastFeet = 1.2f;
             readonly List<SpriteRenderer> _rings = new List<SpriteRenderer>(), _swells = new List<SpriteRenderer>(), _pillars = new List<SpriteRenderer>();
             SpriteRenderer _beast;
             float _gone = -1;
@@ -112,7 +115,7 @@ namespace Game.Client
             public override int Song => 1;
             public override bool Last(BossBeat beat) => beat.Id == "fall";
             // The downpour is over the whole of it: a surge as wide would hide where the next one leaves off.
-            public override bool Own(BossBeat beat) => beat.Id == "eye" || beat.Id == "eye2";
+            public override bool Own(BossBeat beat) => beat.Id == "eye" || beat.Id == "eye2" || beat.Id == "back";
 
             protected override NameCut Cut { get; } = new NameCut
             {
@@ -223,7 +226,7 @@ namespace Game.Client
             public override int Song => 2;
             public override bool Last(BossBeat beat) => beat.Id == "last";
             // Walls of water of their own (HydraTide), and the ebb goes the other way.
-            public override bool Own(BossBeat beat) => beat.Id == "wave" || beat.Id == "wave2" || beat.Id == "ebb";
+            public override bool Own(BossBeat beat) => beat.Id == "wave" || beat.Id == "round" || beat.Id == "ebb";
 
             protected override NameCut Cut { get; } = new NameCut
             {
@@ -258,7 +261,7 @@ namespace Game.Client
                 if (strength > 0 && !over)
                     foreach (var view in View._client.Hazards())
                     {
-                        if (view.State.Shape != HazardShape.Cone || view.Progress >= 1 || View.SceneOf(view.State) != this) continue;
+                        if (!View.HydraTwoMouths(view.State) || view.Progress >= 1 || View.SceneOf(view.State) != this) continue;
                         if (view.Progress > next) (next, wave) = (view.Progress, view.State);
                     }
                 Vector2 one = default, two = default;

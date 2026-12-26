@@ -136,6 +136,18 @@ namespace Game.Client
             return at;
         }
 
+        // Whose third of the round that wave goes out over.
+        static int HydraMouthOf(Hydra hydra, in HazardState wave)
+        {
+            if (hydra == null) return -1;
+            for (int i = 0; i < World.HydraHeads; i++)
+            {
+                var way = hydra.OnScreen(HydraThird(i)).normalized;
+                if (way.x * wave.Direction.X + way.y * wave.Direction.Y > 0.6f) return i;
+            }
+            return -1;
+        }
+
         // The nth head of those there still are, as its body counts them.
         static int HydraStanding(Hydra hydra, int nth)
         {
@@ -184,7 +196,7 @@ namespace Game.Client
                 case "drop": case "drip": case "drip2": case "chase":
                     _bossDraws.Add((BossFx.HydraDropping, c, at));
                     break;
-                case "fall":
+                case "fall": case "crash":
                     c.Big = true;
                     _bossDraws.Add((BossFx.HydraDropping, c, at));
                     Fills(-1);
@@ -208,12 +220,13 @@ namespace Game.Client
                     c.Width = hazard.Width * Ppu;
                     _bossDraws.Add((BossFx.HydraTugging, c, at));
                     break;
-                case "wave": case "wave2":
+                case "wave":
                     if (hazard.Shape != HazardShape.Cone) break;
                     Fills(-1);
                     HydraKeepsDry(body, hazard, progress);
                     break;
-                case "ebb": Fills(-1); break;
+                case "round": Fills(HydraMouthOf(hydra, hazard)); break;
+                case "ebb": case "back": Fills(-1); break;
                 case "eye": case "eye2":
                     // Where it will not rain: two are marked at times, so the one that ends with this.
                     if (_hydraEyes.ContainsKey(hazard.Id)) break;
@@ -512,7 +525,7 @@ namespace Game.Client
                     Say(Sound.HydraDrip, at, 0.8f);
                     Jolt(0.18f);
                     break;
-                case "fall":
+                case "fall": case "crash":
                     Column(0, true);
                     Round(0, 0, true);
                     Pool(size);
@@ -527,14 +540,14 @@ namespace Game.Client
                     Say(Sound.HydraWave, at);
                     Jolt(0.4f, 0.05f);
                     break;
-                case "wave": case "wave2":
+                case "wave": case "round":
                     c.Width = wide;
                     AddBossFx(BossFx.HydraTide, at, c);
                     Say(Sound.HydraWave, at);
                     ScreenFlash(Faded(HydraDeep, 0.22f), 0.2f);
                     Jolt(0.5f, 0.06f);
                     return true;
-                case "ebb":
+                case "ebb": case "back":
                     Round(wide, 1, true);
                     Say(Sound.HydraEbb, at);
                     Jolt(0.3f);

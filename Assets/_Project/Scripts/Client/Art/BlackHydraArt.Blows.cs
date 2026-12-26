@@ -91,9 +91,9 @@ namespace Game.Client
                 case "yank": Yanks(land, aimed ? way : 120 * _nth); break;
                 case "eye": case "eye2": if (_nth == 0) Wakes(land, run); break;
                 case "drip": case "drip2": if (_nth == 0) Drips(land, run); break;
-                case "fall": case "last": if (_nth == 0) Bursts(land, beat == "fall"); break;
-                case "ebb": if (_nth == 0) Draws(land); break;
-                case "wave": case "wave2":
+                case "fall": case "crash": case "last": if (_nth == 0) Bursts(land, beat != "last"); break;
+                case "ebb": case "back": if (_nth == 0) Draws(land); break;
+                case "wave": case "round":
                     if (Clock < _rose + 2.5f) { if (_nth == 0) Slams(land, 0.7f); }
                     else Waves(land, aimed, way);
                     break;

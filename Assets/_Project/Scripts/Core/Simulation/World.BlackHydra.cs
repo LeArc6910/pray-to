@@ -90,6 +90,8 @@ namespace Game.Core
             Vec2 _from, _to;
             long _sinks = -1, _there = -1, _rises = -1;
             float _turn;
+            // Which way round the mouths follow one another in the tide.
+            int _spin = 1;
             bool _set_up;
 
             public float LeftOf(HydraHead head) => _heads[(int)head].Left;
@@ -319,6 +321,7 @@ namespace Game.Core
                 {
                     var from = target == null ? Boss.BodyWay : target.Position - Boss.Home;
                     _way = from.LengthSquared > 0.25f ? from.Normalized : Boss.BodyWay;
+                    _spin = World._random.Next(2) * 2 - 1;
                     int last = -1;
                     for (int i = 0; i < 8; i++)
                     {
@@ -400,8 +403,15 @@ namespace Game.Core
                         return One(Boss.Position, way);
 
                     case BlackPillar:
+                        if (own >= 0)
+                        {
+                            if (own == 0) _aim = way;
+                            return One(Reach(Seen(own, beat, target)), way);
+                        }
                         if (Is(beat, "eye"))
                         {
+                            // It walks on from where one is after the bites.
+                            if (Is(beat, "eye2") && run == 0) _eye = target.Position;
                             NextEye();
                             return One(Boss.Home, way);
                         }
@@ -409,7 +419,11 @@ namespace Game.Core
 
                     case MotherTide:
                     {
-                        int shut = _shut[(run + (Is(beat, "wave2") ? 3 : 0)) % _shut.Count];
+                        // One mouth after another, all round: from the side one was safe on, so one goes in behind it.
+                        if (Is(beat, "round")) return Standing().Where(i => i == (_shut[2] + _spin * run + 15) % HydraHeads).Select(i => new DeviceSpot(Boss.Home, Third(i))).ToList();
+                        // A road for each, and then between where those were.
+                        if (Is(beat, "yank")) return Standing().Select(i => new DeviceSpot(Boss.Home, Turned(Third(i), run == 0 ? 40 : -20))).ToList();
+                        int shut = _shut[run % _shut.Count];
                         return Standing().Where(i => i != shut).Select(i => new DeviceSpot(Boss.Home, Third(i))).ToList();
                     }
                 }
@@ -438,7 +452,7 @@ namespace Game.Core
             public override void Laid(Hazard hazard, BossBeat beat, int run)
             {
                 int own = HeadOf(beat);
-                if (own >= 0 && (Boss.Attack?.Id == HydraBite || Boss.Attack?.Id == HydraQuarrel)) Dart(own, hazard.Position, hazard.ResolveTick, 0.75f);
+                if (own >= 0 && (Boss.Attack?.Id == HydraBite || Boss.Attack?.Id == HydraQuarrel || Boss.Attack?.Id == BlackPillar)) Dart(own, hazard.Position, hazard.ResolveTick, 0.75f);
                 if (Boss.Attack?.Id == HydraDive && Is(beat, "hole"))
                     for (int i = 0; i < HydraHeads; i++)
                         if (Vec2.Distance(_holes[i], hazard.Position) < 0.1f) Dart(i, hazard.Position, hazard.ResolveTick, 9);

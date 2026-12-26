@@ -228,8 +228,8 @@ namespace Game.Core.Tests
                     else if (beat.Id.StartsWith("wave")) open++;
                 }
             });
-            if (id == World.BlackPillar) Assert.AreEqual(6, waves);
-            else Assert.AreEqual(12, open, "two of three, six times");
+            if (id == World.BlackPillar) Assert.AreEqual(5, waves);
+            else Assert.AreEqual(6, open, "two of three, three times");
         }
 
         [Test]
