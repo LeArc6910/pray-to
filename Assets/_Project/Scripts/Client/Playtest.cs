@@ -374,7 +374,8 @@ namespace Game.Client
                     return null;
                 case "fxalpha":
                     // fxalpha <mine|ally> <0..100>: how strongly this player's or the others' effects are drawn, as the
-                    // settings page has it (Settings.MyFx, WorldView.FxInk).
+                    // settings keep it (Settings.MyFx, WorldView.FxInk): the strength, so the settings page's
+                    // transparency is 100 less this.
                     if (words[1] == "mine") Settings.MyFx = Int(words[2]);
                     else if (words[1] == "ally") Settings.AllyFx = Int(words[2]);
                     else return $"no effects of '{words[1]}'";

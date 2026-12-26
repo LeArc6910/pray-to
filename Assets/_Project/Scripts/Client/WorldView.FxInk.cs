@@ -7,7 +7,7 @@ namespace Game.Client
     // world's), which is never thinned.
     enum FxBy : byte { None, Mine, Ally }
 
-    // ---- How strongly the players' own effects are drawn (Settings.MyFx and AllyFx, Docs/SkillEffects.md 진하기
+    // ---- How strongly the players' own effects are drawn (Settings.MyFx and AllyFx, Docs/SkillEffects.md 투명도
     // 설정): so a boss's warning can be read under a storm of skills. On this screen only: nothing is sent and nothing
     // in Core knows of it. Everything a player's fighting draws is laid through here: the skills' pieces by
     // EmitPlayerFx, and what an event throws up (flashes, rings, blasts, sparks) by remembering whose event it was
