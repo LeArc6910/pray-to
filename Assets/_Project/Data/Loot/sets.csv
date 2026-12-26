@@ -75,3 +75,7 @@ colossus,왕국 거신,2,Armor+20%;MaxHealth+8%
 colossus,,3,,thorns:90;block_reflect:3,storm_caller,Lightning:Damage+30%;MaxHealth+10%
 old_throne,옛 왕좌,2,Damage+10%;MaxHealth+6%
 old_throne,,3,,vs_burning:20;low_health:40/40/0,fire_mage,Fire:Damage+30%;MaxHealth+10%
+red_star,붉은 별,2,Fire:Damage+16%;MaxHealth+8%
+red_star,,3,Fire:Damage+24%;CritChance+6,vs_burning:35
+black_water,검은 물,2,Cold:Damage+16%;MaxHealth+8%
+black_water,,3,Cold:Damage+24%;CritChance+6,vs_chilled:35

@@ -206,8 +206,8 @@ namespace Game.Core
                 if (!enemy.IsDead && !enemy.Away && Vec2.Distance(enemy.Position, player.Position) <= skill.Range + enemy.Definition.Radius)
                     near.Add((enemy.Id, enemy.Position, enemy.Afflictions, Vec2.Distance(enemy.Position, spot)));
             foreach (var boss in _bosses)
-                if (!boss.IsDead && boss.State != BossState.Dormant && Vec2.Distance(boss.Position, player.Position) <= skill.Range + boss.Definition.Radius)
-                    near.Add((boss.Id, boss.Position, boss.Afflictions, Vec2.Distance(boss.Position, spot)));
+                if (!boss.IsDead && boss.State != BossState.Dormant && Vec2.Distance(boss.Meet(player.Position), player.Position) <= skill.Range + boss.Definition.Radius)
+                    near.Add((boss.Id, boss.Meet(spot), boss.Afflictions, Vec2.Distance(boss.Meet(spot), spot)));
             if (near.Count == 0) return;
             int count = MultiMarking(player) ? MultiMarks : 1;
             player.MarkTargets.Clear();
@@ -259,7 +259,7 @@ namespace Game.Core
             }
             foreach (var boss in _bosses)
             {
-                if (boss.IsDead || Vec2.Distance(boss.Position, trap.Position) > radius + boss.Definition.Radius) continue;
+                if (boss.IsDead || Vec2.Distance(boss.Meet(trap.Position), trap.Position) > radius + boss.Definition.Radius) continue;
                 if (mark) AddMark(owner, boss.Id, boss.Afflictions, Afflictions.MaxMark, Ticks(MarkSeconds));
                 HitBoss(owner, boss, trap.Damage, trap.Critical, tags, cause);
             }
@@ -277,7 +277,7 @@ namespace Game.Core
                     continue;
                 }
                 bool stepped = _enemies.Any(e => !e.IsDead && !e.Away && Vec2.Distance(e.Position, trap.Position) <= SnareReach + e.Definition.Radius)
-                    || _bosses.Any(b => !b.IsDead && b.State != BossState.Dormant && Vec2.Distance(b.Position, trap.Position) <= SnareReach + b.Definition.Radius);
+                    || _bosses.Any(b => !b.IsDead && b.State != BossState.Dormant && Vec2.Distance(b.Meet(trap.Position), trap.Position) <= SnareReach + b.Definition.Radius);
                 if (!stepped) continue;
                 _snares.RemoveAt(i);
                 SpringTrap(owner, trap);
