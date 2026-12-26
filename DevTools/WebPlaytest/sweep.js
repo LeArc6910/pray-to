@@ -8723,7 +8723,7 @@ async function bosscall(browser) {
 }
 
 // A gimmick's steps done one after another while the boss sleeps: here the queen given "light:2>plates:3:order" by the
-// playtest (no shipped arena has one yet). Lamps lit by [켜기] (a click on the PC, a tap on the phone), then plates
+// playtest (no shipped arena has one yet), told everything (guidance arrow: without it the order is asked of people, clues). Lamps lit by [켜기] (a click on the PC, a tap on the phone), then plates
 // stepped on in the order shown over them; one out of turn puts them out; the last wakes her. The HUD says the step.
 async function gimmick(browser) {
   for (const [name, profile] of [['pc', Profiles.pc], ['phone', Profiles.phone]]) {
@@ -8731,7 +8731,7 @@ async function gimmick(browser) {
     const game = await open(browser, run, profile, url);
     await game.startSolo();
     await game.wait(1200);
-    await game.send('equip void_sword void_helmet void_armor void_boots; bosses wake; boss crystal_queen gimmick light:2>plates:3:order; heal; clear; goto arena crystal_queen');
+    await game.send('equip void_sword void_helmet void_armor void_boots; bosses wake; guidance arrow; boss crystal_queen gimmick light:2>plates:3:order; heal; clear; goto arena crystal_queen');
     await game.wait(1500);
     let s = await game.state();
     check(s.wakeRule === 'Gimmick' && s.gimmickStep === 0 && s.gimmickThings === 2, `${name}: 첫 걸음, 등불 둘 (${s.wakeRule}, 걸음 ${s.gimmickStep}, ${s.gimmickThings}개)`);
@@ -8944,6 +8944,113 @@ async function clues(browser) {
   check(s.gimmickOrderShown === 4, `화살표 모드: 묻지 않아도 순서 번호 (${s.gimmickOrderShown}, ${c.over})`);
   await game.shot('clues-arrow-pc', '화살표 모드: 순서 번호와 답이 담긴 안내');
   await game.send('guidance rumor');
+  await game.context.close();
+}
+
+// The clues of every other boss (Docs/StoryReview.md 7절 3번): with its step taken the quest list names who to ask and not
+// the way, and the line over the sleeping boss says what is seen.
+async function cluesall(browser) {
+  note('\n## 보스를 불러내는 단서: 나머지 보스 (pc)\n');
+  const game = await open(browser, run, Profiles.pc, url);
+  await game.startSolo();
+  await game.wait(1200);
+  await game.send('still; guidance rumor; heal; clear; xp 2000000; equip void_sword void_helmet void_armor void_boots; bosses wake; skiptalk');
+  await game.wait(800);
+  // [boss, its step, the two to ask, the line over it asleep (none: it fights at once), what must not be told yet]
+  const all = [
+    ['cave_warden', 2, ['촌장', '레온'], /문양/, /밟/], ['crystal_queen', 6, ['가르', '우르'], /잠잠한 수정 첨탑 넷/, /울리|깨면/],
+    ['antlion', 16, ['브렌', '도르'], /빈 받침/, /받침에|올려/], ['mad_general', 20, ['우르', '레온'], /진영 한가운데/, /이기|부수/],
+    ['tide_serpent', 34, ['이다', '마렌'], /등불|불/, /켜면|켜라/], ['lava_titan', 29, ['우르', '도르'], /쐐기/, /캐/],
+    ['vein_eater', 35, ['브렌', '도르'], /광맥/, /부수/], ['shrine_samurai', 36, ['레온', '에일라'], /석등/, /켜면|종을 치/],
+    ['void_lord', 32, ['우르', '에일라'], /꺼진 공허 등불 셋/, /켜면/], ['black_knight', 37, ['레온', '카일'], /성채 한가운데를 지키는/, /이기/],
+    ['silk_mother', 39, ['에일라', '가르'], /고치/, /찢|부수/], ['plague_marshal', 41, ['가르', '카일'], null, /가장 먼/],
+    ['royal_colossus', 42, ['레온', '세라핀'], /사슬/, /끊/], ['gate_twins', 44, ['가르', '우르'], null, /가장 먼/],
+    ['hero_kyle', 45, ['루', '미나'], /텅 빈 공터/, /새벽 4시|부수/], ['old_demon_king', 47, ['루', '우르'], /기억/, /만지/],
+    ['void_devourer', 53, ['루', '에일라'], /공허 등불/, /켜면/], ['red_dragon', 59, ['에일라', '레온'], null, /가장 먼/],
+    ['black_hydra', 61, ['이다', '마렌'], null, /가장 먼/], ['fallen_apostle', 63, ['마렌', '에일라'], /꺼진 석등 여섯/, /하나씩 켜/],
+  ];
+  for (const [id, step, people, seen, secret] of all) {
+    await game.send(`heal; clear; skiptalk; journey ${step} taken`);
+    await game.wait(900);
+    let c = await game.ask(`clue ${id}`);
+    check(c.given && !c.open && c.stage === 1, `${id}: ${step}단계를 받으면 단서 찾기가 시작된다 (단계 ${c.stage})`);
+    check(/물어보자/.test(c.goals) && people.every(name => c.goals.includes(name)) && !secret.test(c.goals), `${id}: 할 일에 물어볼 사람, 방법은 없다 (${c.goals.slice(0, 260)})`);
+    if (['cave_warden', 'gate_twins', 'fallen_apostle'].includes(id)) await game.shot(`cluesall-goal-${id}`, `${id}: 할 일`);
+    if (!seen) continue;
+    await game.send(`heal; clear; goto arena ${id}`);
+    await game.wait(1300);
+    c = await game.ask(`clue ${id}`);
+    const s = await game.state();
+    check(seen.test(c.over) && !secret.test(c.over) && !s.gimmickOrderShown, `${id}: 보스 위 글은 보이는 것만, 순서 번호 없음 (${c.over}, 번호 ${s.gimmickOrderShown})`);
+    await game.shot(`cluesall-arena-${id}`, `${id}: ${c.over}`);
+  }
+
+  await game.context.close();
+}
+
+// Two of them asked through to the plain word: one of two steps, and one that fights at once.
+async function cluesasked(browser) {
+  note('\n## 보스를 불러내는 단서: 끝까지 묻기 (pc)\n');
+  const game = await open(browser, run, Profiles.pc, url);
+  await game.startSolo();
+  await game.wait(1200);
+  await game.send('still; guidance rumor; heal; clear; xp 2000000; equip void_sword void_helmet void_armor void_boots; bosses wake; skiptalk');
+  await game.wait(800);
+
+  const hear = async (person, label, words, picture) => {
+    await game.send(`clear; heal; goto person ${person}`);
+    await game.wait(1000);
+    await game.press(new RegExp(`${label}.*말하기`));
+    let heard = '';
+    for (let page = 0; page < 14; page++) {
+      await game.wait(300);
+      heard += ` ${await game.allText()}`;
+      if (!(await game.press('다음', undefined, { quiet: true }))) break;
+    }
+    if (picture) await game.shot(`cluesall-talk-${picture}`, `${label}의 말`);
+    if (!(await game.press('알겠다', undefined, { quiet: true }))) await game.press('닫기', undefined, { quiet: true });
+    await game.wait(500);
+    check(words.test(heard), `${label}의 말 (${(heard.match(words) || ['없음'])[0]})`);
+  };
+  const thinks = async (id, minutes, stage, name, picture) => {
+    let c = await game.ask(`clue ${id} minutes ${minutes}`);
+    check(c.stage === stage - 1, `${id}: ${minutes}분은 아직 ${stage - 1}단계 (${c.stage})`);
+    for (let i = 0; i < 20 && !c.think; i++) {
+      await game.wait(250);
+      c = await game.ask(`clue ${id}`);
+    }
+    check(c.stage === stage && c.think.includes(name), `${id}: 시간이 차면 혼잣말 (단계 ${c.stage}, "${c.think}")`);
+    await game.shot(`cluesall-think-${picture}`, `${id}: 혼잣말 "${c.think}"`);
+    await game.wait(6000);
+  };
+
+  // Two steps: the second's things are named only once the first is done.
+  await game.send('heal; clear; skiptalk; journey 6 taken; clue crystal_queen forget');
+  await game.wait(900);
+  await hear('demon_watch', '가르', /무언가가 떨었다/, 'queen');
+  await hear('demon_elder', '우르', /알이 무사한 동안/);
+  await game.send('heal; clear; goto arena crystal_queen');
+  await game.wait(1200);
+  await thinks('crystal_queen', 9.98, 2, '가르', 'queen-2');
+  await hear('demon_watch', '가르', /모두 함께 울면/);
+  await game.send('heal; clear; goto arena crystal_queen');
+  await game.wait(1200);
+  await thinks('crystal_queen', 29.98, 3, '우르', 'queen-3');
+  await hear('demon_elder', '우르', /알 셋이 드러난다/, 'queen-3');
+
+  // One that fights at once: the time runs from the asking, wherever the player is.
+  await game.send('heal; clear; skiptalk; journey 41 taken; clue plague_marshal forget');
+  await game.wait(900);
+  await hear('demon_watch', '가르', /숲 끝에서 놓쳤다/, 'marshal');
+  await hear('hero', '카일', /제일 먼 구석/);
+  await game.send('heal; clear; goto place dawn_village');
+  await game.wait(1200);
+  await thinks('plague_marshal', 14.98, 2, '가르', 'marshal-2');
+  await hear('demon_watch', '가르', /끝까지 걸어라/);
+  await game.send('heal; clear; goto place dawn_village');
+  await game.wait(1200);
+  await thinks('plague_marshal', 29.98, 3, '우르', 'marshal-3');
+  await hear('demon_elder', '우르', /가장 먼 쪽의 버섯 숲 방/, 'marshal-3');
   await game.context.close();
 }
 
@@ -15261,7 +15368,7 @@ async function apostlestory(browser) {
 
     if (profileName === 'pc') {
       for (const [step, person, label, yes, no, what] of [
-        [32, 'hero', '카일', /우르가 그러는데/, /루가 그러는데/, '왕관을 부순 갈래의 32단계: 봉인은 우르가 알려 준다'],
+        [32, 'hero', '카일', /군주는 봉인된 제단 너머에 있어/, /루가 그러는데/, '왕관을 부순 갈래의 32단계: 루에게 들었다고 하지 않는다'],
         [42, 'queen', '세라핀', /오두막의 아이가 마왕이었군/, null, '여왕에게 숨긴 갈래의 42단계: 여왕이 언제 알았는지'],
         [46, 'hero', '카일', /여왕도 거신 때문에 루를 알게 됐지/, /너한테만 지운 비밀/, '여왕에게 숨긴 갈래의 46단계: 카일도 여왕이 안다는 것을 안다'],
         [59, 'temple_keeper', '에일라', /네게도 알려 두마/, /삼촌/, '엔딩 B의 59단계: 루시엔이 플레이어에게 쓴 편지'],
@@ -15278,7 +15385,7 @@ async function apostlestory(browser) {
     let door = await lair();
     check(door.pressed && door.lair !== 'fallen_apostle', `${profileName}: 에일라의 말을 듣기 전에는 사도의 문이 열리지 않는다 (${door.lair})`);
     await game.shot(`apostlestory-shut-${profileName}`, '말을 듣기 전: 문이 꿈쩍하지 않는다');
-    const { spoke, heard } = await hear('temple_keeper', '에일라', { words: /석등이 사도의 길/, name: 'apostlestory-talk', what: '63단계: 석등 여섯을 차례로 켜라는 말' });
+    const { spoke, heard } = await hear('temple_keeper', '에일라', { words: /내려올 길은 아직 어둡지/, name: 'apostlestory-talk', what: '63단계: 물어볼 사람만 알려 주는 말' });
     check(spoke && /지워진 신의 사도/.test(heard) && /문을 처음 연 자다/.test(heard), `${profileName}: 63단계 「검은 날개」, 엔딩 B에서는 루시엔의 편지도`);
     await game.press('알겠다');
     let s = (await game.until(t => t.journeyTaken && !t.talking, 4000)) || (await game.state());
@@ -15289,7 +15396,7 @@ async function apostlestory(browser) {
     await game.wait(500);
     const book = await game.allText();
     check(/검은 날개/.test(book), `${profileName}: [일지]에 「검은 날개」`);
-    check(/석등 여섯/.test(book), `${profileName}: [일지]의 카드에 석등 여섯을 켜라는 도움말`);
+    check(/마렌/.test(book) && /에일라/.test(book) && !/석등 여섯을/.test(book) && !/하나씩 켜/.test(book), `${profileName}: [일지]의 카드는 물어볼 사람만 말하고 석등을 켜는 법은 말하지 않는다`);
     await game.shot(`apostlestory-journal-${profileName}`, '[일지]의 할 일');
     await closeBag(game);
 
@@ -15326,7 +15433,7 @@ async function apostlestory(browser) {
   }
 }
 
-const Sections = { endings, apostlestory, fxink, menu, twins, dial, echo, swarm, devourer, hydra, dragon, apostle, shadow, gates, gimmick, clues, bosscall, bosscontrol, title, ultimate, pyromancer, cryomancer, electromancer, knightclass, rogue, samuraiclass, necromancer, druid, monk, wardenclass, bardclass, chronoclass, ranger, priest, berserker, summoner, forks, testground, hunt, harvest, zones, towns, time, difficulty, basics, first, firstphone, hour, bag, bagdrag, shopdrag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, bossplain, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, riftmachines, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, lifeskills, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall, skillrows, hints };
+const Sections = { endings, apostlestory, fxink, menu, twins, dial, echo, swarm, devourer, hydra, dragon, apostle, shadow, gates, gimmick, clues, cluesall, cluesasked, bosscall, bosscontrol, title, ultimate, pyromancer, cryomancer, electromancer, knightclass, rogue, samuraiclass, necromancer, druid, monk, wardenclass, bardclass, chronoclass, ranger, priest, berserker, summoner, forks, testground, hunt, harvest, zones, towns, time, difficulty, basics, first, firstphone, hour, bag, bagdrag, shopdrag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, bossplain, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, riftmachines, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, lifeskills, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall, skillrows, hints };
 
 (async () => {
   fs.mkdirSync(out, { recursive: true });
