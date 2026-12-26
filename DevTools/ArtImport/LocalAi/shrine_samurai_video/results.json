@@ -14,8 +14,8 @@
   ]
  },
  "overhead": {
-  "passed": false,
-  "picked": 0,
+  "passed": true,
+  "picked": 2,
   "lacking": "",
   "tries": [
    {
@@ -24,6 +24,13 @@
     "way": "첫 그림만",
     "passed": false,
     "why": "올리고 내려치는 흐름은 좋지만 끝 자세가 게임과 다르다(0.33)"
+   },
+   {
+    "no": 2,
+    "seed": 11,
+    "way": "첫 그림과 끝 그림",
+    "passed": true,
+    "why": "칼을 머리 위로 들고 한 발 내디디며 끝까지 내려친다"
    }
   ]
  },
@@ -38,6 +45,20 @@
     "way": "첫 그림과 끝 그림",
     "passed": false,
     "why": "칼을 칼집에 넣지 않고 세워 들었다가 사라진다"
+   }
+  ]
+ },
+ "enter": {
+  "passed": false,
+  "picked": 0,
+  "lacking": "",
+  "tries": [
+   {
+    "no": 1,
+    "seed": 11,
+    "way": "첫 그림과 끝 그림",
+    "passed": false,
+    "why": "한쪽 무릎을 든 채 한 발로 오래 서 있다가 발이 튄다"
    }
   ]
  }
