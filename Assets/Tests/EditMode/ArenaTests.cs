@@ -282,6 +282,7 @@ namespace Game.Core.Tests
                 [ArenaKind.Rot] = new (TileType[], int)[0], // only ever a lair (PlagueMarshalTests)
                 [ArenaKind.Sanctum] = new (TileType[], int)[0], // only ever a lair (FallenApostleTests)
                 [ArenaKind.Crater] = new (TileType[], int)[0], // only ever a lair (RedDragonTests)
+                [ArenaKind.Lakebed] = new (TileType[], int)[0], // only ever a lair (BlackHydraTests)
                 [ArenaKind.Dream] = new (TileType[], int)[0], // only ever a lair (OldDemonKingTests)
                 [ArenaKind.Web] = new[] { (new[] { TileType.Cobweb }, 60), (new[] { TileType.Cocoon }, 5), (new[] { TileType.Bones }, 3) },
             };

@@ -1072,6 +1072,7 @@ namespace Game.Client
             FreeHazardPictures();
             foreach (var whale in _whales.Values) whale.Dispose();
             foreach (var dragon in _dragons.Values) dragon.Dispose();
+            foreach (var hydra in _hydras.Values) hydra.Dispose();
         }
 
         void DrawEntities(float deltaTime)
@@ -1484,6 +1485,8 @@ namespace Game.Client
             DrawPlagueGround();
             DrawApostleCourt();
             DrawDragonCrater();
+            DrawHydraLakebed();
+            UpdateHydraLake();
             DrawVoidSea();
             DrawDreamHall();
             UpdateBelly(Time.deltaTime);
@@ -2581,7 +2584,7 @@ namespace Game.Client
                     // The striker's weapon kind's feel (WeaponFeel): a heavy one knocks further, stops longer, shakes more.
                     var blowFeel = hitter != null && hitter.Kind == BodyKind.Player ? WeaponFeel.Of(hitter.Gear.Style) : WeaponFeel.Sword;
                     // The number pops, leans away from the blow and stands beside the others off the same body (E7).
-                    AddNumber(target.Id == DragonId ? DragonMet(target, new Vector2(e.Direction.X, e.Direction.Y)) : target.Position, e.Target, e.Critical && !guarded ? e.Amount + "!" : e.Amount.ToString(), color, (e.Critical || heavy) && !guarded,
+                    AddNumber(target.Id == DragonId ? DragonMet(target, new Vector2(e.Direction.X, e.Direction.Y)) : target.Id == HydraId ? HydraMet(target, new Vector2(e.Direction.X, e.Direction.Y)) : target.Position, e.Target, e.Critical && !guarded ? e.Amount + "!" : e.Amount.ToString(), color, (e.Critical || heavy) && !guarded,
                         away.sqrMagnitude > 1e-4f ? away.normalized.x : 0);
                     if (away.sqrMagnitude > 1e-4f)
                     {
@@ -2687,6 +2690,14 @@ namespace Game.Client
                     {
                         // A part of the red dragon broken, or the star in its breast (World.RedDragon.cs).
                         DragonPartBreaks(e.Source, new Vector3(e.Position.X, e.Position.Y, 0), e.Amount == 5);
+                        break;
+                    }
+                    if (e.Target == 0 && (e.Amount == 3 || e.Amount == 4) && Find(e.Source)?.Id == HydraId)
+                    {
+                        // A head of the black hydra cut off, or grown again (World.BlackHydra.cs).
+                        var headAt = new Vector3(e.Position.X, e.Position.Y, 0);
+                        if (e.Amount == 4) HydraHeadCut(e.Source, headAt);
+                        else HydraHeadGrows(e.Source, headAt);
                         break;
                     }
                     if (e.Target == 0 && e.Amount == 3 && Find(e.Source)?.Id == CrystalQueenId)
@@ -3169,6 +3180,7 @@ namespace Game.Client
                         else if (fallen.Kind == BodyKind.Boss && fallen.Id == MarshalId) MarshalFalls(e.Source, fallen.Position);
                         else if (fallen.Kind == BodyKind.Boss && fallen.Id == ApostleId) ApostleFalls(e.Source, fallen.Position);
                         else if (fallen.Kind == BodyKind.Boss && fallen.Id == DragonId) DragonFalls(e.Source, fallen.Position);
+                        else if (fallen.Kind == BodyKind.Boss && fallen.Id == HydraId) HydraFalls(e.Source, fallen.Position);
                         else if (fallen.Kind != BodyKind.Player) Burst(fallen.Position, BodyColor(fallen), fallen.Kind == BodyKind.Minion ? 0.6f : fallen.Diameter);
                     }
                     else if (_departed.TryGetValue(e.Source, out var gone))
@@ -3187,6 +3199,7 @@ namespace Game.Client
                         else if (gone.Kind == BodyKind.Boss && gone.Id == MarshalId && _bossesSeen.ContainsKey(e.Source)) MarshalFalls(e.Source, gone.Position);
                         else if (gone.Kind == BodyKind.Boss && gone.Id == ApostleId && _bossesSeen.ContainsKey(e.Source)) ApostleFalls(e.Source, gone.Position);
                         else if (gone.Kind == BodyKind.Boss && gone.Id == DragonId && _bossesSeen.ContainsKey(e.Source)) DragonFalls(e.Source, gone.Position);
+                        else if (gone.Kind == BodyKind.Boss && gone.Id == HydraId && _bossesSeen.ContainsKey(e.Source)) HydraFalls(e.Source, gone.Position);
                         else if (gone.Kind != BodyKind.Player) Burst(gone.Position, gone.Color, gone.Kind == BodyKind.Boss ? 2.4f : gone.Kind == BodyKind.Minion ? 0.6f : 0.8f);
                     }
                     if (_bossesSeen.TryGetValue(e.Source, out var boss))
@@ -3645,7 +3658,7 @@ namespace Game.Client
             ShowWeapon(body, weapon, facing, order, dead, offset);
             // A fallen player lies there in their own colours, dimmed; anything else dead is a grey ghost, but the cave
             // warden, whose fall is drawn on its own (WardenFalls).
-            body.Shape.color = dead ? (body.Kind == BodyKind.Player ? DownColor : body.Kind == BodyKind.Boss && (body.Id == "cave_warden" || body.Id == "crystal_queen" || body.Id == "crown_wraith" || IsGateTwin(body.Id) || body.Id == ColossusId || body.Id == DragonId || body.Id == KyleId || body.Id == WhaleId || body.Id == MarshalId || body.Id == ApostleId || body.Id == DemonKingId) ? Color.clear : DeadColor) : tint;
+            body.Shape.color = dead ? (body.Kind == BodyKind.Player ? DownColor : body.Kind == BodyKind.Boss && (body.Id == "cave_warden" || body.Id == "crystal_queen" || body.Id == "crown_wraith" || IsGateTwin(body.Id) || body.Id == ColossusId || body.Id == DragonId || body.Id == HydraId || body.Id == KyleId || body.Id == WhaleId || body.Id == MarshalId || body.Id == ApostleId || body.Id == DemonKingId) ? Color.clear : DeadColor) : tint;
             body.Shape.sortingOrder = order;
             body.Glow.transform.localScale = body.Shape.transform.localScale;
             body.Glow.color = dead ? Color.clear : body.FlashTime > 0 ? HitFlash : glow;
@@ -3774,6 +3787,11 @@ namespace Game.Client
             if (body.Kind == BodyKind.Boss && body.Id == DragonId)
             {
                 AnimateDragon(body, facing, dead, moving);
+                return;
+            }
+            if (body.Kind == BodyKind.Boss && body.Id == HydraId)
+            {
+                AnimateHydra(body, facing, dead, moving);
                 return;
             }
             if (body.Kind == BodyKind.Boss && body.Id == ApostleId)
@@ -4608,6 +4626,7 @@ namespace Game.Client
             if (lair?.Gate.Lair?.Id == MarshalId) return ArenaKind.Rot;
             if (lair?.Gate.Lair?.Id == ApostleId) return ArenaKind.Sanctum;
             if (lair?.Gate.Lair?.Id == DragonId) return ArenaKind.Crater;
+            if (lair?.Gate.Lair?.Id == LakebedOf) return ArenaKind.Lakebed;
             return null;
         }
 

@@ -3572,6 +3572,7 @@ namespace Game.Client
             if (boss.Boss.Twin == null) UiSkin.Bar(bar, boss.MaxHealth > 0 ? Mathf.Clamp01(boss.Health / boss.MaxHealth) : 0, "", boss: true);
             else DrawTwinBars(boss, twin, bar);
             float parts = DrawDragonParts(new Rect(x, top + titleHeight + 18, width, 0));
+            parts += DrawHydraHeads(new Rect(x, top + titleHeight + 18 + parts, width, 0));
             if (Event.current.type == EventType.Repaint) BossBarShown = new Rect(x, top, width, titleHeight + 18 + parts);
             DrawFinisherName(boss, new Rect(x, top + titleHeight + 18 + parts + 4, width, 0), _view != null && _view.NameShown);
             DrawInterlude(boss, new Rect(x, top + titleHeight + 18 + parts + 4, width, 0));

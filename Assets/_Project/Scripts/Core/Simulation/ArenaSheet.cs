@@ -50,6 +50,8 @@ namespace Game.Core
         Dream,
         // Where the red star fell (EB8): a wide crater deep in the abyss, scorched, broken rock about its rim.
         Crater,
+        // Under the lake (EB9): a wide round hollow the black rain drained into, what sank lying about its rim.
+        Lakebed,
     }
 
     // How a boss comes to be there when someone walks in (arenas.csv appear): the sort the fight's opening belongs to.

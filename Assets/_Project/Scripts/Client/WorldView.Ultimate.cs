@@ -33,6 +33,7 @@ namespace Game.Client
         partial void OldDemonKingUltimates(UltimateBook book);
         partial void HeroKyleUltimates(UltimateBook book);
         partial void RedDragonUltimates(UltimateBook book);
+        partial void BlackHydraUltimates(UltimateBook book);
 
         sealed class UltimateBook
         {
@@ -68,6 +69,7 @@ namespace Game.Client
                 OldDemonKingUltimates(book);
                 HeroKyleUltimates(book);
                 RedDragonUltimates(book);
+                BlackHydraUltimates(book);
                 return _ultimates = book.Scenes;
             }
         }

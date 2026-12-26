@@ -72,6 +72,7 @@ void_devourer,문 너머의 포식자 쓰러뜨리기,물안개 항구의 큰 �
 hero_kyle,용사 카일의 시험 넘기,오두막 뒤 공터에서 새벽(4~7시)에 허수아비 넷을 벤다. 칼끝 금빛은 네가 자주 구르는 쪽이다,,boss:hero_kyle,healing_potion:6,
 fallen_apostle,검은 날개의 사도 물리치기,밤의 신전 안뜰이다. 박힌 깃털은 켜진 석등으로 되돌아가고 심판은 깃털의 그늘에서 버틴다,,boss:fallen_apostle,healing_potion:8,
 red_dragon,붉은 별의 용 쓰러뜨리기,큰 구덩이다. 붉게 달아오른 부위를 먼저 노리고 별비는 별이 남긴 구덩이에서 버틴다,,boss:red_dragon,healing_potion:8,
+black_hydra,검은 히드라 쓰러뜨리기,머리 셋의 성미가 다르다. 하나를 베면 정해진 시간 안에 나머지도 베야 다시 나지 않는다,,boss:black_hydra,healing_potion:8,
 second_class,둘째 클래스 고르기,레벨 25에 [스킬] 탭에서 둘째 클래스를 고른다(무료),,classes:2,mana_potion:3,
 mithril_pickaxe,미스릴 곡괭이 만들기,용암 지대의 흑요석은 미스릴 곡괭이 이상이어야 캐진다. 작업대에서 미스릴 주괴 3개로 만든다,,have:mithril_pickaxe,xp:60,
 vault,금고 열기,창살 너머 금빛이 보이는 방이 금고다. 흑요석 벽은 미스릴 곡괭이로 뚫는다,,poi:vault,xp:100,여왕이나 광부 반장이 금고의 소문을 들려준다. 창살 너머 금빛을 찾는다

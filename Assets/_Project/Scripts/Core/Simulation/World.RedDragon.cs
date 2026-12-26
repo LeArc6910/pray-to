@@ -88,6 +88,12 @@ namespace Game.Core
         // That part of it broken (a playtest's "breakpart"), and a new phase if that was one too many.
         internal void ForcePart(Boss boss, int part)
         {
+            if (boss.Device is HydraBody hydra)
+            {
+                hydra.Force(part);
+                Hurt(boss, 1);
+                return;
+            }
             if (!(boss.Device is DragonBody body)) return;
             body.Force(part);
             Hurt(boss, 1);

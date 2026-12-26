@@ -12,7 +12,7 @@ namespace CoreSandbox
     static class PatternSim
     {
         public static readonly string[] Remade = { "silk_mother", "black_knight", "void_lord", "shrine_samurai", "vein_eater", "lava_titan", "crown_wraith", "tide_serpent", "mad_general", "crystal_queen", "antlion", "cave_warden" };
-        public static readonly string[] Endgame = { "gate_twins", "hero_kyle", "royal_colossus", "plague_marshal", "old_demon_king", "void_devourer", "fallen_apostle", "red_dragon" };
+        public static readonly string[] Endgame = { "gate_twins", "hero_kyle", "royal_colossus", "plague_marshal", "old_demon_king", "void_devourer", "fallen_apostle", "red_dragon", "black_hydra" };
 
         public static void Run(LootData loot, MonsterData monsters, BossData bosses, string which, ulong seed, bool table)
         {

@@ -166,7 +166,7 @@ namespace Game.Client
             if (film && falls)
             {
                 var fall = new System.Text.StringBuilder("t,state,key,flip,x,y\n");
-                foreach (var body in Bodies.ToList()) World.Hurt(body, (int)Math.Ceiling(body.Health));
+                foreach (var body in Bodies.ToList()) Fell(body);
                 for (int i = 0; i < FramesPerSecond * 4; i++)
                 {
                     Step(Vec2.Zero, new Vec2(0, 1), movie, actor);

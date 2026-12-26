@@ -46,8 +46,8 @@ namespace Game.Client
             _camera.aspect = _width / (float)_height;
             string name = $"{what}{tag}";
             using var movie = new Movie(Path.Combine(folder, $"clip_{name}.mp4"), _width, _height, FramesPerSecond, 3);
-            // The dragon is as long as the screen is wide: a wider picture of it, drawn as large as the others'.
-            bool wide = id == "red_dragon";
+            // The dragon and the hydra are as long as the screen is wide: a wider picture of it, drawn as large as the others'.
+            bool wide = id == "red_dragon" || id == "black_hydra";
             BareSide = wide ? 352 : 112;
             BareLow = wide ? 70 : BareSide / 3;
             using var bare = new Movie(Path.Combine(folder, $"body_{name}.mp4"), BareSide, BareSide, FramesPerSecond, wide ? 2 : 3);
@@ -95,7 +95,7 @@ namespace Game.Client
                     // The next one from where it is: the phases only go up.
                     if (body.Phase > _definition.Thresholds.Count) return false;
                     float line = _definition.Thresholds[body.Phase - 1] / 100f;
-                    foreach (var b in Bodies) World.Hurt(b, (int)Math.Max(1, b.Health - b.MaxHealth * (line - 0.02f)));
+                    foreach (var b in Bodies) BringTo(b, line - 0.02f);
                     for (int i = 0; i < Frames(ClipMost) && (i < Frames(0.8f) || body.State == BossState.Roar || body.State == BossState.Interlude); i++) Shoot(Vec2.Zero, true);
                     break;
                 case "idle":
@@ -108,6 +108,17 @@ namespace Game.Client
                         if (i % Frames(0.7f) == 0) World.Hurt(body, (int)Math.Max(1, body.MaxHealth * 0.002f));
                         Shoot(Vec2.Zero, false);
                     }
+                    break;
+                case "stun" when body.Device is World.HydraBody hydra:
+                    // A head is cut off it: it writhes, and the wait before that head is there again is left out.
+                    hydra.Force(1);
+                    for (int i = 0; i < Frames(3.2f); i++) Shoot(Vec2.Zero, body.State == BossState.Stun);
+                    for (int t = 0; t < World.Ticks(20) && hydra.WindowSeconds > 0.8f; t++)
+                    {
+                        Stand();
+                        Idle();
+                    }
+                    for (int i = 0; i < Frames(2.6f); i++) Shoot(Vec2.Zero, false);
                     break;
                 case "stun":
                     body.State = BossState.Stun;
