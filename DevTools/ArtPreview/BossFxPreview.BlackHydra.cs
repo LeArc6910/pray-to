@@ -69,6 +69,7 @@ namespace Game.Client
             Ring("ring", BossFx.HydraRings, 18, 9);
             Ring("ring scales", BossFx.HydraScales, 17, 8, Stays);
             Round("pelt", BossFx.HydraPelt, 20, 0, null, false, r => (r.Context.Width, r.Context.Inner, r.Context.Progress) = (3.4f * T, 90, 50));
+            Round("froth", BossFx.HydraFroth, 5, 0, null, false, r => (r.NoShape, r.Context.Width, r.Context.Dir, r.Context.Big) = (true, 20, 30, true));
             Round("clear", BossFx.HydraClear, 9, 0, new[] { 0.2f, 0.6f, 1f, 1.5f, 2f, 2.6f, 3.2f, 3.8f }, false, r => r.NoShape = true);
             foreach (var (name, fx, times, warned) in new[] { ("ripple gather", BossFx.SurgeGather, (float[])null, true), ("ripple burst", BossFx.SurgeBurst, null, false), ("ripple ash", BossFx.SurgeAsh, Stays, false) })
                 Fan(name, fx, 11, 110, times, warned, r => (r.Context.Motif, r.Context.Ramp, r.Context.Glow) = (SurgeMotif.Ripple, FxRamp.Lake, FxRamp.Lake));

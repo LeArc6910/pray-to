@@ -93,6 +93,8 @@ namespace Game.Client
             // What its picture has been told is cut.
             public int Told;
             public bool Sunk;
+            // How deep it was the frame before, and when the water next breaks over it.
+            public float Was, FrothsAt, BoilsTill;
             // What is left of the time the necks have, a share (0: none cut), and how long all of it is.
             public float Window, WindowFor = World.HydraWindow, WindowFrom = -1;
             float _windowWas;
@@ -282,8 +284,34 @@ namespace Game.Client
             body.Shape.sprite = hydra.Skin;
             body.Glow.sprite = hydra.White;
             if (motion.Stepped != 0 && !hydra.Sunk && Mathf.Abs(motion.High) < 0.1f) HydraTreads(body, hydra, motion.Stepped);
+            HydraFroths(body.Position, hydra, 0.12f, body.BossState != BossState.Enter);
             DrawHydraNecks(body, hydra);
             DrawHydraWells(body, hydra);
+        }
+
+        // White water where it goes under and where it comes up: along its back from its tail to its breast, and over each
+        // head as it meets the water. It hides the last of it (a spine's tip, a horn's) going down.
+        void HydraFroths(Vector3 at, Hydra hydra, float apart, bool tail)
+        {
+            const float gone = -3.4f;
+            float high = hydra.Motion.High, was = hydra.Was;
+            hydra.Was = high;
+            bool boils = Time.time < hydra.BoilsTill, up = boils || high > was + 0.001f;
+            if (!boils && (Mathf.Abs(high - was) < 0.001f || Mathf.Abs(high - was) > 3.5f || high > -0.25f && was > -0.25f || high < gone && was < gone) || Time.time < hydra.FrothsAt) return;
+            hydra.FrothsAt = Time.time + apart;
+            var along = new Vector3(Mathf.Cos(hydra.Yaw), Mathf.Sin(hydra.Yaw) * World.DragonFlat, 0);
+            void Froth(Vector3 where, float half, float wide) => AddBossFx(BossFx.HydraFroth, where + new Vector3(0, -0.4f, 0), new BossContext { Size = half * Ppu, Width = wide * Ppu, Dir = hydra.Yaw * Mathf.Rad2Deg, Big = up });
+            if (tail) Froth(at - along * 4.6f + new Vector3(0, 0.6f, 0), 3.4f, 0.7f);
+            Froth(at + along * 1.4f, 2.6f, 1.8f);
+            if (boils) return;
+            for (int i = 0; i < World.HydraHeads; i++)
+            {
+                if ((hydra.Cut >> i & 1) != 0) continue;
+                var mouth = hydra.Mouth[i];
+                // Only where it meets the water: not while it is still up in the air.
+                float over = mouth.y - along.y * 5;
+                if (Mathf.Abs(over) < 1.8f) Froth(at + mouth, 1, 0.8f);
+            }
         }
 
         float _hydraCutAt = -10;
@@ -699,6 +727,8 @@ namespace Game.Client
             }
             hydra.Motion.Step(Time.deltaTime, 0, 0, 0, false);
             if (age < HydraFallSeconds) hydra.Draw(fall.Frame < 0);
+            // It goes down slowly, and the lake closes over it without a sound.
+            HydraFroths(_hydraFellWhere, hydra, 0.3f, true);
             fall.Renderer.color = Faded(Color.white, 1 - Mathf.Clamp01((age - HydraFallSeconds) / HydraFades));
             hydra.Shade.color = Faded(HydraShade, HydraShade.a * Mathf.Clamp01((0.57f - age / HydraFallSeconds) * 8));
             hydra.Shade.sortingOrder = ScarOrder + 1;

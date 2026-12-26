@@ -66,7 +66,7 @@ namespace Game.Client
             {
                 case "fierce": case "fierce2": case "fierce_q": Bites(Fierce, land, way, far, at.Z, beat == "fierce_q"); break;
                 case "sly": case "sly_q": Bites(Sly, land, way, far, at.Z, false); break;
-                case "drowsy": case "drowsy_q": Bites(Drowsy, land, way, far, at.Z, false); break;
+                case "drowsy": case "drowsy_q": Bites(Drowsy, land, way, far, at.Z, false, beat == "drowsy_q"); break;
                 case "necks": Lashes(land, aimed, way); break;
                 case "snap": if (_nth == 0) Snaps(land, way); break;
                 case "jet_l": Spits(Fierce, land, aimed ? way : 52 - 21 * run, 8, run); break;
@@ -106,7 +106,7 @@ namespace Game.Client
 
         // ---- Bites ----
 
-        void Bites(int head, float land, float way, float far, float high, bool quick)
+        void Bites(int head, float land, float way, float far, float high, bool quick, bool lets = false)
         {
             if (_gone[head]) return;
             // The spot is between its eyes and its nose, not under its neck.
@@ -147,7 +147,8 @@ namespace Game.Client
                 K(head, land + 0.5f, With(there, (Roll, 14), (Yaw, way + 5), (Jaw, 14)), after: quick, spot: true);
             }
             else if (head == Sly) K(head, land + 0.45f, With(there, (Yaw, way - 16), (Jaw, 9), (Roll, -12)), spot: true);
-            else K(head, land + 0.45f, With(there, (Jaw, 20), (Roll, 12), (Pitch, -8)), Ease.Out, spot: true);
+            // Quarrelling it lets go of that at once: the others are already pulling (Yanks lands half a second after).
+            else K(head, land + 0.45f, With(there, (Jaw, 20), (Roll, 12), (Pitch, -8)), Ease.Out, after: lets, spot: true);
             K(head, land + 0.64f, With(there, (Jaw, 16), (Up, low + 0.1f)), after: true, spot: true);
             Back(head, land + 1.15f);
 
@@ -624,12 +625,13 @@ namespace Game.Client
         // Each wants to go its own way, and the body is pulled between them.
         void Yanks(float land, float way)
         {
-            int head = Third(way);
-            if (_gone[head]) return;
+            // The world lays a road for each head there still is, in their order: the first of them has the one ahead.
+            int head = Standing(_nth);
+            if (head < 0) return;
             way = Around(way);
-            float side = 1 - head;
-            K(head, land - 0.42f, P(way * 0.45f, 3.6f, head == Sly ? 6.4f : 4.6f, 0, 34, turn: head == Sly ? 60 : side * -120));
-            K(head, land - 0.18f, P(way * 0.4f, 2.7f, head == Sly ? 7.2f : 5.4f, -10, 6, roll: side * 18, turn: side * 20));
+            float side = MathF.Abs(way) < 60 ? 0 : MathF.Sign(way);
+            K(head, land - 0.42f, P(way * 0.45f, 3.6f, side == 0 ? 6.4f : 4.6f, 0, 34, turn: side == 0 ? 60 : side * -120));
+            K(head, land - 0.18f, P(way * 0.4f, 2.7f, side == 0 ? 7.2f : 5.4f, -10, 6, roll: side * 18, turn: side * 20));
             K(head, land, P(way, 8.4f, 1.9f, 4, 50), Ease.In);
             K(head, land + 0.14f, P(way + 8, 8.0f, 2.3f, 8, 36), after: true);
             K(head, land + 0.26f, P(way - 6, 8.2f, 2.0f, 2, 44), after: true);

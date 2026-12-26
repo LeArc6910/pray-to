@@ -235,7 +235,9 @@ namespace Game.Client
         {
             var (boss, attack) = BlowOf(hazard);
             if (boss == null && hazard.Id < StagedIds) boss = _bossInView?.Id;
-            var element = boss == null ? null : ElementOf(boss, attack);
+            // The hydra's shots are water, but its blows have their own (WorldView.BlackHydra.Beats.cs), over a landing in
+            // its lake's colours and not the sea's blue.
+            var element = boss == null || boss == HydraId ? null : ElementOf(boss, attack);
             if (!element.HasValue) return false;
             var field = FieldOf(hazard);
             // A place to gather burns gold as it warned; fire and lightning and the void bring their own light.

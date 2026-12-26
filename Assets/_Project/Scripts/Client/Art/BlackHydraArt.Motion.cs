@@ -79,7 +79,7 @@ namespace Game.Client
                 {
                     float next = float.MaxValue;
                     foreach (var key in told) if (key.At > from) next = MathF.Min(next, key.At);
-                    if (next < float.MaxValue) late = MathF.Max(0, lands + 0.22f - next);
+                    if (next < float.MaxValue) late = MathF.Max(0, lands + 0.2f - next);
                 }
                 foreach (var key in told)
                 {

@@ -156,20 +156,6 @@ namespace Game.Client
             _ => (World.HydraHead?)null,
         } is World.HydraHead head ? (int)head : -1;
 
-        // The mouth that faces that way the most.
-        Vector3 HydraMouthTo(Body body, Hydra hydra, Vector3 along)
-        {
-            int best = -1;
-            float like = -9;
-            for (int i = 0; i < World.HydraHeads; i++)
-            {
-                if ((hydra.Cut >> i & 1) != 0) continue;
-                float own = Vector3.Dot(new Vector3(hydra.Mouth[i].x, hydra.Mouth[i].y - 1.5f, 0).normalized, along);
-                if (own > like) (like, best) = (own, i);
-            }
-            return best < 0 ? body.Position + hydra.Chest : body.Position + hydra.Mouth[best];
-        }
-
         // ---- While they are marked ----
 
         void HydraWarns(HazardState hazard, float progress)
@@ -207,6 +193,8 @@ namespace Game.Client
                 case "body":
                     c.Count = 1;
                     _bossDraws.Add((BossFx.HydraWell, c, at));
+                    // The lake boils over it just before it is through.
+                    if (left < 0.45f && HydraNear().Hydra is Hydra under) under.BoilsTill = Time.time + 0.15f;
                     break;
                 case "geyser": case "fill": case "fill2":
                     c.Count = 2;

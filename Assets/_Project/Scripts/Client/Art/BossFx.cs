@@ -250,7 +250,7 @@ namespace Game.Client
         // brought down and its print, a mouth filling (a loop), a head off and grown again, the dry way (a loop), rain by the
         // pailful, and the lake left clear.
         HydraFangs, HydraHoles, HydraJet, HydraGouge, HydraColumn, HydraPool, HydraScales, HydraSweep, HydraTide, HydraRings, HydraDropping, HydraWell,
-        HydraTugging, HydraTug, HydraBraiding, HydraRopeHit, HydraRopeFell, HydraMaw, HydraCut, HydraSprout, HydraDry, HydraPelt, HydraClear,
+        HydraTugging, HydraTug, HydraBraiding, HydraRopeHit, HydraRopeFell, HydraMaw, HydraCut, HydraSprout, HydraDry, HydraPelt, HydraClear, HydraFroth,
     }
 
     // What one of the bosses' effects is told. Lengths in pixels, angles in degrees.

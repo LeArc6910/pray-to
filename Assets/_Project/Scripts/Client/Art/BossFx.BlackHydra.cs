@@ -42,6 +42,7 @@ namespace Game.Client
                 case BossFx.HydraDry: HydraDry(c, t, o); life = float.MaxValue; return true;
                 case BossFx.HydraPelt: life = HydraPelt(c, t, o); return true;
                 case BossFx.HydraClear: life = HydraClear(c, t, o); return true;
+                case BossFx.HydraFroth: life = HydraFroth(c, t, o); return true;
                 default: life = 0; return false;
             }
         }
@@ -327,6 +328,25 @@ namespace Game.Client
                 Put(o, FxShape.Slick, FxRamp.Blackwater, Even(wide * (over ? 0.9f : 1)), (i & 3) + (over ? 12 : 4 * Math.Min(1, dry)), Cos(a) * far, Sin(a) * far, (over ? 0.75f : 0.9f) * fade, 0, true);
             }
             for (int i = 0; i < (c.Size > 90 ? 7 : 4); i++) HydraStill(o, c.Seed, i, t, gone, c.Size * 0.8f);
+            return life;
+        }
+
+        // The lake breaking over a back that goes down into it or comes up through it: white water heaped along Dir, Size
+        // half its length, Width how far it spreads aside (flat on the floor already). Big: it comes up, and throws more.
+        static float HydraFroth(in BossContext c, float t, List<FxStamp> o)
+        {
+            const float life = 0.62f;
+            int n = Math.Clamp((int)(c.Size / 9), 2, 9);
+            for (int i = 0; i < n; i++)
+            {
+                float own = 0.16f * Rnd(c.Seed, i, 1601), u = (t - own) / (life - own);
+                if (u <= 0 || u >= 1) continue;
+                float along = c.Size * (2 * (i + Rnd(c.Seed, i, 1605)) / n - 1), aside = c.Width * (2 * Rnd(c.Seed, i, 1602) - 1);
+                float x = Cos(c.Dir) * along - Sin(c.Dir) * aside * 1.7f, y = 0.62f * Sin(c.Dir) * along + aside * 0.62f;
+                HydraCrown(o, FxRamp.Lake, x, y, Even((c.Big ? 24 : 16) + (c.Big ? 26 : 20) * Rnd(c.Seed, i, 1603)), u);
+                if (i % 2 == 0) Put(o, FxShape.Ripple, FxRamp.Lake, Even(24 + 60 * Out(u)), u < 0.4f ? 0 : u < 0.7f ? 1 : 2, x, y, 0.9f * (1 - u), 0, true);
+                if (c.Big || i % 2 == 1) HydraDrop(o, FxRamp.Lake, x, y + 4, 360 * Rnd(c.Seed, i, 1604), 26, c.Big ? 22 : 12, 9, u, i);
+            }
             return life;
         }
 
