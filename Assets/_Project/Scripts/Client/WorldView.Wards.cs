@@ -45,9 +45,13 @@ namespace Game.Client
                     view = (Renderer(_root.transform, "Ward", Shapes.Circle, Color.clear), Renderer(_root.transform, "Ward rim", Shapes.Ring, Color.clear));
                     _wardViews[ward.Id] = view;
                     var born = ward.Kind == WardKind.Wall ? (ward.At + ward.End) * 0.5f : ward.At;
+                    _by = ByOf(ward.Owner);
                     AddFlash(new Vector3(born.X, born.Y, 0), Mathf.Max(0.6f, ward.Radius), ColorOf(ward.Kind), FlashKind.Impact);
+                    _by = FxBy.None;
                 }
                 float strength = 0.45f + 0.55f * ward.Health / 100f;
+                // Thinned with its owner's effects, but the rim always stays: what it guards must still be told.
+                float inside = InkOf(ByOf(ward.Owner)), rim = InkOf(ByOf(ward.Owner), StandingFloor);
                 var color = ColorOf(ward.Kind);
                 float pulse = 0.85f + 0.15f * Mathf.Sin(Time.time * 4 + ward.Id);
                 var fill = view.Fill;
@@ -67,14 +71,14 @@ namespace Game.Client
                         fill.transform.localPosition = new Vector3(middle.X, middle.Y, 0);
                         fill.transform.localRotation = turn;
                         fill.transform.localScale = new Vector3(length, World.WallThickness, 1);
-                        fill.color = new Color(color.r, color.g, color.b, 0.55f * strength);
+                        fill.color = new Color(color.r, color.g, color.b, 0.55f * strength * inside);
                         fill.sortingOrder = FootOrder(middle.Y);
                         // A bright core along it.
                         edge.sprite = Shapes.Square;
                         edge.transform.localPosition = new Vector3(middle.X, middle.Y, 0);
                         edge.transform.localRotation = turn;
                         edge.transform.localScale = new Vector3(length, 0.14f, 1);
-                        edge.color = new Color(1, 1, 1, 0.85f * strength * pulse);
+                        edge.color = new Color(1, 1, 1, 0.85f * strength * pulse * rim);
                         edge.sortingOrder = FootOrder(middle.Y) + 1;
                         break;
                     }
@@ -87,12 +91,12 @@ namespace Game.Client
                         fill.sprite = Shapes.Circle;
                         fill.transform.localPosition = at;
                         fill.transform.localScale = new Vector3(size, size, 1);
-                        fill.color = new Color(color.r, color.g, color.b, 0.2f * strength);
+                        fill.color = new Color(color.r, color.g, color.b, 0.2f * strength * inside);
                         fill.sortingOrder = 32;
                         edge.sprite = Shapes.Ring;
                         edge.transform.localPosition = at;
                         edge.transform.localScale = new Vector3(size, size, 1);
-                        edge.color = new Color(color.r, color.g, color.b, 0.9f * strength * pulse);
+                        edge.color = new Color(color.r, color.g, color.b, 0.9f * strength * pulse * rim);
                         edge.sortingOrder = 33;
                         break;
                     }
@@ -104,12 +108,12 @@ namespace Game.Client
                         fill.sprite = Shapes.Circle;
                         fill.transform.localPosition = at;
                         fill.transform.localScale = new Vector3(size, size, 1);
-                        fill.color = new Color(color.r, color.g, color.b, (ward.Kind == WardKind.Sanctuary ? 0.26f : 0.16f) * strength);
+                        fill.color = new Color(color.r, color.g, color.b, (ward.Kind == WardKind.Sanctuary ? 0.26f : 0.16f) * strength * inside);
                         fill.sortingOrder = 32;
                         edge.sprite = Shapes.Ring;
                         edge.transform.localPosition = at;
                         edge.transform.localScale = new Vector3(size, size, 1);
-                        edge.color = new Color(color.r, color.g, color.b, 0.8f * strength * pulse);
+                        edge.color = new Color(color.r, color.g, color.b, 0.8f * strength * pulse * rim);
                         edge.sortingOrder = 33;
                         break;
                     }

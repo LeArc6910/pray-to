@@ -23,6 +23,7 @@ namespace Game.Client
         {
             var words = new List<string>();
             var options = new Dictionary<string, string>();
+            FigurePictures.Read = name => File.Exists(Path.Combine(Root(), "Assets", "_Project", "Resources", "Figures", name + ".bytes")) ? File.ReadAllBytes(Path.Combine(Root(), "Assets", "_Project", "Resources", "Figures", name + ".bytes")) : null;
             for (int i = 0; i < args.Length; i++)
             {
                 if (!args[i].StartsWith("--")) words.Add(args[i]);

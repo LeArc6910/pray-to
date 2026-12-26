@@ -174,6 +174,13 @@ namespace Game.Client
         // frames 0 to 3 four scatters. One piece for some two dozen of them, for a storm.
         Swarm,
 
+        // ---- the black hydra's alone (EB9, SkillFxArt.Lake.cs) ----
+
+        // A hooked tooth, a ripple on still water, the print of a wet neck's scales, what a drop throws up, a length of
+        // standing water, wet floor, a wave's front, a length of a jet, the groove one leaves, a shape under the water,
+        // a drop on its way.
+        Fang, Ripple, Scales, Crown, Column, Slick, Crest, Gush, Furrow, Murk, Bead,
+
         // ---- the widest pieces and the staging, for every class (SkillFxArt.Grand.cs, SkillFx.Grand.cs) ----
 
         // One colour over the whole screen (VeilColour). On the ground, the floor sunk in dark under every mark; over
@@ -258,6 +265,9 @@ namespace Game.Client
         Night,
         // Hero Kyle's own sword: the navy of the hour before the sun is up, with a pale edge.
         Dawn,
+        // The black hydra's lake: deep green water with a pale lip, and the black water its three throats bring up.
+        Lake,
+        Blackwater,
     }
 
     static partial class SkillFxArt
@@ -294,6 +304,8 @@ namespace Game.Client
             new[] { Rgba.Hex("#264E1F"), Rgba.Hex("#3F6E33"), Rgba.Hex("#65864C"), Rgba.Hex("#A2B87C") },
             new[] { Rgba.Hex("#16245E"), Rgba.Hex("#2F55A8"), Rgba.Hex("#8FB4EC"), Rgba.Hex("#F4F8FF") },
             new[] { Rgba.Hex("#1E2C5E"), Rgba.Hex("#4468CC"), Rgba.Hex("#9CBCF6"), Rgba.Hex("#F0F6FF") },
+            new[] { Rgba.Hex("#13505A"), Rgba.Hex("#1F8F8E"), Rgba.Hex("#6BDCC9"), Rgba.Hex("#F0FFFA") },
+            new[] { Rgba.Hex("#0C2630"), Rgba.Hex("#1B4A54"), Rgba.Hex("#4FA79F"), Rgba.Hex("#C8F6E6") },
         };
 
         public static Rgba[] Ramp(FxRamp ramp) => Ramps[(int)ramp];
@@ -370,6 +382,17 @@ namespace Game.Client
                 case FxShape.Luna: return Luna(Ramp5(ramp), size, frame);
                 case FxShape.Swarm: return Swarm(Ramp5(ramp), size, frame);
                 case FxShape.Rent: return Rent(Ramp5(ramp), size, frame);
+                case FxShape.Fang: return Fang(Ramp5(ramp), size, frame);
+                case FxShape.Ripple: return Ripple(Ramp5(ramp), size, frame);
+                case FxShape.Scales: return Scales(Ramp5(ramp), size, frame);
+                case FxShape.Crown: return Crown(Ramp5(ramp), size, frame);
+                case FxShape.Column: return Column(Ramp5(ramp), size, frame);
+                case FxShape.Slick: return Slick(Ramp5(ramp), size, frame);
+                case FxShape.Crest: return Crest(Ramp5(ramp), size, frame);
+                case FxShape.Gush: return Gush(Ramp5(ramp), size, frame);
+                case FxShape.Furrow: return Furrow(Ramp5(ramp), size, frame);
+                case FxShape.Murk: return Murk(Ramp5(ramp), size, frame);
+                case FxShape.Bead: return Bead(Ramp5(ramp), size, frame);
                 case FxShape.Quill: return FallenApostleArt.Plume(size, (frame & 1) == 1);
                 case FxShape.Halo: return Halo(Ramp5(ramp), size, frame);
                 case FxShape.Rays: return Rays(Ramp5(ramp), size, frame);

@@ -6,7 +6,7 @@
 //
 //   node DevTools/WebPlaytest/sweep.js [--wait [SHA]] [--only menu,basics,...] [--profile pc] [--url URL] [--out DIR]
 //
-// Sections: endings menu gates gimmick bosscall bosscontrol title ultimate pyromancer cryomancer electromancer knightclass rogue samuraiclass necromancer druid monk wardenclass bardclass chronoclass summoner skillrows forks testground hunt harvest zones towns time difficulty basics first firstphone hour bag combat hero roll weapons arts bosses patterns tempo finishers reviewb review2 review3 review4 ground props forces order veineater samurai knight bosstalk warden antlion serpent titan voidlord wraith queen general spider bossplain arenas world farm life npc factory defense riftdef riftbuild riftmachines gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs starfall
+// Sections: endings fxink menu gates gimmick bosscall bosscontrol title ultimate pyromancer cryomancer electromancer knightclass rogue samuraiclass necromancer druid monk wardenclass bardclass chronoclass summoner skillrows forks testground hunt harvest zones towns time difficulty basics first firstphone hour bag combat hero roll weapons arts bosses patterns tempo finishers reviewb review2 review3 review4 ground props forces order veineater samurai knight bosstalk warden antlion serpent titan voidlord wraith queen general spider bossplain arenas world farm life npc factory defense riftdef riftbuild riftmachines gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs starfall
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -214,7 +214,7 @@ async function menu(browser) {
 
   await menuPage(game, '설정');
   labels = (await game.buttons()).map(b => b.label);
-  for (const word of ['어둠과 빛:', '효과음:', '음악:', '소리 종류:', '개발 정보:', '글꼴:', '목표 안내:', '화면 흔들림:', '키 바꾸기']) {
+  for (const word of ['어둠과 빛:', '효과음:', '음악:', '소리 종류:', '개발 정보:', '글꼴:', '목표 안내:', '화면 흔들림:', '내 이펙트 투명도:', '동료 이펙트 투명도:', '키 바꾸기']) {
     check(labels.some(l => l.startsWith(word)), `[설정]에 [${word}…] 단추`);
   }
   await game.shot('menu-settings', '설정 화면');
@@ -4163,6 +4163,237 @@ async function devourer(browser) {
   }
 }
 
+// ---------------------------------------------------------------- 붉은 별의 용 (EB8, 2026-12-26, Docs/RedDragon.md)
+// A dragon in the crater of a fallen star: walked in on and woken, its ten parts standing on its body and breaking off it,
+// every attack mid wind-up and as it lands, the two finishers, a part struck while it glows, its fall; then called again awakened.
+async function dragon(browser) {
+  for (const profileName of ['pc', 'phone', 'phone-wide']) {
+    if (profile && profileName !== profile) continue;
+    note(`\n## 붉은 별의 용 (${profileName})\n`);
+    const game = await open(browser, run, Profiles[profileName], url);
+    const pc = profileName === 'pc';
+    const shot = (name, text) => game.shot(`dragon-${name}${pc ? '' : `-${profileName}`}`, text);
+    const rest = async ms => {
+      for (let left = ms; left > 0; left -= 250) {
+        await game.send('heal');
+        await game.wait(Math.min(250, left));
+      }
+    };
+    const id = 'red_dragon';
+    const state = t => ((t.bosses || '').split(' ').find(b => b.startsWith(id)) || '');
+    const quiet = () => game.until(t => !t.warningSign && !((t.marksShown || 0) > 0) && !/:(Announce|Roar|Telegraph|Strike)/.test(state(t)), 20000, game.state);
+    for (let i = 0; i < 20 && !(await game.find('게임 시작')).length; i++) await game.wait(300);
+    await game.toWorldList({ name: 'playtest', newCharacter: true });
+    await game.press('시험장');
+    await game.press('시험장 들어가기');
+    await game.until(r => r.playing && r.testground, 45000);
+    await game.wait(1200);
+    await game.send('test undying on; test hits hide');
+    await game.send(`xp 2000000; equip void_sword void_helmet void_armor void_boots; journey 60 taken; bosses wake; heal; clear; goto arena ${id}`);
+    for (const [n, text] of [[1, '구덩이 가운데 웅크린 몸이 눈을 뜬다'], [2, '네발로 일어선다'], [3, '포효한다'], [4, '이름과 함께 자세를 잡는다']]) {
+      await rest(1000);
+      await shot(`entrance-${n}`, `등장: ${text}`);
+    }
+    const woke = await game.until(t => /:(Approach|Recover|Telegraph|Strike)/.test(state(t)), 20000, game.state);
+    check(!!woke, `싸움을 시작한다 (${woke ? state(woke) : '없음'})`);
+    let s = await game.state();
+    check(s.arenaForm === 'Crater', `별이 떨어진 구덩이에 들어왔다 (${s.arenaForm})`);
+    check(s.dragon.drawn > 0 && s.dragon.parts === '1111111111', `몸이 그려지고 부위 열이 붙어 있다 (${s.dragon.drawn}, ${s.dragon.parts})`);
+    await quiet();
+    await game.send(`heal; clear; goto boss ${id}`);
+    await rest(700);
+    await shot('fight', '네발로 선 붉은 용 곁: 몸의 크기와 부위 막대');
+    // [attack, name, telegraph seconds, finisher, the phase it belongs to]
+    const uses = [
+      ['dragon_claw', '발톱 내려찍기', 0.9, false, 1], ['dragon_tail', '꼬리 쓸기', 1.0, false, 1], ['dragon_breath', '붉은 숨결', 1.0, false, 1], ['star_draw', '별빛 들이쉬기', 1.0, false, 1],
+      ['dragon_dive', '덮쳐 내리기', 1.35, false, 2], ['dragon_meteor', '운석 떨구기', 0.95, false, 2], ['star_chain', '별빛 사슬', 1.0, false, 2], ['star_rain', '떨어지는 별비', 1.6, true, 2],
+      ['dragon_heart', '가슴 열기', 1.0, false, 3], ['red_nova', '붉은 초신성', 1.6, true, 3],
+    ];
+    const slow = 0.3;
+    let phase = 1;
+    for (const [attack, name, telegraph, strong, from] of uses) {
+      if (from > phase) {
+        await quiet();
+        // Three parts broken take it to its second phase, six to its last: never both feet, both wings, or its head.
+        for (const part of from === 2 ? [1, 3, 5] : [6, 7, 8]) await game.send(`timescale 1; heal; clear; boss ${id} breakpart ${part}`);
+        await rest(1200);
+        await shot(`phase-${from}`, `${from}페이즈로 넘어간다`);
+        await rest(3000);
+        phase = from;
+      }
+      await quiet();
+      await game.send(`heal; clear; goto boss ${id}; timescale ${slow}; boss ${id} use ${attack}`);
+      await game.until(t => has(t.bosses, `:Telegraph:${attack}`), 9000, game.state);
+      await game.wait(Math.max(50, Math.round(telegraph * 450 / slow) - 250));
+      s = await game.state();
+      const marked = (s.marksShown || 0) > 0 ? s : await game.until(t => (t.marksShown || 0) > 0 && has(t.bosses, attack), 2500, game.state);
+      check(!!marked, `${name}: 전조 동안 바닥 표시가 있다 (${marked ? marked.marksShown : 0})`);
+      check(!!s.warningSign === strong, `${name}: 경고 표지 ${strong ? '있음' : '없음'} (${s.warningSign})`);
+      await shot(`${attack}-tell`, `${name}: 전조`);
+      await game.until(t => has(t.bosses, `:Strike:${attack}`), Math.round(telegraph * 1000 / slow) + 3000, game.state);
+      for (let i = 1; i <= (strong ? 4 : 2); i++) {
+        await rest(strong ? 3000 : 1300);
+        await shot(`${attack}-hit-${i}`, `${name}: 내지르는 동안 ${i}`);
+      }
+      await game.send('timescale 1');
+      await rest(1200);
+    }
+    // Six parts broken by now: gone from its body and from the bars over it.
+    await quiet();
+    s = await game.state();
+    check(s.dragon.parts === '1010100001', `왼발·왼 날개·등 가시 셋·꼬리가 부서졌다 (${s.dragon.parts}, ${s.dragon.breaks}번)`);
+    await game.send(`heal; clear; goto boss ${id}`);
+    await rest(500);
+    await shot('broken', '부위 여섯이 부서진 몸');
+    await quiet();
+    await game.send(`heal; clear; goto boss ${id}; timescale ${slow}; boss ${id} hurt 1`);
+    for (const [n, text] of [[1, '몸부림친다'], [2, '네 다리가 꺾인다'], [3, '붉은빛이 꺼진다']]) {
+      await game.wait(2600);
+      await shot(`fall-${n}`, `쓰러짐: ${text}`);
+    }
+    await game.send('timescale 1');
+    await game.wait(2500);
+    s = await game.state();
+    check(!has(s.bosses, id), `싸움이 끝난다 (${s.bosses})`);
+    // Called again, awakened: the step picked beside [부르기].
+    await game.send(`heal; clear; give call_stardust 1; goto callspot ${id}`);
+    await game.wait(1500);
+    const place = await game.state();
+    check(place.callNear === true, `쓰러뜨린 뒤 빈자리에 [부르기] (${place.callNear}, ${place.callSpots})`);
+    check(await game.press('단계 올리기'), '[+]로 각성 단계를 올린다');
+    await game.wait(300);
+    await shot('call-one', '부르기: 각성 1을 고른 모습');
+    check(await game.press(/^각성 1/), '[각성 1 · 부르기]를 눌렀다');
+    const again = await game.until(t => state(t) && !/:Dormant/.test(state(t)), 8000, game.state);
+    check(!!again && again.dragon.awakening === 1, `각성 1로 온다 (${again ? again.dragon.awakening : '안 옴'})`);
+    await rest(1500);
+    await shot('awakened-enter', '각성 1의 등장: 이름 옆의 "각성 1"');
+    await game.context.close();
+  }
+}
+
+// ---------------------------------------------------------------- 검은 히드라 (EB9, 2026-12-26)
+// Three heads over a black lake: walked in on and woken, a head cut off and grown back, every attack mid wind-up and as it
+// lands, the two finishers, its fall and the lake left clear; then called again awakened.
+async function hydra(browser) {
+  for (const profileName of ['pc', 'phone', 'phone-wide']) {
+    if (profile && profileName !== profile) continue;
+    note(`\n## 검은 히드라 (${profileName})\n`);
+    const game = await open(browser, run, Profiles[profileName], url);
+    const pc = profileName === 'pc';
+    const shot = (name, text) => game.shot(`hydra-${name}${pc ? '' : `-${profileName}`}`, text);
+    const rest = async ms => {
+      for (let left = ms; left > 0; left -= 250) {
+        await game.send('heal');
+        await game.wait(Math.min(250, left));
+      }
+    };
+    const id = 'black_hydra';
+    const state = t => ((t.bosses || '').split(' ').find(b => b.startsWith(id)) || '');
+    const quiet = () => game.until(t => !t.warningSign && !((t.marksShown || 0) > 0) && !/:(Announce|Roar|Telegraph|Strike|Stun)/.test(state(t)), 20000, game.state);
+    for (let i = 0; i < 20 && !(await game.find('게임 시작')).length; i++) await game.wait(300);
+    await game.toWorldList({ name: 'playtest', newCharacter: true });
+    await game.press('시험장');
+    await game.press('시험장 들어가기');
+    await game.until(r => r.playing && r.testground, 45000);
+    await game.wait(1200);
+    await game.send('test undying on; test hits hide');
+    await game.send(`xp 2000000; equip void_sword void_helmet void_armor void_boots; journey 60 taken; bosses wake; heal; clear; goto arena ${id}`);
+    for (const [n, text] of [[1, '검은 물이 부푼다'], [2, '머리가 하나씩 솟는다'], [3, '세 머리가 함께 운다'], [4, '이름과 함께 자세를 잡는다']]) {
+      await rest(1000);
+      await shot(`entrance-${n}`, `등장: ${text}`);
+    }
+    const woke = await game.until(t => /:(Approach|Recover|Telegraph|Strike)/.test(state(t)), 20000, game.state);
+    check(!!woke, `싸움을 시작한다 (${woke ? state(woke) : '없음'})`);
+    let s = await game.state();
+    check(s.arenaForm === 'Lakebed', `검은 호수의 바닥에 들어왔다 (${s.arenaForm})`);
+    check(s.hydra.drawn > 0 && s.hydra.heads === '111', `몸이 그려지고 머리 셋이 붙어 있다 (${s.hydra.drawn}, ${s.hydra.heads})`);
+    check(s.hydra.bars === 3 && s.hydra.window === 0, `머리 막대가 셋이고 남은 시간은 아직 없다 (${s.hydra.bars}, ${s.hydra.window})`);
+    await quiet();
+    await game.send(`heal; clear; goto boss ${id}`);
+    await rest(700);
+    await shot('fight', '세 머리의 히드라 곁: 몸의 크기와 머리 막대');
+    // [attack, name, telegraph seconds, finisher, the phase it belongs to]
+    const uses = [
+      ['hydra_bite', '세 머리의 물기', 0.85, false, 1], ['hydra_jets', '엇갈린 물줄기', 1.0, false, 1], ['black_rain', '검은 비', 1.0, false, 1], ['hydra_sweep', '목 휩쓸기', 1.0, false, 1],
+      ['hydra_dive', '세 구멍', 1.35, false, 2], ['hydra_rope', '꼬인 목', 1.1, false, 2], ['black_pillar', '검은 물기둥', 1.6, true, 2],
+      ['hydra_quarrel', '먹이 다툼', 0.8, false, 3], ['mother_tide', '어미의 해일', 1.6, true, 3],
+    ];
+    const slow = 0.3;
+    let phase = 1;
+    for (const [attack, name, telegraph, strong, from] of uses) {
+      if (from > phase) {
+        await quiet();
+        // One head off leaves it two thirds of its health (its second phase), two a third (its last).
+        const cuts = from === 2 ? [0] : [0, 1], left = from === 2 ? '011' : '001';
+        await game.send(`timescale 1; heal; clear; goto boss ${id}`);
+        const before = (await game.state()).hydra.regrowths;
+        for (const head of cuts) await game.send(`boss ${id} breakpart ${head}`);
+        const off = await game.until(t => t.hydra.heads === left && t.hydra.window > 0, 4000, game.state);
+        check(!!off, `머리를 베면 그 머리가 떨어지고 남은 초가 나온다 (${off ? `${off.hydra.heads}, ${off.hydra.window}초` : '안 나옴'})`);
+        await shot(`cut-${from}`, `머리 ${cuts.length}개를 벤 모습: 금 간 막대와 남은 시간`);
+        await rest(1200);
+        await shot(`phase-${from}`, `${from}페이즈로 넘어간다`);
+        const grown = await (async () => {
+          for (let i = 0; i < 40; i++) {
+            const t = await game.state();
+            if (t.hydra.heads === '111' && t.hydra.regrowths > before) return t;
+            await rest(500);
+          }
+          return null;
+        })();
+        check(!!grown && grown.hydra.window === 0, `제때 다 베지 못하면 머리가 다시 자란다 (${grown ? grown.hydra.regrowths : '안 자람'}번)`);
+        await shot(`regrown-${from}`, '다시 자란 머리');
+        phase = from;
+      }
+      await quiet();
+      await game.send(`heal; clear; goto boss ${id}; timescale ${slow}; boss ${id} use ${attack}`);
+      await game.until(t => has(t.bosses, `:Telegraph:${attack}`), 9000, game.state);
+      await game.wait(Math.max(50, Math.round(telegraph * 450 / slow) - 250));
+      s = await game.state();
+      const marked = (s.marksShown || 0) > 0 ? s : await game.until(t => (t.marksShown || 0) > 0 && has(t.bosses, attack), 2500, game.state);
+      check(!!marked, `${name}: 전조 동안 바닥 표시가 있다 (${marked ? marked.marksShown : 0})`);
+      check(!!s.warningSign === strong, `${name}: 경고 표지 ${strong ? '있음' : '없음'} (${s.warningSign})`);
+      await shot(`${attack}-tell`, `${name}: 전조`);
+      await game.until(t => has(t.bosses, `:Strike:${attack}`), Math.round(telegraph * 1000 / slow) + 3000, game.state);
+      let under = false;
+      for (let i = 1; i <= (strong ? 5 : 3); i++) {
+        await rest(strong ? 5000 : 2600);
+        under = under || (await game.state()).hydra.under;
+        await shot(`${attack}-hit-${i}`, `${name}: 내지르는 동안 ${i}`);
+      }
+      if (attack === 'hydra_dive') check(under, `세 구멍: 몸이 물 밑으로 들어간다 (${under})`);
+      await game.send('timescale 1');
+      await rest(1200);
+    }
+    await quiet();
+    await game.send(`heal; clear; goto boss ${id}; timescale ${slow}; boss ${id} hurt 1`);
+    for (const [n, text] of [[1, '세 목이 몸부림친다'], [2, '물에 쓰러진다'], [3, '가라앉는다']]) {
+      await game.wait(2600);
+      await shot(`fall-${n}`, `쓰러짐: ${text}`);
+    }
+    await game.send('timescale 1');
+    const clear = await game.until(t => t.hydra.lake >= 0.99, 12000, game.state);
+    check(!!clear, `호수가 맑아진다 (${clear ? clear.hydra.lake : (await game.state()).hydra.lake})`);
+    await shot('clear', '쓰러진 뒤 맑아진 호수');
+    s = await game.state();
+    check(!has(s.bosses, id), `싸움이 끝난다 (${s.bosses})`);
+    // Called again, awakened: the step picked beside [부르기].
+    await game.send(`heal; clear; give call_stardust 1; goto callspot ${id}`);
+    await game.wait(1500);
+    const place = await game.state();
+    check(place.callNear === true, `쓰러뜨린 뒤 빈자리에 [부르기] (${place.callNear}, ${place.callSpots})`);
+    check(await game.press('단계 올리기'), '[+]로 각성 단계를 올린다');
+    await game.wait(300);
+    check(await game.press(/^각성 1/), '[각성 1 · 부르기]를 눌렀다');
+    const again = await game.until(t => state(t) && !/:Dormant/.test(state(t)), 8000, game.state);
+    check(!!again && again.hydra.awakening === 1, `각성 1로 온다 (${again ? again.hydra.awakening : '안 옴'})`);
+    await rest(1500);
+    await shot('awakened-enter', '각성 1의 등장: 물이 다시 검어진다');
+    await game.context.close();
+  }
+}
+
 // ---------------------------------------------------------------- 검은 날개의 사도 (EB10, 2026-12-22, Docs/Bosses.md 석등·날개 막기)
 // An angel over a ruined court: six lamps lit in order wake it, every attack mid wind-up and as it lands, the lamps it puts
 // out, the two finishers, its fall; then called again awakened.
@@ -6335,6 +6566,131 @@ async function hazards(browser) {
   await phone.shot('hazards-phone-blast', '휴대폰 세로: 착지 0.11초');
   await phone.send('fxhold off; monsters go');
   await phone.context.close();
+}
+
+// ---------------------------------------------------------------- 이펙트 투명도 (2026-12-26, Docs/SkillEffects.md 투명도 설정)
+// The players' own effects thinned (Settings.MyFx, AllyFx): a storm of landings and casts over bosses' warnings and a
+// boss's own blow, drawn at strength 100, 30 and 0 (transparency 0, 70 and 100 on the screen), one's own and another player's each on its own. The warnings and the
+// boss's effects must stay as strong as they were. Then a shield, a spring and summons at 0, which stay faintly; and
+// the two rows of the settings, on the title's page and in play, pressed as a player would and kept over a reload.
+async function fxink(browser) {
+  for (const name of profile ? [profile] : ['pc', 'phone']) {
+    note(`\n## 이펙트 투명도 (${name})\n`);
+    const game = await open(browser, run, Profiles[name], url);
+    await game.startSolo('playtest', false, 'priest');
+    await game.wait(1200);
+    await game.send('goto wild');
+    const tall = name !== 'pc';
+    await clearRoom(game, tall ? 7 : 12, 7);
+    await game.send('monsters hold; heal; face 1 0; fxalpha mine 100; fxalpha ally 100');
+    const warns = tall ? 'warn ring 0 0 3 1.5 0 0.7; warn circle 0 4 1.6 0 0 0.7; warn cone 0 -3 3.5 80 -90 0.7'
+      : 'warn ring 0 0 3.4 1.7 0 0.7; warn circle -6.5 2 2 0 0 0.7; warn cone 4 0 4 80 0 0.7; warn line -8 -3.6 6 1.3 0 0.7';
+    const count = tall ? 3 : 4;
+    const storm = (tall ? ['castfx whirlwind 0 0 2.5', 'castfx fire_ring 0 3.5 2.6', 'blast meteor 0 -3.5 2.6', 'castfx thunderclap 0 0.5 2.9']
+      : ['castfx whirlwind 0 0 2.5', 'castfx thunderclap 0 0 3', 'castfx frost_ring -6.5 2 2.5', 'blast meteor 5.5 0 2.6', 'castfx ground_slam -5 -3.4 3', 'blast fireball 7 2 1.2']);
+    // Whose they are, how strong (strengths, as fxalpha takes them): what the screen shows of them.
+    const at = async (mine, ally, whose) => {
+      await game.send(`fxhold off; warn clear; fxalpha mine ${mine}; fxalpha ally ${ally}`);
+      await pollState(game, s => s.skillFx === 0, 3000);
+      await game.send(`fxhold 0.14; ${warns}; ${storm.map(c => c + (whose === 'ally' ? ' ally' : '')).join('; ')}`);
+      const st = await pollState(game, s => s.skillFx > 0 && s.warnsShown === count, 3000);
+      await game.wait(250);
+      const shown = await game.state();
+      check(st.warnsShown === count && shown.warnsShown === count, `${name}: ${whose === 'ally' ? '동료' : '내'} 이펙트 투명도 ${100 - (whose === 'ally' ? ally : mine)}%: 보스 예고 ${count}개가 그대로 (${shown.warnsShown}개)`);
+      return shown;
+    };
+    const full = await at(100, 100, 'mine');
+    await game.shot(`fxink-mine-t0-${name}`, '내 이펙트 투명도 0%: 보스 예고 위에 겹친 스킬들');
+    const thin = await at(30, 100, 'mine');
+    await game.shot(`fxink-mine-t70-${name}`, '내 이펙트 투명도 70%: 같은 장면');
+    const none = await at(0, 100, 'mine');
+    await game.shot(`fxink-mine-t100-${name}`, '내 이펙트 투명도 100%: 예고만 남는다');
+    check(full.playerFxPieces > 0 && full.playerFxStrongest > 0.8, `${name}: 투명도 0%에서 조각이 진하다 (${full.playerFxPieces}조각, 가장 진한 것 ${full.playerFxStrongest.toFixed(2)})`);
+    check(thin.playerFxPieces > 0 && thin.playerFxStrongest > 0 && thin.playerFxStrongest <= 0.301, `${name}: 투명도 70%에서 모든 조각의 진하기가 0.3 아래 (${thin.playerFxPieces}조각, ${thin.playerFxStrongest.toFixed(2)})`);
+    check(none.playerFxPieces === 0, `${name}: 투명도 100%에서 조각이 없다 (${none.playerFxPieces}조각)`);
+    const other = await at(0, 100, 'ally');
+    check(other.playerFxPieces > 0 && other.playerFxStrongest > 0.4, `${name}: 내 것이 투명도 100%여도 동료 것은 그대로 (${other.playerFxPieces}조각, ${other.playerFxStrongest.toFixed(2)})`);
+    await game.shot(`fxink-ally-t0-${name}`, '동료 이펙트 투명도 0%(내 것은 100%)');
+    const otherThin = await at(100, 30, 'ally');
+    check(otherThin.playerFxPieces > 0 && otherThin.playerFxStrongest <= 0.301, `${name}: 동료 이펙트 투명도 70% (${otherThin.playerFxPieces}조각, ${otherThin.playerFxStrongest.toFixed(2)})`);
+    await game.shot(`fxink-ally-t70-${name}`, '동료 이펙트 투명도 70%');
+    const otherNone = await at(100, 0, 'ally');
+    check(otherNone.playerFxPieces === 0, `${name}: 동료 이펙트 투명도 100%에서 조각이 없다 (${otherNone.playerFxPieces}조각)`);
+    const own = await at(100, 0, 'mine');
+    check(own.playerFxStrongest > 0.8, `${name}: 동료 것이 투명도 100%여도 내 것은 그대로 (${own.playerFxStrongest.toFixed(2)})`);
+
+    // A boss's own blow is drawn alike at strength 100 and 0.
+    const blow = 'warn circle 0 1.5 2.4 0 0 0.9 cave_warden slam';
+    const strikes = [];
+    for (const share of [100, 0]) {
+      await game.send(`fxhold off; warn clear; fxalpha mine ${share}; fxalpha ally ${share}`);
+      await pollState(game, s => s.bossFx === 0 && s.skillFx === 0, 3000);
+      await game.send(`fxhold 0.14; ${blow}; warn land`);
+      const st = await pollState(game, s => s.bossFx > 0 && s.bossFxPieces > 0, 3000);
+      strikes.push(st);
+      await game.shot(`fxink-boss-t${100 - share}-${name}`, `보스의 내려찍기, 이펙트 투명도 ${100 - share}%`);
+    }
+    check(strikes[1].bossFxPieces > 0 && strikes[1].bossFxStrongest >= strikes[0].bossFxStrongest * 0.9,
+      `${name}: 보스 타격은 투명도 100%에서도 그대로 (${strikes[0].bossFxPieces} → ${strikes[1].bossFxPieces}조각, 가장 진한 것 ${strikes[0].bossFxStrongest.toFixed(2)} → ${strikes[1].bossFxStrongest.toFixed(2)})`);
+
+    // What stands stays faintly: a shield, a spring; and real casts, not staged ones.
+    await game.send('fxhold off; warn clear; classes priest; xp 400000; teach 5; classes priest 1,3,5,8; mana 1000; scene priest; monsters hold');
+    await game.wait(700);
+    await game.send('skill 1');
+    await game.wait(500);
+    await game.send('mana 1000; skill 2');
+    const held = await game.until(t => (t.holyMarksClient & 1) !== 0 && t.springsClient >= 1, 3000);
+    check(!!held, `${name}: 투명도 100%에서도 보호막과 치유의 샘이 걸린다`);
+    await game.wait(900);
+    await game.shot(`fxink-stands-t100-${name}`, '투명도 100%: 보호막 방울과 치유의 샘은 옅게 남는다');
+    await game.send('fxalpha mine 100');
+    await game.wait(300);
+    await game.shot(`fxink-stands-t0-${name}`, '투명도 0%: 같은 장면');
+    await game.send('classes summoner; xp 21300; teach 2; heal; mana 1000; clear; fxalpha mine 0');
+    await game.wait(700);
+    const slot = (await game.inventory()).skills.split(',').indexOf('spirits');
+    await game.send(`skill ${slot}`);
+    const called = await game.until(t => t.minions > 0, 3000);
+    await game.wait(700);
+    check(!!called, `${name}: 정령이 나온다 (${called ? called.minions : 0}마리)`);
+    await game.shot(`fxink-summons-t100-${name}`, '투명도 100%: 소환수는 옅게 남는다');
+
+    // In play, from the menu, by the buttons themselves.
+    await game.send('fxalpha mine 100; fxalpha ally 100');
+    if (game.touch) await game.press('메뉴');
+    else await game.page.keyboard.press('Escape');
+    await game.until(r => r.hub, 3000);
+    await game.press('설정', '메뉴');
+    await game.until(t => t.window === '설정', 2000);
+    for (const [row, field] of [['내 이펙트 투명도', 'myFx'], ['동료 이펙트 투명도', 'allyFx']]) {
+      const seen = [], shownAs = [];
+      for (let i = 0; i < 6; i++) {
+        const b = (await game.find(new RegExp(`^${row}:`)))[0];
+        if (!b) break;
+        await game.press(b.label);
+        await game.wait(300);
+        seen.push((await game.state())[field]);
+        const now = (await game.find(new RegExp(`^${row}:`)))[0];
+        shownAs.push(now ? now.label.split(': ')[1] : '?');
+        if (i === 2) await game.shot(`fxink-settings-${field}-${name}`, `게임 안 설정: [${row}] 70%`);
+      }
+      check(seen.join(' ') === '70 50 30 15 0 100', `${name}: 게임 안 설정 [${row}]의 저장 값이 70 → 50 → 30 → 15 → 0 → 100 (${seen.join(' → ')})`);
+      check(shownAs.join(' ') === '30% 50% 70% 85% 100% 0%', `${name}: [${row}] 화면의 투명도는 30 → 50 → 70 → 85 → 100 → 0% (${shownAs.join(' → ')})`);
+    }
+    await game.press('내 이펙트 투명도: 0%');
+    await game.press('동료 이펙트 투명도: 0%');
+    await game.press('동료 이펙트 투명도: 30%');
+    await game.wait(1500);
+    await game.page.reload();
+    await game.page.waitForFunction(() => !!window.unityInstance, null, { timeout: 240000 });
+    await game.wait(2500);
+    await game.send('probe on');
+    await game.wait(300);
+    await menuPage(game, '설정');
+    check((await game.find('내 이펙트 투명도: 30%')).length === 1 && (await game.find('동료 이펙트 투명도: 50%')).length === 1, `${name}: 새로 고쳐도 30%·50%가 남는다`);
+    await game.shot(`fxink-title-${name}`, '시작 화면 설정의 두 줄');
+    await game.context.close();
+  }
 }
 
 // ---------------------------------------------------------------- 보스 고유 이펙트 (이펙트 개편 E6, Docs/EffectsRework.md 11절)
@@ -14658,7 +15014,7 @@ async function endings(browser) {
   }
 }
 
-const Sections = { endings, menu, twins, dial, echo, swarm, devourer, apostle, shadow, gates, gimmick, bosscall, bosscontrol, title, ultimate, pyromancer, cryomancer, electromancer, knightclass, rogue, samuraiclass, necromancer, druid, monk, wardenclass, bardclass, chronoclass, ranger, priest, berserker, summoner, forks, testground, hunt, harvest, zones, towns, time, difficulty, basics, first, firstphone, hour, bag, bagdrag, shopdrag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, bossplain, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, riftmachines, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, lifeskills, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall, skillrows, hints };
+const Sections = { endings, fxink, menu, twins, dial, echo, swarm, devourer, hydra, dragon, apostle, shadow, gates, gimmick, bosscall, bosscontrol, title, ultimate, pyromancer, cryomancer, electromancer, knightclass, rogue, samuraiclass, necromancer, druid, monk, wardenclass, bardclass, chronoclass, ranger, priest, berserker, summoner, forks, testground, hunt, harvest, zones, towns, time, difficulty, basics, first, firstphone, hour, bag, bagdrag, shopdrag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, bossplain, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, riftmachines, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, lifeskills, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall, skillrows, hints };
 
 (async () => {
   fs.mkdirSync(out, { recursive: true });
