@@ -108,6 +108,17 @@ namespace Game.Client
                         Shoot(Vec2.Zero, false);
                     }
                     break;
+                case "stun" when body.Device is World.HydraBody hydra:
+                    // A head is cut off it: it writhes, and the wait before that head is there again is left out.
+                    hydra.Force(1);
+                    for (int i = 0; i < Frames(3.2f); i++) Shoot(Vec2.Zero, body.State == BossState.Stun);
+                    for (int t = 0; t < World.Ticks(20) && hydra.WindowSeconds > 0.8f; t++)
+                    {
+                        Stand();
+                        Idle();
+                    }
+                    for (int i = 0; i < Frames(2.6f); i++) Shoot(Vec2.Zero, false);
+                    break;
                 case "stun":
                     body.State = BossState.Stun;
                     body.StateTicks = World.Ticks(2.4f);
