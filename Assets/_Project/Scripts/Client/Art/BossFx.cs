@@ -244,6 +244,13 @@ namespace Game.Client
         // star on its way (a loop) and striking, a length of its chain (a loop) and that giving, the wind off its wings,
         // its heart; a star gone by over the crater, and its star bursting.
         DragonFlame, DragonRake, DragonInhale, DragonStone, DragonStrike, DragonChain, DragonChainSnap, DragonGust, DragonPulse, DragonStreak, DragonNova,
+        // The black hydra's (BossFx.BlackHydra.cs): teeth meeting and their holes, a jet and its groove, a pillar of black
+        // water and the pool of one, a neck's scales and the water it shoves, its lake in a fan and in a ring, what falls (a
+        // loop), what comes up (a loop), a road of water pulled in (a loop) and gone, necks laid up as a rope (a loop), that
+        // brought down and its print, a mouth filling (a loop), a head off and grown again, the dry way (a loop), rain by the
+        // pailful, and the lake left clear.
+        HydraFangs, HydraHoles, HydraJet, HydraGouge, HydraColumn, HydraPool, HydraScales, HydraSweep, HydraTide, HydraRings, HydraDropping, HydraWell,
+        HydraTugging, HydraTug, HydraBraiding, HydraRopeHit, HydraRopeFell, HydraMaw, HydraCut, HydraSprout, HydraDry, HydraPelt, HydraClear,
     }
 
     // What one of the bosses' effects is told. Lengths in pixels, angles in degrees.
@@ -388,7 +395,7 @@ namespace Game.Client
                 default:
                     // The other bosses' finishers; a gathering is a loop (life float.MaxValue).
                     if (!FinishersA(fx, c, t, o, out life) && !FinishersB(fx, c, t, o, out life) && !FinishersC(fx, c, t, o, out life) && !FinishersKyle(fx, c, t, o, out life)
-                        && !FinishersPlague(fx, c, t, o, out life) && !FinishersApostle(fx, c, t, o, out life) && !FinishersDemon(fx, c, t, o, out life) && !FinishersColossus(fx, c, t, o, out life) && !FinishersDragon(fx, c, t, o, out life) && !KnightBreaks(fx, c, t, o, out life) && !SilkBreaks(fx, c, t, o, out life) && !VoidDoorsFx(fx, c, t, o, out life) && !SamuraiCuts(fx, c, t, o, out life) && !VeinOres(fx, c, t, o, out life) && !TitanWorks(fx, c, t, o, out life) && !CrownFx(fx, c, t, o, out life) && !SerpentTides(fx, c, t, o, out life) && !GhostFx(fx, c, t, o, out life) && !QueenWorks(fx, c, t, o, out life) && !AntlionSand(fx, c, t, o, out life) && !WardenWorks(fx, c, t, o, out life) && !Surges(fx, c, t, o, out life)) return false;
+                        && !FinishersPlague(fx, c, t, o, out life) && !FinishersApostle(fx, c, t, o, out life) && !FinishersDemon(fx, c, t, o, out life) && !FinishersColossus(fx, c, t, o, out life) && !FinishersDragon(fx, c, t, o, out life) && !FinishersHydra(fx, c, t, o, out life) && !KnightBreaks(fx, c, t, o, out life) && !SilkBreaks(fx, c, t, o, out life) && !VoidDoorsFx(fx, c, t, o, out life) && !SamuraiCuts(fx, c, t, o, out life) && !VeinOres(fx, c, t, o, out life) && !TitanWorks(fx, c, t, o, out life) && !CrownFx(fx, c, t, o, out life) && !SerpentTides(fx, c, t, o, out life) && !GhostFx(fx, c, t, o, out life) && !QueenWorks(fx, c, t, o, out life) && !AntlionSand(fx, c, t, o, out life) && !WardenWorks(fx, c, t, o, out life) && !Surges(fx, c, t, o, out life)) return false;
                     break;
             }
             return t < life;

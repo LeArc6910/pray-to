@@ -42,6 +42,8 @@ namespace Game.Client
         // Scales thrown up off the floor turning over, dark on one side and red-hot on the other, fire where they were (the
         // red dragon's).
         Scale,
+        // Still water struck: ripples, crowns of it thrown up, wet floor. Drawn by the black hydra's own code (BossFx.BlackHydra.cs).
+        Ripple,
     }
 
     // A boss's look for its beats. Glow is the light's and the sparks' ramp, Echo what a beat that comes again
@@ -102,6 +104,12 @@ namespace Game.Client
                         : attack is "dragon_meteor" or "star_chain" or "star_draw" or "star_rain"
                         ? new SurgeTheme(SurgeMotif.Star, FxRamp.Danger, FxRamp.Fire, FxRamp.Danger)
                         : new SurgeTheme(SurgeMotif.Scale, FxRamp.Blood, FxRamp.Fire, FxRamp.Danger);
+
+                case "black_hydra":
+                    // Its lake; the rain it spits up is blacker.
+                    return attack is "black_rain" or "black_pillar"
+                        ? new SurgeTheme(SurgeMotif.Ripple, FxRamp.Blackwater, FxRamp.Lake, FxRamp.Lake)
+                        : new SurgeTheme(SurgeMotif.Ripple, FxRamp.Lake, FxRamp.Lake, FxRamp.Blackwater);
 
                 case "fallen_apostle":
                     return new SurgeTheme(SurgeMotif.Feather, FxRamp.Shade, FxRamp.Holy, FxRamp.Holy);
