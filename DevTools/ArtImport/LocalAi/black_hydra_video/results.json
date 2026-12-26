@@ -61,9 +61,11 @@
  },
  "stun": {
   "title": "기절: 세 머리가 늘어지며 주저앉음",
-  "state": "눈 점검",
+  "state": "다시",
   "picked": 1,
-  "missing": [],
+  "missing": [
+   "눈: 엎드려 버티는 동안 가운데 머리가 가려 머리가 둘로 보인다"
+  ],
   "tries": [
    {
     "try": 1,
@@ -74,7 +76,8 @@
     "size": "960x816",
     "seconds": 132,
     "mark": 1.0,
-    "faults": []
+    "faults": [],
+    "eye": "눈: 엎드려 버티는 동안 가운데 머리가 가려 머리가 둘로 보인다"
    }
   ]
  },
@@ -100,9 +103,11 @@
  },
  "fall": {
   "title": "쓰러짐: 녹아내리기 전까지",
-  "state": "눈 점검",
+  "state": "다시",
   "picked": 1,
-  "missing": [],
+  "missing": [
+   "눈: 앞 머리의 뿔이 하얗게 변하고 없던 흰 막이 생긴다"
+  ],
   "tries": [
    {
     "try": 1,
@@ -113,20 +118,80 @@
     "size": "960x816",
     "seconds": 185,
     "mark": 1.0,
-    "faults": []
+    "faults": [],
+    "eye": "눈: 앞 머리의 뿔이 하얗게 변하고 없던 흰 막이 생긴다"
    }
   ]
  },
  "enter": {
   "title": "등장: 웅크렸다가 세 머리가 솟기(거꾸로 만든다)",
-  "state": "아직"
+  "state": "합격",
+  "picked": 2,
+  "missing": [],
+  "tries": [
+   {
+    "try": 1,
+    "how": "free",
+    "frames": 49,
+    "seed": 11,
+    "cell": 3,
+    "size": "960x816",
+    "seconds": 133,
+    "mark": 0.99,
+    "faults": [
+     "노란 눈"
+    ]
+   },
+   {
+    "try": 2,
+    "how": "free",
+    "frames": 49,
+    "seed": 12,
+    "cell": 3,
+    "size": "960x816",
+    "seconds": 104,
+    "mark": 1.0,
+    "faults": [],
+    "eye": "ok"
+   }
+  ]
  },
  "idle": {
   "title": "머리마다 따로 흔들리는 숨쉬기(되풀이)",
-  "state": "아직"
+  "state": "눈 점검",
+  "picked": 1,
+  "missing": [],
+  "tries": [
+   {
+    "try": 1,
+    "how": "back",
+    "frames": 49,
+    "seed": 11,
+    "cell": 3,
+    "size": "960x816",
+    "seconds": 131,
+    "mark": 1.0,
+    "faults": []
+   }
+  ]
  },
  "walk": {
   "title": "걷기(되풀이)",
-  "state": "아직"
+  "state": "눈 점검",
+  "picked": 1,
+  "missing": [],
+  "tries": [
+   {
+    "try": 1,
+    "how": "back",
+    "frames": 33,
+    "seed": 11,
+    "cell": 3,
+    "size": "960x816",
+    "seconds": 89,
+    "mark": 1.0,
+    "faults": []
+   }
+  ]
  }
 }
