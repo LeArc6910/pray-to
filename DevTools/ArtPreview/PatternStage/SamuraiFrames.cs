@@ -12,6 +12,8 @@ using UnityEngine;
 //   ... -- shrine_samurai --dump <folder>                      every frame of the motions, <Way>/<Pose>_<frame>.png, and times.txt
 //   ... -- shrine_samurai --clip iai --frames <folder> ...     filmed with those of the pictures that are there
 //
+// <folder> may also hold one such folder for each motion (pick/): all of them are put in.
+//
 // <Way> is the way she faces, not the view the frame is drawn in: her trunk turns a step with a cut (SamuraiArt.Facing),
 // and a video's turns inside it. Every picture is SamuraiArt.Width by Height, facing right, the foot line where the
 // drawn frames have it.
@@ -48,34 +50,69 @@ namespace Game.Client
         }
 
         // Every sprite is kept by its key for good (Sprites.Get), so the ones put there first are the ones the game shows.
-        // The last phase's darker armour keeps the drawn frames.
-        public static int Put(string folder)
+        // The last phase's darker armour is the game's own change of colour, done to the pictures.
+        public static int Put(string root)
         {
+            bool Holds(string folder) => Ways.Any(w => Directory.Exists(Path.Combine(folder, w.Way)));
+            var folders = Holds(root) ? new[] { root } : Directory.GetDirectories(root).Where(Holds).OrderBy(f => f, StringComparer.Ordinal).ToArray();
+            string Find(string way, SamuraiPose pose, int f) => folders.Select(folder => Path.Combine(folder, way, $"{pose}_{f:00}.png")).FirstOrDefault(File.Exists);
             int put = 0;
             var pivot = new Vector2(0.5f, SamuraiArt.Foot / (float)SamuraiArt.Height);
+            var dark = Darker();
             // A slanting way without pictures of its own takes the side's, so one way's video fills most of a fight.
             foreach (var (way, sector) in Ways.Concat(new[] { ("Side", 7), ("Side", 1) }))
                 foreach (var pose in Poses)
                     for (int f = 0; f < SamuraiArt.FramesOf(pose); f++)
                     {
-                        if (way == "Side" && sector != 0 && File.Exists(Path.Combine(folder, sector == 7 ? "FrontSide" : "BackSide", $"{pose}_{f:00}.png"))) continue;
-                        string path = Path.Combine(folder, way, $"{pose}_{f:00}.png");
-                        if (!File.Exists(path)) continue;
+                        if (way == "Side" && sector != 0 && Find(sector == 7 ? "FrontSide" : "BackSide", pose, f) != null) continue;
+                        string path = Find(way, pose, f);
+                        if (path == null) continue;
                         var image = Read(path);
                         if (image.Width != SamuraiArt.Width || image.Height != SamuraiArt.Height)
                             throw new InvalidDataException($"{path}: {image.Width}×{image.Height}, {SamuraiArt.Width}×{SamuraiArt.Height}이어야 한다");
                         var (view, mirrored, aim) = SamuraiArt.Facing(sector, pose, f);
                         if (mirrored) image = Mirror(image);
-                        // The arc of a cut is no part of her: it stays as drawn (what is see-through in a frame), behind the video's body.
-                        var drawn = SamuraiArt.Draw(view, pose, f, 1, aim);
-                        for (int y = 0; y < image.Height; y++)
-                            for (int x = 0; x < image.Width; x++)
-                                if (image[x, y].A == 0 && drawn[x, y].A > 0 && drawn[x, y].A < 255) image[x, y] = drawn[x, y];
-                        Sprites.Get($"samurai/{view}/{pose}/{f}/1/{aim}", () => image, pivot);
+                        foreach (int phase in new[] { 1, 3 })
+                        {
+                            // The arc of a cut is no part of her: it stays as drawn (what is see-through in a frame), behind the video's body.
+                            var drawn = SamuraiArt.Draw(view, pose, f, phase, aim);
+                            var shown = new PixelImage(image.Width, image.Height);
+                            for (int y = 0; y < image.Height; y++)
+                                for (int x = 0; x < image.Width; x++)
+                                {
+                                    var c = image[x, y];
+                                    if (c.A == 0) shown[x, y] = drawn[x, y].A < 255 ? drawn[x, y] : c;
+                                    else shown[x, y] = phase == 3 && dark.TryGetValue((c.R, c.G, c.B), out var d) ? d : c;
+                                }
+                            Sprites.Get($"samurai/{view}/{pose}/{f}/{phase}/{aim}", () => shown, pivot);
+                        }
                         put++;
                     }
-            Console.WriteLine($"영상 장 {put}장을 끼웠다: {folder}");
+            if (put == 0) throw new InvalidDataException($"{root}: 끼울 장이 없다");
+            Console.WriteLine($"영상 장 {put}장을 끼웠다: {root}");
             return put;
+        }
+
+        // What each colour of her becomes in the last phase, read off the same frames drawn in both.
+        static Dictionary<(byte, byte, byte), Rgba> Darker()
+        {
+            var seen = new Dictionary<(byte, byte, byte), Dictionary<Rgba, int>>();
+            foreach (var (_, sector) in Ways)
+                foreach (var pose in Poses)
+                    for (int f = 0; f < SamuraiArt.FramesOf(pose); f += 3)
+                    {
+                        var (view, _, aim) = SamuraiArt.Facing(sector, pose, f);
+                        PixelImage light = SamuraiArt.Draw(view, pose, f, 1, aim), dark = SamuraiArt.Draw(view, pose, f, 3, aim);
+                        for (int y = 0; y < light.Height; y++)
+                            for (int x = 0; x < light.Width; x++)
+                            {
+                                var c = light[x, y];
+                                if (c.A < 255) continue;
+                                if (!seen.TryGetValue((c.R, c.G, c.B), out var to)) seen[(c.R, c.G, c.B)] = to = new Dictionary<Rgba, int>();
+                                to[dark[x, y]] = to.TryGetValue(dark[x, y], out int n) ? n + 1 : 1;
+                            }
+                    }
+            return seen.ToDictionary(p => p.Key, p => p.Value.OrderByDescending(q => q.Value).First().Key);
         }
 
         static PixelImage Mirror(PixelImage image)

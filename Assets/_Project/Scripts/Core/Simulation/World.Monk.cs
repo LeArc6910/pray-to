@@ -184,7 +184,7 @@ namespace Game.Core
                 if (!enemy.IsDead && !enemy.Away && Vec2.Distance(enemy.Position, player.Position) <= reach + enemy.Definition.Radius)
                     Taunt(enemy, player.Id, ticks);
             foreach (var boss in _bosses)
-                if (!boss.IsDead && Vec2.Distance(boss.Position, player.Position) <= reach + boss.Definition.Radius)
+                if (!boss.IsDead && Vec2.Distance(boss.Meet(player.Position), player.Position) <= reach + boss.Definition.Radius)
                     Taunt(boss, player.Id, Math.Max(1, (int)MathF.Round(ticks * bosses)));
         }
 
@@ -254,7 +254,7 @@ namespace Game.Core
                 }
                 foreach (var boss in _bosses)
                 {
-                    if (boss.IsDead || hit.Contains(boss.Id) || Vec2.Distance(boss.Position, player.Position) > boss.Definition.Radius + player.RadiusOf(skill) / 2 + PlayerRadius) continue;
+                    if (boss.IsDead || hit.Contains(boss.Id) || Vec2.Distance(boss.Meet(player.Position), player.Position) > boss.Definition.Radius + player.RadiusOf(skill) / 2 + PlayerRadius) continue;
                     hit.Add(boss.Id);
                     HitBoss(player, boss, damage, critical, tags, slot + 1);
                 }
@@ -285,8 +285,8 @@ namespace Game.Core
             foreach (var boss in _bosses)
             {
                 if (boss.IsDead) continue;
-                bool ahead = Combat.InArc(player.Position, player.Facing, boss.Position, boss.Definition.Radius, reach, CollapseArc);
-                bool near = stomp && Vec2.Distance(boss.Position, player.Position) <= StompReach + boss.Definition.Radius;
+                bool ahead = Combat.InArc(player.Position, player.Facing, boss.Meet(player.Position, player.Facing), boss.Definition.Radius, reach, CollapseArc);
+                bool near = stomp && Vec2.Distance(boss.Meet(player.Position), player.Position) <= StompReach + boss.Definition.Radius;
                 if (ahead || near) HitBoss(player, boss, damage, critical, tags, slot + 1);
             }
             _events.Add(new SimEvent(SimEventType.Burst, player.Id, amount: slot, position: player.Position + player.Facing * (reach / 2), critical: spent >= CollapseKi));
@@ -309,7 +309,7 @@ namespace Game.Core
             }
             foreach (var boss in _bosses)
             {
-                if (boss.IsDead || !OnLine(start, end, player.Facing, length, boss.Position, boss.Definition.Radius + WaveWidth / 2)) continue;
+                if (boss.IsDead || !OnLine(start, end, player.Facing, length, boss.MeetLine(start, end), boss.Definition.Radius + WaveWidth / 2)) continue;
                 HitBoss(player, boss, damage, critical, tags, slot + 1);
             }
             _events.Add(new SimEvent(SimEventType.Burst, player.Id, amount: slot, position: start + player.Facing * (length / 2)));
@@ -391,7 +391,7 @@ namespace Game.Core
         {
             var enemy = _enemies.Where(e => !e.IsDead && !e.Away && e.Id != source && Vec2.Distance(e.Position, player.Position) <= reach + e.Definition.Radius)
                 .OrderBy(e => Vec2.Distance(e.Position, player.Position)).ThenBy(e => e.Id).FirstOrDefault();
-            var boss = _bosses.Where(b => !b.IsDead && b.Id != source && Vec2.Distance(b.Position, player.Position) <= reach + b.Definition.Radius)
+            var boss = _bosses.Where(b => !b.IsDead && b.Id != source && Vec2.Distance(b.Meet(player.Position), player.Position) <= reach + b.Definition.Radius)
                 .OrderBy(b => Vec2.Distance(b.Position, player.Position)).ThenBy(b => b.Id).FirstOrDefault();
             if (enemy != null && (boss == null || Vec2.Distance(enemy.Position, player.Position) <= Vec2.Distance(boss.Position, player.Position))) return enemy.Id;
             return boss?.Id ?? source;
@@ -450,7 +450,7 @@ namespace Game.Core
                         if (!enemy.IsDead && !enemy.Away && Vec2.Distance(enemy.Position, image.At) <= AfterimageBurstRadius + enemy.Definition.Radius)
                             HitEnemy(player, enemy, image.Damage, image.Critical, image.At, SkillTag.Melee, image.Slot + 1);
                     foreach (var boss in _bosses)
-                        if (!boss.IsDead && Vec2.Distance(boss.Position, image.At) <= AfterimageBurstRadius + boss.Definition.Radius)
+                        if (!boss.IsDead && Vec2.Distance(boss.Meet(image.At), image.At) <= AfterimageBurstRadius + boss.Definition.Radius)
                             HitBoss(player, boss, image.Damage, image.Critical, SkillTag.Melee, image.Slot + 1);
                     _events.Add(new SimEvent(SimEventType.Burst, player.Id, amount: image.Slot, position: image.At));
                 }

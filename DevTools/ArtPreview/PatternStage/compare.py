@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """비교 페이지에 올릴 보스 하나의 자료를 만든다(Docs/BossRemake.md 5절).
 
-  compare.py movies <gif 폴더> <mp4 폴더>
-      PatternStage가 --wide로 찍은 gif를 두 배 크기의 mp4로 바꾼다. ffmpeg가 있어야 한다.
+  compare.py movies <gif 폴더> <mp4 폴더> [--small]
+      PatternStage가 --wide나 --portrait로 찍은 gif를 두 배 크기의 mp4로 바꾼다. ffmpeg가 있어야 한다.
+      --small은 페이지에 남은 용량이 적을 때: 눈에 띄는 차이 없이 크기가 3분의 2쯤으로 준다(오래 걸린다).
 
   compare.py doc <보스 id> --notes 메모.json --before 전.md [--after 후.md]
                  --before-movies 폴더 [--after-movies 폴더] --assets 목록.json [목록2.json ...] --out <보스 id>.json
@@ -12,9 +13,10 @@
       페이지에 이미 있는 문서에서 "전"은 그대로 두고 "후"와 메모만 채운다(새 그림만 뽑고 올리면 된다).
       받은문서.json은 페이지에서 받은 그대로(한 줄에 문서 하나, {"id", "data", …})이거나 data만 한 줄로 적은 것.
   compare.py version <보스 id> --notes 메모.json --table 판정.md --movies 폴더 --assets 목록.json --out <보스 id>.json
-                     [--root 가지폴더] [--also 짝보스id] [--into 받은문서.json]
+                     [--root 가지폴더] [--also 짝보스id] [--into 받은문서.json] [--phone-movies 폴더]
       개성 비교 페이지(Docs/BossPersonality.md 4절)의 문서 하나, 곧 한 보스의 한 판을 만든다.
       --root는 그 판의 시트가 있는 작업 폴더(가지), --also는 함께 싸우는 짝(쌍둥이). --into를 주면 개성표(identity)를 이어받는다.
+      --phone-movies는 휴대폰 세로로 찍은 영상(이름은 공격 id). 있는 공격만 PC 영상 옆에 나란히 보인다(새 보스의 필살기).
       공격이 아닌 영상(거신의 바늘 등)은 메모의 "attacks"에 "name"을 적으면 함께 들어간다.
       메모.json: {"status": "ready"|"doing", "device": {"name", "text"}, "bots": "…", "attacks": {"<공격 id>": {"what", "how"}}}
 """
@@ -30,14 +32,14 @@ def sheet(name, folder=SHEETS):
         return list(csv.DictReader(l for l in f if l.strip() and not l.startswith("#")))
 
 
-def movies(source, target):
+def movies(source, target, small=False):
     os.makedirs(target, exist_ok=True)
     names = sorted(n[:-4] for n in os.listdir(source) if n.endswith(".gif"))
 
     def one(name):
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-threads", "1", "-i", os.path.join(source, name + ".gif"), "-an",
-                        "-vf", "scale=1024:768:flags=neighbor,format=yuv420p", "-c:v", "libx264", "-crf", "27", "-preset", "slow",
-                        "-g", "20", "-movflags", "+faststart", os.path.join(target, name + ".mp4")], check=True)
+                        "-vf", "scale=iw*2:ih*2:flags=neighbor,format=yuv420p", "-c:v", "libx264", "-crf", "30" if small else "27",
+                        "-preset", "veryslow" if small else "slow", "-g", "60" if small else "20", "-movflags", "+faststart", os.path.join(target, name + ".mp4")], check=True)
         return os.path.getsize(os.path.join(target, name + ".mp4"))
 
     with ThreadPoolExecutor(3) as pool:
@@ -137,16 +139,22 @@ def version(a):
                 seen.add(row["id"])
                 listed.append((row["id"], row["name"]))
     listed += [(k, v["name"]) for k, v in said.items() if k not in seen and v.get("name")]
+    phones = {n[:-4] for n in os.listdir(a.phone_movies) if n.endswith(".mp4")} if a.phone_movies else set()
     missing, attacks = [], []
+
+    def address(film):
+        url = urls.get(hashlib.sha256(open(film, "rb").read()).hexdigest())
+        if url is None:
+            missing.append(film)
+        return url
+
     for key, name in listed:
-        note, url = said.get(key, {}), None
-        if key in films:
-            film = os.path.join(a.movies, key + ".mp4")
-            url = urls.get(hashlib.sha256(open(film, "rb").read()).hexdigest())
-            if url is None:
-                missing.append(film)
+        note = said.get(key, {})
+        url = address(os.path.join(a.movies, key + ".mp4")) if key in films else None
         attacks.append({"id": key, "name": name, "finisher": name in finishers, "what": note.get("what", ""), "how": note.get("how", ""),
                         "film": url, "rows": rows.get(name, [])})
+        if key in phones:
+            attacks[-1]["phone"] = address(os.path.join(a.phone_movies, key + ".mp4"))
     out = {"name": notes.get("name") or next(b["name"] for b in sheet("bosses.csv", folder) if b["id"] == a.boss),
            "status": notes.get("status", "ready"), "bots": notes.get("bots", ""), "totals": totals, "attacks": attacks}
     if notes.get("device"):
@@ -159,7 +167,7 @@ def version(a):
         out["identity"] = notes.get("identity") or old["identity"]
     json.dump(out, open(a.out, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
     print(f"{a.out}: 공격 {len(attacks)}, {os.path.getsize(a.out)}바이트")
-    unused = films - {k for k, _ in listed}
+    unused = (films | phones) - {k for k, _ in listed}
     if unused:
         print("어느 공격에도 붙지 않은 영상: " + ", ".join(sorted(unused)))
     if missing:
@@ -171,8 +179,8 @@ def version(a):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) == 4 and sys.argv[1] == "movies":
-        movies(sys.argv[2], sys.argv[3])
+    if len(sys.argv) in (4, 5) and sys.argv[1] == "movies" and sys.argv[4:] in ([], ["--small"]):
+        movies(sys.argv[2], sys.argv[3], bool(sys.argv[4:]))
     elif len(sys.argv) > 2 and sys.argv[1] == "doc":
         p = argparse.ArgumentParser()
         p.add_argument("boss")
@@ -190,7 +198,7 @@ if __name__ == "__main__":
         p.add_argument("boss")
         for name in ("--table", "--movies", "--out"):
             p.add_argument(name, required=True)
-        for name in ("--notes", "--root", "--also", "--into"):
+        for name in ("--notes", "--root", "--also", "--into", "--phone-movies"):
             p.add_argument(name)
         p.add_argument("--assets", nargs="*")
         sys.exit(version(p.parse_args(sys.argv[2:])))
