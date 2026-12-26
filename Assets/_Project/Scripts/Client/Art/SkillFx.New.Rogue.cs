@@ -13,8 +13,8 @@ namespace Game.Client
         {
             switch (program)
             {
-                case FxProgram.Cast: life = RogueCast(skill, c, t, o); break;
-                case FxProgram.Hit: life = RogueHit(skill, c, t, o); break;
+                case FxProgram.Cast: life = RogueGrand(skill, c, t, o); life = Math.Max(life, RogueCast(skill, c, t, o)); break;
+                case FxProgram.Hit: life = RogueGrandHit(skill, c, t, o); life = Math.Max(life, RogueHit(skill, c, t, o)); break;
                 case FxProgram.Shot: life = RogueShot(skill, c, t, o); break;
                 case FxProgram.Loop: life = RogueLoop(skill, c, t, o); break;
             }
@@ -283,14 +283,6 @@ namespace Game.Client
                     if (In(t, burst, burst + 0.1f)) Put(o, FxShape.Glint, Dusk, t < burst + 0.05f ? 21 : 13, 2, hx, hy);
                     FxLayers.Embers(o, Dusk, 8, t, burst, 24, seed, hx, hy);
                     FxLayers.Shock(o, FxRamp.Smoke, t, burst, R / 1.25f, 0, 0, 0.34f, true);
-                    if (In(t, burst, 1.36f))
-                    {
-                        float u = Out(U(t, burst, 0.4f));
-                        Put(o, FxShape.Wash, Dusk, SkillFxArt.Even(2 * R * (0.35f + 0.62f * u)), seed & 3, 0, 0, 0.7f * (1 - U(t, 0.85f, 1.36f)), 0, true);
-                        Put(o, FxShape.Broken, Dusk, SkillFxArt.Even(2 * R * (0.35f + 0.65f * u)), SkillFxArt.BrokenFrame(1, 6, (int)(t * 3)), 0, 0, 0.8f * (1 - U(t, 0.9f, 1.36f)), 0, true);
-                    }
-                    RogueSmoke(o, 16, t, 0.18f, 0.3f, 1.36f, R * 0.5f, R * 0.88f, seed + 1, 0, 0, 16, 0.92f, 20);
-                    RogueSmoke(o, 9, t, burst, 0.2f, 1.16f, 2, R * 0.5f, seed, hx * 0.4f, hy * 0.4f, 16, 0.92f, 20);
                     // Gone from the middle of it: only where they looked back from.
                     RogueEyes(o, t, 0.5f, 0.84f, c.AwayX + dx * 3, c.AwayY + 8, true);
                     if (In(t, burst, 0.45f)) FxLayers.Light(o, Dusk, 40, 0.7f * (1 - U(t, 0.12f, 0.45f)), hx, hy);
@@ -392,7 +384,6 @@ namespace Game.Client
                 {
                     const float down = 0.05f, drawn = 0.34f;
                     float tx = dx * R * 0.62f, ty = dy * R * 0.62f;
-                    Darken(o, FxRamp.Night, t, 0, 0.04f, drawn, 0.4f, 60, 0.75f, tx, ty);
                     // The way down: a long upright pair, whole at once, that stands in the held breath.
                     if (In(t, 0.02f, drawn))
                     {
@@ -408,7 +399,7 @@ namespace Game.Client
                     FxLayers.Splits(o, Dusk, 7, t, drawn, 1.1f, R, seed, tx, ty);
                     FxLayers.Shock(o, Dusk, t, drawn, R * 0.8f, tx, ty, 0.34f, true);
                     RogueSplinters(o, 12, t, drawn, 0.36f, 6, R * 1.2f, seed + 1, tx, ty + RogueLow);
-                    RogueSmoke(o, 8, t, drawn + 0.02f, 0.2f, 1.1f, 6, 22, seed + 2, tx, ty + 1, 0, 0.85f, 12);
+                    RogueSmoke(o, 4, t, drawn + 0.02f, 0.2f, 0.8f, 6, 22, seed + 2, tx, ty + 1, 0, 0.6f, 8);
                     RogueEyes(o, t, 0.6f, 0.86f, c.AwayX + dx * 2, c.AwayY + 5);
                     if (In(t, 0, 0.7f)) FxLayers.Light(o, Dusk, t < drawn ? 24 : 44, 0.8f * (1 - U(t, drawn + 0.05f, 0.7f)), tx, ty + 4);
                     return 1.1f;
@@ -429,7 +420,6 @@ namespace Game.Client
                         float u = U(t, 0.08f, throat);
                         Put(o, FxShape.Broken, Dusk, 30, SkillFxArt.BrokenFrame(1, 4, (int)(t * 12)), 0, -1, 0.9f * (1 - u * u), 0, true);
                     }
-                    Darken(o, FxRamp.Night, t, 0.02f, 0.08f, throat, 0.3f, 48, 0.6f, 0, 0);
                     // Drawn past their own throat, from left to right.
                     var (ax, ay) = RogueAt(c, 0, 7, 14);
                     float level = Math.Abs(dx) > 0.92f ? face + 78 : (float)Math.Atan2(-dx * 0.65f, dy) * Deg;
@@ -454,7 +444,6 @@ namespace Game.Client
             const float beat = 0.15f, open = 1.12f, life = 2.7f;
             float R = c.Radius;
             int seed = c.Seed;
-            Darken(o, FxRamp.Night, t, 0, 0.06f, 1.5f, 0.8f, 128, 0.92f, 0, 0);
             if (In(t, 0, 1.4f))
             {
                 float u = U(t, 0, 0.12f);
@@ -502,7 +491,6 @@ namespace Game.Client
             FxLayers.Splits(o, Dusk, 8, t, open + 0.02f, 2.1f, 60, seed + 3, 0, 0);
             RogueSplinters(o, 16, t, open + 0.02f, 0.7f, 10, Math.Min(R, 110), seed + 4, 0, Body);
             // What is left of the dark goes up in rags.
-            RogueSmoke(o, 13, t, open + 0.1f, 0.4f, 2.3f, 14, Math.Min(R, 100) * 0.8f, seed + 5, 0, 2, 10, 0.8f, 14);
             Float(o, FxShape.Shard, Dusk, 5, 0, 12, t, 1.4f, life, Math.Min(R, 100) * 0.8f, 26, seed + 6, 0, 0);
             RogueEyes(o, t, 0.9f, 1.1f, c.AwayX, c.AwayY + 5);
             if (In(t, 0, 0.9f)) FxLayers.Light(o, Dusk, 60, 0.5f * (1 - U(t, 0.75f, 0.9f)), 0, Body);
@@ -515,17 +503,9 @@ namespace Game.Client
         // the cuts, and it is only smoke again. The host's beats (the hits) keep it going after this for its whole time.
         static float RogueSmokeStorm(in FxContext c, float t, List<FxStamp> o)
         {
-            const float rise = 0.18f, all = 2.05f, life = 3.2f;
+            const float all = 2.05f, life = 3.2f;
             float R = c.Radius, wide = Math.Min(R, 96);
             int seed = c.Seed;
-            float fade = 1 - U(t, 2.5f, life);
-            Darken(o, FxRamp.Night, t, 0, 0.1f, 2.4f, 0.8f, R * 1.35f, 0.85f, 0, 0);
-            if (In(t, rise, life))
-            {
-                float up = Out(U(t, rise, 0.6f));
-                Put(o, FxShape.Wash, Dusk, SkillFxArt.Even(Math.Min(160, 2 * R * (0.3f + 0.65f * up))), (int)(t * 5) & 3, 0, 0, 0.55f * fade, 0, true);
-                Put(o, FxShape.Broken, Dusk, SkillFxArt.Even(Math.Min(160, 2 * R * (0.3f + 0.7f * up))), SkillFxArt.BrokenFrame(2, 5, (int)(t * 10)), 0, 0, 0.9f * fade, 0, true);
-            }
             // Out from under the hands along the floor, before anything stands.
             if (In(t, 0.04f, 0.4f))
             {
@@ -536,21 +516,6 @@ namespace Game.Client
             FxLayers.Shock(o, FxRamp.Smoke, t, 0.06f, wide * 0.7f, 0, 0, 0.36f, true);
             FxLayers.Embers(o, Dusk, 10, t, 0.06f, 34, seed, 0, 0);
 
-            // The storm: three arms, each a bank of cloud wound in to the middle, with the dark between them.
-            if (In(t, rise, life))
-            {
-                float up = Out(U(t, rise, 0.66f)), spin = 110 * t + 50 * t * t - (t > 2 ? 60 * (t - 2) * (t - 2) : 0);
-                for (int layer = 0; layer < 3; layer++)
-                    for (int arm = 0; arm < 3; arm++)
-                        for (int i = 0; i < 9; i++)
-                        {
-                            float k = (i + 1) / 9f, gone = U(t, 2.2f + 0.6f * Rnd(seed, arm * 12 + i, 430), life);
-                            float turn = spin + arm * 120 - k * 165, far = wide * (0.16f + 0.78f * k) * up + 8 * gone;
-                            if (gone >= 1) continue;
-                            int size = (int)((12 + 18 * k) * (1 - 0.6f * gone * gone));
-                            RogueCloud(o, Cos(turn) * far, Sin(turn) * far * 0.85f + 3, Math.Max(6, size), arm * 9 + i, t, 0.95f * Math.Min(1, (t - rise) / 0.12f) * (1 - gone * gone), i % 3 == 1, layer);
-                        }
-            }
             // Wind drawn in it, thin.
             if (In(t, 0.4f, 2.4f))
                 for (int i = 0; i < 6; i++)
@@ -623,13 +588,6 @@ namespace Game.Client
                     const float falls = 0.48f, life = 1.5f;
                     float fade = 1 - U(t, 1.2f, life), shut = Out(U(t, 0.05f, 0.3f));
                     RogueSlices(o, t, 0.02f, 0.22f, 0, Body + 14, 26, true);
-                    // Hung, trembling; let down on them as the throat is cut, and up again.
-                    float hung = Body + 26 + 1.2f * (float)Math.Sin(t * 10), stab = In(t, falls, falls + 0.16f) ? 13 * (1 - Math.Abs(U(t, falls, falls + 0.16f) * 2 - 1)) : 0;
-                    if (In(t, 0.16f, life))
-                    {
-                        Put(o, FxShape.Blade, FxRamp.Night, 24, 1, 1, hung - stab + 1, 0.9f * fade, -90);
-                        Put(o, FxShape.Blade, Dusk, 22, 1, 0, hung - stab, fade, -90);
-                    }
                     Put(o, FxShape.Reticle, Dusk, SkillFxArt.Even(56 - 28 * shut), 0, 0, 0, Math.Min(1, t / 0.06f) * fade, 60 * (1 - shut) + (t > falls ? 20 * (t - falls) : 0), true);
                     if (In(t, falls + 0.06f, life))
                     {
@@ -641,12 +599,6 @@ namespace Game.Client
                     RogueCross(o, t, falls + 0.06f, 0, Body, 0, 32, 2, 0, 0.26f);
                     FxLayers.Shock(o, Dusk, t, falls + 0.06f, 22, 0, 0, 0.3f, true);
                     RogueSplinters(o, 10, t, falls + 0.06f, 0.34f, 5, 28, seed, 0, Body);
-                    if (In(t, 0.7f, life))
-                        for (int i = 0; i < 4; i++)
-                        {
-                            float drip = Frac(t * 1.7f + i * 0.27f);
-                            Put(o, FxShape.Dot, Dusk, drip < 0.6f ? 2 : 1, 1, (i - 1.5f) * 2, hung - 12 - 12 * drip * drip, fade * (1 - drip));
-                        }
                     if (In(t, falls, 0.95f)) FxLayers.Light(o, Dusk, 30, 0.8f * (1 - U(t, falls + 0.1f, 0.95f)), 0, Body);
                     return life;
                 }
@@ -670,12 +622,6 @@ namespace Game.Client
                     const float life = 0.86f;
                     float wide = Math.Min(R, 96), fade = Math.Min(1, t / 0.14f) * (1 - U(t, 0.5f, life));
                     Put(o, FxShape.Dashes, Dusk, SkillFxArt.Even(2 * Math.Min(R, 80)), (int)(t * 8) & 1, 0, 0, 0.6f * fade, 0, true);
-                    for (int n = 0; n < 36; n++)
-                    {
-                        int i = n % 12;
-                        float k = (i % 6 + 1) / 6f, turn = (i / 6) * 180 + 360 * Rnd(seed, 0, 442) + 170 * t - k * 150, far = wide * (0.24f + 0.7f * k);
-                        RogueCloud(o, Cos(turn) * far, Sin(turn) * far * 0.85f + 2, (int)((12 + 14 * k) * (0.7f + 0.3f * fade)), seed + i, t, 0.85f * fade, i % 3 == 1, n / 12);
-                    }
                     for (int k = 0; k < 2; k++)
                     {
                         float turn = 360 * Rnd(seed, k, 443), far = wide * (0.25f + 0.5f * Rnd(seed, k, 444)), x = Cos(turn) * far, y = 6 + Sin(turn) * far * 0.8f;
