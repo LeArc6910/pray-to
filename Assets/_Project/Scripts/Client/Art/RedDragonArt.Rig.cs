@@ -45,15 +45,16 @@ namespace Game.Client
             return pose;
         }
 
-        // Set on someone: its head low and before it, where a sword finds it once it stoops, its tail out behind.
+        // Set on someone: its neck up as in its concept, its throat's plates showing and its head out of a sword's reach until
+        // a blow brings it down, a little further forward than at rest, its tail out behind.
         static readonly DragonPose Ready = MakeGuard();
         public static DragonPose Guard() => Ready.Copy();
 
         static DragonPose MakeGuard()
         {
             var pose = Stand();
-            pose[Joint.HeadAhead] = 5.6f;
-            pose[Joint.HeadUp] = 3.6f;
+            pose[Joint.HeadAhead] = 4.4f;
+            pose[Joint.HeadUp] = 5.95f;
             pose[Joint.HeadPitch] = -9;
             pose[Joint.Jaw] = 6;
             pose[Joint.TailOn] = 24;

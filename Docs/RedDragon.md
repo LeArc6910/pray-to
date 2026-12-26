@@ -102,7 +102,7 @@
 ## 9. 그림·소리
 
 - 시안: `boss-concepts-draft` 2cad2fcf의 `art-drafts/bosses/red_dragon_*.png`(참고). 게임 그림은 `Art/`의 코드로 그린다. 뼈대 하나를 여덟 방향으로 돌려 그려 방향마다 크기가 같다
-- 몸은 뼈대(`Art/RedDragonArt.Rig.cs`)에 살을 붙여 매 순간 그린다. 자세는 관절 값의 열쇠 그림이고(`RedDragonArt.Motion.cs`) 그 사이를 이어 움직인다. 등장·걷기·공격마다의 준비와 내지름·비틀거림·쓰러짐이 따로 있다
+- 몸은 뼈대(`Art/RedDragonArt.Rig.cs`)에 살을 붙여 매 순간 그린다. 자세는 관절 값의 열쇠 그림이고(`RedDragonArt.Motion.cs`) 그 사이를 이어 움직인다. 싸울 때의 기본 자세는 시안처럼 목을 세워 목 비늘이 보이고, 머리는 내려찍거나 뿜을 때만 내려온다. 등장·걷기·공격마다의 준비와 내지름·비틀거림·쓰러짐이 따로 있다
 - 보기: `dotnet run --project DevTools/ArtPreview -- --only red_dragon [종류]`(`Docs/Commands.md`)
 - 소리: 땅을 울리는 낮은 숨, 비늘이 갈리는 소리, 빨아들일 때 높아지는 울림, 부위가 부서지는 큰 깨짐, 초신성 직전의 고요
 
