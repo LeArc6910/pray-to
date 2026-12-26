@@ -376,6 +376,8 @@ namespace Game.Core
             if (prop.Kind == PropKind.Belly) return (byte)((FindBoss(prop.Owner)?.LightsOut ?? 0) << 1);
             // The wraith's court and the steps of its crown say it to everyone (World.CrownWraith.cs).
             if (prop.Kind == PropKind.Dancer || prop.Kind == PropKind.Step) return (byte)((prop.Lit ? 1 : 0) | prop.Order << 1);
+            // A part of a body in parts says it is glowing, broken, low or bared to everyone (World.RedDragon.cs).
+            if (prop.Kind == PropKind.Limb) return (byte)((prop.Lit ? 1 : 0) | prop.Order << 1 | (prop.Broken ? 32 : 0) | (prop.Bared ? 64 : 0) | (prop.Flying ? 128 : 0));
             if (prop.Kind == PropKind.Fallen) return (byte)((prop.Lit ? 1 : 0) | prop.Order << 1);
             // A dummy the hero has cut shows which echo comes next (World.HeroKyle.Feet.cs).
             if (prop.Kind == PropKind.Pillar && !prop.Wakes) return (byte)(prop.Order << 1);

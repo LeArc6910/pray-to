@@ -1,11 +1,34 @@
 #!/usr/bin/env bash
 # Runs setup.sh and setup.ps1, and watch.sh and watch.ps1, against fake-unity in a throwaway clone with its own
-# remote, so the scripts can be checked without Unity. CI runs this; run it after changing any of them. The PowerShell
-# half needs pwsh.
+# remote, so the scripts can be checked without Unity; figures.sh and figures.ps1 against fake-comfy, without ComfyUI
+# or a graphics card. CI runs this; run it after changing any of them. The PowerShell half needs pwsh, the figures
+# python3 with pillow and numpy. A part can be run alone: run.sh sh, run.sh ps1 or run.sh figures.
 set -eo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here/../../.." && pwd)"
+
+# The parts share nothing, so without a name all of them run at once and print in turn.
+if [ $# -eq 0 ]; then
+    parts=(sh)
+    if command -v pwsh > /dev/null; then parts+=(ps1); else echo "pwsh not found; skipped setup.ps1, watch.ps1 and figures.ps1"; fi
+    if python3 -c "import PIL, numpy" 2> /dev/null; then parts+=(figures); else echo "python3 has no pillow or numpy; skipped figures.sh and figures.ps1"; fi
+    logs="$(mktemp -d)"
+    trap 'rm -rf "$logs"' EXIT
+    pids=()
+    for part in "${parts[@]}"; do
+        bash "$here/run.sh" "$part" > "$logs/$part" 2>&1 &
+        pids+=($!)
+    done
+    failed=0
+    for n in "${!parts[@]}"; do
+        wait "${pids[$n]}" || failed=1
+        cat "$logs/${parts[$n]}"
+    done
+    if [ "$failed" = 0 ]; then echo "All setup script checks passed"; fi
+    exit "$failed"
+fi
+
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 # The scripts never read binary assets, and a CI checkout has no LFS objects to give the clone.
@@ -19,10 +42,16 @@ cd "$work/clone"
 git checkout -q -B main
 # Test the working copies, so uncommitted edits are covered too.
 mkdir -p DevTools/Local
-cp "$root/DevTools/Local/setup.sh" "$root/DevTools/Local/setup.ps1" "$root/DevTools/Local/watch.sh" "$root/DevTools/Local/watch.ps1" DevTools/Local/
+cp "$root/DevTools/Local/setup.sh" "$root/DevTools/Local/setup.ps1" "$root/DevTools/Local/watch.sh" "$root/DevTools/Local/watch.ps1" "$root/DevTools/Local/figures.sh" "$root/DevTools/Local/figures.ps1" DevTools/Local/
+mkdir -p DevTools/ArtImport/LocalAi/figures
+cp "$root/DevTools/ArtImport/LocalAi/figures.py" DevTools/ArtImport/LocalAi/
+cp "$root/DevTools/ArtImport/LocalAi/figures/edits.json" "$root/DevTools/ArtImport/LocalAi/figures/figures.json" DevTools/ArtImport/LocalAi/figures/
+cp "$root/.gitignore" .
 cp "$root/LOCAL_TASKS.md" .
 git config user.name test
 git config user.email test@example.com
+# The clone has no LFS objects of its own, so where the LFS hook is installed it would stop every push.
+git config lfs.allowincompletepush true
 git remote set-url origin "$work/remote.git"
 git add -A
 git commit -q --allow-empty -m "Test base"
@@ -167,14 +196,93 @@ check_watch() {
     git checkout -q -- LOCAL_TASKS.md
 }
 
-check_runner setup.sh --commit bash DevTools/Local/setup.sh --no-pull
-check_watch watch.sh bash DevTools/Local/watch.sh --once
-if command -v pwsh > /dev/null; then
-    check_runner setup.ps1 -Commit pwsh -NoProfile -File DevTools/Local/setup.ps1 -NoPull
-    check_watch watch.ps1 pwsh -NoProfile -File DevTools/Local/watch.ps1 -Once
-else
-    echo "pwsh not found; skipped setup.ps1 and watch.ps1"
-fi
+# $1: label, then the script. Two figures of the thirty-six.
+check_figures() {
+    local name="$1" made=DevTools/ArtImport/LocalAi/figures/made
+    shift
+    reset
+    git -C "$work/remote.git" branch -q -D art/local-figures 2> /dev/null || true
+    git update-ref -d refs/remotes/origin/art/local-figures
+    git checkout -q -B art/local-figures
+    export FIGURES_PYTHON=python3 COMFY_DIR="$here/fake-comfy" GPU_LOCK="$work/gpu-lock.json"
 
-if [ "$failed" = 0 ]; then echo "All setup script checks passed"; fi
+    echo '{"owner": "someone else"}' > "$GPU_LOCK"
+    case_run "$name: someone else has the graphics card" 1 "$@" run necro_skull --wait 0
+    expect "$work/out.txt" "남의 잠금은 지우지 않는다"
+    expect "$GPU_LOCK" "someone else"
+
+    # A lock of this tool's own whose run is gone (no process has this number).
+    echo '{"owner": "local-figures", "pid": 99999999}' > "$GPU_LOCK"
+    case_run "$name: two figures are drawn and pushed" 0 "$@" run necro_skull samurai_swallow
+    expect "$work/out.txt" "지난번에 끊긴 내 잠금 파일을 지우고"
+    expect "$work/out.txt" "necro_skull 해골: 후보 8장"
+    expect "$made/necro_skull/made.json" "그림 끝에서 잘렸다: 왼쪽"
+    expect "$made/necro_skull/made.json" "바탕이 한 색이 아니다"
+    if [ -e "$GPU_LOCK" ]; then echo "  FAIL: the lock is still there"; failed=1; fi
+    git -C "$work/remote.git" log --format=%s -2 art/local-figures > "$work/log.txt"
+    expect "$work/log.txt" "Add figure candidates for necro_skull [skip ci]"
+    expect "$work/log.txt" "Add figure candidates for samurai_swallow [skip ci]"
+    git -C "$work/remote.git" ls-tree -r --name-only art/local-figures -- DevTools/ArtImport/LocalAi/figures > "$work/tree.txt"
+    expect "$work/tree.txt" "$made/necro_skull/necro_skull_1101.png"
+    expect "$work/tree.txt" "$made/necro_skull/sheet.jpg"
+    if grep -q figures/raw "$work/tree.txt"; then echo "  FAIL: raw pictures were pushed"; failed=1; fi
+
+    case_run "$name: then nothing is left to draw" 0 "$@" run necro_skull samurai_swallow
+    expect "$work/out.txt" "그린 그림 0장"
+
+    case_run "$name: one is thrown out by eye" 0 "$@" reject necro_skull 1101 "눈이 셋이다"
+    case_run "$name: and another drawn in its place" 0 "$@" run necro_skull samurai_swallow
+    expect "$made/necro_skull/made.json" "눈으로 뺌: 눈이 셋이다"
+    expect "$work/out.txt" "necro_skull 해골: 후보 8장"
+    git -C "$work/remote.git" ls-tree -r --name-only art/local-figures -- "$made" > "$work/tree.txt"
+    if grep -q necro_skull_1101 "$work/tree.txt"; then echo "  FAIL: the thrown out picture is still on the branch"; failed=1; fi
+    if [ -e "$made/necro_skull/necro_skull_1101.png" ]; then echo "  FAIL: the thrown out picture is still there"; failed=1; fi
+
+    # The cloud asks for another round of one figure, on the branch.
+    rm -rf "$work/cloud"
+    git clone -q --branch art/local-figures "$work/remote.git" "$work/cloud"
+    (
+        cd "$work/cloud"
+        python3 - DevTools/ArtImport/LocalAi/figures/figures.json <<'PY'
+import json, sys
+book = json.load(open(sys.argv[1], encoding="utf-8"))
+next(f for f in book["figures"] if f["id"] == "samurai_swallow")["round"] = 2
+json.dump(book, open(sys.argv[1], "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+PY
+        git -c user.name=cloud -c user.email=cloud@example.com commit -q -am "Ask for the swallow again"
+        git push -q origin HEAD:art/local-figures
+    )
+    case_run "$name: only the figure asked for again is drawn" 0 "$@" run necro_skull samurai_swallow
+    expect "$work/out.txt" "그릴 것 1개"
+    git -C "$work/remote.git" ls-tree -r --name-only art/local-figures -- "$made" > "$work/tree.txt"
+    expect "$work/tree.txt" "samurai_swallow_2101.png"
+
+    # Another pose, over a picture that was chosen.
+    case_run "$name: a pose cannot be drawn without the chosen picture" 1 "$@" edits archer_hawk_dive
+    expect "$work/out.txt" "고른 그림이 없다"
+    mkdir -p "$made/archer_hawk"
+    cp "$(ls "$made"/necro_skull/necro_skull_*.png | head -1)" "$made/archer_hawk/archer_hawk_1102.png"
+    case_run "$name: a pose is drawn over the chosen picture" 0 "$@" edits archer_hawk_dive
+    expect "$work/out.txt" "archer_hawk_dive 내리꽂는 매: 후보 6장"
+    git -C "$work/remote.git" ls-tree -r --name-only art/local-figures -- "$made" > "$work/tree.txt"
+    expect "$work/tree.txt" "archer_hawk_dive_1201.png"
+    rm -rf "$made/archer_hawk"
+    git checkout -q main
+    unset FIGURES_PYTHON COMFY_DIR GPU_LOCK
+}
+
+case "$1" in
+    sh)
+        check_runner setup.sh --commit bash DevTools/Local/setup.sh --no-pull
+        check_watch watch.sh bash DevTools/Local/watch.sh --once
+        ;;
+    ps1)
+        check_runner setup.ps1 -Commit pwsh -NoProfile -File DevTools/Local/setup.ps1 -NoPull
+        check_watch watch.ps1 pwsh -NoProfile -File DevTools/Local/watch.ps1 -Once
+        ;;
+    figures)
+        check_figures figures.sh bash DevTools/Local/figures.sh
+        if command -v pwsh > /dev/null; then check_figures figures.ps1 pwsh -NoProfile -File DevTools/Local/figures.ps1; fi
+        ;;
+esac
 exit "$failed"

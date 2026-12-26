@@ -314,7 +314,7 @@ namespace Game.Core
             }
             foreach (var boss in _bosses)
             {
-                if (boss.IsDead || !boss.CountedFor.Contains(player.Id) || Vec2.Distance(boss.Position, spot) > reach + boss.Definition.Radius) continue;
+                if (boss.IsDead || !boss.CountedFor.Contains(player.Id) || Vec2.Distance(boss.Meet(spot), spot) > reach + boss.Definition.Radius) continue;
                 _curses[boss.Id] = (player.Id, ticks, souls);
                 if (enfeeble) SlowBoss(boss, EnfeebleBossSlow, EnfeebleBossSeconds);
             }
@@ -348,7 +348,7 @@ namespace Game.Core
         List<int> EnemiesAround(Player player, Vec2 at, float reach)
         {
             var ids = _enemies.Where(e => !e.IsDead && !e.Away && Vec2.Distance(e.Position, at) <= reach + e.Definition.Radius).Select(e => e.Id).ToList();
-            ids.AddRange(_bosses.Where(b => !b.IsDead && b.CountedFor.Contains(player.Id) && Vec2.Distance(b.Position, at) <= reach + b.Definition.Radius).Select(b => b.Id));
+            ids.AddRange(_bosses.Where(b => !b.IsDead && b.CountedFor.Contains(player.Id) && Vec2.Distance(b.Meet(at), at) <= reach + b.Definition.Radius).Select(b => b.Id));
             return ids;
         }
 

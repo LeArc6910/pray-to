@@ -46,6 +46,9 @@ namespace Game.Client
             new[] { Rgba.Hex("#1A2C70"), Rgba.Hex("#0A1030") },
             // Dawn: the navy goes a little violet before it is dark, as the sky does.
             new[] { Rgba.Hex("#322E78"), Rgba.Hex("#17163C") },
+            // Lake, Blackwater: down through green into a black that is never blue.
+            new[] { Rgba.Hex("#13505A"), Rgba.Hex("#07262C") },
+            new[] { Rgba.Hex("#10303A"), Rgba.Hex("#050E13") },
         };
 
         static readonly Rgba[][] Fives = new Rgba[Turns.Length][];
