@@ -2385,7 +2385,7 @@ async function finishers(browser) {
       let left = null;
       for (const end = Date.now() + 25000; Date.now() < end;) {
         const t = await game.state();
-        song.look(t);
+        await song.look(t);
         if (leaves[attack] && !left && leaves[attack][1](t)) left = t;
         if ((t.finisherReleases || 0) > before) break;
         await game.send('heal 100000');
@@ -2427,13 +2427,16 @@ async function finishers(browser) {
 // A boss's song plays on through its finishers as if nothing had begun: the same song and clip, never begun again, never
 // put back in its loop, never quieter. Watched from just before the name is written to the last landing.
 async function songWatch(game) {
-  const first = await game.state();
+  // A clip made in code says its place itself; a recorded one is asked of the browser (lib.js songPlace).
+  const placed = async t => (t.musicPlace > 0 || !(t.musicLength > 0) ? t : { ...t, musicPlace: (await game.songPlace(t.musicLength)) ?? 0 });
+  const first = await placed(await game.state());
   let last = first, at = Date.now(), seen = 0, moved = 0;
   const wrong = [];
   const blame = text => { if (wrong.length < 3 && !wrong.includes(text)) wrong.push(text); };
   return {
     first,
-    look(t) {
+    async look(t) {
+      t = await placed(t);
       const now = Date.now();
       if (t.music !== first.music) blame(`곡 ${first.music} → ${t.music}`);
       if (t.musicClip !== first.musicClip || t.musicTurns !== first.musicTurns) blame(`클립 ${first.musicClip} → ${t.musicClip}, 바뀐 횟수 +${t.musicTurns - first.musicTurns}`);
@@ -2485,7 +2488,8 @@ async function finishersongs(browser) {
       for (const row of rows.filter(r => r[0] === id).sort((a, b) => a[phases].length < b[phases].length ? 1 : -1)) {
         const [, attack, name] = row, to = row[phases].startsWith('2') ? 2 : 3;
         for (let i = 0; i < 30 && phaseOf(await game.state()) < to; i++) {
-          await game.send(`heal; boss ${id} hurt 0.06`);
+          // The twins go on to a phase together, once both are hurt enough.
+          await game.send(['heal', ...(id === 'gate_twins' ? [id, 'gate_twins_ember'] : [id]).map(b => `boss ${b} hurt 0.06`)].join('; '));
           await game.wait(120);
         }
         // The made third song is due now: used at once, it has to wait. Any other time the fight's song has settled.
@@ -2504,13 +2508,14 @@ async function finishersongs(browser) {
           watch = await songWatch(game);
         }
         let over = null, begun = false;
-        for (const end = Date.now() + 40000; Date.now() < end && !over;) {
+        // The longest (the rats' flood) lands for 14 of the game's seconds, and a heavy scene runs slower than the clock here.
+        for (const end = Date.now() + 90000; Date.now() < end && !over;) {
           const t = await game.state();
           const on = t.finisherStage === 'gather' || t.finisherStage === 'release';
           if (on && t.finisher === name) begun = true;
           // Past its last landing the next phase's song may come.
           if ((t.finisherReleases || 0) > before && !on) over = t;
-          else watch.look(t);
+          else await watch.look(t);
           await game.wait(150);
         }
         const { ok, text } = watch.result();
