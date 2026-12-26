@@ -13,9 +13,9 @@ namespace Game.Client
         {
             switch (program)
             {
-                case FxProgram.Cast: life = StormCallerCast(skill, c, t, o); break;
-                case FxProgram.Hit: life = StormCallerHit(skill, c, t, o); break;
-                case FxProgram.Shot: life = StormCallerShot(skill, c, t, o); break;
+                case FxProgram.Cast: StormCallerGrand(skill, c, t, o); life = StormCallerCast(skill, c, t, o); break;
+                case FxProgram.Hit: StormCallerGrandHit(skill, c, t, o); life = StormCallerHit(skill, c, t, o); break;
+                case FxProgram.Shot: StormCallerGrandShot(skill, c, t, o); life = StormCallerShot(skill, c, t, o); break;
                 case FxProgram.Loop: life = StormCallerLoop(skill, c, t, o); break;
             }
         }
@@ -495,7 +495,6 @@ namespace Game.Client
                 case "thunderfall":
                 {
                     float cx = dx * 18, cy = 74 + dy * 10;
-                    Darken(o, FxRamp.Smoke, t, 0, 0.12f, 1.1f, 0.4f, 72, 0.4f, dx * 20, dy * 20);
                     if (In(t, 0, 1.5f))
                     {
                         float open = 0.55f + 0.45f * Out(U(t, 0, 0.3f)), left = U(1.5f - t, 0, 0.4f);
@@ -565,30 +564,14 @@ namespace Game.Client
             const float Stamp = 0.42f, Roll = 2.55f, Last = 3.05f;
             float ax = c.AwayX, ay = c.AwayY, R = c.Radius > 0 ? c.Radius : 38;
             int seed = c.Seed, tick = StormCallerTick(t);
-            Darken(o, FxRamp.Violet, t, 0, 0.12f, 3.1f, 1, 120, 0.62f, ax, ay);
+            StormCallerGodGrand(c, t, o);
             // Drawn in from everywhere to the bowed body.
             Gather(o, FxRamp.Violet, t, 0.09f, 70, 14, seed);
 
-            // The horseshoe. Each drum springs out with its own crack, and after the last stroke is flung off broken.
-            float hung = 43, flung = Out(U(t, Last, Last + 0.3f));
-            int beat = (int)Math.Floor((t - Stamp) / 0.25f), one = ((beat * 3) % 8 + 8) % 8, other = 7 - one;
+            // The drums are the god's own (StormCallerGodGrand); from here only what leaps out of them.
+            int beat = (int)Math.Floor((t - Stamp) / 0.25f);
+            var (one, other) = StormGodStruck(beat);
             float since = t - Stamp - beat * 0.25f;
-            for (int i = 0; i < 8; i++)
-            {
-                float born = 0.07f + 0.03f * Math.Abs(i - 3.5f);
-                if (t < born || t > Last + 0.3f) continue;
-                float open = Out(U(t, born, born + 0.12f));
-                bool struck = t < Stamp ? t < born + 0.06f : t < Roll ? since < 0.1f && (beat == 0 || i == one || i == other) : t < Last ? (tick + i) % 3 == 0 : t < Last + 0.1f;
-                var (x, y) = StormCallerDrumAt(i, hung * open * (1 + 1.1f * flung), ax, ay);
-                float shake = struck ? ((tick & 1) == 0 ? 1 : -1) : 0;
-                if (t < Last + 0.14f || (i + tick) % 2 == 0) StormCallerDrum(o, x + shake, y, t < Last + 0.12f ? 18 : 12, t * 90 + i * 40, struck);
-                // The hoop that carries them.
-                if (i < 7 && t > 0.24f && t < Last)
-                {
-                    var next = StormCallerDrumAt(i + 1, hung, ax, ay);
-                    if ((tick + i) % 4 != 0) Put(o, FxShape.Bolt, FxRamp.Violet, SkillFxArt.Step4(12), (tick + i) % 6, (x + next.X) / 2, (y + next.Y) / 2, 0.8f, (float)Math.Atan2(next.Y - y, next.X - x) * Deg, true);
-                }
-            }
 
             // Down onto the one who called.
             StormCallerSky(o, t, 0.09f, ax, ay + 12, 118, seed + 3, true);
@@ -611,9 +594,9 @@ namespace Game.Client
             {
                 for (int k = 0; k < 2; k++)
                 {
-                    var (x, y) = StormCallerDrumAt(k == 0 ? one : other, hung, ax, ay);
+                    var (x, y) = StormGodDrum(k == 0 ? one : other, 1, ax, ay);
                     float out_ = (float)Math.Atan2(y - ay - Body - 6, x - ax) * Deg;
-                    StormCallerFork(o, t, Stamp + beat * 0.25f, x, y, out_ + 20 * (Rnd(seed, beat * 2 + k, 220) - 0.5f), 44 + 14 * Rnd(seed, beat, 221), seed + beat * 5 + k, true);
+                    StormCallerFork(o, t, Stamp + beat * 0.25f, x, y, out_ + 20 * (Rnd(seed, beat * 2 + k, 220) - 0.5f), 64 + 20 * Rnd(seed, beat, 221), seed + beat * 5 + k, true);
                 }
                 StormCallerSaw(o, t, Stamp + beat * 0.25f, R + 10 + 5 * (beat % 3), 0.2f, 6, seed + 40 + beat, ax, ay, (beat & 1) == 0 ? FxRamp.Bolt : FxRamp.Violet);
             }
@@ -624,7 +607,7 @@ namespace Game.Client
                 StormCallerSaw(o, t, t - 0.11f, 92 - 70 * p, 0.3f, 8, seed + 60, ax, ay, (tick & 2) == 0 ? FxRamp.Bolt : FxRamp.Violet, false, 0.1f);
                 for (int i = 0; i < 6; i++)
                 {
-                    var (x, y) = StormCallerDrumAt((i * 3 + tick) % 8, hung, ax, ay);
+                    var (x, y) = StormGodDrum((i * 3 + tick) % 8, 1, ax, ay);
                     Zap(o, t, x, y, ax + 2, ay + 14, seed + i, u > 0.6f && i < 2, halo: true);
                 }
             }
@@ -663,7 +646,7 @@ namespace Game.Client
             float dx = (float)Math.Cos(c.Dir), dy = (float)Math.Sin(c.Dir), cx = dx * 34, cy = dy * 26;
             int seed = c.Seed, tick = StormCallerTick(t);
             var (sx, sy) = StormCallerHand("storm", c, HeroArt.StormCallerHold.Stone);
-            Darken(o, FxRamp.Smoke, t, 0, 0.14f, 3.4f, 0.95f, 128, 0.66f, cx, cy);
+            StormCallerStormGrand(c, t, o);
 
             // The staff in the sky's way: a finger of light finding it, then all of it.
             for (int i = 0; i < 3; i++) if (In(t, 0.07f + 0.05f * i, 0.11f + 0.05f * i)) Zap(o, t, sx + (i - 1) * 12, sy + 50, sx, sy + 2, seed + i, ramp: FxRamp.Violet);
@@ -673,8 +656,7 @@ namespace Game.Client
             StormCallerFoot(o, t, Struck + 0.02f, 0, 0, 30, seed + 4, 5, 8, false);
             StormCallerSaw(o, t, Struck + 0.03f, 52, 0.3f, 8, seed + 5, thick: true);
 
-            // The cloud over the floor, and what runs through it from lump to lump.
-            StormCallerBank(o, t, 0.3f, 4.35f, 122, 18, 40, seed, cx, cy * 0.7f);
+            // What runs through the cloud (StormCallerStormGrand) from lump to lump.
             if (In(t, 0.4f, Hush))
             {
                 for (int k = 0; k < 3; k++)
