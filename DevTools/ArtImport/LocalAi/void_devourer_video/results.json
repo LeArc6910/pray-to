@@ -105,7 +105,7 @@
  },
  "idle": {
   "title": "떠서 헤엄치기(대기와 이동이 같은 동작, 되풀이)",
-  "state": "눈 점검",
+  "state": "합격",
   "picked": 1,
   "missing": [],
   "tries": [
@@ -118,7 +118,8 @@
     "size": "816x816",
     "seconds": 169,
     "mark": 1.0,
-    "faults": []
+    "faults": [],
+    "eye": "ok"
    }
   ]
  },
