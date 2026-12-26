@@ -73,7 +73,7 @@ const Bosses = {
       { id: 'flash', name: '필살기: 용사의 일섬', from: 2, wind: 2.0, seconds: 8.4, move: 'plan', near: [2, 12], react: 0.5, say: '첫 칼은 허수아비 뒤. 그다음은 홀을 반씩 벤다. 허수아비들이 나무칼로 가리키는 쪽, 늘 구르던 쪽이 마지막 칼이 가는 곳이니 그 반대로 간다' },
       { id: 'shade_thrust', file: 'shade', name: '검은 잔상 찌르기', from: 3, wind: 0.7, seconds: 3.8, move: 'plan', near: [2, 9], say: '잔상이 직각으로 엇갈려 찌른다. 격자의 빈칸에 선다' },
       { id: 'shade_cut', name: '검은 잔상 베기', from: 3, wind: 0.7, seconds: 3.4, move: 'plan', near: [2, 9], say: '카일이 앞을, 잔상이 옆에서 벤다. 비낀 줄 사이에 섰다가 버릇 쪽을 비킨다' },
-      { id: 'last_day', name: '필살기: 마왕성의 마지막 날', from: 3, wind: 1.2, seconds: 10.6, move: 'plan', near: [1, 9], say: '일곱 칼의 사이가 점점 짧아진다. 그가 굴러 선 자리의 옆이 비어 있다. 성의 그림자가 마당을 다 덮으면 끝난다' },
+      { id: 'last_day', name: '필살기: 마지막 날', from: 3, wind: 1.2, seconds: 10.6, move: 'plan', near: [1, 9], say: '일곱 칼의 사이가 점점 짧아진다. 그가 굴러 선 자리의 옆이 비어 있다. 성의 그림자가 마당을 다 덮으면 끝난다' },
     ],
   },
   royal_colossus: {
@@ -131,7 +131,7 @@ const Bosses = {
       { id: 'spore_breath', name: '포자 숨', from: 1, wind: 0.9, seconds: 4.2, move: 'plan', near: [3, 8], say: '부채꼴 옆으로 나갔다가 등 뒤와 더미가 터지기 전에 옮긴다' },
       { id: 'swarm', name: '쥐 떼로 흩어지기', from: 2, wind: 1.0, seconds: 6.9, move: 'plan', near: [3, 8], say: '쥐 떼를 하나씩 부순다. 끝에 모이는 큰 원은 피한다' },
       { id: 'plague_banner', name: '필살기: 역병의 깃발', from: 2, wind: 1.6, seconds: 8.5, move: 'plan', near: [3, 9], say: '깃발 하나를 부순다. 방 전체가 만개할 때 그 자리만 깨끗하다' },
-      { id: 'rat_flood', name: '필살기: 쥐의 홍수', from: 3, wind: 1.6, seconds: 14.0, move: 'green', react: 0.5, say: '빛나는 갓 곁에서 넘긴다. 붉게 시드는 갓은 갉아 먹히니 다른 갓으로 옮긴다' },
+      { id: 'rat_flood', name: '필살기: 역병의 물결', from: 3, wind: 1.6, seconds: 14.0, move: 'green', react: 0.5, say: '빛나는 갓 곁에서 넘긴다. 붉게 시드는 갓은 갉아 먹히니 다른 갓으로 옮긴다' },
     ],
   },
   old_demon_king: {
@@ -157,7 +157,7 @@ const Bosses = {
       { id: 'mirror_crown', name: '필살기: 거울 왕관', from: 2, wind: 1.5, seconds: 10.6, move: 'plan', near: [3, 9], say: '왕관과 그 거울상이 쫓아오고, 홀이 반씩 차례로 깨진다. 먼저 붉어진 반쪽이 깨지는 순간 그쪽으로 구르고, 이어 터지는 내 길과 건너편을 비껴 선다' },
       { id: 'lou_face', name: '루의 모습', from: 3, wind: 2.6, seconds: 4.2, move: 'stay', say: '아이일 때는 때리지 않는다. 때리면 왕이 회복한다' },
       { id: 'past_steps', name: '지난 걸음', from: 3, wind: 1.5, seconds: 4.5, move: 'plan', near: [3, 9], say: '내가 지나온 길을 기억해 피한다' },
-      { id: 'dawn', name: '필살기: 새벽이 오면', from: 3, wind: 1.6, seconds: 11.0, move: 'green', react: 0.4, say: '밤이 세 번. 둘째 밤은 등불 빛의 가장자리에, 셋째 밤은 빛 밖에서 기다렸다가 그림자가 탄 뒤 굴러 들어간다. 마지막 밤 뒤에도 멈추지 않는다' },
+      { id: 'dawn', name: '필살기: 마지막 새벽', from: 3, wind: 1.6, seconds: 11.0, move: 'green', react: 0.4, say: '밤이 세 번. 둘째 밤은 등불 빛의 가장자리에, 셋째 밤은 빛 밖에서 기다렸다가 그림자가 탄 뒤 굴러 들어간다. 마지막 밤 뒤에도 멈추지 않는다' },
     ],
   },
   void_devourer: {
@@ -190,7 +190,7 @@ const Bosses = {
       { id: 'star_ring', name: '별자리', from: 2, wind: 0.9, seconds: 6.6, move: 'plan', isle: true, setup: 'goto isle 0', say: '별이 켜진 차례대로 꺼진다. 먼저 꺼진 선 쪽으로 넘어가고, 마지막 별은 구멍이 된다' },
       { id: 'isle_crash', name: '섬 덮치기', from: 2, wind: 1.8, seconds: 4.8, move: 'plan', isle: true, setup: 'goto isle 1', say: '뒤따라 떨어지는 섬 조각을 피한다. 조각이 내려앉은 자리에 섰다가, 가라앉기 전에 나온다' },
       { id: 'star_breath', name: '필살기: 별의 숨', from: 2, wind: 1.3, seconds: 12.5, move: 'plan', isle: true, setup: 'goto isle 0', say: '도는 숨의 꼬리를 따라 돈다. 별이 꺼진 쪽은 구멍이 되니 그 앞에서 건너고, 끝에는 한가운데를 비운다' },
-      { id: 'world_swallow', name: '필살기: 세계 삼키기', from: 3, wind: 1.8, seconds: 9.2, move: 'plan', isle: true, setup: 'goto isle 0', say: '턱 사이로 들어갔다가, 목구멍이 삼키기 전에 방금 다문 자리로 구른다. 세 번 다물 때마다 틈이 좁아진다' },
+      { id: 'world_swallow', name: '필살기: 세계를 삼키는 자', from: 3, wind: 1.8, seconds: 9.2, move: 'plan', isle: true, setup: 'goto isle 0', say: '턱 사이로 들어갔다가, 목구멍이 삼키기 전에 방금 다문 자리로 구른다. 세 번 다물 때마다 틈이 좁아진다' },
     ],
   },
 };

@@ -1078,7 +1078,7 @@ async function veineater(browser) {
     ['claw', '드릴 발톱(뒤로 젖히며 드릴을 든다)', 0.8, 'marked'],
     ['rock_throw', '바위 던지기(웅크려 바위를 들어 올린다, 몸이 빛난다)', 0.9, 'glow'],
     ['tunnel_rush', '굴착 돌진(머리를 낮추고 땅을 긁는다)', 1.0, 'marked'],
-    ['burrow', '땅속 습격(땅으로 들어가 흙더미가 달려온다, 경고)', 1.6, true],
+    ['burrow', '파고드는 이빨(땅으로 들어가 흙더미가 달려온다, 경고)', 1.6, true],
     // A rain since 2026-11-29 (Docs/FinisherReview.md): rocks one after another round where the player stands.
     ['cave_in', '갱도 붕괴(주먹을 들고 천장에서 바위가 하나씩 쏟아진다, 경고)', 1.2, true],
     ['spike_line', '종유석 솟기(드릴을 땅에 박는다)', 0.9, 'marked'],
@@ -1236,7 +1236,7 @@ async function knight(browser) {
     ['bash', '어깨 돌진(어깨를 낮춤)', 1.6, false],
     ['quake', '대지 강타(둘레 원)', 1.8, false],
     ['shockwave', '충격파(앞으로 터져 나감)', 1.6, false],
-    ['leap', '도약 내려찍기(이끈 매듭으로 뛴다, 경고)', 1.5, true],
+    ['leap', '흑철 낙하(이끈 매듭으로 뛴다, 경고)', 1.5, true],
     ['fissure', '십자 균열', 1.7, false],
     ['rubble', '무너지는 천장(사람마다)', 1.4, false],
     ['judgement', '심판의 일격(뒤집히는 쇠판, 경고)', 1.4, true],
@@ -1265,7 +1265,7 @@ async function knight(browser) {
 // A commander gone mad: every attack is an order to an army that is no longer there. The sword thrust up and swept
 // down to point (fire falls there), the blade driven into the floor (ghostly spears cross), the banner pulled from his
 // back and planted (fire rings out), the banner waved to call soldiers, a hand raised and pointed (the march, the lancers).
-// Only the volley of burning arrows (불화살 일제 사격) shows a warning sign. A picture mid wind-up and one just as it
+// Only the volley of burning arrows (천 개의 불화살) shows a warning sign. A picture mid wind-up and one just as it
 // lands, for each attack, its entrance and its phases.
 async function general(browser) {
   note('\n## 미쳐 버린 장군 모르그 (PC)\n');
@@ -1293,7 +1293,7 @@ async function general(browser) {
     ['ember_spiral', '엇갈린 행렬(옆 줄끼리 마주 걸음)', 0.95, false],
     ['call_soldiers', '병사 부르기(군기를 흔듦)', 0.8, false],
     ['ember_wake', '불씨 파문(제자리걸음, 바둑판)', 1.0, false],
-    ['meteors', '불화살 일제 사격(필살기, 경고)', 1.4, true],
+    ['meteors', '천 개의 불화살(필살기, 경고)', 1.4, true],
   ];
   // The company answers every order but the two that only shoot or call (Docs/BossRemake.md): its men on their marks.
   const ranks = ['cleave', 'dark_cross', 'war_charge', 'flame_ring', 'ember_spiral', 'ember_wake'];
@@ -1370,11 +1370,11 @@ async function warden(browser) {
       ['quake', '끌어 무너뜨리기', 1.1, false, ['wardenPillarsFell', 'wardenRolls']],
       ['shockwave', '둘레 도미노', 1.2, false, ['wardenPillarsFell', 'wardenRolls']],
       ['charge', '기둥 사이 돌진', 1.0, false, []],
-      ['rockfall', '신전 무너뜨리기(필살기)', 1.6, true, ['wardenPillarsFell', 'wardenShatters']],
+      ['rockfall', '신전 붕괴(필살기)', 1.6, true, ['wardenPillarsFell', 'wardenShatters']],
     ]],
     [3, 0.33, [
       ['meteor', '천장 기둥', 1.1, false, ['wardenPillarsFell']],
-      ['core_burst', '핵 폭주(필살기)', 1.6, true, ['wardenPillarsFell', 'wardenShatters']],
+      ['core_burst', '코어 폭주(필살기)', 1.6, true, ['wardenPillarsFell', 'wardenShatters']],
     ]],
   ];
   for (const [phase, hurt, uses] of byPhase) {
@@ -1993,8 +1993,8 @@ async function review4(browser) {
     await game.send('heal 100000');
     await game.wait(150);
   }
-  check(s.breaths > before && s.lastBreath >= 1.5 - 0.05, `핵 폭주 뒤 첫 일반 공격 예고까지 1.5초 이상 (${s.lastBreath}초, 센 횟수 ${before} → ${s.breaths})`);
-  await game.shot('review4-breath', '핵 폭주가 떨어지고 1.5초 뒤에야 다음 일반 공격 예고');
+  check(s.breaths > before && s.lastBreath >= 1.5 - 0.05, `코어 폭주 뒤 첫 일반 공격 예고까지 1.5초 이상 (${s.lastBreath}초, 센 횟수 ${before} → ${s.breaths})`);
+  await game.shot('review4-breath', '코어 폭주가 떨어지고 1.5초 뒤에야 다음 일반 공격 예고');
   // The other way round: the warden fights on by itself until it names a finisher after a plain blow.
   const leadsBefore = s.leads;
   for (let i = 0; i < 200; i++) {
@@ -2228,7 +2228,7 @@ async function review2(browser) {
   await hold(game, 14000);
   await hold(game, 9000);
   s = await game.state();
-  check(s.webs >= 2, `실 타고 내려찍기: 거미줄이 시간으로 사라지지 않는다 (9초 뒤 ${s.webs})`);
+  check(s.webs >= 2, `매달린 죽음: 거미줄이 시간으로 사라지지 않는다 (9초 뒤 ${s.webs})`);
   await game.shot('review2-webs', '아라네: 쌓인 거미줄');
   await game.send('heal 100000; clear; boss silk_mother hurt 0.4');
   await game.until(t => t.bossPhase === 3 && !t.interlude, 12000);
@@ -2240,7 +2240,7 @@ async function review2(browser) {
   s = (await game.until(t => t.bossState === 'Recover', 6000)) || await game.state();
   await game.wait(2500);
   s = await game.state();
-  check(s.webs === 0, `그물 폭발: 쌓인 거미줄이 모두 터져 지워진다 (전 ${webs} → ${s.webs})`);
+  check(s.webs === 0, `실의 폭풍: 쌓인 거미줄이 모두 터져 지워진다 (전 ${webs} → ${s.webs})`);
   await game.context.close();
 
   }
@@ -2274,27 +2274,27 @@ async function finishers(browser) {
     ['lava_titan', 'fire_rain', '화산 폭발', false, false],
     ['shrine_samurai', 'ougi', '오의 천섬', false, false],
     ['void_lord', 'black_holes', '검은 구멍', false, false],
-    ['black_knight', 'leap', '도약 내려찍기', true, false],
+    ['black_knight', 'leap', '흑철 낙하', true, false],
     ['lava_titan', 'fire_rain', '화산 폭발(움직임 줄이기)', false, true],
-    ['cave_warden', 'core_burst', '핵 폭주', false, false],
+    ['cave_warden', 'core_burst', '코어 폭주', false, false],
     ['antlion', 'maw', '개미지옥의 입', false, false],
     ['crystal_queen', 'shard_hail', '왕관의 별자리', false, false],
-    ['mad_general', 'meteors', '불화살 일제 사격', false, false],
+    ['mad_general', 'meteors', '천 개의 불화살', false, false],
     ['black_knight', 'judgement', '심판의 일격', false, false],
     ['tide_serpent', 'tsunami', '해일', false, false],
-    ['silk_mother', 'web_burst', '그물 폭발', false, false],
-    ['silk_mother', 'thread_drop', '실 타고 내려찍기', true, false],
+    ['silk_mother', 'web_burst', '실의 폭풍', false, false],
+    ['silk_mother', 'thread_drop', '매달린 죽음', true, false],
     ['vein_eater', 'cave_in', '갱도 붕괴', false, false],
-    ['vein_eater', 'burrow', '땅속 습격', true, false],
+    ['vein_eater', 'burrow', '파고드는 이빨', true, false],
     ['crown_wraith', 'storm_brand', '번개 낙인', false, false],
     // F3 (2026-11-29, Docs/BossFinishers.md 2): the nine second phase finishers, used in phase 2 (their boosts are
     // phase 2's), each weak, with no green over it (사람 결정: 초록은 기둥 그늘·화산 폭발 바위만).
-    ['cave_warden', 'rockfall', '신전 무너뜨리기', true, false, 2],
+    ['cave_warden', 'rockfall', '신전 붕괴', true, false, 2],
     ['crystal_queen', 'prison', '수정 감옥', true, false, 2],
     ['lava_titan', 'rift', '대지 균열', true, false, 2],
-    ['void_lord', 'event_collapse', '사건 붕괴', true, false, 2],
+    ['void_lord', 'event_collapse', '사건의 지평선', true, false, 2],
     ['tide_serpent', 'abyss_roar', '심해의 포효', true, false, 2],
-    ['antlion', 'swallow', '삼키기', true, false, 2],
+    ['antlion', 'swallow', '집어삼키는 모래', true, false, 2],
     ['mad_general', 'ghost_cavalry', '유령 기병대', true, false, 2],
     ['crown_wraith', 'procession', '망령의 행렬', true, false, 2],
     ['shrine_samurai', 'renka', '연화 삼섬', true, false, 2],
@@ -2839,14 +2839,14 @@ async function order(browser) {
         named = await game.until(t => t.nameWritten, 5000);
         s = named || await game.state();
       }
-      check(s.nameWritten && !(s.marksShown > 0), `「불화살 일제 사격」: 이름 글자는 첫 예고 앞에 지나간다 (이름 ${s.nameWritten}, 표시 ${s.marksShown})`);
+      check(s.nameWritten && !(s.marksShown > 0), `「천 개의 불화살」: 이름 글자는 첫 예고 앞에 지나간다 (이름 ${s.nameWritten}, 표시 ${s.marksShown})`);
       // Beats of its own now (boss_beats.csv): half the ground at a time, sparks at the feet in between.
       const heard = s.volleysHeard || 0;
       s = (await game.until(t => t.warningSign && t.marksShown >= 1, 9000)) || await game.state();
-      check(s.warningSign && s.marksShown >= 1, `「불화살 일제 사격」: 땅의 절반을 덮는 예고 (표지 ${s.warningSign}, 표시 ${s.marksShown})`);
+      check(s.warningSign && s.marksShown >= 1, `「천 개의 불화살」: 땅의 절반을 덮는 예고 (표지 ${s.warningSign}, 표시 ${s.marksShown})`);
       s = (await game.until(t => t.volleysHeard > heard, 6000)) || await game.state();
-      check(s.volleysHeard > heard, `「불화살 일제 사격」: 화살비 소리 (${heard} → ${s.volleysHeard})`);
-      await game.shot('order-volley', '필살 「불화살 일제 사격」: 방금 떨어진 띠로 들어간다');
+      check(s.volleysHeard > heard, `「천 개의 불화살」: 화살비 소리 (${heard} → ${s.volleysHeard})`);
+      await game.shot('order-volley', '필살 「천 개의 불화살」: 방금 떨어진 띠로 들어간다');
     }
     await game.context.close();
   }
@@ -3099,7 +3099,7 @@ async function bossplain(browser) {
 // ---------------------------------------------------------------- 실 잣는 어미 아라네 (2026-11-13, Docs/Bosses.md)
 // A spider that takes the arena piece by piece. Its fangs are announced by its body alone (no mark, no sign); the rest
 // are marked through a wind-up of their own; the thread drop and the eight legs show a warning sign too. Its silk and
-// venom stay on the floor: a web that snares, a pool that hurts; and plucked (그물 폭발), its webs burst where they lie.
+// venom stay on the floor: a web that snares, a pool that hurts; and plucked (실의 폭풍), its webs burst where they lie.
 // A picture mid wind-up and one just as the blow lands, and the floor a moment after.
 async function spider(browser) {
   note('\n## 실 잣는 어미 아라네 (PC)\n');
@@ -3122,12 +3122,12 @@ async function spider(browser) {
     ['pounce', '덮치기(천장의 실에 매달려 흔들려 온다)', 0.95, true, false, 0],
     ['venom_spit', '독액 뿜기(몸을 빼고 배를 부풀림)', 0.8, false, false, 0],
     ['venom_pool', '독 웅덩이(독액을 토해 던짐, 웅덩이가 남는다)', 1.1, true, false, 2],
-    ['thread_drop', '실 타고 내려찍기(이슬 맺힌 검은 굴, 말뚝 넷, 실을 세 번 타고 내려옴, 경고, 거미줄이 남는다)', 1.5, true, true, 1],
+    ['thread_drop', '매달린 죽음(이슬 맺힌 검은 굴, 말뚝 넷, 실을 세 번 타고 내려옴, 경고, 거미줄이 남는다)', 1.5, true, true, 1],
     ['brood', '알주머니 터뜨리기(새끼 거미 넷)', 1.0, false, false, 0],
     // A plain heavy blow since 2026-11-29 (사람 결정: 아라네 필살기는 페이즈당 하나).
     ['eight_legs', '여덟 다리 내려찍기(여덟 다리를 치켜듦)', 1.5, true, false, 0],
     // In a place of its own (Docs/BossUltimate.md): a net over all the floor, one way of it torn open first.
-    ['web_burst', '그물 폭발(은빛 그물을 온 바닥에 치고 한 칸을 찢는다, 경고, 떨림이 칸에서 칸으로 번지고 매단 고치를 깬 칸에서 끊긴다)', 1.5, true, true, 0],
+    ['web_burst', '실의 폭풍(은빛 그물을 온 바닥에 치고 한 칸을 찢는다, 경고, 떨림이 칸에서 칸으로 번지고 매단 고치를 깬 칸에서 끊긴다)', 1.5, true, true, 0],
   ];
   for (const [attack, name, telegraph, marked, strong, pools] of uses) {
     await game.send('heal 100000; clear');
@@ -3138,7 +3138,7 @@ async function spider(browser) {
     await game.send(`heal 100000; boss silk_mother use ${attack}${attack === 'web_burst' ? ' named' : ''}`);
     if (attack === 'web_burst') {
       const named = await game.until(t => (t.nameWritten || t.finisherStage === 'gather') && !t.finisherShown, 2500, game.state);
-      check(!!named, `그물 폭발: 제 자리로 바뀌고 이름 글자가 뜬다 (${named ? named.finisherStage : '없음'})`);
+      check(!!named, `실의 폭풍: 제 자리로 바뀌고 이름 글자가 뜬다 (${named ? named.finisherStage : '없음'})`);
       await game.until(t => (t.marksShown || 0) > 0, 2500, game.state);
     }
     else await game.wait(Math.round(telegraph * 600));
@@ -3251,7 +3251,7 @@ async function twins(browser) {
       ['gate_twins_ember', 'ember_sweep', '잿불 베기', 0.8, false, 1], ['gate_twins_ember', 'cinder_fall', '재 떨어뜨리기', 0.9, false, 2],
       ['gate_twins', 'bound_cord', '묶인 줄', 1.0, false, 2], ['gate_twins', 'mirror_step', '거울 걸음', 1.0, false, 2],
       ['gate_twins', 'frost_mirror', '서리 거울', 1.6, true, 2], ['gate_twins', 'ice_and_ash', '얼음과 재', 1.0, false, 3],
-      ['gate_twins', 'door_vow', '문을 닫는 맹세', 1.6, true, 3],
+      ['gate_twins', 'door_vow', '닫힌 문의 맹세', 1.6, true, 3],
     ];
     // What the pair leave (2026-12-23 rework, Docs/BossRework.md 4.2): the brand on the player, its bursts, the ground of the
     // two colours, the pieces that stand up out of a blow. Read at every look, checked once at the end. And the words of a
@@ -3800,7 +3800,7 @@ async function swarm(browser) {
     const uses = [
       ['spear_thrust', '창 찌르기', 0.9, false, 1], ['rat_charge', '쥐 떼 돌격', 0.9, false, 1], ['call_rats', '쥐 부르기', 1.0, false, 1], ['spore_breath', '포자 숨', 0.9, false, 1],
       ['swarm', '쥐 떼로 흩어지기', 1.0, false, 2], ['plague_banner', '역병의 깃발', 1.6, true, 2],
-      ['swarm', '쥐 떼로 흩어지기(가짜)', 1.0, false, 3], ['rat_flood', '쥐의 홍수', 1.6, true, 3],
+      ['swarm', '쥐 떼로 흩어지기(가짜)', 1.0, false, 3], ['rat_flood', '역병의 물결', 1.6, true, 3],
     ];
     let phase = 1;
     for (const [attack, name, telegraph, strong, from] of uses) {
@@ -3822,7 +3822,7 @@ async function swarm(browser) {
         // A nest broken leaves a cap to stand by: two raised and broken first (the flood sees to it that four stand).
         await game.send(`heal; clear; goto boss ${id}; boss ${id} use call_rats`);
         const up = await game.until(t => t.swarm.nests > 0, 4000, game.state);
-        check(!!up, `쥐의 홍수 전에 더미를 쌓았다 (${up ? up.swarm.nests : 0})`);
+        check(!!up, `역병의 물결 전에 더미를 쌓았다 (${up ? up.swarm.nests : 0})`);
         await rest(2200);
         await game.send(`heal; boss ${id} breaknests`);
         await quiet();
@@ -3845,7 +3845,7 @@ async function swarm(browser) {
       }
       if (attack === 'rat_flood') {
         const lit = await game.until(t => t.swarm.caps > 0, 1500, game.state);
-        check(!!lit, `쥐의 홍수: 성한 갓이 빛난다 (${lit ? lit.swarm.caps : 0})`);
+        check(!!lit, `역병의 물결: 성한 갓이 빛난다 (${lit ? lit.swarm.caps : 0})`);
       }
       await rest(Math.round(telegraph * 400) + 80);
       await shot(`${file}-hit`, `${name} 터진 순간`);
@@ -3909,12 +3909,12 @@ async function swarm(browser) {
       }
       if (attack === 'rat_flood') {
         await rest(800);
-        await shot('rat_flood-later', '쥐의 홍수: 물결이 방을 가로지른다');
+        await shot('rat_flood-later', '역병의 물결: 물결이 방을 가로지른다');
         // Three rounds of it, 12.8 seconds in all.
         const dry = await game.until(t => !t.swarm.waves && !t.swarm.caps, 16000, game.state);
-        check(!!dry, `쥐의 홍수: 물결이 지나가고 갓이 꺼진다 (${dry ? dry.swarm.caps : '그대로'})`);
+        check(!!dry, `역병의 물결: 물결이 지나가고 갓이 꺼진다 (${dry ? dry.swarm.caps : '그대로'})`);
         const clear = await game.until(t => t.swarm.murk < 0.05, 6000, game.state);
-        check(!!clear, `쥐의 홍수: 공기가 맑아진다 (${clear ? clear.swarm.murk : '그대로'})`);
+        check(!!clear, `역병의 물결: 공기가 맑아진다 (${clear ? clear.swarm.murk : '그대로'})`);
       }
     }
     await rest(1500);
@@ -4022,7 +4022,7 @@ async function devourer(browser) {
       ['star_passage', '별을 지나', 0.75, false, 1, 'isle 0', 'aurora fin'], ['star_scatter', '별 흩뿌리기', 0.9, false, 1, 'isle 0', 'spout comet'],
       ['tail_lash', '꼬리 치기', 0.8, false, 1, 'isle 0', 'tail trail'], ['swallow', '들이마시고 삼키기', 1.0, false, 1, 'whale', 'stream fang'],
       ['star_ring', '별자리', 0.9, false, 2, 'isle 0', 'sky thread'], ['isle_crash', '섬 덮치기', 1.8, false, 2, 'isle 1', 'isle rubble'], ['star_breath', '별의 숨', 1.3, true, 2, 'isle 0', 'fan waning nova'],
-      ['world_swallow', '세계 삼키기', 1.8, true, 3, 'isle 1', 'jaw gullet'],
+      ['world_swallow', '세계를 삼키는 자', 1.8, true, 3, 'isle 1', 'jaw gullet'],
     ];
     const slow = 0.3;
     let phase = 1;
@@ -4207,7 +4207,7 @@ async function dragon(browser) {
     // [attack, name, telegraph seconds, finisher, the phase it belongs to]
     const uses = [
       ['dragon_claw', '발톱 내려찍기', 0.9, false, 1], ['dragon_tail', '꼬리 쓸기', 1.0, false, 1], ['dragon_breath', '붉은 숨결', 1.0, false, 1], ['star_draw', '별빛 들이쉬기', 1.0, false, 1],
-      ['dragon_dive', '덮쳐 내리기', 1.35, false, 2], ['dragon_meteor', '운석 떨구기', 0.95, false, 2], ['star_chain', '별빛 사슬', 1.0, false, 2], ['star_rain', '떨어지는 별비', 1.6, true, 2],
+      ['dragon_dive', '덮쳐 내리기', 1.35, false, 2], ['dragon_meteor', '운석 떨구기', 0.95, false, 2], ['star_chain', '별빛 사슬', 1.0, false, 2], ['star_rain', '붉은 유성우', 1.6, true, 2],
       ['dragon_heart', '가슴 열기', 1.0, false, 3], ['red_nova', '붉은 초신성', 1.6, true, 3],
     ];
     const slow = 0.3;
@@ -9061,7 +9061,7 @@ async function arenas(browser) {
 const KindsOwn = [
   ['dagger', '단검', 'Dagger', 0.3125], ['greatsword', '대검', 'Greatsword', 0.833], ['spear', '창', 'Spear', 0.588],
   ['hammer', '망치', 'Hammer', 1.0], ['crossbow', '석궁', 'Crossbow', 1.111], ['boomerang', '부메랑', 'Boomerang', 0.833],
-  ['wand', '완드', 'Wand', 0.286], ['orb', '오브', 'Orb', 0.735],
+  ['wand', '완드', 'Wand', 0.286], ['orb', '수정구', 'Orb', 0.735],
 ];
 
 // The hero's attacks by weapon (2026-11-19, HeroArt): with each weapon the attack is held at three sturdy slimes and
@@ -9204,7 +9204,7 @@ async function weapons(browser) {
 
     if (name === 'pc') {
       await clearRoom(game, 4, 4);
-      for (const [kind, label] of [['dagger', '단검'], ['greatsword', '대검'], ['spear', '창'], ['hammer', '망치'], ['crossbow', '석궁'], ['boomerang', '부메랑'], ['wand', '완드'], ['orb', '오브']]) {
+      for (const [kind, label] of [['dagger', '단검'], ['greatsword', '대검'], ['spear', '창'], ['hammer', '망치'], ['crossbow', '석궁'], ['boomerang', '부메랑'], ['wand', '완드'], ['orb', '수정구']]) {
         await game.send(`heal; hero iron_${kind} 1 0`);
         const struck = await game.until(t => t.hurtMonsters > 0, 5000);
         const held = await game.state();
@@ -9293,7 +9293,7 @@ async function arts(browser) {
       // The slimes stand still: a first-level hero falls to them before the eleven have gone round, and a fall cuts an
       // art off (an orb's well died with its player on the first run, 2026-11-28).
       await game.send('monsters hold');
-      const kinds = [['sword', '검'], ['dagger', '단검'], ['greatsword', '대검'], ['spear', '창'], ['hammer', '망치'], ['bow', '활'], ['crossbow', '석궁'], ['boomerang', '부메랑'], ['staff', '지팡이'], ['wand', '완드'], ['orb', '오브']];
+      const kinds = [['sword', '검'], ['dagger', '단검'], ['greatsword', '대검'], ['spear', '창'], ['hammer', '망치'], ['bow', '활'], ['crossbow', '석궁'], ['boomerang', '부메랑'], ['staff', '지팡이'], ['wand', '완드'], ['orb', '수정구']];
       for (const [kind, label] of kinds) {
         await game.send(`heal; art ready; hero iron_${kind} 1 0; attack off`);
         await game.wait(500);

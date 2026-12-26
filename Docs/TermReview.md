@@ -43,12 +43,35 @@ AI가 대충 정한 어색한 한국어 용어를 모은 후보 목록이다(예
 
 그대로 두기로 한 것: 챔피언, 천본앵, 거합·순보, 오의, 완드, 클래스 이름의 음차·한자어 섞임, 결계.
 
-**사람에게 다시 물을 것**: 오브(직접 입력을 골랐는데 말이 비어 있다), '끝자락 반지 / 갱목 버팀목 / 심연 요리'(직접 입력을 골랐고 메모가 "끝자락, 버팀목, 심연"이라 뜻이 갈린다). 둘은 아직 바꾸지 않았다. 다음 고르는 화면에 함께 넣었다.
+**다시 물은 것(2026-12-26 답)**: 오브 → 수정구. 갱목 버팀목 → 버팀목(끝자락 반지와 심연 요리는 그대로). 남은 질문 없음.
 
 ## 보스 필살기 이름 (2026-12-26, 사람 요청)
 
 - 고르는 화면: https://claude.ai/artifact/81gx6XucT8UbXHLu66XiNi (주인만). `boss_attacks.csv`에서 `warn`이 strong·doom인 필살기 42개(쌍둥이는 하나로)와 위의 남은 용어 2개. db 형식은 위와 같다(`picks`, 문서 id는 `보스id__기술id`, 남은 용어는 `orb`·`misc_odd`)
 - 바꿀 때는 `boss_attacks.csv`의 `name` 칸만 바꾼다. id는 그대로
+- **결과(2026-12-26)**: 16개를 바꿨고 나머지 26개는 그대로다. 지난 작업을 적은 문서(`BossRework.md`, `BossFinishers.md` 등)에는 옛 이름이 남아 있으니 이 표로 찾는다.
+
+| 보스, 기술 id | 옛 이름 | 새 이름 |
+|---|---|---|
+| `cave_warden,core_burst` | 핵 폭주 | 코어 폭주 |
+| `cave_warden,rockfall` | 신전 무너뜨리기 | 신전 붕괴 |
+| `void_lord,event_collapse` | 사건 붕괴 | 사건의 지평선 |
+| `mad_general,meteors` | 불화살 일제 사격 | 천 개의 불화살 |
+| `vein_eater,burrow` | 땅속 습격 | 파고드는 이빨 |
+| `black_knight,leap` | 도약 내려찍기 | 흑철 낙하 |
+| `silk_mother,thread_drop` | 실 타고 내려찍기 | 매달린 죽음 |
+| `silk_mother,web_burst` | 그물 폭발 | 실의 폭풍 |
+| `gate_twins(·_ember),door_vow` | 문을 닫는 맹세 | 닫힌 문의 맹세 |
+| `void_devourer,world_swallow` | 세계 삼키기 | 세계를 삼키는 자 |
+| `hero_kyle,last_day` | 마왕성의 마지막 날 | 마지막 날 |
+| `plague_marshal,rat_flood` | 쥐의 홍수 | 역병의 물결 |
+| `fallen_apostle,fallen_rain` | 하늘에서 지는 날개 | 추락하는 날개 |
+| `old_demon_king,dawn` | 새벽이 오면 | 마지막 새벽 |
+| `red_dragon,star_rain` | 떨어지는 별비 | 붉은 유성우 |
+| `antlion,swallow` | 삼키기 | 집어삼키는 모래 |
+
+- 카일의 `echo_general`은 미친 장군의 필살기를 흉내 내므로 "메아리: 천 개의 불화살"로 같이 바꿨다.
+- 그대로 둔 것: 옛 마왕 싸움에서 루가 하는 말 "...새벽이 오면"과 이야기 장 제목 "새벽이 오면"(기술 이름이 아니다), 공허의 포식자의 평타 "들이마시고 삼키기".
 
 ## 바꿀 때 지킬 것
 

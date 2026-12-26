@@ -64,7 +64,7 @@ CrackedWall,금 간 벽,1,stone,1,,,,,,
 ObsidianWall,흑요석 벽,18,stone,2,,,,,,20
 VoidWall,공허석 벽,24,stone,2,,,,,,30
 Stalagmite,석순,3,stone,1,,,,,,
-PitProp,갱목 버팀목,3,stone,1,,,,,,
+PitProp,버팀목,3,stone,1,,,,,,
 TippedCart,엎어진 광차,2,copper_ore,1,iron_ore,30,,,,
 OreSack,광석 자루,1,copper_ore,1,copper_ore,50,,,,
 UnlitLamp,꺼진 등잔,1,torch,1,,,,,,
