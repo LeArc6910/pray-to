@@ -74,9 +74,28 @@ namespace Game.Client
             o[o.Count - 1] = last;
         }
 
-        // The rearing firebird, its middle at (x, y).
-        static void FireMageGreatBird(List<FxStamp> o, FxRamp ramp, int pose, int spent, float size, float x, float y, float alpha, uint shade = 0xFFFFFF) =>
-            FireMageShape(o, ramp, SkillFxArt.FireBird, pose, spent, size, x, y, alpha, 0, true, shade);
+        // A firebird, its middle at (x, y), its wings as SkillFxArt.FireWing counts them.
+        static void FireMageGreatBird(List<FxStamp> o, int kind, float wing, int spent, float size, float x, float y, float alpha, float turn = 0, bool ground = true, uint shade = 0xFFFFFF)
+        {
+            if (alpha <= 0.02f) return;
+            // The widest go by every other hold: they are large pictures to keep, and only ever beat fast.
+            int step = size < 224 ? (int)(wing + 0.5f) : 2 * (int)(wing / 2 + 0.5f);
+            Put(o, FxShape.OfFireMage, FxRamp.Fire, SkillFxArt.Wide(size), SkillFxArt.FireWing(kind, step, spent), x, y, Math.Min(1, alpha), turn, ground);
+            var last = o[o.Count - 1];
+            last.Tint = shade;
+            o[o.Count - 1] = last;
+        }
+
+        // From one hold of the wings to another between two moments, quick at first.
+        static float FireMageWing(float t, float from, float until, float a, float b) => a + (b - a) * Out(U(t, from, until));
+
+        // A feather coming off it at (x, y), alight, swinging as it falls.
+        static void FireMageShed(List<FxStamp> o, float t, float born, float life, float x, float y, float size, int i, float fall = 40)
+        {
+            float k = (t - born) / life;
+            if (k < 0 || k >= 1) return;
+            FireMageShape(o, (i & 1) == 0 ? FxRamp.Gold : FxRamp.Fire, SkillFxArt.FireFeather, i, k < 0.6f ? 0 : k < 0.8f ? 1 : 2, size, x + 9 * (float)Math.Sin(k * 6 + i), y + 10 * Out(U(k, 0, 0.3f)) - fall * k, 1, 90 * (float)Math.Sin(k * 6 + i) + i * 50, false);
+        }
 
         // The stone at (x, y), its rock there; way is where it has come from.
         static void FireMageGreatStone(List<FxStamp> o, float t, float x, float y, float width, int spent, float alpha, float way = 90, bool ground = false, uint shade = 0xFFFFFF)
@@ -197,14 +216,19 @@ namespace Game.Client
                     Aura(o, FxRamp.Fire, 224, ax, ay, U(t, 0, 0.12f) * (1 - U(t, 0.6f, 1.05f)), true, true);
                     FireMageWhirl(o, FxRamp.Fire, t, 0, shut, 64, ax, ay, seed, 500, 3f, 0.9f);
                     float up = Out(U(t, 0.02f, shut));
-                    int pose = t < 0.12f ? 2 : t < shut ? 1 : t < thrown ? 3 : 0, spent = t < thrown + 0.1f ? 0 : 1 + (int)(2.9f * U(t, thrown + 0.1f, 1.1f));
-                    if (In(t, 0.02f, 1.1f)) FireMageGreatBird(o, In(t, shut, shut + 0.06f) || In(t, thrown, thrown + 0.06f) ? FxRamp.Gold : FxRamp.Fire, pose, spent, 144, ax, ay + 10 + 14 * up + 8 * U(t, thrown, 1.1f), 1, 0xE4CCB0);
+                    // It rises with its wings high, shuts them round the mage, and throws them open.
+                    float wing = t < shut - 0.06f ? FireMageWing(t, 0.02f, shut - 0.06f, 8, 0) : t < thrown ? FireMageWing(t, shut - 0.06f, shut + 0.1f, 0, 15) : t < thrown + 0.16f ? FireMageWing(t, thrown, thrown + 0.14f, 15, 0) : 4 * U(t, thrown + 0.16f, thrown + 0.4f);
+                    int spent = t < thrown + 0.26f ? 0 : 1 + (int)(2.9f * U(t, thrown + 0.26f, 1.1f));
+                    bool hot = In(t, shut, shut + 0.08f) || In(t, thrown, thrown + 0.14f);
+                    for (int i = 0; i < 6; i++) FireMageShed(o, t, thrown + 0.04f + 0.03f * i, 0.5f, ax + ((i & 1) == 0 ? -1 : 1) * (26 + 11 * i), ay + 34 + 14 * Rnd(seed, i, 441), 16, i, 34);
                     FireMageRing(o, FxRamp.Gold, t, shut, 0.4f, 52, ax, ay, seed);
                     Surge(o, FxRamp.Fire, t, shut, 0.4f, 84, ax, ay);
                     FireMageRing(o, FxRamp.Fire, t, thrown, 0.54f, 100, ax, ay, seed + 1);
                     FireMageWhirl(o, FxRamp.Fire, t, thrown, 0.56f, 192, ax, ay, seed + 1);
                     FireMageRing(o, FxRamp.Gold, t, thrown + 0.08f, 0.44f, 64, ax, ay, seed + 2);
                     Flare(o, FxRamp.Fire, t, thrown, 0.26f, 128, ax, ay + 20, seed, 1, true);
+                    // Over the whirl it lets go.
+                    if (In(t, 0.02f, 1.1f)) FireMageGreatBird(o, SkillFxArt.FireBird, wing, spent, 176, ax, ay + 4 + 14 * up + 6 * U(t, thrown, 1.1f), 1, 0, true, hot ? 0xFFFFFFu : 0xE4CCB0u);
                     Blaze(o, FxRamp.Gold, t, thrown, 0.16f, 2);
                     Quake(o, t, shut, 0.15f);
                     Quake(o, t, thrown, 0.2f);
@@ -421,11 +445,18 @@ namespace Game.Client
             if (In(t, 0.02f, Home))
             {
                 float along = t < Turns ? t / Turns : (Home - t) / (Home - Turns), bank = U(t, Turns - 0.09f, Turns + 0.09f), turn = bank * bank * (3 - 2 * bank), wide = (float)Math.Sin(Math.PI * turn) * 13;
-                float x = dx * reach * along - dy * wide, y = dy * reach * along + dx * wide + Body, size = 104 + 104 * Out(U(t, 0, 0.2f));
-                int wing = turn > 0.05f && turn < 0.95f ? 2 : (int)(t * 11) % 4 is int w && w == 3 ? 1 : w;
+                float x = dx * reach * along - dy * wide, y = dy * reach * along + dx * wide + Body, size = 176 + 64 * Out(U(t, 0, 0.14f));
+                // It strokes twice each way, and tucks its wings to come about.
+                float wing = 6 - 5 * (float)Math.Cos(along * Math.PI * 4), tuck = (float)Math.Sin(Math.PI * turn);
                 Aura(o, FxRamp.Fire, 256, x, y - Body, 0.95f, true, true);
-                FireMageShape(o, FxRamp.Gold, SkillFxArt.FireSoar, wing, 2, size, x - Cos(face + 180 * turn) * 26, y - Sin(face + 180 * turn) * 26, 0.6f, face + 180 * turn, true);
-                FireMageShape(o, FxRamp.Fire, SkillFxArt.FireSoar, wing, 0, size, x, y, 1, face + 180 * turn, false);
+                FireMageGreatBird(o, SkillFxArt.FireSoar, wing + (15 - wing) * tuck, 0, size, x, y, 1, face + 180 * turn, false);
+            }
+
+            // What it sheds on the way.
+            for (int i = 0; i < 10; i++)
+            {
+                float k = (i % 5 + 0.7f) / 5, side = (Rnd(seed, i, 445) - 0.5f) * 90;
+                FireMageShed(o, t, i < 5 ? Turns * k : Home - (Home - Turns) * k, 0.8f, dx * reach * k - dy * side, dy * reach * k + dx * side + Body, i % 3 == 0 ? 32 : 24, i);
             }
 
             Blaze(o, FxRamp.Gold, t, Home, 0.26f, 2);
@@ -459,22 +490,22 @@ namespace Game.Client
             Spray(o, FxRamp.Gold, SkillFxArt.Outward, t, Last + 0.02f, 0.65f, 384, ax, ay + 10, seed);
             Roller(o, FxRamp.Smoke, 8, t, Last + 0.08f, 0.9f, 50, 170, 88, seed + 5, ax, ay, 0.65f);
             // Home, and up behind them.
-            if (In(t, Home - 0.04f, End))
+            if (In(t, Home, End))
             {
-                float up = Out(U(t, Home - 0.04f, Home + 0.24f)), since = t < 1.62f ? 9 : (t - 1.62f) % 0.39f;
-                int stroke = (int)((t - 1.62f) / 0.39f), pose, spent = 0;
-                if (t < Home + 0.1f) pose = 3;
-                else if (t < Home + 0.17f) pose = 2;
-                else if (t < Home + 0.24f) pose = 1;
-                else if (t < 1.62f) pose = 0;
-                else if (t < Fold) pose = since < 0.07f ? 1 : since < 0.19f ? 2 : since < 0.27f ? 1 : 0;
-                else pose = t < Last ? 3 : 0;
-                if (t > Last + 0.3f) spent = 1 + (int)(2.9f * U(t, Last + 0.3f, End - 0.1f));
-                bool hot = In(t, Home, Home + 0.08f) || t > 1.62f && t < Fold && since < 0.08f || In(t, Last, Last + 0.35f);
-                float sink = t > Last ? 14 * U(t, Last + 0.3f, End) : pose == 2 ? 5 : pose == 1 ? 2 : 0;
+                float up = Out(U(t, Home - 0.02f, Home + 0.24f)), since = t < 1.62f ? 9 : (t - 1.62f) % 0.39f, wing;
+                int stroke = (int)((t - 1.62f) / 0.39f), spent = 0;
+                // Folded as it rises, thrown high, and held; then each stroke down fast and up slow; shut; open.
+                if (t < Home + 0.08f) wing = 15;
+                else if (t < 1.62f) wing = t < Home + 0.28f ? FireMageWing(t, Home + 0.08f, Home + 0.28f, 15, 0) : 0;
+                else if (t < Fold - 0.06f) wing = since < 0.14f ? 11 * Out(since / 0.14f) : 11 * (0.5f + 0.5f * (float)Math.Cos(Math.PI * U(since, 0.14f, 0.39f)));
+                else if (t < Last) wing = FireMageWing(t, Fold - 0.06f, Fold + 0.08f, 1, 15);
+                else wing = t < Last + 0.14f ? FireMageWing(t, Last, Last + 0.14f, 15, 0) : 4 * U(t, Last + 0.4f, Last + 0.6f);
+                if (t > Last + 0.5f) spent = 1 + (int)(2.9f * U(t, Last + 0.5f, End - 0.1f));
+                bool hot = In(t, Home, Home + 0.08f) || t > 1.62f && t < Fold && since < 0.12f || In(t, Last, Last + 0.4f);
+                float sink = t > Last ? 10 * U(t, Last + 0.3f, End) : 0.4f * Math.Min(wing, 11) + 2 * (float)Math.Sin(t * 7);
                 Aura(o, FxRamp.Fire, 352, ax, ay + 20, up * (0.75f + 0.25f * (hot ? 1 : 0)) * (1 - 0.7f * hush) * (1 - U(t, Last + 0.5f, End)), true);
                 if (hot) Put(o, FxShape.Rays, FxRamp.Gold, 288, (stroke & 3) + 4, ax, ay + 30, 0.7f, 0, true);
-                FireMageGreatBird(o, hot ? FxRamp.Gold : FxRamp.Fire, pose, spent, 288, ax, ay + 4 - 40 * (1 - up) + sink, 1 - 0.5f * U(t, Last + 0.9f, End), hush > 0.5f ? 0x90705Cu : hot ? 0xFFF0E0u : 0xD8B890u);
+                FireMageGreatBird(o, SkillFxArt.FireBird, wing, spent, 288, ax, ay - 7 - 30 * (1 - up) + sink, 1 - 0.5f * U(t, Last + 0.9f, End), 0, true, hush > 0.5f ? 0x90705Cu : hot ? 0xFFFFFFu : 0xDCC4A4u);
             }
             // What is left of it: feathers, alight, swinging down.
             if (t > Last)

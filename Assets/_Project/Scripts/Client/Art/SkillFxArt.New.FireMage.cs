@@ -16,8 +16,8 @@ namespace Game.Client
         static partial void FireMageArt(ref PixelImage image, Rgba[] r, int size, int frame)
         {
             int kind = frame & ~63, variant = frame & 3, spent = frame >> 2 & 3;
-            image = kind == FireBird ? Firebird(r, size, variant, spent)
-                : kind == FireSoar ? Soaring(r, size, variant, spent)
+            image = kind == FireBird ? FireStanding(r, size, variant + 4 * (frame >> 4 & 3), spent)
+                : kind == FireSoar ? FireFlying(r, size, variant + 4 * (frame >> 4 & 3), spent)
                 : kind == FireStone ? BurningStone(r, size, variant, spent)
                 : kind == FireRing ? RingOfFire(r, size, variant, spent)
                 : kind == FireTower ? TowerOfFire(r, size, variant, spent)
