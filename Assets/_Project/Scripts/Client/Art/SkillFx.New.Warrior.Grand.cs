@@ -327,8 +327,8 @@ namespace Game.Client
                     WarWave(o, FxRamp.Gold, t, 0.11f, 0.5f, R * 2.5f);
                     WarWave(o, FxRamp.Steel, t, 0.2f, 0.5f, R * 1.8f);
                     WarWave(o, FxRamp.Gold, t, 0.86f, 0.42f, R * 2.2f, 0, 0, 0.5f);
-                    Roller(o, FxRamp.Dust, 10, t, 0.13f, 0.8f, 20, R * 2.1f, 60, seed, 0, 0, 0.75f);
-                    Roller(o, FxRamp.Dust, 8, t, 0.86f, 0.5f, 20, R * 1.8f, 52, seed + 3, 0, 0, 0.7f);
+                    Roller(o, FxRamp.Dust, 5, t, 0.13f, 0.8f, 20, R * 2.1f, 68, seed, 0, 0, 0.75f);
+                    Roller(o, FxRamp.Dust, 6, t, 0.86f, 0.5f, 20, R * 1.8f, 60, seed + 3, 0, 0, 0.7f);
                     Drift(o, FxRamp.Gold, SkillFxArt.Motes, t, 0.3f, 1.3f, 160, 26, 0, 4);
                     break;
                 }
