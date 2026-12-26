@@ -185,7 +185,8 @@ namespace Game.Client
             for (int y = 0; y < size; y++)
             {
                 float across = (y + 0.5f) / size, bow = 1 - (2 * across - 1) * (2 * across - 1);
-                float finger = 0.5f + 0.5f * (float)Math.Sin(across * size / 6.5f * 1.7f + beat * 1.57f) * (0.6f + 0.4f * Noise(y / 4, beat, 111));
+                // Fingers of no one width: three swells of it that never fall in step.
+                float finger = 0.5f + 0.27f * (float)Math.Sin(across * size * 0.115f + beat * 1.57f) + 0.17f * (float)Math.Sin(across * size * 0.29f + 2 + beat * 2.4f) + 0.12f * (Noise(y / 3, beat, 111) - 0.5f);
                 float front = deep * (0.66f + 0.14f * bow) + deep * 0.2f * finger;
                 float back = deep * (0.55f - 0.5f * bow * (0.5f + 0.5f * Noise(y / 2, 5, 113)));
                 for (int x = 0; x < deep; x++)
@@ -213,13 +214,13 @@ namespace Game.Client
             float middle = thick / 2f;
             for (int x = 0; x < size; x++)
             {
-                float turn = (x - beat * 4) / 16f * (float)Math.PI * 2, thread = middle + (float)Math.Sin(turn) * thick * 0.2f, half = middle - 0.4f - 0.5f * (float)(1 + Math.Sin(turn * 2 + 1)) * thick * 0.07f;
+                float turn = (x - beat * 8) / 32f * (float)Math.PI * 2, thread = middle + (float)(Math.Sin(turn) * 0.13 + Math.Sin(turn * 2 + 1) * 0.05) * thick, half = middle - 0.4f - 0.5f * (float)(1 + Math.Sin(turn * 2 + 1)) * thick * 0.07f;
                 for (int y = 0; y < thick; y++)
                 {
                     float off = Math.Abs(y + 0.5f - middle);
                     if (off > half) continue;
                     float near = Math.Abs(y + 0.5f - thread);
-                    image[x, y] = near < thick * 0.11f + 0.4f ? r[0] : off > half - 1.1f ? r[3] : near < thick * 0.26f ? r[1] : Noise((x - beat * 4 + 64) / 4, y, 121) > 0.72f ? r[1] : r[2];
+                    image[x, y] = near < thick * (0.07f + 0.05f * (float)Math.Sin(turn + 2)) + 0.4f ? r[0] : off > half - 1.1f ? r[3] : near < thick * 0.26f ? r[1] : Noise((x - beat * 8 + 64) / 6, y, 121) > 0.72f ? r[1] : r[2];
                 }
             }
             return image;
@@ -242,7 +243,7 @@ namespace Game.Client
                     if (off > wet) continue;
                     if (dry == 2 && !Thin(x, y, 0.7f)) continue;
                     if (off < groove - 1) image[x, y] = dry == 0 && Noise(x / 6, y, 131 + kind) > 0.8f ? A(r[1], 230) : A(r[4], 225 - 50 * dry);
-                    else if (off < groove) image[x, y] = v > 0 ? dry == 0 ? r[1] : r[2] : A(r[3], 230);
+                    else if (off < groove) image[x, y] = v > 0 ? dry == 0 ? r[1] : r[2] : A(dry == 0 ? r[2] : r[3], 230);
                     else image[x, y] = A(r[4], 120 - 30 * dry);
                 }
             }

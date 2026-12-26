@@ -481,7 +481,7 @@ namespace Game.Client
         static void HydraBraiding(in BossContext c, float t, List<FxStamp> o)
         {
             float p = Math.Clamp(c.Progress, 0, 1);
-            HydraStrands(o, c, p, FxShape.Gush, FxRamp.Lake, 24, (int)(t * 12) & 3, 0.35f + 0.6f * p, 0.95f - 0.62f * p * p, 1.2f + 2.6f * p, false);
+            HydraStrands(o, c, p, FxShape.Gush, FxRamp.Lake, 32, ((int)(t * 12) & 3) + (c.Width > 80 ? 8 : 4), 0.4f + 0.6f * p, 0.95f - 0.45f * p * p, 0.8f + 1.3f * p, false);
             FxLayers.Light(o, FxRamp.Lake, 120, 0.4f * p, Cos(c.Dir) * c.Size * 0.5f, Sin(c.Dir) * c.Size * 0.5f, 2);
         }
 
@@ -489,7 +489,7 @@ namespace Game.Client
         // many turns there are in the length.
         static void HydraStrands(List<FxStamp> o, in BossContext c, float come, FxShape shape, FxRamp ramp, int size, int frame, float alpha, float swing, float turns, bool ground)
         {
-            int n = Math.Clamp((int)(c.Size / (size * 0.9f)), 4, 20);
+            int n = Math.Clamp((int)(c.Size / (size * (ground ? 0.8f : 0.6f))), 4, 18);
             for (int i = 0; i < n; i++)
             {
                 float s = (i + 0.5f) / n;
@@ -540,7 +540,7 @@ namespace Game.Client
             float gone = t / HydraStays, fade = Math.Min(1, 3 * (1 - gone));
             int dry = HydraDried(gone);
             for (float d = 24; d < c.Size && o.Count < 14; d += 32) Put(o, FxShape.Furrow, FxRamp.Lake, 32, (c.Seed & 1) + 2 * dry, Cos(c.Dir) * d, Sin(c.Dir) * d, 0.9f * fade, c.Dir, true);
-            HydraStrands(o, c, 1, FxShape.Scales, FxRamp.Lake, 32, dry, fade, 0.62f, 3.2f, true);
+            HydraStrands(o, c, 1, FxShape.Scales, FxRamp.Lake, 40, dry, fade, 0.72f, 1.6f, true);
             for (int i = 0; i < 3; i++) HydraStill(o, c.Seed, i, t, gone, 20, Cos(c.Dir) * c.Size * (0.3f + 0.25f * i), Sin(c.Dir) * c.Size * (0.3f + 0.25f * i));
             return HydraStays;
         }
@@ -551,10 +551,10 @@ namespace Game.Client
         static void HydraTugging(in BossContext c, float t, List<FxStamp> o)
         {
             float p = Math.Clamp(c.Progress, 0, 1);
-            for (int i = 0; i < 12; i++)
+            for (int i = 0; i < 20; i++)
             {
-                float own = 1.1f - 0.6f * p, u = (t / own + i / 12f) % 1, d = c.Size * (1 - u), off = c.Width * 0.36f * Sin(i * 137) * (0.4f + 0.6f * (1 - u));
-                Put(o, FxShape.Gush, FxRamp.Lake, i % 3 == 0 ? 32 : 24, ((int)(t * 14) + i) & 3, Cos(c.Dir) * d - Sin(c.Dir) * off, Sin(c.Dir) * d + Cos(c.Dir) * off, Math.Min(1, 5 * u) * Math.Min(1, 5 * (1 - u)) * (0.35f + 0.6f * p), c.Dir + 180, true);
+                float own = 1.1f - 0.6f * p, u = (t / own + i / 20f) % 1, d = c.Size * (1 - u), off = c.Width * 0.36f * Sin(i * 137) * (0.4f + 0.6f * (1 - u));
+                Put(o, FxShape.Gush, FxRamp.Lake, 32, (((int)(t * 14) + i) & 3) + (i % 3 == 0 ? 4 : 0), Cos(c.Dir) * d - Sin(c.Dir) * off, Sin(c.Dir) * d + Cos(c.Dir) * off, Math.Min(1, 5 * u) * Math.Min(1, 5 * (1 - u)) * (0.35f + 0.6f * p), c.Dir + 180, true);
             }
             for (int i = 0; i < 4; i++)
             {
@@ -731,8 +731,8 @@ namespace Game.Client
                 float u = (t - 0.5f * k) / 1.9f;
                 if (u <= 0 || u >= 1) continue;
                 float r = c.Size * Out(u);
-                int n = Math.Clamp((int)(r / 14), 5, 12);
-                for (int i = 0; i < n; i++) Put(o, FxShape.Ripple, FxRamp.Lake, Even(16 + 22 * u), u < 0.4f ? 0 : u < 0.7f ? 1 : 2, Cos(360f * i / n + k * 19) * r, Sin(360f * i / n + k * 19) * r * 0.62f, 1 - u, 0, true);
+                int n = Math.Clamp((int)(r / 14), 5, 14);
+                for (int i = 0; i < n; i++) Put(o, FxShape.Ripple, FxRamp.Lake, Even(22 + 34 * u), u < 0.55f ? 0 : u < 0.8f ? 1 : 2, Cos(360f * i / n + k * 19) * r, Sin(360f * i / n + k * 19) * r * 0.62f, 1 - u, 0, true);
             }
             for (int i = 0; i < 20; i++)
             {
