@@ -1,0 +1,44 @@
+{
+ "stance": {
+  "passed": true,
+  "picked": 1,
+  "lacking": "",
+  "tries": [
+   {
+    "no": 1,
+    "seed": 11,
+    "way": "첫 그림과 끝 그림",
+    "passed": true,
+    "why": "몸을 낮추고 손잡이를 잡아 칼을 조금 뽑는 데까지 끊기지 않고 이어진다"
+   }
+  ]
+ },
+ "overhead": {
+  "passed": false,
+  "picked": 0,
+  "lacking": "",
+  "tries": [
+   {
+    "no": 1,
+    "seed": 11,
+    "way": "첫 그림만",
+    "passed": false,
+    "why": "올리고 내려치는 흐름은 좋지만 끝 자세가 게임과 다르다(0.33)"
+   }
+  ]
+ },
+ "sheathe": {
+  "passed": false,
+  "picked": 0,
+  "lacking": "",
+  "tries": [
+   {
+    "no": 1,
+    "seed": 11,
+    "way": "첫 그림과 끝 그림",
+    "passed": false,
+    "why": "칼을 칼집에 넣지 않고 세워 들었다가 사라진다"
+   }
+  ]
+ }
+}
