@@ -130,6 +130,24 @@ namespace Game.Core.Tests
         }
 
         [Test]
+        public void TheBossAskedForLastIsToldOfFirst()
+        {
+            // The antlion is a side story's, so it may still be waiting when the titan is asked for: Dor knows of both.
+            var dor = Tale.Character("foreman");
+            var clues = new Dictionary<string, BossClue> { ["antlion"] = new BossClue { Given = true }, ["lava_titan"] = new BossClue { Given = true } };
+            foreach (string boss in new[] { "lava_titan", "antlion" })
+            {
+                var hint = Tale.HintFrom(dor, clues);
+                Assert.AreEqual(boss, hint?.Boss);
+                clues[boss].Hear(hint);
+            }
+            Assert.IsNull(Tale.HintFrom(dor, clues));
+            Assert.AreEqual("lava_titan", Tale.HeardFrom(dor, clues)?.Boss);
+            clues["lava_titan"].Woken = true;
+            Assert.AreEqual("antlion", Tale.HeardFrom(dor, clues)?.Boss);
+        }
+
+        [Test]
         public void DoneAsTheySayItWakes()
         {
             var world = Host().World;

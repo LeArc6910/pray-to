@@ -490,6 +490,13 @@ namespace Game.Client
                     // on the way (from 1, in the place of every other) for the lines and choices that follow them.
                     var given = words.Skip(2).FirstOrDefault(w => w.Contains('='))?.Split(',').Select(w => w.Split('=')).Select(w => (Int(w[0]) - 1, Int(w[1]) - 1)).ToList();
                     if (given != null) player.StoryChoices.Clear();
+                    // A side story's step leaves the main story where it is.
+                    if (world.Story?.Step(Int(words[1]) - 1) is StoryStep side && side.Chain.Length > 0)
+                    {
+                        player.SideTaken.Remove(side.Chain);
+                        world.RestoreJourney(player, player.JourneyStep, player.JourneyTaken, null, given, new[] { (side.Chain, side.Index, words.Contains("taken")) }, player.EndingsSeen);
+                        return null;
+                    }
                     world.RestoreJourney(player, Int(words[1]) - 1, words.Contains("taken"), null, given, endingsSeen: player.EndingsSeen);
                     return null;
                 // The endings (EB7): answer <n> gives the answer on screen by its number from 1, memory opens the rift's memory

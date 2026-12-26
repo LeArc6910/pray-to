@@ -8977,7 +8977,8 @@ async function cluesall(browser) {
     check(/물어보자/.test(c.goals) && people.every(name => c.goals.includes(name)) && !secret.test(c.goals), `${id}: 할 일에 물어볼 사람, 방법은 없다 (${c.goals.slice(0, 260)})`);
     if (['cave_warden', 'gate_twins', 'fallen_apostle'].includes(id)) await game.shot(`cluesall-goal-${id}`, `${id}: 할 일`);
     if (!seen) continue;
-    await game.send(`heal; clear; goto arena ${id}`);
+    // Kyle's field is empty by day; his dummies stand there from four to seven.
+    await game.send(`heal; clear; ${id === 'hero_kyle' ? 'clock 12; ' : ''}goto arena ${id}`);
     await game.wait(1300);
     c = await game.ask(`clue ${id}`);
     const s = await game.state();

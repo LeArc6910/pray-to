@@ -383,25 +383,28 @@ namespace Game.Core
         public IReadOnlyList<BossHints> Hints { get; internal set; } = Array.Empty<BossHints>();
 
         // What the person has new to tell a player of a boss they were asked for and cannot wake yet, or null. The same
-        // on host and client.
-        public BossHint HintFrom(CharacterDefinition who, IReadOnlyDictionary<string, BossClue> clues)
-        {
-            foreach (var hints in Hints)
-            {
-                if (clues.TryGetValue(hints.Boss, out var clue) && clue.Given && !clue.Open && hints.Next(who, clue) is BossHint hint) return hint;
-            }
-            return null;
-        }
+        // on host and client. Of two bosses still asked after, the later of the story first (a side story's left for later
+        // does not come before the one just asked for).
+        public BossHint HintFrom(CharacterDefinition who, IReadOnlyDictionary<string, BossClue> clues) =>
+            LatestOf(clues, (hints, clue) => hints.Next(who, clue));
 
         // What the person last told the player of such a boss, said again when they have nothing new; or null.
-        public BossHint HeardFrom(CharacterDefinition who, IReadOnlyDictionary<string, BossClue> clues)
+        public BossHint HeardFrom(CharacterDefinition who, IReadOnlyDictionary<string, BossClue> clues) =>
+            LatestOf(clues, (hints, clue) => hints.LastFrom(who, clue));
+
+        BossHint LatestOf(IReadOnlyDictionary<string, BossClue> clues, Func<BossHints, BossClue, BossHint> said)
         {
+            BossHint latest = null;
+            int step = int.MinValue;
             foreach (var hints in Hints)
             {
-                if (clues.TryGetValue(hints.Boss, out var clue) && clue.Given && !clue.Open && hints.LastFrom(who, clue) is BossHint hint) return hint;
+                if (hints.Step <= step || !clues.TryGetValue(hints.Boss, out var clue) || !clue.Given || clue.Open || !(said(hints, clue) is BossHint hint)) continue;
+                latest = hint;
+                step = hints.Step;
             }
-            return null;
+            return latest;
         }
+
         // Everyone who lives in a place, each once: their own rows (the rows with a condition are in their Others).
         public IReadOnlyList<CharacterDefinition> Characters { get; }
         // Those who only speak in the story and are never in the world (characters.csv when "hidden" with no condition).
