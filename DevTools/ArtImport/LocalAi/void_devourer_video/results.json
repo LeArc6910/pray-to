@@ -85,14 +85,63 @@
  },
  "roar": {
   "title": "포효(단계가 바뀔 때)",
-  "state": "아직"
+  "state": "합격",
+  "picked": 1,
+  "missing": [],
+  "tries": [
+   {
+    "try": 1,
+    "how": "back",
+    "frames": 49,
+    "seed": 11,
+    "cell": 3,
+    "size": "816x816",
+    "seconds": 129,
+    "mark": 1.0,
+    "faults": [],
+    "eye": "ok"
+   }
+  ]
  },
  "idle": {
   "title": "떠서 헤엄치기(대기와 이동이 같은 동작, 되풀이)",
-  "state": "아직"
+  "state": "눈 점검",
+  "picked": 1,
+  "missing": [],
+  "tries": [
+   {
+    "try": 1,
+    "how": "back",
+    "frames": 65,
+    "seed": 11,
+    "cell": 3,
+    "size": "816x816",
+    "seconds": 169,
+    "mark": 1.0,
+    "faults": []
+   }
+  ]
  },
  "fall": {
   "title": "쓰러짐: 별로 흩어지기 전까지",
-  "state": "아직"
+  "state": "다시",
+  "picked": 1,
+  "missing": [
+   "눈: 끝 자세가 헤엄치는 모습과 같아 힘이 빠져 늘어진 것으로 읽히지 않는다"
+  ],
+  "tries": [
+   {
+    "try": 1,
+    "how": "free",
+    "frames": 49,
+    "seed": 11,
+    "cell": 3,
+    "size": "816x816",
+    "seconds": 129,
+    "mark": 1.0,
+    "faults": [],
+    "eye": "눈: 끝 자세가 헤엄치는 모습과 같아 힘이 빠져 늘어진 것으로 읽히지 않는다"
+   }
+  ]
  }
 }
