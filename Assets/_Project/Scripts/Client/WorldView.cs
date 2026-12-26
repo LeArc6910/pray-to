@@ -2669,9 +2669,9 @@ namespace Game.Client
                     if (e.Target == 0 && (e.Amount == 3 || e.Amount == 4) && Find(e.Source)?.Id == HydraId)
                     {
                         // A head of the black hydra cut off, or grown again (World.BlackHydra.cs).
-                        var where = new Vector3(e.Position.X, e.Position.Y, 0);
-                        if (e.Amount == 4) HydraHeadCut(e.Source, where);
-                        else HydraHeadGrows(e.Source, where);
+                        var headAt = new Vector3(e.Position.X, e.Position.Y, 0);
+                        if (e.Amount == 4) HydraHeadCut(e.Source, headAt);
+                        else HydraHeadGrows(e.Source, headAt);
                         break;
                     }
                     if (e.Target == 0 && e.Amount == 3 && Find(e.Source)?.Id == CrystalQueenId)

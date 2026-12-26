@@ -283,6 +283,7 @@ namespace Game.Client
             body.Glow.sprite = hydra.White;
             if (motion.Stepped != 0 && !hydra.Sunk && Mathf.Abs(motion.High) < 0.1f) HydraTreads(body, hydra, motion.Stepped);
             DrawHydraNecks(body, hydra);
+            DrawHydraWells(body, hydra);
         }
 
         float _hydraCutAt = -10;
@@ -327,8 +328,8 @@ namespace Game.Client
             int alive = 0;
             if (window > 0 && hydra.WindowFrom < 0)
             {
-                alive = 0;
-                foreach (var other in _client.Entities()) if (other.IsPlayer && !other.IsDead) alive++;
+                alive = _client.IsDead ? 0 : 1;
+                foreach (var other in _client.Others()) if (other.Kind == EntityKind.Player && !other.IsDead) alive++;
             }
             hydra.ReadWindow(window, alive);
             (hydra.Cut, hydra.Low, hydra.Shut, hydra.Sunk) = (cut, low, shut, sunk);

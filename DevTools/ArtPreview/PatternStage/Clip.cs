@@ -46,8 +46,8 @@ namespace Game.Client
             _camera.aspect = _width / (float)_height;
             string name = $"{what}{tag}";
             using var movie = new Movie(Path.Combine(folder, $"clip_{name}.mp4"), _width, _height, FramesPerSecond, 3);
-            // The dragon is as long as the screen is wide: a wider picture of it, drawn as large as the others'.
-            bool wide = id == "red_dragon";
+            // The dragon and the hydra are as long as the screen is wide: a wider picture of it, drawn as large as the others'.
+            bool wide = id == "red_dragon" || id == "black_hydra";
             BareSide = wide ? 352 : 112;
             using var bare = new Movie(Path.Combine(folder, $"body_{name}.mp4"), BareSide, BareSide, FramesPerSecond, wide ? 2 : 3);
             var log = new StringBuilder("t,state,key,flip,x,y\n");
