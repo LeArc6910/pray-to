@@ -177,7 +177,7 @@
  },
  "dragon_meteor": {
   "title": "운석: 뒷발로 일어섰다가 내려찍기",
-  "state": "눈 점검",
+  "state": "합격",
   "picked": 1,
   "missing": [],
   "tries": [
@@ -190,7 +190,8 @@
     "size": "1008x864",
     "seconds": 143,
     "mark": 1.0,
-    "faults": []
+    "faults": [],
+    "eye": "ok"
    }
   ]
  },
