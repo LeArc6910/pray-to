@@ -113,6 +113,7 @@ namespace Game.Client
             if (body.Id == MarshalId) MarshalExtras(body, view);
             if (body.Id == ApostleId) ApostleExtras(body, view);
             if (body.Id == DragonId) DragonExtras(body, view);
+            if (body.Id == HydraId) HydraExtras(body, view);
             if (body.Id == DemonKingId) DemonExtras(body, view);
             if (body.Id == "mad_general") GeneralExtras(body, view);
         }

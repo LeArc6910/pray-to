@@ -274,6 +274,11 @@ namespace Game.Client
                 DragonEntrance(body, frame, last, puff);
                 return;
             }
+            if (body.Id == HydraId)
+            {
+                HydraEntrance(body, frame, last, puff);
+                return;
+            }
             if (body.Id == ApostleId)
             {
                 ApostleEntrance(body, frame, last, puff);
