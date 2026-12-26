@@ -233,6 +233,24 @@ namespace Game.Core.Tests
         }
 
         [Test]
+        public void TheHeadThatIsGoneIsNotTheOneKeepingItsMouthShut()
+        {
+            var world = Lair(out var boss, out var player);
+            Cut(world, boss, player, World.HydraHead.Fierce);
+            Run(world, 0.1f);
+            Assert.IsTrue(Limbs(world, boss)[0].Broken, "the fierce one is gone");
+            bool other = false;
+            Force(world, boss, World.MotherTide, 3);
+            Run(world, 6, () =>
+            {
+                var limbs = Limbs(world, boss);
+                if (limbs[0].Broken) Assert.IsFalse(limbs[0].Lit, "a stump keeps no mouth shut");
+                other |= limbs[0].Broken && limbs.Skip(1).Any(l => l.Lit);
+            });
+            Assert.IsTrue(other, "one of the two left was seen to keep it shut");
+        }
+
+        [Test]
         public void WithTwoHeadsGoneTheTideHasOneMouth()
         {
             var world = Lair(out var boss, out var player);

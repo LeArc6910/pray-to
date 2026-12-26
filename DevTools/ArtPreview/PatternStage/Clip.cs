@@ -94,7 +94,7 @@ namespace Game.Client
                     // The next one from where it is: the phases only go up.
                     if (body.Phase > _definition.Thresholds.Count) return false;
                     float line = _definition.Thresholds[body.Phase - 1] / 100f;
-                    foreach (var b in Bodies) World.Hurt(b, (int)Math.Max(1, b.Health - b.MaxHealth * (line - 0.02f)));
+                    foreach (var b in Bodies) BringTo(b, line - 0.02f);
                     for (int i = 0; i < Frames(ClipMost) && (i < Frames(0.8f) || body.State == BossState.Roar || body.State == BossState.Interlude); i++) Shoot(Vec2.Zero, true);
                     break;
                 case "idle":

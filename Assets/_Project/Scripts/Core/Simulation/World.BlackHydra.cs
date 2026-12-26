@@ -608,7 +608,8 @@ namespace Game.Core
                     var next = World._hazards.Where(h => h.Source == Boss.Id && Boss.Attack.BeatAt(h.Beat) is BossBeat beat && Is(beat, "wave")).OrderBy(h => h.ResolveTick).FirstOrDefault();
                     if (next == null) return -1;
                     var open = World._hazards.Where(h => h.Source == Boss.Id && h.ResolveTick == next.ResolveTick && h.Shape == HazardShape.Cone).ToList();
-                    for (int i = 0; i < HydraHeads; i++) if (!open.Any(h => Vec2.Dot(h.Direction, Third(i)) > 0.9f)) return i;
+                    // A stump is silent too, but it is not the head that keeps its mouth shut.
+                    for (int i = 0; i < HydraHeads; i++) if (!_heads[i].Gone && !open.Any(h => Vec2.Dot(h.Direction, Third(i)) > 0.9f)) return i;
                     return -1;
                 }
             }
