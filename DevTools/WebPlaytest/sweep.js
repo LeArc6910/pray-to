@@ -6025,10 +6025,12 @@ async function hints(browser) {
     await closeBag(game);
     // An alert's how-to tail (Hints.Tail): there the first time, gone the second, back after [안내 다시 보기], always
     // with 모두 and never with 끄기. A map scrap says where a place is each time, and "(지도에 표시)" once.
-    await game.send('hints forget; hints once; monsters hold; give map_scrap 5');
+    await game.send('hints forget; hints once; monsters hold; potion map_scrap 5');
     const readScrap = async () => {
       // The banner before it has to be gone, or this one waits behind it.
       await game.until(t => !t.banner, 15000, game.texts);
+      // A scrap has five seconds before the next (consumables.csv).
+      await game.wait(5500);
       await game.send('drink map_scrap');
       const shown = await game.until(t => has(t.banner, '지도 조각'), 5000, game.texts);
       return shown ? shown.banner : '';
