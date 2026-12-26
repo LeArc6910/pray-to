@@ -4199,6 +4199,7 @@ async function dragon(browser) {
     let s = await game.state();
     check(s.arena === 'Crater', `별이 떨어진 구덩이에 들어왔다 (${s.arena}, ${s.arenaForm})`);
     check(s.dragon.drawn > 0 && s.dragon.parts === '1111111111', `몸이 그려지고 부위 열이 붙어 있다 (${s.dragon.drawn}, ${s.dragon.parts})`);
+    check(s.ui.bossBar[2] > 0 && !overlaps(s.ui.infoLines, s.ui.bossBar), `시각·장소 글이 보스 막대와 겹치지 않는다 (${s.ui.infoLines} / ${s.ui.bossBar})`);
     await quiet();
     await game.send(`heal; clear; goto boss ${id}`);
     await rest(700);
@@ -4308,6 +4309,7 @@ async function hydra(browser) {
     let s = await game.state();
     check(s.arena === 'Lakebed', `검은 호수의 바닥에 들어왔다 (${s.arena}, ${s.arenaForm})`);
     check(s.hydra.drawn > 0 && s.hydra.heads === '111', `몸이 그려지고 머리 셋이 붙어 있다 (${s.hydra.drawn}, ${s.hydra.heads})`);
+    check(s.ui.bossBar[2] > 0 && !overlaps(s.ui.infoLines, s.ui.bossBar), `시각·장소 글이 보스 막대와 겹치지 않는다 (${s.ui.infoLines} / ${s.ui.bossBar})`);
     check(s.hydra.bars === 3 && s.hydra.window === 0, `머리 막대가 셋이고 남은 시간은 아직 없다 (${s.hydra.bars}, ${s.hydra.window})`);
     await quiet();
     await game.send(`heal; clear; goto boss ${id}`);
