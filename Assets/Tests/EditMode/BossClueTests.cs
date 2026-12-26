@@ -22,7 +22,7 @@ namespace Game.Core.Tests
 
         static BossHints Hints => Tales.Shipped.Hints.Single(h => h.Boss == Wraith);
 
-        // Every side story over: nobody has a new one to give, which would come before a hint.
+        // Every side story over: nobody has one to give or be said again.
         static readonly (string, int, bool)[] SidesDone = Tales.Shipped.Steps.Where(s => s.Chain.Length > 0).Select(s => s.Chain).Distinct()
             .Select(chain => (chain, Tales.Shipped.Steps.Count, false)).ToArray();
 
@@ -194,6 +194,30 @@ namespace Game.Core.Tests
             world.RestoreJourney(player, Asked, false, null, sides: SidesDone);
             Assert.IsFalse(Ask(world, player, Ida));
             Assert.AreEqual(0, HeardFrom(player, Ida));
+        }
+
+        [Test]
+        public void AskedOfTheBossTheyTellOfItBeforeAFavourOfTheirOwn()
+        {
+            var world = Host().World;
+            var player = world.AddPlayer("a", null);
+            world.RestoreJourney(player, Asked, true, null);
+            Run(world, 1);
+            Assert.IsTrue(Ask(world, player, Ida));
+            Assert.AreEqual(1, HeardFrom(player, Ida));
+            CollectionAssert.IsEmpty(player.SideTaken);
+            Assert.IsTrue(Ask(world, player, Ida), "then the minnows");
+            Assert.AreEqual(1, player.SideTaken.Count);
+
+            // What was brought is handed over first.
+            var minnows = Tales.Shipped.Steps.Single(s => s.Chain == player.SideTaken.Single() && s.Who.Id == Ida && s.Goal == StoryGoal.Have);
+            player.Inventory.AddMaterial(minnows.Material, minnows.Count);
+            player.Clues[Wraith].ArenaTicks = Minutes(10);
+            Assert.IsTrue(Ask(world, player, Ida));
+            Assert.AreEqual(1, HeardFrom(player, Ida));
+            CollectionAssert.IsEmpty(player.SideTaken);
+            Assert.IsTrue(Ask(world, player, Ida));
+            Assert.AreEqual(2, HeardFrom(player, Ida));
         }
 
         [Test]

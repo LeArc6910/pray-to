@@ -293,8 +293,10 @@ namespace Game.Core
         // leads to (index); none for a step that only talks or asks for something.
         public IReadOnlyList<StoryChoice> Choices { get; internal set; } = Array.Empty<StoryChoice>();
         // Whether talking to its giver does something with it now: given, asked, or done. A step only said again waits
-        // behind what the person has to tell of a boss (World.TalkInStory; StoryScreen shows them in the same order).
-        public bool ComesFirst(bool taken, bool met) => !taken || Choices.Count > 0 || Goal == StoryGoal.None || met;
+        // behind what the person has to tell of a boss (World.TalkInStory; StoryScreen shows them in the same order), and so
+        // does a side story but for what is brought: whoever came to ask of the boss is not first asked for a favour.
+        public bool ComesFirst(bool taken, bool met) =>
+            Chain.Length > 0 ? taken && met : !taken || Choices.Count > 0 || Goal == StoryGoal.None || met;
         // The step that follows this one when done (story.csv next): the next row unless the sheet says another, or
         // the end (Steps.Count).
         public int Next { get; internal set; }
