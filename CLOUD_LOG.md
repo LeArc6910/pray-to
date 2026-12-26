@@ -13,6 +13,13 @@
 
 더 옛 기록은 `Docs/Archive/CloudLog-*.md`, 필요할 때 grep으로만 찾는다. (2026-12-01 정리: 최신 30개 항목만 남김. 보관 항목 중 로컬 확인이 비어 있던 것의 목록은 `Docs/Archive/CloudLog-Unchecked.md`)
 
+## 2026-12-26 15:19 KST 붉은 용 필살기 재작업 기록
+
+- **바뀐 것**: `Docs/Coordinator.md`에 용 필살기 재작업 결과를 적었다(게임 코드 변경 없음).
+- **요청 대조**: "개성 부여, 파훼법 좀 더 어렵게" → 시안 가지에 됨, main에는 넣지 않음. 확인 못 한 것: 소리, 손맛, 실제 휴대폰.
+- **로컬에서 할 일**: 없음
+- **로컬 확인**: [ ]
+
 ## 2026-12-26 15:04 KST 이펙트 진하기: CI 실패 고침
 
 - **바뀐 것**: 앞 커밋(d47fb30)의 CI가 "Check the class motions and effects"에서 멈췄다. Unity 없는 무대(`SkillStage`·`PatternStage`)가 쓰는 `Settings` 대역에 `MyFx`·`AllyFx`가 없었다. 대역에 100%로 더했고, 같은 단계를 돌려 통과를 확인했다. 새 설정을 화면 코드에서 읽을 때의 주의를 `Docs/SkillEffects.md`에 적었다. 게임은 바뀌지 않았다.
