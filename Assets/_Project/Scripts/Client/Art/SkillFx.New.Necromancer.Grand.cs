@@ -9,7 +9,7 @@ namespace Game.Client
     static partial class SkillFx
     {
         // The dead are seen by the light behind them: a little darker than those who fight before them.
-        const uint DeathDim = 0xC2CAD8, KingDim = 0x8E9AB0;
+        const uint DeathDim = 0xC2CAD8, KingDim = 0xAEB8CA;
 
         static void DeathPut(List<FxStamp> o, FxRamp ramp, int kind, int variant, float width, float x, float y, float alpha = 1, int worn = 0, int sunk = 0, bool ground = true, float angle = 0, uint tint = 0)
         {
@@ -19,6 +19,16 @@ namespace Game.Client
             FxStamp last = o[o.Count - 1];
             last.Tint = tint;
             o[o.Count - 1] = last;
+        }
+
+        // One of the painted figures (SkillFxArt.New.Necromancer.Figures.cs) at a pose, dimmed as all the dead are, with its eyes
+        // alight over it by glow.
+        static void DeathFigure(List<FxStamp> o, FxRamp ramp, int kind, int pose, float width, float x, float y, float alpha = 1, float glow = 0, int worn = 0, int sunk = 0, uint tint = DeathDim)
+        {
+            DeathPut(o, ramp, kind, pose, width, x, y, alpha, worn, sunk, true, 0, tint);
+            if (glow <= 0.01f || worn > 0 || sunk > 0) return;
+            var (ex, ey) = SkillFxArt.DeathEyesAt(kind, SkillFxArt.Wide(width));
+            DeathPut(o, ramp, kind, SkillFxArt.DeathEyes, width, x + ex, y + ey, alpha * glow);
         }
 
         // A piece standing with its foot at y.
@@ -93,8 +103,8 @@ namespace Game.Client
                     const float shut = 0.62f;
                     float gulp = Math.Max(Math.Max(1 - Math.Abs(t - 0.24f) / 0.06f, 1 - Math.Abs(t - 0.36f) / 0.06f), 1 - Math.Abs(t - 0.48f) / 0.06f);
                     Aura(o, FxRamp.Soul, 120 + 8 * (int)Math.Max(0, gulp * 1.9f), 0, 14, 0.9f * U(t, 0, 0.06f) * (1 - U(t, 0.66f, 0.92f)), true);
-                    float up = Out(U(t, 0, 0.11f));
-                    if (t < 0.92f) DeathPut(o, FxRamp.Soul, SkillFxArt.DeathSkull, t < shut ? 1 : 0, 64 + 5 * Math.Max(0, gulp), 0, 18 + 14 * up, U(t, 0, 0.06f) * (1 - 0.5f * U(t, 0.7f, 0.92f)), t < 0.7f ? 0 : 1 + (int)(U(t, 0.7f, 0.92f) * 2.9f), 0, true, 0, DeathDim);
+                    float up = Out(U(t, 0, 0.09f)), agape = t < shut ? U(t, 0.02f, 0.12f) * (0.5f + 0.5f * Math.Max(0, gulp)) : 0.5f * (1 - U(t, shut, shut + 0.05f));
+                    if (t < 0.92f) DeathFigure(o, FxRamp.Soul, SkillFxArt.PaintSkull, SkillFxArt.SkullPose(agape), 72, 0, 12 + 8 * up, U(t, -0.02f, 0.03f) * (1 - 0.5f * U(t, 0.7f, 0.92f)), 0.4f + 0.6f * Math.Max(0, gulp), t < 0.7f ? 0 : 1 + (int)(U(t, 0.7f, 0.92f) * 2.9f));
                     for (int k = 0; k < 3; k++) DeathWave(o, k == 1 ? FxRamp.Violet : FxRamp.Soul, t, 0.02f + 0.12f * k, 0.24f, 66, 0, 14, seed + k);
                     Flare(o, FxRamp.Soul, t, shut, 0.24f, 136, 0, 15, seed);
                     Flare(o, FxRamp.Soul, t, shut + 0.02f, 0.2f, 88, 0, 15, seed + 1);
@@ -133,10 +143,10 @@ namespace Game.Client
                 case "curse":
                 {
                     const float flies = 0.44f;
-                    float up = Out(U(t, 0.02f, 0.2f)), worn = U(t, 0.5f, 0.76f);
+                    float up = Out(U(t, 0, 0.13f)), worn = U(t, 0.5f, 0.76f);
                     Night(o, FxRamp.Violet, t, 0, 0.1f, flies, 0.14f, 0.6f);
                     Aura(o, FxRamp.Violet, 208, 0, 24, U(t, 0.02f, 0.12f) * (1 - U(t, flies, 0.62f)), true);
-                    if (t < 0.76f) DeathPut(o, FxRamp.Violet, SkillFxArt.DeathSkull, t < flies - 0.06f ? 2 : 3, 88 + 8 * U(t, flies - 0.06f, flies), 0, 6 + 18 * up, up * (1 - 0.5f * worn), worn <= 0 ? 0 : 1 + (int)(2.9f * worn), 0, true, 0, DeathDim);
+                    if (t < 0.76f) DeathFigure(o, FxRamp.Violet, SkillFxArt.PaintSkull, SkillFxArt.SkullPose(0.25f * U(t, 0.12f, 0.2f) + 0.75f * U(t, flies - 0.07f, flies)), t < flies - 0.05f ? 88 : 96, 0, 2 + 10 * up, U(t, -0.02f, 0.04f) * (1 - 0.5f * worn), U(t, 0.1f, 0.3f), worn <= 0 ? 0 : 1 + (int)(2.9f * worn));
                     for (int k = 0; k < 2; k++) DeathWave(o, FxRamp.Violet, t, 0.05f + 0.15f * k, 0.28f, 84, 0, 8, seed + k);
                     Tide(o, FxRamp.Violet, t, flies, 0.3f, 0.55f, 2);
                     Surge(o, FxRamp.Violet, t, flies, 0.32f, 104, 0, 0);
@@ -150,7 +160,7 @@ namespace Game.Client
                     // Both are gone by the time it bursts: they would lie over it.
                     Night(o, FxRamp.Leaf, t, 0, 0.05f, 0.09f, 0.07f, 0.5f);
                     Aura(o, FxRamp.Leaf, 176, 0, 14, 0.9f * U(t, 0, 0.05f) * (1 - U(t, 0.09f, 0.2f)), true);
-                    DeathRise(o, FxRamp.Leaf, SkillFxArt.DeathHand, (t < 0.07f ? 1 : 2) + (dx < 0 ? 4 : 0), 88, t, 0, 0.28f, 0, -14, seed, 0.06f);
+                    DeathRise(o, FxRamp.Leaf, SkillFxArt.DeathHand, (t < 0.07f ? 1 : 2) + (dx < 0 ? 4 : 0), 56, t, 0, 0.2f, -dx * 10, -10, seed, 0.05f);
                     DeathWave(o, FxRamp.Leaf, t, 0, 0.12f, 72, 0, 4, seed);
                     Surge(o, FxRamp.Leaf, t, 0.07f, 0.36f, 88, 0, 0);
                     Flare(o, FxRamp.Leaf, t, 0.07f, 0.22f, 104, 0, 14, seed, 1, true);
@@ -182,12 +192,14 @@ namespace Game.Client
                 {
                     const float there = 0.11f, home = 0.655f, End = 1.26f;
                     float far = c.Length > 0 ? c.Length : 128, tx = dx * far, ty = dy * far;
-                    float up = Out(U(t, 0, 0.12f)), worn = U(t, 0.82f, End);
+                    float up = Out(U(t, 0, 0.12f)), worn = U(t, 0.82f, End), pull = Frac((t - 0.155f) / 0.14f);
+                    // It swallows with each pull, and shuts on the last.
+                    float agape = t < 0.155f ? U(t, 0.04f, 0.14f) : t < home - 0.03f ? 0.55f + 0.45f * Math.Abs(2 * pull - 1) : 1 - U(t, home - 0.03f, home + 0.03f);
                     Night(o, FxRamp.Soul, t, 0, 0.08f, 0.78f, 0.45f, 0.7f);
                     Aura(o, FxRamp.Soul, 256, 0, 20, up * (1 - U(t, 0.8f, End)), true);
                     Aura(o, FxRamp.Violet, 144, tx, ty + 6, U(t, there, there + 0.05f) * (1 - U(t, 0.5f, 0.75f)), true);
                     // The skull that drinks, over him; hands that hold what it drinks from.
-                    if (t < End) DeathPut(o, FxRamp.Soul, SkillFxArt.DeathSkull, t < home ? 1 : 0, 88 + 6 * Pulse(t, home, 0.1f), 0, 2 + 20 * up, up * (1 - 0.5f * worn), worn <= 0 ? 0 : 1 + (int)(2.9f * worn), 0, true, 0, DeathDim);
+                    if (t < End) DeathFigure(o, FxRamp.Soul, SkillFxArt.PaintSkull, SkillFxArt.SkullPose(agape), t >= home && t < home + 0.08f ? 96 : 88, 0, 1 + 10 * up, U(t, -0.02f, 0.04f) * (1 - 0.5f * worn), 0.4f + 0.6f * U(t, there, there + 0.1f), worn <= 0 ? 0 : 1 + (int)(2.9f * worn));
                     DeathCrack(o, FxRamp.Violet, t, there, 0.9f, 128, tx, ty - 4, seed);
                     for (int side = -1; side <= 1; side += 2) DeathRise(o, FxRamp.Violet, SkillFxArt.DeathHand, 1 + (side < 0 ? 4 : 0), 64, t, there - 0.02f, 0.5f, tx + side * 25, ty - 16, seed + side, 0.09f, true);
                     for (int k = 0; k < 3; k++)
@@ -208,12 +220,14 @@ namespace Game.Client
                 }
                 case "skeleton_mage":
                 {
-                    // What answers is a robed one as wide as the field, its hands open over the grave it gives from.
+                    // What answers is the reaper, as wide as the field: it is its scythe that opens the grave.
                     const float knock = 0.05f, lift = 0.15f, crown = 0.42f, wake = 0.6f, land = 0.8f, End = 1.52f;
-                    float gx = -17, gy = 10, up = Out(U(t, lift, crown)), worn = U(t, 1.02f, End);
+                    float gx = -17, gy = 10, up = Out(U(t, 0.02f, 0.18f)), worn = U(t, 1.02f, End);
+                    // The scythe goes up as he lifts, hangs there trembling, and is cut down on the grave as it gives.
+                    float swing = t < land - 0.05f ? -0.8f * Out(U(t, lift, crown)) + (t > wake ? 0.07f * (float)Math.Sin(t * 90) : 0) : -0.8f + 1.8f * U(t, land - 0.05f, land + 0.02f) - 0.5f * U(t, land + 0.12f, 1.1f);
                     Night(o, FxRamp.Violet, t, 0, 0.12f, 0.98f, 0.5f, 0.7f);
                     Aura(o, FxRamp.Violet, 288, 0, 26, U(t, 0.05f, 0.25f) * (1 - U(t, 1, End)), true);
-                    if (In(t, lift, End)) DeathPut(o, FxRamp.Violet, SkillFxArt.DeathReaper, SkillFxArt.ReaperOpen, 168, 0, 34 - 34 * (1 - up) + 8 * worn, 1 - 0.55f * worn, t < crown ? 3 - (int)(U(t, lift, crown) * 3.9f) : worn <= 0 ? 0 : 1 + (int)(2.9f * worn), 0, true, 0, DeathDim);
+                    if (In(t, 0.02f, End)) DeathFigure(o, FxRamp.Violet, SkillFxArt.PaintReaper, SkillFxArt.ReaperPose(swing), 168, 0, 13 - 20 * (1 - up) - 9 * Math.Max(0, -swing) + 8 * worn, U(t, 0, 0.07f) * (1 - 0.55f * worn), 0.35f + 0.65f * U(t, crown - 0.04f, crown), worn <= 0 ? 0 : 1 + (int)(2.9f * worn));
                     DeathCrack(o, FxRamp.Violet, t, knock, 1.3f, 192, gx, gy - 8, seed);
                     Surge(o, FxRamp.Violet, t, knock, 0.35f, 72, gx, gy - 6);
                     for (int k = 0; k < 3; k++) DeathWave(o, k == 1 ? FxRamp.Soul : FxRamp.Violet, t, lift + 0.12f * k, 0.26f, 118, gx, gy, seed + k);
@@ -225,6 +239,7 @@ namespace Game.Client
                     Quake(o, t, land, 0.25f, 0.14f);
                     for (int i = 0; i < 2; i++) Surge(o, i == 0 ? FxRamp.Violet : FxRamp.Soul, t, land + 0.08f * i, 0.55f, 150 - 34 * i, gx, gy - 6);
                     Roller(o, FxRamp.Violet, 8, t, land, 0.66f, 24, 130, 64, seed, gx, gy - 8, 0.6f);
+                    Flare(o, FxRamp.Violet, t, land, 0.3f, 176, gx, gy, seed + 2, 1, true);
                     Drift(o, FxRamp.Violet, SkillFxArt.Motes, t, 0.5f, End, 288, 46, 0, 14);
                     break;
                 }
@@ -232,10 +247,11 @@ namespace Game.Client
                 {
                     // The sickness has a face: it breathes out over all of the floor, and the sick reach up out of it.
                     const float swept = 0.33f, End = 1.6f;
-                    float r = R > 0 ? R : 96, up = Out(U(t, 0, 0.2f)), worn = U(t, 1.05f, End), blow = Pulse(t, swept, 0.12f);
+                    float r = R > 0 ? R : 96, up = Out(U(t, 0, 0.16f)), worn = U(t, 1.05f, End), blow = Pulse(t, swept, 0.12f);
+                    float agape = t < 0.7f ? U(t, swept - 0.09f, swept) * (1 - 0.75f * U(t, 0.52f, 0.7f)) : 0.25f + 0.75f * U(t, 0.79f, 0.85f);
                     Night(o, FxRamp.Leaf, t, 0, 0.12f, 1.05f, 0.5f, 0.66f);
                     Aura(o, FxRamp.Leaf, 288, 0, 22, U(t, 0.03f, 0.2f) * (1 - U(t, 1, End)), true);
-                    if (t < End) DeathPut(o, FxRamp.Leaf, SkillFxArt.DeathSkull, t < swept - 0.08f ? 0 : 1, 96 + 8 * blow, 0, -2 + 22 * up, up * (1 - 0.55f * worn), worn <= 0 ? 0 : 1 + (int)(2.9f * worn), 0, true, 0, DeathDim);
+                    if (t < End) DeathFigure(o, FxRamp.Leaf, SkillFxArt.PaintSkull, SkillFxArt.SkullPose(agape), blow > 0.3f ? 104 : 96, 0, -3 + 12 * up, U(t, -0.02f, 0.05f) * (1 - 0.55f * worn), 0.4f + 0.6f * U(t, swept - 0.1f, swept), worn <= 0 ? 0 : 1 + (int)(2.9f * worn));
                     for (int k = 0; k < 2; k++) DeathWave(o, FxRamp.Leaf, t, 0.02f + 0.12f * k, 0.24f, 110, 0, 6, seed + k);
                     Tide(o, FxRamp.Leaf, t, swept, 0.5f, 0.55f, 2);
                     Quake(o, t, swept, 0.25f, 0.14f);
@@ -263,8 +279,8 @@ namespace Game.Client
         // 1 at a moment, gone a little after it.
         static float Pulse(float t, float at, float life) => In(t, at, at + life) ? 1 - (t - at) / life : 0;
 
-        // The king of the dead gets up. The light sinks into the ground and it breaks; two hands as tall as the screen come up
-        // out of it at his sides, and between them, as he hauls, a crowned thing with its ranks behind it. Everything holds its
+        // The king of the dead gets up. The light sinks into the ground and it breaks; out of it at once
+        // stands the crowned one, and as he hauls it hauls: up come its ranks on both sides, spears high. Everything holds its
         // breath. Then it all comes down at once, and the ranks stand burning until they go, one after another, as dust.
         static void NecromancerArmyGrand(in FxContext c, float t, List<FxStamp> o)
         {
@@ -290,34 +306,30 @@ namespace Game.Client
             DeathCrack(o, FxRamp.Soul, t, slam, 2.4f, 288, 0, -4, seed + 1, 0.8f);
 
             // The ranks: far ones first, up as he hauls, burning after the blow.
+            float spears = U(t, high - 0.06f, high + 0.1f) * (1 - U(t, down, slam)) + U(t, slam + 0.12f, slam + 0.3f);
             for (int i = 0; i < 6; i++)
             {
                 int row = i / 2;
                 float side = i % 2 == 0 ? -1 : 1, at = give + 0.05f * i, x = side * (94 - 6 * row), foot = 24 - 36 * row, gone = 1.75f + 0.13f * ((5 * i + seed % 6) % 6);
                 float jolt = In(t, slam, slam + 0.1f) ? 3 : t > high && t < down ? (float)Math.Sin(t * 60 + i) : 0;
-                DeathRise(o, i % 4 == 1 ? FxRamp.Violet : FxRamp.Soul, SkillFxArt.DeathRank, (seed + i) & 3, 128, t, at, gone, x, foot + jolt, seed + i, 0.24f);
+                DeathRise(o, i % 4 == 1 ? FxRamp.Violet : FxRamp.Soul, SkillFxArt.PaintRank, SkillFxArt.RankPose((int)(t * (t < slam ? 10 : 5)) + i, spears), 128, t, at, gone, x, foot + jolt, seed + i, 0.24f);
             }
 
-            // It.
-            float up = Out(U(t, give, high)), fall = U(t, down, slam), worn = U(t, rot, 2.95f);
-            if (In(t, give, 2.95f))
-                DeathPut(o, t > slam && t < slam + 0.3f ? FxRamp.Plain : FxRamp.Soul, SkillFxArt.DeathKing, t < down ? SkillFxArt.KingCalls : SkillFxArt.KingSlams, 208, 0, 34 - 76 * (1 - up) - 6 * fall * (1 - U(t, slam + 0.1f, 1.6f)) + 4 * U(t, 1.6f, rot) - 26 * worn * worn, 1 - 0.55f * worn,
-                    t < high ? (int)((1 - up) * 2.9f) : worn <= 0 ? 0 : 1 + (int)(2.9f * worn), 0, true, 0, KingDim);
+            // It: there at once with its arms spread, then down into the earth with them, up in one haul, and over in one blow.
+            float up = Out(U(t, grip, 0.24f)), fall = U(t, down, slam), worn = U(t, rot, 2.95f);
+            float lift = t < give ? -0.55f * U(t, give - 0.14f, give - 0.02f) : t < down ? -0.55f + 1.55f * Out(U(t, give, high - 0.06f)) + (t > high ? 0.08f * ((float)Math.Sin(t * 70) - 1) : 0) : t < 1.6f ? 1 - 2 * fall * fall : -1 + 0.8f * U(t, 1.6f, rot);
+            if (In(t, 0.03f, 2.95f))
+                DeathFigure(o, In(t, slam, slam + 0.26f) ? FxRamp.Plain : FxRamp.Soul, SkillFxArt.PaintKing, SkillFxArt.KingPose(lift), 208, 0, 13 - 22 * (1 - up) + 4 * U(t, give, high) * (1 - fall) - 6 * fall * (1 - U(t, slam + 0.1f, 1.6f)) + 6 * worn * worn, U(t, 0, 0.09f) * (1 - 0.55f * worn),
+                    0.35f + 0.65f * U(t, high - 0.1f, high), worn <= 0 ? 0 : 1 + (int)(2.9f * worn), 0, In(t, slam, slam + 0.26f) ? 0 : KingDim);
 
-            // The two hands, up in one haul and over in one blow.
+            // Where its hands go into the earth, and where they come down.
             for (int side = -1; side <= 1; side += 2)
             {
-                float x = side * 66, strain = t > high && t < down ? 1.5f * (float)Math.Sin(t * 70) : 0;
+                float x = side * 66;
                 DeathCrack(o, FxRamp.Soul, t, give, 1.6f, 112, x, -36, seed + side + 1);
                 Column(o, FxRamp.Soul, t, give, high + 0.1f, x, -34, 56, 128, 0.7f, true);
-                if (t < down) DeathRise(o, FxRamp.Soul, SkillFxArt.DeathHand, (t < high - 0.06f ? 0 : 1) + (side < 0 ? 4 : 0), 88, t, give, 9, x + strain, -48, seed + side, high - give);
-                else if (t < slam + 0.02f) DeathPut(o, FxRamp.Soul, SkillFxArt.DeathHand, side < 0 ? 4 : 0, 88, x + side * 14 * fall, 8 - 34 * fall, 1, 0, 0, true, -side * 80 * fall, DeathDim);
-                else if (t < 2.3f)
-                {
-                    float v = U(t, 1.6f, 2.3f);
-                    DeathPut(o, FxRamp.Soul, SkillFxArt.DeathHand, side < 0 ? 4 : 0, 88, x + side * 14, -26, 1 - 0.5f * v, v <= 0 ? 0 : 1 + (int)(2.9f * v), 0, true, -side * 84, DeathDim);
-                }
-                Flare(o, FxRamp.Soul, t, slam, 0.36f, 128, side * 92, -20, seed + side, 1, true);
+                Column(o, FxRamp.Soul, t, slam, slam + 0.45f, side * 100, -28, 80, 168, 1, true);
+                Flare(o, FxRamp.Soul, t, slam, 0.4f, 160, side * 100, -20, seed + side, 1, true);
                 DeathCrack(o, FxRamp.Soul, t, slam, 2.1f, 128, side * 92, -22, seed + side + 2);
             }
             for (int k = 0; k < 2; k++) DeathWave(o, FxRamp.Soul, t, give + 0.04f + 0.16f * k, 0.3f, 130, 0, 8, seed + 3 + k);
@@ -336,8 +348,8 @@ namespace Game.Client
             Drift(o, FxRamp.Violet, SkillFxArt.Motes, t, slam + 0.4f, End, 208, 40, 0, 0, 0.9f);
         }
 
-        // The reaper stands up behind him, scythe over its head, and does as he does: with each turn of his it sweeps to the
-        // other side and what it has reaped runs in to his hands. At the sixth all of it holds still, the scythe up. Then one
+        // The reaper stands behind him from the first, and does as he does: with each turn of his its scythe goes to the other
+        // side and what it has reaped runs in to his hands. At the sixth all of it holds still, the scythe up. Then one
         // last cut across the whole field, everything reaped goes up, and it goes after them.
         static void NecromancerHarvestGrand(in FxContext c, float t, List<FxStamp> o)
         {
@@ -347,7 +359,7 @@ namespace Game.Client
             float angle = face + (t < 0.1f ? -50 + 95 * U(t, 0, 0.1f) * U(t, 0, 0.1f) : 45 + 720 * (Math.Min(t, Last) - 0.1f)), beat = Frac(t / Turn), grown = 1 + 0.04f * turns, hush = U(t, Hush, Hush + 0.06f) * (1 - U(t, Last, Last + 0.02f));
             Night(o, FxRamp.Soul, t, 0, 0.1f, 3.35f, 0.6f, 0.66f + 0.1f * U(t, 1, 3));
             Tide(o, FxRamp.Soul, t, Last, 0.85f, 0.75f);
-            Aura(o, FxRamp.Soul, 288 + 8 * turns, ax, ay + 28, U(t, 0.04f, 0.3f) * (1 - 0.55f * hush) * (1 - U(t, Rot, End)), true);
+            Aura(o, FxRamp.Soul, 288, ax, ay + 28, U(t, 0.04f, 0.3f) * (1 - 0.55f * hush) * (1 - U(t, Rot, End)), true);
 
             // Behind it, what the last cut lets go.
             Flare(o, FxRamp.Soul, t, Last, 0.5f, 352, ax, ay + 20, seed, 1, true);
@@ -356,13 +368,15 @@ namespace Game.Client
             DeathCrack(o, FxRamp.Soul, t, Last, 3.6f, 288, ax, ay - 4, seed + 1, 0.7f);
 
             // It.
-            if (In(t, 0.04f, End))
+            if (In(t, 0.02f, End))
             {
-                float up = Out(U(t, 0.04f, 0.3f)), worn = U(t, Rot, End), sway = In(t, 0.4f, Hush) ? (turns % 2 == 0 ? -1 : 1) * 7 * (float)Math.Sin(Math.PI * beat) : 0;
-                int pose = t < 0.36f || t >= Hush - 0.1f && t < Last ? SkillFxArt.ReaperLifts : t >= Last ? SkillFxArt.ReaperLeft : beat < 0.12f ? SkillFxArt.ReaperOpen : turns % 2 == 0 ? SkillFxArt.ReaperLeft : SkillFxArt.ReaperRight;
-                bool burning = Pulse(t, Last, 0.3f) > 0;
-                DeathPut(o, burning ? FxRamp.Plain : turns >= 3 && t < Hush && turns % 2 == 1 ? FxRamp.Violet : FxRamp.Soul, SkillFxArt.DeathReaper, pose, 184 + 8 * Math.Min(3, turns), ax + sway, ay + 37 - 50 * (1 - up) + 14 * worn, 1 - 0.55f * worn,
-                    t < 0.3f ? (int)((1 - up) * 3.4f) : worn <= 0 ? 0 : 1 + (int)(2.9f * worn), 0, true, 0, DeathDim);
+                // With every turn of his the scythe goes to the other end in one stroke; the last of them leaves it raised.
+                float up = Out(U(t, 0.02f, 0.2f)), worn = U(t, Rot, End), stroke = t >= 5.8f * Turn ? 1 : U(beat, turns == 0 ? 0.12f : 0, 0.4f), side = turns % 2 == 0 ? 1 : -1;
+                float swing = t >= Last ? -1 + 2 * U(t, Last, Last + 0.08f) - 0.4f * U(t, Last + 0.3f, Rot) : side * (2 * stroke * stroke * (3 - 2 * stroke) - 1) + (t > Hush ? 0.08f * (1 + (float)Math.Sin(t * 80)) : 0);
+                float sway = In(t, 0.3f, Hush) ? -side * 6 * (float)Math.Sin(Math.PI * beat) : 0;
+                bool burning = Pulse(t, Last, 0.24f) > 0;
+                DeathFigure(o, burning ? FxRamp.Plain : turns >= 3 && t < Hush && turns % 2 == 1 ? FxRamp.Violet : FxRamp.Soul, SkillFxArt.PaintReaper, SkillFxArt.ReaperPose(swing), turns < 3 ? 192 : 208, ax + sway, ay + 22 - 24 * (1 - up) - 10 * Math.Max(0, -swing) + 10 * worn, U(t, 0, 0.07f) * (1 - 0.55f * worn),
+                    0.4f + 0.12f * turns, worn <= 0 ? 0 : 1 + (int)(2.9f * worn));
             }
 
             // Every turn: the floor lit, the reaped drawn in, a shudder.
@@ -374,7 +388,7 @@ namespace Game.Client
                 Tide(o, k % 2 == 0 ? FxRamp.Soul : FxRamp.Violet, t, at + 0.06f, 0.3f, 0.26f + 0.04f * k);
                 Quake(o, t, at + 0.06f, 0.14f + 0.03f * k, 0.08f);
                 DeathWave(o, k % 2 == 0 ? FxRamp.Soul : FxRamp.Violet, t, at, 0.46f, R * 1.4f * grown, ax, ay + 6, seed + k);
-                if (k >= 2) DeathWave(o, FxRamp.Soul, t, at + 0.14f, 0.34f, R * 1.2f, ax, ay + 14, seed + k + 1);
+                if (k >= 2) DeathWave(o, FxRamp.Soul, t, at + 0.14f, 0.34f, R * 1.05f, ax, ay + 14, seed + k + 1);
                 Surge(o, k % 2 == 0 ? FxRamp.Soul : FxRamp.Violet, t, at + 0.04f, 0.4f, R * 1.35f * grown, ax, ay, true, 0.7f, 0.5f);
             }
 
@@ -414,8 +428,8 @@ namespace Game.Client
             if (skill != "soul_bolt") return;
             float dx = (float)Math.Cos(c.Dir), dy = (float)Math.Sin(c.Dir);
             Aura(o, FxRamp.Soul, 88, -dx * 6, -Body - dy * 6, 0.95f, true, true);
-            for (int i = 3; i >= 1; i--) DeathPut(o, i == 2 ? FxRamp.Violet : FxRamp.Soul, SkillFxArt.DeathSkull, 5, 32 - 4 * i, -dx * 13 * i, -dy * 13 * i, 0.6f - 0.14f * i, i);
-            DeathPut(o, FxRamp.Soul, SkillFxArt.DeathSkull, (int)(t * 10) % 2 == 0 ? 5 : 4, 34, 0, 0, 0.95f, 0, 0, false);
+            for (int i = 3; i >= 1; i--) DeathPut(o, i == 2 ? FxRamp.Violet : FxRamp.Soul, SkillFxArt.PaintSkull, SkillFxArt.SkullPose(1, true), 32 - 4 * i, -dx * 13 * i, -dy * 13 * i, 0.6f - 0.14f * i, i);
+            DeathPut(o, FxRamp.Soul, SkillFxArt.PaintSkull, SkillFxArt.SkullPose(0.5f + 0.5f * (float)Math.Sin(t * 32), true), 34, 0, 0, 0.95f, 0, 0, false);
         }
 
         // The great layer of where it lands. What lands many times at once lays little for each.
@@ -428,7 +442,7 @@ namespace Game.Client
                 case "soul_bolt":
                     Aura(o, FxRamp.Soul, 112, 0, 4, 0.95f * (1 - U(t, 0.12f, 0.5f)), true, true);
                     Flare(o, FxRamp.Soul, t, 0, 0.22f, 80, 0, 8, seed);
-                    if (t < 0.5f) DeathPut(o, FxRamp.Soul, SkillFxArt.DeathSkull, 5, 48 + 26 * Out(U(t, 0, 0.3f)), 0, 12 + 12 * U(t, 0, 0.5f), 0.95f - 0.6f * U(t, 0.2f, 0.5f), (int)(U(t, 0.06f, 0.5f) * 3.9f));
+                    if (t < 0.5f) DeathPut(o, FxRamp.Soul, SkillFxArt.PaintSkull, SkillFxArt.SkullPose(0.25f + 2.5f * t, true), 48 + 26 * Out(U(t, 0, 0.3f)), 0, 12 + 12 * U(t, 0, 0.5f), 0.95f - 0.6f * U(t, 0.2f, 0.5f), (int)(U(t, 0.06f, 0.5f) * 3.9f));
                     DeathWave(o, FxRamp.Soul, t, 0.02f, 0.4f, 48, 0, 4, seed, false);
                     Surge(o, FxRamp.Soul, t, 0.01f, 0.32f, 48, 0, 0);
                     break;
@@ -454,7 +468,7 @@ namespace Game.Client
                 }
                 case "curse":
                 {
-                    // It hangs over them, horned, and screams; the souls of all who hear run to it.
+                    // It hangs over them and screams; the souls of all who hear run to it.
                     const float land = 0.14f, sink = 1f;
                     float r = R > 0 ? R : 48, up = Out(U(t, 0, land)), gone = U(t, sink, 1.5f);
                     bool screams = In(t, 0.26f, 0.74f);
@@ -462,7 +476,7 @@ namespace Game.Client
                     // The light it comes down in, and two lesser ones where its scream breaks the ground.
                     Column(o, FxRamp.Violet, t, land - 0.04f, 0.8f, 0, -6, 88, 160, 0.9f, true);
                     for (int side = -1; side <= 1; side += 2) Column(o, FxRamp.Violet, t, 0.26f, 0.84f, side * 1.15f * r, -10, 32, 112, 0.85f, true);
-                    if (t < 1.5f) DeathPut(o, FxRamp.Violet, SkillFxArt.DeathSkull, screams ? 3 : 2, 80 + (screams ? 4 * (int)(t * 24 % 2) : 0), 0, 26 + 26 * (1 - up) - 10 * gone, up * (1 - 0.55f * gone), gone <= 0 ? 0 : 1 + (int)(2.9f * gone), 0, true, 0, DeathDim);
+                    if (t < 1.5f) DeathFigure(o, FxRamp.Violet, SkillFxArt.PaintSkull, SkillFxArt.SkullPose(screams ? U(t, 0.2f, 0.3f) * (0.88f + 0.12f * (float)Math.Sin(t * 75)) : 0.25f), screams ? 88 : 80, screams ? (int)(t * 24 % 2) * 2 - 1 : 0, 16 + 26 * (1 - up) - 10 * gone, up * (1 - 0.55f * gone), screams ? 1 : 0.5f, gone <= 0 ? 0 : 1 + (int)(2.9f * gone));
                     Tide(o, FxRamp.Violet, t, land, 0.4f, 0.5f, 2);
                     Flare(o, FxRamp.Violet, t, land, 0.26f, 176, 0, 10, seed, 1, true);
                     for (int k = 0; k < 3; k++) Surge(o, FxRamp.Violet, t, 0.26f + 0.16f * k, 0.42f, 1.9f * r, 0, 0, true, 0.85f);
@@ -487,12 +501,13 @@ namespace Game.Client
                             float side = i % 2 == 0 ? -1 : 1, row = i / 2 - 1, far = (14 + 1.1f * r * Out(u));
                             DeathPut(o, FxRamp.Leaf, SkillFxArt.DeathRib, side < 0 ? 1 : 0, 34, side * far, 12 + row * 22 * Out(u) + 14 * (float)Math.Sin(Math.PI * u), 1 - U(u, 0.6f, 1), (int)(u * 3.2f), 0, true, -side * (24 + 70 * u) + row * 30, DeathDim);
                         }
-                    if (In(t, bang, 0.8f)) DeathPut(o, FxRamp.Leaf, SkillFxArt.DeathSkull, 5, 64 + 56 * Out(w), 0, 16 + 20 * Out(w), 1 - 0.6f * w, (int)(w * 3.9f), 0, true, 0, DeathDim);
                     Flare(o, FxRamp.Leaf, t, bang, 0.36f, 5 * r, 0, 6, seed, 1, true);
                     Roller(o, FxRamp.Leaf, 7, t, bang + 0.06f, 0.85f, 18, 2 * r, 52, seed, 0, -2, 0.6f);
                     // White at the heart of it.
                     Flare(o, FxRamp.Plain, t, bang + 0.04f, 0.26f, 2.8f * r, 0, 6, seed + 1, 0.9f, true);
                     for (int i = 0; i < 2; i++) Surge(o, FxRamp.Leaf, t, bang + 0.08f * i, 0.5f, 2.4f * r - 16 * i, 0, 0);
+                    // What bursts out of it, before all the rest: the skull, its mouth torn open.
+                    if (In(t, bang, 0.95f)) DeathFigure(o, FxRamp.Leaf, SkillFxArt.PaintSkull, SkillFxArt.SkullPose(U(t, bang, 0.22f)), 60 + 36 * Out(U(t, bang, 0.26f)), 0, 8 + 12 * Out(w), 1 - 0.6f * U(t, 0.5f, 0.95f), 1, (int)(U(t, 0.42f, 0.95f) * 3.9f));
                     Spray(o, FxRamp.Dust, SkillFxArt.Shards, t, bang, 0.5f, 3.6f * r, 0, 4, seed);
                     Drift(o, FxRamp.Leaf, SkillFxArt.Motes, t, 0.3f, 1.4f, 3 * r, 30, 0, 6);
                     break;

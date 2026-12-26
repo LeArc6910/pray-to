@@ -14,14 +14,20 @@ namespace Game.Client
         // The reaper's poses, and the king's.
         public const int ReaperLifts = 0, ReaperLeft = 1, ReaperRight = 2, ReaperOpen = 3, KingCalls = 0, KingSlams = 1;
 
-        public static int DeathFrame(int kind, int variant, int worn = 0, int sunk = 0) => kind + (variant & 7) + 8 * Math.Clamp(worn, 0, 3) + 32 * Math.Clamp(sunk, 0, 7);
+        public static int DeathFrame(int kind, int variant, int worn = 0, int sunk = 0) =>
+            kind >= PaintReaper ? kind + 32 * (variant & 127) + 4 * Math.Clamp(sunk, 0, 7) + Math.Clamp(worn, 0, 3) : kind + (variant & 7) + 8 * Math.Clamp(worn, 0, 3) + 32 * Math.Clamp(sunk, 0, 7);
 
         // How tall a piece is that is this wide, all of it out of the earth.
-        public static int DeathHeight(int kind, int width) =>
+        public static int DeathHeight(int kind, int width) => kind >= PaintReaper ? PaintHeight(kind, width) :
             2 * (int)(width * (kind == DeathReaper ? 0.86f : kind == DeathKing ? 0.8f : kind == DeathHand ? 1.36f : kind == DeathSkull ? 1.3f : kind == DeathRib ? 1.5f : kind == DeathRank ? 0.5f : 1) / 2);
 
         static partial void NecromancerArt(ref PixelImage image, Rgba[] r, int size, int frame)
         {
+            if (frame >= PaintReaper)
+            {
+                image = PaintedDeath(r, size, frame);
+                return;
+            }
             int kind = frame & ~255, variant = frame & 7, worn = frame >> 3 & 3, sunk = frame >> 5 & 7, height = DeathHeight(kind, size);
             image = kind == DeathReaper ? Reaper(r, size, height, variant, worn)
                 : kind == DeathKing ? King(r, size, height, variant, worn)
@@ -33,11 +39,16 @@ namespace Game.Client
                 : kind == DeathTrack ? Track(r, size, variant, worn)
                 : kind == DeathSouls ? SoulRing(r, size, variant, worn)
                 : Grave(r, size, variant, worn);
-            if (sunk == 0) return;
-            // What is still in the earth is not seen.
-            var up = new PixelImage(size, Math.Max(2, 2 * (height * (8 - sunk) / 16)));
-            for (int y = 0; y < up.Height; y++) for (int x = 0; x < size; x++) up[x, y] = image[x, y];
-            image = up;
+            image = Sunk(image, sunk);
+        }
+
+        // What is still in the earth is not seen.
+        static PixelImage Sunk(PixelImage image, int sunk)
+        {
+            if (sunk == 0) return image;
+            var up = new PixelImage(image.Width, Math.Max(2, 2 * (image.Height * (8 - sunk) / 16)));
+            for (int y = 0; y < up.Height; y++) for (int x = 0; x < image.Width; x++) up[x, y] = image[x, y];
+            return up;
         }
 
         // Bone is ivory whatever colour burns round it, unless what is asked for is a colour of sickness or a curse.
