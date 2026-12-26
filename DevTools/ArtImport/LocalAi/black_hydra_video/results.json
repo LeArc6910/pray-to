@@ -21,7 +21,7 @@
  },
  "hydra_bite": {
   "title": "세 머리 물기: 마지막 물기",
-  "state": "눈 점검",
+  "state": "합격",
   "picked": 1,
   "missing": [],
   "tries": [
@@ -34,7 +34,8 @@
     "size": "960x816",
     "seconds": 130,
     "mark": 1.0,
-    "faults": []
+    "faults": [],
+    "eye": "ok"
    }
   ]
  },
