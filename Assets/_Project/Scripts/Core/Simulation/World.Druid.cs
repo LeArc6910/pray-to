@@ -207,7 +207,7 @@ namespace Game.Core
         {
             foreach (var enemy in _enemies.Where(e => !e.IsDead && !e.Away && Vec2.Distance(e.Position, player.Position) <= reach + e.Definition.Radius).ToList())
                 Taunt(enemy, player.Id, ticks);
-            foreach (var boss in _bosses.Where(b => !b.IsDead && Vec2.Distance(b.Position, player.Position) <= reach + b.Definition.Radius).ToList())
+            foreach (var boss in _bosses.Where(b => !b.IsDead && Vec2.Distance(b.Meet(player.Position), player.Position) <= reach + b.Definition.Radius).ToList())
                 Taunt(boss, player.Id, Math.Max(1, (int)(ticks * BossTauntShare)));
         }
 
@@ -272,7 +272,7 @@ namespace Game.Core
         {
             foreach (var enemy in _enemies.Where(e => !e.IsDead && !e.Away && Vec2.Distance(e.Position, at) <= reach + e.Definition.Radius))
                 enemy.Afflictions.StunTicks = Math.Max(enemy.Afflictions.StunTicks, ticks);
-            foreach (var boss in _bosses.Where(b => !b.IsDead && Vec2.Distance(b.Position, at) <= reach + b.Definition.Radius).ToList())
+            foreach (var boss in _bosses.Where(b => !b.IsDead && Vec2.Distance(b.Meet(at), at) <= reach + b.Definition.Radius).ToList())
                 SlowBoss(boss, bossSlow, ticks / (float)TicksPerSecond);
         }
 

@@ -31,6 +31,9 @@ namespace Game.Client
         static readonly Choice FadeBehindChoice = new Choice("settings.fadebehind", true);
         const string UiSizeKey = "settings.uisize";
         static int? _uiSize;
+        const string MyFxKey = "settings.fx.mine", AllyFxKey = "settings.fx.ally";
+        static int? _myFx, _allyFx;
+        static readonly int[] FxSteps = { 100, 70, 50, 30, 15, 0 };
         static readonly Choice SmoothFramesChoice = new Choice("settings.fps60", true);
 
         // "UI 크기" in percent, one of Ui.UiSizes: how much bigger or smaller than the screen's own measure the words and
@@ -49,6 +52,41 @@ namespace Game.Client
 
         // The next of Ui.UiSizes, from the largest back to the smallest.
         public static int NextUiSize() => Ui.UiSizes[(Array.IndexOf(Ui.UiSizes, UiSize) + 1) % Ui.UiSizes.Length];
+
+        // "내 이펙트 투명도" and "동료 이펙트 투명도": how see-through this player's own skills, shots and such are drawn and
+        // the other players', so that a boss's telegraphs show through them. Only on this screen, and never the bosses'
+        // or monsters' own (WorldView.FxInk). Kept as how strongly they are drawn, in percent (100 as ever, 0 not at
+        // all); the menu shows the other way round, the transparency (FxShown).
+        public static int MyFx
+        {
+            get => _myFx ??= Mathf.Clamp(Prefs.Get(MyFxKey, 100), 0, 100);
+            set => SetFx(ref _myFx, MyFxKey, value);
+        }
+
+        public static int AllyFx
+        {
+            get => _allyFx ??= Mathf.Clamp(Prefs.Get(AllyFxKey, 100), 0, 100);
+            set => SetFx(ref _allyFx, AllyFxKey, value);
+        }
+
+        static void SetFx(ref int? kept, string key, int value)
+        {
+            value = Mathf.Clamp(value, 0, 100);
+            if (kept == value) return;
+            kept = value;
+            Prefs.Set(key, value);
+        }
+
+        // What the settings page says of a kept strength: its transparency, 0% as ever and 100% not to be seen.
+        public static string FxShown(int strength) => (100 - strength) + "%";
+
+        // The next fainter step, and from none at all back to full.
+        public static int NextFx(int value)
+        {
+            foreach (int step in FxSteps)
+                if (step < value) return step;
+            return FxSteps[0];
+        }
 
         // "프레임: 60/30" on a phone's own build (FrameRate): 60 frames a second, or 30 to spare the battery. A browser
         // goes by the page's frames and a PC by its display's refresh, so the menu shows it only on a phone.

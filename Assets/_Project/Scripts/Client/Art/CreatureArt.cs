@@ -1387,6 +1387,10 @@ namespace Game.Client
                 _ => frame % HeroKyleArt.FramesOf(KylePose.Idle),
             }),
             "void_devourer" => VoidDevourerArt.Portrait(frame, view, pose),
+            // The dragon of the red star (EB8): turned off the front, so its neck and the wings behind it both show.
+            "red_dragon" => RedDragonArt.Draw(DragonPose.Stand(), -0.75f, DragonLook.Whole),
+            // The black hydra (EB9): the same, so that no neck hides another.
+            "black_hydra" => BlackHydraArt.Draw(HydraPose.Stand(), -0.75f, HydraLook.Whole),
             // The old demon king (EB5): a tall man in a long dark robe, drawn from a skeleton (OldDemonKingArt).
             "old_demon_king" => OldDemonKingArt.Portrait(frame, view, pose),
             // The plague marshal (EB4): plates full of rats, drawn from a skeleton (PlagueMarshalArt).

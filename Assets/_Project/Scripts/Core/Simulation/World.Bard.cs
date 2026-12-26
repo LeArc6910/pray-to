@@ -185,7 +185,7 @@ namespace Game.Core
             }
             foreach (var boss in _bosses)
             {
-                if (boss.IsDead || Vec2.Distance(boss.Position, centre) > radius + boss.Definition.Radius) continue;
+                if (boss.IsDead || Vec2.Distance(boss.Meet(centre), centre) > radius + boss.Definition.Radius) continue;
                 struck.Add(boss.Id);
                 if (damage > 0) HitBoss(player, boss, damage, critical, tags, cause);
             }
@@ -215,7 +215,7 @@ namespace Game.Core
                 _lullabies[enemy.Id] = (ticks, dream);
             }
             foreach (var boss in _bosses)
-                if (!boss.IsDead && Vec2.Distance(boss.Position, player.Position) <= radius + boss.Definition.Radius)
+                if (!boss.IsDead && Vec2.Distance(boss.Meet(player.Position), player.Position) <= radius + boss.Definition.Radius)
                     SlowBoss(boss, LullabyBossShare, ticks / (float)TicksPerSecond);
         }
 
@@ -237,7 +237,7 @@ namespace Game.Core
             float damage = RollSkill(player, skill, out bool critical);
             float range = skill.Range;
             var spot = player.Position + (aim.IsFinite && aim.Length > 1f ? aim : player.Facing * Math.Min(4, range));
-            var targets = Targets().Where(t => t.Id != 0).ToList();
+            var targets = Targets(player.Position).Where(t => t.Id != 0).ToList();
             var first = targets.Where(t => Vec2.Distance(t.Position, player.Position) <= range + t.Radius)
                 .OrderBy(t => Vec2.Distance(t.Position, spot)).ThenBy(t => t.Id).FirstOrDefault();
             if (first.Id == 0) return;
@@ -253,7 +253,7 @@ namespace Game.Core
                 _events.Add(new SimEvent(SimEventType.Burst, player.Id, amount: slot, position: at.Position));
                 if (i >= jumps) break;
                 var from = at.Position;
-                var next = Targets().Where(t => t.Id != 0 && !hit.Contains(t.Id) && Vec2.Distance(t.Position, from) <= reach + t.Radius)
+                var next = Targets(from).Where(t => t.Id != 0 && !hit.Contains(t.Id) && Vec2.Distance(t.Position, from) <= reach + t.Radius)
                     .OrderBy(t => Vec2.Distance(t.Position, from)).ThenBy(t => t.Id).FirstOrDefault();
                 if (next.Id == 0) break;
                 at = next;

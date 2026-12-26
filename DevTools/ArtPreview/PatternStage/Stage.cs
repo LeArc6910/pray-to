@@ -250,7 +250,7 @@ namespace Game.Client
             _middle = (_boss.Position + _player.Position) / 2;
             var film = new Film { Width = _width, Height = _height };
             for (int i = 0; i < LeadSeconds * FramesPerSecond; i++) Frame(film, null, Vec2.Zero, _boss);
-            foreach (var body in Bodies.ToList()) World.Hurt(body, (int)Math.Ceiling(body.Health));
+            foreach (var body in Bodies.ToList()) Fell(body);
             for (int i = 0; i < 5 * FramesPerSecond; i++) Frame(film, null, Vec2.Zero, _boss);
             return film;
         }
@@ -271,6 +271,17 @@ namespace Game.Client
             Put(stood);
         }
 
+        // Down to that share of its health. A blow on the hydra falls on one head (World.BlackHydra.cs): the last of it is a
+        // blow, the rest is set, and the three heads go down together instead of one of them being cut off.
+        void BringTo(Boss body, float share)
+        {
+            if (body.Device is World.HydraBody) body.Health = Math.Min(body.Health, body.MaxHealth * share + 1);
+            World.Hurt(body, (int)Math.Max(1, body.Health - body.MaxHealth * share));
+        }
+
+        // Dead in one blow, all the heads of the hydra at once.
+        void Fell(Boss body) => World.Hurt(body, (int)Math.Ceiling(body.Device is World.HydraBody ? body.MaxHealth : body.Health));
+
         // Woken in the phase asked for, everything of the take before gone, the player in the way of what is to come.
         Boss Prepare(string bodyId, BossAttack attack, int phase, int nth)
         {
@@ -281,7 +292,7 @@ namespace Game.Client
             for (int i = 0; i < 4 && _boss.Phase < phase; i++)
             {
                 float line = _definition.Thresholds[_boss.Phase - 1] / 100f;
-                foreach (var body in Bodies) World.Hurt(body, (int)Math.Max(1, body.Health - body.MaxHealth * (line - 0.02f)));
+                foreach (var body in Bodies) BringTo(body, line - 0.02f);
                 Put(near);
                 for (int t = 0; t < World.Ticks(14) && (t < 10 || Bodies.Any(b => b.State == BossState.Roar || b.State == BossState.Interlude)); t++) Idle();
             }
