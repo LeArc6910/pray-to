@@ -13,11 +13,11 @@ namespace Game.Client
         {
             switch (program)
             {
-                case FxProgram.Cast: life = PriestCast(skill, c, t, o); break;
-                case FxProgram.Hit: life = PriestHit(skill, c, t, o); break;
-                case FxProgram.Shot: life = PriestShot(skill, c, t, o); break;
+                case FxProgram.Cast: PriestGrand(skill, c, t, o); life = PriestCast(skill, c, t, o); break;
+                case FxProgram.Hit: PriestGrandHit(skill, c, t, o); life = PriestHit(skill, c, t, o); break;
+                case FxProgram.Shot: PriestGrandShot(skill, c, t, o); life = PriestShot(skill, c, t, o); break;
                 case FxProgram.Loop: life = PriestLoop(skill, c, t, o); break;
-                case FxProgram.Chain: life = PriestLink(skill, c, t, o); break;
+                case FxProgram.Chain: if (skill == "light_chain") PriestGrandLink(c, t, o); life = PriestLink(skill, c, t, o); break;
             }
         }
 
@@ -344,7 +344,7 @@ namespace Game.Client
                     Fly(o, FxShape.Dot, FxRamp.Gold, 1, 3, 10, t, tight, 0.5f, 4, 24, seed, 0, 6, gx, gy);
                     FxLayers.Embers(o, FxRamp.Gold, 6, t, tight, 15, seed, gx, gy, 90, face);
                     if (In(t, 0, 0.7f)) FxLayers.Light(o, FxRamp.Gold, 40, 0.7f * (1 - U(t, 0.3f, 0.7f)), gx, gy);
-                    return 0.95f;
+                    return 1.25f;
                 }
                 // 37: the arms go up like wings and great wings go up with them; at the top the bell is rung over everyone, and
                 // as the arms come down it all comes down as light and feathers.
@@ -379,9 +379,8 @@ namespace Game.Client
         // feathers; then the bell once more, and light standing up from the floor wherever someone has lain.
         static float PriestHeaven(float t, List<FxStamp> o, int seed)
         {
-            const float open = 0.3f, wings = 0.5f, still = 1.7f, last = 2.45f, life = 4.2f;
+            const float open = 0.3f, wings = 0.5f, still = 1.7f, last = 2.45f, life = 4.3f;
             float sky = 74;
-            Darken(o, FxRamp.Night, t, 0, 0.25f, last, 0.7f, 124, 0.55f, 0, 14);
             // One: the light goes out of the floor and up into the raised staff.
             if (t < open)
                 for (int i = 0; i < 16; i++)
@@ -389,30 +388,12 @@ namespace Game.Client
                     float a = i * 22.5f, k = Math.Min(1, t / open), far = 90 * (1 - k * k) * (0.7f + 0.3f * Rnd(seed, i, 651));
                     Put(o, FxShape.Streak, i % 2 == 0 ? Holy : FxRamp.Gold, 8, 1, Cos(a) * far, Body + 18 * k + Sin(a) * far * 0.7f, 0.3f + 0.7f * k, a + 180);
                 }
-            // Two: the sky torn open along a line of light, rings of the opened heaven turning round it.
-            float gate = Out(U(t, open, open + 0.3f)) * (1 - U(t, still + 0.35f, last + 0.1f));
-            if (gate > 0.02f)
-            {
-                Put(o, FxShape.Luna, FxRamp.Gold, SkillFxArt.Even(Math.Min(96, 84 * gate)), 8, 0, sky, 0.75f * gate);
-                PriestHalo(o, 0, sky, 30 * gate, 14 * t, gate, 12, false, FxRamp.Gold, 0.55f);
-                PriestHalo(o, 0, sky, 19 * gate, -20 * t, 0.9f * gate, 12, false, Holy, 0.3f);
-                Put(o, FxShape.Dashes, FxRamp.Gold, SkillFxArt.Even(104 * gate), (int)(t * 5) & 3, 0, sky, 0.6f * gate);
-            }
+            // Two: the sky opened (the great layer has the light, the angel and its wings; here only what glints).
             if (In(t, open, open + 0.16f)) Put(o, FxShape.Glint, Holy, t < open + 0.08f ? 61 : 41, 1, 0, sky);
-            PriestShaft(o, FxRamp.Gold, t, open + 0.04f, still - open + 0.3f, 0, 0, 128, 30, 0.85f);
             for (int side = -1; side <= 1; side += 2)
             {
                 PriestShaft(o, Holy, t, open + 0.12f, 1, side * 34, -4, 110, 7, 0.55f, false);
                 PriestShaft(o, FxRamp.Gold, t, open + 0.2f, 0.9f, side * 62, -8, 104, 5, 0.45f, false);
-            }
-            // Six wings, pair after pair, the middle ones the widest.
-            float beat = (float)Math.Sin((t - wings) * 3.4f), gone = 1 - U(t, still + 0.4f, last);
-            for (int pair = 0; pair < 3; pair++)
-            {
-                float from = wings + pair * 0.11f, spread = Out(U(t, from, from + 0.42f));
-                if (spread <= 0) continue;
-                float top = pair == 0 ? 22 : pair == 1 ? 68 : -28, bottom = pair == 0 ? -28 : pair == 1 ? 16 : -78, span = pair == 0 ? 112 : pair == 1 ? 98 : 74;
-                PriestWings(o, Body + 8, spread, span, Math.Min(1, spread * 2) * gone, 7, 4, top + 4 * beat, bottom + 4 * beat);
             }
             PriestToll(o, FxRamp.Gold, Holy, t, wings + 0.12f, 112, 0, 0, 0.8f, true, 3);
             // Three: nothing but feathers coming down.
@@ -438,29 +419,13 @@ namespace Game.Client
         // twice, and it is sent off where the staff comes down. The church itself is what stands at the place (Hit).
         static float PriestCalling(float t, List<FxStamp> o, int seed)
         {
-            const float open = 0.12f, sent = 0.4f, again = 0.98f, life = 2.6f;
+            const float open = 0.12f, sent = 0.4f, again = 0.98f, life = 4.3f;
             float sky = 62;
-            Darken(o, FxRamp.Night, t, 0, 0.2f, 1.2f, 0.7f, 110, 0.42f, 0, 10);
-            float window = Out(U(t, open, sent)), show = window * (1 - U(t, 1.35f, 1.9f));
-            if (show > 0.02f)
-            {
-                PriestHalo(o, 0, sky, 24 * window, 16 * t, show, 12, false, FxRamp.Gold, 0.6f);
-                PriestHalo(o, 0, sky, 13 * window, -24 * t, show, 0, false, Holy);
-                // The window's panes: twelve small lights between the two.
-                for (int i = 0; i < 12; i++)
-                {
-                    float a = i * 30 + 15 + 16 * t;
-                    Put(o, i % 2 == 0 ? FxShape.Glint : FxShape.Dot, i % 2 == 0 ? Holy : FxRamp.Gold, i % 2 == 0 ? 5 : 3, 0, Cos(a) * 18.5f * window, sky + Sin(a) * 18.5f * window, 0.9f * show);
-                }
-            }
             if (In(t, open, open + 0.14f)) Put(o, FxShape.Glint, Holy, 41, 1, 0, sky);
-            PriestShaft(o, FxRamp.Gold, t, open + 0.06f, 1, 0, 0, 110, 22, 0.8f);
             PriestToll(o, FxRamp.Gold, Holy, t, sent, 78, 0, 0, 0.7f, true, 3);
             PriestToll(o, Holy, FxRamp.Gold, t, again, 92, 0, 0, 0.75f, true, 2);
-            float spread = Out(U(t, sent, sent + 0.4f));
-            PriestWings(o, Body + 7, spread, 84, spread * (1 - U(t, 1.4f, 1.9f)), 10, 4, 52, -62);
             for (int k = 0; k < 2; k++) FxLayers.Embers(o, FxRamp.Gold, 9, t, k == 0 ? sent : again, 46, seed + k, 0, Body);
-            PriestFeathers(o, 12, t, 0.7f, life, 74, 60, seed, 0, 0, 12);
+            PriestFeathers(o, 12, t, 0.7f, 2.6f, 74, 60, seed, 0, 0, 12);
             Float(o, FxShape.Dot, FxRamp.Gold, 2, 3, 16, t, 0.2f, 2.2f, 60, 60, seed + 9);
             FxLayers.Light(o, FxRamp.Gold, 130, 0.9f * PriestSwell(t, 0.05f, sent, 1.1f, 1.8f), 0, 24, 2);
             return life;
@@ -634,7 +599,7 @@ namespace Game.Client
                 Put(o, FxShape.Beam, k % 2 == 0 ? Holy : FxRamp.Gold, Math.Max(2, (int)(6 + 14 * strike)), ((int)(t * 16) + k) & 3, 0, 16 + k * 32, show * (0.55f + 0.35f * strike) * (1 - 0.22f * k), 90);
             FxLayers.Embers(o, FxRamp.Gold, 8, t, 0.02f, R * 0.4f, seed, 0, 4);
             PriestFeathers(o, 8, t, 0, breath, R * 0.85f, 44, seed + 7, 0, 0, 12);
-            FxLayers.Light(o, FxRamp.Gold, Math.Min(150, R * 1.5f), show * (0.65f + 0.3f * strike), 0, 10, 2);
+            FxLayers.Light(o, FxRamp.Gold, Math.Min(150, R * 1.5f), show * (0.22f + 0.15f * strike), 0, 10);
             return breath;
         }
 
