@@ -61,7 +61,7 @@ namespace Game.Client
                 // --only fallen_apostle [look|sheet|turn|lair|gif|fx|sound]: the black-winged apostle, the motions, effects and sounds (out/anim/fallen_apostle/, FallenApostleMotions).
                 return Motions.FallenApostle(Path.Combine(FindFolder(Path.Combine("DevTools", "ArtPreview")), "out", "anim", "fallen_apostle"), args.Length > 2 ? args[2] : null) ? 0 : 1;
             }
-            if (args.Length >= 2 && args[0] == "--only" && args[1] == "black_hydra" && !(args.Length > 2 && args[2] == "lair"))
+            if (args.Length >= 2 && args[0] == "--only" && args[1] == "black_hydra" && !(args.Length > 2 && (args[2] == "lair" || args[2] == "places")))
             {
                 // --only black_hydra [look|idle|sleep|enter|walk|turn|roar|stun|cut|regrow|fall|riser|hydra_bite …]: the black hydra of the lake's bed, its looks and motions (out/anim/black_hydra/, BlackHydraMotions).
                 return Motions.BlackHydra(Path.Combine(FindFolder(Path.Combine("DevTools", "ArtPreview")), "out", "anim", "black_hydra"), args.Length > 2 ? args[2] : null) ? 0 : 1;
@@ -279,6 +279,9 @@ namespace Game.Client
             }
 
             var lights = new WorldLights(tiles);
+            // --only black_hydra places: where its two finishers are, and their names (BlackHydraPlacesPreview).
+            if (args.Length == 3 && args[0] == "--only" && args[1] == "black_hydra" && args[2] == "places")
+                return BlackHydraPlacesPreview.Write(Path.Combine(FindFolder(Path.Combine("DevTools", "ArtPreview")), "out", "anim", "black_hydra"));
             // --only black_hydra lair: the bed of its lake, black and cleared (BlackHydraLairPreview).
             if (args.Length == 3 && args[0] == "--only" && args[1] == "black_hydra" && args[2] == "lair")
                 return HydraLair(lights, monsters, Path.Combine(FindFolder(Path.Combine("DevTools", "ArtPreview")), "out", "anim", "black_hydra"));
