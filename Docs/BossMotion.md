@@ -163,12 +163,29 @@ dotnet run -c Release --no-build --project DevTools/ArtPreview/PatternStage -- <
 - 동작이 여러 개면 나눠서 나란히 돌린다(넷까지)
 - 지금 판은 `git worktree add <폴더> origin/main`으로 옆에 꺼내 같은 명령으로 찍는다
 
-**로컬 AI 장 넣기**(시구레만): 로컬이 올린 `DevTools/ArtImport/LocalAi/shrine_samurai_video/pick/<동작>`을 `--frames`로 준다. 게임 코드는 그대로고 그 자세의 그림만 바뀐다. 비스듬한 방향은 옆 그림을 쓰고, 정면·등과 없는 장은 지금 그림이 나온다. 칼의 궤적은 게임 것이 겹친다. 넣는 장은 `--dump`로 뽑은 이름과 같다.
+**로컬 AI 장 넣기**(시구레만): 로컬이 올린 `DevTools/ArtImport/LocalAi/shrine_samurai_video/pick/<동작>`을 `--frames`로 준다. 게임 코드는 그대로고 그 자세의 그림만 바뀐다. 비스듬한 방향은 옆 그림을 쓰고, 정면·등과 없는 장은 지금 그림이 나온다. 칼의 궤적은 게임 것이 겹친다. 넣는 장은 `--dump`로 뽑은 이름과 같다. `pick`까지만 주면 동작을 한꺼번에 넣고, `--phase 3`으로 찍어도 게임과 같은 어두운 색으로 들어간다. 넣을 장이 하나도 없으면 멈춘다.
 
 ```
 dotnet run -c Release --no-build --project DevTools/ArtPreview/PatternStage -- shrine_samurai --clip getsuei --frames DevTools/ArtImport/LocalAi/shrine_samurai_video/pick/overhead --out <폴더>
 dotnet run -c Release --no-build --project DevTools/ArtPreview/PatternStage -- shrine_samurai --dump <폴더>
 ```
+
+**로컬 AI 판정** (2026-12-26, 가지 `motion/local-shrine_samurai`, 게임 화면으로 찍어 움직이는 재생으로 봄. 여덟 동작의 판정 시점·자리는 지금 판과 같고 쓰러짐은 견주지 않았다)
+
+| 동작 | 판정 | 좋은 점 | 모자란 점 |
+|---|---|---|---|
+| 월광참(`overhead`) | 통과 | 내려베는 몸이 가장 자연스럽다 | 칼이 한 장쯤 늦다. 정면에서는 궤적이 지나간 뒤 칼이 나온다 |
+| 쓰러짐(`fall`) | 통과 | 자연스럽게 무너진다 | 칼끝이 조금 주황. 코드처럼 칼을 넣고 고개 숙이지 않는다 |
+| 등장(`enter`) | 조건부 | 매끄럽게 움직인다 | 1초쯤 멈춰 있고, 칼자루에 손을 얹는 순간과 칼코등이 반짝임이 없다 |
+| 걷기(`walk`) | 조건부 | 보폭이 크다 | 모은 발이 한 장 만에 활짝 벌어진다. 조금 뭉개진다 |
+| 거합 베기(`stance`·`draw`) | 조건부 | 깊게 내딛는다 | 칼이 한 장 늦게 나오고, 벌린 다리에서 선 자세로 튄다. 번진 장 하나 |
+| 회전 발도(`whirl`) | 조건부 | 몸이 정말로 돈다 | 칼이 둘로 보이는 장, 칼 방향과 궤적이 어긋남 |
+| 연화 삼섬·납도 반격(`sheathe`) | 조건부, 약함 | 칼을 넣는 흐름은 있다 | 칼날이 줄어들며 사라지고 칼코등이 반짝임이 없다 |
+| 비틀거림(`broken`) | **다시 만들기** | 주저앉기까지는 좋다 | 버티는 여섯 장이 0.9초마다 고개 숙임에서 고개 듦으로 튄다(이음매 47%, 지금 그림 10%) |
+
+- 로컬 AI 그림이 나오는 시간은 동작에 따라 17~60%다. 나머지는 지금 그림이라 한 동작 안에서 두 그림이 오간다
+- 다시 맡길 것은 비틀거림의 되풀이 하나다(`LOCAL_TASKS.md`의 "시구레 기절의 되풀이만 다시"). 나머지는 사람이 AI 쪽을 고를 때만 고친다
+- 점검 도구 `wan_put.py`에 둘을 더했다: 되풀이 동작(`motions.json`의 `loop`)의 이음매 점검과 `--loop`, 발 높이는 게임 그림의 첫 장과 끝 장 차이 + 2점까지 허용(게임 그림만으로 5점이 달라 `lift` 4점은 통과할 수 없었다)
 
 **비교 페이지**("보스 모션 비교", 사람만 본다. 주소와 id는 저장소에 두지 않고 맡기는 글에 적는다)
 
