@@ -7621,7 +7621,7 @@ async function deploysave() {
 }
 
 // ---------------------------------------------------------------- 처음 10분 (사람 요청 2026-11-09의 4번)
-// A new character follows only the goal list (its first six goals), with its own hands: keys, the bag's buttons,
+// A new character follows only the goal list (its first goals, to the copper gear), with its own hands: keys, the bag's buttons,
 // attacking toward a wall.
 // No give, build or goto, except one goto where the screen does not say where to go (noted in the report). Each
 // goal's time and what got in the way are written down.
@@ -7635,7 +7635,7 @@ async function firstphone(browser) {
   await firstRun(browser, Profiles.phone, false);
 }
 
-// The first hour (2026-11-09): the first ten minutes and on through goals 7 to 16 (plant, till, fish, sell, furnace,
+// The first hour (2026-11-09): the first ten minutes and on through the goals after (plant, till, fish, sell, furnace,
 // mining skill, level 3, the cave warden, a bed, level 5).
 async function hour(browser) {
   await firstRun(browser, Profiles.pc, true);
@@ -8024,8 +8024,69 @@ async function firstRun(browser, profile, hourLong) {
   await game.wait(1000);
   await passed(at('copper'), '구리 광석 6개 캐기');
 
-  // 6. A piece of copper gear, made beside the workbench and worn. (Mining skill 2 was the sixth goal until
+  const moved = new Set();
+  // Where the bot is taken instead of walking back down its tunnels (once a reason, for the report).
+  const taken = async (where, why) => {
+    // A bot that fell gets up at the spawn (or its bed) a few seconds later: moved before that, it would be put
+    // back there (the first-hour run of 2026-11-09 stood at the spawn when it went to make the rod).
+    if ((await game.state()).dead) {
+      note(`  - (${why}) 봇이 쓰러져 있었다: 일어날 때까지 기다린다`);
+      await game.until(s => !s.dead, 15000);
+      await game.wait(500);
+    }
+    // Walked there by the game's path finding (2026-11-11); taken there only when the way cannot be found.
+    if (where.startsWith('near ') || where.startsWith('boss ')) {
+      const result = await pilot.go(where, { seconds: 150 });
+      if (result === 'arrived') {
+        const at = pilot.last;
+        if (where.startsWith('near ') && (at.x || at.y)) await turn(Math.sign(Math.round(at.x)), Math.sign(Math.round(at.y)));
+        return;
+      }
+      note(`  - (${why}) 걸어서 못 감(${result})`);
+    }
+    const answer = (await game.send(`goto ${where}`)).join(' ');
+    if (game.touch && where.startsWith('near ')) await game.send('face off');
+    await game.wait(800);
+    if (!/^ok/.test(answer)) note(`  - (${why}) goto ${where}: ${answer || '대답 없음'}`);
+    if (!moved.has(why)) note(`- ${why}: 봇은 옮겨졌다(걸어서 못 가서)`);
+    moved.add(why);
+  };
+  const ids = { 호미: 'hoe', 낚싯대: 'fishing_rod', 화로: 'furnace', '구리 주괴': 'copper_bar', 침대: 'bed', '생선 구이': 'grilled_fish' };
+  // Each made at its station, in the station's window (U6).
+  const craft = async name => {
+    await stationTab(game, name);
+    const made = await makeOne(name, ids[name]);
+    await closeBag(game);
+    if (!made) await why(`${name} 만들기`);
+    return made;
+  };
+  const copperFor = async n => {
+    if (count(await inv(), 'copper_ore') >= n) return;
+    await mine(async () => count(await inv(), 'copper_ore') >= n, 150, 'CopperOre');
+  };
+  // Copper bars (2 ores each) from the furnace, until the bag holds n.
+  const barsFor = async n => {
+    const short = n - count(await inv(), 'copper_bar');
+    if (short <= 0) return;
+    await copperFor(short * 2);
+    await taken('near Furnace', '구리 주괴를 녹이러 화로로 갈 때');
+    for (let i = 0; i < short; i++) if (!(await craft('구리 주괴'))) break;
+  };
+
+  // 6. The furnace, before the gear (2026-12-26: copper gear is made of bars): stone 15 and copper 2 at the workbench (2026-11-10: a stone run that ended short left it unmade and
+  // every goal after it standing), set down.
+  if (count(await inv(), 'stone') < 15 || count(await inv(), 'copper_ore') < 2) {
+    await copperFor(2);
+    await mine(async () => count(await inv(), 'stone') >= 15, 300);
+    note(`- 화로 재료를 모았다: 돌 ${count(await inv(), 'stone')}, 구리 ${count(await inv(), 'copper_ore')}`);
+  }
+  await taken('near Workbench', '작업대로 돌아갈 때');
+  await craft('화로');
+  await placeFor(at('furnace'), '화로 세우기', /^화로 ×/);
+
+  // 7. A piece of copper gear of two bars, made beside the workbench and worn. (Mining skill 2 was a goal here until
   // 2026-11-09: a hundred walls, three minutes or more of digging alone, held up every goal after it.)
+  await barsFor(2);
   await walkTo('Workbench', '구리 장비를 만들려고 작업대로');
   await stationTab(game, '구리 투구');
   let gear = false;
@@ -8071,48 +8132,8 @@ async function firstRun(browser, profile, hourLong) {
   note(`\n- 길잡이: ${pilot.counts.navs}번 물음, 걸음 ${pilot.counts.moves}, 캐기 ${pilot.counts.digs}, 싸움 ${pilot.counts.fights}, 멈춤 ${pilot.counts.stalls}, 막힘 ${pilot.counts.stuck}`);
   await game.context.close();
 
-  // ---- Goals 7 to 15, the rest of the first hour ----
+  // ---- From level 3 on, the rest of the first hour ----
   async function onwards() {
-    const moved = new Set();
-    // Where the bot is taken instead of walking back down its tunnels (once a reason, for the report).
-    const taken = async (where, why) => {
-      // A bot that fell gets up at the spawn (or its bed) a few seconds later: moved before that, it would be put
-      // back there (the first-hour run of 2026-11-09 stood at the spawn when it went to make the rod).
-      if ((await game.state()).dead) {
-        note(`  - (${why}) 봇이 쓰러져 있었다: 일어날 때까지 기다린다`);
-        await game.until(s => !s.dead, 15000);
-        await game.wait(500);
-      }
-      // Walked there by the game's path finding (2026-11-11); taken there only when the way cannot be found.
-      if (where.startsWith('near ') || where.startsWith('boss ')) {
-        const result = await pilot.go(where, { seconds: 150 });
-        if (result === 'arrived') {
-          const at = pilot.last;
-          if (where.startsWith('near ') && (at.x || at.y)) await turn(Math.sign(Math.round(at.x)), Math.sign(Math.round(at.y)));
-          return;
-        }
-        note(`  - (${why}) 걸어서 못 감(${result})`);
-      }
-      const answer = (await game.send(`goto ${where}`)).join(' ');
-      if (game.touch && where.startsWith('near ')) await game.send('face off');
-      await game.wait(800);
-      if (!/^ok/.test(answer)) note(`  - (${why}) goto ${where}: ${answer || '대답 없음'}`);
-      if (!moved.has(why)) note(`- ${why}: 봇은 옮겨졌다(걸어서 못 가서)`);
-      moved.add(why);
-    };
-    const ids = { 호미: 'hoe', 낚싯대: 'fishing_rod', 화로: 'furnace', 침대: 'bed', '생선 구이': 'grilled_fish' };
-    // Each made at its station, in the station's window (U6).
-    const craft = async name => {
-      await stationTab(game, name);
-      const made = await makeOne(name, ids[name]);
-      await closeBag(game);
-      if (!made) await why(`${name} 만들기`);
-      return made;
-    };
-    const copperFor = async n => {
-      if (count(await inv(), 'copper_ore') >= n) return;
-      await mine(async () => count(await inv(), 'copper_ore') >= n, 150, 'CopperOre');
-    };
     // Walks onto the drops lying near.
     const gather = async seconds => {
       await pilot.go('loot', { seconds });
@@ -8150,31 +8171,27 @@ async function firstRun(browser, profile, hourLong) {
       return (await felled()) - before;
     };
 
-    // In the guide's order (goals.csv, 2026-11-11): the furnace, level 3, the warden and the bed, then planting,
-    // tilling, fishing, selling, the mining skill and level 5.
-    // The furnace: stone 15 and copper 2 at the workbench (2026-11-10: a stone run that ended short left it unmade and
-    // every goal after it standing), set down.
-    if (count(await inv(), 'stone') < 15 || count(await inv(), 'copper_ore') < 2) {
-      await copperFor(2);
-      await mine(async () => count(await inv(), 'stone') >= 15, 300);
-      note(`- 화로 재료를 모았다: 돌 ${count(await inv(), 'stone')}, 구리 ${count(await inv(), 'copper_ore')}`);
-    }
-    await taken('near Workbench', '작업대로 돌아갈 때');
-    await craft('화로');
-    await placeFor(at('furnace'), '화로 세우기', /^화로 ×/);
-
+    // In the guide's order (goals.csv, 2026-12-26): level 3, a skill, the copper armor, the warden, the bed and a
+    // passive, then planting, tilling, fishing, cooking, selling, the mining skill and level 5.
     // Level 3 by hunting, away from the spawn, as the goal's hint says.
     const early = await hunt(async () => (await game.state()).level >= 3, 300);
     note(`- 레벨 3까지 사냥: ${early}마리, 레벨 ${(await game.state()).level}`);
     await game.wait(800);
     await passed(at('level3'), '레벨 3 되기');
 
+    // The first skill, with the points levels 2 and 3 gave.
+    await bagTab(game, '스킬');
+    check(await game.press('배우기'), '레벨 3에는 [스킬] 탭에 [배우기]가 있다');
+    await game.wait(500);
+    await closeBag(game);
+    await passed(at('skill'), '스킬 하나 배우기');
+
     // The copper armor before the warden (2026-11-25, Docs/Difficulty.md: a band's blows are made against its full
     // armor): the helmet, chest and boots not yet worn, made at the workbench and worn.
-    for (const [name, id, ore] of [['구리 투구', 'copper_helmet', 4], ['구리 갑옷', 'copper_armor', 8], ['구리 장화', 'copper_boots', 4]]) {
+    for (const [name, id, bars] of [['구리 투구', 'copper_helmet', 2], ['구리 갑옷', 'copper_armor', 4], ['구리 장화', 'copper_boots', 2]]) {
       if (Object.values((await inv()).worn || {}).includes(id)) continue;
       if (items(await inv(), id) === 0) {
-        await copperFor(ore);
+        await barsFor(bars);
         await walkTo('Workbench', `${name}을 만들려고 작업대로`);
         await stationTab(game, name);
         await game.press('만들 수 있는 것만', undefined, { quiet: true });
@@ -8333,6 +8350,8 @@ async function firstRun(browser, profile, hourLong) {
     await taken('near Workbench', '작업대로 돌아갈 때');
     await craft('침대');
     await placeFor(at('bed'), '침대 세우기', /^침대 ×/);
+    // Learned before the warden already (the points spent there), so it passes at once.
+    await passed(at('passive'), '특성 하나 배우기');
 
     // The two spores a new character has, planted on the cave floor ahead.
     await faceOpen();

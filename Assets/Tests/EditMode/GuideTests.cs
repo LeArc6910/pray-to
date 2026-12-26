@@ -33,6 +33,58 @@ namespace Game.Core.Tests
                 GuideProgress.FromCount(Guide.Shipped, 10).ToArray(), "a count from before 2026-11-03 keeps its old order");
         }
 
+        // The order review (2026-12-26, Docs/Guide.md 목표 순서): a goal comes after what it needs, and each new thing is
+        // brought in when it first comes in useful.
+        [Test]
+        public void AGoalComesAfterWhatItNeeds()
+        {
+            var ids = Guide.Shipped.Goals.Select(g => g.Id).ToList();
+            void After(string later, params string[] needs)
+            {
+                CollectionAssert.Contains(ids, later);
+                foreach (string need in needs)
+                {
+                    CollectionAssert.Contains(ids, need);
+                    Assert.Greater(ids.IndexOf(later), ids.IndexOf(need), $"{later} after {need}");
+                }
+            }
+            After("copper_gear", "furnace"); // bars
+            After("skill", "level3");
+            After("boss", "skill", "copper_armor_set");
+            After("cook", "furnace", "fishing");
+            After("iron_gear", "iron_bar", "boss", "level5");
+            After("belt", "drill");
+            After("power_pole", "generator");
+            After("sprinkler", "hoe", "iron_bar");
+            After("turret", "ward");
+            After("free_power", "generator", "biome"); // a solar panel takes ice crystals
+            After("arc_furnace", "mithril_gear", "free_power");
+            After("obsidian_ore", "mithril_pickaxe");
+            After("obsidian_gear", "titan", "second_class"); // worn from 25, the second class's level
+            After("void_ore", "obsidian_pickaxe");
+            After("rift_altar", "void_ore");
+        }
+
+        // The bosses come in the order of their levels, so the guide never sends anyone to a level 60 boss before a
+        // level 23 one. The last three after the story's end are all 60, in the story's order.
+        [Test]
+        public void TheBossGoalsGoUpInLevel()
+        {
+            var bosses = Bosses.Shipped.Bosses;
+            var levels = new System.Collections.Generic.List<(string Goal, int Level)>();
+            foreach (var goal in Guide.Shipped.Goals)
+                foreach (var condition in goal.Conditions)
+                {
+                    var boss = condition.Kind == "boss" ? bosses.FirstOrDefault(b => b.Id == condition.Id)
+                        : condition.Kind == "have" ? bosses.FirstOrDefault(b => b.MaterialId == condition.Id && goal.Conditions.Count == 1)
+                        : null;
+                    if (boss != null && goal.Id != "void_ore" && goal.Id != "obsidian_ore") levels.Add((goal.Id, boss.Level));
+                }
+            Assert.GreaterOrEqual(levels.Count, 20);
+            for (int i = 1; i < levels.Count; i++)
+                Assert.GreaterOrEqual(levels[i].Level, levels[i - 1].Level, $"{levels[i].Goal} after {levels[i - 1].Goal}");
+        }
+
         // The places lay stone floor and soil from the start (2026-11-11, the first-hour bot): "lay a floor" and "till a
         // field" count only tiles changed since the map was made, wherever they stand.
         [Test]
@@ -241,9 +293,9 @@ namespace Game.Core.Tests
             // Someone who had passed the first nine goals before new ones went in among them.
             var progress = new GuideProgress(data, GuideProgress.FromCount(data, 9));
             Assert.AreEqual(9, progress.Passed.Count);
-            Assert.IsFalse(progress.Passed.Any(GuideProgress.AddedAfterCounts.Contains), "none of the new ones");
+            CollectionAssert.AreEquivalent(GuideProgress.CountOrder.Take(9), progress.Passed, "none of the new ones");
             Assert.AreEqual("class", progress.Current.Id, "the first new goal before where they were: picking a class, which a character from then has");
-            Assert.IsTrue(GuideProgress.AddedAfterCounts.All(id => data.Goals.Any(g => g.Id == id)), "every new goal is in the sheet");
+            Assert.IsTrue(GuideProgress.CountOrder.All(id => data.Goals.Any(g => g.Id == id)), "every goal from then is still in the sheet");
         }
 
         [Test]
