@@ -12,9 +12,26 @@ namespace Game.Client
         {
             switch (program)
             {
-                case FxProgram.Cast: life = SamuraiCast(skill, c, t, o); break;
-                case FxProgram.Hit: life = SamuraiHit(skill, c, t, o); break;
-                case FxProgram.Shot: life = SamuraiShot(skill, c, t, o); break;
+                // The great layer first (SkillFx.New.Samurai.Grand.cs), what is fine over it.
+                case FxProgram.Cast:
+                {
+                    float grand = SamuraiGrand(skill, c, t, o);
+                    life = Math.Max(grand, SamuraiCast(skill, c, t, o));
+                    break;
+                }
+                case FxProgram.Hit:
+                {
+                    if (skill == "senbonzakura") SamuraiStormGrand(c, t, o);
+                    else SamuraiGrandHit(skill, c, t, o);
+                    life = SamuraiHit(skill, c, t, o);
+                    break;
+                }
+                case FxProgram.Shot:
+                {
+                    SamuraiGrandShot(skill, c, t, o);
+                    life = SamuraiShot(skill, c, t, o);
+                    break;
+                }
                 case FxProgram.Loop: life = SamuraiLoop(skill, c, t, o); break;
             }
         }
@@ -148,7 +165,6 @@ namespace Game.Client
                 // 11: everything else goes quiet: the floor dims, a line of light at the height of the eyes, the edge turned up.
                 case "foresight":
                 {
-                    Darken(o, Dark, t, 0, 0.08f, 0.36f, 0.24f, 36, 0.5f);
                     if (In(t, 0, 0.36f))
                     {
                         float u = Out(U(t, 0, 0.2f));
@@ -223,7 +239,6 @@ namespace Game.Client
                 case "still_water":
                 {
                     const float lands = 0.16f;
-                    Darken(o, Dark, t, 0, 0.16f, 0.74f, 0.36f, 46, 0.72f);
                     if (In(t, 0, lands)) Put(o, FxShape.Streak, FxRamp.Mist, 10, 1, 0, 44 * (1 - t / lands * t / lands) + 4, 1, -90);
                     for (int k = 0; k < 4; k++)
                     {
@@ -267,7 +282,6 @@ namespace Game.Client
                 case "triple_draw":
                 {
                     const float click = 0.7f;
-                    Darken(o, Dark, t, 0, 0.08f, click, 0.16f, R * 0.5f, 0.45f, dx * R * 0.5f, dy * R * 0.5f);
                     for (int k = 0; k < 3; k++)
                     {
                         float from = 0.02f + k * 0.09f, turn = face + (k == 0 ? -8 : k == 1 ? 8 : 0);
@@ -282,8 +296,7 @@ namespace Game.Client
                         Flower(o, Pink, t, from, 0.5f, 22 + 4 * k, hx + dx * at, hy + dy * at - 2, seed * 31 + k * 50, true);
                         Slash(o, Steel, t, from, 0.2f, 34 + 6 * k, 2, hx + dx * at, hy + dy * at, face + (k % 2 == 0 ? 62 : -62));
                     }
-                    PetalsAlong(o, 18, t, click + 0.02f, 0.7f, hx, hy, dx, dy, R, seed);
-                    FxLayers.Embers(o, Pink, 8, t, click, R * 0.4f, seed, dx * R * 0.6f, Waist + dy * R * 0.6f);
+                    PetalsAlong(o, 8, t, click + 0.02f, 0.7f, hx, hy, dx, dy, R, seed);
                     if (In(t, 0, 0.36f)) FxLayers.Light(o, Steel, R * 0.6f, (0.5f + 0.3f * (1 - Frac(t / 0.09f))) * (1 - U(t, 0.26f, 0.36f)), dx * R * 0.5f, Waist + dy * R * 0.5f, 2);
                     if (In(t, click, click + 0.36f)) FxLayers.Light(o, Pink, R * 0.7f, 0.9f * (1 - U(t, click + 0.08f, click + 0.36f)), dx * R * 0.55f, Waist + dy * R * 0.55f);
                     return 1.42f;
@@ -292,7 +305,6 @@ namespace Game.Client
                 case "no_mind":
                 {
                     const float wakes = 0.42f;
-                    Darken(o, Dark, t, 0, 0.2f, 0.95f, 0.4f, 74, 0.8f);
                     for (int k = 0; k < 3; k++)
                     {
                         float from = k * 0.08f;
@@ -336,9 +348,6 @@ namespace Game.Client
             const float drawn = 0.08f, opens = 0.55f, life = 2.1f;
             float reach = Math.Max(c.Length, c.Radius) - 6, face = c.Dir * Deg, dx = (float)Math.Cos(c.Dir), dy = (float)Math.Sin(c.Dir);
             int seed = c.Seed;
-            // Night, in four rounds along the way and one about the samurai.
-            for (int k = 0; k < 4; k++)
-                Darken(o, Dark, t, 0, 0.07f, 1, 0.5f, 62, 0.62f, dx * reach * (0.02f + 0.32f * k), dy * reach * (0.02f + 0.32f * k));
             if (In(t, 0, drawn)) Put(o, FxShape.Glint, Steel, 11, 2, sx, sy);
             if (In(t, drawn, drawn + 0.07f))
             {
@@ -357,7 +366,6 @@ namespace Game.Client
                 Put(o, FxShape.Glint, Steel, 7, 1, hx + dx * reach * (1 - u), hy + dy * reach * (1 - u), 0.9f);
             }
             if (In(t, opens - 0.02f, opens + 0.2f)) Put(o, FxShape.Glint, Steel, t < opens + 0.08f ? 17 : 11, 2, c.AwayX + sx, c.AwayY + sy, 1 - U(t, opens + 0.1f, opens + 0.2f));
-            Tear(o, Pink, t, opens, 0.85f, reach + 34, 11, hx + dx * reach / 2, hy + dy * reach / 2, face, seed);
             // The first blow of it: the line white hot for an instant.
             if (In(t, opens, opens + 0.06f)) Put(o, FxShape.Cut, Steel, CutLength(reach + 60), 3, hx + dx * reach / 2, hy + dy * reach / 2, 1, face);
             for (int k = 0; k < 11; k++)
@@ -402,10 +410,9 @@ namespace Game.Client
         // and when the blade is turned down one flower as wide as all of it opens underfoot. The storm is the Hit's.
         static float SamuraiSenbonFx(in FxContext c, float t, List<FxStamp> o)
         {
-            const float down = 0.44f, life = 1.7f;
+            const float down = 0.44f, life = 1.36f;
             float R = c.Radius;
             int seed = c.Seed;
-            Darken(o, Dark, t, 0, 0.2f, 1.2f, 0.5f, R * 1.25f, 0.62f);
             if (In(t, 0.04f, down))
             {
                 float u = U(t, 0.04f, down);
@@ -423,12 +430,8 @@ namespace Game.Client
                 float up = Math.Min(1, u * 2.6f), over = U(u, 0.36f, 1), turn = i * 137.5f + 640 * u, far = 9 + 5 * (float)Math.Sin(up * 3) + (R * 1.05f - 12) * Out(over) * (0.6f + 0.4f * Rnd(seed, i, 371));
                 Put(o, FxShape.Petal, Pink, i % 3 == 0 ? 3 : 5, ((int)(t * 10) + i) & 3, Cos(turn) * far, Waist + 66 * up * (1 - over) + Sin(turn) * far * 0.6f, u < 0.8f ? 1 : 1 - (u - 0.8f) / 0.2f, (i * 3 + (int)(t * 6)) % 8 * 45);
             }
-            Flower(o, Pink, t, down, 1.2f, R * 1.9f, 0, 2, 90, true, 0.9f);
-            Flower(o, FxRamp.Plain, t, down + 0.05f, 0.7f, R * 0.9f, 0, 2, 126, true, 0.8f);
             FxLayers.Shock(o, Pink, t, down, R * 0.95f, 0, 0, 0.45f, true);
             Ring(o, Steel, t, down, R, 2, 0.16f, 0.4f, 0, 0, true);
-            for (int k = 0; k < 6; k++)
-                Sweep(o, k % 2 == 0 ? Pink : Steel, t, down + 0.02f * k, 0.36f, R * (0.42f + 0.09f * k), 110, 0, 4, k * 60 + 200 * U(t, down, down + 0.36f), false, 0.9f);
             if (In(t, 0.02f, down)) FxLayers.Light(o, Pink, 46, 0.9f, 0, Waist + 20, 3);
             if (In(t, down, life)) FxLayers.Light(o, Pink, R * 1.2f, 1 - 0.8f * U(t, down + 0.1f, life), 0, 4, 2);
             return life;
@@ -520,19 +523,17 @@ namespace Game.Client
         // The storm of petals: three seconds, a blow each quarter second (World.Samurai.cs), the last of them the end of it.
         static float SamuraiStorm(in FxContext c, float t, List<FxStamp> o)
         {
-            const float beat = 0.25f, ends = 3, life = 3.7f;
+            const float beat = 0.25f, ends = 3, life = 4.4f;
             float R = c.Radius;
             int seed = c.Seed;
             float full = Math.Min(1, t / 0.5f) * (1 - U(t, ends, ends + 0.25f));
-            Darken(o, Dark, t, 0.3f, 0.3f, ends, 0.6f, R * 1.15f, 0.5f);
             // The edge of it, so it is known where one is safe to stand.
             if (full > 0) Put(o, FxShape.Dashes, Pink, SkillFxArt.Even(2 * R), (int)(t * 5) & 1, 0, 0, 0.85f * full, 0, true);
-            // The flower the calling opened stays on the floor, faint, and turns with the storm.
-            if (full > 0 && t > 1.2f) Put(o, FxShape.Bloom, Pink, 4 * (int)(R * 0.45f), 3, 0, 2, 0.4f * full * U(t, 1.2f, 1.7f), 90 - 40 * t, true);
             // Drifts of petals wheeling in three rounds, the inner the faster, and single ones that rise and sink between.
             for (int k = 0; k < 12 && full > 0; k++)
             {
                 int round = k % 3;
+                if (round == 2) continue;
                 float wide = R * (round == 0 ? 1.02f : round == 1 ? 0.8f : 0.52f) + 2 * (float)Math.Sin(t * 5 + k);
                 Put(o, FxShape.Swarm, k % 5 == 4 ? FxRamp.Plain : Pink, SkillFxArt.Step4(wide), k, 0, 4 + 2 * (float)Math.Sin(t * 4 + k * 2), full * 0.95f, k / 3 * 90 + round * 32 - t * (round == 0 ? 170 : round == 1 ? 250 : 340));
             }
@@ -541,9 +542,6 @@ namespace Game.Client
                 float along = (i + 0.7f) / 22, turn = i * 137.5f - t * (150 + 90 * (1 - along)), far = R * (0.12f + 0.9f * along);
                 Put(o, FxShape.Petal, Pink, 5, ((int)(t * 10) + i) & 3, Cos(turn) * far, 6 + Sin(turn) * far * 0.92f + 7 * (float)Math.Sin(t * 5 + i * 1.3f), full, (i * 3 + (int)(t * 6)) % 8 * 45);
             }
-            // Blades of wind among them, always going round.
-            for (int k = 0; k < 4 && full > 0; k++)
-                Put(o, FxShape.Arc, k % 2 == 0 ? Pink : Steel, SkillFxArt.Step4(R * (0.96f - 0.17f * k)), SkillFxArt.ArcFrame(110, k < 2 ? 1 : 2, true), 0, 4, 0.6f * full, -t * (330 + 60 * k) + k * 110);
             // Each blow: a long cut across the storm, a short one, and a flower where it fell.
             for (int n = Math.Max(1, (int)(t / beat) - 2); n <= (int)(t / beat) && n < 12; n++)
             {
@@ -558,7 +556,6 @@ namespace Game.Client
             if (t >= ends - 0.02f)
             {
                 for (int k = 0; k < 5; k++) Slash(o, k % 2 == 0 ? Steel : Pink, t, ends + 0.012f * k, 0.34f, R * 1.9f, 3, 0, 4, 18 + k * 36);
-                Flower(o, Pink, t, ends, 0.68f, R * 1.95f, 0, 4, 90, true, 0.95f);
                 Flower(o, FxRamp.Plain, t, ends + 0.03f, 0.5f, R * 0.8f, 0, 4, 126, true, 0.9f);
                 FxLayers.Shock(o, Pink, t, ends, R, 0, 0, 0.45f, true);
                 if (In(t, ends, ends + 0.16f)) Put(o, FxShape.Glint, Steel, 21, 2, 0, 4, 1 - U(t, ends + 0.08f, ends + 0.16f));
