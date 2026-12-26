@@ -10,7 +10,7 @@ namespace Game.Client
     // glides and carries nothing. Black fire, a sweep of the hand, spears out of the shadows, and what the fighters did
     // themselves: their own shadow a second and a half behind them, their last ten seconds walked again. The hall falls
     // with him: a corridor over a sky without stars, then a ring of mirrors. The rules are World.OldDemonKing.cs, the
-    // pictures OldDemonKingArt. ----
+    // pictures OldDemonKingArt, how he moves WorldView.OldDemonKing.Motion.cs. ----
     sealed partial class WorldView
     {
         const string DemonKingId = "old_demon_king";
@@ -55,115 +55,6 @@ namespace Game.Client
                 if (since < 0) return f;
             }
             return -1;
-        }
-
-        static int DemonLoop(DemonKingPose pose, float rate) => Mathf.FloorToInt(Time.time * rate) % OldDemonKingArt.FramesOf(pose);
-
-        void AnimateDemonKing(Body body, Vec2 facing, bool dead, bool moving)
-        {
-            var attack = body.BossAttack;
-            float since = Time.time - body.BossSince;
-            int sector = SectorOf(facing);
-            var pose = DemonKingPose.Idle;
-            int frame = DemonLoop(pose, 6);
-            var windUp = DemonKingPose.Idle;
-            var blow = DemonKingPose.Idle;
-            bool known = attack != null && OldDemonKingArt.PosesOf(attack.Id, out windUp, out blow);
-            if (dead)
-            {
-                frame = 0;
-            }
-            else if (Entering(body))
-            {
-                if (body.BossState == BossState.Dormant)
-                {
-                    pose = DemonKingPose.Asleep;
-                    frame = DemonLoop(pose, 4);
-                    body.EnterFrame = -1;
-                }
-                else
-                {
-                    pose = DemonKingPose.Enter;
-                    frame = OldDemonKingArt.FrameAt(pose, Mathf.Clamp01(since / body.EnterSeconds));
-                    body.EnterFrame = frame;
-                }
-            }
-            else if (body.BossState == BossState.Roar)
-            {
-                pose = DemonKingPose.Roar;
-                int rise = Mathf.FloorToInt(since / 0.06f);
-                frame = rise < OldDemonKingArt.RoarFrom ? rise : OldDemonKingArt.RoarFrom + Mathf.FloorToInt(Time.time * 10) % (OldDemonKingArt.FramesOf(pose) - OldDemonKingArt.RoarFrom);
-            }
-            else if (moving && (body.BossState == BossState.Approach || body.BossState == BossState.Recover || body.BossState == BossState.Dormant))
-            {
-                pose = DemonKingPose.Glide;
-                frame = Mathf.FloorToInt(body.Walked * 6) % OldDemonKingArt.FramesOf(pose);
-            }
-            else if (body.BossState == BossState.Telegraph && known)
-            {
-                // The sign over most of the warning; the swing itself starts so that its strike falls on the landing.
-                float telegraph = TelegraphOf(body, attack);
-                int strike = Mathf.Max(0, OldDemonKingArt.StrikeFrame(blow));
-                float swing = 0;
-                for (int f = 0; f < strike; f++) swing += OldDemonKingArt.FrameSeconds(blow, f);
-                float wound = 1 - Mathf.Min(0.5f, swing / telegraph);
-                float progress = Mathf.Clamp01(WindSince(body, attack, since) / telegraph);
-                if (progress < wound)
-                {
-                    pose = windUp;
-                    frame = OldDemonKingArt.FrameAt(pose, progress / wound);
-                }
-                else
-                {
-                    pose = blow;
-                    int f = DemonBlowFrame(blow, 0, (progress - wound) * telegraph);
-                    frame = Mathf.Clamp(f < 0 ? strike - 1 : f, 0, Mathf.Max(0, strike - 1));
-                }
-            }
-            else if (body.BossState == BossState.Recover && known)
-            {
-                // Through a finisher his hands stay up, and come down again with each of its beats.
-                bool finisher = SceneNow?.Boss == DemonKingId;
-                float struck = finisher ? Mathf.Min(since, Time.time - _demonStruck) : since;
-                int f = DemonBlowFrame(blow, Mathf.Max(0, OldDemonKingArt.StrikeFrame(blow)), struck);
-                if (f >= 0 && (!finisher || struck < 0.5f)) (pose, frame) = (blow, f);
-                else if (finisher) (pose, frame) = (windUp, OldDemonKingArt.FramesOf(windUp) - 1 - DemonLoop(DemonKingPose.Idle, 5) % 3);
-                else if (attack.Id == "dawn")
-                {
-                    // The morning in his eyes: as long as he is open.
-                    pose = DemonKingPose.Dazzled;
-                    frame = DemonLoop(pose, 5);
-                }
-            }
-            else if (body.BossState == BossState.Stun && Time.time - _demonBroke < 8)
-            {
-                // A finisher of his got through: down on his knees with the crown and both fires out.
-                pose = DemonKingPose.Broken;
-                int f = Mathf.FloorToInt(since / OldDemonKingArt.BrokenSeconds), rest = OldDemonKingArt.FramesOf(pose) - OldDemonKingArt.BrokenFall;
-                frame = f < OldDemonKingArt.BrokenFall ? f : OldDemonKingArt.BrokenFall + (f - OldDemonKingArt.BrokenFall) / 2 % rest;
-            }
-            else if (body.BossState == BossState.Stun)
-            {
-                pose = DemonKingPose.Dazzled;
-                frame = DemonLoop(pose, 5);
-            }
-
-            if (!dead) _demonFaced[body.EntityId] = sector;
-            var (view, turned) = BossSectors[sector];
-            int code = 1600000 + (((int)pose * 8 + (int)view) * 64 + frame) * 2 + (turned ? 1 : 0);
-            if (code == body.Frame) return;
-            body.Frame = code;
-            string key = $"demonking/{view}/{pose}/{frame}";
-            System.Func<PixelImage> draw = () => OldDemonKingArt.Draw(view, pose, frame);
-            var pivot = new Vector2(0.5f, OldDemonKingArt.Floor / (float)OldDemonKingArt.Height);
-            body.Shape.sprite = Sprites.Get(key, draw, pivot);
-            body.White = () => Sprites.Get(key + "/white", () => draw().Silhouette(), pivot);
-            body.Shape.flipX = turned;
-            body.Glow.flipX = turned;
-            body.Top = -body.Feet + OldDemonKingArt.BodyHeight / (float)Sprites.PixelsPerUnit;
-            var joints = OldDemonKingArt.JointsOf(view, pose, frame);
-            _demonHead = new Vector3((turned ? -joints.HeadX : joints.HeadX) / Ppu, joints.HeadY / Ppu, 0);
-            _demonHand = new Vector3((turned ? -joints.RightX : joints.RightX) / Ppu, joints.RightY / Ppu, 0);
         }
 
         // His head and the hand he strikes with, from his feet.
@@ -312,44 +203,6 @@ namespace Game.Client
             {
                 Chips(feet + new Vector3(Random.Range(-0.8f, 0.8f), 0.2f, 0), Vector3.up, FxRamp.Smoke, 2, 22, 40);
             }
-        }
-
-        // The crown goes out, he kneels, and what he was comes apart in threads of dark light that go to the scabbard.
-        void DemonFalls(int id, Vector3 at)
-        {
-            var (view, turned) = BossSectors[_demonFaced.TryGetValue(id, out int s) ? s : 6];
-            _demonFaced.Remove(id);
-            var renderer = Renderer(_root.transform, "The old king kneeling", null, Color.white);
-            renderer.transform.localPosition = at;
-            renderer.sortingOrder = FootOrder(at.y);
-            renderer.flipX = turned;
-            _falls.Add(new Fall { Renderer = renderer, Since = Time.time, View = view, Turned = turned, Demon = true });
-            Hear(Sound.DemonFall, at, 1);
-            DemonFallen++;
-        }
-
-        bool UpdateDemonFall(Fall fall)
-        {
-            float age = Time.time - fall.Since;
-            if (age >= DemonFallSeconds)
-            {
-                Object.Destroy(fall.Renderer.gameObject);
-                return false;
-            }
-            int frame = OldDemonKingArt.FrameAt(DemonKingPose.Fall, age / DemonFallSeconds);
-            if (frame == fall.Frame) return true;
-            int last = fall.Frame;
-            fall.Frame = frame;
-            var view = fall.View;
-            fall.Renderer.sprite = Sprites.Get($"demonking/{view}/Fall/{frame}", () => OldDemonKingArt.Draw(view, DemonKingPose.Fall, frame), new Vector2(0.5f, OldDemonKingArt.Floor / (float)OldDemonKingArt.Height));
-            var at = fall.Renderer.transform.localPosition;
-            if (last < 8 && frame >= 8) Chips(at + new Vector3(0, 3.6f, 0), Vector3.up, FxRamp.Smoke, 8, 16, 80);
-            if (frame >= DemonUnravels)
-            {
-                Chips(at + new Vector3(0, 1.2f, 0), _self.Position - at, FxRamp.Blackfire, 3, 60, 24);
-                if (last < DemonUnravels) _demonWhite = Time.time;
-            }
-            return true;
         }
 
         // The child struck in his place: it does her no harm, and he takes the strength of it.

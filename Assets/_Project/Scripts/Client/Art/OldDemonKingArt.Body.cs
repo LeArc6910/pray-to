@@ -13,14 +13,20 @@ namespace Game.Client
             public float RightX, RightY, LeftX, LeftY, HeadX, HeadY;
         }
 
-        public static PixelImage Draw(BossView view, DemonKingPose pose, int frame) => Render(view, pose, frame, out _);
+        public static PixelImage Draw(BossView view, DemonKingPose pose, int frame) => Render(view, PoseOf(pose, frame), frame, frame, pose == DemonKingPose.Fall);
 
-        public static PixelImage Draw(BossView view, DemonKingPose pose, float progress) => Render(view, pose, FrameAt(pose, progress), out _);
+        public static PixelImage Draw(BossView view, DemonKingPose pose, float progress) => Draw(view, pose, FrameAt(pose, progress));
 
         public static Joints JointsOf(BossView view, DemonKingPose pose, int frame)
         {
-            Render(view, pose, frame, out var joints);
-            return joints;
+            var p = PoseOf(pose, frame);
+            var rig = RigOf(p);
+            var (ax, ay) = AheadOf(view);
+            (float X, float Y) At(V3 v) => ((v.F * ax - v.R * ay) * p.Size, (v.U - (v.F * ay + v.R * ax) * 0.5f) * p.Size);
+            var (rx, ry) = At(rig.HandR);
+            var (lx, ly) = At(rig.HandL);
+            var (hx, hy) = At(rig.Head);
+            return new Joints { RightX = rx, RightY = ry, LeftX = lx, LeftY = ly, HeadX = hx, HeadY = hy };
         }
 
         // The way each side looks on the screen: where ahead of him goes (right, and toward the eye).
@@ -141,16 +147,37 @@ namespace Game.Client
             return a + dir * along + (n < 0.01f ? new V3(0, 0, 0) : side * (off / n));
         }
 
-        static void Arm(Sheet s, V3 shoulder, V3 hand, float outward, bool right)
+        static void Arm(Sheet s, V3 shoulder, V3 hand, float outward, bool right, float wrist)
         {
             byte part = right ? ArmRight : ArmLeft;
-            var elbow = Bend(shoulder, hand, UpperArm, LowerArm, new V3(-0.5f, outward * 0.8f, -0.7f));
+            var elbow = ElbowOf(shoulder, hand, outward);
             // A violet sleeve with a copper band, the long bracer in rings, the bare hand.
             Limb(s, shoulder, elbow, 3.4f, 2.9f, part, (t, l) => t > 0.8f ? Tone(Copper, l) : Tone(Gown, l - ((int)(t * 7) % 3 == 2 ? 0.2f : 0)));
             Limb(s, elbow, hand, 2.8f, 2f, part, (t, l) => t > 0.9f ? Tone(Copper, l + 0.25f) : Tone(Copper, (int)(t * 9) % 3 == 0 ? l - 0.34f : l - 0.1f), 0.15f);
+            var dir = HandWay(elbow, hand, wrist);
+            // Bent, it is seen to be a hand and not the end of the arm.
+            Limb(s, hand + dir * 0.6f, hand + dir * (2.4f + 1.2f * System.Math.Min(1, System.Math.Abs(wrist) / 50)), 1.9f, 1.5f, part, (t, l) => Tone(Skin, l + 0.04f), 0.6f);
+        }
+
+        static V3 ElbowOf(V3 shoulder, V3 hand, float outward) => Bend(shoulder, hand, UpperArm, LowerArm, new V3(-0.5f, outward * 0.8f, -0.7f));
+
+        // The way the hand points: on from the arm, bent up or down at the wrist (degrees).
+        static V3 HandWay(V3 elbow, V3 hand, float wrist)
+        {
             var dir = hand - elbow;
             dir *= 1 / System.Math.Max(0.5f, dir.Length);
-            Limb(s, hand + dir * 0.6f, hand + dir * 2.4f, 1.9f, 1.5f, part, (t, l) => Tone(Skin, l + 0.04f), 0.6f);
+            // Up as it is seen from the arm; for an arm straight up or down, ahead.
+            var up = new V3(0.35f, 0, 1) - dir * (dir.U + 0.35f * dir.F);
+            up *= 1 / System.Math.Max(0.2f, up.Length);
+            float a = wrist * (float)System.Math.PI / 180;
+            return dir * (float)System.Math.Cos(a) + up * (float)System.Math.Sin(a);
+        }
+
+        // Where the fire burns: over the palm, wherever the wrist has turned it.
+        static V3 PalmOf(V3 shoulder, V3 hand, float outward, float wrist)
+        {
+            var elbow = ElbowOf(shoulder, hand, outward);
+            return hand + new V3(0.6f, 0, 2.6f) + (HandWay(elbow, hand, wrist) - HandWay(elbow, hand, 0)) * 2.2f;
         }
 
         // The plate over a shoulder: three lames, each edged bright, the outermost turned up in a point.
@@ -171,7 +198,7 @@ namespace Game.Client
 
         // The gown from his waist to the floor, wider as it falls, drawn back by the way he goes: a dark front with a
         // gold edge and the mark on it, violet folds round the rest.
-        static void Skirt(Sheet s, V3 hip, float twist, float stream, int frame)
+        static void Skirt(Sheet s, V3 hip, float twist, float stream, float frame)
         {
             float high = System.Math.Max(4, hip.U);
             for (float h = 0.6f; h <= high + 0.5f; h += 0.42f)
@@ -188,7 +215,7 @@ namespace Game.Client
                     var off = new V3(ahead * c - side * n, ahead * n + side * c, 0);
                     if (s.DeepOf(off) < -0.6f) continue;
                     // The hem lifts and falls a little, like smoke at the edge.
-                    if (h < 1.2f + 1.3f * PixelNoise.Value(Round(ang * 6) + 40, frame / 2 & 3, 17)) continue;
+                    if (h < 1.2f + 1.3f * PixelNoise.Value(Round(ang * 6) + 40, (int)frame / 2 & 3, 17)) continue;
                     float face = -s.XOf(off) / a, l = 0.5f + face * 0.26f + fold * 0.2f - v * 0.04f;
                     s.Put(centre + off, 0, SkirtColor(ang, v, l), GownPart);
                 }
@@ -256,7 +283,7 @@ namespace Game.Client
         }
 
         // A dark fur round the neck of the cloak, under the collar.
-        static void FurRing(Sheet s, V3 chest, float twist, int frame)
+        static void FurRing(Sheet s, V3 chest, float twist, float frame)
         {
             float c = (float)System.Math.Cos(twist), n = (float)System.Math.Sin(twist);
             for (float ang = 0.5f; ang < 5.78f; ang += 0.045f)
@@ -296,7 +323,7 @@ namespace Game.Client
 
         // The cloak: a cloth hung round the shoulders, longer than he is tall, so the end of it lies along the floor
         // behind him; streamed back by the way he goes and thrown wide by his arms.
-        static void Cloak(Sheet s, V3 chest, float twist, float stream, float spread, int frame)
+        static void Cloak(Sheet s, V3 chest, float twist, float stream, float spread, float frame)
         {
             const int Across = 132, Down = 122;
             const float Long = 62;
@@ -472,7 +499,7 @@ namespace Game.Client
         }
 
         // The long hair: down the back outside the collar, and a lock down each side of the chest.
-        static void LongHair(Sheet s, V3 head, V3 chest, float twist, float stream, int frame)
+        static void LongHair(Sheet s, V3 head, V3 chest, float twist, float stream, float frame)
         {
             float c = (float)System.Math.Cos(twist * 0.6f), n = (float)System.Math.Sin(twist * 0.6f);
             const float Long = 25;
@@ -567,7 +594,7 @@ namespace Game.Client
         // ---- The black fire. ----
 
         // How much of a flame (0 to 1, the heart 1) lies at a place: right and up from its root, its width there about r.
-        static float FlameAt(float x, float y, float r, int frame, int salt)
+        static float FlameAt(float x, float y, float r, float frame, int salt)
         {
             float high = r * 3.6f, v = (y + r * 0.8f) / high;
             if (v < 0 || v > 1.1f) return 0;
@@ -584,7 +611,7 @@ namespace Game.Client
 
         public static Rgba FlameTone(float heat) => FlameTones[System.Math.Max(0, System.Math.Min(5, (int)(heat * 7.4f)))];
 
-        static void Flame(PixelImage image, Sheet s, V3 at, float size, float r, int frame, int salt, float lift)
+        static void Flame(PixelImage image, Sheet s, V3 at, float size, float r, float frame, int salt, float lift)
         {
             if (size < 0.08f) return;
             var (cx, cy, cz) = s.At(at);
@@ -634,23 +661,23 @@ namespace Game.Client
             return rig;
         }
 
-        static PixelImage Render(BossView view, DemonKingPose pose, int frame, out Joints joints)
+        // One pose, with the cloth and the fires as far round as beat says; end: he comes apart for good.
+        static PixelImage Render(BossView view, in Pose p, float beat, int frame, bool end)
         {
-            var p = PoseOf(pose, frame);
             var rig = RigOf(p);
             var s = new Sheet(view) { ShiftX = p.Shake > 0.3f ? ((frame & 1) == 0 ? 1 : -1) * 0.7f : 0 };
             float headTurn = rig.Twist * 0.15f;
 
-            Skirt(s, rig.Hip, rig.Twist, p.Stream, frame);
+            Skirt(s, rig.Hip, rig.Twist, p.Stream, beat);
             Trunk(s, rig.Hip, rig.Chest, rig.Twist);
-            Cloak(s, rig.Chest, rig.Twist, p.Stream, p.Spread, frame);
-            FurRing(s, rig.Chest, rig.Twist, frame);
+            Cloak(s, rig.Chest, rig.Twist, p.Stream, p.Spread, beat);
+            FurRing(s, rig.Chest, rig.Twist, beat);
             Collar(s, rig.Chest, rig.Twist);
-            Arm(s, rig.Right, rig.HandR, 1, true);
-            Arm(s, rig.Left, rig.HandL, -1, false);
+            Arm(s, rig.Right, rig.HandR, 1, true, p.WristR);
+            Arm(s, rig.Left, rig.HandL, -1, false, p.WristL);
             Plate(s, rig.Right, (rig.Right - rig.Chest) * 1, true);
             Plate(s, rig.Left, (rig.Left - rig.Chest) * 1, false);
-            LongHair(s, rig.Head, rig.Chest, rig.Twist, p.Stream, frame);
+            LongHair(s, rig.Head, rig.Chest, rig.Twist, p.Stream, beat);
             Head(s, view, rig.Head, p);
             Crown(s, rig.Head, headTurn);
             Horn(s, rig.Head, headTurn, 1);
@@ -659,29 +686,20 @@ namespace Game.Client
             Seams(s);
             var image = s.Image.Outlined(Ink);
             // The fires: one over each palm, a small one on each horn's point.
-            Flame(image, s, rig.HandR + new V3(0.6f, 0, 2.6f), p.FireR, 4.6f, frame, 1, 6);
-            Flame(image, s, rig.HandL + new V3(0.6f, 0, 2.6f), p.FireL, 4.6f, frame, 4, 6);
+            Flame(image, s, PalmOf(rig.Right, rig.HandR, 1, p.WristR), p.FireR, 4.6f, beat, 1, 6);
+            Flame(image, s, PalmOf(rig.Left, rig.HandL, -1, p.WristL), p.FireL, 4.6f, beat, 4, 6);
             float tc = (float)System.Math.Cos(headTurn), tn = (float)System.Math.Sin(headTurn);
             for (int side = -1; side <= 1; side += 2)
             {
                 var tip = HornAt(1, side);
-                Flame(image, s, rig.Head + new V3(tip.F * tc - tip.R * tn, tip.F * tn + tip.R * tc, tip.U + 0.4f), p.Crown, 2f, frame, 7 + side, 8);
+                Flame(image, s, rig.Head + new V3(tip.F * tc - tip.R * tn, tip.F * tn + tip.R * tc, tip.U + 0.4f), p.Crown, 2f, beat, 7 + side, 8);
             }
             if (p.Pulse > 0.05f) Halo(image, new Rgba(168, 60, 150), 3, p.Pulse);
             if (p.Dark > 0.01f) Darkened(image, p.Dark);
-            if (p.Gone > 0.01f) image = ComeApart(image, p.Gone, frame, pose == DemonKingPose.Fall);
-            if (p.Smoke > 0.05f) Smoke(image, rig, p.Smoke, frame);
+            if (p.Gone > 0.01f) image = ComeApart(image, p.Gone, frame, end);
+            if (p.Smoke > 0.05f) Smoke(image, rig, p.Smoke, beat);
             if (p.Size < 0.99f) image = Shrunk(image, p.Size);
-            if (p.Lou > 0.02f) LouOver(image, p.Lou, frame);
-
-            var (rx, ry, _) = s.At(rig.HandR);
-            var (lx, ly, _) = s.At(rig.HandL);
-            var (ex, ey, _) = s.At(rig.Head);
-            joints = new Joints
-            {
-                RightX = (rx - Width / 2) * p.Size, RightY = (GroundRow - ry) * p.Size, LeftX = (lx - Width / 2) * p.Size, LeftY = (GroundRow - ly) * p.Size,
-                HeadX = (ex - Width / 2) * p.Size, HeadY = (GroundRow - ey) * p.Size,
-            };
+            if (p.Lou > 0.02f) LouOver(image, p.Lou, beat);
             return image;
         }
 
@@ -771,7 +789,7 @@ namespace Game.Client
         }
 
         // Black smoke off the floor about him, violet where it thins.
-        static void Smoke(PixelImage image, in Rig rig, float strength, int frame)
+        static void Smoke(PixelImage image, in Rig rig, float strength, float frame)
         {
             for (int k = 0; k < 30; k++)
             {
@@ -807,7 +825,7 @@ namespace Game.Client
         // The girl of the hut herself (PeopleArt), in her nightdress, her eyes shut.
         static readonly PixelImage LouSleeping = PeopleArt.Look("girl", new Rgba(222, 214, 236), 10);
 
-        static void LouOver(PixelImage image, float strength, int frame)
+        static void LouOver(PixelImage image, float strength, float frame)
         {
             int left = Width / 2 - LouSleeping.Width / 2, top = GroundRow - LouSleeping.Height - 6 + Round((float)System.Math.Sin(frame * 0.4f) * 1.2f);
             // A pale light round her, then she herself.
