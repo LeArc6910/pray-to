@@ -64,7 +64,11 @@ namespace Game.Client
         // Banks of thundercloud: dark, and burning from within for as long as the light says (0 to 1).
         static void StormBank(List<FxStamp> o, float x, float y, float width, int variant, int worn, float light, float alpha, bool ground)
         {
-            Bank(o, light > 0.5f ? FxRamp.Violet : FxRamp.Smoke, width, x, y, variant, worn, alpha, ground, light > 0);
+            Bank(o, FxRamp.Violet, width, x, y, variant, worn, alpha, ground, light > 0);
+            if (light > 0.5f || alpha <= 0) return;
+            var last = o[o.Count - 1];
+            last.Tint = ground ? 0x57507Au : 0x6A6488u;
+            o[o.Count - 1] = last;
         }
 
         // ---- a skill's great layer ----
@@ -216,7 +220,7 @@ namespace Game.Client
                         }
                     StormTrunk(o, t, 0.09f, sx, sy, 224, seed, 0.06f);
                     StormTrunk(o, t, 0.12f, sx + 2, sy, 208, seed + 1);
-                    for (int i = 0; i < 2; i++) StormTrunk(o, t, 0.36f + 0.2f * i, sx + (i == 0 ? -1 : 1) * 62, sy + 8 - 20 * i, 192, seed + 3 + i);
+                    for (int i = 0; i < 2; i++) StormTrunk(o, t, 0.4f + 0.2f * i, sx + (i == 0 ? -1 : 1) * 62, sy + 8 - 20 * i, 192, seed + 3 + i);
                     break;
                 }
                 case "static_field":
@@ -347,7 +351,7 @@ namespace Game.Client
                 {
                     // Each stroke brings down one far to either side.
                     float bx = ax + (k == 0 ? -1 : 1) * (60 + 78 * Rnd(seed, beat, 303 + k)), by = ay - 40 + 74 * Rnd(seed, beat, 305 + k);
-                    if (since < 0.24f) StormTrunk(o, t, at, bx, by, 176, seed + beat + k);
+                    if (since < 0.24f) StormTrunk(o, t, at, bx, by, 176, seed + beat + k, 0, 0, true);
                     StormTree(o, t, at, bx, by, 72, seed + beat + k, 0.25f);
                 }
             }
@@ -364,11 +368,11 @@ namespace Game.Client
             StormTree(o, t, Last, ax, ay - 4, 448, seed + 1, 1.25f);
             Flare(o, FxRamp.Bolt, t, Last, 0.42f, 352, ax, ay + 20, seed, 1, true);
             Flare(o, FxRamp.Bolt, t, Last, 0.24f, 144, ax, ay + 6, seed + 1);
-            for (int i = 0; i < 3; i++) StormRing(o, i == 1 ? FxRamp.Violet : FxRamp.Bolt, t, Last + 0.02f + 0.11f * i, 0.62f, 210 - 34 * i, ax, ay, seed + 3 + i);
+            for (int i = 0; i < 2; i++) StormRing(o, i == 1 ? FxRamp.Violet : FxRamp.Bolt, t, Last + 0.02f + 0.14f * i, 0.62f, 210 - 48 * i, ax, ay, seed + 3 + i);
             for (int i = 0; i < 7; i++)
             {
                 float a = i * 51.4f + 12, far = i % 2 == 0 ? 124 : 74;
-                StormTrunk(o, t, Last + 0.018f * i, ax + Cos(a) * far, ay + Sin(a) * far * 0.6f, 224, seed + i, i % 3 == 0 ? 0.05f : 0);
+                StormTrunk(o, t, Last + 0.018f * i, ax + Cos(a) * far, ay + Sin(a) * far * 0.6f, 224, seed + i, i % 3 == 0 ? 0.05f : 0, 0, true);
             }
             Roller(o, FxRamp.Violet, 10, t, Last + 0.06f, 1f, 30, 170, 88, seed + 1, ax, ay, 0.7f);
             Spray(o, FxRamp.Bolt, SkillFxArt.Outward, t, Last + 0.02f, 0.6f, 352, ax, ay, seed);
@@ -396,10 +400,10 @@ namespace Game.Client
             {
                 float open = Out(U(t, Struck, Struck + 0.5f)), shut = Out(U(t, Hush - 0.1f, Last)) * (1 - U(t, Last, Last + 0.1f)), blown = Out(U(t, Last, End)), worn = U(t, Last + 0.2f, End);
                 float x0 = sx + (cx - sx) * open, y0 = sy + (cy - sy) * open;
-                for (int i = 0; i < 14; i++)
+                for (int i = 0; i < 12; i++)
                 {
-                    bool inner = i >= 9;
-                    float a = inner ? (i - 9) * 72 - t * 115 : i * 40 - t * 52, far = (inner ? 72 : 148) * (open * (1 - 0.45f * shut) + 0.5f * blown);
+                    bool inner = i >= 8;
+                    float a = inner ? (i - 8) * 90 - t * 115 : i * 45 - t * 52, far = (inner ? 72 : 148) * (open * (1 - 0.45f * shut) + 0.5f * blown);
                     int turn = (int)(t * 7.1f + i * 0.37f);
                     bool lit = hush < 0.5f && (t < Struck + 0.12f || In(t, Down, Down + 0.12f) || In(t, Last, Last + 0.3f) || Rnd(seed + i, turn, 306) < 0.2f && Frac(t * 7.1f + i * 0.37f) < 0.6f);
                     StormBank(o, x0 + Cos(a) * far, y0 + Sin(a) * far * 0.66f, inner ? 120 : 176, i, (int)(worn * 3.9f), lit ? 1 : 0, U(t, Struck, Struck + 0.14f) * (1 - 0.55f * worn), true);
@@ -432,7 +436,7 @@ namespace Game.Client
             for (int i = 0; i < 7; i++)
             {
                 float a = c.Dir * Deg + (i - 3) * 36, far = 62 + 30 * (i & 1);
-                StormTrunk(o, t, Down + 0.035f * i, Cos(a) * far, Sin(a) * far * 0.72f, 208, seed + i);
+                StormTrunk(o, t, Down + 0.035f * i, Cos(a) * far, Sin(a) * far * 0.72f, 208, seed + i, 0, 0, true);
             }
             Roller(o, FxRamp.Violet, 9, t, Down + 0.04f, 0.8f, 30, 160, 80, seed, cx, cy, 0.7f);
             for (int k = 0; k < 7; k++) Quake(o, t, 1.2f + 0.26f * k, 0.16f);
@@ -443,11 +447,10 @@ namespace Game.Client
             Quake(o, t, Last, 0.8f, 0.34f);
             Column(o, FxRamp.Violet, t, Last, Last + 0.62f, cx, cy - 6, 132, 176, 0.9f, true);
             Column(o, FxRamp.Bolt, t, Last, Last + 0.45f, cx, cy - 4, 72, 176, 0.95f);
-            for (int i = 0; i < 5; i++) StormTrunk(o, t, Last + 0.03f * i, cx + (i - 2) * 26, cy + Math.Abs(i - 2) * 5, 224, seed + i, i == 2 ? 0.12f : 0.04f);
+            for (int i = 0; i < 5; i++) StormTrunk(o, t, Last + 0.03f * i, cx + (i - 2) * 26, cy + Math.Abs(i - 2) * 5, 224, seed + i, i == 2 ? 0.12f : 0.04f, 0, i != 2);
             StormTree(o, t, Last, cx, cy, 448, seed + 2, 1.17f);
-            StormTree(o, t, Last + 0.16f, cx, cy, 352, seed + 3, 1f);
             Flare(o, FxRamp.Bolt, t, Last, 0.45f, 384, cx, cy, seed, 1, true);
-            for (int i = 0; i < 3; i++) StormRing(o, i == 1 ? FxRamp.Violet : FxRamp.Bolt, t, Last + 0.02f + 0.1f * i, 0.66f, 216 - 36 * i, cx, cy, seed + 4 + i);
+            for (int i = 0; i < 2; i++) StormRing(o, i == 1 ? FxRamp.Violet : FxRamp.Bolt, t, Last + 0.02f + 0.14f * i, 0.66f, 216 - 48 * i, cx, cy, seed + 4 + i);
             Spray(o, FxRamp.Bolt, SkillFxArt.Outward, t, Last + 0.02f, 0.6f, 384, cx, cy, seed);
             Drift(o, FxRamp.Violet, SkillFxArt.Motes, t, Last + 0.15f, End, 320, 46, cx, cy, 1, 0.8f);
         }
@@ -520,7 +523,7 @@ namespace Game.Client
                     StormTree(o, t, 0, 0, 0, 2.6f * (R > 0 ? R : 32), seed, 0.3f);
                     break;
                 case "thunder_storm":
-                    StormTrunk(o, t, 0, 0, 0, 192 + 16 * (seed & 1), seed);
+                    StormTrunk(o, t, 0, 0, 0, 192, seed, 0, 0, true);
                     StormTree(o, t, 0, 0, 0, 72, seed, 0.5f);
                     if (seed % 2 == 0) Flare(o, FxRamp.Bolt, t, 0, 0.18f, 64, 0, 0, seed);
                     break;
