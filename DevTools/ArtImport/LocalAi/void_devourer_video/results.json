@@ -21,15 +21,67 @@
  },
  "star_ring": {
   "title": "별 고리: 몸을 둥글게 말기",
-  "state": "아직"
+  "state": "다시",
+  "picked": 1,
+  "missing": [
+   "눈: 뒤로 말리고, 고리 안쪽에 둘째 몸과 꼬리가 하나 더 생긴다"
+  ],
+  "tries": [
+   {
+    "try": 1,
+    "how": "free",
+    "frames": 49,
+    "seed": 11,
+    "cell": 3,
+    "size": "816x816",
+    "seconds": 139,
+    "mark": 1.0,
+    "faults": [],
+    "eye": "눈: 뒤로 말리고, 고리 안쪽에 둘째 몸과 꼬리가 하나 더 생긴다"
+   }
+  ]
  },
  "swallow": {
   "title": "삼키기: 입을 벌리고 덮치기",
-  "state": "아직"
+  "state": "합격",
+  "picked": 1,
+  "missing": [],
+  "tries": [
+   {
+    "try": 1,
+    "how": "free",
+    "frames": 49,
+    "seed": 11,
+    "cell": 3,
+    "size": "816x816",
+    "seconds": 127,
+    "mark": 1.0,
+    "faults": [],
+    "eye": "ok"
+   }
+  ]
  },
  "stun": {
   "title": "기절: 몸이 늘어짐",
-  "state": "아직"
+  "state": "다시",
+  "picked": 1,
+  "missing": [
+   "눈: 8~10번째 칸에 배 밑에 검은 덩어리가 생겼다 사라진다"
+  ],
+  "tries": [
+   {
+    "try": 1,
+    "how": "back",
+    "frames": 49,
+    "seed": 11,
+    "cell": 3,
+    "size": "816x816",
+    "seconds": 128,
+    "mark": 1.0,
+    "faults": [],
+    "eye": "눈: 8~10번째 칸에 배 밑에 검은 덩어리가 생겼다 사라진다"
+   }
+  ]
  },
  "roar": {
   "title": "포효(단계가 바뀔 때)",
