@@ -285,6 +285,10 @@ dotnet run -c Release --project DevTools/ArtPreview/SkillStage -- samurai iaido 
 # 직업 동작만 다섯 방향 × 장마다, 그리고 직업 목록·타격 시각·조각 수 검사
 dotnet run -c Release --project DevTools/ArtPreview/SkillStage -- samurai --clips [iaido]
 dotnet run -c Release --project DevTools/ArtPreview/SkillStage -- --check
+# 화려함과 무게 재기(바뀐 넓이, 밝은 넓이, 덧칠, 그림 메모리, 기준 미달), 큰 형상 하나만 보기, 어두운 던전(가지 motion/fx-common, Docs/PlayerMotion.md 4절)
+dotnet run -c Release --project DevTools/ArtPreview/SkillStage -- warrior [bulwark] --measure
+dotnet run -c Release --project DevTools/ArtPreview/SkillStage -- --piece 'OfWarrior:Steel:256:0,1' --out pieces.png
+dotnet run -c Release --project DevTools/ArtPreview/SkillStage -- warrior bulwark --sheet --dark
 # 비교 페이지용: 찍은 장면을 직업마다 한 영상으로 잇기, 페이지 문서 만들기(Docs/PlayerMotion.md 9절)
 python3 DevTools/ArtPreview/SkillStage/reel.py join samurai code <찍은 폴더> <모으는 폴더>
 python3 DevTools/ArtPreview/SkillStage/reel.py doc samurai <모으는 폴더> <새 문서.json> --into <지금 문서.json> --status ready --summary "한 줄" --notes 메모.json --url code_w=/_blob/<id> --url code_p=/_blob/<id>
