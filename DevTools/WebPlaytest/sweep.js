@@ -184,7 +184,7 @@ async function menu(browser) {
   await game.shot('menu', '시작 화면');
   // The first screen: the game's name over a few big buttons, as other games have it (2026-11-11).
   let labels = (await game.buttons()).map(b => b.label);
-  for (const word of ['게임 시작', '함께 하기', '저장본', '설정', '의견 보내기']) check(labels.includes(word), `시작 화면에 [${word}]`);
+  for (const word of ['게임 시작', '함께 하기', '저장 데이터', '설정', '의견 보내기']) check(labels.includes(word), `시작 화면에 [${word}]`);
   check(labels.length <= 6, `시작 화면의 단추가 적다 (${labels.join(', ')})`);
   check(!labels.includes('혼자 하기'), '시작 화면에는 [혼자 하기]가 없다(게임 시작 안에)');
 
@@ -275,9 +275,9 @@ async function menu(browser) {
   await game.press('어둠과 빛: 켜짐');
   check((await game.find('어둠과 빛: 꺼짐')).length === 1, '[어둠과 빛: 켜짐]을 누르면 꺼짐');
   await game.press('글꼴: 도트');
-  check((await game.find('글꼴: 매끈')).length === 1, '[글꼴: 도트]를 누르면 매끈');
-  await game.shot('menu-smooth', '매끈한 글꼴의 설정');
-  await game.press('글꼴: 매끈');
+  check((await game.find('글꼴: 부드러운 글꼴')).length === 1, '[글꼴: 도트]를 누르면 부드러운 글꼴');
+  await game.shot('menu-smooth', '부드러운 글꼴의 설정');
+  await game.press('글꼴: 부드러운 글꼴');
   await game.press('개발 정보: 꺼짐');
   await game.page.reload();
   await game.page.waitForFunction(() => !!window.unityInstance, null, { timeout: 240000 });
@@ -384,8 +384,8 @@ async function menu(browser) {
   check(said.length > 0, `[온라인 방 만들기]가 알림을 띄운다 ("${said.slice(0, 80)}")`);
   await game.shot('online', '온라인 방 만들기 뒤');
 
-  await menuPage(game, '저장본');
-  await game.shot('menu-saves', '저장본 목록');
+  await menuPage(game, '저장 데이터');
+  await game.shot('menu-saves', '저장 데이터 목록');
   await game.context.close();
 
   // The first Tab after starting from the menu by a real click on [혼자 하기] (LOCAL_TASKS.md, 13: the first key
@@ -5710,11 +5710,11 @@ async function save(browser) {
   await game.until(r => !r.playing, 8000);
 
   // Every save out as a file, into a fresh browser.
-  await menuPage(game, '저장본');
+  await menuPage(game, '저장 데이터');
   const [download] = await Promise.all([game.page.waitForEvent('download', { timeout: 15000 }).catch(() => null), game.press('전부 내보내기')]);
   check(!!download, '[전부 내보내기]가 파일을 내려받는다');
   // Cloud saves (2026-11-09): the account is checked by Unity's rules before anything goes out.
-  check(await game.press('올리기'), '저장본 칸에 클라우드 저장 [올리기]·[받기]·[계정 만들기]');
+  check(await game.press('올리기'), '저장 데이터 칸에 클라우드 저장 [올리기]·[받기]·[계정 만들기]');
   await game.wait(600);
   check((await game.allText()).includes('아이디는 3~20자'), '아이디 없이 [올리기]를 누르면 아이디 규칙을 알려 준다');
   // The fields take what is typed through the page's own text box on a PC (2026-11-26): Korean in the name gets the
@@ -5728,8 +5728,8 @@ async function save(browser) {
     await game.press('올리기');
     await game.wait(500);
     check((await game.allText()).includes('비밀번호는 8~30자'), '아이디·비밀번호 칸에 적은 것이 들어간다(비밀번호 길이 알림)');
-  } else check(false, '저장본 칸에 [아이디 칸]');
-  await game.shot('cloud-save', '저장본 칸의 클라우드 저장');
+  } else check(false, '저장 데이터 칸에 [아이디 칸]');
+  await game.shot('cloud-save', '저장 데이터 칸의 클라우드 저장');
   if (!download) return game.context.close();
   const file = path.join(out, 'saves.bundle');
   await download.saveAs(file);
@@ -5737,7 +5737,7 @@ async function save(browser) {
   await game.context.close();
 
   const other = await open(browser, run, Profiles.pc, url);
-  await menuPage(other, '저장본');
+  await menuPage(other, '저장 데이터');
   await other.press('가져오기');
   await other.wait(800);
   const input = await other.page.$('input[type=file]');
@@ -5746,7 +5746,7 @@ async function save(browser) {
   if (input) {
     await input.setInputFiles(file);
     await other.wait(2500);
-    await other.shot('imported', '가져온 뒤 저장본 목록');
+    await other.shot('imported', '가져온 뒤 저장 데이터 목록');
     await other.press(/^덮어쓰고 가져오기/, null, { quiet: true });
     await other.startSolo('savetest', true);
     await other.wait(1200);
@@ -12743,7 +12743,7 @@ async function title(browser) {
     const game = await open(browser, run, profile, url);
     for (let i = 0; i < 20 && !(await game.find('게임 시작')).length; i++) await game.wait(300);
     let labels = (await game.buttons()).map(b => b.label);
-    for (const word of ['게임 시작', '함께 하기', '저장본', '설정', '의견 보내기']) check(labels.includes(word), `${name}: 시작 화면에 [${word}]`);
+    for (const word of ['게임 시작', '함께 하기', '저장 데이터', '설정', '의견 보내기']) check(labels.includes(word), `${name}: 시작 화면에 [${word}]`);
     const outside = (await game.buttons()).filter(b => !b.shown || b.rect[1] < 0 || b.rect[1] + b.rect[3] > b.screen.height + 0.5 || b.rect[0] < 0 || b.rect[0] + b.rect[2] > b.screen.width + 0.5);
     check(outside.length === 0, `${name}: 시작 화면의 글자 단추가 모두 화면 안에 (${outside.map(b => b.label).join(', ') || '모두'})`);
     if (game.touch) {
@@ -12879,7 +12879,7 @@ async function title(browser) {
     await game.press(made);
     t = await game.title();
     const worldRow = (t.worlds || [])[0] || '';
-    check(/\|1\|.+ · 오늘$/.test(worldRow), `${name}: 월드 목록에 그 월드(1일째·시간·오늘) (${worldRow})`);
+    check(/\|1\|.+ · 오늘(\|\w+)?$/.test(worldRow), `${name}: 월드 목록에 그 월드(1일째·시간·오늘) (${worldRow})`);
     await game.press('뒤로');
 
     // Deleting asks, names it, and only the answer that deletes does.

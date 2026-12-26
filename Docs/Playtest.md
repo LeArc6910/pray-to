@@ -72,7 +72,7 @@ Playtest 명령 `hints once|all|off|forget`.
 
 `Docs/TitleRework.md` T3를 웹에서 본다. `node DevTools/WebPlaytest/sweep.js --only title,menu`(시작 흐름이 바뀌었으니 `save`·`layout`·`time`도). PC, 휴대폰 세로, 휴대폰 가로에서:
 
-1. 시작 화면의 다섯 글자 단추(게임 시작·함께 하기·저장본·설정·의견 보내기)가 화면 안에 있고 휴대폰에서 줄마다 44점인지, 1.6초 사이 두 사진이 다르고 배경 창(`title.pan`)이 움직였는지, 처음 기기에서는 흙 동굴만(`title.backdrop` 1). 사진 `title`, PC는 마우스를 올린 `title-hover`와 화살표 `title-keys`, 그리고 화살표·Enter로 [게임 시작]
+1. 시작 화면의 다섯 글자 단추(게임 시작·함께 하기·저장 데이터·설정·의견 보내기)가 화면 안에 있고 휴대폰에서 줄마다 44점인지, 1.6초 사이 두 사진이 다르고 배경 창(`title.pan`)이 움직였는지, 처음 기기에서는 흙 동굴만(`title.backdrop` 1). 사진 `title`, PC는 마우스를 올린 `title-hover`와 화살표 `title-keys`, 그리고 화살표·Enter로 [게임 시작]
 2. 빈 캐릭터 목록 → [새 캐릭터] → [주사위]와 [머리 모양 ▶]가 외형(`title.look`)을 바꾸는지, PC는 [이름 칸]에 이름을 적는다. 만들던 중 [뒤로]는 "버린다"를 묻는다(`title.ask` `discard`). 사진 `title-make`
 3. [만들기] → 월드 목록 → [새 월드](PC는 [시드 칸]에 12345) → [만들기] → 그 월드가 골라진 채 목록. 사진 `title-newworld`, `title-worlds`
 4. [혼자 하기]를 누르자마자 로딩: 도움말·단계·막대(`loadTip`, `loadStage`, `loadFraction`), 새 캐릭터라 흙 동굴에 몬스터 없음(`loadBiome`, `loadMonsters`), 누르면 다음 도움말. 사진 `title-loading`(웹이 빨라 로딩을 놓치면 그렇다고 적는다)
