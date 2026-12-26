@@ -1,0 +1,58 @@
+{
+ "boss": "void_devourer",
+ "title": "별 고래",
+ "name": "whale",
+ "page": [
+  400,
+  400
+ ],
+ "canvas": [
+  272,
+  272
+ ],
+ "cell": 3,
+ "key": "green",
+ "ground": false,
+ "look": "Pixel art game sprite animation of one gigantic whale floating in the air, smooth near-black navy body with a thin line of small white dots along its flank, a pale white and light blue ridged throat, a row of white pointed teeth along the jaw, one small white eye, one long pointed pectoral fin and a tail fluke.",
+ "view": "Seen from the side, the head on the right and the tail on the left the whole time, the body curved like a crescent at the start.",
+ "keep": "It moves slowly and heavily like a creature of enormous mass. One whale with one head, one tail fluke and the same fins, it keeps its size, its colours and its markings. Crisp hard-edged pixels, limited palette.",
+ "marks": {
+  "배와 이빨의 밝은 점": [
+   [
+    190,
+    205,
+    225
+   ],
+   [
+    255,
+    255,
+    255
+   ]
+  ]
+ },
+ "angles": {
+  "side": {
+   "file": "void_devourer_side.png",
+   "sha256": "81a2bfc447a44fda01b1a0bc9ac33fa108642ee066987f660ae8fc42dce2eb03",
+   "mirror": false,
+   "scale": 0.2264,
+   "place": [
+    136,
+    136
+   ],
+   "at": [
+    141,
+    225
+   ]
+  }
+ },
+ "motions": [
+  {"id": "star_breath", "title": "별숨: 몸을 틀며 숨을 모으기(필살기)", "hope": "될 것 같다", "clip": "star_breath", "angle": "side", "way": "free", "frames": 49, "from": 12, "to": 60, "phase": 2},
+  {"id": "star_ring", "title": "별 고리: 몸을 둥글게 말기", "hope": "어려울 것 같다", "clip": "star_ring", "angle": "side", "way": "free", "frames": 49, "from": 8, "to": 26, "phase": 2},
+  {"id": "swallow", "title": "삼키기: 입을 벌리고 덮치기", "hope": "될 것 같다", "clip": "swallow", "angle": "side", "way": "free", "frames": 49, "from": 8, "to": 44, "phase": 1},
+  {"id": "stun", "title": "기절: 몸이 늘어짐", "hope": "될 것 같다", "clip": "stun", "angle": "side", "way": "back", "frames": 49, "from": 12, "to": 52, "phase": 1},
+  {"id": "roar", "title": "포효(단계가 바뀔 때)", "hope": "될 것 같다", "clip": "roar", "angle": "side", "way": "back", "frames": 49, "from": 12, "to": 54, "phase": 1},
+  {"id": "idle", "title": "떠서 헤엄치기(대기와 이동이 같은 동작, 되풀이)", "hope": "어려울 것 같다", "clip": "idle", "angle": "side", "way": "round", "frames": 65, "from": 0, "to": 59, "phase": 1, "until": 90},
+  {"id": "fall", "title": "쓰러짐: 별로 흩어지기 전까지", "hope": "될 것 같다", "clip": "fall", "angle": "side", "way": "free", "frames": 49, "from": 12, "to": 34, "phase": 2}
+ ]
+}

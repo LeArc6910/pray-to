@@ -11,7 +11,7 @@ using UnityEngine;
 // (Docs/BossMotion.md): the player stands still on one side of it, so it faces that way, and it does one thing between
 // standing and standing.
 //
-//   ... -- <boss id> --clip <what>[,<what>...] [--face side|front|frontside|back|backside|left] [--phase n] [--portrait] [--frames folder] --out folder
+//   ... -- <boss id> --clip <what>[,<what>...] [--face side|front|frontside|back|backside|left] [--phase n] [--portrait] [--dump folder | --frames folder] --out folder
 //
 // <what> is the id of an attack, or enter, idle, walk, roar, hurt, stun or fall (last). Each is a film of the game's picture
 // (clip_<what>.mp4), one of the body alone (body_<what>.mp4) and a list of the pictures shown (clip_<what>.csv).
@@ -53,6 +53,7 @@ namespace Game.Client
             using var bare = new Movie(Path.Combine(folder, $"body_{name}.mp4"), BareSide, BareSide, FramesPerSecond, wide ? 2 : 3);
             var log = new StringBuilder("t,state,key,flip,x,y\n");
             int filmed = 0, quiet = 0;
+            Live?.Begin(name, face);
             var held = Follow;
 
             // Standing with nothing on its mind (Hold leaves it at the end of its last blow).
@@ -66,6 +67,7 @@ namespace Game.Client
             void Shoot(Vec2 move, bool free)
             {
                 if (!free) Stand();
+                LiveAt = filmed / (float)FramesPerSecond;
                 Step(move, (body.Position - _player.Position).Normalized, movie, body);
                 var shot = _view.ShotOf(body.Id);
                 if (body.IsDead || shot == null) shot = _view.ShotOfFall() ?? shot;
@@ -159,6 +161,7 @@ namespace Game.Client
             }
             if (what != "fall") for (int i = 0; i < Frames(ClipTail); i++) Shoot(Vec2.Zero, false);
             Follow = held;
+            Live?.End();
             File.WriteAllText(Path.Combine(folder, $"clip_{name}.csv"), log.ToString());
             Console.WriteLine($"{what} {face}: {filmed / (float)FramesPerSecond:0.0}초");
             return true;

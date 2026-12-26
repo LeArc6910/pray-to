@@ -35,7 +35,8 @@ def convert(path, cell, palette):
     mean = (b * weight[..., None]).sum(2) / weight.sum(2)[..., None]
     near = ((b - mean[:, :, None]) ** 2).sum(-1) + (c <= 0.6) * 1e9
     colour = np.take_along_axis(b, near.argmin(-1)[..., None, None].repeat(3, -1), 2)[:, :, 0]
-    snapped = palette[((colour[:, :, None] - palette[None, None]) ** 2 * np.array([0.3, 0.59, 0.11])).sum(-1).argmin(-1)]
+    snapped = np.zeros((h, w, 3))
+    snapped[solid] = palette[((colour[solid][:, None] - palette[None]) ** 2 * np.array([0.3, 0.59, 0.11])).sum(-1).argmin(-1)]
     labels, n = ndimage.label(solid, np.ones((3, 3)))
     sizes = ndimage.sum(solid, labels, range(1, n + 1))
     for i, s in enumerate(sizes):

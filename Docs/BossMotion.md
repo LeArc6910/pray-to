@@ -18,7 +18,7 @@
 
 - **게임 규칙·수치·패턴·판정 시점은 바꾸지 않는다.** 그림과 연출만 바꾼다. 규칙을 바꿔야 자연스러워지는 것은 바꾸지 말고 보고한다(6절에 모은다)
 - 사람이 페이지에서 고르기 전에는 게임(main)에 넣지 않는다. 가지 `motion/boss-<보스 id>`에 둔다
-- 로컬 AI 모션은 시구레만 한다(`LOCAL_TASKS.md`의 2026-12-26 절). 나머지는 지금 / 코드 두 칸이다
+- 로컬 AI 모션은 시구레와 덩치 큰 셋(`void_devourer`·`red_dragon`·`black_hydra`)만 한다(셋은 사용자 결정, 2026-12-26: 덩치가 클수록 효과가 더 클 것 같다. `LOCAL_TASKS.md`의 2026-12-27 절). 큰 셋의 영상은 코드로 그린 몸이 아니라 사람이 고른 **시안 원본**(가지 `boss-concepts-draft`)에서 시작한다. 나머지는 지금 / 코드 두 칸이다
 
 ## 1. 지금 무엇이 어색한가 (2026-12-26 조사)
 
@@ -170,6 +170,14 @@ dotnet run -c Release --no-build --project DevTools/ArtPreview/PatternStage -- s
 dotnet run -c Release --no-build --project DevTools/ArtPreview/PatternStage -- shrine_samurai --dump <폴더>
 ```
 
+**큰 보스 셋**(`void_devourer`·`red_dragon`·`black_hydra`): 게임이 몸을 장으로 두지 않고 매번 그리므로, 장의 이름이 자세가 아니라 **그 장면의 시각**이다. `<장면>_<번호>.png`가 장면이 시작하고 번호/16초 뒤의 그림이고, 첫 번호 앞과 끝 번호 뒤에는 첫 장과 끝 장이 남는다. 그래서 `--clip`·`--face`·`--phase`는 `motions.json`에 적힌 대로 찍어야 맞는다. 옆모습은 오른쪽을 본다. `enter`는 다른 장면과 묶지 말고 따로, 용과 히드라는 `--face front`로 찍는다.
+
+```
+dotnet run -c Release --no-build --project DevTools/ArtPreview/PatternStage -- red_dragon --clip dragon_claw,stun --face side --fps 50 --phase 1 --frames DevTools/ArtImport/LocalAi/red_dragon_video/pick --out <폴더>
+```
+
+페이지의 칸: 고래는 지금(main) / 코드(`motion/boss-void_devourer`) / 로컬 AI 셋이다. 용과 히드라는 main의 몸이 이미 코드 모션으로 만든 것이라 앞의 두 칸이 같으므로, 코드(main) / 로컬 AI 둘로 견준다.
+
 **로컬 AI 판정** (2026-12-26, 가지 `motion/local-shrine_samurai`, 게임 화면으로 찍어 움직이는 재생으로 봄. 여덟 동작의 판정 시점·자리는 지금 판과 같고 쓰러짐은 견주지 않았다)
 
 | 동작 | 판정 | 좋은 점 | 모자란 점 |
@@ -190,7 +198,7 @@ dotnet run -c Release --no-build --project DevTools/ArtPreview/PatternStage -- s
 **비교 페이지**("보스 모션 비교", 사람만 본다. 주소와 id는 저장소에 두지 않고 맡기는 글에 적는다)
 
 - 보스 하나 = 문서 하나(`motion/<id>`). 보스 세션은 자기 문서만 쓴다. 페이지(HTML)는 고치지 않는다. 문서가 없는 보스는 "준비 중"으로 나온다. 문서에 `picture`(`url`, `text`)를 넣으면 고른 시안 그림이 설명 아래에 나온다(새 보스)
-- 동작마다 칸 둘(지금 / 코드 모션)이고 시구레만 셋(로컬 AI 모션)이다. 화면은 셋: 가까이(`body`), 가로(`land`), 세로(`port`)
+- 동작마다 칸 둘(지금 / 코드 모션)이고 시구레와 별 고래만 셋(로컬 AI 모션)이다. 용과 히드라는 코드(main) / 로컬 AI 둘이다. 화면은 셋: 가까이(`body`), 가로(`land`), 세로(`port`)
 - 사람이 고른 것은 `picks/<id>`(동작마다 `now|code|ai`, 보스 전체 의견 `note`), 동작 의견은 `comments/<id>--<동작>`에 저장된다. 세션은 읽기만 한다
 
 순서(`motion_page.py`. 찍기는 보스 하나에 1분 남짓):

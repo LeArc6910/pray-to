@@ -56,6 +56,9 @@ namespace Game.Client
     {
         // The film shown: how many tiles of ground, and how large each of its pixels is.
         public (int Wide, int High) ReelTiles = (20, 14);
+        // A body drawn as it goes: its pictures written out, or others laid over it (LiveFrames.cs), at this time of the clip.
+        public LiveFrames Live;
+        float LiveAt;
         // What fills the picture from the edges: the body alone in the middle, followed.
         public bool Follow = true;
 
@@ -227,7 +230,16 @@ namespace Game.Client
             Time.time += seconds;
             _client.AdvanceRenderClock(seconds);
             _view.UpdateTiles(_client.TakeChangedTiles());
+            Live?.Restore();
             Render(_tickClock / World.TickSeconds, seconds);
+            if (Live != null && movie != null)
+            {
+                var shown = _view.ShotOf(actor.Id);
+                bool sunk = false;
+                if (actor.IsDead || shown == null) shown = _view.ShotOfFall() ?? shown;
+                else _view.DrawnLive(actor.Id, out sunk);
+                Live.Show(shown, sunk, LiveAt);
+            }
             if (movie == null) return;
             var kept = _camera.transform.position;
             if (Follow && _view.ShotOf(actor.Id) is BodyShot shot) _middle = new Vec2(shot.At.x, shot.At.y + 0.8f);
