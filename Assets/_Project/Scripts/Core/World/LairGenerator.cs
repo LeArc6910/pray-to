@@ -294,7 +294,8 @@ namespace Game.Core
                     break;
                 }
                 default:
-                    Disc(0, 0, 10.5f, TileType.Floor);
+                    // The crater is the widest of the round ones (EB8): what lies in it is ten tiles long.
+                    Disc(0, 0, kind == ArenaKind.Crater ? World.CraterReach + 0.5f : 10.5f, TileType.Floor);
                     if (kind == ArenaKind.Sanctum)
                     {
                         // The court's circle of inlaid stone, within the lamps. The seal in its middle is the screen's.
@@ -311,7 +312,7 @@ namespace Game.Core
             // A little of its idea on the floor (the isles bare: a rune stone there read as a sign over the warnings).
             foreach (var key in ground.Keys.ToList())
             {
-                if (kind == ArenaKind.Clock || kind == ArenaKind.Clearing || kind == ArenaKind.Rot || kind == ArenaKind.Sanctum || kind == ArenaKind.Isles || kind == ArenaKind.Dream || map[key.X, key.Y] != TileType.Floor || !random.Chance(kind == ArenaKind.Gate ? 0.2f : 0.09f)) continue;
+                if (kind == ArenaKind.Clock || kind == ArenaKind.Clearing || kind == ArenaKind.Rot || kind == ArenaKind.Sanctum || kind == ArenaKind.Isles || kind == ArenaKind.Dream || kind == ArenaKind.Crater || map[key.X, key.Y] != TileType.Floor || !random.Chance(kind == ArenaKind.Gate ? 0.2f : 0.09f)) continue;
                 var pattern = kind switch
                 {
                     ArenaKind.Web => TileType.Cobweb,
@@ -466,6 +467,12 @@ namespace Game.Core
                     // What is left of the ones who wrote its god's name (EB10).
                     Stand(4, TileType.Statue);
                     Stand(4, TileType.BrokenUrn);
+                    break;
+                case ArenaKind.Crater:
+                    // What the falling star threw up about the hole it made (EB8).
+                    Stand(6, TileType.Boulder);
+                    Stand(4, TileType.VoidCrystal);
+                    Stand(3, TileType.Bones);
                     break;
             }
         }

@@ -26,7 +26,8 @@
 | **EB6** | 공허의 포식자(`void_devourer`) | `devourer` | N16 큰 몸, N17 삼키기, N18 섬, N19 각성 | 끝남 |
 | **EB10** | 검은 날개의 사도(`fallen_apostle`) | `apostle` | N31~N34 | 끝남 |
 | **EB7** | 엔딩 넷(보스 없음) | `endings` | N20·N21 | 끝남. `Docs/Story.md` "엔딩 넷". 웹 점검 PC·휴대폰 세로·가로 138개 통과(`8bfc424`), 확인 페이지 채움(파일 510/512) |
-| EB8 · EB9 | `red_dragon` · `black_hydra` | `hydra`(EB9) | | 시안·결정 도착. 사람이 시작을 말하면 착수 |
+| EB8 | `red_dragon` | `dragon` | | **만드는 중**(2026-12-25~). 외형 결정은 `Docs/RedDragon.md` 3절 |
+| EB9 | `black_hydra` | `hydra` | | 시안·결정 도착. 사람이 시작을 말하면 착수 |
 
 - **동시에 가능**: EB2, EB3, EB4, EB5, EB6, EB10
 - **순서가 필요**: EB6 → EB7, EB6·EB7 → EB8 → EB9

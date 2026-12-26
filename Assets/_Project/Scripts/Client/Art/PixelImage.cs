@@ -273,6 +273,9 @@ namespace Game.Client
             return result;
         }
 
+        // Empty again, to be drawn on anew.
+        public void Wipe() => Array.Clear(_pixels, 0, _pixels.Length);
+
         public PixelImage FlippedX()
         {
             var result = new PixelImage(Width, Height);

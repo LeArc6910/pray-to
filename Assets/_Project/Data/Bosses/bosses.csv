@@ -19,3 +19,4 @@ hero_kyle,용사 카일,410000,130,40,3.2,1.0,70|45,1.4,4.5,900,3,54,rare,2,3,ri
 plague_marshal,역병 군단장 모르비스,210000,130,30,2.8,1.4,70|45,1.5,5,680,3,45,rare,2,3,rotten_banner,4,,45,gate:Mushroom,,0.75|0.6,,1:nest*3,,,,
 fallen_apostle,검은 날개의 사도,396000,130,55,3.2,0.8,70|45,1.5,5,900,3,60,rare,2,3,apostle_feather,4,lightning,60,gate:old_temple,,0.75|0.65,,1:lamp*6,,,,10
 old_demon_king,옛 마왕,450000,130,44,2.6,1.4,70|45,1.8,5.5,840,3,57,rare,2,3,rift_shard,4,fire,57,gate:hero_hut:lu,,0.85|0.75,,,,,,
+red_dragon,붉은 별의 용,400000,130,55,2.0,2.2,61|22,2.2,9,900,3,60,rare,2,3,dragon_scale,4,fire,60,gate:Abyss,,0.85|0.75,,,,,,10

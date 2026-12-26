@@ -134,7 +134,7 @@ namespace Game.Core
             foreach (var boss in _bosses)
             {
                 int stacks = boss.Afflictions.BurnStacks;
-                if (boss.IsDead || stacks == 0 || Vec2.Distance(boss.Position, player.Position) > radius + boss.Definition.Radius) continue;
+                if (boss.IsDead || stacks == 0 || Vec2.Distance(boss.Meet(player.Position), player.Position) > radius + boss.Definition.Radius) continue;
                 HitBoss(player, boss, damage * stacks / Afflictions.MaxStacks, critical, tags, cause);
                 Spend(boss.Afflictions, stacks);
                 _events.Add(new SimEvent(SimEventType.Burst, player.Id, amount: cause - 1, position: boss.Position));
@@ -160,9 +160,9 @@ namespace Game.Core
                 .Where(e => !e.IsDead && !e.Away && Vec2.Distance(e.Position, player.Position) <= skill.Range + e.Definition.Radius)
                 .OrderBy(e => Vec2.Distance(e.Position, mark)).ThenBy(e => e.Id).FirstOrDefault();
             var boss = _bosses
-                .Where(b => !b.IsDead && Vec2.Distance(b.Position, player.Position) <= skill.Range + b.Definition.Radius)
+                .Where(b => !b.IsDead && Vec2.Distance(b.Meet(player.Position), player.Position) <= skill.Range + b.Definition.Radius)
                 .OrderBy(b => Vec2.Distance(b.Position, mark)).FirstOrDefault();
-            if (boss != null && (enemy == null || Vec2.Distance(boss.Position, mark) < Vec2.Distance(enemy.Position, mark)))
+            if (boss != null && (enemy == null || Vec2.Distance(boss.Meet(mark), mark) < Vec2.Distance(enemy.Position, mark)))
                 enemy = null;
             else boss = null;
             if (enemy == null && boss == null) return;
@@ -363,7 +363,7 @@ namespace Game.Core
                 }
                 foreach (var boss in _bosses)
                 {
-                    if (boss.IsDead || bird.Struck.Contains(boss.Id) || Vec2.Distance(boss.Position, at) > radius + boss.Definition.Radius) continue;
+                    if (boss.IsDead || bird.Struck.Contains(boss.Id) || Vec2.Distance(boss.Meet(at), at) > radius + boss.Definition.Radius) continue;
                     bird.Struck.Add(boss.Id);
                     HitBoss(owner, boss, bird.Damage, bird.Critical, bird.Tags, bird.Cause);
                 }
@@ -445,7 +445,7 @@ namespace Game.Core
             }
             foreach (var boss in _bosses)
             {
-                if (boss.IsDead || Vec2.Distance(boss.Position, zone.Centre) > radius + boss.Definition.Radius) continue;
+                if (boss.IsDead || Vec2.Distance(boss.Meet(zone.Centre), zone.Centre) > radius + boss.Definition.Radius) continue;
                 HitBoss(owner, boss, zone.Damage, zone.Critical, zone.Tags, zone.Cause);
             }
         }
@@ -462,7 +462,7 @@ namespace Game.Core
             }
             foreach (var boss in _bosses)
             {
-                if (boss.IsDead || DistanceToLine(boss.Position, zone.Centre, end) > radius + boss.Definition.Radius) continue;
+                if (boss.IsDead || DistanceToLine(boss.MeetLine(zone.Centre, end), zone.Centre, end) > radius + boss.Definition.Radius) continue;
                 boss.Afflictions.Stack(1, bite, Ticks(StackSeconds), owner.Id);
             }
             for (int k = 0; k <= 3; k++)
