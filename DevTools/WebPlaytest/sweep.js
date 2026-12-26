@@ -4197,8 +4197,9 @@ async function dragon(browser) {
     const woke = await game.until(t => /:(Approach|Recover|Telegraph|Strike)/.test(state(t)), 20000, game.state);
     check(!!woke, `싸움을 시작한다 (${woke ? state(woke) : '없음'})`);
     let s = await game.state();
-    check(s.arenaForm === 'Crater', `별이 떨어진 구덩이에 들어왔다 (${s.arenaForm})`);
+    check(s.arena === 'Crater', `별이 떨어진 구덩이에 들어왔다 (${s.arena}, ${s.arenaForm})`);
     check(s.dragon.drawn > 0 && s.dragon.parts === '1111111111', `몸이 그려지고 부위 열이 붙어 있다 (${s.dragon.drawn}, ${s.dragon.parts})`);
+    check(s.ui.bossBar[2] > 0 && !overlaps(s.ui.infoLines, s.ui.bossBar), `시각·장소 글이 보스 막대와 겹치지 않는다 (${s.ui.infoLines} / ${s.ui.bossBar})`);
     await quiet();
     await game.send(`heal; clear; goto boss ${id}`);
     await rest(700);
@@ -4306,8 +4307,9 @@ async function hydra(browser) {
     const woke = await game.until(t => /:(Approach|Recover|Telegraph|Strike)/.test(state(t)), 20000, game.state);
     check(!!woke, `싸움을 시작한다 (${woke ? state(woke) : '없음'})`);
     let s = await game.state();
-    check(s.arenaForm === 'Lakebed', `검은 호수의 바닥에 들어왔다 (${s.arenaForm})`);
+    check(s.arena === 'Lakebed', `검은 호수의 바닥에 들어왔다 (${s.arena}, ${s.arenaForm})`);
     check(s.hydra.drawn > 0 && s.hydra.heads === '111', `몸이 그려지고 머리 셋이 붙어 있다 (${s.hydra.drawn}, ${s.hydra.heads})`);
+    check(s.ui.bossBar[2] > 0 && !overlaps(s.ui.infoLines, s.ui.bossBar), `시각·장소 글이 보스 막대와 겹치지 않는다 (${s.ui.infoLines} / ${s.ui.bossBar})`);
     check(s.hydra.bars === 3 && s.hydra.window === 0, `머리 막대가 셋이고 남은 시간은 아직 없다 (${s.hydra.bars}, ${s.hydra.window})`);
     await quiet();
     await game.send(`heal; clear; goto boss ${id}`);
@@ -4358,8 +4360,10 @@ async function hydra(browser) {
       await game.until(t => has(t.bosses, `:Strike:${attack}`), Math.round(telegraph * 1000 / slow) + 3000, game.state);
       let under = false;
       for (let i = 1; i <= (strong ? 5 : 3); i++) {
-        await rest(strong ? 5000 : 2600);
-        under = under || (await game.state()).hydra.under;
+        // It is only under between two holes: watch the whole stretch, not the moment of the picture.
+        const from = Date.now(), stretch = strong ? 5000 : 2600;
+        if (attack === 'hydra_dive' && !under) under = !!(await game.until(t => t.hydra.under, stretch, async () => { await game.send('heal'); return game.state(); }));
+        await rest(Math.max(0, stretch - (Date.now() - from)));
         await shot(`${attack}-hit-${i}`, `${name}: 내지르는 동안 ${i}`);
       }
       if (attack === 'hydra_dive') check(under, `세 구멍: 몸이 물 밑으로 들어간다 (${under})`);
