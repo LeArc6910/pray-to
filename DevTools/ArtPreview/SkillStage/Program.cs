@@ -47,6 +47,7 @@ namespace Game.Client
             Directory.CreateDirectory(folder);
             if (options.ContainsKey("--clips"))
             {
+                if (classId == "druid") Beasts(words.Count > 1 ? words[1].Split(',').ToList() : null, folder);
                 Clips(classId, words.Count > 1 ? words[1].Split(',').ToList() : null, folder);
                 return 0;
             }
@@ -174,6 +175,8 @@ namespace Game.Client
         static readonly System.Reflection.MethodInfo Parries = typeof(World).GetMethod("SamuraiParries", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
         static readonly System.Reflection.FieldInfo Blinded = typeof(World).GetField("_blinded", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
 
+        static readonly System.Reflection.FieldInfo Told = typeof(World).GetField("_events", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+
         World World => _host.World;
 
         public Stage(GameData data, string classId, int width, int height)
@@ -290,6 +293,14 @@ namespace Game.Client
         void Use(string id, Vec2 aim, string next = null)
         {
             var skill = _data.Classes.Skills.First(s => s.Id == id);
+            // (A beast's skill is in its form's slots since the shift: learning anew would end the form.)
+            if (skill.Form > 0 && next == null)
+            {
+                _player.ClearCooldown(skill);
+                _player.Mana = 9999;
+                if (!World.UseSkill(_player.Id, _player.Skills.ToList().IndexOf(skill), aim)) Console.WriteLine($"  {id}: not used");
+                return;
+            }
             // The one skill known alone, so it is in the first slot (or is the ultimate); one used from hiding is learned with the
             // hiding, which forgetting would end.
             if (next != null) World.RestoreSkills(_player, _data.Classes, new[] { (id, 5), (next, 5) });
@@ -307,9 +318,47 @@ namespace Game.Client
         // the hiding outlasts the wait.
         void Hide(string id, Vec2 aim)
         {
+            // Likewise a skill of a druid's form: into the beast first.
+            int form = _data.Classes.Skills.First(s => s.Id == id).Form;
+            if (form > 0)
+            {
+                Use(form == DruidForms.Wolf ? "wolf_form" : "bear_form", aim, id);
+                Play(1.6f, Vec2.Zero, aim, shown: false);
+                return;
+            }
             if (id != UsedHidden) return;
             Use("stealth", aim, id);
             Play(1.6f, Vec2.Zero, aim, shown: false);
+        }
+
+        // What a beast's body does besides its skills: walks and turns, bites, bites on the move, rolls, is hit; and back
+        // to a person, once standing and once on the way.
+        void Beast(string shift, Vec2 right, Vec2 down)
+        {
+            _follows = true;
+            Play(0.7f, right * -1, right * -1);
+            Play(0.7f, right, right);
+            Play(0.5f, down, down);
+            Play(0.5f, down * -1, down * -1);
+            Play(1.6f, Vec2.Zero, right, strike: true);
+            Play(0.8f, new Vec2(0, 1), right, strike: true);
+            Play(0.6f, new Vec2(0, -1), new Vec2(0, -1));
+            Play(0.5f, right, right, roll: true);
+            Play(0.4f, Vec2.Zero, right);
+            ((List<SimEvent>)Told.GetValue(World)).Add(new SimEvent(SimEventType.Hit, _dummies[0].Id, _player.Id, 1));
+            Play(0.6f, Vec2.Zero, right);
+            Again();
+            Play(1.1f, Vec2.Zero, right);
+            Again();
+            Play(0.24f, Vec2.Zero, right);
+            Play(0.9f, right * -1, right * -1);
+
+            void Again()
+            {
+                var skill = _data.Classes.Skills.First(s => s.Id == shift);
+                _player.ClearCooldown(skill);
+                World.UseSkill(_player.Id, _player.Skills.ToList().IndexOf(skill), right);
+            }
         }
 
         public List<Rgba[]> Film(string id)
@@ -349,6 +398,11 @@ namespace Game.Client
                 hold -= 0.42f;
             }
             Play(hold, Vec2.Zero, right);
+            if (id == "wolf_form" || id == "bear_form")
+            {
+                Beast(id, right, down);
+                return _film;
+            }
             if (skill.IsUltimate) return _film;
             // Back in place, and again another way, walking off a quarter of a second after.
             Put(_start);

@@ -9,7 +9,7 @@ namespace Game.Client
     // old treant and a horned dragon, each drawn from the side, the front and the back with two steps. The side is
     // drawn facing right (the view flips it). Every beast wears the druid's leaves — a green mane, a mossy back, a
     // crown of leaves, a green crest — so a shifted druid is never taken for a wild beast or a ranger's wolf.
-    static class DruidFormArt
+    static partial class DruidFormArt
     {
         public const int Steps = 2;
 

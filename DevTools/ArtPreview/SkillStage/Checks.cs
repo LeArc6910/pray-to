@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using Game.Core;
 
 namespace Game.Client
 {
@@ -120,5 +121,48 @@ namespace Game.Client
                 }
             }
         }
+
+        // The druid's beasts: a picture a form, a row a motion, its frames side by side from the side, the front and the back;
+        // the two old steps come first for likeness.
+        static void Beasts(List<string> only, string folder)
+        {
+            const int wide = 76, high = 60, zoom = 2;
+            foreach (var (form, name) in Forms)
+            {
+                int total = 0;
+                foreach (DruidFormArt.Move move in Enum.GetValues(typeof(DruidFormArt.Move)))
+                {
+                    if (move >= DruidFormArt.Move.Claw && !HasSkill(form, move)) continue;
+                    int frames = DruidFormArt.FramesOf(form, move);
+                    total += frames;
+                    Console.WriteLine($"{name} {move}: {frames} frames, {DruidFormArt.SecondsOf(form, move):0.00}s, blow {DruidFormArt.BlowOf(form, move):0.00}");
+                    if (only != null && !only.Contains(name + "_" + move) && !only.Contains(name)) continue;
+                    const int across = 10;
+                    int lines = (frames + 1 + across - 1) / across;
+                    var sheet = new PixelImage(Math.Min(across, frames + 1) * wide * zoom, 3 * lines * high * zoom);
+                    var looks = new[] { Look.Side, Look.Down, Look.Up };
+                    for (int l = 0; l < 3; l++)
+                        for (int f = -1; f < frames; f++)
+                        {
+                            var picture = f < 0 ? DruidFormArt.Canvas(form, looks[l], 0) : DruidFormArt.Picture(form, looks[l], move, f);
+                            int dx = f < 0 ? DruidFormArt.MoveFeetX - DruidFormArt.FeetX : 0, dy = f < 0 ? DruidFormArt.MoveFeetY - DruidFormArt.FeetY : 0;
+                            int left = (f + 1) % across * wide * zoom, top = ((f + 1) / across + l * lines) * high * zoom;
+                            for (int y = 0; y < high * zoom; y++)
+                                for (int x = 0; x < wide * zoom; x++)
+                                {
+                                    int px = x / zoom - dx, py = y / zoom - dy;
+                                    bool there = px >= 0 && py >= 0 && px < picture.Width && py < picture.Height && picture.IsSet(px, py);
+                                    sheet[left + x, top + y] = there ? picture[px, py] : y / zoom == DruidFormArt.MoveFeetY + 1 ? Rgba.Hex("#7A6A58") : Rgba.Hex((f + l) % 2 == 0 ? "#5A6A4A" : "#62724F");
+                                }
+                        }
+                    Png.Save(sheet, Path.Combine(folder, $"beast_{name}_{move}.png"));
+                }
+                Console.WriteLine($"{name}: {total} frames a view");
+            }
+        }
+
+        static readonly (int Form, string Name)[] Forms = { (DruidForms.Wolf, "wolf"), (DruidForms.Bear, "bear"), (DruidForms.Treant, "treant"), (DruidForms.Dragon, "dragon") };
+
+        static bool HasSkill(int form, DruidFormArt.Move move) => new[] { "claw", "pack_howl", "pack_hunt", "maul", "thick_hide" }.Any(s => DruidFormArt.MoveOf(form, s) == move);
     }
 }
