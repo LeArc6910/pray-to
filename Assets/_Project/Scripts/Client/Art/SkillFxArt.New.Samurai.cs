@@ -21,6 +21,8 @@ namespace Game.Client
         // How tall each is for its width.
         public static int SamTall(int kind, int variant, int width)
         {
+            if (kind == SamArmour) return FigurePictures.HeightOf(SamWarriorFile, width);
+            if (kind == SamSwallow && SamPainted) return FigurePictures.HeightOf(SamSwallowFile, width);
             float share = kind == SamWarrior ? (variant == SamHigh ? 1.18f : variant == SamSits ? 0.86f : 0.92f)
                 : kind == SamTree ? 0.76f : kind == SamArc ? 2 : kind == SamLine ? 0.07f : kind == SamRent ? 0.17f
                 : kind == SamWater || kind == SamGuard && variant == 1 ? 0.5f : 1;
@@ -32,13 +34,14 @@ namespace Game.Client
             int kind = frame & ~63, variant = frame & 3, worn = frame >> 2 & 3, tall = SamTall(kind, variant, size);
             bool lit = (frame & 16) != 0, left = (frame & 32) != 0;
             image = kind == SamMoon ? SamuraiMoon(r, size, variant, worn, lit)
+                : kind == SamArmour ? SamuraiArmour(r, size, tall, variant, worn, lit, left)
                 : kind == SamWarrior ? SamuraiWarrior(r, size, tall, variant, worn, lit, left)
                 : kind == SamTree ? SamuraiTree(r, size, tall, variant, worn, left)
                 : kind == SamArc ? SamuraiArc(r, size, variant, worn)
                 : kind == SamLine ? SamuraiLine(r, size, tall, variant, worn)
                 : kind == SamRent ? SamuraiRent(r, size, tall, variant, worn)
                 : kind == SamPetals ? SamuraiPetals(r, size, variant, lit)
-                : kind == SamSwallow ? SamuraiSwallow(r, size, variant, worn)
+                : kind == SamSwallow ? SamPainted ? SamuraiPaintedSwallow(size, tall, variant, worn) : SamuraiSwallow(r, size, variant, worn)
                 : kind == SamGuard ? SamuraiGuard(r, size, tall, worn)
                 : SamuraiWater(r, size, tall, worn);
         }

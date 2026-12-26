@@ -312,7 +312,8 @@ namespace Game.Client
                         float u = U(t, from, from + 0.3f);
                         Put(o, FxShape.Edge, k == 1 ? Pink : Steel, SkillFxArt.Even(110 - 96 * u * u), 1, 0, Waist, 0.25f + 0.6f * u);
                     }
-                    if (In(t, wakes - 0.14f, 1.35f))
+                    // Not over the painted warrior's face: it has the great moon behind it.
+                    if (!SkillFxArt.SamPainted && In(t, wakes - 0.14f, 1.35f))
                     {
                         float u = U(t, wakes - 0.14f, wakes + 0.1f), gone = U(t, 1, 1.35f);
                         Put(o, FxShape.Luna, Steel, 52, 0, 0, 2 + 12 * Out(u), 0.75f * u * (1 - gone), 0, true);
@@ -631,7 +632,11 @@ namespace Game.Client
                 case "no_mind":
                 {
                     // The moon stays up behind, only its rim; what is thought goes up past it.
-                    Put(o, FxShape.Luna, Steel, 44, 8, 0, 13 + ((int)(t * 1.2f) & 1), 0.6f + 0.15f * (float)Math.Sin(t * 2.4f), 0, true);
+                    // With the painted warrior it lies underfoot instead, as a still ring: this runs on the game's clock,
+                    // not the cast's, so a moon behind them would always be over the warrior's face.
+                    float shine = 0.6f + 0.15f * (float)Math.Sin(t * 2.4f);
+                    if (SkillFxArt.SamPainted) Put(o, FxShape.Edge, Steel, 26, 1, 0, 0, shine, 0, true);
+                    else Put(o, FxShape.Luna, Steel, 44, 8, 0, 13 + ((int)(t * 1.2f) & 1), shine, 0, true);
                     for (int k = 0; k < 3; k++)
                     {
                         float phase = Frac(t / 1.3f + k / 3f);

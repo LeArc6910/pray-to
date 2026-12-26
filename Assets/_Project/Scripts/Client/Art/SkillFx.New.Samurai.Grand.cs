@@ -10,7 +10,7 @@ namespace Game.Client
     static partial class SkillFx
     {
         // How far down the great figures behind the samurai are pressed, so none is brighter than the one who stands there.
-        const uint SamShadow = 0x8C96B4, SamDusk = 0xB4BED2;
+        const uint SamShadow = 0x8C96B4, SamDusk = 0xB4BED2, SamPlate = 0xCED4E6;
 
         // ---- the class's great pieces ----
 
@@ -27,6 +27,10 @@ namespace Game.Client
         // A figure or tree standing with its foot at a height.
         static void SamStands(List<FxStamp> o, FxRamp ramp, int kind, int variant, float width, float x, float foot, float alpha, int worn = 0, bool lit = false, bool left = false, uint tint = SamDusk) =>
             Sam(o, ramp, kind, variant, width, x, foot + SkillFxArt.SamTall(kind, variant, SkillFxArt.Wide(width)) / 2f, alpha, 0, true, worn, lit, left, tint);
+
+        // The painted warrior seated behind them, its middle at a height: pressed down, so it is never brighter than they are.
+        static void SamSeated(List<FxStamp> o, float t, int pose, float width, float x, float y, float alpha, int worn, bool lit, uint tint = SamPlate) =>
+            Sam(o, Steel, SkillFxArt.SamArmour, pose, width, x, y, alpha, 0, true, worn, lit, Frac(t * 1.4f) > 0.5f, tint);
 
         // How far gone a thing is, u of the way through its going.
         static int SamWorn(float u) => Math.Clamp((int)(u * 4), 0, 3);
@@ -255,22 +259,37 @@ namespace Game.Client
                     Night(o, Dark, t, 0, 0.06f, 0.85f, 0.4f, 0.6f);
                     if (In(t, 0, 1.2f))
                     {
-                        float u = U(t, 0.02f, 0.2f), gone = U(t, 0.75f, 1.2f);
+                        // Behind the bird, never before it.
+                        float u = SkillFxArt.SamPainted ? U(t, 0.12f, 0.3f) : U(t, 0.02f, 0.2f), gone = U(t, 0.75f, 1.2f);
                         Sam(o, Steel, SkillFxArt.SamMoon, SkillFxArt.SamThin, 136, dx * 50, 10 + dy * 46, 0.9f * u, face + 180, true, SamWorn(gone), false, false, SamDusk);
                     }
                     Aura(o, Dark, 224, dx * 40, Waist + dy * 40, 0.8f * (1 - U(t, 0.4f, 1.1f)), true);
-                    SamCrescent(o, Dark, t, 0, 0.32f, 72, 0, Waist, face + 26, 2);
-                    SamCrescent(o, Steel, t, 0.05f, 0.4f, 80, 0, Waist, face - 14, 0);
+                    SamCrescent(o, Dark, t, 0, 0.32f, 72, 0, Waist, face + 26, 2, SkillFxArt.SamPainted);
+                    SamCrescent(o, Steel, t, 0.05f, SkillFxArt.SamPainted ? 0.26f : 0.4f, 80, 0, Waist, face - 14, 0, SkillFxArt.SamPainted);
                     Tide(o, Dark, t, 0.06f, 0.35f, 0.4f, 2);
-                    if (In(t, 0.08f, 0.7f))
+                    if (SkillFxArt.SamPainted)
+                    {
+                        if (In(t, 0.02f, 0.72f))
+                        {
+                            // It is there with the cut itself: wings swept, one great beat over them, and away along the line.
+                            float u = U(t, 0.02f, 0.72f), far = 6 + 18 * Out(U(u, 0, 0.3f)) + 230 * u * u * u * u;
+                            // Light under it, or its dark wings are lost in the night it makes.
+                            Aura(o, Steel, 224, dx * far, 10 + dy * far, 0.85f * Math.Min(1, u * 8) * (1 - U(u, 0.75f, 1)), true);
+                            int wing = u < 0.1f ? 2 : u < 0.2f ? 1 : u < 0.5f ? 0 : u < 0.62f ? 1 : 2;
+                            for (int k = 2; k >= 0; k--)
+                                Sam(o, k == 0 ? Steel : Dark, SkillFxArt.SamSwallow, wing, 104 + 48 * Out(U(u, 0, 0.5f)), dx * (far - 30 * k * u), 10 + dy * (far - 30 * k * u), k == 0 ? 1 : 0.42f - 0.1f * k, face, true, k == 0 ? SamWorn(u * 1.6f - 0.7f) : 1, false, false, k == 0 ? 0 : SamShadow);
+                        }
+                    }
+                    else if (In(t, 0.08f, 0.7f))
                     {
                         // It opens its wings over them and goes, the wind of it on the floor.
                         float u = U(t, 0.08f, 0.7f), far = 24 + 210 * u * u;
                         for (int k = 2; k >= 0; k--)
                             Sam(o, k == 0 ? Steel : Dark, SkillFxArt.SamSwallow, u < 0.25f ? 2 : u < 0.4f ? 1 : 0, 88 + 56 * Out(u), dx * (far - 26 * k * u), 10 + dy * (far - 26 * k * u), (k == 0 ? 0.95f : 0.45f - 0.1f * k) * (1 - 0.4f * u), face, k > 0, k == 0 ? SamWorn(u * 1.3f - 0.4f) : 1);
                     }
-                    Surge(o, Steel, t, 0.08f, 0.6f, 128, 0, 0, true, 0.9f);
-                    Roller(o, FxRamp.Dust, 7, t, 0.1f, 0.6f, 26, 110, 64, seed, 0, -2, 0.6f);
+                    // The wind of it: with the painted bird, only when it has gone.
+                    Surge(o, Steel, t, SkillFxArt.SamPainted ? 0.4f : 0.08f, 0.6f, 128, 0, 0, true, 0.9f);
+                    if (!SkillFxArt.SamPainted) Roller(o, FxRamp.Dust, 7, t, 0.1f, 0.6f, 26, 110, 64, seed, 0, -2, 0.6f);
                     Quake(o, t, 0.08f, 0.2f);
                     SamStroke(o, Steel, t, click, 0.08f, 0.3f, 320, dx * 50, Waist + dy * 50, face);
                     Tide(o, Pink, t, click, 0.4f, 0.35f);
@@ -289,7 +308,14 @@ namespace Game.Client
                     {
                         float up = Out(U(t, 0, 0.14f)), gone = U(t, 0.86f, 1.3f);
                         Aura(o, Dark, 208, -dx * 10, 34, 0.9f * up * (1 - gone), true);
-                        SamStands(o, Steel, SkillFxArt.SamWarrior, t < 0.02f || t > click - 0.06f ? SkillFxArt.SamWaits : t < 0.2f ? SkillFxArt.SamHigh : SkillFxArt.SamDrawn, 112, -dx * 26, -22 + 8 * up, 0.95f * up, SamWorn(gone), t > click, left);
+                        if (SkillFxArt.SamPainted)
+                        {
+                            // A sweep and a lift to each of the three; on the click the blade lies across the knees again.
+                            int beat = t < 0.02f || t > click - 0.03f ? SkillFxArt.SamRests : t < 0.06f ? SkillFxArt.SamLifts : t < 0.1f ? SkillFxArt.SamSweeps : t < 0.15f ? SkillFxArt.SamDrawsBack : t < 0.19f ? SkillFxArt.SamSweeps
+                                : t < click - 0.09f ? SkillFxArt.SamLifts : SkillFxArt.SamSweeps;
+                            SamSeated(o, t, beat, 208, -dx * 14, 2 + 6 * up, 0.55f + 0.45f * up, SamWorn(gone), t > 0.02f);
+                        }
+                        else SamStands(o, Steel, SkillFxArt.SamWarrior, t < 0.02f || t > click - 0.06f ? SkillFxArt.SamWaits : t < 0.2f ? SkillFxArt.SamHigh : SkillFxArt.SamDrawn, 112, -dx * 26, -22 + 8 * up, 0.95f * up, SamWorn(gone), t > click, left);
                     }
                     for (int k = 0; k < 3; k++)
                     {
@@ -320,9 +346,11 @@ namespace Game.Client
                     if (In(t, 0, ends))
                     {
                         Aura(o, Dark, 240, 0, 26, 0.9f * up * (1 - gone), true);
-                        if (t > wakes) Aura(o, Steel, 176 + 16 * Out(U(t, wakes, 1)), 0, 26, 0.55f * (1 - U(t, wakes, 1.2f)), true);
-                        Sam(o, Steel, SkillFxArt.SamMoon, SkillFxArt.SamWhole, 128 + 16 * Out(U(t, wakes, wakes + 0.2f)), 0, 12 + 14 * up, 0.95f * up, 0, true, SamWorn(gone), t > wakes, false, t > wakes ? 0 : SamShadow);
-                        SamStands(o, Dark, SkillFxArt.SamWarrior, SkillFxArt.SamSits, 104, 0, -8, 0.95f * up, SamWorn(gone * 1.4f), t > wakes, left);
+                        if (t > wakes && !SkillFxArt.SamPainted) Aura(o, Steel, 176 + 16 * Out(U(t, wakes, 1)), 0, 26, 0.55f * (1 - U(t, wakes, 1.2f)), true);
+                        Sam(o, Steel, SkillFxArt.SamMoon, SkillFxArt.SamWhole, 128 + 16 * Out(U(t, wakes, wakes + 0.2f)), 0, 12 + 14 * up, 0.95f * up, 0, true, SamWorn(gone), t > wakes, false, SkillFxArt.SamPainted ? t > wakes ? SamDusk : SamShadow : t > wakes ? 0 : SamShadow);
+                        // It sits as they do, and wakes when they do.
+                        if (SkillFxArt.SamPainted) SamSeated(o, t, SkillFxArt.SamRests, 208, 0, 2 + 6 * up, 0.5f + 0.5f * up, SamWorn(gone * 1.4f), t > wakes, t > wakes ? SamPlate : SamShadow);
+                        else SamStands(o, Dark, SkillFxArt.SamWarrior, SkillFxArt.SamSits, 104, 0, -8, 0.95f * up, SamWorn(gone * 1.4f), t > wakes, left);
                     }
                     if (In(t, 0, wakes))
                     {
@@ -379,8 +407,13 @@ namespace Game.Client
                         float off = k * apart, slip = k * apart * 0.8f;
                         Sam(o, Steel, SkillFxArt.SamMoon, k > 0 ? SkillFxArt.SamUpper : SkillFxArt.SamLower, 176, mx - Sin(cut) * off + Cos(cut) * slip, my + Cos(cut) * off + Sin(cut) * slip, 1, cut + k * 5 * U(t, Slides, Breaks), true, SamWorn(gone), true);
                     }
+                if (SkillFxArt.SamPainted)
+                {
+                    int blade = t < Drawn - 0.03f || t > Opens - 0.03f ? SkillFxArt.SamRests : t < Drawn ? SkillFxArt.SamSweeps : t < Drawn + 0.08f ? SkillFxArt.SamDrawsBack : t < Opens - 0.09f ? SkillFxArt.SamLifts : SkillFxArt.SamSweeps;
+                    SamSeated(o, t, blade, 256, -dx * 20, 10, 0.5f + 0.5f * up, SamWorn(gone * 1.2f), t > Drawn, hush > 0 ? SamDusk : SamPlate);
+                }
                 int pose = t < Drawn ? SkillFxArt.SamWaits : t < Opens - 0.07f ? SkillFxArt.SamDrawn : SkillFxArt.SamWaits;
-                SamStands(o, Dark, SkillFxArt.SamWarrior, pose, 120, -dx * 30, -18, up, SamWorn(gone * 1.2f), t > Opens - 0.07f, left, hush > 0 ? SamShadow : SamDusk);
+                if (!SkillFxArt.SamPainted) SamStands(o, Dark, SkillFxArt.SamWarrior, pose, 120, -dx * 30, -18, up, SamWorn(gone * 1.2f), t > Opens - 0.07f, left, hush > 0 ? SamShadow : SamDusk);
             }
 
             // The draw.
