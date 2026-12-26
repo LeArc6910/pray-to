@@ -7889,10 +7889,13 @@ async function firstRun(browser, profile, hourLong) {
   await game.wait(500);
   await game.shot('class-pick', '클래스 고르기 목록(고르기 전)');
   // The role band over the cards (the class overhaul, Docs/ClassW0.md W0a): [전체] and one a role the cards have.
-  check(await game.press('탱 1'), '클래스 카드 위에 역할 띠([전체]·[탱 1]·[딜 3]·[제어 1])가 있다');
+  // (The count on it is read, not written here: it grew from 1 to 3 as classes were added, 2026-12-26.)
+  const tankChip = (await game.buttons()).find(b => b.shown && /^탱 \d+$/.test(b.label));
+  const tankCards = tankChip ? Number(tankChip.label.split(' ')[1]) : -1;
+  check(tankChip && (await game.press(tankChip.label)), `클래스 카드 위에 역할 띠([전체]·[탱 ${tankCards}]·…)가 있다`);
   await game.wait(400);
   const tanks = (await game.find('고르기')).length;
-  check(tanks === 1, `[탱 1]을 누르면 탱 카드(기사) 하나만 남는다 (${tanks})`);
+  check(tanks === tankCards, `[탱]을 누르면 탱 카드 ${tankCards}개만 남는다 (${tanks})`);
   await game.shot('class-roles', '역할 띠로 거른 클래스 카드(탱)');
   await game.press('전체');
   await game.wait(400);
@@ -8110,12 +8113,22 @@ async function firstRun(browser, profile, hourLong) {
   if (!hourLong) {
     // A second class at level 25 (the class overhaul, Docs/ClassW0.md; 10 before): the slot opens, the banner says so,
     // and the skills page offers the other classes again, free. Two is the most.
-    await game.send('xp 8100');
+    // In parts: a snapshot carries 14 events at most (WorldHost.MaxEventsPerSnapshot), so 23 levels at once lose the
+    // last ones and the banner stops at 16 (2026-12-26). A player goes up one at a time.
+    for (let part = 0; part < 9; part++) {
+      await game.send('xp 900');
+      await game.wait(300);
+    }
     // A long banner wraps over lines (Ui.Wrap), so the words may come with a line break between them.
-    const up = await game.until(t => /클래스를\s*하나\s*더\s*고를\s*수\s*있다/.test(t), 8000, game.allText);
-    check(!!up, '레벨 25가 되면 "클래스를 하나 더 고를 수 있다" 알림');
+    // Read off the banner itself, every one that came kept for the report.
+    const banners = new Set();
+    const up = await game.until(t => {
+      if (t.banner) banners.add(t.banner);
+      return /클래스를\s*하나\s*더\s*고를\s*수\s*있다/.test(t.banner || '');
+    }, 15000, () => game.texts());
+    check(!!up, `레벨 25가 되면 "클래스를 하나 더 고를 수 있다" 알림 (${[...banners].join(' / ') || '배너 없음'})`);
     await bagTab(game, '스킬');
-    check(await game.press('고르기', /^화염 마법사:/), '레벨 25에는 [스킬] 탭에 다시 [고르기]가 있다');
+    check(await game.press('고르기', /^화염술사:/), '레벨 25에는 [스킬] 탭에 다시 [고르기]가 있다');
     const two = await game.until(i => i.classes === 'warrior,fire_mage', 4000, game.inventory);
     check(!!two, `둘째 클래스를 금화 없이 고른다 (${(await game.inventory()).classes})`);
     check(/클래스 2\/2/.test(await game.allText()) && (await game.find('고르기')).length === 0, '고른 뒤에는 "클래스 2/2"이고 [고르기]가 없다(둘까지)');
@@ -8251,6 +8264,7 @@ async function firstRun(browser, profile, hourLong) {
     let rolls = 0;
     let rolledAt = 0;
     let swings = 0;
+    let wakes = 0;
     let closest = Infinity;
     let lowest = Infinity;
     await slot(1);
@@ -8266,6 +8280,16 @@ async function firstRun(browser, profile, hourLong) {
         continue;
       }
       if (s.health < s.maxHealth * 0.5) await drink();
+      // Asleep: onto the four plates round it, as the story's second step and the arena's own line ("발판 밟기 1/4") say.
+      if (/cave_warden:[^ ]*:Dormant/.test(s.bosses || '') && s.bossAt) {
+        for (let n = 1; n <= 4; n++) {
+          await game.send(`goto gimmick ${n}`);
+          await game.wait(700);
+        }
+        const woke = await game.until(t => t.dead || !/cave_warden:[^ ]*:Dormant/.test(t.bosses || ''), 4000);
+        wakes += woke && !woke.dead ? 1 : 0;
+        continue;
+      }
       // A warning on the floor underfoot: out of it first, as the goal's hint says, the way the screen shows clear
       // (the nearest safe spot, diagonals too).
       const away = offset(s.danger);
@@ -8318,7 +8342,7 @@ async function firstRun(browser, profile, hourLong) {
     }
     await gather(5);
     const fought = await game.state();
-    note(`- 동굴 수호자: ${Math.round((Date.now() - wardenAt) / 1000)}초, 쓰러짐 ${falls}번, 피하기 ${dodges}번(구르기 ${rolls}번), 휘두름 ${swings}번, 가장 가까이 ${closest.toFixed(1)}칸, 가장 낮은 체력 ${lowest}, 레벨 ${fought.level}, 무기 ${fought.weapon} (${fought.bosses.split(' ').find(b => b.startsWith('cave_warden')) || ''})`);
+    note(`- 동굴 수호자: ${Math.round((Date.now() - wardenAt) / 1000)}초, 발판으로 깨움 ${wakes}번, 쓰러짐 ${falls}번, 피하기 ${dodges}번(구르기 ${rolls}번), 휘두름 ${swings}번, 가장 가까이 ${closest.toFixed(1)}칸, 가장 낮은 체력 ${lowest}, 레벨 ${fought.level}, 무기 ${fought.weapon} (${fought.bosses.split(' ').find(b => b.startsWith('cave_warden')) || ''})`);
     await game.shot('hour-warden', '동굴 수호자와 싸운 뒤');
     // Since the difficulty rework (2026-11-26, Docs/Difficulty.md: a band-geared player loses ~40% a hit to the warden),
     // this bot, asking the game one step at a time and slower to dodge than a person, may not finish it in 15 minutes;
@@ -8439,7 +8463,12 @@ async function firstRun(browser, profile, hourLong) {
     await taken('near Furnace', '화로로 갈 때');
     const cooked = await craft('생선 구이');
     note(`- 요리: 생선 구이 ${cooked ? '만듦' : '못 만듦'} (송사리 ${count(await inv(), 'cave_minnow')}, 생선 구이 ${count(await inv(), 'grilled_fish')})`);
-    await passed(at('cook'), '요리 하나 만들기');
+    if (!(await passed(at('cook'), '요리 하나 만들기'))) {
+      // Recorded as failed; moved on, or every goal after it would read as failed too.
+      await game.send('guide merchant');
+      await game.wait(800);
+      note('  - 요리를 못 해 안내를 상인 목표로 넘긴다(guide merchant)');
+    }
 
     // Ten coins: what the merchant buys of the bag (fish, ore, mushrooms), at the stall near the spawn.
     await taken('near MerchantStall', '상인 노점으로 갈 때');
@@ -8510,7 +8539,11 @@ async function firstRun(browser, profile, hourLong) {
     if (!handed) await game.shot('hour-request', '건네지 못한 [부탁]');
     await closeBag(game);
     note(`- 부탁 건네기: ${handed ? '누름' : '못 누름'} (지금: ${(await requestLine()) || '목표 목록에서 사라짐'})`);
-    await passed(at('request'), '부탁 하나 들어주기');
+    if (!(await passed(at('request'), '부탁 하나 들어주기'))) {
+      await game.send('guide life_mining');
+      await game.wait(800);
+      note('  - 부탁을 못 들어줘 안내를 채굴 기술 목표로 넘긴다(guide life_mining)');
+    }
 
     // Mining skill 2, from all the walls dug so far and more.
     // Level 2 is 100 mining experience, a wall each (ore two), so it can take some minutes after the copper.
