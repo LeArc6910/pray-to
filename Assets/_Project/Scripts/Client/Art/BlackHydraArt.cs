@@ -12,6 +12,8 @@ namespace Game.Client
         public float Grown0, Grown1, Grown2;
         // How far the water has come up each throat, 0 to 1.
         public float Water0, Water1, Water2;
+        // How far the lids are down over each head's eyes, 0 to 1.
+        public float Lid0, Lid1, Lid2;
         // How angry it is: its marks burn brighter in the later phases.
         public float Glow;
         // It is in the water: nothing of it under the ground is drawn.
@@ -19,6 +21,7 @@ namespace Game.Client
         public bool Has(int head) => (Gone >> head & 1) != 0;
         public float Grown(int head) => head == 0 ? Grown0 : head == 1 ? Grown1 : Grown2;
         public float Water(int head) => head == 0 ? Water0 : head == 1 ? Water1 : Water2;
+        public float Lid(int head) => head == 0 ? Lid0 : head == 1 ? Lid1 : Lid2;
         public static HydraLook Whole => new HydraLook { Grown0 = 1, Grown1 = 1, Grown2 = 1 };
     }
 
@@ -158,6 +161,41 @@ namespace Game.Client
             Easel.Begin(yaw, look);
             Build(Easel, pose);
             Easel.End(into, white);
+            return into;
+        }
+
+        // One neck that has come up by itself, out of a hole of water (HydraMotion.Riser). Its middle is where it comes out of it.
+        public const int RiserWidth = 160, RiserHeight = 192, RiserFloor = 40;
+        static readonly Canvas RiserEasel = new Canvas(RiserWidth, RiserHeight, RiserFloor);
+        static readonly HydraPose RiserPose = HydraPose.Stand();
+        // How each holds itself out there: ahead, up, which way its nose points, how its neck bows.
+        static readonly float[,] RiserRest = { { 2.2f, 5.2f, -10, 0.7f }, { 1.4f, 6.3f, -18, -1.4f }, { 1.9f, 4.5f, -14, 0.4f } };
+
+        // The head's neck, up 0 (all of it under water) to 1, looking so (radians), its jaws open so (degrees), its throat full so (0 to 1).
+        public static PixelImage DrawRiser(int head, float up, float yaw, float jaw, float water, PixelImage into = null)
+        {
+            into = into ?? new PixelImage(RiserWidth, RiserHeight);
+            into.Wipe();
+            if (up <= 0.001f) return into;
+            var look = HydraLook.Whole;
+            look.Sunk = true;
+            if (head == 0) look.Water0 = water;
+            else if (head == 1) look.Water1 = water;
+            else look.Water2 = water;
+            var pose = RiserPose;
+            float down = (1 - up) * (RiserRest[head, 1] + 2.2f), drawn = 1 - up;
+            // It comes up nose first and bends over once it is out.
+            pose[HydraJoint.HeadAhead, head] = RiserRest[head, 0] * (0.25f + 0.75f * up) + 0.006f * jaw;
+            pose[HydraJoint.HeadSide, head] = 0;
+            pose[HydraJoint.HeadUp, head] = RiserRest[head, 1] - down;
+            pose[HydraJoint.HeadPitch, head] = RiserRest[head, 2] + 70 * MathF.Min(1, drawn * 1.6f) + jaw * 0.12f;
+            pose[HydraJoint.HeadYaw, head] = 0;
+            pose[HydraJoint.HeadRoll, head] = 0;
+            pose[HydraJoint.Jaw, head] = jaw;
+            pose[HydraJoint.Bow, head] = RiserRest[head, 3] * up;
+            RiserEasel.Begin(yaw, look);
+            Neck(RiserEasel, pose, head, new Bone3(-0.5f, 0, -1.9f - down * 0.4f), new Bone3(-0.25f, 0, 1), default);
+            RiserEasel.End(into, false);
             return into;
         }
     }
