@@ -408,16 +408,6 @@ namespace Game.Client
                     if (In(t, hit, hit + 0.12f)) Put(o, FxShape.Glint, Gold, t < hit + 0.05f ? 15 : 11, 2, 0, 2);
                     WarriorHex(o, Gold, t, hit, 0.55f, R, 3, 0, 0, true, 0.3f);
                     FxLayers.Splits(o, Gold, 6, t, hit, 1.35f, R, seed);
-                    // Six slabs of the floor thrown on edge, standing a moment, and going back down.
-                    for (int i = 0; i < 6; i++)
-                    {
-                        float a = i * 60 + 30, at = slabs + 0.018f * i;
-                        if (!In(t, at, 0.94f)) continue;
-                        float up = Out(U(t, at, at + 0.07f)) * (1 - U(t, 0.78f, 0.94f)), x = Cos(a) * R * 0.72f, y = Sin(a) * R * 0.72f * WarriorLie;
-                        Put(o, FxShape.Shadow, FxRamp.Smoke, 14, 0, x, y - 1, 0.6f * up, 0, true);
-                        for (int k = -1; k <= 1; k++)
-                            Put(o, FxShape.Shard, k == 0 ? Steel : FxRamp.Dust, k == 0 ? 13 : 9, 2, x + k * 5, y - 4 + (k == 0 ? 11 : 7) * up, up > 0.1f ? 1 : 0, 90 - k * 16 - Cos(a) * 14);
-                    }
                     FxLayers.Rubble(o, FxRamp.Dust, 6, t, hit, R * 0.75f, seed);
                     WarriorDust(o, 7, t, hit, R * 0.9f, seed + 2, 0, 0, 9);
                     WarriorDust(o, 5, t, 0.8f, R * 0.8f, seed + 6);

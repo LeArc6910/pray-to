@@ -33,15 +33,16 @@ namespace Game.Client
             if (!In(t, at, last)) return;
             float u = U(t, at, at + up), v = U(t, until, last);
             int sunk = u < 1 ? (int)(7.9f * (1 - u) * (1 - u)) : sinks ? (int)(8 * v) : 0;
+            bool slab = kind >= SkillFxArt.WarSlab && kind < SkillFxArt.WarCleave;
             float jolt = In(t, at + up, at + up + 0.05f) ? 3 : 0;
             WarStand(o, ramp, kind, width, x, foot + jolt, alpha * (sinks ? 1 : 1 - 0.5f * v), sinks ? 0 : v <= 0 ? 0 : 1 + (int)(2.9f * v), sunk);
             // Broken floor is darker than the dust it throws up, so what stands before it is seen.
-            if (kind >= SkillFxArt.WarSlab && kind < SkillFxArt.WarCleave) Shaded(o, 0xB8A48Cu);
+            if (slab) Shaded(o, 0xB8A48Cu);
             // The dust it stands up in hides its foot.
             if (In(t, at, at + 0.5f))
             {
                 float w = U(t, at, at + 0.5f);
-                for (int i = -1; i <= 1; i += 2) Bank(o, FxRamp.Dust, width * (0.5f + 0.3f * Out(w)), x + i * width * (0.2f + 0.3f * Out(w)), foot + 2 + 5 * w, seed + i, (int)(w * 4), 0.85f * (1 - 0.6f * w), true);
+                for (int i = -1; i <= (slab ? -1 : 1); i += 2) Bank(o, FxRamp.Dust, width * (slab ? 0.4f : 0) + width * (0.5f + 0.3f * Out(w)), x + (slab ? 0 : i * width * (0.2f + 0.3f * Out(w))), foot + 2 + 5 * w, seed + i, (int)(w * 4), 0.85f * (1 - 0.6f * w), true);
             }
         }
 
