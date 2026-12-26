@@ -13,9 +13,9 @@ namespace Game.Client
         {
             switch (program)
             {
-                case FxProgram.Cast: life = FireMageCast(skill, c, t, o); break;
-                case FxProgram.Hit: life = FireMageHit(skill, c, t, o); break;
-                case FxProgram.Shot: life = FireMageShot(skill, c, t, o); break;
+                case FxProgram.Cast: FireMageGrand(skill, c, t, o); life = FireMageCast(skill, c, t, o); break;
+                case FxProgram.Hit: FireMageGrandHit(skill, c, t, o); life = FireMageHit(skill, c, t, o); break;
+                case FxProgram.Shot: FireMageGrandShot(skill, c, t, o); life = FireMageShot(skill, c, t, o); break;
                 case FxProgram.Loop: life = FireMageLoop(skill, c, t, o); break;
             }
         }
@@ -324,7 +324,7 @@ namespace Game.Client
                         FireMageLick(o, 15 * (1 - u * u), i + (int)(t * 18), Cos(a) * r, 5 + Sin(a) * r, a);
                         Put(o, FxShape.Edge, FxRamp.Gold, SkillFxArt.Even(6 + 12 * Out(u)), 1, Cos(a) * 19, 5 + Sin(a) * 19, 1 - u);
                     }
-                    FxLayers.Embers(o, FxRamp.Fire, 12, t, 0.04f, 34, seed, 0, 5, 120, face);
+                    FxLayers.Embers(o, FxRamp.Fire, 9, t, 0.04f, 34, seed, 0, 5, 120, face);
                     FireMageMotes(o, 7, t, 0.12f, 0.75f, 16, 18, seed, dx * 12, 5 + dy * 12);
                     if (t < 0.36f) FxLayers.Light(o, FxRamp.Fire, 42, 0.9f * (1 - t / 0.36f), dx * 14, 5 + dy * 14);
                     return 0.78f;
@@ -474,15 +474,14 @@ namespace Game.Client
 
         // ---- meteor shower ----
 
-        // The sky over the caster: the light goes, a pillar of fire goes up and opens the clouds, they turn red round
-        // the hole while the stones fall (each its own effect, the hits), and at the end the hole closes in sparks.
+        // The sky over the caster: a pillar of fire goes up into the clouds, and sparks come
+        // down while the stones fall (each its own effect, the hits). The sky itself is the great layer's.
         static float FireMageShowerCast(in FxContext c, float t, List<FxStamp> o)
         {
-            const float shot = 0.1f, opens = 0.34f, shuts = 3.5f, over = 4.3f;
+            const float shot = 0.1f, opens = 0.34f, over = 4.2f;
             float dx = (float)Math.Cos(c.Dir), dy = (float)Math.Sin(c.Dir), face = c.Dir * Deg;
             int seed = c.Seed;
             var stone = FireMageHand("shower", c, HeroArt.FireMageHold.Both);
-            Darken(o, FxRamp.Fire, t, 0, 0.2f, shuts, 0.8f, 128, 0.72f, dx * 44, 10 + dy * 44);
             // Coiled over it, then let go upward.
             if (t < shot)
                 for (int i = 0; i < 9; i++)
@@ -505,43 +504,14 @@ namespace Game.Client
             FireMageCurl(o, 14, t, shot, 0.5f, 8, 38, 210, 17, seed, 0, 0);
             FxLayers.Shock(o, FxRamp.Fire, t, shot, 40, 0, -2, 0.4f, true);
             FxLayers.Embers(o, FxRamp.Fire, 10, t, shot, 40, seed, 0, Body);
-            // The hole in the clouds: smoke going round, lit from inside, tongues on its rim.
-            float cx = dx * 30, cy = 78 + dy * 14;
-            if (In(t, opens, over))
-            {
-                float grown = Out(U(t, opens, opens + 0.4f)), left = 1 - U(t, shuts, over), wide = (46 + 14 * grown) * (0.4f + 0.6f * grown);
-                float spread = 1 + 0.35f * U(t, shuts, over);
-                for (int i = 0; i < 16; i++)
-                {
-                    float a = i * 22.5f + t * 34, puff = Rnd(seed, i, 414);
-                    Put(o, FxShape.Plume, FxRamp.Smoke, SkillFxArt.Even((20 + 12 * puff) * (0.5f + 0.5f * grown)), left < 0.35f ? 4 : left < 0.7f ? 3 : 1 + (i & 1), cx + Cos(a) * wide * spread, cy + Sin(a) * wide * 0.34f * spread, 0.72f * left, 0);
-                }
-                for (int i = 0; i < 14; i++)
-                {
-                    float a = i * 25.7f + t * 62;
-                    FireMageLick(o, (12 + 7 * Rnd(seed, i, 415)) * grown * left, i + (int)(t * 12), cx + Cos(a) * wide * 0.8f, cy + Sin(a) * wide * 0.27f, a - 70, Sin(a) > 0 ? 0.75f : 1);
-                }
-            }
-            // Far off stones, small and dim, going by behind the near ones.
-            if (In(t, opens + 0.1f, shuts))
-                for (int i = 0; i < 7; i++)
-                {
-                    float beat = t * 1.5f + i / 7f, k = Frac(beat);
-                    int turn = (int)beat * 7 + i;
-                    float x = cx + (Rnd(seed, turn, 416) - 0.5f) * 170 + 30 * (1 - k), y = cy - 6 - 74 * k * k + (Rnd(seed, turn, 417) - 0.5f) * 40;
-                    float alpha = 0.75f * (float)Math.Sin(Math.PI * k);
-                    Put(o, FxShape.Streak, FxRamp.Fire, 14 + 2 * (i % 3), 1 + (i & 1), x, y, alpha, -112);
-                    Put(o, FxShape.Dot, FxRamp.Gold, 2, 3, x - 3, y - 7, alpha);
-                }
             // Cinders coming down everywhere, and the last of it.
             if (In(t, 0.5f, over))
-                for (int i = 0; i < 26; i++)
+                for (int i = 0; i < 14; i++)
                 {
                     float beat = t * (0.5f + 0.2f * Rnd(seed, i, 418)) + Rnd(seed, i, 419), k = Frac(beat);
                     float x = dx * 44 + (Rnd(seed, i + 30 * (int)beat, 420) - 0.5f) * 220 + (float)Math.Sin(k * 7 + i) * 4, y = dy * 44 + 90 - 120 * k + (Rnd(seed, i + 30 * (int)beat, 421) - 0.5f) * 70;
                     Put(o, FxShape.Ember, FxRamp.Fire, 3, k < 0.6f ? 0 : 1, x, y, (1 - k) * 0.9f * U(over - t, 0, 0.6f) * U(t, 0.5f, 0.9f), -100);
                 }
-            if (In(t, shuts, over)) FireMageCurl(o, 14, t, shuts, over - shuts, 30, 84, 90, 15, seed + 5, cx, cy);
             if (t < 0.7f) FxLayers.Light(o, FxRamp.Fire, 74, 1 - U(t, 0.2f, 0.7f), 0, Body);
             if (In(t, opens, over)) FxLayers.Light(o, FxRamp.Fire, 96, (0.5f + 0.12f * (float)Math.Sin(t * 9)) * U(over - t, 0, 0.8f), dx * 50, dy * 50);
             return over;
@@ -583,53 +553,6 @@ namespace Game.Client
 
         // ---- the phoenix ----
 
-        // A bird of fire seen from above, flying some way: a hot body, a crested head, two wings of long tongues swept
-        // back and beating, and a tail of three streaming plumes. open is how far its wings are out.
-        static void FireMageBird(List<FxStamp> o, float t, float x, float y, float face, float scale, float open, float alpha = 1)
-        {
-            float fx = Cos(face), fy = Sin(face);
-            (float X, float Y) At(float ahead, float side) => (x + (fx * ahead - fy * side) * scale, y + (fy * ahead + fx * side) * scale);
-            int flick = (int)(t * 18);
-            for (int plume = -1; plume <= 1; plume++)
-                for (int i = 4; i >= 0; i--)
-                {
-                    float wave = (float)Math.Sin(t * 17 - i * 0.9f + plume) * (1 + i * 1.3f);
-                    var at = At(-9 - i * 8.5f, plume * (3 + i * 3.2f) + wave);
-                    FireMageLick(o, (17 - 2.4f * i) * scale, flick + i + plume, at.X, at.Y, face + 180 + plume * 14 + wave * 2, alpha * (1 - 0.13f * i), i == 4 ? FxRamp.Gold : FxRamp.Fire);
-                }
-            float beat = (float)Math.Sin(t * 15), span = open * (0.86f + 0.14f * beat);
-            for (int side = -1; side <= 1; side += 2)
-            {
-                // The feathers, the longest near the end, then the arm over their roots.
-                for (int i = 7; i >= 0; i--)
-                {
-                    float k = i / 7f, throwX = (6 + 34 * k) * span, back = 3 - 3 * (float)Math.Sin(k * Math.PI) * 2.6f + 9 * k * k + (1 - span) * 12 * k;
-                    var at = At(4 - back, side * throwX);
-                    FireMageLick(o, (12 + 15 * (float)Math.Sin(0.5f + k * 2.1f)) * scale, flick + i * 2 + side, at.X, at.Y, face + 180 - side * (8 + 52 * k * k), alpha);
-                }
-                for (int i = 0; i < 5; i++)
-                {
-                    float k = i / 4f, throwX = (4 + 31 * k) * span, back = -7.8f * (float)Math.Sin(k * Math.PI) + 9 * k * k + (1 - span) * 12 * k;
-                    var at = At(5 - back, side * throwX);
-                    Put(o, FxShape.Lump, i < 4 ? FxRamp.Gold : FxRamp.Fire, Math.Max(4, SkillFxArt.Even((9 - 1.2f * i) * scale)), (i < 2 ? 0 : 1) * 4 + (flick + i & 3), at.X, at.Y, alpha);
-                }
-            }
-            for (int i = 0; i < 3; i++)
-            {
-                var at = At(-6 + 7 * i, 0);
-                Put(o, FxShape.Lump, i == 0 ? FxRamp.Fire : FxRamp.Gold, SkillFxArt.Even((12 - i) * scale), (i == 0 ? 1 : 0) * 4 + (flick + i & 3), at.X, at.Y, alpha);
-            }
-            for (int i = -1; i <= 1; i++)
-            {
-                var at = At(12, i * 2);
-                FireMageLick(o, 9 * scale, flick + i + 1, at.X, at.Y, face + 180 + i * 42, alpha, FxRamp.Gold);
-            }
-            var head = At(14, 0);
-            Put(o, FxShape.Lump, FxRamp.Gold, SkillFxArt.Even(8 * scale), flick & 3, head.X, head.Y, alpha);
-            var bill = At(20, 0);
-            Put(o, FxShape.Shard, FxRamp.Gold, SkillFxArt.Even(8 * scale), 0, bill.X, bill.Y, alpha, face);
-        }
-
         // Out of the breast, down the whole path and back in one beat of the host's (1.2 s), the path standing in flame
         // behind it. Taken back in, it opens as wings on the mage's own shoulders; then the path burns out from its far end.
         static float FireMagePhoenixCast(in FxContext c, float t, List<FxStamp> o)
@@ -637,7 +560,6 @@ namespace Game.Client
             const float turns = 0.6f, home = 1.2f, over = 4.35f;
             float reach = c.Length > 1 ? c.Length : 192, dx = (float)Math.Cos(c.Dir), dy = (float)Math.Sin(c.Dir), face = c.Dir * Deg;
             int seed = c.Seed;
-            Darken(o, FxRamp.Fire, t, 0, 0.16f, 2.4f, 1.2f, 112, 0.6f, dx * 40, dy * 40);
             // The floor under the path: a long bed of coals, laid as it goes over.
             float laid = reach * U(t, 0.03f, turns);
             if (laid > 8 && t < over)
@@ -677,25 +599,10 @@ namespace Game.Client
                 // It banks about at the far end, wings half folded, the turn as wide as it is long.
                 float bank = U(t, turns - 0.09f, turns + 0.09f), turn = bank * bank * (3 - 2 * bank);
                 float wide = (float)Math.Sin(Math.PI * turn) * 13, x = dx * reach * along - dy * wide, y = dy * reach * along + dx * wide + Body;
-                FireMageBird(o, t, x, y, face + 180 * turn, 0.55f + 0.5f * Out(U(t, 0, 0.16f)), (0.45f + 0.55f * U(t, 0, 0.14f)) * (1 - 0.45f * (float)Math.Sin(Math.PI * turn)) * (1 - 0.5f * U(t, home - 0.08f, home)));
                 FxLayers.Light(o, FxRamp.Fire, 58, 0.95f, x, y);
             }
             // Where it turned the path flares.
             if (In(t, turns - 0.02f, turns + 0.5f)) FireMageCurl(o, 10, t, turns - 0.02f, 0.46f, 6, 30, -190, 17, seed + 1, dx * reach, dy * reach);
-            // Home: wings on the mage's back (behind the body), up, held, and let go in burning feathers.
-            if (In(t, home - 0.02f, 2.3f))
-            {
-                float u = Out(U(t, home - 0.02f, home + 0.16f)), gone = U(t, 1.75f, 2.3f), beat = (float)Math.Sin((t - home) * 7) * 6 * (1 - gone);
-                float x = c.AwayX, y = c.AwayY + 11;
-                for (int side = -1; side <= 1; side += 2)
-                    for (int i = 0; i < 9; i++)
-                    {
-                        float k = i / 8f;
-                        float px = x + side * (5 + (30 * (float)Math.Sin(k * 1.45f)) * u), py = y + (24 * (float)Math.Sin(k * 2.2f) + beat * k * 0.5f) * u;
-                        FireMageLick(o, (13 + 13 * k) * (0.4f + 0.6f * u) * (1 - gone), i + side + (int)(t * 13), px, py, 90 - side * (30 + 75 * k + beat), 1 - 0.3f * gone, FxRamp.Fire, true);
-                        if (i % 2 == 0) Put(o, FxShape.Lump, FxRamp.Gold, SkillFxArt.Even((8 - 0.5f * i) * (1 - gone)), (i < 4 ? 0 : 1) * 4 + (i + (int)(t * 18) & 3), px, py, 1 - gone, 0, true);
-                    }
-            }
             FxLayers.Shock(o, FxRamp.Gold, t, home, 40, c.AwayX, c.AwayY, 0.42f, true);
             FireMageCurl(o, 12, t, home, 0.5f, 10, 36, 200, 15, seed + 2, c.AwayX, c.AwayY + Body - 4);
             if (In(t, home, home + 0.12f)) Put(o, FxShape.Glint, FxRamp.Gold, 25, 2, c.AwayX, c.AwayY + 14);
