@@ -77,9 +77,23 @@ namespace Game.Client
             PriestPut(o, FxRamp.Gold, SkillFxArt.PriestBell, width, clapper, PriestWorn(t, from, 0.1f, until, dying), x + swing * width * 0.009f, y + 26 * (1 - Out(U(t, from, from + 0.2f))), alpha, true, clapper == 3 ? 0u : 0xC4C8D8u, swing);
         }
 
+        // From one pose of the angel or the wings to another, between two moments; they are chained, the later over the earlier.
+        static float PriestInto(float pose, float to, float t, float from, float over)
+        {
+            float u = U(t, from, from + over);
+            return pose + (to - pose) * u * u * (3 - 2 * u);
+        }
+
+        // The painted wings are drawn a little smaller on their canvas than the others were.
+        static void PriestSpan(List<FxStamp> o, float width, float pose, int worn, float x, float y, uint tint, bool behind = true, float turn = 0) =>
+            PriestPut(o, Holy, SkillFxArt.PriestSpan, SkillFxArt.PriestPainted ? width * 1.12f : width, SkillFxArt.PriestPose(pose), worn, x, y, 1, behind, tint, turn);
+
+        // What the painted ones are dimmed by: warm, for they are gold and not silver.
+        static uint PriestWarm => SkillFxArt.PriestPainted ? 0xC8BCA6u : PriestSoft;
+
         // The angel: its pose, and how far it has come together.
-        static void PriestSeraph(List<FxStamp> o, float width, int pose, int worn, float x, float y, float alpha = 1, bool bright = false) =>
-            PriestPut(o, Holy, SkillFxArt.PriestAngel, width, pose, worn, x, y, alpha, true, bright ? 0xD8DCE8u : PriestSoft);
+        static void PriestSeraph(List<FxStamp> o, float width, float pose, int worn, float x, float y, float alpha = 1, bool bright = false) =>
+            PriestPut(o, Holy, SkillFxArt.PriestAngel, width, SkillFxArt.PriestPose(pose), worn, x, y, alpha, true, bright ? SkillFxArt.PriestPainted ? 0xE4DAC8u : 0xD8DCE8u : PriestWarm);
 
         // Clouds of an opened heaven: gold from within, drawn apart to either side.
         static void PriestClouds(List<FxStamp> o, float t, float from, float until, float x, float y, float apart, float width, int seed, float alpha = 0.8f, float dying = 0.7f)
@@ -135,9 +149,9 @@ namespace Game.Client
                 // 8: a pair of wings shut round the body, and open again as the ring stands.
                 case "holy_shield":
                 {
-                    int pose = t < 0.1f ? 2 : t < 0.2f ? 1 : t < 0.5f ? 0 : 1;
+                    float pose = PriestInto(PriestInto(2, 0, t, 0.02f, 0.2f), 1.75f, t, 0.46f, 0.2f);
                     Aura(o, FxRamp.Gold, 152, 0, 0, 0.85f * PriestSwell(t, 0, 0.1f, 0.5f, 0.82f), true, true);
-                    PriestPut(o, Holy, SkillFxArt.PriestSpan, pose == 0 ? 128 : 144, pose, PriestWorn(t, 0, 0.06f, 0.56f, 0.24f), 0, Body + 14, 1, true, PriestSoft);
+                    PriestSpan(o, 144, pose, PriestWorn(t, 0, 0.06f, 0.56f, 0.24f), 0, Body + 14, PriestWarm);
                     PriestPeal(o, FxRamp.Gold, Holy, t, 0.26f, 0.4f, 50);
                     PriestCrown(o, FxRamp.Gold, t, 0.26f, 0.58f, 120, 0, 0, 0.8f, true, -30 * t);
                     Spray(o, FxRamp.Gold, SkillFxArt.Outward, t, 0.28f, 0.36f, 112, 0, Body, seed, 0.9f, true);
@@ -191,6 +205,8 @@ namespace Game.Client
                 case "guardian_angel":
                 {
                     const float come = 0.12f, opened = 0.5f;
+                    // The painted one is seen whole, face and halo, on a screen lying on its side too.
+                    bool whole = SkillFxArt.PriestPainted;
                     Night(o, FxRamp.Night, t, 0, 0.12f, 1.05f, 0.4f, 0.6f);
                     Tide(o, FxRamp.Gold, t, come, 0.35f, 0.3f);
                     Tide(o, FxRamp.Gold, t, opened, 0.55f, 0.42f);
@@ -200,7 +216,7 @@ namespace Game.Client
                     PriestPeal(o, FxRamp.Gold, Holy, t, opened, 0.6f, 104);
                     Flare(o, FxRamp.Gold, t, opened, 0.26f, 176, 0, 46, seed, 1, true);
                     Roller(o, Holy, 8, t, opened + 0.02f, 0.75f, 64, 140, 52, seed, 0, -4, 0.45f);
-                    PriestSeraph(o, 232, t < 0.4f ? 0 : t < opened ? 1 : t < 0.9f ? 2 : 3, PriestWorn(t, come - 0.06f, 0.2f, 1.02f, 0.34f), 0, 40 + 34 * (1 - Out(U(t, 0.06f, 0.4f))) + 12 * U(t, 1, 1.38f), 1, In(t, opened, opened + 0.16f));
+                    PriestSeraph(o, whole ? 176 : 232, PriestInto(PriestInto(0, 2, t, 0.36f, 0.2f), 3, t, 0.72f, 0.4f), PriestWorn(t, come - 0.06f, 0.2f, 1.02f, 0.34f), 0, (whole ? 0 : 40) + 34 * (1 - Out(U(t, 0.06f, 0.4f))) + 12 * U(t, 1, 1.38f), 1, In(t, opened, opened + 0.16f));
                     PriestFeathers(o, 14, t, opened, 1.38f, 96, 54, seed + 3, 0, 0, 14);
                     Drift(o, FxRamp.Gold, SkillFxArt.Motes, t, 0.2f, 1.38f, 208, 46, 0, 14);
                     break;
@@ -254,7 +270,8 @@ namespace Game.Client
                 {
                     const float top = 0.28f, down = 0.66f;
                     float r = Math.Min(R > 0 ? R : 90, 110);
-                    int pose = t < 0.1f ? 0 : t < 0.2f ? 1 : t < top ? 2 : t < down - 0.1f ? 3 : t < down ? 2 : t < 1 ? 1 : 0;
+                    // Up with the arms, down over everyone, and slowly shut.
+                    float pose = PriestInto(PriestInto(PriestInto(0, 3, t, 0.04f, top - 0.02f), 1.5f, t, down - 0.12f, 0.16f), 0, t, 1, 0.5f);
                     Night(o, FxRamp.Night, t, 0, 0.12f, 1.1f, 0.5f, 0.64f);
                     Tide(o, FxRamp.Heal, t, top, 0.36f, 0.34f);
                     Tide(o, FxRamp.Heal, t, down, 0.75f, 0.5f);
@@ -263,7 +280,7 @@ namespace Game.Client
                     Blaze(o, FxRamp.Heal, t, down, 0.2f, 2);
                     Column(o, FxRamp.Heal, t, 0.14f, 1.4f, 0, -8, 72, 144, 0.6f, true);
                     Aura(o, FxRamp.Heal, 1.9f * r, 0, 0, 0.95f * PriestSwell(t, 0.05f, 0.25f, 1.05f, 1.55f), true, true);
-                    PriestPut(o, Holy, SkillFxArt.PriestSpan, 256, pose, PriestWorn(t, 0, 0.12f, 1.14f, 0.38f), 0, Body + (pose == 3 ? 40 : pose == 2 ? 32 : 18), 1, true, t >= down && t < down + 0.14f ? 0u : PriestSoft);
+                    PriestSpan(o, SkillFxArt.PriestPainted ? 214 : 256, pose, PriestWorn(t, 0, 0.12f, 1.14f, 0.38f), 0, SkillFxArt.PriestPainted ? 4 + 2 * pose : Body + 18 + 8 * pose, t >= down && t < down + 0.14f ? 0u : PriestWarm);
                     PriestNote(o, Holy, t, top, 0.45f, r * 0.9f);
                     PriestPeal(o, FxRamp.Heal, Holy, t, down, 0.68f, r * 1.15f);
                     PriestNote(o, FxRamp.Heal, t, down + 2.4f * Again, 0.6f, r * 1.5f, 0, 0, 0.8f);
@@ -283,8 +300,9 @@ namespace Game.Client
         // It shuts its wings, and it is dark. Then all of it at once, and it goes up again in feathers.
         static void PriestHeavenGrand(float t, List<FxStamp> o, int seed)
         {
+            bool whole = SkillFxArt.PriestPainted;
             const float open = 0.3f, wings = 0.62f, still = 2.2f, last = 2.45f, leave = 3.35f, life = 4.3f;
-            float hush = U(t, still, still + 0.12f) * (1 - U(t, last, last + 0.03f)), ay = 46 + 40 * (1 - Out(U(t, open, wings + 0.1f))) + 26 * U(t, leave, life);
+            float hush = U(t, still, still + 0.12f) * (1 - U(t, last, last + 0.03f)), ay = (whole ? -8 : 46) + 40 * (1 - Out(U(t, open, wings + 0.1f))) + 26 * U(t, leave, life);
             Night(o, FxRamp.Night, t, 0, 0.26f, 3.5f, 0.75f, 0.8f);
             Tide(o, FxRamp.Gold, t, open, 0.4f, 0.3f);
             Tide(o, FxRamp.Gold, t, wings, 0.45f, 0.42f);
@@ -346,8 +364,12 @@ namespace Game.Client
             Roller(o, Holy, 10, t, last + 0.03f, 1.1f, 96, 210, 80, seed + 1, 0, -6, 0.42f);
             Spray(o, Holy, SkillFxArt.Outward, t, last + 0.02f, 0.6f, 384, 0, 6, seed, 1, true);
             // The angel, before all of its light.
-            int pose = t < wings - 0.1f ? 0 : t < wings ? 1 : t < still ? (t - struck < 0.18f && stroke > 0 ? 3 : 2) : t < last ? 0 : 3;
-            PriestSeraph(o, t >= last ? 312 : 272, pose, PriestWorn(t, open, 0.26f, leave, 0.8f), 0, ay + (pose == 3 ? 3 : 0) + 2 * (float)Math.Sin(t * 3) + (t >= last ? 6 : 0), 1 - 0.45f * hush, t - struck < 0.12f && t >= wings || In(t, last, last + 0.3f));
+            float pose = PriestInto(0, 2, t, wings - 0.12f, 0.2f);
+            // Thrown up at every stroke and let down again.
+            if (stroke > 0) pose += PriestSwell(t, struck - 0.02f, struck + 0.08f, struck + 0.12f, struck + 0.36f);
+            pose = PriestInto(PriestInto(pose, 0, t, still - 0.04f, 0.16f), 3, t, last - 0.02f, 0.12f);
+            if (t > last + 0.5f) pose -= 0.3f * (1 - (float)Math.Cos((t - last - 0.5f) * 5));
+            PriestSeraph(o, t >= last ? (whole ? 256 : 312) : whole ? 224 : 272, pose, PriestWorn(t, open, 0.26f, leave, 0.8f), 0, ay + pose + 2 * (float)Math.Sin(t * 3) + (t >= last ? (whole ? -6 : 6) : 0), 1 - 0.45f * hush, t - struck < 0.12f && t >= wings || In(t, last, last + 0.3f));
             PriestFeathers(o, 26, t, last + 0.1f, life, 150, 80, seed + 5, 0, -6, 16);
             Drift(o, FxRamp.Gold, SkillFxArt.Motes, t, open + 0.2f, still, 288, 60, 0, 10);
             Drift(o, FxRamp.Gold, SkillFxArt.Motes, t, last + 0.1f, life, 384, 64, 0, 10, 1, 0.8f);
@@ -433,7 +455,7 @@ namespace Game.Client
             float way = c.Dir * Deg, dx = (float)Math.Cos(c.Dir), dy = (float)Math.Sin(c.Dir);
             Aura(o, FxRamp.Gold, 104, 0, -Body, 0.9f, true, true);
             Aura(o, FxRamp.Gold, 72, 0, 0, 0.8f);
-            PriestPut(o, Holy, SkillFxArt.PriestSpan, 64, (int)(t * 9) % 2 == 0 ? 2 : 3, 0, -dx * 9, -dy * 9, 1, false, 0, way - 90);
+            PriestSpan(o, 64, 2.5f + 0.5f * (float)Math.Sin(t * 28), 0, -dx * 9, -dy * 9, 0, false, way - 90);
             PriestPut(o, FxRamp.Gold, SkillFxArt.PriestCrown, 40, 2, 0, dx * 2, dy * 2, 0.9f, false, 0, 200 * t);
         }
 
@@ -464,7 +486,7 @@ namespace Game.Client
                     break;
                 case "holy_shield":
                     Aura(o, FxRamp.Gold, 128, 0, 0, 0.85f * PriestSwell(t, 0, 0.08f, 0.4f, 0.8f), true, true);
-                    PriestPut(o, Holy, SkillFxArt.PriestSpan, 104, t < 0.12f ? 1 : t < 0.5f ? 0 : 1, PriestWorn(t, 0, 0.05f, 0.5f, 0.24f), 0, Body + 10, 1, true, PriestSoft);
+                    PriestSpan(o, 104, PriestInto(PriestInto(1.5f, 0, t, 0, 0.16f), 1.5f, t, 0.44f, 0.2f), PriestWorn(t, 0, 0.05f, 0.5f, 0.24f), 0, Body + 10, PriestWarm);
                     PriestNote(o, FxRamp.Gold, t, 0.12f, 0.42f, 42);
                     break;
                 // The spring: a lily of light twice as tall as a man, once a second for as long as it stands.
@@ -486,22 +508,23 @@ namespace Game.Client
                 case "guardian_angel":
                 {
                     const float down = 0.3f, opened = 0.66f;
+                    bool whole = SkillFxArt.PriestPainted;
                     Tide(o, FxRamp.Gold, t, opened, 0.45f, 0.24f);
                     Column(o, FxRamp.Gold, t, 0, 1.3f, 0, -6, 60, 144, 0.6f, true);
-                    PriestSeraph(o, 194, t < 0.56f ? 0 : t < opened ? 1 : 2, PriestWorn(t, 0, down, 1.15f, 0.36f), 0, 34 + 30 * (1 - Out(U(t, 0, down))) + 10 * U(t, 1.1f, 1.5f), 1, In(t, opened, opened + 0.14f));
+                    PriestSeraph(o, whole ? 152 : 194, PriestInto(PriestInto(0, 2, t, 0.52f, 0.2f), 2.5f, t, 0.9f, 0.5f), PriestWorn(t, 0, down, 1.15f, 0.36f), 0, (whole ? 6 : 34) + 30 * (1 - Out(U(t, 0, down))) + 10 * U(t, 1.1f, 1.5f), 1, In(t, opened, opened + 0.14f));
                     PriestPeal(o, FxRamp.Gold, Holy, t, opened, 0.56f, 76);
                     break;
                 }
                 case "great_heal":
                     Aura(o, FxRamp.Heal, 120, 0, 0, 0.9f * PriestSwell(t, 0.05f, 0.2f, 0.8f, 1.4f), true, true);
                     Column(o, FxRamp.Heal, t, 0.1f, 1.1f, 0, -6, 56, 144, 0.7f, true);
-                    PriestPut(o, Holy, SkillFxArt.PriestSpan, 112, t < 0.3f ? 1 : t < 0.7f ? 3 : 2, PriestWorn(t, 0.1f, 0.14f, 1, 0.36f), 0, Body + 16, 1, true, PriestSoft);
+                    PriestSpan(o, SkillFxArt.PriestPainted ? 88 : 112, PriestInto(PriestInto(1, 3, t, 0.16f, 0.24f), 2, t, 0.62f, 0.4f), PriestWorn(t, 0.1f, 0.14f, 1, 0.36f), 0, SkillFxArt.PriestPainted ? Body : Body + 16, PriestWarm);
                     PriestPeal(o, FxRamp.Heal, Holy, t, 0.2f, 0.52f, 56);
                     break;
                 case "resurrection":
                     Aura(o, FxRamp.Gold, 176, 0, 0, 0.9f * PriestSwell(t, 0, 0.2f, 1.6f, 2.2f), true, true);
                     Column(o, FxRamp.Gold, t, 0, 2.1f, 0, -8, 72, 168, 0.7f, true);
-                    PriestPut(o, Holy, SkillFxArt.PriestSpan, 160, t < 0.4f ? 0 : t < 0.5f ? 1 : t < 0.6f ? 2 : In(t, 0.6f, 0.9f) ? 3 : 2, PriestWorn(t, 0.1f, 0.2f, 1.75f, 0.5f), 0, Body + 22, 1, true, PriestSoft);
+                    PriestSpan(o, 160, PriestInto(PriestInto(0, 3, t, 0.36f, 0.26f), 2.25f + 0.25f * (float)Math.Sin(t * 5), t, 0.8f, 0.3f), PriestWorn(t, 0.1f, 0.2f, 1.75f, 0.5f), 0, Body + 22, PriestWarm);
                     PriestPeal(o, FxRamp.Gold, Holy, t, 0.1f, 0.6f, 72);
                     PriestPeal(o, Holy, FxRamp.Gold, t, 0.6f, 0.6f, 88);
                     break;

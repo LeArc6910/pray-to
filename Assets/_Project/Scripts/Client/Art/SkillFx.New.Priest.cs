@@ -280,10 +280,14 @@ namespace Game.Client
                 {
                     const float opened = 0.2f;
                     float over = 40, show = PriestSwell(t, 0.05f, opened, 0.75f, 1.05f), rise = 3 * (float)Math.Sin(t * 4);
-                    PriestHalo(o, 0, over + rise, 10 * Out(U(t, 0.05f, opened)), 50 * t, show, 12, false, FxRamp.Gold, 0.5f);
-                    PriestHalo(o, 0, over + rise, 16 * Out(U(t, 0.1f, opened + 0.1f)), -30 * t, 0.8f * show, 12, false, Holy, 0.3f);
+                    // The painted angel's face is where the gate would be, and it has a halo of its own.
+                    if (!SkillFxArt.PriestPainted)
+                    {
+                        PriestHalo(o, 0, over + rise, 10 * Out(U(t, 0.05f, opened)), 50 * t, show, 12, false, FxRamp.Gold, 0.5f);
+                        PriestHalo(o, 0, over + rise, 16 * Out(U(t, 0.1f, opened + 0.1f)), -30 * t, 0.8f * show, 12, false, Holy, 0.3f);
+                    }
                     Gather(o, FxRamp.Gold, t, opened, 22, 7, seed, 0, over);
-                    if (In(t, opened, opened + 0.14f)) Put(o, FxShape.Glint, Holy, 21, 1, 0, over);
+                    if (!SkillFxArt.PriestPainted && In(t, opened, opened + 0.14f)) Put(o, FxShape.Glint, Holy, 21, 1, 0, over);
                     PriestShaft(o, FxRamp.Gold, t, 0.06f, 0.5f, 0, 0, 60, 10, 0.8f);
                     PriestToll(o, FxRamp.Gold, Holy, t, opened, 26, 0, 0, 0.55f);
                     PriestFeathers(o, 8, t, 0.35f, 1.38f, 20, 34, seed);
@@ -353,7 +357,8 @@ namespace Game.Client
                     const float top = 0.28f, down = 0.66f;
                     float open = Out(U(t, 0.04f, top)), fold = U(t, down, 1.05f), show = PriestSwell(t, 0.04f, 0.16f, 0.72f, 1.1f);
                     Gather(o, FxRamp.Heal, t, 0.16f, 34, 8, seed);
-                    PriestWings(o, Body + 6, open * (1 - 0.4f * fold), 64, show, 9, 4, 66, -60);
+                    // The painted wings of the great layer are the wings here, with none before them.
+                    if (!SkillFxArt.PriestPainted) PriestWings(o, Body + 6, open * (1 - 0.4f * fold), 64, show, 9, 4, 66, -60);
                     PriestHalo(o, 0, 44, 13 * open, 40 * t, show, 12, false, FxRamp.Gold, 0.5f);
                     PriestShaft(o, FxRamp.Heal, t, top - 0.08f, 0.45f, 0, 0, 96, 16, 0.75f);
                     if (In(t, top, top + 0.12f)) Put(o, FxShape.Glint, Holy, 27, 1, 0, 44);
@@ -523,8 +528,8 @@ namespace Game.Client
                     const float down = 0.3f;
                     float fall = 34 * (1 - Out(U(t, 0, down))), hug = PriestSwell(t, 0.02f, down, 0.52f, 0.78f), show = PriestSwell(t, 0, 0.12f, 1, 1.4f);
                     PriestShaft(o, FxRamp.Gold, t, 0, 0.4f, 0, 0, 90, 12, 0.7f);
-                    PriestWings(o, Body + 6 + fall, 1 - 0.75f * hug, 46, show, 8, 3, 58, -58);
-                    PriestHalo(o, 0, 27 + fall, 8, 40 * t, show, 12, false, FxRamp.Gold, 0.5f);
+                    if (!SkillFxArt.PriestPainted) PriestWings(o, Body + 6 + fall, 1 - 0.75f * hug, 46, show, 8, 3, 58, -58);
+                    if (!SkillFxArt.PriestPainted) PriestHalo(o, 0, 27 + fall, 8, 40 * t, show, 12, false, FxRamp.Gold, 0.5f);
                     PriestLanding(o, t, down, 0, 0, 20, 6, seed);
                     PriestToll(o, FxRamp.Gold, Holy, t, 0.66f, 30, 0, 0, 0.5f);
                     PriestFeathers(o, 9, t, 0.5f, 1.55f, 24, 32, seed);
@@ -544,7 +549,7 @@ namespace Game.Client
                 {
                     float show = PriestSwell(t, 0.1f, 0.25f, 1.7f, 2.1f), open = Out(U(t, 0.35f, 0.8f));
                     PriestShaft(o, FxRamp.Gold, t, 0, 1.2f, 0, 0, 124, 20, 0.9f);
-                    PriestWings(o, Body + 6, open * (0.95f + 0.05f * (float)Math.Sin(t * 5)), 50, show, 8, 3, 60, -56);
+                    if (!SkillFxArt.PriestPainted) PriestWings(o, Body + 6, open * (0.95f + 0.05f * (float)Math.Sin(t * 5)), 50, show, 8, 3, 60, -56);
                     PriestHalo(o, 0, 32, 10 * Out(U(t, 0.2f, 0.5f)), 40 * t, show, 12, false, FxRamp.Gold, 0.55f);
                     if (In(t, 0.09f, 0.23f)) Put(o, FxShape.Glint, Holy, t < 0.16f ? 35 : 21, 1, 0, Body);
                     PriestToll(o, FxRamp.Gold, Holy, t, 0.1f, 34, 0, 0, 0.6f, true, 3);

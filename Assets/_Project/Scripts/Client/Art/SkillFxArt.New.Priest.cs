@@ -10,15 +10,19 @@ namespace Game.Client
         // Kinds. Each has four variants and, over them, four steps of how far it has come apart (0 whole to 3).
         // PriestAngel: 0 wings shut over it, 1 half open, 2 open with the hands held out, 3 open and up with the arms raised.
         // PriestSpan (the wings alone): 0 shut to 3 thrown up. PriestPane and PriestRose: 0 only its lines, 1 dim, 2 lit, 3 blazing.
+        // Those two also stand between the four, in quarters of a step (PriestPose).
         // PriestBell: where the clapper is, 0 left, 1 middle, 2 right; 3 struck. PriestCrown, PriestNote, PriestFont, PriestLinks: which of them.
         public const int PriestAngel = 0, PriestSpan = 64, PriestPane = 128, PriestRose = 192, PriestBell = 256, PriestCrown = 320, PriestNote = 384, PriestFont = 448, PriestLinks = 512;
 
-        public static int PriestFrame(int kind, int variant, int worn = 0) => kind + (variant & 3) + 4 * Math.Clamp(worn, 0, 3);
+        public static int PriestFrame(int kind, int variant, int worn = 0) => kind + (variant & (kind <= PriestSpan ? 51 : 3)) + 4 * Math.Clamp(worn, 0, 3);
 
         static partial void PriestArt(ref PixelImage image, Rgba[] r, int size, int frame)
         {
             int kind = frame & ~63, variant = frame & 3, worn = frame >> 2 & 3;
-            image = kind == PriestAngel ? Seraph(r, size, variant, worn)
+            float pose = variant + (frame >> 4 & 3) * 0.25f;
+            image = kind == PriestAngel && PriestPainted ? PriestPaintedAngel(r, size, pose, worn)
+                : kind == PriestSpan && PriestPainted ? PriestPaintedWings(r, size, pose, worn)
+                : kind == PriestAngel ? Seraph(r, size, variant, worn)
                 : kind == PriestSpan ? WingSpan(r, size, variant, worn)
                 : kind == PriestPane ? Lancet(r, size, variant, worn)
                 : kind == PriestRose ? RoseWindow(r, size, variant, worn)
