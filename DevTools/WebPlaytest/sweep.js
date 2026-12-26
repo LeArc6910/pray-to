@@ -9046,15 +9046,16 @@ async function talkbox(browser) {
     // Someone of the harbour says a word now and then; with the wraith gone, other words.
     const says = async (before, label) => {
       let said = '';
-      for (let i = 0; i < 70 && !said; i++) {
-        if (i % 10 === 0) await game.send('clear; heal; goto person harbor_master');
-        await game.wait(400);
+      for (let i = 0; i < 60 && !said; i++) {
+        // Beside a fisher saying a word now, or about to (2026-12-27: by the harbour master none came near enough).
+        if (i % 6 === 0) await game.send('clear; heal; goto townsfolk fisher mist_harbor');
+        await game.wait(300);
         said = (await game.state()).townSays || '';
       }
       if (said) await game.shot(`talkbox-town-${label}-${profileName}`, `안개 항구 사람: ${said}`);
       check(said && (before ? /밤마다 호수가|못 띄우겠군/ : /잠잠해졌어|띄워도 되겠어/).test(said), `${profileName}: 항구 사람의 한마디 (${said || '못 봄'})`);
     };
-    if (profileName === 'pc' || profileName === 'phone') {
+    {
       await says(true, 'before');
       await game.ask('clue crown_wraith felled');
       await game.send('journey 24');

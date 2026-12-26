@@ -63,6 +63,7 @@ namespace Game.Client
     //   goto gimmick <n>          onto (or beside) the nth thing of the nearest boss's gimmick step, by its order if it has one
     //   goto holdplate <n>, goto ring   onto a plate that stops a hand of the clock, or its turning ring (EB3)
     //   goto room <role> [biome|any] [n]   into the nth room of the role (the generator's version 2), nearest the spawn first
+    //   goto townsfolk <kind> <place>   beside someone of a grown town (townsfolk.csv), one saying a word now if there is one
     //   goto road <n> [percent]   onto the nth road of a world of rooms (GeneratedWorld.Roads), that far along it (50)
     //   goto byway <n>            onto the nth by-way (places.csv links), a few steps before its cracked wall
     //   goto station [broken|fixed] [n]   beside the nth nearest minecart station (3c), or the broken end of a line not
@@ -1452,6 +1453,17 @@ namespace Game.Client
                     var standing = world.Places.SelectMany(p => p.PeopleAt(world.Clock, world.DayMinutes, player.StoryChoices)).FirstOrDefault(p => p.Character.Id == words[2]);
                     if (standing.Character == null) throw new ArgumentException($"no person '{words[2]}' in the story");
                     to = standing.At + new Vec2(0, -1);
+                    break;
+                // Beside someone of a grown town of that kind (townsfolk.csv id, its place), one saying a word now and for two
+                // seconds yet when there is one, to see it over their head.
+                case "townsfolk":
+                    var home = world.Places.FirstOrDefault(p => p.Definition.Id == words[3]) ?? throw new ArgumentException($"no place '{words[3]}'");
+                    var folk = Townsfolk.Of(home, map, root.LocalClient.Story.Townsfolk, root.LocalClient.Seed).Where(p => p.Kind.Id == words[2]).ToList();
+                    if (folk.Count == 0) throw new ArgumentException($"no '{words[2]}' in '{words[3]}'");
+                    var past = root.LocalClient.Past;
+                    var saying = folk.FirstOrDefault(p => p.SaysAt(world.Clock, past).Length > 0 && p.SaysAt(world.Clock + 2 * World.TicksPerSecond, past).Length > 0) ?? folk[0];
+                    var folkAt = saying.At(world.Clock, world.DayMinutes);
+                    to = Nearest(map, TileMap.Cell(folkAt.X), TileMap.Cell(folkAt.Y) - 2, (x, y) => Walkable(map, x, y)) ?? throw new InvalidOperationException("no floor by them");
                     break;
                 case "boss":
                     var boss = (world.Bosses.FirstOrDefault(b => b.Definition.Id == words[2]) ?? world.OpenLairOf(words[2])) ?? throw new ArgumentException($"no boss '{words[2]}' standing");

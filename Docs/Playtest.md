@@ -8,7 +8,7 @@
 - [일지] → [이야기] → [다시 읽기]에 들은 말과 물은 말이 있고 안 물은 것은 없는지, [돌아가기]
 - PC와 휴대폰 세로: 항구 어부의 한마디가 왕관의 망령을 쓰러뜨리기 전과 뒤에 다른지(`clue crown_wraith felled`가 도감 기록만 넣는다)
 
-상태값은 `talkAsks`(물은 것은 앞에 `*`), `talkSkip`, `townSays`, `rereading`.
+상태값은 `talkAsks`(물은 것은 앞에 `*`), `talkSkip`, `townSays`, `rereading`. 주민의 말은 `goto townsfolk <종류> <장소>`(예: `goto townsfolk fisher mist_harbor`)로 지금 말하는 사람 곁에 가서 본다.
 
 ## 보스를 불러내는 단서 (`clues`, 2026-12-26)
 

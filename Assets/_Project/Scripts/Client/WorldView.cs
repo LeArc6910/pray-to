@@ -1872,26 +1872,31 @@ namespace Game.Client
 
         // Those of them near the player with something on their mind now, the nearest first (TownPerson.SaysAt, 주민 한마디,
         // Docs/StoryReview.md 2.4절): words over the head, never a talk to open. Two at most, so a square stays readable.
-        const float SayReach = 5;
+        const float SayReach = 7;
         const int SayMost = 2;
         readonly List<(float Far, Vector2 At, string Text)> _townSays = new List<(float, Vector2, string)>();
         static readonly Color TownSaysColor = new Color(0.93f, 0.9f, 0.8f);
 
-        // What the towns' people say on the screen now (for the playtests).
-        internal string TownSaysShown => string.Join(" | ", _townSays.Take(SayMost).Select(s => s.Text));
+        // What the towns' people say on the screen now (for the playtests): as last drawn, none of it past the screen's edge.
+        internal string TownSaysShown { get; private set; } = "";
 
         void DrawTownSays()
         {
-            for (int i = 0; i < _townSays.Count && i < SayMost; i++)
+            string shown = "";
+            int drawn = 0;
+            foreach (var (_, at, text) in _townSays)
             {
-                var (_, at, text) = _townSays[i];
+                if (drawn == SayMost) break;
                 Vector3 screen = _camera.WorldToScreenPoint(new Vector3(at.x, at.y + 1.05f, 0));
-                if (screen.z < 0) continue;
+                if (screen.z < 0 || screen.x < 0 || screen.x > Screen.width || screen.y < 0 || screen.y > Screen.height) continue;
+                drawn++;
+                shown += (shown.Length > 0 ? " | " : "") + text;
                 Vector2 point = Ui.FromScreen(screen);
                 string wrapped = Ui.Wrap(text, _labelStyle, 180);
                 var size = _labelStyle.CalcSize(new GUIContent(wrapped));
                 Shadowed(new Rect(point.x - size.x / 2 - 2, point.y - size.y, size.x + 4, size.y), wrapped, TownSaysColor, _labelStyle);
             }
+            TownSaysShown = shown;
         }
 
         void DrawTownsfolk()
