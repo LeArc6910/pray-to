@@ -27,9 +27,10 @@ namespace Game.Client
             for (int i = 0; i < args.Length; i++)
             {
                 if (!args[i].StartsWith("--")) words.Add(args[i]);
-                else if (args[i] == "--portrait" || args[i] == "--sheet" || args[i] == "--dark" || args[i] == "--before" || args[i] == "--check" || args[i] == "--clips" || args[i] == "--strips") options[args[i]] = "";
+                else if (args[i] == "--portrait" || args[i] == "--sheet" || args[i] == "--dark" || args[i] == "--before" || args[i] == "--check" || args[i] == "--clips" || args[i] == "--strips" || args[i] == "--measure") options[args[i]] = "";
                 else options[args[i]] = args[++i];
             }
+            if (options.TryGetValue("--piece", out string pieces)) return Pieces(pieces, options.TryGetValue("--out", out string picture) ? picture : "pieces.png");
             var data = GameData.Load();
             string classId = words.Count > 0 ? words[0] : "samurai";
             if (options.ContainsKey("--check")) return Check(data);
@@ -72,9 +73,10 @@ namespace Game.Client
                 UnityEngine.Random.InitState(1);
                 var stage = new Stage(data, classId, portrait ? narrow : wide, portrait ? wide : narrow);
                 var film = stage.Film(id);
-                if (sheet) Sheet(film, stage.Width, stage.Height, every, options, Path.Combine(folder, id + ".png"));
+                if (options.ContainsKey("--measure")) Tell(id, film, stage, data.Classes.Skills.First(s => s.Id == id).Level, far);
+                else if (sheet) Sheet(film, stage.Width, stage.Height, every, options, Path.Combine(folder, id + ".png"));
                 else Mp4(film, stage.Width, stage.Height, Path.Combine(folder, id + (portrait ? "_portrait" : "") + ".mp4"));
-                Console.WriteLine($"{id}: {film.Count} frames, most {stage.MostStamps} stamps, {clock.Elapsed.TotalSeconds:0.0}s");
+                if (!options.ContainsKey("--measure")) Console.WriteLine($"{id}: {film.Count} frames, most {stage.MostStamps} stamps, {clock.Elapsed.TotalSeconds:0.0}s");
             }
             return 0;
         }
@@ -154,7 +156,7 @@ namespace Game.Client
         }
     }
 
-    sealed class Stage
+    sealed partial class Stage
     {
         const int OnPicture = 29000, PixelsPerTile = 16;
         const ulong Seed = 20261126;
@@ -285,12 +287,15 @@ namespace Game.Client
                 if (_follows) _middle += (_client.Position - _middle) * 0.12f;
                 if (!shown) continue;
                 var kept = _camera.transform.position;
-                _camera.transform.position = new Vector3(_middle.X, _middle.Y, kept.z);
+                // The view's own shaking shows in the film.
+                var jolt = kept - (Vector3)Target.GetValue(_view);
+                _camera.transform.position = new Vector3(_middle.X + Mathf.Round(jolt.x * PixelsPerTile) / PixelsPerTile, _middle.Y + Mathf.Round(jolt.y * PixelsPerTile) / PixelsPerTile, kept.z);
                 var drawn = Scene.Draw(_camera, Width, Height, PixelsPerTile, OnPicture, kept - _camera.transform.position);
                 _camera.transform.position = kept;
                 var pixels = new Rgba[Width * Height];
                 for (int p = 0; p < pixels.Length; p++) pixels[p] = new Rgba(drawn[p].r, drawn[p].g, drawn[p].b, 255);
                 _film.Add(pixels);
+                Weigh();
             }
         }
 
