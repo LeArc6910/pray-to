@@ -158,7 +158,6 @@ namespace Game.Core
         // boss, a counter that moves with it, and the clock when it was last looked at.
         public SortedDictionary<string, BossClue> Clues { get; } = new SortedDictionary<string, BossClue>(StringComparer.Ordinal);
         public int ClueVersion { get; internal set; }
-        internal long ClueClock { get; set; } = -1;
         // Plays with everything told outright (World.TellAll).
         public bool TellsAll { get; internal set; }
 

@@ -235,7 +235,6 @@ namespace Game.Core
             }
             boss.GimmickDone = 0;
             boss.GimmickNext = 1;
-            CountFumble(boss);
             _events.Add(new SimEvent(SimEventType.Impact, boss.Id, amount: 3, position: boss.Home));
             var kind = GroundKind(boss);
             if (kind == null) return;

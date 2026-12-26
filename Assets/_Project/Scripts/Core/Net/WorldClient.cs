@@ -1151,6 +1151,11 @@ namespace Game.Core
         public int JourneyVersion { get; private set; }
         // What this player has found out of how each boss with hints is woken (CluesMessage), by boss.
         public SortedDictionary<string, BossClue> Clues { get; } = new SortedDictionary<string, BossClue>(StringComparer.Ordinal);
+        bool _cluesTold;
+        // What the player last said to themselves on being stuck (boss_hints.csv think), and how many times they have, for
+        // the screen to notice. Nobody else is told.
+        public string Thought { get; private set; } = "";
+        public int ThoughtVersion { get; private set; }
         public BossClue ClueOf(string boss) => Clues.TryGetValue(boss, out var clue) ? clue : null;
         // The hints of the boss, or null with none in the sheet.
         public BossHints HintsOf(string boss) => Story?.Hints.FirstOrDefault(h => h.Boss == boss);
@@ -1552,8 +1557,18 @@ namespace Game.Core
                         JourneyVersion++;
                         break;
                     case MessageType.Clues:
+                        // The first tells what is already so (a save come back to); after it, a new stage is news.
+                        var before = new Dictionary<string, BossClue>(Clues);
                         Clues.Clear();
-                        foreach (var (boss, clue) in CluesMessage.Decode(data).Clues) Clues[boss] = clue;
+                        foreach (var (boss, clue) in CluesMessage.Decode(data).Clues)
+                        {
+                            Clues[boss] = clue;
+                            string thought = _cluesTold ? HintsOf(boss)?.ThoughtOn(before.TryGetValue(boss, out var had) ? had : null, clue) ?? "" : "";
+                            if (thought.Length == 0) continue;
+                            Thought = thought;
+                            ThoughtVersion++;
+                        }
+                        _cluesTold = true;
                         break;
                     case MessageType.Pois:
                         ApplyPois(PoisMessage.Decode(data));

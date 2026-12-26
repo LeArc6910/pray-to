@@ -6,16 +6,17 @@ using System.Linq;
 namespace Game.Core
 {
     // What someone of the story knows of how a boss is woken (boss_hints.csv, Docs/BossEncounters.md 4절): said from the
-    // stage of being stuck on, and the short line of it the goal list keeps.
+    // stage of being stuck on, the short line of it the goal list keeps, and what sends the player to them.
     public sealed class BossHint
     {
-        internal BossHint(string boss, int stage, CharacterDefinition who, IReadOnlyList<string> lines, string note)
+        internal BossHint(string boss, int stage, CharacterDefinition who, IReadOnlyList<string> lines, string note, string think)
         {
             Boss = boss;
             Stage = stage;
             Who = who;
             Lines = lines;
             Note = note;
+            Think = think;
         }
 
         public string Boss { get; }
@@ -23,47 +24,27 @@ namespace Game.Core
         public CharacterDefinition Who { get; }
         public IReadOnlyList<string> Lines { get; }
         public string Note { get; }
+        // What the player says to themselves, over their own head, the moment this stage opens: whom to ask some more.
+        public string Think { get; }
     }
 
-    // When a player counts as stuck enough for a stage's words (hint_rules.csv): out of turn so many times, so many
-    // minutes in the arena while it sleeps, so many of the game's days. 0 is not looked at. The numbers and how they
-    // join are the sheet's alone, so they change without the code.
+    // When a player counts as stuck enough for a stage's words (hint_rules.csv): so many minutes in the arena while it
+    // sleeps, all their visits together. The numbers are the sheet's alone, and a boss may have its own.
     public sealed class HintRule
     {
-        internal HintRule(int stage, int fumbles, float minutes, float days, bool all, bool fromAsked, bool marks)
+        internal HintRule(int stage, float minutes, bool marks)
         {
             Stage = stage;
-            Fumbles = fumbles;
             Minutes = minutes;
-            Days = days;
-            All = all;
-            FromAsked = fromAsked;
             Marks = marks;
         }
 
         public int Stage { get; }
-        public int Fumbles { get; }
         public float Minutes { get; }
-        public float Days { get; }
-        // Every one of them (match all), or any one (any).
-        public bool All { get; }
-        // Counted from the first hint heard (from asked) and not from the story step (from given).
-        public bool FromAsked { get; }
         // Whether one who has heard this stage's words sees the order over the things (PropMark).
         public bool Marks { get; }
 
-        public bool Met(BossClue clue)
-        {
-            if (clue == null || FromAsked && clue.Heard.Count == 0) return false;
-            int fumbles = clue.Fumbles - (FromAsked ? clue.AskedFumbles : 0);
-            float minutes = (clue.ArenaTicks - (FromAsked ? clue.AskedArenaTicks : 0)) / (60f * World.TicksPerSecond);
-            float days = (clue.Waited - (FromAsked ? clue.AskedWaited : 0)) / (float)Calendar.TicksPerDay;
-            var asked = new List<bool>();
-            if (Fumbles > 0) asked.Add(fumbles >= Fumbles);
-            if (Minutes > 0) asked.Add(minutes >= Minutes);
-            if (Days > 0) asked.Add(days >= Days);
-            return asked.Count > 0 && (All ? asked.All(met => met) : asked.Any(met => met));
-        }
+        public bool Met(BossClue clue) => clue != null && clue.ArenaTicks >= Minutes * 60 * World.TicksPerSecond;
     }
 
     // How a boss's waking is found out (boss_hints.csv, hint_rules.csv): whom to ask, what its arena shows to one who does
@@ -92,6 +73,14 @@ namespace Game.Core
 
         // How stuck the player is: the highest stage whose rule is met, 1 from the start.
         public int StageOf(BossClue clue) => Rules.Where(r => r.Met(clue)).Select(r => r.Stage).DefaultIfEmpty(1).Max();
+
+        // What the player says to themselves on getting stuck enough for a new stage, or "" with none newly open.
+        public string ThoughtOn(BossClue before, BossClue now)
+        {
+            if (now == null || !now.Given || now.Open) return "";
+            int stage = StageOf(now);
+            return stage <= StageOf(before) ? "" : Hints.FirstOrDefault(h => h.Stage == stage && h.Think.Length > 0)?.Think ?? "";
+        }
 
         // What the person has still to say to the player, the earliest first; null with nothing new.
         public BossHint Next(CharacterDefinition who, BossClue clue)
@@ -138,7 +127,7 @@ namespace Game.Core
     }
 
     // What one player has found out of a boss's waking, and how long they have been at it. Kept in their save
-    // (CharacterSave format 28) and told to their client (CluesMessage).
+    // (CharacterSave format 29) and told to their client (CluesMessage).
     public sealed class BossClue
     {
         // All of it told: one whose story was already past the asking when the hints came in (Docs/StoryReview.md 4.4).
@@ -149,28 +138,13 @@ namespace Game.Core
         public bool Woken { get; internal set; }
         // By person, the last stage of theirs heard.
         public SortedDictionary<string, int> Heard { get; } = new SortedDictionary<string, int>(StringComparer.Ordinal);
-        public int Fumbles { get; internal set; }
-        // How long they have stood in its arena while it sleeps, and how much of the game's clock has gone by since the
-        // step was given.
+        // How long they have stood in its arena while it sleeps, since the step was given; every visit adds to it.
         public long ArenaTicks { get; internal set; }
-        public long Waited { get; internal set; }
-        // The three as they were when the first hint was heard (hint_rules.csv from).
-        public int AskedFumbles { get; internal set; }
-        public long AskedArenaTicks { get; internal set; }
-        public long AskedWaited { get; internal set; }
 
         public bool Open => All || Woken;
 
-        internal void Hear(BossHint hint)
-        {
-            if (Heard.Count == 0)
-            {
-                AskedFumbles = Fumbles;
-                AskedArenaTicks = ArenaTicks;
-                AskedWaited = Waited;
-            }
+        internal void Hear(BossHint hint) =>
             Heard[hint.Who.Id] = Math.Max(hint.Stage, Heard.TryGetValue(hint.Who.Id, out int stage) ? stage : 0);
-        }
 
         // The same bytes in the save and on the wire.
         internal static void Write(BinaryWriter w, IReadOnlyList<(string Boss, BossClue Clue)> clues)
@@ -181,12 +155,7 @@ namespace Game.Core
             {
                 w.Write(boss);
                 w.Write((byte)((clue.All ? 1 : 0) | (clue.Woken ? 2 : 0) | (clue.Given ? 4 : 0)));
-                w.Write(clue.Fumbles);
                 w.Write(clue.ArenaTicks);
-                w.Write(clue.Waited);
-                w.Write(clue.AskedFumbles);
-                w.Write(clue.AskedArenaTicks);
-                w.Write(clue.AskedWaited);
                 w.Write((byte)clue.Heard.Count);
                 foreach (var pair in clue.Heard)
                 {
@@ -196,7 +165,8 @@ namespace Game.Core
             }
         }
 
-        internal static List<(string Boss, BossClue Clue)> Read(BinaryReader r)
+        // counted: the save of format 28, which also kept the times out of turn and the game's days, no longer looked at.
+        internal static List<(string Boss, BossClue Clue)> Read(BinaryReader r, bool counted = false)
         {
             var clues = new List<(string, BossClue)>();
             for (int count = r.ReadByte(); count > 0; count--)
@@ -208,13 +178,10 @@ namespace Game.Core
                     All = (flags & 1) != 0,
                     Woken = (flags & 2) != 0,
                     Given = (flags & 4) != 0,
-                    Fumbles = Math.Max(0, r.ReadInt32()),
-                    ArenaTicks = Math.Max(0, r.ReadInt64()),
-                    Waited = Math.Max(0, r.ReadInt64()),
-                    AskedFumbles = Math.Max(0, r.ReadInt32()),
-                    AskedArenaTicks = Math.Max(0, r.ReadInt64()),
-                    AskedWaited = Math.Max(0, r.ReadInt64()),
                 };
+                if (counted) r.ReadInt32();
+                clue.ArenaTicks = Math.Max(0, r.ReadInt64());
+                if (counted) r.ReadBytes(8 + 4 + 8 + 8);
                 for (int heard = r.ReadByte(); heard > 0; heard--) clue.Heard[r.ReadString()] = r.ReadByte();
                 clues.Add((boss, clue));
             }
@@ -235,7 +202,7 @@ namespace Game.Core
             var all = new List<BossHints>();
             if (string.IsNullOrWhiteSpace(csv)) return all;
             var table = CsvTable.Read(csv);
-            var missing = table.MissingColumns("boss", "when", "who", "lines", "note");
+            var missing = table.MissingColumns("boss", "when", "who", "lines", "note", "think");
             if (missing.Count > 0)
             {
                 errors.Add($"{File}: 열이 없습니다: {string.Join(", ", missing)}");
@@ -274,8 +241,9 @@ namespace Game.Core
                             var who = story.Characters.FirstOrDefault(c => c.Id == row["who"]) ?? throw new FormatException($"인물 '{row["who"]}'가 {StorySheet.CharactersFile}에 없습니다.");
                             foreach (string line in lines) StoryMood.Check(line);
                             if (row["note"].Length == 0) throw new FormatException("note(퀘스트 창에 남는 한 줄)가 비었습니다.");
+                            if (stage == 1 && row["think"].Length > 0) throw new FormatException("think(혼잣말)은 2단계부터 적습니다.");
                             if (said[hints].Any(h => h.Who == who && h.Stage == stage)) throw new FormatException($"'{who.Id}'의 {stage}단계가 두 번 있습니다.");
-                            said[hints].Add(new BossHint(id, stage, who, lines, row["note"]));
+                            said[hints].Add(new BossHint(id, stage, who, lines, row["note"], row["think"]));
                             break;
                     }
                 }
@@ -296,6 +264,9 @@ namespace Game.Core
                 if (hints.Step < 0) errors.Add($"{File}: '{hints.Boss}'를 부탁하는 이야기 단계가 없습니다.");
                 foreach (var hint in hints.Hints.Where(h => h.Stage > 1 && hints.Rules.All(r => r.Stage != h.Stage)))
                     errors.Add($"{File}: '{hints.Boss}' {hint.Stage}단계의 기준이 {RulesFile}에 없습니다.");
+                // Nothing else tells the player that someone has more to say.
+                foreach (int stage in hints.Hints.Select(h => h.Stage).Distinct().Where(stage => stage > 1 && hints.Hints.All(h => h.Stage != stage || h.Think.Length == 0)))
+                    errors.Add($"{File}: '{hints.Boss}' {stage}단계에 think(혼잣말)가 없습니다.");
             }
             return all;
         }
@@ -305,7 +276,7 @@ namespace Game.Core
             var rules = new List<(string Boss, HintRule Rule)>();
             if (string.IsNullOrWhiteSpace(csv)) return rules;
             var table = CsvTable.Read(csv);
-            var missing = table.MissingColumns("boss", "stage", "fumbles", "minutes", "days", "match", "from", "marks");
+            var missing = table.MissingColumns("boss", "stage", "minutes", "marks");
             if (missing.Count > 0)
             {
                 errors.Add($"{RulesFile}: 열이 없습니다: {string.Join(", ", missing)}");
@@ -320,12 +291,9 @@ namespace Game.Core
                     int stage = SheetValues.ParseNumber(row["stage"], "stage");
                     if (stage < 2 || stage > Stages) throw new FormatException($"stage는 2~{Stages}입니다(1단계는 처음부터 열린다).");
                     if (rules.Any(r => r.Boss == boss && r.Rule.Stage == stage)) throw new FormatException($"'{boss}' {stage}단계가 두 번 있습니다.");
-                    int fumbles = row["fumbles"].Length == 0 ? 0 : SheetValues.ParseNumber(row["fumbles"], "fumbles");
-                    float minutes = row["minutes"].Length == 0 ? 0 : SheetValues.ParseDecimal(row["minutes"], "minutes");
-                    float days = row["days"].Length == 0 ? 0 : SheetValues.ParseDecimal(row["days"], "days");
-                    if (fumbles < 0 || minutes < 0 || days < 0) throw new FormatException("fumbles, minutes, days는 0보다 작을 수 없습니다.");
-                    if (fumbles == 0 && minutes == 0 && days == 0) throw new FormatException("fumbles, minutes, days 가운데 하나는 적어야 합니다.");
-                    rules.Add((boss, new HintRule(stage, fumbles, minutes, days, OneOf(row, "match", "any", "all"), OneOf(row, "from", "given", "asked"), row["marks"] == "yes")));
+                    float minutes = SheetValues.ParseDecimal(row["minutes"], "minutes");
+                    if (minutes <= 0) throw new FormatException("minutes는 0보다 커야 합니다.");
+                    rules.Add((boss, new HintRule(stage, minutes, row["marks"] == "yes")));
                 }
                 catch (FormatException e)
                 {
@@ -333,14 +301,6 @@ namespace Game.Core
                 }
             }
             return rules;
-        }
-
-        // Whether the column holds the second word; blank is the first.
-        static bool OneOf(CsvRow row, string column, string first, string second)
-        {
-            string text = row[column];
-            if (text.Length > 0 && text != first && text != second) throw new FormatException($"{column}은 {first}나 {second}입니다.");
-            return text == second;
         }
     }
 }

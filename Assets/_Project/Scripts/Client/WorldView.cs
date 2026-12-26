@@ -938,13 +938,16 @@ namespace Game.Client
                     Label(at + new Vector3(0, 0.9f, 0), $"전력 {machine.Supply}/{machine.Demand}", machine.Supply >= machine.Demand ? PowerLabel : OffLabel);
             }
             DrawReelGauge();
-            // The people of the story: their names, gold for whoever a story (main or side) waits on now.
+            // The people of the story: their names, gold for whoever a story (main or side) waits on now and for one with
+            // something new to tell of a boss's waking (boss_hints.csv).
             var waiting = _client.CurrentSteps.Select(s => s.Step.Who.Id).ToList();
+            if (Event.current.type == EventType.Repaint) MarkedPeople.Clear();
             foreach (var (character, at) in _storyInView)
             {
                 var head = new Vector3(at.X, at.Y + 0.95f, 0);
                 if (Vector3.Distance(head, _self.Position) >= 7) continue;
-                bool turn = waiting.Contains(character.Id);
+                bool turn = waiting.Contains(character.Id) || _client.HintFrom(character) != null;
+                if (turn) MarkedPeople.Add(character.Id);
                 Label(head, turn ? $"! {character.Name}" : character.Name, turn ? StoryLabel : Color.white);
             }
             // A signpost close by says where its road goes and which way (2026-11-11).
@@ -1794,6 +1797,8 @@ namespace Game.Client
         readonly Dictionary<string, SpriteRenderer> _storyPeople = new Dictionary<string, SpriteRenderer>();
         readonly HashSet<string> _storySeen = new HashSet<string>();
         readonly List<string> _storyGone = new List<string>();
+        // Those with the gold "!" over their heads now, for the playtests.
+        internal HashSet<string> MarkedPeople { get; } = new HashSet<string>();
         readonly List<(CharacterDefinition Character, Vec2 At)> _storyInView = new List<(CharacterDefinition, Vec2)>();
 
         // A place's people for this player's story now: who, a point of their own (the blink's phase), where they are and

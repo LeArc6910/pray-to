@@ -127,6 +127,8 @@ namespace Game.Client
         internal int FogWallShown => _view?.FogWallShown ?? 0;
         internal string GimmickSounds => _view?.GimmickSounds ?? "";
         internal string WakingSigns => _view?.WakingSigns ?? "";
+        // Those with the gold "!" over their heads (WorldView.MarkedPeople).
+        internal string MarkedPeople => _view == null ? "" : string.Join(",", _view.MarkedPeople);
         // The line over the boss asleep nearby, as last drawn (DrawTriggerCount), for the playtests.
         internal string WakeLineShown { get; private set; } = "";
         internal (Vec2 At, Vec2 Middle)? FogWallNear(Vec2 from) => _view?.FogWallNear(from);
@@ -1267,6 +1269,45 @@ namespace Game.Client
             }
         }
 
+        // What the player says to themselves over their own head on being stuck at a boss's waking (WorldClient.Thought):
+        // one short line for a few seconds, on this screen alone. It waits while a window or a talk is over the world, and
+        // is not said to one who plays with everything told (Settings.Rumors off).
+        const float ThoughtSeconds = 5;
+        float _thoughtLeft;
+        int _thoughtSeen;
+        static GUIStyle _thoughtStyle;
+        internal string ThoughtShown { get; private set; } = "";
+
+        void DrawThought()
+        {
+            if (Event.current.type != EventType.Repaint) return;
+            ThoughtShown = "";
+            if (_thoughtSeen != _client.ThoughtVersion)
+            {
+                _thoughtLeft = _client.ThoughtVersion > _thoughtSeen && Settings.Rumors ? ThoughtSeconds : 0;
+                _thoughtSeen = _client.ThoughtVersion;
+            }
+            if (_thoughtLeft <= 0 || (_storyScreen?.TalkOpen ?? false)) return;
+            _thoughtLeft -= Time.unscaledDeltaTime;
+            Vector3 screen = _camera.WorldToScreenPoint(new Vector3(_client.Position.X, _client.Position.Y + 2.1f, 0));
+            if (screen.z < 0) return;
+            _thoughtStyle ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, wordWrap = false, clipping = TextClipping.Overflow, padding = new RectOffset(), margin = new RectOffset() };
+            Ui.Text(_thoughtStyle, 14);
+            string text = Ui.Wrap(_client.Thought, _thoughtStyle, Mathf.Min(Ui.Width - 32, 300));
+            var size = _thoughtStyle.CalcSize(new GUIContent(text));
+            var point = Ui.FromScreen(screen);
+            // Its foot stays over the head however many lines it takes, and its sides on the screen.
+            float width = size.x + 20, height = size.y + 8;
+            var box = new Rect(Mathf.Clamp(point.x - width / 2, 8, Mathf.Max(8, Ui.Width - 8 - width)), point.y - height, width, height);
+            var before = GUI.color;
+            float strength = Mathf.Clamp01(Mathf.Min(ThoughtSeconds - _thoughtLeft, _thoughtLeft) * 4);
+            GUI.color = new Color(1, 1, 1, strength);
+            GUI.Box(box, GUIContent.none);
+            GUI.Label(box, text, _thoughtStyle);
+            GUI.color = before;
+            ThoughtShown = _client.Thought;
+        }
+
         static GUIStyle _smallBox;
 
         // A box too low for the panel's own padding, which would cut its line in half: the words set apart from it.
@@ -2323,6 +2364,8 @@ namespace Game.Client
             }
             if (_client.Status == ClientStatus.Playing && !side && !_screens.HubOpen && !(_storyScreen?.ListOpen ?? false) && !dead)
             {
+                // Under every button, so it is never in the way of one.
+                DrawThought();
                 DrawMachineSwitch();
                 DrawDoorButtons();
                 DrawPoiButton();

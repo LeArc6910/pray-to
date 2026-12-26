@@ -1341,7 +1341,7 @@ DevTools/Local/setup.sh --commit
 
 - 무엇: `git pull` 뒤 명령 한 줄(`DevTools/Local/setup.ps1 -Commit` 또는 `setup.sh --commit`). 새 시트 둘(`Data/Bosses/boss_hints.csv`, `hint_rules.csv`)을 `SceneSetup`이 씬에 잇는다. 새 `.meta`: 두 시트, `Scripts/Core/Simulation/BossHints.cs`·`World.BossClue.cs`, `Tests/EditMode/BossClueTests.cs`
 - 왜: 씬에 시트를 잇지 않으면 게임에서 단서가 비어 있다. 클라우드는 씬과 `.meta`를 고치지 않는다
-- 기대: EditMode 모두 통과, Console에 오류 없음. 통신 0.187.0(함께 하는 사람 모두 새로 받는다)
+- 기대: EditMode 모두 통과, Console에 오류 없음. 통신 0.188.0(함께 하는 사람 모두 새로 받는다)
 - (사람) 23단계 「호수 밑의 망령」을 받고 이다·에일라의 말만으로 풀리는지, 너무 쉽거나 어렵지 않은지. 촛대가 꺼질 때의 소리
 - 결과: (비어 있음)
 

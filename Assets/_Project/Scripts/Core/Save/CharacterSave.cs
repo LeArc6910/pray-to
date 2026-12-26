@@ -40,7 +40,9 @@ namespace Game.Core
         // A row, nothing on auto. 27: the endings lived through (Player.EndingsSeen, EB7), last; none for a save from before.
         // 28: what it has found out of how the bosses are woken (Player.Clues, boss_hints.csv), last; a save from before
         // knows it whole for a boss whose step was already given (World.RestoreClues).
-        public const int FormatVersion = 28;
+        // 29: of those only what was heard and the time in the arena (hint_rules.csv looks at nothing else).
+        public const int FormatVersion = 29;
+        public const int ClueTimeVersion = 29;
         public const int ClueVersion = 28;
         public const int EndingVersion = 27;
         public const int SkillSlotsVersion = 26;
@@ -530,7 +532,7 @@ namespace Game.Core
                 var skillSets = new List<(IReadOnlyList<string>, IReadOnlyList<string>)>();
                 for (int count = version >= SkillSlotsVersion ? r.ReadByte() : 0; count > 0; count--) skillSets.Add((ReadIds(r), ReadIds(r)));
                 int endingsSeen = version >= EndingVersion ? r.ReadByte() : 0;
-                var clues = version >= ClueVersion ? BossClue.Read(r) : new List<(string, BossClue)>();
+                var clues = version >= ClueVersion ? BossClue.Read(r, counted: version < ClueTimeVersion) : new List<(string, BossClue)>();
                 bool reshaped = version < OverhaulVersion && ReshapeForOverhaul(kit, ranks, order, passives, warnings);
                 return new CharacterSave(equipment, bag, experience, warnings, claimed, passives, friendships, life, ranks, stories, supports, records, achievements, pet,
                     grown, names, kit, order, journeyStep, journeyTaken, waypoints, answers, sides)

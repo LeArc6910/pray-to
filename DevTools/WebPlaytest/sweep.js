@@ -8745,7 +8745,8 @@ async function gimmick(browser) {
 
 // How a boss is woken is asked of people (Docs/StoryReview.md 4·5, boss_hints.csv; the crown wraith is the first): the
 // quest list names who to ask, each says their piece (kept in the list and the journal), the boss's own line says what
-// is seen and never the answer, a candle out of turn puts all out, and the hints grow with failing (hint_rules.csv).
+// is seen and never the answer, a candle out of turn puts all out, and the hints grow with the time spent in its arena (hint_rules.csv): the
+// player says to themselves who to ask again, that one has a "!" and tells more only when asked.
 async function clues(browser) {
   for (const profileName of profile ? [profile] : ['pc', 'phone', 'phone-wide']) {
     note(`\n## 보스를 불러내는 단서: 왕관의 망령 (${profileName})\n`);
@@ -8819,12 +8820,33 @@ async function clues(browser) {
     await game.shot(`clues-out-${profileName}`, '건너뛰어 켠 순간: 촛대가 모두 꺼지며 연기');
     s = (await game.until(t => t.gimmickLit === 0, 4000)) || (await game.state());
     c = await clue();
-    check(s.gimmickLit === 0 && /out/.test(c.signs) && c.fumbles === 1, `${profileName}: 건너뛰면 모두 꺼지고 한 번 틀린 것으로 센다 (켜짐 ${s.gimmickLit}, ${c.signs}, 틀림 ${c.fumbles})`);
-    check(c.stage === 2 && /이다/.test(c.told), `${profileName}: 막히면 이다에게 다시 물어보라는 줄 (단계 ${c.stage}, ${c.told})`);
+    check(s.gimmickLit === 0 && /out/.test(c.signs) && c.stage === 1, `${profileName}: 건너뛰면 모두 꺼지고, 틀린 것만으로는 막힌 것이 아니다 (켜짐 ${s.gimmickLit}, ${c.signs}, 단계 ${c.stage})`);
+    // The last second before the time is full, standing by a candle: what they say to themselves then.
+    const stuck = async (minutes, stage, name, id, picture) => {
+      await game.send('heal; clear; goto gimmick 1');
+      await game.wait(900);
+      c = await clue(` minutes ${minutes}`);
+      check(c.stage === stage - 1 && !c.think, `${profileName}: ${minutes}분은 아직 ${stage - 1}단계 (단계 ${c.stage}, "${c.think}")`);
+      for (let i = 0; i < 20 && !c.think; i++) {
+        await game.wait(250);
+        c = await clue();
+      }
+      check(c.stage === stage && c.think.includes(name), `${profileName}: 시간이 차면 머리 위 혼잣말 (단계 ${c.stage}, "${c.think}")`);
+      await game.shot(`clues-think-${picture}-${profileName}`, `촛대 곁에서 뜬 혼잣말: ${c.think}`);
+      check(c.told.includes(name), `${profileName}: 할 일에도 다시 물어볼 사람 (${c.told})`);
+      await game.wait(6000);
+      c = await clue();
+      check(!c.think, `${profileName}: 혼잣말은 잠깐 뒤 사라진다 ("${c.think}")`);
+      await game.send(`clear; heal; goto person ${id}`);
+      await game.wait(1000);
+      c = await clue();
+      check(c.marked.split(',').includes(id), `${profileName}: ${name} 머리 위에 "!" (${c.marked})`);
+      await game.shot(`clues-mark-${picture}-${profileName}`, `${name} 머리 위 "!"`);
+    };
+    await stuck(9.98, 2, '이다', 'fisher_ida', 'ida');
     const again = await hear('fisher_ida', '이다', null);
     check(/혹시 가운데부터/.test(again.heard), `${profileName}: 이다의 두 번째 힌트`);
-    await clue(' fumbles 3');
-    await game.wait(900);
+    await stuck(29.98, 3, '마렌', 'harbor_master', 'maren');
     const maren = await hear('harbor_master', '마렌', 'maren');
     check(/앞에서부터 하나씩/.test(maren.heard), `${profileName}: 더 막히면 마렌이 답을 말한다`);
     await game.send('heal; clear; goto arena crown_wraith');

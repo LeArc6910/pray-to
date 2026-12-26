@@ -26,7 +26,7 @@ namespace Game.Core
 
         static bool HasFelled(Player player, BossHints hints) => player.Records.TryGetValue((RecordKind.Boss, hints.Boss), out int felled) && felled > 0;
 
-        // The step that asks for a boss was given to them: from here its people can be asked, and the wait counts.
+        // The step that asks for a boss was given to them: from here its people can be asked, and the time in its arena counts.
         void GiveClues(Player player)
         {
             foreach (var hints in Story.Hints)
@@ -46,52 +46,32 @@ namespace Game.Core
             return true;
         }
 
-        // Every half second: the time in the arena of a boss still asleep, and the game's clock gone by since it was asked.
+        // Every half second: the time in the arena of a boss still asleep, from when it was asked for.
         void UpdateClues()
         {
             const int Every = TicksPerSecond / 2;
             if (Story == null || Story.Hints.Count == 0 || Tick % Every != 0) return;
             foreach (var player in _players)
             {
-                // The clock jumps ahead when all sleep, and that is waiting too; it never goes back.
-                long passed = player.ClueClock < 0 ? 0 : Math.Max(0, Clock - player.ClueClock);
-                player.ClueClock = Clock;
                 GiveClues(player);
                 foreach (var hints in Story.Hints)
                 {
-                    var boss = _bosses.FirstOrDefault(b => b.Definition.Id == hints.Boss && !b.IsSecond && !b.IsDead);
-                    bool there = boss != null && !player.IsDead && boss.State == BossState.Dormant && StepNow(boss) != null && boss.Arena.Holds(player.Position, ArenaMargin);
-                    if (!player.Clues.TryGetValue(hints.Boss, out var clue))
-                    {
-                        if (!there) continue;
-                        clue = ClueOf(player, hints.Boss);
-                    }
-                    if (clue.Open) continue;
+                    if (!player.Clues.TryGetValue(hints.Boss, out var clue) || clue.Open) continue;
                     if (HasFelled(player, hints))
                     {
                         clue.All = true;
                         player.ClueVersion++;
                         continue;
                     }
+                    if (!clue.Given || player.IsDead) continue;
+                    var boss = _bosses.FirstOrDefault(b => b.Definition.Id == hints.Boss && !b.IsSecond && !b.IsDead);
+                    if (boss == null || boss.State != BossState.Dormant || StepNow(boss) == null || !boss.Arena.Holds(player.Position, ArenaMargin)) continue;
                     int stage = hints.StageOf(clue);
-                    long told = clue.ArenaTicks / ToldEvery + clue.Waited / (Calendar.TicksPerDay / 24);
-                    if (there) clue.ArenaTicks += Every;
-                    if (clue.Given) clue.Waited += passed;
+                    long told = clue.ArenaTicks / ToldEvery;
+                    clue.ArenaTicks += Every;
                     // Told when it means something new, and now and then so the save (the client's) keeps up.
-                    if (hints.StageOf(clue) != stage || clue.ArenaTicks / ToldEvery + clue.Waited / (Calendar.TicksPerDay / 24) != told) player.ClueVersion++;
+                    if (hints.StageOf(clue) != stage || clue.ArenaTicks / ToldEvery != told) player.ClueVersion++;
                 }
-            }
-        }
-
-        // The things lit out of turn: it counts for everyone there, whoever's hand it was.
-        void CountFumble(Boss boss)
-        {
-            if (HintsOf(boss.Definition) == null) return;
-            foreach (var player in ThereWith(boss))
-            {
-                var clue = ClueOf(player, boss.Definition.Id);
-                clue.Fumbles++;
-                player.ClueVersion++;
             }
         }
 
