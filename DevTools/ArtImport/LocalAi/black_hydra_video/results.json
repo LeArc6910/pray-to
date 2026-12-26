@@ -158,7 +158,7 @@
  },
  "idle": {
   "title": "머리마다 따로 흔들리는 숨쉬기(되풀이)",
-  "state": "눈 점검",
+  "state": "합격",
   "picked": 1,
   "missing": [],
   "tries": [
@@ -171,7 +171,8 @@
     "size": "960x816",
     "seconds": 131,
     "mark": 1.0,
-    "faults": []
+    "faults": [],
+    "eye": "ok"
    }
   ]
  },
