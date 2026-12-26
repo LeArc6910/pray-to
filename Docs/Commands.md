@@ -284,6 +284,8 @@ python3 -I DevTools/ArtImport/LocalAi/wan_put.py DevTools/ArtImport/LocalAi/shri
 dotnet run -c Release --project DevTools/ArtPreview/PatternStage -- <보스> --wide --out /tmp/persona
 python3 DevTools/ArtPreview/PatternStage/compare.py movies /tmp/persona /tmp/persona-mp4
 python3 DevTools/ArtPreview/PatternStage/compare.py version <보스> --root $PWD --notes 메모.json --table 판정.md --movies /tmp/persona-mp4 --assets 목록.json --out <보스>.json
+# 페이지에 남은 용량이 적으면 movies 끝에 --small(크기 3분의 2쯤, 오래 걸림). 필살기의 휴대폰 세로 영상도 넣으려면 version에 --phone-movies <폴더>
+python3 DevTools/ArtPreview/PatternStage/compare.py movies /tmp/persona /tmp/persona-mp4 --small
 # 필살기를 이름이 뜨는 1초부터(--announce), 휴대폰 세로 화면으로(--portrait)
 dotnet run --project DevTools/ArtPreview/PatternStage -- shrine_samurai ougi --phase 3 --announce --portrait --sheet
 # 플레이어 직업 기술의 모션·이펙트를 게임 화면 그대로 찍기(브라우저와 배포 없이, Docs/PlayerMotion.md 7절). 기술마다 mp4, walk는 서기·걷기·방향 전환·평타·구르기
