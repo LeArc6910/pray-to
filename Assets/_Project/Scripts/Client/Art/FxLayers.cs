@@ -14,9 +14,10 @@ namespace Game.Client
         // The most pieces a class's reworked effect may draw at once and the longest it may last, a skill's and an
         // ultimate's (Docs/PlayerMotion.md 4). Both checks read these (SkillFxPreview, SkillStage --check).
         // Raised on 2026-12-26 with the wide pieces: what fills the screen is how large they are, not how many, and what a
-        // phone pays is the area laid over the screen (MostCover, the ultimate's in screens; SkillStage --measure).
+        // phone pays is the area laid over the screen: MostCover and MostUltimateCover, in screens of the film stage, which
+        // are 2.25 (a skill's) and 1.44 (an ultimate's) times smaller than the game's (SkillStage --measure).
         public const int MostPieces = 90, MostUltimatePieces = 200;
-        public const float LongestSkill = 1.8f, LongestUltimate = 5f, MostCover = 6;
+        public const float LongestSkill = 1.8f, LongestUltimate = 5f, MostCover = 12, MostUltimateCover = 18;
         // A boss finisher's effects (F1, Docs/BossFinishers.md 3).
         public const int FinisherMostLights = 5;
 
