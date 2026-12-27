@@ -13,6 +13,10 @@ namespace Game.Client
         const string VeinId = "vein_eater";
         const float VeinOneBeat = 0.22f;
         const int LodePieces = 4;
+        // How long before a blow he is up out of the ground for it.
+        const float VeinComesUp = 0.3f;
+        // How long before a piece of his tunnel breaks he is under it, and how long going down takes him.
+        const float VeinDigsBefore = 0.35f, VeinGoesDown = 0.45f;
 
         readonly List<VeinStroke> _veinStrokes = new List<VeinStroke>();
         readonly List<(int Id, float Lands, Vector3 At)> _veinDigs = new List<(int, float, Vector3)>();
@@ -27,11 +31,18 @@ namespace Game.Client
         public int VeinBlows { get; private set; }
 
         // What he has in him: his belly's lode says it (PropKind.Lode); before he has struck at all, the phase's own.
-        VeinOre VeinOreNow(int phase)
+        VeinOre VeinOreNow(int phase) => VeinLode(out var ore) ? ore : (VeinOre)Mathf.Clamp(phase, 1, 3);
+
+        bool VeinLode(out VeinOre ore)
         {
+            ore = default;
             foreach (var prop in _client.Props())
-                if (prop.Kind == PropKind.Lode) return OreOfProp(prop);
-            return (VeinOre)Mathf.Clamp(phase, 1, 3);
+                if (prop.Kind == PropKind.Lode)
+                {
+                    ore = OreOfProp(prop);
+                    return true;
+                }
+            return false;
         }
 
         // Which ore a vein or the lode is (World.BossGimmick.cs, PropMark).
@@ -70,9 +81,9 @@ namespace Game.Client
         {
             float now = Time.time;
             foreach (var stroke in _veinStrokes)
-                if (stroke.Lands > now - 0.1f && stroke.Lands < now + 0.2f) return false;
+                if (stroke.Lands > now - 0.1f && stroke.Lands < now + VeinComesUp) return false;
             foreach (var (_, lands, _) in _veinDigs)
-                if (lands > now - 0.18f && lands < now + 0.35f) return true;
+                if (lands > now - 0.18f && lands < now + VeinDigsBefore) return true;
             return false;
         }
 
@@ -171,16 +182,31 @@ namespace Game.Client
 
         static readonly (int X, int Y)[] Around = { (1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1), (0, -1), (1, -1) };
 
-        // His pose for the blows on their way, turned to the one he swings.
-        bool VeinStrokePose(ref int sector, ref VeinPose pose, ref int frame)
+        // His pose for the blows on their way, turned to the one he swings; how long until the next lands.
+        bool VeinStrokePose(ref int sector, ref VeinLook look, ref float lands)
         {
+            bool struck = VeinEaterArt.StrokeFrame(_veinStrokes, Time.time, out var pose, out int at, out var stroke, out float left);
+            lands = left;
             if (VeinDigging())
             {
-                (pose, frame) = (VeinPose.Dig, VeinEaterArt.DigFrame(Time.time));
+                look = new VeinLook(VeinPose.Dig, 0);
                 return true;
             }
-            if (!VeinEaterArt.StrokeFrame(_veinStrokes, Time.time, out var struck, out int at, out var stroke)) return false;
-            (pose, frame) = (struck, at);
+            if (!struck) return false;
+            // Down into the ground first when he digs before he strikes: in it by the time the first of his tunnel breaks.
+            float now = Time.time;
+            if (stroke.Lands > now)
+                foreach (var (_, breaks, _) in _veinDigs)
+                {
+                    if (breaks <= now) continue;
+                    if (breaks > stroke.Lands) break;
+                    float down = 1 - (breaks - VeinDigsBefore - now) / VeinGoesDown;
+                    if (down < 0) return false;
+                    int count = VeinEaterArt.FramesOf(VeinPose.Sink);
+                    look = new VeinLook(VeinPose.Sink, Mathf.Clamp(Mathf.FloorToInt(down * count), 0, count - 1));
+                    return true;
+                }
+            look = new VeinLook(pose, at);
             if (stroke.Way.Length > 0.3f) sector = SectorOf(stroke.Way);
             return true;
         }

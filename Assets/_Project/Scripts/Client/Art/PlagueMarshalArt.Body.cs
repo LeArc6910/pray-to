@@ -90,7 +90,7 @@ namespace Game.Client
 
             public void Put(int x, int y, float z, Rgba color, byte part)
             {
-                if (part != SpearPart && Wave > 0) x += (int)Math.Round(Sin(y * 0.21f + Beat) * Wave * Clamp01((GroundRow - y) / 30f));
+                if (part != SpearPart && Wave > 0) x += (int)Math.Floor(Sin(y * 0.21f + Beat) * Wave * Clamp01((GroundRow - y) / 30f) + 0.5f);
                 if (x < 0 || y < 0 || x >= Width || y >= Height) return;
                 int i = y * Width + x;
                 if (z <= Near[i]) return;
@@ -483,7 +483,7 @@ namespace Game.Client
             f.Chest = f.Hip + new V3(lean, p[J.Side], high);
             f.Neck = f.Chest + new V3(2.2f + lean * 0.06f, p[J.Side] * 0.1f, 1.5f);
             float bow = p[J.Bow];
-            float turn = f.Twist * 0.35f;
+            float turn = f.Twist * 0.35f + p[J.Look] * 0.01745f;
             f.Ahead = new V3(Cos(turn), Sin(turn), -bow * 0.07f).One;
             f.Head = f.Neck + new V3(3.4f + bow * 0.5f + lean * 0.08f, 0, 7.6f - Math.Max(0, bow) * 0.5f);
             f.HandL = f.Chest + new V3(p[J.HandF], p[J.HandR], p[J.HandU]);
@@ -500,10 +500,12 @@ namespace Game.Client
             return f;
         }
 
-        static PixelImage Render(BossView view, MarshalPose pose, int frame, int phase, out Joints joints)
+        static PixelImage Render(BossView view, MarshalPose pose, int frame, int phase, out Joints joints) =>
+            Paint(view, PoseOf(pose, frame), BeatOf(pose, frame), pose, frame, phase, pose == MarshalPose.Walk ? 1 : 0, out joints);
+
+        // walks: how much of the hem of its cape is rats.
+        static PixelImage Paint(BossView view, Pose p, float beat, MarshalPose pose, int frame, int phase, float walks, out Joints joints)
         {
-            var p = PoseOf(pose, frame);
-            float beat = frame * (pose == MarshalPose.Idle || pose == MarshalPose.Stun ? 0.7854f : pose == MarshalPose.Walk || pose == MarshalPose.Charge ? 1.5708f : 0.9f);
             var s = new Sheet(view) { Wave = Math.Min(2.2f, p[J.Writhe] * 0.42f), Beat = beat };
             if (p[J.Shake] > 0.05f) s.ShiftX = (frame & 1) == 0 ? p[J.Shake] : -p[J.Shake];
             var b = Bones(s, p, out joints);
@@ -533,9 +535,10 @@ namespace Game.Client
             Spear(s, b.HandL, b.Dir, p[J.Glow], p[J.Trail], p[J.Flag], beat);
 
             var image = Inked(s);
-            if (p[J.Trail] > 0.5f && pose != MarshalPose.Gather) Smear(image, s, b, pose);
-            if (pose == MarshalPose.Walk) Unravel(image, s, frame);
-            if (p[J.Apart] > 0.01f) image = CameApart(image, s, p[J.Apart], frame, pose);
+            if (p[J.Trail] > 0.5f && pose != MarshalPose.Gather && pose != MarshalPose.Build) Smear(image, s, b, pose);
+            if (walks > 0.2f) Unravel(image, s, frame, walks);
+            if (pose == MarshalPose.Tic) Climber(image, s, b, frame);
+            if (p[J.Apart] > 0.01f) image = CameApart(image, s, p[J.Apart], p[J.Gone], frame, pose);
             return image;
         }
 
@@ -577,7 +580,7 @@ namespace Game.Client
         }
 
         // Walking, the hem of the cape is not cloth but rats: it frays, and they run out of it along the floor.
-        static void Unravel(PixelImage image, Sheet s, int frame)
+        static void Unravel(PixelImage image, Sheet s, int frame, float walks)
         {
             const int Deep = 15;
             for (int x = 0; x < Width; x++)
@@ -585,7 +588,7 @@ namespace Game.Client
                 int low = -1;
                 for (int y = Height - 1; y > 0 && low < 0; y--) if (s.Part[y * Width + x] == CapePart) low = y;
                 if (low < GroundRow - 26) continue;
-                int gnawed = (int)(Deep * (0.35f + 0.65f * PixelNoise.Value(x / 3, frame / 2, 93)));
+                int gnawed = 1 + (int)(Deep * walks * (0.35f + 0.65f * PixelNoise.Value(x / 3, frame / 2, 93)));
                 for (int y = low + 1; y > low - gnawed; y--)
                 {
                     if (!image.Inside(x, y) || y <= low && s.Part[y * Width + x] != CapePart) continue;
@@ -593,7 +596,7 @@ namespace Game.Client
                     if (n > 0.35f + u) image[x, y] = new Rgba(0, 0, 0, 0);
                     else image[x, y] = n < 0.06f ? new Rgba(255, 84, 48) : FurAt(x * 0.5f, y * 0.6f, 0.3f + 0.4f * n, 95 + frame);
                 }
-                if (x % 9 != 4) continue;
+                if (x % 9 != 4 || walks < 0.6f) continue;
                 int off = x - Width / 2, hop = (frame + x / 9) & 3;
                 var rat = SmallRat(frame + x, off < 0);
                 image.Draw(rat, x - rat.Width / 2 + Math.Sign(off) * (hop * 2), low - rat.Height + 3 + (x / 9 & 1) * 3);
@@ -617,11 +620,13 @@ namespace Game.Client
         };
 
         // The body come apart: every plate falls where it was and lies there, and what was in it pours out as rats.
-        static PixelImage CameApart(PixelImage whole, Sheet s, float apart, int frame, MarshalPose pose)
+        static PixelImage CameApart(PixelImage whole, Sheet s, float apart, float gone, int frame, MarshalPose pose)
         {
             var image = new PixelImage(Width, Height);
             int heap = apart > 0.5f ? 1 : 0;
-            Rats(image, apart, frame, back: true, pose);
+            Rats(image, apart, gone, frame, back: true, pose);
+            bool stacks = Stacks(pose);
+            if (stacks) Climbs(image, s, apart, frame);
             // The lowest first, so what falls later lies on top.
             byte[] order = { 0, CapePart, LegFar, LegNear, BodyPart, ArmRight, ArmLeft, SpearPart, FlagPart, PadRight, PadLeft, CowlPart, HeadPart, BeakPart, EyePart };
             var lowest = new int[16];
@@ -631,7 +636,8 @@ namespace Game.Client
             {
                 if (part == 0) continue;
                 var (after, aside) = DropOf(part);
-                float u = Clamp01((apart - after) / 0.6f), fall = u * u;
+                if (stacks) after = StackOf(part);
+                float u = Clamp01((apart - after) / (stacks ? 0.5f : 0.6f)), fall = u * u;
                 // It comes to lie flat: the higher it hung over its own foot, the more it is squashed.
                 int rest = GroundRow - (part >= HeadPart && part != SpearPart && part != PadRight && part != PadLeft ? 8 : part == BodyPart ? 1 : 0) - (int)(PixelNoise.Value(part, 1, 9) * 3);
                 float flat = part == HeadPart || part == BeakPart || part == EyePart || part == PadLeft || part == PadRight ? 1 : part == SpearPart ? 1 - fall * 0.35f : part == CapePart ? 1 - fall * 0.82f : 1 - fall * 0.62f;
@@ -647,22 +653,23 @@ namespace Game.Client
                         if (image.Inside(nx, ny)) image[nx, ny] = whole[x, y];
                     }
             }
-            Rats(image, apart, frame, back: false, pose);
+            if (gone > 0.01f) Eaten(image, gone, frame);
+            Rats(image, apart, gone, frame, back: false, pose);
             return heap > 0 ? image.Outlined(Ink) : image;
         }
 
         // Rats pouring out from under it (or, coming together, in): on both sides, behind and before.
-        static void Rats(PixelImage image, float apart, int frame, bool back, MarshalPose pose)
+        static void Rats(PixelImage image, float apart, float gone, int frame, bool back, MarshalPose pose)
         {
             if (pose == MarshalPose.Asleep || pose == MarshalPose.Enter && frame < EnterRises) return;
-            int count = (int)(Math.Min(1, apart * 4) * 10);
+            int count = (int)(Math.Min(1, apart * 4) * 10 * Math.Min(1, (1 - gone) * 2.5f));
             for (int k = back ? 0 : 1; k < count; k += 2)
             {
                 float speed = 0.6f + PixelNoise.Value(k, 1, 17) * 0.6f;
                 int side = PixelNoise.Value(k, 2, 17) < 0.5f ? -1 : 1;
-                float far = (6 + apart * 62 * speed) * side;
+                float far = (6 + apart * 62 * speed + gone * 34 * speed) * side;
                 int y = GroundRow - 6 + (back ? -5 : 5) + (int)(PixelNoise.Value(k, 3, 17) * 5 - 2);
-                bool home = pose == MarshalPose.Gather || pose == MarshalPose.Enter;
+                bool home = Stacks(pose);
                 var rat = SmallRat((frame + k) % 4, side > 0 == home);
                 image.Draw(rat, Width / 2 + (int)far - rat.Width / 2, y - (((frame + k) & 1) == 0 ? 1 : 0));
             }

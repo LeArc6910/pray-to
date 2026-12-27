@@ -18,6 +18,8 @@ namespace Game.Client
             ("chained_enter", 0, new[] { ColossusPose.Chained, ColossusPose.Enter }),
             ("idle", 0, new[] { ColossusPose.Idle, ColossusPose.Idle, ColossusPose.Idle }),
             ("hurt", 0, new[] { ColossusPose.Hurt }),
+            ("chime", 0, new[] { ColossusPose.Idle, ColossusPose.Chime }),
+            ("jam", 0, new[] { ColossusPose.Idle, ColossusPose.Jam, ColossusPose.Free }),
             ("roar", 0, new[] { ColossusPose.Roar }),
             ("hour_bell", 1.2f, new[] { ColossusPose.BellGather, ColossusPose.BellRing }),
             ("arm_slam", 0.95f, new[] { ColossusPose.SlamRaise, ColossusPose.SlamDrop }),
@@ -25,7 +27,7 @@ namespace Game.Client
             ("wind_back", 1.0f, new[] { ColossusPose.WindTremble, ColossusPose.WindTurn }),
             ("noon_bell", 2.6f, new[] { ColossusPose.NoonGather, ColossusPose.NoonToll, ColossusPose.NoonToll, ColossusPose.NoonToll, ColossusPose.NoonToll, ColossusPose.NoonToll, ColossusPose.NoonToll }),
             ("time_stop", 2.6f, new[] { ColossusPose.StopWind, ColossusPose.StopSweep }),
-            ("broken", 0, new[] { ColossusPose.Broken }),
+            ("broken", 0, new[] { ColossusPose.Broken, ColossusPose.Wake }),
             ("die", 0, new[] { ColossusPose.Die }),
         };
 
