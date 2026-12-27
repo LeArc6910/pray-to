@@ -124,3 +124,20 @@
 - `D_2.wav`: seed 1062, 1.1초 만에 생성
 - `D_3.wav`: seed 1063, 1.1초 만에 생성
 - `D_4.wav`: seed 1064, 1.1초 만에 생성
+### 07 colossusslam
+
+- 프롬프트: `a massive heavy slam into the ground, deep impact with rock debris scattering`
+- 길이: 0.9초
+
+- `A_1.wav`: seed 1071, 3.1초 만에 생성
+- `A_2.wav`: seed 1072, 2.1초 만에 생성
+- `A_3.wav`: seed 1073, 2.1초 만에 생성
+- `A_4.wav`: seed 1074, 2.1초 만에 생성
+- `B_1.wav`: seed 1071, 2.1초 만에 생성
+- `B_2.wav`: seed 1072, 1.1초 만에 생성
+- `B_3.wav`: seed 1073, 1.1초 만에 생성
+- `B_4.wav`: seed 1074, 1.1초 만에 생성
+- `D_1.wav`: seed 1071, 1.1초 만에 생성
+- `D_2.wav`: seed 1072, 1.1초 만에 생성
+- `D_3.wav`: seed 1073, 1.1초 만에 생성
+- `D_4.wav`: seed 1074, 1.1초 만에 생성
