@@ -310,6 +310,7 @@ def export_now_sound(name, dst_wav):
     if not os.path.exists(src):
         say(f"지금 소리가 없다: {name} (dotnet run --project DevTools/ArtPreview -- --only sounds 먼저 돌린다)")
         return
+    os.makedirs(os.path.dirname(dst_wav), exist_ok=True)
     ff("-i", src, "-ac", "1", "-ar", "44100", dst_wav)
 
 
@@ -317,6 +318,7 @@ def export_now_music(name, dst_ogg):
     for ext in (".ogg", ".wav", ".mp3"):
         src = os.path.join(ROOT, "Assets", "_Project", "Resources", "Music", name + ext)
         if os.path.exists(src):
+            os.makedirs(os.path.dirname(dst_ogg), exist_ok=True)
             ff("-i", src, "-af", "loudnorm=I=-16:TP=-1.5:LRA=11", "-c:a", "libvorbis", "-q:a", "5", dst_ogg)
             return
     say(f"지금 곡을 못 찾았다: {name}")
