@@ -9221,32 +9221,62 @@ async function talkbox(browser) {
       await says(false, 'after');
     }
 
-    // Others of the first four chapters (Docs/StoryReview.md 7절 5번): three to ask each, and the answer's longest line whole.
-    await game.send('journey 8 taken');
-    for (const [id, name, ask, longest] of [
-      ['queen', '세라핀', '전쟁은 왜 시작됐어?', '루미나는 무릎 꿇지 않는다고'], ['hero', '카일', '마지막 날 무슨 일이 있었어?', '문을 열고 나니 벨 것이 없더군'],
-      ['lu', '루', '무서운 꿈은 어떤 꿈이야?', '울고 있는데 왜 우는지'], ['demon_elder', '우르', '이 둥지는 어떤 곳이야?', '칼을 든 적도 없는'],
+    // Others along the whole story (Docs/StoryReview.md 7절 5·6번): what there is to ask each, and the answer's longest line
+    // whole. The fifth to seventh chapters just before the last question, then after an ending.
+    for (const [journey, people] of [
+      ['journey 8 taken', [
+        ['queen', '세라핀', '전쟁은 왜 시작됐어?', '루미나는 무릎 꿇지 않는다고', 3], ['hero', '카일', '마지막 날 무슨 일이 있었어?', '문을 열고 나니 벨 것이 없더군', 3],
+        ['lu', '루', '무서운 꿈은 어떤 꿈이야?', '울고 있는데 왜 우는지', 3], ['demon_elder', '우르', '이 둥지는 어떤 곳이야?', '칼을 든 적도 없는', 3],
+      ]],
+      ['journey 53 taken 9=1,25=1', [
+        ['queen', '세라핀', '거신은 누가 만들었어?', '빛의 일족이 올라오며 가져온 병기라', 3], ['temple_keeper', '에일라', '그릇의 주인들은 어떻게 됐어?', '그릇을 한 번도 치우지 않았어', 3],
+        ['hero', '카일', '그날 아이는 뭐라고 했어?', '그냥 끝났다고 하고 업고 나왔지', 3],
+      ]],
+      ['journey 60 taken 9=1,25=1,54=2', [
+        ['demon_elder', '우르', '왕을 다시 모시니 어때?', '옆자리는 누구나 앉으라 하셨지', 3], ['lu', '루시엔', '왕 노릇은 어때?', '삼촌 코 고는 소리를 떠올려', 1],
+      ]],
     ]) {
-      await game.send(`clear; heal; goto person ${id}`);
-      await game.wait(1500);
-      if (!check(await game.press(new RegExp(`${name}.*말하기`)), `${profileName}: ${name}에게 [말하기]`)) continue;
-      await game.wait(600);
-      for (let i = 0; i < 8 && !(await game.state()).talkAsks && (await game.press('다음', undefined, { quiet: true })); i++) await game.wait(500);
-      s = await settle(q => q.talkAsks);
-      await game.wait(2000);
-      check((s.talkAsks || '').includes(ask) && (s.talkAsks.match(/\?/g) || []).length === 3, `${profileName}: ${name}의 물음 셋 (${s.talkAsks})`);
-      await game.shot(`talkbox-asks-${id}-${profileName}`, `${name}의 물음`);
-      if (!check(await game.press(ask), `${profileName}: "${ask}"`)) continue;
-      let seen = false;
-      for (let i = 0; i < 6 && !seen; i++) {
-        await game.wait(2600);
-        seen = (await game.allText()).includes(longest);
-        if (seen) await game.shot(`talkbox-answer-${id}-${profileName}`, `${name}의 긴 답`);
-        else if (!(await game.press('다음', undefined, { quiet: true }))) break;
+      const at = journey.split(' ')[1];
+      await game.send(`skiptalk; ${journey}`);
+      await game.wait(1000);
+      for (const [id, name, ask, longest, count] of people) {
+        await game.send(`clear; heal; goto person ${id}`);
+        await game.wait(1500);
+        if (!check(await game.press(new RegExp(`${name}.*말하기`)), `${profileName}: ${at}단계의 ${name}에게 [말하기]`)) continue;
+        await game.wait(600);
+        for (let i = 0; i < 8 && !(await game.state()).talkAsks && (await game.press('다음', undefined, { quiet: true })); i++) await game.wait(500);
+        s = await settle(q => q.talkAsks);
+        await game.wait(2000);
+        const asks = s.talkAsks || '';
+        check(asks.includes(ask) && (asks.match(/\?/g) || []).length === count, `${profileName}: ${at}단계 ${name}의 물음 ${count}개 (${asks})`);
+        await game.shot(`talkbox-asks-${at}-${id}-${profileName}`, `${at}단계 ${name}의 물음`);
+        if (!check(await game.press(ask), `${profileName}: "${ask}"`)) continue;
+        let seen = false;
+        for (let i = 0; i < 6 && !seen; i++) {
+          await game.wait(2600);
+          seen = (await game.allText()).includes(longest);
+          if (seen) await game.shot(`talkbox-answer-${at}-${id}-${profileName}`, `${at}단계 ${name}의 긴 답`);
+          else if (!(await game.press('다음', undefined, { quiet: true }))) break;
+        }
+        check(seen, `${profileName}: ${at}단계 ${name}의 긴 답이 다 보인다`);
+        await game.send('skiptalk');
+        await game.wait(500);
       }
-      check(seen, `${profileName}: ${name}의 긴 답이 다 보인다`);
-      await game.send('skiptalk');
-      await game.wait(500);
+    }
+
+    // A stall keeper's word of the day follows the story too: the same day, before the war's truth and after the first ending.
+    for (const [tile, name, day, after] of [['MerchantStall', '도라', 13, /둥지에도 장사하러 갔다 왔어/], ['SmithStall', '강철', 9, /둥지의 대장장이와 망치를 바꿨어/]]) {
+      for (const [journey, later] of [['journey 5 taken 9=1', false], ['journey 60 taken 9=1,25=1,54=1', true]]) {
+        await game.send(`skiptalk; ${journey}; clock ${day} 12; clear; heal; goto near ${tile}`);
+        await game.wait(1500);
+        if (!check(await game.press(new RegExp(`${name}.*말하기`)), `${profileName}: ${name}에게 [말하기]`)) continue;
+        await game.wait(3000);
+        const said = await game.allText();
+        check((await game.state()).talking && after.test(said) === later, `${profileName}: ${name}의 말이 이야기를 따른다 (${later ? '엔딩 뒤: 둥지 이야기' : '5단계: 아직 하지 않는다'})`);
+        await game.shot(`talkbox-merchant-${tile}-${later ? 'after' : 'before'}-${profileName}`, `${name}의 말 (${later ? '엔딩 A 뒤' : '5단계'})`);
+        await game.send('skiptalk');
+        await game.wait(500);
+      }
     }
     await game.context.close();
   }

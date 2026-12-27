@@ -40,7 +40,7 @@
 | CrossPlay.md | PC·휴대폰·웹 같은 방 플레이 준비와 지도 일치 | 참고 | 3 |
 | Defense.md | 하루 한 번 기지 방어 미션 규칙 | 참고 | 7 |
 | Design.md | 게임 설계 문서(기획과 기술 원칙) | 참고 | 26 |
-| DialogueScript.md | 인게임 대화 스크립트 전체 | 참고 | 46 |
+| DialogueScript.md | 인게임 대화 스크립트 전체 | 참고 | 198 |
 | Difficulty.md | 난이도: 한 방의 무게와 방어 곡선 | 참고 | 21 |
 | EffectsRework.md | 이펙트 점검과 개선안(E1~E7, F1~F3) | 끝남 | 53 |
 | EndgameBossConcepts.md | 엔드게임 보스 외형·기술·필살기 컨셉 | 진행 | 31 |

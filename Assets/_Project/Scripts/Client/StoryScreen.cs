@@ -404,7 +404,7 @@ namespace Game.Client
             _choices = null;
             _memory = false;
             LastRumor = null;
-            _lines = new List<(string, string)> { (npc.Name, npc.LineFor(_client.Today, _client.HeartsWith(npc))) };
+            _lines = new List<(string, string)> { (npc.Name, npc.LineFor(_client.Today, _client.HeartsWith(npc), _client.Past)) };
             StartLine();
         }
 
