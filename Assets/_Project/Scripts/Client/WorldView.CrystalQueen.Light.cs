@@ -64,10 +64,10 @@ namespace Game.Client
             _queenStrokes.Sort((a, b) => a.Lands.CompareTo(b.Lands));
         }
 
-        bool QueenStrokePose(ref int sector, ref CrystalQueenPose pose, ref int frame)
+        bool QueenStrokePose(QueenMotion m, ref int sector, ref CrystalQueenPose pose, ref int frame)
         {
-            if (!CrystalQueenArt.StrokePose(_queenStrokes, Time.time, out var struck, out int at, out var stroke)) return false;
-            (pose, frame) = (struck, at);
+            if (!CrystalQueenArt.StrokePose(_queenStrokes, Time.time, _queenFree ??= QueenFree, out var struck, out int at, out var stroke, out float pace)) return false;
+            (pose, frame, m.Pace, m.Left) = (struck, at, pace, stroke.Lands - Time.time);
             if (stroke.Way.Length > 0.3f) sector = SectorOf(stroke.Way);
             return true;
         }
@@ -332,6 +332,9 @@ namespace Game.Client
         // The seat under her: where, how far grown (0 to 1), and how high her feet are now.
         Vector3 _queenSeatAt, _queenCrown;
         float _queenGrown, _queenHigh;
+        // How far from where she is her picture stands, and how high over that, while she lives.
+        Vector3 _queenStands;
+        float _queenOver;
         bool _queenAloft;
 
         // For the playtests: leaps landed, and whether she sits on crystal now.
@@ -379,18 +382,34 @@ namespace Game.Client
             return found;
         }
 
-        bool QueenLeapPose(Body body, ref int sector, ref CrystalQueenPose pose, ref int frame)
+        bool QueenLeapPose(Body body, QueenMotion m, ref int sector, ref CrystalQueenPose pose, ref int frame)
         {
             var leap = QueenLeapNow(out float left);
             if (leap == null) return false;
-            // What she does next on the seat goes before settling on it.
-            if (left < 0 && _queenStrokes.Any(s => s.Lands > Time.time && s.Lands < Time.time + 0.5f)) return false;
+            // What she does next on the seat cuts short how long she settles on it.
+            if (left < 0)
+                foreach (var stroke in _queenStrokes)
+                    if (stroke.Lands > leap.Lands && Time.time >= leap.Lands + CrystalQueenArt.PerchFor(stroke.Lands - leap.Lands) && stroke.Shown <= Time.time) return false;
             if (!CrystalQueenArt.LeapPose(left, out var found, out int at)) return false;
             (pose, frame) = (found, at);
+            if (found == CrystalQueenPose.Crouch) (m.Pace, m.Left) = (CrystalQueenArt.GatherSeconds / CrystalQueenArt.FramesOf(found), left - CrystalQueenArt.LeapSeconds);
             var way = leap.At - new Vec2(body.Position.x, body.Position.y);
-            if (left > 0 && way.Length > 0.4f) sector = SectorOf(way);
-            else sector = _queenSector;
+            // Once she is off she goes the way she sprang.
+            if (left > CrystalQueenArt.LeapSeconds * 0.5f && way.Length > 0.4f) m.Leaps = SectorOf(way);
+            if (left > 0 && m.Leaps >= 0) sector = m.Leaps;
+            else if (left <= 0) sector = Mathf.Max(0, m.Shown);
             return true;
+        }
+
+        // From when on she can wind up for a blow that lands then: once she is down on the last crystal she leaps to before it.
+        System.Func<float, float> _queenFree;
+
+        float QueenFree(float lands)
+        {
+            float free = 0;
+            foreach (var leap in _queenLeaps)
+                if (leap.Lands < lands) free = Mathf.Max(free, leap.Lands + CrystalQueenArt.PerchFor(lands - leap.Lands));
+            return free;
         }
 
         // Her body off the floor, on her seat or in the air, once it has been placed; and the seat itself.
@@ -410,7 +429,11 @@ namespace Game.Client
             if (sits && (_queenGrown <= 0 || Vector3.Distance(_queenSeatAt, body.Position) > 0.9f)) (_queenSeatAt, _queenGrown) = (body.Position, 0);
             _queenGrown = Mathf.Clamp01(_queenGrown + (sits ? dt / 0.14f : -dt / 0.2f));
             _queenHigh = Mathf.MoveTowards(_queenHigh, still ? QueenSeatHigh : 0, dt * 6);
-            float high = _queenHigh + (aloft ? Mathf.Sin(Mathf.PI * (1 - left / CrystalQueenArt.LeapSeconds)) * QueenLeapHigh : 0);
+            // Thrown up and falling again, as anything thrown is.
+            float through = 1 - left / CrystalQueenArt.LeapSeconds;
+            float high = _queenHigh + (aloft ? 4 * through * (1 - through) * QueenLeapHigh : 0);
+            // Where she is drawn, for her fall to begin there.
+            if (still) (_queenStands, _queenOver) = (body.Shape.transform.localPosition, high);
             body.Shape.transform.localPosition += new Vector3(0, high, 0);
             body.Glow.transform.localPosition = body.Shape.transform.localPosition;
             body.Top += high;

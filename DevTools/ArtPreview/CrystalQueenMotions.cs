@@ -12,7 +12,7 @@ namespace Game.Client
     // mouth and abdomen move from each frame to the next (crystal_queen_continuity.txt).
     static partial class Motions
     {
-        static readonly string[] QueenRows = { "walk", "idle", "bite", "pounce", "prism", "burst", "stomp", "lay", "screech", "flinch", "die", "enter" };
+        static readonly string[] QueenRows = { "walk", "idle", "tap", "leap", "bite", "pounce", "prism", "burst", "stomp", "lay", "screech", "flinch", "die", "enter" };
 
         static (CrystalQueenPose, int, float)[][] QueenSequences()
         {
@@ -30,6 +30,9 @@ namespace Game.Client
             {
                 Run(CrystalQueenPose.Walk, 0.1f).Concat(Run(CrystalQueenPose.Walk, 0.1f)).ToArray(),
                 Run(CrystalQueenPose.Idle, 0.15f).Concat(Run(CrystalQueenPose.Idle, 0.15f)).ToArray(),
+                Run(CrystalQueenPose.Idle, 0.18f).Concat(Run(CrystalQueenPose.Tap, 0.056f)).Concat(rest).ToArray(),
+                rest.Concat(Run(CrystalQueenPose.Crouch, CrystalQueenArt.GatherSeconds / CrystalQueenArt.FramesOf(CrystalQueenPose.Crouch))).Concat(Run(CrystalQueenPose.Aloft, CrystalQueenArt.LeapSeconds / CrystalQueenArt.FramesOf(CrystalQueenPose.Aloft)))
+                    .Concat(Run(CrystalQueenPose.Perch, CrystalQueenArt.SettleSeconds / CrystalQueenArt.FramesOf(CrystalQueenPose.Perch))).Concat(rest).ToArray(),
                 Attack(CrystalQueenPose.Bite, 0.7f),
                 rest.Concat(Run(CrystalQueenPose.Crouch, 0.09f)).Concat(Run(CrystalQueenPose.Spring, 0.04f)).Concat(Run(CrystalQueenPose.Rush, 0.05f))
                     .Concat(Run(CrystalQueenPose.Rush, 0.05f)).Concat(Run(CrystalQueenPose.Skid, 0.06f)).ToArray(),
@@ -40,7 +43,7 @@ namespace Game.Client
                 rest.Concat(Run(CrystalQueenPose.Screech, 0.08f, 0, CrystalQueenArt.ScreechRise - 1)).Concat(Run(CrystalQueenPose.Screech, 0.1f, CrystalQueenArt.ScreechRise))
                     .Concat(Run(CrystalQueenPose.Screech, 0.1f, CrystalQueenArt.ScreechRise)).ToArray(),
                 rest.Concat(Run(CrystalQueenPose.Flinch, 0.05f)).ToArray(),
-                rest.Concat(Run(CrystalQueenPose.Die, 0.08f)).Concat(new[] { (CrystalQueenPose.Die, CrystalQueenArt.FramesOf(CrystalQueenPose.Die) - 1, 1.2f) }).ToArray(),
+                rest.Concat(Run(CrystalQueenPose.Die, 1.6f / CrystalQueenArt.FramesOf(CrystalQueenPose.Die))).Concat(new[] { (CrystalQueenPose.Die, CrystalQueenArt.FramesOf(CrystalQueenPose.Die) - 1, 1.2f) }).ToArray(),
                 new[] { (CrystalQueenPose.Enter, 0, 0.6f) }.Concat(Run(CrystalQueenPose.Enter, 4.2f / CrystalQueenArt.EnterLength)).Concat(rest).ToArray(),
             };
         }
@@ -177,7 +180,7 @@ namespace Game.Client
                             d = Math.Max(d, Dist((a.AbdomenX, a.AbdomenY), (now.AbdomenX, now.AbdomenY)));
                             d = Math.Max(d, Math.Abs(a.Top - now.Top));
                             d = Math.Max(d, Math.Abs(a.Bottom - now.Bottom));
-                            float allowed = CrystalQueenArt.Swinging(pose, frame) || pose == CrystalQueenPose.Spring || pose == CrystalQueenPose.Rush || pose == CrystalQueenPose.Enter && frame == CrystalQueenArt.EnterBurst ? 23 : 7;
+                            float allowed = CrystalQueenArt.Swinging(pose, frame) || pose == CrystalQueenPose.Spring || pose == CrystalQueenPose.Rush || pose == CrystalQueenPose.Aloft || pose == CrystalQueenPose.Enter && frame == CrystalQueenArt.EnterBurst ? 23 : 7;
                             if (d > allowed)
                             {
                                 jumps++;

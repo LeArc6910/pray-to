@@ -76,11 +76,13 @@ namespace Game.Client
         // The lamp a judgment is let go from: the second that burns has its own.
         Vector3 JudgeLamp(BossBeat beat, Vector3 at) => _apostleLit.Count == 0 ? at : _apostleLit[beat.Id.EndsWith("b") ? _apostleLit.Count - 1 : 0];
 
-        // Its pose for the strokes on their way, turned to the one it swings.
-        bool ApostleStrokePose(Body body, ref int sector, out ApostlePose pose, out int frame)
+        // Its pose for the strokes on their way, the way it is to face, and how long it still winds one up (0 in a blow).
+        bool ApostleStrokePose(Body body, ref int sector, out ApostlePose pose, out int frame, out float winds)
         {
+            winds = 0;
             if (!FallenApostleArt.StrokeFrame(_apostleStrokes, Time.time, out pose, out frame, out var stroke)) return false;
             if (stroke.Way.Length > 0.3f) sector = SectorOf(stroke.Way);
+            if (pose != stroke.Blow) winds = Mathf.Max(0.01f, stroke.Lands - Time.time - FallenApostleArt.SwingOf(stroke.Blow));
             if (pose != stroke.Blow || stroke.Swung || Time.time >= stroke.Lands + 0.05f) return true;
             stroke.Swung = true;
             ApostleSwings++;
