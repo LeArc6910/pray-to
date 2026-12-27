@@ -26,7 +26,9 @@ namespace Game.Client
         void WardBroke(Vector3 at)
         {
             WardBreaks++;
-            if (Feel.SkillFx) AddFx(FxProgram.Cast, SkillFx.MarkWardBreak, at, new FxContext { Radius = Sprites.PixelsPerUnit, Main = FxRamp.Cold }, false, light: 2.5f);
+            if (!Feel.SkillFx) return;
+            var fx = AddFx(FxProgram.Cast, SkillFx.MarkWardBreak, at, new FxContext { Radius = Sprites.PixelsPerUnit, Main = FxRamp.Cold }, false, light: 2.5f);
+            if (fx != null) fx.By = _by;
         }
 
         // A sign on someone: the panes kept going round them for as long as it is on them.
@@ -37,8 +39,11 @@ namespace Game.Client
             Body bearer = ward.Bearer == _client.PlayerId ? _self : _others.TryGetValue(ward.Bearer, out var other) ? other : null;
             if (bearer == null) return;
             _signGlow[ward.Id] = Time.time + SkillFx.MarkSeconds;
-            AddFx(FxProgram.Cast, SkillFx.MarkWardSign, bearer.Position - new Vector3(0, bearer.Feet, 0), new FxContext { Main = FxRamp.Cold },
+            var fx = AddFx(FxProgram.Cast, SkillFx.MarkWardSign, bearer.Position - new Vector3(0, bearer.Feet, 0), new FxContext { Main = FxRamp.Cold },
                 ward.Bearer == _client.PlayerId, bearer);
+            if (fx == null) return;
+            fx.By = ByOf(ward.Owner);
+            fx.Floor = StandingFloor;
         }
 
         // Under each warden's feet a small pane for each ward of theirs standing.

@@ -48,6 +48,10 @@ namespace Game.Core
         Sanctum,
         // Inside Lou's dream (EB5): the black castle's throne hall, crayon stars, then a mirror under a starless sky.
         Dream,
+        // Where the red star fell (EB8): a wide crater deep in the abyss, scorched, broken rock about its rim.
+        Crater,
+        // Under the lake (EB9): a wide round hollow the black rain drained into, what sank lying about its rim.
+        Lakebed,
     }
 
     // How a boss comes to be there when someone walks in (arenas.csv appear): the sort the fight's opening belongs to.

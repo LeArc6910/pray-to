@@ -377,8 +377,8 @@ namespace Game.Core
                 if (!Collision.Overlaps(Map, step, enemy.Definition.Radius)) enemy.Position = step;
             }
             foreach (var boss in _bosses)
-                if (!boss.IsDead && (mine.Any(w => InWard(w, boss.Position, boss.Definition.Radius))
-                    || mine.Count == 0 && Vec2.Distance(boss.Position, player.Position) <= DrawSignReach + boss.Definition.Radius))
+                if (!boss.IsDead && (mine.Any(w => InWard(w, w.Kind == WardKind.Wall ? boss.MeetLine(w.At, w.End) : boss.Meet(w.At), boss.Definition.Radius))
+                    || mine.Count == 0 && Vec2.Distance(boss.Meet(player.Position), player.Position) <= DrawSignReach + boss.Definition.Radius))
                     Taunt(boss, player.Id, Math.Max(1, ticks / 2));
         }
 
@@ -407,7 +407,7 @@ namespace Game.Core
                 ward.Held.Add(enemy.Id);
             }
             foreach (var boss in _bosses)
-                if (!boss.IsDead && Vec2.Distance(boss.Position, centre) <= reach + boss.Definition.Radius)
+                if (!boss.IsDead && Vec2.Distance(boss.Meet(centre), centre) <= reach + boss.Definition.Radius)
                     SlowBoss(boss, NetBossSlow, NetBossSlowSeconds);
         }
 
@@ -637,7 +637,7 @@ namespace Game.Core
                     enemy.Afflictions.StunTicks = Math.Max(enemy.Afflictions.StunTicks, hold);
                 }
                 foreach (var boss in _bosses)
-                    if (!boss.IsDead && Vec2.Distance(boss.Position, ward.At) <= ward.Radius + boss.Definition.Radius)
+                    if (!boss.IsDead && Vec2.Distance(boss.Meet(ward.At), ward.At) <= ward.Radius + boss.Definition.Radius)
                         SlowBoss(boss, SealBossSlow, 1);
             }
             else if (ward.Rule == SkillRuleNames.GuardianCircle)
@@ -650,7 +650,7 @@ namespace Game.Core
                     if (!enemy.IsDead && !enemy.Away && Vec2.Distance(enemy.Position, ward.At) <= ward.Radius + enemy.Definition.Radius)
                         enemy.Afflictions.ChillTicks = Math.Max(enemy.Afflictions.ChillTicks, Ticks(0.5f));
                 foreach (var boss in _bosses)
-                    if (second && !boss.IsDead && Vec2.Distance(boss.Position, ward.At) <= ward.Radius + boss.Definition.Radius)
+                    if (second && !boss.IsDead && Vec2.Distance(boss.Meet(ward.At), ward.At) <= ward.Radius + boss.Definition.Radius)
                         SlowBoss(boss, GuardianBossSlow, 1);
             }
         }

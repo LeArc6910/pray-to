@@ -65,5 +65,6 @@ jobs:
       # The local setup scripts, run against a stand-in for Unity. The runner image has ShellCheck and PowerShell.
       - name: Check local setup scripts
         run: |
-          shellcheck DevTools/Local/setup.sh DevTools/Local/test/run.sh DevTools/Local/test/fake-unity
+          shellcheck DevTools/Local/setup.sh DevTools/Local/figures.sh DevTools/Local/test/run.sh DevTools/Local/test/fake-unity
+          python3 -m pip install -q --break-system-packages pillow numpy
           bash DevTools/Local/test/run.sh
