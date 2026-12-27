@@ -13,6 +13,8 @@ namespace Game.Client
     //   dotnet run -c Release --project DevTools/ArtPreview/SkillStage -- samurai [skill,skill] [--portrait] [--out folder]
     // --before films the motions and effects as they were before the rework (HeroArt.OwnMotions, SkillFx.OwnEffects).
     // --sheet lays every nth frame round the player side by side instead (--every n), for looking a motion over.
+    // --loud films the ordinary skills as they were drawn, before FxTone turns them down; --tone 1.5 turns them down half
+    // as much again. The scene "battle" is a fight with many of the class's ordinary skills one on another.
     // --check goes over the classes' own motions and effects without filming (Checks.cs); --clips lays a class's own
     // motions out frame by frame, seen five ways.
     static partial class SkillStage
@@ -27,7 +29,7 @@ namespace Game.Client
             for (int i = 0; i < args.Length; i++)
             {
                 if (!args[i].StartsWith("--")) words.Add(args[i]);
-                else if (args[i] == "--portrait" || args[i] == "--sheet" || args[i] == "--dark" || args[i] == "--before" || args[i] == "--check" || args[i] == "--clips" || args[i] == "--measure") options[args[i]] = "";
+                else if (args[i] == "--portrait" || args[i] == "--sheet" || args[i] == "--dark" || args[i] == "--before" || args[i] == "--check" || args[i] == "--clips" || args[i] == "--measure" || args[i] == "--loud") options[args[i]] = "";
                 else options[args[i]] = args[++i];
             }
             if (options.TryGetValue("--piece", out string pieces)) return Pieces(pieces, options.TryGetValue("--out", out string picture) ? picture : "pieces.png");
@@ -43,6 +45,8 @@ namespace Game.Client
             var scenes = new List<string>(skills);
             if (words.Count > 1) scenes = words[1].Split(',').ToList();
             else scenes.Add("walk");
+            FxTone.On = !options.ContainsKey("--loud");
+            if (options.TryGetValue("--tone", out string tone)) FxTone.Strength = float.Parse(tone, System.Globalization.CultureInfo.InvariantCulture);
             HeroArt.OwnMotions = SkillFx.OwnEffects = !options.ContainsKey("--before");
             Settings.Darkness = options.ContainsKey("--dark");
             string folder = options.TryGetValue("--out", out string given) ? given : Path.Combine(Root(), "DevTools", "ArtPreview", "out", "skills", classId);
@@ -58,7 +62,7 @@ namespace Game.Client
             foreach (string id in scenes)
             {
                 // An ultimate from further off: it fills what the skills' picture shows.
-                bool far = data.Classes.Skills.Any(s => s.Id == id && s.IsUltimate);
+                bool far = id == "battle" || data.Classes.Skills.Any(s => s.Id == id && s.IsUltimate);
                 int wide = far ? 320 : 256, narrow = far ? 180 : 144;
                 var clock = Stopwatch.StartNew();
                 // Nothing of the skill filmed before is left standing, and the clock and the dice start over: the same film whether
@@ -68,7 +72,7 @@ namespace Game.Client
                 UnityEngine.Random.InitState(1);
                 var stage = new Stage(data, classId, portrait ? narrow : wide, portrait ? wide : narrow);
                 var film = stage.Film(id);
-                if (options.ContainsKey("--measure")) Tell(id, film, stage, data.Classes.Skills.First(s => s.Id == id).Level, far);
+                if (options.ContainsKey("--measure")) Tell(id, film, stage, data.Classes.Skills.FirstOrDefault(s => s.Id == id)?.Level ?? 0, far);
                 else if (sheet) Sheet(film, stage.Width, stage.Height, every, options, Path.Combine(folder, id + ".png"));
                 else Mp4(film, stage.Width, stage.Height, Path.Combine(folder, id + (portrait ? "_portrait" : "") + ".mp4"));
                 if (!options.ContainsKey("--measure")) Console.WriteLine($"{id}: {film.Count} frames, most {stage.MostStamps} stamps, {clock.Elapsed.TotalSeconds:0.0}s");
@@ -159,6 +163,7 @@ namespace Game.Client
         const string UsedHidden = "assassinate";
 
         readonly GameData _data;
+        readonly string _class;
         readonly WorldHost _host;
         readonly WorldClient _client;
         readonly Camera _camera;
@@ -185,6 +190,7 @@ namespace Game.Client
         public Stage(GameData data, string classId, int width, int height)
         {
             _data = data;
+            _class = classId;
             Width = width;
             Height = height;
             var config = new HostConfig { MapSize = WorldGenerator.GameSize, MapVersion = WorldGenerator.NewWorldVersion, ViewRange = 30, MaxHazardsPerSnapshot = 64, MaxProjectilesPerSnapshot = 120, MaxSnapshotBytes = 60000 };
@@ -367,6 +373,42 @@ namespace Game.Client
             }
         }
 
+        // Two rounds of the class's ordinary skills, one every half second and a little, among foes and on the move.
+        List<Rgba[]> Battle()
+        {
+            var foes = new[] { new Vec2(-2.6f, -1.4f), new Vec2(0.6f, 3), new Vec2(-0.8f, -3.1f) };
+            var kind = _data.Monsters.Monsters.First(m => m.Id == "myconid");
+            foreach (var at in foes)
+            {
+                var foe = World.SpawnEnemy(kind, _start + at);
+                foe.MaxHealth = foe.Health = 1000000;
+                _dummies.Add(foe);
+                _places.Add(_start + at);
+            }
+            // The latest learned that need nothing first: not hidden, not another body's, not waited in.
+            var skills = _data.Classes.Skills.Where(s => s.Class?.Id == _class && !s.IsPassive && !s.IsUltimate && !s.IsFormSkill && s.Kind != SkillKind.Buff && s.Id != UsedHidden)
+                .OrderByDescending(s => s.Level).Take(6).OrderBy(s => s.Level).ToArray();
+            World.RestoreSkills(_player, _data.Classes, skills.Select(s => (s.Id, 5)).ToArray());
+            Console.WriteLine("  battle: " + string.Join(" ", skills.Select(s => s.Id)));
+            _follows = true;
+            Play(0.5f, Vec2.Zero, new Vec2(1, 0));
+            var walks = new[] { new Vec2(0, 1), new Vec2(1, 0), new Vec2(0, -1), new Vec2(-1, 0) };
+            for (int i = 0; i < skills.Length * 2; i++)
+            {
+                var skill = skills[i % skills.Length];
+                var near = _places.OrderBy(p => (p - _player.Position).Length).First() - _player.Position;
+                var aim = near.Length > 0.1f ? near * (1 / near.Length) : new Vec2(1, 0);
+                _player.Mana = 9999;
+                if (_player.Mechanic is { Id: ClassMechanics.Rage or ClassMechanics.Souls or ClassMechanics.Ki or ClassMechanics.Sand } store) _player.MechanicValue = store.Max;
+                foreach (var known in _player.Skills) _player.ClearCooldown(known);
+                if (!World.UseSkill(_player.Id, _player.Skills.ToList().IndexOf(skill), aim)) Console.WriteLine($"  {skill.Id}: not used");
+                Play(0.2f, Vec2.Zero, aim, strike: true);
+                Play(0.4f, walks[i % 4], aim, strike: true);
+            }
+            Play(1, Vec2.Zero, new Vec2(1, 0));
+            return _film;
+        }
+
         public List<Rgba[]> Film(string id)
         {
             var right = new Vec2(1, 0);
@@ -375,6 +417,7 @@ namespace Game.Client
             Dummies(right);
             // The dark lifts and the ground settles before the first frame.
             Play(1.2f, Vec2.Zero, right, shown: false);
+            if (id == "battle") return Battle();
             if (id == "walk")
             {
                 _follows = true;

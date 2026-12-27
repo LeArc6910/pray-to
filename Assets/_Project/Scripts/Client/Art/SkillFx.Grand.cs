@@ -75,6 +75,7 @@ namespace Game.Client
         internal static void Roller(List<FxStamp> o, FxRamp ramp, int count, float t, float from, float life, float near, float far, float width, int seed, float cx = 0, float cy = 0, float alpha = 0.85f, bool ground = true)
         {
             if (!In(t, from, from + life)) return;
+            count = FxTone.Few(count);
             float u = (t - from) / life;
             for (int i = 0; i < count; i++)
             {

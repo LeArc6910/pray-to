@@ -161,6 +161,7 @@ namespace Game.Client
         // Leaves let go in the air: they fall rocking from side to side and lie down as they reach the floor.
         static void DruidFall(List<FxStamp> o, float t, float from, float until, int count, float wide, float high, float low, int seed, float cx = 0, float cy = 0, int size = 8)
         {
+            count = FxTone.Few(count);
             for (int i = 0; i < count; i++)
             {
                 float start = from + (until - from) * 0.45f * Rnd(seed, i, 66), u = U(t, start, until - 0.12f * Rnd(seed, i, 67));
@@ -175,6 +176,7 @@ namespace Game.Client
         static void DruidFly(List<FxStamp> o, FxRamp ramp, int size, int count, float t, float from, float life, float near, float far, int seed, float hop = 0, float rise = 0,
             float cx = 0, float cy = 0, bool aimed = false, float cone = 360, float toward = 0)
         {
+            count = FxTone.Few(count);
             for (int i = 0; i < count; i++)
             {
                 float lasts = life * (0.75f + 0.25f * Rnd(seed, i, 76)), u = (t - from) / lasts;
@@ -189,6 +191,7 @@ namespace Game.Client
         // Small crosses of mending rising from the ground.
         static void DruidMend(List<FxStamp> o, float t, float from, float until, int count, float radius, int seed, float cy = 0)
         {
+            count = FxTone.Few(count);
             for (int i = 0; i < count; i++)
             {
                 float start = from + (until - from) * 0.6f * i / count, u = U(t, start, start + 0.4f);

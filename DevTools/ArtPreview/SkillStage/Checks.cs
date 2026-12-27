@@ -24,6 +24,9 @@ namespace Game.Client
                 foreach (string id in real.Except(skills)) wrong.Add($"{owner}: 시트의 {id}가 HeroArt.OwnSkills에 없다");
                 foreach (string id in skills.Except(real)) wrong.Add($"{owner}: HeroArt.OwnSkills의 {id}가 시트에 없다");
             }
+            // The ordinary skills are turned down (FxTone) and the ultimates never.
+            foreach (var skill in data.Classes.Skills)
+                if (skill.Class != null && FxTone.Turns(skill.Id) == skill.IsUltimate) wrong.Add($"{skill.Id}: 톤 조절이 필살기를 잘못 가른다");
             foreach (var (owner, skills) in numbered)
             {
                 var info = data.Classes.Classes.First(c => c.Id == owner);

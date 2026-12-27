@@ -74,6 +74,7 @@ namespace Game.Client
         public static void Embers(List<FxStamp> o, FxRamp ramp, int count, float t, float from, float R, int seed, float cx = 0, float cy = 0,
             float cone = 360, float toward = 0, float life = 0.36f)
         {
+            count = FxTone.Few(count);
             float age = t - from;
             if (age < 0) return;
             for (int i = 0; i < count; i++)
@@ -91,6 +92,7 @@ namespace Game.Client
         // Rocks thrown up and out, each over its shadow on the floor: two pieces a rock.
         public static void Rubble(List<FxStamp> o, FxRamp ramp, int count, float t, float from, float R, int seed, float cx = 0, float cy = 0)
         {
+            count = FxTone.Few(count);
             float age = t - from;
             if (age < 0) return;
             for (int i = 0; i < count; i++)
