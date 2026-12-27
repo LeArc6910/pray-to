@@ -9414,8 +9414,9 @@ async function sidequests(browser) {
     await shot('report', '전할 말이 있는 곁이야기');
     await game.press('! 젖은 종이');
     await listen();
-    text = await game.allText();
-    check(/가족에게 전하자/.test(text) && /덮어 두자/.test(text) && /루에게 물어보자/.test(text), `${profileName}: 고를 말 셋`);
+    // The answers are buttons, which allText leaves out.
+    const answers = (await game.find(/가족에게 전하자|덮어 두자|루에게 물어보자/)).map(b => b.label);
+    check(answers.length === 3, `${profileName}: 고를 말 셋 (${answers.join(' | ')})`);
     await shot('choices', '곁이야기의 고르기');
     // One shut is drawn faint, and says why when pressed.
     await game.press(/루에게 물어보자/);
