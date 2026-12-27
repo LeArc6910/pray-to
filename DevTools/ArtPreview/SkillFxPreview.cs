@@ -391,6 +391,14 @@ namespace Game.Client
                 }
                 return;
             }
+            if (stamp.Shape == FxShape.Shake) return;
+            if (stamp.Shape == FxShape.Veil)
+            {
+                var wash = SkillFxArt.VeilColour(stamp.Ramp, stamp.Frame);
+                for (int y = 0; y < image.Height; y++)
+                    for (int x = 0; x < image.Width; x++) image.Blend(x, y, wash.WithAlpha((int)(255 * stamp.Alpha)));
+                return;
+            }
             if (stamp.Shape == FxShape.Ghost)
             {
                 // The caster's own picture in one pale colour, standing on the spot.

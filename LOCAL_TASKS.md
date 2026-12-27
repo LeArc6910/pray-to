@@ -3358,3 +3358,8 @@ DevTools/Local/figures.sh                        # 뺀 자리를 새로 채우�
 - 곡마다 모델마다 후보 3개, 길이 60~90초. 같은 프롬프트를 셋에 쓰고, 프롬프트·설정·시드·만드는 시간을 `audio-compare/music/README.md`에 적는다. 조용한 구간의 잡음과 되풀이했을 때 이음매도 들어 보고 적는다
 - 올리는 것: `audio-compare/music/<번호>_<곡>/<A|B|C>_<1~3>.ogg`, 같은 폴더에 지금 게임 곡 `now.ogg`, 음량은 비슷하게 맞춘다. `audio-compare/index.html`에 음악 칸을 더한다
 - 끝나면 ComfyUI를 끄고 내가 만든 잠금 파일을 지운다
+
+### 2026-12-27 플레이어 새 모션·이펙트의 `.meta`와 화면 시험 (로컬 세션, 명령 한 줄)
+
+- [ ] `git pull` 뒤 명령 한 줄(`DevTools/Local/setup.ps1` 또는 `setup.sh`)을 돌린다. 새 `.cs`(`Client/Art/SkillFx*.cs`, `HeroArt.Skills.*.cs`)와 새 그림(`Resources/Figures/*.bytes`)의 `.meta`가 생기면 함께 커밋한다. 감시 스크립트가 켜져 있으면 저절로 된다
+- [ ] PlayMode 화면 시험에서 직업 기술 사진이 나오는지, Console에 `Figures`를 못 읽었다는 말이 없는지 본다. 문제가 있으면 로그를 여기에 붙인다
