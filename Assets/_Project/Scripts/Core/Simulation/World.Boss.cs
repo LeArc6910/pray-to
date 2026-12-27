@@ -232,6 +232,7 @@ namespace Game.Core
             WorkKyle(boss);
             WorkBeats(boss, fighters);
 
+            NoteRest(boss, fighters);
             switch (boss.State)
             {
                 case BossState.Down:
@@ -373,9 +374,43 @@ namespace Game.Core
                         StartTelegraph(boss, next, fighters, repeat: true);
                         break;
                     }
+                    // It stands until those it fights have had their opening.
+                    if (boss.State == BossState.Recover && Tick < boss.RestsUntil)
+                    {
+                        boss.StateTicks = 1;
+                        break;
+                    }
                     ChooseAttack(boss, fighters);
                     break;
             }
+        }
+
+        // ---- An opening after every blow (2026-12-27, Docs/BossRework.md 2): whatever the sheet's cooldown and the phase's
+        // tempo leave, the boss stands LeastRest seconds after the last of a blow (its dashes, beats and volleys, a repeat
+        // among them), and after one that carried it off fast, longer still: the walk to where it stopped, so there is
+        // time left to strike it. A blow's own parts are not spaced; they are the pattern. ----
+        public const float LeastRest = 1f;
+        // The walk back added after a blow that moved it, in seconds: no less, no more.
+        public const float LeastWalk = 0.5f, MostWalk = 2f;
+        // A step in one tick at more than this speed (tiles a second) is a dash, and this far of it in one blow is one that
+        // moved it.
+        const float DashPace = 8, DashFar = 2.5f;
+
+        // Each tick, before it acts: how far this blow has carried it, and until when it stands after it.
+        void NoteRest(Boss boss, List<Player> fighters)
+        {
+            float step = Vec2.Distance(boss.Position, boss.WasAt);
+            boss.WasAt = boss.Position;
+            if (boss.State != BossState.Approach && boss.State != BossState.Announce && step > DashPace * TickSeconds) boss.Dashed += step;
+            bool busy = boss.State == BossState.Telegraph || boss.State == BossState.Charge || boss.State == BossState.Scatter
+                || boss.State == BossState.Recover && (boss.VolleysLeft > 0 && boss.Attack?.Shape == AttackShape.Spiral || boss.RepeatNext || boss.LungeNext || BeatsLeft(boss) > 0);
+            if (!busy) return;
+            float rest = LeastRest;
+            if (boss.Dashed >= DashFar && fighters.Count > 0)
+                rest += Math.Max(LeastWalk, Math.Min(MostWalk, fighters.Min(p => Vec2.Distance(p.Position, boss.Position)) / PlayerStats.BaseMoveSpeed));
+            // What a misread roll won (World.HeroKyle.Feet.cs) comes on top.
+            if (boss.Score != null && boss.Score.Misread && !boss.Score.Opens) rest += MisreadSeconds;
+            boss.RestsUntil = Tick + Ticks(rest);
         }
 
         // ---- Phases (2026-11-09): each phase is felt, not only its health bar. The attacks a phase brings come
@@ -423,17 +458,21 @@ namespace Game.Core
             // A vein to eat only while one of its own stands (R2b).
             bool vein = VeinFor(boss) != null;
             var choices = boss.Definition.Attacks.Where(a => boss.Uses(a) && a.Weight > 0 && (a.Shape != AttackShape.Eat || vein) && (!a.Joint || CanJoin(boss, a)) && boss.Device?.Can(a) != false && CanEcho(a) && CanRead(a, fighters) && LampsAllow(boss, a, fighters)).ToList();
-            // A finisher cast is over now; one not ready (FinisherReady) is not chosen, unless nothing else is left. A new
-            // phase's opening blow is chosen among the rest.
+            // A finisher cast is over now. The next comes by the clock (FinisherDue), never by the draw, which is among the
+            // plain blows alone (unless it has none). A new phase's opening blow is one it brought.
             Over(boss);
-            choices = Rested(boss, choices);
+            if (boss.OpensPhase || boss.FinisherNext < 0) boss.FinisherNext = Tick + Ticks(FirstFinisher);
+            var due = FinisherDue(boss, choices);
+            var plain = choices.Where(a => a.Warning != AttackWarning.Strong).ToList();
+            if (plain.Count > 0) choices = plain;
             if (boss.OpensPhase)
             {
                 boss.OpensPhase = false;
                 var fresh = choices.Where(a => FirstPhase(a) == boss.Phase).ToList();
                 if (fresh.Count > 0) choices = fresh;
             }
-            boss.Attack = AsShown(boss, HourStrikes(boss) ?? _random.PickWeighted(choices, a => PhaseWeight(a, boss.Phase))).ForPhase(boss.Phase);
+            boss.Attack = AsShown(boss, due ?? HourStrikes(boss) ?? _random.PickWeighted(choices, a => PhaseWeight(a, boss.Phase))).ForPhase(boss.Phase);
+            boss.Dashed = 0;
             boss.VolleysLeft = 0;
             boss.RainLeft = 0;
             boss.RepeatsLeft = 0;
@@ -445,30 +484,35 @@ namespace Game.Core
             boss.StateTicks = Ticks(ApproachSeconds);
         }
 
-        // ---- Finishers (2026-11-29, Docs/BossFinishers.md 결정). Each waits FinisherCooldown from its own cast before it
-        // comes again (or its own recast, boss_attacks.csv), any waits FinisherGap after the last one was over, and one with an after (boss_attacks.csv) only
-        // comes once that one has been cast since it last came and what that one leaves (pillars, crystals, webs) still
-        // stands. Named, it stands still AnnounceSeconds with its name up before its telegraph is laid. ----
-        public const float FinisherCooldown = 12;
-        public const float FinisherGap = 5;
+        // ---- Finishers by the clock (2026-12-27, Docs/BossFinishers.md 8; the draw let one crowd the other out). A phase's
+        // first is named FirstFinisher seconds after its roar, and each next FinisherEvery seconds after the last was
+        // named, or as soon after as the blow under way is done. The one it has gone longest without comes, so a third
+        // phase takes turns between its own and the second's. No sooner than FinisherGap after the last was over, and one
+        // with an after (boss_attacks.csv) only once that one has been cast since it last came and what that one leaves
+        // (pillars, crystals, webs) still stands. Named, it stands still AnnounceSeconds with its name up before its
+        // telegraph is laid. ----
+        public const float FinisherEvery = 15;
+        public const float FirstFinisher = 5;
+        public const float FinisherGap = 3;
         public const float AnnounceSeconds = 1;
+        // Choosing with no more than this to its time, it comes now: a blow begun first would make it late by more.
+        public const float FinisherEarly = 2;
 
-        // The attacks it may choose now: no finisher that is not ready (unless only finishers are left).
-        List<BossAttack> Rested(Boss boss, List<BossAttack> choices)
-        {
-            var calm = choices.Where(a => a.Warning != AttackWarning.Strong || FinisherReady(boss, a)).ToList();
-            return calm.Count > 0 ? calm : choices;
-        }
+        // The finisher whose turn it is now, among those the boss may choose; null while none is ready.
+        BossAttack FinisherDue(Boss boss, List<BossAttack> choices) => choices
+            .Where(a => a.Warning == AttackWarning.Strong && FinisherReady(boss, a))
+            .OrderBy(a => boss.FinisherCast.TryGetValue(a.Base, out long last) ? last : -1)
+            .ThenByDescending(FirstPhase)
+            .FirstOrDefault();
 
         // Whether a finisher may be chosen now.
         internal bool FinisherReady(Boss boss, BossAttack attack)
         {
             attack = attack.Base;
-            if (boss.FinisherOn != null || Tick < boss.FinisherFree) return false;
-            bool cast = boss.FinisherCast.TryGetValue(attack, out long last);
-            if (cast && Tick < last + Ticks(attack.Recast > 0 ? attack.Recast : FinisherCooldown)) return false;
+            if (boss.FinisherOn != null || Tick + Ticks(FinisherEarly) < boss.FinisherNext) return false;
             if (attack.After == null) return true;
-            if (!boss.FinisherCast.TryGetValue(attack.After, out long before) || cast && before <= last) return false;
+            if (!boss.FinisherCast.TryGetValue(attack.After, out long before)) return false;
+            if (boss.FinisherCast.TryGetValue(attack, out long last) && before <= last) return false;
             return Prepared(boss, attack.After);
         }
 
@@ -482,20 +526,21 @@ namespace Game.Core
             return true;
         }
 
-        // A finisher cast: its cooldown runs from now, and none other comes until it is over.
+        // A finisher cast: the next one's time runs from now, and none comes until it is over.
         void Finishing(Boss boss, BossAttack attack)
         {
             if (attack.Warning != AttackWarning.Strong) return;
             boss.FinisherCast[attack.Base] = Tick;
             boss.FinisherOn = attack.Base;
+            boss.FinisherNext = Tick + Ticks(FinisherEvery);
         }
 
-        // Choosing again: a finisher cast is over now, and the gap runs from here.
+        // Choosing again: a finisher cast is over now, and the gap runs from here (a long one's outlasts the clock).
         void Over(Boss boss)
         {
             if (boss.FinisherOn == null) return;
             boss.FinisherOn = null;
-            boss.FinisherFree = Tick + Ticks(FinisherGap);
+            boss.FinisherNext = Math.Max(boss.FinisherNext, Tick + Ticks(FinisherGap + FinisherEarly));
         }
 
         // ---- Finishers apart from plain blows (finisher review 3, 2026-11-29): a finisher's telegraph is not laid while
@@ -1625,7 +1670,10 @@ namespace Game.Core
             boss.FinisherCast.Clear();
             boss.CageSpots.Clear();
             boss.FinisherOn = null;
-            boss.FinisherFree = 0;
+            boss.FinisherNext = -1;
+            boss.Dashed = 0;
+            boss.RestsUntil = 0;
+            boss.WasAt = boss.Start;
             boss.FinisherLanded = -1;
             boss.Breathing = false;
             boss.PlainLanded = -1;

@@ -33,6 +33,10 @@ namespace Game.Client
         Die,
         Enter,
         Broken,
+        // In the air from crystal to crystal, down on one, and a front leg rapping on it (CrystalQueenArt.Motion.cs).
+        Aloft,
+        Perch,
+        Tap,
     }
 
     // The crystal spider queen of the crystal caves (2026-11-27, Docs/Bosses.md 수정 거미 여왕): a great spider grown of
@@ -500,7 +504,7 @@ namespace Game.Client
             Stage.Strike => 0.09f,
             Stage.Rebound => 0.08f,
             Stage.Held => 0.1f,
-            _ => 0.05f,
+            _ => 0.04f,
         };
 
         static (Pose[] Frames, Stage[] Stages) Expand(Pose from, params (Stage Stage, int Frames, Pose To)[] stages)
@@ -521,6 +525,13 @@ namespace Game.Client
                 }
                 at = to;
             }
+            // A little past rest on the way back, then still.
+            var held = frames[kinds.IndexOf(Stage.Recover) - 1];
+            for (int k = 1; k <= 3; k++)
+            {
+                frames.Add(Lerp(Rest, held, k == 1 ? -0.07f : k == 2 ? -0.05f : 0));
+                kinds.Add(Stage.Recover);
+            }
             return (frames.ToArray(), kinds.ToArray());
         }
 
@@ -535,8 +546,8 @@ namespace Game.Client
             (Stage.Swing, 6, P(fwd: 13, up: -1, pitch: -12, fang: 0.3f, crown: 0.4f, p0: (11, 5, 5), p1: (5, 3, 1), p2: (1, 1, 0), p3: (1, 1, 0))),
             (Stage.Strike, 1, Bitten),
             (Stage.Rebound, 1, P(fwd: 14, up: -2, pitch: -12, crown: 0.25f, p0: (12, 4, 1), p1: (5, 3, 0), p2: (1, 1, 0), p3: (1, 1, 0))),
-            (Stage.Held, 2, P(fwd: 14, up: -2, pitch: -12, crown: 0.2f, p0: (12, 4, 1), p1: (5, 3, 0), p2: (1, 1, 0), p3: (1, 1, 0))),
-            (Stage.Recover, 9, Rest));
+            (Stage.Held, 2, P(fwd: 13.5f, up: -3.2f, pitch: -10, crown: 0.2f, p0: (12, 4, 1), p1: (5, 3, 0), p2: (1, 1, 0), p3: (1, 1, 0))),
+            (Stage.Recover, 11, Rest));
 
         // Pressed low, knees high, before the pounce; braking at its end.
         static readonly Pose Crouched = P(fwd: -8, up: -6, pitch: 4, abUp: -1, fang: 0.3f, crown: 0.2f, p0: (-1, 2, 0), p1: (0, 1, 0), p3: (2, 2, 0));
@@ -549,8 +560,8 @@ namespace Game.Client
             (Stage.Swing, 3, P(fwd: 2, up: 2, pitch: 6, crown: 1, flare: 0.6f, p0: (6, 12, 9), p1: (3, 10, 3), p2: (0, 1, 0), p3: (-2, 1, 0))),
             (Stage.Strike, 1, P(fwd: 3, up: 1, pitch: 0, crown: 1, flare: 1, p0: (7, 12, 6), p1: (3, 10, 2), p2: (0, 1, 0), p3: (-2, 1, 0))),
             (Stage.Rebound, 1, P(fwd: 2, up: 1.5f, pitch: 3, crown: 0.8f, flare: 0.6f, p0: (6, 11, 7), p1: (3, 9, 2), p2: (0, 1, 0), p3: (-2, 1, 0))),
-            (Stage.Held, 2, P(fwd: 2, up: 1.5f, pitch: 3, crown: 0.6f, flare: 0.2f, p0: (6, 11, 7), p1: (3, 9, 2), p2: (0, 1, 0), p3: (-2, 1, 0))),
-            (Stage.Recover, 9, Rest));
+            (Stage.Held, 2, P(fwd: 2, up: 0.3f, pitch: 2, abUp: -1, crown: 0.6f, flare: 0.2f, p0: (6, 11, 5), p1: (3, 9, 2), p2: (0, 1, 0), p3: (-2, 1, 0))),
+            (Stage.Recover, 11, Rest));
 
         // Bristling: the legs drawn in, the body hunched down round its gems, which blaze; shards rising out of the
         // crystal. Then thrown off at once, the legs flung out and the body jolted up.
@@ -559,8 +570,8 @@ namespace Game.Client
             (Stage.Swing, 2, P(up: 2, pitch: 2, abUp: 3, swell: 0.12f, gem: 1, spike: 1, crown: 0.5f, p0: (3, 6, 3), p1: (1, 6, 3), p2: (0, 6, 3), p3: (-2, 6, 3))),
             (Stage.Strike, 1, P(up: 3, pitch: 2, abUp: 3, swell: 0.1f, gem: 0.7f, spike: 1, crown: 0.5f, p0: (4, 7, 1), p1: (1, 7, 1), p2: (0, 7, 1), p3: (-3, 7, 1))),
             (Stage.Rebound, 1, P(up: 1, pitch: 1, abUp: 2, swell: 0.04f, gem: 0.4f, spike: 0.6f, crown: 0.3f, p0: (3, 6, 0), p1: (1, 6, 0), p2: (0, 6, 0), p3: (-2, 6, 0))),
-            (Stage.Held, 2, P(up: 1, pitch: 1, abUp: 2, swell: 0.03f, gem: 0.3f, spike: 0.4f, crown: 0.2f, p0: (3, 6, 0), p1: (1, 6, 0), p2: (0, 6, 0), p3: (-2, 6, 0))),
-            (Stage.Recover, 9, Rest));
+            (Stage.Held, 2, P(up: -0.6f, pitch: 0, abUp: 1, swell: 0.03f, gem: 0.3f, spike: 0.4f, crown: 0.2f, p0: (3, 6, 0), p1: (1, 6, 0), p2: (0, 6, 0), p3: (-2, 6, 0))),
+            (Stage.Recover, 11, Rest));
 
         // The two front legs lifted high and straight, then driven into the floor before it so the crystal rings.
         static readonly Pose Lifted = P(fwd: -4, up: 7, pitch: 24, crown: 0.35f, fang: 0.4f, p0: (-6, 2, 36), p1: (-2, 3, 6), p2: (0, 1, 0), p3: (-3, 2, 0));
@@ -568,8 +579,8 @@ namespace Game.Client
             (Stage.Swing, 4, P(fwd: 4, up: -2, pitch: -8, crown: 0.5f, p0: (8, 3, 2), p1: (2, 3, 0), p2: (0, 1, 0), p3: (-1, 1, 0))),
             (Stage.Strike, 1, P(fwd: 5, up: -4, pitch: -12, crown: 0.6f, p0: (9, 3, 0), p1: (2, 3, 0), p2: (0, 1, 0), p3: (-1, 1, 0))),
             (Stage.Rebound, 1, P(fwd: 4, up: -2.5f, pitch: -8, crown: 0.4f, p0: (9, 3, 0), p1: (2, 3, 0), p2: (0, 1, 0), p3: (-1, 1, 0))),
-            (Stage.Held, 2, P(fwd: 4, up: -2.5f, pitch: -8, crown: 0.3f, p0: (9, 3, 0), p1: (2, 3, 0), p2: (0, 1, 0), p3: (-1, 1, 0))),
-            (Stage.Recover, 9, Rest));
+            (Stage.Held, 2, P(fwd: 4, up: -3.8f, pitch: -9, abUp: -1, crown: 0.3f, p0: (9, 3, 0), p1: (2, 3, 0), p2: (0, 1, 0), p3: (-1, 1, 0))),
+            (Stage.Recover, 11, Rest));
 
         // Brooding: the abdomen lowered to the floor and swelling, its gems glowing with eggs; then pressed down as
         // they are laid, and up again.
@@ -578,7 +589,7 @@ namespace Game.Client
             (Stage.Swing, 2, P(fwd: 3, up: -2, pitch: -12, abUp: -9, abFwd: -4, swell: 0.22f, gem: 1, crown: 0.3f, p0: (2, 3, 0), p1: (1, 3, 0), p2: (0, 3, 0), p3: (-1, 3, 0))),
             (Stage.Strike, 1, P(fwd: 3, up: -1, pitch: -10, abUp: -6, abFwd: -3, swell: -0.02f, gem: 0.3f, crown: 0.3f, p0: (2, 3, 0), p1: (1, 3, 0), p2: (0, 3, 0), p3: (-1, 3, 0))),
             (Stage.Held, 2, P(fwd: 3, up: -1, pitch: -9, abUp: -5, abFwd: -3, swell: 0, gem: 0.2f, crown: 0.25f, p0: (2, 3, 0), p1: (1, 3, 0), p2: (0, 3, 0), p3: (-1, 3, 0))),
-            (Stage.Recover, 9, Rest));
+            (Stage.Recover, 11, Rest));
 
         // The screech: reared with the crown blazing and the front legs wide.
         static readonly Pose Screeching = P(fwd: -3, up: 8, pitch: 28, swell: 0.08f, fang: 1, crown: 1, p0: (-10, 12, 32), p1: (-3, 9, 14), p2: (0, 2, 0), p3: (-3, 2, 0));
@@ -596,22 +607,25 @@ namespace Game.Client
 
         public static int FramesOf(CrystalQueenPose pose) => pose switch
         {
-            CrystalQueenPose.Idle => 8,
+            CrystalQueenPose.Idle => 14,
             CrystalQueenPose.Walk => 12,
-            CrystalQueenPose.Rear => 14,
-            CrystalQueenPose.Crouch => 10,
+            CrystalQueenPose.Rear => 17,
+            CrystalQueenPose.Crouch => 12,
             CrystalQueenPose.Spring => 4,
             CrystalQueenPose.Rush => 6,
             CrystalQueenPose.Skid => 9,
-            CrystalQueenPose.Prism => 16,
-            CrystalQueenPose.Bristle => 12,
-            CrystalQueenPose.Lift => 14,
-            CrystalQueenPose.Brood => 14,
+            CrystalQueenPose.Prism => 19,
+            CrystalQueenPose.Bristle => 15,
+            CrystalQueenPose.Lift => 17,
+            CrystalQueenPose.Brood => 17,
             CrystalQueenPose.Screech => ScreechRise + 4,
-            CrystalQueenPose.Flinch => 6,
-            CrystalQueenPose.Die => 20,
+            CrystalQueenPose.Flinch => 4,
+            CrystalQueenPose.Die => 27,
             CrystalQueenPose.Enter => EnterLength,
-            CrystalQueenPose.Broken => BrokenFall + 8,
+            CrystalQueenPose.Broken => BrokenFall + 10,
+            CrystalQueenPose.Aloft => 12,
+            CrystalQueenPose.Perch => 9,
+            CrystalQueenPose.Tap => 16,
             _ => BlowOf(pose)?.Frames.Length ?? 1,
         };
 
@@ -667,11 +681,13 @@ namespace Game.Client
             switch (pose)
             {
                 case CrystalQueenPose.Idle:
-                {
-                    // Breathing: the body rising a little, the abdomen swelling, the crown's light coming and going.
-                    float b = 0.5f - 0.5f * c;
-                    return P(up: 0.8f * b, abUp: 0.7f * b, swell: 0.03f * b, fang: 0.2f * b, crown: 0.1f + 0.2f * b, gem: 0.15f * b, l0: (0.5f * b, 0, 1.4f * System.Math.Max(0, s)));
-                }
+                    return Breath(cycle);
+                case CrystalQueenPose.Tap:
+                    return Rap(t);
+                case CrystalQueenPose.Aloft:
+                    return Flown(t);
+                case CrystalQueenPose.Perch:
+                    return Perched(t);
                 case CrystalQueenPose.Walk:
                 case CrystalQueenPose.Rush:
                 {
@@ -701,16 +717,12 @@ namespace Game.Client
                     return p;
                 }
                 case CrystalQueenPose.Rear:
-                    return Keys(t,
-                        (0, Rest),
-                        (0.35f, P(fwd: -2.5f, up: 1, pitch: 8, fang: 0.4f, crown: 0.25f, p0: (-4, 2, 9), p1: (0, 1, 1.5f), p3: (-1, 1, 0))),
-                        (0.7f, P(fwd: -5, up: 6, pitch: 24, fang: 0.9f, crown: 0.4f, p0: (-11, 6, 27), p1: (-2, 4, 10), p2: (-1, 1, 0), p3: (-3, 2, 0))),
-                        (1, Reared));
+                    return Wound(f, count, 0.4f, P(fwd: 2, up: -2.4f, pitch: -5, crown: 0.15f), Reared,
+                        (0.42f, P(fwd: -2.5f, up: 1, pitch: 8, fang: 0.4f, crown: 0.25f, p0: (-5, 2.5f, 11), p1: (0, 1.5f, 3), p3: (-1, 1, 0))),
+                        (0.74f, P(fwd: -5, up: 6, pitch: 24, fang: 0.9f, crown: 0.4f, p0: (-11, 6, 27), p1: (-2, 4, 10), p2: (-1, 1, 0), p3: (-3, 2, 0))));
                 case CrystalQueenPose.Crouch:
-                    return Keys(t,
-                        (0, Rest),
-                        (0.5f, P(fwd: -3, up: -2.5f, pitch: 1, fang: 0.2f, crown: 0.2f, p0: (-0.5f, 0.5f, 0), p3: (1, 0.5f, 0))),
-                        (1, Crouched));
+                    return Wound(f, count, 0.35f, P(fwd: 1.2f, up: 1.8f, pitch: 4, crown: 0.2f), Crouched,
+                        (0.55f, P(fwd: -3, up: -2.5f, pitch: 1, fang: 0.2f, crown: 0.2f, p0: (-0.5f, 0.5f, 0), p3: (1, 0.5f, 0))));
                 case CrystalQueenPose.Spring:
                     return Lerp(Crouched, PoseOf(CrystalQueenPose.Rush, 0), (f + 1) / (float)(count + 1));
                 case CrystalQueenPose.Skid:
@@ -720,33 +732,26 @@ namespace Game.Client
                         (1, Rest));
                 case CrystalQueenPose.Prism:
                     // The head comes up first, then the legs open, and the crown fills with light all the while.
-                    return Keys(t,
-                        (0, Rest),
-                        (0.3f, P(fwd: -1, up: 2, pitch: 9, crown: 0.4f, p0: (1, 3, 3), p1: (0, 1, 1))),
-                        (0.65f, P(fwd: -2.5f, up: 4, pitch: 18, crown: 0.75f, p0: (3, 8, 11), p1: (1.5f, 6, 4), p3: (-1, 1, 0))),
-                        (1, Prismed));
+                    return Wound(f, count, 0.4f, P(fwd: 1.2f, up: -2, pitch: -5, crown: 0.1f, p0: (0, -1, 0)), Prismed,
+                        (0.4f, P(fwd: -1, up: 2, pitch: 9, crown: 0.4f, p0: (1, 3, 3), p1: (0, 1, 1))),
+                        (0.7f, P(fwd: -2.5f, up: 4, pitch: 18, crown: 0.75f, p0: (3, 8, 11), p1: (1.5f, 6, 4), p3: (-1, 1, 0))));
                 case CrystalQueenPose.Bristle:
-                    return Keys(t,
-                        (0, Rest),
-                        (0.4f, P(up: -1.5f, pitch: -2, abUp: 1, swell: 0.03f, gem: 0.4f, spike: 0.1f, crown: 0.2f, p0: (-2, -2, 1), p1: (-1, -2, 0), p2: (0.5f, -2, 0), p3: (1.5f, -1.5f, 0))),
-                        (1, Bristled));
+                    return Wound(f, count, 0.45f, P(up: 1.8f, pitch: 2, abUp: 0.5f, crown: 0.2f, p0: (1, 1.5f, 0), p1: (0, 1.5f, 0), p2: (0, 1.5f, 0), p3: (-1, 1.5f, 0)), Bristled,
+                        (0.5f, P(up: -1.5f, pitch: -2, abUp: 1, swell: 0.03f, gem: 0.4f, spike: 0.1f, crown: 0.2f, p0: (-2, -2, 1), p1: (-1, -2, 0), p2: (0.5f, -2, 0), p3: (1.5f, -1.5f, 0))));
                 case CrystalQueenPose.Lift:
                     // The left leg goes up a little before the right.
-                    return Keys(t,
-                        (0, Rest),
-                        (0.35f, P(fwd: -1, up: 1, pitch: 6, crown: 0.2f, l0: (-3, 1, 12), r0: (-1, 1, 5), p1: (0, 1.5f, 1))),
-                        (0.7f, P(fwd: -3, up: 5, pitch: 18, crown: 0.3f, fang: 0.3f, l0: (-5, 2, 30), r0: (-4, 2, 24), p1: (-1, 2.5f, 4), p3: (-2, 1, 0))),
-                        (1, Lifted));
+                    return Wound(f, count, 0.4f, P(fwd: 2, up: -2.2f, pitch: -5, crown: 0.15f), Lifted,
+                        (0.42f, P(fwd: -1, up: 1, pitch: 6, crown: 0.2f, l0: (-3, 1, 12), r0: (-1, 1, 5), p1: (0, 1.5f, 1))),
+                        (0.74f, P(fwd: -3, up: 5, pitch: 18, crown: 0.3f, fang: 0.3f, l0: (-5, 2, 30), r0: (-4, 2, 24), p1: (-1, 2.5f, 4), p3: (-2, 1, 0))));
                 case CrystalQueenPose.Brood:
-                    return Keys(t,
-                        (0, Rest),
-                        (0.4f, P(fwd: 1, pitch: -4, abUp: -3, abFwd: -1, swell: 0.06f, gem: 0.4f, crown: 0.2f, p0: (1, 1.5f, 0), p1: (0.5f, 1.5f, 0), p2: (0, 1.5f, 0), p3: (-0.5f, 1.5f, 0))),
-                        (1, Brooded));
+                    return Wound(f, count, 0.4f, P(fwd: -1, up: 1.4f, pitch: 4, abUp: 2, crown: 0.2f), Brooded,
+                        (0.5f, P(fwd: 1, pitch: -4, abUp: -3, abFwd: -1, swell: 0.06f, gem: 0.4f, crown: 0.2f, p0: (1, 1.5f, 0), p1: (0.5f, 1.5f, 0), p2: (0, 1.5f, 0), p3: (-0.5f, 1.5f, 0))));
                 case CrystalQueenPose.Screech:
                     if (f < ScreechRise)
                         return Keys(f / (float)(ScreechRise - 1),
                             (0, Rest),
-                            (0.4f, P(fwd: -1, up: 2, pitch: 8, swell: 0.03f, fang: 0.5f, crown: 0.5f, p0: (-4, 4, 10), p1: (0, 3, 2), p3: (-1, 1, 0))),
+                            (0.16f, P(fwd: 2, up: -2.6f, pitch: -5, swell: 0.02f, crown: 0.2f)),
+                            (0.45f, P(fwd: -1, up: 2, pitch: 8, swell: 0.03f, fang: 0.5f, crown: 0.5f, p0: (-4, 4, 10), p1: (0, 3, 2), p3: (-1, 1, 0))),
                             (1, Screeching));
                     {
                         float shake = (f - ScreechRise) % 2 == 0 ? 1 : -1;
@@ -759,10 +764,8 @@ namespace Game.Client
                         return p;
                     }
                 case CrystalQueenPose.Flinch:
-                    return Keys(t,
-                        (0, Rest),
-                        (0.3f, P(fwd: -3, up: -1, pitch: 7, swell: -0.04f, fang: 0.5f, crown: 0.4f, p0: (-2, 1, 4), p1: (-1, 0, 0), p3: (1, 0, 0))),
-                        (1, Rest));
+                    // Rocked on her legs, which stay where they stand: rung more than hurt.
+                    return Lerp(Rest, P(fwd: -1.8f, up: -0.8f, pitch: 4, fang: 0.3f, crown: 0.6f), f == 0 ? 0.7f : f == 1 ? 1 : f == 2 ? 0.45f : -0.15f);
                 case CrystalQueenPose.Enter:
                 {
                     if (f < EnterBurst)
@@ -785,11 +788,7 @@ namespace Game.Client
                         (1, Rest));
                 }
                 case CrystalQueenPose.Die:
-                    return Keys(t,
-                        (0, Rest),
-                        (0.2f, P(fwd: -2, up: -3, pitch: 9, swell: -0.03f, fang: 0.8f, crown: 0.8f, p0: (-2, 1, 6), p1: (-1, 1, 0), p3: (1, 0, 0))),
-                        (0.45f, P(up: -6, pitch: 2, swell: -0.06f, fang: 0.4f, crown: 0.2f, curl: 0.25f, p0: (-2, 2, 4), p1: (-1, 3, 5), p2: (1, 3, 5), p3: (2, 2, 4))),
-                        (1, P(up: -6.5f, swell: -0.1f, curl: 1)));
+                    return Fallen(t);
                 case CrystalQueenPose.Broken:
                 {
                     // The legs give way, the crown goes dark; then short breaths, and now and then a light in it that does not take.
@@ -800,7 +799,7 @@ namespace Game.Client
                             (0.4f, P(fwd: -3, up: 1, pitch: 14, swell: 0.02f, fang: 1, crown: 1, flare: 0.3f, p0: (-3, 1, 9), p1: (-2, 1, 4), p3: (1, 0, 0))),
                             (1, down));
                     int at = f - BrokenFall;
-                    float b = 0.5f - 0.5f * (float)System.Math.Cos(at * 2 * System.Math.PI / 8);
+                    float b = 0.5f - 0.5f * (float)System.Math.Cos(at * 2 * System.Math.PI / 10);
                     return P(fwd: 1, up: -6 + 0.9f * b, pitch: 7 - 2 * b, abUp: -1 + 1.4f * b, swell: -0.05f + 0.05f * b, fang: 0.6f - 0.3f * b, crown: at == 5 ? 0.55f : 0.1f, curl: 0.12f,
                         p0: (-1, 4, 3), p1: (-2, 5, 4), p2: (1, 5, 4), p3: (3, 3, 3));
                 }
@@ -1038,7 +1037,7 @@ namespace Game.Client
             }
         }
 
-        public static PixelImage Draw(BossView view, CrystalQueenPose pose, int frame, int phase) => Render(view, pose, frame, phase, out _);
+        public static PixelImage Draw(BossView view, CrystalQueenPose pose, int frame, int phase) => Render(view, PoseOf(pose, frame), frame, phase, out _);
 
         // Where its feet, mouth, crown and abdomen are in a frame (picture pixels) and the rows its body covers: for the
         // preview's check that nothing jumps from one frame to the next, and for effects at its crown and abdomen.
@@ -1051,13 +1050,12 @@ namespace Game.Client
 
         public static Joints JointsOf(BossView view, CrystalQueenPose pose, int frame)
         {
-            Render(view, pose, frame, 1, out var joints);
+            Render(view, PoseOf(pose, frame), frame, 1, out var joints);
             return joints;
         }
 
-        static PixelImage Render(BossView view, CrystalQueenPose pose, int frame, int phase, out Joints joints)
+        static PixelImage Render(BossView view, Pose p, int frame, int phase, out Joints joints)
         {
-            var p = PoseOf(pose, frame);
             var rig = RigOf(view);
             var body = Solve(p);
             double angle = rig.Angle * System.Math.PI / 180;

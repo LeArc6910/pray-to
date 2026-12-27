@@ -332,6 +332,12 @@ namespace Game.Core
         TellAll,
         // Asks the person of the story in reach question Index of asks.csv (World.AskInStory), 0.189.0.
         AskStory,
+        // Hears side quest Index of quests.csv from its person in reach (World.TalkInQuest), answers what they asked (Index
+        // the quest * QuestSheet.ChoiceStep + the answer, World.ChooseInQuest) and looks at the spot it sends to
+        // (World.LookInQuest), 0.190.0.
+        TalkQuest,
+        ChooseQuest,
+        LookQuest,
     }
 
     // A player asking the host to change their gear, use a consumable, craft or build. Item is an item id; Slot is

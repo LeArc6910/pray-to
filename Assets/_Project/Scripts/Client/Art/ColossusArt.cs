@@ -37,6 +37,13 @@ namespace Game.Client
         Die,
         // One of its two finishers turned against it: run down in a lurch, and hanging there heaving steam.
         Broken,
+        // Wound up again out of that, a tooth at a time.
+        Wake,
+        // What it does of its own as it stands ticking: the hour struck through all of it, and a tooth that sticks for a
+        // beat (Jam) and goes with the next, two at once (Free).
+        Chime,
+        Jam,
+        Free,
     }
 
     // The royal colossus (2026-12-22): the trunk, head and shoulder plates of the picture (ColossusArt.Rows.cs) stood in
@@ -80,18 +87,19 @@ namespace Game.Client
             public bool Aimed;
         }
 
-        struct Pose
+        // Tilt: its shoulder plates out of step with each other (the right one of the screen up). Hat: the crown off its brow.
+        public struct Pose
         {
-            public float Rise, Lean, Bow, Eyes, Heat, Shake, Key, Gear, Steam, Pads, Dim;
+            public float Rise, Lean, Bow, Eyes, Heat, Shake, Key, Gear, Steam, Pads, Dim, Tilt, Hat;
             public Reach Left, Right;
         }
 
         static Reach Own(float turn, float lift, float own = 1, bool aimed = false) => new Reach { Turn = turn, Lift = lift, Own = own, Aimed = aimed };
 
         static Pose P(float rise = 0, float lean = 0, float bow = 0, float eyes = 0.8f, float heat = 0, float shake = 0, float key = 0, float gear = 0, float steam = 0,
-            float pads = 0, float dim = 0, Reach left = default, Reach right = default) => new Pose
+            float pads = 0, float dim = 0, Reach left = default, Reach right = default, float tilt = 0, float hat = 0) => new Pose
             {
-                Rise = rise, Lean = lean, Bow = bow, Eyes = eyes, Heat = heat, Shake = shake, Key = key, Gear = gear, Steam = steam, Pads = pads, Dim = dim, Left = left, Right = right,
+                Rise = rise, Lean = lean, Bow = bow, Eyes = eyes, Heat = heat, Shake = shake, Key = key, Gear = gear, Steam = steam, Pads = pads, Dim = dim, Left = left, Right = right, Tilt = tilt, Hat = hat,
             };
 
         static float L(float a, float b, float u) => a + (b - a) * u;
@@ -106,88 +114,9 @@ namespace Game.Client
         {
             Rise = L(a.Rise, b.Rise, u), Lean = L(a.Lean, b.Lean, u), Bow = L(a.Bow, b.Bow, u), Eyes = L(a.Eyes, b.Eyes, u), Heat = L(a.Heat, b.Heat, u), Shake = L(a.Shake, b.Shake, u),
             Key = L(a.Key, b.Key, u), Gear = L(a.Gear, b.Gear, u), Steam = L(a.Steam, b.Steam, u), Pads = L(a.Pads, b.Pads, u), Dim = L(a.Dim, b.Dim, u),
+            Tilt = L(a.Tilt, b.Tilt, u), Hat = L(a.Hat, b.Hat, u),
             Left = Lerp(a.Left, b.Left, u), Right = Lerp(a.Right, b.Right, u),
         };
-
-        // A movement: how long each frame is shown, the frame the blow lands on, and the stages, each so many frames
-        // from the last pose to its own (hard: gathering speed, for what falls).
-        sealed class Motion
-        {
-            public Pose[] Frames;
-            public float Seconds;
-            public int Strike;
-        }
-
-        static Motion Make(float seconds, int strike, Pose from, params (int Frames, bool Hard, Pose To)[] stages)
-        {
-            var frames = new List<Pose>();
-            foreach (var (count, hard, to) in stages)
-            {
-                for (int i = 1; i <= count; i++)
-                {
-                    float u = i / (float)count;
-                    frames.Add(Lerp(from, to, hard ? u * u : u * u * (3 - 2 * u)));
-                }
-                from = to;
-            }
-            return new Motion { Frames = frames.ToArray(), Seconds = seconds, Strike = strike };
-        }
-
-        static readonly Pose Rest = P();
-        static readonly Pose Hung = P(-5, 0, 9, eyes: 0, pads: -3, dim: 0.35f, left: Own(262, -30), right: Own(278, -30));
-        static readonly Pose Drawn = P(-3, 0, 3, eyes: 1, heat: 0.6f, pads: 3, left: Own(300, 20, 0.6f), right: Own(240, 20, 0.6f));
-        static readonly Pose Raised = P(3, -3, -1, eyes: 1, heat: 0.3f, pads: 2, right: Own(0, 82, 1, true));
-        static readonly Pose Slammed = P(-5, 3, 5, eyes: 1, heat: 0.3f, steam: 0.4f, pads: -2, right: Own(0, -12, 1, true));
-        static readonly Pose Aiming = P(2, -4, 1, eyes: 1, heat: 0.9f, gear: 0.8f, pads: 1);
-        static readonly Pose Shot = P(-1, 5, -1, eyes: 1, heat: 1, gear: 1.1f, steam: 0.5f, pads: -1);
-        static readonly Pose Strained = P(-2, 0, 4, eyes: 1, heat: 0.4f, shake: 1, key: -0.15f, gear: 0.1f, pads: 3);
-        static readonly Pose Noon = P(5, 0, -3, eyes: 1, heat: 1, gear: 0.5f, pads: 5, left: Own(90, 58), right: Own(90, 66));
-        static readonly Pose Struck = P(1, 0, 1, eyes: 1, heat: 1, shake: 1, gear: 0.5f, pads: 2, left: Own(90, 52), right: Own(90, 60));
-        static readonly Pose Wound = P(-3, 0, 5, eyes: 0.25f, heat: 0.15f, shake: 0.5f, key: -1.2f, gear: -0.7f, pads: 2, dim: 0.4f);
-        static readonly Pose Slumped = P(-8, 0, 10, eyes: 0.25f, steam: 0.5f, pads: -4, key: 0.4f, gear: 0.6f, dim: 0.2f, left: Own(266, -34), right: Own(274, -34));
-        static readonly Pose Vent = P(-6, 0, 7, eyes: 0.4f, steam: 1, pads: -3, key: -1f, gear: 1);
-
-        static readonly Dictionary<ColossusPose, Motion> Motions = new Dictionary<ColossusPose, Motion>
-        {
-            [ColossusPose.Idle] = Make(0.25f, 0, Rest, (4, false, P(1, 0, 0, key: 0.25f, gear: 0.25f)), (4, false, P(0, 0, 0, key: 0.5f, gear: 0.5f))),
-            [ColossusPose.Hurt] = Make(0.06f, 0, P(-2, -4, 3, eyes: 0.2f, shake: 1), (5, false, Rest)),
-            [ColossusPose.Roar] = Make(0.07f, 6, Rest, (6, false, P(-4, 0, 6, eyes: 1, heat: 0.4f, pads: 3, left: Own(235, 0), right: Own(305, 0))),
-                (4, true, P(5, 0, -4, eyes: 1, heat: 1, shake: 1, steam: 0.6f, pads: 5, left: Own(160, 42), right: Own(20, 42))),
-                (6, false, P(4, 0, -4, eyes: 1, heat: 1, shake: 1, steam: 1, gear: 1.5f, pads: 5, left: Own(155, 45), right: Own(25, 45)))),
-            [ColossusPose.Chained] = Make(0.3f, 0, Hung, (3, false, P(-4, 0, 9, eyes: 0, pads: -3, dim: 0.35f, left: Own(262, -30), right: Own(278, -30))), (3, false, Hung)),
-            [ColossusPose.Enter] = Make(0.09f, 9, Hung,
-                (4, false, P(-5, 0, 9, eyes: 0.9f, shake: 0.4f, pads: -3, dim: 0.2f, left: Own(262, -30), right: Own(278, -30))),
-                (6, false, P(-1, 0, 1, eyes: 1, heat: 0.3f, shake: 1, key: 0.3f, gear: 0.2f, pads: 1, left: Own(230, -5), right: Own(310, -5))),
-                (4, true, P(5, 0, -4, eyes: 1, heat: 1, shake: 1, key: 1, gear: 0.8f, steam: 0.8f, pads: 5, left: Own(165, 45), right: Own(15, 45))),
-                (4, false, P(3, 0, -3, eyes: 1, heat: 0.7f, key: 1.5f, gear: 1.2f, steam: 0.6f, pads: 3, left: Own(165, 40), right: Own(15, 40))),
-                (6, false, P(0, 0, 0, key: 2, gear: 1.5f))),
-            [ColossusPose.BellGather] = Make(0.1f, 0, Rest, (8, false, Drawn)),
-            [ColossusPose.BellRing] = Make(0.07f, 1, Drawn, (2, true, P(4, 0, -3, eyes: 1, heat: 1, shake: 1, pads: 4, left: Own(200, 10, 0.5f), right: Own(340, 10, 0.5f))),
-                (4, false, P(2, 0, -1, eyes: 1, heat: 0.7f, shake: 1, pads: 2)), (5, false, Rest)),
-            [ColossusPose.SlamRaise] = Make(0.1f, 0, Rest, (8, false, Raised)),
-            [ColossusPose.SlamDrop] = Make(0.05f, 2, Raised, (3, true, Slammed), (5, false, P(-4, 2, 4, eyes: 1, steam: 0.7f, pads: -1, right: Own(0, -10, 1, true))),
-                (5, false, P(right: Own(0, 20, 0.5f, true))), (4, false, Rest)),
-            [ColossusPose.CogAim] = Make(0.1f, 0, Rest, (8, false, Aiming)),
-            [ColossusPose.CogShoot] = Make(0.05f, 1, Aiming, (2, true, Shot), (5, false, P(-1, 4, 0, eyes: 1, heat: 0.7f, gear: 1.4f, steam: 0.8f)), (5, false, P(gear: 1.5f))),
-            [ColossusPose.WindTremble] = Make(0.09f, 0, Rest, (10, false, Strained)),
-            [ColossusPose.WindTurn] = Make(0.06f, 1, Strained, (3, true, P(3, 0, -2, eyes: 1, heat: 0.8f, key: -0.8f, gear: -0.6f, steam: 0.7f, pads: 2)), (8, false, P(key: -2, gear: -1.5f))),
-            [ColossusPose.NoonGather] = Make(0.12f, 0, Rest, (6, false, P(-3, 0, 4, eyes: 1, heat: 0.3f, pads: 1, left: Own(110, 0), right: Own(70, 0))), (12, false, Noon)),
-            // One stroke of the bell; WorldView shows it again for each.
-            [ColossusPose.NoonToll] = Make(0.06f, 1, Noon, (2, true, Struck), (6, false, Noon)),
-            [ColossusPose.StopWind] = Make(0.14f, 0, Rest, (18, false, Wound)),
-            [ColossusPose.StopSweep] = Make(0.06f, 1, Wound, (2, true, P(6, 0, -4, eyes: 1, heat: 1, shake: 1, key: 0, gear: 0.6f, pads: 5)), (5, false, P(5, 0, -3, eyes: 1, heat: 1, shake: 1, key: 1, gear: 1.2f, pads: 4)),
-                (4, true, Vent), (7, false, Vent), (6, false, Rest)),
-            [ColossusPose.Die] = Make(0.11f, 0, P(2, -3, -2, eyes: 1, heat: 1, shake: 1, left: Own(170, 25), right: Own(10, 25)),
-                (6, false, P(1, 2, -1, eyes: 0.6f, heat: 0.8f, shake: 1, key: 1, gear: 1.5f, steam: 0.7f, left: Own(200, 10), right: Own(340, 10))),
-                (8, false, P(-3, 0, 4, eyes: 0.8f, heat: 0.5f, shake: 0.5f, key: 1.6f, gear: 2.4f, steam: 1, pads: -2, left: Own(235, -10), right: Own(305, -10))),
-                (8, false, P(-8, 0, 11, eyes: 0.3f, heat: 0.2f, key: 1.8f, gear: 2.7f, steam: 0.5f, pads: -5, dim: 0.2f, left: Own(268, -35), right: Own(272, -35))),
-                (4, false, P(-9, 0, 12, eyes: 0, key: 1.8f, gear: 2.7f, pads: -5, dim: 0.45f, left: Own(269, -36), right: Own(271, -36)))),
-            [ColossusPose.Broken] = Make(0.09f, 0, P(2, -3, -2, eyes: 1, heat: 0.8f, shake: 1, left: Own(190, 20), right: Own(350, 20)),
-                (3, true, P(-6, 3, 7, eyes: 0.6f, heat: 0.4f, shake: 1, steam: 0.8f, pads: -4, gear: 0.3f, left: Own(240, -20), right: Own(300, -20))), (4, true, Slumped),
-                // From BrokenFall on over and over: a breath of steam, and its head down again.
-                (5, false, P(-6, 0, 8, eyes: 0.4f, steam: 1, pads: -2, key: 0.4f, gear: 0.6f, dim: 0.12f, left: Own(264, -32), right: Own(276, -32))), (9, false, Slumped)),
-        };
-        public const int BrokenFall = 7;
 
         public static int FramesOf(ColossusPose pose) => Motions[pose].Frames.Length;
         public static float FrameSeconds(ColossusPose pose) => Motions[pose].Seconds;
@@ -213,7 +142,7 @@ namespace Game.Client
 
         public static Reach ArmOf(ColossusPose pose, int frame, bool right) => right ? PoseOf(pose, frame).Right : PoseOf(pose, frame).Left;
 
-        static Pose PoseOf(ColossusPose pose, int frame)
+        public static Pose PoseOf(ColossusPose pose, int frame)
         {
             var frames = Motions[pose].Frames;
             return frames[Math.Max(0, Math.Min(frames.Length - 1, frame))];
@@ -223,12 +152,13 @@ namespace Game.Client
 
         // Where a shoulder stands from the foot of the picture (dots, up is plus): 0 the hour arm (its right shoulder, on
         // the left of the screen), 1 the minute arm, 2 the second hand behind the back.
-        public static (int X, int Y) Shoulder(ColossusPose pose, int frame, int hand)
+        public static (int X, int Y) Shoulder(ColossusPose pose, int frame, int hand) => Shoulder(PoseOf(pose, frame), frame, hand);
+
+        public static (int X, int Y) Shoulder(Pose p, int frame, int hand)
         {
-            var p = PoseOf(pose, frame);
             int x = OffX + (int)Math.Round(p.Lean) + Jolt(p, frame), y = OffY - (int)Math.Round(p.Rise);
             var (sx, sy) = hand == 0 ? (45, 48) : hand == 1 ? (110, 43) : (79, 34);
-            if (hand < 2) y -= (int)Math.Round(p.Pads);
+            if (hand < 2) y -= (int)Math.Round(p.Pads + (hand == 0 ? -p.Tilt : p.Tilt));
             return (x + sx - Width / 2, Base - (y + sy));
         }
 
@@ -265,22 +195,24 @@ namespace Game.Client
         }
 
         // The phase as drawn: 1 the clock whole, 2 its seams lit, 3 the glass broken over the spring, 4 the spring beating.
-        public static PixelImage Draw(ColossusPose pose, int frame, int phase)
+        public static PixelImage Draw(ColossusPose pose, int frame, int phase) => Draw(PoseOf(pose, frame), frame, phase);
+
+        // frame: what shakes and steams goes by it.
+        public static PixelImage Draw(Pose p, int frame, int phase)
         {
-            var p = PoseOf(pose, frame);
             var image = new PixelImage(Width, Height);
             int x = OffX + (int)Math.Round(p.Lean) + Jolt(p, frame), y = OffY - (int)Math.Round(p.Rise);
-            int pads = (int)Math.Round(p.Pads), bow = (int)Math.Round(p.Bow);
+            int pads = (int)Math.Round(p.Pads), padL = (int)Math.Round(p.Pads - p.Tilt), padR = (int)Math.Round(p.Pads + p.Tilt), bow = (int)Math.Round(p.Bow);
             Collar(image, false, p.Gear);
             Key(image, x + 78, y + 27, p.Key);
             Put(image, Piece("Torso"), x + TorsoX, y + TorsoY);
             Dial(image, x + DialX, y + DialY, p, phase);
-            Put(image, Piece("PadL"), x + PadLX, y + PadLY - pads);
-            Put(image, Piece("PadR"), x + PadRX, y + PadRY - pads);
+            Put(image, Piece("PadL"), x + PadLX, y + PadLY - padL);
+            Put(image, Piece("PadR"), x + PadRX, y + PadRY - padR);
             Put(image, Piece("Head"), x + HeadX, y + HeadY + bow);
-            Crown(image, x + 78, y + 16 + bow);
+            Crown(image, x + 78, y + 16 + bow - (int)Math.Round(p.Hat));
             Eyes(image, x, y + bow, p.Eyes, phase);
-            if (phase >= 2) Seams(image, x, y, pads, phase);
+            if (phase >= 2) Seams(image, x, y, padL, padR, phase);
             Collar(image, true, p.Gear);
             if (p.Dim > 0.02f) Dim(image, p.Dim);
             if (p.Steam > 0.05f) Steam(image, x, y - pads, p.Steam, frame);
@@ -301,7 +233,8 @@ namespace Game.Client
         }
 
         // The cogs it stands in, one ring inside another, turning against each other: the far half drawn before the body,
-        // the near half over its waist.
+        // the near half over its waist. Tooth for tooth (a quarter of gear is one of each), so that it stands the same after
+        // every tick, and after two its rivets with it.
         static void Collar(PixelImage image, bool near, float gear)
         {
             for (int y = Base - 24; y < Math.Min(Height, Base + 28); y++)
@@ -321,7 +254,7 @@ namespace Game.Client
                     Rgba c;
                     if (r < 43)
                     {
-                        float a = round * 18 - gear * 5;
+                        float a = round * 18 - gear * 4;
                         bool tooth = a - Math.Floor(a) < 0.55f;
                         int tone = r < 29 ? 4 : r > 38 && !tooth ? 0 : r > 41.5f ? 0 : r > 32 && r < 34 ? 1 : light > 0.8f ? 4 : light > 0.4f ? 3 : 2;
                         c = Bronze[tone];
@@ -331,7 +264,7 @@ namespace Game.Client
                         float a = round * 26 + gear * 4;
                         bool tooth = a - Math.Floor(a) < 0.55f;
                         if (r > 60 && !tooth) continue;
-                        float rivet = round * 12 + gear * 4 * 12 / 26f;
+                        float rivet = round * 13 + gear * 2;
                         rivet = Math.Abs(rivet - (float)Math.Round(rivet));
                         int tone = r < 44.5f ? 0 : r < 47 ? 4 : r > 57 && r < 58.6f ? 1 : light > 0.95f ? 4 : light > 0.3f ? 3 : 2;
                         if (r > 50 && r < 54 && rivet < 0.05f) tone = 5;
@@ -441,7 +374,7 @@ namespace Game.Client
                     }
                     else
                     {
-                        float tooth = (float)(a / (Math.PI * 2)) * 9 + p.Gear * 9;
+                        float tooth = (float)(a / (Math.PI * 2)) * 9 + p.Gear * 8;
                         tooth -= (float)Math.Floor(tooth);
                         float rim = tooth < 0.55f ? 0.52f : 0.43f;
                         float spoke = (float)(a / (Math.PI * 2)) * 4 + p.Gear * 4;
@@ -453,8 +386,8 @@ namespace Game.Client
                 }
             if (!open)
             {
-                Hand(image, cx, cy, -0.9f + p.Gear * 0.6f, 7, Black);
-                Hand(image, cx, cy, 0.25f + p.Gear * 2.5f, 10, Black);
+                Hand(image, cx, cy, -0.9f, 7, Black);
+                Hand(image, cx, cy, 0.25f + p.Gear * 4 * (float)Math.PI, 10, Black);
                 // The light across the glass.
                 for (int i = 0; i < 7; i++)
                 {
@@ -494,7 +427,7 @@ namespace Game.Client
         }
 
         // The seams of the plates lit from inside as it is worn down.
-        static void Seams(PixelImage image, int x, int y, int pads, int phase)
+        static void Seams(PixelImage image, int x, int y, int padL, int padR, int phase)
         {
             var glow = phase >= 3 ? Gold : new Rgba(255, 150, 70);
             foreach (var (sx, sy, pad) in new[]
@@ -502,8 +435,9 @@ namespace Game.Client
                   (66, 74, 0), (67, 75, 0), (68, 75, 0), (69, 76, 0), (70, 77, 0), (90, 78, 0), (91, 77, 0), (92, 76, 0), (92, 75, 0), (84, 19, 2), (85, 20, 2), (85, 21, 2), (86, 22, 2) })
             {
                 if (pad == 2) continue;
-                image[x + sx, y + sy - (pad == 1 ? pads : 0)] = glow;
-                image.Blend(x + sx + 1, y + sy - (pad == 1 ? pads : 0), glow.WithAlpha(120));
+                int up = pad != 1 ? 0 : sx < 80 ? padL : padR;
+                image[x + sx, y + sy - up] = glow;
+                image.Blend(x + sx + 1, y + sy - up, glow.WithAlpha(120));
             }
         }
 
@@ -519,7 +453,7 @@ namespace Game.Client
         {
             for (int i = 0; i < 14; i++)
             {
-                float age = (PixelNoise.Value(i, 3, 41) + frame * 0.085f) % 1f;
+                float age = (PixelNoise.Value(i, 3, 41) + frame / 12f) % 1f;
                 bool left = i % 2 == 0;
                 float px = x + (left ? 36 : 114) + (left ? -1 : 1) * (age * 22 + PixelNoise.Value(i, 5, 43) * 8);
                 float py = y + 32 - age * 26 + PixelNoise.Value(i, 7, 47) * 8;
@@ -648,7 +582,7 @@ namespace Game.Client
             float apart = ((own - hand) % 360 + 540) % 360 - 180;
             float turn = ((hand + apart * reach.Own) % 360 + 360) % 360;
             int bin = (int)Math.Round(turn / 360 * Turns) % Turns;
-            return (bin, Math.Max(-5, Math.Min(10, (int)Math.Round(reach.Lift * reach.Own / 9))));
+            return (bin, Math.Max(-5, Math.Min(10, (int)Math.Round(reach.Lift * (reach.Own > 0 ? reach.Own : 1) / 9))));
         }
     }
 }

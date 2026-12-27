@@ -24,8 +24,7 @@ namespace Game.Client
 
         public static Joints JointsOf(BossView view, KylePose pose, int frame)
         {
-            Render(view, pose, frame, 1, out var joints);
-            return joints;
+            return JointsKept(view, pose, frame);
         }
 
         // The way each side looks on the screen: where ahead of him goes (right, and toward the eye).
@@ -216,10 +215,11 @@ namespace Game.Client
         }
 
         // The cape: a cloth hung round the shoulders from the left collarbone about the back to the right, streaming.
-        static void Cape(Sheet s, V3 chest, float twist, float flow, int frame, bool torn)
+        static void Cape(Sheet s, V3 chest, float twist, float flow, int frame, bool torn, float tuck)
         {
             const int Across = 84, Down = 88;
-            const float Long = 28;
+            // (Wound round him as he rolls.)
+            float Long = 28 - 15 * tuck;
             var grid = new V3[Across + 1, Down + 1];
             float c = (float)System.Math.Cos(twist), n = (float)System.Math.Sin(twist);
             float fly = System.Math.Max(-6, System.Math.Min(22, flow * 1.35f + 2.2f));
@@ -483,7 +483,8 @@ namespace Game.Client
             var rig = new Rig { Twist = p.Twist * (float)System.Math.PI / 180, Sheathed = p.Sheath > 0.5f };
             rig.Hip = new V3(0, 0, HipHigh - p.Drop + p.Rise);
             float stoop = System.Math.Abs(p.Lean) * 0.12f;
-            rig.Chest = rig.Hip + new V3(p.Lean, p.Side, ShoulderHigh - stoop);
+            // Drawn up: the back round, the shoulders over the knees.
+            rig.Chest = rig.Hip + new V3(p.Lean + 5 * p.Tuck, p.Side, ShoulderHigh - stoop - 6 * p.Tuck);
             float c = (float)System.Math.Cos(rig.Twist), n = (float)System.Math.Sin(rig.Twist);
             var across = new V3(-n * ShoulderWide, c * ShoulderWide, -1.6f);
             rig.Right = rig.Chest + across;
@@ -496,7 +497,7 @@ namespace Game.Client
             rig.Sword = new Held { Hand = rig.Hand, Dir = dir * (1 / System.Math.Max(0.01f, dir.Length)) };
             // The scabbard at the left hip, its mouth ahead; round the sword when it is home; held out level at the end.
             rig.Mouth = rig.Hip + new V3(3.5f, -5.2f, 2);
-            rig.SheathDir = new V3(-0.86f, -0.2f, -0.46f);
+            rig.SheathDir = Mix(new V3(-0.86f, -0.2f, -0.46f), new V3(-0.25f, -0.95f, 0.05f), p.Tuck);
             if (rig.Sheathed)
             {
                 rig.SheathDir = rig.Sword.Dir * -1;
@@ -514,14 +515,15 @@ namespace Game.Client
             rig.OffHand = Mix(rest, grip, Clamp01(p.Off));
             var span = rig.OffHand - rig.Left;
             if (span.Length > 15.4f) rig.OffHand = rig.Left + span * (15.4f / span.Length);
-            rig.Head = rig.Chest + new V3(1 + p.Lean * 0.12f + p.Bow * 0.7f, p.Side * 0.2f, 7.8f - System.Math.Max(0, p.Bow) * 0.75f);
+            rig.Head = rig.Chest + new V3(1 + p.Lean * 0.12f + p.Bow * 0.7f, p.Side * 0.2f, 7.8f - System.Math.Max(0, p.Bow) * 0.75f) + new V3(1.5f, 0, -4.5f) * p.Tuck;
             return rig;
         }
 
-        static PixelImage Render(BossView view, KylePose pose, int frame, int phase, out Joints joints)
+        static PixelImage Render(BossView view, KylePose pose, int frame, int phase, out Joints joints) => Render(view, PoseOf(pose, frame), pose, TintOf(pose), frame, phase, out joints);
+
+        // A pose of his drawn. pose and frame: whose it is, for what the blade has just passed through (its smear).
+        static PixelImage Render(BossView view, in Pose p, KylePose pose, KyleTint tint, int frame, int phase, out Joints joints)
         {
-            var p = PoseOf(pose, frame);
-            var tint = TintOf(pose);
             var rig = RigOf(p);
             var s = new Sheet(view) { ShiftX = p.Shake > 0.3f ? ((frame & 1) == 0 ? 1 : -1) * (p.Shake > 0.8f ? 1.5f : 0.6f) : 0 };
 
@@ -529,7 +531,7 @@ namespace Game.Client
             Leg(s, rig.Hip + new V3(0, 2.5f, -1), new V3(p.RightF, p.RightR, p.RightU), true, 0, LegNear);
             Leg(s, rig.Hip + new V3(0, -2.5f, -1), new V3(p.LeftF, p.LeftR, p.LeftU), false, p.Knee, LegFar);
             Trunk(s, rig.Hip, rig.Chest, rig.Twist, spread);
-            Cape(s, rig.Chest, rig.Twist, p.Cape, frame, phase >= 3);
+            Cape(s, rig.Chest, rig.Twist, p.Cape, frame, phase >= 3, p.Tuck);
             Arm(s, rig.Right, rig.Hand, true, ArmRight);
             Arm(s, rig.Left, rig.OffHand, false, ArmLeft);
             Head(s, view, rig.Head, p, phase);
@@ -537,54 +539,16 @@ namespace Game.Client
             Sword(s, rig.Sword, tint, p.Glow, frame, rig.Sheathed);
 
             Seams(s);
-            var image = s.Image.Outlined(Ink);
+            var image = (p.Over > 1 ? Turned(s.Image, p.Over) : s.Image).Outlined(Ink);
             if (p.Glow > 0.3f && !rig.Sheathed) Lit(image, s, tint, p.Glow);
             if (p.Trail > 0.05f) Smear(image, s, view, pose, frame, p, tint);
             if (p.Pulse > 0.05f) Halo(image, tint == KyleTint.Knight ? Bright(tint) : Plain(tint), 3, p.Pulse);
             float smoke = System.Math.Max(p.Smoke, phase >= 3 ? 0.35f : 0);
             if (smoke > 0.05f) Smoke(image, s, rig, p, smoke, frame);
             if (p.Fade > 0) Thin(image, p.Fade);
-            if (pose == KylePose.Roll && frame > 0 && frame < FramesOf(pose) - 1) image = Tumbled(image, frame);
 
-            var (hx, hy, _) = s.At(rig.Hand);
-            var seen = Seen(s, rig.Sword, SwordLength);
-            var (ex, ey, _) = s.At(rig.Head);
-            var (mx, my, _) = s.At(rig.Mouth);
-            joints = new Joints
-            {
-                HandX = hx - Width / 2, HandY = GroundRow - hy, TipX = seen.X0 + seen.DX - Width / 2, TipY = GroundRow - (seen.Y0 + seen.DY), HeadX = ex - Width / 2, HeadY = GroundRow - ey,
-                SheathX = mx - Width / 2, SheathY = GroundRow - my,
-            };
+            joints = PlacesOf(s, rig);
             return image;
-        }
-
-        // The ball of him turned over by quarters about its own middle, head first, and set down on the ground again.
-        static PixelImage Tumbled(PixelImage image, int quarters)
-        {
-            int left = Width, right = -1, top = Height, bottom = -1;
-            for (int y = 0; y < Height; y++)
-                for (int x = 0; x < Width; x++)
-                {
-                    if (!image.IsSet(x, y)) continue;
-                    left = System.Math.Min(left, x);
-                    right = System.Math.Max(right, x);
-                    top = System.Math.Min(top, y);
-                    bottom = System.Math.Max(bottom, y);
-                }
-            if (right < 0) return image;
-            int cx = (left + right) / 2, cy = (top + bottom) / 2, high = (quarters & 1) == 0 ? bottom - top : right - left;
-            int floor = GroundRow - 3 * (quarters == 2 ? 1 : 0), middle = floor - high / 2;
-            var turned = new PixelImage(Width, Height);
-            for (int y = top; y <= bottom; y++)
-                for (int x = left; x <= right; x++)
-                {
-                    if (!image.IsSet(x, y)) continue;
-                    int dx = x - cx, dy = y - cy;
-                    (int tx, int ty) = (quarters & 3) switch { 1 => (-dy, dx), 2 => (-dx, -dy), 3 => (dy, -dx), _ => (dx, dy) };
-                    int px = Width / 2 + tx, py = middle + ty;
-                    if (turned.Inside(px, py)) turned[px, py] = image[x, y];
-                }
-            return turned;
         }
 
         // The dark line where one part passes before another.

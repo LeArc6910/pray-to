@@ -132,7 +132,6 @@ namespace Game.Client
             public VoidCollapse(WorldView view) : base(view, VoidLordId, "event_collapse") { }
 
             public override Color Edge => new Color(0.6f, 0.52f, 0.86f);
-            public override int Song => 1;
             // (In the second phase the third half is left out, not the last.)
             public override bool Last(BossBeat beat) => beat.Id == "half4";
             public override bool Own(BossBeat beat) => VoidLordArt.WayOf(beat.Id) == "half";
@@ -433,7 +432,6 @@ namespace Game.Client
             public VoidHoles(WorldView view) : base(view, VoidLordId, "black_holes") { }
 
             public override Color Edge => new Color(0.5f, 0.46f, 0.92f);
-            public override int Song => 2;
             public override bool Last(BossBeat beat) => beat.Id == "all2";
             public override bool Own(BossBeat beat) => VoidLordArt.WayOf(beat.Id) == "well";
 

@@ -165,8 +165,7 @@ namespace Game.Client
                     return time;
                 }
                 case "art_slam":
-                    // The blow is the warrior's ground slam at the hammer's reach.
-                    return Cast("ground_slam", c, t + Lead, o) - Lead;
+                    return HammerSlam(c, t, o);
                 // ---------------- lute ----------------
                 case "art_resound":
                 {
@@ -427,6 +426,36 @@ namespace Game.Client
                 default:
                     return 0;
             }
+        }
+
+        // The hammer's blow at its reach, its clock begun with the drawing in already half done.
+        static float HammerSlam(in FxContext c, float t, List<FxStamp> o)
+        {
+            float R = c.Radius;
+            int seed = c.Seed;
+            var m = c.Main;
+            const float A = Lead;
+            t += Lead;
+            // The floor splits from the blow, a cloud of dust bursts up, a wave runs over the floor to the
+            // true reach, rocks are thrown up over their shadows, and the splits stay a while.
+            Gather(o, FxRamp.Dust, t, A, R * 0.6f, 8, seed, cy: 2);
+            if (In(t, A, 0.95f))
+            {
+                float grown = Math.Max(0.3f, Out(U(t, A, A + 0.1f))), alpha = t < 0.6f ? 1 : 1 - U(t, 0.6f, 0.95f);
+                for (int i = 0; i < 8; i++)
+                {
+                    float angle = (i + Rnd(seed, i, 13) * 0.6f) / 8 * 360;
+                    int length = SkillFxArt.Step4(R * (0.6f + 0.3f * Rnd(seed, i, 14)) * grown);
+                    Put(o, FxShape.Crack, FxRamp.Dust, length, SkillFxArt.SplitFrame(i + seed, t < 0.2f ? 1 : 2), Cos(angle) * (length / 2f + 2), Sin(angle) * (length / 2f + 2), alpha, angle, true);
+                }
+            }
+            FxLayers.Ball(o, FxRamp.Dust, t, A, R * 0.36f, seed, 0, 2);
+            FxLayers.Shock(o, FxRamp.Dust, t, A, R / 1.3f, 0, 0, 0.3f, true);
+            Ring(o, m, t, A, R, 3, 0.12f, 0.34f);
+            FxLayers.Rubble(o, FxRamp.Dust, 6, t, A, R * 0.75f, seed);
+            Fly(o, FxShape.Chunk, FxRamp.Dust, 3, 0, 6, t, A, 0.42f, 6, R * 0.9f, seed, hop: 9);
+            Puffs(o, FxRamp.Dust, 10, t, 0.2f, 0.85f, R * 0.8f, R, seed, 7, 0.55f);
+            return 0.95f - Lead;
         }
     }
 }

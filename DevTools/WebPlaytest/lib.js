@@ -47,6 +47,15 @@ const Profiles = {
 async function open(browser, run, profile, url, context) {
   context = context || (await browser.newContext({ ...profile.context, acceptDownloads: true }));
   const page = await context.newPage();
+  // A recorded song plays in an audio element of the browser's own, never put in the page, and Unity tells no place in it
+  // (timeSamples stays 0 on the web): kept as they are played, for songPlace.
+  await page.addInitScript(() => {
+    const play = HTMLMediaElement.prototype.play, sounding = (window.soundingElements = new Set());
+    HTMLMediaElement.prototype.play = function () {
+      sounding.add(this);
+      return play.call(this);
+    };
+  });
   const game = { run, profile, context, page, logs: [], touch: !!profile.touch };
   page.on('console', m => {
     const text = m.text();
@@ -55,7 +64,7 @@ async function open(browser, run, profile, url, context) {
     if (m.type() === 'error' || /Exception|NullReference|IndexOutOfRange|KeyNotFound|ArgumentOutOfRange/.test(text)) {
       // Online play before the project is linked to Unity's cloud (LOCAL_TASKS.md, 온라인 협동) is expected to fail.
       if (/UnityProjectNotLinkedException/.test(text)) run.expected.add('온라인 방: 프로젝트가 Unity 클라우드에 연결되지 않음(LOCAL_TASKS.md 온라인 협동)');
-      else run.errors.push(`${profile.name}: ${text.split('\n')[0]}`);
+      else run.errors.push(`${profile.name}: ${text.split('\n').map(line => line.trim()).filter(Boolean).slice(0, 6).join(' / ')} (보낸 명령: ${(game.sent || '').slice(0, 200)})`);
     }
   });
   page.on('pageerror', e => run.errors.push(`${profile.name}: page error ${e.message}`));
@@ -91,6 +100,7 @@ function helpers(game) {
   h.send = async (commands, marked = null) => {
     const mark = game.logs.length;
     if (marked) marked.mark = mark;
+    game.sent = commands;
     const expected = commands.split(';').filter(c => c.trim()).length;
     await page.evaluate(text => window.unityInstance.SendMessage('Game', 'Playtest', text), commands);
     const answered = () => answeredSince(mark);
@@ -143,6 +153,11 @@ function helpers(game) {
     }
   };
   h.state = () => h.ask('report');
+  // Seconds into the recorded song of that length now playing (null: none is).
+  h.songPlace = length => page.evaluate(length => {
+    const on = [...window.soundingElements].filter(e => !e.paused && !e.ended && Math.abs(e.duration - length) < 0.1);
+    return on.length === 0 ? null : on[0].currentTime;
+  }, length);
   h.texts = () => h.ask('texts');
   h.inventory = () => h.ask('inventory');
   h.look = (dx, dy) => h.ask(`look ${dx} ${dy}`);

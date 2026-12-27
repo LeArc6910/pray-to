@@ -117,10 +117,10 @@ namespace Game.Client
             }
         }
 
-        bool WardenStrokePose(ref int sector, ref WardenPose pose, ref int frame)
+        bool WardenStrokePose(ref int sector, ref int what, ref int frame)
         {
             if (!WardenArt.StrokePose(_wardenStrokes, Time.time, out var struck, out int at, out var stroke)) return false;
-            (pose, frame) = (struck, at);
+            (what, frame) = (struck, at);
             if (stroke.Way.Length > 0.3f) sector = SectorOf(stroke.Way);
             return true;
         }

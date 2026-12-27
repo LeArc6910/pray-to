@@ -404,9 +404,6 @@ namespace Game.Core
         // Finisher review 3 (boost band=tiles, a star cross: the lava titan's rift): a ring from this many tiles out to
         // the arms' length lands with them (World.LayHazards), struck once with the arms.
         public float Band { get; private set; }
-        // Finisher review 3 (recast column): seconds this finisher waits from its own cast before it may come again;
-        // 0 for World.FinisherCooldown.
-        public float Recast { get; internal set; }
         // Finisher review 4 (breath column): seconds after this finisher's last mark has landed before a plain blow's
         // telegraph may be laid; 0 for World.FinisherBreath.
         public float Breath { get; internal set; }
@@ -1031,7 +1028,7 @@ namespace Game.Core
                         Warning(row["warn"]),
                         pool.Kind,
                         pool.Seconds,
-                        PullPart(row["pull"], 0)) { PoolFrom = pool.From, Cage = pool.Cage, PullThen = PullPart(row["pull"], 1), AwakenFrom = AwakenPart(row["awaken"], 0), AwakenTo = AwakenPart(row["awaken"], 1), Doom = row["warn"] == "doom", Recast = Recast(row), Breath = Breath(row) };
+                        PullPart(row["pull"], 0)) { PoolFrom = pool.From, Cage = pool.Cage, PullThen = PullPart(row["pull"], 1), AwakenFrom = AwakenPart(row["awaken"], 0), AwakenTo = AwakenPart(row["awaken"], 1), Doom = row["warn"] == "doom", Breath = Breath(row) };
                     Validate(attack);
                     boosts[attack] = Boosts(row["boost"], boss.PhaseCount, shape);
                     boss.Add(attack);
@@ -1487,25 +1484,15 @@ namespace Game.Core
 
         static float Number(CsvRow row, string column) => row[column].Length == 0 ? 0 : SheetValues.ParseDecimal(row[column], column);
 
-        // A finisher's own recast (finisher review 3): seconds, only on a strong-warned attack, at least the gap between
-        // two finishers.
-        static float Recast(CsvRow row)
-        {
-            if (row["recast"].Length == 0) return 0;
-            float seconds = SheetValues.ParseDecimal(row["recast"], "recast");
-            if (!(row["warn"] == "strong" || row["warn"] == "doom")) throw new FormatException("recast는 필살기(warn strong, doom)에만 씁니다.");
-            if (seconds < World.FinisherGap) throw new FormatException($"recast는 {World.FinisherGap}초 이상이어야 합니다.");
-            return seconds;
-        }
-
-        // A finisher's own breath after it (finisher review 4): seconds, only on a strong-warned attack, no longer than the
-        // gap between two finishers.
+        // A finisher's own breath after it (finisher review 4): seconds, only on a strong-warned attack, no longer than
+        // MostBreath.
+        const float MostBreath = 5;
         static float Breath(CsvRow row)
         {
             if (row["breath"].Length == 0) return 0;
             float seconds = SheetValues.ParseDecimal(row["breath"], "breath");
             if (!(row["warn"] == "strong" || row["warn"] == "doom")) throw new FormatException("breath는 필살기(warn strong, doom)에만 씁니다.");
-            if (seconds <= 0 || seconds > World.FinisherGap) throw new FormatException($"breath는 0보다 크고 {World.FinisherGap}초 이하여야 합니다.");
+            if (seconds <= 0 || seconds > MostBreath) throw new FormatException($"breath는 0보다 크고 {MostBreath}초 이하여야 합니다.");
             return seconds;
         }
 

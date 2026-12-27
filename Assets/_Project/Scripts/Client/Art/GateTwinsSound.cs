@@ -9,17 +9,17 @@ namespace Game.Client
     // (22050 Hz, mono, SoundArt.SampleRate).
     static partial class SoundArt
     {
-        // Ice giving way: a sharp snap, splinters ticking after it, a glassy ring dying. strength 0 (a hairline in
-        // the shell or a wall) to 1 (a wall or the shell bursting, with the fall of the pieces).
+        // Ice giving way: a sharp snap, splinters ticking after it, the crack running on into the block. strength 0 (a
+        // hairline in the shell or a wall) to 1 (a wall or the shell bursting, with the fall of the pieces).
         public static float[] GateIceCrack(float strength = 0.5f)
         {
             strength = Math.Clamp(strength, 0, 1);
             var parts = new List<Part>();
             parts.Add(Noise(0, 0.03f, 0.8f, 0.95f, attack: 0.001f, decay: 14, seed: 311));
             parts.Add(Tone(Wave.Square, 0, 0.05f, 2400, 900, 0.25f, attack: 0.001f, decay: 12));
+            parts.Add(Swish(0.005f, 0.16f + 0.1f * strength, 0.45f, 5200, 3600, 1300, 312, q: 2.2f, crest: 0.05f));
             Crackle(parts, 0.03f, 0.18f + 0.3f * strength, 6 + (int)(14 * strength), 0.4f, 313);
-            Bell(parts, 0.01f, 0.5f + 0.4f * strength, 1760, 0.16f);
-            Bell(parts, 0.05f, 0.4f, 2637, 0.1f);
+            Splinters(parts, 0.02f, 0.22f + 0.3f * strength, 5 + (int)(6 * strength), 0.34f, 2500, 315);
             if (strength > 0.6f)
             {
                 // The pieces coming down: a low knock and a wash of splinters.
@@ -133,36 +133,34 @@ namespace Game.Client
             return Mix(parts, 0.9f);
         }
 
-        // Frost mirror, gathering: light drawn along the blade, a thin note climbing over glass ticking, for the
-        // warning's length (seconds).
+        // Frost mirror, gathering: light drawn along the blade, cold air that climbs and narrows over glass ticking faster and
+        // faster, for the warning's length (seconds).
         public static float[] GateFrostMirrorCharge(float seconds = 1.6f)
         {
             seconds = Math.Max(0.4f, seconds);
             var parts = new List<Part>();
-            parts.Add(Tone(Wave.Sine, 0, seconds, 440, 1760, 0.3f, attack: seconds * 0.8f, decay: 0.5f, vibrato: 0.006f, vibratoRate: 8));
-            parts.Add(Tone(Wave.Triangle, 0, seconds, 660, 2640, 0.16f, attack: seconds * 0.85f, decay: 0.5f));
-            parts.Add(Noise(0, seconds, 0.18f, 0.9f, attack: seconds * 0.9f, decay: 0.5f, seed: 443));
+            parts.Add(Swish(0, seconds, 0.7f, 500, 3000, 3600, 443, q: 2.6f, crest: 0.92f));
+            parts.Add(Tone(Wave.Triangle, 0, seconds, 110, 330, 0.3f, attack: seconds * 0.85f, decay: 0.5f, vibrato: 0.012f, vibratoRate: 8));
             Crackle(parts, seconds * 0.2f, seconds * 0.75f, (int)(seconds * 12), 0.2f, 449);
-            for (int i = 0; i < 4; i++) Bell(parts, seconds * (0.3f + 0.17f * i), 0.4f, 1760 * (1 + 0.25f * i), 0.08f + 0.02f * i);
+            for (int i = 0; i < 9; i++) Splinters(parts, seconds * (float)Math.Sqrt((i + 1) / 10f), 0.02f, 1, 0.16f + 0.025f * i, 1700 + 160 * i, 451 + i);
             return Mix(parts, 0.8f);
         }
 
-        // Frost mirror, let go: the beam, a hard bright ray, and it glancing off each mirror in turn (bounces, each a
-        // glass note a step higher).
+        // Frost mirror, let go: the beam, a hard ray of cold tearing by, and it glancing off each mirror in turn (bounces, each a
+        // crack of glass a little higher).
         public static float[] GateFrostMirrorFire(int bounces = 3)
         {
             bounces = Math.Clamp(bounces, 0, 6);
             var parts = new List<Part>();
             parts.Add(Noise(0, 0.05f, 0.8f, 0.95f, attack: 0.001f, decay: 10, seed: 457));
-            parts.Add(Tone(Wave.Saw, 0, 0.7f, 2200, 1500, 0.28f, attack: 0.003f, decay: 3));
-            parts.Add(Tone(Wave.Square, 0, 0.7f, 1100, 760, 0.14f, attack: 0.003f, decay: 3));
+            parts.Add(Tone(Wave.Saw, 0, 0.4f, 620, 130, 0.26f, attack: 0.003f, decay: 4));
             parts.Add(Tone(Wave.Sine, 0, 0.35f, 200, 70, 0.6f, attack: 0.003f, decay: 5));
-            parts.Add(Noise(0.02f, 0.7f, 0.3f, 0.85f, attack: 0.02f, decay: 3, seed: 461));
+            parts.Add(Swish(0, 0.7f, 0.9f, 4600, 5200, 700, 461, q: 1.3f, crest: 0.06f));
             for (int i = 0; i < bounces; i++)
             {
                 float at = 0.07f + 0.075f * i;
-                Bell(parts, at, 0.6f, 1568 * (float)Math.Pow(1.189f, i), 0.2f);
-                parts.Add(Noise(at, 0.02f, 0.4f, 0.95f, attack: 0.001f, decay: 16, seed: 463 + i));
+                Splinters(parts, at, 0.05f, 3, 0.45f, 1900 * (float)Math.Pow(1.189f, i), 463 + 4 * i);
+                parts.Add(Swish(at, 0.12f, 0.5f, 2600 + 500 * i, 5200 + 600 * i, 1800, 483 + i, q: 2, crest: 0.2f));
             }
             return Mix(parts, 0.9f);
         }
@@ -184,7 +182,7 @@ namespace Game.Client
             return Mix(parts, 0.85f);
         }
 
-        // Door vow, let go: two beats. The freeze: a great crack and the whole hall ringing like glass. Then, gap
+        // Door vow, let go: two beats. The freeze: a great crack and the whole hall splitting like glass. Then, gap
         // seconds after (the time between GateTwinsArt.StrikeFrame and VowSecondBeat as it is played), the burn: a
         // roar of fire rolling out with the ice shattering in it.
         public static float[] GateDoorVowRelease(float gap = 0.32f)
@@ -194,9 +192,8 @@ namespace Game.Client
             // The freeze.
             parts.Add(Noise(0, 0.04f, 0.9f, 0.97f, attack: 0.001f, decay: 12, seed: 491));
             parts.Add(Tone(Wave.Sine, 0, 0.3f, 180, 60, 0.7f, attack: 0.003f, decay: 6));
-            Bell(parts, 0.0f, 1.0f, 1046.5f, 0.22f);
-            Bell(parts, 0.02f, 0.9f, 1568, 0.18f);
-            Bell(parts, 0.04f, 0.8f, 2093, 0.12f);
+            parts.Add(Swish(0, gap, 0.7f, 5600, 4200, 900, 493, q: 1.6f, crest: 0.05f));
+            Splinters(parts, 0.02f, gap, 9, 0.45f, 2300, 495);
             Crackle(parts, 0.03f, gap, 16, 0.35f, 499);
             parts.Add(Noise(0.02f, gap, 0.25f, 0.9f, attack: 0.01f, decay: 4, seed: 503));
             // The burn.
@@ -208,13 +205,13 @@ namespace Game.Client
             return Mix(parts, 0.95f);
         }
 
-        // A brand taking on someone: a hiss drawn in and two small bells, the second lower, that say it is not good.
+        // A brand taking on someone: a hiss drawn in, and two dull knocks, the second lower, that say it is not good.
         public static float[] GateBrandTaken()
         {
             var parts = new List<Part>();
-            parts.Add(Noise(0, 0.18f, 0.35f, 0.9f, attack: 0.09f, decay: 5, seed: 541));
-            Bell(parts, 0.08f, 0.35f, 1568, 0.2f);
-            Bell(parts, 0.17f, 0.45f, 1108.7f, 0.22f);
+            parts.Add(Swish(0, 0.2f, 0.7f, 1400, 5000, 2600, 541, q: 1.6f, crest: 0.5f));
+            parts.Add(Tone(Wave.Triangle, 0.08f, 0.09f, 494, 470, 0.4f, attack: 0.002f, decay: 6));
+            parts.Add(Tone(Wave.Triangle, 0.18f, 0.16f, 349, 311, 0.5f, attack: 0.002f, decay: 6));
             Crackle(parts, 0.1f, 0.25f, 6, 0.25f, 547);
             return Mix(parts, 0.8f);
         }
@@ -246,14 +243,13 @@ namespace Game.Client
             return Mix(parts, 0.95f);
         }
 
-        // A likeness coming up in the glass: one thin note that swells backwards into itself, and a second a hair above.
+        // A likeness coming up in the glass: air drawn in through it, faster and thinner, and the skin of the glass giving.
         public static float[] GateLikenessRises()
         {
             var parts = new List<Part>();
-            parts.Add(Tone(Wave.Sine, 0, 0.3f, 1318, 1976, 0.3f, attack: 0.22f, decay: 1));
-            parts.Add(Tone(Wave.Sine, 0.02f, 0.3f, 1330, 1990, 0.22f, attack: 0.22f, decay: 1));
-            Bell(parts, 0.24f, 0.45f, 1976, 0.2f);
-            parts.Add(Noise(0.1f, 0.2f, 0.12f, 0.9f, attack: 0.12f, decay: 2, seed: 593));
+            parts.Add(Swish(0, 0.34f, 0.8f, 600, 3800, 3000, 593, q: 2.2f, crest: 0.86f));
+            parts.Add(Tone(Wave.Sine, 0, 0.32f, 165, 330, 0.3f, attack: 0.24f, decay: 1));
+            Splinters(parts, 0.29f, 0.1f, 4, 0.36f, 2600, 595);
             return Mix(parts, 0.7f);
         }
 

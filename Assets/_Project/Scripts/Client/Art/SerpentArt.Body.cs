@@ -116,7 +116,8 @@ namespace Game.Client
 
         // ---- Under water: its fin, the dark of it below, and the water parted behind. ----
 
-        static PixelImage Swimming(BossView view, int frame, int phase, out Joints joints)
+        // wave: how far the sway has run down it (radians); up: how much of it is there yet (0 to 1).
+        static PixelImage Swimming(BossView view, float wave, float up, int frame, int phase, out Joints joints)
         {
             var data = ViewOf(view);
             var image = new PixelImage(Width, Height);
@@ -127,16 +128,16 @@ namespace Game.Client
                 {
                     float dx = x + 0.5f - middle, dy = (y + 0.5f - line) * 1.6f, along = dx * ax + dy * ay, across = -dx * ay + dy * ax;
                     // The body as a shadow, bending as it swims.
-                    float bend = 4 * (float)Math.Sin(along * 0.13f + frame * Math.PI / 2) * (along < 0 ? 1 : 0.4f), half = along > 0 ? 9 * (1 - along / 26) : 9 * (1 + along / 42);
-                    if (along > -42 && along < 26 && Math.Abs(across - bend) < half) image[x, y] = Math.Abs(across - bend) > half - 2 ? new Rgba(16, 48, 84, 170) : new Rgba(8, 26, 54, 215);
+                    float bend = 4 * (float)Math.Sin(along * 0.13f + wave) * (along < 0 ? 1 : 0.4f), half = along > 0 ? 9 * (1 - along / 26) : 9 * (1 + along / 42);
+                    if (along > -42 && along < 26 && Math.Abs(across - bend) < half) image[x, y] = Math.Abs(across - bend) > half - 2 ? new Rgba(16, 48, 84, (byte)(170 * up)) : new Rgba(8, 26, 54, (byte)(215 * up));
                     // The water parted to both sides, wider the further behind.
                     float behind = 20 - along, open = Math.Abs(across) - behind * 0.42f;
-                    if (behind > 0 && behind < 58 && Math.Abs(open) < 1.9f - behind * 0.014f && ((int)(behind + frame * 4) % 13 < 9 || behind < 18)) image[x, y] = open > 0 ? Foam : WaterLight;
+                    if (behind > 0 && behind < 58 * up && Math.Abs(open) < 1.9f - behind * 0.014f && ((int)(behind + wave * 8 / Math.PI) % 16 < 11 || behind < 18)) image[x, y] = open > 0 ? Foam : WaterLight;
                 }
             // Three spines and the web between them, swept back; end on it is a blade.
-            float wide = 6 + 17 * Math.Abs(ax), tall = 30, sway = 1.5f * (float)Math.Sin(frame * Math.PI / 2);
+            float wide = 6 + 17 * Math.Abs(ax), tall = 30 * Smooth(up), sway = 2.2f * (float)Math.Sin(wave);
             int to = ax < -0.1f ? -1 : 1;
-            for (int k = 0; k <= (int)tall; k++)
+            for (int k = 0; k <= (int)tall && tall > 2; k++)
             {
                 float u = k / tall;
                 for (int i = -(int)wide - 12; i <= wide + 12; i++)

@@ -47,9 +47,11 @@ namespace Game.Client
                     for (int k = 0; k < 3; k++) { Whoosh(parts, k * 0.08f, 0.05f, 0.25f, 0.7f, 1200 + k); Thump(parts, 0.03f + k * 0.08f, 150 + 20 * k, 0.6f, 1210 + k); }
                     break;
                 case "deflect":
+                    // A sleeve through the air and the blow slapped aside: wood on wood, nothing rings.
                     Whoosh(parts, 0, 0.09f, 0.35f, 0.75f, 1220);
-                    parts.Add(Tone(Wave.Triangle, 0.07f, 0.09f, 520, 400, 0.45f, attack: 0.002f, decay: 9));
-                    Bell(parts, 0.07f, 0.2f, 930, 0.15f);
+                    parts.Add(Tone(Wave.Triangle, 0.07f, 0.08f, 520, 330, 0.5f, attack: 0.002f, decay: 8));
+                    parts.Add(Noise(0.07f, 0.03f, 0.45f, 0.7f, attack: 0.001f, decay: 8, seed: 1221));
+                    Thump(parts, 0.07f, 170, 0.35f, 1222);
                     break;
                 case "beckon":
                     for (int k = 0; k < 2; k++) parts.Add(Tone(Wave.Sine, k * 0.18f, 0.16f, 200, 270, 0.4f, attack: 0.05f, decay: 3));

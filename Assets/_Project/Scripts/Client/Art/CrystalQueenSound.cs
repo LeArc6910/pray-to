@@ -16,7 +16,7 @@ namespace Game.Client
             parts.Add(Noise(at, 0.02f, volume * 0.3f, 0.95f, decay: 9, seed: 1700 + (int)(note / 7)));
         }
 
-        // Grown in a breath: a crackle that climbs, then the last spire ringing.
+        // Grown in a breath: a crackle that climbs, then the last spire snapping to its height.
         internal static float[] QueenPlant()
         {
             var parts = new List<Part>();
@@ -26,31 +26,32 @@ namespace Game.Client
                 parts.Add(Noise(i * 0.026f, 0.04f, 0.42f - i * 0.03f, 0.8f, decay: 8, seed: 1711 + i));
                 parts.Add(Tone(Wave.Triangle, i * 0.026f, 0.07f, 520 + i * 170, 640 + i * 190, 0.13f, decay: 6));
             }
-            QueenGlass(parts, 0.17f, 1175, 0.24f, 0.42f);
+            QueenGlass(parts, 0.17f, 1175, 0.24f, 0.11f);
+            Splinters(parts, 0.18f, 0.16f, 5, 0.3f, 2700, 1719);
             return Mix(parts, 0.85f);
         }
 
-        // Light let go down a line: a thin note falling fast, glass answering where it strikes.
+        // Light let go down a line: a hard ray tearing by, glass cracking where it strikes.
         internal static float[] QueenRay()
         {
             var parts = new List<Part>();
-            parts.Add(Tone(Wave.Saw, 0, 0.16f, 2100, 620, 0.16f, decay: 4));
-            parts.Add(Tone(Wave.Sine, 0, 0.2f, 1750, 880, 0.36f, decay: 4));
-            parts.Add(Noise(0, 0.16f, 0.3f, 0.7f, decay: 5, seed: 1731));
+            parts.Add(Swish(0, 0.22f, 1, 5200, 6000, 900, 1731, q: 1.4f, crest: 0.08f));
+            parts.Add(Tone(Wave.Saw, 0, 0.14f, 1500, 220, 0.18f, decay: 5));
             parts.Add(Tone(Wave.Sine, 0, 0.14f, 150, 70, 0.55f, decay: 5));
-            QueenGlass(parts, 0.07f, 1480, 0.26f, 0.34f);
+            QueenGlass(parts, 0.07f, 1480, 0.2f, 0.09f);
+            Splinters(parts, 0.08f, 0.14f, 5, 0.34f, 2900, 1733);
             return Mix(parts, 0.85f);
         }
 
-        // The whole of it at once, back the way it came: the same note climbing, wide and heavy.
+        // The whole of it at once, back the way it came: the same ray climbing, wide and heavy.
         internal static float[] QueenRayBack()
         {
             var parts = new List<Part>();
-            parts.Add(Tone(Wave.Saw, 0, 0.3f, 480, 1900, 0.15f, attack: 0.02f, decay: 3));
-            parts.Add(Tone(Wave.Sine, 0, 0.4f, 440, 1480, 0.34f, attack: 0.01f, decay: 3));
-            parts.Add(Noise(0, 0.42f, 0.5f, 0.5f, decay: 4, seed: 1741));
+            parts.Add(Swish(0, 0.42f, 1.1f, 600, 5200, 900, 1741, q: 1.1f, crest: 0.42f));
+            parts.Add(Tone(Wave.Saw, 0, 0.26f, 180, 900, 0.16f, attack: 0.02f, decay: 3));
             parts.Add(Tone(Wave.Sine, 0, 0.4f, 96, 40, 0.9f, decay: 4));
-            for (int i = 0; i < 3; i++) QueenGlass(parts, 0.05f + i * 0.05f, 880 + i * 290, 0.2f, 0.4f);
+            for (int i = 0; i < 3; i++) QueenGlass(parts, 0.14f + i * 0.05f, 880 + i * 290, 0.16f, 0.09f);
+            Splinters(parts, 0.16f, 0.24f, 7, 0.34f, 2500, 1743);
             return Mix(parts, 0.95f);
         }
 
@@ -139,13 +140,14 @@ namespace Game.Client
             return Mix(parts, 0.95f);
         }
 
-        // One of hers broken: a sharp crack, and the light in it let out down four notes.
+        // One of hers broken: a sharp crack, and the light in it let out down four short notes.
         internal static float[] QueenShatter()
         {
             var parts = new List<Part>();
             parts.Add(Noise(0, 0.12f, 0.9f, 0.85f, decay: 7, seed: 1821));
             parts.Add(Tone(Wave.Sine, 0, 0.12f, 240, 110, 0.5f, decay: 6));
-            for (int i = 0; i < 4; i++) QueenGlass(parts, 0.04f + i * 0.06f, QueenScale[3 - i] * 1.5f, 0.24f - i * 0.03f, 0.35f);
+            for (int i = 0; i < 4; i++) QueenGlass(parts, 0.04f + i * 0.06f, QueenScale[3 - i] * 1.5f, 0.2f - i * 0.03f, 0.09f);
+            Splinters(parts, 0.03f, 0.3f, 8, 0.4f, 2600, 1823);
             return Mix(parts, 0.85f);
         }
 

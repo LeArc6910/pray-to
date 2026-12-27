@@ -22,11 +22,11 @@
 
 `Docs/BossRework.md` 2절(필살기는 모두 어려움)과 `Docs/BossFinishers.md` 8절(페이즈마다 하나, 이름 뒤 1초, 쿨타임)을 그대로 지키고, 그 위에 더한다.
 
-### 평타가 못 쓰는 것 여섯
+### 평타가 못 쓰는 것 다섯과 곡의 규칙
 
 1. **제 자리**: 필살기 동안 방의 바닥과 둘레가 그 필살기만의 곳으로 바뀐다. 두 필살기의 곳도 서로 다르다
 2. **이름 글자 컷 한 번**: 필살기 이름이 화면에 크게 뜨고 1초 안에 끝난다. 예고 표시를 가리지 않는다. **보스의 모습(얼굴, 눈, 손, 몸, 그림자)은 그리지 않는다.** 글씨체·획·빛깔·배경·나타나는 법은 필살기마다 다르다(4절)
-3. **전용 곡**: 필살기마다 한 곡(2페이즈 것, 3페이즈 것). 끝나면 싸움 곡으로 돌아온다
+3. **곡은 보스 곡 그대로**(사용자 결정, 2026-12-27: "보스 필살기 시전시 bgm이 바뀌지 않고 원래 보스 bgm으로 나오도록 해줘"): 필살기 전용 곡을 만들지 않는다. 이름이 뜨기 전부터 끝난 뒤까지 그 보스의 전투 곡이 끊기거나, 처음부터 다시 시작하거나, 멈추거나, 작아지지 않고 이어진다. 시간이 멎거나 고요해지는 장면도 같다. 필살기의 소리는 효과음(기 모으기, 이름 글자, 박자, 착지)으로만 낸다. 그 사이에 바뀔 차례가 된 페이즈 곡은 마지막 착지 뒤에 넘어간다(`GameRoot.UpdateMusic`)
 4. **고유 규칙 하나**: 평타에 없는, 한 문장으로 말할 수 있는 규칙("마지막 획이 지나간 길만 안전하다"). 막이 갈수록 좁아진다
 5. **제 끝**: 마지막 박자에서 곳이 저마다 다르게 끝난다(갈라짐, 스밈, 다물림). 도중에 끊기면 조용히 걷힌다
 6. **넘기면 무너진다**: 일행의 절반 이하만 맞고 넘기면 보스가 무너져 때릴 틈을 준다. 2페이즈 것 3초, 3페이즈 것 5초가 표본. 3페이즈 것이 더 짧으면 시험이 막는다
@@ -81,14 +81,13 @@
 |---|---|---|
 | `Core/Simulation/World.Ultimate.cs` | `UltimateRule`: `Last`(마지막 박자 id), `Anew`(따로 맞는 박자 id들), `DownSeconds`, `Broken`(깨짐을 따로 정할 때) | 고치지 않는다. 자기 `World.<보스>.cs`에 `static partial void <보스>Ultimates(UltimateBook book)`을 쓰고 `book.Add(boss, attack, rule)` 둘 |
 | `Client/WorldView.Ultimate.cs` | `UltimateScene`과 `NameCut`(이름 글자 컷) | 고치지 않는다. `WorldView.<보스>.Ultimates.cs`에 `partial void <보스>Ultimates(UltimateBook book)`과 장면 둘 |
-| `Client/Art/MusicArt.Finales.cs` | 필살기 곡 | `Art/MusicArt.<보스>.cs`에 `static partial void <보스>Finales(int which, ref Style style)`. `which`는 1이 2페이즈, 2가 3페이즈 |
 | `Client/Art/UltimateArt.cs` | 배경 조각·컷의 띠 | 도구만 쓴다. 그림은 자기 파일에 |
 | `Client/Art/FinisherLetters.cs`, `Resources/Letters/*.bytes` | 이름을 픽셀 글자로 깔아 준다. 글씨체 셋: `LetterStyle.Brush`(붓), `Heavy`(굵은), `Serif`(새김) | 도구만 쓴다. 자기 `Art/`에 `Name(NameWords words, int frame)` 그림 둘 |
 | `Tests/EditMode/BossUltimateTests.cs` | 규칙이 시트의 박자를 가리키는지, 3페이즈 것이 더 오래 무너지는지 | 고치지 않는다 |
 
 `<보스>`는 id를 붙여 쓴 이름이다(`BlackKnight`). 쌍둥이는 둘 다 `gate_twins` 장면 하나에 묶이고, 시트는 `ember` 짝 줄도 함께 고친다.
 
-**장면(`UltimateScene`)에서 정하는 것**: `Plan()`(배경 조각을 `Piece`·`Ground`·`Round`로 깔고 나중에 쓸 그림은 `Ready`), `Last(beat)`, `Cut`(이름 글자), `Song`, 끝(`Parts`는 갈라짐. **시구레의 것이니 쓰지 않는다**. 나머지는 `Ends(whole)`에서 직접), 움직임(`Begins`·`Moves(strength)`), `Own(beat)`(참이면 보통 예고 대신 장면이 직접 그린다. 이때 예고의 자리·시각은 Core의 것을 그대로 따른다). 장면은 길어도 13초.
+**장면(`UltimateScene`)에서 정하는 것**: `Plan()`(배경 조각을 `Piece`·`Ground`·`Round`로 깔고 나중에 쓸 그림은 `Ready`), `Last(beat)`, `Cut`(이름 글자), 끝(`Parts`는 갈라짐. **시구레의 것이니 쓰지 않는다**. 나머지는 `Ends(whole)`에서 직접), 움직임(`Begins`·`Moves(strength)`), `Own(beat)`(참이면 보통 예고 대신 장면이 직접 그린다. 이때 예고의 자리·시각은 Core의 것을 그대로 따른다). 장면은 길어도 13초.
 
 ### 이름 글자
 
@@ -312,7 +311,7 @@
 2. 비교 페이지의 `persona/<id>`, `picks/<id>`, 자기 보스의 `comments`, `persona/<id>_ult`(있으면)를 읽는다
 3. 전 판의 숫자를 잰다: 필살기 둘과 평타 최고의 네 요소(시드 1~12), 봇 싸움(시드 24)
 4. Core: 규칙과 박자 시트, 시험. `--patterns`로 1절의 난이도를 맞춘다
-5. Client: 장면 둘, 이름 글자 컷 둘(3절, 보스의 모습 없이), 곡 둘, 무너진 몸 그림
+5. Client: 장면 둘, 이름 글자 컷 둘(3절, 보스의 모습 없이), 무너진 몸 그림
 6. 영상을 찍어 한 장면씩 본다. 물음 셋: 멈춘 한 장면으로 **평타가 아닌 줄 아는가**, **어느 보스의 어느 필살기인지 아는가**, **예고가 배경보다 잘 보이는가**. 이름은 가로·세로에서 읽히는지 보고, `boss_attacks.csv`의 `name`을 두 글자와 여덟 글자로 바꿔 한 번씩 찍은 뒤 되돌린다
 7. 뒤 판을 같은 시드로 다시 재고 표를 만든다. 낮아진 줄이 있으면 4로
 8. 전체 시험, Unity·WebGL 컴파일, `--hits`
@@ -332,8 +331,6 @@ dotnet run -c Release --no-build --project DevTools/CoreSandbox -- --boss 400 <�
 # 영상: 이름 뜨는 1초부터, PC 가로와 휴대폰 세로
 dotnet run -c Release --no-build --project DevTools/ArtPreview/PatternStage -- <id> <공격> --phase 3 --announce --fps 25 --wide --out <폴더>
 dotnet run -c Release --no-build --project DevTools/ArtPreview/PatternStage -- <id> <공격> --phase 3 --announce --fps 25 --portrait --out <폴더>
-# 곡
-dotnet run -c Release --project DevTools/ArtPreview -- --only music boss_<id>
 # 이름 글자: 모든 필살기 이름을 세 글씨체로
 dotnet run -c Release --project DevTools/ArtPreview -- --only letters
 ```
@@ -373,7 +370,7 @@ dotnet run -c Release --project DevTools/ArtPreview -- --only letters
 
 ## 8. 확인하지 못한 것
 
-- 소리(필살기 곡 둘)와 손맛, 실제 휴대폰에서의 끊김
+- 소리와 손맛, 실제 휴대폰에서의 끊김
 - 평타를 누른 정도가 사람에게 알맞은지. 수치는 틀 한곳에 모여 있어 한 번에 바꿀 수 있다
 - 웹 점검은 게임에 넣은 뒤 보스 구역만 돌렸다. 결과는 `CLOUD_LOG.md`
 - 5절의 안은 글로 정한 것이다. 서로 정말 다른지는 영상을 나란히 놓고 다시 본다(묶음이 끝날 때마다)

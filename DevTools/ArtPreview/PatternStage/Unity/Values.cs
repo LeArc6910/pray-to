@@ -179,6 +179,10 @@ namespace UnityEngine
         public Vector2 center => new Vector2(x + width / 2, y + height / 2);
         public bool Contains(Vector2 p) => p.x >= x && p.x < xMax && p.y >= y && p.y < yMax;
         public bool Overlaps(Rect o) => o.xMax > x && o.x < xMax && o.yMax > y && o.y < yMax;
+        public static bool operator ==(Rect a, Rect b) => a.x == b.x && a.y == b.y && a.width == b.width && a.height == b.height;
+        public static bool operator !=(Rect a, Rect b) => !(a == b);
+        public override bool Equals(object o) => o is Rect r && this == r;
+        public override int GetHashCode() => System.HashCode.Combine(x, y, width, height);
     }
 
     public static class Mathf
@@ -239,6 +243,7 @@ namespace UnityEngine
         public static float unscaledTime => time;
         public static float unscaledDeltaTime => deltaTime;
         public static float realtimeSinceStartup => time;
+        public static double realtimeSinceStartupAsDouble => time;
         public static int frameCount { get; set; }
     }
 

@@ -1392,7 +1392,7 @@ $PY $B state void_devourer                     # 어디까지 됐는지
 - 몸은 **통째로** 한 장으로 만든다. 게임도 이 셋은 몸 전체를 한 장으로 그리고, 머리·날개를 따로 만들면 이음매와 무게가 어긋난다
 - 한 번에 앞뒤를 다 못 만드는 동작은 도구가 몇 번 뒤에 둘로 나눠 찍는다(뒤 토막은 앞 토막의 마지막 장에서 시작)
 - 등장은 서 있는 원본에서 웅크리는 쪽으로 찍어 거꾸로 돌린다. 원본에 웅크린 그림이 없어서다
-- 별 고래의 등장은 뺐다. 게임에서는 위에서 내려다본 모습인데 그 각도의 원본이 없다
+- 별 고래의 등장을 비롯해 이때 빠진 동작 21개는 아래 "큰 보스 셋의 빠진 동작 21개"에서 만든다(사용자 결정, 2026-12-27)
 - 히드라는 원본대로 끝까지 머리 셋이다. 게임은 잘린 머리가 그루터기가 되지만 원본에 그 그림이 없다
 - 불·물·별빛 같은 이펙트는 영상에 넣지 않는다. 게임 것이 그대로 겹친다
 
@@ -1435,14 +1435,105 @@ $PY $B state void_devourer                     # 어디까지 됐는지
 
 **그다음(클라우드)**: 가지를 받아 `--frames DevTools/ArtImport/LocalAi/<보스>_video/pick`으로 찍어 페이지에 넣는다(`Docs/BossMotion.md` 5절)
 
-- [x] 별 고래
+- [x] 별 고래: 7개(가지 `motion/local-void_devourer`)
   - 결과(2026-12-27 로컬): **7개 모두 합격.** 시도 13번: `star_breath` 1, `star_ring` 4, `swallow` 1, `stun` 2, `roar` 1, `idle` 1, `fall` 3. `--cell 3`(816×816) 그대로 메모리에 들어갔고, 한 토막에 127~169초 걸렸다. 도구 오류는 없다
   - 떨어뜨린 까닭: `star_ring` 1·2번은 몸이 뒤로 말려 머리가 왼쪽을 보고 둘째 몸이나 지느러미가 생겼다. 3번은 고리가 좋았지만 등지느러미가 자랐다. `stun` 1번은 배 밑에 검은 덩어리가 잠깐 생겼다. `fall` 1·2번은 끝이 헤엄치는 모습이었다
   - 글을 고친 것: `star_ring`(머리를 앞으로 숙이고 배를 안쪽으로 만다, 등은 매끈하다), `fall`("몸이 펴진다"를 빼고 머리와 꼬리가 아래로 처진다)
   - 아쉬운 점: `star_ring`은 고리로 멈추지 않고 말린 채 조금 더 구르며, 펴지는 한두 장에서 꼬리 끝이 화면 왼쪽에 8점 닿는다(기준 12점 안). 몇 동작에서 원본에는 안 보이는 반대쪽 지느러미가 뒤로 비친다
   - 움직이는 GIF는 재생해 보지 못했다. 장을 펼친 그림과 숫자로 확인했다
-- [ ] 붉은 별의 용
-- [ ] 검은 히드라
+- [x] 붉은 별의 용: 9개(가지 `motion/local-red_dragon`)
+- [x] 검은 히드라: 9개(가지 `motion/local-black_hydra`)
+
+로컬이 적은 자세한 결과는 각 가지의 이 절에 있다. 클라우드가 2026-12-27에 게임 화면으로 찍어 비교 페이지에 넣었다. 동작마다의 판정은 `Docs/BossMotion.md` 5절.
+
+**히드라 눈 색 고침 올리기** (로컬 세션, 급하지 않음)
+
+- 무엇: 로컬 메모 폴더의 `boss_video_kin.patch`를 main의 `DevTools/ArtImport/LocalAi/boss_video.py`에 대고, `black_hydra_video/motions.json`의 `kin`과 함께 main에 올린다
+- 왜: 올라온 히드라 장은 이 고침으로 만들었다. 저장소의 도구로 다시 만들면 노란 눈이 흰색·회색으로 바랜 장이 섞인다
+- 대는 법: 2026-12-27에 `boss_video.py`가 바뀌었다(동작 21개 준비). 고친 자리를 피했지만 줄 번호가 밀렸으니 `git apply -3 <패치>`로 댄다. 부딪히면 **양쪽을 다 남겨** 손으로 합친다. `kin`은 가지 `motion/local-black_hydra`의 `motions.json`에 있는 묶음을 main 파일의 같은 자리(`keep`과 `marks` 사이)에 그대로 옮긴다. 파일을 통째로 덮어쓰지 않는다(새 동작 일곱이 사라진다)
+- 기대: `boss_video.py state black_hydra`가 오류 없이 나오고 동작이 16개다. `kin`이 없는 다른 보스의 결과는 바뀌지 않아야 한다
+- **아래 21개를 만들기 전에 먼저 올린다**
+- 결과: 패치가 깨끗이 붙었다(부딪힘 없음). `kin` 묶음을 옮기고 `boss_video.py state black_hydra`가 오류 없이 16개 동작을 냈다. main에 커밋·푸시함(d434922d)
+
+### 2026-12-27 큰 보스 셋의 빠진 동작 21개 (비교용, 로컬 세션)
+
+- 무엇: 앞 절에서 만들지 않은 동작 21개(보스마다 7개)를 같은 방법으로 만들어 **같은 가지**(`motion/local-<보스>`)에 잇는다
+- 왜: 앞에서 25개만 맡기고 나머지를 말없이 뺐다. 사람이 "빠진 동작 준비하고 앞으로 뭐 요청하면 임의로 빼지 말고 전부 포함"하라고 했다(사용자 결정, 2026-12-27)
+- **21개를 하나도 빼지 않는다.** 어렵거나, 몸이 거의 안 보이거나, 이펙트가 주인공인 동작도 만든다. 10번 모두 안 되면 가장 나은 것을 두고 모자란 점을 적는다. 못 만든 것이 있으면 말없이 넘기지 않고 어느 것이 왜 안 됐는지 적는다
+- 그 밖의 규칙은 모두 앞 절 그대로다: 시안 원본만 입력(못 받으면 그 보스에서 멈추고 보고), 처음 포함 최대 10번, `sheet.png`·`side.gif`를 열어 보고 `accept`/`reject`, 동작마다 커밋·푸시, 새 모델 금지, `.cs` 안 고침, **게임(main)에 넣지 않는다**
+- 사람 손: 필요 없다
+
+**순서**
+
+1. 위의 "히드라 눈 색 고침 올리기"를 먼저 끝내 main에 푸시한다
+2. 보스마다(별 고래 → 용 → 히드라): `git fetch origin` → `git switch motion/local-<보스>` → `git pull` → `git merge origin/main`. `LOCAL_TASKS.md`가 부딪히면 양쪽을 다 남긴다. `prompts/`가 부딪히면 가지 것을 쓴다
+3. `git lfs pull` 뒤 `<보스>_video/pick/idle/Side/`의 장이 그림으로 열리는지 본다. 새 동작이 쉬는 시간을 이 숨쉬기 장으로 채운다
+4. `$PY $B check` → `$PY $B source <보스>` → `$PY $B run <보스>`. 된 동작은 건너뛰고 새 일곱만 만든다. 나머지는 앞 절과 같다
+
+**동작** (보스 가지에서 `run`이 만드는 차례. "토막"은 이어 찍는 영상 수)
+
+| 보스 | id | 동작 | 토막 | 어려운 점 |
+|---|---|---|---|---|
+| 별 고래 | `enter` | 등장: 솟아올라 외친다(거꾸로) | 1 | 위에서 본 원본이 없어 옆으로 솟는다 |
+| 별 고래 | `walk` | 꼬리를 크게 치는 헤엄(되풀이) | 1 | 이음매. `idle`과 달라 보여야 한다 |
+| 별 고래 | `star_passage` | 별을 지나 | 3 | 절반은 구멍 속이라 안 보인다 |
+| 별 고래 | `star_scatter` | 별 흩뿌리기 | 1 | |
+| 별 고래 | `tail_lash` | 꼬리 치기 | 3 | 게임은 몸을 돌려 치는데 그 각도의 원본이 없다 |
+| 별 고래 | `isle_crash` | 섬 덮치기 | 3 | 배로 떨어져 말린 모습이 원본에 없다 |
+| 별 고래 | `world_swallow` | 필살기 세계 삼키기 | 4 | 9초 가운데 6초쯤 구멍을 드나든다 |
+| 용 | `hurt` | 맞음 | 1 | |
+| 용 | `dragon_tail` | 꼬리 쓸기 | 1 | 뒤로 도는 각도의 원본이 없다 |
+| 용 | `star_draw` | 별빛 들이쉬기 | 2 | 이펙트가 주인공이다 |
+| 용 | `dragon_dive` | 덮쳐 내리기 | 4 | 뒤로 돌아 나는 모습의 원본이 없다. 날개가 크게 오르내린다 |
+| 용 | `star_chain` | 별빛 사슬 | 3 | 이펙트가 주인공이다 |
+| 용 | `dragon_heart` | 가슴 열기 | 1 | 이펙트가 주인공이다 |
+| 용 | `red_nova` | 필살기 붉은 초신성 | 6 | 12초로 가장 길다. 게임은 몸이 도는데 옆모습으로 한다 |
+| 히드라 | `hurt` | 맞음 | 1 | |
+| 히드라 | `hydra_jets` | 엇갈린 물줄기 | 3 | |
+| 히드라 | `hydra_sweep` | 목 휩쓸기 | 1 | 목이 앞을 지나며 다른 목과 붙기 쉽다 |
+| 히드라 | `hydra_dive` | 세 구멍 | 2 | 절반은 물속이라 안 보인다 |
+| 히드라 | `hydra_rope` | 꼬인 목 | 3 | 목을 꼬면 머리 수가 흐트러지기 쉽다 |
+| 히드라 | `hydra_quarrel` | 먹이 다툼 | 3 | 세 머리가 따로 물어야 한다 |
+| 히드라 | `black_pillar` | 필살기 검은 물기둥 | 2 | 12초 가운데 10초쯤 물속이다 |
+
+**앞과 다른 점** (도구가 알아서 한다)
+
+- 긴 동작은 토막마다 글 한 줄이다(`prompts/<동작>.txt`의 줄 수 = `motions.json`의 `parts` 개수). 글을 고칠 때 줄 수를 바꾸지 않는다. 떨어진 까닭이 어느 토막인지 보고 그 줄만 고친다
+- 토막마다 게임 장면의 제 시각에 놓이고, 여러 번 치는 패턴은 칠 때마다 다시 움직이고, 마지막 토막은 시안 자세로 돌아온다. `idle` 장으로 쉬는 시간을 메운다. 앞 판의 "멈춰 보임", "처음 한 번만 움직임", "끝에서 튐"을 줄이려는 것이다
+- 히드라 `hydra_dive`·`black_pillar`의 장에는 아무것도 없는 그림이 많다. 물속이라 맞는 것이다. 물에 잠기고 솟는 것은 도구가 만들므로 영상에는 물이 없어야 한다
+- 용 `dragon_dive`는 제자리에서 난다. 오르내리는 것은 게임이 옮긴다
+- 날개를 펴는 동작은 몸 크기 기준을 미리 넓혀 두었다. 그 밖의 숫자 기준은 고치지 않는다
+- 눈 점검에 하나 더: 토막이 이어지는 곳에서 속도가 뚝 끊기거나 몸이 바뀌지 않는가. 게임의 이펙트가 겹치지 않은 상태로 보는 것이니, 이펙트가 없어 심심한 것은 떨어뜨릴 까닭이 아니다
+- 시간: 한 바퀴(동작마다 한 번)에 1시간 10분~1시간 30분쯤으로 어림한다(49장에 120~170초였다). 메모리가 모자라면 앞 절처럼 `--cell 2`
+
+**결과** (제 가지의 이 자리에 적는다. 합격한 동작과 횟수, 모자란 점, 걸린 시간, `--cell`, 오류)
+
+- [ ] 별 고래 7개: `enter` `walk` `star_passage` `star_scatter` `tail_lash` `isle_crash` `world_swallow`
+- [ ] 붉은 별의 용 7개: `hurt` `dragon_tail` `star_draw` `dragon_dive` `star_chain` `dragon_heart` `red_nova`
+- [ ] 검은 히드라 7개: `hurt` `hydra_jets` `hydra_sweep` `hydra_dive` `hydra_rope` `hydra_quarrel` `black_pillar`
+
+**시작 글** (로컬 세션에 그대로 붙여 넣는다)
+
+```
+git pull 하고 LOCAL_TASKS.md의 "2026-12-27 큰 보스 셋의 빠진 동작 21개" 절을 처음부터 끝까지 해 줘.
+1) 먼저 바로 위의 "히드라 눈 색 고침 올리기"를 main에 올린다(git apply -3, 부딪히면 양쪽을 다 남긴다).
+2) 별 고래 → 붉은 별의 용 → 검은 히드라 순서로, 이미 있는 가지 motion/local-<보스>에 main을 합치고 boss_video.py run <보스>로 새 동작 7개씩을 만든다.
+- 21개를 하나도 빼지 않는다. 어려워 보여도, 몸이 거의 안 보여도 만든다. 동작마다 처음 포함 최대 10번이고, 다 안 되면 가장 나은 것과 모자란 점을 적는다. 못 만든 것이 있으면 어느 것이 왜 안 됐는지 꼭 말한다.
+- 입력은 boss-concepts-draft의 시안 원본만 쓴다. 못 받으면 다른 그림으로 대신하지 말고 멈춰서 알린다.
+- 숫자를 통과한 것은 sheet.png와 side.gif를 직접 열어 보고 accept나 reject를 한다.
+- 비교용이다. 게임(main)에는 넣지 않고 .cs는 고치지 않는다. 새 모델은 받지 않는다.
+- 동작 하나가 끝날 때마다 제 가지에 커밋·푸시한다. 끝나면 결과 칸을 채우고 보스별로 몇 개가 됐는지 요약해 줘.
+```
+
+**그다음(클라우드)**: 가지를 받아 `Docs/BossMotion.md` 5절의 페이즈대로 찍어 비교 페이지의 로컬 AI 칸에 넣는다
+
+### 2026-12-27 장마다의 곁이야기(서브 퀘스트) 바닥 받기 (로컬 세션)
+
+- 무엇: `git pull` 뒤 명령 한 줄(`DevTools/Local/setup.ps1 -Commit` 또는 `setup.sh --commit`). 새 시트 `Data/Story/quests.csv`를 `SceneSetup`이 씬에 잇는다. 새 `.meta`: `quests.csv`, `Scripts/Core/World/StoryQuests.cs`, `Scripts/Core/Simulation/World.Quests.cs`, `Scripts/Client/StoryScreen.Quests.cs`, `Scripts/Client/InventoryWindow.Quests.cs`, `Scripts/Client/Playtest.Quests.cs`, `Tests/EditMode/StoryQuestTests.cs`
+- 왜: 씬에 시트를 잇지 않으면 다음 세션이 곁이야기를 넣어도 게임에 나오지 않는다. 클라우드는 씬과 `.meta`를 고치지 않는다
+- 기대: EditMode 모두 통과, PlayMode `ASideQuestIsTakenAndSeenThrough` 통과(사진 `quest-offers`, `quest-taken`, `quest-spot`, `quest-look`, `quest-done`), Console에 오류 없음. 통신 0.190.0(함께 하는 사람 모두 새로 받는다)
+- 사람이 해 볼 것은 아직 없다. 표가 비어 있어 게임에는 새 곁이야기가 나오지 않는다(첫 열 개는 다음 세션)
+- 결과: (비어 있음)
 
 ### 2026-12-27 대화 창(더 묻기·건너뛰기·다시 읽기·주민 한마디) 받기 (로컬 세션 + 사람)
 
@@ -3296,3 +3387,65 @@ DevTools/Local/figures.sh                        # 뺀 자리를 새로 채우�
 - 게임의 장 수·때리는 순간에 맞춘 장면 520장(104장 × 5방향)을 `DevTools/ArtImport/LocalAi/warden_video/`에 올렸다. 새 도구 `wan_bake.py`, 자주색 배경(`KEY=magenta`)
 - **클라우드에 맡김**: 로컬은 `.cs`를 고치지 않아 게임에는 아직 안 들어갔다. `Docs/MotionVideo.md` 7절대로 `WardenArt`에 잇고, 데이터 파일은 `python -I DevTools/ArtImport/LocalAi/wan_bake.py --from-png DevTools/ArtImport/LocalAi/warden_video Assets/_Project/Scripts/Client/Art/WardenArt.cs Assets/_Project/Scripts/Client/Art/WardenArt.Video.cs WardenArt WardenPose 112 100 8 6`로 만든다(약 950KB). 웹 데모 크기를 재고, `ArtPreview -- --only warden`과 웹 점검 보스 구역을 본다
 - GPU: 포트 8198, `gpu-lock.json`을 네 번 잡고(01:25~02:37) 매번 끄고 지웠다
+
+### 2026-12-27 칼과 공격의 녹음 넣기 (로컬 세션)
+
+- [ ] 코드로 만든 공격 소리의 벨 같은 울림은 클라우드가 없앴다(`Docs/SoundCredits.md` 6차). 진짜 녹음이면 더 나을 자리를 CC0 녹음으로 채운다. **코드는 이미 이어 두었다.** `Assets/_Project/Resources/Sfx/<세트>_1.wav`, `_2`, `_3`…을 넣기만 하면 그 소리가 나고, 없는 세트는 지금 소리 그대로다
+- 먼저 할 것(많이 들리는 순서): `sfx_slash`(시구레·카일·타천사의 베기와 검객 기술) → `sfx_boss_swing`(모든 보스의 휘두르기) → `sfx_sheathe`(납도) → `sfx_parry`(막아 내기, 지금은 모루 소리) → `sfx_slash_heavy` → `sfx_swing_heavy`(대검·망치·마무리 일격) → `sfx_draw` → `sfx_war_drum`(칼·갑옷 보스의 외침)
+- 그다음(있으면): `swing_black_knight`, `swing_mad_general`, `swing_cave_warden`, `skill_issen`, `skill_triple_draw`, `skill_waning_moon`, `skill_piercing_arrow`, `skill_assassinate`. 원하는 느낌은 6차의 표
+- 고르는 기준: CC0만(출처 팩은 `Docs/SoundCredits.md` 위쪽 표), 짧고 빠르게(베기 0.15~0.25초), 끝에 "쨍—" 하는 쇠 울림이 남으면 고르지 않는다. 한 세트에 세 개 이상. 사람에게 후보 A/B/C를 들려주고 고르게 한다
+- 가공: 모노 22050 Hz, 피크 -6 dBFS, 앞의 빈 소리 5 ms 안. 넣은 파일마다 `Docs/SoundCredits.md` 6차 아래에 파일별 기록(원본 이름, 팩, 라이선스, 날짜)을 적고 `.wav`와 `.meta`를 함께 커밋한다
+- 확인: 시구레(직선 돌진, 발도, 납도)와 카일 전투를 해 보고, 검객으로 `iaido`를 쓴다. 설정의 녹음 소리를 껐다 켜며 코드 소리와 견준다
+
+### 2026-12-27 효과음 모델 비교 (로컬 세션)
+
+- [ ] 지금 모델과 새 모델 셋으로 소리 10개를 만들어 사람이 들어서 고를 수 있게 한다. **게임의 소리 파일은 바꾸지 않는다.** 결과는 가지 `audio/local-compare`에만 올리고 main에는 올리지 않는다
+- 모델 넷: A `Stable Audio Open 1.0`(지금 것), B `Stable Audio 3 Medium`(ComfyUI 공식 튜토리얼 있음, 약 5~6.5GB), C `MOSS-SoundEffect v2.0`(Apache-2.0, 약 8.4GB라는 값은 미확인), D `Stable Audio 3 Small SFX`(약 2GB). 새 모델은 받기 전에 모델 카드의 라이선스 원문을 읽고 상업 이용 조건을 결과에 적는다. 약관 동의나 계정 로그인이 필요하면 사람에게 부탁한다. ComfyUI에서 안 돌거나 그래픽 메모리(RTX 5080)가 모자라면 그 모델은 까닭을 적고 건너뛴다
+- 소리 10개(괄호는 지금 코드 소리 이름과 원하는 느낌)
+
+| 번호 | 소리 | 원하는 느낌 | 길이 |
+|---|---|---|---|
+| 01 | 직선 돌진 베기 (`samuraicutair`) | 칼이 빠르게 "슉" 하고 가르는 소리. 울림 없음 | 0.2~0.4초 |
+| 02 | 보스 휘두르기 (`bossswing`) | 크고 무거운 것이 공기를 가름 | 0.3~0.6초 |
+| 03 | 납도 (`kylesheathe`) | 칼이 칼집에 들어가며 딸깍 | 0.3~0.6초 |
+| 04 | 막아 내기 (`apostleparry`) | 짧고 단단한 쇠 부딪힘. 긴 울림 없음 | 0.2~0.4초 |
+| 05 | 돌진 (`dash`) | 몸이 빠르게 지나가는 바람 | 0.2~0.4초 |
+| 06 | 용 포효 (`dragonroar`) | 거대한 용의 낮고 거친 외침 | 1.5~2.5초 |
+| 07 | 거대한 내려찍기 (`colossusslam`) | 땅이 울리는 무거운 충격과 돌 부스러기 | 0.6~1.2초 |
+| 08 | 얼음 깨짐 (`icebreak`) | 두꺼운 얼음이 쩍 갈라져 흩어짐 | 0.4~0.8초 |
+| 09 | 번개 (`thunder`) | 가까이 내리치는 "파지직 쾅" | 0.6~1.2초 |
+| 10 | 회복 (`heal`) | 부드럽게 차오르는 빛. 종소리처럼 오래 울리지 않음 | 0.6~1.0초 |
+
+- 소리마다 모델마다 후보 4개. 같은 영어 프롬프트를 넷에 쓰고, 프롬프트·설정·시드·한 개 만드는 시간을 `audio-compare/README.md`에 적는다
+- 가공은 넷을 같게: 앞의 빈 소리 5 ms 안, 뒤의 무음 자르기, 피크 -6 dBFS. 비교용이므로 모노 44100 Hz
+- 올리는 것: `audio-compare/<번호>_<소리>/<A|B|C|D>_<1~4>.wav`, 같은 폴더에 지금 게임 소리 `now.wav`(`dotnet run --project DevTools/ArtPreview -- --only sounds`의 `out/sounds/<이름>.wav`, 녹음이 있는 소리는 `Resources/Sfx`의 파일), 그리고 `audio-compare/index.html`(소리마다 지금 소리와 후보를 바로 재생, 골라서 결과를 글로 복사). `.gitignore`나 LFS 때문에 다른 컴퓨터에서 안 받아지면 결과에 적는다
+- 사람이 고른 뒤에야 다음 일(게임에 넣기)을 정한다. 끝나면 ComfyUI를 끄고 내가 만든 잠금 파일을 지운다
+
+### 2026-12-27 음악 모델 비교 (로컬 세션)
+
+- [ ] 지금 음악 모델과 새 모델로 곡 4개를 만들어 사람이 들어서 고를 수 있게 한다. **게임의 음악 파일은 바꾸지 않는다.** 위 "효과음 모델 비교"와 같은 가지 `audio/local-compare`에 올린다(효과음을 먼저 한다)
+- 모델 셋: A `ACE-Step 1.5 turbo`(지금 것), B `Stable Audio 3 Medium`, C `ACE Music V1 Flash`(ComfyUI 변환 파일과 템플릿 있음). C가 안 돌면 `ACE-Step 1.5 XL`(MIT, 16GB에서는 오프로드)로 대신한다. 새 모델은 받기 전에 라이선스 원문을 읽고 조건을 결과에 적는다(Flash는 자체 라이선스로, 연 매출 50만 달러를 넘으면 통지와 별도 계약이 필요하다고 조사됨). 약관 동의나 로그인이 필요하면 사람에게 부탁한다
+- 곡 4개(괄호는 지금 파일)
+
+| 번호 | 곡 | 원하는 느낌 |
+|---|---|---|
+| 01 | 보스전 (`music_boss`) | 일렉 기타와 더블 킥, 170 bpm, 연주곡 |
+| 02 | 마을 (`music_village`) | 따뜻하고 차분한 민속 악기, 연주곡 |
+| 03 | 동굴 (`music_cave`) | 어둡고 조용한 탐험, 낮은 현과 물방울 같은 타악, 연주곡 |
+| 04 | 제목 화면 (`music_title`) | 웅장하지만 서정적인 주제 선율, 연주곡 |
+
+- 곡마다 모델마다 후보 3개, 길이 60~90초. 같은 프롬프트를 셋에 쓰고, 프롬프트·설정·시드·만드는 시간을 `audio-compare/music/README.md`에 적는다. 조용한 구간의 잡음과 되풀이했을 때 이음매도 들어 보고 적는다
+- 올리는 것: `audio-compare/music/<번호>_<곡>/<A|B|C>_<1~3>.ogg`, 같은 폴더에 지금 게임 곡 `now.ogg`, 음량은 비슷하게 맞춘다. `audio-compare/index.html`에 음악 칸을 더한다
+- 끝나면 ComfyUI를 끄고 내가 만든 잠금 파일을 지운다
+
+### 2026-12-27 플레이어 새 모션·이펙트의 `.meta`와 화면 시험 (로컬 세션, 명령 한 줄)
+
+- [ ] `git pull` 뒤 명령 한 줄(`DevTools/Local/setup.ps1` 또는 `setup.sh`)을 돌린다. 새 `.cs`(`Client/Art/SkillFx*.cs`, `HeroArt.Skills.*.cs`)와 새 그림(`Resources/Figures/*.bytes`)의 `.meta`가 생기면 함께 커밋한다. 옛 이펙트 파일 열다섯은 `.meta`까지 지웠고(2026-12-27) `SkillFx.Cues.cs`·`SkillFx.Bones.cs`·`SkillFx.Shared.cs`가 새로 생겼다. 감시 스크립트가 켜져 있으면 저절로 된다
+- [ ] PlayMode 화면 시험에서 직업 기술 사진이 나오는지, Console에 `Figures`를 못 읽었다는 말이 없는지 본다. 문제가 있으면 로그를 여기에 붙인다
+
+### 2026-12-27 보스 열아홉의 새 모션 받기 (로컬 세션, 명령 한 줄 + 사람)
+
+- [ ] `git pull` 뒤 명령 한 줄(`DevTools/Local/setup.ps1` 또는 `setup.sh`). 새 `.cs`(`Client/WorldView.BossMotion.cs`, `Client/WorldView.*.Motion.cs`, `Client/Art/*Art.Motion.cs`)의 `.meta`가 생기면 함께 커밋한다. 바뀐 시트와 규칙은 없다
+- [ ] 기대: EditMode 모두 통과, Console에 컴파일 오류 없음, PlayMode 실패 수가 앞 결과보다 늘지 않음
+- [ ] (사람) 보스를 실제 휴대폰과 PC에서 만나 본다: 걸음이 미끄러지지 않는지, 치기 전 움츠림이 예고로 읽히는지, 쓰러지는 몸짓이 끊기지 않는지, 처음 만날 때 그림을 만드느라 멈칫하지 않는지. 어색한 보스와 동작의 이름을 여기에 적는다
+- 결과: (비어 있음)

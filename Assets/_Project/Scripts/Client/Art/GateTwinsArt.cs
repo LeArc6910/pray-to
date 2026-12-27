@@ -63,6 +63,11 @@ namespace Game.Client
         VowRelease,
         // A finisher of theirs got through: down on both hands' weight, the sword let sag, breathing hard.
         Broken,
+        // In a rush, over and over while it lasts; the vow's guard while the two turn back to back; a blow just felt
+        // (GateTwinsArt.Motion.cs).
+        Slide,
+        VowTurn,
+        Wince,
     }
 
     // The gate twins (2026-12-22): one picture of the local image models (Docs/ArtSources.md 로컬 AI로 보스 그림) cut to
@@ -148,6 +153,8 @@ namespace Game.Client
                 for (int x = 0; x < 64; x++)
                 {
                     var part = PartOf(parts[y][x]);
+                    // From the side one leg covers the other: all that is seen is the near one, and the far one is drawn after it.
+                    if (view == BossView.Side && part == Part.LegB) part = Part.LegA;
                     data.Parts[x, y] = part;
                     if (part == Part.None) continue;
                     top = System.Math.Min(top, y);
@@ -213,17 +220,18 @@ namespace Game.Client
         // the blade's glow, the light in the eye slit and the seams (0 to 1), cold mist or sparks about it, how thin
         // it has gone, how much of the ice or ash shell is on it, how far the shell has cracked, a shake, a halo of
         // light round the body, how far it has crumbled, the smear the blade leaves, and the shell's burst (0 whole,
-        // toward 1 the shards flown; 1 none). ----
+        // toward 1 the shards flown; 1 none); the whole of it off the floor (pixels), and the foot ahead kept down on it
+        // (0 to 1) instead of lifted. ----
 
         struct Pose
         {
             public float Lean, Rise, Squash, Kneel, Bow, HandF, HandR, HandU, BladeF, BladeR, BladeU, Spin, Cape, Stride, Glow, Light, Aura, Fade, Frozen, Crack,
-                Shake, Pulse, Crumble, Trail, Burst;
+                Shake, Pulse, Crumble, Trail, Burst, Lift, Plant;
         }
 
         static Pose P(float lean = 0, float rise = 0, float squash = 0, float kneel = 0, float bow = 0, (float F, float R, float U)? hand = null,
             (float F, float R, float U)? blade = null, float spin = 0, float cape = 0, float stride = 0, float glow = 0.4f, float light = 0.6f, float aura = 0,
-            float fade = 0, float frozen = 0, float crack = 0, float shake = 0, float pulse = 0, float crumble = 0, float trail = 0, float burst = 1)
+            float fade = 0, float frozen = 0, float crack = 0, float shake = 0, float pulse = 0, float crumble = 0, float trail = 0, float burst = 1, float lift = 0, float plant = 0)
         {
             var h = hand ?? (3f, 2f, -12f);
             var b = blade ?? (0.85f, 0.15f, -0.5f);
@@ -231,7 +239,7 @@ namespace Game.Client
             {
                 Lean = lean, Rise = rise, Squash = squash, Kneel = kneel, Bow = bow, HandF = h.F, HandR = h.R, HandU = h.U, BladeF = b.F, BladeR = b.R, BladeU = b.U,
                 Spin = spin, Cape = cape, Stride = stride, Glow = glow, Light = light, Aura = aura, Fade = fade, Frozen = frozen, Crack = crack, Shake = shake,
-                Pulse = pulse, Crumble = crumble, Trail = trail, Burst = burst,
+                Pulse = pulse, Crumble = crumble, Trail = trail, Burst = burst, Lift = lift, Plant = plant,
             };
         }
 
@@ -247,6 +255,7 @@ namespace Game.Client
                 BladeU = L(a.BladeU, b.BladeU), Spin = L(a.Spin, b.Spin), Cape = L(a.Cape, b.Cape), Stride = L(a.Stride, b.Stride), Glow = L(a.Glow, b.Glow),
                 Light = L(a.Light, b.Light), Aura = L(a.Aura, b.Aura), Fade = L(a.Fade, b.Fade), Frozen = L(a.Frozen, b.Frozen), Crack = L(a.Crack, b.Crack),
                 Shake = L(a.Shake, b.Shake), Pulse = L(a.Pulse, b.Pulse), Crumble = L(a.Crumble, b.Crumble), Trail = L(a.Trail, b.Trail), Burst = L(a.Burst, b.Burst),
+                Lift = L(a.Lift, b.Lift), Plant = L(a.Plant, b.Plant),
             };
         }
 
@@ -535,8 +544,11 @@ namespace Game.Client
         // are the whole wait to be revived (FrameAt with the share of the wait that has passed).
         public static int FramesOf(GateTwinsPose pose) => pose switch
         {
-            GateTwinsPose.Idle => 8,
-            GateTwinsPose.Walk => 8,
+            GateTwinsPose.Idle => IdleFrames,
+            GateTwinsPose.Walk => WalkFrames,
+            GateTwinsPose.Slide => 4,
+            GateTwinsPose.VowTurn => 8,
+            GateTwinsPose.Wince => WinceFrames,
             GateTwinsPose.Asleep => 8,
             GateTwinsPose.Downed => DownedFrames,
             GateTwinsPose.Broken => BrokenFall + BrokenBreath,
@@ -596,6 +608,13 @@ namespace Game.Client
             return stages != null && frame >= 0 && frame < stages.Length && (stages[frame] == Stage.Swing || stages[frame] == Stage.Strike || stages[frame] == Stage.Whirl);
         }
 
+        // The blow landing and thrown back off what it hit.
+        public static bool Landing(GateTwinsPose pose, int frame)
+        {
+            var stages = StagesOf(pose);
+            return stages != null && frame >= 0 && frame < stages.Length && (stages[frame] == Stage.Swing || stages[frame] == Stage.Strike || stages[frame] == Stage.Rebound || stages[frame] == Stage.Whirl);
+        }
+
         // The frame a blow lands on (-1 for a pose that is no blow).
         public static int StrikeFrame(GateTwinsPose pose) => System.Array.IndexOf(StagesOf(pose) ?? new Stage[0], Stage.Strike);
 
@@ -644,6 +663,7 @@ namespace Game.Client
 
         static Pose PoseOf(GateTwinsPose pose, int frame, bool ember)
         {
+            if (frame >= JointBase) return JointPose(frame, ember);
             int count = FramesOf(pose);
             int f = ((frame % count) + count) % count;
             float t = count > 1 ? f / (float)(count - 1) : 0;
@@ -652,17 +672,15 @@ namespace Game.Client
             switch (pose)
             {
                 case GateTwinsPose.Idle:
-                    // Breathing: the whole body up and down a little, the sword hand riding with it, the cape stirring.
-                    return P(0.4f * s, 0.6f + 0.6f * s, 0.008f * s, hand: (3 + 0.5f * c, 2, -12 + 0.6f * s), blade: (0.85f, 0.15f, -0.5f + 0.04f * c), cape: 0.6f + 0.6f * c,
-                        glow: 0.2f + 0.08f * s, light: 0.6f + 0.1f * s);
+                    return IdlePose(f, ember);
                 case GateTwinsPose.Walk:
-                    // Frost glides in short checked steps, upright, the cape barely stirring; Ember strides long and
-                    // leans into it, the sword swinging with the step.
-                    if (!ember)
-                        return P(1.5f, 0.4f * System.Math.Abs(c), 0, hand: (3 - 1.2f * s, 2, -12), blade: (0.85f, 0.15f, -0.48f), cape: 2.5f + 0.5f * c, stride: 0.55f * s, glow: 0.2f,
-                            aura: 0.25f);
-                    return P(3 + 0.5f * c, 1.3f * System.Math.Abs(c), 0, hand: (3 - 3 * s, 2.5f, -11.5f), blade: (0.85f, 0.15f, -0.45f - 0.08f * s), cape: 4 + 1.5f * c, stride: s,
-                        glow: 0.2f, aura: 0.25f);
+                    return WalkPose(f, ember);
+                case GateTwinsPose.Slide:
+                    return SlidePose(f);
+                case GateTwinsPose.VowTurn:
+                    return VowTurnPose(f, ember);
+                case GateTwinsPose.Wince:
+                    return WincePose(f, ember);
                 case GateTwinsPose.Roar:
                     if (f < RoarRise)
                         return Keys(f / (float)RoarRise, (0, Rest), (0.45f, P(3, -1, -0.04f, 0.2f, 2, hand: (4, 3, -8), blade: (0.7f, 0.3f, -0.6f), glow: 0.6f, light: 0.9f, aura: 0.4f)),
@@ -697,42 +715,42 @@ namespace Game.Client
                     return spent;
                 }
                 case GateTwinsPose.LanceAim:
-                    return Keys(t, (0, Rest), (0.45f, P(-2, 0, 0, hand: (-1, 4, -4), blade: (1, 0.1f, -0.2f), stride: -0.3f, glow: 0.5f, light: 0.8f, aura: 0.3f)), (0.85f, LanceAimed), (1, LanceAimed));
+                    return Tense(Keys(t, (0, Rest), (0.18f, Gathers(2.5f, ember)), (0.45f, P(-2, 0, 0, hand: (-1, 4, -4), blade: (1, 0.1f, -0.2f), stride: -0.3f, glow: 0.5f, light: 0.8f, aura: 0.3f)), (0.85f, LanceAimed), (1, LanceAimed)), t, f, ember);
                 case GateTwinsPose.RushCrouch:
-                    return Keys(t, (0, Rest), (0.45f, P(2, 0, -0.02f, 0.2f, hand: (0, 4, -9), blade: (0.1f, 0.5f, -0.6f), stride: 0.3f, glow: 0.4f, light: 0.8f, aura: 0.4f)), (0.85f, RushCrouched), (1, RushCrouched));
+                    return Tense(Keys(t, (0, Rest), (0.18f, Gathers(-2f, ember)), (0.45f, P(2, 0, -0.02f, 0.2f, hand: (0, 4, -9), blade: (0.1f, 0.5f, -0.6f), stride: 0.3f, glow: 0.4f, light: 0.8f, aura: 0.4f)), (0.85f, RushCrouched), (1, RushCrouched)), t, f, ember);
                 case GateTwinsPose.SweepBack:
-                    return Keys(t, (0, Rest), (0.45f, P(-1, 0, 0, hand: (1, 8, -5), blade: (0.3f, 0.9f, -0.25f), stride: -0.2f, glow: 0.5f, light: 0.8f)), (0.85f, SweepWound), (1, SweepWound));
+                    return Tense(Keys(t, (0, Rest), (0.18f, Gathers(1.5f, ember)), (0.52f, P(-1, 0, 0, hand: (1, 8, -5), blade: (0.3f, 0.9f, -0.25f), stride: -0.2f, glow: 0.5f, light: 0.8f)), (0.85f, SweepWound), (1, SweepWound)), t, f, ember);
                 case GateTwinsPose.ShardRaise:
-                    return Keys(t, (0, Rest), (0.4f, P(0, 1, 0.02f, hand: (7, 0, 0), blade: (0.7f, 0, -0.7f), glow: 0.5f, light: 0.8f, aura: 0.3f)), (0.85f, ShardRaised), (1, ShardRaised));
+                    return Tense(Keys(t, (0, Rest), (0.18f, Gathers(2f, ember)), (0.5f, P(0, 1, 0.02f, hand: (7, 0, 0), blade: (0.7f, 0, -0.7f), glow: 0.5f, light: 0.8f, aura: 0.3f)), (0.85f, ShardRaised), (1, ShardRaised)), t, f, ember);
                 case GateTwinsPose.MirrorAim:
                 {
                     // The sword brought up level, then held while the light gathers: the shake and the halo grow.
                     var aimed = MirrorAimed;
                     aimed.Shake = 0.8f * t;
                     aimed.Pulse = 0.3f + 0.7f * t * (0.7f + 0.3f * (f & 1));
-                    return Keys(t, (0, Rest), (0.2f, P(0, 0, 0, hand: (7, 1, -3), blade: (0.95f, 0, -0.2f), glow: 0.4f, light: 0.8f, aura: 0.3f)),
-                        (0.4f, P(-2, 1, 0.03f, hand: (6, 0, 3), blade: (1, 0, 0.06f), cape: 2, stride: -0.3f, glow: 0.7f, light: 1, aura: 0.6f, pulse: 0.3f)), (1, aimed));
+                    return Tense(Keys(t, (0, Rest), (0.08f, Gathers(2f, ember)), (0.2f, P(0, 0, 0, hand: (7, 1, -3), blade: (0.95f, 0, -0.2f), glow: 0.4f, light: 0.8f, aura: 0.3f)),
+                        (0.4f, P(-2, 1, 0.03f, hand: (6, 0, 3), blade: (1, 0, 0.06f), cape: 2, stride: -0.3f, glow: 0.7f, light: 1, aura: 0.6f, pulse: 0.3f)), (1, aimed)), t, f, ember);
                 }
                 case GateTwinsPose.SpiralLift:
-                    return Keys(t, (0, Rest), (0.45f, P(0, 0, 0, hand: (6, 1, 2), blade: (0.9f, 0.1f, 0.3f), glow: 0.5f, light: 0.8f, aura: 0.3f)), (0.85f, SpiralLifted), (1, SpiralLifted));
+                    return Tense(Keys(t, (0, Rest), (0.18f, Gathers(1.5f, ember)), (0.54f, P(0, 0, 0, hand: (6, 1, 2), blade: (0.9f, 0.1f, 0.3f), glow: 0.5f, light: 0.8f, aura: 0.3f)), (0.85f, SpiralLifted), (1, SpiralLifted)), t, f, ember);
                 case GateTwinsPose.WallBack:
-                    return Keys(t, (0, Rest), (0.45f, P(-2, 0, 0, hand: (0, 8, -2), blade: (0.1f, 0.95f, 0.1f), stride: -0.3f, glow: 0.5f, light: 0.8f, aura: 0.3f)), (0.85f, WallWound), (1, WallWound));
+                    return Tense(Keys(t, (0, Rest), (0.18f, Gathers(2.5f, ember)), (0.45f, P(-2, 0, 0, hand: (0, 8, -2), blade: (0.1f, 0.95f, 0.1f), stride: -0.3f, glow: 0.5f, light: 0.8f, aura: 0.3f)), (0.85f, WallWound), (1, WallWound)), t, f, ember);
                 case GateTwinsPose.CinderLift:
-                    return Keys(t, (0, Rest), (0.45f, P(0, 1, 0.02f, hand: (6, 0, 3), blade: (0.6f, 0, 0.7f), glow: 0.5f, light: 0.8f, aura: 0.4f)), (0.85f, CinderLifted), (1, CinderLifted));
+                    return Tense(Keys(t, (0, Rest), (0.18f, Gathers(2f, ember)), (0.54f, P(0, 1, 0.02f, hand: (6, 0, 3), blade: (0.6f, 0, 0.7f), glow: 0.5f, light: 0.8f, aura: 0.4f)), (0.85f, CinderLifted), (1, CinderLifted)), t, f, ember);
                 case GateTwinsPose.CordAim:
-                    return Keys(t, (0, Rest), (0.5f, P(0, 0, 0, hand: (6, 1, -4), blade: (0.95f, 0.05f, -0.2f), stride: 0.3f, glow: 0.5f, light: 0.8f, aura: 0.3f)), (0.85f, CordAimed), (1, CordAimed));
+                    return Tense(Keys(t, (0, Rest), (0.18f, Gathers(-1.5f, ember)), (0.5f, P(0, 0, 0, hand: (6, 1, -4), blade: (0.95f, 0.05f, -0.2f), stride: 0.3f, glow: 0.5f, light: 0.8f, aura: 0.3f)), (0.85f, CordAimed), (1, CordAimed)), t, f, ember);
                 case GateTwinsPose.StepFade:
-                    return Keys(t, (0, Rest), (0.35f, P(0, 1, 0.02f, hand: (6, -2, -3), blade: (0.3f, 0, 0.95f), glow: 0.7f, light: 1, aura: 0.5f)),
-                        (0.55f, P(0, 1, 0.03f, hand: (6, -3, 1), blade: (0, 0, 1), cape: 2, glow: 1, light: 1, aura: 1, pulse: 0.4f)), (1, StepFaded));
+                    return Tense(Keys(t, (0, Rest), (0.18f, Gathers(1f, ember)), (0.5f, P(0, 1, 0.02f, hand: (6, -2, -3), blade: (0.3f, 0, 0.95f), glow: 0.7f, light: 1, aura: 0.5f)),
+                        (0.7f, P(0, 1, 0.03f, hand: (6, -3, 1), blade: (0, 0, 1), cape: 2, glow: 1, light: 1, aura: 1, pulse: 0.4f)), (1, StepFaded)), t, f, ember);
                 case GateTwinsPose.HalfRaise:
-                    return Keys(t, (0, Rest), (0.4f, P(-1, 1, 0.02f, hand: (5, 0, 6), blade: (0.5f, 0, 0.85f), glow: 0.5f, light: 0.8f, aura: 0.4f)), (0.85f, HalfRaised), (1, HalfRaised));
+                    return Tense(Keys(t, (0, Rest), (0.18f, Gathers(2.5f, ember)), (0.58f, P(-1, 1, 0.02f, hand: (5, 0, 6), blade: (0.5f, 0, 0.85f), glow: 0.5f, light: 0.8f, aura: 0.4f)), (0.85f, HalfRaised), (1, HalfRaised)), t, f, ember);
                 case GateTwinsPose.VowCross:
                 {
                     var crossed = VowCrossed;
                     crossed.Shake = 0.2f + 0.8f * t;
                     crossed.Pulse = 0.3f + 0.7f * t * (0.6f + 0.4f * (f & 1));
-                    return Keys(t, (0, Rest), (0.2f, P(1, 0, 0, hand: (7, 0, -2), blade: (0.9f, 0, 0.3f), stride: 0.4f, glow: 0.4f, light: 0.8f, aura: 0.3f)),
-                        (0.4f, P(1, 1, 0.03f, hand: (7, -2, 8), blade: (0.6f, -0.1f, 0.78f), cape: 2, stride: 0.4f, glow: 0.7f, light: 1, aura: 0.6f, pulse: 0.3f)), (1, crossed));
+                    return Tense(Keys(t, (0, Rest), (0.08f, Gathers(-1.5f, ember)), (0.2f, P(1, 0, 0, hand: (7, 0, -2), blade: (0.9f, 0, 0.3f), stride: 0.4f, glow: 0.4f, light: 0.8f, aura: 0.3f)),
+                        (0.4f, P(1, 1, 0.03f, hand: (7, -2, 8), blade: (0.6f, -0.1f, 0.78f), cape: 2, stride: 0.4f, glow: 0.7f, light: 1, aura: 0.6f, pulse: 0.3f)), (1, crossed)), t, f, ember);
                 }
                 default:
                 {
@@ -794,6 +812,7 @@ namespace Game.Client
             float hip = d.Foot - d.Hip;
             float legs = 1 - 0.5f * p.Kneel;
             float up = h <= hip ? h * legs * (1 + p.Squash) + p.Rise * (h / hip) : hip * legs * (1 + p.Squash) + (h - hip) * (1 + p.Squash) + p.Rise;
+            up += p.Lift;
             float dx = p.Lean * 1.6f * (float)System.Math.Pow(w, 1.3) * d.AheadX;
             up -= p.Lean * w * d.AheadY * 0.45f;
             capeShift = 0;
@@ -802,7 +821,7 @@ namespace Game.Client
                 float low = 1 - Clamp01(h / hip);
                 float s = part == Part.LegA ? p.Stride : -p.Stride;
                 dx += s * 5f * low * d.AheadX;
-                up += System.Math.Max(0, s) * low * (1.2f + System.Math.Abs(d.AheadY));
+                up += System.Math.Max(0, s) * low * (1.2f + System.Math.Abs(d.AheadY)) * (1 - p.Plant);
             }
             else if (part == Part.Head || part == Part.Eye)
             {
@@ -817,7 +836,8 @@ namespace Game.Client
                     + still * (float)System.Math.Sin(frame * 0.9f + y * 0.45f) * low * (0.5f + System.Math.Abs(p.Cape) * 0.12f);
                 up += p.Cape * 0.25f * low * d.AheadY;
             }
-            if (p.Shake > 0.3f) dx += (int)(PixelNoise.Hash(frame, 3, 91) % 3) - 1;
+            // Shaken from the feet up: they stay where they stand.
+            if (p.Shake > 0.3f) dx += ((int)(PixelNoise.Hash(frame, 3, 91) % 3) - 1) * System.Math.Min(1, w * 3);
             cx = Width / 2 + (x - d.Middle) + dx;
             cy = GroundRow - up;
         }
@@ -1001,7 +1021,9 @@ namespace Game.Client
         {
             var d = ViewOf(view);
             var p = PoseOf(pose, frame, ember);
-            var before = frame > 0 ? PoseOf(pose, frame - 1, ember) : p;
+            var before = frame > 0 && frame < JointBase ? PoseOf(pose, frame - 1, ember) : p;
+            // From here on the frame only tells how the light, the cape and what flies about it stir.
+            frame = JointTick(frame);
             bool lifeless = pose == GateTwinsPose.Asleep || pose == GateTwinsPose.Downed || pose == GateTwinsPose.Broken || pose == GateTwinsPose.Die;
             if (phase > 1 && !lifeless)
             {
@@ -1022,10 +1044,11 @@ namespace Game.Client
             float full = d.Foot - d.Top;
             foreach (var part in order)
             {
+                bool far = view == BossView.Side && part == Part.LegB;
                 for (int y = 0; y < 64; y++)
                     for (int x = 0; x < 64; x++)
                     {
-                        if (d.Parts[x, y] != part) continue;
+                        if (d.Parts[x, y] != (far ? Part.LegA : part)) continue;
                         float w = (d.Foot - y) / full;
                         if (p.Crumble > 0 && w > 1 - p.Crumble * 0.85f + (PixelNoise.Value(x, y, 7) - 0.5f) * 0.3f) continue;
                         var src = d.Image[x, y];
@@ -1048,7 +1071,7 @@ namespace Game.Client
                         }
                         else
                         {
-                            c = Shade(plate, l * 1.08f);
+                            c = Shade(plate, l * (far ? 0.6f : 1.08f));
                             if (ember && d.Seam[x, y]) c = c.Mix(new Rgba(150, 36, 12).Mix(new Rgba(255, 156, 44), light * flicker), 0.35f + 0.6f * light);
                             // Rime on what faces up.
                             if (!ember && y > 0 && d.Parts[x, y - 1] == Part.None && PixelNoise.Value(x, y, 5) > 0.35f) c = c.Mix(new Rgba(236, 246, 252), 0.6f);

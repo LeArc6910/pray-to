@@ -55,7 +55,6 @@ namespace Game.Client
             public ColossusNoon(WorldView view) : base(view, ColossusId, "noon_bell") { }
 
             public override Color Edge => new Color(1, 0.8f, 0.34f);
-            public override int Song => 1;
             public override bool Last(BossBeat beat) => beat.Id == "noon";
             protected override float Half => 11.6f;
 
@@ -164,7 +163,6 @@ namespace Game.Client
             public ColossusStop(WorldView view) : base(view, ColossusId, "time_stop") { }
 
             public override Color Edge => new Color(0.78f, 0.88f, 1);
-            public override int Song => 2;
             // The last of them: they are all on the floor well before the first is let go.
             public override bool Last(BossBeat beat)
             {

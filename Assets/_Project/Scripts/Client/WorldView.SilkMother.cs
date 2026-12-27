@@ -46,7 +46,8 @@ namespace Game.Client
         SpriteRenderer _silkRope;
 
         // The marks on the floor made into blows to come. Ones called off are dropped.
-        void TrackSilkStrokes()
+        // facing: the way she looks, to take the nearer one of two that fall together.
+        void TrackSilkStrokes(Vec2 facing)
         {
             float now = Time.time;
             _silkSeen.Clear();
@@ -67,7 +68,10 @@ namespace Game.Client
                 }
                 float lands = now + (1 - view.Progress) * hazard.Duration / World.TicksPerSecond;
                 bool ran = SpiderArt.RunsOn(beat.Id);
+                var pair = _silkStrokes.Find(s => s.Cause == hazard.Cause && s.Beat == hazard.Beat && Mathf.Abs(s.Shown - now) < 0.02f && s.Way.Length > 0.3f);
+                if (pair != null && Vec2.Dot(hazard.Direction, facing) > Vec2.Dot(pair.Way, facing) + 0.1f && pair.Blow != SpiderPose.Rush && pair.Blow != SpiderPose.Rise) pair.Way = hazard.Direction;
                 if (_silkStrokes.Any(s => s.Cause == hazard.Cause && (s.Beat == hazard.Beat && ran || Mathf.Abs(s.Lands - lands) < SilkOneBeat))) continue;
+                if (OneBlow(lands)) continue;
                 var blow = SpiderArt.BlowOfBeat(attack, beat.Id);
                 _silkStrokes.Add(new SpiderStroke(hazard.Cause, hazard.Beat, now, lands, blow, hazard.Shape == HazardShape.Cone || blow == SpiderPose.Rush || blow == SpiderPose.Rise ? hazard.Direction : Vec2.Zero,
                     hazard.Position, hazard.Shape == HazardShape.Line ? hazard.Position + hazard.Direction * hazard.Size : hazard.Position));
@@ -77,6 +81,18 @@ namespace Game.Client
             _silkStrokes.RemoveAll(s => now > s.Lands + 1.2f || s.Lands > now + 0.1f && !_silkSeen.Contains(s.Cause * 256 + s.Beat));
             _silkStrokes.Sort((a, b) => a.Lands.CompareTo(b.Lands));
         }
+
+        // A blow of hers that is no beat of an attack, kept with them for what comes after it.
+        void StruckBySilk(float lands, SpiderPose blow)
+        {
+            if (_silkStrokes.Any(s => s.Cause == -1 && Mathf.Abs(s.Lands - lands) < 0.05f)) return;
+            _silkStrokes.Add(new SpiderStroke(-1, 0, Time.time, lands, blow, Vec2.Zero, Vec2.Zero, Vec2.Zero));
+            _silkStrokes.RemoveAll(s => s.Cause != -1 && OneBlow(s.Lands));
+            _silkStrokes.Sort((a, b) => a.Lands.CompareTo(b.Lands));
+        }
+
+        // Whether a beat falls so close behind such a blow that the eye takes the two for one.
+        bool OneBlow(float lands) => _silkStrokes.Any(s => s.Cause == -1 && lands > s.Lands - 0.05f && lands < s.Lands + 0.12f);
 
         // The peg a mark's thread runs from: the tile it lies on, or, for one to the side of it (two drawn from one peg),
         // the peg straight behind it at the sheet's distance.

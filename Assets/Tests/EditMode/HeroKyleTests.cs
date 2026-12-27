@@ -198,7 +198,12 @@ namespace Game.Core.Tests
                 }
                 int open = 0;
                 bool over = false;
-                events.AddRange(Run(world, 6, () => { player.Position = stand; if (kyle.State == BossState.Recover && !over) open++; over |= open > 0 && kyle.State != BossState.Recover; }));
+                // Once the cuts that read the roll have landed, all three stand in one place: the walk back to him is part
+                // of how long he stands (World.NoteRest).
+                events.AddRange(Run(world, 1.5f, () => { player.Position = stand; if (kyle.State == BossState.Recover) open++; }));
+                Assert.AreEqual(BossState.Recover, kyle.State);
+                stand = kyle.Position + new Vec2(0, -5);
+                events.AddRange(Run(world, 4.5f, () => { player.Position = stand; if (kyle.State == BossState.Recover && !over) open++; over |= open > 0 && kyle.State != BossState.Recover; }));
                 cues = events.Count(e => e.Type == SimEventType.Cue && e.Source == kyle.Id && e.Amount == World.CueMisread);
                 return open * World.TickSeconds;
             }

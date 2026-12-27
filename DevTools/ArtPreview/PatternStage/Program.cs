@@ -100,6 +100,7 @@ namespace Game.Client
             if (options.TryGetValue("--clip", out string clips))
             {
                 if (options.ContainsKey("--portrait")) stage.ReelTiles = (11, 20);
+                if (options.TryGetValue("--feet", out string feet)) stage.BareFeet = int.Parse(feet);
                 int missed = 0;
                 foreach (string what in clips.Split(','))
                 {

@@ -122,6 +122,8 @@ namespace Game.Core
             world.SetUndying(player.Id, true);
         }
 
+        public World World => _world;
+
         IEnumerable<Boss> Bodies => _boss.Twin == null ? new[] { _boss } : new[] { _boss, _boss.Twin };
 
         Vec2 At(int cell) => _corner + new Vec2(cell % _wide + 0.5f, cell / _wide + 0.5f) * Cell;

@@ -90,7 +90,7 @@ namespace Game.Client.Tests
         {
             var problems = new List<string>();
             // Eight: two rows of four, one shown, and the [A→B] that flips them (2026-12-03).
-            foreach (int skills in new[] { 1, 2, 3, 4, 6, 8 })
+            foreach (int skills in new[] { 0, 1, 2, 3, 4, 6, 8 })
             {
                 Ui.SizeOverride = new Vector2(width, height);
                 Ui.HudHeight = 160;
@@ -133,6 +133,53 @@ namespace Game.Client.Tests
             return problems;
         }
 
+        // The buttons of the corner under the minimap (2026-12-27: on a phone held sideways a dungeon's [던전 나가기] lay
+        // under [가방]·[메뉴], a rift's [준비]·[도전]·[놓기] over the skill buttons, the test ground's [시험판] over the
+        // weapon art's): where the time and place lines stand beside the column, each is on the screen and clear of the
+        // column, the lines, the HUD, the skill buttons and one another.
+        [Test]
+        public void TheCornerButtonsKeepApartOnALowScreen()
+        {
+            var problems = new List<string>();
+            int low = 0;
+            var sizes = Sizes.Append(("휴대폰 가로 740", 740, 360, true));
+            foreach (var (name, width, height, touch) in sizes)
+            {
+                Ui.SizeOverride = new Vector2(width, height);
+                Ui.HudHeight = 160;
+                Controls.ForceTouch(touch);
+                if (!Ui.InfoBeside)
+                {
+                    // Under the column instead: a rift's column leaves the door's own button in the middle clear.
+                    var column = Ui.UnderColumn(GameRoot.RiftColumnWidth(Ui.Width), 3);
+                    if (width >= 360 && column.x < width / 2 + 56) problems.Add($"{name}: 균열 줄이 화면 가운데 문의 단추를 덮는다 {column}");
+                    continue;
+                }
+                low++;
+                var fixedParts = new List<(string, Rect)> { ("미니맵", Ui.MinimapArea), ("HUD", Ui.HudArea), ("시간·장소 줄", Ui.InfoArea(60)) };
+                fixedParts.AddRange(Enumerable.Range(0, 2).Select(i => ($"터치 버튼 {i}", Ui.TouchButtonArea(i, 2))));
+                var corner = new List<(string, Rect)> { ("던전 나가기", Ui.UnderColumn(120)) };
+                corner.AddRange(Enumerable.Range(0, Ui.BesideCells).Select(i => ($"균열 칸 {i}", Ui.BesideCell(i))));
+                for (int i = 0; i < corner.Count; i++)
+                {
+                    var (part, rect) = corner[i];
+                    if (!Inside(rect, width, height)) problems.Add($"{name}: 화면 밖 - {part} {rect}");
+                    if (rect.width < 100) problems.Add($"{name}: 너무 좁다 - {part} {rect}");
+                    foreach (var (other, otherRect) in fixedParts.Concat(corner.Skip(i + 1)))
+                        if (Overlap(rect, otherRect)) problems.Add($"{name}: 겹침 - {part} / {other}");
+                    foreach (int skills in new[] { 0, 1, 2, 3, 4, 6, 8 })
+                    {
+                        var keys = Enumerable.Range(0, SkillBar.Shown(skills)).Append(skills).Select(slot => SkillBar.Area(slot, skills)).ToList();
+                        keys.AddRange(new[] { SkillBar.WeaponArea(skills), SkillBar.ArtArea(skills), SkillBar.RollArea(skills), SkillBar.UltimateArea(skills) });
+                        if (skills > ClassRules.RowSlots) keys.Add(SkillBar.RowArea(skills));
+                        if (keys.Any(key => Overlap(rect, key))) problems.Add($"{name}, 스킬 {skills}: 겹침 - {part} / 스킬 단추");
+                    }
+                }
+            }
+            Assert.Greater(low, 1, "Some of the screens have the lines beside the column.");
+            Assert.IsEmpty(problems, string.Join("\n", problems));
+        }
+
         // Buttons over things in the world never sit on one spot (U0, 2026-11-22: on a phone a machine's [끄기] lay under
         // [○○와 말하기]): however many want the same place, each is moved up past the ones before, stays on the screen
         // across, and is a finger's 40 points tall on a touch screen.
@@ -157,8 +204,32 @@ namespace Game.Client.Tests
                     if (rect.xMin < 0 || rect.xMax > width) problems.Add($"{name}: 화면 밖 {rect}");
                     taken.Add(rect);
                 }
+                // One in the middle of the screen beside the open goal list keeps off it.
+                var column = Ui.HudArea;
+                var beside = Ui.OffLeftColumn(new Rect(width / 2 - 56, height / 2 - tall / 2, 112, tall), column.xMax, height);
+                if (width / 2 > column.xMax && (beside.x < column.xMax || beside.xMax > width)) problems.Add($"{name}: 목표 칸에 걸친 월드 버튼 {beside} / {column}");
             }
             Assert.IsEmpty(problems, string.Join("\n", problems));
+        }
+
+        // An alert moves off the buttons over the world to the nearest clear place, stays there when they go, and does not
+        // move when none covers it (2026-12-27: a phone held sideways, [웨이포인트] and [균열] over its words).
+        [Test]
+        public void AnAlertKeepsOffTheWorldButtons()
+        {
+            var strip = new Rect(400, 98, 260, 72);
+            var buttons = new List<Rect> { new Rect(362, 88, 118, 36), new Rect(391, 132, 62, 36) };
+            var rest = new List<Rect> { new Rect(12, 12, 335, 218), new Rect(708, 4, 132, 175), new Rect(400, 172, 44, 44) };
+            var moved = Ui.OffButtons(strip, buttons, rest, 280);
+            foreach (var other in buttons.Concat(rest)) Assert.IsFalse(Overlap(moved, other), $"{moved} / {other}");
+            Assert.AreEqual(strip.x, moved.x);
+            Assert.GreaterOrEqual(moved.y, 0);
+            // The guard button of a touch screen, low on the right: below the player is no place either, so above.
+            var touch = buttons.Append(new Rect(592, 202, 52, 52)).ToList();
+            Assert.Less(Ui.OffButtons(new Rect(387, 98, 290, 78), touch, rest, 280).yMax, 88);
+            var none = new List<Rect>();
+            Assert.AreEqual(strip, Ui.OffButtons(strip, none, rest, 280));
+            Assert.AreEqual(moved, Ui.OffButtons(strip, none, rest, 280, moved.y));
         }
 
         // The goal list folds to one line on a phone held upright, and in a boss fight whose bar goes under it (U0,

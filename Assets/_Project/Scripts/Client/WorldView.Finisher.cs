@@ -7,11 +7,12 @@ namespace Game.Client
     // The shared frame every boss finisher (a warn strong attack) is shown in (F1, 2026-11-29, Docs/BossFinishers.md
     // 3): three beats in one grammar, each boss only bringing its colour now (its own effects are F2's).
     //   gathering (its wind-up): the room steeped dark in the boss's colour, the view drawing back to show the whole
-    //     arena (so no safe ground is off the screen), the music lowered, a swell rising, the boss glowing white;
+    //     arena (so no safe ground is off the screen), a swell rising, the boss glowing white;
     //   going off (its first blow landing): the picture held still, a flash of its colour, a big shake, a sound
     //     lower and longer than a heavy blow, a big light;
-    //   after (6 s): the music back, the dark lifting, the scars of its blows on the floor six seconds
+    //   after (6 s): the dark lifting, the scars of its blows on the floor six seconds
     //     (WorldView.Hazards.cs) where an ordinary blow's last 0.9 to 1.6.
+    // The boss's own song goes on under all of it, neither changed nor lowered (the owner, 2026-12-27; GameRoot.UpdateMusic).
     // A finisher of an earlier phase (the vein eater's burrow, the knight's leap, the silk mother's thread drop and
     // net, 2|3 in the sheet) has the same frame a step weaker: a smaller card, a lighter dark, a shorter after.
     // Reading comes first: the warnings are drawn over the dark (DarkOrder + 10 over + 5), the dark is light enough
@@ -30,8 +31,8 @@ namespace Game.Client
         public bool FinisherWeak { get; private set; }
         // How far the view has drawn back (1 none): GameRoot sizes the camera by it.
         public float ViewScale { get; private set; } = 1;
-        // The music's share while it gathers and goes off (Music.Lowered).
-        public float MusicLowered { get; private set; } = 1;
+        // One is under way, from its name to its (last) landing: the song playing is kept through it (GameRoot.UpdateMusic).
+        public bool FinisherOn => FinisherStage == FinisherBeat.Gather || FinisherStage == FinisherBeat.Release;
         // How dark the room is steeped (0 to FinisherDark), for the playtest.
         public float FinisherDim { get; private set; }
         // Times the frame went off (the playtest checks one blow set it off once).
@@ -126,7 +127,7 @@ namespace Game.Client
             return IsFinisher(attack);
         }
 
-        // Once a frame, after the bodies are placed: the beat the frame is at, the dark, the glow, the music.
+        // Once a frame, after the bodies are placed: the beat the frame is at, the dark, the glow.
         void UpdateFinisher(float deltaTime)
         {
             var active = ActiveBoss;
@@ -205,13 +206,12 @@ namespace Game.Client
                 _ => 0,
             };
             weight = weight * weight * (3 - 2 * weight);
-            // A place of its own is the dark already, and may have a song of its own.
+            // A place of its own is the dark already.
             var scene = FinisherScene;
             float dark = scene != null ? scene.Dark : FinisherWeak ? WeakDark : FinisherDark;
             float fill = FinisherStage == FinisherBeat.Gather ? Mathf.Lerp(0.4f, 1, Mathf.Clamp01(since / _finisherTelegraph)) : 1;
             FinisherDim = FinisherStage == FinisherBeat.None ? 0 : dark * weight * fill;
             if (FinisherDim > 0) Dim(FinisherDim, FinisherColor(FinisherBoss));
-            MusicLowered = scene?.Song > 0 ? 1 : Mathf.Lerp(1, FinisherWeak ? 0.55f : 0.35f, weight);
             // The view draws back only while the frame is on and motion is allowed.
             float target = Settings.ReduceMotion || !_finisherFocused ? 0 : weight;
             _drawBack = Mathf.MoveTowards(_drawBack, target, deltaTime * 3);

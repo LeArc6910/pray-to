@@ -198,13 +198,7 @@ namespace Game.Core
                 if (step.Material != null) player.Inventory.TakeMaterial(step.Material, step.Count);
                 else for (int i = 0; i < step.Count; i++) player.Inventory.TakeConsumable(step.Consumable);
             }
-            foreach (var reward in step.Rewards)
-            {
-                if (reward.IsExperience) GainExperience(player, reward.Count);
-                else if (reward.Material != null) player.Inventory.AddMaterial(reward.Material, reward.Count);
-                else player.Inventory.AddConsumable(reward.Consumable, reward.Count);
-            }
-            player.InventoryVersion++;
+            GiveRewards(player, step.Rewards);
             if (step.Chain.Length == 0)
             {
                 player.JourneyStep = next ?? step.Next;
@@ -237,6 +231,7 @@ namespace Game.Core
                 {
                     if (taken && (step.Goal == StoryGoal.Reach || step.Goal == StoryGoal.Boss) && GoalMet(player, step)) CompleteStep(player, step);
                 }
+                UpdateQuests(player);
             }
         }
 

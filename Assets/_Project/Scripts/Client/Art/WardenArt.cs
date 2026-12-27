@@ -50,6 +50,8 @@ namespace Game.Client
         // Reached out for one that lies there, and hauled in backward.
         Grip,
         Haul,
+        // A blow felt while it stands: rocked on its heels.
+        Flinch,
     }
 
     // The cave warden of the fallen shrine (2026-11-26): a hulking golem of mossy cave rock with an amber crystal core
@@ -497,8 +499,8 @@ namespace Game.Client
             // From the side the near arm is the big mossy mass at the back of the picture, under the shoulder; the strip
             // ahead of it with the core is the chest (2026-11-27: the box was the chest before, and the chest went
             // with the arm).
-            BossView.Side => (new Box(18, 24, 30, 46), None, new Box(22, 47, 32, 58), new Box(33, 47, 41, 55)),
-            BossView.BackSide => (new Box(12, 25, 24, 44), new Box(36, 23, 52, 47), new Box(20, 45, 31, 54), new Box(32, 47, 45, 56)),
+            BossView.Side => (new Box(18, 24, 30, 46), None, new Box(22, 47, 32, 58), new Box(33, 47, 41, 58)),
+            BossView.BackSide => (new Box(12, 25, 24, 44), new Box(36, 23, 52, 49), new Box(20, 45, 31, 54), new Box(32, 47, 45, 56)),
             _ => (new Box(8, 26, 22, 49), new Box(41, 26, 56, 49), new Box(18, 45, 29, 55), new Box(34, 45, 46, 55)),
         };
 
@@ -508,6 +510,16 @@ namespace Game.Client
         // three-quarter views the arms hang beside the trunk, so nothing is filled but a gap with body on both sides
         // (2026-11-27, the person: fill only what is clearly missing, judged by the picture, not guessed).
         static Box TrunkOf(BossView view) => view == BossView.Side ? new Box(23, 22, 30, 46) : None;
+
+        // The fingers hanging into the box of a leg: they go with their arm, not with the leg.
+        static Part? FingersIn(BossView view, int x, int y) => view switch
+        {
+            BossView.Front => y >= 46 && (y == 46 && x <= 21 || y <= 48 && x <= 20 || y == 49 && x <= 18) ? Part.ArmA : y >= 45 && (y <= 46 && x >= 44 || y == 47 && x >= 43 || y == 48 && x >= 46) ? Part.ArmB : (Part?)null,
+            BossView.FrontSide => y >= 45 && y <= 49 && x <= 24 || y == 50 && x <= 23 ? Part.ArmA : (Part?)null,
+            BossView.BackSide => y >= 47 && y <= 49 && x >= 42 ? Part.ArmB : (Part?)null,
+            BossView.Back => y >= 45 && y <= 48 && x <= 18 ? Part.ArmA : y >= 45 && y <= 48 && x >= 44 + (y >= 47 ? 1 : 0) ? Part.ArmB : (Part?)null,
+            _ => null,
+        };
 
         static readonly Dictionary<BossView, Part[,]> PartMaps = new Dictionary<BossView, Part[,]>();
 
@@ -522,7 +534,7 @@ namespace Game.Client
                 for (int x = 0; x < image.Width; x++)
                 {
                     if (image[x, y].A == 0) continue;
-                    parts[x, y] = legA.Holds(x, y) ? Part.LegA : legB.Holds(x, y) ? Part.LegB : armA.Holds(x, y) ? Part.ArmA : armB.Holds(x, y) ? Part.ArmB : Part.Body;
+                    parts[x, y] = FingersIn(view, x, y) is Part hand ? hand : legA.Holds(x, y) ? Part.LegA : legB.Holds(x, y) ? Part.LegB : armA.Holds(x, y) ? Part.ArmA : armB.Holds(x, y) ? Part.ArmB : Part.Body;
                 }
             }
             PartMaps[view] = parts;
@@ -556,6 +568,8 @@ namespace Game.Client
             // Stunned: how much of the chest's rock has broken away from over the core (0 whole, 1 the core laid bare),
             // and how far that rock has fallen (0 still in the chest, 1 lying at its feet).
             public float Bare, Shed;
+            // How far its shoulders have gone over to one side (pixels, to the right of the picture), seen from the front or behind.
+            public float Roll;
 
             public Pose Open(float bare, float shed)
             {
@@ -613,7 +627,7 @@ namespace Game.Client
                 StepA = L(a.StepA, b.StepA), LiftA = L(a.LiftA, b.LiftA), StepB = L(a.StepB, b.StepB), LiftB = L(a.LiftB, b.LiftB),
                 Lean = L(a.Lean, b.Lean), Stretch = L(a.Stretch, b.Stretch), Lift = L(a.Lift, b.Lift), Shove = L(a.Shove, b.Shove),
                 Drop = L(a.Drop, b.Drop), Glow = L(a.Glow, b.Glow), Eyes = L(a.Eyes, b.Eyes), Crumble = L(a.Crumble, b.Crumble),
-                Bare = L(a.Bare, b.Bare), Shed = L(a.Shed, b.Shed),
+                Bare = L(a.Bare, b.Bare), Shed = L(a.Shed, b.Shed), Roll = L(a.Roll, b.Roll),
             };
         }
 
@@ -642,6 +656,9 @@ namespace Game.Client
             Haul,
             Return,
             Slow,
+            // Its weight into a pillar, and hauling one in: together as long as before, in more frames.
+            Push,
+            Drag,
         }
 
         static float StageSeconds(Stage stage) => stage switch
@@ -652,6 +669,8 @@ namespace Game.Client
             Stage.Held => 0.14f,
             Stage.Haul => 0.1f,
             Stage.Slow => 0.085f,
+            Stage.Push => 0.425f / 8,
+            Stage.Drag => 0.34f / 7,
             _ => 0.06f,
         };
 
@@ -668,7 +687,7 @@ namespace Game.Client
                 {
                     float u = k / (float)count;
                     bool fast = stage == Stage.Swing || stage == Stage.Strike;
-                    float eased = fast ? (float)System.Math.Pow(u, 1.3) : u * u * (3 - 2 * u);
+                    float eased = fast ? (float)System.Math.Pow(u, 1.6) : u * u * (3 - 2 * u);
                     frames.Add(Lerp(at, to, eased));
                     kinds.Add(stage);
                 }
@@ -700,76 +719,88 @@ namespace Game.Client
         static readonly Pose Braced = P(-2, 7, 0.2f, lean: 10, stretch: -0.12f, stepA: 4, stepB: -4, drop: 2, glow: 1.2f);
         static readonly Pose RoarTop = P(20, -2, -0.95f, lean: -5, stretch: 0.09f, stepA: 2, stepB: -2, glow: 2);
 
+        // On its way back to rest: straightened up a little past it, or sunk a little below it, before it settles.
+        static readonly Pose Upright = P(1, -1, lean: -1.8f, stretch: 0.03f);
+        static readonly Pose Settled = P(-1, 1, lean: 2, stretch: -0.045f, drop: 1);
+
         // Overhead and down ahead: the swing, the strike with the whole body squashed behind it, a rebound, the fists
         // held in the floor, hauled out, back to rest.
         static readonly (Pose[] Frames, Stage[] Stages) Slam = Expand(RaiseTop,
-            (Stage.Swing, 3, P(14, 8, 0.7f, lean: 3, stretch: -0.04f, stepA: 3, stepB: -2, shove: 2, glow: 1.3f)),
+            (Stage.Swing, 5, P(14, 8, 0.7f, lean: 3, stretch: -0.04f, stepA: 3, stepB: -2, shove: 2, glow: 1.3f)),
             (Stage.Strike, 1, P(-6, 12, 0.6f, lean: 8, stretch: -0.16f, stepA: 4, stepB: -3, drop: 3, shove: 4, glow: 1.4f)),
             (Stage.Rebound, 1, P(-4, 12, 0.6f, lean: 7, stretch: -0.1f, stepA: 4, stepB: -3, drop: 2, shove: 4, glow: 1.2f)),
             (Stage.Held, 3, P(-6, 12, 0.6f, lean: 7, stretch: -0.12f, stepA: 4, stepB: -3, drop: 2, shove: 4)),
             (Stage.Haul, 2, P(-1, 8, 0.4f, lean: 4, stretch: -0.05f, stepA: 2, stepB: -2, drop: 1, shove: 3)),
-            (Stage.Return, 8, Rest));
+            (Stage.Return, 5, Upright),
+            (Stage.Return, 5, Rest));
 
         // Straight down at its own feet: the shockwave, the roof's fall, the end of the entrance.
-        static (Pose[] Frames, Stage[] Stages) PoundFrom(Pose from) => Expand(from,
-            (Stage.Swing, 3, P(12, 3, 0.85f, lean: 2, stretch: -0.06f, drop: 1, glow: 1.4f)),
+        static (Pose[] Frames, Stage[] Stages) PoundFrom(Pose from, int swings) => Expand(from,
+            (Stage.Swing, swings, P(12, 3, 0.85f, lean: 2, stretch: -0.06f, drop: 1, glow: 1.4f)),
             (Stage.Strike, 1, P(-8, 4, 0.9f, lean: 4, stretch: -0.2f, drop: 4, glow: 1.5f)),
             (Stage.Rebound, 1, P(-6, 4, 0.9f, lean: 3, stretch: -0.13f, drop: 3, glow: 1.2f)),
             (Stage.Held, 3, P(-7, 4, 0.9f, lean: 3, stretch: -0.14f, drop: 3)),
             (Stage.Haul, 2, P(-2, 2, 0.5f, stretch: -0.05f, drop: 1)),
-            (Stage.Return, 8, Rest));
+            (Stage.Return, 4, Upright),
+            (Stage.Return, 4, Rest));
 
-        static readonly (Pose[] Frames, Stage[] Stages) Pound = PoundFrom(RaiseTop);
+        static readonly (Pose[] Frames, Stage[] Stages) Pound = PoundFrom(RaiseTop, 5);
 
         // Across the front: out of the wind-up behind, the fist past the viewer, out ahead and across, back to rest.
         static readonly (Pose[] Frames, Stage[] Stages) Sweep = Expand(WindBack,
-            (Stage.Swing, 2, P(lean: 1, shove: 1, glow: 1.15f).A(6, 2, 0.3f).B(1, 2)),
-            (Stage.Swing, 1, P(lean: 5, stretch: -0.05f, stepA: 3, stepB: -2, shove: 3, glow: 1.2f).A(4, 11, 0.85f).B(1, 1)),
+            (Stage.Swing, 3, P(lean: 1, shove: 1, glow: 1.15f).A(6, 2, 0.3f).B(1, 2)),
+            (Stage.Swing, 2, P(lean: 5, stretch: -0.05f, stepA: 3, stepB: -2, shove: 3, glow: 1.2f).A(4, 11, 0.85f).B(1, 1)),
             (Stage.Strike, 1, P(lean: 7, stretch: -0.08f, stepA: 4, stepB: -3, shove: 4, glow: 1.3f).A(3, 14, 1.15f).B(0, 0)),
             (Stage.Rebound, 1, P(lean: 6, stretch: -0.06f, stepA: 4, stepB: -3, shove: 4, glow: 1.1f).A(2, 13, 1.1f).B(0, 0)),
             (Stage.Held, 1, P(lean: 5, stretch: -0.04f, stepA: 3, stepB: -2, shove: 3).A(1, 12, 1)),
-            (Stage.Return, 9, Rest));
+            (Stage.Return, 6, Upright),
+            (Stage.Return, 4, Rest));
 
         // The arms flung open from over the core: shards of it thrown out all round.
         static readonly (Pose[] Frames, Stage[] Stages) Burst = Expand(Hunched,
-            (Stage.Swing, 1, P(10, 2, 0, glow: 2)),
+            (Stage.Swing, 3, P(10, 2, 0, glow: 2)),
             (Stage.Strike, 1, P(16, -2, -0.9f, lean: -4, stretch: 0.1f, glow: 2.2f)),
             (Stage.Rebound, 1, P(15, -2, -0.85f, lean: -3, stretch: 0.08f, glow: 1.8f)),
             (Stage.Held, 2, P(14, -1, -0.8f, lean: -3, stretch: 0.07f, glow: 1.5f)),
-            (Stage.Return, 7, Rest));
+            (Stage.Return, 7, Settled),
+            (Stage.Return, 4, Rest));
 
         // The lifted foot stamped down.
         static readonly (Pose[] Frames, Stage[] Stages) Stomp = Expand(Lifted,
-            (Stage.Swing, 2, P(3, 0, -0.3f, lean: 1, stepA: 4, liftA: 4, glow: 1.2f)),
+            (Stage.Swing, 3, P(3, 0, -0.3f, lean: 1, stepA: 4, liftA: 4, glow: 1.2f)),
             (Stage.Strike, 1, P(-2, 0, -0.2f, lean: 3, stretch: -0.14f, stepA: 4, drop: 3, glow: 1.3f)),
             (Stage.Rebound, 1, P(-1, 0, -0.2f, lean: 2, stretch: -0.09f, stepA: 4, drop: 2)),
             (Stage.Held, 2, P(-1, 0, -0.1f, lean: 2, stretch: -0.1f, stepA: 4, drop: 2)),
-            (Stage.Return, 7, Rest));
+            (Stage.Return, 4, Upright),
+            (Stage.Return, 4, Rest));
 
         // The high fist driven down beside it.
         static readonly (Pose[] Frames, Stage[] Stages) Punch = Expand(Coiled,
-            (Stage.Swing, 2, P(lean: 3, shove: 2, glow: 1.2f).A(12, 10, 0.3f).B(2, 0)),
+            (Stage.Swing, 4, P(lean: 3, shove: 2, glow: 1.2f).A(12, 10, 0.3f).B(2, 0)),
             (Stage.Strike, 1, P(lean: 8, stretch: -0.12f, drop: 2, shove: 4, glow: 1.3f).A(-6, 13, 0.25f).B(0, 0)),
             (Stage.Rebound, 1, P(lean: 7, stretch: -0.08f, drop: 2, shove: 4).A(-4, 13, 0.25f).B(0, 0)),
             (Stage.Held, 2, P(lean: 7, stretch: -0.09f, drop: 2, shove: 4).A(-5, 13, 0.25f).B(0, 0)),
             (Stage.Haul, 2, P(lean: 4, stretch: -0.04f, drop: 1, shove: 2).A(0, 8, 0.15f).B(0, 0)),
-            (Stage.Return, 7, Rest));
+            (Stage.Return, 4, Upright),
+            (Stage.Return, 4, Rest));
 
         // The low fist gouged forward along the floor.
         static readonly (Pose[] Frames, Stage[] Stages) Gouge = Expand(Scooped,
-            (Stage.Swing, 2, P(lean: 6, drop: 3, shove: 2, glow: 1.2f).A(-6, 4, 0.1f).B(1, 2)),
+            (Stage.Swing, 4, P(lean: 6, drop: 3, shove: 2, glow: 1.2f).A(-6, 4, 0.1f).B(1, 2)),
             (Stage.Strike, 1, P(lean: 9, stretch: -0.1f, drop: 3, shove: 5, glow: 1.3f).A(-7, 16, 0.3f).B(0, 2)),
             (Stage.Rebound, 1, P(lean: 8, stretch: -0.08f, drop: 2, shove: 5).A(-5, 17, 0.3f).B(0, 2)),
             (Stage.Held, 2, P(lean: 8, stretch: -0.08f, drop: 2, shove: 5).A(-6, 16, 0.3f).B(0, 2)),
-            (Stage.Return, 8, Rest));
+            (Stage.Return, 7, Upright),
+            (Stage.Return, 4, Rest));
 
         // Both fists driven up into the roof.
         static readonly (Pose[] Frames, Stage[] Stages) Uppercut = Expand(Heaved,
-            (Stage.Swing, 3, P(18, 3, 0.7f, stretch: 0.04f, drop: 1, glow: 1.3f)),
+            (Stage.Swing, 4, P(18, 3, 0.7f, stretch: 0.04f, drop: 1, glow: 1.3f)),
             (Stage.Strike, 1, P(32, 1, 0.8f, lean: -3, stretch: 0.12f, lift: 2, glow: 1.5f)),
             (Stage.Rebound, 1, P(30, 1, 0.8f, lean: -2, stretch: 0.1f, lift: 1, glow: 1.3f)),
             (Stage.Held, 3, P(31, 1, 0.8f, lean: -2, stretch: 0.1f, lift: 1, glow: 1.2f)),
-            (Stage.Return, 12, Rest));
+            (Stage.Return, 13, Settled),
+            (Stage.Return, 5, Rest));
 
         // Round a pillar, its cheek to the stone.
         static readonly Pose Clasped = P(9, 13, 0.75f, lean: 5, stretch: -0.06f, stepA: 3, stepB: -3, drop: 1, shove: 1, glow: 1.25f);
@@ -778,23 +809,25 @@ namespace Game.Client
 
         // Two short steps with all its weight behind it, and through as it goes.
         static readonly (Pose[] Frames, Stage[] Stages) Shove = Expand(Clasped,
-            (Stage.Slow, 2, P(8, 13, 0.75f, lean: 8, stretch: -0.1f, stepA: -4, stepB: 4, liftA: 2, drop: 2, shove: 2, glow: 1.4f)),
-            (Stage.Slow, 2, P(8, 14, 0.75f, lean: 10, stretch: -0.08f, stepA: 4, stepB: -5, liftB: 2, drop: 2, shove: 3, glow: 1.5f)),
-            (Stage.Slow, 1, P(8, 15, 0.7f, lean: 12, stretch: -0.12f, stepA: 5, stepB: -5, drop: 3, shove: 4, glow: 1.6f)),
+            (Stage.Push, 3, P(8, 13, 0.75f, lean: 8, stretch: -0.1f, stepA: -3, stepB: 3, liftA: 2, drop: 2, shove: 2, glow: 1.4f)),
+            (Stage.Push, 4, P(8, 14, 0.75f, lean: 10, stretch: -0.08f, stepA: 4, stepB: -4, liftB: 2, drop: 2, shove: 3, glow: 1.5f)),
+            (Stage.Push, 1, P(8, 15, 0.7f, lean: 12, stretch: -0.12f, stepA: 5, stepB: -5, drop: 3, shove: 4, glow: 1.6f)),
             (Stage.Strike, 1, P(5, 18, 0.65f, lean: 15, stretch: -0.1f, stepA: 7, stepB: -5, drop: 2, shove: 7, glow: 1.5f)),
             (Stage.Rebound, 1, P(3, 17, 0.6f, lean: 13, stretch: -0.12f, stepA: 7, stepB: -4, drop: 3, shove: 7, glow: 1.3f)),
             (Stage.Held, 2, P(1, 14, 0.5f, lean: 10, stretch: -0.1f, stepA: 5, stepB: -3, drop: 2, shove: 5)),
             (Stage.Haul, 2, P(0, 6, 0.3f, lean: 5, stretch: -0.04f, stepA: 2, stepB: -2, drop: 1, shove: 2)),
-            (Stage.Return, 6, Rest));
+            (Stage.Return, 4, Upright),
+            (Stage.Return, 4, Rest));
 
         // Heaved back off its heels, hand over hand, and sat down on them with it at its feet.
         static readonly (Pose[] Frames, Stage[] Stages) Haul = Expand(Gripped,
-            (Stage.Slow, 2, P(3, 11, 0.6f, lean: -2, stretch: 0.02f, stepA: 3, stepB: -4, drop: 1, shove: 0, glow: 1.4f)),
-            (Stage.Slow, 2, P(5, 4, 0.7f, lean: -9, stretch: 0.03f, stepA: -2, stepB: 3, liftA: 2, drop: 1, shove: -4, glow: 1.5f)),
+            (Stage.Drag, 4, P(3, 11, 0.6f, lean: -2, stretch: 0.02f, stepA: 3, stepB: -4, drop: 1, shove: 0, glow: 1.4f)),
+            (Stage.Drag, 3, P(5, 4, 0.7f, lean: -9, stretch: 0.03f, stepA: -2, stepB: 3, liftA: 2, drop: 1, shove: -4, glow: 1.5f)),
             (Stage.Strike, 1, P(7, -1, 0.75f, lean: -12, stretch: -0.05f, stepA: -4, stepB: 3, drop: 2, shove: -7, glow: 1.5f)),
             (Stage.Rebound, 1, P(5, -1, 0.7f, lean: -10, stretch: -0.12f, stepA: -4, stepB: 3, drop: 3, shove: -7, glow: 1.3f)),
             (Stage.Held, 2, P(2, 0, 0.5f, lean: -7, stretch: -0.1f, stepA: -3, stepB: 2, drop: 3, shove: -5)),
-            (Stage.Return, 7, Rest));
+            (Stage.Return, 5, Settled),
+            (Stage.Return, 4, Rest));
 
         // ---- The entrance: asleep as a heap of stone, its eyes lit, its core lit, up on its feet, both fists hauled up
         // and the floor pounded. ----
@@ -815,7 +848,7 @@ namespace Game.Client
             (Stage.Slow, 6, P(15, -1, 0.5f, lean: -2, stretch: 0.04f, stepA: 1, stepB: -1, glow: 1.3f)),
             (Stage.Slow, 5, RaiseTop));
 
-        static readonly (Pose[] Frames, Stage[] Stages) EnterPound = PoundFrom(RaiseTop);
+        static readonly (Pose[] Frames, Stage[] Stages) EnterPound = PoundFrom(RaiseTop, 3);
 
         static readonly Pose[] EnterFrames = new[] { Asleep }.Concat(Entrance.Frames).Concat(EnterPound.Frames).ToArray();
         static readonly Stage[] EnterStages = new[] { Stage.Slow }.Concat(Entrance.Stages).Concat(EnterPound.Stages).ToArray();
@@ -859,21 +892,28 @@ namespace Game.Client
             (Stage.Slow, 1, P(3, -3, -0.3f, lean: -5, stretch: 0.03f, stepA: -2, stepB: 2, glow: 1.5f)),
             (Stage.Slow, 1, P(3, -2, -0.3f, lean: -5, stretch: 0.03f, stepA: -2, stepB: 2, glow: 0.1f, eyes: 0.4f)),
             (Stage.Slow, 1, P(2, -2, -0.25f, lean: -4, stretch: 0.02f, stepA: -2, stepB: 2, glow: 1.1f, eyes: 0.8f)),
-            (Stage.Slow, 6, P(-2, 3, 0.3f, lean: 6, stretch: -0.14f, stepA: 1, stepB: -1, drop: 4, glow: 0.3f, eyes: 0.5f)),
-            (Stage.Slow, 6, P(-6, 8, 0.5f, lean: 10, stretch: -0.24f, stepA: 2, stepB: -2, drop: 4, glow: 0.05f, eyes: 0.15f)),
-            (Stage.Slow, 10, Broken(P(-3, 4, 0.45f, lean: 5, stretch: -0.4f, stepA: 2, stepB: -2, drop: 4, glow: 0, eyes: 0), 1)));
+            // Held up a moment longer, then its knees go all at once; the floor jolts it, and it hangs there.
+            (Stage.Slow, 2, P(1, -1, -0.2f, lean: -5, stretch: 0.04f, stepA: -2, stepB: 2, glow: 0.5f, eyes: 0.6f)),
+            (Stage.Swing, 4, P(1, 3, 0.2f, lean: 4, stretch: -0.12f, stepA: 1, stepB: -1, drop: 4, glow: 0.3f, eyes: 0.5f)),
+            (Stage.Slow, 1, P(-4, 3, 0.35f, lean: 7, stretch: -0.2f, stepA: 1, stepB: -1, drop: 4, glow: 0.4f, eyes: 0.5f)),
+            (Stage.Slow, 3, P(-2, 3, 0.3f, lean: 5, stretch: -0.13f, stepA: 1, stepB: -1, drop: 4, glow: 0.2f, eyes: 0.4f)),
+            (Stage.Slow, 1, P(-2, 3, 0.3f, lean: 4.5f, stretch: -0.12f, stepA: 1, stepB: -1, drop: 4, glow: 0.12f, eyes: 0.3f)),
+            // Forward onto its fists.
+            (Stage.Swing, 5, P(-6, 8, 0.5f, lean: 11, stretch: -0.26f, stepA: 2, stepB: -2, drop: 4, glow: 0.05f, eyes: 0.15f)),
+            (Stage.Slow, 2, P(-5, 8, 0.5f, lean: 10, stretch: -0.23f, stepA: 2, stepB: -2, drop: 4, glow: 0.05f, eyes: 0.1f)),
+            (Stage.Slow, 14, Broken(P(-3, 4, 0.45f, lean: 5, stretch: -0.4f, stepA: 2, stepB: -2, drop: 4, glow: 0, eyes: 0), 1)));
 
         // The frames its core goes out (the flicker ends), it drops to its knees, and it starts to crumble.
         public const int DieOut = 8;
-        public const int DieKnees = 13;
-        public const int DieCrumble = 20;
+        public const int DieKnees = 14;
+        public const int DieCrumble = 26;
 
         // ---- Stunned against a pillar: the frames it takes to be crushed into it and thrown back off it (the chest's
         // rock breaking away as it goes), then the loop it reels through, swaying from foot to foot with its arms
         // hanging, its eyes guttering, the bare core beating. ----
 
         public const int StunHit = 14;
-        public const int StunLoop = 8;
+        public const int StunLoop = 16;
 
         static Pose Dazed(float cycle)
         {
@@ -914,20 +954,21 @@ namespace Game.Client
         // How many frames each pose has: a wind-up through its telegraph, a blow through its swing and recovery, a loop.
         public static int FramesOf(WardenPose pose) => pose switch
         {
-            WardenPose.Idle => 4,
-            WardenPose.Walk => 8,
+            WardenPose.Idle => 24,
+            WardenPose.Walk => 16,
             WardenPose.Raise => 16,
-            WardenPose.Wind => 12,
-            WardenPose.Hunch => 10,
-            WardenPose.Lift => 10,
-            WardenPose.Coil => 14,
-            WardenPose.Scoop => 10,
-            WardenPose.Heave => 10,
-            WardenPose.Clasp => 10,
-            WardenPose.Grip => 10,
+            WardenPose.Wind => 16,
+            WardenPose.Hunch => 16,
+            WardenPose.Lift => 16,
+            WardenPose.Coil => 16,
+            WardenPose.Scoop => 16,
+            WardenPose.Heave => 16,
+            WardenPose.Clasp => 16,
+            WardenPose.Grip => 16,
             WardenPose.Gather => 20,
-            WardenPose.Brace => 8,
+            WardenPose.Brace => 14,
             WardenPose.Charge => 8,
+            WardenPose.Flinch => FlinchFrames,
             WardenPose.Roar => RoarRise + 4,
             WardenPose.Enter => EnterFrames.Length,
             WardenPose.Die => Death.Frames.Length,
@@ -971,7 +1012,7 @@ namespace Game.Client
         public static int TwistOf(WardenPose pose, int frame) => pose switch
         {
             WardenPose.Wind or WardenPose.Scoop => frame >= FramesOf(pose) / 3 ? -1 : 0,
-            WardenPose.Sweep => frame == 0 ? -1 : frame <= StrikeFrame(pose) ? 1 : 0,
+            WardenPose.Sweep => frame < 2 ? -1 : frame == 2 ? 0 : frame <= StrikeFrame(pose) + 2 ? 1 : 0,
             _ => 0,
         };
 
@@ -985,82 +1026,30 @@ namespace Game.Client
             switch (pose)
             {
                 case WardenPose.Idle:
-                {
-                    // Breathing: the shoulders and fists rise a little, the core pulses.
-                    float b = 0.5f - 0.5f * c;
-                    return P(b, stretch: 0.015f * b, glow: 0.9f + 0.15f * b);
-                }
+                    return Breathing(f / (float)count);
                 case WardenPose.Walk:
-                    // One heavy stride each way per loop: the foot coming forward lifted, the body sinking as each
-                    // lands (frames 2 and 6), the fists swinging against the feet.
-                    return P(lean: 1, stretch: -0.02f * (1 - System.Math.Abs(c)), stepA: 3 * s, stepB: -3 * s, drop: 1.2f * (1 - System.Math.Abs(c)),
-                        liftA: 2.5f * System.Math.Max(0, c), liftB: 2.5f * System.Math.Max(0, -c)).A(0.6f * System.Math.Max(0, -s), -3 * s).B(0.6f * System.Math.Max(0, s), 3 * s);
+                    return Walking(f / (float)count);
+                case WardenPose.Flinch:
+                    return Flinching(f);
                 case WardenPose.Raise:
-                    // Both fists hauled up from its sides: a dip as it heaves, then up tall, leaning back.
-                    return Keys(t,
-                        (0, Rest),
-                        (0.35f, P(8, -2, 0.2f, stretch: -0.04f, drop: 1, glow: 1.1f)),
-                        (0.7f, P(20, -3, 0.6f, lean: -2, stretch: 0.04f, stepA: 1, stepB: -1, glow: 1.2f)),
-                        (1, RaiseTop));
                 case WardenPose.Wind:
-                    return Keys(t,
-                        (0, Rest),
-                        (0.4f, P(lean: -3, stretch: 0.02f, stepA: -2, stepB: 1, glow: 1.1f).A(8, -10, -0.4f).B(3, 4, 0.2f)),
-                        (0.8f, WindBack),
-                        (1, WindBack));
                 case WardenPose.Hunch:
-                    return Keys(t,
-                        (0, Rest),
-                        (0.5f, P(4, 3, 0.6f, lean: 1, stretch: -0.06f, drop: 1, glow: 1.3f)),
-                        (1, Hunched));
                 case WardenPose.Lift:
-                    return Keys(t,
-                        (0, Rest),
-                        (0.4f, P(2, 0, -0.1f, lean: -1, stretch: 0.01f, stepA: 1, liftA: 4, glow: 1.05f)),
-                        (1, Lifted));
                 case WardenPose.Coil:
-                    return Keys(t,
-                        (0, Rest),
-                        (0.45f, P(lean: -1, stretch: 0.02f, stepB: -1, glow: 1.05f).A(12, -3, 0.2f).B(2, 0, -0.1f)),
-                        (1, Coiled));
                 case WardenPose.Scoop:
-                    return Keys(t,
-                        (0, Rest),
-                        (0.45f, P(lean: 2, stretch: -0.04f, stepB: 1, drop: 1, glow: 1.05f).A(-1, -6, -0.1f).B(1, 1)),
-                        (1, Scooped));
                 case WardenPose.Heave:
-                    return Keys(t,
-                        (0, Rest),
-                        (0.45f, P(-1, 2, 0.3f, lean: 1, stretch: -0.07f, drop: 1, glow: 1.1f)),
-                        (1, Heaved));
                 case WardenPose.Clasp:
-                    // The arms opened wide, then closed round it.
-                    return Keys(t,
-                        (0, Rest),
-                        (0.45f, P(11, 5, -0.7f, lean: 1, stretch: 0.03f, stepA: 2, stepB: -1, glow: 1.1f)),
-                        (0.85f, Clasped),
-                        (1, Clasped));
                 case WardenPose.Grip:
-                    return Keys(t,
-                        (0, Rest),
-                        (0.4f, P(9, 7, -0.2f, lean: 3, stretch: 0.02f, stepA: 2, stepB: -1, glow: 1.1f)),
-                        (0.85f, Gripped),
-                        (1, Gripped));
                 case WardenPose.Gather:
-                    // The biggest wind-up: arms spread wide, then both fists higher than ever, the core blazing.
-                    return Keys(t,
-                        (0, Rest),
-                        (0.45f, Spread),
-                        (1, GatherTop));
                 case WardenPose.Brace:
-                    return Keys(t,
-                        (0, Rest),
-                        (0.45f, P(-1, 3, 0.1f, lean: 4, stretch: -0.05f, stepA: 2, stepB: -2, drop: 1, glow: 1.1f)),
-                        (1, Braced));
+                    return WindUpPose(pose, f);
                 case WardenPose.Charge:
-                    // Running head down: long strides, the fists ahead swinging.
-                    return P(-1 + s, 7, 0.2f, lean: 12, stretch: -0.12f, stepA: 6 * s, stepB: -6 * s, drop: 1 - System.Math.Abs(c),
-                        liftA: 3 * System.Math.Max(0, c), liftB: 3 * System.Math.Max(0, -c), glow: 1.2f).A(-1 + s, 7 + 2 * s, 0.2f).B(-1 - s, 7 - 2 * s, 0.2f);
+                {
+                    // Running head down, a shoulder first: long strides, all of it thrown from foot to foot.
+                    var run = P(lean: 13 + 1.5f * System.Math.Abs(s), stretch: -0.13f + 0.05f * System.Math.Abs(s), stepA: 9 * s, stepB: -9 * s, drop: 1.6f * (1 - System.Math.Abs(s)), shove: 1,
+                        liftA: 4 * System.Math.Max(0, c), liftB: 4 * System.Math.Max(0, -c), glow: 1.25f).A(-1 + 2 * s, 7 - 4 * s, 0.2f).B(-1 - 2 * s, 7 + 4 * s, 0.2f);
+                    return Rolled(run, 3 * c);
+                }
                 case WardenPose.Roar:
                     // The arms flung open, then held wide and shaking with the roar.
                     if (f < RoarRise)
@@ -1112,10 +1101,12 @@ namespace Game.Client
             // Seen from the side the far arm is the near one's double, behind the body.
             var farBox = armB.Empty ? armA : armB;
             var (bx, by) = ArmShift(view, farBox, pose.RaiseB, pose.AheadB, pose.InB);
-            float stepScale = view == BossView.Side ? 1 : side ? 0.7f : 0;
+            float stepScale = view == BossView.Side ? 1 : view == BossView.FrontSide ? 0.65f : side ? 0.5f : 0;
+            // From behind the shins are too short in the picture for a high step.
+            float liftScale = view == BossView.BackSide ? 0.5f : 1;
             int la = R(pose.StepA * stepScale), lb = R(pose.StepB * stepScale);
-            int lay = R(-pose.LiftA - (side ? 0 : System.Math.Max(0, pose.StepA) * 0.5f));
-            int lby = R(-pose.LiftB - (side ? 0 : System.Math.Max(0, pose.StepB) * 0.5f));
+            int lay = R(-pose.LiftA * liftScale - (side ? 0 : System.Math.Max(0, pose.StepA) * 0.5f));
+            int lby = R(-pose.LiftB * liftScale - (side ? 0 : System.Math.Max(0, pose.StepB) * 0.5f));
             fistA = (Margin + armA.Fist.X + ax, Headroom + armA.Fist.Y + ay);
             fistB = armB.Empty ? (Margin + armA.Fist.X + bx - 4, Headroom + armA.Fist.Y + by - 1) : (Margin + armB.Fist.X + bx, Headroom + armB.Fist.Y + by);
 
@@ -1123,7 +1114,11 @@ namespace Game.Client
             var trunk = TrunkOf(view);
             bool Far(int dx, int dy) => System.Math.Abs(dx) >= 5 || System.Math.Abs(dy) >= 5;
             // The far arm seen from the side, when it comes out from behind: drawn first, the body over it.
-            if (armB.Empty && Far(bx, by)) Arm(Part.ArmA, armA, bx - 4, by - 1, 0.55f);
+            if (armB.Empty && (bx != 0 || by != 0))
+            {
+                float clear = System.Math.Min(1, (System.Math.Abs(bx) + System.Math.Abs(by)) / 8f);
+                Arm(Part.ArmA, armA, bx - R(4 * clear), by - R(clear), 0.55f);
+            }
             bool Moved(Part part) => part == Part.ArmA ? ax != 0 || ay != 0 : part == Part.ArmB ? bx != 0 || by != 0 : part == Part.LegA ? la != 0 || lay != 0 : part == Part.LegB ? lb != 0 || lby != 0 : false;
             for (int y = 0; y < h; y++)
             {
@@ -1148,40 +1143,62 @@ namespace Game.Client
                     }
                 }
             }
-            void Lay(Part part, int dx, int dy, float dim)
+            // A leg swings from the hip: its top stays there, the foot goes all the way, and what is between is drawn out or bent.
+            void Leg(Part part, Box box, int dx, int dy, float dim)
             {
-                for (int y = 0; y < h; y++)
-                    for (int x = 0; x < w; x++)
-                        if (parts[x, y] == part) canvas[x + Margin + dx, y + Headroom + dy] = dim < 1 ? image[x, y].Scale(dim) : image[x, y];
+                const int Foot = 5;
+                int shin = System.Math.Max(1, box.Y1 - Foot - box.Y0);
+                for (int to = System.Math.Min(box.Y0, box.Y1 + dy - Foot + 1); to <= box.Y1 + dy; to++)
+                {
+                    bool foot = to > box.Y1 + dy - Foot;
+                    float down = foot ? 1 : (to - box.Y0) / (float)System.Math.Max(1, shin + dy);
+                    int y = foot ? to - dy : System.Math.Min(box.Y1 - Foot, box.Y0 + R(down * shin));
+                    int by = R(dx * System.Math.Min(1, down));
+                    for (int x = box.X0; x <= box.X1; x++)
+                        if (parts[x, y] == part) canvas[x + Margin + by, to + Headroom] = dim < 1 ? image[x, y].Scale(dim) : image[x, y];
+                }
             }
             // An arm moved far is drawn anew: a stone upper arm from the shoulder (the top of its box) to the fist, and
             // the fist (the bottom of the box) there.
             void Arm(Part part, Box box, int dx, int dy, float dim)
             {
                 if (box.Empty) return;
+                // The shoulder hardly goes with it: the top of the arm stays over the joint.
+                int capX = R(System.Math.Max(-4, System.Math.Min(4, dx * 0.3f))), capY = R(System.Math.Max(-4, System.Math.Min(3, dy * 0.25f)));
                 if (!Far(dx, dy))
                 {
-                    Lay(part, dx, dy, dim);
+                    // A short swing hangs from the shoulder too: the fist goes all the way, what is above it less and less.
+                    int hand = box.Y1 - 11, upper = System.Math.Max(1, hand - box.Y0);
+                    for (int to = box.Y0 + capY; to <= box.Y1 + dy; to++)
+                    {
+                        float down = System.Math.Min(1, (to - box.Y0 - capY) / (float)System.Math.Max(1, upper + dy - capY));
+                        int y = down < 1 ? box.Y0 + R(down * upper) : to - dy, by = R(capX + (dx - capX) * down);
+                        for (int x = box.X0; x <= box.X1; x++)
+                            if (parts[x, y] == part) canvas[x + Margin + by, to + Headroom] = dim < 1 ? image[x, y].Scale(dim) : image[x, y];
+                    }
                     return;
                 }
                 var fist = box.Fist;
-                float sx = (box.X0 + box.X1) / 2f + Margin, sy = box.Y0 + 3 + Headroom;
+                float sx = (box.X0 + box.X1) / 2f + Margin + capX, sy = box.Y0 + 3 + Headroom + capY;
                 // Raised above the shoulder the fist is turned over, knuckles up, the arm coming into it from below.
                 bool up = fist.Y + dy < box.Y0 - 2;
                 float ex = fist.X + dx + Margin, ey = (up ? fist.Y + 2 : fist.Y - 4) + dy + Headroom;
                 float length = (float)System.Math.Sqrt((ex - sx) * (ex - sx) + (ey - sy) * (ey - sy));
                 float ux = (ex - sx) / System.Math.Max(1, length), uy = (ey - sy) / System.Math.Max(1, length);
+                // It is the arm of the picture itself, turned and drawn out to where the fist is; where that has nothing, stone.
+                int rows = box.Y1 - 11 - box.Y0;
+                float across = (box.X1 - box.X0 + 1) / 13f;
                 for (float d = 0; d <= length; d += 0.5f)
                 {
-                    for (float o = -5.5f; o <= 5.5f; o += 0.5f)
+                    int row = box.Y0 + System.Math.Min(rows, (int)(d / System.Math.Max(1, length) * rows));
+                    for (float o = -6; o <= 6; o += 0.5f)
                     {
                         int x = R(sx + ux * d - uy * o), y = R(sy + uy * d + ux * o);
                         if (!canvas.Inside(x, y)) continue;
                         float edge = System.Math.Abs(o);
-                        // Lit on the side facing up (or, held upright, facing left), a seam across at the elbow, moss here
-                        // and there on the lit side.
-                        bool lit = System.Math.Abs(ux) > 0.3f ? ux * o < 0 : uy * o < 0;
-                        var c = edge > 4.6f ? Ink : System.Math.Abs(d - length * 0.5f) < 1 ? StoneDark : lit ? ((int)d % 9 == 4 && edge > 1.5f && edge < 3.5f ? Moss : edge > 3.4f ? Stone : StoneLight) : edge < 1.5f ? Stone : StoneDark.Mix(Stone, 0.5f);
+                        int from = R((box.X0 + box.X1) / 2f - o * across * (uy < 0 ? -1 : 1));
+                        bool held = from >= box.X0 && from <= box.X1 && parts[from, row] == part && image[from, row].A > 0;
+                        var c = edge > 5.2f ? Ink : held && Luminance(image[from, row]) > 24 ? image[from, row] : edge > 3 ? StoneDark : Stone;
                         canvas[x, y] = dim < 1 ? c.Scale(dim) : c;
                     }
                 }
@@ -1192,9 +1209,22 @@ namespace Game.Client
                             int to = up ? 2 * fist.Y - y : y;
                             canvas[x + Margin + dx, to + Headroom + dy] = dim < 1 ? image[x, y].Scale(dim) : image[x, y];
                         }
+                if (dim < 1) return;
+                for (int y = box.Y0; y < box.Y0 + 7; y++)
+                    for (int x = box.X0; x <= box.X1; x++)
+                        if (parts[x, y] == part && image[x, y].A > 0) canvas[x + Margin + capX, y + Headroom + capY] = image[x, y];
             }
-            Lay(Part.LegB, lb, lby, 1);
-            Lay(Part.LegA, la, lay, 1);
+            // Seen from the side only a bit of the far leg shows past the near one: once they part, the rest of it is the near
+            // one's double, in shade.
+            if (Moved(Part.LegB) && view == BossView.Side)
+            {
+                Leg(Part.LegA, legA, lb + 5, lby - 1, 0.6f);
+                for (int y = legB.Y0; y < legB.Y0 + 4; y++)
+                    for (int x = legB.X0; x <= legB.X1; x++)
+                        if (parts[x, y] == Part.LegB) canvas[x + Margin, y + Headroom] = image[x, y];
+            }
+            else Leg(Part.LegB, legB, lb, lby, 1);
+            Leg(Part.LegA, legA, la, lay, 1);
             if (!armB.Empty) Arm(Part.ArmB, armB, bx, by, 1);
             Arm(Part.ArmA, armA, ax, ay, 1);
             return canvas;
@@ -1275,10 +1305,13 @@ namespace Game.Client
             return joints;
         }
 
-        static PixelImage Render(BossView view, WardenPose pose, int frame, int phase, out Joints joints)
+        static PixelImage Render(BossView view, WardenPose pose, int frame, int phase, out Joints joints) =>
+            Render(view, PoseOf(pose, frame), Swinging(pose, frame) && frame > 0 ? PoseOf(pose, frame - 1) : (Pose?)null, phase, out joints);
+
+        // One pose; was: where its fists were just before, when they are too fast to see.
+        static PixelImage Render(BossView view, Pose p, Pose? was, int phase, out Joints joints)
         {
             joints = new Joints { Top = int.MaxValue, Left = int.MaxValue, Bottom = -1, Right = -1 };
-            var p = PoseOf(pose, frame);
             bool side = view != BossView.Front && view != BossView.Back;
             var body = Compose(view, p, out var fistA, out var fistB);
             float lean = p.Lean, stretch = p.Stretch, shove = p.Shove, drop = p.Drop;
@@ -1287,19 +1320,24 @@ namespace Game.Client
                 // Seen from the front or back a lean shows as a dip or a rise, and a shove as a step down or up.
                 stretch -= lean * 0.012f;
                 drop += view == BossView.Front ? shove / 3 : -shove / 3;
-                lean = 0;
+                lean = p.Roll;
                 shove = 0;
             }
+            else lean += p.Roll * 0.35f;
             int w = body.Width, h = body.Height;
             int tall = System.Math.Max(4, R(h * (1 + stretch)));
             int wide = System.Math.Max(4, R(w * (1 - stretch * 0.5f)));
             var image = new PixelImage(Width, Height);
             int left = (Width - wide) / 2 + R(shove);
-            int ground = Height - 1 - Floor - (int)p.Lift + R(drop);
-            tall -= R(System.Math.Max(0, drop));
+            // The body sinks on its feet: they hardly go down with it (and never off the picture), it is drawn in over them.
+            float sink = System.Math.Max(0, drop), footSink = System.Math.Min(2, sink);
+            int ground = Height - 1 - Floor - (int)p.Lift + R(footSink);
+            tall -= R(sink + (sink - footSink) * 1.4f);
+            // The feet keep their shape whatever the body does over them: a row left out there would be their outline.
+            const int Sole = 8;
             (float X, float Y) Place(float x, float y)
             {
-                float row = ground - (tall - 1) + y * tall / h;
+                float row = y >= h - Sole ? ground - (h - 1 - y) : ground - (tall - 1) + y * (tall - Sole) / (h - Sole);
                 float up = (ground - row) / (tall - 1);
                 return (left + x * wide / w + lean * up, row);
             }
@@ -1314,7 +1352,7 @@ namespace Game.Client
             {
                 int row = ground - (tall - 1 - y);
                 if (row < 0 || row >= Height) continue;
-                int sy = y * h / tall;
+                int sy = y >= tall - Sole ? h - (tall - y) : y * (h - Sole) / (tall - Sole);
                 float up = (tall - 1 - y) / (float)(tall - 1);
                 int shift = R(lean * up);
                 for (int x = 0; x < wide; x++)
@@ -1373,9 +1411,9 @@ namespace Game.Client
                 }
             }
             // A fist too fast to see: a pale streak from where it was a frame before, behind the body.
-            if (Swinging(pose, frame) && frame > 0)
+            if (was is Pose before)
             {
-                Compose(view, PoseOf(pose, frame - 1), out var wasA, out var wasB);
+                Compose(view, before, out var wasA, out var wasB);
                 Streak(image, Place(wasA.X, wasA.Y), a);
                 Streak(image, Place(wasB.X, wasB.Y), b);
             }

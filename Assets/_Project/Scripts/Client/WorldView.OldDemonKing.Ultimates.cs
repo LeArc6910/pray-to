@@ -143,7 +143,6 @@ namespace Game.Client
             public DemonMirrorThrone(WorldView view) : base(view, "mirror_crown", false) { }
 
             public override Color Edge => new Color(0.76f, 0.72f, 1);
-            public override int Song => 1;
             public override bool Last(BossBeat beat) => beat.Id == "close";
 
             protected override NameCut Cut { get; } = new NameCut
@@ -262,7 +261,6 @@ namespace Game.Client
             public DemonDaybreak(WorldView view) : base(view, "dawn", true) { }
 
             public override Color Edge => new Color(1, 0.76f, 0.56f);
-            public override int Song => 2;
 
             // The fire on the way of the last leap comes several times over: only the last of it ends it.
             public override bool Last(BossBeat beat)

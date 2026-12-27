@@ -77,8 +77,38 @@ namespace Game.Client
         {
             var under = new Rect(MinimapArea.xMax - InfoWidth, RightColumnBottom + 4, InfoWidth, height);
             if (!Controls.UsingTouch || under.y + InfoReserve <= SkillBar.Bounds(SkillBar.MostSkills).yMin) return under;
-            var beside = new Rect(MinimapArea.x - 8 - InfoWidth, RightColumnBottom - InfoReserve, InfoWidth, height);
-            return beside.x >= HudArea.xMax + 6 ? beside : under;
+            // A little narrower where the HUD comes close (a small phone with a notch): the lines wrap.
+            float right = MinimapArea.x - 8, left = Mathf.Max(right - InfoWidth, HudArea.xMax + 6);
+            // Level with the column's bottom, or a little higher where the weapon art's and the ultimate's buttons reach up
+            // beside it (under 372 points tall).
+            float top = Mathf.Min(RightColumnBottom, SkillBar.UltimateArea(SkillBar.MostSkills).y - 4) - InfoReserve;
+            return right - left >= InfoLeast ? new Rect(left, top, right - left, height) : under;
+        }
+
+        const float InfoLeast = 160;
+
+        // Whether those lines stand to the left of the column (a phone held sideways) instead of under it.
+        public static bool InfoBeside => InfoArea(0).xMax < MinimapArea.x;
+
+        // A button at the foot of the column ([던전 나가기]), `row` more of them above it: under the time and place lines,
+        // or, where those stand beside the column, right under [가방]·[메뉴] (2026-12-27: by the lines' height alone it
+        // lay under those two). There is room for one there, over the skill buttons.
+        public static Rect UnderColumn(float width, int row = 0)
+        {
+            float top = InfoBeside ? RightColumnBottom : Mathf.Max(InfoArea(0).y, InfoBottom);
+            return new Rect(MinimapArea.xMax - width, top + 4 + row * 34, width, 30);
+        }
+
+        // Where the info lines stand beside the column, the room over them, between the HUD and the minimap: two columns
+        // of three cells for a rift's buttons (a boss's bar is there only once its fight is on).
+        public const int BesideCells = 6;
+
+        public static Rect BesideCell(int index)
+        {
+            float right = MinimapArea.x - 8;
+            float width = Mathf.Min(160, Mathf.Floor((right - HudArea.xMax - 10 - 4) / 2));
+            float top = InfoArea(0).y - (BesideCells / 2) * 34;
+            return new Rect(right - (2 - index % 2) * width - (1 - index % 2) * 4, top + index / 2 * 34, width, 30);
         }
 
         public static float RightColumnBottom => MinimapArea.yMax + (Controls.UsingTouch ? ColumnGap + TouchButtonHeight : 0);
@@ -169,6 +199,12 @@ namespace Game.Client
         {
             DrawLate();
             UiMotion.EndPass();
+            if (Event.current.type != EventType.Repaint) return;
+            _worldShown.Clear();
+            _worldShown.AddRange(WorldTaken);
+            _presses.Clear();
+            _presses.AddRange(WorldTaken);
+            _presses.AddRange(Controls.BlockedAreas);
         }
 
         public static bool Held { get; private set; }
@@ -527,6 +563,16 @@ namespace Game.Client
         // ---- Buttons over things in the world ----
 
         static readonly List<Rect> WorldTaken = new List<Rect>();
+        static readonly List<Rect> _worldShown = new List<Rect>();
+
+        // The buttons over the world as last drawn: a banner, drawn before them, keeps off these (OffButtons).
+        public static IReadOnlyList<Rect> WorldShown => _worldShown;
+
+        static readonly List<Rect> _presses = new List<Rect>();
+
+        // Those and every other thing to press as last drawn: a touch screen's round of skill buttons stands beside the
+        // player, and covers an alert's end as a talk button does its beginning.
+        public static IReadOnlyList<Rect> Presses => _presses;
 
         // How tall a button over the world is: a finger's 40 points on a touch screen (Docs/Design.md 기술 원칙 7).
         public static float WorldButtonHeight => Controls.UsingTouch ? TouchButtonHeight : 28;
@@ -536,7 +582,7 @@ namespace Game.Client
         public static bool WorldButton(Vector2 point, string text, float width)
         {
             float height = WorldButtonHeight;
-            var wanted = new Rect(point.x - width / 2, point.y - height / 2, width, height);
+            var wanted = OffLeftColumn(new Rect(point.x - width / 2, point.y - height / 2, width, height), HudArea.xMax, LeftColumnBottom);
             var rect = Stack(wanted, WorldTaken, Width);
             WorldTaken.Add(rect);
             Controls.Block(rect);
@@ -548,7 +594,7 @@ namespace Game.Client
         public static bool WorldStepper(Vector2 point, string text, float width, bool less, bool more, out int step)
         {
             float height = WorldButtonHeight;
-            var rect = Stack(new Rect(point.x - width / 2, point.y - height / 2, width, height), WorldTaken, Width);
+            var rect = Stack(OffLeftColumn(new Rect(point.x - width / 2, point.y - height / 2, width, height), HudArea.xMax, LeftColumnBottom), WorldTaken, Width);
             WorldTaken.Add(rect);
             Controls.Block(rect);
             step = 0;
@@ -563,6 +609,54 @@ namespace Game.Client
 
         // Where words over the world go so that no button drawn before them this pass covers them: above it.
         public static Rect OverWorldButtons(Rect wanted) => Stack(wanted, WorldTaken, Width);
+
+        // Where an alert wanted at that rect goes so that no button over the world covers its words (2026-12-27, a phone
+        // held sideways): as wanted when none touches it, else straight up or down to the nearest place clear of the
+        // buttons and of the rest (the HUD's columns, the boss bar, the player). It is the alert that moves: a button must
+        // not jump from under a finger. `held` is where this alert already went (negative when nowhere yet), kept while
+        // it is clear, so it does not jump back and forth as buttons come and go. Where nowhere is clear of all, clear of the buttons alone; else as wanted.
+        internal static Rect OffButtons(Rect wanted, IReadOnlyList<Rect> buttons, IReadOnlyList<Rect> rest, float bottom, float held = -1)
+        {
+            const float gap = 6;
+            bool Touches(Rect rect, IReadOnlyList<Rect> others)
+            {
+                foreach (var o in others)
+                    if (o.width > 0 && rect.xMin < o.xMax && o.xMin < rect.xMax && rect.yMin < o.yMax + 2 && o.yMin < rect.yMax + 2) return true;
+                return false;
+            }
+            Rect At(float y) => new Rect(wanted.x, y, wanted.width, wanted.height);
+            if (held >= 0 && !Touches(At(held), buttons) && (held == wanted.y || !Touches(At(held), rest))) return At(held);
+            if (!Touches(wanted, buttons)) return wanted;
+            var best = wanted;
+            float nearest = float.MaxValue;
+            void Try(float y, bool overRest)
+            {
+                float far = Mathf.Abs(y - wanted.y);
+                if (y < 2 || y + wanted.height > bottom || far >= nearest || Touches(At(y), buttons) || (!overRest && Touches(At(y), rest))) return;
+                nearest = far;
+                best = At(y);
+            }
+            foreach (bool overRest in new[] { false, true })
+            {
+                foreach (var list in new[] { buttons, rest })
+                    foreach (var o in list)
+                    {
+                        if (o.width <= 0) continue;
+                        Try(o.y - gap - wanted.height, overRest);
+                        Try(o.yMax + gap, overRest);
+                    }
+                if (nearest < float.MaxValue) break;
+            }
+            return best;
+        }
+
+        // A button whose middle is right of the status box and the goal list but whose end lies over them stands beside them
+        // instead: on a small phone held sideways a door's [던전 나가기] covered [목표 접기] (740×360, 2026-12-27).
+        internal static Rect OffLeftColumn(Rect wanted, float columnRight, float columnBottom)
+        {
+            if (wanted.y < columnBottom + 2 && wanted.center.x > columnRight) wanted.x = Mathf.Max(wanted.x, columnRight + 2);
+            return wanted;
+        }
 
         // Where a button wanted at that rect goes: on the screen across, and above any taken one it would touch.
         internal static Rect Stack(Rect wanted, IReadOnlyList<Rect> taken, float screenWidth)

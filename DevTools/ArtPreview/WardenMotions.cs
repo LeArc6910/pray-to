@@ -141,11 +141,11 @@ namespace Game.Client
             };
             var poses = new (WardenPose Pose, int Frame, int Phase)[]
             {
-                (WardenPose.Idle, 0, 1), (WardenPose.Raise, 13, 1), (WardenPose.Slam, WardenArt.StrikeFrame(WardenPose.Slam), 1),
-                (WardenPose.Wind, 11, 1), (WardenPose.Sweep, WardenArt.StrikeFrame(WardenPose.Sweep), 1), (WardenPose.Hunch, 9, 1),
-                (WardenPose.Burst, WardenArt.StrikeFrame(WardenPose.Burst), 1), (WardenPose.Lift, 9, 1), (WardenPose.Coil, 13, 1),
-                (WardenPose.Scoop, 9, 1), (WardenPose.Gouge, WardenArt.StrikeFrame(WardenPose.Gouge), 1), (WardenPose.Uppercut, WardenArt.StrikeFrame(WardenPose.Uppercut), 1),
-                (WardenPose.Gather, 19, 1), (WardenPose.Brace, 7, 1), (WardenPose.Roar, WardenArt.RoarRise, 1), (WardenPose.Enter, 0, 1), (WardenPose.Die, WardenArt.DieKnees, 1), (WardenPose.Die, WardenArt.FramesOf(WardenPose.Die) - 1, 1),
+                (WardenPose.Idle, 0, 1), (WardenPose.Raise, 14, 1), (WardenPose.Slam, WardenArt.StrikeFrame(WardenPose.Slam), 1),
+                (WardenPose.Wind, 14, 1), (WardenPose.Sweep, WardenArt.StrikeFrame(WardenPose.Sweep), 1), (WardenPose.Hunch, 14, 1),
+                (WardenPose.Burst, WardenArt.StrikeFrame(WardenPose.Burst), 1), (WardenPose.Lift, 14, 1), (WardenPose.Coil, 14, 1),
+                (WardenPose.Scoop, 14, 1), (WardenPose.Gouge, WardenArt.StrikeFrame(WardenPose.Gouge), 1), (WardenPose.Uppercut, WardenArt.StrikeFrame(WardenPose.Uppercut), 1),
+                (WardenPose.Gather, 18, 1), (WardenPose.Brace, 12, 1), (WardenPose.Roar, WardenArt.RoarRise, 1), (WardenPose.Enter, 0, 1), (WardenPose.Die, WardenArt.DieKnees, 1), (WardenPose.Die, WardenArt.FramesOf(WardenPose.Die) - 1, 1),
                 (WardenPose.Stun, 8, 1), (WardenPose.Stun, WardenArt.StunHit + 2, 1), (WardenPose.Stun, WardenArt.StunHit + 2, 3), (WardenPose.Idle, 0, 3),
             };
             var turn = new PixelImage(ways.Length * WardenArt.Width, poses.Length * WardenArt.Height);

@@ -348,6 +348,7 @@ namespace Game.Core
             IEnumerable<string> chosenClasses = null,
             TileData tiles = null)
         {
+            StoryChoices = new StoryAnswers(Quests);
             PlayerKey = playerKey ?? "";
             Name = name ?? "";
             _monsters = monsters ?? throw new ArgumentNullException(nameof(monsters));
@@ -977,7 +978,7 @@ namespace Game.Core
             _autoSkills.Select(s => s.Id), _skillSets.Select(set => set == null
                 ? ((IReadOnlyList<string>)Array.Empty<string>(), (IReadOnlyList<string>)Array.Empty<string>())
                 : ((IReadOnlyList<string>)set.Slots.Select(s => s.Id).ToList(), (IReadOnlyList<string>)set.Auto.Select(s => s.Id).ToList())).ToList(), EndingsSeen,
-            Clues.Select(pair => (pair.Key, pair.Value)).ToList(), Asked);
+            Clues.Select(pair => (pair.Key, pair.Value)).ToList(), Asked, Quests.Select(pair => (pair.Key, pair.Value)).ToList());
 
         // When this character was last played as of its last save: the save's, until SaveCharacter is given a clock.
         public long LastPlayedAt => _lastPlayedAt;
@@ -1139,7 +1140,10 @@ namespace Game.Core
         public bool JourneyTaken { get; private set; }
         public HashSet<int> Waypoints { get; } = new HashSet<int>();
         // The answers this player gave where the story asked, by step index (JourneyMessage).
-        public Dictionary<int, int> StoryChoices { get; } = new Dictionary<int, int>();
+        public StoryAnswers StoryChoices { get; }
+        // Where this player is in each side quest begun (QuestsMessage), by its id, and a counter that moves with them.
+        public SortedDictionary<string, QuestState> Quests { get; } = new SortedDictionary<string, QuestState>(StringComparer.Ordinal);
+        public int QuestVersion { get; private set; }
         // The endings this player has lived through (Player.EndingsSeen, EB7), and the one it stands in now (0 to 3 for A
         // to D) or -1.
         public int EndingsSeen { get; private set; }
@@ -1157,6 +1161,51 @@ namespace Game.Core
         public StoryPast Past => new StoryPast(Story, JourneyStep, JourneyTaken, SideSteps, SideTaken, StoryChoices, Records);
         // The questions to show on talking with who, hearing being the step they are giving just now (StoryData.AsksOf).
         public List<StoryAsk> AsksOf(CharacterDefinition who, StoryStep hearing = null) => Story?.AsksOf(who, Past, Asked, hearing) ?? new List<StoryAsk>();
+
+        // The side quests this player has or could have now (Quests.Current), in sheet order. Asked for many times a frame
+        // (over heads, on the map, in the goal list), so worked out again only when the story or the quests moved, and now
+        // and then for what else opens one (a boss felled).
+        public IReadOnlyList<QuestNow> CurrentQuests
+        {
+            get
+            {
+                if (Story == null || Story.Quests.Count == 0) return Array.Empty<QuestNow>();
+                var seen = (JourneyVersion, QuestVersion, (long)HostTick / World.TicksPerSecond);
+                if (_currentQuests == null || seen != _questsSeen)
+                {
+                    _questsSeen = seen;
+                    _currentQuests = Game.Core.Quests.Current(Story, Quests, Past);
+                }
+                return _currentQuests;
+            }
+        }
+        List<QuestNow> _currentQuests;
+        (int, int, long) _questsSeen;
+        // The favours the person speaks of now: those to hand in or done but for the telling first, then the new, then those
+        // being done.
+        public List<QuestNow> QuestsFrom(CharacterDefinition who) => who == null ? new List<QuestNow>()
+            : CurrentQuests.Where(q => q.Stage.Who.Id == who.Id && !q.Stage.Silent && q.Stage.OfferedAt(Clock)).OrderBy(q => Reports(q) ? 0 : q.Taken ? 2 : 1).ToList();
+        // Whether talking now is what finishes it: a stage that only tells after the first (a report), or one with what it
+        // asks in the bag.
+        public bool Reports(QuestNow quest) => quest.Stage.Goal == QuestGoal.None || !quest.Taken ? quest.Stage.Index > 0 : quest.Stage.Goal == QuestGoal.Have && HeldFor(quest.Stage) >= quest.Stage.Count;
+        // Whether they have a quest to give or to hear of, for the mark over their head.
+        public bool HasQuestFor(CharacterDefinition who) => CurrentQuests.Count > 0 && QuestsFrom(who).Any(q => !q.Taken || Reports(q));
+        public int HeldFor(QuestStage stage) => stage.Material != null ? Bag.CountOf(stage.Material) : stage.Consumable != null ? Bag.CountOf(stage.Consumable) : 0;
+        // The spot in reach that one of them sends to look at, or null (World.LookInQuest).
+        public (QuestNow Quest, Vec2 At)? SpotNear()
+        {
+            foreach (var quest in CurrentQuests)
+                if (quest.Taken && quest.Stage.InTime(Clock) && SpotOf(quest.Stage) is Vec2 at && Vec2.Distance(Position, at) <= Game.Core.Quests.LookReach) return (quest, at);
+            return null;
+        }
+        // Where what a quest left stands.
+        public Vec2? SpotOf(QuestKeepsake left) => SiteOf(left.Place) is PlaceSite site ? Game.Core.Quests.SpotOf(Map, site, left) : (Vec2?)null;
+        // Where the stage's spot to look at is, or null for a stage without one.
+        public Vec2? SpotOf(QuestStage stage) => stage.Goal == QuestGoal.Look && SiteOf(stage.Place) is PlaceSite site ? Game.Core.Quests.SpotOf(Map, site, stage) : (Vec2?)null;
+
+        public byte[] TalkQuestCommand(QuestDefinition quest) => new InventoryCommandMessage(InventoryCommand.TalkQuest, 0, index: quest.Index).Encode();
+        public byte[] ChooseQuestCommand(QuestDefinition quest, int choice) => new InventoryCommandMessage(InventoryCommand.ChooseQuest, 0, index: quest.Index * QuestSheet.ChoiceStep + choice).Encode();
+        public byte[] LookQuestCommand(QuestDefinition quest) => new InventoryCommandMessage(InventoryCommand.LookQuest, 0, index: quest.Index).Encode();
         bool _cluesTold;
         // What the player last said to themselves on being stuck (boss_hints.csv think), and how many times they have, for
         // the screen to notice. Nobody else is told.
@@ -1291,6 +1340,8 @@ namespace Game.Core
             {
                 if (taken && step.Goal == StoryGoal.Have) Add(step.Material, step.Count, step.Who.Name);
             }
+            foreach (var quest in CurrentQuests)
+                if (quest.Taken && quest.Stage.Goal == QuestGoal.Have) Add(quest.Stage.Material, quest.Stage.Count, quest.Stage.Who.Name);
             foreach (var npc in Npcs?.Npcs ?? Enumerable.Empty<NpcDefinition>())
             {
                 if (!Friendships.ContainsKey(npc.Id)) continue;
@@ -1567,6 +1618,10 @@ namespace Game.Core
                     case MessageType.Asked:
                         Asked.Clear();
                         Asked.UnionWith(AskedMessage.Decode(data).Asked);
+                        break;
+                    case MessageType.Quests:
+                        foreach (var (id, state) in QuestsMessage.Decode(data).Quests) Quests[id] = state;
+                        QuestVersion++;
                         break;
                     case MessageType.Clues:
                         // The first tells what is already so (a save come back to); after it, a new stage is news.

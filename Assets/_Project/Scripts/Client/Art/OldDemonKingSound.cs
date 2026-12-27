@@ -114,13 +114,13 @@ namespace Game.Client
             return Mix(parts, 0.75f);
         }
 
-        // The crown over your head stops where it is: one small cold note.
+        // The crown over your head stops where it is: a cold iron clamp shut once.
         internal static float[] DemonCrownLock()
         {
             var parts = new List<Part>();
-            Bell(parts, 0, 0.5f, 1568, 0.26f);
-            Bell(parts, 0.07f, 0.5f, 1175, 0.2f);
-            parts.Add(Noise(0, 0.05f, 0.3f, 0.7f, decay: 6, seed: 725));
+            Clink(parts, 0, 620, 0.5f, 725);
+            Clink(parts, 0.05f, 410, 0.7f, 726);
+            parts.Add(Tone(Wave.Triangle, 0.05f, 0.16f, 165, 92, 0.5f, attack: 0.002f, decay: 5));
             return Mix(parts, 0.55f);
         }
 
@@ -205,12 +205,13 @@ namespace Game.Client
             return Mix(parts, 0.55f);
         }
 
-        // A mirror going dark.
+        // A mirror going dark: it cracks across, the pieces go, and what was in it goes down.
         internal static float[] DemonMirror()
         {
             var parts = new List<Part>();
             parts.Add(Noise(0, 0.14f, 0.7f, 0.95f, decay: 5, seed: 751));
-            foreach (var (at, pitch) in new[] { (0f, 1865f), (0.04f, 2637f), (0.1f, 1568f), (0.19f, 3136f), (0.3f, 2349f) }) Bell(parts, at, 0.42f, pitch, 0.11f);
+            Splinters(parts, 0.01f, 0.4f, 10, 0.5f, 2400, 752);
+            parts.Add(Swish(0.02f, 0.4f, 0.4f, 4200, 3000, 500, 753, q: 1.4f, crest: 0.05f));
             parts.Add(Tone(Wave.Triangle, 0.02f, 0.5f, 98, 40, 0.4f, decay: 3));
             return Mix(parts, 0.65f);
         }

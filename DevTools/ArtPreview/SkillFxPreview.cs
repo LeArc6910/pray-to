@@ -14,6 +14,15 @@ namespace Game.Client
     // that draws too much fails the run.
     static class SkillFxPreview
     {
+        // Skills that are no projectile and still strike away from the caster (the host says where): their Hit is drawn there.
+        static readonly HashSet<string> StrikesElsewhere = new HashSet<string>
+        {
+            "army_of_dead", "arrow_rain", "arrow_storm", "assassinate", "bone_prison", "chain_pull", "corpse_explosion", "curse",
+            "death_mark", "entangling_roots", "great_heal", "ground_rift", "guardian_angel", "heal", "heavens_grace", "holy_shield",
+            "holy_spring", "hunters_mark", "hunting_hawk", "judgement_sword", "leap_strike", "nature_wrath", "raise_skeleton", "resurrection",
+            "senbonzakura", "shadow_execution", "shield_throw", "smoke_storm", "soul_harvest", "thorn_vine", "trap",
+        };
+
         const int Tile = TileArt.Size;
         const int Columns = 12;
         // The most pieces one effect may draw at once (WebGL: each is a sprite), and the longest a cast may last. A
@@ -30,7 +39,7 @@ namespace Game.Client
             public float Reach;
             public float Duration;
             public float CastLife;
-            // A strike away from the caster that is no projectile (SkillFx.StrikesElsewhere): how long it shows, after the cast.
+            // A strike away from the caster that is no projectile (StrikesElsewhere): how long it shows, after the cast.
             public float StrikeLife;
             public FxContext Context;
             public PixelImage Hero;
@@ -239,7 +248,7 @@ namespace Game.Client
                 scene.CastLife = Math.Max(life, after);
                 scene.Duration = Math.Max(life, land + Math.Max(after, skill.Id == "chain_lightning" ? 0.4f : 0));
             }
-            else if (SkillFx.StrikesElsewhere(skill.Id))
+            else if (StrikesElsewhere.Contains(skill.Id))
             {
                 float after = 0;
                 none.Clear();
@@ -389,6 +398,14 @@ namespace Game.Client
                         image[x, y] = new Rgba(Math.Min(255, (int)(c.R + tint.R * k)), Math.Min(255, (int)(c.G + tint.G * k)), Math.Min(255, (int)(c.B + tint.B * k)), c.A);
                     }
                 }
+                return;
+            }
+            if (stamp.Shape == FxShape.Shake) return;
+            if (stamp.Shape == FxShape.Veil)
+            {
+                var wash = SkillFxArt.VeilColour(stamp.Ramp, stamp.Frame);
+                for (int y = 0; y < image.Height; y++)
+                    for (int x = 0; x < image.Width; x++) image.Blend(x, y, wash.WithAlpha((int)(255 * stamp.Alpha)));
                 return;
             }
             if (stamp.Shape == FxShape.Ghost)

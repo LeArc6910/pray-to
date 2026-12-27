@@ -194,7 +194,7 @@ namespace Game.Client
         }
 
         // The marks on the floor made into blows to come. Ones called off (it was thrown off balance) are dropped.
-        void TrackAntlionStrokes()
+        void TrackAntlionStrokes(Vec2 facing)
         {
             float now = Time.time;
             _antlionAims.Clear();
@@ -223,7 +223,12 @@ namespace Game.Client
                 if (_antlionStrokes.Any(s => s.Cause == hazard.Cause && Mathf.Abs(s.Lands - lands) < AntlionOneBeat)) continue;
                 var blow = AntlionArt.BlowOfBeat(attack, beat.Id);
                 bool aims = blow == AntlionPose.Snap || blow == AntlionPose.Clap || blow == AntlionPose.Flick;
-                _antlionStrokes.Add(new AntlionStroke(hazard.Cause, hazard.Beat, now, lands, blow, aims ? _antlionAims[hazard.Cause * 256 + hazard.Beat] : Vec2.Zero));
+                var way = aims ? _antlionAims[hazard.Cause * 256 + hazard.Beat] : Vec2.Zero;
+                // Marks on opposite sides have no way between them: at the one it faces the most.
+                if (aims && way.Length <= 0.3f)
+                    foreach (var other in _client.Hazards())
+                        if (other.State.Cause == hazard.Cause && other.State.Beat == hazard.Beat && (way.Length <= 0.3f || Vec2.Dot(other.State.Direction, facing) > Vec2.Dot(way, facing))) way = other.State.Direction;
+                _antlionStrokes.Add(new AntlionStroke(hazard.Cause, hazard.Beat, now, lands, blow, way));
             }
             _antlionStrokes.RemoveAll(s => now > s.Lands + 1.2f || s.Lands > now + 0.1f && !_antlionAims.ContainsKey(s.Cause * 256 + s.Beat));
             _antlionStrokes.Sort((a, b) => a.Lands.CompareTo(b.Lands));
@@ -241,11 +246,13 @@ namespace Game.Client
             && !(body.BossState == BossState.Recover && attack != null && (attack.Shape == AttackShape.Charge || attack.Chases) && since < 0.5f);
 
         // Its pose for the blows on their way, turned to the one it strikes.
-        bool AntlionStrokePose(ref int sector, ref AntlionPose pose, ref int frame)
+        bool AntlionStrokePose(ref int sector, ref AntlionPose pose, ref int frame, out bool aims)
         {
+            aims = false;
             if (!AntlionArt.StrokeFrame(_antlionStrokes, Time.time, out var struck, out int at, out var stroke)) return false;
             (pose, frame) = (struck, at);
-            if (stroke.Way.Length > 0.3f) sector = SectorOf(stroke.Way);
+            aims = stroke.Way.Length > 0.3f;
+            if (aims) sector = SectorOf(stroke.Way);
             return true;
         }
 

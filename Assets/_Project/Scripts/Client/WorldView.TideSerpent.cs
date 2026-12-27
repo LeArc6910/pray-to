@@ -75,6 +75,7 @@ namespace Game.Client
         {
             float now = Time.time;
             _serpentSeen.Clear();
+            foreach (var stroke in _serpentStrokes) (stroke.Nearest, stroke.Round) = (0.3f, 0);
             foreach (var view in _client.Hazards())
             {
                 var hazard = view.State;
@@ -93,24 +94,38 @@ namespace Game.Client
                     {
                         // The same blow going on: held until the last of it, turning with it.
                         going.Ends = Mathf.Max(going.Ends, lands);
-                        if (aims && going.Lands <= now && Mathf.Abs(lands - now) < 0.3f) going.Way = hazard.Direction;
+                        // To the mark landing now; of several landing together, the one least round from where it looks. Not
+                        // at once: the first of them is gone from the list the moment it lands.
+                        if (!aims || now < going.Lands + 0.12f) continue;
+                        float off = Mathf.Abs(lands - now), round = Vec2.Dot(going.Way, hazard.Direction);
+                        if (off > going.Nearest + 0.04f || off > going.Nearest - 0.04f && round <= going.Round) continue;
+                        (going.Nearest, going.Round, going.Aim) = (off, round, hazard.Direction);
                         continue;
                     }
                 }
                 if (_serpentStrokes.Any(s => s.Cause == hazard.Cause && Mathf.Abs(s.Lands - lands) < SerpentOneBeat)) continue;
                 _serpentStrokes.Add(new SerpentStroke(hazard.Cause, hazard.Beat, now, lands, blow, aims ? hazard.Direction : Vec2.Zero));
             }
+            foreach (var stroke in _serpentStrokes)
+            {
+                if (stroke.Aim.LengthSquared <= 0.01f) continue;
+                // Its body surging along bends round after the marks rather than snapping from one to the next.
+                var bent = stroke.Way + (stroke.Aim - stroke.Way) * (1 - Mathf.Exp(-Time.deltaTime / 0.14f));
+                stroke.Way = stroke.Blow == SerpentPose.Surge && bent.Length > 0.4f ? bent.Normalized : stroke.Aim;
+                stroke.Aim = Vec2.Zero;
+            }
             _serpentStrokes.RemoveAll(s => now > s.Ends + 1.2f || s.Lands > now + 0.1f && !_serpentSeen.Contains(s.Cause * 256 + s.Beat));
             _serpentStrokes.Sort((a, b) => a.Lands.CompareTo(b.Lands));
             if (_serpentWet.Count > 200) _serpentWet.Clear();
         }
 
-        // Its pose for the blows on their way, turned to the one it strikes.
-        bool SerpentStrokePose(ref int sector, ref SerpentPose pose, ref int frame)
+        // Its picture for the blows on their way, and the way of the one it strikes; lands: how long until it does.
+        bool SerpentStrokePose(ref Vec2 facing, ref SerpentLook look, ref float lands)
         {
-            if (!SerpentArt.StrokeFrame(_serpentStrokes, Time.time, out var struck, out int at, out var stroke)) return false;
-            (pose, frame) = (struck, at);
-            if (stroke.Way.Length > 0.3f) sector = SectorOf(stroke.Way);
+            bool drawn = SerpentArt.StrokeFrame(_serpentStrokes, Time.time, out var struck, out var stroke, out lands);
+            if (!drawn) return false;
+            look = struck;
+            if (stroke.Way.Length > 0.3f) facing = stroke.Way;
             return true;
         }
 

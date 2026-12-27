@@ -291,7 +291,7 @@
 
 **타자 효과와 움직임.** 시험은 [다음]을 한 번 눌러 다음 줄로 간다고 본다. `Playtest`가 켜지면 글 속도를 "즉시"로, 움직임을 "줄이기"로 둔다. 사진을 찍기 전에 열기 움직임이 끝나 있어야 한다.
 
-**배치 시험.** `LayoutTests`의 영역 함수(`Ui.HudArea`, `Ui.MinimapArea`, `Ui.InfoArea`, `Ui.TouchButtonArea`, `SkillBar.Area`, `Hotbar.Area`, `StoryScreen.ListArea`)에 새 고정 요소를 더한다. [메뉴] 단추, 대화 상자, 월드 위 단추 묶음이다. 7가지 크기에서 화면 안에 있고 겹치지 않는지 본다.
+**배치 시험.** `LayoutTests`의 영역 함수(`Ui.HudArea`, `Ui.MinimapArea`, `Ui.InfoArea`, `Ui.TouchButtonArea`, `SkillBar.Area`, `Hotbar.Area`, `StoryScreen.ListArea`)에 새 고정 요소를 더한다. [메뉴] 단추, 대화 상자, 월드 위 단추 묶음이다. 7가지 크기에서 화면 안에 있고 겹치지 않는지 본다. 미니맵 아래 구석에 서는 단추([던전 나가기], 균열의 [준비]·[도전]·[놓기], [시험판])는 자리를 직접 셈하지 않고 `Ui.UnderColumn`과 `Ui.BesideCell`을 쓴다(2026-12-27). 휴대폰 가로에서는 시각·장소 줄이 미니맵 왼쪽으로 가고 바로 아래에 스킬 단추가 있어서, [가방]·[메뉴] 밑에는 단추 하나만 들어가고 균열 단추는 그 줄 위 여섯 칸에 선다.
 
 **그리는 순서.** 월드 위 단추 → HUD → 열린 화면 → 설명 상자 순으로 그린다. 화면이 열려 있으면 그 아래 단추는 그리지 않는다. 획득 줄과 배너는 화면 아래에 그린다. 새 화면마다 `Controls.Block`과 스킬 입력 막기를 한 곳(화면 관리자)에서 한다.
 

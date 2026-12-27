@@ -976,7 +976,7 @@ namespace Game.Client
             var rows = new[]
             {
                 Run(SpiderPose.Walk, 0.04f).Concat(Run(SpiderPose.Walk, 0.04f)).Concat(Run(SpiderPose.Walk, 0.04f)),
-                Run(SpiderPose.Idle, 0.3f).Concat(Run(SpiderPose.Idle, 0.3f)),
+                Run(SpiderPose.Idle, 0.175f).Concat(Run(SpiderPose.Idle, 0.175f)),
                 Rest().Concat(Run(SpiderPose.Rear, 0.06f)).Concat(Blow(SpiderPose.Bite)).Concat(Rest()),
                 Rest().Concat(Run(SpiderPose.Cock, 0.075f)).Concat(Blow(SpiderPose.Stab)).Concat(Rest()),
                 Rest().Concat(Run(SpiderPose.Spin, 0.075f)).Concat(Blow(SpiderPose.Shoot)).Concat(Rest()),
@@ -997,8 +997,14 @@ namespace Game.Client
                 // The entrance (arenas.csv, 3.4 s): down its thread from the roof, the legs opening, and its threat.
                 Enumerable.Range(0, SpiderArt.FramesOf(SpiderPose.Descend))
                     .Select(f => S(SpiderPose.Descend, f, 0.074f, 1, SpiderArt.Descending(f) ? MotionCheck.Kind.Air : MotionCheck.Kind.Normal)).Concat(Rest()),
+                // Down a thread along the floor with her legs folded, and stopped (World.GlideSeconds).
+                Rest().Concat(Run(SpiderPose.Crouch, 0.05f)).Concat(Run(SpiderPose.Glide, 0.032f, kind: MotionCheck.Kind.Swing)).Concat(Run(SpiderPose.Skid, 0.045f)).Concat(Rest()),
+                // Up onto a thread from the roof, swung there and back, and let down.
+                Rest(2).Concat(Run(SpiderPose.Gather, 0.05f, 2)).Concat(Enumerable.Range(0, SpiderArt.HangFrame + 1).Select(f => S(SpiderPose.Rise, f, 0.03f, 2, MotionCheck.Kind.Air)))
+                    .Concat(new[] { 4, 3, 2, 1, 0, 0, 1, 2, 3, 4, 5, 6, 7, 8, 8, 7, 6, 5, 4 }.Select(sway => S(SpiderPose.Hang, sway * 2, 0.05f, 2, MotionCheck.Kind.Air)))
+                    .Concat(Blow(SpiderPose.Land, 2)).Concat(Rest(2)),
             };
-            MotionCheck.Write(folder, "spider", new[] { "walk", "idle", "bite", "stab", "web", "pounce", "spit", "drop", "eightlegs", "screech", "flinch", "die", "pluck", "broken", "enter" },
+            MotionCheck.Write(folder, "spider", new[] { "walk", "idle", "bite", "stab", "web", "pounce", "spit", "drop", "eightlegs", "screech", "flinch", "die", "pluck", "broken", "enter", "glide", "hang" },
                 rows.Select(r => r.ToList()).ToArray(), arena, SpiderArt.Width, SpiderArt.Height, 7);
 
             // Each pose's telling frame, turned all eight ways as WorldView turns it (five views, three of them flipped).
@@ -1052,9 +1058,11 @@ namespace Game.Client
             (KnightPose, int, float)[] Blow(KnightPose pose) =>
                 Enumerable.Range(0, KnightArt.FramesOf(pose)).Select(f => (pose, f, KnightArt.FrameSeconds(pose, f))).ToArray();
             var rest = new[] { (KnightPose.Idle, 0, 0.4f) };
+            (KnightPose, int, float)[] Again(KnightPose last, KnightPose next) =>
+                Blow(last).Take(KnightArt.StrikeFrame(last) + 4).Concat(Run(KnightPose.Haul, 0.042f, KnightArt.HaulOf(last, next), KnightArt.HaulOf(last, next) + KnightArt.HaulFrames - 1)).Concat(Blow(next)).ToArray();
             return new[]
             {
-                Run(KnightPose.Walk, 0.11f).Concat(Run(KnightPose.Walk, 0.11f)).ToArray(),
+                Run(KnightPose.Walk, 0.075f).Concat(Run(KnightPose.Walk, 0.075f)).ToArray(),
                 rest.Concat(Run(KnightPose.Raise, 0.12f)).Concat(Blow(KnightPose.Smash)).ToArray(),
                 rest.Concat(Run(KnightPose.Wind, 0.11f)).Concat(Blow(KnightPose.Sweep)).ToArray(),
                 rest.Concat(Run(KnightPose.Brace, 0.18f)).Concat(Run(KnightPose.Charge, 0.05f)).Concat(Run(KnightPose.Charge, 0.05f))
@@ -1067,10 +1075,15 @@ namespace Game.Client
                 // The entrance (arenas.csv, 4.6 s): up off its knee, two strides, the hammer brought down.
                 new[] { (KnightPose.Enter, 0, 0.6f) }.Concat(Blow(KnightPose.Enter)).Concat(rest).ToArray(),
                 Run(KnightPose.Broken, 0.06f).Take(KnightArt.BrokenFall).Concat(Run(KnightPose.Broken, 0.16f, KnightArt.BrokenFall)).Concat(Run(KnightPose.Broken, 0.16f, KnightArt.BrokenFall)).ToArray(),
+                // A row of blows (WorldView.BlackKnight.cs): out of the floor and up again each time, never by way of rest.
+                Again(KnightPose.Pound, KnightPose.Smash), Again(KnightPose.Smash, KnightPose.Pound), Again(KnightPose.Sweep, KnightPose.Sweep),
+                // Breathing, a blow felt, and his fall.
+                Run(KnightPose.Idle, 0.2f).Concat(Run(KnightPose.Flinch, 0.055f)).Concat(rest).ToArray(),
+                rest.Concat(Enumerable.Range(0, KnightArt.FallFrames).Select(f => (KnightPose.Fall, f, KnightArt.FallSeconds(f)))).Concat(new[] { (KnightPose.Fall, KnightArt.FallFrames - 1, 1f) }).ToArray(),
             };
         }
 
-        static readonly string[] KnightRows = { "walk", "smash", "sweep", "charge", "pound", "leap", "roar", "enter", "broken" };
+        static readonly string[] KnightRows = { "walk", "smash", "sweep", "charge", "pound", "leap", "roar", "enter", "broken", "pound_smash", "smash_pound", "sweep_sweep", "idle", "fall" };
 
         // The body turns with the blow as WorldView turns it (AnimateKnight.Twist).
         static BossView KnightSideView(KnightPose pose, int frame)
@@ -1170,9 +1183,11 @@ namespace Game.Client
                             bool swing = KnightArt.Swinging(step.Item1, step.Item2);
                             bool strike = step.Item2 == KnightArt.StrikeFrame(step.Item1);
                             bool leap = step.Item1 == KnightPose.Leap;
+                            // Hauled up again at once the hammer goes fast too; and falling he comes down on his knees all at once.
+                            bool haul = step.Item1 == KnightPose.Haul, fall = step.Item1 == KnightPose.Fall;
                             bool landing = lastStep.Item1 == KnightPose.Leap && step.Item1 != KnightPose.Leap;
-                            bool jump = !landing && (hand > (swing ? 16 : leap ? 16 : 7) || head > (swing ? 40 : leap ? 16 : 12)
-                                || bottom > (leap ? 16 : strike ? 6 : 4) || top > (leap ? 16 : strike ? 20 : swing ? 8 : 6));
+                            bool jump = !landing && (hand > (swing || leap || haul ? 16 : fall ? 9 : 7) || head > (swing ? 40 : haul ? 26 : leap ? 16 : fall ? 18 : 12)
+                                || bottom > (leap ? 16 : strike ? 6 : 4) || top > (leap ? 16 : strike ? 20 : fall ? 14 : swing ? 8 : 6));
                             line += $"   move hand {hand,4:0.0} head {head,4:0.0} top {top} bottom {bottom}" + (jump ? "   <<< JUMP" : "");
                             if (jump) jumps++;
                         }
@@ -1250,8 +1265,14 @@ namespace Game.Client
                 new[] { S(SamuraiPose.Seiza, 0, 0.6f) }.Concat(Run(SamuraiPose.Seiza, 0.12f)).Concat(rest),
                 // The collapse after its finisher: down on a knee, two breaths.
                 rest.Concat(Run(SamuraiPose.Broken, 0.05f)).Concat(Enumerable.Range(SamuraiArt.BrokenFall, SamuraiArt.FramesOf(SamuraiPose.Broken) - SamuraiArt.BrokenFall).Select(f => S(SamuraiPose.Broken, f, 0.15f))),
+                // The small thing it does standing, the blade going home after a cut, and its death. A bare blade turning
+                // over in the hand is a swing: the point goes fast and the body stands still. (From home back to standing the
+                // game draws the frames between, SamuraiArt.DrawJoint.)
+                rest.Concat(Run(SamuraiPose.Habit, 0.08f)).Concat(rest),
+                Enumerable.Range(0, SamuraiArt.FramesOf(SamuraiPose.Homing)).Select(f => S(SamuraiPose.Homing, f, 0.04f, MotionCheck.Kind.Swing)),
+                rest.Concat(Enumerable.Range(0, SamuraiArt.FallFrames).Select(f => S(SamuraiPose.Fall, f, SamuraiArt.FallSeconds(f), f < SamuraiArt.FallClicks ? MotionCheck.Kind.Swing : MotionCheck.Kind.Normal))),
             };
-            MotionCheck.Write(folder, "samurai", new[] { "walk", "iai", "dash", "chain", "kiri", "whirl", "rush", "kiai", "enter", "broken" }, rows.Select(r => r.ToList()).ToArray(), arena,
+            MotionCheck.Write(folder, "samurai", new[] { "walk", "iai", "dash", "chain", "kiri", "whirl", "rush", "kiai", "enter", "broken", "habit", "homing", "fall" }, rows.Select(r => r.ToList()).ToArray(), arena,
                 SamuraiArt.Width, SamuraiArt.Height, 7);
         }
 

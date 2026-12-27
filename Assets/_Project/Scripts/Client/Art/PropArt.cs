@@ -891,6 +891,37 @@ namespace Game.Client
             return Finish(body, ShadowLayer(T, 26, 9, 24, 4, 1.5f));
         }
 
+        // The shape of a signpost that a quest left (WorldView.DrawStand): not a way sign but a board with papers on it.
+        public const int NoticeShape = 99;
+
+        // A notice board: faded papers, and over them a child's drawing of a face with a big nose, white enough to be seen
+        // across a square.
+        public static PixelImage NoticeBoard()
+        {
+            var body = new PixelImage(T, 28);
+            foreach (int x in new[] { 2, 12 }) Column(body, x, 4, 2, 22, Wood);
+            Rect(body, 1, 4, 14, 14, DarkWood.Main);
+            Rect(body, 1, 17, 14, 1, DarkWood.Dark);
+            Rect(body, 1, 2, 14, 2, Wood.Light);
+            Rect(body, 1, 3, 14, 1, Wood.Shade);
+            Rgba old = Cream.Shade, paper = Rgba.Hex("#FFFDF4"), hair = Rgba.Hex("#8A4B2A"), skin = Rgba.Hex("#F6C9A0"), nose = Rgba.Hex("#E2503C");
+            Rect(body, 2, 5, 3, 4, old);
+            Rect(body, 2, 12, 3, 4, old.Scale(0.9f));
+            Rect(body, 12, 6, 2, 4, old.Scale(0.9f));
+            Rect(body, 12, 13, 2, 3, old);
+            Rect(body, 4, 5, 9, 12, paper);
+            Rect(body, 6, 7, 5, 2, hair);
+            Rect(body, 5, 8, 1, 6, hair);
+            Rect(body, 11, 8, 1, 6, hair);
+            Rect(body, 6, 9, 5, 5, skin);
+            body[7, 10] = Ink;
+            body[9, 10] = Ink;
+            Rect(body, 8, 11, 2, 2, nose);
+            Rect(body, 7, 14, 3, 1, nose);
+            body[8, 5] = Royal.Main;
+            return Finish(body, ShadowLayer(T, 28, 9, 26, 6, 1.5f));
+        }
+
         static PixelImage Bench()
         {
             var body = new PixelImage(T, 18);

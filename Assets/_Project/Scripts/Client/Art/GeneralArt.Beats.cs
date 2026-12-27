@@ -13,8 +13,9 @@ namespace Game.Client
             (Stage.Strike, 1, StampHit),
             (Stage.Rebound, 1, P(-60, lean: 3, stretch: -0.06f, stepA: 3, stepB: -2, drop: 2, banner: 1).B(-1, 8, 0.2f)),
             (Stage.Held, 2, StampHit),
-            (Stage.Haul, 3, P(-58, lean: 1, stepA: 1, stepB: -1, banner: 1).B(8, 4, 0.2f)),
-            (Stage.Return, 6, Rest));
+            (Stage.Haul, 3, OffPole),
+            (Stage.Return, 2, ToPole),
+            (Stage.Return, 4, Rest));
 
         static readonly Pose CrossTop = P(165, lean: -5, stretch: 0.07f, stepA: -2, stepB: 2).A(22, -12, -0.3f).B(16, 10, 0.6f);
         static readonly Pose AboutHit = P(2, lean: 6, stretch: -0.07f, stepA: 5, stepB: -4, drop: 1, shove: 3).A(13, 16, -0.2f).B(18, -10, -0.8f);
@@ -28,7 +29,8 @@ namespace Game.Client
 
         static Pose LiftPose(float t) => Keys(t,
             (0, Rest),
-            (0.4f, P(-60, lean: -1, stretch: 0.02f, liftA: 2, banner: 1).B(12, 2, 0.3f)),
+            (0.3f, ToPole),
+            (0.55f, OffPole),
             (1, LiftTop));
 
         static Pose CrossPose(float t) => Keys(t,
@@ -43,7 +45,7 @@ namespace Game.Client
         static readonly Pose Heaved = P(-90, lean: 6, stretch: -0.23f, stepA: 4, stepB: -4, drop: 8, shove: 2).A(5, 8, 0.45f).B(5, 8, 0.45f);
 
         static Pose BrokenPose(int f) => f < BrokenFall
-            ? Keys(f / (float)(BrokenFall - 1), (0, Rest), (0.3f, Thrown), (0.8f, Sunk), (1, Sunk))
-            : Keys((f - BrokenFall) / (float)BrokenHold, (0, Sunk), (0.45f, Heaved), (0.6f, Heaved), (1, Sunk));
+            ? Keys(f / (float)(BrokenFall - 1), (0, Rest), (0.3f, Thrown.Flies(12)), (0.8f, Sunk.Flies(16)), (1, Sunk.Flies(9)))
+            : Keys((f - BrokenFall) / (float)BrokenHold, (0, Sunk.Flies(9)), (0.45f, Heaved.Flies(6)), (0.6f, Heaved.Flies(7)), (1, Sunk.Flies(9)));
     }
 }

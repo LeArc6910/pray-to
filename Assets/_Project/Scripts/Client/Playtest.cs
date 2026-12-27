@@ -74,6 +74,9 @@ namespace Game.Client
     //   talk                      to the person of the story in reach, as their button would: JSON of the lines and the rumour
     //                             (what may be asked, [건너뛰기], the towns' people's words: talkAsks, talkSkip, townSays in the state)
     //   journey <step> [taken] [9=1,25=3]   at that step of the story, with the answers given before it
+    //   quests test|off           on the title: the tests' own side quests in the place of quests.csv (Playtest.Quests.cs)
+    //   quest <id> none|done|<stage> [taken] [<count>] [answer <n>]   that side quest there, by the way that answer takes;
+    //                             goto questspot [on]   by the spot to look at;   goto questkept   before the first thing one has left
     //   answer <n>, memory, skiptalk   (EB7) an answer of the talk by its number; the rift's memory; the talk or scene over
     //   rumors                    JSON (묶음 4c): the menu's two choices, the rumours heard, how well the way to where the story
     //                             leads and to each arena is known, and the goal list's story line
@@ -141,6 +144,7 @@ namespace Game.Client
     //                             burst (its cloud covers both and the player)
     //   timescale <x>             the game's clock at that share of real time (a short moment pictured slowly)
     //   motion reduced|normal     the menu's less-motion choice (the finisher frame with no flash, shake or drawing back, F1)
+    //   sounds made|recorded      the menu's sound kind (the boss's songs made in code turn with its phases; recorded, one plays on)
     //   scene torch               (B1b) a torch a tile west of the player and five rats eight and a half tiles east, let loose
     //   goto timber [n]           (B1b) the middle of the nth nearest dirt cave way three wide, out of the light, where rats come
     //                             out of the timbers;   director timber   the timber ambush now, where the player stands
@@ -272,6 +276,9 @@ namespace Game.Client
                     return "texts " + Texts(root);
                 case "report":
                     return "report " + Report(root);
+                case "quests" when words.Length > 1:
+                    if (root.Playing || root.Loading) return "error quests: only on the title";
+                    return UseQuests(root, words[1] == "test" ? TestQuests : null);
             }
             if (!root.Playing || !root.IsSolo || root.HostWorld == null) return $"error {words[0]}: not in a solo game";
 
@@ -388,6 +395,12 @@ namespace Game.Client
                     else if (words[1] == "ally") Settings.AllyFx = Int(words[2]);
                     else return $"no effects of '{words[1]}'";
                     return $"ok fxalpha {Settings.MyFx} {Settings.AllyFx}";
+                case "fxmeter":
+                    // fxmeter on|off: counts from now on what the players' effects cost, or stops (FxMeter, WorldView.SkillFx.cs);
+                    // the numbers so far are in the state's fxMeter.
+                    if (words[1] == "off") FxMeter.Stop();
+                    else FxMeter.Start();
+                    return $"ok fxmeter {words[1]}";
                 case "fxhold":
                     // fxhold <seconds|off>: skill effects stop at that age, for a picture of one phase (Docs/SkillEffects.md).
                     Feel.SkillFxHold = words[1] == "off" ? -1 : Float(words[1]);
@@ -501,6 +514,9 @@ namespace Game.Client
                     }
                     world.RestoreJourney(player, Int(words[1]) - 1, words.Contains("taken"), null, given, endingsSeen: player.EndingsSeen);
                     return null;
+                case "quests":
+                case "quest":
+                    return QuestCommand(root, words);
                 // The endings (EB7): answer <n> gives the answer on screen by its number from 1, memory opens the rift's memory
                 // by a portal, skiptalk ends the talk or the ending's scene as Esc does.
                 case "answer":
@@ -725,6 +741,10 @@ namespace Game.Client
                 // frame without its flash, shake and drawing back (F1).
                 case "motion":
                     Settings.ReduceMotion = words[1] == "reduced";
+                    return null;
+                // sounds made|recorded: the menu's sound kind (Settings.RecordedSounds), e.g. to follow a boss's made songs.
+                case "sounds":
+                    Settings.RecordedSounds = words[1] != "made";
                     return null;
                 // timescale <x>: the game's clock (and the host's ticks) at that share of real time, so a picture can be
                 // taken inside a short moment (the finisher's big card, F1); timescale 1 back.
@@ -1454,6 +1474,16 @@ namespace Game.Client
                     if (standing.Character == null) throw new ArgumentException($"no person '{words[2]}' in the story");
                     to = standing.At + new Vec2(0, -1);
                     break;
+                // A few steps from the spot a side quest taken sends to look at, or onto it ("goto questspot on").
+                case "questspot":
+                    to = (LookSpot(root.LocalClient) ?? throw new ArgumentException("no quest taken sends to look at a spot")) + new Vec2(0, words.Length > 2 ? -0.6f : -3);
+                    break;
+                // Before the first thing that a side quest done has left in its place.
+                case "questkept":
+                    var kept = Quests.Left(root.LocalClient.Story, player.Quests).FirstOrDefault() ?? throw new ArgumentException("no quest has left anything");
+                    var keptAt = root.LocalClient.SpotOf(kept).Value;
+                    to = Nearest(map, TileMap.Cell(keptAt.X), TileMap.Cell(keptAt.Y) - 2, (x, y) => Walkable(map, x, y)) ?? keptAt;
+                    break;
                 // Beside someone of a grown town of that kind (townsfolk.csv id, its place), one saying a word now and for two
                 // seconds yet when there is one, to see it over their head.
                 case "townsfolk":
@@ -1730,7 +1760,7 @@ namespace Game.Client
             return new Json('{').Field("given", clue.Given).Field("open", clue.Open).Field("stage", hints.StageOf(clue))
                 .Field("minutes", clue.StuckTicks / (60f * World.TicksPerSecond)).Field("think", root.ThoughtShown).Field("marked", root.MarkedPeople)
                 .Field("heard", string.Join(",", clue.Heard.Select(h => $"{h.Key}:{h.Value}")))
-                .Field("told", told == null ? "" : string.Join(" | ", hints.Lines(told))).Field("over", root.WakeLineShown).Field("signs", root.WakingSigns)
+                .Field("told", told == null ? "" : string.Join(" | ", hints.Lines(told))).Field("numbers", root.FloodNumbersShown).Field("signs", root.WakingSigns)
                 .Field("goals", string.Join(" | ", root.HudLines.Select(l => l.Replace('\n', ' '))))
                 .Close('}');
         }
@@ -3162,6 +3192,13 @@ namespace Game.Client
         static RawJson Rect(Rect rect) =>
             new Json('[').Item(rect.x).Item(rect.y).Item(rect.width).Item(rect.height).Raw(']');
 
+        static RawJson Rects(IEnumerable<Rect> rects)
+        {
+            var list = new Json('[');
+            foreach (var rect in rects) list.Item(Rect(rect));
+            return list.Raw(']');
+        }
+
         static RawJson Strings(IEnumerable<string> lines)
         {
             var list = new Json('[');
@@ -3197,6 +3234,8 @@ namespace Game.Client
                 list.Item(new Json('{').Field("label", "roll").Field("rect", Rect(OnScreen(SkillBar.RollArea(skills)))).Field("enabled", true).Field("shown", true).Raw('}'));
                 list.Item(new Json('{').Field("label", "swap").Field("rect", Rect(OnScreen(SkillBar.WeaponArea(skills)))).Field("enabled", true).Field("shown", true).Raw('}'));
                 list.Item(new Json('{').Field("label", "art").Field("rect", Rect(OnScreen(SkillBar.ArtArea(skills)))).Field("enabled", true).Field("shown", true).Raw('}'));
+                if (SkillBar.UltimateShown)
+                    list.Item(new Json('{').Field("label", "ultimate").Field("rect", Rect(OnScreen(SkillBar.UltimateArea(skills)))).Field("enabled", true).Field("shown", true).Raw('}'));
                 for (int slot = 0; slot < Hotbar.Slots; slot++)
                 {
                     list.Item(new Json('{').Field("label", $"quick {slot}").Field("rect", Rect(OnScreen(Hotbar.Area(slot, skills)))).Field("enabled", true).Field("shown", true).Raw('}'));
@@ -3403,6 +3442,9 @@ namespace Game.Client
             // What may be asked under its last line ("*" before one asked already), whether [건너뛰기] is there, what the
             // towns' people nearby say over their heads, whether the journal reads a step passed over again (2026-12-26).
             json.Field("talkAsks", root.AsksShown);
+            // Their side quests above those ("! name" to hand in, "곁이야기: name" new, "name (하는 중)"), and the one spoken of ("look", or its stage).
+            json.Field("talkErrands", root.ErrandsShown);
+            json.Field("questShown", root.QuestShown);
             json.Field("talkSkip", root.SkipShown);
             json.Field("townSays", root.View?.TownSaysShown ?? "");
             json.Field("rereading", root.Rereading);
@@ -3437,7 +3479,9 @@ namespace Game.Client
                 // U7: the HUD box, the buffs' row, the fallen card, the banner's strip, the hub's panel (when open), how
                 // strong the low-health red is at the screen's edges, and whether the goal list was folded by hand.
                 .Field("hud", Rect(Ui.HudArea)).Field("buffs", Rect(GameRoot.BuffsShown)).Field("death", Rect(GameRoot.DeathShown))
-                .Field("banner", Rect(WorldView.BannerShown)).Field("infoLines", Rect(GameRoot.InfoShown)).Field("hub", Rect(root.HubOpen ? ScreenStack.HubLayout().Panel : default))
+                .Field("banner", Rect(WorldView.BannerShown))// The buttons over the world, and a dungeon's name card: no alert goes under them (2026-12-27).
+                .Field("worldButtons", Rects(Ui.WorldShown)).Field("pressable", Rects(Ui.Presses)).Field("dungeonCard", Rect(root.View?.DungeonCardRect ?? default))
+                .Field("infoLines", Rect(GameRoot.InfoShown)).Field("hub", Rect(root.HubOpen ? ScreenStack.HubLayout().Panel : default))
                 .Field("lowHealth", UiMotion.LowHealthGlow(GameRoot.LowHealthShare)).Field("foldedByHand", GameRoot.TrackerFoldedByHand).Raw('}'));
             var world = root.HostWorld;
             var player = root.HostPlayer;
@@ -3457,6 +3501,8 @@ namespace Game.Client
                 json.Field("storyEnd", (world.Story?.Steps.Count ?? 0) + 1);
                 json.Field("sides", string.Join(",", player.SideSteps.Select(side => $"{side.Key}:{side.Value + 1}{(player.SideTaken.Contains(side.Key) ? "*" : "")}")
                     .Concat(player.SideTaken.Where(chain => !player.SideSteps.ContainsKey(chain)).Select(chain => $"{chain}:{(world.Story?.Chain(chain)?.First.Index ?? 0) + 1}*"))));
+                json.Field("quests", QuestsOf(world, player));
+                json.Field("questsKept", root.View == null ? 0 : root.View.KeptThings);
                 json.Field("place", world.PlaceAt(player.Position)?.Definition.Id ?? "");
                 json.Field("places", world.Places.Count);
                 // Where the first place's people are now: "chief:12.5,30.5;mina:...".
@@ -3674,6 +3720,8 @@ namespace Game.Client
                 json.Field("recordedSets", Recordings.SetCount);
                 // The recorded music (2026-11-26): the loop playing now, music_<place> when it is a recording.
                 json.Field("musicClip", Music.ClipNow);
+                // Whether it is left alone (a boss's finisher, 2026-12-27): clips begun so far, how far into its loop of how long, how loud.
+                json.Field("musicTurns", Music.Turns).Field("musicPlace", Music.PlaceNow).Field("musicLength", Music.LengthNow).Field("musicVolume", Music.VolumeNow);
                 // How loud it is meant to be against the menu's setting, and the effects under a boss's song (2026-11-28).
                 json.Field("musicTarget", Music.TargetNow).Field("musicSetting", Settings.MusicVolume / (float)Settings.MaxVolume).Field("effectsDuck", Sounds.Duck);
                 // Timber walls round the player (a shop's, 2026-11-11, WorldGenerator.CarveShops).
@@ -3701,13 +3749,13 @@ namespace Game.Client
                 // BE5: the felled bosses' empty places (id:away|calling) and whether [부르기] is in reach.
                 json.Field("callSpots", string.Join(" ", world.CallSpots.Select(s => $"{s.Definition.Id}:{(s.Calling ? "calling" : "away")}")));
                 json.Field("callNear", root.LocalClient?.AltarNear() is EntityView calledNear && calledNear.BossAway);
-                // Its gimmick (BE2): the step it is on, how much of it is done, its things standing and lit, the order
-                // shown over them on this screen, and whether a lamp's [켜기] is in reach.
+                // Its gimmick (BE2): the step it is on, how much of it is done, its things standing and lit, the
+                // numbers drawn over a boss's things on this screen (none over a gimmick's), and whether a lamp's [켜기] is in reach.
                 json.Field("gimmickStep", nearBoss == null || World.StepNow(nearBoss) == null ? -1 : nearBoss.GimmickStep);
                 json.Field("gimmickDone", nearBoss?.GimmickDone ?? 0);
                 json.Field("gimmickThings", nearBoss == null ? 0 : world.Props.Count(p => p.Owner == nearBoss.Id && p.Wakes));
                 json.Field("gimmickLit", nearBoss == null ? 0 : world.Props.Count(p => p.Owner == nearBoss.Id && p.Wakes && p.Lit));
-                json.Field("gimmickOrderShown", root.LocalClient?.Props().Count(p => p.Order > 0) ?? 0);
+                json.Field("floodNumbers", root.FloodNumbersShown);
                 json.Field("lampNear", root.LocalClient?.LampNear() != null);
                 // The lair the player is in, if a boss's (A4).
                 json.Field("lair", root.LocalClient?.DungeonHere?.Gate.Lair?.Id);
@@ -3784,6 +3832,11 @@ namespace Game.Client
                 // Skill effects running and the pieces they draw (WorldView.SkillFx).
                 json.Field("skillFx", root.SkillFxAlive);
                 json.Field("skillFxPieces", root.SkillFxPieces);
+                // What the effects have cost since fxmeter was turned on: frames and their length, laying the pieces out
+                // (milliseconds in all and the worst frame's), the most pieces at once, pieces drawn for the first time.
+                json.Field("fxMeter", new RawJson(new Json('{').Field("on", FxMeter.On).Field("frames", FxMeter.Frames).Field("seconds", FxMeter.Seconds)
+                    .Field("worstFrame", FxMeter.WorstFrame * 1000).Field("hitches", FxMeter.Hitches).Field("lay", FxMeter.LayMs).Field("worstLay", FxMeter.WorstLayMs)
+                    .Field("pieces", FxMeter.MostPieces).Field("alive", FxMeter.MostAlive).Field("drawn", FxMeter.Drawn).Field("draw", FxMeter.DrawMs).Close('}')));
                 // Lights the effects' own pieces put on the light map (FxShape.Light: three an effect, twelve in all).
                 json.Field("skillFxLights", root.SkillFxLights);
                 // Projectiles drawn in their skill's own look (not the plain orb or arrow).
@@ -3816,7 +3869,7 @@ namespace Game.Client
                 json.Field("finisher", GameRoot.FinisherName ?? "");
                 json.Field("finisherShown", GameRoot.FinisherShown.width > 0);
                 // The shared finisher frame (F1): the card (big, shrink, band), its width and middle in points, the
-                // beat (gather, release, after), the dark, the view drawn back, the music, and the long scars.
+                // beat (gather, release, after), the dark, the view drawn back, and the long scars.
                 json.Field("finisherCard", GameRoot.FinisherCard);
                 json.Field("finisherCardWidth", GameRoot.FinisherShown.width);
                 json.Field("finisherCardMiddle", GameRoot.FinisherShown.center.y);
@@ -3827,7 +3880,6 @@ namespace Game.Client
                 // A finisher's own place (WorldView.Ultimate.cs): whose it is, how much of it is there (0 to 1), and whether its name is written over the picture.
                 json.Field("scene", root.View?.SceneName ?? "").Field("sceneShown", root.View?.SceneShown ?? 0).Field("nameWritten", root.View?.NameShown ?? false);
                 json.Field("viewScale", root.ViewScale);
-                json.Field("musicLowered", root.MusicLowered);
                 json.Field("finisherReleases", root.FinisherReleases);
                 json.Field("finisherScars", root.FinisherScars);
                 // A boss's own finisher effects (F2): frames drawn gathering, gone off, laid after, and the most pieces and
@@ -4168,6 +4220,9 @@ namespace Game.Client
                 json.Field("guardedNumbers", root.GuardedNumbersShown);
                 json.Field("poisoned", player.Afflictions.Poisoned);
                 json.Field("renderTrace", root.RenderTrace);
+                // The bosses' motions (Docs/BossMotion.md): the picture each boss is in now, and the falls of their own under way.
+                json.Field("bossMotion", root.BossMotionShown);
+                json.Field("bossFalls", root.BossFallsShown);
                 json.Field("loot", world.GroundLoot.Count(l => Vec2.Distance(l.Position, player.Position) < 6));
                 json.Field("lootAll", world.GroundLoot.Count);
                 // The nearest copper vein within 16 tiles, as the minimap marks it (MapView.Sense).

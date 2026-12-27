@@ -209,8 +209,6 @@ namespace Game.Client
             _twinTreads[body.EntityId] = tread;
         }
 
-        int StridesOf(Body body) => _twinTreads.TryGetValue(body.EntityId, out var tread) ? tread.Steps : 0;
-
         void Tread(Vector3 at, bool ember, int variant, float loud)
         {
             const float lasts = 2.4f;

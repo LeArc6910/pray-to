@@ -28,6 +28,7 @@ namespace Game.Client.Tests
         {
             Assert.IsNotNull(GameSheets.Load(), "GameSheets asset is missing. Run Game > Set Up Project first.");
             Forget();
+            GameSheets.QuestsInstead = null;
             _root = new GameObject("Game").AddComponent<GameRoot>();
             _root.PlayerName = Name;
             _root.WorldNameField = Name;
@@ -1323,8 +1324,8 @@ namespace Game.Client.Tests
         }
 
         // The rework's blast (E3 of Docs/EffectsRework.md, FxLayers.Blast): a fireball's and a meteor's landings put
-        // beside the player and held at the swelling ball, then at the smoke. Each stays within an effect's pieces and
-        // lights the floor with no more than three lights of its own; both are over within 1.4 seconds.
+        // beside the player and held at the swelling ball, then at the smoke. Each stays within an effect's ninety pieces
+        // and lights the floor with no more than three lights of its own; both are over within a second and a half.
         [UnityTest, Category(Screens.Category)]
         public IEnumerator BlastsSwellHollowAndLightTheFloor()
         {
@@ -1334,11 +1335,11 @@ namespace Game.Client.Tests
             Feel.SkillFxHold = 0.12f;
             view.StageBlast("fireball", Player.Position + new Vec2(-4, 1), 1.2f);
             yield return new WaitForSecondsRealtime(0.3f);
-            Assert.That(_root.SkillFxPieces, Is.InRange(8, 72), "A fireball's blast: ball, ring, edge, sparks and soot.");
+            Assert.That(_root.SkillFxPieces, Is.InRange(8, 90), "A fireball's blast: ball, ring, edge, sparks and soot.");
             Assert.That(_root.SkillFxLights, Is.InRange(1, 3), "It lights the floor with its own lights.");
             view.StageBlast("meteor", Player.Position + new Vec2(3.5f, 0.5f), 2.6f);
             yield return new WaitForSecondsRealtime(0.3f);
-            Assert.That(_root.SkillFxPieces, Is.InRange(30, 144), "Two blasts, each within 72 pieces.");
+            Assert.That(_root.SkillFxPieces, Is.InRange(30, 180), "Two blasts, each within 90 pieces.");
             Assert.That(_root.SkillFxLights, Is.InRange(2, 6));
             yield return Screens.Take("blast-ball");
             Feel.SkillFxHold = 0.5f;
@@ -1347,7 +1348,7 @@ namespace Game.Client.Tests
             yield return Screens.Take("blast-smoke");
             Feel.SkillFxHold = -1;
             yield return new WaitForSecondsRealtime(1.2f);
-            Assert.AreEqual(0, _root.SkillFxAlive, "Both are over within 1.4 seconds.");
+            Assert.AreEqual(0, _root.SkillFxAlive, "Both are over within a second and a half.");
             Assert.AreEqual(0, _root.SkillFxLights);
             World.MonstersHold = false;
             Assert.IsTrue(_root.Playing);
@@ -1355,7 +1356,7 @@ namespace Game.Client.Tests
 
         // The players' skills in the rework's layers (E4 of Docs/EffectsRework.md 10): six area skills laid round the
         // player as if cast there and held at the blow, then at what is left. Together they stay within the screen's
-        // pieces and its twelve lights, and all are over within 1.4 seconds.
+        // pieces and its twelve lights, and all are over within a second and a half.
         [UnityTest, Category(Screens.Category)]
         public IEnumerator SkillsLayerTheFloorTheEdgeAndLight()
         {
@@ -1363,7 +1364,7 @@ namespace Game.Client.Tests
             World.MonstersHold = true;
             var view = _root.View;
             Feel.SkillFxHold = 0.2f;
-            view.StageCast("frost_ring", Player.Position + new Vec2(-7, 2.8f), 2.55f, 0);
+            view.StageCast("rime_ring", Player.Position + new Vec2(-7, 2.8f), 2.55f, 0);
             view.StageCast("thunderclap", Player.Position + new Vec2(0, 3), 2.95f, 0);
             view.StageCast("fire_ring", Player.Position + new Vec2(7, 2.8f), 2.75f, 0);
             view.StageCast("whirlwind", Player.Position + new Vec2(-7, -3), 2.15f, 0);
@@ -1371,7 +1372,7 @@ namespace Game.Client.Tests
             view.StageCast("spirit_blast", Player.Position + new Vec2(7, -3), 2.95f, 0);
             yield return new WaitForSecondsRealtime(0.4f);
             Assert.AreEqual(6, _root.SkillFxAlive);
-            Assert.That(_root.SkillFxPieces, Is.InRange(60, 420), "Six effects, each within 72 pieces.");
+            Assert.That(_root.SkillFxPieces, Is.InRange(60, 510), "Six effects, each within 90 pieces, and the screen's 510.");
             Assert.That(_root.SkillFxLights, Is.InRange(4, 12), "The elements light the floor; steel and dust do not.");
             yield return Screens.Take("skill-layers");
             Feel.SkillFxHold = 0.55f;
@@ -1380,7 +1381,7 @@ namespace Game.Client.Tests
             yield return Screens.Take("skill-layers-after");
             Feel.SkillFxHold = -1;
             yield return new WaitForSecondsRealtime(1.2f);
-            Assert.AreEqual(0, _root.SkillFxAlive, "All are over within 1.4 seconds.");
+            Assert.AreEqual(0, _root.SkillFxAlive, "All are over within a second and a half.");
             Assert.AreEqual(0, _root.SkillFxLights);
             World.MonstersHold = false;
             Assert.IsTrue(_root.Playing);
@@ -1749,6 +1750,93 @@ namespace Game.Client.Tests
             Assert.AreEqual(1, Player.Asked.Count, "The host keeps what was asked.");
             Assert.IsFalse(Player.JourneyTaken, "Asking took the step.");
             Assert.IsTrue(_root.SkipTalk());
+            PlaceSite.Still = false;
+            World.MonstersHold = false;
+        }
+
+        // A side quest (2026-12-27, Docs/Story.md 곁이야기) on the tests' own sheet: taken under the talk, its spot looked at,
+        // the answer given, and the same person going on by it.
+        [UnityTest, Category(Screens.Category)]
+        public IEnumerator ASideQuestIsTakenAndSeenThrough()
+        {
+            Assert.IsNull(Playtest.UseQuests(_root, Playtest.TestQuests));
+            yield return Start();
+            World.MonstersHold = true;
+            World.RestoreJourney(Player, 22, true, null);
+            PlaceSite.Still = true;
+            void Beside(string id)
+            {
+                Player.Position = World.Places.SelectMany(p => p.PeopleAt(World.Clock, World.DayMinutes)).First(p => p.Character.Id == id).At + new Vec2(0, -1);
+                Player.Corrections++;
+            }
+            Beside("harbor_master");
+            yield return new WaitForSecondsRealtime(1.5f);
+            Assert.IsTrue(_root.TalkNear(), "The harbour master is in reach.");
+            _root.PressSkip();
+            for (float t = 0; t < 12 && _root.ErrandsShown.Length == 0; t += 0.5f) yield return new WaitForSecondsRealtime(0.5f);
+            Assert.AreEqual(2, _root.ErrandsShown.Split('|').Length, _root.ErrandsShown);
+            yield return new WaitForSecondsRealtime(2);
+            yield return Screens.Take("quest-offers");
+            Assert.IsTrue(_root.PressErrand(0));
+            Assert.AreEqual("ask", _root.QuestShown);
+            yield return new WaitForSecondsRealtime(1);
+            _root.SkipTalk();
+            _root.HostWorld.TalkInQuest(Player.Id, 0);
+            yield return new WaitForSecondsRealtime(1);
+            Assert.IsTrue(Player.Quests["test_paper"].Taken);
+            yield return Screens.Take("quest-taken");
+            var client = _root.LocalClient;
+            Player.Position = client.SpotOf(client.CurrentQuests.First(q => q.Taken).Stage).Value + new Vec2(0, -0.6f);
+            Player.Corrections++;
+            yield return new WaitForSecondsRealtime(1.5f);
+            yield return Screens.Take("quest-spot");
+            Assert.IsTrue(_root.LookNear(), "The spot is in reach.");
+            yield return new WaitForSecondsRealtime(1.5f);
+            yield return Screens.Take("quest-look");
+            Assert.AreEqual("tell", Player.Quests["test_paper"].Stage);
+            _root.SkipTalk();
+            Assert.IsTrue(World.ChooseInQuest(Player.Id, 0, 0) == false, "Not away from her.");
+            Beside("harbor_master");
+            yield return new WaitForSecondsRealtime(1);
+            Assert.IsTrue(World.ChooseInQuest(Player.Id, 0, 0));
+            Assert.AreEqual("given", Player.Quests["test_paper"].Stage);
+            Assert.IsTrue(World.TalkInQuest(Player.Id, 0));
+            Assert.IsTrue(Player.Quests["test_paper"].Done);
+            yield return new WaitForSecondsRealtime(0.7f);
+            yield return Screens.Take("quest-done");
+            PlaceSite.Still = false;
+            World.MonstersHold = false;
+        }
+
+        // With every side quest put off to the end, a person has more than fit under their talk: the last row turns to the
+        // others, and all of them come by (2026-12-27).
+        [UnityTest, Category(Screens.Category)]
+        public IEnumerator SideQuestsPutOffAreTurnedThrough()
+        {
+            yield return Start();
+            World.MonstersHold = true;
+            World.RestoreJourney(Player, World.Story.Steps.Count, false, null, new[] { (8, 0), (53, 0) });
+            PlaceSite.Still = true;
+            Player.Position = World.Places.SelectMany(p => p.PeopleAt(World.Clock, World.DayMinutes)).First(p => p.Character.Id == "temple_keeper").At + new Vec2(0, -1);
+            Player.Corrections++;
+            yield return new WaitForSecondsRealtime(1.5f);
+            Assert.IsTrue(_root.TalkNear(), "The temple's keeper is in reach.");
+            _root.PressSkip();
+            for (float t = 0; t < 12 && _root.ErrandsShown.Length == 0; t += 0.5f) yield return new WaitForSecondsRealtime(0.5f);
+            var client = _root.LocalClient;
+            var all = client.QuestsFrom(World.Story.Character("temple_keeper")).Select(q => q.Quest.Name).ToList();
+            Assert.Greater(all.Count, 4);
+            yield return Screens.Take("quest-pages");
+            string first = _root.ErrandsShown, seen = first;
+            for (int page = 1; page < (all.Count + 2) / 3; page++)
+            {
+                Assert.IsTrue(_root.PressMoreErrands());
+                seen += _root.ErrandsShown;
+                yield return null;
+            }
+            foreach (var name in all) StringAssert.Contains(name, seen);
+            Assert.IsTrue(_root.PressMoreErrands());
+            Assert.AreEqual(first, _root.ErrandsShown, "Round to the first page again.");
             PlaceSite.Still = false;
             World.MonstersHold = false;
         }

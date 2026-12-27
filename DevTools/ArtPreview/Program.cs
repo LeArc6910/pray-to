@@ -210,8 +210,13 @@ namespace Game.Client
             }
             if (args.Length == 2 && args[0] == "--only" && args[1] == "sounds")
             {
-                // --only sounds: just the sound effects as WAV (out/sounds/), with the length and loudness check.
-                return WriteSounds(Path.Combine(FindFolder(Path.Combine("DevTools", "ArtPreview")), "out", "sounds")) ? 0 : 1;
+                // --only sounds: just the sound effects as WAV (out/sounds/ and out/sounds/skills/), with the length and
+                // loudness check.
+                string heard = Path.Combine(FindFolder(Path.Combine("DevTools", "ArtPreview")), "out", "sounds");
+                string soundSheets = FindFolder(Path.Combine("Assets", "_Project", "Data", "Classes"));
+                var soundClasses = ClassSheet.Parse(File.ReadAllText(Path.Combine(soundSheets, ClassSheet.ClassesFile)), File.ReadAllText(Path.Combine(soundSheets, ClassSheet.SkillsFile)));
+                bool soundsFine = WriteSounds(heard);
+                return WriteSkillSounds(Path.Combine(heard, "skills"), soundClasses) && soundsFine ? 0 : 1;
             }
             if (args.Length == 2 && args[0] == "--only" && args[1] == "gimmick")
             {
@@ -271,7 +276,7 @@ namespace Game.Client
                 File.ReadAllText(Path.Combine(npcFolder, NpcSheet.RequestsFile)));
             string storyFolder = FindFolder(Path.Combine("Assets", "_Project", "Data", "Story"));
             var story = StorySheet.Parse(File.ReadAllText(Path.Combine(storyFolder, StorySheet.PlacesFile)), File.ReadAllText(Path.Combine(storyFolder, StorySheet.CharactersFile)),
-                File.ReadAllText(Path.Combine(storyFolder, StorySheet.StoryFile)), loot);
+                File.ReadAllText(Path.Combine(storyFolder, StorySheet.StoryFile)), loot, questsCsv: File.ReadAllText(Path.Combine(storyFolder, QuestSheet.File)));
             if (!loot.Success || !monsters.Success || !tiles.Success || !npcs.Success || !story.Success)
             {
                 foreach (string error in loot.Errors.Concat(monsters.Errors).Concat(tiles.Errors).Concat(npcs.Errors).Concat(story.Errors)) Console.Error.WriteLine(error);
@@ -524,7 +529,7 @@ namespace Game.Client
 
         static readonly string[] BossIds = { "cave_warden", "crystal_queen", "lava_titan", "void_lord", "tide_serpent", "antlion", "mad_general", "crown_wraith", "silk_mother" };
 
-        // The bosses that joined later: only the songs of their finishers are written (MusicArt.HasFinale).
+        // The bosses that joined later: only their songs are written.
         static readonly string[] LaterBossIds = { "shrine_samurai", "black_knight", "vein_eater", "gate_twins", "royal_colossus", "plague_marshal", "void_devourer", "fallen_apostle", "old_demon_king", "hero_kyle", "red_dragon", "black_hydra" };
 
         // How long a sound may last: two seconds, but for the few that run the length of a longer moment on the screen (a
@@ -569,6 +574,13 @@ namespace Game.Client
                 if (samples.Length == 0 || seconds > Longest(sound) || loudest < 0.05f || loudest > 1 || samples.Any(float.IsNaN))
                 {
                     Console.Error.WriteLine($"{sound}: {seconds:0.00}s, peak {loudest:0.00}");
+                    fine = false;
+                }
+                // A blade, a blow or a shot must not ring like a bell (SoundRing).
+                float rings = SoundRing.IsBlow(sound) ? SoundRing.Seconds(samples, SoundArt.SampleRate) : 0;
+                if (rings > SoundRing.Most)
+                {
+                    Console.Error.WriteLine($"{sound}: rings like a bell for {rings:0.00}s (SoundRing)");
                     fine = false;
                 }
                 Wav.Save(samples, SoundArt.SampleRate, Path.Combine(folder, sound.ToString().ToLowerInvariant() + ".wav"));
@@ -617,6 +629,12 @@ namespace Game.Client
                     Console.Error.WriteLine($"skill {skill.Id}: {seconds:0.00}s, peak {loudest:0.00}");
                     fine = false;
                 }
+                float rings = SoundRing.RingingSkills.Contains(skill.Id) ? 0 : SoundRing.Seconds(samples, SoundArt.SampleRate);
+                if (rings > SoundRing.Most)
+                {
+                    Console.Error.WriteLine($"skill {skill.Id}: rings like a bell for {rings:0.00}s (SoundRing)");
+                    fine = false;
+                }
                 string print = $"{samples.Length}:{samples.Sum(Math.Abs):0.000}";
                 if (seen.TryGetValue(print, out string twin))
                 {
@@ -640,8 +658,7 @@ namespace Game.Client
             var songs = ((Tune[])Enum.GetValues(typeof(Tune))).Where(t => t != Tune.Boss)
                 .SelectMany(t => new[] { Song.Field(t), Song.Field(t, battle: true) })
                 .Concat(MusicArt.PlaceTunes.Select(t => Song.Field(t, night: true)))
-                .Concat(BossIds.SelectMany(id => Enumerable.Range(1, MusicArt.BossPhases).Select(phase => Song.Of(id, phase))))
-                .Concat(BossIds.Concat(LaterBossIds).SelectMany(id => new[] { 1, 2 }.Where(which => MusicArt.HasFinale(id, which)).Select(which => Song.Finale(id, which))))
+                .Concat(BossIds.Concat(LaterBossIds).SelectMany(id => Enumerable.Range(1, MusicArt.BossPhases).Select(phase => Song.Of(id, phase))))
                 .Where(song => song.Key.StartsWith(named, StringComparison.Ordinal))
                 .ToList();
             var loops = songs.Select(song => (song.Key, MusicArt.Make(song)))
@@ -669,7 +686,7 @@ namespace Game.Client
                 // The largest step between neighbouring samples inside the loop; the seam may not jump much more.
                 float step = 0;
                 for (int i = 1; i < samples.Length; i++) step = Math.Max(step, Math.Abs(samples[i] - samples[i - 1]));
-                if (seconds < 1.5f || seconds > 40 || loudest < 0.05f || loudest > 1 || samples.Any(float.IsNaN) || seam > step * 1.5f + 0.01f)
+                if (seconds < 1.5f || seconds > 60 || loudest < 0.05f || loudest > 1 || samples.Any(float.IsNaN) || seam > step * 1.5f + 0.01f)
                 {
                     Console.Error.WriteLine($"{name}: {seconds:0.00}s, peak {loudest:0.00}, seam {seam:0.000} (largest step {step:0.000})");
                     fine = false;

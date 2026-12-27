@@ -404,7 +404,7 @@ namespace Game.Core
         }
 
         // "have:stone:10", "have:copper_helmet", "place:Workbench", "plant" or "reach:60".
-        static GoalCondition Condition(string text, LootData loot)
+        internal static GoalCondition Condition(string text, LootData loot)
         {
             string[] parts = text.Split(':');
             switch (parts[0])

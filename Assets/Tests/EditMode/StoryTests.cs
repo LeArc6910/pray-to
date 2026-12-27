@@ -762,7 +762,8 @@ namespace Game.Core.Tests
             Assert.IsTrue(none.All(l => l.When == null), "no answer yet: only the lines for everyone");
             Assert.IsTrue(told.Any(l => l.Text.Contains("근위대")) && !told.Any(l => l.Text.Contains("우리끼리")));
             Assert.IsTrue(kept.Any(l => l.Text.Contains("우리끼리")) && !kept.Any(l => l.Text.Contains("근위대")));
-            Assert.AreEqual(none.Count + 1, told.Count);
+            // The lines for everyone stay as they are, with those of the answer among them.
+            foreach (var heard in new[] { told, kept }) CollectionAssert.AreEqual(none.Select(l => l.Text), heard.Where(l => l.When == null).Select(l => l.Text));
 
             var hero = story.Character("hero");
             var said = Enumerable.Range(0, 12).Select(day => hero.LineFor(day)).ToList();

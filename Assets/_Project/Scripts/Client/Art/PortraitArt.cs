@@ -30,7 +30,7 @@ namespace Game.Client
             ("chief", "elder", "#8A6A4A"), ("mina", "villager", "#C85A6A"), ("queen", "queen", "#E8C860"), ("captain", "guard", "#5A7AB8"),
             ("hero", "hero", "#4A7AD8"), ("lu", "girl", "#B84AC8"), ("demon_elder", "demon", "#6A3A8A"), ("demon_watch", "demon", "#8A3A3A"),
             ("harbor_master", "villager", "#3A7AA8"), ("fisher_ida", "girl", "#5AA88A"), ("foreman", "elder", "#A8743A"), ("miner", "villager", "#7A6A5A"),
-            ("temple_keeper", "elder", "#8A9AC8"),
+            ("temple_keeper", "elder", "#8A9AC8"), ("lamp_son", "demon", "#C87A3A"),
             ("merchant", "merchant", "#9A5AC8"), ("blacksmith", "blacksmith", "#C86A3A"), ("fisher", "fisher", "#3E8CC8"), ("alchemist", "alchemist", "#9A5CD8"),
             ("royal_trader", "villager", "#E8B848"), ("demon_trader", "demon", "#7A3A9A"), ("ore_trader", "elder", "#B8743A"), ("wanderer", "wanderer", "#2EA89A"),
         };
@@ -925,7 +925,7 @@ namespace Game.Client
         {
             bool elder = id == "demon_elder";
             bool trader = id == "demon_trader";
-            bool watch = !elder && !trader;
+            bool lamp = id == "lamp_son", watch = !elder && !trader && !lamp;
             f.Main = skin.Main;
             f.Shade = skin.Shade;
             f.Deep = skin.Dark;
@@ -984,6 +984,13 @@ namespace Game.Client
                 g.Dot(right - wide + 1, y, White);
                 if (i % 3 == 2) g.Row(y, right - wide + 1, right, GreyDeep);
             }
+            if (lamp)
+            {
+                // Soot on the horn he leans over the lamp, from the tip down.
+                for (int y = 7; y <= 10; y++)
+                    for (int x = 0; x <= 14; x++)
+                        if (g.At(x, y).A > 0) g.Dot(x, y, y < 9 || (x + y) % 2 == 0 ? IronShade : GreyDeep);
+            }
             Head(g, f, ears: false);
             // Pointed ears.
             foreach (bool rightSide in new[] { false, true })
@@ -1014,6 +1021,12 @@ namespace Game.Client
                 {
                     if (y < 21 || y > 24) g.Dot(13 + (y > 21 ? 1 : 0), y, skin.Light);
                 }
+            }
+            if (lamp)
+            {
+                // A smudge of it wiped across the cheek.
+                g.Row(27, 12, 14, f.Deep);
+                g.Row(28, 13, 15, f.Shade);
             }
             if (trader)
             {

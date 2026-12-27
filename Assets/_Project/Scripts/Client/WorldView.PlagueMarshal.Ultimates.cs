@@ -71,7 +71,6 @@ namespace Game.Client
             }
 
             public override Color Edge => new Color(0.74f, 0.86f, 0.3f);
-            public override int Song => 1;
             public override bool Last(BossBeat beat) => beat.Id == "bloom";
             public override bool Own(BossBeat beat) => beat.Id == "bloom";
 
@@ -247,7 +246,6 @@ namespace Game.Client
             }
 
             public override Color Edge => new Color(0.95f, 0.42f, 0.16f);
-            public override int Song => 2;
             public override bool Last(BossBeat beat) => beat.Id == "boil3";
             public override bool Own(BossBeat beat) => Boils(beat);
             public static bool Boils(BossBeat beat) => beat?.Id != null && beat.Id.StartsWith("boil");
