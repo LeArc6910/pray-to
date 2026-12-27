@@ -1508,7 +1508,11 @@ $PY $B state void_devourer                     # 어디까지 됐는지
 
 **결과** (제 가지의 이 자리에 적는다. 합격한 동작과 횟수, 모자란 점, 걸린 시간, `--cell`, 오류)
 
-- [ ] 별 고래 7개: `enter` `walk` `star_passage` `star_scatter` `tail_lash` `isle_crash` `world_swallow`
+- [x] 별 고래 7개: `enter` `walk` `star_passage` `star_scatter` `tail_lash` `isle_crash` `world_swallow`
+  - 결과(2026-12-28 로컬, 가지 `motion/local-void_devourer`): **7개 모두 합격**(`--cell` 그대로, 816×816). 시도 10번: `enter` 1(213초), `walk` 2(141·129초), `star_passage` 1(227초), `star_scatter` 2(92·54초), `tail_lash` 2(259·251초), `isle_crash` 1(261초), `world_swallow` 1(309초, 4토막 113장)
+  - 떨어뜨린 까닭: `walk` 1번은 화면 끝에 닿음. `star_scatter`·`tail_lash` 1번은 배·이빨의 밝은 점이 기준을 벗어남(입을 너무 크게 벌림)
+  - 아쉬운 점: `isle_crash`는 원본에 배로 떨어진 자세가 없어 화면 끝 점이 11(기준 12 이하로 빠듯)까지 닿는다. `tail_lash`·`world_swallow`는 중간에 입을 벌리는 장이 끼는데 원본엔 없는 모습이지만 숫자·눈 점검 모두 통과했다
+  - 커밋·푸시함(`c11e1aa2`)
 - [ ] 붉은 별의 용 7개: `hurt` `dragon_tail` `star_draw` `dragon_dive` `star_chain` `dragon_heart` `red_nova`
 - [ ] 검은 히드라 7개: `hurt` `hydra_jets` `hydra_sweep` `hydra_dive` `hydra_rope` `hydra_quarrel` `black_pillar`
 
