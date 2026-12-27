@@ -10090,6 +10090,96 @@ async function fifthQuests(browser) {
   }
 }
 
+// The sixth chapter's shipped quests: the old man under the palace heard at night and told of as it is, and what each
+// answer leaves standing.
+async function sixthQuests(browser) {
+  for (const profileName of profile ? [profile] : ['pc', 'phone']) {
+    note(`\n## 곁이야기: 6장의 실제 이야기 (${profileName})\n`);
+    const game = await open(browser, run, Profiles[profileName], url);
+    await game.startSolo();
+    await game.wait(1200);
+    await game.send('still; guidance rumor; heal; clear; xp 2000000; equip void_sword void_helmet void_armor void_boots; bosses wake; skiptalk; journey 46 taken; clock 20');
+    await game.wait(800);
+    const { settle, meetWith, listen, shot } = questTalk(game, profileName);
+    const at = (s, id) => (s.quests || '').split(',').find(q => q.startsWith(id + ':')) || '';
+
+    // The clicks under the palace wall and the little wheel in the fountain.
+    await meetWith('captain', '레온');
+    await listen();
+    check(await game.press('곁이야기: 쥐 소리라고 답하라'), `${profileName}: 레온의 곁이야기를 누른다`);
+    await listen();
+    await shot('ch6-asking', '쥐 소리라고 답하라: 부탁의 마지막 줄');
+    await game.press('알겠다');
+    let s = await settle(t => at(t, 'spring_keeper') === 'spring_keeper:ask*');
+    check(at(s, 'spring_keeper') === 'spring_keeper:ask*', `${profileName}: 받는다 (${s.quests})`);
+    for (const [name, next, words] of [['palace', 'wheel', '왕궁'], ['fountain', 'tell', '큰 분수']]) {
+      await game.send('clear; heal; clock 20; goto questspot on');
+      await game.wait(1300);
+      await shot(`ch6-${name}`, `${words} 곁의 반짝이는 자리`);
+      check(await game.press(/^살펴보기/), `${profileName}: ${words} 곁에서 [살펴보기]`);
+      await listen();
+      await shot(`ch6-${name}-found`, `${words}에서 찾은 것`);
+      (await game.press('닫기', undefined, { quiet: true })) || (await game.press('알겠다', undefined, { quiet: true }));
+      s = await settle(t => at(t, 'spring_keeper').startsWith(`spring_keeper:${next}`));
+      check(at(s, 'spring_keeper').startsWith(`spring_keeper:${next}`), `${profileName}: ${words} 다음 (${s.quests})`);
+    }
+    await meetWith('captain', '레온');
+    await listen();
+    await game.press('! 쥐 소리라고 답하라');
+    await listen();
+    await shot('ch6-choices', '쥐 소리라고 답하라: 고르기');
+    check(await game.press(/있는 그대로 말하자/), `${profileName}: 있는 그대로 말하기로 고른다`);
+    s = await settle(t => at(t, 'spring_keeper').startsWith('spring_keeper:truth'));
+    await meetWith('queen', '세라핀');
+    await listen();
+    await game.press('! 쥐 소리라고 답하라');
+    await listen();
+    await shot('ch6-end', '노인에게 분수를 맡긴 여왕');
+    await game.press('알겠다');
+    s = await settle(t => at(t, 'spring_keeper') === 'spring_keeper:done' && t.questsKept === 1);
+    check(at(s, 'spring_keeper') === 'spring_keeper:done' && s.questsKept === 1, `${profileName}: 끝나고 큰 분수 곁에 꽃밭이 남는다 (${s.quests}, ${s.questsKept})`);
+    await game.send('clear; clock 12; goto questkept');
+    await game.wait(1500);
+    await shot('ch6-flowers', '큰 분수 곁의 꽃밭');
+    await game.send('quest spring_keeper none');
+    await settle(t => t.questsKept === 0);
+
+    // What an answer leaves, one quest at a time: a different thing, or nothing at all.
+    for (const [quest, answer, kept, name, words] of [
+      ['empty_grave', 2, 0, '', ''],
+      ['empty_grave', 1, 1, 'lantern', '왕도 신전 곁의 등불'],
+      ['silk_dream', 1, 0, '', ''],
+      ['silk_dream', 2, 1, 'bench', '돌무더기 곁의 의자'],
+      ['spring_keeper', 2, 0, '', ''],
+      ['rat_return', 2, 0, '', ''],
+      ['rat_return', 1, 1, 'crates', '철곡 통 곁의 물건 상자'],
+      ['star_names', 1, 0, '', ''],
+      ['star_names', 2, 1, 'fire', '새벽 마을 신전 곁의 불가'],
+      ['come_home', 2, 0, '', ''],
+      ['come_home', 1, 1, 'barrel', '둥지 화로 곁의 국통'],
+      ['third_days', 2, 0, '', ''],
+      ['third_days', 1, 1, 'seats', '둥지 깃발 곁의 빈자리'],
+      ['fear_line', 2, 0, '', ''],
+      ['fear_line', 1, 1, 'reports', '옥좌 곁의 보고서 상자'],
+      ['queen_supper', 1, 0, '', ''],
+      ['queen_supper', 2, 1, 'chair', '오두막 버섯나무 곁의 짧은 의자'],
+      ['sleep_smoke', 1, 0, '', ''],
+      ['sleep_smoke', 2, 1, 'censer', '큰 천막 곁의 등']]) {
+      await game.send(`skiptalk; clear; quest ${quest} done answer ${answer}`);
+      s = await settle(t => at(t, quest) === `${quest}:done` && t.questsKept === kept);
+      check(at(s, quest) === `${quest}:done` && s.questsKept === kept, `${profileName}: ${quest} 답 ${answer}: 남은 물건 ${s.questsKept}`);
+      if (kept) {
+        await game.send('clear; goto questkept');
+        await game.wait(1500);
+        await shot(`ch6-${name}`, words);
+      }
+      await game.send(`quest ${quest} none`);
+      await settle(t => t.questsKept === 0);
+    }
+    await game.context.close();
+  }
+}
+
 // The side quests (quests.csv, Docs/Story.md 곁이야기): taken in the talk, followed in the goal list, the journal and on the
 // map, a spot looked at, an answer given, a thing brought, and read again once done. On the tests' own sheet
 // (Client/Playtest.Quests.cs), read in the place of the shipped one on the title.
@@ -10099,6 +10189,7 @@ async function sidequests(browser) {
   await thirdQuests(browser);
   await fourthQuests(browser);
   await fifthQuests(browser);
+  await sixthQuests(browser);
   for (const profileName of profile ? [profile] : ['pc', 'phone', 'phone-wide', 'pc-small']) {
     note(`\n## 곁이야기: 받기, 살펴보기, 고르기, 가져가기, 다시 읽기 (${profileName})\n`);
     const game = await open(browser, run, Profiles[profileName], url);
