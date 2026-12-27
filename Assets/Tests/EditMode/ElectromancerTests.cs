@@ -204,7 +204,7 @@ namespace Game.Core.Tests
             ally.Position = player.Position + new Vec2(2, 0);
             Fork(world, player, "static_charge", 2);
             Use(world, player, "static_charge");
-            Assert.IsTrue((ally.SharedTags & SkillTag.Lightning) != 0, "나누는 전하");
+            Assert.IsTrue((ally.SharedTags & SkillTag.Lightning) != 0, "나누는 전류");
         }
 
         [Test]
@@ -233,7 +233,7 @@ namespace Game.Core.Tests
             player = With(world, "lightning_leap");
             Fork(world, player, "lightning_leap", 2);
             Use(world, player, "lightning_leap");
-            Assert.AreEqual(1, world.StormCount, "남는 전하");
+            Assert.AreEqual(1, world.StormCount, "남는 전류");
             var left = Sturdy(world.SpawnEnemy(Dummy, player.Position - new Vec2(4, 0)));
             Run(world, 1);
             Assert.Less(left.Health, Full);

@@ -57,7 +57,7 @@
 
 ![시구레](Screenshots/boss-arenas/shrine_samurai.jpg)
 
-- **등장**: 기믹(`Gimmick`, 2026-12-01 BE3·BE4). 석등 다섯을 순서대로 켜고(`light:5:order`) 종 하나를 울린다(`strike:1`). 단서 36단계
+- **등장**: 기믹(`Gimmick`, 2026-12-01 BE3·BE4). 석등 다섯을 순서대로 켜고(`light:5:walk`, 길 입구에서 가까운 것부터) 종 하나를 울린다(`strike:1`). 단서 36단계
 - **모양**: `Gorge` 변형. 폭 5 참배길 → 네모난 뜰 19×18(먼 모서리 깎음)
 
 ## 굴

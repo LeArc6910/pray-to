@@ -124,7 +124,7 @@ namespace Game.Client
         }
 
         // A PNG as PIL writes one: 8 bits a channel, red green blue with or without alpha, not interlaced.
-        static PixelImage Read(string path)
+        internal static PixelImage Read(string path)
         {
             byte[] file = File.ReadAllBytes(path);
             int Big(int at) => file[at] << 24 | file[at + 1] << 16 | file[at + 2] << 8 | file[at + 3];

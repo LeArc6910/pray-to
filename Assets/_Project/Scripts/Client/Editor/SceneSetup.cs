@@ -77,6 +77,8 @@ namespace Game.Client.Editor
             sheets.bossAttacks = Sheet(BossesFolder + BossSheet.AttacksFile);
             sheets.bossBeats = Sheet(BossesFolder + BossBeatSheet.BeatsFile);
             sheets.bossAwaken = Sheet(BossesFolder + BossAwakenSheet.File);
+            sheets.bossHints = Sheet(BossesFolder + BossHintSheet.File);
+            sheets.hintRules = Sheet(BossesFolder + BossHintSheet.RulesFile);
             sheets.arenas = Sheet(BossesFolder + ArenaSheet.File);
             sheets.classes = Sheet(ClassesFolder + ClassSheet.ClassesFile);
             sheets.skills = Sheet(ClassesFolder + ClassSheet.SkillsFile);
@@ -93,6 +95,7 @@ namespace Game.Client.Editor
             sheets.places = Sheet(StoryFolder + StorySheet.PlacesFile);
             sheets.characters = Sheet(StoryFolder + StorySheet.CharactersFile);
             sheets.townsfolk = Sheet(StoryFolder + TownsfolkSheet.File);
+            sheets.asks = Sheet(StoryFolder + StoryAskSheet.File);
             sheets.story = Sheet(StoryFolder + StorySheet.StoryFile);
             sheets.strings = Sheet(StringsFolder + StringSheet.File);
             EditorUtility.SetDirty(sheets);

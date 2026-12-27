@@ -8,7 +8,7 @@ namespace Game.Core
     // 몬스터는 제외)"): the arena and BossGroundMargin tiles round it. The field's monsters (the director's wanderers,
     // ambushes and raids, the packs of the day, the hunting grounds, the steady spawn) do not come into being there,
     // and one that walks or is knocked in is set back just outside its edge, as at the places of the story
-    // (World.KeepOutOfPlaces). What the boss calls (summon) is not stopped, nor the ward stone's raiders. Bosses in a
+    // (World.KeepOutOfPlaces). What the boss calls (summon) and the fighter its duel sends out are not stopped, nor the ward stone's raiders. Bosses in a
     // dungeon's pocket keep to their rooms already (no field spawn comes into the pocket). Docs/Bosses.md 보스 둘레.
     public sealed partial class World
     {
@@ -22,7 +22,7 @@ namespace Game.Core
 
         void KeepOutOfBossGrounds(Enemy enemy)
         {
-            if (enemy.FromBoss || enemy.Rift == DefenseMonster || _bosses.Count == 0) return;
+            if (enemy.FromBoss || enemy.Rift == DefenseMonster || _bosses.Count == 0 || _duelists.ContainsValue(enemy)) return;
             foreach (var boss in _bosses)
             {
                 if (boss.IsDead || Map.InPocket(boss.Home)) continue;

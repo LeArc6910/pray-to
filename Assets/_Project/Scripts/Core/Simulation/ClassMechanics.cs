@@ -114,7 +114,7 @@ namespace Game.Core
             new ClassMechanic(TestCharge, "충전(시험)", 10, hurt: 1, fallSeconds: 4),
             new ClassMechanic(BurnStack, "화상 층", Afflictions.MaxStacks, fallSeconds: World.StackSeconds),
             new ClassMechanic(FrostStack, "냉기 층", Afflictions.MaxFrost, fallSeconds: World.FrostStackSeconds),
-            new ClassMechanic(Charge, "전하", MaxCharge),
+            new ClassMechanic(Charge, "전류", MaxCharge),
             new ClassMechanic(SummonBranches, "공명", 7),
             new ClassMechanic(Mark, "표식 층", Afflictions.MaxMark),
             new ClassMechanic(Faith, "신앙", FaithMax),
@@ -125,7 +125,7 @@ namespace Game.Core
             new ClassMechanic(Souls, "영혼", SoulsMax),
             new ClassMechanic(Forms, "형태", DruidForms.Dragon),
             new ClassMechanic(Ki, "기", KiMax, fallSeconds: KiFallSeconds),
-            new ClassMechanic(Ward, "결계 내구", WardMax),
+            new ClassMechanic(Ward, "결계 내구도", WardMax),
             new ClassMechanic(Beat, "연주 박자", BeatMax, fallSeconds: BeatFallSeconds),
             new ClassMechanic(Sand, "시간 모래", SandMax),
         };

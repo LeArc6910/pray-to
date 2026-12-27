@@ -257,8 +257,8 @@ namespace Game.Client
 
         static readonly (string Id, string Name)[] WeaponKinds =
         {
-            ("sword", "검"), ("dagger", "단검"), ("gauntlet", "건틀릿"), ("greatsword", "대검"), ("spear", "창"), ("hammer", "망치"),
-            ("bow", "활"), ("crossbow", "석궁"), ("boomerang", "부메랑"), ("staff", "지팡이"), ("lute", "류트"), ("wand", "완드"), ("orb", "오브"),
+            ("sword", "검"), ("dagger", "단검"), ("gauntlet", "권갑"), ("greatsword", "대검"), ("spear", "창"), ("hammer", "망치"),
+            ("bow", "활"), ("crossbow", "석궁"), ("boomerang", "부메랑"), ("staff", "지팡이"), ("lute", "류트"), ("wand", "완드"), ("orb", "수정구"),
         };
         static readonly Rarity[] Rarities = { Rarity.Common, Rarity.Uncommon, Rarity.Rare, Rarity.Epic };
         static readonly (TestKit.Roll Roll, string Name)[] Rolls = { (TestKit.Roll.Low, "낮은 값"), (TestKit.Roll.Middle, "가운데"), (TestKit.Roll.High, "높은 값") };
@@ -380,8 +380,8 @@ namespace Game.Client
                 Cell("모두 치우기", false, () => Run(root, "test clear")),
                 Cell(world.MonstersHold ? "멈춤 풀기" : "멈추기", world.MonstersHold, () => Run(root, world.MonstersHold ? "test hold off" : "test hold on")),
             }, Ui.Look.Primary);
-            Heading("생물군계");
-            Grid("생물군계", width, 76, TestGround.Biomes.Select(b => Cell(BiomeMap.Name(b), _mobBiome == b, () => _mobBiome = b)));
+            Heading("바이옴");
+            Grid("바이옴", width, 76, TestGround.Biomes.Select(b => Cell(BiomeMap.Name(b), _mobBiome == b, () => _mobBiome = b)));
             Heading("어떻게");
             Grid("몬스터 종류", width, 76, Ranks.Select(r => Cell(r.Name, _mobRank == r.Id, () => _mobRank = r.Id)));
             Note("우두머리는 수호 접사와 같은 종 둘을 거느리고, XL 우두머리는 중간 보스다. 챔피언은 셋이 사나움 접사를 나눈다. 그 자리의 구역만큼 세진다.", width);

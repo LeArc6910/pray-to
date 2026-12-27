@@ -46,7 +46,6 @@ namespace Game.Client
             public KyleYard(WorldView view) : base(view, KyleId, "flash") { }
 
             public override Color Edge => new Color(0.62f, 0.82f, 0.95f);
-            public override int Song => 1;
             public override bool Last(BossBeat beat) => beat.Id == "last";
 
             protected override NameCut Cut { get; } = new NameCut
@@ -169,7 +168,6 @@ namespace Game.Client
             public KyleEvening(WorldView view) : base(view, KyleId, "last_day") { }
 
             public override Color Edge => new Color(1, 0.58f, 0.3f);
-            public override int Song => 2;
             public override bool Last(BossBeat beat) => beat.Id == "g";
 
             protected override NameCut Cut { get; } = new NameCut

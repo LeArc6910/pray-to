@@ -252,7 +252,6 @@ namespace Game.Client
             public HydraMirror(WorldView view) : base(view, "black_pillar") { }
 
             public override Color Edge => new Color(0.36f, 0.78f, 0.74f);
-            public override int Song => 1;
             public override bool Last(BossBeat beat) => beat.Id == "fall";
             // The downpour is over the whole of it: a surge as wide would hide where the next one leaves off.
             public override bool Own(BossBeat beat) => beat.Id == "pour" || beat.Id == "fall";
@@ -375,7 +374,6 @@ namespace Game.Client
             public HydraWhirlpool(WorldView view) : base(view, "mother_tide") { }
 
             public override Color Edge => new Color(0.5f, 0.95f, 0.84f);
-            public override int Song => 2;
             public override bool Last(BossBeat beat) => beat.Id == "last";
             // Water that goes round, not out (HydraWhirl).
             public override bool Own(BossBeat beat) => beat.Id == "whirl" || beat.Id == "whirl2" || beat.Id == "whirl3" || beat.Id == "last";

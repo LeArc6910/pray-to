@@ -199,7 +199,6 @@ namespace Game.Client
 
             public SandSea(WorldView view) : base(view, "swallow", 44) { }
 
-            public override int Song => 1;
             public override Color Edge => new Color(1, 0.7f, 0.36f);
             public override bool Last(BossBeat beat) => beat.Id == "gush2";
             protected override float CloseSeconds => 0.42f;
@@ -279,7 +278,6 @@ namespace Game.Client
 
             public WellBottom(WorldView view) : base(view, "maw", 30) { }
 
-            public override int Song => 2;
             public override Color Edge => new Color(0.55f, 0.72f, 0.82f);
             public override bool Last(BossBeat beat) => beat.Id == "gulp";
             // The teeth and the mouth land together.

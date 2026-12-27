@@ -119,18 +119,21 @@ namespace Game.Core
     // One step of a gimmick: what, how many, whether in order, and for a bait the item.
     public sealed class GimmickStep
     {
-        internal GimmickStep(GimmickKind kind, int count, bool ordered = false, string item = "")
+        internal GimmickStep(GimmickKind kind, int count, bool ordered = false, string item = "", bool walk = false)
         {
             Kind = kind;
             Count = count;
             Ordered = ordered;
             Item = item ?? "";
+            Walk = walk;
         }
 
         public GimmickKind Kind { get; }
         public int Count { get; }
         public bool Ordered { get; }
         public string Item { get; }
+        // Its things stand along the way from the arena's entrance to its far end, and their order is that way's.
+        public bool Walk { get; }
     }
 
     public enum BossEntrance : byte
@@ -325,12 +328,14 @@ namespace Game.Core
                     steps.Add(new GimmickStep(kind, 1));
                     continue;
                 }
-                if (bits.Length < 2 || bits.Length > 3) throw new FormatException($"걸음 '{part}'는 종류:개수[:order]입니다.");
+                if (bits.Length < 2 || bits.Length > 3) throw new FormatException($"걸음 '{part}'는 종류:개수[:order 또는 :walk]입니다.");
                 int count = TriggerOf(bits[1].Trim());
                 bool ordered = bits.Length == 3;
-                if (ordered && (bits[2].Trim() != "order" || kind != GimmickKind.Plates && kind != GimmickKind.Light))
+                bool walk = ordered && bits[2].Trim() == "walk";
+                if (walk && kind != GimmickKind.Light) throw new FormatException("걷는 길(:walk)은 light 걸음에만 씁니다.");
+                if (ordered && !walk && (bits[2].Trim() != "order" || kind != GimmickKind.Plates && kind != GimmickKind.Light))
                     throw new FormatException("순서(:order)는 plates와 light 걸음에만 씁니다.");
-                steps.Add(new GimmickStep(kind, count, ordered));
+                steps.Add(new GimmickStep(kind, count, ordered, walk: walk));
             }
             if (steps.Count > MostSteps) throw new FormatException($"걸음은 {MostSteps}개까지입니다.");
             return steps;

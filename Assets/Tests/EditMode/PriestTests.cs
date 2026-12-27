@@ -82,7 +82,7 @@ namespace Game.Core.Tests
         [Test]
         public void TheSheetHasElevenSkillsTwoUltimatesAndFaith()
         {
-            Assert.AreEqual("프리스트", Priest.Name);
+            Assert.AreEqual("사제", Priest.Name);
             Assert.AreEqual(ClassMechanics.Faith, Priest.Mechanic);
             Assert.AreEqual(ClassRole.Support, Priest.Role);
             var skills = ClassRules.AllSkillsFor(new[] { Priest });

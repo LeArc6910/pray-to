@@ -126,6 +126,11 @@ namespace Game.Client
         // BE7: the fog wall round a fight under way, and gimmick things in their boss's own look.
         internal int FogWallShown => _view?.FogWallShown ?? 0;
         internal string GimmickSounds => _view?.GimmickSounds ?? "";
+        internal string WakingSigns => _view?.WakingSigns ?? "";
+        // Those with the gold "!" over their heads (WorldView.MarkedPeople).
+        internal string MarkedPeople => _view == null ? "" : string.Join(",", _view.MarkedPeople);
+        // The line over the boss asleep nearby, as last drawn (DrawTriggerCount), for the playtests.
+        internal string WakeLineShown { get; private set; } = "";
         internal (Vec2 At, Vec2 Middle)? FogWallNear(Vec2 from) => _view?.FogWallNear(from);
         internal int GimmickLooksShown => _view?.GimmickLooksShown ?? 0;
         internal int ShadesShown => _view?.ShadesShown ?? 0;
@@ -228,7 +233,6 @@ namespace Game.Client
         internal bool FinisherWeak => _view?.FinisherWeak ?? false;
         internal float FinisherDim => _view?.FinisherDim ?? 0;
         internal float ViewScale => _view?.ViewScale ?? 1;
-        internal float MusicLowered => _view?.MusicLowered ?? 1;
         internal int FinisherReleases => _view?.FinisherReleases ?? 0;
         internal int FinisherOwnGather => _view?.FinisherOwnGather ?? 0;
         internal int FinisherOwnRelease => _view?.FinisherOwnRelease ?? 0;
@@ -429,6 +433,7 @@ namespace Game.Client
             if (ticks == MaxTicksPerFrame) _tickClock = 0;
 
             if (_client.Status != ClientStatus.Playing) return;
+            TellGuidance();
             // Time played, for the lists (Docs/TitleRework.md 4-2): the character's on this device, the world's on its host.
             _client.NotePlayed(Time.unscaledDeltaTime);
             _host?.NotePlayed(Time.unscaledDeltaTime);
@@ -662,8 +667,6 @@ namespace Game.Client
 
         void UpdateMusic(float deltaTime)
         {
-            // A boss finisher lowers the music while it gathers and goes off (WorldView.Finisher.cs).
-            Music.Lowered = _client != null && _client.Status == ClientStatus.Playing ? _view?.MusicLowered ?? 1 : 1;
             if (_client == null || _client.Status != ClientStatus.Playing || _client.Map == null)
             {
                 Music.Update(Song.Title, null, 0, deltaTime);
@@ -694,12 +697,9 @@ namespace Game.Client
                 string whose = boss.Boss.IsSecond ? boss.Boss.Twin.Id : boss.Boss.Id;
                 song = Song.Of(whose, boss.Phase);
                 for (int phase = song.Phase + 1; phase <= MusicArt.BossPhases; phase++) Music.Prepare(Song.Of(whose, phase));
-                // A finisher may have a song of its own (WorldView.Ultimate.cs).
-                if (boss.Phase >= 2)
-                {
-                    foreach (int which in _view.FinalesOf(whose)) Music.Prepare(Song.Finale(whose, which));
-                    if (_view.FinaleNow > 0) song = Song.Finale(whose, _view.FinaleNow);
-                }
+                // A finisher changes nothing (the owner, 2026-12-27): the boss's song that plays as it begins plays on to its
+                // last landing, and a phase's song that was due meanwhile comes after it.
+                if (_view.FinisherOn && Music.Now is Song playing && playing.Boss == whose) song = playing;
             }
             else
             {
@@ -1215,6 +1215,7 @@ namespace Game.Client
         // its steps, "발판 밟기 1/3 (걸음 1/2)"), and over each thing of an ordered step its place, for one with the clue.
         void DrawTriggerCount()
         {
+            WakeLineShown = "";
             foreach (var boss in _client.Others())
             {
                 if (boss.Kind != EntityKind.Boss || boss.BossState != BossState.Dormant) continue;
@@ -1225,8 +1226,15 @@ namespace Game.Client
                 if (arena.Wake == BossWake.Gimmick)
                 {
                     if (_client.GimmickOf(boss.Id) is not GimmickState gimmick || _client.GimmickStepOf(boss) is not GimmickStep step) continue;
-                    text = $"{StepName(arena, step)} {gimmick.Done}/{World.StepTotal(step)}";
-                    if (step.Ordered) text += " · 순서대로";
+                    // One still finding out how it is woken is told only what can be seen (boss_hints.csv see).
+                    var hints = Settings.Rumors ? _client.HintsOf(boss.Boss.Id) : null;
+                    var clue = hints == null ? null : _client.ClueOf(hints.Boss);
+                    if (hints != null && !(clue != null && clue.Open) && !hints.ShowsOrder(clue)) text = hints.SeenWith(gimmick.Step, gimmick.Done, World.StepTotal(step));
+                    else
+                    {
+                        text = $"{StepName(arena, step, boss.Boss.Id)} {gimmick.Done}/{World.StepTotal(step)}";
+                        if (step.Ordered) text += " · 순서대로";
+                    }
                     if (arena.Steps.Count > 1) text += $" (걸음 {gimmick.Step + 1}/{arena.Steps.Count})";
                 }
                 else
@@ -1241,6 +1249,7 @@ namespace Game.Client
                 var point = Ui.FromScreen(screen);
                 float width = Mathf.Min(Ui.Width - 16, 30 + 12 * text.Length);
                 SmallBox(new Rect(point.x - width / 2, point.y - 12, width, 24), text);
+                WakeLineShown = text;
             }
             // The order of an ordered step's things, over each (the host sends it only to those with the clue).
             foreach (var prop in _client.Props())
@@ -1254,6 +1263,46 @@ namespace Game.Client
             }
         }
 
+        // What the player says to themselves over their own head on being stuck at a boss's waking (WorldClient.Thought):
+        // one short line for a few seconds, on this screen alone. It waits while a window or a talk is over the world, and
+        // is not said to one who plays with everything told (Settings.Rumors off).
+        const float ThoughtSeconds = 5;
+        float _thoughtLeft;
+        int _thoughtSeen;
+        static GUIStyle _thoughtStyle;
+        internal string ThoughtShown { get; private set; } = "";
+
+        void DrawThought()
+        {
+            if (Event.current.type != EventType.Repaint) return;
+            ThoughtShown = "";
+            if (_thoughtSeen != _client.ThoughtVersion)
+            {
+                _thoughtLeft = _client.ThoughtVersion > _thoughtSeen && Settings.Rumors ? ThoughtSeconds : 0;
+                _thoughtSeen = _client.ThoughtVersion;
+            }
+            if (_thoughtLeft <= 0 || (_storyScreen?.TalkOpen ?? false)) return;
+            _thoughtLeft -= Time.unscaledDeltaTime;
+            Vector3 screen = _camera.WorldToScreenPoint(new Vector3(_client.Position.X, _client.Position.Y + 2.1f, 0));
+            if (screen.z < 0) return;
+            _thoughtStyle ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, wordWrap = false, clipping = TextClipping.Overflow, padding = new RectOffset(), margin = new RectOffset() };
+            Ui.Text(_thoughtStyle, 14);
+            string text = Ui.Wrap(_client.Thought, _thoughtStyle, Mathf.Min(Ui.Width - 32, 300));
+            var size = _thoughtStyle.CalcSize(new GUIContent(text));
+            var point = Ui.FromScreen(screen);
+            // Its foot stays over the head however many lines it takes, and its sides on the screen.
+            float width = size.x + 20, height = size.y + 8;
+            var box = new Rect(Mathf.Clamp(point.x - width / 2, 8, Mathf.Max(8, Ui.Width - 8 - width)), point.y - height, width, height);
+            box = Ui.OverWorldButtons(box);
+            var before = GUI.color;
+            float strength = Mathf.Clamp01(Mathf.Min(ThoughtSeconds - _thoughtLeft, _thoughtLeft) * 4);
+            GUI.color = new Color(1, 1, 1, strength);
+            GUI.Box(box, GUIContent.none);
+            GUI.Label(box, text, _thoughtStyle);
+            GUI.color = before;
+            ThoughtShown = _client.Thought;
+        }
+
         static GUIStyle _smallBox;
 
         // A box too low for the panel's own padding, which would cut its line in half: the words set apart from it.
@@ -1265,18 +1314,25 @@ namespace Game.Client
         }
 
         static string BreakName(ArenaDefinition arena) =>
-            arena.Kind == ArenaKind.Mine ? "광맥" : arena.Kind == ArenaKind.Warcamp ? "깃발" : arena.Kind == ArenaKind.Web ? "고치" : arena.Kind == ArenaKind.Clearing ? "허수아비" : "알";
+            arena.Kind == ArenaKind.Mine ? "공허석 광맥" : arena.Kind == ArenaKind.Warcamp ? "군기" : arena.Kind == ArenaKind.Web ? "고치" : arena.Kind == ArenaKind.Clearing ? "허수아비" : "알";
 
-        string StepName(ArenaDefinition arena, GimmickStep step) => step.Kind switch
+        // Its things by the names the people of the story give them (boss_hints.csv).
+        string StepName(ArenaDefinition arena, GimmickStep step, string boss) => step.Kind switch
         {
             GimmickKind.Plates => "발판 밟기",
-            GimmickKind.Light => "등불 켜기",
+            GimmickKind.Light => boss switch
+            {
+                "crown_wraith" => "촛대 켜기",
+                "shrine_samurai" or "fallen_apostle" => "석등 켜기",
+                "void_lord" or "void_devourer" => "공허 등불 켜기",
+                _ => "등불 켜기",
+            },
             GimmickKind.Chains => "사슬 끊기",
             GimmickKind.Memories => "기억 만지기",
-            GimmickKind.Strike => "종 울리기",
+            GimmickKind.Strike => boss == "crystal_queen" ? "수정 첨탑 울리기" : "종 울리기",
             GimmickKind.Bait => $"미끼 놓기 · {ItemName(step.Item)}",
-            GimmickKind.Duel => "결투",
-            GimmickKind.Wedge => "쐐기 캐기 (곡괭이)",
+            GimmickKind.Duel => "부하 이기기",
+            GimmickKind.Wedge => "검은 쐐기 캐기 (곡괭이)",
             GimmickKind.Dawn => "새벽(4~7시) 기다리기",
             _ => BreakName(arena) + " 부수기",
         };
@@ -1423,6 +1479,11 @@ namespace Game.Client
         internal bool TalkTyping => _storyScreen != null && _storyScreen.Typing;
         internal string TalkPortrait => _storyScreen?.PortraitShown ?? "";
         internal string TalkLine => _storyScreen?.LineShown ?? "";
+        internal string AsksShown => _storyScreen?.AsksShown ?? "";
+        internal bool PressSkip() => _storyScreen != null && _storyScreen.PressSkip();
+        internal bool PressAsk(int index) => _storyScreen != null && _storyScreen.PressAsk(index);
+        internal bool SkipShown => _storyScreen != null && _storyScreen.SkipShown;
+        internal bool Rereading => _inventory != null && _inventory.Rereading;
         internal bool TalkMerchantNear() => _storyScreen != null && _storyScreen.TalkMerchantNear();
         internal string ShopTab => _inventory?.ShopTab ?? "";
         // The growth screens' state for the playtests (U4): the tree's zoom, pan, sky and picked point, the picked skill,
@@ -1596,6 +1657,19 @@ namespace Game.Client
             if (player == null || player.Rolls <= _rollHitRolls || ++_rollHitTicks < _rollHitAfter) return;
             HostWorld.Hurt(player, _rollHit);
             _rollHit = 0;
+        }
+
+        // The host leaves the order over a waking boss's things to be found out, unless this player has the way told
+        // outright (Settings.Rumors off): it hears so on joining and whenever the setting changes.
+        WorldClient _guidedClient;
+        bool _guidedRumors;
+
+        void TellGuidance()
+        {
+            if (_guidedClient == _client && _guidedRumors == Settings.Rumors) return;
+            _guidedClient = _client;
+            _guidedRumors = Settings.Rumors;
+            SendToHost(_client.TellAllCommand(!Settings.Rumors));
         }
 
         void SendToHost(byte[] data)
@@ -1862,7 +1936,7 @@ namespace Game.Client
             if (world != null)
             {
                 _host.Restore(world);
-                foreach (string warning in world.Warnings) _acquired.Add(("월드 저장본: " + warning, 0));
+                foreach (string warning in world.Warnings) _acquired.Add(("월드 저장 데이터: " + warning, 0));
             }
             _worldKey = SaveStore.WorldKey(WorldName);
             _worldSaveClock = 0;
@@ -1930,7 +2004,7 @@ namespace Game.Client
             GenerationStage.Rails => Strings.T("load.rails", "광차 선로를 놓는 중"),
             GenerationStage.Join => Strings.T("load.join", "막힌 길을 트는 중"),
             GenerationStage.Props => Strings.T("load.props", "동굴을 꾸미는 중"),
-            GenerationStage.Cellars => Strings.T("load.cellars", "굴과 지하실을 파는 중"),
+            GenerationStage.Cellars => Strings.T("load.cellars", "던전과 지하실을 파는 중"),
             GenerationStage.Water => Strings.T("load.water", "얕은 물과 틈을 내는 중"),
             GenerationStage.Pocket => Strings.T("load.pocket", "던전 자리를 마련하는 중"),
             GenerationStage.Done => Strings.T("load.done", "들어가는 중"),
@@ -1952,7 +2026,7 @@ namespace Game.Client
             }
             catch (InvalidDataException e)
             {
-                _status = $"월드 '{WorldName}'의 저장본을 읽지 못했습니다: {e.Message} 다른 월드를 고르거나 월드 목록의 [지우기]로 지우세요.";
+                _status = $"월드 '{WorldName}'의 저장 데이터를 읽지 못했습니다: {e.Message} 다른 월드를 고르거나 월드 목록의 [지우기]로 지우세요.";
                 return false;
             }
         }
@@ -2031,12 +2105,12 @@ namespace Game.Client
             if (data == null) return true;
             try
             {
-                foreach (string warning in CharacterSave.Read(data, _loot).Warnings) _acquired.Add(("캐릭터 저장본: " + warning, 0));
+                foreach (string warning in CharacterSave.Read(data, _loot).Warnings) _acquired.Add(("캐릭터 저장 데이터: " + warning, 0));
                 return true;
             }
             catch (InvalidDataException e)
             {
-                _status = $"캐릭터 '{CharacterName}'의 저장본을 읽지 못했습니다: {e.Message} 다른 이름으로 새 캐릭터를 만드세요.";
+                _status = $"캐릭터 '{CharacterName}'의 저장 데이터를 읽지 못했습니다: {e.Message} 다른 이름으로 새 캐릭터를 만드세요.";
                 return false;
             }
         }
@@ -2280,7 +2354,11 @@ namespace Game.Client
             // A finisher's big card stands where a banner does on a low screen (a phone held sideways): the banner waits
             // the second it is up, else the two are read through each other (EB1, 2026-12-23).
             if (BossShown && FinisherCard is "big" or "shrink" && FinisherShown.Overlaps(bannerRoom)) bannerRoom = default;
-            _view?.DrawBanner(bannerRoom);
+            var bar = BossShown ? BossBarShown : default;
+            if (bar.width > 0) bar.height += 32; // The finisher's name under it (UnderBossBar).
+            var (leftColumn, rightColumn) = Columns();
+            var at = PlayerOnScreen.position;
+            _view?.DrawBanner(bannerRoom, new[] { leftColumn, rightColumn, bar, new Rect(at.x - 16, at.y - 26, 32, 40) });
             // The "획득: …" lines under every window (Docs/UiRework.md 4-7 그리는 순서): drawn after the bag, they ran
             // over it on a phone (phone-bag-gear).
             DrawAcquired(dead);
@@ -2311,6 +2389,8 @@ namespace Game.Client
                 DrawDefenseButton();
                 DrawRiftPrepButtons();
                 DrawRiftBuildButtons();
+                // After the buttons over the world, to stand above the one at the player's hand (a candle's [켜기]).
+                DrawThought();
                 DrawRiftWindow();
                 if (!(_storyScreen?.TalkOpen ?? false))
                 {
@@ -2372,6 +2452,11 @@ namespace Game.Client
 
         bool HasSkillPoints => _client.SkillPoints > 0 || _client.Classes.Count < ClassRules.SlotsAt(_client.Level);
 
+        // The HUD's column with the goals under it, and the minimap's with its buttons and lines.
+        static (Rect Left, Rect Right) Columns() => (
+            Rect.MinMaxRect(Ui.HudArea.x, Ui.HudArea.y, Ui.HudArea.xMax, Mathf.Max(Ui.HudArea.yMax, Ui.LeftColumnBottom)),
+            Rect.MinMaxRect(Ui.MinimapArea.x, Ui.MinimapArea.y, Ui.MinimapArea.xMax, Mathf.Max(Ui.RightColumnBottom, Ui.InfoBottom)));
+
         // Where a banner may go: a quarter down the screen, across what a side window leaves, beside the HUD's column and
         // the minimap's (and the hub's panel) where it would meet them, or under them where too little is left beside.
         // No width when there is no room (a window across the middle): the banner then waits (WorldView.HoldBanner).
@@ -2388,8 +2473,8 @@ namespace Game.Client
             float top = Mathf.Round(Ui.Height * 0.25f);
             var obstacles = new List<Rect>
             {
-                Rect.MinMaxRect(Ui.HudArea.x, Ui.HudArea.y, Ui.HudArea.xMax, Mathf.Max(Ui.HudArea.yMax, Ui.LeftColumnBottom)),
-                Rect.MinMaxRect(Ui.MinimapArea.x, Ui.MinimapArea.y, Ui.MinimapArea.xMax, Mathf.Max(Ui.RightColumnBottom, Ui.InfoBottom)),
+                Columns().Left,
+                Columns().Right,
             };
             if (hub is Rect panel) obstacles.Add(panel);
             // The test ground's hit log (Docs/TestGround.md).
@@ -3046,7 +3131,7 @@ namespace Game.Client
         // once done, its time (묶음 5b).
         string DungeonLine(DungeonInstance dungeon)
         {
-            string line = $"{dungeon.Name} · 레벨 {dungeon.Level}";
+            string line = $"{dungeon.Name} · {Zones.Text(dungeon)}";
             int packs = dungeon.Layout.Nodes.Count(n => DungeonSheet.HasPack(n.Letter));
             if (packs == 0) return line;
             int cleared = dungeon.Layout.Nodes.Count(n => DungeonSheet.HasPack(n.Letter) && dungeon.RoomCleared(n.Index));
@@ -3116,10 +3201,21 @@ namespace Game.Client
             Rect drawn = default;
             for (int i = 0; i < lines.Count; i++)
             {
-                string line = lines[i];
+                // Broken between words: the label itself would cut a long place's "권장 레벨 60" inside one.
+                string line = Ui.Wrap(lines[i], style, area.width);
                 var content = new GUIContent(line);
                 float height = style.CalcHeight(content, area.width), wide = Mathf.Min(area.width, style.CalcSize(content).x);
                 var letters = new Rect(area.xMax - wide, y, wide, height);
+                // Held upright a boss's bar with its parts comes down beside these lines: a long one breaks beside it.
+                float beside = area.xMax - BossBarShown.xMax - 6;
+                if (BossBarShown.width > 0 && beside >= 60 && letters.Overlaps(BossBarShown))
+                {
+                    line = Ui.Wrap(lines[i], style, beside);
+                    content.text = line;
+                    height = style.CalcHeight(content, area.width);
+                    wide = Mathf.Min(area.width, style.CalcSize(content).x);
+                    letters = new Rect(area.xMax - wide, y, wide, height);
+                }
                 under |= letters.Overlaps(WorldView.BannerShown);
                 if (under)
                 {

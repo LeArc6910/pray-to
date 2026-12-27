@@ -1,0 +1,86 @@
+{
+ "boss": "black_hydra",
+ "title": "검은 히드라",
+ "name": "hydra",
+ "page": [
+  400,
+  352
+ ],
+ "canvas": [
+  320,
+  272
+ ],
+ "cell": 3,
+ "key": "magenta",
+ "ground": true,
+ "look": "Pixel art game sprite animation of one gigantic black hydra, a heavy four-legged lizard body with dark black-green scales and mint green stripes, exactly three thick necks rising side by side at the front with three horned heads, yellow eyes, sharp white teeth, pale mint plates down the throats, a row of spikes down the back and one long tail curling up at its end.",
+ "view": "Seen from the side, facing right the whole time.",
+ "keep": "It moves slowly and heavily like a creature of enormous mass. Exactly three necks and three heads the whole time, every neck stays joined to the body, it keeps its size, its colours and its markings. Crisp hard-edged pixels, limited palette.",
+ "marks": {
+  "노란 눈": [
+   [
+    200,
+    160,
+    0
+   ],
+   [
+    255,
+    255,
+    110
+   ]
+  ],
+  "옅은 민트 무늬": [
+   [
+    95,
+    170,
+    130
+   ],
+   [
+    215,
+    255,
+    235
+   ]
+  ]
+ },
+ "angles": {
+  "side": {
+   "file": "black_hydra_side.png",
+   "sha256": "922358fbaa5454d504012bef0937be62647d76284a53cc9a428659ad41346c4c",
+   "mirror": true,
+   "scale": 0.242,
+   "place": [
+    160,
+    254
+   ],
+   "at": [
+    198,
+    238
+   ]
+  },
+  "front": {
+   "file": "black_hydra_front.png",
+   "sha256": "92ad4570c841f4818c949a1279e005ba4aeea2eefc248f9a65526e72765b2863",
+   "mirror": false,
+   "scale": 0.1978,
+   "place": [
+    160,
+    254
+   ],
+   "at": [
+    199,
+    249
+   ]
+  }
+ },
+ "motions": [
+  {"id": "mother_tide", "title": "어미의 해일: 세 머리를 젖혀 크게 벌리기(필살기)", "hope": "될 것 같다", "clip": "mother_tide", "angle": "side", "way": "free", "frames": 49, "from": 12, "to": 44, "phase": 3, "strike": 36},
+  {"id": "hydra_bite", "title": "세 머리 물기: 마지막 물기", "hope": "될 것 같다", "clip": "hydra_bite", "angle": "side", "way": "back", "frames": 49, "from": 52, "to": 86, "phase": 1, "strike": 60},
+  {"id": "black_rain", "title": "검은 비: 머리를 젖혔다가 뿜기", "hope": "될 것 같다", "clip": "black_rain", "angle": "side", "way": "back", "frames": 49, "from": 8, "to": 56, "phase": 1, "strike": 20},
+  {"id": "stun", "title": "기절: 세 머리가 늘어지며 주저앉음", "hope": "될 것 같다", "clip": "stun", "angle": "side", "way": "back", "frames": 49, "from": 12, "to": 50, "phase": 2, "strike": 21},
+  {"id": "roar", "title": "포효(단계가 바뀔 때)", "hope": "될 것 같다", "clip": "roar", "angle": "side", "way": "back", "frames": 49, "from": 12, "to": 58, "phase": 1, "strike": 26},
+  {"id": "fall", "title": "쓰러짐: 녹아내리기 전까지", "hope": "될 것 같다", "clip": "fall", "angle": "side", "way": "free", "frames": 65, "from": 12, "to": 68, "phase": 2, "strike": 54},
+  {"id": "enter", "title": "등장: 웅크렸다가 세 머리가 솟기(거꾸로 만든다)", "hope": "될 것 같다", "clip": "enter", "angle": "front", "way": "reverse", "frames": 49, "from": 44, "to": 80, "phase": 1, "view": "Seen from the front, facing the viewer the whole time."},
+  {"id": "idle", "title": "머리마다 따로 흔들리는 숨쉬기(되풀이)", "hope": "어려울 것 같다", "clip": "idle", "angle": "side", "way": "round", "frames": 49, "from": 0, "to": 41, "phase": 1, "until": 90},
+  {"id": "walk", "title": "걷기(되풀이)", "hope": "어려울 것 같다", "clip": "walk", "angle": "side", "way": "round", "frames": 33, "from": 0, "to": 23, "phase": 1, "until": 81}
+ ]
+}

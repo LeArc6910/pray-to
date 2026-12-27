@@ -411,7 +411,7 @@ namespace Game.Core.Tests
             Assert.AreEqual(BossState.Enter, seen.BossState);
             Assert.IsFalse(seen.EntersAgain);
             Assert.IsNull(seen.BossAttack);
-            Assert.AreEqual("무너진 신전의 파수꾼", seen.Boss.Arena.Title);
+            Assert.AreEqual("무너진 신전의 수호자", seen.Boss.Arena.Title);
         }
     }
 }

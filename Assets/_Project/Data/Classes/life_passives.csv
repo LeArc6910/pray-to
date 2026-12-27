@@ -26,10 +26,10 @@ ample_assembly,넉넉한 조립,machinery,60,machine_extra,25,기계를 만들 �
 base_turrets,기지 포탑 강화,machinery,80,turret_damage,25,이 월드의 포탑 피해 +25%
 machine_master,기계 장인,machinery,100,machine_extra,30,기계를 만들 때 하나 더 나올 확률 +30%
 ample_brew,넉넉한 조합,alchemy,20,brew_extra,15,물약을 만들 때 하나 더 나올 확률 +15%
-quick_draught,빠른 손,alchemy,40,potion_cooldown,20,물약 재사용 대기 -20%
+quick_draught,빠른 손,alchemy,40,potion_cooldown,20,물약 재사용 대기시간 -20%
 strong_potion,강한 물약,alchemy,60,potion_power,20,물약이 채우는 양 +20%
 big_cauldron,큰 솥,alchemy,80,brew_extra,25,물약을 만들 때 하나 더 나올 확률 +25%
-elixir,엘릭서,alchemy,100,potion_cooldown,30,물약 재사용 대기 -30% 더
+elixir,비약,alchemy,100,potion_cooldown,30,물약 재사용 대기시간 -30% 더
 quick_pick,날쌘 곡괭이,mining,20,dig_speed,15,캐는 속도 +15%
 miner,광부,mining,40,ore_extra,25,광맥에서 25% 확률로 광석 하나 더
 gem_eye,보석 눈,mining,60,ore_rune,3,광맥을 캘 때 3% 확률로 룬
@@ -42,6 +42,6 @@ long_road,먼 길,exploring,80,recall_speed,30,귀환 시간 -30% 더
 treasure_seeker,길잡이 별,exploring,100,find_double,30,찾을 것의 보상이 두 번 나올 확률 +30%
 nimble_strings,손놀림,puppetry,20,minion_damage,10,소환수와 펫의 피해 +10%
 pet_care,펫 돌보기,puppetry,40,pet_exp,50,펫이 받는 경험치 +50%
-sturdy_doll,단단한 인형,puppetry,60,minion_health,30,소환수 체력 +30%
+sturdy_doll,단단한 인형,puppetry,60,minion_health,30,소환수 생명력 +30%
 giant_doll,큰 인형,puppetry,80,minion_damage,20,소환수와 펫의 피해 +20%
-doll_legion,인형 군단,puppetry,100,minion_health,50,소환수 체력 +50%
+doll_legion,인형 군단,puppetry,100,minion_health,50,소환수 생명력 +50%

@@ -940,15 +940,19 @@ namespace Game.Client
                     Label(at + new Vector3(0, 0.9f, 0), $"전력 {machine.Supply}/{machine.Demand}", machine.Supply >= machine.Demand ? PowerLabel : OffLabel);
             }
             DrawReelGauge();
-            // The people of the story: their names, gold for whoever a story (main or side) waits on now.
+            // The people of the story: their names, gold for whoever a story (main or side) waits on now and for one with
+            // something new to tell of a boss's waking (boss_hints.csv).
             var waiting = _client.CurrentSteps.Select(s => s.Step.Who.Id).ToList();
+            if (Event.current.type == EventType.Repaint) MarkedPeople.Clear();
             foreach (var (character, at) in _storyInView)
             {
                 var head = new Vector3(at.X, at.Y + 0.95f, 0);
                 if (Vector3.Distance(head, _self.Position) >= 7) continue;
-                bool turn = waiting.Contains(character.Id);
+                bool turn = waiting.Contains(character.Id) || _client.HintFrom(character) != null;
+                if (turn) MarkedPeople.Add(character.Id);
                 Label(head, turn ? $"! {character.Name}" : character.Name, turn ? StoryLabel : Color.white);
             }
+            DrawTownSays();
             // A signpost close by says where its road goes and which way (2026-11-11).
             foreach (var (sx, sy, toward) in _client.Signposts)
             {
@@ -989,7 +993,8 @@ namespace Game.Client
 
         // Over the HUD (GameRoot draws it after its panels), in the room GameRoot leaves it (U7: across what a window, the
         // hub and the two columns leave, never over them): a level's banner is long enough to need it (2026-11-19).
-        public void DrawBanner(Rect room)
+        // `keepOff` is what else it stays clear of when a button over the world would cover it (Ui.OffButtons).
+        public void DrawBanner(Rect room, IReadOnlyList<Rect> keepOff)
         {
             if (Event.current.type == EventType.Repaint) BannerShown = Rect.zero;
             // A dungeon's name card and the dark of going in or out (WorldView.Dungeon.cs).
@@ -1007,6 +1012,16 @@ namespace Game.Client
                 var (text, size2) = BannerText(room.width > 0 ? room.width - 24 : Ui.Width - 24);
                 var rect = new Rect(room.x, room.y, room.width, Mathf.Max(60, size2.y + 8));
                 var strip = new Rect(rect.center.x - size2.x / 2 - 12, rect.center.y - size2.y / 2 - 4, size2.x + 24, size2.y + 8);
+                if (_bannerRoom != room || _bannerPlaced != _banner) _bannerTop = -1;
+                var clear = Ui.OffButtons(strip, Ui.Presses, keepOff, Ui.Height * 0.72f, _bannerTop);
+                rect.y += clear.y - strip.y;
+                strip = clear;
+                if (Event.current.type == EventType.Repaint)
+                {
+                    _bannerRoom = room;
+                    _bannerPlaced = _banner;
+                    _bannerTop = strip.y;
+                }
                 // A dim strip behind it, so it reads over a bright floor.
                 var previous = GUI.color;
                 GUI.color = new Color(0, 0, 0, 0.5f * fade);
@@ -1021,7 +1036,9 @@ namespace Game.Client
         // The banner's letters for this width: smaller until it fits, then over lines (the style is left at that size).
         (string Text, Vector2 Size) BannerText(float width)
         {
-            for (int size = 32; size >= 20 && _bannerStyle.CalcSize(new GUIContent(_banner)).x > width; size -= 2) Ui.Text(_bannerStyle, size, bold: true);
+            // Two lines at 20 are a point too tall to go over the buttons on a phone held sideways (Ui.OffButtons): 16 there.
+            int smallest = Ui.Short ? 16 : 20;
+            for (int size = 32; size >= smallest && _bannerStyle.CalcSize(new GUIContent(_banner)).x > width; size -= 2) Ui.Text(_bannerStyle, size, bold: true);
             string text = _bannerStyle.CalcSize(new GUIContent(_banner)).x > width ? Ui.Wrap(_banner, _bannerStyle, width) : _banner;
             return (text, _bannerStyle.CalcSize(new GUIContent(text)));
         }
@@ -1035,6 +1052,11 @@ namespace Game.Client
             Ui.Text(_bannerStyle, 34, bold: true);
             return Mathf.Max(60, size.y + 8);
         }
+
+        // Where the banner showing now was put (its strip's top), for which banner in which room.
+        float _bannerTop = -1;
+        Rect _bannerRoom;
+        string _bannerPlaced;
 
         bool _bannerHeld;
 
@@ -1796,6 +1818,8 @@ namespace Game.Client
         readonly Dictionary<string, SpriteRenderer> _storyPeople = new Dictionary<string, SpriteRenderer>();
         readonly HashSet<string> _storySeen = new HashSet<string>();
         readonly List<string> _storyGone = new List<string>();
+        // Those with the gold "!" over their heads now, for the playtests.
+        internal HashSet<string> MarkedPeople { get; } = new HashSet<string>();
         readonly List<(CharacterDefinition Character, Vec2 At)> _storyInView = new List<(CharacterDefinition, Vec2)>();
 
         // A place's people for this player's story now: who, a point of their own (the blink's phase), where they are and
@@ -1866,9 +1890,46 @@ namespace Game.Client
         readonly Dictionary<PlaceSite, List<TownPerson>> _townsfolk = new Dictionary<PlaceSite, List<TownPerson>>();
         readonly List<SpriteRenderer> _townsfolkShown = new List<SpriteRenderer>();
 
+        // Those of them near the player with something on their mind now, the nearest first (TownPerson.SaysAt, 주민 한마디,
+        // Docs/StoryReview.md 2.4절): words over the head, never a talk to open. Two at most, so a square stays readable.
+        const float SayReach = 7;
+        const int SayMost = 2;
+        readonly List<(float Far, Vector2 At, string Text)> _townSays = new List<(float, Vector2, string)>();
+        static readonly Color TownSaysColor = new Color(0.93f, 0.9f, 0.8f);
+        static readonly Color TownSaysPlate = new Color(0.07f, 0.06f, 0.05f, 0.62f);
+
+        // What the towns' people say on the screen now (for the playtests): as last drawn, none of it past the screen's edge.
+        internal string TownSaysShown { get; private set; } = "";
+
+        void DrawTownSays()
+        {
+            string shown = "";
+            int drawn = 0;
+            foreach (var (_, at, text) in _townSays)
+            {
+                if (drawn == SayMost) break;
+                Vector3 screen = _camera.WorldToScreenPoint(new Vector3(at.x, at.y + 1.05f, 0));
+                if (screen.z < 0 || screen.x < 0 || screen.x > Screen.width || screen.y < 0 || screen.y > Screen.height) continue;
+                drawn++;
+                shown += (shown.Length > 0 ? " | " : "") + text;
+                Vector2 point = Ui.FromScreen(screen);
+                string wrapped = Ui.Wrap(text, _labelStyle, 180);
+                var size = _labelStyle.CalcSize(new GUIContent(wrapped));
+                // A dark plate behind: the words were lost on a town's light cobbles (the web check, 2026-12-27).
+                var plate = new Rect(point.x - size.x / 2 - 4, point.y - size.y - 1, size.x + 8, size.y + 2);
+                GUI.color = TownSaysPlate;
+                GUI.DrawTexture(plate, Texture2D.whiteTexture);
+                GUI.color = Color.white;
+                Shadowed(new Rect(point.x - size.x / 2 - 2, point.y - size.y, size.x + 4, size.y), wrapped, TownSaysColor, _labelStyle);
+            }
+            TownSaysShown = shown;
+        }
+
         void DrawTownsfolk()
         {
             int used = 0;
+            _townSays.Clear();
+            StoryPast past = null;
             _townsfolkTurned = 0;
             var self = new Vec2(_self.Position.x, _self.Position.y);
             long clock = _client.Clock;
@@ -1904,9 +1965,14 @@ namespace Game.Client
                         float bob = walking ? Mathf.Abs(Mathf.Sin(phase)) * 0.07f : 0;
                         renderer.transform.localPosition = new Vector3(at.X, at.Y - 0.3f + bob, 0);
                         renderer.sortingOrder = FootOrder(at.Y - 0.3f);
+                        float far = Vec2.Distance(self, at);
+                        if (person.Kind.Says.Count == 0 || far > SayReach) continue;
+                        string says = person.SaysAt(clock, past ??= _client.Past);
+                        if (says.Length > 0) _townSays.Add((far, new Vector2(at.X, at.Y), says));
                     }
                 }
             }
+            _townSays.Sort((a, b) => a.Far.CompareTo(b.Far));
             for (int i = used; i < _townsfolkShown.Count; i++) _townsfolkShown[i].enabled = false;
         }
 
@@ -2721,6 +2787,7 @@ namespace Game.Client
                         DreamFalls(new Vector3(e.Position.X, e.Position.Y, 0));
                         break;
                     }
+                    if (WakingAnswers(e)) break;
                     if (e.Target != 0) HazardLanded(e.Target);
                     FinisherImpact(e.Source);
                     WhaleImpact(e);
@@ -2757,7 +2824,7 @@ namespace Game.Client
                         _trampleHintShown = true;
                         // Once on this device (Docs/HintText.md 안 B), not once a session.
                         if (Hints.FirstTime("trample"))
-                        ShowBanner($"밤에는 몬스터가 밭을 밟는다. 허수아비를 세우면 둘레 {World.ScarecrowReach}칸을 지킨다");
+                            ShowBanner($"밤에는 몬스터가 밭을 밟는다. 허수아비를 세우면 주변 {World.ScarecrowReach}칸을 지킨다");
                     }
                     break;
                 case SimEventType.Crafted:
@@ -3082,7 +3149,7 @@ namespace Game.Client
                     bool stepped = Leveling.StepsAt(e.Amount) > Leveling.StepsAt(e.Amount - 1);
                     string gained = $"{(stepped ? "계단! " : "")}생명력 +{gainedHealth} · 피해 +{gainedDamage}%";
                     ShowBanner(ClassRules.SlotsAt(e.Amount) > ClassRules.SlotsAt(e.Amount - 1) || _client.Classes.Count > 0 && _client.Classes.Count < ClassRules.SlotsAt(e.Amount)
-                        ? $"레벨 {e.Amount}! {gained} · 클래스를 하나 더 고를 수 있다([스킬] 화면)"
+                        ? $"레벨 {e.Amount}! {gained} · 클래스를 하나 더 고를 수 있다" + Hints.Tail("banner.class", "([스킬] 화면)")
                         : $"레벨 {e.Amount}! {gained} · 스킬·특성 포인트 +1");
                     // And over the head, the health and damage it gave, a moment after the level.
                     _floating.Add(new Floating { Position = climber.Position + new Vector3(0, 1.1f, 0), Text = $"+{gainedHealth} 생명력 · +{gainedDamage}% 피해", Color = LevelColor, Big = stepped });

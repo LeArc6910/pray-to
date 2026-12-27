@@ -184,7 +184,7 @@ namespace Game.Core
                     if (entry != "" && entry != "gate" && entry != "cellar") throw new FormatException("entry는 gate 또는 cellar입니다.");
                     bool cellar = entry == "cellar";
                     if (dungeons.Any(d => d.Biome == biome && biome == null && d.Cellar == cellar))
-                        throw new FormatException("biome이 빈 줄(어느 생물군계든)은 entry마다 하나만 둡니다.");
+                        throw new FormatException("biome이 빈 줄(어느 바이옴든)은 entry마다 하나만 둡니다.");
                     int level = row["level"].Length == 0 ? 0 : SheetValues.ParseNumber(row["level"], "level");
                     if (level > 20) throw new FormatException("level은 구역 레벨(0~20)입니다.");
                     var graph = graphs.FirstOrDefault(g => g.Id == row["graph"]) ?? throw new FormatException($"graph '{row["graph"]}'가 {GraphsFile}에 없습니다.");

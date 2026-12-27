@@ -359,7 +359,7 @@ namespace Game.Client
             var pet = _client.Pet;
             if (pet == null)
             {
-                GUILayout.Label(Fit("펫 없음 · 몬스터가 가끔 떨어뜨리는 알을 [재료·제작]의 [부화]로 깨운다", _textWidth));
+                GUILayout.Label(Fit("펫 없음 · 몬스터가 가끔 드롭하는 알을 [재료·제작]의 [부화]로 깨운다", _textWidth));
                 return;
             }
             int level = _client.PetLevel;

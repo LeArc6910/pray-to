@@ -103,7 +103,6 @@ namespace Game.Client
             public DevourerGalaxy(WorldView view) : base(view, "star_breath") { }
 
             public override Color Edge => new Color(0.55f, 0.84f, 1);
-            public override int Song => 1;
             public override bool Last(BossBeat beat) => beat.Id == "sink";
             public override bool Own(BossBeat beat) => BeatKind(beat) is "breath" or "flare" or "wane" or "eat";
 
@@ -210,7 +209,6 @@ namespace Game.Client
             public DevourerJaws(WorldView view) : base(view, "world_swallow") { }
 
             public override Color Edge => new Color(0.86f, 0.74f, 1);
-            public override int Song => 2;
             public override bool Last(BossBeat beat) => beat.Id == "eat";
 
             protected override NameCut Cut { get; } = new NameCut

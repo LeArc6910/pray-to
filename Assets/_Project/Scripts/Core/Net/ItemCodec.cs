@@ -327,6 +327,11 @@ namespace Game.Core
         LoadSkillSet,
         // How it ends answered again (Index 0 to 3) at a rift altar (World.ChooseEndingAgain, EB7), 0.173.0.
         ChooseEnding,
+        // Whether the player has everything told outright (Index 1, Settings.Rumors off) or as hearsay (0): the order
+        // over a waking step's things is shown by it (World.TellAll), 0.187.0.
+        TellAll,
+        // Asks the person of the story in reach question Index of asks.csv (World.AskInStory), 0.189.0.
+        AskStory,
     }
 
     // A player asking the host to change their gear, use a consumable, craft or build. Item is an item id; Slot is

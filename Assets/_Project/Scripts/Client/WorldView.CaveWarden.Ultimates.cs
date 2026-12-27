@@ -51,7 +51,6 @@ namespace Game.Client
             public WardenTemple(WorldView view) : base(view, WardenId, "rockfall") { }
 
             public override Color Edge => new Color(0.86f, 0.9f, 0.62f);
-            public override int Song => 1;
             public override bool Last(BossBeat beat) => beat.Id == "shatter_3";
             public override bool Own(BossBeat beat) => WardenBeat(beat, "stub", "tip");
 
@@ -226,7 +225,6 @@ namespace Game.Client
             public WardenCore(WorldView view) : base(view, WardenId, "core_burst") { }
 
             public override Color Edge => new Color(1, 0.78f, 0.36f);
-            public override int Song => 2;
             public override bool Last(BossBeat beat) => beat.Id == "shatter_c";
             public override bool Own(BossBeat beat) => WardenBeat(beat, "crack", "key", "fall_key");
 

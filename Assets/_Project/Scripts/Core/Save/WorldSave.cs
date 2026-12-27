@@ -319,7 +319,7 @@ namespace Game.Core
             }
             catch (Exception e) when (e is EndOfStreamException || e is IOException || e is ArgumentException)
             {
-                throw new InvalidDataException("월드 저장본이 깨졌습니다.", e);
+                throw new InvalidDataException("월드 저장 데이터가 깨졌습니다.", e);
             }
         }
 
@@ -330,7 +330,7 @@ namespace Game.Core
             ulong seed = r.ReadUInt64();
             int width = r.ReadInt32();
             int height = r.ReadInt32();
-            if (width <= 0 || height <= 0 || width > 1 << 14 || height > 1 << 14) throw new InvalidDataException("월드 저장본의 크기가 이상합니다.");
+            if (width <= 0 || height <= 0 || width > 1 << 14 || height > 1 << 14) throw new InvalidDataException("월드 저장 데이터의 크기가 이상합니다.");
             int generator = version >= 12 ? r.ReadByte() : WorldGenerator.CaveVersion;
             long savedAt = r.ReadInt64();
             long createdAt = version >= 17 ? r.ReadInt64() : 0;
@@ -483,7 +483,7 @@ namespace Game.Core
             }
             catch (Exception e) when (e is EndOfStreamException || e is IOException || e is ArgumentException)
             {
-                throw new InvalidDataException("월드 저장본이 깨졌습니다.", e);
+                throw new InvalidDataException("월드 저장 데이터가 깨졌습니다.", e);
             }
         }
     }

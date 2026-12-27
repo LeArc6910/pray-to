@@ -144,7 +144,7 @@ namespace Game.Core.Tests
             Assert.IsTrue(world.EnterDungeon(player.Id, gate.Index));
             var lair = world.DungeonOf(gate);
             Assert.IsNotNull(lair);
-            Assert.AreEqual("용암 거인의 굴", lair.Name);
+            Assert.AreEqual("용암 거인의 던전", lair.Name);
             var boss = world.Bosses.Single();
             Assert.AreSame(titan, boss.Definition);
             Assert.AreEqual(ArenaForm.Moat, boss.Arena.Form);

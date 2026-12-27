@@ -45,7 +45,7 @@ namespace Game.Core
         public static string Table(IReadOnlyList<BotRunResult> runs)
         {
             var text = new StringBuilder();
-            text.AppendLine("| 실행 | 시간 | 레벨 | 탐색률(시작 40칸) | 본 칸 | 생물군계 | 처치(종류: 수) | 첫 처치 | 첫 제작 | 첫 보스 입구 | 첫 보스 전조 | 첫 보스 처치 | 쓰러짐 | 멈춤 | 막힘 |");
+            text.AppendLine("| 실행 | 시간 | 레벨 | 탐색률(시작 40칸) | 본 칸 | 바이옴 | 처치(종류: 수) | 첫 처치 | 첫 제작 | 첫 보스 입구 | 첫 보스 전조 | 첫 보스 처치 | 쓰러짐 | 멈춤 | 막힘 |");
             text.AppendLine("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|");
             foreach (var run in runs)
             {

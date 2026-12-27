@@ -191,7 +191,6 @@ namespace Game.Client
             public SerpentDeep(WorldView view) : base(view, SerpentId, "abyss_roar") { }
 
             public override Color Edge => new Color(0.6f, 0.94f, 0.9f);
-            public override int Song => 1;
             public override bool Last(BossBeat beat) => beat.Id == "roar2";
             public override bool Own(BossBeat beat) => true;
 
@@ -328,7 +327,6 @@ namespace Game.Client
             public SerpentStorm(WorldView view) : base(view, SerpentId, "tsunami") { }
 
             public override Color Edge => new Color(0.86f, 0.94f, 0.92f);
-            public override int Song => 2;
             public override bool Last(BossBeat beat) => beat.Id == "drain";
             public override bool Own(BossBeat beat) => true;
 

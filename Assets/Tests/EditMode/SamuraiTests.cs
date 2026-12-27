@@ -92,7 +92,7 @@ namespace Game.Core.Tests
         public void TheSheetHasElevenSkillsAndTwoUltimatesAndTheSheath()
         {
             Assert.IsNotNull(Samurai);
-            Assert.AreEqual("사무라이", Samurai.Name);
+            Assert.AreEqual("검객", Samurai.Name);
             Assert.AreEqual(ClassMechanics.Iai, Samurai.Mechanic);
             var skills = Samurai.Skills.ToList();
             Assert.AreEqual(13, skills.Count, string.Join(",", skills.Select(s => s.Id)));

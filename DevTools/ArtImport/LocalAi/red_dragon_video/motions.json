@@ -1,0 +1,74 @@
+{
+ "boss": "red_dragon",
+ "title": "붉은 별의 용",
+ "name": "dragon",
+ "page": [
+  336,
+  288
+ ],
+ "canvas": [
+  336,
+  288
+ ],
+ "cell": 3,
+ "key": "green",
+ "ground": true,
+ "look": "Pixel art game sprite animation of one gigantic dark crimson dragon standing on four clawed legs, the neck raised high, orange plates on the throat and chest, curved horns, a row of dark spines down the back, two huge bat-like wings with dark red membranes and a long tail curling up at its end.",
+ "view": "Seen from the side, facing right the whole time.",
+ "keep": "It moves slowly and heavily like a creature of enormous mass. One dragon with one head, two wings, four legs and one tail, it keeps its size, its colours and its markings. Crisp hard-edged pixels, limited palette.",
+ "marks": {
+  "주황 가슴판": [
+   [
+    200,
+    70,
+    0
+   ],
+   [
+    255,
+    160,
+    70
+   ]
+  ]
+ },
+ "angles": {
+  "side": {
+   "file": "red_dragon_side.png",
+   "sha256": "6a1fee20753d71ebc5a5949adaf5a5a407bc016e7d971914a1464d7b9f29b361",
+   "mirror": true,
+   "scale": 0.261,
+   "place": [
+    168,
+    258
+   ],
+   "at": [
+    145,
+    199
+   ]
+  },
+  "front": {
+   "file": "red_dragon_front.png",
+   "sha256": "74c3becc740c20e8ff7790e7a34c7165d2631f23a52265bfe301c0c05a32f854",
+   "mirror": false,
+   "scale": 0.2304,
+   "place": [
+    168,
+    258
+   ],
+   "at": [
+    168,
+    216
+   ]
+  }
+ },
+ "motions": [
+  {"id": "star_rain", "title": "별비: 두 날개를 치켜들고 날아오르기(필살기)", "hope": "될 것 같다", "clip": "star_rain", "angle": "side", "way": "free", "frames": 49, "from": 12, "to": 60, "phase": 2, "strike": 36, "ground": false},
+  {"id": "dragon_claw", "title": "발톱: 앞발을 들어 내려찍기", "hope": "될 것 같다", "clip": "dragon_claw", "angle": "side", "way": "back", "frames": 49, "from": 10, "to": 56, "phase": 1, "strike": 23},
+  {"id": "dragon_breath", "title": "불숨: 목을 젖혔다가 내뿜는 자세", "hope": "될 것 같다", "clip": "dragon_breath", "angle": "side", "way": "back", "frames": 65, "from": 10, "to": 90, "phase": 1},
+  {"id": "dragon_meteor", "title": "운석: 뒷발로 일어섰다가 내려찍기", "hope": "될 것 같다", "clip": "dragon_meteor", "angle": "side", "way": "back", "frames": 49, "from": 80, "to": 112, "phase": 2, "strike": 96},
+  {"id": "stun", "title": "기절: 주저앉음", "hope": "될 것 같다", "clip": "stun", "angle": "side", "way": "back", "frames": 49, "from": 12, "to": 50, "phase": 1, "strike": 20},
+  {"id": "fall", "title": "쓰러짐", "hope": "될 것 같다", "clip": "fall", "angle": "side", "way": "free", "frames": 65, "from": 10, "to": 72, "phase": 2, "strike": 48},
+  {"id": "enter", "title": "등장: 웅크렸다가 날개를 펴고 서기(거꾸로 만든다)", "hope": "될 것 같다", "clip": "enter", "angle": "front", "way": "reverse", "frames": 49, "from": 24, "to": 80, "phase": 1, "view": "Seen from the front, facing the viewer the whole time."},
+  {"id": "idle", "title": "숨쉬기와 으르렁(되풀이)", "hope": "어려울 것 같다", "clip": "idle", "angle": "side", "way": "round", "frames": 49, "from": 0, "to": 50, "phase": 1, "until": 90},
+  {"id": "walk", "title": "걷기(되풀이)", "hope": "어려울 것 같다", "clip": "walk", "angle": "side", "way": "round", "frames": 33, "from": 0, "to": 23, "phase": 1, "until": 81}
+ ]
+}

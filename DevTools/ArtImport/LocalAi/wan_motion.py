@@ -3,17 +3,24 @@
 # Models, in ComfyUI's model folders: Wan2.2-I2V-A14B-{High,Low}Noise-Q4_K_M.gguf, the two Lightning LoRAs (LORAS below),
 # umt5_xxl_fp8_e4m3fn_scaled.safetensors, wan_2.1_vae.safetensors. ComfyUI listens on COMFY as for comfy.py.
 #   python wan_motion.py <out_dir> <first.png> <last.png or -> <prompt file> <frames, 4k+1> <seed> [<seed> ...]
-#   SIZE=640 sets the square the clip is drawn in (a multiple of 16).
+#   SIZE=640 sets the square the clip is drawn in, SIZE=864x528 a wide or tall one (each a multiple of 16).
 import os, sys, time, urllib.parse, urllib.request, uuid, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import comfy
 
-SIZE = int(os.environ.get("SIZE", "640"))
+def size_of(text):
+    """(width, height) out of "640" or "864x528"."""
+    sides = [int(v) for v in text.lower().split("x")]
+    return sides[0], sides[-1]
+
+
+SIZE = size_of(os.environ.get("SIZE", "640"))
 LORAS = ("wan2.2_i2v_lightning_4steps_seko_v1_high.safetensors", "wan2.2_i2v_lightning_4steps_seko_v1_low.safetensors")
 NEGATIVE = "blurry, motion blur, smooth shading, camera movement, zoom, changing background, ground, shadow, text, extra limbs, extra weapon, deformed"
 
 
-def graph(first, last, prompt, frames, seed, steps=4):
+def graph(first, last, prompt, frames, seed, steps=4, size=None):
+    width, height = size or SIZE
     g = {
         "1": {"class_type": "UnetLoaderGGUF", "inputs": {"unet_name": "Wan2.2-I2V-A14B-HighNoise-Q4_K_M.gguf"}},
         "2": {"class_type": "UnetLoaderGGUF", "inputs": {"unet_name": "Wan2.2-I2V-A14B-LowNoise-Q4_K_M.gguf"}},
@@ -26,8 +33,8 @@ def graph(first, last, prompt, frames, seed, steps=4):
         "9": {"class_type": "CLIPTextEncode", "inputs": {"clip": ["7", 0], "text": prompt}},
         "10": {"class_type": "CLIPTextEncode", "inputs": {"clip": ["7", 0], "text": NEGATIVE}},
         "11": {"class_type": "LoadImage", "inputs": {"image": first}},
-        "13": {"class_type": "WanFirstLastFrameToVideo", "inputs": {"positive": ["9", 0], "negative": ["10", 0], "vae": ["8", 0], "width": SIZE,
-                                                                     "height": SIZE, "length": frames, "batch_size": 1, "start_image": ["11", 0]}},
+        "13": {"class_type": "WanFirstLastFrameToVideo", "inputs": {"positive": ["9", 0], "negative": ["10", 0], "vae": ["8", 0], "width": width,
+                                                                     "height": height, "length": frames, "batch_size": 1, "start_image": ["11", 0]}},
         "14": {"class_type": "KSamplerAdvanced", "inputs": {"model": ["5", 0], "add_noise": "enable", "noise_seed": seed, "steps": steps, "cfg": 1.0,
                                                             "sampler_name": "euler", "scheduler": "simple", "positive": ["13", 0], "negative": ["13", 1],
                                                             "latent_image": ["13", 2], "start_at_step": 0, "end_at_step": steps // 2, "return_with_leftover_noise": "enable"}},
@@ -43,6 +50,17 @@ def graph(first, last, prompt, frames, seed, steps=4):
     return g
 
 
+def film(folder, first, last, prompt, frames, seed, size=None):
+    """One clip's frames as folder/000.png, 001.png, ...; first and last are names comfy.upload gave (last may be None)."""
+    comfy.OUT = folder
+    os.makedirs(folder, exist_ok=True)
+    saved = comfy.run(graph(first, last, prompt, frames, seed, size=size), "f")
+    # comfy.run names them f.png, f_1.png, ...: numbered from 000 so that they sort.
+    for i, path in enumerate(saved):
+        os.replace(path, os.path.join(folder, f"{i:03d}.png"))
+    return len(saved)
+
+
 if __name__ == "__main__":
     out, first, last, prompt_file, frames = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4], int(sys.argv[5])
     prompt = open(prompt_file, encoding="utf-8").read().strip()
@@ -50,10 +68,5 @@ if __name__ == "__main__":
     b = comfy.upload(last) if last != "-" else None
     for seed in [int(s) for s in sys.argv[6:]]:
         t = time.time()
-        comfy.OUT = os.path.join(out, f"s{seed}")
-        os.makedirs(comfy.OUT, exist_ok=True)
-        saved = comfy.run(graph(a, b, prompt, frames, seed), "f")
-        # comfy.run names them f.png, f_1.png, ...: numbered from 000 so that they sort.
-        for i, path in enumerate(saved):
-            os.replace(path, os.path.join(comfy.OUT, f"{i:03d}.png"))
-        print(out, seed, len(saved), f"{time.time() - t:.1f}s", flush=True)
+        made = film(os.path.join(out, f"s{seed}"), a, b, prompt, frames, seed)
+        print(out, seed, made, f"{time.time() - t:.1f}s", flush=True)

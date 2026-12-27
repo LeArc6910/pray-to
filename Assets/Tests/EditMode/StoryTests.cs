@@ -653,12 +653,13 @@ namespace Game.Core.Tests
             Assert.AreEqual(36, story.Steps[32].Next, "chapter 5 goes on to chapter 6 (EB0)");
             Assert.AreEqual("black_knight", story.Steps[36].Boss, "chapter 6 opens with the black knight (Docs/Scenario.md 4.11)");
             Assert.AreEqual(40, story.Steps[36].Level, "at level 40");
-            Assert.AreEqual(62, story.Steps.Count, "steps 1~62 so far (63 and 64 come with the apostle's own)");
+            Assert.AreEqual(64, story.Steps.Count, "steps 1~64");
             Assert.AreEqual("red_dragon", story.Steps[58].Boss, "the red star calls after every ending (EB8)");
             Assert.AreEqual(59, story.Steps[58].Next, "and goes home");
             Assert.AreEqual(60, story.Steps[59].Next, "then to the lake, where the rain gathered (EB9)");
             Assert.AreEqual("black_hydra", story.Steps[60].Boss);
             Assert.AreEqual(61, story.Steps[60].Next);
+            Assert.AreEqual(62, story.Steps[61].Next, "then the wing under the lake (StoryMendTests)");
             Assert.AreEqual("void_lord", story.Steps[31].Boss);
 
             var host = Host();
@@ -761,7 +762,8 @@ namespace Game.Core.Tests
             Assert.IsTrue(none.All(l => l.When == null), "no answer yet: only the lines for everyone");
             Assert.IsTrue(told.Any(l => l.Text.Contains("근위대")) && !told.Any(l => l.Text.Contains("우리끼리")));
             Assert.IsTrue(kept.Any(l => l.Text.Contains("우리끼리")) && !kept.Any(l => l.Text.Contains("근위대")));
-            Assert.AreEqual(none.Count + 1, told.Count);
+            // The lines for everyone stay as they are, with those of the answer among them.
+            foreach (var heard in new[] { told, kept }) CollectionAssert.AreEqual(none.Select(l => l.Text), heard.Where(l => l.When == null).Select(l => l.Text));
 
             var hero = story.Character("hero");
             var said = Enumerable.Range(0, 12).Select(day => hero.LineFor(day)).ToList();

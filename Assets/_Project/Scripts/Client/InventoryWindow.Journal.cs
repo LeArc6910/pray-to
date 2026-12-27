@@ -42,6 +42,10 @@ namespace Game.Client
         bool _showPassedGoals;
         RecordGroup _bestiaryGroup = RecordGroup.Monsters;
         string _bestiaryPick;
+        // The steps being read over again (다시 읽기, Docs/StoryReview.md 2.3절) and where the page was scrolled before; null
+        // while the story's page is shown.
+        List<StoryStep> _reread;
+        float _rereadFrom;
         // A change asked for by a press, made once the page is drawn, so the layout of the pass it was pressed in stays.
         Action _journalAfter;
 
@@ -56,6 +60,7 @@ namespace Game.Client
         internal void ShowJournal(JournalSection section)
         {
             _journalSection = section;
+            _reread = null;
             _screens.Show(GameScreen.Journal);
         }
 
@@ -228,10 +233,14 @@ namespace Game.Client
             Ui.Probe(JournalNames[i], rect);
             if (e.type == EventType.MouseDown && rect.Contains(e.mousePosition))
             {
-                if ((int)_journalSection != i)
+                if ((int)_journalSection != i || _reread != null)
                 {
                     var section = (JournalSection)i;
-                    _journalAfter = () => _journalSection = section;
+                    _journalAfter = () =>
+                    {
+                        _journalSection = section;
+                        if (_reread != null) EndReread();
+                    };
                     UiMotion.Confirm();
                 }
                 e.Use();
@@ -294,7 +303,8 @@ namespace Game.Client
                     DrawGoalsPage();
                     break;
                 case JournalSection.Story:
-                    DrawStoryPage();
+                    if (_reread != null) DrawReread();
+                    else DrawStoryPage();
                     break;
                 case JournalSection.Rumors:
                     DrawRumorsPage();
@@ -530,6 +540,9 @@ namespace Game.Client
                 };
                 Person(note, step.Who);
                 note.Lines.Add(($"할 일: {StoryGoal(step, taken)}", InkDark));
+                if (StoryScreen.Hint(step, taken) is string hint) note.Lines.Add((hint, InkFaint));
+                if (StoryScreen.Waking(_client, step, taken) is BossHints waking)
+                    foreach (string line in waking.Lines(_client.ClueOf(step.Boss))) note.Lines.Add((line, InkFaint));
                 var site = _client.SiteOf(taken ? step.Target : step.Who.Place);
                 if (site != null) note.Lines.Add(($"길: {WayTo(site)}", InkFaint));
                 if (taken && step.Goal == Game.Core.StoryGoal.Have)
@@ -657,7 +670,7 @@ namespace Game.Client
                     var r = Room(24);
                     Write(new Rect(r.x + 4, r.y + 4, r.width - 8, 18), $"§ {chapter}", InkGold);
                 }
-                PageLine($"· {step.Title}", InkDark, 12);
+                StoryRow(step);
                 if (step.Choices.Count > 0 && _client.StoryChoices.TryGetValue(step.Index, out int answer) && answer < step.Choices.Count)
                     PageLine($"고른 말: \"{step.Choices[answer].Text}\"", InkFaint, 28);
             }
@@ -667,7 +680,9 @@ namespace Game.Client
             {
                 Person(current, now.Who);
                 current.Lines.Add((StoryGoal(now, _client.JourneyTaken), InkDark));
+                if (_client.JourneyTaken && now.Goal == Game.Core.StoryGoal.Boss) AddWaking(current, now.Boss);
                 var site = _client.SiteOf(_client.JourneyTaken ? now.Target : now.Who.Place);
+                if (_client.JourneyTaken && now.Lines.Count > 0) current.Buttons.Add(("다시 읽기", () => Reread(new List<StoryStep> { now }), Ui.Look.Normal));
                 if (site != null) current.Buttons.Add(("지도에서 보기", () => ShowPlaceOnMap(site), Ui.Look.Normal));
             }
             DrawNote(current);
@@ -702,6 +717,87 @@ namespace Game.Client
             }
         }
 
+        // A step passed, by its title: pressed, what was said then is read again.
+        void StoryRow(StoryStep step)
+        {
+            var r = Room(Controls.UsingTouch ? 36 : 22);
+            bool lines = step.Lines.Count > 0;
+            bool over = lines && !Controls.UsingTouch && r.Contains(Event.current.mousePosition);
+            if (over && Event.current.type == EventType.Repaint) Fill(r, new Color(1f, 0.97f, 0.86f, 0.5f));
+            Write(new Rect(r.x + 16, r.y, r.width - 40, r.height), $"· {step.Title}", over ? InkRed : InkDark, align: TextAnchor.MiddleLeft);
+            if (!lines) return;
+            Write(new Rect(r.xMax - 24, r.y, 16, r.height), "›", InkRed, align: TextAnchor.MiddleCenter);
+            if (Ui.Invisible(r, "다시 읽기: " + step.Title)) _journalAfter = () => Reread(new List<StoryStep> { step });
+        }
+
+        void Reread(List<StoryStep> steps)
+        {
+            _reread = steps;
+            _rereadFrom = _journalScroll[(int)JournalSection.Story].y;
+            _journalScroll[(int)JournalSection.Story].y = 0;
+        }
+
+        void EndReread()
+        {
+            _reread = null;
+            _journalScroll[(int)JournalSection.Story].y = _rereadFrom;
+        }
+
+        // What the people said at those steps, whole, each with who said it; the answer given, and what was asked and told
+        // besides (asks.csv).
+        void DrawReread()
+        {
+            var back = Room(GrowthButton + 4);
+            if (Ui.Button(new Rect(back.x, back.y, 100, GrowthButton), "돌아가기")) _journalAfter = EndReread;
+            var past = _client.Past;
+            foreach (var step in _reread)
+            {
+                PageHeading(string.IsNullOrEmpty(step.Chapter) ? step.Title : $"{step.Chapter} · {step.Title}");
+                SaidLines(step.LinesFor(past));
+                if (step.Choices.Count > 0 && past.Choices.TryGetValue(step.Index, out int answer) && answer < step.Choices.Count)
+                    PageLine($"고른 말: \"{step.Choices[answer].Text}\"", InkRed, 4);
+                foreach (var ask in _client.Story.Asks)
+                {
+                    if (ask.Step != step || !_client.Asked.Contains(ask.Id)) continue;
+                    Room(6);
+                    PageLine($"물은 말: \"{ask.Question}\"", InkRed, 4);
+                    SaidLines(ask.LinesFor(past));
+                }
+            }
+        }
+
+        // Each speaker's name once over the lines they say in a row.
+        void SaidLines(IEnumerable<(CharacterDefinition Speaker, string Text, StoryWhen When)> lines)
+        {
+            string speaker = null;
+            foreach (var (who, text, _) in lines)
+            {
+                if (who.Name != speaker) PageLine(who.Name, InkGold, 4);
+                speaker = who.Name;
+                PageLine(StoryMood.Split(text).Text, InkDark, 14);
+            }
+        }
+
+        internal bool Rereading => _reread != null;
+
+        // How the step's boss is woken (boss_hints.csv): what each person told, whole and in their words, and who has more
+        // to say and where they are; the way itself once known, or with arrows (Settings.Rumors off).
+        void AddWaking(Note note, string boss)
+        {
+            var hints = _client.HintsOf(boss);
+            if (hints == null) return;
+            var clue = _client.ClueOf(boss);
+            if (!Settings.Rumors || clue != null && clue.Open)
+            {
+                note.Lines.Add(($"깨우는 법: {hints.Known}", InkDark));
+                return;
+            }
+            foreach (var heard in hints.HeardBy(clue))
+                note.Lines.Add(($"{heard.Who.Name}: \"{string.Join(" ", heard.Lines.Select(l => StoryMood.Split(l).Text))}\"", InkFaint));
+            string ask = string.Join(", ", hints.ToAsk(clue).Select(who => $"{who.Name} ({who.Place.Name})"));
+            if (ask.Length > 0) note.Lines.Add(($"불러내는 법을 물어볼 사람: {ask}", InkRed));
+        }
+
         void DrawChain(StoryData story, StoryChain chain)
         {
             var rows = story.Steps.Where(s => s.Chain == chain.Id).ToList();
@@ -719,6 +815,9 @@ namespace Game.Client
             int at = _client.SideSteps.TryGetValue(chain.Id, out int saved) ? saved : chain.First.Index;
             int done = story.Passed(chain.First.Index, at, _client.StoryChoices).Count;
             var step = story.Step(at);
+            var past = _client.Past;
+            var heard = rows.Where(s => s.Lines.Count > 0 && past.Heard(s.Index)).ToList();
+            if (heard.Count > 0) note.Buttons.Add(("다시 읽기", () => Reread(heard), Ui.Look.Normal));
             note.Share = (float)done / Mathf.Max(1, rows.Count);
             if (step == null || step.Chain != chain.Id)
             {
@@ -923,6 +1022,7 @@ namespace Game.Client
                 }
                 case RecordKind.Boss:
                     lines.Add(known ? $"쓰러뜨린 수 {count}" : "아직 쓰러뜨리지 못했다");
+                    if (_client.HintsOf(entry.Id) is BossHints hints && _client.ClueOf(entry.Id) is BossClue clue && clue.Open) lines.Add($"깨우는 법: {hints.Known}");
                     break;
                 case RecordKind.Gear:
                 {

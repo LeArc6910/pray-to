@@ -259,12 +259,56 @@ namespace Game.Client
             }
             if (look != GimmickLook.Colossus)
             {
-                Hear(Sound.LampLight, at, 0.9f);
+                Hear(Sound.LampLight, at, LampVolume(at));
                 return;
             }
             Hear(Sound.ColossusChain, at, 1);
             Chips(at + new Vector3(0, 0.6f, 0), Vector3.up, FxRamp.Steel, 8, 26, 160);
         }
+
+        // By a boss whose waking is to be found out (boss_hints.csv) each lamp in its turn catches louder than the last, so
+        // going the right way is heard.
+        float LampVolume(Vector3 at)
+        {
+            foreach (var boss in _client.Others())
+            {
+                if (boss.Kind != EntityKind.Boss || Vec2.Distance(boss.Position, new Vec2(at.x, at.y)) > 30 || _client.HintsOf(boss.Boss?.Id) == null) continue;
+                return boss.BossState == BossState.Dormant && _client.GimmickOf(boss.Id) is GimmickState gimmick ? Mathf.Min(1, 0.4f + 0.18f * gimmick.Done) : 1;
+            }
+            return 0.9f;
+        }
+
+        // Its lamps answering the hand on them, in place of the plain thud: a gold ring and a light that grow with each lit
+        // in turn, and all of them going out in smoke when one was out of turn. False for any other boss or once it wakes.
+        bool WakingAnswers(SimEvent e)
+        {
+            if (e.Target != 0 || e.Amount != 1 && e.Amount != 3) return false;
+            var boss = _client.Others().FirstOrDefault(b => b.Id == e.Source && b.Kind == EntityKind.Boss);
+            if (boss.Boss == null || boss.BossState != BossState.Dormant || _client.HintsOf(boss.Boss.Id) == null) return false;
+            var at = new Vector3(e.Position.X, e.Position.Y, 0);
+            if (e.Amount == 1)
+            {
+                int lit = Mathf.Max(1, _client.GimmickOf(boss.Id)?.Done ?? 1);
+                AddFlash(at, 0.7f + 0.5f * lit, new Color(1, 0.82f, 0.42f, 0.9f), FlashKind.Ring);
+                AddFlash(at + new Vector3(0, 0.5f, 0), 0.5f + 0.25f * lit, new Color(1, 0.9f, 0.6f), FlashKind.Sparkles);
+                _blastLights.Add((e.Position, 2.5f + lit, Rgba.Hex("#FFC86A"), Time.time));
+                WakingSigns = $"lit {lit}";
+                return true;
+            }
+            foreach (var prop in _client.Props())
+            {
+                if (prop.Kind != PropKind.Lamp || Vec2.Distance(prop.Position, boss.Position) > 30) continue;
+                var top = new Vector3(prop.Position.X, prop.Position.Y + 0.7f, 0);
+                for (int i = 0; i < 5; i++)
+                    Puff(top + (Vector3)(Random.insideUnitCircle * 0.15f), new Color(0.62f, 0.64f, 0.72f, 0.75f), new Vector3(Random.Range(-0.2f, 0.2f), Random.Range(0.5f, 1.1f), 0), Random.Range(0.6f, 1.1f), Random.Range(2, 5));
+            }
+            Hear(Sound.ApostleSnuff, _self.Position, 0.8f);
+            WakingSigns = "out";
+            return true;
+        }
+
+        // What the lamps last answered, for the playtests.
+        public string WakingSigns { get; private set; } = "";
 
         GimmickLook LookOf(PropState prop, List<EntityView> bosses)
         {

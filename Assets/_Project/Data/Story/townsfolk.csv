@@ -1,19 +1,19 @@
-id,name,place,look,color,count,walk
-villager,마을 사람,dawn_village,villager,#7A8A5A,6,wander
-farmer,농부,dawn_village,villager,#A0784A,2,wander
-child,아이,dawn_village,girl,#D07A8A,3,run
-guard,경비병,dawn_village,guard,#6A7A9A,4,gate
-merchant,상인,dawn_village,villager,#C89A3A,3,stall
-citizen,시민,royal_city,villager,#5A7AA0,10,wander
-noble,귀족,royal_city,villager,#8A3AA0,4,court
-guard,근위병,royal_city,guard,#B0343A,10,gate
-merchant,상인,royal_city,villager,#C89A3A,6,stall
-child,아이,royal_city,girl,#E0A040,4,run
-miner,광부,iron_valley,villager,#6A5A4A,6,wander
-merchant,상인,iron_valley,villager,#C89A3A,3,stall
-guard,경비병,iron_valley,guard,#6A7A9A,4,gate
-child,아이,iron_valley,girl,#C08A5A,3,run
-fisher,어부,mist_harbor,villager,#3A6A8A,6,wander
-merchant,상인,mist_harbor,villager,#C89A3A,3,stall
-guard,경비병,mist_harbor,guard,#6A7A9A,4,gate
-child,아이,mist_harbor,girl,#5AA0C0,3,run
+id,name,place,look,color,count,walk,says
+villager,마을 사람,dawn_village,villager,#7A8A5A,6,wander,등불이 꺼지면 동굴 소리가 들려.|오늘은 길이 조용하네.|?past:3 수호자가 잠들었다며? 다행이야.
+farmer,농부,dawn_village,villager,#A0784A,2,wander,버섯은 그늘에서 잘 자라지.|비가 안 와도 밭은 젖어 있어.|?past:21 올해는 버섯이 굵어.
+child,아이,dawn_village,girl,#D07A8A,3,run,미나야 같이 가!|나 잡아 봐라!|?past:8 내가 용사 할래! 너는 괴물!
+guard,경비병,dawn_village,guard,#6A7A9A,4,gate,문 밖은 조심하게.|교대는 언제 오려나.|?past:3 요즘은 밤이 좀 조용해.
+merchant,상인,dawn_village,villager,#C89A3A,3,stall,구경은 공짜예요.|왕도 물건이 또 늦네.|?past:8 광산촌 냄비가 들어왔어요.
+citizen,시민,royal_city,villager,#5A7AA0,10,wander,깃발이 아직 걸려 있네. 벌써 일 년인데.|오늘은 빵이 남아 있으려나.|?past:21 등불 기름이 조금 싸졌대.
+noble,귀족,royal_city,villager,#8A3AA0,4,court,폐하께서 또 밤늦게까지 깨어 계신대요.|공허석 반지는 이제 구할 수도 없어요.|?past:8 근위대장이 요즘 말이 없더군요.
+guard,근위병,royal_city,guard,#B0343A,10,gate,성벽 위는 춥다고.|폐하의 성문이다. 줄을 서.|?past:3 수호자를 잡은 게 당신인가?
+merchant,상인,royal_city,villager,#C89A3A,6,stall,광산촌 냄비 있어요. 튼튼해요.|?!boss:crown_wraith 항구 생선은 오늘도 안 왔네.|?boss:crown_wraith 항구 생선 들어왔어요!
+child,아이,royal_city,girl,#E0A040,4,run,나는 용사 카일! 너는 마왕 해!|깃발을 다 세면 소원이 이루어진대.|?past:21 오늘은 내가 마왕 할래!
+miner,광부,iron_valley,villager,#6A5A4A,6,wander,오늘만 세 수레째야. 아이고 허리야.|바닥이 또 울었나?|?past:17 깊은 갱도가 다시 열렸어!
+merchant,상인,iron_valley,villager,#C89A3A,3,stall,못이랑 냄비요. 칼은 이제 안 팔아요.|왕도 가는 수레에 자리 있어요.|?past:21 못이 없어서 못 팔아요.
+guard,경비병,iron_valley,guard,#6A7A9A,4,gate,갱도 쪽은 발밑 조심해.|망치 소리가 나야 잠이 온다니까.|?past:17 이제 갱도 문을 지킬 일이 없네.
+child,아이,iron_valley,girl,#C08A5A,3,run,나도 크면 반장 할 거야!|숯으로 수염 그렸다!|?past:8 이건 보물 돌이야. 안 줄 거야!
+fisher,어부,mist_harbor,villager,#3A6A8A,6,wander,?!boss:crown_wraith 밤마다 호수가 빛나.|?!boss:crown_wraith 오늘도 배는 못 띄우겠군.|?boss:crown_wraith 호수가 잠잠해졌어.|?boss:crown_wraith 배를 띄워도 되겠어.
+merchant,상인,mist_harbor,villager,#C89A3A,3,stall,말린 생선 있어요. 안개에도 안 눅어요.|그물 고칠 실 있어요.|?boss:crown_wraith 싱싱한 생선이요! 진짜로요!
+guard,경비병,mist_harbor,guard,#6A7A9A,4,gate,안개 낀 날엔 난간을 잡아.|?!boss:crown_wraith 밤에는 부두에 가지 마.|?boss:crown_wraith 밤 부두에 사람이 다시 나와.
+child,아이,mist_harbor,girl,#5AA0C0,3,run,안개 속에서 숨바꼭질하자!|물수제비 다섯 번 떴다!|?boss:tide_serpent 뱀 등에 타 보고 싶었는데.

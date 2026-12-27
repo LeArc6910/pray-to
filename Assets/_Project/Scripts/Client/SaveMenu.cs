@@ -49,10 +49,10 @@ namespace Game.Client
             // Only this panel's own rows change here, before any of them is laid out.
             if (Event.current.type == EventType.Layout && Time.unscaledTime - _listedAt > ListSeconds) Relist();
             var label = GUI.skin.label;
-            GUILayout.Label("저장본 (이 기기)");
+            GUILayout.Label("저장 데이터 (이 기기)");
             GUILayout.Label(Ui.Wrap(
                 SaveTransfer.InBrowser
-                    ? "파일로 내려받거나 다른 기기로 옮긴다. 브라우저 데이터를 지우면 웹 저장본도 사라진다."
+                    ? "파일로 내려받거나 다른 기기로 옮긴다. 브라우저 데이터를 지우면 웹 저장 데이터도 사라진다."
                     : "파일로 내보내거나 다른 기기로 옮긴다.", label, width));
             GUILayout.BeginHorizontal();
             if (Ui.LayoutButton("전부 내보내기")) Act(() => Export(_keys, "전부 " + DateTime.Now.ToString("yyyy-MM-dd HHmm")));
@@ -180,7 +180,7 @@ namespace Game.Client
 
         void DrawClashes(float width)
         {
-            GUILayout.Label(Ui.Wrap($"이미 있는 저장본을 바꾼다: {SaveTransfer.Describe(_clashes)}", GUI.skin.label, width));
+            GUILayout.Label(Ui.Wrap($"이미 있는 저장 데이터를 바꾼다: {SaveTransfer.Describe(_clashes)}", GUI.skin.label, width));
             GUILayout.BeginHorizontal();
             if (Ui.LayoutButton("덮어쓰고 가져오기")) Act(Bring);
             if (Ui.LayoutButton("그만두기"))
@@ -248,15 +248,15 @@ namespace Game.Client
 
         public static string ExportReminder =>
             Prefs.Get(ExportedKey, "").Length == 0
-                ? Strings.T("menu.export_first", "저장본은 이 브라우저(앱)에만 있습니다. 브라우저 데이터를 지우면 사라지니 [저장본]에서 [전부 내보내기]로 파일을 남겨 두세요.")
-                : string.Format(Strings.T("menu.export_again", "마지막으로 내보낸 지 {0}일이 넘었습니다. [저장본]에서 [전부 내보내기]로 파일을 새로 남겨 두세요."), ExportDays);
+                ? Strings.T("menu.export_first", "저장 데이터는 이 브라우저(앱)에만 있습니다. 브라우저 데이터를 지우면 사라지니 [저장 데이터]에서 [전부 내보내기]로 파일을 남겨 두세요.")
+                : string.Format(Strings.T("menu.export_again", "마지막으로 내보낸 지 {0}일이 넘었습니다. [저장 데이터]에서 [전부 내보내기]로 파일을 새로 남겨 두세요."), ExportDays);
 
         void Export(IEnumerable<string> keys, string what)
         {
             var list = keys.ToList();
             if (list.Count == 0)
             {
-                _message = "내보낼 저장본이 없습니다.";
+                _message = "내보낼 저장 데이터가 없습니다.";
                 return;
             }
             try

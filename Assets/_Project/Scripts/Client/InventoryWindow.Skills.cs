@@ -602,7 +602,7 @@ namespace Game.Client
             // A druid's form skill (Docs/ClassW2/druid.md): in the form's slots, never a person's.
             if (skill.IsFormSkill) GUILayout.Label(Fit($"{DruidForms.Name(skill.Form)} 형태 칸 스킬", _textWidth));
             if (skill.IsUltimate)
-                GUILayout.Label(Ui.Wrap(_client.Ultimate == skill ? $"필살기 칸에 들어 있다 ({Controls.UltimateKeyName} · 큰 단추)"
+                GUILayout.Label(Ui.Wrap(_client.Ultimate == skill ? $"필살기 칸에 들어 있다 ({Controls.UltimateKeyName} · 큰 버튼)"
                     : rank > 0 ? "필살기 칸은 하나: 첫 클래스의 필살기가 들어간다" : $"필살기: 둘 중 하나만 배운다 · 재사용 {skill.Cooldown:0}초", GUI.skin.label, _textWidth));
             // The rank-5 fork, above the numbers: at the top rank picking it is what is left to do.
             if (skill.HasFork)
