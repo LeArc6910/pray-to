@@ -28,6 +28,8 @@ const wait = option('--wait', false);
 // One screen alone (pc, phone, phone-wide), for the sections that go through several (endings): three can run side by side.
 const profile = option('--profile', '');
 const only = option('--only', '') ? String(option('--only', '')).split(',') : null;
+// Of the area sidequests, only these chapters' (1 to 8, 8 for what is left; 0 the tests' own sheet).
+const chapters = option('--chapter', '') ? String(option('--chapter', '')).split(',').map(Number) : null;
 const run = createRun(out);
 const { note, check } = run;
 
@@ -10391,14 +10393,9 @@ async function eighthQuests(browser) {
 // map, a spot looked at, an answer given, a thing brought, and read again once done. On the tests' own sheet
 // (Client/Playtest.Quests.cs), read in the place of the shipped one on the title.
 async function sidequests(browser) {
-  await firstQuests(browser);
-  await secondQuests(browser);
-  await thirdQuests(browser);
-  await fourthQuests(browser);
-  await fifthQuests(browser);
-  await sixthQuests(browser);
-  await seventhQuests(browser);
-  await eighthQuests(browser);
+  const each = [firstQuests, secondQuests, thirdQuests, fourthQuests, fifthQuests, sixthQuests, seventhQuests, eighthQuests];
+  for (const [i, quests] of each.entries()) if (!chapters || chapters.includes(i + 1)) await quests(browser);
+  if (chapters && !chapters.includes(0)) return;
   for (const profileName of profile ? [profile] : ['pc', 'phone', 'phone-wide', 'pc-small']) {
     note(`\n## 곁이야기: 받기, 살펴보기, 고르기, 가져가기, 다시 읽기 (${profileName})\n`);
     const game = await open(browser, run, Profiles[profileName], url);

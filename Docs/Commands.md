@@ -448,6 +448,8 @@ node DevTools/WebPlaytest/sweep.js --wait <커밋> --only riftmachines
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only skillrows
 # 웹 점검 구역 sidequests: 장마다의 곁이야기(받기, 살펴보기, 고르기, 모아 주기, 세기, 일지, 지도)
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only sidequests
+# 고친 장만, 화면을 나눠 동시에(1~8장, 8은 남은 것들, 0은 시험용 표)
+node DevTools/WebPlaytest/sweep.js --wait <커밋> --only sidequests --chapter 7,8 --profile phone
 # 웹 점검 구역 talkbox: 대화 창의 더 묻기·건너뛰기, 일지의 다시 읽기, 주민의 한마디
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only talkbox
 # 웹 점검 구역 clues(왕관의 망령, 세 화면)·cluesall(나머지 보스 스물의 할 일과 보스 위 글, PC)·cluesasked(수정 거미 여왕·모르비스를 3단계까지 묻기, PC). Docs/BossEncounters.md 4절. 셋을 따로 띄우면 동시에 돈다

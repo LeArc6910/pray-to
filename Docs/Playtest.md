@@ -12,7 +12,7 @@
 
 ## 장마다의 곁이야기 (`sidequests`, 2026-12-27)
 
-`Docs/Story.md` "quests.csv"의 바닥을 웹에서 본다. `node DevTools/WebPlaytest/sweep.js --only sidequests`. 아홉 부분이다. 먼저 실제 1장을 PC와 휴대폰 세로에서(사진 `sidequests-ch1-*`):
+`Docs/Story.md` "quests.csv"의 바닥을 웹에서 본다. `node DevTools/WebPlaytest/sweep.js --only sidequests`(고친 장만 볼 때는 `--chapter 7,8`). 아홉 부분이다. 먼저 실제 1장을 PC와 휴대폰 세로에서(사진 `sidequests-ch1-*`):
 
 - "등불 밑의 눈금"을 촌장에게 받아 우물·동상·이정표를 차례로 [살펴보기] → 촌장에게 전하기 → 이정표 곁에 등불이 남는지(밤)
 - "주인 없는 창"에서 "아무도 못 봤어"를 고르면 그 답의 말로 이어지는지
