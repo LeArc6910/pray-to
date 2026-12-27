@@ -158,3 +158,20 @@
 - `D_2.wav`: seed 1082, 1.1초 만에 생성
 - `D_3.wav`: seed 1083, 1.2초 만에 생성
 - `D_4.wav`: seed 1084, 1.1초 만에 생성
+### 09 thunder
+
+- 프롬프트: `a close lightning strike, sharp crack immediately followed by booming thunder`
+- 길이: 0.9초
+
+- `A_1.wav`: seed 1091, 4.1초 만에 생성
+- `A_2.wav`: seed 1092, 2.1초 만에 생성
+- `A_3.wav`: seed 1093, 2.3초 만에 생성
+- `A_4.wav`: seed 1094, 3.1초 만에 생성
+- `B_1.wav`: seed 1091, 2.1초 만에 생성
+- `B_2.wav`: seed 1092, 1.1초 만에 생성
+- `B_3.wav`: seed 1093, 1.1초 만에 생성
+- `B_4.wav`: seed 1094, 1.1초 만에 생성
+- `D_1.wav`: seed 1091, 1.1초 만에 생성
+- `D_2.wav`: seed 1092, 1.3초 만에 생성
+- `D_3.wav`: seed 1093, 1.1초 만에 생성
+- `D_4.wav`: seed 1094, 1.1초 만에 생성
