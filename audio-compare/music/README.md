@@ -1,0 +1,34 @@
+# 음악 모델 비교 (2026-12-27 LOCAL_TASKS.md)
+
+게임의 음악 파일은 바꾸지 않았다. 이 폴더(audio-compare/music)만 `audio/local-compare` 가지에 올라간다.
+
+## 모델과 라이선스
+
+- **A 지금 쓰는 모델: ACE-Step 1.5 turbo** (`ace_step_1.5_turbo_aio.safetensors`, 이미 있던 것)
+- **B Stable Audio 3 Medium** (효과음 비교와 같은 체크포인트, category를 음악 쪽 프롬프트로만 썼다). 라이선스는
+  위 효과음 쪽과 같다(Stability AI Community License, 연 매출 100만 달러 기준).
+- **C ACE-Step 1.5 XL turbo로 대체.** 원래 LOCAL_TASKS.md가 1순위로 적어 둔 ACE Music V1 Flash는 이
+  ComfyUI(2026-12 설치분)의 번들 템플릿 목록에 없었다(2026-12-11 공개라 버전이 못 따라간 것으로 보인다) —
+  docs.comfy.org 영문판은 "상업 이용 가능"이라 하고 일본어판은 "연 매출 50만 달러를 넘으면 30일 안에 서면
+  통지"라는 조항을 추가로 적어 출처마다 말이 달라, 공식 번들 템플릿도 없는 상태로 그 조건을 그대로 믿고
+  쓰기보다 작업 지침이 적어 둔 대체재(ACE-Step 1.5 XL, MIT, 상업 이용 제한 없음)를 썼다.
+
+같은 영어 프롬프트(및 ACE 계열은 같은 bpm·조성)를 세 모델에 그대로 썼다. B도 효과음과 같이 리프롬프트 단계는
+건너뛰었다. 곡 길이는 셋 다 75초(60~90초 범위 가운데), 음량만 ffmpeg loudnorm(-16 LUFS)으로 맞췄다.
+
+## 곡별 기록
+
+### 01 boss
+
+- 프롬프트: `electric guitar and double bass kick drums, 170 bpm, intense driving instrumental boss battle theme, no vocals, instrumental`
+- bpm 170, 조성 E minor, 길이 75.0초
+
+- `A_1.ogg`: seed 2011, 28.0초 만에 생성
+- `A_2.ogg`: seed 2012, 7.7초 만에 생성
+- `A_3.ogg`: seed 2013, 7.6초 만에 생성
+- `B_1.ogg`: seed 2011, 20.0초 만에 생성
+- `B_2.ogg`: seed 2012, 5.6초 만에 생성
+- `B_3.ogg`: seed 2013, 6.1초 만에 생성
+- `C_1.ogg`: seed 2011, 50.1초 만에 생성
+- `C_2.ogg`: seed 2012, 30.8초 만에 생성
+- `C_3.ogg`: seed 2013, 30.1초 만에 생성
