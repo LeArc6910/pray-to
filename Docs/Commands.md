@@ -285,7 +285,7 @@ python3 DevTools/ArtPreview/PatternStage/motion_page.py film|same|movies|doc ...
 # 시구레의 장을 모두 꺼낸다 / 다른 그림(로컬 영상 모델의 장)을 끼워 찍는다
 dotnet run -c Release --project DevTools/ArtPreview/PatternStage -- shrine_samurai --dump <폴더>
 dotnet run -c Release --project DevTools/ArtPreview/PatternStage -- shrine_samurai --clip getsuei --frames <장 폴더> --out <폴더>
-# --dump와 --frames는 별 고래·붉은 별의 용·검은 히드라에서도 된다(장 이름은 장면과 시각, Docs/BossMotion.md 5절)
+# --dump와 --frames는 별 고래·붉은 별의 용·검은 히드라에서도 된다(장 이름은 장면과 시각, Docs/BossMotion.md 5절). 높이 나는 동작의 몸 영상은 --feet 24로 발을 내린다
 # 큰 보스 셋의 영상을 시안 원본에서 만든다: 받기, 만들기, 점검, 다시 만들기(LOCAL_TASKS.md 2026-12-27). FAKE=1이면 모델 없이 도구만 돌려 본다
 python3 DevTools/ArtImport/LocalAi/boss_video.py source|run|state <보스>
 python3 DevTools/ArtImport/LocalAi/boss_video.py accept|reject <보스> <동작> ["까닭"]

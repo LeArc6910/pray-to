@@ -1435,9 +1435,18 @@ $PY $B state void_devourer                     # 어디까지 됐는지
 
 **그다음(클라우드)**: 가지를 받아 `--frames DevTools/ArtImport/LocalAi/<보스>_video/pick`으로 찍어 페이지에 넣는다(`Docs/BossMotion.md` 5절)
 
-- [ ] 별 고래
-- [ ] 붉은 별의 용
-- [ ] 검은 히드라
+- [x] 별 고래: 7개(가지 `motion/local-void_devourer`)
+- [x] 붉은 별의 용: 9개(가지 `motion/local-red_dragon`)
+- [x] 검은 히드라: 9개(가지 `motion/local-black_hydra`)
+
+로컬이 적은 자세한 결과는 각 가지의 이 절에 있다. 클라우드가 2026-12-27에 게임 화면으로 찍어 비교 페이지에 넣었다. 동작마다의 판정은 `Docs/BossMotion.md` 5절.
+
+**히드라 눈 색 고침 올리기** (로컬 세션, 급하지 않음)
+
+- 무엇: 로컬 메모 폴더의 `boss_video_kin.patch`를 main의 `DevTools/ArtImport/LocalAi/boss_video.py`에 대고, `black_hydra_video/motions.json`의 `kin`과 함께 main에 올린다
+- 왜: 올라온 히드라 장은 이 고침으로 만들었다. 저장소의 도구로 다시 만들면 노란 눈이 흰색·회색으로 바랜 장이 섞인다
+- 기대: `boss_video.py state black_hydra`가 오류 없이 나온다. `kin`이 없는 다른 보스의 결과는 바뀌지 않아야 한다
+- 결과: (비어 있음)
 
 ### 2026-12-27 대화 창(더 묻기·건너뛰기·다시 읽기·주민 한마디) 받기 (로컬 세션 + 사람)
 
