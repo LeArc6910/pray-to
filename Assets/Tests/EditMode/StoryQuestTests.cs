@@ -116,6 +116,7 @@ namespace Game.Core.Tests
                 Assert.GreaterOrEqual(all.Count, nth, $"{quest}: {place.Id}에 {what}");
                 Assert.LessOrEqual(all.Min(t => (t - at).Length), 4.5f, $"{quest}: {what}에서 멉니다");
             }
+            var leftAt = new Dictionary<(int, int), string>();
             foreach (var stage in Tales.Shipped.Quests.SelectMany(q => q.Stages))
             {
                 if (stage.Goal == QuestGoal.Look) Near(stage.Place, stage.Beside, stage.BesideNth, s => Quests.SpotOf(made.Map, s, stage), stage.Quest.Id);
@@ -124,6 +125,12 @@ namespace Game.Core.Tests
                     Near(left.Place, left.Beside, left.BesideNth, s => Quests.SpotOf(made.Map, s, left), stage.Quest.Id);
                     var at = Quests.SpotOf(made.Map, made.Places.Single(p => p.Definition == left.Place), left);
                     Assert.IsFalse(Structures.IsDecor(made.Map[TileMap.Cell(at.X), TileMap.Cell(at.Y)]), stage.Quest.Id + ": 다른 물건 위에 놓입니다");
+                    // Every one of them may stand at once: no two quests' on the same tile, nor under someone's feet.
+                    var cell = (TileMap.Cell(at.X), TileMap.Cell(at.Y));
+                    if (leftAt.TryGetValue(cell, out string other)) Assert.AreEqual(other, stage.Quest.Id, "두 곁이야기의 물건이 한 칸에 겹칩니다");
+                    leftAt[cell] = stage.Quest.Id;
+                    var site = made.Places.Single(p => p.Definition == left.Place);
+                    Assert.IsFalse(site.People.Any(p => (TileMap.Cell(p.At.X), TileMap.Cell(p.At.Y)) == cell), stage.Quest.Id + ": 사람이 선 자리입니다");
                 }
             }
         }

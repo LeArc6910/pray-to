@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Game.Core;
 using UnityEngine;
 
@@ -51,7 +52,8 @@ namespace Game.Client
 
         // What the side quests this player has done left standing, and where; the light of each lamp among them at night.
         readonly List<Stand> _kept = new List<Stand>();
-        internal int KeptThings => _kept.Count;
+        // By tile, so that one drawn over another does not pass for two (Playtest questsKept).
+        internal int KeptThings => _kept.Select(k => (k.X, k.Y)).Distinct().Count();
 
         readonly Dictionary<(int X, int Y), List<Stand>> _standChunks = new Dictionary<(int, int), List<Stand>>();
         readonly HashSet<(int X, int Y)> _standDirty = new HashSet<(int, int)>();

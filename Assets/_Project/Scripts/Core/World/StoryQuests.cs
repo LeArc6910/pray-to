@@ -107,6 +107,8 @@ namespace Game.Core
         public (int X, int Y) Spot { get; internal set; }
         public TileType? Beside { get; internal set; }
         public int BesideNth { get; internal set; } = 1;
+        // How many the quests before leave at the same spot: each has its own tile there, whichever of them are done.
+        public int After { get; internal set; }
     }
 
     // One row of the sheet: who to talk to, what they say, and what to do then.
@@ -255,9 +257,9 @@ namespace Game.Core
         // Where the stage's spot is: the tile the sheet names, or the nearest one there is room to stand on (a house or a
         // player's wall may be there). The same on host and client, whose maps are.
         public static Vec2 SpotOf(TileMap map, PlaceSite site, QuestStage stage) => SpotOf(map, site, stage.Spot, stage.Beside, stage.BesideNth);
-        public static Vec2 SpotOf(TileMap map, PlaceSite site, QuestKeepsake left) => SpotOf(map, site, left.Spot, left.Beside, left.BesideNth, true);
+        public static Vec2 SpotOf(TileMap map, PlaceSite site, QuestKeepsake left) => SpotOf(map, site, left.Spot, left.Beside, left.BesideNth, true, left.After);
 
-        static Vec2 SpotOf(TileMap map, PlaceSite site, (int X, int Y) spot, TileType? beside, int nth, bool bare = false)
+        static Vec2 SpotOf(TileMap map, PlaceSite site, (int X, int Y) spot, TileType? beside, int nth, bool bare = false, int after = 0)
         {
             var (x, y) = beside is TileType what ? ThingOf(map, site, what, nth) : (site.X + spot.X, site.Y + spot.Y);
             for (int ring = 0; ring <= site.Radius; ring++)
@@ -265,9 +267,11 @@ namespace Game.Core
                     for (int dx = -ring; dx <= ring; dx++)
                     {
                         if (Math.Max(Math.Abs(dx), Math.Abs(dy)) != ring) continue;
-                        // What is left stands where nothing else is drawn, a flowerbed or a doorway included.
-                        if (bare && map.InBounds(x + dx, y + dy) && (Structures.IsDecor(map[x + dx, y + dy]) || TileMap.IsDoor(map[x + dx, y + dy]))) continue;
-                        if (map.InBounds(x + dx, y + dy) && !map.IsSolid(x + dx, y + dy) && map[x + dx, y + dy] != TileType.Water && map[x + dx, y + dy] != TileType.Lava) return TileMap.Center(x + dx, y + dy);
+                        // What is left stands where nothing else is drawn, a flowerbed or a doorway included, and no one of the
+                        // story stands before it.
+                        if (bare && map.InBounds(x + dx, y + dy) && (Structures.IsDecor(map[x + dx, y + dy]) || TileMap.IsDoor(map[x + dx, y + dy])
+                            || site.People.Any(p => TileMap.Cell(p.At.X) == x + dx && TileMap.Cell(p.At.Y) == y + dy))) continue;
+                        if (map.InBounds(x + dx, y + dy) && !map.IsSolid(x + dx, y + dy) && map[x + dx, y + dy] != TileType.Water && map[x + dx, y + dy] != TileType.Lava && after-- == 0) return TileMap.Center(x + dx, y + dy);
                     }
             return TileMap.Center(x, y);
         }
@@ -368,6 +372,11 @@ namespace Game.Core
             }
             quests.RemoveAll(q => q.Stages.Count == 0);
             for (int i = 0; i < quests.Count; i++) quests[i].Index = i;
+            // The answers of one quest leave theirs on the same tile, only one of them being taken.
+            foreach (var quest in quests)
+                foreach (var left in quest.Stages.Where(s => s.Leaves != null).Select(s => s.Leaves))
+                    left.After = quests.Take(quest.Index).Count(q => q.Stages.Any(s => s.Leaves is QuestKeepsake other
+                        && other.Place == left.Place && other.Spot == left.Spot && other.Beside == left.Beside && other.BesideNth == left.BesideNth));
             foreach (var (stage, choices, next, line) in links)
             {
                 try
