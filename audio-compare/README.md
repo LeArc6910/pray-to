@@ -107,3 +107,20 @@
 - `D_2.wav`: seed 1052, 1.1초 만에 생성
 - `D_3.wav`: seed 1053, 1.1초 만에 생성
 - `D_4.wav`: seed 1054, 1.1초 만에 생성
+### 06 dragonroar
+
+- 프롬프트: `a huge dragon roar, deep guttural monstrous bellow`
+- 길이: 2.0초
+
+- `A_1.wav`: seed 1061, 3.2초 만에 생성
+- `A_2.wav`: seed 1062, 2.2초 만에 생성
+- `A_3.wav`: seed 1063, 2.3초 만에 생성
+- `A_4.wav`: seed 1064, 3.1초 만에 생성
+- `B_1.wav`: seed 1061, 3.1초 만에 생성
+- `B_2.wav`: seed 1062, 1.1초 만에 생성
+- `B_3.wav`: seed 1063, 1.1초 만에 생성
+- `B_4.wav`: seed 1064, 1.1초 만에 생성
+- `D_1.wav`: seed 1061, 2.1초 만에 생성
+- `D_2.wav`: seed 1062, 1.1초 만에 생성
+- `D_3.wav`: seed 1063, 1.1초 만에 생성
+- `D_4.wav`: seed 1064, 1.1초 만에 생성
