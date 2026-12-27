@@ -326,8 +326,9 @@ namespace Game.Client
         void FindAsks()
         {
             bool any = _person != null && _lines != null && !EndingOpen && _choices == null;
-            _errands = any ? _client.QuestsFrom(_person).Take(MostErrands).ToList() : NoErrands;
-            _asks = any ? _client.AsksOf(_person, _hearing).Take(MostRows - _errands.Count).ToList() : NoAsks;
+            _errands = any ? _client.QuestsFrom(_person) : NoErrands;
+            _errandPage = 0;
+            _asks = any ? _client.AsksOf(_person, _hearing).Take(MostRows - Math.Min(_errands.Count, MostErrands)).ToList() : NoAsks;
         }
 
         bool WasAsked(StoryAsk ask) => _askedNow.Contains(ask.Id) || _client.Asked.Contains(ask.Id);
@@ -372,7 +373,8 @@ namespace Game.Client
             float width = (area.width - (columns - 1) * ChoiceGap) / columns;
             var asks = Asks;
             var errands = Errands;
-            int count = errands.Count + asks.Count;
+            int rows = ErrandRows;
+            int count = rows + asks.Count;
             for (int i = 0; i <= count; i++)
             {
                 var rect = new Rect(area.x + i % columns * (width + ChoiceGap), area.y + i / columns * (height + ChoiceGap), width, height);
@@ -389,7 +391,13 @@ namespace Game.Client
                     TalkOfQuest(errands[i]);
                     return false;
                 }
-                var ask = asks[i - errands.Count];
+                if (i < rows)
+                {
+                    if (!Ui.Button(rect, MoreLabel)) continue;
+                    TurnErrands();
+                    return false;
+                }
+                var ask = asks[i - rows];
                 var colour = GUI.color;
                 if (WasAsked(ask)) GUI.color = new Color(colour.r, colour.g, colour.b, colour.a * 0.55f);
                 bool pressed = Ui.Button(rect, ask.Question);
@@ -667,7 +675,7 @@ namespace Game.Client
             float textWidth = TextWidth(portrait);
             string wrapped = Ui.Wrap(text, label, textWidth);
             float textHeight = label.CalcHeight(new GUIContent(wrapped), textWidth);
-            int listed = last ? Errands.Count + Asks.Count : 0;
+            int listed = last ? ErrandRows + Asks.Count : 0;
             bool questions = listed > 0;
             int actionRows = questions ? (listed + AskColumns) / AskColumns : asking ? (_choices.Count + AnswerColumns - 1) / AnswerColumns : _merchant != null ? (MerchantChoices.Length + MerchantColumns - 1) / MerchantColumns : 1;
             var lay = Lay(textHeight, portrait, actionRows);

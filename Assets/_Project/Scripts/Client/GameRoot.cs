@@ -1439,6 +1439,7 @@ namespace Game.Client
         internal string ErrandsShown => _storyScreen?.ErrandsShown ?? "";
         internal string QuestShown => _storyScreen?.QuestShown ?? "";
         internal bool LookNear() => _storyScreen != null && _storyScreen.LookNear();
+        internal bool PressMoreErrands() => _storyScreen != null && _storyScreen.PressMoreErrands();
         internal bool PressErrand(int index) => _storyScreen != null && _storyScreen.PressErrand(index);
         internal bool PressAsk(int index) => _storyScreen != null && _storyScreen.PressAsk(index);
         internal bool SkipShown => _storyScreen != null && _storyScreen.SkipShown;

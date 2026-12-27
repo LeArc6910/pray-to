@@ -1808,6 +1808,39 @@ namespace Game.Client.Tests
             World.MonstersHold = false;
         }
 
+        // With every side quest put off to the end, a person has more than fit under their talk: the last row turns to the
+        // others, and all of them come by (2026-12-27).
+        [UnityTest, Category(Screens.Category)]
+        public IEnumerator SideQuestsPutOffAreTurnedThrough()
+        {
+            yield return Start();
+            World.MonstersHold = true;
+            World.RestoreJourney(Player, World.Story.Steps.Count, false, null, new[] { (8, 0), (53, 0) });
+            PlaceSite.Still = true;
+            Player.Position = World.Places.SelectMany(p => p.PeopleAt(World.Clock, World.DayMinutes)).First(p => p.Character.Id == "temple_keeper").At + new Vec2(0, -1);
+            Player.Corrections++;
+            yield return new WaitForSecondsRealtime(1.5f);
+            Assert.IsTrue(_root.TalkNear(), "The temple's keeper is in reach.");
+            _root.PressSkip();
+            for (float t = 0; t < 12 && _root.ErrandsShown.Length == 0; t += 0.5f) yield return new WaitForSecondsRealtime(0.5f);
+            var client = _root.LocalClient;
+            var all = client.QuestsFrom(World.Story.Character("temple_keeper")).Select(q => q.Quest.Name).ToList();
+            Assert.Greater(all.Count, 4);
+            yield return Screens.Take("quest-pages");
+            string first = _root.ErrandsShown, seen = first;
+            for (int page = 1; page < (all.Count + 2) / 3; page++)
+            {
+                Assert.IsTrue(_root.PressMoreErrands());
+                seen += _root.ErrandsShown;
+                yield return null;
+            }
+            foreach (var name in all) StringAssert.Contains(name, seen);
+            Assert.IsTrue(_root.PressMoreErrands());
+            Assert.AreEqual(first, _root.ErrandsShown, "Round to the first page again.");
+            PlaceSite.Still = false;
+            World.MonstersHold = false;
+        }
+
         // Rumours instead of arrows and slow rest (2026-11-22, Docs/WorldRework.md 묶음 4c): the village child tells of
         // something to find with a line and a faint ring on the map; past the first chapter the story's goal line says
         // only which way and in which biome; the old arrows come back with the menu's choice. Rest heals slowly unless

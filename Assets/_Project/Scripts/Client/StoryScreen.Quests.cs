@@ -12,7 +12,7 @@ namespace Game.Client
     sealed partial class StoryScreen
     {
         // As many of a person's quests under their talk at once, and rows with the questions (asks.csv) after them: a phone
-        // held sideways has room for no more.
+        // held sideways has room for no more. With more quests than that, the last of those rows turns to the others.
         const int MostErrands = 4;
         const int MostRows = 7;
         // How long a person waits to go on by themselves after their quest's stage is done (the host's word comes back).
@@ -22,6 +22,8 @@ namespace Game.Client
 
         // The quests of the person talked with, as found when the talk opened.
         List<QuestNow> _errands = NoErrands;
+        // Which of them are listed, when there are too many to list at once.
+        int _errandPage;
         // The quest whose words are on the box, and whether they are what a look at a spot found.
         QuestNow? _quest;
         bool _looking;
@@ -29,7 +31,23 @@ namespace Game.Client
         QuestStage _finished;
         float _goOnUntil;
 
-        IReadOnlyList<QuestNow> Errands => Listing ? _errands : NoErrands;
+        // Those listed now. The last page is a full one too, so the button that turns them stays where it is.
+        IReadOnlyList<QuestNow> Errands => !Listing ? NoErrands
+            : !MoreErrands ? _errands
+            : _errands.GetRange(Math.Min(_errandPage * ErrandsAPage, _errands.Count - ErrandsAPage), ErrandsAPage);
+
+        const int ErrandsAPage = MostErrands - 1;
+        bool MoreErrands => Listing && _errands.Count > MostErrands;
+        int ErrandPages => (_errands.Count + ErrandsAPage - 1) / ErrandsAPage;
+        string MoreLabel => $"다른 곁이야기 ({_errandPage + 1}/{ErrandPages})";
+        // The rows the quests take under the talk.
+        int ErrandRows => Errands.Count + (MoreErrands ? 1 : 0);
+
+        void TurnErrands()
+        {
+            Sounds.Play(Sound.Click);
+            _errandPage = (_errandPage + 1) % ErrandPages;
+        }
 
         // Whether the last line has the person's quests and questions under it: not under a question of the story's own, a
         // quest's own words, at a stall or in an ending.
@@ -229,7 +247,7 @@ namespace Game.Client
         }
 
         // The quests in the list on the box now, as their buttons say (for the playtests).
-        public string ErrandsShown => _lines == null || _line < _lines.Count - 1 ? "" : string.Join(" | ", Errands.Select(ErrandLabel));
+        public string ErrandsShown => _lines == null || _line < _lines.Count - 1 ? "" : string.Join(" | ", Errands.Select(ErrandLabel).Concat(MoreErrands ? new[] { MoreLabel } : Array.Empty<string>()));
 
         // The quest whose words are on the box ("" for none), and whether it is what a look found (for the playtests).
         public string QuestShown => _lines == null ? "" : _looking ? "look" : _quest?.Stage.Id ?? "";
@@ -239,6 +257,14 @@ namespace Game.Client
         {
             if (ErrandsShown.Length == 0 || index < 0 || index >= Errands.Count) return false;
             TalkOfQuest(Errands[index]);
+            return true;
+        }
+
+        // As [다른 곁이야기] would; false when all of them are listed.
+        public bool PressMoreErrands()
+        {
+            if (ErrandsShown.Length == 0 || !MoreErrands) return false;
+            TurnErrands();
             return true;
         }
     }

@@ -9677,6 +9677,15 @@ function questTalk(game, profileName) {
       for (let i = 0; i < 8 && (await game.press('다음', undefined, { quiet: true })); i++) await game.wait(450);
       await game.wait(1800);
     },
+    // One of the person's quests in the list under their talk, turning its pages when they have more than fit.
+    pick: async label => {
+      for (let turned = 0; turned < 12; turned++) {
+        const listed = (await game.state()).talkErrands || '';
+        if (listed.split(' | ').includes(label) || !/다른 곁이야기/.test(listed)) break;
+        await game.press(/^다른 곁이야기/, undefined, { quiet: true });
+      }
+      return game.press(label);
+    },
     shot: (name, words) => game.shot(`sidequests-${name}-${profileName}`, words),
   };
 }
@@ -9691,13 +9700,13 @@ async function firstQuests(browser) {
     await game.wait(1200);
     await game.send('still; guidance rumor; heal; clear; bosses wake; skiptalk; journey 1 taken; clock 10');
     await game.wait(800);
-    const { settle, meetWith, listen, shot } = questTalk(game, profileName);
+    const { settle, meetWith, listen, pick, shot } = questTalk(game, profileName);
     const at = (s, id) => (s.quests || '').split(',').find(q => q.startsWith(id + ':')) || '';
 
     // The lamp's notches: the well, the statue and the signpost of this world's village.
     await meetWith('chief', '바르도');
     await listen();
-    check(await game.press('곁이야기: 등불 밑의 눈금'), `${profileName}: 촌장의 곁이야기를 누른다`);
+    check(await pick('곁이야기: 등불 밑의 눈금'), `${profileName}: 촌장의 곁이야기를 누른다`);
     await listen();
     await shot('ch1-asking', '등불 밑의 눈금: 부탁의 마지막 줄');
     await game.press('알겠다');
@@ -9716,7 +9725,7 @@ async function firstQuests(browser) {
     }
     await meetWith('chief', '바르도');
     await listen();
-    await game.press('! 등불 밑의 눈금');
+    await pick('! 등불 밑의 눈금');
     await listen();
     await shot('ch1-tell', '촌장에게 전한 뒤의 말');
     await game.press('알겠다');
@@ -9731,7 +9740,7 @@ async function firstQuests(browser) {
     await game.wait(500);
     await meetWith('captain', '레온');
     await listen();
-    await game.press('! 주인 없는 창');
+    await pick('! 주인 없는 창');
     await listen();
     await shot('ch1-choices', '주인 없는 창: 고르기');
     check(await game.press(/아무도 못 봤어/), `${profileName}: 숨기기로 고른다`);
@@ -9770,13 +9779,13 @@ async function secondQuests(browser) {
     await game.wait(1200);
     await game.send('still; guidance rumor; heal; clear; xp 2000000; equip void_sword void_helmet void_armor void_boots; bosses wake; skiptalk; journey 6 taken; clock 10');
     await game.wait(800);
-    const { settle, meetWith, listen, shot } = questTalk(game, profileName);
+    const { settle, meetWith, listen, pick, shot } = questTalk(game, profileName);
     const at = (s, id) => (s.quests || '').split(',').find(q => q.startsWith(id + ':')) || '';
 
     // The marks on the bell: the mine's mouth, the guard of the nest, and back to the foreman with one of two answers.
     await meetWith('foreman', '도르');
     await listen();
-    check(await game.press('곁이야기: 종에 찍힌 자국'), `${profileName}: 도르의 곁이야기를 누른다`);
+    check(await pick('곁이야기: 종에 찍힌 자국'), `${profileName}: 도르의 곁이야기를 누른다`);
     await listen();
     await shot('ch2-asking', '종에 찍힌 자국: 부탁의 마지막 줄');
     await game.press('알겠다');
@@ -9793,7 +9802,7 @@ async function secondQuests(browser) {
     check(at(s, 'bell_marks').startsWith('bell_marks:nest'), `${profileName}: 다음은 둥지의 가르 (${s.quests})`);
     await meetWith('demon_watch', '가르');
     await listen();
-    await game.press('! 종에 찍힌 자국');
+    await pick('! 종에 찍힌 자국');
     await listen();
     await shot('ch2-nest', '가르가 막내를 말한다');
     await game.press('알겠다');
@@ -9801,7 +9810,7 @@ async function secondQuests(browser) {
     check(at(s, 'bell_marks').startsWith('bell_marks:tell'), `${profileName}: 다음은 도르에게 전하기 (${s.quests})`);
     await meetWith('foreman', '도르');
     await listen();
-    await game.press('! 종에 찍힌 자국');
+    await pick('! 종에 찍힌 자국');
     await listen();
     await shot('ch2-choices', '종에 찍힌 자국: 고르기');
     check(await game.press(/망치를 내민 노인/), `${profileName}: 노인을 말하기로 고른다`);
@@ -9848,13 +9857,13 @@ async function thirdQuests(browser) {
     await game.wait(1200);
     await game.send('still; guidance rumor; heal; clear; xp 2000000; equip void_sword void_helmet void_armor void_boots; bosses wake; skiptalk; journey 10 taken; clock 10');
     await game.wait(800);
-    const { settle, meetWith, listen, shot } = questTalk(game, profileName);
+    const { settle, meetWith, listen, pick, shot } = questTalk(game, profileName);
     const at = (s, id) => (s.quests || '').split(',').find(q => q.startsWith(id + ':')) || '';
 
     // The cage: the bolt inside it, Eila who housed the captives, and back to Ur with one of two answers.
     await meetWith('demon_elder', '우르');
     await listen();
-    check(await game.press('곁이야기: 안에서 잠근 우리'), `${profileName}: 우르의 곁이야기를 누른다`);
+    check(await pick('곁이야기: 안에서 잠근 우리'), `${profileName}: 우르의 곁이야기를 누른다`);
     await listen();
     await shot('ch3-asking', '안에서 잠근 우리: 부탁의 마지막 줄');
     await game.press('알겠다');
@@ -9871,7 +9880,7 @@ async function thirdQuests(browser) {
     check(at(s, 'inside_bolt').startsWith('inside_bolt:temple'), `${profileName}: 다음은 신전의 에일라 (${s.quests})`);
     await meetWith('temple_keeper', '에일라');
     await listen();
-    await game.press('! 안에서 잠근 우리');
+    await pick('! 안에서 잠근 우리');
     await listen();
     await shot('ch3-temple', '에일라가 포로 열둘을 말한다');
     await game.press('알겠다');
@@ -9879,7 +9888,7 @@ async function thirdQuests(browser) {
     check(at(s, 'inside_bolt').startsWith('inside_bolt:tell'), `${profileName}: 다음은 우르에게 전하기 (${s.quests})`);
     await meetWith('demon_elder', '우르');
     await listen();
-    await game.press('! 안에서 잠근 우리');
+    await pick('! 안에서 잠근 우리');
     await listen();
     await shot('ch3-choices', '안에서 잠근 우리: 고르기');
     check(await game.press(/포로들이 아이들을 숨겼대/), `${profileName}: 포로들의 일을 말하기로 고른다`);
@@ -9927,13 +9936,13 @@ async function fourthQuests(browser) {
     await game.wait(1200);
     await game.send('still; guidance rumor; heal; clear; xp 2000000; equip void_sword void_helmet void_armor void_boots; bosses wake; skiptalk; journey 36 taken; clock 20');
     await game.wait(800);
-    const { settle, meetWith, listen, shot } = questTalk(game, profileName);
+    const { settle, meetWith, listen, pick, shot } = questTalk(game, profileName);
     const at = (s, id) => (s.quests || '').split(',').find(q => q.startsWith(id + ':')) || '';
 
     // The roll of the ship that was fired on: the boat, the crates and the nets, back to Maren, and on to Ur who reads it.
     await meetWith('harbor_master', '마렌');
     await listen();
-    check(await game.press('곁이야기: 안개 속의 명부'), `${profileName}: 마렌의 곁이야기를 누른다`);
+    check(await pick('곁이야기: 안개 속의 명부'), `${profileName}: 마렌의 곁이야기를 누른다`);
     await listen();
     await shot('ch4-asking', '안개 속의 명부: 부탁의 마지막 줄');
     await game.press('알겠다');
@@ -9952,7 +9961,7 @@ async function fourthQuests(browser) {
     }
     await meetWith('harbor_master', '마렌');
     await listen();
-    await game.press('! 안개 속의 명부');
+    await pick('! 안개 속의 명부');
     await listen();
     await shot('ch4-choices', '안개 속의 명부: 고르기');
     check(await game.press(/내가 우르에게 전할게/), `${profileName}: 우르에게 전하기로 고른다`);
@@ -9960,7 +9969,7 @@ async function fourthQuests(browser) {
     check(at(s, 'drowned_roll').startsWith('drowned_roll:elder'), `${profileName}: 다음은 둥지의 우르 (${s.quests})`);
     await meetWith('demon_elder', '우르');
     await listen();
-    await game.press('! 안개 속의 명부');
+    await pick('! 안개 속의 명부');
     await listen();
     await shot('ch4-elder', '우르가 명부를 읽는다');
     await game.press('알겠다');
@@ -10017,13 +10026,13 @@ async function fifthQuests(browser) {
     await game.wait(1200);
     await game.send('still; guidance rumor; heal; clear; xp 2000000; equip void_sword void_helmet void_armor void_boots; bosses wake; skiptalk; journey 33 taken; clock 12');
     await game.wait(800);
-    const { settle, meetWith, listen, shot } = questTalk(game, profileName);
+    const { settle, meetWith, listen, pick, shot } = questTalk(game, profileName);
     const at = (s, id) => (s.quests || '').split(',').find(q => q.startsWith(id + ':')) || '';
 
     // The void stones picked out of the heap and held against the wall they were dug from.
     await meetWith('foreman', '도르');
     await listen();
-    check(await game.press('곁이야기: 되돌려 놓는 돌'), `${profileName}: 도르의 곁이야기를 누른다`);
+    check(await pick('곁이야기: 되돌려 놓는 돌'), `${profileName}: 도르의 곁이야기를 누른다`);
     await listen();
     await shot('ch5-asking', '되돌려 놓는 돌: 부탁의 마지막 줄');
     await game.press('알겠다');
@@ -10042,7 +10051,7 @@ async function fifthQuests(browser) {
     }
     await meetWith('foreman', '도르');
     await listen();
-    await game.press('! 되돌려 놓는 돌');
+    await pick('! 되돌려 놓는 돌');
     await listen();
     await shot('ch5-choices', '되돌려 놓는 돌: 고르기');
     check(await game.press(/모두 제자리에 돌려놓자/), `${profileName}: 모두 돌려놓기로 고른다`);
@@ -10103,13 +10112,13 @@ async function sixthQuests(browser) {
     await game.wait(1200);
     await game.send('still; guidance rumor; heal; clear; xp 2000000; equip void_sword void_helmet void_armor void_boots; bosses wake; skiptalk; journey 46 taken; clock 20');
     await game.wait(800);
-    const { settle, meetWith, listen, shot } = questTalk(game, profileName);
+    const { settle, meetWith, listen, pick, shot } = questTalk(game, profileName);
     const at = (s, id) => (s.quests || '').split(',').find(q => q.startsWith(id + ':')) || '';
 
     // The clicks under the palace wall and the little wheel in the fountain.
     await meetWith('captain', '레온');
     await listen();
-    check(await game.press('곁이야기: 쥐 소리라고 답하라'), `${profileName}: 레온의 곁이야기를 누른다`);
+    check(await pick('곁이야기: 쥐 소리라고 답하라'), `${profileName}: 레온의 곁이야기를 누른다`);
     await listen();
     await shot('ch6-asking', '쥐 소리라고 답하라: 부탁의 마지막 줄');
     await game.press('알겠다');
@@ -10128,14 +10137,14 @@ async function sixthQuests(browser) {
     }
     await meetWith('captain', '레온');
     await listen();
-    await game.press('! 쥐 소리라고 답하라');
+    await pick('! 쥐 소리라고 답하라');
     await listen();
     await shot('ch6-choices', '쥐 소리라고 답하라: 고르기');
     check(await game.press(/있는 그대로 말하자/), `${profileName}: 있는 그대로 말하기로 고른다`);
     s = await settle(t => at(t, 'spring_keeper').startsWith('spring_keeper:truth'));
     await meetWith('queen', '세라핀');
     await listen();
-    await game.press('! 쥐 소리라고 답하라');
+    await pick('! 쥐 소리라고 답하라');
     await listen();
     await shot('ch6-end', '노인에게 분수를 맡긴 여왕');
     await game.press('알겠다');
@@ -10193,12 +10202,12 @@ async function seventhQuests(browser) {
     await game.wait(1200);
     await game.send('still; guidance rumor; heal; clear; xp 2000000; equip void_sword void_helmet void_armor void_boots; bosses wake; skiptalk; journey 52 taken; clock 12');
     await game.wait(800);
-    const { settle, meetWith, listen, shot } = questTalk(game, profileName);
+    const { settle, meetWith, listen, pick, shot } = questTalk(game, profileName);
     const at = (s, id) => (s.quests || '').split(',').find(q => q.startsWith(id + ':')) || '';
 
     await meetWith('queen', '세라핀');
     await listen();
-    check(await game.press('곁이야기: 고개를 숙이면'), `${profileName}: 여왕의 곁이야기를 누른다`);
+    check(await pick('곁이야기: 고개를 숙이면'), `${profileName}: 여왕의 곁이야기를 누른다`);
     await listen();
     await shot('ch7-asking', '고개를 숙이면: 부탁의 마지막 줄');
     await game.press('알겠다');
@@ -10215,7 +10224,7 @@ async function seventhQuests(browser) {
     check(at(s, 'bow_down').startsWith('bow_down:gar'), `${profileName}: 토템 다음은 가르 (${s.quests})`);
     await meetWith('demon_watch', '가르');
     await listen();
-    await game.press('! 고개를 숙이면');
+    await pick('! 고개를 숙이면');
     await listen();
     await shot('ch7-gar', '턱을 드는 인사를 말하는 가르');
     await game.press('알겠다');
@@ -10223,14 +10232,12 @@ async function seventhQuests(browser) {
     check(at(s, 'bow_down').startsWith('bow_down:tell'), `${profileName}: 가르 다음은 여왕 (${s.quests})`);
     await meetWith('queen', '세라핀');
     await listen();
-    await game.press('! 고개를 숙이면');
+    await pick('! 고개를 숙이면');
     await listen();
     await shot('ch7-choices', '고개를 숙이면: 고르기');
     check(await game.press(/숙이는 뜻을 알려 주자/), `${profileName}: 뜻을 알려 주기로 고른다`);
     s = await settle(t => at(t, 'bow_down').startsWith('bow_down:nod'));
-    await meetWith('queen', '세라핀');
-    await listen();
-    await game.press('! 고개를 숙이면');
+    // The same person goes on by themselves.
     await listen();
     await shot('ch7-end', '이마를 부딪힌 여왕');
     await game.press('알겠다');
@@ -10241,7 +10248,7 @@ async function seventhQuests(browser) {
     await shot('ch7-flowers', '둥지 토템 곁의 꽃밭');
 
     // After the fourth ending: the queen's own words then, and the box on the captain's map.
-    await game.send('skiptalk; journey 58 taken 9=1,54=4; clock 12');
+    await game.send('skiptalk; journey 65 9=1,54=4; clock 12');
     await game.wait(800);
     await meetWith('queen', '세라핀');
     await listen();
@@ -10250,13 +10257,11 @@ async function seventhQuests(browser) {
     await settle(t => at(t, 'map_home').startsWith('map_home:tell'));
     await meetWith('captain', '레온');
     await listen();
-    await game.press('! 지도에 없는 이름');
+    await pick('! 지도에 없는 이름');
     await listen();
     check(await game.press(/집이라고 적자/), `${profileName}: 지도에 집이라고 적기로 고른다`);
     await settle(t => at(t, 'map_home').startsWith('map_home:home'));
-    await meetWith('captain', '레온');
-    await listen();
-    await game.press('! 지도에 없는 이름');
+    // The same person goes on by themselves.
     await listen();
     await shot('ch7-map', '네 번째 엔딩의 지도: 지웠다');
     await game.press('알겠다');
@@ -10297,12 +10302,19 @@ async function eighthQuests(browser) {
     await game.wait(1200);
     await game.send('still; guidance rumor; heal; clear; xp 2000000; equip void_sword void_helmet void_armor void_boots; bosses wake; skiptalk; journey 65 9=1,54=1; clock 12');
     await game.wait(800);
-    const { settle, meetWith, listen, shot } = questTalk(game, profileName);
+    const { settle, meetWith, listen, pick, shot } = questTalk(game, profileName);
     const at = (s, id) => (s.quests || '').split(',').find(q => q.startsWith(id + ':')) || '';
 
     await meetWith('temple_keeper', '에일라');
     await listen();
-    check(await game.press('곁이야기: 버리라는 말은 없었다'), `${profileName}: 에일라의 곁이야기를 누른다`);
+    // Everything she asked for on the way was put off: more than fit under her talk, so the list has pages.
+    const first = (await game.state()).talkErrands || '';
+    await shot('ch8-pages', '에일라의 곁이야기가 여럿일 때: 첫 쪽');
+    await game.press(/^다른 곁이야기/);
+    const second = (await game.state()).talkErrands || '';
+    await shot('ch8-pages-2', '에일라의 곁이야기가 여럿일 때: 다음 쪽');
+    check(/다른 곁이야기 \(1\//.test(first) && /다른 곁이야기 \(2\//.test(second), `${profileName}: 많은 곁이야기를 넘겨 본다 (${first} → ${second})`);
+    check(await pick('곁이야기: 버리라는 말은 없었다'), `${profileName}: 에일라의 곁이야기를 누른다`);
     await listen();
     await shot('ch8-asking', '버리라는 말은 없었다: 부탁의 마지막 줄');
     await game.press('알겠다');
@@ -10319,14 +10331,12 @@ async function eighthQuests(browser) {
     check(at(s, 'cut_letters').startsWith('cut_letters:tell'), `${profileName}: 기둥 다음은 에일라 (${s.quests})`);
     await meetWith('temple_keeper', '에일라');
     await listen();
-    await game.press('! 버리라는 말은 없었다');
+    await pick('! 버리라는 말은 없었다');
     await listen();
     await shot('ch8-choices', '버리라는 말은 없었다: 고르기');
     check(await game.press(/도로 넣어 두자/), `${profileName}: 도로 넣어 두기로 고른다`);
     s = await settle(t => at(t, 'cut_letters').startsWith('cut_letters:keep'));
-    await meetWith('temple_keeper', '에일라');
-    await listen();
-    await game.press('! 버리라는 말은 없었다');
+    // The same person goes on by themselves.
     await listen();
     await shot('ch8-end', '천에 한 줄을 보탠 에일라');
     await game.press('알겠다');
@@ -10347,14 +10357,12 @@ async function eighthQuests(browser) {
       await settle(t => at(t, quest).startsWith(`${quest}:tell`));
       await meetWith(person, called);
       await listen();
-      await game.press(`! ${name}`);
+      await pick(`! ${name}`);
       await listen();
       await shot(`ch8-${quest}-${ending}-choices`, `${name}: 고르기 (엔딩 ${ending})`);
       check(await game.press(pick), `${profileName}: ${name}, 엔딩 ${ending}: 고른다`);
       await settle(t => at(t, quest).startsWith(`${quest}:${answer}`));
-      await meetWith(person, called);
-      await listen();
-      await game.press(`! ${name}`);
+      // The same person goes on by themselves.
       await listen();
       await shot(`ch8-${quest}-${ending}`, words);
       await game.press('알겠다');
