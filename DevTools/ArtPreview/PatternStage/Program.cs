@@ -99,13 +99,12 @@ namespace Game.Client
             // From its waking to its fall with those pictures on (Fight.cs).
             if (options.ContainsKey("--fight"))
             {
-                if (stage.Live == null || boss.Id != "void_devourer" || dump != null)
+                if (stage.Live == null || !Stage.Fightable(boss.Id) || dump != null)
                 {
-                    Console.WriteLine("--fight: void_devourer와 --frames 폴더가 있어야 한다(Fight.cs)");
+                    Console.WriteLine("--fight: void_devourer나 red_dragon과 --frames 폴더가 있어야 한다(Fight.cs)");
                     return 1;
                 }
-                if (options.ContainsKey("--portrait")) stage.FightTiles = (18, 32);
-                return stage.Fight(folder) ? 0 : 2;
+                return stage.Fight(folder, options.ContainsKey("--portrait")) ? 0 : 2;
             }
             // One motion at a time, the player stood on one side (Clip.cs).
             if (options.TryGetValue("--clip", out string clips))

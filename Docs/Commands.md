@@ -290,8 +290,8 @@ python3 DevTools/ArtPreview/PatternStage/motion_page.py film|same|movies|doc ...
 dotnet run -c Release --project DevTools/ArtPreview/PatternStage -- shrine_samurai --dump <폴더>
 dotnet run -c Release --project DevTools/ArtPreview/PatternStage -- shrine_samurai --clip getsuei --frames <장 폴더> --out <폴더>
 # --dump와 --frames는 별 고래·붉은 별의 용·검은 히드라에서도 된다(장 이름은 장면과 시각, Docs/BossMotion.md 5절). 높이 나는 동작의 몸 영상은 --feet 24로 발을 내린다
-# 별 고래의 보스전을 등장부터 쓰러짐까지 이어 찍으며 몸에 장을 깐다(가로·세로 나란히, 4분쯤. Docs/BossMotion.md 5절)
-dotnet run -c Release --project DevTools/ArtPreview/PatternStage -- void_devourer --fight --fps 50 --frames <장 폴더> [--portrait] --out <폴더>
+# 별 고래나 붉은 별의 용의 보스전을 등장부터 쓰러짐까지 이어 찍으며 몸에 장을 깐다(가로·세로 나란히, 4~8분쯤. Docs/BossMotion.md 5절)
+dotnet run -c Release --project DevTools/ArtPreview/PatternStage -- void_devourer|red_dragon --fight --fps 50 --frames <장 폴더> [--portrait] --out <폴더>
 # 큰 보스 셋의 영상을 시안 원본에서 만든다: 받기, 만들기, 점검, 다시 만들기(LOCAL_TASKS.md 2026-12-27). FAKE=1이면 모델 없이 도구만 돌려 본다
 python3 DevTools/ArtImport/LocalAi/boss_video.py source|run|state <보스>
 python3 DevTools/ArtImport/LocalAi/boss_video.py accept|reject <보스> <동작> ["까닭"]
