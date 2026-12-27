@@ -141,3 +141,20 @@
 - `D_2.wav`: seed 1072, 1.1초 만에 생성
 - `D_3.wav`: seed 1073, 1.1초 만에 생성
 - `D_4.wav`: seed 1074, 1.1초 만에 생성
+### 08 icebreak
+
+- 프롬프트: `thick ice cracking and shattering apart into pieces`
+- 길이: 0.6초
+
+- `A_1.wav`: seed 1081, 4.2초 만에 생성
+- `A_2.wav`: seed 1082, 3.1초 만에 생성
+- `A_3.wav`: seed 1083, 3.1초 만에 생성
+- `A_4.wav`: seed 1084, 2.1초 만에 생성
+- `B_1.wav`: seed 1081, 2.1초 만에 생성
+- `B_2.wav`: seed 1082, 1.1초 만에 생성
+- `B_3.wav`: seed 1083, 1.1초 만에 생성
+- `B_4.wav`: seed 1084, 1.1초 만에 생성
+- `D_1.wav`: seed 1081, 2.1초 만에 생성
+- `D_2.wav`: seed 1082, 1.1초 만에 생성
+- `D_3.wav`: seed 1083, 1.2초 만에 생성
+- `D_4.wav`: seed 1084, 1.1초 만에 생성
