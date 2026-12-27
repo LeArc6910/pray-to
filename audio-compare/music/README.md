@@ -46,3 +46,17 @@
 - `C_1.ogg`: seed 2021, 50.0초 만에 생성
 - `C_2.ogg`: seed 2022, 29.7초 만에 생성
 - `C_3.ogg`: seed 2023, 29.8초 만에 생성
+### 03 cave
+
+- 프롬프트: `dark quiet exploration theme, low strings and dripping water-like percussion, tense and sparse, instrumental, no vocals`
+- bpm 70, 조성 C minor, 길이 75.0초
+
+- `A_1.ogg`: seed 2031, 27.7초 만에 생성
+- `A_2.ogg`: seed 2032, 7.6초 만에 생성
+- `A_3.ogg`: seed 2033, 7.5초 만에 생성
+- `B_1.ogg`: seed 2031, 21.0초 만에 생성
+- `B_2.ogg`: seed 2032, 5.6초 만에 생성
+- `B_3.ogg`: seed 2033, 5.6초 만에 생성
+- `C_1.ogg`: seed 2031, 50.1초 만에 생성
+- `C_2.ogg`: seed 2032, 29.9초 만에 생성
+- `C_3.ogg`: seed 2033, 30.0초 만에 생성
