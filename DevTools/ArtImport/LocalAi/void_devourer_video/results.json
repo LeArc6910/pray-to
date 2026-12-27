@@ -210,5 +210,184 @@
     "eye": "ok"
    }
   ]
+ },
+ "enter": {
+  "title": "등장: 구멍에서 솟아올라 외치고 싸우는 자세로(거꾸로 만든다)",
+  "state": "합격",
+  "picked": 1,
+  "missing": [],
+  "tries": [
+   {
+    "try": 1,
+    "how": "free",
+    "frames": 65,
+    "seed": 11,
+    "cell": 3,
+    "size": "816x816",
+    "seconds": 213,
+    "mark": 1.0,
+    "faults": [],
+    "eye": "ok"
+   }
+  ]
+ },
+ "walk": {
+  "title": "헤엄치기: 꼬리를 크게 치며 나아가기(되풀이)",
+  "state": "합격",
+  "picked": 2,
+  "missing": [],
+  "tries": [
+   {
+    "try": 1,
+    "how": "back",
+    "frames": 49,
+    "seed": 11,
+    "cell": 3,
+    "size": "816x816",
+    "seconds": 141,
+    "mark": 0.974,
+    "faults": [
+     "화면 끝에 닿은 점"
+    ]
+   },
+   {
+    "try": 2,
+    "how": "back",
+    "frames": 49,
+    "seed": 12,
+    "cell": 3,
+    "size": "816x816",
+    "seconds": 129,
+    "mark": 1.0,
+    "faults": [],
+    "eye": "ok"
+   }
+  ]
+ },
+ "star_passage": {
+  "title": "별을 지나: 구멍으로 뛰어들고, 솟아 지나가고, 다시 나오기",
+  "state": "합격",
+  "picked": 1,
+  "missing": [],
+  "tries": [
+   {
+    "try": 1,
+    "how": "parts",
+    "frames": 73,
+    "seed": 11,
+    "cell": 3,
+    "size": "816x816",
+    "seconds": 227,
+    "mark": 1.0,
+    "faults": [],
+    "eye": "ok"
+   }
+  ]
+ },
+ "star_scatter": {
+  "title": "별 흩뿌리기: 목에 모았다가 두 번 뱉기",
+  "state": "합격",
+  "picked": 2,
+  "missing": [],
+  "tries": [
+   {
+    "try": 1,
+    "how": "back",
+    "frames": 33,
+    "seed": 11,
+    "cell": 3,
+    "size": "816x816",
+    "seconds": 92,
+    "mark": 0.994,
+    "faults": [
+     "배와 이빨의 밝은 점"
+    ]
+   },
+   {
+    "try": 2,
+    "how": "back",
+    "frames": 33,
+    "seed": 12,
+    "cell": 3,
+    "size": "816x816",
+    "seconds": 54,
+    "mark": 1.0,
+    "faults": [],
+    "eye": "ok"
+   }
+  ]
+ },
+ "tail_lash": {
+  "title": "꼬리 치기: 꼬리를 감아올렸다가 내려치고 되받아 치기",
+  "state": "합격",
+  "picked": 2,
+  "missing": [],
+  "tries": [
+   {
+    "try": 1,
+    "how": "parts",
+    "frames": 97,
+    "seed": 11,
+    "cell": 3,
+    "size": "816x816",
+    "seconds": 259,
+    "mark": 0.993,
+    "faults": [
+     "배와 이빨의 밝은 점"
+    ]
+   },
+   {
+    "try": 2,
+    "how": "parts",
+    "frames": 97,
+    "seed": 12,
+    "cell": 3,
+    "size": "816x816",
+    "seconds": 251,
+    "mark": 1.0,
+    "faults": [],
+    "eye": "ok"
+   }
+  ]
+ },
+ "isle_crash": {
+  "title": "섬 덮치기: 솟구쳤다가 배로 떨어지고 추스르기",
+  "state": "합격",
+  "picked": 1,
+  "missing": [],
+  "tries": [
+   {
+    "try": 1,
+    "how": "parts",
+    "frames": 97,
+    "seed": 11,
+    "cell": 3,
+    "size": "816x816",
+    "seconds": 261,
+    "mark": 1.0,
+    "faults": [],
+    "eye": "ok"
+   }
+  ]
+ },
+ "world_swallow": {
+  "title": "필살기 세계 삼키기: 두 번 스쳐 지나가고 솟아 삼키기",
+  "state": "합격",
+  "picked": 1,
+  "missing": [],
+  "tries": [
+   {
+    "try": 1,
+    "how": "parts",
+    "frames": 113,
+    "seed": 11,
+    "cell": 3,
+    "size": "816x816",
+    "seconds": 309,
+    "mark": 1.0,
+    "faults": [],
+    "eye": "ok"
+   }
+  ]
  }
 }
