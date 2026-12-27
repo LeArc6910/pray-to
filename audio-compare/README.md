@@ -90,3 +90,20 @@
 - `D_2.wav`: seed 1042, 1.1초 만에 생성
 - `D_3.wav`: seed 1043, 1.1초 만에 생성
 - `D_4.wav`: seed 1044, 1.1초 만에 생성
+### 05 dash
+
+- 프롬프트: `a fast whoosh of a body dashing past, quick air movement, short gust`
+- 길이: 0.3초
+
+- `A_1.wav`: seed 1051, 3.1초 만에 생성
+- `A_2.wav`: seed 1052, 2.1초 만에 생성
+- `A_3.wav`: seed 1053, 2.3초 만에 생성
+- `A_4.wav`: seed 1054, 3.2초 만에 생성
+- `B_1.wav`: seed 1051, 2.1초 만에 생성
+- `B_2.wav`: seed 1052, 1.1초 만에 생성
+- `B_3.wav`: seed 1053, 1.1초 만에 생성
+- `B_4.wav`: seed 1054, 1.1초 만에 생성
+- `D_1.wav`: seed 1051, 2.1초 만에 생성
+- `D_2.wav`: seed 1052, 1.1초 만에 생성
+- `D_3.wav`: seed 1053, 1.1초 만에 생성
+- `D_4.wav`: seed 1054, 1.1초 만에 생성
