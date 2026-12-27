@@ -150,6 +150,8 @@ dotnet run --project DevTools/ArtPreview -- --only w1
 dotnet run --project DevTools/ArtPreview -- --only w2
 # 스킬 아이콘만(out/skills.png): 그림이 없거나 쌍둥이면 실패. W2b(무도가·결계술사·음유시인·시간술사) 아이콘을 고칠 때 쓴다
 dotnet run --project DevTools/ArtPreview -- --only skills
+# 보스 열아홉의 몸짓(Docs/BossMotion.md): 등장·걷기·예고·휘두름·쓰러짐 사진과 지나간 그림 수. 나눠 돌릴 때는 --profile과 --out도 따로
+MOTIONS=void_lord,antlion node DevTools/WebPlaytest/sweep.js --only bossmotion --profile pc
 # 보스 고유 이펙트(E6): out/bossfx/<보스>.png·_gray(줄마다 이펙트 하나, 밑에 타격 도형), report.txt(조각·빛 수). 한 이펙트 72조각·빛 3개를 넘으면 실패. 웹 점검은 sweep.js --only bossfx
 dotnet run --project DevTools/ArtPreview -- --only bossfx
 # 보스 하나만(박자의 공통 이펙트 층 네 줄 포함, Docs/BossRework.md 3절)

@@ -4449,7 +4449,8 @@ async function bossmotion(browser) {
     for (const id of bosses) {
       const game = await open(browser, run, Profiles[profileName], url);
       const shot = (name, text) => game.shot(`bossmotion-${id}-${name}${pc ? '' : `-${profileName}`}`, `${id}: ${text}`);
-      const body = t => (t.bossMotion || '').split(' ').filter(b => b.startsWith(id));
+      // The star whale's one picture is painted over in place, so its paintings are counted.
+      const body = t => (t.bossMotion || '').split(' ').filter(b => b.startsWith(id)).map(b => id === 'void_devourer' ? `${b}:${(t.whale || {}).drawn}` : b);
       const state = t => ((t.bosses || '').split(' ').find(b => b.startsWith(id)) || '');
       // The pictures seen while it is in one of these states, for so long at the most.
       const seen = async (states, ms, stop) => {
@@ -4491,7 +4492,8 @@ async function bossmotion(browser) {
       await shot('walk', '다가오거나 기다린다');
       check(walked >= 4, `${id}: 다가오는(기다리는) 동안 그림이 이어진다 (${walked}장)`);
       // A plain blow at a fifth of the speed, from its wind-up to the end of its recovery.
-      const plain = ((await game.state()).bossPlain || '').split(',')[0];
+      // Not the whale's crossing: it is sunk in the floor all through it.
+      const plain = id === 'void_devourer' ? 'tail_lash' : ((await game.state()).bossPlain || '').split(',')[0];
       await game.until(t => /:(Approach|Recover)/.test(state(t)) && !t.finisherStage, 20000, game.state);
       await game.send(`heal 100000; clear; goto boss ${id}; timescale 0.2; boss ${id} use ${plain}`);
       await game.until(t => state(t).includes(`:Telegraph:${plain}`), 6000, game.state);
