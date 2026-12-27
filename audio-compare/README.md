@@ -39,3 +39,20 @@
 - `D_2.wav`: seed 1012, 1.1초 만에 생성
 - `D_3.wav`: seed 1013, 1.1초 만에 생성
 - `D_4.wav`: seed 1014, 1.1초 만에 생성
+### 02 bossswing
+
+- 프롬프트: `a huge heavy weapon swinging through the air, massive powerful whoosh, deep and weighty`
+- 길이: 0.45초
+
+- `A_1.wav`: seed 1021, 3.1초 만에 생성
+- `A_2.wav`: seed 1022, 3.1초 만에 생성
+- `A_3.wav`: seed 1023, 3.1초 만에 생성
+- `A_4.wav`: seed 1024, 2.1초 만에 생성
+- `B_1.wav`: seed 1021, 2.2초 만에 생성
+- `B_2.wav`: seed 1022, 1.1초 만에 생성
+- `B_3.wav`: seed 1023, 1.1초 만에 생성
+- `B_4.wav`: seed 1024, 1.1초 만에 생성
+- `D_1.wav`: seed 1021, 1.1초 만에 생성
+- `D_2.wav`: seed 1022, 1.1초 만에 생성
+- `D_3.wav`: seed 1023, 1.1초 만에 생성
+- `D_4.wav`: seed 1024, 1.1초 만에 생성
