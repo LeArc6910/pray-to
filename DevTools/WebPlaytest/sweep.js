@@ -9041,6 +9041,8 @@ async function clues(browser) {
     await game.wait(1200);
     await game.send('still; guidance rumor; heal; clear; xp 2000000; equip void_sword void_helmet void_armor void_boots; bosses wake; skiptalk; journey 23 taken');
     await game.wait(1200);
+    // The step before this one was the tide serpent's: not felled, 이다 and 마렌 would speak of it first.
+    await game.ask('clue tide_serpent felled');
     const clue = (rest = '') => game.ask(`clue crown_wraith${rest}`);
     const hear = async (person, label, picture) => {
       await game.send(`clear; heal; goto person ${person}`);
@@ -9169,7 +9171,7 @@ async function clues(browser) {
   await game.wait(1500);
   const s = await game.state();
   const c = await game.ask('clue crown_wraith');
-  check(/앞/.test(c.goals) && s.floodNumbers === 0, `화살표 모드: 묻지 않아도 할 일이 답을 말하고, 촛대에는 숫자가 없다 (${c.goals.slice(0, 260)}, 숫자 ${s.floodNumbers})`);
+  check(/입구에서 왕좌 쪽으로 촛대 넷을 차례로/.test(c.goals) && s.floodNumbers === 0, `화살표 모드: 묻지 않아도 할 일이 답을 말하고, 촛대에는 숫자가 없다 (${c.goals.slice(0, 260)}, 숫자 ${s.floodNumbers})`);
   await game.shot('clues-arrow-pc', '화살표 모드: 답이 담긴 할 일');
   await game.send('guidance rumor');
   await game.context.close();
