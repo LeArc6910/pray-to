@@ -3320,8 +3320,8 @@ DevTools/Local/figures.sh                        # 뺀 자리를 새로 채우�
 
 ### 2026-12-27 효과음 모델 비교 (로컬 세션)
 
-- [ ] 지금 모델과 새 모델 둘로 소리 10개를 만들어 사람이 들어서 고를 수 있게 한다. **게임의 소리 파일은 바꾸지 않는다.** 결과는 가지 `audio/local-compare`에만 올리고 main에는 올리지 않는다
-- 모델 셋: A `Stable Audio Open 1.0`(지금 것), B `Stable Audio 3 Small SFX`, C `MOSS-SoundEffect v2.0`(Apache-2.0). B와 C는 받기 전에 모델 카드의 라이선스 원문을 읽고 상업 이용 조건을 결과에 적는다. 약관 동의나 계정 로그인이 필요하면 사람에게 부탁한다. ComfyUI에서 안 돌거나 그래픽 메모리(RTX 5080)가 모자라면 그 모델은 까닭을 적고 건너뛴다
+- [ ] 지금 모델과 새 모델 셋으로 소리 10개를 만들어 사람이 들어서 고를 수 있게 한다. **게임의 소리 파일은 바꾸지 않는다.** 결과는 가지 `audio/local-compare`에만 올리고 main에는 올리지 않는다
+- 모델 넷: A `Stable Audio Open 1.0`(지금 것), B `Stable Audio 3 Medium`(ComfyUI 공식 튜토리얼 있음, 약 5~6.5GB), C `MOSS-SoundEffect v2.0`(Apache-2.0, 약 8.4GB라는 값은 미확인), D `Stable Audio 3 Small SFX`(약 2GB). 새 모델은 받기 전에 모델 카드의 라이선스 원문을 읽고 상업 이용 조건을 결과에 적는다. 약관 동의나 계정 로그인이 필요하면 사람에게 부탁한다. ComfyUI에서 안 돌거나 그래픽 메모리(RTX 5080)가 모자라면 그 모델은 까닭을 적고 건너뛴다
 - 소리 10개(괄호는 지금 코드 소리 이름과 원하는 느낌)
 
 | 번호 | 소리 | 원하는 느낌 | 길이 |
@@ -3337,7 +3337,7 @@ DevTools/Local/figures.sh                        # 뺀 자리를 새로 채우�
 | 09 | 번개 (`thunder`) | 가까이 내리치는 "파지직 쾅" | 0.6~1.2초 |
 | 10 | 회복 (`heal`) | 부드럽게 차오르는 빛. 종소리처럼 오래 울리지 않음 | 0.6~1.0초 |
 
-- 소리마다 모델마다 후보 4개. 같은 영어 프롬프트를 셋에 쓰고, 프롬프트·설정·시드·한 개 만드는 시간을 `audio-compare/README.md`에 적는다
-- 가공은 셋을 같게: 앞의 빈 소리 5 ms 안, 뒤의 무음 자르기, 피크 -6 dBFS. 비교용이므로 모노 44100 Hz
-- 올리는 것: `audio-compare/<번호>_<소리>/<A|B|C>_<1~4>.wav`, 같은 폴더에 지금 게임 소리 `now.wav`(`dotnet run --project DevTools/ArtPreview -- --only sounds`의 `out/sounds/<이름>.wav`, 녹음이 있는 소리는 `Resources/Sfx`의 파일), 그리고 `audio-compare/index.html`(소리마다 지금 소리와 후보를 바로 재생, 골라서 결과를 글로 복사). `.gitignore`나 LFS 때문에 다른 컴퓨터에서 안 받아지면 결과에 적는다
+- 소리마다 모델마다 후보 4개. 같은 영어 프롬프트를 넷에 쓰고, 프롬프트·설정·시드·한 개 만드는 시간을 `audio-compare/README.md`에 적는다
+- 가공은 넷을 같게: 앞의 빈 소리 5 ms 안, 뒤의 무음 자르기, 피크 -6 dBFS. 비교용이므로 모노 44100 Hz
+- 올리는 것: `audio-compare/<번호>_<소리>/<A|B|C|D>_<1~4>.wav`, 같은 폴더에 지금 게임 소리 `now.wav`(`dotnet run --project DevTools/ArtPreview -- --only sounds`의 `out/sounds/<이름>.wav`, 녹음이 있는 소리는 `Resources/Sfx`의 파일), 그리고 `audio-compare/index.html`(소리마다 지금 소리와 후보를 바로 재생, 골라서 결과를 글로 복사). `.gitignore`나 LFS 때문에 다른 컴퓨터에서 안 받아지면 결과에 적는다
 - 사람이 고른 뒤에야 다음 일(게임에 넣기)을 정한다. 끝나면 ComfyUI를 끄고 내가 만든 잠금 파일을 지운다

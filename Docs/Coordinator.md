@@ -294,3 +294,4 @@ vein_eater 난이도 균형, 현황판·`Docs/Materials.md` 갱신, 옛 예약 `
 
 - 2026-12-27 14:59 KST: 이펙트 샘플 끝. 빙결술사·드루이드·프리스트의 일반 스킬만 낮춘 판을 가지 `fx-tone/<직업>`에 만들어 비교 페이지에 올림(`Docs/PlayerMotion.md` 11절, 자산 80개 약 736MB). 게임에는 미적용. 대기: 사람이 낮춘 판을 고를지, 더·덜 낮출지(`Strength`), 열세 직업에 넓힐지.
 - 2026-12-27 15:17 KST: 사람이 효과음 모델 비교를 택함("비교 글 준비"). LOCAL_TASKS에 '효과음 모델 비교' 절을 넣었다(SAO 1.0, SA3 Small SFX, MOSS 2.0, 소리 10개, 가지 audio/local-compare).
+- 2026-12-27 15:24 KST: 로컬 오디오 모델 전수 조사 뒤 비교 모델을 넷으로 고침(SAO 1.0, SA3 Medium, MOSS 2.0, SA3 Small SFX). 음악 후보(SA3 Medium, ACE Music V1 Flash, 예비 ACE-Step 1.5 XL)는 사람 결정 대기.
