@@ -6430,14 +6430,19 @@ async function castSkillFx(game, cls, name, id, slot, withOld, spiritsSlot) {
   if (far) {
     // The projectile was let fly while the cast's effect was held: cast again and stop the host as soon as it is in
     // the air, then wait for the screen to show it in its skill's own look (not the plain orb or arrow).
-    await game.wait(900);
-    await game.send(ready);
-    await game.wait(350);
-    await game.send(`skill ${slot}`);
-    const flying = await pollState(game, s => s.projectiles > 0, 2000);
-    await game.send('speed 0');
+    // A fast one can land before the stop arrives: up to three tries.
+    let flying, drawn;
+    for (let tries = 0; tries < 3 && !(drawn && drawn.skillShots > 0); tries++) {
+      await game.send('fxhold off; speed 1');
+      await game.wait(900);
+      await game.send(ready);
+      await game.wait(350);
+      await game.send(`skill ${slot}`);
+      flying = await pollState(game, s => s.projectiles > 0, 2000);
+      await game.send('speed 0');
+      drawn = await pollState(game, s => s.skillShots > 0, 1500);
+    }
     check(flying.projectiles > 0, `${name} ${id}: 투사체가 날아간다 (${flying.projectiles}발)`);
-    const drawn = await pollState(game, s => s.skillShots > 0);
     check(drawn.skillShots > 0, `${name} ${id}: 날아가는 투사체가 스킬의 모습으로 그려진다 (${drawn.skillShots}발, 조각 ${drawn.skillFxPieces}개)`);
     await game.shot(`skillfx-${cls}-${id}-2`, `${name} ${id}: 날아가는 중`);
     // Let it land: once the projectiles are gone, what is still drawn is the landing (an arrow's hit lasts a few
@@ -7640,9 +7645,10 @@ async function classfx(browser) {
         await game.send(`fxhold off; feel skillfx on; classes ${cls}; resetskills; teach 5; goto wild`);
         await clearRoom(game, w, 7);
         const seen = {}, rows = { on: [], off: [] };
-        // The necromancer's raising and bursting are paid in souls (or corpses): full of them before each.
+        // The necromancer's raising and bursting are paid in souls (or corpses), the warden's wards in ward strength
+        // (the sanctuary 60 of it): full of them before each.
         const souls = async () => {
-          if (cls !== 'necromancer') return;
+          if (cls !== 'necromancer' && cls !== 'warden') return;
           await game.send('mechanic 99');
           await game.until(s => s.mechanicClient === s.mechanicValue, 2000);
         };
@@ -7706,6 +7712,7 @@ async function classfx(browser) {
             // The client counts its own cooldown and mana: it takes the button only once the host's word has come.
             await game.send(`feel skillfx ${how}; ultimate ready; heal; mana 1000`);
             await game.until(s => s.ultimateTicks === 0 && s.ultimateClientSeconds <= 0, 4000);
+            await souls();
             await game.wait(300);
             await game.send('fxmeter on; ultimate');
             await game.wait(how === 'on' ? 2200 : 4200);
