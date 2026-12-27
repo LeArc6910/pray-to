@@ -1448,6 +1448,14 @@ $PY $B state void_devourer                     # 어디까지 됐는지
 - 기대: `boss_video.py state black_hydra`가 오류 없이 나온다. `kin`이 없는 다른 보스의 결과는 바뀌지 않아야 한다
 - 결과: (비어 있음)
 
+### 2026-12-27 장마다의 곁이야기(서브 퀘스트) 바닥 받기 (로컬 세션)
+
+- 무엇: `git pull` 뒤 명령 한 줄(`DevTools/Local/setup.ps1 -Commit` 또는 `setup.sh --commit`). 새 시트 `Data/Story/quests.csv`를 `SceneSetup`이 씬에 잇는다. 새 `.meta`: `quests.csv`, `Scripts/Core/World/StoryQuests.cs`, `Scripts/Core/Simulation/World.Quests.cs`, `Scripts/Client/StoryScreen.Quests.cs`, `Scripts/Client/InventoryWindow.Quests.cs`, `Scripts/Client/Playtest.Quests.cs`, `Tests/EditMode/StoryQuestTests.cs`
+- 왜: 씬에 시트를 잇지 않으면 다음 세션이 곁이야기를 넣어도 게임에 나오지 않는다. 클라우드는 씬과 `.meta`를 고치지 않는다
+- 기대: EditMode 모두 통과, PlayMode `ASideQuestIsTakenAndSeenThrough` 통과(사진 `quest-offers`, `quest-taken`, `quest-spot`, `quest-look`, `quest-done`), Console에 오류 없음. 통신 0.190.0(함께 하는 사람 모두 새로 받는다)
+- 사람이 해 볼 것은 아직 없다. 표가 비어 있어 게임에는 새 곁이야기가 나오지 않는다(첫 열 개는 다음 세션)
+- 결과: (비어 있음)
+
 ### 2026-12-27 대화 창(더 묻기·건너뛰기·다시 읽기·주민 한마디) 받기 (로컬 세션 + 사람)
 
 - 무엇: `git pull` 뒤 명령 한 줄(`DevTools/Local/setup.ps1 -Commit` 또는 `setup.sh --commit`). 새 시트 `Data/Story/asks.csv`를 `SceneSetup`이 씬에 잇는다. 새 `.meta`: `asks.csv`, `Scripts/Core/World/StoryAsks.cs`, `Tests/EditMode/TalkFrameTests.cs`

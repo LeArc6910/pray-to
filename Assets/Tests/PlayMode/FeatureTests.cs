@@ -28,6 +28,7 @@ namespace Game.Client.Tests
         {
             Assert.IsNotNull(GameSheets.Load(), "GameSheets asset is missing. Run Game > Set Up Project first.");
             Forget();
+            Playtest.Quests = null;
             _root = new GameObject("Game").AddComponent<GameRoot>();
             _root.PlayerName = Name;
             _root.WorldNameField = Name;
@@ -1749,6 +1750,60 @@ namespace Game.Client.Tests
             Assert.AreEqual(1, Player.Asked.Count, "The host keeps what was asked.");
             Assert.IsFalse(Player.JourneyTaken, "Asking took the step.");
             Assert.IsTrue(_root.SkipTalk());
+            PlaceSite.Still = false;
+            World.MonstersHold = false;
+        }
+
+        // A side quest (2026-12-27, Docs/Story.md 곁이야기) on the tests' own sheet: taken under the talk, its spot looked at,
+        // the answer given, and the same person going on by it.
+        [UnityTest, Category(Screens.Category)]
+        public IEnumerator ASideQuestIsTakenAndSeenThrough()
+        {
+            Assert.IsNull(Playtest.UseQuests(_root, Playtest.TestQuests));
+            yield return Start();
+            World.MonstersHold = true;
+            World.RestoreJourney(Player, 22, true, null);
+            PlaceSite.Still = true;
+            void Beside(string id)
+            {
+                Player.Position = World.Places.SelectMany(p => p.PeopleAt(World.Clock, World.DayMinutes)).First(p => p.Character.Id == id).At + new Vec2(0, -1);
+                Player.Corrections++;
+            }
+            Beside("harbor_master");
+            yield return new WaitForSecondsRealtime(1.5f);
+            Assert.IsTrue(_root.TalkNear(), "The harbour master is in reach.");
+            _root.PressSkip();
+            for (float t = 0; t < 12 && _root.ErrandsShown.Length == 0; t += 0.5f) yield return new WaitForSecondsRealtime(0.5f);
+            Assert.AreEqual(2, _root.ErrandsShown.Split('|').Length, _root.ErrandsShown);
+            yield return new WaitForSecondsRealtime(2);
+            yield return Screens.Take("quest-offers");
+            Assert.IsTrue(_root.PressErrand(0));
+            Assert.AreEqual("ask", _root.QuestShown);
+            yield return new WaitForSecondsRealtime(1);
+            _root.SkipTalk();
+            _root.HostWorld.TalkInQuest(Player.Id, 0);
+            yield return new WaitForSecondsRealtime(1);
+            Assert.IsTrue(Player.Quests["test_paper"].Taken);
+            yield return Screens.Take("quest-taken");
+            var client = _root.LocalClient;
+            Player.Position = client.SpotOf(client.CurrentQuests.First(q => q.Taken).Stage).Value + new Vec2(0, -0.6f);
+            Player.Corrections++;
+            yield return new WaitForSecondsRealtime(1.5f);
+            yield return Screens.Take("quest-spot");
+            Assert.IsTrue(_root.LookNear(), "The spot is in reach.");
+            yield return new WaitForSecondsRealtime(1.5f);
+            yield return Screens.Take("quest-look");
+            Assert.AreEqual("tell", Player.Quests["test_paper"].Stage);
+            _root.SkipTalk();
+            Assert.IsTrue(World.ChooseInQuest(Player.Id, 0, 0) == false, "Not away from her.");
+            Beside("harbor_master");
+            yield return new WaitForSecondsRealtime(1);
+            Assert.IsTrue(World.ChooseInQuest(Player.Id, 0, 0));
+            Assert.AreEqual("given", Player.Quests["test_paper"].Stage);
+            Assert.IsTrue(World.TalkInQuest(Player.Id, 0));
+            Assert.IsTrue(Player.Quests["test_paper"].Done);
+            yield return new WaitForSecondsRealtime(0.7f);
+            yield return Screens.Take("quest-done");
             PlaceSite.Still = false;
             World.MonstersHold = false;
         }

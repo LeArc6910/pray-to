@@ -23,8 +23,8 @@ namespace Game.Client
         bool _tellsHost;
         bool _waypoints;
         Vector2 _waypointScroll;
-        // What the player may answer at the end of the talk (story.csv choices, 2026-11-10), or null.
-        IReadOnlyList<StoryChoice> _choices;
+        // What the player may answer at the end of the talk (story.csv and quests.csv choices, 2026-11-10), or null.
+        IReadOnlyList<Reply> _choices;
         // After an answer: who asked and at which step, so their next words follow on as soon as the host moves on.
         CharacterDefinition _answered;
         int _answeredAt = -1;
@@ -33,6 +33,23 @@ namespace Game.Client
         // When the line on screen began to be typed out, and whether a tap (or a key) showed the rest at once.
         float _lineAt;
         bool _revealed;
+
+        // One answer: its words, whether it is open to this player, and why not.
+        readonly struct Reply
+        {
+            public Reply(string text, bool open, string reason)
+            {
+                Text = text;
+                Open = open;
+                Reason = reason;
+            }
+
+            public string Text { get; }
+            public bool Open { get; }
+            public string Reason { get; }
+        }
+
+        List<Reply> Replies(IEnumerable<StoryChoice> choices) => choices.Select(c => new Reply(c.Text, c.OpenTo(_client.StoryChoices), c.Reason)).ToList();
 
         // Opens the shop of the stall keeper in reach on one of its tabs (사기, 선물, 부탁, 이야기): GameRoot's.
         public Action<string> OpenShop { get; set; }
@@ -105,6 +122,8 @@ namespace Game.Client
             _lines = null;
             _choices = null;
             _merchant = null;
+            _quest = null;
+            _looking = false;
             _waypoints = false;
             TalkShown = default;
             Typing = false;
@@ -116,6 +135,8 @@ namespace Game.Client
         {
             if (Open || _client.Held) return;
             DrawMemoryButton(camera);
+            if (Open) return;
+            DrawSpotButton(camera);
             if (Open) return;
             // A waystone touched (3c, World.Travel.cs): its button opens the same list as a place's waypoint.
             var stone = _client.StoneNear();
@@ -135,7 +156,7 @@ namespace Game.Client
             var near = _client.CharacterNear();
             if (near is var (character, at))
             {
-                bool turn = _client.StepGivenBy(character) != null || _client.HintFrom(character) != null;
+                bool turn = _client.StepGivenBy(character) != null || _client.HintFrom(character) != null || _client.HasQuestFor(character);
                 string talk = TalkLabel(character.Name);
                 if (WorldButton(camera, new Vector3(at.X, at.Y + 1.35f, 0), (turn ? "! " + talk : talk) + KeyHint)) Talk(character);
                 return;
@@ -212,6 +233,9 @@ namespace Game.Client
             _choices = null;
             _memory = false;
             _merchant = null;
+            _quest = null;
+            _looking = false;
+            _finished = null;
             StartLine();
             LastRumor = null;
             var given = _client.StepGivenBy(character);
@@ -238,7 +262,7 @@ namespace Game.Client
                 {
                     // A question: its words (just the last once heard), then the answers to pick from.
                     _lines = (taken ? said.Skip(said.Count - 1) : said).Select(l => (l.Speaker.Name, l.Text)).ToList();
-                    _choices = step.Choices;
+                    _choices = Replies(step.Choices);
                 }
                 else if (!taken)
                 {
@@ -291,10 +315,16 @@ namespace Game.Client
         string _skipTo;
 
         // The questions under the talk's last line: none under a question of the story's own, at a stall or in an ending.
-        IReadOnlyList<StoryAsk> Asks => _choices != null || _merchant != null || _memory || EndingOpen ? NoAsks : _asks;
+        IReadOnlyList<StoryAsk> Asks => Listing ? _asks : NoAsks;
 
-        // Worked out once as a talk opens and again after each question, not on every frame drawn.
-        void FindAsks() => _asks = _person == null || _lines == null || EndingOpen || _choices != null ? NoAsks : _client.AsksOf(_person, _hearing);
+        // Worked out once as a talk opens, not on every frame drawn: the person's quests (StoryScreen.Quests.cs), then the
+        // questions as there is room.
+        void FindAsks()
+        {
+            bool any = _person != null && _lines != null && !EndingOpen && _choices == null;
+            _errands = any ? _client.QuestsFrom(_person).Take(MostErrands).ToList() : NoErrands;
+            _asks = any ? _client.AsksOf(_person, _hearing).Take(MostRows - _errands.Count).ToList() : NoAsks;
+        }
 
         bool WasAsked(StoryAsk ask) => _askedNow.Contains(ask.Id) || _client.Asked.Contains(ask.Id);
 
@@ -326,7 +356,8 @@ namespace Game.Client
             StartLine();
         }
 
-        // The questions one under another (two to a row on a low, wide screen), those asked before faint, and the talk's end
+        // The person's quests, then the questions, one under another (two to a row on a low, wide screen), those asked before
+        // or under way faint, and the talk's end
         // in the last place. True when the talk ended.
         static int AskColumns => Ui.Short && TalkWidth >= 560 ? 2 : 1;
 
@@ -336,22 +367,31 @@ namespace Game.Client
             int columns = AskColumns;
             float width = (area.width - (columns - 1) * ChoiceGap) / columns;
             var asks = Asks;
-            for (int i = 0; i <= asks.Count; i++)
+            var errands = Errands;
+            int count = errands.Count + asks.Count;
+            for (int i = 0; i <= count; i++)
             {
                 var rect = new Rect(area.x + i % columns * (width + ChoiceGap), area.y + i / columns * (height + ChoiceGap), width, height);
-                if (i == asks.Count)
+                if (i == count)
                 {
                     // Narrower than the questions and at the right, where [다음] was.
                     if (columns == 1) rect = new Rect(area.xMax - 100, rect.y, 100, height);
                     if (Ui.Button(rect, _tellsHost ? "알겠다" : "닫기", _tellsHost ? Ui.Look.Primary : Ui.Look.Normal)) return EndTalk();
                     continue;
                 }
+                if (i < errands.Count)
+                {
+                    if (!ErrandButton(rect, errands[i])) continue;
+                    TalkOfQuest(errands[i]);
+                    return false;
+                }
+                var ask = asks[i - errands.Count];
                 var colour = GUI.color;
-                if (WasAsked(asks[i])) GUI.color = new Color(colour.r, colour.g, colour.b, colour.a * 0.55f);
-                bool pressed = Ui.Button(rect, asks[i].Question);
+                if (WasAsked(ask)) GUI.color = new Color(colour.r, colour.g, colour.b, colour.a * 0.55f);
+                bool pressed = Ui.Button(rect, ask.Question);
                 GUI.color = colour;
                 if (!pressed) continue;
-                Ask(asks[i]);
+                Ask(ask);
                 return false;
             }
             return false;
@@ -360,7 +400,8 @@ namespace Game.Client
         bool EndTalk()
         {
             Sounds.Play(Sound.Click);
-            if (_tellsHost) _send(_client.TalkStoryCommand());
+            if (_tellsHost && _quest is QuestNow quest) TellQuest(quest);
+            else if (_tellsHost) _send(_client.TalkStoryCommand());
             _lines = null;
             return true;
         }
@@ -403,6 +444,8 @@ namespace Game.Client
             _tellsHost = false;
             _choices = null;
             _memory = false;
+            _quest = null;
+            _looking = false;
             LastRumor = null;
             _lines = new List<(string, string)> { (npc.Name, npc.LineFor(_client.Today, _client.HeartsWith(npc), _client.Past)) };
             StartLine();
@@ -458,6 +501,7 @@ namespace Game.Client
                 _answered = null;
                 if (_client.StepGivenBy(asked) != null) Talk(asked);
             }
+            GoOn();
             if (Event.current.type == EventType.Repaint)
             {
                 TalkShown = default;
@@ -618,8 +662,9 @@ namespace Game.Client
             float textWidth = TextWidth(portrait);
             string wrapped = Ui.Wrap(text, label, textWidth);
             float textHeight = label.CalcHeight(new GUIContent(wrapped), textWidth);
-            bool questions = last && Asks.Count > 0;
-            int actionRows = questions ? (Asks.Count + AskColumns) / AskColumns : asking ? (_choices.Count + AnswerColumns - 1) / AnswerColumns : _merchant != null ? (MerchantChoices.Length + MerchantColumns - 1) / MerchantColumns : 1;
+            int listed = last ? Errands.Count + Asks.Count : 0;
+            bool questions = listed > 0;
+            int actionRows = questions ? (listed + AskColumns) / AskColumns : asking ? (_choices.Count + AnswerColumns - 1) / AnswerColumns : _merchant != null ? (MerchantChoices.Length + MerchantColumns - 1) / MerchantColumns : 1;
             var lay = Lay(textHeight, portrait, actionRows);
             var panel = lay.Panel;
             Controls.Block(panel);
@@ -627,7 +672,7 @@ namespace Game.Client
             var accent = speaker.Color is Color color ? Color.Lerp(color, new Color(0.35f, 0.25f, 0.2f), 0.25f) : (Color?)null;
             var kind = accent != null ? UiKind.Talk : UiKind.Stone;
             UiMotion.BeginWindow("talk", panel, kind, accent);
-            UiSkin.Window(panel, kind, name.Length > 0 ? name : "할 일", accent != null ? null : UiIcons.Book, out var head, accent);
+            UiSkin.Window(panel, kind, name.Length > 0 ? name : _looking ? "살펴보기" : "할 일", accent != null ? null : UiIcons.Book, out var head, accent);
             // A stall keeper's liking as hearts beside the name (Docs/UiRework.md 4-2).
             var npc = speaker.Npc;
             if (npc != null && (_merchant == npc || _client.Friendships.ContainsKey(npc.Id))) UiSkin.Hearts(head, UiSkin.CloseRect(head).x - 8, _client.HeartsWith(npc), World.MaxHearts);
@@ -730,7 +775,7 @@ namespace Game.Client
             {
                 var rect = new Rect(area.x + i % columns * (width + ChoiceGap), area.y + i / columns * (height + ChoiceGap), width, height);
                 // One shut to this player is drawn faint, and says why when pressed (EB7, StoryChoice.Reason).
-                bool open = _choices[i].OpenTo(_client.StoryChoices);
+                bool open = _choices[i].Open;
                 var colour = GUI.color;
                 if (!open) GUI.color = new Color(colour.r, colour.g, colour.b, colour.a * 0.5f);
                 bool pressed = Ui.Button(rect, _choices[i].Text + (_memory && (_client.EndingsSeen & 1 << i) != 0 ? " (본 끝)" : ""));
@@ -748,15 +793,28 @@ namespace Game.Client
                     Remember(i);
                     return true;
                 }
-                _send(_client.ChooseStoryCommand(i));
-                var asker = _client.CurrentSteps.FirstOrDefault(s => s.Step.Choices == _choices).Step;
-                _answered = asker?.Who;
-                _answeredAt = asker?.Index ?? -1;
-                _lines = null;
-                _choices = null;
+                Give(i);
                 return true;
             }
             return false;
+        }
+
+        // Tells the host the answer to the story's question or the quest's; the one who asked goes on from it (DrawPanels).
+        void Give(int choice)
+        {
+            if (_quest is QuestNow quest)
+            {
+                _send(_client.ChooseQuestCommand(quest.Quest, choice));
+                GoOnAfter(quest.Stage);
+            }
+            else
+            {
+                _send(_client.ChooseStoryCommand(choice));
+                _answered = _hearing?.Who;
+                _answeredAt = _hearing?.Index ?? -1;
+            }
+            _lines = null;
+            _choices = null;
         }
 
         // A stall keeper's choices (Docs/UiRework.md 4-2), with the shop's tab each opens; [말 걸기] once a day.
@@ -878,8 +936,8 @@ namespace Game.Client
 
         // The goal list's lines for the story: the main story's, then each side story taken (one on a short screen),
         // each its chapter and title, then what to do and which way.
-        // A side story followed from the journal ([추적], `tracked` its chain) comes right after the main story's and
-        // always shows; `at` is its place in the list (-1 for none).
+        // A side story or side quest followed from the journal ([추적], `tracked` as ScreenStack.Tracked) comes right after the
+        // main story's and always shows; `at` is its place in the list (-1 for none).
         public List<(string Title, string Text)> TrackerEntries() => TrackerEntries(null, out _);
 
         public List<(string Title, string Text)> TrackerEntries(string tracked, out int at)
@@ -887,8 +945,9 @@ namespace Game.Client
             var entries = new List<(string, string)>();
             at = -1;
             int sides = 0;
+            string chain = tracked != null && tracked.StartsWith("side:") ? tracked.Substring(5) : null;
             var steps = new List<(StoryStep Step, bool Taken)>(_client.CurrentSteps);
-            int first = steps.FindIndex(s => s.Step.Chain.Length > 0 && s.Taken && s.Step.Chain == tracked);
+            int first = steps.FindIndex(s => s.Step.Chain.Length > 0 && s.Taken && s.Step.Chain == chain);
             if (first > 0)
             {
                 var followed = steps[first];
@@ -899,7 +958,7 @@ namespace Game.Client
             foreach (var (step, taken) in steps)
             {
                 bool side = step.Chain.Length > 0;
-                bool followed = side && taken && step.Chain == tracked;
+                bool followed = side && taken && step.Chain == chain;
                 if (side && (!taken || sides >= (Ui.Short ? 1 : 2)) && !followed) continue;
                 if (side) sides++;
                 if (followed) at = entries.Count;
@@ -920,6 +979,7 @@ namespace Game.Client
                 }
                 entries.Add((title, text));
             }
+            AddQuests(entries, tracked, sides, ref at);
             return entries;
         }
 

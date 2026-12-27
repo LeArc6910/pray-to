@@ -65,6 +65,7 @@ namespace Game.Core
                         var said = StorySheet.When(written);
                         if (said.Text.Length > MaxSaid) throw new FormatException($"says '{said.Text}'는 {MaxSaid}자까지 적습니다.");
                         if (story != null && StorySheet.Wrong(said.When, story.Steps, bosses) is string wrong) throw new FormatException(wrong);
+                        if (story != null && QuestSheet.Wrong(said.When, story.Quests) is string unknown) throw new FormatException(unknown);
                         says.Add(said);
                     }
                     catch (FormatException e)

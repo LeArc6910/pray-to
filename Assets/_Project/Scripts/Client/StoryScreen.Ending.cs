@@ -222,8 +222,10 @@ namespace Game.Client
                 if (voice.Length > 0) _lines.Add((now.Name, voice));
             }
             _lines.Add(("균열의 기억", "문 앞에서 한 대답이 남아 있다. 다른 대답을 떠올릴 수도 있다."));
-            _choices = ask.Choices;
+            _choices = Replies(ask.Choices);
             _memory = true;
+            _quest = null;
+            _looking = false;
             StartLine();
             return true;
         }
@@ -231,7 +233,7 @@ namespace Game.Client
         // Another answer remembered: the host has it as the player's (World.ChooseEndingAgain), and its scene plays.
         void Remember(int choice)
         {
-            var step = _client.Story?.Step(_choices[choice].Step);
+            var step = _client.Story?.Step(_client.Story.EndingAsk.Choices[choice].Step);
             _send(_client.ChooseEndingCommand(choice));
             if (step != null) PlayEnding(step, true);
         }
@@ -240,14 +242,9 @@ namespace Game.Client
         // nothing is asked.
         public bool Answer(int choice)
         {
-            if (_choices == null || choice < 0 || choice >= _choices.Count || !_choices[choice].OpenTo(_client.StoryChoices)) return false;
+            if (_choices == null || choice < 0 || choice >= _choices.Count || !_choices[choice].Open) return false;
             if (_memory) Remember(choice);
-            else
-            {
-                _send(_client.ChooseStoryCommand(choice));
-                _lines = null;
-                _choices = null;
-            }
+            else Give(choice);
             return true;
         }
     }

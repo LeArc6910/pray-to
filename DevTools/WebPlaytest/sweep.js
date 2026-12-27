@@ -6,7 +6,7 @@
 //
 //   node DevTools/WebPlaytest/sweep.js [--wait [SHA]] [--only menu,basics,...] [--profile pc] [--url URL] [--out DIR]
 //
-// Sections: endings apostlestory fxink menu gates gimmick bosscall bosscontrol title ultimate pyromancer cryomancer electromancer knightclass rogue samuraiclass necromancer druid monk wardenclass bardclass chronoclass summoner skillrows forks testground hunt harvest zones towns time difficulty basics first firstphone hour bag combat hero roll weapons arts bosses patterns tempo finishers finishersongs reviewb review2 review3 review4 ground props forces order veineater samurai knight bosstalk warden antlion serpent titan voidlord wraith queen general spider bossplain clues talkbox arenas world farm life npc factory defense riftdef riftbuild riftmachines gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs starfall
+// Sections: sidequests endings apostlestory fxink menu gates gimmick bosscall bosscontrol title ultimate pyromancer cryomancer electromancer knightclass rogue samuraiclass necromancer druid monk wardenclass bardclass chronoclass summoner skillrows forks testground hunt harvest zones towns time difficulty basics first firstphone hour bag combat hero roll weapons arts bosses patterns tempo finishers finishersongs reviewb review2 review3 review4 ground props forces order veineater samurai knight bosstalk warden antlion serpent titan voidlord wraith queen general spider bossplain clues talkbox arenas world farm life npc factory defense riftdef riftbuild riftmachines gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs starfall
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -9282,6 +9282,149 @@ async function talkbox(browser) {
   }
 }
 
+// The side quests (quests.csv, Docs/Story.md 곁이야기): taken in the talk, followed in the goal list, the journal and on the
+// map, a spot looked at, an answer given, a thing brought, and read again once done. On the tests' own sheet
+// (Client/Playtest.Quests.cs), read in the place of the shipped one on the title.
+async function sidequests(browser) {
+  for (const profileName of profile ? [profile] : ['pc', 'phone', 'phone-wide', 'pc-small']) {
+    note(`\n## 곁이야기: 받기, 살펴보기, 고르기, 가져가기, 다시 읽기 (${profileName})\n`);
+    const game = await open(browser, run, Profiles[profileName], url);
+    await game.send('quests test');
+    await game.startSolo();
+    await game.wait(1200);
+    await game.send('still; guidance rumor; heal; clear; xp 2000000; equip void_sword void_helmet void_armor void_boots; bosses wake; skiptalk; journey 23 taken');
+    await game.wait(1000);
+    const settle = async test => (await game.until(test, 8000)) || (await game.state());
+    const meetWith = async (id, name) => {
+      await game.send(`clear; heal; goto person ${id}`);
+      await game.wait(1200);
+      return check(await game.press(new RegExp(`${name}.*말하기`)), `${profileName}: ${name}에게 [말하기]`);
+    };
+    // Through what is said to the last line, its buttons up.
+    const listen = async () => {
+      await game.wait(500);
+      for (let i = 0; i < 8 && (await game.press('다음', undefined, { quiet: true })); i++) await game.wait(450);
+      await game.wait(1800);
+    };
+    const shot = (name, words) => game.shot(`sidequests-${name}-${profileName}`, words);
+
+    // On offer: a "!" over the head, and the quests in a list under the talk.
+    await game.send('clear; heal; goto person harbor_master');
+    await game.wait(1500);
+    await shot('marked', '곁이야기가 있는 마렌 머리 위의 "!"');
+    await meetWith('harbor_master', '마렌');
+    await listen();
+    let s = await settle(t => t.talkErrands);
+    check(/곁이야기: 젖은 종이/.test(s.talkErrands) && /곁이야기: 부두를 넘보는 무리/.test(s.talkErrands), `${profileName}: 말 끝에 곁이야기 둘 (${s.talkErrands})`);
+    await shot('offers', '말 끝의 곁이야기 목록');
+    check(await game.press('곁이야기: 젖은 종이'), `${profileName}: 곁이야기를 누른다`);
+    s = await settle(t => t.questShown === 'ask');
+    check(s.questShown === 'ask' && !s.quests, `${profileName}: 부탁하는 말이 나오고 아직 받지 않았다 ("${s.quests}")`);
+    await listen();
+    await shot('asking', '부탁하는 말의 마지막 줄');
+    check(await game.press('알겠다'), `${profileName}: [알겠다]로 받는다`);
+    s = await settle(t => t.quests);
+    check(s.quests === 'test_paper:ask*', `${profileName}: 하나만 받는다 (${s.quests})`);
+    await game.wait(900);
+    const goals = await game.allText();
+    check(/곁이야기: 젖은 종이/.test(goals), `${profileName}: 목표 목록에 나온다`);
+    await shot('taken', '받은 뒤: 배너와 목표 목록');
+
+    // The journal's card and who else has one, then where it is on the map.
+    await bagTab(game, '일지');
+    await game.wait(500);
+    let text = await game.allText();
+    check(/젖은 종이/.test(text) && /항구 바닥에 붙은 종이를 살펴본다/.test(text) && /어부 이다/.test(text), `${profileName}: [일지]에 쪽지와 곁이야기가 있는 사람`);
+    await shot('journal', '[일지] 할 일: 곁이야기 쪽지');
+    await closeBag(game);
+    await game.press('지도');
+    await game.wait(700);
+    check(/젖은 종이/.test(await game.allText()), `${profileName}: 큰 지도에 이름이 나온다`);
+    await shot('map', '큰 지도의 곁이야기 자리');
+    await game.press('지도 닫기', undefined, { quiet: true });
+    await game.wait(300);
+
+    // The spot: it glints, is looked at beside it, and what it says goes on to the next stage.
+    await game.send('clear; heal; goto questspot');
+    await game.wait(1600);
+    await shot('spot', '몇 걸음 앞에서 반짝이는 자리');
+    check((await game.find('살펴보기')).length === 0, `${profileName}: 떨어져서는 [살펴보기]가 없다`);
+    await game.send('clear; goto questspot on');
+    await game.wait(1200);
+    check(await game.press(/^살펴보기/), `${profileName}: 곁에서 [살펴보기]`);
+    s = await settle(t => t.questShown === 'look');
+    check(s.questShown === 'look', `${profileName}: 찾은 것을 읽는다`);
+    await game.wait(1500);
+    await shot('look', '살펴본 것');
+    await listen();
+    await game.press('닫기', undefined, { quiet: true }) || await game.press('알겠다', undefined, { quiet: true });
+    s = await settle(t => /test_paper:tell/.test(t.quests));
+    check(s.quests === 'test_paper:tell', `${profileName}: 다음 단계로 간다 (${s.quests})`);
+
+    // Back to tell: the question with an answer shut, and the answer's own words after it at once.
+    await meetWith('harbor_master', '마렌');
+    await listen();
+    s = await settle(t => /! 젖은 종이/.test(t.talkErrands));
+    check(/^! 젖은 종이/.test(s.talkErrands), `${profileName}: 전할 것이 맨 앞에 (${s.talkErrands})`);
+    await shot('report', '전할 말이 있는 곁이야기');
+    await game.press('! 젖은 종이');
+    await listen();
+    text = await game.allText();
+    check(/가족에게 전하자/.test(text) && /덮어 두자/.test(text) && /아직 멀리 있다/.test(text), `${profileName}: 고를 말 셋, 하나는 까닭과 함께 잠겨 있다`);
+    await shot('choices', '곁이야기의 고르기');
+    check(await game.press(/가족에게 전하자/), `${profileName}: 답을 고른다`);
+    s = await settle(t => t.questShown === 'given');
+    check(s.questShown === 'given', `${profileName}: 그 답에 이어 말한다 (${s.questShown}, ${s.quests})`);
+    await listen();
+    await game.press('알겠다');
+    s = await settle(t => /test_paper:done/.test(t.quests));
+    check(/test_paper:done/.test(s.quests), `${profileName}: 끝난다 (${s.quests})`);
+    await game.wait(600);
+    await shot('done', '끝났을 때의 배너와 보상');
+
+    // A thing brought to who asked for it.
+    await meetWith('fisher_ida', '이다');
+    await listen();
+    await game.press('곁이야기: 말랑한 미끼');
+    await listen();
+    await game.press('알겠다');
+    s = await settle(t => /test_bait:bring\*/.test(t.quests));
+    check(/test_bait:bring\*/.test(s.quests), `${profileName}: 이다의 곁이야기를 받는다 (${s.quests})`);
+    await game.send('give slime_gel 3');
+    await game.wait(500);
+    await meetWith('fisher_ida', '이다');
+    await listen();
+    check(await game.press('! 말랑한 미끼'), `${profileName}: 다 모으면 건넬 수 있다`);
+    await listen();
+    await shot('brought', '가져다준 뒤의 고마운 말');
+    await game.press('알겠다');
+    s = await settle(t => /test_bait:done/.test(t.quests));
+    check(/test_bait:done/.test(s.quests), `${profileName}: 가져다주면 끝난다 (${s.quests})`);
+
+    // One half way in its card, then the chapter's in the journal's story page, read again.
+    await game.send('skiptalk; quest test_pack hunt taken 1');
+    await game.wait(500);
+    await bagTab(game, '일지');
+    await game.wait(400);
+    check(/정예 무리 쓰러뜨리기 1\/2/.test(await game.allText()), `${profileName}: 센 만큼 쪽지에 나온다`);
+    await shot('counting', '[일지] 세는 곁이야기');
+    await game.press('이야기');
+    await game.wait(500);
+    text = await game.allText();
+    check(/곁이야기 2\/3/.test(text), `${profileName}: 장마다 끝낸 수`);
+    check(await game.press('다시 읽기: 젖은 종이'), `${profileName}: 끝낸 곁이야기를 누른다`);
+    await game.wait(600);
+    text = await game.allText();
+    check(/눈이 나보다 밝겠지/.test(text) && /가족에게 전하자/.test(text) && /내일 배편에/.test(text) && !/서랍에 넣어/.test(text), `${profileName}: 들은 말과 고른 답만 다시 읽는다`);
+    await shot('reread', '곁이야기 다시 읽기');
+    await game.press('돌아가기');
+    await game.wait(500);
+    await shot('chapter', '[일지] 이야기: 장의 곁이야기');
+    await closeBag(game);
+    await game.context.close();
+  }
+}
+
 // The clues of every other boss (Docs/StoryReview.md 7절 3번): with its step taken the quest list names who to ask and not
 // the way, and the line over the sleeping boss says what is seen.
 async function cluesall(browser) {
@@ -15769,7 +15912,7 @@ async function apostlestory(browser) {
   }
 }
 
-const Sections = { alertroom, endings, apostlestory, fxink, menu, twins, dial, echo, swarm, devourer, hydra, dragon, apostle, shadow, gates, gimmick, clues, cluesall, cluesasked, talkbox, bosscall, bosscontrol, title, ultimate, pyromancer, cryomancer, electromancer, knightclass, rogue, samuraiclass, necromancer, druid, monk, wardenclass, bardclass, chronoclass, ranger, priest, berserker, summoner, forks, testground, hunt, harvest, zones, towns, time, difficulty, basics, first, firstphone, hour, bag, bagdrag, shopdrag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, finishersongs, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, bossplain, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, riftmachines, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, lifeskills, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall, skillrows, hints };
+const Sections = { alertroom, endings, apostlestory, fxink, menu, twins, dial, echo, swarm, devourer, hydra, dragon, apostle, shadow, gates, gimmick, clues, cluesall, cluesasked, talkbox, sidequests, bosscall, bosscontrol, title, ultimate, pyromancer, cryomancer, electromancer, knightclass, rogue, samuraiclass, necromancer, druid, monk, wardenclass, bardclass, chronoclass, ranger, priest, berserker, summoner, forks, testground, hunt, harvest, zones, towns, time, difficulty, basics, first, firstphone, hour, bag, bagdrag, shopdrag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, finishersongs, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, bossplain, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, riftmachines, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, lifeskills, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall, skillrows, hints };
 
 (async () => {
   fs.mkdirSync(out, { recursive: true });

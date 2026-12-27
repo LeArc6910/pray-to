@@ -61,7 +61,7 @@ namespace Game.Client
 
         public int Version { get; private set; }
 
-        // What the goal list follows besides the story and the guide (Docs/UiRework.md U5 추적): "side:<chain>" a side story,
+        // What the goal list follows besides the story and the guide (Docs/UiRework.md U5 추적): "side:<chain>" a side story, "quest:<id>" a side quest,
         // "story:<person>" a stall keeper's story, "request:<person>" today's request, all picked in the journal, or "pin"
         // a spot picked on the map ([여기로 길 안내]), at PinAt and called PinName; "" for none. One at a time, and only
         // this device's view: nothing of it goes to the host or into a save.

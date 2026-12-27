@@ -74,6 +74,8 @@ namespace Game.Client
     //   talk                      to the person of the story in reach, as their button would: JSON of the lines and the rumour
     //                             (what may be asked, [건너뛰기], the towns' people's words: talkAsks, talkSkip, townSays in the state)
     //   journey <step> [taken] [9=1,25=3]   at that step of the story, with the answers given before it
+    //   quests test|off           on the title: the tests' own side quests in the place of quests.csv (Playtest.Quests.cs)
+    //   quest <id> none|done|<stage> [taken] [<count>]   that side quest there;   goto questspot [on]   by the spot to look at
     //   answer <n>, memory, skiptalk   (EB7) an answer of the talk by its number; the rift's memory; the talk or scene over
     //   rumors                    JSON (묶음 4c): the menu's two choices, the rumours heard, how well the way to where the story
     //                             leads and to each arena is known, and the goal list's story line
@@ -502,6 +504,9 @@ namespace Game.Client
                     }
                     world.RestoreJourney(player, Int(words[1]) - 1, words.Contains("taken"), null, given, endingsSeen: player.EndingsSeen);
                     return null;
+                case "quests":
+                case "quest":
+                    return QuestCommand(root, words);
                 // The endings (EB7): answer <n> gives the answer on screen by its number from 1, memory opens the rift's memory
                 // by a portal, skiptalk ends the talk or the ending's scene as Esc does.
                 case "answer":
@@ -1458,6 +1463,10 @@ namespace Game.Client
                     var standing = world.Places.SelectMany(p => p.PeopleAt(world.Clock, world.DayMinutes, player.StoryChoices)).FirstOrDefault(p => p.Character.Id == words[2]);
                     if (standing.Character == null) throw new ArgumentException($"no person '{words[2]}' in the story");
                     to = standing.At + new Vec2(0, -1);
+                    break;
+                // A few steps from the spot a side quest taken sends to look at, or onto it ("goto questspot on").
+                case "questspot":
+                    to = (LookSpot(root.LocalClient) ?? throw new ArgumentException("no quest taken sends to look at a spot")) + new Vec2(0, words.Length > 2 ? -0.6f : -3);
                     break;
                 // Beside someone of a grown town of that kind (townsfolk.csv id, its place), one saying a word now and for two
                 // seconds yet when there is one, to see it over their head.
@@ -3415,6 +3424,9 @@ namespace Game.Client
             // What may be asked under its last line ("*" before one asked already), whether [건너뛰기] is there, what the
             // towns' people nearby say over their heads, whether the journal reads a step passed over again (2026-12-26).
             json.Field("talkAsks", root.AsksShown);
+            // Their side quests above those ("! name" to hand in, "곁이야기: name" new, "name (하는 중)"), and the one spoken of ("look", or its stage).
+            json.Field("talkErrands", root.ErrandsShown);
+            json.Field("questShown", root.QuestShown);
             json.Field("talkSkip", root.SkipShown);
             json.Field("townSays", root.View?.TownSaysShown ?? "");
             json.Field("rereading", root.Rereading);
@@ -3471,6 +3483,7 @@ namespace Game.Client
                 json.Field("storyEnd", (world.Story?.Steps.Count ?? 0) + 1);
                 json.Field("sides", string.Join(",", player.SideSteps.Select(side => $"{side.Key}:{side.Value + 1}{(player.SideTaken.Contains(side.Key) ? "*" : "")}")
                     .Concat(player.SideTaken.Where(chain => !player.SideSteps.ContainsKey(chain)).Select(chain => $"{chain}:{(world.Story?.Chain(chain)?.First.Index ?? 0) + 1}*"))));
+                json.Field("quests", QuestsOf(world, player));
                 json.Field("place", world.PlaceAt(player.Position)?.Definition.Id ?? "");
                 json.Field("places", world.Places.Count);
                 // Where the first place's people are now: "chief:12.5,30.5;mina:...".

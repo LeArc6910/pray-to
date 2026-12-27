@@ -191,8 +191,8 @@ namespace Game.Core.Tests
         {
             var bytes = CharacterSave.Write(new Equipment(), new Inventory(), 77, journeyStep: Step23);
             Assert.AreEqual(CharacterSave.FormatVersion, bytes[4], "the version after the four letters");
-            // Format 29 ended where the questions begin: without their count, an empty list's two bytes.
-            var old = bytes.Take(bytes.Length - 2).ToArray();
+            // Format 29 ended where the questions begin: without their count, an empty list's two bytes, or the quests' after it.
+            var old = bytes.Take(bytes.Length - 4).ToArray();
             old[4] = CharacterSave.AskedVersion - 1;
             var read = CharacterSave.Read(old, Gear.Data);
             Assert.AreEqual((77, Step23), (read.Experience, read.JourneyStep));

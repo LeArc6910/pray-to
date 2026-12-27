@@ -457,10 +457,20 @@ namespace Game.Client
                 if (step.Chain.Length == 0 || !taken || !(_client.SiteOf(step.Target) is PlaceSite side) || side == leads) continue;
                 Leads(area, window, side, new Color(1f, 0.95f, 0.75f, breath * 0.8f), MarkerSize * 2.2f, full);
             }
+            // So does a side quest begun (StoryScreen.Quests.cs), each place once.
+            foreach (var site in QuestSites().Select(q => q.Site).Distinct())
+                if (site != leads) Leads(area, window, site, new Color(1f, 0.95f, 0.75f, breath * 0.8f), MarkerSize * 2.2f, full);
             DrawPoiMarks(area, window);
             DrawDungeonMarks(area, window);
             foreach (var position in _others) Marker(area, window, position, Shapes.Circle, OtherPlayer, MarkerSize);
             Marker(area, window, _client.Position, Shapes.Circle, Color.white, MarkerSize);
+        }
+
+        // Where each side quest begun leads now; none for one that can be done anywhere.
+        IEnumerable<(PlaceSite Site, string Name)> QuestSites()
+        {
+            foreach (var quest in _client.CurrentQuests)
+                if (StoryScreen.Begun(_client, quest) && StoryScreen.SiteOf(_client, quest) is PlaceSite site) yield return (site, quest.Quest.Name);
         }
 
         // The things to find (묶음 3a), once their tile has been seen: a camp orange, a shrine white (grey once prayed at

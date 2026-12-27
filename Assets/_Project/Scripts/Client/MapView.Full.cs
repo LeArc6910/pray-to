@@ -673,6 +673,8 @@ namespace Game.Client
                 if (step.Chain.Length == 0 || !taken || !(_client.SiteOf(step.Target) is PlaceSite side) || side == leads) continue;
                 Leads(side, "곁이야기", new Color(1f, 0.93f, 0.7f), way);
             }
+            foreach (var quests in QuestSites().GroupBy(q => q.Site))
+                if (quests.Key != leads) Leads(quests.Key, string.Join(", ", quests.Select(q => q.Name)), new Color(1f, 0.93f, 0.7f), way);
 
             // The things to find once their tile has been seen (묶음 3a~3c).
             foreach (var poi in _client.Pois)

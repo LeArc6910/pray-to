@@ -354,6 +354,13 @@ namespace Game.Client
             if (errors.Count > 0) _status = "데이터 시트 오류:\n" + string.Join("\n", errors);
         }
 
+        // The story's sheets read again, for a playtest's own side quests (Playtest.Quests.cs); only on the title.
+        internal IReadOnlyList<string> ReadStoryAgain()
+        {
+            _story = GameSheets.Load().LoadStory(_loot, _bosses);
+            return _story.Errors;
+        }
+
         void Update()
         {
             DevInfo.Frame(Time.unscaledDeltaTime);
@@ -984,6 +991,8 @@ namespace Game.Client
             // The door or cracked wall ahead: lock, unlock or mend it (U6).
             Door,
             Person,
+            // A spot a side quest sends to look at (StoryScreen.Quests.cs).
+            Spot,
             Merchant,
             Waypoint,
             Poi,
@@ -1020,6 +1029,7 @@ namespace Game.Client
             // Not while a talk is on (G again would start it over).
             if (_storyScreen != null && _storyScreen.Open) return Meeting.None;
             if (!_client.Held && _client.Places.Count > 0 && _client.CharacterNear() != null) return Meeting.Person;
+            if (!_client.Held && _storyScreen != null && _client.SpotNear() != null) return Meeting.Spot;
             if (_client.NpcNear() != null) return Meeting.Merchant;
             if (!_client.Held && _storyScreen != null && _storyScreen.CanOpenWaypoints) return Meeting.Waypoint;
             if (!_client.Held && _client.PoiNear() != null) return Meeting.Poi;
@@ -1043,6 +1053,7 @@ namespace Game.Client
                 case Meeting.Machine: return ToggleMachine();
                 case Meeting.Door: return DoDoorWork();
                 case Meeting.Person: return _storyScreen.TalkNear();
+                case Meeting.Spot: return _storyScreen.LookNear();
                 case Meeting.Merchant: return _storyScreen.TalkMerchantNear();
                 case Meeting.Waypoint:
                     Sounds.Play(Sound.Click);
@@ -1481,6 +1492,11 @@ namespace Game.Client
         internal string TalkLine => _storyScreen?.LineShown ?? "";
         internal string AsksShown => _storyScreen?.AsksShown ?? "";
         internal bool PressSkip() => _storyScreen != null && _storyScreen.PressSkip();
+        // Their side quests in the talk's list, the one being spoken of, and pressing one or looking at a spot (the same).
+        internal string ErrandsShown => _storyScreen?.ErrandsShown ?? "";
+        internal string QuestShown => _storyScreen?.QuestShown ?? "";
+        internal bool LookNear() => _storyScreen != null && _storyScreen.LookNear();
+        internal bool PressErrand(int index) => _storyScreen != null && _storyScreen.PressErrand(index);
         internal bool PressAsk(int index) => _storyScreen != null && _storyScreen.PressAsk(index);
         internal bool SkipShown => _storyScreen != null && _storyScreen.SkipShown;
         internal bool Rereading => _inventory != null && _inventory.Rereading;
@@ -2372,6 +2388,7 @@ namespace Game.Client
             {
                 _storyScreen.KeyHint = MeetHint(Meeting.Person);
                 _storyScreen.MerchantKeyHint = MeetHint(Meeting.Merchant);
+                _storyScreen.SpotKeyHint = MeetHint(Meeting.Spot);
             }
             if (_client.Status == ClientStatus.Playing && !side && !_screens.HubOpen && !(_storyScreen?.ListOpen ?? false) && !dead)
             {
@@ -3245,7 +3262,7 @@ namespace Game.Client
             // The story first (Docs/Story.md): where it leads and which way, then the side stories taken.
             int storyAt = entries.Count;
             // What the journal or the map was asked to follow (Docs/UiRework.md U5 추적, ScreenStack.Tracked): a spot on the
-            // map first, which way and how far; a side story right after the main story's; a person's story or request
+            // map first, which way and how far; a side story or quest right after the main story's; a person's story or request
             // before the other people's. It is marked with a flag beside its title.
             string tracked = _screens.Tracked ?? "";
             int trackedAt = -1;
@@ -3257,7 +3274,7 @@ namespace Game.Client
             }
             if (_storyScreen != null)
             {
-                entries.AddRange(_storyScreen.TrackerEntries(tracked.StartsWith("side:") ? tracked.Substring(5) : null, out int side));
+                entries.AddRange(_storyScreen.TrackerEntries(tracked, out int side));
                 if (side >= 0) trackedAt = storyAt + side;
             }
             var goal = Settings.Guide ? _guideProgress?.Current : null;
@@ -3468,7 +3485,7 @@ namespace Game.Client
         static bool IsChapter(string title) => title.Length > 1 && char.IsDigit(title[0]) && title.Contains("장");
 
         static string[] EntryIcon(string title) =>
-            IsChapter(title) ? UiIcons.Book
+            IsChapter(title) || title.StartsWith("곁이야기") ? UiIcons.Book
             : title.StartsWith("이야기") ? MapIcons.Place
             : title.StartsWith("부탁") ? MapIcons.Chest
             : MapIcons.Lead;

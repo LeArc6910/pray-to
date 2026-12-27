@@ -146,9 +146,14 @@ namespace Game.Core
             public readonly int Step, Choice;
             public readonly bool Not, Past;
             public readonly string Boss;
+            // Or the side quest that must be done or, with Stage, the stage of it to be passed (Choice the answer given
+            // there, or -1 for any).
+            public readonly string Quest, Stage;
 
-            public Term(int step, int choice, bool not, bool past = false, string boss = null)
+            public Term(int step, int choice, bool not, bool past = false, string boss = null, string quest = null, string stage = "")
             {
+                Quest = quest;
+                Stage = stage;
                 Step = step;
                 Choice = choice;
                 Not = not;
@@ -156,10 +161,11 @@ namespace Game.Core
                 Boss = boss;
             }
 
-            // Whether the answers alone settle it.
+            // Whether what the player chose alone settles it (the answers, and the quests: StoryAnswers carries both).
             public bool OfAnswers => !Past && Boss == null;
 
             public bool Holds(IReadOnlyDictionary<int, int> choices) =>
+                Quest != null ? ((choices as StoryAnswers)?.Did(Quest, Stage, Choice) ?? false) != Not :
                 (OfAnswers && (choices != null && choices.TryGetValue(Step, out int given) ? given == Choice : Choice < 0)) != Not;
 
             public bool Holds(StoryPast past) =>
@@ -205,8 +211,28 @@ namespace Game.Core
                         all.Add(new Term(-1, -1, not, boss: text.Substring(5)));
                         continue;
                     }
+                    if (text.StartsWith("quest:") && text.Length > 6)
+                    {
+                        string quest = text.Substring(6), stage = "";
+                        int slash = quest.IndexOf('/'), choice = -1;
+                        if (slash >= 0)
+                        {
+                            stage = quest.Substring(slash + 1);
+                            quest = quest.Substring(0, slash);
+                            int equals = stage.IndexOf('=');
+                            if (equals >= 0)
+                            {
+                                choice = SheetValues.ParseNumber(stage.Substring(equals + 1), "조건의 답 번호") - 1;
+                                stage = stage.Substring(0, equals);
+                                if (choice < 0) throw new FormatException($"조건 '{written}'의 답 번호는 1 이상이어야 합니다.");
+                            }
+                            if (stage.Length == 0) throw new FormatException($"조건 '{written}'의 quest는 quest:<곁이야기>, quest:<곁이야기>/<stage>, quest:<곁이야기>/<stage>=<답 번호>로 적습니다.");
+                        }
+                        all.Add(new Term(-1, choice, not, quest: quest, stage: stage));
+                        continue;
+                    }
                     string[] parts = text.Split('=');
-                    if (parts.Length != 2) throw new FormatException($"조건 '{written}'은 ?<step>=<답 번호>, ?past:<지난 step>, ?boss:<잡은 보스>로 적습니다. 예: ?9=1 (0은 아직 답하지 않음), ?9=1;?25=3 (또는), ?9=1&?past:25 (그리고), ?!9=1 (아님)");
+                    if (parts.Length != 2) throw new FormatException($"조건 '{written}'은 ?<step>=<답 번호>, ?past:<지난 step>, ?boss:<잡은 보스>, ?quest:<마친 곁이야기>으로 적습니다. 예: ?9=1 (0은 아직 답하지 않음), ?9=1;?25=3 (또는), ?9=1&?past:25 (그리고), ?!9=1 (아님)");
                     int step = SheetValues.ParseNumber(parts[0], "조건의 step");
                     int answer = SheetValues.ParseNumber(parts[1], "조건의 답 번호");
                     if (step < 1 || answer < 0) throw new FormatException($"조건 '{written}'의 step은 1 이상, 답 번호는 0 이상이어야 합니다.");
@@ -216,6 +242,19 @@ namespace Game.Core
             }
             return new StoryWhen(any, written.StartsWith("?") ? written : "?" + written);
         }
+    }
+
+    // The answers a player gave, by step (index), with where they are in the side quests beside them: a condition that looks
+    // only at what was chosen (who stands where, an answer that is open to some) sees the quests by it too.
+    public sealed class StoryAnswers : Dictionary<int, int>
+    {
+        readonly IReadOnlyDictionary<string, QuestState> _quests;
+
+        public StoryAnswers(IReadOnlyDictionary<string, QuestState> quests) => _quests = quests;
+
+        internal bool Did(string quest, string stage, int answer) =>
+            _quests != null && _quests.TryGetValue(quest, out var state)
+            && (stage.Length == 0 ? state.Done : state.Passed.Any(p => p.Stage == stage && (answer < 0 || p.Answer == answer + 1)));
     }
 
     // An answer to a step that asks (story.csv choices): what is said, the step it leads to (index) and, for one not
@@ -454,6 +493,10 @@ namespace Game.Core
                 .OrderBy(a => asked != null && asked.Contains(a.Id)).ThenByDescending(a => a.Step.Index).ThenBy(a => a.Index)
                 .Take(StoryAskSheet.Shown).OrderBy(a => a.Index).ToList();
 
+        // The favours people ask (quests.csv, StoryQuests.cs): none when the sheet is not given.
+        public IReadOnlyList<QuestDefinition> Quests { get; internal set; } = Array.Empty<QuestDefinition>();
+        public QuestDefinition Quest(string id) => Quests.FirstOrDefault(q => q.Id == id);
+
         // Everyone who lives in a place, each once: their own rows (the rows with a condition are in their Others).
         public IReadOnlyList<CharacterDefinition> Characters { get; }
         // Those who only speak in the story and are never in the world (characters.csv when "hidden" with no condition).
@@ -556,7 +599,7 @@ namespace Game.Core
         public const int MaxShops = 4;
         public static readonly string[] Styles = { "village", "kingdom", "hut", "nest", "harbor", "ruins", "mine" };
 
-        public static StoryData Parse(string placesCsv, string charactersCsv, string storyCsv, LootData loot, BossData bosses = null, string hintsCsv = null, string hintRulesCsv = null, string asksCsv = null)
+        public static StoryData Parse(string placesCsv, string charactersCsv, string storyCsv, LootData loot, BossData bosses = null, string hintsCsv = null, string hintRulesCsv = null, string asksCsv = null, string questsCsv = null)
         {
             var errors = new List<string>();
             var places = new List<PlaceDefinition>();
@@ -748,21 +791,8 @@ namespace Game.Core
                         var answers = new List<StoryChoice>();
                         foreach (string part in Answers(choices).Select(c => c.Trim()).Where(c => c.Length > 0))
                         {
-                            int arrow = part.LastIndexOf('>');
-                            if (arrow < 1) throw new FormatException($"choices '{part}'는 <고를 말>><step>로 적습니다. 예: 말한다>10");
-                            string words = part.Substring(0, arrow).Trim();
-                            StoryWhen open = null;
-                            string reason = "";
-                            int brace = words.IndexOf('{');
-                            if (brace >= 0)
-                            {
-                                string[] inside = words.Substring(brace + 1).TrimEnd('}').Split('|');
-                                if (brace == 0 || !words.EndsWith("}") || inside.Length != 2 || inside[1].Trim().Length == 0) throw new FormatException($"choices '{part}'의 조건은 <고를 말>{{<조건>|<까닭>}}><step>로 적습니다.");
-                                open = StoryWhen.Parse(inside[0].Trim());
-                                reason = inside[1].Trim();
-                                words = words.Substring(0, brace).Trim();
-                            }
-                            answers.Add(new StoryChoice(words, StepNumber(part.Substring(arrow + 1).Trim(), "choices의 step", step.Chain), open, reason));
+                            var (words, to, open, reason) = Answer(part);
+                            answers.Add(new StoryChoice(words, StepNumber(to, "choices의 step", step.Chain), open, reason));
                         }
                         if (answers.Count == 1) throw new FormatException("choices는 둘 이상 적습니다.");
                         if (answers.Count > 0 && answers.All(a => a.When != null)) throw new FormatException("choices에 조건 없는 답을 하나 이상 적어야 합니다.");
@@ -796,6 +826,8 @@ namespace Game.Core
             var data = new StoryData(places, characters, steps, errors, chains, voices);
             data.Hints = BossHintSheet.Parse(hintsCsv, hintRulesCsv, data, bosses, errors);
             data.Asks = StoryAskSheet.Parse(asksCsv, data, bosses, errors);
+            data.Quests = QuestSheet.Parse(questsCsv, data, loot, bosses, errors);
+            QuestSheet.Check(data, errors);
             return data;
         }
 
@@ -829,7 +861,9 @@ namespace Game.Core
             if (when == null) return null;
             foreach (var term in when.Terms)
             {
-                if (!term.OfAnswers && answersOnly) return $"조건 '{when.Text}'의 past와 boss는 하는 말(lines, says, asks.csv)에만 적습니다. 여기에는 고른 답만 적습니다.";
+                // A quest's are looked at once the quests are read (QuestSheet.Check).
+                if (term.Quest != null) continue;
+                if (!term.OfAnswers && answersOnly) return $"조건 '{when.Text}'의 past와 boss는 하는 말(lines, says, asks.csv)에만 적습니다. 여기에는 고른 답과 quest만 적습니다.";
                 if (term.Boss != null)
                 {
                     if (bosses != null && bosses.Bosses.All(b => b.Id != term.Boss)) return $"조건 '{when.Text}'의 보스 '{term.Boss}'가 보스 시트에 없습니다.";
@@ -848,7 +882,7 @@ namespace Game.Core
         }
 
         // The answers of a step, apart at each "|" outside braces (an answer's condition and its reason stand in them).
-        static IEnumerable<string> Answers(string choices)
+        internal static IEnumerable<string> Answers(string choices)
         {
             int from = 0, depth = 0;
             for (int i = 0; i < choices.Length; i++)
@@ -864,6 +898,26 @@ namespace Game.Core
             yield return choices.Substring(from);
         }
 
+        // One answer: "<고를 말>><갈 곳>", or with a condition and its reason, "<고를 말>{<조건>|<까닭>}><갈 곳>".
+        internal static (string Words, string To, StoryWhen When, string Reason) Answer(string part)
+        {
+            int arrow = part.LastIndexOf('>');
+            if (arrow < 1) throw new FormatException($"choices '{part}'는 <고를 말>><step>로 적습니다. 예: 말한다>10");
+            string words = part.Substring(0, arrow).Trim();
+            StoryWhen open = null;
+            string reason = "";
+            int brace = words.IndexOf('{');
+            if (brace >= 0)
+            {
+                string[] inside = words.Substring(brace + 1).TrimEnd('}').Split('|');
+                if (brace == 0 || !words.EndsWith("}") || inside.Length != 2 || inside[1].Trim().Length == 0) throw new FormatException($"choices '{part}'의 조건은 <고를 말>{{<조건>|<까닭>}}><step>로 적습니다.");
+                open = StoryWhen.Parse(inside[0].Trim());
+                reason = inside[1].Trim();
+                words = words.Substring(0, brace).Trim();
+            }
+            return (words, part.Substring(arrow + 1).Trim(), open, reason);
+        }
+
         // "?9=1 말" → the words and the condition (answer 1 at step 9), or the line as it is.
         internal static (string Text, StoryWhen When) When(string line)
         {
@@ -877,7 +931,7 @@ namespace Game.Core
         }
 
         // "" (done on talking), "reach:<place>", "boss:<boss id>" or "have:<material or consumable>:<count>".
-        static (StoryGoal, PlaceDefinition, string, MaterialDefinition, ConsumableDefinition, int) Goal(string text, List<PlaceDefinition> places, LootData loot, BossData bosses)
+        internal static (StoryGoal, PlaceDefinition, string, MaterialDefinition, ConsumableDefinition, int) Goal(string text, IReadOnlyList<PlaceDefinition> places, LootData loot, BossData bosses)
         {
             if (text.Length == 0) return (StoryGoal.None, null, null, null, null, 0);
             string[] parts = text.Split(':');

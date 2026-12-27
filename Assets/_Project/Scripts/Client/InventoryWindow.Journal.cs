@@ -233,13 +233,13 @@ namespace Game.Client
             Ui.Probe(JournalNames[i], rect);
             if (e.type == EventType.MouseDown && rect.Contains(e.mousePosition))
             {
-                if ((int)_journalSection != i || _reread != null)
+                if ((int)_journalSection != i || Rereading)
                 {
                     var section = (JournalSection)i;
                     _journalAfter = () =>
                     {
                         _journalSection = section;
-                        if (_reread != null) EndReread();
+                        if (Rereading) EndReread();
                     };
                     UiMotion.Confirm();
                 }
@@ -253,7 +253,7 @@ namespace Game.Client
             switch (section)
             {
                 case JournalSection.Goals:
-                    return (_client.CurrentSteps.Count(s => s.Step.Chain.Length == 0 || s.Taken) + (Guide?.Current != null ? 1 : 0)).ToString();
+                    return (_client.CurrentSteps.Count(s => s.Step.Chain.Length == 0 || s.Taken) + (Guide?.Current != null ? 1 : 0) + _client.CurrentQuests.Count(q => StoryScreen.Begun(_client, q))).ToString();
                 case JournalSection.Story:
                     return _client.Story == null ? "" : $"{_client.Story.Passed(0, _client.JourneyStep, _client.StoryChoices).Count}";
                 case JournalSection.Rumors:
@@ -304,6 +304,7 @@ namespace Game.Client
                     break;
                 case JournalSection.Story:
                     if (_reread != null) DrawReread();
+                    else if (_rereadQuest != null) DrawQuestReread();
                     else DrawStoryPage();
                     break;
                 case JournalSection.Rumors:
@@ -566,6 +567,8 @@ namespace Game.Client
                 DrawNote(note);
             }
 
+            DrawQuestGoals();
+
             // Today's requests of the people met, with how much of each is held.
             PageHeading("오늘의 부탁");
             bool any = false;
@@ -692,6 +695,7 @@ namespace Game.Client
                 PageHeading("곁이야기");
                 foreach (var chain in story.Chains) DrawChain(story, chain);
             }
+            DrawQuestsTold(story);
 
             PageHeading("사람들의 이야기");
             foreach (var npc in People)
@@ -740,6 +744,7 @@ namespace Game.Client
         void EndReread()
         {
             _reread = null;
+            _rereadQuest = null;
             _journalScroll[(int)JournalSection.Story].y = _rereadFrom;
         }
 
@@ -772,13 +777,13 @@ namespace Game.Client
             string speaker = null;
             foreach (var (who, text, _) in lines)
             {
-                if (who.Name != speaker) PageLine(who.Name, InkGold, 4);
-                speaker = who.Name;
+                if (who != null && who.Name != speaker) PageLine(who.Name, InkGold, 4);
+                speaker = who?.Name;
                 PageLine(StoryMood.Split(text).Text, InkDark, 14);
             }
         }
 
-        internal bool Rereading => _reread != null;
+        internal bool Rereading => _reread != null || _rereadQuest != null;
 
         // How the step's boss is woken (boss_hints.csv): what each person told, whole and in their words, and who has more
         // to say and where they are; the way itself once known, or with arrows (Settings.Rumors off).

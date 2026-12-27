@@ -1,0 +1,415 @@
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using NUnit.Framework;
+
+namespace Game.Core.Tests
+{
+    // The side quests (quests.csv, StoryQuests.cs, World.Quests.cs, Docs/Story.md 곁이야기): each kept by its name, several of
+    // one person at once, each kind of thing to do, and what they change of the talk around them. The rules are tried on a
+    // sheet of the test's own; the shipped one is only looked over.
+    public class StoryQuestTests
+    {
+        const string Head = "quest,stage,chapter,slot,name,who,opens,lines,goal,todo,time,found,reward,hint,rumor,choices,next,thanks\n";
+        const string Chapter = "3장 · 숨겨진 왕";
+        const string Maren = "harbor_master", Ida = "fisher_ida";
+
+        static string Tale(string file) => File.ReadAllText(RepoFile.Find("Assets/_Project/Data/Story/" + file));
+
+        // One row by its columns' names, in the sheet's order.
+        static string Row(params (string Column, string Value)[] values)
+        {
+            var columns = Head.Trim().Split(',');
+            foreach (var (column, _) in values) CollectionAssert.Contains(columns, column);
+            return string.Join(",", columns.Select(c => values.FirstOrDefault(v => v.Column == c).Value ?? "")) + "\n";
+        }
+
+        static string First(string quest, string stage, string who, params (string, string)[] more) =>
+            Row(new[] { ("quest", quest), ("stage", stage), ("who", who), ("chapter", Chapter), ("slot", "person"), ("name", quest) }.Concat(Said(more)).ToArray());
+
+        static string Then(string quest, string stage, string who, params (string, string)[] more) =>
+            Row(new[] { ("quest", quest), ("stage", stage), ("who", who) }.Concat(Said(more)).ToArray());
+
+        static (string, string)[] Said((string Column, string Value)[] more) =>
+            more.Any(m => m.Column == "lines") ? more : more.Append(("lines", "[보통] 말.")).ToArray();
+
+        static StoryData Read(string rows, string characters = null) =>
+            StorySheet.Parse(Tale(StorySheet.PlacesFile), characters ?? Tale(StorySheet.CharactersFile), Tale(StorySheet.StoryFile), Gear.Data, Bosses.Staged, questsCsv: Head + rows);
+
+        static StoryData Good(string rows, string characters = null)
+        {
+            var story = Read(rows, characters);
+            Assert.IsEmpty(story.Errors, string.Join("\n", story.Errors));
+            return story;
+        }
+
+        static WorldHost Host(StoryData story, int enemies = 0) => new WorldHost(4, Monsters.Shipped, Gear.Data, new HostConfig { MapVersion = WorldGenerator.LairVersion, MapSize = WorldGenerator.GameSize },
+            new WorldConfig { EnemyTarget = enemies }, Bosses.Staged, Classes.Shipped, Tiles.Shipped, story: story);
+
+        static void StandBeside(World world, Player player, string id) =>
+            player.Position = world.Places.SelectMany(p => p.PeopleAt(world.Clock, world.DayMinutes, player.StoryChoices)).First(p => p.Character.Id == id).At + new Vec2(0, -0.9f);
+
+        static void Run(World world, int ticks)
+        {
+            for (int i = 0; i < ticks; i++) world.Step();
+        }
+
+        static string StageOf(World world, Player player, int quest) => world.QuestOf(player, world.Story.Quests[quest])?.Stage.Id;
+
+        // The clock moved on to a part of the day (Calendar.Phase).
+        static void Until(World world, DayPhase phase)
+        {
+            for (int i = 0; i < 48 && Calendar.Phase(world.Clock) != phase; i++) world.RestoreClock(world.Clock + Calendar.TicksPerDay / 48);
+            Assert.AreEqual(phase, Calendar.Phase(world.Clock));
+        }
+
+        [Test]
+        public void TheShippedSheetKeepsItsPromises()
+        {
+            var story = Tales.Shipped;
+            Assert.IsEmpty(story.Errors, string.Join("\n", story.Errors));
+            StoryAssert(story);
+        }
+
+        // What Docs/StoryReview.md 3절 asks of the quests, for whatever is in the sheet: at most two to a place of a chapter,
+        // things to bring only in the place for them, and something in the world that changes once each is done.
+        static void StoryAssert(StoryData story)
+        {
+            foreach (var slot in story.Quests.GroupBy(q => (q.Chapter, q.Slot))) Assert.LessOrEqual(slot.Count(), 2, $"{slot.Key}");
+            var conditions = story.EveryLook.SelectMany(c => c.Lines.Select(l => l.When).Append(c.When))
+                .Concat(story.Steps.SelectMany(s => s.Lines.Select(l => l.When)))
+                .Concat(story.Asks.SelectMany(a => a.Lines.Select(l => l.When).Append(a.When)))
+                .Concat(story.Townsfolk.SelectMany(t => t.Says.Select(s => s.When)))
+                .Where(w => w != null).SelectMany(w => w.Terms).Where(t => t.Quest != null).Select(t => t.Quest).ToHashSet();
+            foreach (var quest in story.Quests)
+            {
+                if (quest.Stages.Any(s => s.Goal == QuestGoal.Have)) Assert.AreEqual(QuestSlot.Life, quest.Slot, quest.Id + ": 모아 오기는 생활 자리에만");
+                Assert.IsTrue(quest.Stages.Any(s => s.Rewards.Count > 0), quest.Id + ": 보상이 없습니다");
+                Assert.IsTrue(conditions.Contains(quest.Id), quest.Id + ": 마친 뒤 바뀌는 말이나 사람이 없습니다(?quest:" + quest.Id + ")");
+                foreach (var (_, text, _) in quest.Stages.SelectMany(s => s.Lines.Concat(s.Found)))
+                    Assert.LessOrEqual(StoryMood.Split(text).Text.Length, 45, quest.Id + ": " + text);
+            }
+        }
+
+        [Test]
+        public void ABrokenSheetSaysWhere()
+        {
+            void Wrong(string rows, string says)
+            {
+                var errors = Read(rows).Errors;
+                Assert.IsTrue(errors.Any(e => e.Contains(QuestSheet.File) && e.Contains(says)), $"'{says}': {string.Join(" / ", errors)}");
+            }
+            Wrong(First("A b", "s", Maren), "A b");
+            Wrong(First("a", "end", Maren), "end");
+            Wrong(First("a", "s", "nobody"), "nobody");
+            Wrong(First("a", "s", Maren).Replace(Chapter, "9장"), "9장");
+            Wrong(First("a", "s", Maren).Replace("person", "kitchen"), "kitchen");
+            Wrong(First("a", "s", Maren, ("lines", "?past:1 말")), "조건 없는");
+            Wrong(First("a", "s", Maren, ("lines", "")), "lines");
+            Wrong(First("a", "s", Maren, ("goal", "fly:up")), "fly:up");
+            Wrong(First("a", "s", Maren, ("goal", "reach:nowhere")), "nowhere");
+            Wrong(First("a", "s", Maren, ("goal", "look:old_temple:50:0"), ("todo", "본다"), ("found", "글")), "안이어야");
+            Wrong(First("a", "s", Maren, ("goal", "look:old_temple"), ("found", "글")), "todo");
+            Wrong(First("a", "s", Maren, ("goal", "look:old_temple"), ("todo", "본다")), "found");
+            Wrong(First("a", "s", Maren, ("goal", "poi:chest")), "do:poi");
+            Wrong(First("a", "s", Maren, ("goal", "elite:0")), "1~99");
+            Wrong(First("a", "s", Maren, ("goal", "do:nothing:1"), ("todo", "한다")), "nothing");
+            Wrong(First("a", "s", Maren, ("goal", "boss:crown_wraith"), ("time", "night")), "time");
+            Wrong(First("a", "s", Maren, ("time", "noon")), "noon");
+            Wrong(First("a", "s", Maren, ("choices", "하나>end")), "choices");
+            Wrong(First("a", "s", Maren, ("choices", "하나>t|둘>end")), "'t'");
+            Wrong(First("a", "s", Maren, ("next", "end")) + Then("a", "t", Maren), "'t'로 가는");
+            Wrong(First("a", "s", Maren) + Then("a", "t", Maren, ("next", "s")), "닿지");
+            Wrong(First("a", "s", Maren) + First("b", "s", Maren) + Then("a", "t", Maren), "이어서");
+            Wrong(First("a", "s", Maren) + First("a", "t", Maren), "첫 줄");
+            Wrong(First("a", "s", Maren, ("opens", "quest:none")), "none");
+            Wrong(First("a", "s", Maren, ("opens", "quest:a/none")), "none");
+            Wrong(First("a", "s", Maren, ("opens", "quest:a/s=1")), "답");
+            Assert.IsNotEmpty(StorySheet.Parse(Tale(StorySheet.PlacesFile), Tale(StorySheet.CharactersFile), Tale(StorySheet.StoryFile), Gear.Data, Bosses.Staged, questsCsv: "quest,stage\n").Errors);
+            // The other sheets' conditions are looked at too.
+            Assert.IsTrue(Read("", Tale(StorySheet.CharactersFile).Replace("[", "?quest:none [")).Errors.Any(e => e.Contains(StorySheet.CharactersFile) && e.Contains("none")));
+            // Without the sheet there are none.
+            Assert.IsEmpty(StorySheet.Parse(Tale(StorySheet.PlacesFile), Tale(StorySheet.CharactersFile), Tale(StorySheet.StoryFile), Gear.Data, Bosses.Staged).Quests);
+        }
+
+        [Test]
+        public void SeveralOfOnePersonGoOnApart()
+        {
+            var story = Good(First("talk", "ask", Maren, ("choices", "그래>yes|아니>no")) + Then("talk", "yes", Maren, ("reward", "xp:50"), ("next", "end")) + Then("talk", "no", Ida)
+                + First("later", "s", Maren, ("opens", "quest:talk")) + First("bold", "s", Maren, ("opens", "quest:talk/ask=1")) + First("shy", "s", Maren, ("opens", "quest:talk/ask=2"))
+                + First("bring", "s", Maren, ("goal", "have:slime_gel:3"), ("reward", "xp:10")));
+            var world = Host(story).World;
+            var player = world.AddPlayer("a", null);
+            var other = world.AddPlayer("b", null);
+            string[] Open(Player p) => world.QuestsOf(p).Select(q => q.Quest.Id).ToArray();
+            CollectionAssert.AreEqual(new[] { "talk", "bring" }, Open(player));
+            Assert.IsFalse(world.TalkInQuest(player.Id, 0), "far away");
+            StandBeside(world, player, Maren);
+            Assert.IsFalse(world.TalkInQuest(player.Id, 99));
+            Assert.IsFalse(world.TalkInQuest(player.Id, 1), "not open yet");
+            Assert.IsTrue(world.TalkInQuest(player.Id, 0));
+            Assert.IsFalse(world.TalkInQuest(player.Id, 0), "told again, nothing changes");
+            Assert.IsTrue(world.TalkInQuest(player.Id, 4), "another of the same person's at the same time");
+            Assert.AreEqual("ask", StageOf(world, player, 0));
+            Assert.IsFalse(world.ChooseInQuest(player.Id, 0, 2));
+            Assert.IsFalse(world.ChooseInQuest(player.Id, 4, 0), "it asked nothing");
+            Assert.IsTrue(world.ChooseInQuest(player.Id, 0, 0));
+            Assert.AreEqual("yes", StageOf(world, player, 0));
+            Assert.AreEqual((0, false), (player.JourneyStep, player.JourneyTaken), "the main story stays where it is");
+            int before = player.Experience;
+            Assert.IsTrue(world.TalkInQuest(player.Id, 0));
+            Assert.AreEqual(before + 50, player.Experience);
+            CollectionAssert.AreEqual(new[] { "later", "bold", "bring" }, Open(player), "what opens with it done, and with that answer");
+            // Things to bring: told, held, handed over.
+            Assert.IsFalse(world.TalkInQuest(player.Id, 4));
+            var gel = Gear.Data.Materials.Single(m => m.Id == "slime_gel");
+            player.Inventory.AddMaterial(gel, 5);
+            Assert.IsTrue(world.TalkInQuest(player.Id, 4));
+            Assert.AreEqual(2, player.Inventory.CountOf(gel));
+            CollectionAssert.AreEqual(new[] { "talk", "bring" }, Open(other), "each has their own");
+        }
+
+        [Test]
+        public void ASpotIsLookedAtAndTheNextFollowsBySelf()
+        {
+            var story = Good(First("trace", "ask", Maren, ("goal", "look:old_temple:3:-2"), ("todo", "발자국을 살펴본다"), ("found", "젖은 발자국이다."))
+                + Then("trace", "second", Maren, ("lines", ""), ("goal", "look:old_temple"), ("todo", "제단을 살펴본다"), ("time", "night"), ("found", "글자가 빛난다.|@harbor_master 저건 뭐지?"))
+                + Then("trace", "tell", Maren, ("reward", "xp:20")));
+            Assert.IsNull(story.Quests[0].Stages[0].Found[0].Speaker, "what is seen has no speaker");
+            var world = Host(story).World;
+            var player = world.AddPlayer("a", null);
+            Until(world, DayPhase.Day);
+            Assert.IsFalse(world.LookInQuest(player.Id, 0), "not taken");
+            StandBeside(world, player, Maren);
+            Assert.IsTrue(world.TalkInQuest(player.Id, 0));
+            Assert.IsFalse(world.LookInQuest(player.Id, 0), "not there");
+            var site = world.SiteOf(story.Place("old_temple"));
+            var spot = Quests.SpotOf(world.Map, site, story.Quests[0].Stages[0]);
+            Assert.IsFalse(world.Map.IsSolid(TileMap.Cell(spot.X), TileMap.Cell(spot.Y)));
+            player.Position = spot;
+            Assert.IsTrue(world.LookInQuest(player.Id, 0));
+            Assert.AreEqual("second", StageOf(world, player, 0));
+            Assert.IsTrue(world.QuestOf(player, story.Quests[0]).Value.Taken, "nothing said for it: theirs at once");
+            player.Position = Quests.SpotOf(world.Map, site, story.Quests[0].Stages[1]);
+            Assert.IsFalse(world.LookInQuest(player.Id, 0), "not at night yet");
+            Until(world, DayPhase.Night);
+            Assert.IsTrue(world.LookInQuest(player.Id, 0));
+            StandBeside(world, player, Maren);
+            Assert.IsTrue(world.TalkInQuest(player.Id, 0));
+            Assert.IsNull(StageOf(world, player, 0));
+            CollectionAssert.AreEqual(new[] { "ask", "second", "tell" }, player.Quests["trace"].Passed.Select(p => p.Stage));
+        }
+
+        [Test]
+        public void ATalkMayWaitForItsTime()
+        {
+            var story = Good(First("dawn", "s", Maren, ("time", "night")));
+            var world = Host(story).World;
+            var player = world.AddPlayer("a", null);
+            Until(world, DayPhase.Day);
+            StandBeside(world, player, Maren);
+            Assert.IsFalse(world.TalkInQuest(player.Id, 0));
+            Until(world, DayPhase.Night);
+            StandBeside(world, player, Maren);
+            Assert.IsTrue(world.TalkInQuest(player.Id, 0));
+        }
+
+        [Test]
+        public void APlaceABossAndAThingDoneFinishByThemselves()
+        {
+            var story = Good(First("reach", "s", Maren, ("goal", "reach:old_temple")) + First("boss", "s", Maren, ("goal", "boss:crown_wraith"))
+                + First("level", "s", Maren, ("goal", "do:level:3"), ("todo", "레벨을 올린다")));
+            var world = Host(story).World;
+            var player = world.AddPlayer("a", null);
+            StandBeside(world, player, Maren);
+            for (int i = 0; i < 3; i++) Assert.IsTrue(world.TalkInQuest(player.Id, i));
+            Run(world, World.TicksPerSecond);
+            Assert.AreEqual(3, world.QuestsOf(player).Count);
+            var site = world.SiteOf(story.Place("old_temple"));
+            player.Position = Quests.SpotOf(world.Map, site, story.Quests[0].Stages[0]);
+            player.Records[(RecordKind.Boss, "crown_wraith")] = 1;
+            Run(world, World.TicksPerSecond);
+            CollectionAssert.AreEqual(new[] { "level" }, world.QuestsOf(player).Select(q => q.Quest.Id));
+            player.Experience = Leveling.TotalFor(3);
+            Run(world, World.TicksPerSecond);
+            Assert.IsEmpty(world.QuestsOf(player));
+        }
+
+        [Test]
+        public void CampsAndShrinesCountFromTheAsking()
+        {
+            var story = Good(First("camp", "s", Maren, ("goal", "poi:camp:2")) + First("pray", "s", Maren, ("goal", "poi:shrine")));
+            var world = Host(story).World;
+            var player = world.AddPlayer("a", null);
+            var camp = world.Pois.First(p => p.Kind == PoiKind.Camp);
+            var shrine = world.Pois.First(p => p.Kind == PoiKind.Shrine);
+            void Rest()
+            {
+                player.Position = camp.Center + new Vec2(0, -1);
+                Run(world, World.TicksPerSecond * 8);
+                player.Position = shrine.Center + new Vec2(0, -1);
+                Run(world, 2);
+            }
+            Rest();
+            StandBeside(world, player, Maren);
+            Assert.IsTrue(world.TalkInQuest(player.Id, 0));
+            Assert.IsTrue(world.TalkInQuest(player.Id, 1));
+            Assert.AreEqual(0, world.QuestOf(player, story.Quests[0]).Value.Count, "the rest before does not count");
+            Rest();
+            Assert.AreEqual(1, world.QuestOf(player, story.Quests[0]).Value.Count);
+            Rest();
+            Run(world, World.TicksPerSecond);
+            Assert.IsNull(world.QuestOf(player, story.Quests[0]));
+            player.Position = shrine.Center + new Vec2(0, -1);
+            Assert.IsTrue(world.UsePoi(player.Id, shrine.Index));
+            Run(world, World.TicksPerSecond);
+            Assert.IsEmpty(world.QuestsOf(player));
+        }
+
+        [Test]
+        public void ABandOfElitesCountsOnceForAllNear()
+        {
+            var story = Good(First("band", "s", Maren, ("goal", "elite:1")) + First("bands", "s", Maren, ("goal", "elite:2")));
+            var host = Host(story, 200);
+            var world = host.World;
+            var players = new[] { world.AddPlayer("a", null), world.AddPlayer("b", null), world.AddPlayer("c", null) };
+            foreach (var player in players)
+            {
+                StandBeside(world, player, Maren);
+                Assert.IsTrue(world.TalkInQuest(player.Id, 0));
+                Assert.IsTrue(world.TalkInQuest(player.Id, 1));
+            }
+            int fallen = 0;
+            foreach (var camp in host.Generated.Rooms.Nodes.Where(n => n.Role == RoomRole.Elite && !world.InSafePlace(n.Center)))
+            {
+                players[0].Position = players[1].Position = camp.Center;
+                foreach (var player in players.Take(2)) player.Health = player.Stats.MaxHealth;
+                world.Step();
+                var pack = world.Packs.SingleOrDefault(p => p.Room == camp && p.Elite != EliteRank.None);
+                if (pack == null || !pack.Active) continue;
+                var band = world.MembersOf(pack).ToList();
+                Assert.IsNotEmpty(band);
+                foreach (var enemy in band)
+                {
+                    enemy.Health = 0;
+                    world.Step();
+                }
+                foreach (var player in players.Take(2)) player.Health = player.Stats.MaxHealth;
+                Run(world, World.TicksPerSecond);
+                fallen++;
+                foreach (var near in players.Take(2))
+                {
+                    Assert.IsNull(world.QuestOf(near, story.Quests[0]));
+                    Assert.AreEqual(fallen == 1 ? 1 : (int?)null, world.QuestOf(near, story.Quests[1])?.Count, "a band is one, however many fell");
+                }
+                if (fallen == 2) break;
+            }
+            Assert.AreEqual(2, fallen);
+            Assert.AreEqual(0, world.QuestOf(players[2], story.Quests[0]).Value.Count, "far away");
+        }
+
+        [Test]
+        public void WhatIsDoneChangesWhoIsThereAndWhatIsSaid()
+        {
+            // Ida keeps away until the quest is done, and says another thing after it.
+            string characters = Tale(StorySheet.CharactersFile);
+            var table = characters.Split('\n');
+            string ida = table.First(l => l.StartsWith(Ida + ","));
+            var columns = table[0].Trim().Split(',').ToList();
+            var fields = ida.Split(',');
+            Assert.AreEqual(columns.Count, fields.Length, "the row has no quoted commas");
+            string With(string place, string when)
+            {
+                var row = fields.ToArray();
+                row[columns.IndexOf("place")] = place;
+                row[columns.IndexOf("when")] = when;
+                return string.Join(",", row);
+            }
+            string changed = characters.Replace(ida, With("iron_valley", "quest:move") + "\n" + With("mist_harbor", ""));
+            var story = Good(First("move", "s", Maren), changed);
+            var world = Host(story).World;
+            var player = world.AddPlayer("a", null);
+            string PlaceOf(Player p) => world.Places.First(s => s.PeopleAt(world.Clock, world.DayMinutes, p.StoryChoices).Any(x => x.Character.Id == Ida)).Definition.Id;
+            Assert.AreEqual("mist_harbor", PlaceOf(player));
+            StandBeside(world, player, Maren);
+            Assert.IsTrue(world.TalkInQuest(player.Id, 0));
+            Assert.AreEqual("iron_valley", PlaceOf(player));
+            Assert.AreEqual("mist_harbor", PlaceOf(world.AddPlayer("b", null)));
+            Assert.IsTrue(StoryWhen.Parse("quest:move").Holds(world.PastOf(player)));
+            Assert.IsFalse(StoryWhen.Parse("!quest:move").Holds(world.PastOf(player)));
+            Assert.IsTrue(StoryWhen.Parse("quest:move/s").Holds(world.PastOf(player)));
+        }
+
+        [Test]
+        public void AQuestReachesTheClientItsSaveAndAnotherHost()
+        {
+            var story = Good(First("bring", "s", Maren, ("goal", "have:slime_gel:3")) + First("ask", "s", Maren, ("choices", "하나>end|둘>end")));
+            var host = Host(story);
+            WorldClient Join(WorldHost to, ulong connection, byte[] character)
+            {
+                var client = new WorldClient("key" + connection, "앨리스", Monsters.Shipped, Bosses.Staged, Gear.Data, Classes.Shipped, null, Tiles.Shipped) { Story = story, Character = character };
+                to.Receive(connection, client.JoinMessage());
+                return client;
+            }
+            void Pass(WorldHost from, params (ulong Connection, WorldClient Client)[] clients)
+            {
+                for (int i = 0; i < 4; i++)
+                {
+                    from.Tick();
+                    foreach (var message in from.TakeOutgoing())
+                        foreach (var (connection, client) in clients) if (message.Connection == connection) client.Receive(message.Data);
+                }
+            }
+            var first = Join(host, 1, null);
+            var second = Join(host, 2, null);
+            Pass(host, (1, first), (2, second));
+            var player = host.World.Players.First();
+            StandBeside(host.World, player, Maren);
+            CollectionAssert.AreEqual(new[] { "bring", "ask" }, first.QuestsFrom(story.Character(Maren)).Select(q => q.Quest.Id));
+            host.Receive(1, first.TalkQuestCommand(story.Quests[0]));
+            host.Receive(1, first.ChooseQuestCommand(story.Quests[1], 1));
+            Pass(host, (1, first), (2, second));
+            Assert.IsTrue(first.CurrentQuests.Single().Taken);
+            Assert.AreEqual(2, first.Quests["ask"].Passed.Single().Answer);
+            Assert.AreEqual(3, first.NeededMaterials()[Gear.Data.Materials.Single(m => m.Id == "slime_gel")].Count);
+            Assert.IsEmpty(second.Quests);
+
+            var saved = first.SaveCharacter();
+            var again = Host(story);
+            var later = Join(again, 3, saved);
+            Pass(again, (3, later));
+            Assert.IsTrue(later.CurrentQuests.Single().Taken);
+            Assert.IsTrue(later.Quests["ask"].Done);
+        }
+
+        [Test]
+        public void ASaveStandsWhereItStoodWhenRowsComeAndGo()
+        {
+            var old = Good(First("a", "one", Maren) + Then("a", "two", Maren) + Then("a", "three", Maren) + First("gone", "s", Maren));
+            var world = Host(old).World;
+            var player = world.AddPlayer("a", null);
+            StandBeside(world, player, Maren);
+            for (int i = 0; i < 1; i++) Assert.IsTrue(world.TalkInQuest(player.Id, 0));
+            Assert.IsTrue(world.TalkInQuest(player.Id, 1));
+            var bytes = CharacterSave.Write(new Equipment(), new Inventory(), 7, quests: player.Quests.Select(q => (q.Key, q.Value)).ToList());
+            // A row before, its stage taken out, and one quest gone from the sheet.
+            var changed = Good(First("new", "s", Ida) + First("a", "zero", Maren) + Then("a", "one", Maren) + Then("a", "three", Maren));
+            var read = CharacterSave.Read(bytes, Gear.Data);
+            var there = Host(changed).World;
+            var back = there.AddPlayer("a", null);
+            there.RestoreQuests(back, read.Quests);
+            Assert.AreEqual("three", StageOf(there, back, 1), "the one after the last passed");
+            Assert.IsTrue(back.Quests["gone"].Done, "kept for the build that has it");
+            StandBeside(there, back, Maren);
+            Assert.IsTrue(there.TalkInQuest(back.Id, 1));
+            Assert.IsTrue(back.Quests["a"].Done);
+
+            // Format 30 ended where the quests begin.
+            var plain = CharacterSave.Write(new Equipment(), new Inventory(), 77);
+            var before = plain.Take(plain.Length - 2).ToArray();
+            before[4] = CharacterSave.QuestVersion - 1;
+            Assert.AreEqual(77, CharacterSave.Read(before, Gear.Data).Experience);
+            Assert.IsEmpty(CharacterSave.Read(before, Gear.Data).Quests);
+        }
+    }
+}

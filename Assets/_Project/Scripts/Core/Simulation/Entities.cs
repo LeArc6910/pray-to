@@ -17,6 +17,7 @@ namespace Game.Core
             Id = id;
             Name = name;
             Position = position;
+            StoryChoices = new StoryAnswers(Quests);
             Equipment = equipment;
             Inventory = bag ?? new Inventory();
             Classes = classes;
@@ -145,7 +146,12 @@ namespace Game.Core
         public bool JourneyTaken { get; internal set; }
         public HashSet<string> Waypoints { get; } = new HashSet<string>();
         // What the player answered where the story asked (story.csv choices, 2026-11-10): the choice by step index.
-        public Dictionary<int, int> StoryChoices { get; } = new Dictionary<int, int>();
+        // With the quests beside it, for the conditions that name one (StoryAnswers).
+        public StoryAnswers StoryChoices { get; }
+        // Where the player is in each side quest begun (quests.csv, World.Quests.cs), by its id, and a counter that moves
+        // with them.
+        public SortedDictionary<string, QuestState> Quests { get; } = new SortedDictionary<string, QuestState>(StringComparer.Ordinal);
+        public int QuestVersion { get; internal set; }
         // The endings lived through (EB7), a bit to each answer of the step that asks (1 for A, 8 for D): told by the
         // rift altar's memory, nothing else.
         public int EndingsSeen { get; internal set; }
@@ -1025,6 +1031,9 @@ namespace Game.Core
         // lost, 학살 on a kill): Target is its sheet index + 1, Direction where they face. Passives have no slot, so this
         // is how a screen shows their look and plays their sound.
         PassiveCue,
+        // A side quest's stage taken or done (World.Quests.cs): Source is the player, Target the quest (index), Amount
+        // World.QuestTaken or the stage done + 1, with World.QuestOver for the last.
+        Quest,
     }
 
     public readonly struct SimEvent

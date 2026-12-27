@@ -709,6 +709,7 @@ namespace Game.Client
             SpreadPeople();
             DrawStoryPeople();
             DrawTownsfolk();
+            GlintSpots(deltaTime);
             DrawStanding(deltaTime);
             DrawAmbience(deltaTime);
             AnnouncePlace();
@@ -946,11 +947,13 @@ namespace Game.Client
             {
                 var head = new Vector3(at.X, at.Y + 0.95f, 0);
                 if (Vector3.Distance(head, _self.Position) >= 7) continue;
-                bool turn = waiting.Contains(character.Id) || _client.HintFrom(character) != null;
+                bool turn = waiting.Contains(character.Id) || _client.HintFrom(character) != null || _client.HasQuestFor(character);
                 if (turn) MarkedPeople.Add(character.Id);
                 Label(head, turn ? $"! {character.Name}" : character.Name, turn ? StoryLabel : Color.white);
             }
             DrawTownSays();
+            foreach (var spot in LookSpots())
+                if (Vector3.Distance(spot, _self.Position) < 5) Label(spot + new Vector3(0, 0.55f, 0), "살펴볼 것", StoryLabel);
             // A signpost close by says where its road goes and which way (2026-11-11).
             foreach (var (sx, sy, toward) in _client.Signposts)
             {
@@ -1809,6 +1812,27 @@ namespace Game.Client
                 _gone.Add(pair.Key);
             }
             foreach (int key in _gone) _people.Remove(key);
+        }
+
+        // The spots the side quests taken send to look at (quests.csv look), in their hours.
+        IEnumerable<Vector3> LookSpots()
+        {
+            foreach (var quest in _client.CurrentQuests)
+                if (quest.Taken && quest.Stage.InTime(_client.Clock) && _client.SpotOf(quest.Stage) is Vec2 at) yield return new Vector3(at.X, at.Y, 0);
+        }
+
+        // Each glints now and again while it is about on screen, so it can be found without a marker on the map.
+        const float GlintSeconds = 1.1f;
+        const float GlintSight = 16;
+        float _glintIn;
+
+        void GlintSpots(float deltaTime)
+        {
+            _glintIn -= deltaTime;
+            if (_glintIn > 0) return;
+            _glintIn = GlintSeconds;
+            foreach (var spot in LookSpots())
+                if (Vector3.Distance(spot, _self.Position) < GlintSight) AddFlash(spot + new Vector3(0, 0.2f, 0), 0.55f, StoryLabel, FlashKind.Sparkles);
         }
 
         // The people of the story at their places (Docs/Story.md, 2026-11-10), each in their look (PeopleArt.Look),
@@ -2853,6 +2877,21 @@ namespace Game.Client
                         AddFlash(_self.Position + new Vector3(0, 0.6f, 0), 1.2f, StoryLabel, FlashKind.Sparkles);
                         ShowBanner($"이야기 완료: {storyStep.Title}");
                     }
+                    break;
+                case SimEventType.Quest:
+                    // A side quest's stage taken or done (World.Quests.cs).
+                    if (e.Source != _client.PlayerId || _client.Story == null || e.Target < 0 || e.Target >= _client.Story.Quests.Count) break;
+                    var quest = _client.Story.Quests[e.Target];
+                    if (e.Amount == World.QuestTaken)
+                    {
+                        Sounds.Play(Sound.Learn);
+                        ShowBanner($"곁이야기: {quest.Name}");
+                        break;
+                    }
+                    bool questOver = (e.Amount & World.QuestOver) != 0;
+                    Sounds.Play(questOver ? Sound.LevelUp : Sound.Learn);
+                    AddFlash(_self.Position + new Vector3(0, 0.6f, 0), questOver ? 1.2f : 0.8f, StoryLabel, FlashKind.Sparkles);
+                    if (questOver) ShowBanner($"곁이야기 완료: {quest.Name}");
                     break;
                 case SimEventType.Waypoint:
                     if (e.Source != _client.PlayerId || _client.Story == null || e.Target >= _client.Story.Places.Count) break;

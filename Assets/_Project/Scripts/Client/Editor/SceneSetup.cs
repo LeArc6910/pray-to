@@ -96,6 +96,7 @@ namespace Game.Client.Editor
             sheets.characters = Sheet(StoryFolder + StorySheet.CharactersFile);
             sheets.townsfolk = Sheet(StoryFolder + TownsfolkSheet.File);
             sheets.asks = Sheet(StoryFolder + StoryAskSheet.File);
+            sheets.quests = Sheet(StoryFolder + QuestSheet.File);
             sheets.story = Sheet(StoryFolder + StorySheet.StoryFile);
             sheets.strings = Sheet(StringsFolder + StringSheet.File);
             EditorUtility.SetDirty(sheets);
