@@ -64,7 +64,7 @@ async function open(browser, run, profile, url, context) {
     if (m.type() === 'error' || /Exception|NullReference|IndexOutOfRange|KeyNotFound|ArgumentOutOfRange/.test(text)) {
       // Online play before the project is linked to Unity's cloud (LOCAL_TASKS.md, 온라인 협동) is expected to fail.
       if (/UnityProjectNotLinkedException/.test(text)) run.expected.add('온라인 방: 프로젝트가 Unity 클라우드에 연결되지 않음(LOCAL_TASKS.md 온라인 협동)');
-      else run.errors.push(`${profile.name}: ${text.split('\n')[0]}`);
+      else run.errors.push(`${profile.name}: ${text.split('\n').map(line => line.trim()).filter(Boolean).slice(0, 6).join(' / ')} (보낸 명령: ${(game.sent || '').slice(0, 200)})`);
     }
   });
   page.on('pageerror', e => run.errors.push(`${profile.name}: page error ${e.message}`));
@@ -100,6 +100,7 @@ function helpers(game) {
   h.send = async (commands, marked = null) => {
     const mark = game.logs.length;
     if (marked) marked.mark = mark;
+    game.sent = commands;
     const expected = commands.split(';').filter(c => c.trim()).length;
     await page.evaluate(text => window.unityInstance.SendMessage('Game', 'Playtest', text), commands);
     const answered = () => answeredSince(mark);

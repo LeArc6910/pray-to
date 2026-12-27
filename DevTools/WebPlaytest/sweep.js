@@ -6191,7 +6191,7 @@ async function touch(browser) {
 
 // ---------------------------------------------------------------- 궁수·소환사·전격술사 스킬, 스킬 아이콘 (74단계)
 async function skills(browser) {
-  note('\n## 궁수·소환사·전격술사의 스킬 여섯 (PC)\n');
+  note('\n## 궁수·소환사·전격술사의 스킬 열하나 (PC)\n');
   const game = await open(browser, run, Profiles.pc, url);
   await game.startSolo();
   await game.wait(1200);
@@ -6201,32 +6201,26 @@ async function skills(browser) {
     await game.send(`classes ${cls}; xp 21300; teach 2; heal; clear`);
     await game.wait(800);
     let inv = await game.inventory();
-    check(inv.classes === cls && inv.skills.split(',').length === 4, `${name}: 배운 스킬 넷이 칸에 (${inv.skills})`);
-    // The first four slots, then the last two skills swapped in: every one of the six is used once.
-    let used = 0;
-    const names = [];
-    for (const order of [null, '4,5,0,1']) {
-      if (order) {
-        await game.send(`classes ${cls} ${order}; teach 2`);
-        await game.wait(600);
-        inv = await game.inventory();
-      }
-      const slots = order ? [0, 1] : [0, 1, 2, 3];
-      for (const slot of slots) {
-        await game.send('heal; clear; spawn slime 3 0 5000; spawn slime 2 2 5000; spawn slime -3 1 5000');
+    check(inv.classes === cls && inv.skills.split(',').length === 8, `${name}: 배운 스킬 여덟이 칸에 (${inv.skills})`);
+    // Every skill of the class once, the ninth to the eleventh swapped in by turns.
+    const used = [], tried = [];
+    for (const order of EverySkill) {
+      await game.send(`classes ${cls} ${order}; teach 2`);
+      await game.wait(600);
+      inv = await game.inventory();
+      for (const [slot, id] of inv.skills.split(',').entries()) {
+        if (!id || tried.includes(id)) continue;
+        tried.push(id);
+        await game.send('heal; mana 100; clear; spawn slime 3 0 5000; spawn slime 2 2 5000; spawn slime -3 1 5000');
         await game.wait(300);
         const before = (await game.state()).mana;
         await game.send(`face 1 0; skill ${slot}`);
         await game.wait(700);
-        const id = inv.skills.split(',')[slot];
-        if ((await game.state()).mana < before) {
-          used++;
-          names.push(id);
-        }
+        if ((await game.state()).mana < before) used.push(id);
         await game.shot(`skill-${cls}-${id}`, `${name}: ${id}`);
       }
     }
-    check(used === 6, `${name}: 스킬 여섯이 모두 나간다 (${names.join(', ')})`);
+    check(used.length === 11, `${name}: 스킬 열하나가 모두 나간다 (${used.length}개, 안 나간 것 ${tried.filter(id => !used.includes(id)).join(', ') || '없음'})`);
   }
   await game.send('face off; bag 스킬');
   await game.wait(800);
@@ -6354,21 +6348,28 @@ async function alertroom(browser) {
   }
 }
 
-// ---------------------------------------------------------------- 스킬 서른 가지의 이펙트 (2026-11-21, Docs/SkillEffects.md)
-// Every skill of every class cast at slimes, with a picture of each phase of its effect: the gathering before the blow,
+// ---------------------------------------------------------------- 스킬의 이펙트, 때마다 (2026-11-21, Docs/SkillEffects.md)
+// Every skill of the first five classes (eleven each) cast at slimes, with a picture of each phase of its effect: the gathering before the blow,
 // the blow, and what is left to thin out. "fxhold <seconds>" stops effects at that age so the picture catches the
 // phase; a projectile's flight is caught by stopping the host a moment after the cast ("speed 0"). The old look (feel
 // skillfx off) is pictured once for each class's first skill, for setting side by side. Then a few on a phone held
 // upright, where an area must still fit the narrow screen.
 const SkillKinds = {
-  shield_bash: 'nova', block_stance: 'buff', taunt: 'nova', guardian_oath: 'buff', counter_strike: 'nova', shield_throw: 'nova',
-  whirlwind: 'nova', war_cry: 'buff', charge: 'dash', ground_slam: 'nova', iron_skin: 'buff', blade_storm: 'nova',
-  fireball: 'shot', flame_brand: 'buff', fire_ring: 'nova', meteor: 'shot', flame_burst: 'shot', inferno: 'nova',
-  volley: 'shot', eagle_eye: 'buff', gale_step: 'dash', power_shot: 'shot', explosive_arrow: 'shot', arrow_rain: 'shot',
-  spirits: 'summon', spirit_pact: 'buff', life_spring: 'heal', spirit_horde: 'summon', spirit_blast: 'nova', guardian: 'summon',
+  shield_bash: 'nova', block_stance: 'buff', taunt: 'nova', charge: 'dash', guardian_oath: 'buff', whirlwind: 'nova',
+  counter_strike: 'nova', iron_skin: 'buff', shield_throw: 'nova', war_cry: 'buff', ground_slam: 'nova',
+  fireball: 'shot', flame_brand: 'buff', fire_ring: 'nova', burning_ground: 'zone', ignite: 'nova', meteor: 'shot',
+  flame_burst: 'shot', flame_shield: 'buff', fire_pillar: 'zone', combustion: 'nova', inferno: 'nova',
+  volley: 'shot', hunters_mark: 'nova', gale_step: 'dash', power_shot: 'shot', trap: 'nova', eagle_eye: 'buff',
+  explosive_arrow: 'shot', piercing_arrow: 'shot', hunting_hawk: 'summon', sniper_stance: 'buff', arrow_rain: 'zone',
+  spirits: 'summon', spirit_pact: 'buff', life_spring: 'heal', beast_call: 'summon', spirit_horde: 'summon', spirit_blast: 'nova',
+  phantom_call: 'summon', swap: 'nova', guardian: 'summon', wild: 'buff', command: 'nova',
   chain_lightning: 'shot', static_charge: 'buff', lightning_leap: 'dash', thunderclap: 'nova', overload: 'nova', ball_lightning: 'shot',
   storm_mantle: 'buff', current_chain: 'nova', lightning_rod: 'zone', static_field: 'buff', thunderfall: 'zone',
 };
+
+// The orders that put every skill of a class in a slot once: the usual eight, then the ninth to the eleventh by turns
+// in the first slot. A place that is no active skill (a passive, a form's own skill) leaves the usual kit.
+const EverySkill = ['0,1,2,3,4,5,6,7', '8,0,1,2,3,4,5,6', '9,0,1,2,3,4,5,6', '10,0,1,2,3,4,5,6'];
 
 // The state asked again and again (every 50 ms or so) until it passes the test; the last one asked when it never does.
 // The headless browser draws up to a second behind the host while it records, so these checks wait for what they look
@@ -6481,7 +6482,7 @@ async function castSkillFx(game, cls, name, id, slot, withOld, spiritsSlot) {
 }
 
 async function skillfx(browser) {
-  note('\n## 스킬 서른 가지의 이펙트 (PC)\n');
+  note('\n## 스킬 쉰다섯 가지의 이펙트 (PC)\n');
   const classes = [['warrior', '기사'], ['fire_mage', '화염 마법사'], ['archer', '궁수'], ['summoner', '소환사'], ['storm_caller', '전격술사']];
   const game = await open(browser, run, Profiles.pc, url);
   await game.startSolo();
@@ -6493,21 +6494,21 @@ async function skillfx(browser) {
     await game.send(`classes ${cls}; xp 21300; teach 2; heal; clear`);
     await game.wait(800);
     let inv = await game.inventory();
-    check(inv.classes === cls && inv.skills.split(',').length === 4, `${name}: 배운 스킬 넷이 칸에 (${inv.skills})`);
-    // The first four slots, then the last two skills swapped in.
-    for (const order of [null, '4,5,0,1']) {
-      if (order) {
-        await game.send(`classes ${cls} ${order}; teach 2`);
-        await game.wait(600);
-        inv = await game.inventory();
-      }
-      for (const slot of order ? [0, 1] : [0, 1, 2, 3]) {
-        const id = inv.skills.split(',')[slot];
+    check(inv.classes === cls && inv.skills.split(',').length === 8, `${name}: 배운 스킬 여덟이 칸에 (${inv.skills})`);
+    const done = [];
+    for (const order of EverySkill) {
+      await game.send(`classes ${cls} ${order}; teach 2`);
+      await game.wait(600);
+      inv = await game.inventory();
+      const slots = inv.skills.split(',');
+      for (const [slot, id] of slots.entries()) {
+        if (!id || done.includes(id)) continue;
+        done.push(id);
         if (!SkillKinds[id]) {
           check(false, `${name} ${id}: 이펙트 시험에 없는 스킬`);
           continue;
         }
-        await castSkillFx(game, cls, name, id, slot, seen % 6 === 0, inv.skills.split(',').indexOf('spirits'));
+        await castSkillFx(game, cls, name, id, slot, seen % 11 === 0, slots.indexOf('spirits'));
         seen++;
         if (SkillKinds[id] === 'dash') {
           // A dash carries the player along: back to open ground.
@@ -6517,7 +6518,7 @@ async function skillfx(browser) {
       }
     }
   }
-  check(seen === 30, `스킬 서른 가지를 모두 써 봤다 (${seen})`);
+  check(seen === 55, `스킬 쉰다섯 가지를 모두 써 봤다 (${seen})`);
   await game.context.close();
 
   // A phone held upright: the widest areas and a projectile, by the same commands (the effect's size on a narrow screen
@@ -6531,14 +6532,14 @@ async function skillfx(browser) {
   await phone.wait(800);
   await phone.send('goto wild');
   await clearRoom(phone, 7, 5);
-  for (const [cls, name, order] of [['warrior', '기사', '4,5,0,1'], ['fire_mage', '화염 마법사', '4,5,0,1'], ['storm_caller', '폭풍술사', '4,5,0,1']]) {
+  for (const [cls, name, order] of [['warrior', '기사', '10,0,1,2,3,4,5,6'], ['fire_mage', '화염 마법사', '10,0,1,2,3,4,5,6'], ['storm_caller', '전격술사', '10,0,1,2,3,4,5,6']]) {
     await phone.send(`classes ${cls}; xp 21300; teach 2; heal; clear`);
     await phone.wait(600);
     await phone.send(`classes ${cls} ${order}; teach 2`);
     await phone.wait(600);
     const inv = await phone.inventory();
     // The class's last skill (its widest area) and its first.
-    for (const slot of [1, 2]) {
+    for (const slot of [0, 1]) {
       const id = inv.skills.split(',')[slot];
       const far = SkillKinds[id] === 'shot';
       await phone.send(`fxhold off; speed 1; teach 2; heal; mana 100; clear; spawn slime ${far ? 3.5 : 1.6} 0 5000; face 1 0`);
@@ -7645,9 +7646,7 @@ async function classfx(browser) {
           await game.send('mechanic 99');
           await game.until(s => s.mechanicClient === s.mechanicValue, 2000);
         };
-        // The class's active skills by their place in the sheet, eight slots at a time; a place it has not (a passive is
-        // in none, a druid's form skills have their own slots) leaves the usual kit, all of it seen by then.
-        for (const order of ['0,1,2,3,4,5,6,7', '8,9,0,1,2,3,4,5', '10,0,1,2,3,4,5,6']) {
+        for (const order of EverySkill) {
           await game.send(`classes ${cls} ${order}; teach 5; heal; mana 1000; ${slimes}; face 1 0`);
           await game.wait(700);
           const slots = (await game.inventory()).skills.split(',');
@@ -7663,7 +7662,9 @@ async function classfx(browser) {
             await game.send(`feel skillfx ${how}; teach 5; heal; mana 1000; ${slimes}; face 1 0`);
             await game.wait(900);
             await game.send('fxmeter on');
-            for (const [, slot] of fresh) {
+            for (const [id, slot] of fresh) {
+              // A form puts its own skills in the slots: the rest of the row would not go off.
+              if (/_form$/.test(id)) continue;
               await souls();
               await game.send(`mana 1000; skill ${slot}`);
               await game.wait(220);
