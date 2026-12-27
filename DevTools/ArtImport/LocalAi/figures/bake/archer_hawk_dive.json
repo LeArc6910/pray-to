@@ -1,0 +1,9 @@
+{
+  "from": ["archer_hawk_dive", 1203],
+  "size": 112,
+  "room": [272, 76, 872, 712],
+  "colours": 24,
+  "parts": [
+    {"name": "hawk", "pivot": [572, 520]}
+  ]
+}

@@ -37,10 +37,7 @@ namespace Game.Client
             for (int i = 0; i < count; i++)
             {
                 float at = from + seconds * (i + 0.7f * PixelNoise.Value(i, seed, 77)) / count, hz = 430 + 520 * PixelNoise.Value(i, seed, 78);
-                float loud = volume * (0.5f + 0.5f * PixelNoise.Value(i, seed, 79));
-                parts.Add(Tone(Wave.Square, at, 0.05f, hz, hz * 0.9f, loud * 0.35f, decay: 6));
-                parts.Add(Tone(Wave.Triangle, at, 0.13f, hz * 2.41f, hz * 2.38f, loud * 0.5f, decay: 5));
-                parts.Add(Noise(at, 0.03f, loud * 0.6f, 0.6f, decay: 7, seed: seed + i));
+                Clink(parts, at, hz, volume * (0.5f + 0.5f * PixelNoise.Value(i, seed, 79)), seed + i);
             }
         }
 

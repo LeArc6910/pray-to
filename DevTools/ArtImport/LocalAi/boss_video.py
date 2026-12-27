@@ -14,18 +14,24 @@
 #   $PY boss_video.py state <boss|all>                    where everything stands, and results.json written again
 # COMFY is the address as for comfy.py. FAKE=1 bends the concept picture instead of filming, to try the tool without a model.
 # Beside each boss's motions.json:
-#   prompts/<motion>.txt            line 1 the first half of the motion, line 2 the second (a try may film them apart)
+#   prompts/<motion>.txt            line 1 the first half of the motion, line 2 the second (a try may film them apart); for a
+#                                   "long" motion a line for each clip of the chain
 #   source/                         the concept pictures (not committed: concepts do not go to main)
 #   tries/<motion>/<no>/            the try: prompt, stills, clips, sheet.png, side.gif, slow.gif, check.json (not committed)
 #   pick/<motion>/                  the best so far: <Way>/<clip>_<nnn>.png on the game's own canvas for PatternStage --frames,
-#                                   sheet.png, check.json, prompt.txt (committed; the GIFs stay in tries/: LFS has a limit)
+#                                   sheet.png, check.json, prompt.txt (committed; the GIFs stay in tries/: LFS has a limit),
+#                                   whole/ the same pictures uncut, when the game's page cuts something off (LiveFrames.cs)
 #   results.json                    every motion's state, tries and what was wrong (committed)
 # In motions.json, lengths are game pixels: page is the game's canvas, canvas the clip's, and for each angle scale is game
 # pixels to a pixel of the concept, place where the body's middle and feet (or middle, afloat) go on the clip, at the same on
-# the page.
+# the page. How a clip lies on the scene is boss_lay.py's: "strike", "beats" (one clip laid more than once, or the clips of a
+# chain each in its own stretch), "rest" (it breathes on afterwards instead of standing still), "under" (gone into the water).
+# "size" and "room" of a motion are its own bounds for the check, where the body has to open or bend further than most.
 import glob, hashlib, json, os, shutil, subprocess, sys, time
 import numpy as np
 from PIL import Image
+
+import boss_lay
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -52,6 +58,10 @@ WAYS = {
     # Filmed from the concept picture down to the low pose, and shown backwards.
     "reverse": [("free", None, 11), ("free", None, 12), ("free", None, 13), ("free", "long", 11), ("free", "long", 12),
                 ("chain", None, 11), ("chain", None, 12), ("free", "short", 14), ("free", None, 15), ("free", None, 16)],
+    # A chain of as many clips as the prompt has lines ("parts" their frames), each from where the last one ended. The last one
+    # and those in "home" end on the concept picture, so that the body does not drift into another over a long motion.
+    "long": [("parts", None, 11), ("parts", None, 12), ("parts", None, 13), ("parts", "long", 11), ("parts", "long", 12),
+             ("parts", "short", 14), ("parts", None, 15), ("parts", None, 16), ("parts", "long", 17), ("parts", None, 18)],
 }
 
 
@@ -167,6 +177,31 @@ def palette(picture):
     return np.round(np.array(colours))
 
 
+def pixels(path, cell, colours, spec):
+    """A clip's frame in game pixels. "kin" in motions.json: colours a small part takes while it moves ("of": a yellow eye gone
+    dull or pale) and the one of the picture's own they stand for ("as"), where the nearest one would be another (grey, a
+    tooth's white). With "near" only within so many pixels of that colour; elsewhere "else", or
+    the nearest as ever."""
+    import wan_frames
+    from scipy import ndimage
+    plain, kin = wan_frames.convert(path, cell, colours), spec.get("kin", [])
+    if not kin:
+        return plain
+    out = wan_frames.convert(path, cell, np.vstack([colours] + [np.array(k["of"], float) for k in kin]))
+    found = [np.any([(out == (*c, 255)).all(-1) for c in k["of"]], axis=0) for k in kin]
+    for k, at in zip(kin, found):
+        out[at] = plain[at]
+        if "else" in k:
+            out[at] = (*k["else"], 255)
+        if "near" not in k:
+            out[at] = (*k["as"], 255)
+    for k, at in zip(kin, found):
+        if "near" in k:
+            own = (out == (*k["as"], 255)).all(-1)
+            out[at & ndimage.binary_dilation(own, np.ones((3, 3)), k["near"])] = (*k["as"], 255)
+    return out
+
+
 # ---- making a clip
 
 def still(picture, key, path):
@@ -206,14 +241,21 @@ def fake(clip, first, last, frames, seed):
         Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).save(os.path.join(clip, f"{i:03d}.png"), compress_level=1)
 
 
+def parts_of(motion, length):
+    """The frames of each clip of a "long" motion."""
+    return [max(17, n + {None: 0, "long": 8, "short": -8}[length]) for n in motion["parts"]]
+
+
 def length_of(motion, length):
+    if motion["way"] == "long":
+        parts = parts_of(motion, length)
+        return sum(parts) - len(parts) + 1
     n = motion["frames"]
     return n if length is None else n + 16 if length == "long" else max(17, n - 16)
 
 
 def one(boss, spec, motion, number, how, length, seed, cell):
     """One try, from the stills to the check."""
-    import wan_frames
     here = os.path.join(folder(boss), "tries", motion["id"], str(number))
     shutil.rmtree(here, ignore_errors=True)
     os.makedirs(here)
@@ -221,26 +263,35 @@ def one(boss, spec, motion, number, how, length, seed, cell):
     picture = posed(boss, spec, motion["angle"], cell)
     first = still(picture, key, os.path.join(here, "first.png"))
     colours = palette(picture)
-    original = wan_frames.convert(first, cell, colours)     # The concept picture itself in game pixels: what the check holds to.
+    original = pixels(first, cell, colours, spec)     # The concept picture itself in game pixels: what the check holds to.
     with open(os.path.join(folder(boss), "prompts", motion["id"] + ".txt"), encoding="utf-8") as f:
         lines = [l.strip() for l in f if l.strip()]
     said = lambda text: " ".join((motion.get("look", spec["look"]), motion.get("view", spec["view"]), text, motion.get("keep", spec["keep"]),
                                   f"Static locked camera, the {spec['name']} stays in the middle, plain flat solid {spec['key']} background, "
                                   "no shadow, no ground, no dust, no smoke, no trail, no glow, no effects."))
-    frames, returns = length_of(motion, length), motion["way"] in ("back", "round")
+    frames, returns = length_of(motion, length), motion["way"] in ("back", "round", "long")
     began = time.time()
     if how == "chain":
         half = frames // 2 // 4 * 4 + 1
         prompts = [said(lines[0]), said(lines[-1])]
         files = film(os.path.join(here, "a"), first, None, prompts[0], half, seed, size)
         files += film(os.path.join(here, "b"), files[-1], first if returns else None, prompts[1], half, seed, size)[1:]
+    elif how == "parts":
+        parts, prompts, files, cuts = parts_of(motion, length), [said(l) for l in lines], [], [0]
+        if len(parts) != len(lines):
+            sys.exit(f"{motion['id']}: 글 {len(lines)}줄, parts {len(parts)}개. 같아야 한다")
+        for k, (prompt, n) in enumerate(zip(prompts, parts)):
+            home = k == len(parts) - 1 or k in motion.get("home", [])
+            files += film(os.path.join(here, "abcdefgh"[k]), files[-1] if files else first, first if home else None, prompt, n, seed, size)[k > 0:]
+            cuts.append(len(files) - 1)
+        motion = {**motion, "cuts": cuts}
     else:
         prompts = [said(" ".join(lines))]
         files = film(os.path.join(here, "a"), first, first if how == "back" else None, prompts[0], frames, seed, size)
     took = time.time() - began
     with open(os.path.join(here, "prompt.txt"), "w", encoding="utf-8", newline="\n") as f:
         f.write("\n\n".join(prompts) + "\n")
-    clip = [wan_frames.convert(f, cell, colours) for f in files]
+    clip = [pixels(f, cell, colours, spec) for f in files]
     found = measure(spec, motion, clip, original, how != "free" and returns)
     if motion["way"] == "reverse":
         clip = clip[::-1]
@@ -269,38 +320,26 @@ def like(a, b):
 
 
 def pace(motion, clip):
-    """The clip's frame for each picture of the stretch: the ends meet, the blow (the clip's quickest moment) lands when the
-    game's does, and between them the clip runs at its own even pace."""
-    span, n = motion["to"] - motion["from"], len(clip)
-    pins = {0: 0, span: n - 1}
-    if "strike" in motion:
-        quick = np.convolve([1 - like(a, b) for a, b in zip(clip, clip[1:])], [1, 1, 1], "same")
-        low, high = n // 6, n * 9 // 10
-        pins[motion["strike"] - motion["from"]] = low + int(np.argmax(quick[low:high])) + 1
-    knots = sorted(pins)
-    return [round(np.interp(i, knots, [pins[k] for k in knots])) for i in range(span + 1)]
+    """The clip's frame for each picture of the stretch (boss_lay.py). The blow is the clip's quickest moment."""
+    return boss_lay.pace(motion, len(clip), np.convolve([1 - like(a, b) for a, b in zip(clip, clip[1:])], [1, 1, 1], "same"))
 
 
 def finish(spec, motion, here, made, original):
     """<Way>/<clip>_<nnn>.png on the game's canvas, and the pictures to look at."""
-    out = os.path.join(here, FACES[motion["angle"]])
-    os.makedirs(out)
-    want = spec["angles"][motion["angle"]]
-    x, y = (at - place for at, place in zip(want["at"], want["place"]))
-    (w, h), (wide, high) = spec["canvas"], spec["page"]
+    way = FACES[motion["angle"]]
+    want, (w, h) = spec["angles"][motion["angle"]], spec["canvas"]
+    seen = boss_lay.seen(motion, made, want["place"][1])
+    boss_lay.lay(spec, motion, seen, here, way, os.path.join(folder(spec["boss"]), "pick", "idle"))
+    if motion["way"] != "round":
+        made = list(seen.values())
     turn = made[:-1] if motion["way"] == "round" else made
-    for n in range(motion["from"], motion.get("until", motion["to"]) + 1):
-        page = np.zeros((high, wide, 4), np.uint8)
-        left, top, right, foot = max(0, -x), max(0, -y), min(w, wide - x), min(h, high - y)
-        page[y + top:y + foot, x + left:x + right] = turn[(n - motion["from"]) % len(turn)][top:foot, left:right]
-        Image.fromarray(page).save(os.path.join(out, f"{motion['clip']}_{n:03d}.png"), optimize=True)
 
     def flat(a, back):
         im, page = Image.fromarray(a), Image.new("RGB", (a.shape[1], a.shape[0]), back)
         page.paste(im, (0, 0), im)
         return page
     # The concept picture first, on a lighter ground, then the motion.
-    cells = [flat(original, (96, 100, 112))] + [flat(a, (52, 56, 66)) for a in made[::-(-len(made) // 23)]]
+    cells = [flat(original, (96, 100, 112))] + [flat(a, (52, 56, 66)) for a in made[::-(-len(made) // (23 if len(made) <= 70 else 47))]]
     sheet = Image.new("RGB", (6 * (w + 4), -(-len(cells) // 6) * (h + 4)))
     for i, im in enumerate(cells):
         sheet.paste(im, (i % 6 * (w + 4), i // 6 * (h + 4)))
@@ -360,7 +399,7 @@ def measure(spec, motion, clip, original, returns):
     around = motion["way"] == "round"
     size = lambda a: int((a[..., 3] > 0).sum())
     own, new = size(original), [size(a) for a in clip]
-    low, high = (own * 0.8, own * 1.2) if around else (own * 0.55, own * 1.45)
+    low, high = (own * v for v in motion.get("size", (0.8, 1.2) if around else (0.55, 1.45)))
     put("몸 크기", f"{min(new)}~{max(new)}", f"{low:.0f}~{high:.0f}점, 원본 {own}", max(max(new) / high - 1, 1 - min(new) / low))
 
     begin = like(clip[0], original)
@@ -389,7 +428,7 @@ def measure(spec, motion, clip, original, returns):
         seam = 1 - like(clip[-2], clip[0])
         put("되풀이 이음매", round(seam, 2), "0.2 이하", seam / 0.2 - 1)
 
-    centre, room = middle(original), 14 if around else 55
+    centre, room = middle(original), motion.get("room", 14 if around else 55)
     drift = max(max(abs(x - centre[0]), abs(y - centre[1])) for x, y in map(middle, clip))
     put("몸 가운데가 원본에서 벗어난 거리", round(drift, 1), f"{room}점 이하", drift / room - 1)
     if motion.get("ground", spec["ground"]):
@@ -430,12 +469,13 @@ def publish(boss, motion):
     there = os.path.join(folder(boss), "pick", motion["id"])
     for t in tries[:-1]:        # A clip's own frames are some 50 MB a try: only the best one's and the last one's stay.
         if t is not best:
-            for part in ("a", "b"):
+            for part in "abcdefgh":
                 shutil.rmtree(os.path.join(os.path.dirname(here), str(t["try"]), part), ignore_errors=True)
     if os.path.isdir(here):
         shutil.rmtree(there, ignore_errors=True)
-        way = FACES[motion["angle"]]
-        shutil.copytree(os.path.join(here, way), os.path.join(there, way))
+        for part in (FACES[motion["angle"]], "whole"):
+            if os.path.isdir(os.path.join(here, part)):
+                shutil.copytree(os.path.join(here, part), os.path.join(there, part))
         for name in ("sheet.png", "check.json", "prompt.txt"):
             shutil.copy(os.path.join(here, name), there)
 

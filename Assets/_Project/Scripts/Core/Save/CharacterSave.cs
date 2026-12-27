@@ -42,7 +42,9 @@ namespace Game.Core
         // knows it whole for a boss whose step was already given (World.RestoreClues).
         // 29: of those only what was heard and the time in the arena (hint_rules.csv looks at nothing else).
         // 30: what it has asked the people of the story (Player.Asked, asks.csv), by id, last; none for a save from before.
-        public const int FormatVersion = 30;
+        // 31: where it is in each side quest (Player.Quests, quests.csv), by id, last; none for a save from before.
+        public const int FormatVersion = 31;
+        public const int QuestVersion = 31;
         public const int AskedVersion = 30;
         public const int ClueTimeVersion = 29;
         public const int ClueVersion = 28;
@@ -149,6 +151,8 @@ namespace Game.Core
         public IReadOnlyList<(string Boss, BossClue Clue)> Clues { get; private set; }
         // What it has asked the people of the story (Player.Asked), by the question's id; none before format 30.
         public IReadOnlyList<string> Asked { get; private set; }
+        // Where it is in each side quest begun (Player.Quests), by the quest's id; none before format 31.
+        public IReadOnlyList<(string Quest, QuestState State)> Quests { get; private set; }
         // Where each side story stands (Player.SideSteps and SideTaken): its chain id, the step index and whether taken.
         public IReadOnlyList<(string Chain, int Step, bool Taken)> SideStories { get; }
         // How it looks; CharacterLook.Default for a save from before format 20.
@@ -195,7 +199,8 @@ namespace Game.Core
             CharacterLook? look = null, double playedSeconds = 0, long createdAt = 0, long lastPlayedAt = 0, int visited = 0,
             string gatePassed = null, int sealedExperience = 0, IEnumerable<string> autoSkills = null,
             IReadOnlyList<(IReadOnlyList<string> Slots, IReadOnlyList<string> Auto)> skillSets = null, int endingsSeen = 0,
-            IReadOnlyList<(string Boss, BossClue Clue)> clues = null, IEnumerable<string> asked = null)
+            IReadOnlyList<(string Boss, BossClue Clue)> clues = null, IEnumerable<string> asked = null,
+            IReadOnlyList<(string Quest, QuestState State)> quests = null)
         {
             using var stream = new MemoryStream();
             using (var w = new BinaryWriter(stream, Encoding.UTF8, leaveOpen: true))
@@ -331,6 +336,7 @@ namespace Game.Core
                 var questions = (asked ?? Enumerable.Empty<string>()).Take(ushort.MaxValue).ToList();
                 w.Write((ushort)questions.Count);
                 foreach (string id in questions) w.Write(id);
+                QuestState.Write(w, quests ?? Array.Empty<(string, QuestState)>());
             }
             return stream.ToArray();
         }
@@ -542,6 +548,7 @@ namespace Game.Core
                 var clues = version >= ClueVersion ? BossClue.Read(r, counted: version < ClueTimeVersion) : new List<(string, BossClue)>();
                 var asked = new List<string>();
                 for (int count = version >= AskedVersion ? r.ReadUInt16() : 0; count > 0; count--) asked.Add(r.ReadString());
+                var quests = version >= QuestVersion ? QuestState.Read(r) : new List<(string, QuestState)>();
                 bool reshaped = version < OverhaulVersion && ReshapeForOverhaul(kit, ranks, order, passives, warnings);
                 return new CharacterSave(equipment, bag, experience, warnings, claimed, passives, friendships, life, ranks, stories, supports, records, achievements, pet,
                     grown, names, kit, order, journeyStep, journeyTaken, waypoints, answers, sides)
@@ -560,6 +567,7 @@ namespace Game.Core
                     EndingsSeen = endingsSeen,
                     Clues = clues,
                     Asked = asked,
+                    Quests = quests,
                 };
             }
             catch (Exception e) when (e is EndOfStreamException || e is IOException || e is ArgumentException)

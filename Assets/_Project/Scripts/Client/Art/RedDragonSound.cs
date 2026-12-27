@@ -181,10 +181,10 @@ namespace Game.Client
         public static float[] DragonChain()
         {
             var parts = new List<Part>();
-            for (int k = 0; k < 6; k++) Bell(parts, 0.028f * k, 0.22f, 740 * MathF.Pow(1.122f, k % 4), 0.26f - 0.02f * k);
+            for (int k = 0; k < 6; k++) Clink(parts, 0.028f * k, 520 * MathF.Pow(1.122f, k % 4), 0.55f - 0.04f * k, 1462 + k);
+            Clash(parts, 0.17f, 0.4f, 1469, ring: 0.6f, pitch: 0.7f);
             parts.Add(Noise(0.15f, 0.14f, 0.5f, 0.8f, attack: 0.002f, decay: 6, seed: 1461));
             parts.Add(Tone(Wave.Sine, 0.15f, 0.4f, 110, 48, 0.7f, attack: 0.002f, decay: 5));
-            RedStar(parts, 0.1f, 0.5f, 1480, 0.09f);
             return Mix(parts, 0.85f);
         }
 
@@ -195,7 +195,7 @@ namespace Game.Client
             parts.Add(Tone(Wave.Sine, 0, 0.34f, 86, 36, 1, attack: 0.004f, decay: 5));
             parts.Add(Tone(Wave.Sine, 0.17f, 0.5f, 68, 30, 0.85f, attack: 0.004f, decay: 4.4f));
             parts.Add(Noise(0.16f, 0.4f, 0.24f, 0.2f, attack: 0.01f, decay: 4, seed: 1471));
-            RedStar(parts, 0.14f, 0.6f, 1318, 0.1f);
+            parts.Add(Swish(0.14f, 0.46f, 0.3f, 500, 1500, 260, 1473, q: 1.6f, crest: 0.25f));
             return Mix(parts, 0.95f);
         }
 
@@ -235,12 +235,16 @@ namespace Game.Client
 
         // ---- 떨어지는 별비, 붉은 초신성 ----
 
-        // It calls up, and something answers a long way off, coming nearer.
+        // It calls up, and something answers a long way off, coming nearer: the air of it, falling, again and again.
         public static float[] DragonRainCharge()
         {
             var parts = new List<Part>();
             Growl(parts, 0, 1.3f, 110, 262, 0.62f, 1511);
-            for (int k = 0; k < 7; k++) RedStar(parts, 0.5f + 0.16f * k, 0.7f, 1760 - 120 * k, 0.05f + 0.015f * k);
+            for (int k = 0; k < 7; k++)
+            {
+                parts.Add(Swish(0.5f + 0.16f * k, 0.5f, 0.2f + 0.06f * k, 3000, 2600 - 180 * k, 500 - 30 * k, 1515 + k, q: 3, crest: 0.4f));
+                parts.Add(Tone(Wave.Sine, 0.5f + 0.16f * k, 0.4f, 392 - 24 * k, 196 - 12 * k, 0.07f + 0.015f * k, attack: 0.15f, decay: 2));
+            }
             parts.Add(Noise(0.7f, 1.3f, 0.5f, 0.3f, attack: 1.0f, decay: 1, seed: 1513));
             return Mix(parts, 0.95f);
         }

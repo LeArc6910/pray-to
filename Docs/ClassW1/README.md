@@ -23,7 +23,7 @@
 - 이어서: 나머지 넷(기사·버서커·레인저·프리스트, 도발 든 것은 R4 뒤)
 - 전격술사 끝(2026-12-02): `storm_caller` 이름만 바꿈, 전하 5·감전·마비·차례 튀기, 스킬 11·갈림길 모두·필살기 둘, 보스 공격 늦춤은 R4와 함께(`electromancer.md` 구현 상태)
 - 소환사 끝(2026-12-02): 갈래 셋·공명, 스킬과 필살기, 소환수 독자 행동(스스로 적을 찾아 치고, 주인에게서 멀어지면 따라옴. 다른 직업의 소환도 같음, `World.Summoning.cs`). `summoner.md` 구현 상태
-- 그림·소리 채움(2026-12-02): 화염·빙결·전격 스킬 아이콘, 스킬 효과 31개(`SkillFx.Kits.cs`), 재료 아이콘 셋(혜성 핵·성운 비단·가라앉은 왕관), 스킬 소리 31개와 소환사 겹친 소리 7개(`SoundArtKits.cs`). CI 그림 단계는 아이콘·효과·쌍둥이·소리 검사를 차례로 막고 있었다
+- 그림·소리 채움(2026-12-02): 화염·빙결·전격 스킬 아이콘, 스킬 효과 31개(`SkillFx.New.<직업>.cs`), 재료 아이콘 셋(혜성 핵·성운 비단·가라앉은 왕관), 스킬 소리 31개와 소환사 겹친 소리 7개(`SoundArtKits.cs`). CI 그림 단계는 아이콘·효과·쌍둥이·소리 검사를 차례로 막고 있었다
 - **남은 것(다음 세션)**:
   - ~~환수왕 그림 크기를 키워야 한다(Fable)~~ 됨(2026-12-02, 제 줄 그림 18×19, 왕관·뿔·망토)
   - ~~소환사 스킬 7개는 그림·효과를 다른 스킬에서 빌려 쓴다(자기 그림 필요, Fable)~~ 됨(2026-12-02, 아이콘 일곱과 효과 일곱 `SkillFx.Summoner.cs`. 소리는 그대로)
@@ -36,7 +36,7 @@
   - 버서커 됨(2026-12-02, `World.Berserker.cs`, 문서 `berserker.md` 구현 상태). 스킬 시트에 생명력·분노 비용 열과 패시브 종류가 생겼다. ~~버서커 열셋의 아이콘·효과·소리(Fable)~~ 됨(2026-12-02, 아이콘 열셋·효과 `SkillFx.Berserker.cs`·소리 열셋·색 띠 `FxRamp.Blood`. 웹 점검 `berserker` 통과 12·실패 0(fc6a0de). ~~흐린 도약 강타 아이콘~~·~~사슬 줄을 맞은 적까지만~~·~~광폭화·학살 효과를 게임에서 틀기~~ 2026-12-02 됨. 소리 듣기는 사람 몫). 남은 것: 광전사의 피 키스톤을 분노 조건으로, 함성 겁먹음(R4 뒤)
   - 기사 됨(2026-12-02, `World.Knight.cs`, 문서 `knight.md` 구현 상태). id는 `warrior` 그대로, 결의 0~10(철벽 12), 스킬 11·갈림 모두·필살기 성벽·심판의 검, 키스톤 거인·불굴·철벽, 방패(무기 종류 `shield`, 구리·철 방패, 보조 칸이면 막기 180°·80%). 시험 `KnightTests`, Playtest `scene knight`, 웹 점검 `knightclass`(`knight`는 검은 기사 보스 구역). 옛 전사 스킬(칼날 폭풍·대지 가르기)은 지웠다
   - "R4 뒤 구현" 됨(2026-12-02, 아래 절). 남은 것:
-    - 그림·소리(Fable): ~~기사 스킬 일곱과 심판의 검의 아이콘·효과·소리, 구리·철 방패 아이콘~~ 됨(2026-12-02, 효과 `SkillFx.Knight.cs`, 조각 `FxShape.Shield`. 게임 안 화면 확인은 아직). 남은 그림 됨(2026-12-03, 규칙 0.141.0, 미리보기 `ArtPreview --only w1`): 손에 든 방패(`HeroArt.Shaped`의 `shield`, 주 무기 칸에 방패를 들었을 때), 날아가는 방패 원반(`ShotLook.Shield`, `ItemArt.ShieldShot`), 겁먹은 몹 머리 위 느낌표·땀방울과 느려진 보스 곁 얼음 모래시계(`EffectArt.FearMark`·`SlowMark`, `WorldView.ShowDaunt`), 얼음 거인 몸(`CreatureArt.IceGiant`, 생명력이 있는 냉기 소환수), 소환수 맞는 소리(`Sound.SummonHurt`), 보스 돌진에 얼음 깨지는 소리와 얼음 조각(`Sound.IceBreak`, `World.IceBreakImpact`). 빠진 것: 보조 칸에 둔 방패는 화면이 몰라 그리지 않는다(스냅숏에 보조 칸 무기가 없다), 얼음 깨짐은 웹 점검 장면이 없다(Playtest 상태 `iceBreaks`만), 소리는 사람 귀로 확인해야 한다
+    - 그림·소리(Fable): ~~기사 스킬 일곱과 심판의 검의 아이콘·효과·소리, 구리·철 방패 아이콘~~ 됨(2026-12-02, 효과 `SkillFx.New.Warrior.cs`, 조각 `FxShape.Shield`. 게임 안 화면 확인은 아직). 남은 그림 됨(2026-12-03, 규칙 0.141.0, 미리보기 `ArtPreview --only w1`): 손에 든 방패(`HeroArt.Shaped`의 `shield`, 주 무기 칸에 방패를 들었을 때), 날아가는 방패 원반(`ShotLook.Shield`, `ItemArt.ShieldShot`), 겁먹은 몹 머리 위 느낌표·땀방울과 느려진 보스 곁 얼음 모래시계(`EffectArt.FearMark`·`SlowMark`, `WorldView.ShowDaunt`), 얼음 거인 몸(`CreatureArt.IceGiant`, 생명력이 있는 냉기 소환수), 소환수 맞는 소리(`Sound.SummonHurt`), 보스 돌진에 얼음 깨지는 소리와 얼음 조각(`Sound.IceBreak`, `World.IceBreakImpact`). 빠진 것: 보조 칸에 둔 방패는 화면이 몰라 그리지 않는다(스냅숏에 보조 칸 무기가 없다), 얼음 깨짐은 웹 점검 장면이 없다(Playtest 상태 `iceBreaks`만), 소리는 사람 귀로 확인해야 한다
     - ~~웹 점검 `--only knightclass`·`--only bosscontrol`~~ 됨(2026-12-02, 둘 다 PC·휴대폰 통과: 기사 3918128, 보스 제어 cb87414)
     - 작은 기능(2026-12-02 넷째 세션): ~~소환수 생명 막대~~ 됨(통신 0.139.0, 소환수의 상태 바이트에 생명 몫 `World.MinionHealthByte`, 화면 `EntityView.MinionHealth`, 맞은 뒤에만 막대. 시험 `R4AfterTests.ASummonsHealthReachesALateJoiner`, 웹 점검 `bosscontrol`의 `minionHealthClient`). 나머지는 아래 줄
     - 웹 점검(2026-12-03, 06cd259): `--only knightclass,bosscontrol` PC·휴대폰 통과 40·실패 0(방패가 날아감, 마수 생명 막대, 겁먹은 슬라임 떪). 방패 던지기 사진은 방패가 이미 돌아온 뒤에 찍혀 원반은 안 보인다(맞은 숫자만)

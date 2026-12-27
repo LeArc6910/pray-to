@@ -66,6 +66,8 @@ namespace Game.Client
         Glare,
         // Broken by its own finisher: struck, onto its knees, and flat among its wings; its last frames loop, a breath.
         Broken,
+        // A blow felt while it hangs at rest: the wings start and are gathered again.
+        Start,
     }
 
     // The black-winged apostle (EB10, 2026-12-22), after the picture picked of the local image models'
@@ -173,7 +175,7 @@ namespace Game.Client
         }
 
         // A blow's frames come in stages, each frame shown for its stage's time.
-        enum Stage : byte { Swing, Strike, Through, Held, Recover, Slow, Long }
+        enum Stage : byte { Swing, Strike, Through, Held, Recover, Slow, Long, Settle, Fold, FoldLong }
 
         static float StageSeconds(Stage stage) => stage switch
         {
@@ -183,6 +185,10 @@ namespace Game.Client
             Stage.Held => 0.11f,
             Stage.Recover => 0.055f,
             Stage.Slow => 0.085f,
+            // What Fine cuts Through and Recover into.
+            Stage.Settle => 0.035f,
+            Stage.Fold => 0.055f / 1.5f,
+            Stage.FoldLong => 0.0385f,
             _ => 0.15f,
         };
 
@@ -207,118 +213,118 @@ namespace Game.Client
         // ---- The wind-ups' last poses, and the blows out of them. ----
 
         static readonly Pose FanSet = P(Back, lean: -3.5f, drop: 2.5f, twist: 30, r: (-5, 3.5f, 0), l: (5, -3, 0), hand: (-5, 6, -8), blade: (-0.5f, 0.4f, -0.75f), off: (9, -2, -4), flow: -1, glow: 0.3f, pulse: 0.35f);
-        static readonly (Pose[] Frames, Stage[] Stages) FanBlow = Expand(FanSet,
+        static readonly (Pose[] Frames, Stage[] Stages) FanBlow = Fine(Expand(FanSet,
             (Stage.Swing, 3, P(Ahead, lean: 5, drop: 3.5f, twist: -16, r: (-7, 3.5f, 0), l: (7, -3, 0), hand: (-4, 8, -7), blade: (-0.6f, 0.5f, -0.6f), off: (12, -3, 1), flow: 7, glow: 0.4f, pulse: 0.6f)),
             (Stage.Strike, 1, P(Ahead, lean: 6, drop: 4, twist: -20, r: (-7, 3.5f, 0), l: (7, -3, 0), hand: (-4, 8, -7), blade: (-0.6f, 0.5f, -0.6f), off: (13, -3, 1), flow: 9, pulse: 0.5f)),
             (Stage.Through, 2, P(Low, lean: 5, drop: 3.5f, twist: -16, r: (-7, 3.5f, 0), l: (7, -3, 0), hand: (-3, 7, -8), blade: (-0.5f, 0.4f, -0.7f), off: (11, -3, -3), flow: 5)),
             (Stage.Held, 2, P(Low, lean: 4, drop: 3.2f, twist: -14, r: (-7, 3.5f, 0), l: (7, -3, 0), hand: (-2, 6, -9), blade: (-0.4f, 0.4f, -0.8f), off: (9, -3, -6), flow: 2)),
-            (Stage.Recover, 6, Rest));
+            (Stage.Recover, 6, Rest)));
 
         static readonly Pose DashSet = P(Swept, lean: 6, drop: 7, twist: 36, r: (-9, 4, 0), l: (7, -3, 0), hand: (-5, 4, -4), blade: (1, -0.12f, 0.02f), off: (12, 2, -3), flow: 2, bow: 1, glow: 0.9f, pulse: 0.3f);
-        static readonly (Pose[] Frames, Stage[] Stages) DashBlow = Expand(DashSet,
+        static readonly (Pose[] Frames, Stage[] Stages) DashBlow = Fine(Expand(DashSet,
             (Stage.Swing, 2, P(Swept, lean: 11, drop: 7, twist: -34, r: (-13, 3, 2), l: (9, -3, 0), hand: (13, -4, -1), blade: (1, 0, 0), off: (-6, -7, -4), flow: 10, glow: 1, trail: 1)),
             (Stage.Strike, 3, P(Swept, lean: 12, drop: 7.5f, twist: -36, r: (-14, 3, 3), l: (8, -3, 0), hand: (14, -4, 0), blade: (1, 0, 0.01f), off: (-7, -7, -3), flow: 10, glow: 1, trail: 0.5f)),
             (Stage.Through, 2, P(Half, lean: 6, drop: 6, twist: -30, r: (-10, 4, 0), l: (9, -3, 0), hand: (12, -3, -4), blade: (0.97f, 0, -0.2f), off: (-3, -7, -7), flow: 5, glow: 0.4f)),
             (Stage.Held, 3, P(Half, lean: 4, drop: 5, twist: -24, r: (-8, 4, 0), l: (8, -3, 0), hand: (9, -1, -8), blade: (0.85f, 0, -0.5f), off: (0, -5, -10), flow: 1.5f)),
-            (Stage.Recover, 6, Rest));
+            (Stage.Recover, 6, Rest)));
 
         static readonly Pose SlashSet = P(Half, W(48, 52, 20, -96, -20), lean: -1, side: 1.5f, drop: 3, twist: 58, r: (-6, 4, 0), l: (6, -3, 0), hand: (0, 11, 1), blade: (-0.55f, 0.65f, 0.5f), off: (8, 4, -6), flow: -0.5f, glow: 0.5f);
-        static readonly (Pose[] Frames, Stage[] Stages) SlashBlow = Expand(SlashSet,
+        static readonly (Pose[] Frames, Stage[] Stages) SlashBlow = Fine(Expand(SlashSet,
             (Stage.Swing, 3, P(Back, Wide, lean: 5, drop: 4, twist: -44, r: (-7, 4, 0), l: (9, -3, 0), hand: (11, -6, -6), blade: (0.35f, -0.92f, -0.1f), off: (-4, -8, -6), flow: 6, glow: 1, trail: 1)),
             (Stage.Strike, 1, P(Back, Wide, lean: 5, drop: 4.3f, twist: -56, r: (-7, 4, 0), l: (9, -3, 0), hand: (8, -9, -7), blade: (-0.1f, -0.98f, -0.15f), off: (-5, -8, -6), flow: 7, glow: 0.9f, trail: 0.7f)),
             (Stage.Through, 2, P(Half, lean: 4, drop: 4, twist: -54, r: (-7, 4, 0), l: (9, -3, 0), hand: (6, -9, -7), blade: (-0.3f, -0.9f, -0.2f), off: (-4, -7, -7), flow: 3, glow: 0.4f)),
-            (Stage.Recover, 6, Rest));
+            (Stage.Recover, 6, Rest)));
         static readonly Pose SlashBackSet = P(W(48, 52, 20, -96, -20), Half, lean: 1, side: -1.5f, drop: 3.6f, twist: -62, r: (-7, 4, 0), l: (9, -3, 0), hand: (5, -10, -1), blade: (-0.5f, -0.6f, 0.6f), off: (-3, -7, -7), flow: 0.5f, glow: 0.5f);
-        static readonly (Pose[] Frames, Stage[] Stages) SlashBackBlow = Expand(SlashBackSet,
+        static readonly (Pose[] Frames, Stage[] Stages) SlashBackBlow = Fine(Expand(SlashBackSet,
             (Stage.Swing, 3, P(Wide, Back, lean: 6, drop: 4.4f, twist: 24, r: (8, 4, 0), l: (-5, -3, 0), hand: (12, 6, -4), blade: (0.6f, 0.8f, 0), off: (2, -8, -6), flow: 6, glow: 1, trail: 1)),
             (Stage.Strike, 1, P(Wide, Back, lean: 6, drop: 4.6f, twist: 40, r: (9, 4, 0), l: (-5, -3, 0), hand: (8, 11, -4), blade: (0, 1, 0.05f), off: (2, -8, -6), flow: 7, glow: 0.9f, trail: 0.7f)),
             (Stage.Through, 2, P(Half, lean: 5, drop: 4.2f, twist: 40, r: (9, 4, 0), l: (-5, -3, 0), hand: (6, 11, -5), blade: (-0.25f, 0.95f, 0), off: (2, -7, -8), flow: 3, glow: 0.4f)),
-            (Stage.Recover, 6, Rest));
+            (Stage.Recover, 6, Rest)));
         static readonly Pose SlashDownSet = P(High, lean: -2.5f, rise: 2, drop: 0, twist: 4, r: (-3, 3, -1), l: (4, -3, 0), hand: (1, -5, 13), blade: (-0.5f, 0, 0.87f), both: 1, flow: -1, glow: 0.8f, pulse: 0.3f);
-        static readonly (Pose[] Frames, Stage[] Stages) SlashDownBlow = Expand(SlashDownSet,
+        static readonly (Pose[] Frames, Stage[] Stages) SlashDownBlow = Fine(Expand(SlashDownSet,
             (Stage.Swing, 3, P(Low, lean: 7, drop: 5.5f, twist: -4, r: (-8, 4, 0), l: (9, -3, 0), hand: (13, -5, -5), blade: (0.92f, 0, -0.35f), both: 1, flow: 5, glow: 1, trail: 1)),
             (Stage.Strike, 1, P(Low, lean: 8, drop: 6.5f, twist: -4, r: (-8, 4, 0), l: (9, -3, 0), hand: (11, -5, -9), blade: (0.85f, 0, -0.53f), both: 1, flow: 8, glow: 0.9f, trail: 0.8f)),
             (Stage.Held, 5, P(Low, lean: 7, drop: 6.2f, twist: -4, r: (-8, 4, 0), l: (9, -3, 0), hand: (11, -5, -9), blade: (0.85f, 0, -0.53f), both: 1, flow: 1.5f, bow: 1)),
-            (Stage.Recover, 7, Rest));
+            (Stage.Recover, 7, Rest)));
 
         static readonly Pose RingSet = P(Wrapped, lean: 2, drop: 4.5f, twist: 0, r: (-1, 3, 0), l: (2, -3, 0), hand: (6, -4, -8), blade: (0.1f, -0.1f, 1), off: (6, 4, -7), flow: 0.3f, bow: 3, glow: 0.3f, shake: 0.4f, pulse: 0.5f);
         static readonly Pose RingOpen = P(Wide, lean: -2.5f, rise: 2, drop: 0, twist: 0, r: (-2, 4, 0), l: (2, -4, 0), hand: (1, 13, -2), blade: (0.15f, 0.85f, -0.4f), off: (1, -13, -2), flow: 1, bow: -1, glow: 0.8f, pulse: 1);
-        static readonly (Pose[] Frames, Stage[] Stages) RingBlow = Expand(RingSet,
+        static readonly (Pose[] Frames, Stage[] Stages) RingBlow = Fine(Expand(RingSet,
             (Stage.Swing, 3, RingOpen), (Stage.Strike, 1, RingOpen),
             (Stage.Held, 4, P(W(14, 28, 10, -92, 4), lean: -1.5f, rise: 1, drop: 0.6f, twist: 0, r: (-2, 4, 0), l: (2, -4, 0), hand: (1, 11, -6), blade: (0.15f, 0.7f, -0.6f), off: (1, -11, -6), flow: 0.6f)),
-            (Stage.Recover, 6, Rest));
+            (Stage.Recover, 6, Rest)));
 
         static readonly Pose LeapSet = P(High, lean: 4, drop: 9, twist: 4, r: (-4, 4, 0), l: (5, -4, 0), hand: (-6, 7, -7), blade: (-0.7f, 0.3f, -0.5f), off: (5, -5, -8), flow: -0.5f, bow: 0.5f, pulse: 0.4f);
         static readonly Pose Down = P(Low, lean: 6, drop: 11, twist: -8, r: (6, 4.5f, 0), l: (-7, -4, 1), knee: 1, hand: (5, 8, -4), blade: (0.4f, 0.75f, -0.35f), off: (5, -4, -12), flow: 2, bow: 1.5f, glow: 0.5f);
-        static readonly (Pose[] Frames, Stage[] Stages) LandBlow = Expand(P(High, lean: 2, rise: 3, drop: 0, r: (-1, 3, 3), l: (1, -3, 2), hand: (2, 9, 4), blade: (0.2f, 0.6f, 0.7f), off: (3, -9, 2), flow: -2, glow: 0.6f),
+        static readonly (Pose[] Frames, Stage[] Stages) LandBlow = Fine(Expand(P(High, lean: 2, rise: 3, drop: 0, r: (-1, 3, 3), l: (1, -3, 2), hand: (2, 9, 4), blade: (0.2f, 0.6f, 0.7f), off: (3, -9, 2), flow: -2, glow: 0.6f),
             (Stage.Swing, 2, Down), (Stage.Strike, 1, Down), (Stage.Through, 2, Down),
             (Stage.Held, 4, P(Half, lean: 5, drop: 10.4f, twist: -8, r: (6, 4.5f, 0), l: (-7, -4, 1), knee: 1, hand: (5, 7, -7), blade: (0.4f, 0.6f, -0.5f), off: (5, -4, -12), flow: 0.8f, bow: 1.5f)),
-            (Stage.Recover, 8, Rest));
+            (Stage.Recover, 8, Rest)));
 
         static readonly Pose Guarded = P(Wrapped, lean: 1, drop: 3.2f, twist: 0, r: (-4, 4, 0), l: (4, -3, 0), hand: (4, -2, -8), blade: (0.15f, -0.3f, 0.95f), off: (6, 3, -7), flow: 0.4f, bow: 1.5f);
-        static readonly (Pose[] Frames, Stage[] Stages) ParryBlow = Expand(Guarded,
+        static readonly (Pose[] Frames, Stage[] Stages) ParryBlow = Fine(Expand(Guarded,
             (Stage.Swing, 2, P(W(-14, 34, 30, -84, 26, curl: 20), lean: 3, drop: 3, twist: 0, r: (-5, 4, 0), l: (5, -3, 0), hand: (8, 9, 0), blade: (0.5f, 0.8f, 0.3f), off: (8, -10, 0), flow: 4, eye: 1, halo: 1, glow: 1, pulse: 1, trail: 0.5f)),
             (Stage.Strike, 2, P(Wide, lean: 3, drop: 3, twist: 0, r: (-5, 4, 0), l: (5, -3, 0), hand: (6, 11, -1), blade: (0.3f, 0.95f, 0.2f), off: (6, -12, -1), flow: 5, eye: 1, halo: 1, glow: 1, pulse: 0.9f)),
             (Stage.Through, 3, P(Wide, lean: 2, drop: 2.6f, twist: 0, r: (-5, 4, 0), l: (5, -3, 0), hand: (5, 10, -4), blade: (0.3f, 0.8f, -0.3f), off: (5, -10, -5), flow: 2, eye: 0.6f)),
-            (Stage.Recover, 6, Rest));
+            (Stage.Recover, 6, Rest)));
 
         static readonly Pose RainSet = P(High, lean: -2.5f, rise: 2.5f, drop: 0, twist: -14, r: (-1, 3, 0), l: (2, -3, 0), hand: (0, 9, -9), blade: (0, 0.55f, -0.8f), off: (3, -1, 14.5f), flow: -0.6f, bow: -2, halo: 0.8f, pulse: 0.5f);
-        static readonly (Pose[] Frames, Stage[] Stages) RainBlow = Expand(RainSet,
+        static readonly (Pose[] Frames, Stage[] Stages) RainBlow = Fine(Expand(RainSet,
             (Stage.Swing, 3, P(Low, lean: 5, drop: 4, twist: -26, r: (-5, 3.5f, 0), l: (6, -3, 0), hand: (-3, 9, -7), blade: (-0.4f, 0.6f, -0.6f), off: (12, -3, -6), flow: 5, halo: 1, pulse: 0.8f)),
             (Stage.Strike, 1, P(Low, lean: 6, drop: 4.4f, twist: -28, r: (-5, 3.5f, 0), l: (6, -3, 0), hand: (-3, 9, -7), blade: (-0.4f, 0.6f, -0.6f), off: (11, -3, -9), flow: 7, halo: 1, pulse: 0.5f)),
             (Stage.Held, 3, P(Low, lean: 5, drop: 4, twist: -24, r: (-5, 3.5f, 0), l: (6, -3, 0), hand: (-2, 8, -8), blade: (-0.3f, 0.5f, -0.75f), off: (10, -3, -9), flow: 1.6f)),
-            (Stage.Recover, 6, Rest));
+            (Stage.Recover, 6, Rest)));
 
         static readonly Pose GlideSet = P(W(40, 52, 48, -60, 40, flat: 0.35f), lean: 5, rise: 5, drop: 0, twist: 20, r: (-6, 2, 0), l: (-2, -2, 1), hand: (-3, 6, -6), blade: (0.9f, 0.2f, -0.2f), off: (9, -2, -5), flow: 3, glow: 0.7f, pulse: 0.4f);
-        static readonly (Pose[] Frames, Stage[] Stages) GlideBlow = Expand(GlideSet,
+        static readonly (Pose[] Frames, Stage[] Stages) GlideBlow = Fine(Expand(GlideSet,
             (Stage.Swing, 2, P(Flying, lean: 14, rise: 6, drop: 3, twist: -20, r: (-19, 2, 9), l: (-17, -2, 7), hand: (13, -3, 2), blade: (1, 0, 0), off: (6, -6, -8), flow: 10, glow: 1, trail: 0.8f)),
             (Stage.Strike, 3, P(W(22, 24, 14, -62, 6, flat: 0.92f), lean: 14.5f, rise: 6, drop: 3, twist: -22, r: (-20, 2, 10), l: (-18, -2, 8), hand: (14, -3, 3), blade: (1, 0, 0), off: (5, -6, -8), flow: 10, glow: 1, trail: 0.4f)),
             (Stage.Through, 4, P(Wide, lean: 0, rise: 3, drop: 2, twist: -14, r: (-3, 3, 1), l: (5, -3, 0), hand: (9, 4, -6), blade: (0.8f, 0.3f, -0.4f), off: (5, -7, -5), flow: -3, glow: 0.3f)),
             (Stage.Held, 2, P(Half, lean: 2, drop: 4, twist: -10, r: (-5, 3.5f, 0), l: (6, -3, 0), hand: (6, 4, -9), blade: (0.7f, 0.2f, -0.6f), off: (4, -4, -11), flow: 0.5f)),
-            (Stage.Recover, 6, Rest));
+            (Stage.Recover, 6, Rest)));
 
         static readonly Pose WhiteSet = P(W(40, 58, 52, -70, 48), lean: -2, rise: 3, drop: 0, twist: 0, r: (-1, 2.6f, 0), l: (1, -2.6f, 0), hand: (2, 10, -5), blade: (0.1f, 0.6f, -0.7f), off: (2, -10, -5), flow: 0.4f, bow: -1.5f, halo: 1, eye: 1, glow: 0.8f, pulse: 0.8f, white: 1);
-        static readonly (Pose[] Frames, Stage[] Stages) WhiteBlow = Expand(WhiteSet,
+        static readonly (Pose[] Frames, Stage[] Stages) WhiteBlow = Fine(Expand(WhiteSet,
             (Stage.Swing, 3, P(Ahead, Back, lean: 4, rise: 2, drop: 1, twist: -40, r: (-4, 3, 0), l: (4, -3, 0), hand: (12, 1, -2), blade: (0.9f, -0.3f, 0.1f), off: (-3, -10, -4), flow: 5, halo: 1, eye: 1, glow: 1, pulse: 0.9f, white: 1, trail: 0.7f)),
             (Stage.Strike, 1, P(Ahead, Back, lean: 4, rise: 2, drop: 1, twist: -44, r: (-4, 3, 0), l: (4, -3, 0), hand: (11, -2, -3), blade: (0.8f, -0.55f, 0), off: (-3, -10, -4), flow: 6, halo: 1, eye: 1, glow: 1, pulse: 0.8f, white: 1)),
             (Stage.Swing, 4, P(Back, Ahead, lean: 4, rise: 2, drop: 1, twist: 38, r: (-4, 3, 0), l: (4, -3, 0), hand: (3, 12, -3), blade: (0.2f, 0.95f, 0), off: (12, -2, 0), flow: 5, halo: 1, eye: 1, glow: 1, pulse: 0.9f, white: 1, trail: 0.7f)),
             (Stage.Through, 3, P(Half, Low, lean: 3, drop: 1.6f, twist: 20, r: (-4, 3, 0), l: (4, -3, 0), hand: (2, 9, -7), blade: (0.2f, 0.7f, -0.5f), off: (9, -3, -5), flow: 2, halo: 0.5f, eye: 0.7f, white: 0.5f)),
-            (Stage.Recover, 7, Rest));
+            (Stage.Recover, 7, Rest)));
 
         static readonly Pose SnuffSet = P(W(30, 56, 34, -92, 4), lean: 1, rise: 1, drop: 0.4f, twist: -34, r: (-4, 3, 0), l: (3, -3, 0), hand: (-3, 8, -10), blade: (-0.3f, 0.35f, -0.88f), off: (13, -3, 4), flow: 1, bow: 0.5f, halo: 1, eye: 0.6f, pulse: 0.5f);
-        static readonly (Pose[] Frames, Stage[] Stages) SnuffBlow = Expand(SnuffSet,
+        static readonly (Pose[] Frames, Stage[] Stages) SnuffBlow = Fine(Expand(SnuffSet,
             (Stage.Swing, 2, P(Shut, lean: 2, drop: 1.6f, twist: -20, r: (-4, 3, 0), l: (3, -3, 0), hand: (-2, 7, -11), blade: (-0.2f, 0.35f, -0.9f), off: (6, 1, -3), flow: 2.5f, bow: 1.5f, halo: 1, pulse: 0.9f)),
             (Stage.Strike, 1, P(Shut, lean: 2, drop: 1.8f, twist: -20, r: (-4, 3, 0), l: (3, -3, 0), hand: (-2, 7, -11), blade: (-0.2f, 0.35f, -0.9f), off: (5, 1, -4), flow: 2, bow: 2, halo: 0.6f, pulse: 0.6f)),
             (Stage.Held, 4, P(Shut, lean: 1.6f, drop: 1.6f, twist: -16, r: (-4, 3, 0), l: (3, -3, 0), hand: (-1, 6, -11), blade: (0, 0.3f, -0.9f), off: (5, 1, -5), flow: 0.6f, bow: 2)),
-            (Stage.Recover, 6, Rest));
+            (Stage.Recover, 6, Rest)));
 
         static readonly Pose SkySet = P(High, lean: 3, drop: 10, twist: 0, r: (-3, 4, 0), l: (4, -4, 0), hand: (3, 7, -9), blade: (0.3f, 0.5f, -0.6f), off: (4, -6, -10), flow: -0.5f, bow: 3, halo: 1, glow: 0.6f, shake: 0.4f, pulse: 0.7f);
-        static readonly (Pose[] Frames, Stage[] Stages) SkyBlow = Expand(SkySet,
+        static readonly (Pose[] Frames, Stage[] Stages) SkyBlow = Fine(Expand(SkySet,
             (Stage.Swing, 2, P(Low, lean: 0, rise: 9, drop: 0, twist: 0, r: (-3, 2, 3), l: (-1, -2, 1), hand: (1, 6, -11), blade: (-0.1f, 0.3f, -0.9f), off: (1, -6, -11), flow: 0, bow: -2, halo: 1, glow: 1, pulse: 1)),
             (Stage.Strike, 2, P(High, lean: 1, rise: 24, drop: 0, twist: 0, r: (-3, 2, 18), l: (-2, -2, 15), hand: (1, 5, -12), blade: (-0.1f, 0.2f, -0.95f), off: (1, -5, -12), flow: 0, bow: -2, halo: 1, glow: 1, pulse: 0.8f, fade: 0.25f)),
-            (Stage.Through, 3, P(Low, lean: 1, rise: 42, drop: 0, twist: 0, r: (-3, 2, 36), l: (-2, -2, 33), hand: (1, 5, -12), blade: (-0.1f, 0.2f, -0.95f), off: (1, -5, -12), flow: 0, bow: -2, pulse: 0.4f, fade: 1)));
-        static readonly (Pose[] Frames, Stage[] Stages) DiveBlow = Expand(P(W(40, 66, 66, -80, 60), lean: 7, rise: 38, drop: 0, twist: 0, r: (-5, 2, 40), l: (-3, -2, 36), hand: (7, 4, -11), blade: (0.35f, 0, -0.94f), off: (2, -7, 0), flow: 0, glow: 1, pulse: 0.8f, fade: 0.6f),
-            (Stage.Swing, 4, Down), (Stage.Strike, 1, Down), (Stage.Through, 3, Down), (Stage.Recover, 8, Rest));
+            (Stage.Through, 3, P(Low, lean: 1, rise: 42, drop: 0, twist: 0, r: (-3, 2, 36), l: (-2, -2, 33), hand: (1, 5, -12), blade: (-0.1f, 0.2f, -0.95f), off: (1, -5, -12), flow: 0, bow: -2, pulse: 0.4f, fade: 1))));
+        static readonly (Pose[] Frames, Stage[] Stages) DiveBlow = Fine(Expand(P(W(40, 66, 66, -80, 60), lean: 7, rise: 38, drop: 0, twist: 0, r: (-5, 2, 40), l: (-3, -2, 36), hand: (7, 4, -11), blade: (0.35f, 0, -0.94f), off: (2, -7, 0), flow: 0, glow: 1, pulse: 0.8f, fade: 0.6f),
+            (Stage.Swing, 4, Down), (Stage.Strike, 1, Down), (Stage.Through, 3, Down), (Stage.Recover, 8, Rest)));
 
         static readonly Pose JudgeSet = P(W(16, 52, 48, -80, 44), lean: -2, rise: 4, drop: 0, twist: 0, r: (-1, 2.4f, 0), l: (1, -2.4f, 0), hand: (2, -5.4f, 13.5f), blade: (0.06f, 0, -1), both: 1, flow: 0.4f, bow: -1.5f, halo: 1, eye: 1, glow: 1, pulse: 1);
         static readonly Pose Judged = P(Wide, lean: 5, drop: 9, twist: 0, r: (6, 4.5f, 0), l: (-6, -4, 1), knee: 1, hand: (8.5f, -5.4f, -4), blade: (0, 0, -1), both: 1, flow: 1.5f, bow: 2, halo: 1, eye: 1, glow: 1, pulse: 1);
-        static readonly (Pose[] Frames, Stage[] Stages) JudgeBlow = Expand(JudgeSet,
+        static readonly (Pose[] Frames, Stage[] Stages) JudgeBlow = Fine(Expand(JudgeSet,
             (Stage.Swing, 3, Judged), (Stage.Strike, 2, Judged),
             (Stage.Held, 9, P(Half, lean: 5, drop: 9, twist: 0, r: (6, 4.5f, 0), l: (-6, -4, 1), knee: 1, hand: (8.5f, -5.4f, -4), blade: (0, 0, -1), both: 1, flow: 0.6f, bow: 2.6f)),
-            (Stage.Recover, 8, Rest));
+            (Stage.Recover, 8, Rest)));
 
         // The wings before it are what the light is held back by: they shut, one hand past them, and open at once.
         static readonly Pose GlareSet = P(Wrapped, lean: -1, rise: 2, drop: 0.4f, twist: -24, r: (-2, 2.6f, 0), l: (1, -2.6f, 1), hand: (-3, 8, -9), blade: (-0.3f, 0.5f, -0.8f), off: (13.5f, -3, 3), flow: 0.4f, bow: 0.5f, halo: 1, eye: 1, glow: 0.4f, pulse: 0.6f);
         static readonly Pose GlareOpen = P(W(12, 46, 40, -86, 40), lean: -2, rise: 4, drop: 0, twist: -16, r: (-3, 2.6f, 0), l: (0, -2.6f, 1), hand: (-1, 12, -3), blade: (0, 0.85f, -0.5f), off: (14, -4, 5), flow: 5, bow: -1.5f, halo: 1, eye: 1, glow: 0.8f, pulse: 1);
-        static readonly (Pose[] Frames, Stage[] Stages) GlareBlow = Expand(GlareSet,
+        static readonly (Pose[] Frames, Stage[] Stages) GlareBlow = Fine(Expand(GlareSet,
             (Stage.Swing, 3, GlareOpen), (Stage.Strike, 1, GlareOpen),
             (Stage.Held, 4, P(W(16, 40, 30, -88, 24), lean: -1, rise: 3, drop: 0, twist: -14, r: (-3, 2.6f, 0), l: (0, -2.6f, 1), hand: (0, 11, -5), blade: (0.1f, 0.7f, -0.6f), off: (12, -4, 1), flow: 2, bow: -1, halo: 1, eye: 0.6f, pulse: 0.5f)),
-            (Stage.Recover, 6, Rest));
+            (Stage.Recover, 6, Rest)));
 
-        static readonly (Pose[] Frames, Stage[] Stages) Flinch = Expand(Rest,
+        static readonly (Pose[] Frames, Stage[] Stages) Flinch = Fine(Expand(Rest,
             (Stage.Swing, 1, P(Half, lean: -4.5f, side: -1, drop: 2.4f, twist: 16, r: (-5, 3, 0), l: (3, -3, 0), hand: (0, 8, -9), blade: (0.5f, 0.6f, -0.5f), off: (5, -5, -6), flow: -3, bow: -1, eye: 0.7f)),
             (Stage.Through, 2, P(Half, lean: -3, drop: 2, twist: 10, r: (-5, 3, 0), l: (3, -3, 0), hand: (1, 6, -10), blade: (0.5f, 0.5f, -0.6f), off: (5, -4, -8), flow: -1)),
-            (Stage.Recover, 4, Rest));
+            (Stage.Recover, 4, Rest)));
 
         static readonly Pose Falling = P(Wide, lean: 0, rise: 3, drop: 0, twist: 0, r: (-2, 2, 3), l: (0, -2, 1), hand: (1, 8, -8), blade: (0.1f, 0.5f, -0.8f), off: (1, -8, -8), flow: -0.6f, bow: 1.5f);
         static readonly (Pose[] Frames, Stage[] Stages) Entrance = Expand(P(High, lean: 0, rise: 6, drop: 0, twist: 0, r: (-2, 2, 6), l: (0, -2, 4), hand: (1, 7, -9), blade: (0.1f, 0.4f, -0.85f), off: (1, -7, -9), flow: -0.6f, bow: 1.5f),
@@ -351,7 +357,7 @@ namespace Game.Client
         public const int DeathKneels = 13, DeathWhitens = 18, DeathGone = 25;
 
         const int RoarRise = 12;
-        static readonly Pose RoarTop = P(W(26, 42, 38, -84, 34), lean: -4, rise: 1.5f, drop: 0.6f, twist: 0, r: (-4, 4.5f, 0), l: (4, -4, 0), hand: (0, 13, -4), blade: (0.1f, 0.75f, -0.5f), off: (0, -13, -4), flow: 2, bow: -2.5f, halo: 1, eye: 1, glow: 0.8f, shake: 0.5f, pulse: 1);
+        static readonly Pose RoarTop = P(W(26, 42, 38, -84, 34), lean: -4, rise: 1.5f, drop: 0.6f, twist: 0, r: (-4, 4.5f, 0), l: (4, -4, 0), hand: (0, 13, -4), blade: (0.1f, 0.75f, -0.5f), off: (0, -13, -4), flow: 2, bow: -2.5f, halo: 1, eye: 1, glow: 0.8f, pulse: 1);
 
         static (Pose[] Frames, Stage[] Stages)? BlowOf(ApostlePose pose) => pose switch
         {
@@ -384,8 +390,12 @@ namespace Game.Client
         // Enter, Death) each have their own time (FrameSeconds); Idle, Walk, Spent and LeapAir loop.
         public static int FramesOf(ApostlePose pose) => pose switch
         {
-            ApostlePose.Idle or ApostlePose.Walk or ApostlePose.Spent or ApostlePose.LeapAir => 8,
-            ApostlePose.Roar => RoarRise + 4,
+            ApostlePose.Idle => IdleFrames,
+            ApostlePose.Walk => BeatFrames,
+            ApostlePose.Spent => SpentFrames,
+            ApostlePose.Start => FlinchFrames,
+            ApostlePose.LeapAir => 8,
+            ApostlePose.Roar => RoarRise + RoarLoop,
             ApostlePose.GuardStance => 18,
             ApostlePose.LeapAim or ApostlePose.RainAim => 16,
             ApostlePose.SkyGather or ApostlePose.JudgeGather or ApostlePose.SnuffAim => 24,
@@ -463,8 +473,8 @@ namespace Game.Client
             ApostlePose.FanAim => Keys(t, (0, Rest), (0.35f, P(Half, lean: 1, drop: 3, twist: 6, hand: (0, 5, -10), off: (5, -2, -9), flow: 0.5f)), (0.8f, FanSet), (1, FanSet)),
             ApostlePose.DashAim => Keys(t, (0, P(Half, drop: 2)), (0.7f, DashSet), (1, DashSet)),
             ApostlePose.SlashAim => Keys(t, (0, Rest), (0.75f, SlashSet), (1, SlashSet)),
-            ApostlePose.SlashBackAim => Keys(t, (0, SlashBlow.Frames[5]), (0.8f, SlashBackSet), (1, SlashBackSet)),
-            ApostlePose.SlashDownAim => Keys(t, (0, SlashBackBlow.Frames[5]), (0.8f, SlashDownSet), (1, SlashDownSet)),
+            ApostlePose.SlashBackAim => Keys(t, (0, SlashBlow.Frames[7]), (0.8f, SlashBackSet), (1, SlashBackSet)),
+            ApostlePose.SlashDownAim => Keys(t, (0, SlashBackBlow.Frames[7]), (0.8f, SlashDownSet), (1, SlashDownSet)),
             ApostlePose.RingAim => Keys(t, (0, Rest), (0.3f, P(Half, lean: -1, drop: 0, twist: 0, hand: (1, 9, -7), off: (1, -9, -7), flow: 0.4f)), (0.7f, RingSet), (1, RingSet)),
             ApostlePose.LeapAim => Keys(t, (0, Rest), (0.35f, P(Half, lean: 0, drop: 1, bow: -2, off: (6, -4, -6))), (0.8f, LeapSet), (1, LeapSet)),
             ApostlePose.RainAim => Keys(t, (0, Rest), (0.3f, P(Half, lean: 2, drop: 3, twist: -4, off: (7, -1, -10), bow: 1.5f)), (0.75f, RainSet), (1, RainSet)),
@@ -496,10 +506,10 @@ namespace Game.Client
 
         static Pose PoseOf(ApostlePose pose, int frame)
         {
+            if (frame >= JointBase) return JointPose(frame);
             var p = GroundPoseOf(pose, frame);
             float lift = LiftOf(pose, frame, p);
             if (lift <= 0) return p;
-            if (pose == ApostlePose.Idle) lift += 1.3f * (float)Math.Sin(frame / 8f * 2 * Math.PI);
             p.Rise += lift;
             // One foot hangs under the other, both clear of the floor.
             p.RightU += lift;
@@ -515,36 +525,14 @@ namespace Game.Client
             if (blow.HasValue) return blow.Value.Frames[Math.Max(0, Math.Min(count - 1, frame))];
             int f = ((frame % count) + count) % count;
             float t = count > 1 ? f / (float)(count - 1) : 0, cycle = f / (float)count * 2 * (float)Math.PI;
-            float s = (float)Math.Sin(cycle), c = (float)Math.Cos(cycle);
+            float c = (float)Math.Cos(cycle);
             Pose made;
             switch (pose)
             {
-                case ApostlePose.Idle:
-                {
-                    // Breathing: the wings lift a little and settle after the shoulders.
-                    var wing = Shut;
-                    wing.Lift += 3 * c;
-                    wing.Hand += 4 * c;
-                    wing.Fan += 3 * s;
-                    return P(wing, drop: 0.7f + 0.5f * s, flow: 0.7f + 0.6f * c, hand: (2.5f, 3.4f, -12.4f + 0.3f * s), off: (3, -1.6f, -12.6f + 0.3f * s));
-                }
-                case ApostlePose.Walk:
-                {
-                    // Hardly stepping: the toes brush the ground while the half-open wings beat slowly.
-                    var wing = Half;
-                    wing.Lift += 9 * s;
-                    wing.Hand += 14 * c;
-                    wing.Fan += 12 * c;
-                    return P(wing, lean: 3, rise: 1 + 0.8f * s, drop: 0, twist: -6 + 4 * s, r: (-2 + 5 * s, 2.4f, 0.5f + Math.Max(0, c) * 1.6f), l: (-1 - 5 * s, -2.4f, 0.5f + Math.Max(0, -c) * 1.6f), flow: 4 + c,
-                        hand: (-1, 5, -11.5f), blade: (-0.35f, 0.25f, -0.86f), off: (3 + s, -3, -11.5f));
-                }
-                case ApostlePose.Spent:
-                    made = P(Limp, lean: 5, drop: 5, twist: 0, r: (-4, 3.5f, 0), l: (4, -3, 0), hand: (8, -4, -8), blade: (0.12f, 0, -1), both: 1, flow: 0.4f, bow: 3.5f);
-                    made.Drop += 0.8f * s;
-                    made.Bow += 0.6f * s;
-                    made.Right.Lift += 3 * s;
-                    made.Left.Lift += 3 * s;
-                    return made;
+                case ApostlePose.Idle: return Hangs(frame);
+                case ApostlePose.Walk: return Flies(frame);
+                case ApostlePose.Spent: return Pants(f);
+                case ApostlePose.Start: return Starts(f);
                 case ApostlePose.LeapAir:
                 {
                     var wing = Mix(High, Low, 0.5f - 0.5f * c);
@@ -553,10 +541,12 @@ namespace Game.Client
                 case ApostlePose.Roar:
                     if (f < RoarRise) return Keys(f / (float)RoarRise, (0, Rest), (0.5f, P(Wrapped, lean: 4, drop: 6, twist: 0, hand: (6, -3, -8), blade: (0.1f, -0.1f, 1), off: (6, 3, -7), bow: 4, pulse: 0.4f)), (1, RoarTop));
                     made = RoarTop;
-                    int beat = f - RoarRise;
-                    made.Right.Fan += (beat & 1) == 0 ? 5 : -5;
-                    made.Left.Fan += (beat & 1) == 0 ? 5 : -5;
-                    made.Flow += beat;
+                    float shook = Sine((f - RoarRise) / (float)RoarLoop), next = Sine((f - RoarRise) / (float)RoarLoop + 0.3f);
+                    made.Right.Fan += 6 * shook;
+                    made.Left.Fan += 6 * shook;
+                    made.Right.Hand += 4 * next;
+                    made.Left.Hand += 4 * next;
+                    made.Flow += 0.8f * next;
                     return made;
                 case ApostlePose.GuardStance:
                     if (t < 0.3f) return Keys(t / 0.3f, (0, Rest), (0.5f, P(Half, drop: 2, twist: 0, hand: (4, 4, -9), blade: (0.3f, 0.1f, 0.5f))), (1, Guarded));
@@ -565,14 +555,14 @@ namespace Game.Client
                     made.Pulse = 0.25f + 0.2f * (float)Math.Sin(t * 20);
                     return made;
                 default:
-                    made = AimOf(pose, t);
+                    made = Winds(pose, t);
                     // Held at the last: the light on it beats, so it never stands quite still.
                     if (t > 0.8f)
                     {
-                        float beats = (float)Math.Sin(f * 1.9f);
+                        float beats = (float)Math.Sin((t - 0.8f) * 5 * Round1);
                         made.Pulse = Math.Max(0, made.Pulse + 0.15f * beats);
-                        made.Right.Fan += 2.5f * beats;
-                        made.Left.Fan += 2.5f * beats;
+                        made.Right.Fan += 1.6f * beats;
+                        made.Left.Fan += 1.6f * beats;
                     }
                     return made;
             }

@@ -56,7 +56,7 @@ namespace Game.Client
         void DrawTestOverlay()
         {
             if (!InTestGround || _client.Status != ClientStatus.Playing) return;
-            TestGround.DrawOverlay(HostWorld, HostPlayer, _client.Skills.Count, () => _screens.Show(GameScreen.Test));
+            TestGround.DrawOverlay(HostWorld, HostPlayer, _client.Skills.Count, _cornerBottom, _cornerBeside, () => _screens.Show(GameScreen.Test));
         }
     }
 }

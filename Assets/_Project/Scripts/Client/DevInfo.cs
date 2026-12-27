@@ -29,6 +29,7 @@ namespace Game.Client
         // Once per Update, with the frame's time: the frame numbers, and the watched keys' presses and releases.
         public static void Frame(float deltaTime)
         {
+            FxMeter.Frame(deltaTime);
             if (!Settings.DevInfo) return;
             _frameMs += (deltaTime * 1000 - _frameMs) * Smoothing;
             var keyboard = Keyboard.current;

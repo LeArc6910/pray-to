@@ -80,10 +80,10 @@ namespace Game.Client
             foreach (int id in _titanShades.Where(s => now > s.Value.Lands + 0.6f).Select(s => s.Key).ToList()) _titanShades.Remove(id);
         }
 
-        bool TitanStrokePose(ref int sector, ref LavaTitanPose pose, ref int frame)
+        bool TitanStrokePose(ref int sector, ref int what, ref int frame)
         {
-            if (!LavaTitanArt.StrokePose(_titanStrokes, Time.time, out var struck, out int at, out var stroke)) return false;
-            (pose, frame) = (struck, at);
+            if (!LavaTitanArt.StrokePose(_titanStrokes, Time.time, out int struck, out int at, out var stroke)) return false;
+            (what, frame) = (struck, at);
             if (stroke.Way.Length > 0.3f) sector = SectorOf(stroke.Way);
             return true;
         }

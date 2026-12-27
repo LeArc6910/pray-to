@@ -137,5 +137,5 @@
 1. 시트: `classes.csv` `bard`, `skills.csv` 13줄(불리언 yes/no), `weapon_kinds.csv` `lute`, `item_bases.csv` 여섯, `recipes.csv` 여섯, `passives.csv` 길
 2. Core: `ClassMechanics.Beat`, `World.Bard.cs`(박자, 노래, 불협화음, 자장가, 앙코르, 메아리, 발라드, 필살기), `WeaponArtKind.Resound`, 시험 `BardTests`
 3. 통신 버전 올림(푸시 때 최신에서)
-4. 자리 그림: 아이콘(`SkillArt` 연보라 자리), 효과(`SkillFx.Bard.cs` 빌림), 소리(`SoundArtKits` 자리), 류트 그림(`HeroArt`, `ItemArt`), 박자 점(`GameRoot.DrawMechanic`)
+4. 자리 그림: 아이콘(`SkillArt` 연보라 자리), 효과(`SkillFx.New.Bard.cs` 빌림), 소리(`SoundArtKits` 자리), 류트 그림(`HeroArt`, `ItemArt`), 박자 점(`GameRoot.DrawMechanic`)
 5. Playtest `scene bard`, 웹 점검 구역 `bardclass`

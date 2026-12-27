@@ -155,8 +155,9 @@ namespace Game.Client
             return new (string, (DemonKingPose, int, float)[])[]
             {
                 ("enter", Blow(DemonKingPose.Enter).Concat(rest).ToArray()),
-                ("idle", Run(DemonKingPose.Idle, 0.12f)),
-                ("glide", Run(DemonKingPose.Glide, 0.08f).Concat(Run(DemonKingPose.Glide, 0.08f)).ToArray()),
+                ("idle", Run(DemonKingPose.Idle, OldDemonKingArt.IdleSeconds).Concat(Run(DemonKingPose.Tic, OldDemonKingArt.TicSeconds)).ToArray()),
+                // The shadow sent ahead, along it, and still.
+                ("glide", rest.Concat(Run(DemonKingPose.Beckon, OldDemonKingArt.BeckonSeconds)).Concat(Run(DemonKingPose.Glide, 0.08f)).Concat(Run(DemonKingPose.Halt, OldDemonKingArt.HaltSeconds)).Concat(rest).ToArray()),
                 ("hurt", rest.Concat(Blow(DemonKingPose.Hurt)).ToArray()),
                 ("roar", rest.Concat(Run(DemonKingPose.Roar, 0.06f, 0, OldDemonKingArt.RoarFrom - 1)).Concat(Run(DemonKingPose.Roar, 0.08f, OldDemonKingArt.RoarFrom)).Concat(Run(DemonKingPose.Roar, 0.08f, OldDemonKingArt.RoarFrom)).ToArray()),
                 Attack("black_fire", 0.9f),

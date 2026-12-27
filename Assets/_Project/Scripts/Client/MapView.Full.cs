@@ -91,6 +91,8 @@ namespace Game.Client
             public string Info = "";
             public bool Exact = true;
             public bool Label;
+            // Written over the mark, where a place's own name may already stand beside it (a side quest's name).
+            public string Above;
             public byte[] Travel;
             public string TravelWhy = "";
         }
@@ -555,6 +557,7 @@ namespace Game.Client
                         GUI.matrix = matrix;
                     }
                     if (mark.Label) Name(p, mark.Name, view);
+                    if (mark.Above != null) Name(p + new Vector2(-12, -18), mark.Above, view);
                 }
                 float hit = Controls.UsingTouch ? 44 : 20;
                 Ui.Probe(mark.Name, new Rect(p.x - hit / 2, p.y - hit / 2, hit, hit));
@@ -666,13 +669,17 @@ namespace Game.Client
                 _marks.Add(mark);
             }
             // Where the story leads, and each side story taken: a star once its spot is known, else a faint ring about it.
-            var leads = _client.SiteOf(_client.CurrentStep?.Target);
-            if (leads != null) Leads(leads, "이야기", new Color(1f, 0.82f, 0.3f), way);
+            // A side quest's place says its name on the map too, also where the story leads to the same place.
+            var quests = QuestSites().GroupBy(q => q.Site).ToDictionary(g => g.Key, g => g.Select(q => q.Name).ToList());
+            var leads = _client.SiteOf(_client.CurrentStep, true);
+            if (leads != null) Leads(leads, "이야기", new Color(1f, 0.82f, 0.3f), way, quests.TryGetValue(leads, out var told) ? told : null);
             foreach (var (step, taken) in _client.CurrentSteps)
             {
-                if (step.Chain.Length == 0 || !taken || !(_client.SiteOf(step.Target) is PlaceSite side) || side == leads) continue;
+                if (step.Chain.Length == 0 || !taken || !(_client.SiteOf(step, true) is PlaceSite side) || side == leads || quests.ContainsKey(side)) continue;
                 Leads(side, "곁이야기", new Color(1f, 0.93f, 0.7f), way);
             }
+            foreach (var quest in quests)
+                if (quest.Key != leads) Leads(quest.Key, "곁이야기", new Color(1f, 0.93f, 0.7f), way, quest.Value);
 
             // The things to find once their tile has been seen (묶음 3a~3c).
             foreach (var poi in _client.Pois)
@@ -768,27 +775,29 @@ namespace Game.Client
                 _marks.Add(new Mark { At = vein, Kind = MarkKind.Ore, Icon = MapIcons.Ore, Color = color, Name = "가까운 광맥", Info = way(vein) });
         }
 
-        void Leads(PlaceSite site, string what, Color color, Func<Vec2, string> way)
+        void Leads(PlaceSite site, string what, Color color, Func<Vec2, string> way, List<string> quests = null)
         {
+            string above = quests == null ? null : quests[0] + (quests.Count > 1 ? $" 외 {quests.Count - 1}" : "");
+            if (quests != null) what += $" ({string.Join(", ", quests)})";
             var known = KnowledgeOf(site);
             if (known == WayKnown.Known)
             {
-                _marks.Add(new Mark { At = site.Center + new Vec2(0, 1.5f), Kind = MarkKind.Always, Icon = MapIcons.Lead, Color = color, Name = $"{what}: {site.Definition.Name}", Info = way(site.Center) });
+                _marks.Add(new Mark { At = site.Center + new Vec2(0, 1.5f), Kind = MarkKind.Always, Icon = MapIcons.Lead, Color = color, Name = $"{what}: {site.Definition.Name}", Info = way(site.Center), Above = above });
                 return;
             }
             float radius = known == WayKnown.Path ? Rumors.PathRadius : Rumors.RumorRadius;
             var here = _client.Biomes[TileMap.Cell(_client.WorldPosition.X), TileMap.Cell(_client.WorldPosition.Y)];
             var there = _client.Biomes[TileMap.Cell(site.Center.X), TileMap.Cell(site.Center.Y)];
-            Ring(Rumors.Circle(_client.Seed, RumorKind.Arena, 1000 + site.Definition.Index, site.Center, radius), radius, color, $"{what}: {site.Definition.Name}", here, there);
+            Ring(Rumors.Circle(_client.Seed, RumorKind.Arena, 1000 + site.Definition.Index, site.Center, radius), radius, color, $"{what}: {site.Definition.Name}", here, there, above);
         }
 
         // A rumour's faint ring and the question mark at its middle (a mark, so it can be pressed for its card).
-        void Ring(Vec2 middle, float radius, Color color, string name, Biome here, Biome? there = null)
+        void Ring(Vec2 middle, float radius, Color color, string name, Biome here, Biome? there = null, string above = null)
         {
             var biome = there ?? _client.Biomes[TileMap.Cell(middle.X), TileMap.Cell(middle.Y)];
             var mark = new Mark
             {
-                At = middle, Kind = MarkKind.Rumor, Icon = MapIcons.Rumor, Color = color, Name = name, Exact = false,
+                At = middle, Kind = MarkKind.Rumor, Icon = MapIcons.Rumor, Color = color, Name = name, Exact = false, Above = above,
                 Info = $"이 원 어딘가 · {Rumors.Way(WayKnown.Rumor, _client.WorldPosition, middle, biome, here)}",
             };
             _ringRadius[mark] = radius;

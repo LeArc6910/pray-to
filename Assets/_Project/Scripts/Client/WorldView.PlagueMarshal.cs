@@ -51,121 +51,6 @@ namespace Game.Client
             return -1;
         }
 
-        void AnimateMarshal(Body body, Vec2 facing, bool dead, bool moving)
-        {
-            var attack = body.BossAttack;
-            float since = Time.time - body.BossSince;
-            int sector = SectorOf(facing);
-            var pose = MarshalPose.Idle;
-            int frame = Mathf.FloorToInt(Time.time * 6) % PlagueMarshalArt.FramesOf(MarshalPose.Idle);
-            var windUp = MarshalPose.Idle;
-            var blow = MarshalPose.Idle;
-            bool known = attack != null && PlagueMarshalArt.PosesOf(attack.Id, out windUp, out blow);
-            bool seen = true;
-            int met = MarshalBlowFrame(MarshalPose.Gather, 0, Time.time - _marshalGathered);
-            if (dead)
-            {
-                frame = 0;
-            }
-            else if (Entering(body))
-            {
-                if (body.BossState == BossState.Dormant)
-                {
-                    pose = MarshalPose.Asleep;
-                    frame = Mathf.FloorToInt(Time.time * 5) % PlagueMarshalArt.FramesOf(pose);
-                    body.EnterFrame = -1;
-                }
-                else
-                {
-                    pose = MarshalPose.Enter;
-                    frame = PlagueMarshalArt.FrameAt(pose, Mathf.Clamp01(since / body.EnterSeconds));
-                    body.EnterFrame = frame;
-                }
-            }
-            else if (body.BossState == BossState.Roar)
-            {
-                pose = MarshalPose.Roar;
-                int rise = Mathf.FloorToInt(since / 0.06f);
-                frame = rise < PlagueMarshalArt.RoarFrom ? rise : PlagueMarshalArt.RoarFrom + Mathf.FloorToInt(Time.time * 10) % (PlagueMarshalArt.FramesOf(pose) - PlagueMarshalArt.RoarFrom);
-            }
-            else if (body.BossState == BossState.Scatter)
-            {
-                // It comes apart where it stood, and then there is only what runs about (DrawPlagueHeap).
-                pose = MarshalPose.Scatter;
-                frame = MarshalBlowFrame(pose, 0, since);
-                seen = frame >= 0;
-                if (!seen) frame = PlagueMarshalArt.FramesOf(pose) - 1;
-            }
-            else if (met >= 0 && (body.BossState == BossState.Stun || body.BossState == BossState.Recover))
-            {
-                (pose, frame) = (MarshalPose.Gather, met);
-            }
-            else if (body.BossState == BossState.Charge)
-            {
-                pose = MarshalPose.Charge;
-                frame = Mathf.FloorToInt(Time.time / 0.055f) % PlagueMarshalArt.FramesOf(pose);
-            }
-            else if (moving && (body.BossState == BossState.Approach || body.BossState == BossState.Recover || body.BossState == BossState.Dormant))
-            {
-                pose = MarshalPose.Walk;
-                frame = Mathf.FloorToInt(body.Walked * 6) % PlagueMarshalArt.FramesOf(pose);
-            }
-            else if (body.BossState == BossState.Telegraph && known)
-            {
-                float telegraph = TelegraphOf(body, attack);
-                int strike = Mathf.Max(0, PlagueMarshalArt.StrikeFrame(blow));
-                float swing = 0;
-                for (int f = 0; f < strike; f++) swing += PlagueMarshalArt.FrameSeconds(blow, f);
-                float wound = 1 - Mathf.Min(0.5f, swing / telegraph);
-                float progress = Mathf.Clamp01(WindSince(body, attack, since) / telegraph);
-                if (progress < wound || strike == 0)
-                {
-                    pose = windUp;
-                    frame = PlagueMarshalArt.FrameAt(pose, progress / wound);
-                }
-                else
-                {
-                    pose = blow;
-                    int f = MarshalBlowFrame(blow, 0, (progress - wound) * telegraph);
-                    frame = Mathf.Clamp(f < 0 ? strike - 1 : f, 0, strike - 1);
-                }
-            }
-            else if (body.BossState == BossState.Recover && known && attack.Id != "swarm")
-            {
-                int f = MarshalBlowFrame(blow, Mathf.Max(0, PlagueMarshalArt.StrikeFrame(blow)), since);
-                if (f >= 0) (pose, frame) = (blow, f);
-            }
-            else if (body.BossState == BossState.Stun)
-            {
-                pose = since < PlagueMarshalArt.BrokenSeconds ? MarshalPose.Broken : MarshalPose.Stun;
-                frame = pose == MarshalPose.Broken ? Mathf.FloorToInt(since / PlagueMarshalArt.BrokenSeconds * PlagueMarshalArt.BrokenFrames)
-                    : Mathf.FloorToInt(Time.time * 5) % PlagueMarshalArt.FramesOf(pose);
-            }
-
-            if (!dead) _marshalFaced[body.EntityId] = sector;
-            _marshalApart = !seen;
-            body.Shape.enabled = body.Glow.enabled = seen;
-            var (view, turned) = BossSectors[sector];
-            int phase = Mathf.Clamp(body.BossPhase, 1, 3);
-            int code = 1500000 + ((((int)pose * 8 + (int)view) * 64 + frame) * 4 + phase) * 2 + (turned ? 1 : 0);
-            if (code == body.Frame) return;
-            body.Frame = code;
-            string key = $"marshal/{view}/{pose}/{frame}/{phase}";
-            System.Func<PixelImage> draw = () => PlagueMarshalArt.Draw(view, pose, frame, phase);
-            var pivot = new Vector2(0.5f, PlagueMarshalArt.Floor / (float)PlagueMarshalArt.Height);
-            body.Shape.sprite = Sprites.Get(key, draw, pivot);
-            body.White = () => Sprites.Get(key + "/white", () => draw().Silhouette(), pivot);
-            body.Shape.flipX = turned;
-            body.Glow.flipX = turned;
-            body.Top = -body.Feet + PlagueMarshalArt.BodyHeight / (float)Sprites.PixelsPerUnit;
-            var joints = PlagueMarshalArt.JointsOf(view, pose, frame);
-            Vector3 At(float x, float y) => new Vector3((turned ? -x : x) / Ppu, y / Ppu, 0);
-            _marshalHead = At(joints.HeadX, joints.HeadY);
-            _marshalBeak = At(joints.BeakX, joints.BeakY);
-            _marshalTip = At(joints.TipX, joints.TipY);
-            _marshalButt = At(joints.ButtX, joints.ButtY);
-        }
-
         // ---- Rats let loose: out of it when it is struck, when it comes apart, when a heap breaks, at its end. ----
 
         sealed class LooseRat
@@ -230,6 +115,7 @@ namespace Game.Client
             var attack = body.BossAttack;
             bool up = body.BossState != BossState.Dormant && body.BossState != BossState.Enter && !view.IsDead;
             if (_marshalApart) body.Shadow.enabled = false;
+            MarshalStays(body);
 
             // Struck: a rat or two shaken out of it, no more often than they can be told apart.
             if (up && !_marshalApart && _marshalHealth > view.Health && Time.time >= _marshalRatAt)
@@ -279,7 +165,7 @@ namespace Game.Client
                 _marshalFrays = false;
                 if (up)
                 {
-                    _marshalGathered = Time.time;
+                    MotionOf<MarshalMotion>(body).RoseAt = Time.time;
                     Hear(Sound.MarshalRattle, feet, 0.7f);
                     LooseRats(feet, 5, 3, 0.4f);
                 }
@@ -382,7 +268,9 @@ namespace Game.Client
         // One body again (World.Gathered): the last of them up its legs, the plates shut, the ground jumps.
         void MarshalGathers(int id, Vector3 at)
         {
-            _marshalGathered = Time.time;
+            // Not called to one spot first, its heaps all broken: it gets up as it can, and does not come down on anything.
+            if (MotionLeft<MarshalMotion>(id) is MarshalMotion m && Time.time - m.BuiltAt > 0.3f) m.RoseAt = Time.time;
+            else _marshalGathered = Time.time;
             MarshalGatherings++;
             Hear(Sound.MarshalLands, at, 1);
             Explode(at + new Vector3(0, 0.3f, 0), 1.6f, FxRamp.Dust);
@@ -832,59 +720,6 @@ namespace Game.Client
             _marshalAir.transform.localPosition = new Vector3(camera.x, camera.y, 0) - _root.transform.position;
             float breath = Settings.ReduceMotion ? 0 : 0.03f * Mathf.Sin(Time.time * 1.9f);
             _marshalAir.color = new Color(0.5f, 0.56f, 0.12f, (0.2f + breath) * _marshalMurk * (1 - Mathf.Max(CampScene.Shown, SewerScene.Shown)));
-        }
-
-        // ---- The end: the plates go down, the rats leave, the helm stays. ----
-
-        const float MarshalLies = 2.6f;
-        const float MarshalGoes = 1.4f;
-
-        void MarshalFalls(int id, Vector3 at)
-        {
-            var (view, turned) = BossSectors[_marshalFaced.TryGetValue(id, out int sector) ? sector : 6];
-            _marshalFaced.Remove(id);
-            var renderer = Renderer(_root.transform, "The marshal, falling", null, Color.white);
-            renderer.transform.localPosition = at;
-            renderer.sortingOrder = FootOrder(at.y);
-            renderer.flipX = turned;
-            _falls.Add(new Fall { Renderer = renderer, Since = Time.time, View = view, Turned = turned, Marshal = true });
-            MarshalFallen++;
-            Hear(Sound.MarshalEnds, at, 1);
-            LooseRats(at, 5, 4, 0.8f, 1.4f);
-            if (Settings.ScreenShake) _shake = Mathf.Max(_shake, 0.4f);
-            if (Settings.ScreenShake && Feel.HitStop) _hitStop = Mathf.Max(_hitStop, 0.15f);
-        }
-
-        bool UpdateMarshalFall(Fall fall)
-        {
-            float age = Time.time - fall.Since, down = PlagueMarshalArt.Seconds(MarshalPose.Fall);
-            if (age > down + MarshalLies + MarshalGoes)
-            {
-                Object.Destroy(fall.Renderer.gameObject);
-                return false;
-            }
-            int frame = age >= down ? PlagueMarshalArt.FramesOf(MarshalPose.Fall) - 1 : PlagueMarshalArt.FrameAt(MarshalPose.Fall, age / down);
-            if (frame != fall.Frame)
-            {
-                int last = fall.Frame;
-                fall.Frame = frame;
-                var view = fall.View;
-                var at = fall.Renderer.transform.localPosition;
-                fall.Renderer.sprite = Sprites.Get($"marshal/{view}/{MarshalPose.Fall}/{frame}/1", () => PlagueMarshalArt.Draw(view, MarshalPose.Fall, frame, 1), new Vector2(0.5f, PlagueMarshalArt.Floor / (float)PlagueMarshalArt.Height));
-                if (last < PlagueMarshalArt.FallKneels && frame >= PlagueMarshalArt.FallKneels)
-                {
-                    Hear(Sound.Thump, at, 0.7f);
-                    Chips(at, Vector3.up, FxRamp.Dust, 6, 14, 160);
-                }
-                if (frame >= PlagueMarshalArt.FallLeaves && frame < PlagueMarshalArt.FallEmpty)
-                {
-                    LooseRats(at, 4, 5, 1.1f, 0.4f);
-                    Chips(at, Vector3.up, FxRamp.Dust, 2, 12, 140);
-                }
-                if (last < PlagueMarshalArt.FallEmpty && frame >= PlagueMarshalArt.FallEmpty) AddFlash(at + new Vector3(0, 0.5f, 0), 0.9f, MarshalBrass, FlashKind.Sparkles);
-            }
-            fall.Renderer.color = new Color(1, 1, 1, 1 - Mathf.Clamp01((age - down - MarshalLies) / MarshalGoes));
-            return true;
         }
     }
 }

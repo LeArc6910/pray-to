@@ -139,6 +139,22 @@ namespace Game.Client
             _ => null,
         };
 
+        // The blades' sets to come (2026-12-27, the owner: the attack sounds are makeshift; Docs/SoundCredits.md 6차 has
+        // what each should sound like), tried before the older set NameOf gives: until one is in, everything sounds as
+        // it did. Only what is a plain cut, draw or clash is here; a sound with more in it keeps the one made in code.
+        public static string BladeName(Sound sound) => sound switch
+        {
+            Sound.SamuraiCutAir or Sound.KyleCut or Sound.ApostleBlade => "sfx_slash",
+            Sound.KyleCutHeavy or Sound.ApostleBladeHeavy => "sfx_slash_heavy",
+            Sound.KyleDraw => "sfx_draw",
+            Sound.SamuraiClick or Sound.KyleSheathe => "sfx_sheathe",
+            Sound.Clang or Sound.ApostleParry => "sfx_parry",
+            Sound.Heavy => "sfx_swing_heavy",
+            Sound.BossSwing => "sfx_boss_swing",
+            Sound.BossPresence => "sfx_war_drum",
+            _ => null,
+        };
+
         // How loud a recording plays against the made-in-code sound it stands in for (the recordings peak higher).
         public static float GainOf(Sound sound) => sound switch
         {
@@ -148,7 +164,7 @@ namespace Game.Client
             Sound.UiHover => 0.4f,
             Sound.UiOpen or Sound.UiClose or Sound.UiConfirm or Sound.UiCancel or Sound.UiFail => 0.55f,
             Sound.Victory or Sound.LevelUp or Sound.Learn or Sound.Story or Sound.Down => 0.6f,
-            Sound.Crit or Sound.Roar or Sound.Warning => 0.85f,
+            Sound.Crit or Sound.Roar or Sound.Warning or Sound.BossSwing or Sound.BossPresence or Sound.SamuraiCutAir => 0.85f,
             _ => 0.7f,
         };
 
@@ -159,6 +175,8 @@ namespace Game.Client
             "frost_ring" or "ice_lance" or "blizzard" => "sfx_ice",
             "chain_lightning" or "static_charge" or "lightning_leap" or "thunderclap" or "overload" or "ball_lightning" or "storm_mantle"
                 or "current_chain" or "lightning_rod" or "static_field" or "thunderfall" or "thunder_god" or "thunder_storm" => "sfx_zap",
+            // Sword skills that are one plain stroke (sets to come, BladeName).
+            "iaido" or "retreat_slash" or "gale_slash" or "flying_swallow" or "counter_strike" => "sfx_slash",
             _ => null,
         };
 
@@ -190,6 +208,9 @@ namespace Game.Client
         };
 
         public static string RoarName(string boss) => boss == null ? null : "roar_" + boss;
+
+        // A boss's own swing (WorldView.HearSwing), a set to come: swing_<boss id>.
+        public static string SwingName(string boss) => boss == null ? null : "swing_" + boss;
 
         // A harvest by what was picked (2026-11-28, the owner: "a different sound for each thing harvested"): the
         // biomes' harvest props when picked or broken (Docs/Harvest.md) and the field's crops, in ten kinds by how

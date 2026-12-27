@@ -22,11 +22,11 @@ jobs:
 
       # The pixel art, drawn without Unity: fails if a drawing is malformed, and keeps the pictures to look at.
       - name: Draw the pixel art
-        run: dotnet run --project DevTools/ArtPreview -- "$RUNNER_TEMP/art"
+        run: dotnet run -c Release --project DevTools/ArtPreview -- "$RUNNER_TEMP/art"
 
       # Every weapon's basic attack drawn, sounded and held (Docs/WeaponAudit.md): fails when any is missing a piece.
       - name: Audit the weapons
-        run: dotnet run --project DevTools/ArtPreview -- --only weaponaudit
+        run: dotnet run -c Release --project DevTools/ArtPreview -- --only weaponaudit
 
       # The classes' own motions and effects (Docs/PlayerMotion.md): the lists match the sheets, blows show in time,
       # effects keep to their pieces and length.

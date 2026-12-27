@@ -6,7 +6,7 @@
 //
 //   node DevTools/WebPlaytest/sweep.js [--wait [SHA]] [--only menu,basics,...] [--profile pc] [--url URL] [--out DIR]
 //
-// Sections: endings apostlestory fxink menu gates gimmick bosscall bosscontrol title ultimate pyromancer cryomancer electromancer knightclass rogue samuraiclass necromancer druid monk wardenclass bardclass chronoclass summoner skillrows forks testground hunt harvest zones towns time difficulty basics first firstphone hour bag combat hero roll weapons arts bosses patterns tempo finishers finishersongs reviewb review2 review3 review4 ground props forces order veineater samurai knight bosstalk warden antlion serpent titan voidlord wraith queen general spider bossplain clues talkbox arenas world farm life npc factory defense riftdef riftbuild riftmachines gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs starfall
+// Sections: classfx bossmotion sidequests endings apostlestory fxink menu gates gimmick bosscall bosscontrol title ultimate pyromancer cryomancer electromancer knightclass rogue samuraiclass necromancer druid monk wardenclass bardclass chronoclass summoner skillrows forks testground cornerbuttons hunt harvest zones towns time difficulty basics first firstphone hour bag combat hero roll weapons arts bosses patterns tempo finishers finisherturns finishersongs reviewb review2 review3 review4 ground props forces order veineater samurai knight bosstalk warden antlion serpent titan voidlord wraith queen general spider bossplain clues talkbox arenas world farm life npc factory defense riftdef riftbuild riftmachines gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs starfall
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -28,6 +28,8 @@ const wait = option('--wait', false);
 // One screen alone (pc, phone, phone-wide), for the sections that go through several (endings): three can run side by side.
 const profile = option('--profile', '');
 const only = option('--only', '') ? String(option('--only', '')).split(',') : null;
+// Of the area sidequests, only these chapters' (1 to 8, 8 for what is left; 9 the ten without Kyle; 10 where Lu went; 0 the tests' own sheet).
+const chapters = option('--chapter', '') ? String(option('--chapter', '')).split(',').map(Number) : null;
 const run = createRun(out);
 const { note, check } = run;
 
@@ -1860,6 +1862,52 @@ async function finisherNamed(browser) {
   await game.context.close();
 }
 
+// ---------------------------------------------------------------- 필살기가 시간으로 번갈아 (2026-12-27, Docs/BossFinishers.md 8)
+// Left to itself, a boss names its first finisher about 5 s after a phase's roar and the next about 15 s after, and a third
+// phase takes turns between its own and the second's (they were drawn by lot: the samurai's ougi crowded its renka out). The
+// blow under way is finished first and some finishers are long, so the bounds are loose; the exact ones are the core tests'.
+// The clock is the host's (tick, 30 a second), not the page's.
+async function finisherturns(browser) {
+  note('\n## 필살기 번갈아 (PC)\n');
+  const game = await open(browser, run, Profiles.pc, url);
+  await game.startSolo();
+  await game.wait(1200);
+  await game.send('xp 2000000; equip void_sword void_helmet void_armor void_boots; heal');
+  await game.send('heal; goto boss shrine_samurai');
+  await tended(game);
+  await game.until(t => has(t.banner, '시구레') || has(t.entrance, '시구레'), 8000, game.texts);
+  await game.wait(4500);
+  // Each finisher as it is named, and the seconds since the phase's roar was over.
+  const watch = async (phase, seconds) => {
+    await game.until(t => t.bossPhase === phase && t.bossState !== 'Roar', 20000);
+    const start = (await game.state()).tick;
+    const named = [];
+    let on = false, s;
+    do {
+      s = await game.state();
+      const now = s.bossState === 'Announce' && (s.finisher || '') !== '';
+      if (now && !on) {
+        named.push({ name: s.finisher, at: (s.tick - start) / 30 });
+        await game.shot(`finisherturns-p${phase}-${named.length}`, `${phase}페이즈 ${named.length}번째 필살기 「${s.finisher}」`);
+      }
+      on = now;
+      await game.wait(120);
+    } while (s.tick - start < seconds * 30);
+    note(`- ${phase}페이즈: ${named.map(n => `${n.name} ${n.at.toFixed(1)}초`).join(', ')}`);
+    check(named.length > 0 && named[0].at < 12, `${phase}페이즈 첫 필살기는 포효 뒤 5초쯤(하던 공격을 마치면) (${named.length ? named[0].at.toFixed(1) : '없음'}초)`);
+    const gaps = named.slice(1).map((n, i) => n.at - named[i].at);
+    check(gaps.length > 0 && gaps.every(g => g > 11 && g < 30), `${phase}페이즈 필살기 사이는 15초 안팎 (${gaps.map(g => g.toFixed(1)).join(', ')}초)`);
+    return named.map(n => n.name);
+  };
+  await game.send('heal; clear; boss shrine_samurai hurt 0.36');
+  await watch(2, 45);
+  await game.send('heal; clear; boss shrine_samurai hurt 0.4');
+  const third = await watch(3, 75);
+  const both = [nameOf('shrine_samurai', 'renka'), nameOf('shrine_samurai', 'ougi')];
+  check(both.every(n => third.includes(n)) && third.every((n, i) => i === 0 || n !== third[i - 1]), `3페이즈에는 두 필살기가 번갈아 나온다 (${third.join(' → ')})`);
+  await game.context.close();
+}
+
 // ---------------------------------------------------------------- 필살기 개선 B (2026-11-29, Docs/FinisherReview.md)
 // Shigure's two finishers each write their name and then bring a place of their own over the shrine (the lotus flashes a pond in
 // ink, the ougi a night), and it goes as they end; the crown wraith's dancers keep turning in pairs round the room, two files of them
@@ -1954,8 +2002,7 @@ async function reviewb(browser) {
 // and can be broken before the constellation; the black knight's leap comes down twice in phase 2; the silk mother's
 // webs stay until the web burst; the vein eater's cave-in rains wide and its phase 3 raid is a plain blow. PC only.
 // Finisher review 3 (Docs/FinisherReview3.md): the crown wraith's puddles seep up every five seconds in its second and
-// third phases, twelve at most, and its storm brand strikes five of them besides its marks. The prison's ten-second
-// recast is the Core's (FinisherReview3Tests); nothing of it to see.
+// third phases, twelve at most, and its storm brand strikes five of them besides its marks.
 async function review4(browser) {
   note('\n## 필살기 4차 개선: 필살기 뒤 쉼 (PC)\n');
   const game = await open(browser, run, Profiles.pc, url);
@@ -4384,6 +4431,102 @@ async function dragon(browser) {
   }
 }
 
+// ---------------------------------------------------------------- 보스 모션 (2026-12-27, Docs/BossMotion.md)
+// How the nineteen bosses' bodies move: walked in on and woken, coming on, winding a plain blow up, coming back from it, and
+// falling. The state tells the picture each boss is in (bossMotion), so the check counts how many it goes through: a body
+// that jumps from one pose to the next goes through two or three. PC all of them, the phones three. MOTIONS=boss,boss
+// narrows the list (several runs side by side).
+async function bossmotion(browser) {
+  let all = ['cave_warden', 'antlion', 'crystal_queen', 'lava_titan', 'void_lord', 'silk_mother', 'tide_serpent', 'black_knight', 'vein_eater', 'crown_wraith', 'mad_general',
+    'shrine_samurai', 'gate_twins', 'royal_colossus', 'hero_kyle', 'plague_marshal', 'old_demon_king', 'void_devourer', 'fallen_apostle'];
+  if (process.env.MOTIONS) all = all.filter(id => process.env.MOTIONS.split(',').includes(id));
+  // The bosses whose fall is drawn apart from the body.
+  const falls = ['black_knight', 'shrine_samurai', 'mad_general', 'antlion', 'void_lord', 'tide_serpent', 'vein_eater', 'lava_titan', 'silk_mother'];
+  for (const profileName of ['pc', 'phone', 'phone-wide']) {
+    if (profile && profileName !== profile) continue;
+    const pc = profileName === 'pc';
+    const bosses = pc ? all : all.filter(id => ['shrine_samurai', 'black_knight', 'tide_serpent'].includes(id));
+    if (!bosses.length) continue;
+    note(`\n## 보스 모션 (${profileName})\n`);
+    for (const id of bosses) {
+      const game = await open(browser, run, Profiles[profileName], url);
+      const shot = (name, text) => game.shot(`bossmotion-${id}-${name}${pc ? '' : `-${profileName}`}`, `${id}: ${text}`);
+      // The star whale's one picture is painted over in place, so its paintings are counted.
+      const body = t => (t.bossMotion || '').split(' ').filter(b => b.startsWith(id)).map(b => id === 'void_devourer' ? `${b}:${(t.whale || {}).drawn}` : b);
+      const state = t => ((t.bosses || '').split(' ').find(b => b.startsWith(id)) || '');
+      // The pictures seen while it is in one of these states, for so long at the most.
+      const seen = async (states, ms, stop) => {
+        const pictures = new Set();
+        for (const end = Date.now() + ms; Date.now() < end;) {
+          const t = await game.state();
+          for (const b of body(t)) if (states.test(`:${b.split(':')[1]}`)) pictures.add(b);
+          if (stop && stop(t)) break;
+          await game.wait(30);
+        }
+        return pictures.size;
+      };
+      for (let i = 0; i < 20 && !(await game.find('게임 시작')).length; i++) await game.wait(300);
+      await game.toWorldList({ name: 'playtest', newCharacter: true });
+      await game.press('시험장');
+      await game.press('시험장 들어가기');
+      await game.until(r => r.playing && r.testground, 45000);
+      await game.wait(1000);
+      await game.send('test undying on; test hits hide');
+      await game.send(`xp 2000000; equip void_sword void_helmet void_armor void_boots; journey 60 taken; bosses wake; heal; clear; goto arena ${id}`);
+      // Most of them sleep till their gimmick is solved, whoever walks in: woken by name.
+      if (!/:(Enter|Approach|Recover|Telegraph|Strike)/.test(state(await game.state()))) await game.send(`boss ${id} enter`);
+      const woke = await game.until(t => /:(Enter|Approach|Recover|Telegraph|Strike)/.test(state(t)), 20000, game.state);
+      check(!!woke, `${id}: 깨어난다 (${woke ? state(woke) : '없음'})`);
+      if (!woke) {
+        await game.context.close();
+        continue;
+      }
+      await game.wait(700);
+      await shot('enter', '등장');
+      await game.until(t => /:(Approach|Recover|Telegraph|Strike)/.test(state(t)), 20000, game.state);
+      // Coming on: the player back at the arena's door, between two of its blows.
+      let walked = 0;
+      for (let i = 0; i < 6 && walked < 4; i++) {
+        await game.send(`heal 100000; clear; goto arena ${id} edge`);
+        await game.until(t => /:Approach/.test(state(t)), 9000, game.state);
+        walked = Math.max(walked, await seen(/:(Approach|Recover)/, 1500, t => /:(Telegraph|Strike)/.test(state(t))));
+      }
+      await shot('walk', '다가오거나 기다린다');
+      check(walked >= 4, `${id}: 다가오는(기다리는) 동안 그림이 이어진다 (${walked}장)`);
+      // A plain blow at a fifth of the speed, from its wind-up to the end of its recovery.
+      // Not the whale's crossing: it is sunk in the floor all through it.
+      const plain = id === 'void_devourer' ? 'tail_lash' : ((await game.state()).bossPlain || '').split(',')[0];
+      await game.until(t => /:(Approach|Recover)/.test(state(t)) && !t.finisherStage, 20000, game.state);
+      await game.send(`heal 100000; clear; goto boss ${id}; timescale 0.2; boss ${id} use ${plain}`);
+      await game.until(t => state(t).includes(`:Telegraph:${plain}`), 6000, game.state);
+      const wound = seen(/:Telegraph/, 9000, t => !/:Telegraph/.test(state(t)));
+      await game.wait(1200);
+      await shot('tell', `${plain}의 예비 동작`);
+      const tell = await wound;
+      await shot('strike', `${plain}을 내지른다`);
+      const back = await seen(/:(Strike|Recover)/, 6000, t => /:(Approach|Telegraph)/.test(state(t)));
+      await shot('recover', '마무리에서 돌아온다');
+      check(tell >= 4, `${id} ${plain}: 예비 동작의 그림이 이어진다 (${tell}장)`);
+      check(back >= 3, `${id} ${plain}: 내지르고 돌아오는 그림이 이어진다 (${back}장)`);
+      // Its fall, slowed.
+      await game.send('timescale 1');
+      await game.until(t => /:(Approach|Recover)/.test(state(t)) && !t.finisherStage, 20000, game.state);
+      await game.send(`heal 100000; clear; goto boss ${id}; timescale 0.4; boss ${id} hurt 1`);
+      let fell = 0;
+      for (const n of [1, 2, 3]) {
+        for (let i = 0; i < 6; i++) {
+          fell = Math.max(fell, (await game.state()).bossFalls || 0);
+          await game.wait(120);
+        }
+        await shot(`fall-${n}`, `쓰러짐 ${n}`);
+      }
+      if (falls.includes(id)) check(fell > 0, `${id}: 제 방식으로 쓰러진다 (${fell})`);
+      await game.send('timescale 1');
+      await game.context.close();
+    }
+  }
+}
+
 // ---------------------------------------------------------------- 검은 히드라 (EB9, 2026-12-26)
 // Three heads over a black lake: walked in on and woken, a head cut off and grown back, every attack mid wind-up and as it
 // lands, the two finishers, its fall and the lake left clear; then called again awakened.
@@ -6048,7 +6191,7 @@ async function touch(browser) {
 
 // ---------------------------------------------------------------- 궁수·소환사·전격술사 스킬, 스킬 아이콘 (74단계)
 async function skills(browser) {
-  note('\n## 궁수·소환사·전격술사의 스킬 여섯 (PC)\n');
+  note('\n## 궁수·소환사·전격술사의 스킬 열하나 (PC)\n');
   const game = await open(browser, run, Profiles.pc, url);
   await game.startSolo();
   await game.wait(1200);
@@ -6058,32 +6201,26 @@ async function skills(browser) {
     await game.send(`classes ${cls}; xp 21300; teach 2; heal; clear`);
     await game.wait(800);
     let inv = await game.inventory();
-    check(inv.classes === cls && inv.skills.split(',').length === 4, `${name}: 배운 스킬 넷이 칸에 (${inv.skills})`);
-    // The first four slots, then the last two skills swapped in: every one of the six is used once.
-    let used = 0;
-    const names = [];
-    for (const order of [null, '4,5,0,1']) {
-      if (order) {
-        await game.send(`classes ${cls} ${order}; teach 2`);
-        await game.wait(600);
-        inv = await game.inventory();
-      }
-      const slots = order ? [0, 1] : [0, 1, 2, 3];
-      for (const slot of slots) {
-        await game.send('heal; clear; spawn slime 3 0 5000; spawn slime 2 2 5000; spawn slime -3 1 5000');
+    check(inv.classes === cls && inv.skills.split(',').length === 8, `${name}: 배운 스킬 여덟이 칸에 (${inv.skills})`);
+    // Every skill of the class once, the ninth to the eleventh swapped in by turns.
+    const used = [], tried = [];
+    for (const order of EverySkill) {
+      await game.send(`classes ${cls} ${order}; teach 2`);
+      await game.wait(600);
+      inv = await game.inventory();
+      for (const [slot, id] of inv.skills.split(',').entries()) {
+        if (!id || tried.includes(id)) continue;
+        tried.push(id);
+        await game.send('heal; mana 100; clear; spawn slime 3 0 5000; spawn slime 2 2 5000; spawn slime -3 1 5000');
         await game.wait(300);
         const before = (await game.state()).mana;
         await game.send(`face 1 0; skill ${slot}`);
         await game.wait(700);
-        const id = inv.skills.split(',')[slot];
-        if ((await game.state()).mana < before) {
-          used++;
-          names.push(id);
-        }
+        if ((await game.state()).mana < before) used.push(id);
         await game.shot(`skill-${cls}-${id}`, `${name}: ${id}`);
       }
     }
-    check(used === 6, `${name}: 스킬 여섯이 모두 나간다 (${names.join(', ')})`);
+    check(used.length === 11, `${name}: 스킬 열하나가 모두 나간다 (${used.length}개, 안 나간 것 ${tried.filter(id => !used.includes(id)).join(', ') || '없음'})`);
   }
   await game.send('face off; bag 스킬');
   await game.wait(800);
@@ -6211,21 +6348,28 @@ async function alertroom(browser) {
   }
 }
 
-// ---------------------------------------------------------------- 스킬 서른 가지의 이펙트 (2026-11-21, Docs/SkillEffects.md)
-// Every skill of every class cast at slimes, with a picture of each phase of its effect: the gathering before the blow,
+// ---------------------------------------------------------------- 스킬의 이펙트, 때마다 (2026-11-21, Docs/SkillEffects.md)
+// Every skill of the first five classes (eleven each) cast at slimes, with a picture of each phase of its effect: the gathering before the blow,
 // the blow, and what is left to thin out. "fxhold <seconds>" stops effects at that age so the picture catches the
 // phase; a projectile's flight is caught by stopping the host a moment after the cast ("speed 0"). The old look (feel
 // skillfx off) is pictured once for each class's first skill, for setting side by side. Then a few on a phone held
 // upright, where an area must still fit the narrow screen.
 const SkillKinds = {
-  shield_bash: 'nova', block_stance: 'buff', taunt: 'nova', guardian_oath: 'buff', counter_strike: 'nova', shield_throw: 'nova',
-  whirlwind: 'nova', war_cry: 'buff', charge: 'dash', ground_slam: 'nova', iron_skin: 'buff', blade_storm: 'nova',
-  fireball: 'shot', flame_brand: 'buff', fire_ring: 'nova', meteor: 'shot', flame_burst: 'shot', inferno: 'nova',
-  volley: 'shot', eagle_eye: 'buff', gale_step: 'dash', power_shot: 'shot', explosive_arrow: 'shot', arrow_rain: 'shot',
-  spirits: 'summon', spirit_pact: 'buff', life_spring: 'heal', spirit_horde: 'summon', spirit_blast: 'nova', guardian: 'summon',
+  shield_bash: 'nova', block_stance: 'buff', taunt: 'nova', charge: 'dash', guardian_oath: 'buff', whirlwind: 'nova',
+  counter_strike: 'nova', iron_skin: 'buff', shield_throw: 'nova', war_cry: 'buff', ground_slam: 'nova',
+  fireball: 'shot', flame_brand: 'buff', fire_ring: 'nova', burning_ground: 'zone', ignite: 'nova', meteor: 'shot',
+  flame_burst: 'shot', flame_shield: 'buff', fire_pillar: 'zone', combustion: 'nova', inferno: 'nova',
+  volley: 'shot', hunters_mark: 'nova', gale_step: 'dash', power_shot: 'shot', trap: 'nova', eagle_eye: 'buff',
+  explosive_arrow: 'shot', piercing_arrow: 'shot', hunting_hawk: 'summon', sniper_stance: 'buff', arrow_rain: 'zone',
+  spirits: 'summon', spirit_pact: 'buff', life_spring: 'heal', beast_call: 'summon', spirit_horde: 'summon', spirit_blast: 'nova',
+  phantom_call: 'summon', swap: 'nova', guardian: 'summon', wild: 'buff', command: 'nova',
   chain_lightning: 'shot', static_charge: 'buff', lightning_leap: 'dash', thunderclap: 'nova', overload: 'nova', ball_lightning: 'shot',
   storm_mantle: 'buff', current_chain: 'nova', lightning_rod: 'zone', static_field: 'buff', thunderfall: 'zone',
 };
+
+// The orders that put every skill of a class in a slot once: the usual eight, then the ninth to the eleventh by turns
+// in the first slot. A place that is no active skill (a passive, a form's own skill) leaves the usual kit.
+const EverySkill = ['0,1,2,3,4,5,6,7', '8,0,1,2,3,4,5,6', '9,0,1,2,3,4,5,6', '10,0,1,2,3,4,5,6'];
 
 // The state asked again and again (every 50 ms or so) until it passes the test; the last one asked when it never does.
 // The headless browser draws up to a second behind the host while it records, so these checks wait for what they look
@@ -6286,14 +6430,19 @@ async function castSkillFx(game, cls, name, id, slot, withOld, spiritsSlot) {
   if (far) {
     // The projectile was let fly while the cast's effect was held: cast again and stop the host as soon as it is in
     // the air, then wait for the screen to show it in its skill's own look (not the plain orb or arrow).
-    await game.wait(900);
-    await game.send(ready);
-    await game.wait(350);
-    await game.send(`skill ${slot}`);
-    const flying = await pollState(game, s => s.projectiles > 0, 2000);
-    await game.send('speed 0');
+    // A fast one can land before the stop arrives: up to three tries.
+    let flying, drawn;
+    for (let tries = 0; tries < 3 && !(drawn && drawn.skillShots > 0); tries++) {
+      await game.send('fxhold off; speed 1');
+      await game.wait(900);
+      await game.send(ready);
+      await game.wait(350);
+      await game.send(`skill ${slot}`);
+      flying = await pollState(game, s => s.projectiles > 0, 2000);
+      await game.send('speed 0');
+      drawn = await pollState(game, s => s.skillShots > 0, 1500);
+    }
     check(flying.projectiles > 0, `${name} ${id}: 투사체가 날아간다 (${flying.projectiles}발)`);
-    const drawn = await pollState(game, s => s.skillShots > 0);
     check(drawn.skillShots > 0, `${name} ${id}: 날아가는 투사체가 스킬의 모습으로 그려진다 (${drawn.skillShots}발, 조각 ${drawn.skillFxPieces}개)`);
     await game.shot(`skillfx-${cls}-${id}-2`, `${name} ${id}: 날아가는 중`);
     // Let it land: once the projectiles are gone, what is still drawn is the landing (an arrow's hit lasts a few
@@ -6338,7 +6487,7 @@ async function castSkillFx(game, cls, name, id, slot, withOld, spiritsSlot) {
 }
 
 async function skillfx(browser) {
-  note('\n## 스킬 서른 가지의 이펙트 (PC)\n');
+  note('\n## 스킬 쉰다섯 가지의 이펙트 (PC)\n');
   const classes = [['warrior', '기사'], ['fire_mage', '화염 마법사'], ['archer', '궁수'], ['summoner', '소환사'], ['storm_caller', '전격술사']];
   const game = await open(browser, run, Profiles.pc, url);
   await game.startSolo();
@@ -6350,21 +6499,21 @@ async function skillfx(browser) {
     await game.send(`classes ${cls}; xp 21300; teach 2; heal; clear`);
     await game.wait(800);
     let inv = await game.inventory();
-    check(inv.classes === cls && inv.skills.split(',').length === 4, `${name}: 배운 스킬 넷이 칸에 (${inv.skills})`);
-    // The first four slots, then the last two skills swapped in.
-    for (const order of [null, '4,5,0,1']) {
-      if (order) {
-        await game.send(`classes ${cls} ${order}; teach 2`);
-        await game.wait(600);
-        inv = await game.inventory();
-      }
-      for (const slot of order ? [0, 1] : [0, 1, 2, 3]) {
-        const id = inv.skills.split(',')[slot];
+    check(inv.classes === cls && inv.skills.split(',').length === 8, `${name}: 배운 스킬 여덟이 칸에 (${inv.skills})`);
+    const done = [];
+    for (const order of EverySkill) {
+      await game.send(`classes ${cls} ${order}; teach 2`);
+      await game.wait(600);
+      inv = await game.inventory();
+      const slots = inv.skills.split(',');
+      for (const [slot, id] of slots.entries()) {
+        if (!id || done.includes(id)) continue;
+        done.push(id);
         if (!SkillKinds[id]) {
           check(false, `${name} ${id}: 이펙트 시험에 없는 스킬`);
           continue;
         }
-        await castSkillFx(game, cls, name, id, slot, seen % 6 === 0, inv.skills.split(',').indexOf('spirits'));
+        await castSkillFx(game, cls, name, id, slot, seen % 11 === 0, slots.indexOf('spirits'));
         seen++;
         if (SkillKinds[id] === 'dash') {
           // A dash carries the player along: back to open ground.
@@ -6374,7 +6523,7 @@ async function skillfx(browser) {
       }
     }
   }
-  check(seen === 30, `스킬 서른 가지를 모두 써 봤다 (${seen})`);
+  check(seen === 55, `스킬 쉰다섯 가지를 모두 써 봤다 (${seen})`);
   await game.context.close();
 
   // A phone held upright: the widest areas and a projectile, by the same commands (the effect's size on a narrow screen
@@ -6388,14 +6537,14 @@ async function skillfx(browser) {
   await phone.wait(800);
   await phone.send('goto wild');
   await clearRoom(phone, 7, 5);
-  for (const [cls, name, order] of [['warrior', '기사', '4,5,0,1'], ['fire_mage', '화염 마법사', '4,5,0,1'], ['storm_caller', '폭풍술사', '4,5,0,1']]) {
+  for (const [cls, name, order] of [['warrior', '기사', '10,0,1,2,3,4,5,6'], ['fire_mage', '화염 마법사', '10,0,1,2,3,4,5,6'], ['storm_caller', '전격술사', '10,0,1,2,3,4,5,6']]) {
     await phone.send(`classes ${cls}; xp 21300; teach 2; heal; clear`);
     await phone.wait(600);
     await phone.send(`classes ${cls} ${order}; teach 2`);
     await phone.wait(600);
     const inv = await phone.inventory();
     // The class's last skill (its widest area) and its first.
-    for (const slot of [1, 2]) {
+    for (const slot of [0, 1]) {
       const id = inv.skills.split(',')[slot];
       const far = SkillKinds[id] === 'shot';
       await phone.send(`fxhold off; speed 1; teach 2; heal; mana 100; clear; spawn slime ${far ? 3.5 : 1.6} 0 5000; face 1 0`);
@@ -6775,7 +6924,7 @@ async function fxink(browser) {
       : 'warn ring 0 0 3.4 1.7 0 0.7; warn circle -6.5 2 2 0 0 0.7; warn cone 4 0 4 80 0 0.7; warn line -8 -3.6 6 1.3 0 0.7';
     const count = tall ? 3 : 4;
     const storm = (tall ? ['castfx whirlwind 0 0 2.5', 'castfx fire_ring 0 3.5 2.6', 'blast meteor 0 -3.5 2.6', 'castfx thunderclap 0 0.5 2.9']
-      : ['castfx whirlwind 0 0 2.5', 'castfx thunderclap 0 0 3', 'castfx frost_ring -6.5 2 2.5', 'blast meteor 5.5 0 2.6', 'castfx ground_slam -5 -3.4 3', 'blast fireball 7 2 1.2']);
+      : ['castfx whirlwind 0 0 2.5', 'castfx thunderclap 0 0 3', 'castfx rime_ring -6.5 2 2.5', 'blast meteor 5.5 0 2.6', 'castfx ground_slam -5 -3.4 3', 'blast fireball 7 2 1.2']);
     // Whose they are, how strong (strengths, as fxalpha takes them): what the screen shows of them.
     const at = async (mine, ally, whose) => {
       await game.send(`fxhold off; warn clear; fxalpha mine ${mine}; fxalpha ally ${ally}`);
@@ -7366,7 +7515,7 @@ async function blast(browser) {
   for (const [age, what] of phases) {
     await game.send(`fxhold ${age}; blast fireball -4.5 1 1.2; blast meteor 3 0.5 2.6`);
     const s = await pollState(game, st => st.skillFx >= 2 && st.skillFxPieces > 0);
-    check(s.skillFx >= 2 && s.skillFxPieces > 0 && s.skillFxPieces <= 144, `${age}초(${what}): 두 폭발이 한도 안에서 그려진다 (효과 ${s.skillFx}개, 조각 ${s.skillFxPieces}개, 한도 72×2)`);
+    check(s.skillFx >= 2 && s.skillFxPieces > 0 && s.skillFxPieces <= 180, `${age}초(${what}): 두 폭발이 한도 안에서 그려진다 (효과 ${s.skillFx}개, 조각 ${s.skillFxPieces}개, 한도 90×2)`);
     if (age < 0.45) {
       const lit = await pollState(game, st => st.skillFxLights > 0, 1500);
       check(lit.skillFxLights >= 2 && lit.skillFxLights <= 6, `${age}초: 바닥 빛이 폭발마다 3개 이하로 켜진다 (${lit.skillFxLights}개)`);
@@ -7405,11 +7554,249 @@ async function blast(browser) {
   await clearRoom(phone, 9, 6);
   await phone.send('monsters hold; heal; face 1 0; fxhold 0.12; blast fireball -1.5 3 1.2; blast meteor 0.5 -2.5 2.6');
   const small = await pollState(phone, st => st.skillFx >= 2 && st.skillFxPieces > 0);
-  check(small.skillFxPieces > 0 && small.skillFxPieces <= 144, `휴대폰 세로: 두 폭발이 그려진다 (조각 ${small.skillFxPieces}개)`);
+  check(small.skillFxPieces > 0 && small.skillFxPieces <= 180, `휴대폰 세로: 두 폭발이 그려진다 (조각 ${small.skillFxPieces}개)`);
   await phone.wait(250);
   await phone.shot('blast-phone', '휴대폰 세로: 위 화염구, 아래 유성 0.12초');
   await phone.send('fxhold off; monsters go');
   await phone.context.close();
+}
+
+// ---------------------------------------------------------------- 직업 열여섯의 새 이펙트 (2026-12-27, Docs/PlayerMotion.md)
+// What the classes' effects cost and cover (reported, not lowered). Every active skill and both ultimates of every class
+// really cast among sturdy slimes, each one's most pieces at once and the time the game took to lay them out (fxmeter);
+// the same skills in a row with the effects on and off (feel skillfx off), for the frames' length against each other: the
+// headless browser draws without a graphics card, so only the difference says anything. Then four players' ultimates at
+// once; and boss warnings under each ultimate and each class's largest skill, held at its fullest: how much of what the
+// warnings change on the screen is still there. CLASSFX=warrior,priest runs those classes alone.
+const ClassFx = {
+  // class: [name, [ultimate, radius, fullest at (seconds)] twice, its largest skill the same]
+  warrior: ['기사', ['bulwark', 6, 1.27], ['judgement_sword', 3.5, 0.43], ['ground_slam', 3, 0.33]],
+  fire_mage: ['화염술사', ['meteor_shower', 1.8, 0.42], ['phoenix_descent', 1, 1.23], ['ignite', 6, 0.45]],
+  archer: ['궁수', ['arrow_storm', 6, 1.62], ['sky_piercer', 0, 1.27], ['arrow_rain', 3, 0.53]],
+  summoner: ['소환사', ['phantom_king', 3, 2.32], ['spirit_legion', 6, 2.78], ['spirit_blast', 2.6, 0.27]],
+  storm_caller: ['전격술사', ['thunder_god', 2, 3.27], ['thunder_storm', 1.2, 3.42], ['current_chain', 4, 0.25]],
+  cryomancer: ['빙결술사', ['absolute_zero', 7, 0.85], ['glacier', 3, 0.43], ['shatter', 5, 0.47]],
+  priest: ['프리스트', ['resurrection', 20, 3.03], ['heavens_grace', 6, 1.17], ['great_heal', 20, 0.92]],
+  berserker: ['광전사', ['blood_frenzy', 0, 0.88], ['ground_rift', 0.75, 1.88], ['chain_pull', 0.6, 0.55]],
+  rogue: ['도적', ['shadow_execution', 7, 1.23], ['smoke_storm', 5, 2.18], ['assassinate', 1.6, 0.5]],
+  samurai: ['사무라이', ['issen', 10, 0.97], ['senbonzakura', 5, 0.47], ['triple_draw', 4, 0.82]],
+  necromancer: ['네크로맨서', ['army_of_dead', 0, 1.45], ['soul_harvest', 6, 3.5], ['plague', 3.5, 0.62]],
+  druid: ['드루이드', ['ancient_treant', 6, 3.68], ['dragon_awakening', 3, 1.45], ['nature_wrath', 4, 0.47]],
+  monk: ['몽크', ['hundred_fists', 1.8, 2.43], ['shadowless_step', 6, 1.93], ['ki_burst', 3.5, 0.4]],
+  warden: ['결계사', ['sanctuary', 6, 3.23], ['net_of_heaven', 7, 3.23], ['ward_burst', 3, 0.43]],
+  bard: ['음유시인', ['grand_chorus', 0, 2.57], ['requiem', 7, 3.35], ['encore', 6, 0.6]],
+  chronomancer: ['시간술사', ['time_stop', 12, 2.52], ['regression', 0, 0.75], ['haste_field', 4, 0.67]],
+};
+const ClassFxPassives = ['frenzy', 'slaughter', 'evasion_mastery', 'lord_of_dead', 'dual_ward', 'harmony', 'hourglass'];
+
+// How much of what the warnings change on the screen (b against a, without them) is still there under an effect (d with
+// them, c without): the change left over the change there was, over the ground the warnings mark. 100 is all of it.
+async function warningLeft(page, pictures) {
+  return page.evaluate(async sources => {
+    const [a, b, c, d] = await Promise.all(sources.map(async source => {
+      const picture = await createImageBitmap(await (await fetch('data:image/png;base64,' + source)).blob());
+      const canvas = new OffscreenCanvas(picture.width, picture.height), pen = canvas.getContext('2d', { willReadFrequently: true });
+      pen.drawImage(picture, 0, 0);
+      return pen.getImageData(0, 0, canvas.width, canvas.height).data;
+    }));
+    let was = 0, left = 0, ground = 0, gone = 0;
+    const apart = (x, y, i) => Math.abs(x[i] - y[i]) + Math.abs(x[i + 1] - y[i + 1]) + Math.abs(x[i + 2] - y[i + 2]);
+    for (let i = 0; i < a.length; i += 4) {
+      const before = apart(a, b, i);
+      if (before < 24) continue;
+      const after = Math.min(before, apart(c, d, i));
+      ground++;
+      was += before;
+      left += after;
+      if (after < before * 0.25) gone++;
+    }
+    return { ground, left: was ? (100 * left) / was : 0, gone: ground ? (100 * gone) / ground : 0 };
+  }, pictures);
+}
+
+async function classfx(browser) {
+  const only = (process.env.CLASSFX || '').split(',').filter(c => c);
+  const parts = (process.env.CLASSFXPARTS || 'cast,party,warn').split(',');
+  const classes = Object.keys(ClassFx).filter(c => !only.length || only.includes(c));
+  for (const name of profile ? [profile] : ['pc', 'phone']) {
+    const pc = name === 'pc';
+    note(`\n## 직업 열여섯의 이펙트 (${name})\n`);
+    const game = await open(browser, run, Profiles[name], url);
+    await game.startSolo('playtest', false, classes[0]);
+    await game.wait(1200);
+    await game.send('xp 400000; goto wild; monsters hold');
+    const w = pc ? 12 : 7;
+    await clearRoom(game, w, 7);
+    const measured = async (commands, ms) => {
+      await game.send(`fxmeter on; ${commands}`);
+      await game.wait(ms);
+      await game.send('fxmeter off');
+      return (await game.state()).fxMeter;
+    };
+    const mean = m => (m.frames ? (1000 * m.seconds) / m.frames : 0);
+    const laid = m => (m.frames ? m.lay / m.frames : 0);
+    const slimes = 'clear; spawn slime 2 0 50000; spawn slime -1.4 1.2 50000; spawn slime 0.6 -1.8 50000; spawn slime 3.5 1 50000';
+    const cost = [];
+    if (parts.includes('cast')) {
+      for (const cls of classes) {
+        const [title, first, second] = ClassFx[cls];
+        // From open ground each time: a dash or a summon of the class before may have moved the player or stay about.
+        // The class before's ranks go back too (resetskills): they would leave no points for this one's ultimates.
+        await game.send(`fxhold off; feel skillfx on; classes ${cls}; resetskills; teach 5; goto wild`);
+        await clearRoom(game, w, 7);
+        const seen = {}, rows = { on: [], off: [] };
+        // The necromancer's raising and bursting are paid in souls (or corpses), the warden's wards in ward strength
+        // (the sanctuary 60 of it): full of them before each.
+        const souls = async () => {
+          if (cls !== 'necromancer' && cls !== 'warden') return;
+          await game.send('mechanic 99');
+          await game.until(s => s.mechanicClient === s.mechanicValue, 2000);
+        };
+        for (const order of EverySkill) {
+          await game.send(`classes ${cls} ${order}; teach 5; heal; mana 1000; ${slimes}; face 1 0`);
+          await game.wait(700);
+          const slots = (await game.inventory()).skills.split(',');
+          const fresh = slots.map((id, slot) => [id, slot]).filter(([id]) => id && !(id in seen) && !ClassFxPassives.includes(id));
+          if (!fresh.length) continue;
+          for (const [id, slot] of fresh) {
+            await souls();
+            seen[id] = await measured(`heal; mana 1000; skill ${slot}`, 1000);
+            if (id === ClassFx[cls][3][0]) await game.shot(`classfx-${cls}-skill-${name}`, `${title} ${id}`);
+          }
+          // The same ones again in a row, with the effects and without.
+          for (const how of ['on', 'off']) {
+            await game.send(`feel skillfx ${how}; teach 5; heal; mana 1000; ${slimes}; face 1 0`);
+            await game.wait(900);
+            await game.send('fxmeter on');
+            for (const [id, slot] of fresh) {
+              // A form puts its own skills in the slots: the rest of the row would not go off.
+              if (/_form$/.test(id)) continue;
+              await souls();
+              await game.send(`mana 1000; skill ${slot}`);
+              await game.wait(220);
+            }
+            await game.wait(500);
+            await game.send('fxmeter off');
+            rows[how].push((await game.state()).fxMeter);
+          }
+          await game.send('feel skillfx on');
+        }
+        // A druid's wolf and bear have skills of their own, in the slots once the form is on.
+        for (const form of cls === 'druid' ? ['wolf_form', 'bear_form'] : []) {
+          await game.send(`classes druid 0,1,2,3,4,5; teach 5; heal; mana 1000; ${slimes}; face 1 0`);
+          await game.wait(700);
+          await game.send(`skill ${form === 'wolf_form' ? 1 : 2}`);
+          const s = await game.until(t => t.form > 0, 3000);
+          await game.wait(600);
+          for (const [slot, id] of ((s && s.slotSkills) || '').split(',').entries())
+            if (id && !(id in seen) && !ClassFxPassives.includes(id)) seen[id] = await measured(`heal; mana 1000; skill ${slot}`, 1000);
+          await game.send('skill 0');
+          await game.until(t => t.form === 0, 2000);
+        }
+        const none = Object.entries(seen).filter(([, m]) => m.pieces === 0).map(([id]) => id);
+        const count = Object.keys(seen).length;
+        // Eleven skills a class but its passives (one, two for the berserker).
+        const actives = { berserker: 9, rogue: 10, necromancer: 10, warden: 10, bard: 10, chronomancer: 10 }[cls] || 11;
+        check(count === actives && none.length === 0, `${name} ${title}: 배운 기술 ${count}/${actives}개가 모두 그려진다${none.length ? ` (안 그려진 것: ${none.join(', ')})` : ''}`);
+        note(`  - 기술마다 조각 최대: ${Object.entries(seen).map(([id, m]) => `${id} ${m.pieces}`).join(', ')}`);
+        const sum = list => list.reduce((all, m) => ({ frames: all.frames + m.frames, seconds: all.seconds + m.seconds, lay: all.lay + m.lay, worstLay: Math.max(all.worstLay, m.worstLay),
+          worstFrame: Math.max(all.worstFrame, m.worstFrame), hitches: all.hitches + m.hitches, pieces: Math.max(all.pieces, m.pieces), drawn: all.drawn + m.drawn, draw: all.draw + m.draw }));
+        const on = sum(rows.on), off = sum(rows.off);
+        cost.push([`${title} 연달아`, on, off]);
+        for (const [id] of [first, second]) {
+          await game.send(`fxhold off; unlearn ${first[0]}; unlearn ${second[0]}; learn ${id}; heal; mana 1000; ${slimes}; face 1 0`);
+          await game.until(s => s.ultimate === id, 4000);
+          const both = {};
+          for (const how of ['on', 'off']) {
+            const before = (await game.state()).ultimatesUsed || 0;
+            // The client counts its own cooldown and mana: it takes the button only once the host's word has come.
+            await game.send(`feel skillfx ${how}; ultimate ready; heal; mana 1000`);
+            await game.until(s => s.ultimateTicks === 0 && s.ultimateClientSeconds <= 0, 4000);
+            await souls();
+            await game.wait(300);
+            await game.send('fxmeter on; ultimate');
+            await game.wait(how === 'on' ? 2200 : 4200);
+            if (how === 'on') {
+              await game.shot(`classfx-${cls}-${id}-${name}`, `${title} 필살기 ${id}`);
+              await game.wait(1700);
+            }
+            await game.send('fxmeter off');
+            const s = await game.state();
+            both[how] = s.fxMeter;
+            if (how === 'on') check((s.ultimatesUsed || 0) > before && both.on.pieces > 0, `${name} ${title} ${id}: 필살기가 나가고 그려진다 (조각 최대 ${both.on.pieces})`);
+          }
+          await game.send('feel skillfx on; monsters hold');
+          cost.push([`${title} ${id}`, both.on, both.off]);
+        }
+      }
+    }
+    if (parts.includes('party')) {
+      // Four players' ultimates at once beside each other over the same floor, for the screen's limit and its worst frames.
+      const heavy = [['thunder_storm', 1.2], ['grand_chorus', 0], ['spirit_legion', 6], ['resurrection', 20], ['sanctuary', 6], ['absolute_zero', 7], ['ground_rift', 0.75], ['army_of_dead', 0]];
+      for (const four of [heavy.slice(0, 4), heavy.slice(4)]) {
+        const at = pc ? [[-6, 2], [6, 2], [-5, -3], [5, -3]] : [[-2, 4], [2, 4], [-2, -4], [2, -4]];
+        await game.send(`fxhold off; warn clear; feel skillfx on; clear; goto wild`);
+        await clearRoom(game, w, 7);
+        const stage = four.map(([id, r], i) => `castfx ${id} ${at[i][0]} ${at[i][1]} ${r}${i ? ' ally' : ''}`).join('; ');
+        const on = await measured(stage, 5200);
+        const off = await measured('feel skillfx off', 3000);
+        await game.send('feel skillfx on');
+        cost.push([`넷의 필살기(${four.map(f => f[0]).join('·')})`, on, off]);
+        check(on.pieces > 0 && on.pieces <= 510 + 60, `${name}: 필살기 넷이 겹쳐도 화면 조각 한도 안 (${on.pieces}개)`);
+        await game.send(`fxhold 2.5; ${stage}`);
+        await pollState(game, s => s.skillFxPieces > 0, 2000);
+        await game.wait(500);
+        await game.shot(`classfx-party-${four[0][0]}-${name}`, `필살기 넷(${four.map(f => f[0]).join('·')}), 2.5초에 멈춤`);
+        await game.send('fxhold off');
+      }
+    }
+    if (cost.length) {
+      note('\n| 장면 | 조각 최대 | 놓는 시간 평균/최악 ms | 처음 그린 조각(ms) | 프레임 평균 켬/끔 ms | 최악 켬/끔 ms | 1/15초 넘은 프레임 켬/끔 |');
+      note('|---|---|---|---|---|---|---|');
+      for (const [title, on, off] of cost) note(`| ${title} | ${on.pieces} | ${laid(on).toFixed(2)} / ${on.worstLay.toFixed(1)} | ${on.drawn} (${on.draw.toFixed(0)}) | ${mean(on).toFixed(1)} / ${mean(off).toFixed(1)} | ${on.worstFrame.toFixed(0)} / ${off.worstFrame.toFixed(0)} | ${on.hitches}/${on.frames} · ${off.hitches}/${off.frames} |`);
+      note('');
+    }
+    if (parts.includes('warn')) {
+      await game.send('fxhold off; warn clear; feel skillfx on; clear; goto wild; clock 12 12');
+      await clearRoom(game, w, 7);
+      await game.send('monsters hold; clear; heal; face 1 0');
+      await game.wait(1500);
+      const warns = pc ? 'warn ring 0 0 3.4 1.7 0 0.7; warn circle -5.5 2 2 0 0 0.7; warn cone 3 0 4.5 80 0 0.7; warn line -7 -3 14 1.3 0 0.7'
+        : 'warn ring 0 0 3 1.5 0 0.7; warn circle 0 4.4 1.6 0 0 0.7; warn cone 0 -3 3.5 80 -90 0.7';
+      const seen = [];
+      const picture = async () => (await game.page.screenshot()).toString('base64');
+      const bare = await picture();
+      await game.send(warns);
+      await pollState(game, s => s.warnsShown >= 3, 3000);
+      await game.wait(300);
+      const warned = await picture();
+      await game.shot(`classfx-warn-none-${name}`, '이펙트 없이 보스 예고만');
+      for (const cls of classes) {
+        const [title, ...effects] = ClassFx[cls];
+        for (const [id, r, fullest] of effects) {
+          await game.send(`warn clear; fxhold ${fullest}; castfx ${id} 0 0 ${r}`);
+          await pollState(game, s => s.skillFxPieces > 0, 2000);
+          await game.wait(fullest * 1000 + 400);
+          const without = await picture();
+          await game.send(warns);
+          await pollState(game, s => s.warnsShown >= 3, 3000);
+          await game.wait(300);
+          const under = await picture();
+          const left = await warningLeft(game.page, [bare, warned, without, under]);
+          seen.push([`${title} ${id}`, left]);
+          if (left.left < 70 || id === effects[0][0]) await game.shot(`classfx-warn-${id}-${name}`, `${title} ${id}: 가장 꽉 찬 순간(${fullest}초), 예고 ${left.left.toFixed(0)}%가 남는다`);
+          await game.send('fxhold off');
+          await pollState(game, s => s.skillFx === 0, 6000);
+        }
+      }
+      check(seen.length === classes.length * 3 && seen.every(([, l]) => l.ground > 2000), `${name}: 예고가 가려지는 정도를 ${seen.length}가지에서 쟀다`);
+      note('\n| 이펙트(가장 꽉 찬 순간, 예고 위에) | 예고가 남은 정도 % | 거의 안 보이는 넓이 % |');
+      note('|---|---|---|');
+      for (const [title, l] of seen.sort((x, y) => x[1].left - y[1].left)) note(`| ${title} | ${l.left.toFixed(0)} | ${l.gone.toFixed(0)} |`);
+      note('');
+    }
+    await game.context.close();
+  }
 }
 
 // The players' skills in the rework's layers (E4, Docs/EffectsRework.md 10): six area skills laid round the player
@@ -7423,11 +7810,11 @@ async function layers(browser) {
   await game.send('goto wild');
   await clearRoom(game, 12, 7);
   await game.send('monsters hold; heal; face 1 0');
-  const six = 'castfx frost_ring -7 2.8 2.55; castfx thunderclap 0 3 2.95; castfx fire_ring 7 2.8 2.75; castfx whirlwind -7 -3 2.15; castfx ground_slam 0 -3.4 3.15; castfx spirit_blast 7 -3 2.95';
+  const six = 'castfx rime_ring -7 2.8 2.55; castfx thunderclap 0 3 2.95; castfx fire_ring 7 2.8 2.75; castfx whirlwind -7 -3 2.15; castfx ground_slam 0 -3.4 3.15; castfx spirit_blast 7 -3 2.95';
   for (const [age, what] of [[0.06, '모으기'], [0.2, '터짐: 파면·바닥·가장자리'], [0.45, '서 있는 결정·불꽃, 남는 번개'], [0.75, '깨지는 결정, 바닥 흔적']]) {
     await game.send(`fxhold ${age}; ${six}`);
     const s = await pollState(game, st => st.skillFx >= 6 && st.skillFxPieces > 0);
-    check(s.skillFx >= 6 && s.skillFxPieces > 0 && s.skillFxPieces <= 420, `${age}초(${what}): 여섯 이펙트가 화면 한도 안에서 그려진다 (효과 ${s.skillFx}개, 조각 ${s.skillFxPieces}개, 한도 420)`);
+    check(s.skillFx >= 6 && s.skillFxPieces > 0 && s.skillFxPieces <= 510, `${age}초(${what}): 여섯 이펙트가 화면 한도 안에서 그려진다 (효과 ${s.skillFx}개, 조각 ${s.skillFxPieces}개, 한도 510)`);
     if (age === 0.2) {
       const lit = await pollState(game, st => st.skillFxLights >= 4, 1500);
       check(lit.skillFxLights >= 4 && lit.skillFxLights <= 12, `${age}초: 원소 스킬이 바닥 빛을 켠다, 화면 12개까지 (${lit.skillFxLights}개)`);
@@ -7438,7 +7825,7 @@ async function layers(browser) {
     await pollState(game, st => st.skillFx === 0, 3000);
   }
   const over = await pollState(game, st => st.skillFx === 0 && st.skillFxLights === 0, 3000);
-  check(over.skillFx === 0 && over.skillFxLights === 0, `1.4초 안에 모두 끝나고 빛도 꺼진다 (효과 ${over.skillFx}개, 빛 ${over.skillFxLights}개)`);
+  check(over.skillFx === 0 && over.skillFxLights === 0, `1.5초 안에 모두 끝나고 빛도 꺼진다 (효과 ${over.skillFx}개, 빛 ${over.skillFxLights}개)`);
   // Real casts: the meteor's picture comes down over its shadow, a fireball flies as a comet with a light under it.
   await game.send('monsters go; classes fire_mage; xp 21300; teach 2; heal; clear');
   await game.wait(800);
@@ -7508,9 +7895,9 @@ async function layers(browser) {
   await phone.wait(1200);
   await phone.send('goto wild');
   await clearRoom(phone, 9, 6);
-  await phone.send('monsters hold; heal; face 1 0; fxhold 0.2; castfx frost_ring 0 3.4 2.55; castfx thunderclap 0 -3.6 2.95');
+  await phone.send('monsters hold; heal; face 1 0; fxhold 0.2; castfx rime_ring 0 3.4 2.55; castfx thunderclap 0 -3.6 2.95');
   const small = await pollState(phone, st => st.skillFx >= 2 && st.skillFxPieces > 0);
-  check(small.skillFxPieces > 0 && small.skillFxPieces <= 144, `휴대폰 세로: 두 이펙트가 그려진다 (조각 ${small.skillFxPieces}개)`);
+  check(small.skillFxPieces > 0 && small.skillFxPieces <= 180, `휴대폰 세로: 두 이펙트가 그려진다 (조각 ${small.skillFxPieces}개)`);
   await phone.wait(250);
   await phone.shot('layers-phone', '휴대폰 세로: 위 서리 고리, 아래 천둥 0.2초');
   await phone.send('fxhold off; monsters go');
@@ -8908,7 +9295,8 @@ async function bosscall(browser) {
 
 // A gimmick's steps done one after another while the boss sleeps: here the queen given "light:2>plates:3:order" by the
 // playtest (no shipped arena has one yet), told everything (guidance arrow: without it the order is asked of people, clues). Lamps lit by [켜기] (a click on the PC, a tap on the phone), then plates
-// stepped on in the order shown over them; one out of turn puts them out; the last wakes her. The HUD says the step.
+// stepped on in their order; one out of turn puts them out; the last wakes her. Neither a line over her nor a number over
+// the things says how far along it is (2026-12-27): the things themselves do, lit or not.
 async function gimmick(browser) {
   for (const [name, profile] of [['pc', Profiles.pc], ['phone', Profiles.phone]]) {
     note(`\n## 보스 기믹 (${name})\n`);
@@ -8921,7 +9309,7 @@ async function gimmick(browser) {
     check(s.wakeRule === 'Gimmick' && s.gimmickStep === 0 && s.gimmickThings === 2, `${name}: 첫 걸음, 등불 둘 (${s.wakeRule}, 걸음 ${s.gimmickStep}, ${s.gimmickThings}개)`);
     // BE7: a gimmick's things wear their boss's look (chosen by the boss they stand by).
     check((s.gimmickLooksShown || 0) === 2, `${name}: 등불 둘이 여왕 아레나의 모습 (${s.gimmickLooksShown})`);
-    await game.shot(`gimmick-${name}-start`, '여왕의 기믹: 등불 둘과 "등불 켜기 0/2 (걸음 1/2)"');
+    await game.shot(`gimmick-${name}-start`, '여왕의 기믹: 등불 둘과 아무 글도 없는 잠든 여왕');
     for (const n of [1, 2]) {
       await game.send(`heal; goto gimmick ${n}`);
       await game.wait(700);
@@ -8936,8 +9324,8 @@ async function gimmick(browser) {
     // BE7: each lamp catching is heard in its own sound.
     const heard = kind => Number((new RegExp(`${kind}:(\\d+)`).exec(s.gimmickSounds || '') || [])[1] || 0);
     check(heard('lamp') >= 2, `${name}: 등불 둘이 켜지는 소리 (${s.gimmickSounds})`);
-    check(s.gimmickThings === 3 && s.gimmickOrderShown === 3, `${name}: 둘째 걸음, 발판 셋에 순서 표시 (${s.gimmickThings}개, 표시 ${s.gimmickOrderShown})`);
-    await game.shot(`gimmick-${name}-plates`, '발판 셋과 그 위의 순서 숫자, "발판 밟기 0/3 · 순서대로 (걸음 2/2)"');
+    check(s.gimmickThings === 3 && s.floodNumbers === 0, `${name}: 둘째 걸음, 발판 셋, 숫자 없음 (${s.gimmickThings}개, 숫자 ${s.floodNumbers})`);
+    await game.shot(`gimmick-${name}-plates`, '발판 셋: 숫자도 보스 위 글도 없다');
     if (name === 'pc') {
       await game.send('heal; goto gimmick 2');
       await game.wait(600);
@@ -8995,6 +9383,8 @@ async function clues(browser) {
     await game.wait(1200);
     await game.send('still; guidance rumor; heal; clear; xp 2000000; equip void_sword void_helmet void_armor void_boots; bosses wake; skiptalk; journey 23 taken');
     await game.wait(1200);
+    // The step before this one was the tide serpent's: not felled, 이다 and 마렌 would speak of it first.
+    await game.ask('clue tide_serpent felled');
     const clue = (rest = '') => game.ask(`clue crown_wraith${rest}`);
     const hear = async (person, label, picture) => {
       await game.send(`clear; heal; goto person ${person}`);
@@ -9039,13 +9429,12 @@ async function clues(browser) {
     check(/fisher_ida:1/.test(c.heard) && /temple_keeper:1/.test(c.heard) && !c.open, `${profileName}: 두 사람의 말을 다 들었다 (${c.heard})`);
     await game.shot(`clues-heard-${profileName}`, '할 일: 들은 두 마디');
 
-    // The place itself: what is seen, never how. The candles say nothing of their order.
+    // The place itself says nothing in words: neither over the boss nor over the candles.
     await game.send('heal; clear; goto arena crown_wraith');
     await game.wait(1500);
     c = await clue();
     let s = await game.state();
-    check(/꺼진 촛대 넷/.test(c.over), `${profileName}: 보스 위 글은 보이는 것만 (${c.over})`);
-    check(s.gimmickThings === 4 && !s.gimmickOrderShown, `${profileName}: 촛대 넷, 순서 번호 없음 (${s.gimmickThings}개, 번호 ${s.gimmickOrderShown})`);
+    check(s.gimmickThings === 4 && s.gimmickLit === 0 && s.floodNumbers === 0, `${profileName}: 꺼진 촛대 넷, 숫자 없음 (${s.gimmickThings}개, 켜짐 ${s.gimmickLit}, 숫자 ${s.floodNumbers})`);
     await game.shot(`clues-arena-${profileName}`, '꺼진 촛대 넷');
     const light = async n => {
       await game.send(`heal; clear; goto gimmick ${n}`);
@@ -9056,7 +9445,7 @@ async function clues(browser) {
     await game.until(t => t.gimmickLit === 1, 4000);
     await game.shot(`clues-lit-${profileName}`, '첫 촛대가 켜지며 퍼지는 금빛 고리');
     c = await clue();
-    check(/켜진 촛대 1\/4/.test(c.over) && /lit 1/.test(c.signs), `${profileName}: 켜진 수와 켜지는 표시 (${c.over}, ${c.signs})`);
+    check(/lit 1/.test(c.signs), `${profileName}: 켜지는 표시 (${c.signs})`);
     await light(3);
     await game.wait(350);
     await game.shot(`clues-out-${profileName}`, '건너뛰어 켠 순간: 촛대가 모두 꺼지며 연기');
@@ -9098,9 +9487,8 @@ async function clues(browser) {
     await game.wait(1500);
     s = await game.state();
     c = await clue();
-    check(s.gimmickOrderShown === 4, `${profileName}: 그 뒤로는 촛대에 순서 번호 (들은 말 ${c.heard}, 번호 ${s.gimmickOrderShown})`);
-    check(/촛대 켜기 0\/4/.test(c.over), `${profileName}: 답을 안 뒤 보스 위 글은 "촛대 켜기" (${c.over})`);
-    await game.shot(`clues-numbers-${profileName}`, '순서 번호가 붙은 촛대');
+    check(s.floodNumbers === 0 && /앞/.test(c.told), `${profileName}: 답은 할 일에 남고 촛대에는 숫자가 없다 (${c.told}, 숫자 ${s.floodNumbers})`);
+    await game.shot(`clues-told-${profileName}`, '답을 들은 뒤의 촛대: 숫자 없음, 답은 할 일에');
     const him = t => (t.bosses || '').split(' ').find(b => b.startsWith('crown_wraith')) || '';
     for (const n of [1, 2, 3, 4]) {
       await light(n);
@@ -9125,8 +9513,8 @@ async function clues(browser) {
   await game.wait(1500);
   const s = await game.state();
   const c = await game.ask('clue crown_wraith');
-  check(s.gimmickOrderShown === 4, `화살표 모드: 묻지 않아도 순서 번호 (${s.gimmickOrderShown}, ${c.over})`);
-  await game.shot('clues-arrow-pc', '화살표 모드: 순서 번호와 답이 담긴 안내');
+  check(/입구에서 왕좌 쪽으로 촛대 넷을 차례로/.test(c.goals) && s.floodNumbers === 0, `화살표 모드: 묻지 않아도 할 일이 답을 말하고, 촛대에는 숫자가 없다 (${c.goals.slice(0, 260)}, 숫자 ${s.floodNumbers})`);
+  await game.shot('clues-arrow-pc', '화살표 모드: 답이 담긴 할 일');
   await game.send('guidance rumor');
   await game.context.close();
 }
@@ -9221,39 +9609,1059 @@ async function talkbox(browser) {
       await says(false, 'after');
     }
 
-    // Others of the first four chapters (Docs/StoryReview.md 7절 5번): three to ask each, and the answer's longest line whole.
-    await game.send('journey 8 taken');
-    for (const [id, name, ask, longest] of [
-      ['queen', '세라핀', '전쟁은 왜 시작됐어?', '루미나는 무릎 꿇지 않는다고'], ['hero', '카일', '마지막 날 무슨 일이 있었어?', '문을 열고 나니 벨 것이 없더군'],
-      ['lu', '루', '무서운 꿈은 어떤 꿈이야?', '울고 있는데 왜 우는지'], ['demon_elder', '우르', '이 둥지는 어떤 곳이야?', '칼을 든 적도 없는'],
+    // Others along the whole story (Docs/StoryReview.md 7절 5·6번): what there is to ask each, and the answer's longest line
+    // whole. The fifth to seventh chapters just before the last question, then after an ending.
+    for (const [journey, people] of [
+      ['journey 8 taken', [
+        ['queen', '세라핀', '전쟁은 왜 시작됐어?', '루미나는 무릎 꿇지 않는다고', 3], ['hero', '카일', '마지막 날 무슨 일이 있었어?', '문을 열고 나니 벨 것이 없더군', 3],
+        ['lu', '루', '무서운 꿈은 어떤 꿈이야?', '울고 있는데 왜 우는지', 3], ['demon_elder', '우르', '이 둥지는 어떤 곳이야?', '칼을 든 적도 없는', 3],
+      ]],
+      ['journey 53 taken 9=1,25=1', [
+        ['queen', '세라핀', '거신은 누가 만들었어?', '빛의 일족이 올라오며 가져온 병기라', 3], ['temple_keeper', '에일라', '그릇의 주인들은 어떻게 됐어?', '그릇을 한 번도 치우지 않았어', 3],
+        ['hero', '카일', '그날 아이는 뭐라고 했어?', '그냥 끝났다고 하고 업고 나왔지', 3],
+      ]],
+      ['journey 60 taken 9=1,25=1,54=2', [
+        ['demon_elder', '우르', '왕을 다시 모시니 어때?', '옆자리는 누구나 앉으라 하셨지', 3], ['lu', '루시엔', '왕 노릇은 어때?', '삼촌 코 고는 소리를 떠올려', 1],
+      ]],
     ]) {
-      await game.send(`clear; heal; goto person ${id}`);
-      await game.wait(1500);
-      if (!check(await game.press(new RegExp(`${name}.*말하기`)), `${profileName}: ${name}에게 [말하기]`)) continue;
-      await game.wait(600);
-      for (let i = 0; i < 8 && !(await game.state()).talkAsks && (await game.press('다음', undefined, { quiet: true })); i++) await game.wait(500);
-      s = await settle(q => q.talkAsks);
-      await game.wait(2000);
-      check((s.talkAsks || '').includes(ask) && (s.talkAsks.match(/\?/g) || []).length === 3, `${profileName}: ${name}의 물음 셋 (${s.talkAsks})`);
-      await game.shot(`talkbox-asks-${id}-${profileName}`, `${name}의 물음`);
-      if (!check(await game.press(ask), `${profileName}: "${ask}"`)) continue;
-      let seen = false;
-      for (let i = 0; i < 6 && !seen; i++) {
-        await game.wait(2600);
-        seen = (await game.allText()).includes(longest);
-        if (seen) await game.shot(`talkbox-answer-${id}-${profileName}`, `${name}의 긴 답`);
-        else if (!(await game.press('다음', undefined, { quiet: true }))) break;
+      const at = journey.split(' ')[1];
+      await game.send(`skiptalk; ${journey}`);
+      await game.wait(1000);
+      for (const [id, name, ask, longest, count] of people) {
+        await game.send(`clear; heal; goto person ${id}`);
+        await game.wait(1500);
+        if (!check(await game.press(new RegExp(`${name}.*말하기`)), `${profileName}: ${at}단계의 ${name}에게 [말하기]`)) continue;
+        await game.wait(600);
+        for (let i = 0; i < 8 && !(await game.state()).talkAsks && (await game.press('다음', undefined, { quiet: true })); i++) await game.wait(500);
+        s = await settle(q => q.talkAsks);
+        await game.wait(2000);
+        const asks = s.talkAsks || '';
+        check(asks.includes(ask) && (asks.match(/\?/g) || []).length === count, `${profileName}: ${at}단계 ${name}의 물음 ${count}개 (${asks})`);
+        await game.shot(`talkbox-asks-${at}-${id}-${profileName}`, `${at}단계 ${name}의 물음`);
+        if (!check(await game.press(ask), `${profileName}: "${ask}"`)) continue;
+        let seen = false;
+        for (let i = 0; i < 6 && !seen; i++) {
+          await game.wait(2600);
+          seen = (await game.allText()).includes(longest);
+          if (seen) await game.shot(`talkbox-answer-${at}-${id}-${profileName}`, `${at}단계 ${name}의 긴 답`);
+          else if (!(await game.press('다음', undefined, { quiet: true }))) break;
+        }
+        check(seen, `${profileName}: ${at}단계 ${name}의 긴 답이 다 보인다`);
+        await game.send('skiptalk');
+        await game.wait(500);
       }
-      check(seen, `${profileName}: ${name}의 긴 답이 다 보인다`);
-      await game.send('skiptalk');
-      await game.wait(500);
+    }
+
+    // A stall keeper's word of the day follows the story too: the same day, before the war's truth and after the first ending.
+    for (const [tile, name, day, after] of [['MerchantStall', '도라', 13, /둥지에도 장사하러 갔다 왔어/], ['SmithStall', '강철', 9, /둥지의 대장장이와 망치를 바꿨어/]]) {
+      for (const [journey, later] of [['journey 5 taken 9=1', false], ['journey 60 taken 9=1,25=1,54=1', true]]) {
+        await game.send(`skiptalk; ${journey}; clock ${day} 12; clear; heal; goto near ${tile}`);
+        await game.wait(1500);
+        if (!check(await game.press(new RegExp(`${name}.*말하기`)), `${profileName}: ${name}에게 [말하기]`)) continue;
+        await game.wait(3000);
+        const said = await game.allText();
+        check((await game.state()).talking && after.test(said) === later, `${profileName}: ${name}의 말이 이야기를 따른다 (${later ? '엔딩 뒤: 둥지 이야기' : '5단계: 아직 하지 않는다'})`);
+        await game.shot(`talkbox-merchant-${tile}-${later ? 'after' : 'before'}-${profileName}`, `${name}의 말 (${later ? '엔딩 A 뒤' : '5단계'})`);
+        await game.send('skiptalk');
+        await game.wait(500);
+      }
     }
     await game.context.close();
   }
 }
 
+function questTalk(game, profileName) {
+  return {
+    settle: async test => (await game.until(test, 8000)) || (await game.state()),
+    meetWith: async (id, name) => {
+      await game.send(`clear; heal; goto person ${id}`);
+      await game.wait(1200);
+      return check(await game.press(new RegExp(`${name}.*말하기`)), `${profileName}: ${name}에게 [말하기]`);
+    },
+    // Through what is said to the last line, its buttons up.
+    listen: async () => {
+      await game.wait(500);
+      for (let i = 0; i < 8 && (await game.press('다음', undefined, { quiet: true })); i++) await game.wait(450);
+      await game.wait(1800);
+    },
+    // One of the person's quests in the list under their talk, turning its pages when they have more than fit.
+    pick: async label => {
+      for (let turned = 0; turned < 12; turned++) {
+        const listed = (await game.state()).talkErrands || '';
+        if (listed.split(' | ').includes(label) || !/다른 곁이야기/.test(listed)) break;
+        await game.press(/^다른 곁이야기/, undefined, { quiet: true });
+      }
+      return game.press(label);
+    },
+    shot: (name, words) => game.shot(`sidequests-${name}-${profileName}`, words),
+  };
+}
+
+// The shipped quests of the first chapter: three traces looked at one after the other, what a quest leaves standing in the
+// town by day and night, an answer given, and the words that follow from it.
+async function firstQuests(browser) {
+  for (const profileName of profile ? [profile] : ['pc', 'phone']) {
+    note(`\n## 곁이야기: 1장의 실제 이야기 (${profileName})\n`);
+    const game = await open(browser, run, Profiles[profileName], url);
+    await game.startSolo();
+    await game.wait(1200);
+    await game.send('still; guidance rumor; heal; clear; bosses wake; skiptalk; journey 1 taken; clock 10');
+    await game.wait(800);
+    const { settle, meetWith, listen, pick, shot } = questTalk(game, profileName);
+    const at = (s, id) => (s.quests || '').split(',').find(q => q.startsWith(id + ':')) || '';
+
+    // The lamp's notches: the well, the statue and the signpost of this world's village.
+    await meetWith('chief', '바르도');
+    await listen();
+    check(await pick('곁이야기: 등불 밑의 눈금'), `${profileName}: 촌장의 곁이야기를 누른다`);
+    await listen();
+    await shot('ch1-asking', '등불 밑의 눈금: 부탁의 마지막 줄');
+    await game.press('알겠다');
+    let s = await settle(t => at(t, 'night_notches') === 'night_notches:ask*');
+    check(at(s, 'night_notches') === 'night_notches:ask*', `${profileName}: 받는다 (${s.quests})`);
+    for (const [name, next, words] of [['well', 'statue', '우물'], ['statue', 'post', '동상'], ['post', 'tell', '이정표']]) {
+      await game.send('clear; heal; goto questspot on');
+      await game.wait(1300);
+      await shot(`ch1-${name}`, `${words} 곁의 반짝이는 자리`);
+      check(await game.press(/^살펴보기/), `${profileName}: ${words} 곁에서 [살펴보기]`);
+      await listen();
+      if (name === 'post') await shot('ch1-found', '이정표에서 찾은 것');
+      (await game.press('닫기', undefined, { quiet: true })) || (await game.press('알겠다', undefined, { quiet: true }));
+      s = await settle(t => at(t, 'night_notches').startsWith(`night_notches:${next}`));
+      check(at(s, 'night_notches').startsWith(`night_notches:${next}`), `${profileName}: ${words} 다음은 ${next} (${s.quests})`);
+    }
+    await meetWith('chief', '바르도');
+    await listen();
+    await pick('! 등불 밑의 눈금');
+    await listen();
+    await shot('ch1-tell', '촌장에게 전한 뒤의 말');
+    await game.press('알겠다');
+    s = await settle(t => at(t, 'night_notches') === 'night_notches:done' && t.questsKept === 1);
+    check(at(s, 'night_notches') === 'night_notches:done' && s.questsKept === 1, `${profileName}: 끝나고 등불이 하나 남는다 (${s.quests}, 남은 물건 ${s.questsKept})`);
+    await game.send('clear; clock 23; goto questkept');
+    await game.wait(1500);
+    await shot('ch1-lantern', '이정표 곁에 남은 등불 (밤)');
+
+    // An answer, and what comes of it: the captain's question about the spear, then the village guard's own words.
+    await game.send('skiptalk; journey 5 taken; clock 10; quest spare_spear answer');
+    await game.wait(500);
+    await meetWith('captain', '레온');
+    await listen();
+    await pick('! 주인 없는 창');
+    await listen();
+    await shot('ch1-choices', '주인 없는 창: 고르기');
+    check(await game.press(/아무도 못 봤어/), `${profileName}: 숨기기로 고른다`);
+    s = await settle(t => t.questShown === 'hide');
+    check(s.questShown === 'hide', `${profileName}: 그 답에 이어 말한다 (${s.questShown})`);
+    await listen();
+    await shot('ch1-hidden', '주인 없는 창: 숨긴 뒤의 말');
+    await game.press('알겠다');
+    s = await settle(t => at(t, 'spare_spear') === 'spare_spear:done');
+    check(at(s, 'spare_spear') === 'spare_spear:done', `${profileName}: 끝난다 (${s.quests})`);
+
+    // What the others leave, each choice its own: the pot and the bench by the well, the picture in the royal city.
+    await game.send('skiptalk; quest night_notches none; quest road_pot done answer 2; quest burnt_field done answer 1; clock 19');
+    s = await settle(t => t.questsKept === 2);
+    check(s.questsKept === 2, `${profileName}: 우물 곁의 솥과 의자 (${s.questsKept})`);
+    await game.send('clear; goto questkept');
+    await game.wait(1500);
+    await shot('ch1-pot', '우물 곁의 솥과 의자 (저녁)');
+    await game.send('quest road_pot none; quest burnt_field none; quest mina_drawing done answer 1; clock 12');
+    s = await settle(t => t.questsKept === 1);
+    check(s.questsKept === 1, `${profileName}: 왕도에 붙은 그림 하나 (${s.questsKept})`);
+    await game.send('clear; goto questkept');
+    await game.wait(1500);
+    await shot('ch1-drawing', '왕도 동상 곁에 붙은 미나의 그림');
+    await game.context.close();
+  }
+}
+
+// The second chapter's shipped quests: one from the asking to the end over two people, one that is a way stone touched, and
+// what each answer leaves standing at the hut, the harbour and the temple.
+async function secondQuests(browser) {
+  for (const profileName of profile ? [profile] : ['pc', 'phone']) {
+    note(`\n## 곁이야기: 2장의 실제 이야기 (${profileName})\n`);
+    const game = await open(browser, run, Profiles[profileName], url);
+    await game.startSolo();
+    await game.wait(1200);
+    await game.send('still; guidance rumor; heal; clear; xp 2000000; equip void_sword void_helmet void_armor void_boots; bosses wake; skiptalk; journey 6 taken; clock 10');
+    await game.wait(800);
+    const { settle, meetWith, listen, pick, shot } = questTalk(game, profileName);
+    const at = (s, id) => (s.quests || '').split(',').find(q => q.startsWith(id + ':')) || '';
+
+    // The marks on the bell: the mine's mouth, the guard of the nest, and back to the foreman with one of two answers.
+    await meetWith('foreman', '도르');
+    await listen();
+    check(await pick('곁이야기: 종에 찍힌 자국'), `${profileName}: 도르의 곁이야기를 누른다`);
+    await listen();
+    await shot('ch2-asking', '종에 찍힌 자국: 부탁의 마지막 줄');
+    await game.press('알겠다');
+    let s = await settle(t => at(t, 'bell_marks') === 'bell_marks:ask*');
+    check(at(s, 'bell_marks') === 'bell_marks:ask*', `${profileName}: 받는다 (${s.quests})`);
+    await game.send('clear; heal; goto questspot on');
+    await game.wait(1300);
+    await shot('ch2-spot', '갱도 입구 곁의 반짝이는 자리');
+    check(await game.press(/^살펴보기/), `${profileName}: 갱도 입구에서 [살펴보기]`);
+    await listen();
+    await shot('ch2-found', '종에서 찾은 것');
+    (await game.press('닫기', undefined, { quiet: true })) || (await game.press('알겠다', undefined, { quiet: true }));
+    s = await settle(t => at(t, 'bell_marks').startsWith('bell_marks:nest'));
+    check(at(s, 'bell_marks').startsWith('bell_marks:nest'), `${profileName}: 다음은 둥지의 가르 (${s.quests})`);
+    await meetWith('demon_watch', '가르');
+    await listen();
+    await pick('! 종에 찍힌 자국');
+    await listen();
+    await shot('ch2-nest', '가르가 막내를 말한다');
+    await game.press('알겠다');
+    s = await settle(t => at(t, 'bell_marks').startsWith('bell_marks:tell'));
+    check(at(s, 'bell_marks').startsWith('bell_marks:tell'), `${profileName}: 다음은 도르에게 전하기 (${s.quests})`);
+    await meetWith('foreman', '도르');
+    await listen();
+    await pick('! 종에 찍힌 자국');
+    await listen();
+    await shot('ch2-choices', '종에 찍힌 자국: 고르기');
+    check(await game.press(/망치를 내민 노인/), `${profileName}: 노인을 말하기로 고른다`);
+    s = await settle(t => t.questShown === 'father');
+    check(s.questShown === 'father', `${profileName}: 그 답에 이어 말한다 (${s.questShown})`);
+    await listen();
+    await shot('ch2-father', '노인을 말한 뒤의 말');
+    await game.press('알겠다');
+    s = await settle(t => at(t, 'bell_marks') === 'bell_marks:done' && t.questsKept === 1);
+    check(at(s, 'bell_marks') === 'bell_marks:done' && s.questsKept === 1, `${profileName}: 끝나고 꽃이 남는다 (${s.quests}, 남은 물건 ${s.questsKept})`);
+    await game.send('clear; goto questkept');
+    await game.wait(1500);
+    await shot('ch2-flowers', '갱도 입구 곁에 남은 꽃');
+
+    // What an answer leaves, one quest at a time: a different thing, or nothing at all.
+    await game.send('quest bell_marks none');
+    for (const [quest, answer, kept, name, words] of [
+      ['two_rings', 1, 1, 'bench', '등대 밑의 의자'], ['two_rings', 2, 1, 'late', '등대 밑의 등불'],
+      ['lost_signs', 1, 0, '', ''], ['lost_signs', 2, 1, 'seat', '오두막 앞의 의자'],
+      ['night_steps', 2, 0, '', ''], ['night_steps', 1, 1, 'way', '버섯 나무 곁의 등불'],
+      ['two_doors', 1, 1, 'human', '인간이 오는 문의 등불'], ['two_doors', 2, 1, 'demon', '마족이 오는 문의 등불']]) {
+      await game.send(`skiptalk; clear; quest ${quest} done answer ${answer}; clock 21`);
+      s = await settle(t => at(t, quest) === `${quest}:done` && t.questsKept === kept);
+      check(at(s, quest) === `${quest}:done` && s.questsKept === kept, `${profileName}: ${quest} 답 ${answer}: 남은 물건 ${s.questsKept}`);
+      if (kept) {
+        await game.send('clear; goto questkept');
+        await game.wait(1500);
+        await shot(`ch2-${name}`, `${words} (밤)`);
+      }
+      await game.send(`quest ${quest} none`);
+      await settle(t => t.questsKept === 0);
+    }
+    await game.context.close();
+  }
+}
+
+// The third chapter's shipped quests: one from the asking to the end (a cage bolted from the inside),
+// and what each answer leaves standing at the temple, the harbour, the capital, the nest and the towns.
+async function thirdQuests(browser) {
+  for (const profileName of profile ? [profile] : ['pc', 'phone']) {
+    note(`\n## 곁이야기: 3장의 실제 이야기 (${profileName})\n`);
+    const game = await open(browser, run, Profiles[profileName], url);
+    await game.startSolo();
+    await game.wait(1200);
+    await game.send('still; guidance rumor; heal; clear; xp 2000000; equip void_sword void_helmet void_armor void_boots; bosses wake; skiptalk; journey 10 taken; clock 10');
+    await game.wait(800);
+    const { settle, meetWith, listen, pick, shot } = questTalk(game, profileName);
+    const at = (s, id) => (s.quests || '').split(',').find(q => q.startsWith(id + ':')) || '';
+
+    // The cage: the bolt inside it, Eila who housed the captives, and back to Ur with one of two answers.
+    await meetWith('demon_elder', '우르');
+    await listen();
+    check(await pick('곁이야기: 안에서 잠근 우리'), `${profileName}: 우르의 곁이야기를 누른다`);
+    await listen();
+    await shot('ch3-asking', '안에서 잠근 우리: 부탁의 마지막 줄');
+    await game.press('알겠다');
+    let s = await settle(t => at(t, 'inside_bolt') === 'inside_bolt:ask*');
+    check(at(s, 'inside_bolt') === 'inside_bolt:ask*', `${profileName}: 받는다 (${s.quests})`);
+    await game.send('clear; heal; goto questspot on');
+    await game.wait(1300);
+    await shot('ch3-spot', '둥지의 우리 곁의 반짝이는 자리');
+    check(await game.press(/^살펴보기/), `${profileName}: 우리 곁에서 [살펴보기]`);
+    await listen();
+    await shot('ch3-found', '우리에서 찾은 것');
+    (await game.press('닫기', undefined, { quiet: true })) || (await game.press('알겠다', undefined, { quiet: true }));
+    s = await settle(t => at(t, 'inside_bolt').startsWith('inside_bolt:temple'));
+    check(at(s, 'inside_bolt').startsWith('inside_bolt:temple'), `${profileName}: 다음은 신전의 에일라 (${s.quests})`);
+    await meetWith('temple_keeper', '에일라');
+    await listen();
+    await pick('! 안에서 잠근 우리');
+    await listen();
+    await shot('ch3-temple', '에일라가 포로 열둘을 말한다');
+    await game.press('알겠다');
+    s = await settle(t => at(t, 'inside_bolt').startsWith('inside_bolt:tell'));
+    check(at(s, 'inside_bolt').startsWith('inside_bolt:tell'), `${profileName}: 다음은 우르에게 전하기 (${s.quests})`);
+    await meetWith('demon_elder', '우르');
+    await listen();
+    await pick('! 안에서 잠근 우리');
+    await listen();
+    await shot('ch3-choices', '안에서 잠근 우리: 고르기');
+    check(await game.press(/포로들이 아이들을 숨겼대/), `${profileName}: 포로들의 일을 말하기로 고른다`);
+    s = await settle(t => t.questShown === 'saved');
+    check(s.questShown === 'saved', `${profileName}: 그 답에 이어 말한다 (${s.questShown})`);
+    await listen();
+    await shot('ch3-saved', '포로들의 일을 말한 뒤의 말');
+    await game.press('알겠다');
+    s = await settle(t => at(t, 'inside_bolt') === 'inside_bolt:done' && t.questsKept === 1);
+    check(at(s, 'inside_bolt') === 'inside_bolt:done' && s.questsKept === 1, `${profileName}: 끝나고 토템이 남는다 (${s.quests}, 남은 물건 ${s.questsKept})`);
+    await game.send('clear; goto questkept');
+    await game.wait(1500);
+    await shot('ch3-totem', '우리 곁에 남은 토템');
+
+    // What an answer leaves, one quest at a time: a different thing, or nothing at all.
+    await game.send('quest inside_bolt none');
+    for (const [quest, answer, kept, name, words] of [
+      ['unsent_reply', 1, 0, '', ''], ['unsent_reply', 2, 1, 'letters', '제단 곁의 편지 상자'],
+      ['fish_whistle', 2, 0, '', ''], ['fish_whistle', 1, 1, 'barrel', '배 곁의 생선 통'],
+      ['no_horns', 2, 0, '', ''], ['no_horns', 1, 1, 'dummy', '병영 곁의 뿔 없는 허수아비'],
+      ['pebble_price', 2, 0, '', ''], ['pebble_price', 1, 1, 'bed', '조약돌을 두른 꽃밭'],
+      ['late_gloves', 1, 0, '', ''], ['late_gloves', 2, 1, 'tree', '오두막 곁의 버섯 나무']]) {
+      await game.send(`skiptalk; clear; quest ${quest} done answer ${answer}`);
+      s = await settle(t => at(t, quest) === `${quest}:done` && t.questsKept === kept);
+      check(at(s, quest) === `${quest}:done` && s.questsKept === kept, `${profileName}: ${quest} 답 ${answer}: 남은 물건 ${s.questsKept}`);
+      if (kept) {
+        await game.send('clear; goto questkept');
+        await game.wait(1500);
+        await shot(`ch3-${name}`, words);
+      }
+      await game.send(`quest ${quest} none`);
+      await settle(t => t.questsKept === 0);
+    }
+    await game.context.close();
+  }
+}
+
+// The fourth chapter's shipped quests: one from the asking to the end (three things looked at around the harbour), what
+// each answer leaves standing, and one who comes to live at the nest once his fire has been answered.
+async function fourthQuests(browser) {
+  for (const profileName of profile ? [profile] : ['pc', 'phone']) {
+    note(`\n## 곁이야기: 4장의 실제 이야기 (${profileName})\n`);
+    const game = await open(browser, run, Profiles[profileName], url);
+    await game.startSolo();
+    await game.wait(1200);
+    await game.send('still; guidance rumor; heal; clear; xp 2000000; equip void_sword void_helmet void_armor void_boots; bosses wake; skiptalk; journey 36 taken; clock 20');
+    await game.wait(800);
+    const { settle, meetWith, listen, pick, shot } = questTalk(game, profileName);
+    const at = (s, id) => (s.quests || '').split(',').find(q => q.startsWith(id + ':')) || '';
+
+    // The roll of the ship that was fired on: the boat, the crates and the nets, back to Maren, and on to Ur who reads it.
+    await meetWith('harbor_master', '마렌');
+    await listen();
+    check(await pick('곁이야기: 안개 속의 명부'), `${profileName}: 마렌의 곁이야기를 누른다`);
+    await listen();
+    await shot('ch4-asking', '안개 속의 명부: 부탁의 마지막 줄');
+    await game.press('알겠다');
+    let s = await settle(t => at(t, 'drowned_roll') === 'drowned_roll:ask*');
+    check(at(s, 'drowned_roll') === 'drowned_roll:ask*', `${profileName}: 받는다 (${s.quests})`);
+    for (const [name, next, words] of [['boat', 'crates', '배'], ['crates', 'net', '상자'], ['net', 'tell', '그물 걸이']]) {
+      await game.send('clear; heal; goto questspot on');
+      await game.wait(1300);
+      await shot(`ch4-${name}`, `${words} 곁의 반짝이는 자리`);
+      check(await game.press(/^살펴보기/), `${profileName}: ${words} 곁에서 [살펴보기]`);
+      await listen();
+      await shot(`ch4-${name}-found`, `${words}에서 찾은 것`);
+      (await game.press('닫기', undefined, { quiet: true })) || (await game.press('알겠다', undefined, { quiet: true }));
+      s = await settle(t => at(t, 'drowned_roll').startsWith(`drowned_roll:${next}`));
+      check(at(s, 'drowned_roll').startsWith(`drowned_roll:${next}`), `${profileName}: ${words} 다음 (${s.quests})`);
+    }
+    await meetWith('harbor_master', '마렌');
+    await listen();
+    await pick('! 안개 속의 명부');
+    await listen();
+    await shot('ch4-choices', '안개 속의 명부: 고르기');
+    check(await game.press(/내가 우르에게 전할게/), `${profileName}: 우르에게 전하기로 고른다`);
+    s = await settle(t => at(t, 'drowned_roll').startsWith('drowned_roll:elder'));
+    check(at(s, 'drowned_roll').startsWith('drowned_roll:elder'), `${profileName}: 다음은 둥지의 우르 (${s.quests})`);
+    await meetWith('demon_elder', '우르');
+    await listen();
+    await pick('! 안개 속의 명부');
+    await listen();
+    await shot('ch4-elder', '우르가 명부를 읽는다');
+    await game.press('알겠다');
+    s = await settle(t => at(t, 'drowned_roll') === 'drowned_roll:done');
+    check(at(s, 'drowned_roll') === 'drowned_roll:done', `${profileName}: 끝난다 (${s.quests})`);
+
+    // The keeper of the ship's lamp: nobody to talk to until his quest is done, and standing at the nest after it.
+    await game.send('quest drowned_roll none; quest lamp_son done answer 2');
+    s = await settle(t => at(t, 'lamp_son') === 'lamp_son:done' && t.questsKept === 1);
+    check(s.questsKept === 1, `${profileName}: 첨탑 곁에 등불이 남는다 (${s.questsKept})`);
+    await game.send('clear; goto questkept');
+    await game.wait(1500);
+    await shot('ch4-lantern', '첨탑 곁의 등불(밤)');
+    await meetWith('lamp_son', '등불지기의 아들');
+    await listen();
+    await shot('ch4-lamp-son', '둥지에 사는 등불지기의 아들');
+    (await game.press('닫기', undefined, { quiet: true })) || (await game.press('알겠다', undefined, { quiet: true }));
+    await game.send('quest lamp_son none');
+    await settle(t => t.questsKept === 0);
+
+    // What an answer leaves, one quest at a time: a different thing, or nothing at all.
+    for (const [quest, answer, kept, name, words] of [
+      ['drowned_roll', 1, 0, '', ''], ['drowned_roll', 2, 1, 'well', '항구 우물 곁의 등불'],
+      ['king_walk', 2, 0, '', ''], ['king_walk', 1, 1, 'quilt', '오두막 장작더미 곁의 짐'],
+      ['crown_keeper', 1, 0, '', ''], ['crown_keeper', 2, 1, 'bed', '룬 곁의 꽃밭'],
+      ['first_fish', 2, 0, '', ''], ['first_fish', 1, 1, 'fish', '분수 곁의 상자'],
+      ['lamp_son', 1, 0, '', ''],
+      ['empty_post', 2, 0, '', ''], ['empty_post', 1, 1, 'barrel', '모닥불 곁의 물통'],
+      ['general_flag', 1, 0, '', ''], ['general_flag', 2, 1, 'flag', '큰 천막 곁의 깃발'],
+      ['hot_porridge', 1, 0, '', ''], ['hot_porridge', 2, 1, 'beans', '새벽 마을 우물 곁의 콩밭'],
+      ['foreman_catch', 1, 0, '', ''], ['foreman_catch', 2, 1, 'inn', '철곡 여관 곁의 통']]) {
+      await game.send(`skiptalk; clear; quest ${quest} done answer ${answer}`);
+      s = await settle(t => at(t, quest) === `${quest}:done` && t.questsKept === kept);
+      check(at(s, quest) === `${quest}:done` && s.questsKept === kept, `${profileName}: ${quest} 답 ${answer}: 남은 물건 ${s.questsKept}`);
+      if (kept) {
+        await game.send('clear; goto questkept');
+        await game.wait(1500);
+        await shot(`ch4-${name}`, words);
+      }
+      await game.send(`quest ${quest} none`);
+      await settle(t => t.questsKept === 0);
+    }
+    await game.context.close();
+  }
+}
+
+// The fifth chapter's shipped quests: the stones put back where they were dug from, from the asking to the end, and what
+// each answer leaves standing.
+async function fifthQuests(browser) {
+  for (const profileName of profile ? [profile] : ['pc', 'phone']) {
+    note(`\n## 곁이야기: 5장의 실제 이야기 (${profileName})\n`);
+    const game = await open(browser, run, Profiles[profileName], url);
+    await game.startSolo();
+    await game.wait(1200);
+    await game.send('still; guidance rumor; heal; clear; xp 2000000; equip void_sword void_helmet void_armor void_boots; bosses wake; skiptalk; journey 33 taken; clock 12');
+    await game.wait(800);
+    const { settle, meetWith, listen, pick, shot } = questTalk(game, profileName);
+    const at = (s, id) => (s.quests || '').split(',').find(q => q.startsWith(id + ':')) || '';
+
+    // The void stones picked out of the heap and held against the wall they were dug from.
+    await meetWith('foreman', '도르');
+    await listen();
+    check(await pick('곁이야기: 되돌려 놓는 돌'), `${profileName}: 도르의 곁이야기를 누른다`);
+    await listen();
+    await shot('ch5-asking', '되돌려 놓는 돌: 부탁의 마지막 줄');
+    await game.press('알겠다');
+    let s = await settle(t => at(t, 'stone_back') === 'stone_back:ask*');
+    check(at(s, 'stone_back') === 'stone_back:ask*', `${profileName}: 받는다 (${s.quests})`);
+    for (const [name, next, words] of [['heap', 'mouth', '광석 더미'], ['mouth', 'tell', '갱도 입구']]) {
+      await game.send('clear; heal; goto questspot on');
+      await game.wait(1300);
+      await shot(`ch5-${name}`, `${words} 곁의 반짝이는 자리`);
+      check(await game.press(/^살펴보기/), `${profileName}: ${words} 곁에서 [살펴보기]`);
+      await listen();
+      await shot(`ch5-${name}-found`, `${words}에서 찾은 것`);
+      (await game.press('닫기', undefined, { quiet: true })) || (await game.press('알겠다', undefined, { quiet: true }));
+      s = await settle(t => at(t, 'stone_back').startsWith(`stone_back:${next}`));
+      check(at(s, 'stone_back').startsWith(`stone_back:${next}`), `${profileName}: ${words} 다음 (${s.quests})`);
+    }
+    await meetWith('foreman', '도르');
+    await listen();
+    await pick('! 되돌려 놓는 돌');
+    await listen();
+    await shot('ch5-choices', '되돌려 놓는 돌: 고르기');
+    check(await game.press(/모두 제자리에 돌려놓자/), `${profileName}: 모두 돌려놓기로 고른다`);
+    await listen();
+    await shot('ch5-end', '돌을 다 넣은 도르');
+    await game.press('알겠다');
+    s = await settle(t => at(t, 'stone_back') === 'stone_back:done' && t.questsKept === 1);
+    check(at(s, 'stone_back') === 'stone_back:done' && s.questsKept === 1, `${profileName}: 끝나고 갱도 입구 곁에 돌무더기가 남는다 (${s.quests}, ${s.questsKept})`);
+    await game.send('clear; goto questkept');
+    await game.wait(1500);
+    await shot('ch5-stones', '갱도 입구 곁의 돌무더기');
+    await game.send('quest stone_back none');
+    await settle(t => t.questsKept === 0);
+
+    // What an answer leaves, one quest at a time: a different thing, or nothing at all.
+    for (const [quest, answer, kept, name, words] of [
+      ['tune_half', 2, 0, '', ''],
+      ['tune_half', 1, 1, 'rune', '토템 곁의 룬 돌'],
+      ['third_step', 1, 0, '', ''],
+      ['third_step', 2, 1, 'hedge', '훈련 허수아비 곁의 울타리'],
+      ['knock_below', 1, 0, '', ''],
+      ['knock_below', 2, 1, 'barrel', '오두막 통 곁의 통'],
+      ['stone_back', 2, 0, '', ''],
+      ['gate_unseen', 1, 0, '', ''],
+      ['gate_unseen', 2, 1, 'brazier', '첨탑 곁의 화로'],
+      ['late_echo', 1, 0, '', ''],
+      ['late_echo', 2, 1, 'totem', '제단 곁의 토템'],
+      ['two_fires', 1, 0, '', ''],
+      ['two_fires', 2, 0, '', ''],
+      ['empty_hole', 2, 0, '', ''],
+      ['empty_hole', 1, 1, 'tree', '쓰러진 기둥 곁의 벚나무'],
+      ['corn_night', 2, 0, '', ''],
+      ['corn_night', 1, 1, 'tent', '마구간 곁의 천막'],
+      ['snore_guard', 1, 0, '', ''],
+      ['snore_guard', 2, 0, '', '']]) {
+      await game.send(`skiptalk; clear; quest ${quest} done answer ${answer}`);
+      s = await settle(t => at(t, quest) === `${quest}:done` && t.questsKept === kept);
+      check(at(s, quest) === `${quest}:done` && s.questsKept === kept, `${profileName}: ${quest} 답 ${answer}: 남은 물건 ${s.questsKept}`);
+      if (kept) {
+        await game.send('clear; goto questkept');
+        await game.wait(1500);
+        await shot(`ch5-${name}`, words);
+      }
+      await game.send(`quest ${quest} none`);
+      await settle(t => t.questsKept === 0);
+    }
+    await game.context.close();
+  }
+}
+
+// The sixth chapter's shipped quests: the old man under the palace heard at night and told of as it is, and what each
+// answer leaves standing.
+async function sixthQuests(browser) {
+  for (const profileName of profile ? [profile] : ['pc', 'phone']) {
+    note(`\n## 곁이야기: 6장의 실제 이야기 (${profileName})\n`);
+    const game = await open(browser, run, Profiles[profileName], url);
+    await game.startSolo();
+    await game.wait(1200);
+    await game.send('still; guidance rumor; heal; clear; xp 2000000; equip void_sword void_helmet void_armor void_boots; bosses wake; skiptalk; journey 46 taken; clock 20');
+    await game.wait(800);
+    const { settle, meetWith, listen, pick, shot } = questTalk(game, profileName);
+    const at = (s, id) => (s.quests || '').split(',').find(q => q.startsWith(id + ':')) || '';
+
+    // The clicks under the palace wall and the little wheel in the fountain.
+    await meetWith('captain', '레온');
+    await listen();
+    check(await pick('곁이야기: 쥐 소리라고 답하라'), `${profileName}: 레온의 곁이야기를 누른다`);
+    await listen();
+    await shot('ch6-asking', '쥐 소리라고 답하라: 부탁의 마지막 줄');
+    await game.press('알겠다');
+    let s = await settle(t => at(t, 'spring_keeper') === 'spring_keeper:ask*');
+    check(at(s, 'spring_keeper') === 'spring_keeper:ask*', `${profileName}: 받는다 (${s.quests})`);
+    for (const [name, next, words] of [['palace', 'wheel', '왕궁'], ['fountain', 'tell', '큰 분수']]) {
+      await game.send('clear; heal; clock 20; goto questspot on');
+      await game.wait(1300);
+      await shot(`ch6-${name}`, `${words} 곁의 반짝이는 자리`);
+      check(await game.press(/^살펴보기/), `${profileName}: ${words} 곁에서 [살펴보기]`);
+      await listen();
+      await shot(`ch6-${name}-found`, `${words}에서 찾은 것`);
+      (await game.press('닫기', undefined, { quiet: true })) || (await game.press('알겠다', undefined, { quiet: true }));
+      s = await settle(t => at(t, 'spring_keeper').startsWith(`spring_keeper:${next}`));
+      check(at(s, 'spring_keeper').startsWith(`spring_keeper:${next}`), `${profileName}: ${words} 다음 (${s.quests})`);
+    }
+    await meetWith('captain', '레온');
+    await listen();
+    await pick('! 쥐 소리라고 답하라');
+    await listen();
+    await shot('ch6-choices', '쥐 소리라고 답하라: 고르기');
+    check(await game.press(/있는 그대로 말하자/), `${profileName}: 있는 그대로 말하기로 고른다`);
+    s = await settle(t => at(t, 'spring_keeper').startsWith('spring_keeper:truth'));
+    await meetWith('queen', '세라핀');
+    await listen();
+    await pick('! 쥐 소리라고 답하라');
+    await listen();
+    await shot('ch6-end', '노인에게 분수를 맡긴 여왕');
+    await game.press('알겠다');
+    s = await settle(t => at(t, 'spring_keeper') === 'spring_keeper:done' && t.questsKept === 1);
+    check(at(s, 'spring_keeper') === 'spring_keeper:done' && s.questsKept === 1, `${profileName}: 끝나고 큰 분수 곁에 꽃밭이 남는다 (${s.quests}, ${s.questsKept})`);
+    await game.send('clear; clock 12; goto questkept');
+    await game.wait(1500);
+    await shot('ch6-flowers', '큰 분수 곁의 꽃밭');
+    await game.send('quest spring_keeper none');
+    await settle(t => t.questsKept === 0);
+
+    // What an answer leaves, one quest at a time: a different thing, or nothing at all.
+    for (const [quest, answer, kept, name, words] of [
+      ['empty_grave', 2, 0, '', ''],
+      ['empty_grave', 1, 1, 'lantern', '왕도 신전 곁의 등불'],
+      ['silk_dream', 1, 0, '', ''],
+      ['silk_dream', 2, 1, 'bench', '돌무더기 곁의 의자'],
+      ['spring_keeper', 2, 0, '', ''],
+      ['rat_return', 2, 0, '', ''],
+      ['rat_return', 1, 1, 'crates', '철곡 통 곁의 물건 상자'],
+      ['star_names', 1, 0, '', ''],
+      ['star_names', 2, 1, 'fire', '새벽 마을 신전 곁의 불가'],
+      ['come_home', 2, 0, '', ''],
+      ['come_home', 1, 1, 'barrel', '둥지 화로 곁의 국통'],
+      ['third_days', 2, 0, '', ''],
+      ['third_days', 1, 1, 'seats', '둥지 깃발 곁의 빈자리'],
+      ['fear_line', 2, 0, '', ''],
+      ['fear_line', 1, 1, 'reports', '옥좌 곁의 보고서 상자'],
+      ['queen_supper', 1, 0, '', ''],
+      ['queen_supper', 2, 1, 'chair', '오두막 버섯나무 곁의 짧은 의자'],
+      ['sleep_smoke', 1, 0, '', ''],
+      ['sleep_smoke', 2, 1, 'censer', '큰 천막 곁의 등']]) {
+      await game.send(`skiptalk; clear; quest ${quest} done answer ${answer}`);
+      s = await settle(t => at(t, quest) === `${quest}:done` && t.questsKept === kept);
+      check(at(s, quest) === `${quest}:done` && s.questsKept === kept, `${profileName}: ${quest} 답 ${answer}: 남은 물건 ${s.questsKept}`);
+      if (kept) {
+        await game.send('clear; goto questkept');
+        await game.wait(1500);
+        await shot(`ch6-${name}`, words);
+      }
+      await game.send(`quest ${quest} none`);
+      await settle(t => t.questsKept === 0);
+    }
+    await game.context.close();
+  }
+}
+
+// The seventh chapter's shipped quests: how each side greets the other, from the totem to the queen; then after the ending
+// that puts the nest under guard, the map's one box and what the queen says of it all.
+async function seventhQuests(browser) {
+  for (const profileName of profile ? [profile] : ['pc', 'phone']) {
+    note(`\n## 곁이야기: 7장의 실제 이야기 (${profileName})\n`);
+    const game = await open(browser, run, Profiles[profileName], url);
+    await game.startSolo();
+    await game.wait(1200);
+    await game.send('still; guidance rumor; heal; clear; xp 2000000; equip void_sword void_helmet void_armor void_boots; bosses wake; skiptalk; journey 52 taken; clock 12');
+    await game.wait(800);
+    const { settle, meetWith, listen, pick, shot } = questTalk(game, profileName);
+    const at = (s, id) => (s.quests || '').split(',').find(q => q.startsWith(id + ':')) || '';
+
+    await meetWith('queen', '세라핀');
+    await listen();
+    check(await pick('곁이야기: 고개를 숙이면'), `${profileName}: 여왕의 곁이야기를 누른다`);
+    await listen();
+    await shot('ch7-asking', '고개를 숙이면: 부탁의 마지막 줄');
+    await game.press('알겠다');
+    let s = await settle(t => at(t, 'bow_down') === 'bow_down:ask*');
+    check(at(s, 'bow_down') === 'bow_down:ask*', `${profileName}: 받는다 (${s.quests})`);
+    await game.send('clear; heal; clock 12; goto questspot on');
+    await game.wait(1300);
+    await shot('ch7-totem', '둥지 토템 곁의 반짝이는 자리');
+    check(await game.press(/^살펴보기/), `${profileName}: 토템 곁에서 [살펴보기]`);
+    await listen();
+    await shot('ch7-totem-found', '토템에서 찾은 것');
+    (await game.press('닫기', undefined, { quiet: true })) || (await game.press('알겠다', undefined, { quiet: true }));
+    s = await settle(t => at(t, 'bow_down').startsWith('bow_down:gar'));
+    check(at(s, 'bow_down').startsWith('bow_down:gar'), `${profileName}: 토템 다음은 가르 (${s.quests})`);
+    await meetWith('demon_watch', '가르');
+    await listen();
+    await pick('! 고개를 숙이면');
+    await listen();
+    await shot('ch7-gar', '턱을 드는 인사를 말하는 가르');
+    await game.press('알겠다');
+    s = await settle(t => at(t, 'bow_down').startsWith('bow_down:tell'));
+    check(at(s, 'bow_down').startsWith('bow_down:tell'), `${profileName}: 가르 다음은 여왕 (${s.quests})`);
+    await meetWith('queen', '세라핀');
+    await listen();
+    await pick('! 고개를 숙이면');
+    await listen();
+    await shot('ch7-choices', '고개를 숙이면: 고르기');
+    check(await game.press(/숙이는 뜻을 알려 주자/), `${profileName}: 뜻을 알려 주기로 고른다`);
+    s = await settle(t => at(t, 'bow_down').startsWith('bow_down:nod'));
+    // The same person goes on by themselves.
+    await listen();
+    await shot('ch7-end', '이마를 부딪힌 여왕');
+    await game.press('알겠다');
+    s = await settle(t => at(t, 'bow_down') === 'bow_down:done' && t.questsKept === 1);
+    check(at(s, 'bow_down') === 'bow_down:done' && s.questsKept === 1, `${profileName}: 끝나고 토템 곁에 꽃밭이 남는다 (${s.quests}, ${s.questsKept})`);
+    await game.send('clear; clock 12; goto questkept');
+    await game.wait(1500);
+    await shot('ch7-flowers', '둥지 토템 곁의 꽃밭');
+
+    // After the fourth ending: the queen's own words then, and the box on the captain's map.
+    await game.send('skiptalk; journey 65 9=1,54=4; clock 12');
+    await game.wait(800);
+    await meetWith('queen', '세라핀');
+    await listen();
+    await shot('ch7-after', '네 번째 엔딩 뒤 여왕의 평소 말');
+    await game.send('skiptalk; quest map_home tell');
+    await settle(t => at(t, 'map_home').startsWith('map_home:tell'));
+    await meetWith('captain', '레온');
+    await listen();
+    await pick('! 지도에 없는 이름');
+    await listen();
+    check(await game.press(/집이라고 적자/), `${profileName}: 지도에 집이라고 적기로 고른다`);
+    await settle(t => at(t, 'map_home').startsWith('map_home:home'));
+    // The same person goes on by themselves.
+    await listen();
+    await shot('ch7-map', '네 번째 엔딩의 지도: 지웠다');
+    await game.press('알겠다');
+    s = await settle(t => at(t, 'map_home') === 'map_home:done');
+    check(at(s, 'map_home') === 'map_home:done', `${profileName}: 지도에 없는 이름이 끝난다 (${s.quests})`);
+    await game.send('quest map_home none; quest bow_down none');
+    await settle(t => t.questsKept === 0);
+
+    // What an answer leaves, one quest at a time: a different thing, or nothing at all.
+    for (const [quest, answer, kept, name, words] of [
+      ['bow_down', 1, 0, '', ''],
+      ['missing_bowl', 1, 0, '', ''],
+      ['missing_bowl', 2, 1, 'bowl', '신전 제단 곁의 등불'],
+      ['first_step', 2, 0, '', ''],
+      ['first_step', 1, 1, 'steps', '부러진 기둥 곁의 등불']]) {
+      await game.send(`skiptalk; clear; quest ${quest} done answer ${answer}`);
+      s = await settle(t => at(t, quest) === `${quest}:done` && t.questsKept === kept);
+      check(at(s, quest) === `${quest}:done` && s.questsKept === kept, `${profileName}: ${quest} 답 ${answer}: 남은 물건 ${s.questsKept}`);
+      if (kept) {
+        await game.send('clear; goto questkept');
+        await game.wait(1500);
+        await shot(`ch7-${name}`, words);
+      }
+      await game.send(`quest ${quest} none`);
+      await settle(t => t.questsKept === 0);
+    }
+    await game.context.close();
+  }
+}
+
+// The quests of what is left, once the story is over: the letters cut from the pillars and never thrown away; then the last
+// line of Mina's book and the last order of the queen, whose words follow the ending chosen.
+async function eighthQuests(browser) {
+  for (const profileName of profile ? [profile] : ['pc', 'phone']) {
+    note(`\n## 곁이야기: 남은 것들의 실제 이야기 (${profileName})\n`);
+    const game = await open(browser, run, Profiles[profileName], url);
+    await game.startSolo();
+    await game.wait(1200);
+    await game.send('still; guidance rumor; heal; clear; xp 2000000; equip void_sword void_helmet void_armor void_boots; bosses wake; skiptalk; journey 65 9=1,54=1; clock 12');
+    await game.wait(800);
+    const { settle, meetWith, listen, pick, shot } = questTalk(game, profileName);
+    const at = (s, id) => (s.quests || '').split(',').find(q => q.startsWith(id + ':')) || '';
+
+    await meetWith('temple_keeper', '에일라');
+    await listen();
+    // Everything she asked for on the way was put off: more than fit under her talk, so the list has pages.
+    const first = (await game.state()).talkErrands || '';
+    await shot('ch8-pages', '에일라의 곁이야기가 여럿일 때: 첫 쪽');
+    await game.press(/^다른 곁이야기/);
+    const second = (await game.state()).talkErrands || '';
+    await shot('ch8-pages-2', '에일라의 곁이야기가 여럿일 때: 다음 쪽');
+    check(/다른 곁이야기 \(1\//.test(first) && /다른 곁이야기 \(2\//.test(second), `${profileName}: 많은 곁이야기를 넘겨 본다 (${first} → ${second})`);
+    check(await pick('곁이야기: 버리라는 말은 없었다'), `${profileName}: 에일라의 곁이야기를 누른다`);
+    await listen();
+    await shot('ch8-asking', '버리라는 말은 없었다: 부탁의 마지막 줄');
+    await game.press('알겠다');
+    let s = await settle(t => at(t, 'cut_letters') === 'cut_letters:ask*');
+    check(at(s, 'cut_letters') === 'cut_letters:ask*', `${profileName}: 받는다 (${s.quests})`);
+    await game.send('clear; heal; clock 12; goto questspot on');
+    await game.wait(1300);
+    await shot('ch8-pillar', '부러진 기둥 곁의 반짝이는 자리');
+    check(await game.press(/^살펴보기/), `${profileName}: 부러진 기둥 곁에서 [살펴보기]`);
+    await listen();
+    await shot('ch8-pillar-found', '기둥 속에서 찾은 것');
+    (await game.press('닫기', undefined, { quiet: true })) || (await game.press('알겠다', undefined, { quiet: true }));
+    s = await settle(t => at(t, 'cut_letters').startsWith('cut_letters:tell'));
+    check(at(s, 'cut_letters').startsWith('cut_letters:tell'), `${profileName}: 기둥 다음은 에일라 (${s.quests})`);
+    await meetWith('temple_keeper', '에일라');
+    await listen();
+    await pick('! 버리라는 말은 없었다');
+    await listen();
+    await shot('ch8-choices', '버리라는 말은 없었다: 고르기');
+    check(await game.press(/도로 넣어 두자/), `${profileName}: 도로 넣어 두기로 고른다`);
+    s = await settle(t => at(t, 'cut_letters').startsWith('cut_letters:keep'));
+    // The same person goes on by themselves.
+    await listen();
+    await shot('ch8-end', '천에 한 줄을 보탠 에일라');
+    await game.press('알겠다');
+    s = await settle(t => at(t, 'cut_letters') === 'cut_letters:done' && t.questsKept === 1);
+    check(at(s, 'cut_letters') === 'cut_letters:done' && s.questsKept === 1, `${profileName}: 끝나고 기둥 곁에 꽃밭이 남는다 (${s.quests}, ${s.questsKept})`);
+    await game.send('clear; clock 12; goto questkept');
+    await game.wait(1500);
+    await shot('ch8-flowers', '부러진 기둥 곁의 꽃밭');
+    await game.send('quest cut_letters none');
+    await settle(t => t.questsKept === 0);
+
+    // The same quest after two endings: whoever asks speaks of the ending that was chosen.
+    for (const [quest, name, person, called, ending, reply, answer, words] of [
+      ['last_line', '마지막 줄', 'mina', '미나', 1, /끝이라고 쓰자/, 'fin', '첫 번째 엔딩의 마지막 줄: 루에게 읽어 주었다'],
+      ['last_line', '마지막 줄', 'mina', '미나', 3, /끝이라고 쓰자/, 'fin', '세 번째 엔딩의 마지막 줄: 문 앞에서 읽었다'],
+      ['last_hunt', '마지막 토벌령', 'queen', '세라핀', 4, /찢어 버리자/, 'tear', '네 번째 엔딩의 토벌령: 조각을 쓸던 병사']]) {
+      await game.send(`skiptalk; clear; journey 65 9=1,54=${ending}; clock 12; quest ${quest} tell`);
+      await settle(t => at(t, quest).startsWith(`${quest}:tell`));
+      await meetWith(person, called);
+      await listen();
+      await pick(`! ${name}`);
+      await listen();
+      await shot(`ch8-${quest}-${ending}-choices`, `${name}: 고르기 (엔딩 ${ending})`);
+      check(await game.press(reply), `${profileName}: ${name}, 엔딩 ${ending}: 고른다`);
+      await settle(t => at(t, quest).startsWith(`${quest}:${answer}`));
+      // The same person goes on by themselves.
+      await listen();
+      await shot(`ch8-${quest}-${ending}`, words);
+      await game.press('알겠다');
+      s = await settle(t => at(t, quest) === `${quest}:done`);
+      check(at(s, quest) === `${quest}:done`, `${profileName}: ${name}, 엔딩 ${ending}: 끝난다 (${s.quests})`);
+      await meetWith(person, called);
+      await listen();
+      await shot(`ch8-${quest}-${ending}-after`, `${name}을 마친 뒤의 평소 말 (엔딩 ${ending})`);
+      await game.send(`skiptalk; quest ${quest} none`);
+      await settle(t => !at(t, quest) && t.questsKept === 0);
+    }
+
+    // What an answer leaves, one quest at a time: a different thing, or nothing at all.
+    for (const [quest, answer, kept, name, words] of [
+      ['cut_letters', 1, 0, '', ''],
+      ['grandpa_light', 1, 1, 'well', '밤 항구 우물 곁의 등불'],
+      ['grandpa_light', 2, 0, '', ''],
+      ['clear_tea', 1, 1, 'tea', '둥지 큰 천막 곁의 의자'],
+      ['last_line', 1, 0, '', ''],
+      ['last_line', 2, 1, 'book', '새벽 마을 분수 곁의 상자']]) {
+      await game.send(`skiptalk; clear; quest ${quest} done answer ${answer}`);
+      s = await settle(t => at(t, quest) === `${quest}:done` && t.questsKept === kept);
+      check(at(s, quest) === `${quest}:done` && s.questsKept === kept, `${profileName}: ${quest} 답 ${answer}: 남은 물건 ${s.questsKept}`);
+      if (kept) {
+        await game.send(`clear; clock ${name === 'well' ? 23 : 12}; goto questkept`);
+        await game.wait(1500);
+        await shot(`ch8-${name}`, words);
+      }
+      await game.send(`quest ${quest} none`);
+      await settle(t => t.questsKept === 0);
+    }
+    await game.context.close();
+  }
+}
+
+// The ending in which Kyle sleeps before the door: each of the quests with a word of his still to come goes on with whoever
+// speaks for him, from a save already caught in it. Then an ending in which he is there, whose words are still his own.
+async function kylelessQuests(browser) {
+  for (const profileName of profile ? [profile] : ['pc', 'phone']) {
+    note(`\n## 곁이야기: 카일이 없는 엔딩 (${profileName})\n`);
+    const game = await open(browser, run, Profiles[profileName], url);
+    await game.startSolo();
+    await game.wait(1200);
+    await game.send('still; guidance rumor; heal; clear; xp 2000000; equip void_sword void_helmet void_armor void_boots; bosses wake; skiptalk; journey 65 9=1,54=3; clock 12');
+    await game.wait(800);
+    const { settle, meetWith, listen, pick, shot } = questTalk(game, profileName);
+    const at = (s, id) => (s.quests || '').split(',').find(q => q.startsWith(id + ':')) || '';
+
+    // What Kyle was last to say (a thing to bring him, for the coat), who speaks for him, and what comes after.
+    for (const [quest, stage, name, person, called, after, home] of [
+      ['lost_signs', 'hut', '사라지는 이정표', 'lu', '루', 'tell', 1],
+      ['night_steps', 'tell', '밤마다 도는 발소리', 'lu', '루', 'done', 2],
+      ['short_coat', 'ask taken', '한 뼘 짧은 외투', 'lu', '루', 'done', 1],
+      ['sword_by_mouth', 'tell', '말로만 가르치는 칼', 'captain', '레온', 'done', 2],
+      ['three_cures', 'tell', '세 사람의 처방', 'lu', '루', 'done', 1],
+      ['hot_porridge', 'hut', '콩 세 알', 'mina', '미나', 'done', 2],
+      ['knock_below', 'signal', '쿵쿵이 아니라 똑똑', 'lu', '루', 'done', 1],
+      ['snore_guard', 'hero', '코 고는 소리를 지키는 법', 'lu', '루', 'done', 2],
+      ['empty_grave', 'tell', '빈 무덤에 넣을 것', 'captain', '레온', 'done', 1],
+      ['queen_supper', 'seat', '이상 있는 저녁', 'queen', '세라핀', 'done', 2]]) {
+      await game.send(`skiptalk; clear; journey 65 9=${home},54=3; clock 12; quest ${quest} ${stage}`);
+      let s = await settle(t => at(t, quest));
+      await game.wait(600);
+      const goals = await game.allText();
+      check(new RegExp(`${called}에게 말`).test(goals), `${profileName}: ${name}: 목표 목록이 ${called}에게 보낸다 (${at(s, quest)})`);
+      await meetWith(person, called);
+      await listen();
+      check(await pick(`! ${name}`), `${profileName}: ${name}: ${called}의 말 끝에 나온다`);
+      await listen();
+      await shot(`kyleless-${quest}`, `${name}: 카일 대신 말하는 ${called}`);
+      await game.press('알겠다');
+      s = await settle(t => at(t, quest).startsWith(`${quest}:${after}`));
+      check(at(s, quest).startsWith(`${quest}:${after}`), `${profileName}: ${name}: ${after === 'done' ? '끝난다' : '다음으로 간다'} (${s.quests})`);
+      await game.send(`skiptalk; quest ${quest} none`);
+      await settle(t => !at(t, quest));
+    }
+
+    // Where he is there, his words are his.
+    await game.send('skiptalk; clear; journey 65 9=1,54=1; clock 12; quest night_steps tell');
+    await settle(t => at(t, 'night_steps'));
+    await meetWith('hero', '카일');
+    await listen();
+    check(await pick('! 밤마다 도는 발소리'), `${profileName}: 첫 번째 엔딩에서는 카일이 듣는다`);
+    await listen();
+    await shot('kyleless-not', '첫 번째 엔딩: 카일에게 그대로 고르는 말');
+    check(await game.press(/루의 발자국이야/), `${profileName}: 카일에게 답한다`);
+    await game.context.close();
+  }
+}
+
+// Where an ending sends Lu (the nest, the city, the village): a quest of hers begun before it leads to where she lives now, in
+// the goal list with the way outright and as hearsay, and on the map, and she is there to hear it. Where she stays, as before.
+async function movedLuQuests(browser) {
+  for (const profileName of profile ? [profile] : ['pc', 'phone']) {
+    note(`\n## 곁이야기: 엔딩 뒤 옮겨 간 루 (${profileName})\n`);
+    const game = await open(browser, run, Profiles[profileName], url);
+    await game.startSolo();
+    await game.wait(1200);
+    await game.send('still; guidance rumor; heal; clear; xp 2000000; equip void_sword void_helmet void_armor void_boots; bosses wake; skiptalk; journey 50 9=2; clock 12');
+    await game.wait(800);
+    const { settle, meetWith, listen, pick, shot } = questTalk(game, profileName);
+    const at = (s, id) => (s.quests || '').split(',').find(q => q.startsWith(id + ':')) || '';
+    for (const [name, journey, place, called] of [
+      ['before', '50 9=2', '용사의 오두막', '루'],
+      ['a', '65 9=2,54=1', '용사의 오두막', '루'],
+      ['b', '65 9=2,54=2', '마족 둥지', '루시엔'],
+      ['c-village', '65 9=2,54=3', '새벽 마을', '루'],
+      ['c-city', '65 9=1,54=3', '왕도 루미나', '루'],
+      ['d', '65 9=2,54=4', '왕도 루미나', '루']]) {
+      await game.send(`skiptalk; clear; journey ${journey}; clock 12; goto place dawn_village; quest snore_guard tell`);
+      await settle(t => at(t, 'snore_guard'));
+      await game.wait(900);
+      const goals = await game.allText();
+      const line = goals.split(' | ').find(l => l.includes('곁이야기: 코 고는 소리를 지키는 법')) || '';
+      check(line.includes(`${called}에게 말 걸기 · ${place}`), `${profileName}: ${name}: 목표 목록이 ${place}의 ${called}에게 보낸다 (${line})`);
+      if (place !== '용사의 오두막') check(!/오두막의 루|오두막 루|오두막에서 루/.test(goals), `${profileName}: ${name}: 옛집의 루를 말하지 않는다`);
+      await shot(`lu-${name}-goal`, `${name}: 목표 목록이 ${place}로 보낸다`);
+      // The map opens about the player, and only what is in view has a mark: looked at where she lives, and at the hut she left.
+      const marked = async (go, picture) => {
+        await game.send(`clear; heal; ${go}`);
+        await game.wait(1200);
+        await game.press('지도');
+        await game.wait(700);
+        const names = (await game.find(/\(코 고는 소리를 지키는 법\)/, '지도 표시')).map(b => b.label);
+        if (picture) await shot(picture, `${name}: 큰 지도의 표시`);
+        await game.press('지도 닫기', undefined, { quiet: true });
+        await game.wait(300);
+        return names;
+      };
+      let marks = await marked('goto person lu', name === 'b' || name === 'd' ? `lu-${name}-map` : '');
+      check(marks.length === 1 && marks[0].endsWith(`: ${place}`), `${profileName}: ${name}: 큰 지도의 표시가 ${place}에 있다 (${marks})`);
+      if (place !== '용사의 오두막') {
+        marks = await marked('goto place hero_hut', '');
+        check(marks.length === 0, `${profileName}: ${name}: 옛집에는 표시가 없다 (${marks})`);
+      }
+      await meetWith('lu', called);
+      await listen();
+      check(await pick('! 코 고는 소리를 지키는 법'), `${profileName}: ${name}: 그 자리의 ${called}에게 전한다`);
+      await listen();
+      if (name === 'b' || name === 'c-village') await shot(`lu-${name}-talk`, `${name}: 옮겨 간 곳에서 듣는 말`);
+      await game.send('skiptalk; quest snore_guard none');
+      await settle(t => !at(t, 'snore_guard'));
+    }
+    await game.context.close();
+  }
+}
+
+// The side quests (quests.csv, Docs/Story.md 곁이야기): taken in the talk, followed in the goal list, the journal and on the
+// map, a spot looked at, an answer given, a thing brought, and read again once done. On the tests' own sheet
+// (Client/Playtest.Quests.cs), read in the place of the shipped one on the title.
+async function sidequests(browser) {
+  const each = [firstQuests, secondQuests, thirdQuests, fourthQuests, fifthQuests, sixthQuests, seventhQuests, eighthQuests, kylelessQuests, movedLuQuests];
+  for (const [i, quests] of each.entries()) if (!chapters || chapters.includes(i + 1)) await quests(browser);
+  if (chapters && !chapters.includes(0)) return;
+  for (const profileName of profile ? [profile] : ['pc', 'phone', 'phone-wide', 'pc-small']) {
+    note(`\n## 곁이야기: 받기, 살펴보기, 고르기, 가져가기, 다시 읽기 (${profileName})\n`);
+    const game = await open(browser, run, Profiles[profileName], url);
+    check((await game.send('quests test')).some(line => line.startsWith('ok quests')), `${profileName}: 시험용 곁이야기로 바꾼다`);
+    await game.startSolo();
+    await game.wait(1200);
+    await game.send('still; guidance rumor; heal; clear; xp 2000000; equip void_sword void_helmet void_armor void_boots; bosses wake; skiptalk; journey 23 taken');
+    await game.wait(1000);
+    const { settle, meetWith, listen, shot } = questTalk(game, profileName);
+
+    // On offer: a "!" over the head, and the quests in a list under the talk.
+    await game.send('clear; heal; goto person harbor_master');
+    await game.wait(1500);
+    await shot('marked', '곁이야기가 있는 마렌 머리 위의 "!"');
+    await meetWith('harbor_master', '마렌');
+    await listen();
+    let s = await settle(t => t.talkErrands);
+    check(/곁이야기: 젖은 종이/.test(s.talkErrands) && /곁이야기: 부두를 넘보는 무리/.test(s.talkErrands), `${profileName}: 말 끝에 곁이야기 둘 (${s.talkErrands})`);
+    await shot('offers', '말 끝의 곁이야기 목록');
+    check(await game.press('곁이야기: 젖은 종이'), `${profileName}: 곁이야기를 누른다`);
+    s = await settle(t => t.questShown === 'ask');
+    check(s.questShown === 'ask' && !s.quests, `${profileName}: 부탁하는 말이 나오고 아직 받지 않았다 ("${s.quests}")`);
+    await listen();
+    await shot('asking', '부탁하는 말의 마지막 줄');
+    check(await game.press('알겠다'), `${profileName}: [알겠다]로 받는다`);
+    s = await settle(t => t.quests);
+    check(s.quests === 'test_paper:ask*', `${profileName}: 하나만 받는다 (${s.quests})`);
+    await game.wait(900);
+    const goals = await game.allText();
+    check(/곁이야기: 젖은 종이/.test(goals), `${profileName}: 목표 목록에 나온다`);
+    await shot('taken', '받은 뒤: 배너와 목표 목록');
+
+    // The journal's card and who else has one, then where it is on the map.
+    await bagTab(game, '일지');
+    await game.wait(500);
+    let text = await game.allText();
+    check(/젖은 종이/.test(text) && /항구 바닥에 붙은 종이를 살펴본다/.test(text) && /어부 이다/.test(text), `${profileName}: [일지]에 쪽지와 곁이야기가 있는 사람`);
+    await shot('journal', '[일지] 할 일: 곁이야기 쪽지');
+    await closeBag(game);
+    await game.press('지도');
+    await game.wait(700);
+    // The mark's own name: the goal list has the quest's too.
+    check((await game.find(/\(젖은 종이\): 물안개 항구/, '지도 표시')).length > 0, `${profileName}: 큰 지도에 이름이 나온다`);
+    await shot('map', '큰 지도의 곁이야기 자리');
+    await game.press('지도 닫기', undefined, { quiet: true });
+    await game.wait(300);
+
+    // The spot: it glints, is looked at beside it, and what it says goes on to the next stage.
+    await game.send('clear; heal; goto questspot');
+    await game.wait(1600);
+    await shot('spot', '몇 걸음 앞에서 반짝이는 자리');
+    check((await game.find('살펴보기')).length === 0, `${profileName}: 떨어져서는 [살펴보기]가 없다`);
+    await game.send('clear; goto questspot on');
+    await game.wait(1200);
+    check(await game.press(/^살펴보기/), `${profileName}: 곁에서 [살펴보기]`);
+    s = await settle(t => t.questShown === 'look');
+    check(s.questShown === 'look', `${profileName}: 찾은 것을 읽는다`);
+    await game.wait(1500);
+    await shot('look', '살펴본 것');
+    await listen();
+    await game.press('닫기', undefined, { quiet: true }) || await game.press('알겠다', undefined, { quiet: true });
+    s = await settle(t => /test_paper:tell/.test(t.quests));
+    check(s.quests === 'test_paper:tell', `${profileName}: 다음 단계로 간다 (${s.quests})`);
+
+    // Back to tell: the question with an answer shut, and the answer's own words after it at once.
+    await meetWith('harbor_master', '마렌');
+    await listen();
+    s = await settle(t => /! 젖은 종이/.test(t.talkErrands));
+    check(/^! 젖은 종이/.test(s.talkErrands), `${profileName}: 전할 것이 맨 앞에 (${s.talkErrands})`);
+    await shot('report', '전할 말이 있는 곁이야기');
+    await game.press('! 젖은 종이');
+    await listen();
+    // The answers are buttons, which allText leaves out.
+    const answers = (await game.find(/가족에게 전하자|덮어 두자|루에게 물어보자/)).map(b => b.label);
+    check(answers.length === 3, `${profileName}: 고를 말 셋 (${answers.join(' | ')})`);
+    await shot('choices', '곁이야기의 고르기');
+    // One shut is drawn faint, and says why when pressed.
+    await game.press(/루에게 물어보자/);
+    await game.wait(1800);
+    text = await game.allText();
+    s = await game.state();
+    check(/아직 멀리 있다/.test(text) && s.quests === 'test_paper:tell', `${profileName}: 잠긴 답은 까닭만 말한다 (${s.quests})`);
+    await shot('shut', '잠긴 답을 누른 뒤의 까닭');
+    check(await game.press(/가족에게 전하자/), `${profileName}: 답을 고른다`);
+    s = await settle(t => t.questShown === 'given');
+    check(s.questShown === 'given', `${profileName}: 그 답에 이어 말한다 (${s.questShown}, ${s.quests})`);
+    await listen();
+    await game.press('알겠다');
+    s = await settle(t => /test_paper:done/.test(t.quests));
+    check(/test_paper:done/.test(s.quests), `${profileName}: 끝난다 (${s.quests})`);
+    await game.wait(600);
+    await shot('done', '끝났을 때의 배너와 보상');
+
+    // A thing brought to who asked for it.
+    await meetWith('fisher_ida', '이다');
+    await listen();
+    await game.press('곁이야기: 말랑한 미끼');
+    await listen();
+    await game.press('알겠다');
+    s = await settle(t => /test_bait:bring\*/.test(t.quests));
+    check(/test_bait:bring\*/.test(s.quests), `${profileName}: 이다의 곁이야기를 받는다 (${s.quests})`);
+    await game.send('give slime_gel 3');
+    await game.wait(500);
+    await meetWith('fisher_ida', '이다');
+    await listen();
+    check(await game.press('! 말랑한 미끼'), `${profileName}: 다 모으면 건넬 수 있다`);
+    await listen();
+    await shot('brought', '가져다준 뒤의 고마운 말');
+    await game.press('알겠다');
+    s = await settle(t => /test_bait:done/.test(t.quests));
+    check(/test_bait:done/.test(s.quests), `${profileName}: 가져다주면 끝난다 (${s.quests})`);
+
+    // One half way in its card, then the chapter's in the journal's story page, read again.
+    await game.send('skiptalk; quest test_pack hunt taken 1');
+    await game.wait(500);
+    await bagTab(game, '일지');
+    await game.wait(400);
+    check(/정예 무리 쓰러뜨리기 1\/2/.test(await game.allText()), `${profileName}: 센 만큼 쪽지에 나온다`);
+    await shot('counting', '[일지] 세는 곁이야기');
+    await game.press('이야기');
+    await game.wait(500);
+    text = await game.allText();
+    check(/곁이야기 2\/3/.test(text), `${profileName}: 장마다 끝낸 수`);
+    check(await game.press('다시 읽기: 젖은 종이'), `${profileName}: 끝낸 곁이야기를 누른다`);
+    await game.wait(600);
+    text = await game.allText();
+    check(/눈이 나보다 밝겠지/.test(text) && /가족에게 전하자/.test(text) && /내일 배편에/.test(text) && !/서랍에 넣어/.test(text) && /한 일: 항구 바닥에/.test(text), `${profileName}: 들은 말과 고른 답만 다시 읽는다`);
+    await shot('reread', '곁이야기 다시 읽기');
+    await game.press('돌아가기');
+    await game.wait(500);
+    await shot('chapter', '[일지] 이야기: 장의 곁이야기');
+    await closeBag(game);
+    await game.context.close();
+  }
+}
+
 // The clues of every other boss (Docs/StoryReview.md 7절 3번): with its step taken the quest list names who to ask and not
-// the way, and the line over the sleeping boss says what is seen.
+// the way, and nothing over the sleeping boss or its things says it either (the pictures are for a look at that).
 async function cluesall(browser) {
   note('\n## 보스를 불러내는 단서: 나머지 보스 (pc)\n');
   const game = await open(browser, run, Profiles.pc, url);
@@ -9261,18 +10669,18 @@ async function cluesall(browser) {
   await game.wait(1200);
   await game.send('still; guidance rumor; heal; clear; xp 2000000; equip void_sword void_helmet void_armor void_boots; bosses wake; skiptalk');
   await game.wait(800);
-  // [boss, its step, the two to ask, the line over it asleep (none: it fights at once), what must not be told yet]
+  // [boss, its step, the two to ask, whether it is seen asleep (null: it fights at once), what must not be told yet]
   const all = [
-    ['cave_warden', 2, ['촌장', '레온'], /문양/, /밟/], ['crystal_queen', 6, ['가르', '우르'], /잠잠한 수정 첨탑 넷/, /울리|깨면/],
-    ['antlion', 16, ['브렌', '도르'], /빈 받침/, /받침에|올려/], ['mad_general', 20, ['우르', '레온'], /진영 한가운데/, /이기|부수/],
-    ['tide_serpent', 34, ['이다', '마렌'], /등불|불/, /켜면|켜라/], ['lava_titan', 29, ['우르', '도르'], /쐐기/, /캐/],
-    ['vein_eater', 35, ['브렌', '도르'], /광맥/, /부수/], ['shrine_samurai', 36, ['레온', '에일라'], /석등/, /켜면|종을 치/],
-    ['void_lord', 32, ['우르', '에일라'], /꺼진 공허 등불 셋/, /켜면/], ['black_knight', 37, ['레온', '카일'], /성채 한가운데를 지키는/, /이기/],
-    ['silk_mother', 39, ['에일라', '가르'], /고치/, /찢|부수/], ['plague_marshal', 41, ['가르', '카일'], null, /가장 먼/],
-    ['royal_colossus', 42, ['레온', '세라핀'], /사슬/, /끊/], ['gate_twins', 44, ['가르', '우르'], null, /가장 먼/],
-    ['hero_kyle', 45, ['루', '미나'], /텅 빈 공터/, /새벽 4시|부수/], ['old_demon_king', 47, ['루', '우르'], /기억/, /만지/],
-    ['void_devourer', 53, ['루', '에일라'], /공허 등불/, /켜면/], ['red_dragon', 59, ['에일라', '레온'], null, /가장 먼/],
-    ['black_hydra', 61, ['이다', '마렌'], null, /가장 먼/], ['fallen_apostle', 63, ['마렌', '에일라'], /꺼진 석등 여섯/, /하나씩 켜/],
+    ['cave_warden', 2, ['촌장', '레온'], true, /밟/], ['crystal_queen', 6, ['가르', '우르'], true, /울리|깨면/],
+    ['antlion', 16, ['브렌', '도르'], true, /받침에|올려/], ['mad_general', 20, ['우르', '레온'], true, /이기|부수/],
+    ['tide_serpent', 34, ['이다', '마렌'], true, /켜면|켜라/], ['lava_titan', 29, ['우르', '도르'], true, /캐/],
+    ['vein_eater', 35, ['브렌', '도르'], true, /부수/], ['shrine_samurai', 36, ['레온', '에일라'], true, /켜면|종을 치/],
+    ['void_lord', 32, ['우르', '에일라'], true, /켜면/], ['black_knight', 37, ['레온', '카일'], true, /이기/],
+    ['silk_mother', 39, ['에일라', '가르'], true, /찢|부수/], ['plague_marshal', 41, ['가르', '카일'], null, /가장 먼/],
+    ['royal_colossus', 42, ['레온', '세라핀'], true, /끊/], ['gate_twins', 44, ['가르', '우르'], null, /가장 먼/],
+    ['hero_kyle', 45, ['루', '미나'], true, /새벽 4시|부수/], ['old_demon_king', 47, ['루', '우르'], true, /만지/],
+    ['void_devourer', 53, ['루', '에일라'], true, /켜면/], ['red_dragon', 59, ['에일라', '레온'], null, /가장 먼/],
+    ['black_hydra', 61, ['이다', '마렌'], null, /가장 먼/], ['fallen_apostle', 63, ['마렌', '에일라'], true, /하나씩 켜/],
   ];
   for (const [id, step, people, seen, secret] of all) {
     await game.send(`heal; clear; skiptalk; journey ${step} taken`);
@@ -9287,8 +10695,8 @@ async function cluesall(browser) {
     await game.wait(1300);
     c = await game.ask(`clue ${id}`);
     const s = await game.state();
-    check(seen.test(c.over) && !secret.test(c.over) && !s.gimmickOrderShown, `${id}: 보스 위 글은 보이는 것만, 순서 번호 없음 (${c.over}, 번호 ${s.gimmickOrderShown})`);
-    await game.shot(`cluesall-arena-${id}`, `${id}: ${c.over}`);
+    check(s.floodNumbers === 0 && !c.open, `${id}: 잠든 보스의 기물에 숫자 없음 (${s.floodNumbers})`);
+    await game.shot(`cluesall-arena-${id}`, `${id}: 잠든 보스 위에 글이 없다`);
   }
 
   await game.context.close();
@@ -15739,7 +17147,113 @@ async function apostlestory(browser) {
   }
 }
 
-const Sections = { alertroom, endings, apostlestory, fxink, menu, twins, dial, echo, swarm, devourer, hydra, dragon, apostle, shadow, gates, gimmick, clues, cluesall, cluesasked, talkbox, bosscall, bosscontrol, title, ultimate, pyromancer, cryomancer, electromancer, knightclass, rogue, samuraiclass, necromancer, druid, monk, wardenclass, bardclass, chronoclass, ranger, priest, berserker, summoner, forks, testground, hunt, harvest, zones, towns, time, difficulty, basics, first, firstphone, hour, bag, bagdrag, shopdrag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, finishersongs, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, bossplain, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, riftmachines, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, lifeskills, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall, skillrows, hints };
+// ---------------------------------------------------------------- 화면 구석 단추 겹침 (사용자 요청, 2026-12-27)
+// The buttons that stand in the corner under the minimap: [가방]·[메뉴] (touch), a dungeon's [던전 나가기], a rift's
+// [준비]·[도전]·[놓기: …], the test ground's [시험판], and the skill buttons below them. On a phone held sideways
+// [던전 나가기] stood under [가방]·[메뉴]. On every screen here no two of the buttons shown overlap, none runs off the
+// screen and none covers the time and place lines, out in the world, in a dungeon, in a rift before and after [도전] and
+// in the test ground (--profile takes one screen alone).
+async function cornerbuttons(browser) {
+  const names = ['phone-wide', 'phone-wide-small', 'phone', 'phone-small', 'pc-small', 'pc'];
+  for (const name of names) {
+    if (profile && profile !== name) continue;
+    const screen = Profiles[name];
+    const { width, height } = screen.context.viewport;
+    note(`\n## 구석 단추 겹침 ${name} ${width}×${height}\n`);
+    const apart = async (game, where, wanted) => {
+      const ui = (await game.state()).ui || {};
+      const near = (a, b) => a.every((v, i) => Math.abs(v - b[i]) < 1.5);
+      // The skill bar's places are told of twice, as drawn and by number: each place once.
+      const shown = [];
+      for (const b of await game.buttons())
+        if (b.shown && b.rect[2] > 0 && b.rect[3] > 0 && !shown.some(o => near(o.rect, b.rect))) shown.push(b);
+      // A button over a thing in the world goes where the thing is on the screen: only the corner's own must be clear of it.
+      const world = b => (ui.worldButtons || []).some(r => near(r, b.rect));
+      const missing = wanted.filter(label => !shown.some(b => b.label === label));
+      check(missing.length === 0, `${name} ${where}: 단추가 있다: ${wanted.join(', ')}${missing.length > 0 ? ` (없음: ${missing.join(', ')})` : ''}`);
+      const clashes = [];
+      for (let i = 0; i < shown.length; i++)
+        for (let j = i + 1; j < shown.length; j++)
+          if (overlapping(shown[i].rect, shown[j].rect) && (!(world(shown[i]) || world(shown[j])) || wanted.includes(shown[i].label) || wanted.includes(shown[j].label))) clashes.push(`${shown[i].label} [${shown[i].rect.map(Math.round)}] / ${shown[j].label} [${shown[j].rect.map(Math.round)}]`);
+      const lines = ui.infoLines;
+      for (const b of shown) if (!world(b) && overlaps(b.rect, lines)) clashes.push(`${b.label} [${b.rect.map(Math.round)}] / 시각·장소 줄 [${lines.map(Math.round)}]`);
+      check(clashes.length === 0, `${name} ${where}: 단추 ${shown.length}개가 서로, 시각·장소 줄과 겹치지 않는다${clashes.length > 0 ? ` (${clashes.join('; ')})` : ''}`);
+      const off = shown.filter(b => !inScreen(b.rect, b.screen.width, b.screen.height)).map(b => `${b.label} [${b.rect.map(Math.round)}]`);
+      check(off.length === 0, `${name} ${where}: 단추가 모두 화면 안에${off.length > 0 ? ` (${off.join('; ')})` : ''}`);
+    };
+
+    let game = await open(browser, run, screen, url);
+    await game.startSolo();
+    await game.wait(1200);
+    const column = game.touch ? ['가방', '메뉴'] : [];
+    // Skills in every slot and an ultimate: the corner below at its fullest.
+    await game.send('xp 21300; heal; monsters hold; clear; teach 1; probe on');
+    await game.wait(600);
+    await apart(game, '들판', column);
+    await game.shot('corner-field', '들판의 구석 단추');
+
+    await game.send('goto gate');
+    await game.wait(1200);
+    const enter = (await game.buttons()).find(b => /^\S.* 들어가기( \(|$)/.test(b.label));
+    check(!!enter && await game.press(enter.label), `${name}: 던전에 들어간다 (${enter ? enter.label : '단추 없음'})`);
+    await game.until(d => d.inPocket && d.clientInPocket, 6000, () => game.ask('dungeon'));
+    await game.wait(4500);
+    // Off the entrance room's door, whose own button says the same.
+    await game.send('goto far; clear; monsters hold');
+    await game.wait(800);
+    await apart(game, '던전 안', [...column, '던전 나가기']);
+    await game.shot('corner-dungeon', '던전 안의 [던전 나가기]');
+    check(await game.press('던전 나가기'), `${name}: [던전 나가기]를 진짜로 누른다`);
+    const leaving = await game.until(d => d.charging || !d.inPocket, 1500, () => game.ask('dungeon'));
+    const bag = (await game.state()).window;
+    check(!!leaving && !bag, `${name}: 눌린 것은 [던전 나가기]다 (열린 창 "${bag || ''}")`);
+    const out = await game.until(d => !d.inPocket && !d.clientInPocket, 7000, () => game.ask('dungeon'));
+    check(!!out, `${name}: 던전 밖으로 나왔다`);
+    await game.context.close();
+
+    game = await open(browser, run, screen, url);
+    await game.startSolo();
+    await game.wait(1200);
+    await game.send('xp 21300; heal; teach 1; scene riftbuild; probe on');
+    await game.wait(4500);
+    await apart(game, '균열 준비', [...column, '던전 나가기', 'riftReady', 'riftChallenge', 'riftPlacestone', 'riftPlaceturret']);
+    await game.shot('corner-rift', '균열 [준비]·[도전]·[놓기]');
+    await game.send('face 0 1');
+    check(await game.press('riftPlacestone'), `${name}: [놓기: 돌]을 누른다`);
+    check(!!(await game.until(s => s.riftPlaced === 1, 3000)), `${name}: 돌이 놓였다`);
+    check(await game.press('riftChallenge'), `${name}: [도전]을 누른다`);
+    check(!!(await game.until(s => s.rift && !/Prep/.test(s.rift), 3000)), `${name}: 도전이 시작됐다`);
+    await game.send('face off');
+    await apart(game, '균열 도전 뒤', [...column, '던전 나가기', 'riftPlacestone']);
+    await game.shot('corner-rift-on', '도전 뒤의 [놓기]');
+    await game.context.close();
+
+    game = await open(browser, run, screen, url);
+    for (let i = 0; i < 20 && !(await game.find('게임 시작')).length; i++) await game.wait(300);
+    await game.toWorldList({ name: `cb${width}`, newCharacter: true });
+    await game.press('시험장');
+    await game.press('시험장 들어가기');
+    check(!!(await game.until(r => r.playing && r.testground, 45000)), `${name}: 시험장에 들어간다`);
+    await game.wait(1500);
+    await game.send('probe on');
+    // A new character first: no skill yet, the slots close in the corner. Then with a full row.
+    await apart(game, '시험장', [...column, '시험판']);
+    await game.shot('corner-testground', '시험장의 구석 단추');
+    await game.send('xp 21300; heal; teach 1');
+    await game.wait(600);
+    await apart(game, '시험장, 스킬이 찬 뒤', [...column, '시험판']);
+    await game.send('test dungeon abandoned_mine');
+    check(!!(await game.until(d => d.inPocket && d.clientInPocket, 8000, () => game.ask('dungeon'))), `${name}: 시험장에서 던전에 들어간다`);
+    await game.wait(4500);
+    await game.send('goto far; clear; monsters hold');
+    await game.wait(800);
+    await apart(game, '시험장의 던전 안', [...column, '던전 나가기', '시험판']);
+    await game.shot('corner-testground-dungeon', '시험장 던전 안의 [던전 나가기]와 [시험판]');
+    await game.context.close();
+  }
+}
+
+const Sections = { classfx, bossmotion, alertroom, endings, apostlestory, fxink, menu, twins, dial, echo, swarm, devourer, hydra, dragon, apostle, shadow, gates, gimmick, clues, cluesall, cluesasked, talkbox, sidequests, bosscall, bosscontrol, title, ultimate, pyromancer, cryomancer, electromancer, knightclass, rogue, samuraiclass, necromancer, druid, monk, wardenclass, bardclass, chronoclass, ranger, priest, berserker, summoner, forks, testground, cornerbuttons, hunt, harvest, zones, towns, time, difficulty, basics, first, firstphone, hour, bag, bagdrag, shopdrag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, finisherturns, finishersongs, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, bossplain, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, riftmachines, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, lifeskills, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall, skillrows, hints };
 
 (async () => {
   fs.mkdirSync(out, { recursive: true });

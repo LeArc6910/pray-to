@@ -35,7 +35,11 @@ namespace Game.Client
             public FxBy By;
             // A druid's form (DruidForms; 0 a person): drawn as the beast's own body (DruidFormArt).
             public int Form;
+            // Which body of theirs is on screen and what the beast does (WorldView.Beast.cs); null for who never shifted.
+            public BeastBody Beast;
             public SpriteRenderer Shadow;
+            // When a boss's swing was last heard (HearSwing).
+            public float SwungAt = -10;
             // What a player holds to the mouth (a bottle, food), drawn at the hand while they drink; and the weapon
             // in hand, which is part of the body's own picture (HeroArt), with its kind and colours.
             public SpriteRenderer Weapon;
@@ -709,6 +713,7 @@ namespace Game.Client
             SpreadPeople();
             DrawStoryPeople();
             DrawTownsfolk();
+            GlintSpots(deltaTime);
             DrawStanding(deltaTime);
             DrawAmbience(deltaTime);
             AnnouncePlace();
@@ -739,6 +744,7 @@ namespace Game.Client
             BobBobbers();
             UpdateBits(deltaTime);
             UpdateFalls();
+            UpdateBossFalls();
             for (int i = _floating.Count - 1; i >= 0; i--)
             {
                 _floating[i].Age += deltaTime;
@@ -946,11 +952,13 @@ namespace Game.Client
             {
                 var head = new Vector3(at.X, at.Y + 0.95f, 0);
                 if (Vector3.Distance(head, _self.Position) >= 7) continue;
-                bool turn = waiting.Contains(character.Id) || _client.HintFrom(character) != null;
+                bool turn = waiting.Contains(character.Id) || _client.HintFrom(character) != null || _client.HasQuestFor(character);
                 if (turn) MarkedPeople.Add(character.Id);
                 Label(head, turn ? $"! {character.Name}" : character.Name, turn ? StoryLabel : Color.white);
             }
             DrawTownSays();
+            foreach (var spot in LookSpots())
+                if (Vector3.Distance(spot, _self.Position) < 5) Label(spot + new Vector3(0, 0.55f, 0), "살펴볼 것", StoryLabel);
             // A signpost close by says where its road goes and which way (2026-11-11).
             foreach (var (sx, sy, toward) in _client.Signposts)
             {
@@ -1414,7 +1422,7 @@ namespace Game.Client
             else if (known && view.Phase > before.Phase)
             {
                 ShowBanner($"{view.Phase}페이즈!");
-                Sounds.Play(Sound.Roar, 1, Recordings.RoarName(view.Boss?.Id));
+                Sounds.Play(RoarOf(view.Boss?.Id), 1, Recordings.RoarName(view.Boss?.Id));
                 // The boss flares up: a ring bursting out and blades of light whirling round it, and the ground shakes.
                 var boss = Find(view.Id);
                 if (boss != null)
@@ -1809,6 +1817,27 @@ namespace Game.Client
                 _gone.Add(pair.Key);
             }
             foreach (int key in _gone) _people.Remove(key);
+        }
+
+        // The spots the side quests taken send to look at (quests.csv look), in their hours.
+        IEnumerable<Vector3> LookSpots()
+        {
+            foreach (var quest in _client.CurrentQuests)
+                if (quest.Taken && quest.Stage.InTime(_client.Clock) && _client.SpotOf(quest.Stage) is Vec2 at) yield return new Vector3(at.X, at.Y, 0);
+        }
+
+        // Each glints now and again while it is about on screen, so it can be found without a marker on the map.
+        const float GlintSeconds = 1.1f;
+        const float GlintSight = 16;
+        float _glintIn;
+
+        void GlintSpots(float deltaTime)
+        {
+            _glintIn -= deltaTime;
+            if (_glintIn > 0) return;
+            _glintIn = GlintSeconds;
+            foreach (var spot in LookSpots())
+                if (Vector3.Distance(spot, _self.Position) < GlintSight) AddFlash(spot + new Vector3(0, 0.2f, 0), 0.55f, StoryLabel, FlashKind.Sparkles);
         }
 
         // The people of the story at their places (Docs/Story.md, 2026-11-10), each in their look (PeopleArt.Look),
@@ -2583,6 +2612,7 @@ namespace Game.Client
                             attacker.Motion = Motion.None;
                             attacker.MotionTime = 0;
                         }
+                        BeastBlow(attacker, step);
                     }
                     else
                     {
@@ -2591,6 +2621,14 @@ namespace Game.Client
                     }
                     // A spirit just darts at what it strikes; the hit makes the sound.
                     if (attacker.Kind == BodyKind.Minion) break;
+                    // A boss swings with its own weight (HearSwing), not a player's weapon.
+                    if (attacker.Kind == BodyKind.Boss && kind == BasicAttackKind.Swing && !NotABlade(attacker))
+                    {
+                        // The shrine samurai's draw has its own cut (SamuraiDraws).
+                        if (attacker.Id == "shrine_samurai") SamuraiDraws(attacker);
+                        else HearSwing(attacker, 1);
+                        break;
+                    }
                     // A call, a spell or a shot let go by a monster or boss is not a blade's swing: its own picture and
                     // sound come where it lands (2026-11-28, the owner: the mycelium mother's call drew a sword's arc
                     // and swished after its circle).
@@ -2608,13 +2646,6 @@ namespace Game.Client
                     if (kind != BasicAttackKind.Swing)
                     {
                         if (finisher) AddFlash(attacker.Position + (Vector3)(attacker.Lunge * 0.45f), 0.35f, ImpactWhite, FlashKind.Ring);
-                        break;
-                    }
-                    // A boss lunges but draws no blade's arc in front of it: its blows show where they land (2026-11-12,
-                    // the person: the sword-swing arc in front of a boss is better gone).
-                    if (attacker.Kind == BodyKind.Boss)
-                    {
-                        if (attacker.Id == "shrine_samurai") SamuraiDraws(attacker);
                         break;
                     }
                     attacker.SwingTime = SwingSeconds;
@@ -2853,6 +2884,21 @@ namespace Game.Client
                         AddFlash(_self.Position + new Vector3(0, 0.6f, 0), 1.2f, StoryLabel, FlashKind.Sparkles);
                         ShowBanner($"이야기 완료: {storyStep.Title}");
                     }
+                    break;
+                case SimEventType.Quest:
+                    // A side quest's stage taken or done (World.Quests.cs).
+                    if (e.Source != _client.PlayerId || _client.Story == null || e.Target < 0 || e.Target >= _client.Story.Quests.Count) break;
+                    var quest = _client.Story.Quests[e.Target];
+                    if (e.Amount == World.QuestTaken)
+                    {
+                        Sounds.Play(Sound.Learn);
+                        ShowBanner($"곁이야기: {quest.Name}");
+                        break;
+                    }
+                    bool questOver = (e.Amount & World.QuestOver) != 0;
+                    Sounds.Play(questOver ? Sound.LevelUp : Sound.Learn);
+                    AddFlash(_self.Position + new Vector3(0, 0.6f, 0), questOver ? 1.2f : 0.8f, StoryLabel, FlashKind.Sparkles);
+                    if (questOver) ShowBanner($"곁이야기 완료: {quest.Name}");
                     break;
                 case SimEventType.Waypoint:
                     if (e.Source != _client.PlayerId || _client.Story == null || e.Target >= _client.Story.Places.Count) break;
@@ -3235,7 +3281,8 @@ namespace Game.Client
                     else if (Find(e.Source) is Body fallen)
                     {
                         if (!_bossesSeen.ContainsKey(e.Source)) Hear(fallen.Kind == BodyKind.Player ? Sound.Down : Sound.Pop, fallen.Position, fallen.Kind == BodyKind.Minion ? 0.4f : 1);
-                        if (fallen.Kind == BodyKind.Boss && fallen.Id == "silk_mother") SpiderFalls(fallen.Position);
+                        if (fallen.Kind == BodyKind.Boss && BossFalls(e.Source, fallen.Id, fallen.Position)) { }
+                        else if (fallen.Kind == BodyKind.Boss && fallen.Id == "silk_mother") SpiderFalls(fallen.Position);
                         else if (fallen.Kind == BodyKind.Boss && fallen.Id == "cave_warden") WardenFalls(fallen.Position);
                         else if (fallen.Kind == BodyKind.Boss && fallen.Id == "crystal_queen") CrystalQueenFalls(fallen.Position);
                         else if (fallen.Kind == BodyKind.Boss && fallen.Id == "crown_wraith") CrownWraithFalls(fallen.Position);
@@ -3254,7 +3301,8 @@ namespace Game.Client
                     {
                         if (!_bossesSeen.ContainsKey(e.Source)) Hear(gone.Kind == BodyKind.Player ? Sound.Down : Sound.Pop, gone.Position, gone.Kind == BodyKind.Minion ? 0.4f : 1);
                         // The silk mother does not burst: it sinks where it stood and its legs curl in over it.
-                        if (gone.Kind == BodyKind.Boss && gone.Id == "silk_mother" && _bossesSeen.ContainsKey(e.Source)) SpiderFalls(gone.Position);
+                        if (gone.Kind == BodyKind.Boss && _bossesSeen.ContainsKey(e.Source) && BossFalls(e.Source, gone.Id, gone.Position)) { }
+                        else if (gone.Kind == BodyKind.Boss && gone.Id == "silk_mother" && _bossesSeen.ContainsKey(e.Source)) SpiderFalls(gone.Position);
                         else if (gone.Kind == BodyKind.Boss && gone.Id == "cave_warden" && _bossesSeen.ContainsKey(e.Source)) WardenFalls(gone.Position);
                         else if (gone.Kind == BodyKind.Boss && gone.Id == "crystal_queen" && _bossesSeen.ContainsKey(e.Source)) CrystalQueenFalls(gone.Position);
                         else if (gone.Kind == BodyKind.Boss && gone.Id == "crown_wraith" && _bossesSeen.ContainsKey(e.Source)) CrownWraithFalls(gone.Position);
@@ -3502,7 +3550,25 @@ namespace Game.Client
 
         // A boss's own roar (2026-11-28, the owner: each boss its own): roar_<boss id> where that set is in, else the
         // roar every boss shares (Docs/SoundCredits.md 5차 has the twelve and what each should sound like).
-        void HearRoar(string boss, Vector3 at, float volume) => Hear(Sound.Roar, at, volume, Recordings.RoarName(boss));
+        // A swordsman, a knight or a general has no beast's roar: a war drum for theirs (2026-12-27).
+        void HearRoar(string boss, Vector3 at, float volume) => Hear(RoarOf(boss), at, volume, Recordings.RoarName(boss));
+
+        static Sound RoarOf(string boss) => boss is "shrine_samurai" or "hero_kyle" or "black_knight" or "mad_general" or "plague_marshal"
+            or "fallen_apostle" or "gate_twins" or "gate_twins_ember" or "old_demon_king" ? Sound.BossPresence : Sound.Roar;
+
+        // A boss's blow going through the air (2026-12-27): swing_<boss id> where that set is in, else the swing every
+        // boss shares. Its picture's swing and the blow itself both ask for it, a moment apart, and it is heard once;
+        // a boss whose stroke has a cut of its own says so with HeardSwing.
+        const float SwingGap = 0.3f;
+
+        void HearSwing(Body body, float volume, float gap = SwingGap)
+        {
+            if (Time.time - body.SwungAt < gap) return;
+            HeardSwing(body);
+            Hear(Sound.BossSwing, body.Position, volume, Recordings.SwingName(body.Id));
+        }
+
+        static void HeardSwing(Body body) => body.SwungAt = Time.time;
 
         // A spell's burst in its element's sound (2026-11-28, the owner: a fire spell's burst should sound like fire).
         void HearNova(Vector3 at, float volume, SpellElement element) => Hear(Sound.Nova, at, volume, Recordings.NovaName(element));
@@ -3725,7 +3791,7 @@ namespace Game.Client
             ShowWeapon(body, weapon, facing, order, dead, offset);
             // A fallen player lies there in their own colours, dimmed; anything else dead is a grey ghost, but the cave
             // warden, whose fall is drawn on its own (WardenFalls).
-            body.Shape.color = dead ? (body.Kind == BodyKind.Player ? DownColor : body.Kind == BodyKind.Boss && (body.Id == "cave_warden" || body.Id == "crystal_queen" || body.Id == "crown_wraith" || IsGateTwin(body.Id) || body.Id == ColossusId || body.Id == DragonId || body.Id == HydraId || body.Id == KyleId || body.Id == WhaleId || body.Id == MarshalId || body.Id == ApostleId || body.Id == DemonKingId) ? Color.clear : DeadColor) : tint;
+            body.Shape.color = dead ? (body.Kind == BodyKind.Player ? DownColor : body.Kind == BodyKind.Boss && (_bossesFelled.Contains(body.EntityId) || body.Id == "cave_warden" || body.Id == "crystal_queen" || body.Id == "crown_wraith" || IsGateTwin(body.Id) || body.Id == ColossusId || body.Id == DragonId || body.Id == HydraId || body.Id == KyleId || body.Id == WhaleId || body.Id == MarshalId || body.Id == ApostleId || body.Id == DemonKingId) ? Color.clear : DeadColor) : tint;
             body.Shape.sortingOrder = order;
             body.Glow.transform.localScale = body.Shape.transform.localScale;
             body.Glow.color = dead ? Color.clear : body.FlashTime > 0 ? HitFlash : glow;
@@ -3980,9 +4046,6 @@ namespace Game.Client
         // A player: one of eight ways, in the motion and frame of what they are doing with what they hold (HeroArt).
         // The picture is cut from the hero's canvas and stands on its feet point; its white twin waits until a flash
         // shows it.
-        // How long a beast's step is shown before the other (DruidFormArt.Steps).
-        const float FormStepSeconds = 0.16f;
-
         void AnimateHero(Body body, Vec2 facing, float deltaTime, bool dead, bool moving)
         {
             // Down, and up again: the fall plays once and its last frame is held; a player first seen down is already
@@ -3997,27 +4060,14 @@ namespace Game.Client
             if (!dead && body.Motion == Motion.Roll && body.MotionTime > 0) facing = body.RollWay;
             var (look, left) = Sectors[SectorOf(facing)];
             Settle(body, deltaTime, dead);
+            bool shifted = BeastSettle(body, deltaTime, dead);
             var (move, frame, blink) = HeroPose(body, moving, dead);
             body.RiseTime = Mathf.Max(0, body.RiseTime - deltaTime);
-            // A shifted druid (Docs/ClassW2/druid.md) is the beast's own body, not a tinted person: side, front or
-            // back, two steps while it walks, the second step held through a strike. Down, they are a person again.
-            if (!dead && DruidFormArt.Has(body.Form) && move != HeroMove.Fall && move != HeroMove.Rise)
+            // A shifted druid (Docs/ClassW2/druid.md) is the beast's own body, not a tinted person. Down, they are a
+            // person again.
+            if (shifted && move != HeroMove.Fall && move != HeroMove.Rise)
             {
-                int form = body.Form;
-                bool second = moving ? (int)(body.Walked / FormStepSeconds) % 2 == 1 : body.StrikeTime > 0;
-                int step = second ? 1 : 0;
-                int formCode = -2 - ((((form * 8 + (int)look) * 2) + step) * 2 + (left ? 1 : 0));
-                if (formCode != body.Frame)
-                {
-                    body.Frame = formCode;
-                    string formKey = $"druidform/{form}/{look}/{step}";
-                    Func<PixelImage> beast = () => DruidFormArt.Canvas(form, look, step);
-                    body.Shape.sprite = Sprites.Anchored(formKey, beast, DruidFormArt.FeetX, DruidFormArt.FeetY);
-                    body.White = () => Sprites.Anchored(formKey + "/white", () => beast().Silhouette(), DruidFormArt.FeetX, DruidFormArt.FeetY);
-                    body.Shape.flipX = left;
-                    body.Glow.flipX = left;
-                    body.Top = -body.Feet + DruidFormArt.Tall(form) / (float)Sprites.PixelsPerUnit;
-                }
+                ShowBeast(body, look, left, moving);
                 return;
             }
             // Down or drinking, the weapon is put away.
@@ -4881,6 +4931,10 @@ namespace Game.Client
                         _lights.Add(new LightSource(TileMap.Center(x, y), 3.5f, 0.4f * strength, WaypointLight, tints: true));
                 }
             }
+            // Those the side quests left.
+            foreach (var kept in _kept)
+                if (kept.Type == TileType.LampPost || kept.Type == TileType.Lantern || kept.Type == TileType.Brazier || kept.Type == TileType.Campfire)
+                    _lights.Add(new LightSource(TileMap.Center(kept.X, kept.Y), 4.5f, 0.45f * strength, warm, tints: true));
         }
 
         void UpdateDark(Vec2 self)

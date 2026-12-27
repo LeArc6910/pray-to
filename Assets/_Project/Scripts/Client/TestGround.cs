@@ -108,8 +108,9 @@ namespace Game.Client
 
         // The log under the minimap column's lines: a head with [시험판] (the badge, always there), and under it the last
         // hits, newest on top, as many as fit above the middle of the screen (where the player stands) and clear of the
-        // skill keys. Each hit's armor on a second line where there is room (a PC).
-        public static void DrawOverlay(World world, Player player, int skills, Action openPanel)
+        // skill keys. Each hit's armor on a second line where there is room (a PC). `buttonsBottom`: how far down a
+        // dungeon's or a rift's own buttons reach under the column (0: none); `besideTaken`: a rift's stand beside it.
+        public static void DrawOverlay(World world, Player player, int skills, float buttonsBottom, bool besideTaken, Action openPanel)
         {
             if (Event.current.type == EventType.Repaint)
             {
@@ -120,7 +121,13 @@ namespace Game.Client
             bool touch = Controls.UsingTouch;
             float width = Mathf.Min(touch ? 300 : 400, Ui.Width - 20);
             float x = Ui.Width - 10 - width;
-            float top = Mathf.Max(Ui.InfoBottom, Ui.RightColumnBottom) + 6;
+            if (Ui.InfoBeside)
+            {
+                DrawBadge(buttonsBottom > 0, besideTaken, openPanel);
+                return;
+            }
+            float under = Mathf.Max(Ui.InfoBottom, Ui.RightColumnBottom, buttonsBottom) + 6;
+            float top = under;
             // Below the status box and goal list where the two would meet (a phone held upright).
             if (x < Ui.HudArea.xMax + 6) top = Mathf.Max(top, Ui.LeftColumnBottom + 6);
             float bottom = Ui.Height - 10;
@@ -143,7 +150,7 @@ namespace Game.Client
             if (bottom - top < headHeight)
             {
                 headOnly = true;
-                top = Mathf.Max(Ui.InfoBottom, Ui.RightColumnBottom) + 6;
+                top = under;
                 float left = Ui.HudArea.xMax + 6;
                 width = Mathf.Min(width, Ui.Width - 10 - left);
                 x = Ui.Width - 10 - width;
@@ -222,6 +229,18 @@ namespace Game.Client
                 Shown = box;
                 ShownLines = shownLines;
             }
+        }
+
+        // A phone held sideways has no room for the log or its head: only [시험판], right under [가방]·[메뉴] (2026-12-27: the
+        // head lay over the weapon art's button), or over the time and place lines while [던전 나가기] is there.
+        static void DrawBadge(bool leaving, bool besideTaken, Action openPanel)
+        {
+            if (leaving && besideTaken) return;
+            var info = Ui.InfoArea(0);
+            var area = leaving ? new Rect(info.xMax - 120, info.y - 34, 120, 30) : Ui.UnderColumn(120);
+            Controls.Block(area);
+            if (Ui.Button(area, "시험판")) openPanel();
+            if (Event.current.type == EventType.Repaint) Shown = area;
         }
     }
 }

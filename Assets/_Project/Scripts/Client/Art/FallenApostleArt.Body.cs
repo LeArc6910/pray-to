@@ -14,11 +14,12 @@ namespace Game.Client
             public float HandX, HandY, TipX, TipY, HeadX, HeadY, WingRightX, WingRightY, WingLeftX, WingLeftY;
         }
 
-        public static PixelImage Draw(BossView view, ApostlePose pose, int frame, int phase = 1) => Render(view, pose, frame, phase, out _);
+        public static PixelImage Draw(BossView view, ApostlePose pose, int frame) => Render(view, pose, frame, out _);
+        public static PixelImage Draw(BossView view, ApostlePose pose, int frame, out Joints joints) => Render(view, pose, frame, out joints);
 
         public static Joints JointsOf(BossView view, ApostlePose pose, int frame)
         {
-            Render(view, pose, frame, 1, out var joints);
+            Render(view, pose, frame, out var joints);
             return joints;
         }
 
@@ -139,7 +140,7 @@ namespace Game.Client
         }
 
         // The robe: rings from the hem to the neck; it hangs from the hips to about the feet and streams behind.
-        static void Gown(Sheet s, in Rig rig, in Pose p, int frame)
+        static void Gown(Sheet s, in Rig rig, in Pose p, float stirs)
         {
             float back = Math.Max(-4, Math.Min(10, p.Flow)), stride = Math.Abs(p.RightF - p.LeftF) * 0.5f, apart = Math.Abs(p.RightR - p.LeftR) * 0.5f;
             var hem = new V3((p.RightF + p.LeftF) * 0.5f - back * 0.7f, (p.RightR + p.LeftR) * 0.5f, Math.Min(p.RightU, p.LeftU) + 2.1f + Math.Abs(back) * 0.22f);
@@ -170,7 +171,7 @@ namespace Game.Client
                 float c = (float)Math.Cos(turn), n = (float)Math.Sin(turn);
                 for (float ang = -3.1416f; ang < 3.1416f; ang += 0.05f)
                 {
-                    float ripple = skirt ? (float)Math.Sin(ang * 5 + frame * 0.8f + v * 2) * (1 - v) * (0.25f + Math.Abs(back) * 0.09f) : 0;
+                    float ripple = skirt ? (float)Math.Sin(ang * 5 + stirs + v * 2) * (1 - v) * (0.25f + Math.Abs(back) * 0.09f) : 0;
                     float ahead = (float)Math.Cos(ang) * (b + ripple), side = (float)Math.Sin(ang) * (a + ripple);
                     var off = new V3(ahead * c - side * n, ahead * n + side * c, 0);
                     if (s.DeepOf(off) < -0.6f) continue;
@@ -228,7 +229,7 @@ namespace Game.Client
             return across * (float)Math.Cos(a) + up * (float)Math.Sin(a);
         }
 
-        static void WingOf(Sheet s, Rig rig, Wing w, bool right, int frame, float white)
+        static void WingOf(Sheet s, Rig rig, Wing w, bool right, float stirs, float white)
         {
             var b = BonesOf(rig, w, right);
             byte part = right ? WingRight : WingLeft;
@@ -244,7 +245,7 @@ namespace Game.Client
                     var root = at < 0.5f ? Mix(b.Root, b.Wrist, at * 2) : Mix(b.Wrist, b.Tip, at * 2 - 1);
                     var across = Mix(b.Out, b.OutHand, Clamp01(at * 2 - 0.5f)).Unit;
                     float shape = at * at * (3 - 2 * at);
-                    float turn = w.Trail + (w.Fan - w.Trail) * (float)Math.Pow(at, 1.35f) + (float)Math.Sin(frame * 0.8f + k * 0.9f) * 1.2f;
+                    float turn = w.Trail + (w.Fan - w.Trail) * (float)Math.Pow(at, 1.35f) + (float)Math.Sin(stirs + k * 0.9f) * 1.2f;
                     float length = (shortest + (longest - shortest) * shape) * w.Long * (0.95f + 0.1f * PixelNoise.Value(k, row, 17));
                     Quill(s, root, root + InPlane(across, b.Up, turn) * length, half, near + k * 0.04f, part, row, inner, edge, k, white);
                 }
@@ -410,9 +411,9 @@ namespace Game.Client
         }
 
         // The thin black ring over the head, its upper edge lit: laid last, so nothing lines it.
-        static void Ring(PixelImage image, Sheet s, V3 head, in Pose p, int frame)
+        static void Ring(PixelImage image, Sheet s, V3 head, in Pose p, float stirs)
         {
-            float bob = (float)Math.Sin(frame * 0.8f) * 0.5f, crack = p.Halo;
+            float bob = (float)Math.Sin(stirs) * 0.5f, crack = p.Halo;
             var centre = head + new V3(-1.2f, 0, 10.5f + bob);
             for (float a = 0; a < 6.2832f; a += 0.07f)
             {
@@ -513,29 +514,29 @@ namespace Game.Client
             return rig;
         }
 
-        static PixelImage Render(BossView view, ApostlePose pose, int frame, int phase, out Joints joints)
+        static PixelImage Render(BossView view, ApostlePose pose, int frame, out Joints joints)
         {
             var p = PoseOf(pose, frame);
+            float stirs = Stirs(pose, frame);
             var rig = RigOf(p);
             var s = new Sheet(view) { ShiftX = p.Shake > 0.3f ? ((frame & 1) == 0 ? 1 : -1) * p.Shake : 0 };
             Leg(s, rig.Hip + new V3(0, 2.2f, -1), new V3(p.RightF, p.RightR, p.RightU), true, 0);
             Leg(s, rig.Hip + new V3(0, -2.2f, -1), new V3(p.LeftF, p.LeftR, p.LeftU), false, p.Knee);
-            Gown(s, rig, p, frame);
+            Gown(s, rig, p, stirs);
             Arm(s, rig.Right, rig.Hand, true, ArmRight);
             Arm(s, rig.Left, rig.Off, false, ArmLeft);
             Head(s, view, rig.Head, p);
             Sword(s, rig, p);
-            WingOf(s, rig, p.Right, true, frame, p.White);
-            WingOf(s, rig, p.Left, false, frame, p.White);
+            WingOf(s, rig, p.Right, true, stirs, p.White);
+            WingOf(s, rig, p.Left, false, stirs, p.White);
 
             Seams(s);
             var image = Lined(s);
-            Ring(image, s, rig.Head, p, frame);
+            Ring(image, s, rig.Head, p, stirs);
             var tint = p.White > 0.5f ? Rgba.White : Violet;
             if (p.Glow > 0.3f) Lit(image, s, tint, p.Glow);
             if (p.Trail > 0.05f) Smear(image, s, pose, frame, p, tint);
             if (p.Pulse > 0.05f) Halo(image, tint, 3, p.Pulse);
-            if (phase >= 3) Shed(image, s, rig, p, frame);
             if (p.Fade > 0) Thin(image, p.Fade);
 
             var seen = Seen(s, rig.Hand, rig.Blade);
@@ -671,21 +672,12 @@ namespace Game.Client
                 }
         }
 
-        // The last phase: white feathers coming loose among the black and falling.
-        static void Shed(PixelImage image, Sheet s, in Rig rig, in Pose p, int frame)
+        // A fleck of white come loose from a wing.
+        public static PixelImage Fleck()
         {
-            for (int k = 0; k < 5; k++)
-            {
-                float age = (PixelNoise.Value(k, 1, 43) + frame * 0.09f) % 1f;
-                var b = BonesOf(rig, k % 2 == 0 ? p.Right : p.Left, k % 2 == 0);
-                var (x, y, _) = s.At(Mix(b.Wrist, b.Tip, PixelNoise.Value(k, 2, 43)));
-                x += (float)Math.Sin(age * 6 + k * 2) * 3;
-                y += 6 + age * 26;
-                int alpha = (int)(230 * Math.Min(1, (1 - age) * 2.5f));
-                int px = Round(x), py = Round(y), lean = Math.Sin(age * 6 + k * 2) > 0 ? 1 : -1;
-                for (int j = 0; j < 3; j++)
-                    if (px + lean * j > 0 && px + lean * j < Width && py - j > 0 && py - j < Height) image.Blend(px + lean * j, py - j, (j == 1 ? Rgba.White : Lilac).WithAlpha(alpha));
-            }
+            var image = new PixelImage(3, 3);
+            for (int j = 0; j < 3; j++) image[j, 2 - j] = j == 1 ? Rgba.White : Lilac;
+            return image;
         }
 
         static void Thin(PixelImage image, float fade)

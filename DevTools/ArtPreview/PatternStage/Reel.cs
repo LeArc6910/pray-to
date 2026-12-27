@@ -20,6 +20,7 @@ namespace Game.Client
     {
         public string Key, State, Attack;
         public Sprite Sprite;
+        public SpriteRenderer Shape;
         public bool Flip, Hidden;
         // Where the entity stands, where its picture stands (both in the world), how big it is drawn.
         public Vector3 At, Feet, Scale;
@@ -35,7 +36,7 @@ namespace Game.Client
             var s = body.Shape;
             return new BodyShot
             {
-                Key = s.sprite == null ? "-" : s.sprite.name, State = body.BossState.ToString(), Attack = body.BossAttack?.Id ?? "", Sprite = s.sprite, Flip = s.flipX,
+                Key = s.sprite == null ? "-" : s.sprite.name, State = body.BossState.ToString(), Attack = body.BossAttack?.Id ?? "", Sprite = s.sprite, Shape = s, Flip = s.flipX,
                 Hidden = !s.enabled || s.color.a < 0.05f, At = body.Position, Feet = s.transform.position, Scale = s.transform.localScale,
             };
         }
@@ -46,9 +47,9 @@ namespace Game.Client
         // What is left of a boss that fell and is drawn apart from its body.
         internal BodyShot ShotOfFall()
         {
-            if (_falls.Count == 0 || _falls[0].Renderer == null) return null;
-            var s = _falls[0].Renderer;
-            return new BodyShot { Key = s.sprite == null ? "-" : s.sprite.name, State = "Fallen", Attack = "", Sprite = s.sprite, Flip = s.flipX, Hidden = s.color.a < 0.05f, At = s.transform.position, Feet = s.transform.position, Scale = s.transform.localScale };
+            var s = _bossFalls.Count > 0 ? _bossFalls[0].Renderer : _falls.Count > 0 ? _falls[0].Renderer : null;
+            if (s == null) return null;
+            return new BodyShot { Key = s.sprite == null ? "-" : s.sprite.name, State = "Fallen", Attack = "", Sprite = s.sprite, Shape = s, Flip = s.flipX, Hidden = s.color.a < 0.05f, At = s.transform.position, Feet = s.transform.position, Scale = s.transform.localScale };
         }
     }
 
@@ -188,6 +189,7 @@ namespace Game.Client
         int BareSide = 112;
         // How far up the picture its feet stand: lower for a body that flies, for its wings to stay in.
         int BareLow = 112 / 3;
+        public int? BareFeet;
 
         // The body alone on a chequered floor that goes by under it: nothing of the blows' light over it, sliding shows at once.
         Color32[] Bare(BodyShot shot)

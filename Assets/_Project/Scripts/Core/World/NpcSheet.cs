@@ -8,7 +8,7 @@ namespace Game.Core
     public sealed class NpcDefinition
     {
         internal NpcDefinition(string id, string name, TileType tile, IReadOnlyCollection<object> loves, IReadOnlyCollection<object> likes,
-            IReadOnlyCollection<object> dislikes, IReadOnlyList<string> lines, string role = "", string color = "#9A5AC8", bool buysGear = false,
+            IReadOnlyCollection<object> dislikes, IReadOnlyList<(string Text, StoryWhen When)> lines, string role = "", string color = "#9A5AC8", bool buysGear = false,
             IReadOnlyList<(int Hearts, object Thing, int Count)> gifts = null, IReadOnlyDictionary<int, string> stories = null, string place = null)
         {
             // "camps": the wandering merchant (2026-11-22, Docs/Npcs.md 떠돌이 상인): a different camp each day.
@@ -42,7 +42,8 @@ namespace Game.Core
         public IReadOnlyCollection<object> Loves { get; }
         public IReadOnlyCollection<object> Likes { get; }
         public IReadOnlyCollection<object> Dislikes { get; }
-        public IReadOnlyList<string> Lines { get; }
+        // Each line and, for one said only on a condition of the story ("?past:33 ..." as in characters.csv), what it waits for.
+        public IReadOnlyList<(string Text, StoryWhen When)> Lines { get; }
         // What they are (the bag's tab says it), the colour they wear, and whether they buy gear.
         public string Role { get; }
         public string Color { get; }
@@ -51,8 +52,13 @@ namespace Game.Core
         public IReadOnlyList<(int Hearts, object Thing, int Count)> Gifts { get; }
         public IReadOnlyDictionary<int, string> Stories { get; }
 
-        // What they say today to someone with this many hearts: one of their lines, a different one each day.
-        public string LineFor(int day, int hearts) => Lines.Count == 0 ? "" : Lines[(Math.Max(0, day) + hearts) % Lines.Count];
+        // What they say today to someone with this many hearts who has come this far in the story: one of the lines that
+        // hold, a different one each day.
+        public string LineFor(int day, int hearts, StoryPast past)
+        {
+            var said = Lines.Where(l => l.When == null || l.When.Holds(past)).ToList();
+            return said.Count == 0 ? "" : said[(Math.Max(0, day) + hearts) % said.Count].Text;
+        }
     }
 
     // One row of a shop: a material or consumable a person sells (Buy coins), buys (Sell coins), or both. A daily one
@@ -253,7 +259,8 @@ namespace Game.Core
                     string name = row["name"];
                     if (name.Length == 0) throw new FormatException("'name' 칸이 비어 있습니다.");
                     var tile = SheetValues.ParseEnum<TileType>(row["tile"], "칸 종류");
-                    var lines = row["lines"].Split('|').Select(l => l.Trim()).Where(l => l.Length > 0).ToList();
+                    var lines = row["lines"].Split('|').Select(l => l.Trim()).Where(l => l.Length > 0).Select(StorySheet.When).ToList();
+                    if (lines.Count > 0 && lines.All(l => l.When != null)) throw new FormatException("lines에 조건 없는 말을 하나 이상 적어야 합니다.");
                     var gifts = row["gifts"].Split('|').Select(part => part.Trim()).Where(part => part.Length > 0).Select(part =>
                     {
                         string[] bits = part.Split(':');

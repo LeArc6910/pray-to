@@ -18,7 +18,7 @@ namespace Game.Core.Tests
         static string Tale(string file) => File.ReadAllText(RepoFile.Find("Assets/_Project/Data/Story/" + file));
 
         static StoryData Story(string hints, string rules) =>
-            StorySheet.Parse(Tale(StorySheet.PlacesFile), Tale(StorySheet.CharactersFile), Tale(StorySheet.StoryFile), Gear.Data, Bosses.Staged, hints, rules);
+            StorySheet.Parse(Tale(StorySheet.PlacesFile), Tale(StorySheet.CharactersFile), Tale(StorySheet.StoryFile), Gear.Data, Bosses.Staged, hints, rules, questsCsv: Tale(QuestSheet.File));
 
         static BossHints Hints => Tales.Shipped.Hints.Single(h => h.Boss == Wraith);
 

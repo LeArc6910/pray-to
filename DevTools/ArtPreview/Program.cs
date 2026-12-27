@@ -210,8 +210,13 @@ namespace Game.Client
             }
             if (args.Length == 2 && args[0] == "--only" && args[1] == "sounds")
             {
-                // --only sounds: just the sound effects as WAV (out/sounds/), with the length and loudness check.
-                return WriteSounds(Path.Combine(FindFolder(Path.Combine("DevTools", "ArtPreview")), "out", "sounds")) ? 0 : 1;
+                // --only sounds: just the sound effects as WAV (out/sounds/ and out/sounds/skills/), with the length and
+                // loudness check.
+                string heard = Path.Combine(FindFolder(Path.Combine("DevTools", "ArtPreview")), "out", "sounds");
+                string soundSheets = FindFolder(Path.Combine("Assets", "_Project", "Data", "Classes"));
+                var soundClasses = ClassSheet.Parse(File.ReadAllText(Path.Combine(soundSheets, ClassSheet.ClassesFile)), File.ReadAllText(Path.Combine(soundSheets, ClassSheet.SkillsFile)));
+                bool soundsFine = WriteSounds(heard);
+                return WriteSkillSounds(Path.Combine(heard, "skills"), soundClasses) && soundsFine ? 0 : 1;
             }
             if (args.Length == 2 && args[0] == "--only" && args[1] == "gimmick")
             {
@@ -271,7 +276,7 @@ namespace Game.Client
                 File.ReadAllText(Path.Combine(npcFolder, NpcSheet.RequestsFile)));
             string storyFolder = FindFolder(Path.Combine("Assets", "_Project", "Data", "Story"));
             var story = StorySheet.Parse(File.ReadAllText(Path.Combine(storyFolder, StorySheet.PlacesFile)), File.ReadAllText(Path.Combine(storyFolder, StorySheet.CharactersFile)),
-                File.ReadAllText(Path.Combine(storyFolder, StorySheet.StoryFile)), loot);
+                File.ReadAllText(Path.Combine(storyFolder, StorySheet.StoryFile)), loot, questsCsv: File.ReadAllText(Path.Combine(storyFolder, QuestSheet.File)));
             if (!loot.Success || !monsters.Success || !tiles.Success || !npcs.Success || !story.Success)
             {
                 foreach (string error in loot.Errors.Concat(monsters.Errors).Concat(tiles.Errors).Concat(npcs.Errors).Concat(story.Errors)) Console.Error.WriteLine(error);
@@ -571,6 +576,13 @@ namespace Game.Client
                     Console.Error.WriteLine($"{sound}: {seconds:0.00}s, peak {loudest:0.00}");
                     fine = false;
                 }
+                // A blade, a blow or a shot must not ring like a bell (SoundRing).
+                float rings = SoundRing.IsBlow(sound) ? SoundRing.Seconds(samples, SoundArt.SampleRate) : 0;
+                if (rings > SoundRing.Most)
+                {
+                    Console.Error.WriteLine($"{sound}: rings like a bell for {rings:0.00}s (SoundRing)");
+                    fine = false;
+                }
                 Wav.Save(samples, SoundArt.SampleRate, Path.Combine(folder, sound.ToString().ToLowerInvariant() + ".wav"));
             }
             // Each kind of monster voice (2026-11-09) to creatures/<kind>_<voice>.wav.
@@ -615,6 +627,12 @@ namespace Game.Client
                 if (seconds > 2 || loudest < 0.05f || loudest > 1 || samples.Any(float.IsNaN))
                 {
                     Console.Error.WriteLine($"skill {skill.Id}: {seconds:0.00}s, peak {loudest:0.00}");
+                    fine = false;
+                }
+                float rings = SoundRing.RingingSkills.Contains(skill.Id) ? 0 : SoundRing.Seconds(samples, SoundArt.SampleRate);
+                if (rings > SoundRing.Most)
+                {
+                    Console.Error.WriteLine($"skill {skill.Id}: rings like a bell for {rings:0.00}s (SoundRing)");
                     fine = false;
                 }
                 string print = $"{samples.Length}:{samples.Sum(Math.Abs):0.000}";

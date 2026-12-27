@@ -137,6 +137,7 @@ namespace Game.Core
                 if (!_prayed.TryGetValue(player.Name, out var days)) _prayed[player.Name] = days = new Dictionary<int, int>();
                 days[index] = Calendar.Day(Clock);
                 Grant(player, poi);
+                CountPoi(player, "shrine");
                 GainLifeExperience(player, LifeSkill.Exploring, FindExperience);
                 _events.Add(new SimEvent(SimEventType.Blessed, player.Id, amount: index, position: poi.Center));
             }
@@ -290,6 +291,7 @@ namespace Game.Core
             if (rest != null && player.Mana < player.Stats.MaxMana)
                 player.Mana = Math.Min(player.Stats.MaxMana, player.Mana + player.Stats.MaxMana * rest.Min / 100f * TickSeconds);
             if (++player.CampTicks != Ticks(RestSeconds)) return;
+            CountPoi(player, "camp");
             bool moved = LastCampOf(player.Name) != near.Index;
             _lastCamps[player.Name] = near.Index;
             var rested = near.Definition.Reward(PoiRewardKind.Rested);

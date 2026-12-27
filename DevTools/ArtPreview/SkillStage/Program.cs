@@ -11,7 +11,6 @@ namespace Game.Client
     // A class's skills filmed as the game's own screen draws them (Docs/PlayerMotion.md 7): the player stands before two
     // dummies, uses the skill, then uses it again another way and walks off at once, which is where a motion breaks.
     //   dotnet run -c Release --project DevTools/ArtPreview/SkillStage -- samurai [skill,skill] [--portrait] [--out folder]
-    // --before films the motions and effects as they were before the rework (HeroArt.OwnMotions, SkillFx.OwnEffects).
     // --sheet lays every nth frame round the player side by side instead (--every n), for looking a motion over.
     // --check goes over the classes' own motions and effects without filming (Checks.cs); --clips lays a class's own
     // motions out frame by frame, seen five ways.
@@ -27,9 +26,10 @@ namespace Game.Client
             for (int i = 0; i < args.Length; i++)
             {
                 if (!args[i].StartsWith("--")) words.Add(args[i]);
-                else if (args[i] == "--portrait" || args[i] == "--sheet" || args[i] == "--dark" || args[i] == "--before" || args[i] == "--check" || args[i] == "--clips") options[args[i]] = "";
+                else if (args[i] == "--portrait" || args[i] == "--sheet" || args[i] == "--dark" || args[i] == "--check" || args[i] == "--clips" || args[i] == "--measure") options[args[i]] = "";
                 else options[args[i]] = args[++i];
             }
+            if (options.TryGetValue("--piece", out string pieces)) return Pieces(pieces, options.TryGetValue("--out", out string picture) ? picture : "pieces.png");
             var data = GameData.Load();
             string classId = words.Count > 0 ? words[0] : "samurai";
             if (options.ContainsKey("--check")) return Check(data);
@@ -42,12 +42,12 @@ namespace Game.Client
             var scenes = new List<string>(skills);
             if (words.Count > 1) scenes = words[1].Split(',').ToList();
             else scenes.Add("walk");
-            HeroArt.OwnMotions = SkillFx.OwnEffects = !options.ContainsKey("--before");
             Settings.Darkness = options.ContainsKey("--dark");
             string folder = options.TryGetValue("--out", out string given) ? given : Path.Combine(Root(), "DevTools", "ArtPreview", "out", "skills", classId);
             Directory.CreateDirectory(folder);
             if (options.ContainsKey("--clips"))
             {
+                if (classId == "druid") Beasts(words.Count > 1 ? words[1].Split(',').ToList() : null, folder);
                 Clips(classId, words.Count > 1 ? words[1].Split(',').ToList() : null, folder);
                 return 0;
             }
@@ -66,9 +66,10 @@ namespace Game.Client
                 UnityEngine.Random.InitState(1);
                 var stage = new Stage(data, classId, portrait ? narrow : wide, portrait ? wide : narrow);
                 var film = stage.Film(id);
-                if (sheet) Sheet(film, stage.Width, stage.Height, every, options, Path.Combine(folder, id + ".png"));
+                if (options.ContainsKey("--measure")) Tell(id, film, stage, data.Classes.Skills.First(s => s.Id == id).Level, far);
+                else if (sheet) Sheet(film, stage.Width, stage.Height, every, options, Path.Combine(folder, id + ".png"));
                 else Mp4(film, stage.Width, stage.Height, Path.Combine(folder, id + (portrait ? "_portrait" : "") + ".mp4"));
-                Console.WriteLine($"{id}: {film.Count} frames, most {stage.MostStamps} stamps, {clock.Elapsed.TotalSeconds:0.0}s");
+                if (!options.ContainsKey("--measure")) Console.WriteLine($"{id}: {film.Count} frames, most {stage.MostStamps} stamps, {clock.Elapsed.TotalSeconds:0.0}s");
             }
             return 0;
         }
@@ -148,7 +149,7 @@ namespace Game.Client
         }
     }
 
-    sealed class Stage
+    sealed partial class Stage
     {
         const int OnPicture = 29000, PixelsPerTile = 16;
         const ulong Seed = 20261126;
@@ -174,6 +175,8 @@ namespace Game.Client
 
         static readonly System.Reflection.MethodInfo Parries = typeof(World).GetMethod("SamuraiParries", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
         static readonly System.Reflection.FieldInfo Blinded = typeof(World).GetField("_blinded", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+
+        static readonly System.Reflection.FieldInfo Told = typeof(World).GetField("_events", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
 
         World World => _host.World;
 
@@ -279,18 +282,29 @@ namespace Game.Client
                 if (_follows) _middle += (_client.Position - _middle) * 0.12f;
                 if (!shown) continue;
                 var kept = _camera.transform.position;
-                _camera.transform.position = new Vector3(_middle.X, _middle.Y, kept.z);
+                // The view's own shaking shows in the film.
+                var jolt = kept - (Vector3)Target.GetValue(_view);
+                _camera.transform.position = new Vector3(_middle.X + Mathf.Round(jolt.x * PixelsPerTile) / PixelsPerTile, _middle.Y + Mathf.Round(jolt.y * PixelsPerTile) / PixelsPerTile, kept.z);
                 var drawn = Scene.Draw(_camera, Width, Height, PixelsPerTile, OnPicture, kept - _camera.transform.position);
                 _camera.transform.position = kept;
                 var pixels = new Rgba[Width * Height];
                 for (int p = 0; p < pixels.Length; p++) pixels[p] = new Rgba(drawn[p].r, drawn[p].g, drawn[p].b, 255);
                 _film.Add(pixels);
+                Weigh();
             }
         }
 
         void Use(string id, Vec2 aim, string next = null)
         {
             var skill = _data.Classes.Skills.First(s => s.Id == id);
+            // (A beast's skill is in its form's slots since the shift: learning anew would end the form.)
+            if (skill.Form > 0 && next == null)
+            {
+                _player.ClearCooldown(skill);
+                _player.Mana = 9999;
+                if (!World.UseSkill(_player.Id, _player.Skills.ToList().IndexOf(skill), aim)) Console.WriteLine($"  {id}: not used");
+                return;
+            }
             // The one skill known alone, so it is in the first slot (or is the ultimate); one used from hiding is learned with the
             // hiding, which forgetting would end.
             if (next != null) World.RestoreSkills(_player, _data.Classes, new[] { (id, 5), (next, 5) });
@@ -308,9 +322,47 @@ namespace Game.Client
         // the hiding outlasts the wait.
         void Hide(string id, Vec2 aim)
         {
+            // Likewise a skill of a druid's form: into the beast first.
+            int form = _data.Classes.Skills.First(s => s.Id == id).Form;
+            if (form > 0)
+            {
+                Use(form == DruidForms.Wolf ? "wolf_form" : "bear_form", aim, id);
+                Play(1.6f, Vec2.Zero, aim, shown: false);
+                return;
+            }
             if (id != UsedHidden) return;
             Use("stealth", aim, id);
             Play(1.6f, Vec2.Zero, aim, shown: false);
+        }
+
+        // What a beast's body does besides its skills: walks and turns, bites, bites on the move, rolls, is hit; and back
+        // to a person, once standing and once on the way.
+        void Beast(string shift, Vec2 right, Vec2 down)
+        {
+            _follows = true;
+            Play(0.7f, right * -1, right * -1);
+            Play(0.7f, right, right);
+            Play(0.5f, down, down);
+            Play(0.5f, down * -1, down * -1);
+            Play(1.6f, Vec2.Zero, right, strike: true);
+            Play(0.8f, new Vec2(0, 1), right, strike: true);
+            Play(0.6f, new Vec2(0, -1), new Vec2(0, -1));
+            Play(0.5f, right, right, roll: true);
+            Play(0.4f, Vec2.Zero, right);
+            ((List<SimEvent>)Told.GetValue(World)).Add(new SimEvent(SimEventType.Hit, _dummies[0].Id, _player.Id, 1));
+            Play(0.6f, Vec2.Zero, right);
+            Again();
+            Play(1.1f, Vec2.Zero, right);
+            Again();
+            Play(0.24f, Vec2.Zero, right);
+            Play(0.9f, right * -1, right * -1);
+
+            void Again()
+            {
+                var skill = _data.Classes.Skills.First(s => s.Id == shift);
+                _player.ClearCooldown(skill);
+                World.UseSkill(_player.Id, _player.Skills.ToList().IndexOf(skill), right);
+            }
         }
 
         public List<Rgba[]> Film(string id)
@@ -350,7 +402,18 @@ namespace Game.Client
                 hold -= 0.42f;
             }
             Play(hold, Vec2.Zero, right);
+            if (id == "wolf_form" || id == "bear_form")
+            {
+                Beast(id, right, down);
+                return _film;
+            }
             if (skill.IsUltimate) return _film;
+            if (id == "hunting_hawk")
+            {
+                // The dive on a marked foe, which only the hawk's trait 급강하 brings: shown by hand, or no film would have it.
+                _view.StageBlast(id, _places[0], skill.Radius);
+                Play(1, Vec2.Zero, right);
+            }
             // Back in place, and again another way, walking off a quarter of a second after.
             Put(_start);
             Hide(id, down);

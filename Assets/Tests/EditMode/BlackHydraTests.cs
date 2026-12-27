@@ -434,8 +434,10 @@ namespace Game.Core.Tests
                 Assert.AreEqual(World.HydraHeads, boss.Device.Bodies.Count);
             });
             Assert.IsTrue(sunk);
-            Run(world, 4);
-            Assert.IsFalse(Body(boss).Sunk, "and up again");
+            // It may go under once more by itself after it.
+            bool up = false;
+            Run(world, 4, () => up |= !Body(boss).Sunk);
+            Assert.IsTrue(up, "and up again");
         }
     }
 }

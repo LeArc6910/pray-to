@@ -80,12 +80,14 @@ namespace Game.Client
             (_crownWay, _crownInner, _crownUntil) = (way, inner, soonest + CrownKeeps);
         }
 
-        // Its pose for the gestures on their way, turned to its own blow.
-        bool WraithStrokePose(ref int sector, ref CrownWraithPose pose, ref int frame)
+        // Its pose for the gestures on their way, turned to its own blow. winds: the seconds left of a wind-up.
+        bool WraithStrokePose(BossMotion m, ref int sector, ref CrownWraithPose pose, ref int frame, ref float winds)
         {
             if (!CrownWraithArt.StrokeFrame(_wraithStrokes, Time.time, out var struck, out int at, out var stroke)) return false;
             (pose, frame) = (struck, at);
-            if (stroke.Way.Length > 0.3f) sector = SectorOf(stroke.Way);
+            if (stroke.Lands > Time.time && pose != stroke.Blow)
+                winds = Mathf.Max(0, stroke.Lands - Time.time - Mathf.Max(1, CrownWraithArt.StrikeFrame(stroke.Blow)) * CrownWraithArt.FrameSeconds(stroke.Blow, 0));
+            if (stroke.Way.Length > 0.3f) sector = Steady(m, stroke.Way);
             return true;
         }
 

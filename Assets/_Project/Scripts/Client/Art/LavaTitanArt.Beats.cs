@@ -23,6 +23,8 @@ namespace Game.Client
     {
         // Longest it stays down where it struck before it winds up for the next.
         const float StaysDown = 0.3f;
+        // What the next blow needs to be drawn back and swung: blows closer together than this and that leave it down less.
+        const float DrawsBack = 0.3f;
 
         // Its blow for a beat; null for what comes of itself (splinters, what wells up, what falls after).
         public static LavaTitanPose? BlowOfBeat(string attack, string beat)
@@ -60,8 +62,8 @@ namespace Game.Client
         public static bool RunsOn(string attack, string beat) => attack != "fire_rain" && RunsOn(beat);
         static bool RunsOn(string beat) => beat.StartsWith("flow", StringComparison.Ordinal) || beat == "moat" || beat == "flood";
 
-        // Its pose for the strokes (in the order they land), or false when none has it.
-        public static bool StrokePose(IReadOnlyList<TitanStroke> strokes, float now, out LavaTitanPose pose, out int frame, out TitanStroke stroke)
+        // Its pose for the strokes (in the order they land; what: Linked), or false when none has it.
+        public static bool StrokePose(IReadOnlyList<TitanStroke> strokes, float now, out int what, out int frame, out TitanStroke stroke)
         {
             TitanStroke last = null, next = null;
             foreach (var one in strokes)
@@ -75,20 +77,21 @@ namespace Game.Client
             }
             if (next != null)
             {
-                float from = last == null ? next.Shown : Math.Max(next.Shown, last.Lands + Math.Min(StaysDown, 0.4f * (next.Lands - last.Lands)));
+                float from = last == null ? next.Shown : Math.Max(next.Shown, last.Lands + Math.Min(StaysDown, Math.Max(0.1f * (next.Lands - last.Lands), Math.Min(0.4f * (next.Lands - last.Lands), next.Lands - last.Lands - DrawsBack))));
                 int strike = StrikeFrame(next.Blow);
-                float swing = Math.Min(strike * FrameSeconds(next.Blow, 0), 0.5f * (next.Lands - from));
+                float swing = Math.Min(strike * FrameSeconds(next.Blow, 0), (last == null ? 0.5f : 0.4f) * (next.Lands - from));
                 if (now >= next.Lands - swing)
                 {
-                    (pose, stroke) = (next.Blow, next);
+                    (what, stroke) = ((int)next.Blow, next);
                     frame = Math.Clamp((int)((now - next.Lands + swing) / swing * strike), 0, strike - 1);
                     return true;
                 }
                 if (now >= from)
                 {
-                    (pose, stroke) = (WindUpOf(next.Blow), next);
-                    int count = FramesOf(pose);
-                    frame = Math.Clamp((int)((now - from) / (next.Lands - swing - from) * count), 0, count - 1);
+                    var windUp = WindUpOf(next.Blow);
+                    stroke = next;
+                    frame = WindFrame(windUp, (now - from) / (next.Lands - swing - from), now);
+                    what = Linked(windUp, frame, last != null && from <= last.Lands + HeldSeconds(last.Blow) ? last.Blow : (LavaTitanPose?)null);
                     return true;
                 }
             }
@@ -99,11 +102,11 @@ namespace Game.Client
                 {
                     left -= FrameSeconds(last.Blow, f);
                     if (left >= 0) continue;
-                    (pose, frame, stroke) = (last.Blow, f, last);
+                    (what, frame, stroke) = ((int)last.Blow, f, last);
                     return true;
                 }
             }
-            (pose, frame, stroke) = (LavaTitanPose.Idle, 0, null);
+            (what, frame, stroke) = ((int)LavaTitanPose.Idle, 0, null);
             return false;
         }
 

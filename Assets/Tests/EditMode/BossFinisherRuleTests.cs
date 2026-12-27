@@ -4,8 +4,9 @@ using NUnit.Framework;
 
 namespace Game.Core.Tests
 {
-    // The finisher rules of 2026-11-29 (Docs/BossFinishers.md 결정): each finisher waits 12 s from its own cast, any
-    // waits 5 s after the last was over, one with an after comes only once that one was cast since it last came and
+    // The finisher rules of 2026-12-27 (Docs/BossFinishers.md 8): they come by the clock and not by the draw, a phase's
+    // first about 5 s after its roar and the next about every 15 s from cast to cast, a third phase taking turns between
+    // its own and the second's; one with an after comes only once that one was cast since it last came and
     // what that one leaves still stands, and a finisher is named a second before its telegraph is laid, the boss
     // standing still meanwhile. The owner's picks: the vein eater's quake and the silk mother's eight legs are plain
     // heavy blows now, and every second phase finisher comes in the third too.
@@ -68,37 +69,130 @@ namespace Game.Core.Tests
             return casts;
         }
 
-        [Test]
-        public void EachFinisherWaitsTwelveSecondsFromItsOwnCast()
+        // Rows for two finishers, the second phase's and the third's, among light plain blows. The draw would have the
+        // third's nearly always.
+        static readonly string[] TwoFinishers =
         {
-            var (world, boss, player) = Awake(Dummy(
-                "big,필살,,circle,nearest,1.2,30,2,,,,1,,,0.5,50,,strong,,,,,",
-                "slam,내려찍기,,circle,nearest,1.2,30,2,,,,1,,,0.5,1,,,,,,,"));
-            var casts = Watch(world, boss, player, 90);
-            Assert.Greater(casts.Count, 4, "it still comes");
+            "one,필살 하나,2|3,circle,nearest,1.2,30,2,,,,1,,,0.5,1,,strong,,,,,",
+            "two,필살 둘,3,circle,nearest,1.2,30,2,,,,1,,,0.5,500,,strong,,,,,",
+            "slam,내려찍기,,circle,nearest,1.2,30,2,,,,1,,,0.5,50,,,,,,,"
+        };
+
+        [Test]
+        public void FinishersComeAboutEveryFifteenSecondsFromCastToCast()
+        {
+            Assert.AreEqual(15, World.FinisherEvery);
+            Assert.AreEqual(5, World.FirstFinisher);
+            var (world, boss, player) = Awake(Dummy(TwoFinishers));
+            boss.Phase = 2;
+            var casts = Watch(world, boss, player, 120);
+            Assert.GreaterOrEqual(casts.Count, 7, "it keeps coming");
             for (int i = 1; i < casts.Count; i++)
-                Assert.GreaterOrEqual(casts[i].Start - casts[i - 1].Start, World.Ticks(World.FinisherCooldown) - 1, "no sooner than its cooldown");
-            Assert.AreEqual(12, World.FinisherCooldown);
+            {
+                float apart = (casts[i].Start - casts[i - 1].Start) * World.TickSeconds;
+                Assert.That(apart, Is.InRange(World.FinisherEvery - World.FinisherEarly - 0.1f, World.FinisherEvery + 4), "about fifteen seconds");
+                Assert.GreaterOrEqual(casts[i].Start - casts[i - 1].End, World.Ticks(World.FinisherGap) - 1, "a breath after the last was over");
+            }
         }
 
         [Test]
-        public void AnyFinisherWaitsFiveSecondsAfterTheLastWasOver()
+        public void TheThirdPhaseTakesTurnsBetweenItsOwnAndTheSeconds()
         {
-            var (world, boss, player) = Awake(Dummy(
-                "one,필살 하나,,circle,nearest,1.2,30,2,,,,1,,,0.5,50,,strong,,,,,",
-                "two,필살 둘,,circle,nearest,1.2,30,2,,,,1,,,0.5,50,,strong,,,,,",
-                "slam,내려찍기,,circle,nearest,1.2,30,2,,,,1,,,0.5,1,,,,,,,"));
-            var casts = Watch(world, boss, player, 90);
-            Assert.Greater(casts.Count, 6, "they still come");
-            Assert.IsTrue(casts.Any(c => c.Id == "one") && casts.Any(c => c.Id == "two"));
-            for (int i = 1; i < casts.Count; i++)
+            var (world, boss, player) = Awake(Dummy(TwoFinishers));
+            boss.Phase = 3;
+            var casts = Watch(world, boss, player, 120);
+            Assert.GreaterOrEqual(casts.Count, 6);
+            Assert.AreEqual("two", casts[0].Id, "its own first");
+            for (int i = 1; i < casts.Count; i++) Assert.AreNotEqual(casts[i - 1].Id, casts[i].Id, "in turn");
+        }
+
+        [Test]
+        public void APhasesFirstFinisherComesAboutFiveSecondsAfterItsRoar()
+        {
+            var (world, boss, player) = Awake(Dummy(TwoFinishers));
+            foreach (int phase in new[] { 2, 3 })
             {
-                Assert.Greater(casts[i - 1].End, casts[i - 1].Start, "it was over before the next");
-                Assert.GreaterOrEqual(casts[i].Start - casts[i - 1].End, World.Ticks(World.FinisherGap) - 1, "five seconds between");
+                world.Hurt(boss, (int)(boss.Health - boss.MaxHealth * (phase == 2 ? 0.6f : 0.3f)));
+                for (int i = 0; i < World.Ticks(20) && !(boss.Phase == phase && boss.State != BossState.Roar); i++) world.Step();
+                Assert.AreEqual(phase, boss.Phase);
+                var before = boss.State;
+                var casts = Watch(world, boss, player, 12);
+                Assert.IsNotEmpty(casts, $"phase {phase}: seen at once");
+                Assert.AreNotEqual(BossState.Announce, before, $"phase {phase}: not the blow it opens with");
+                Assert.AreEqual(phase == 2 ? "one" : "two", casts[0].Id, $"phase {phase}: the one it brought");
             }
-            // With two, the gap and not the cooldown sets the pace: one comes again sooner than two cooldowns.
-            Assert.Less(casts.Zip(casts.Skip(1), (a, b) => b.Start - a.Start).Min(), World.Ticks(World.FinisherCooldown));
-            Assert.AreEqual(5, World.FinisherGap);
+        }
+
+        static IEnumerable<string> Fights() => Bosses.Staged.Fights.Where(b => b.Arena != null && b.PhaseCount >= 3
+            && b.Attacks.Count(a => a.Warning == AttackWarning.Strong && a.Weight > 0) == 2).Select(b => b.Id);
+
+        // Every shipped boss in its own arena, held in its third phase: its two finishers in turn, neither crowding the other
+        // out (the samurai's own came 99 times of 108), and a rest of a second after every plain blow, more after one that
+        // carried it off fast.
+        [TestCaseSource(nameof(Fights))]
+        public void InTheThirdPhaseBothFinishersAreSeenAndEveryBlowIsRested(string id)
+        {
+            var world = PatternProbe.Stage(Gear.Data, Monsters.Shipped, Bosses.Staged.Find(id), 1).World;
+            var boss = world.Bosses[0];
+            var player = world.Players[0];
+            world.SetUndying(player.Id, true);
+            boss.Phase = 3;
+            boss.OpensPhase = true;
+            var casts = new List<string>();
+            var before = boss.State;
+            long busy = -1;
+            BossAttack last = null;
+            Vec2 at = boss.Position;
+            float gone = 0;
+            for (int i = 0; i < World.Ticks(90); i++)
+            {
+                boss.Health = (int)(boss.MaxHealth * 0.2f);
+                world.Step();
+                bool chosen = before == BossState.Approach && (boss.State == BossState.Telegraph || boss.State == BossState.Announce);
+                if (chosen && last != null && last.Warning != AttackWarning.Strong)
+                {
+                    float rest = (world.Tick - busy) * World.TickSeconds;
+                    Assert.GreaterOrEqual(rest, World.LeastRest - 0.05f, $"after {last.Id}");
+                    if (gone > 4) Assert.GreaterOrEqual(rest, World.LeastRest + World.LeastWalk - 0.05f, $"after {last.Id}, which carried it {gone:0.0} tiles");
+                }
+                if (boss.State == BossState.Announce && before != BossState.Announce) casts.Add(boss.Attack.Base.Id);
+                float step = Vec2.Distance(at, boss.Position);
+                at = boss.Position;
+                if (chosen) gone = 0;
+                if (boss.State is BossState.Roar or BossState.Stun or BossState.Interlude or BossState.Down) last = null;
+                else if (boss.State is BossState.Telegraph or BossState.Charge or BossState.Scatter || boss.VolleysLeft > 0 || boss.RepeatNext || boss.LungeNext || boss.Score != null && world.Tick < boss.Score.Ends)
+                {
+                    if (step > 8 * World.TickSeconds) gone += step;
+                    (busy, last) = (world.Tick, boss.Attack);
+                }
+                before = boss.State;
+            }
+            string all = string.Join(", ", casts);
+            Assert.GreaterOrEqual(casts.Count, 3, all);
+            for (int i = 1; i < casts.Count; i++) Assert.AreNotEqual(casts[i - 1], casts[i], "in turn: " + all);
+        }
+
+        [Test]
+        public void ABlowIsRestedASecondWhateverTheSheetAndTheTempoLeave()
+        {
+            var (world, boss, player) = Awake(Dummy("slam,내려찍기,,circle,nearest,0.8,30,2,,,,1,,,0.1,1,,,,,,,"));
+            boss.Phase = 3;
+            long landed = -1;
+            int rests = 0;
+            var before = boss.State;
+            for (int i = 0; i < World.Ticks(40); i++)
+            {
+                world.Step();
+                player.Health = System.Math.Max(player.Health, 1000);
+                if (before == BossState.Telegraph && boss.State != BossState.Telegraph) landed = world.Tick;
+                if (before != BossState.Telegraph && boss.State == BossState.Telegraph && landed >= 0)
+                {
+                    rests++;
+                    Assert.That((world.Tick - landed) * World.TickSeconds, Is.InRange(World.LeastRest - 0.05f, World.LeastRest + 0.3f));
+                }
+                before = boss.State;
+            }
+            Assert.Greater(rests, 10);
         }
 
         [Test]
@@ -131,8 +225,8 @@ namespace Game.Core.Tests
             var burst = mother.Definition.Attacks.Single(a => a.Id == "burst");
             Assert.IsFalse(quiet.FinisherReady(mother, burst), "never before the drop");
             Assert.IsTrue(quiet.ForceAttack(mother, "drop"));
-            // Stepped until the burst may come (the drop over and the gap run), before the boss chooses it.
-            for (int i = 0; i < World.Ticks(20) && !quiet.FinisherReady(mother, burst); i++)
+            // Stepped until the burst may come (the drop over and the clock run), before the boss chooses it.
+            for (int i = 0; i < World.Ticks(25) && !quiet.FinisherReady(mother, burst); i++)
             {
                 quiet.Step();
                 p.Health = System.Math.Max(p.Health, 1000);

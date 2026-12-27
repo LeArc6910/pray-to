@@ -111,25 +111,6 @@ namespace Game.Client
             return t * t;
         }
 
-        // The arms of its body go with the two hands it swings (its hour hand's beat and its minute hand's).
-        void AimArms(float now)
-        {
-            for (int hand = 0; hand < 2; hand++)
-            {
-                if (_clockAttack != "arm_slam" || _clockAims[hand].Lands < now - 1 || now < _clockAims[hand].Lands - HandLeaps) continue;
-                _colossusHands[hand] = Mathf.LerpAngle(_colossusHands[hand], _clockAims[hand].Angle, now >= _clockAims[hand].Lands ? 1 : Leap(now - _clockAims[hand].Lands));
-                _clockAimed[hand] = now + 0.7f;
-            }
-            foreach (var mark in _clockMarks.Values)
-                if (mark.Hand >= 0 && mark.Lands > now)
-                {
-                    ref var aim = ref _clockAims[mark.Hand];
-                    // The next to land, and of the two that land together the one nearer the arm.
-                    if (aim.Lands <= now || mark.Lands < aim.Lands - 0.05f || mark.Lands < aim.Lands + 0.05f && Mathf.Abs(Mathf.DeltaAngle(_colossusHands[mark.Hand], mark.Angle)) < Mathf.Abs(Mathf.DeltaAngle(_colossusHands[mark.Hand], aim.Angle)) - 1)
-                        aim = (mark.Lands, mark.Angle);
-                }
-        }
-
         // The great pendulum, hung from the wall where its wedge begins: let go on one side, through the wedge as it
         // lands, up the other side and gone. The next swings the other way.
         void SwingPendulum(ClockMark mark, float degrees)
@@ -396,21 +377,6 @@ namespace Game.Client
                 needle.Turn = s => start + rate * Run(s);
                 _clockHalo.Add(needle);
             }
-        }
-
-        // The stroke its body is at while its beats fall: the frame of its blow, or -1 with none about.
-        int ClockStroke(ColossusPose blow)
-        {
-            float last = -1;
-            bool more = false;
-            foreach (float at in _clockStrikes)
-                if (at <= Time.time) last = at;
-                else more = true;
-            if (last < 0 || !more && Time.time - last > ColossusArt.LengthOf(blow)) return -1;
-            int frames = ColossusArt.FramesOf(blow), frame = ColossusArt.StrikeFrame(blow) + Mathf.FloorToInt((Time.time - last) / ColossusArt.FrameSeconds(blow));
-            // Its last frames bring it to rest: not while another is to come.
-            if (more) return Mathf.Min(frame, Mathf.Min(frames - 1, ColossusArt.StrikeFrame(blow) + 5));
-            return frame < frames ? frame : -1;
         }
 
         // ---- Where its blows land; false for anyone else's. ----

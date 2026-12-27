@@ -546,7 +546,9 @@ namespace Game.Core
             {
                 if (!enemy.IsDead || enemy.PackId == 0 || enemy.PackSlot < 0) continue;
                 if (!_packs.TryGetValue(enemy.PackId, out var pack) || enemy.PackSlot >= pack.Fallen.Length) continue;
+                bool stood = !EliteFell(pack);
                 pack.Fallen[enemy.PackSlot] = true;
+                if (stood && EliteFell(pack)) CountElites(enemy.Position);
                 // A camp's band fell: its trapdoor, if it has one, opens (B1c).
                 if (pack.Room != null && pack.Room.Role == RoomRole.Elite && EliteFell(pack)) OpenCellar(pack.Room);
             }
