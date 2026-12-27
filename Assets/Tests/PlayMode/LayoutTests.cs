@@ -204,6 +204,10 @@ namespace Game.Client.Tests
                     if (rect.xMin < 0 || rect.xMax > width) problems.Add($"{name}: 화면 밖 {rect}");
                     taken.Add(rect);
                 }
+                // One in the middle of the screen beside the open goal list keeps off it.
+                var column = Ui.HudArea;
+                var beside = Ui.OffLeftColumn(new Rect(width / 2 - 56, height / 2 - tall / 2, 112, tall), column.xMax, height);
+                if (width / 2 > column.xMax && (beside.x < column.xMax || beside.xMax > width)) problems.Add($"{name}: 목표 칸에 걸친 월드 버튼 {beside} / {column}");
             }
             Assert.IsEmpty(problems, string.Join("\n", problems));
         }

@@ -582,7 +582,7 @@ namespace Game.Client
         public static bool WorldButton(Vector2 point, string text, float width)
         {
             float height = WorldButtonHeight;
-            var wanted = new Rect(point.x - width / 2, point.y - height / 2, width, height);
+            var wanted = OffLeftColumn(new Rect(point.x - width / 2, point.y - height / 2, width, height), HudArea.xMax, LeftColumnBottom);
             var rect = Stack(wanted, WorldTaken, Width);
             WorldTaken.Add(rect);
             Controls.Block(rect);
@@ -594,7 +594,7 @@ namespace Game.Client
         public static bool WorldStepper(Vector2 point, string text, float width, bool less, bool more, out int step)
         {
             float height = WorldButtonHeight;
-            var rect = Stack(new Rect(point.x - width / 2, point.y - height / 2, width, height), WorldTaken, Width);
+            var rect = Stack(OffLeftColumn(new Rect(point.x - width / 2, point.y - height / 2, width, height), HudArea.xMax, LeftColumnBottom), WorldTaken, Width);
             WorldTaken.Add(rect);
             Controls.Block(rect);
             step = 0;
@@ -648,6 +648,14 @@ namespace Game.Client
                 if (nearest < float.MaxValue) break;
             }
             return best;
+        }
+
+        // A button whose middle is right of the status box and the goal list but whose end lies over them stands beside them
+        // instead: on a small phone held sideways a door's [던전 나가기] covered [목표 접기] (740×360, 2026-12-27).
+        internal static Rect OffLeftColumn(Rect wanted, float columnRight, float columnBottom)
+        {
+            if (wanted.y < columnBottom + 2 && wanted.center.x > columnRight) wanted.x = Mathf.Max(wanted.x, columnRight + 2);
+            return wanted;
         }
 
         // Where a button wanted at that rect goes: on the screen across, and above any taken one it would touch.
