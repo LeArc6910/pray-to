@@ -2284,6 +2284,19 @@ namespace Game.Client
             // all while a window is open (4-5 가로 화면: the window takes the height), though its lines are still read.
             bool side = _screens.Current != GameScreen.None;
             var window = side ? ScreenStack.AreaOf(_screens.Current) : default;
+            // The talk's box and the waypoint list are drawn last but lie over the HUD: a press on them is hidden from what
+            // is drawn under them till their turn, as under the fallen card. On a phone held sideways the goal list reaches
+            // under the box, and its hint line took the tap on the box's first button (2026-12-27).
+            var e = Event.current;
+            var held = EventType.Ignore;
+            var cover = !side && _storyScreen != null && _storyScreen.Open ? StoryScreen.PanelShown : default;
+            if (cover.width > 0 && (e.isMouse || e.type == EventType.ScrollWheel) && cover.Contains(e.mousePosition))
+            {
+                held = e.type;
+                e.type = EventType.Ignore;
+            }
+            var covered = Ui.ProbeCover;
+            if (cover.width > 0 && !dead) Ui.ProbeCover = cover;
             _view?.DrawGui();
             // One's own ultimate's cut-in, over the world and under the HUD.
             UltimateCutscene.Draw();
@@ -2359,6 +2372,8 @@ namespace Game.Client
             // A window closing shrinks away under the one opening.
             UiMotion.DrawGhosts();
             if (side) _inventory?.Draw();
+            if (held != EventType.Ignore) e.type = held;
+            Ui.ProbeCover = covered;
             // The story's talk and the waypoint list, over the rest (Docs/Story.md).
             if (_client.Status == ClientStatus.Playing && !side) _storyScreen?.DrawPanels();
             // Not where a window lies over it (an encounter window on a small screen reaches the column).

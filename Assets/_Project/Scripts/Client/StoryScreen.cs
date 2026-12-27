@@ -83,6 +83,10 @@ namespace Game.Client
         // Where the talk box was drawn in the last repaint (zero when none), for the playtests.
         public static Rect TalkShown { get; private set; }
 
+        // The talk's box or the waypoint list as last drawn, whichever is up: what lies under it takes no press there
+        // (GameRoot.DrawPlay).
+        public static Rect PanelShown { get; private set; }
+
         // Which line of how many is on screen ("2/5"; "" without a talk), for the playtests.
         public string LineShown => _lines == null ? "" : $"{_line + 1}/{_lines.Count}";
 
@@ -125,7 +129,7 @@ namespace Game.Client
             _quest = null;
             _looking = false;
             _waypoints = false;
-            TalkShown = default;
+            TalkShown = PanelShown = default;
             Typing = false;
             PortraitShown = "";
         }
@@ -505,6 +509,7 @@ namespace Game.Client
             if (Event.current.type == EventType.Repaint)
             {
                 TalkShown = default;
+                PanelShown = default;
                 if (_lines == null)
                 {
                     Typing = false;
@@ -668,7 +673,7 @@ namespace Game.Client
             var lay = Lay(textHeight, portrait, actionRows);
             var panel = lay.Panel;
             Controls.Block(panel);
-            if (Event.current.type == EventType.Repaint) TalkShown = panel;
+            if (Event.current.type == EventType.Repaint) TalkShown = PanelShown = panel;
             var accent = speaker.Color is Color color ? Color.Lerp(color, new Color(0.35f, 0.25f, 0.2f), 0.25f) : (Color?)null;
             var kind = accent != null ? UiKind.Talk : UiKind.Stone;
             UiMotion.BeginWindow("talk", panel, kind, accent);
@@ -876,6 +881,7 @@ namespace Game.Client
             float row = 34;
             var panel = ListArea(width, 70 + UiSkin.HeadHeight + row * (places.Count + stones.Count + (stones.Count > 0 ? 1 : 0)) + 50);
             Controls.Block(panel);
+            if (Event.current.type == EventType.Repaint) PanelShown = panel;
             var here = _client.WaypointNear()?.Definition;
             if (here != null && !_client.Waypoints.Contains(here.Index)) here = null;
             var hereStone = _client.StoneNear();
