@@ -158,6 +158,7 @@ namespace Game.Client
         // Snow in the air that does not fall: each grain where it was, winking one after another.
         static void CryomancerHung(List<FxStamp> o, int count, float t, float from, float until, float R, int seed, float cy)
         {
+            count = FxTone.Few(count);
             if (!In(t, from, until)) return;
             for (int i = 0; i < count; i++)
             {
@@ -173,6 +174,7 @@ namespace Game.Client
         // Diamond dust: what broken ice comes down as, slowly, turning into the light.
         static void CryomancerDust(List<FxStamp> o, int count, float t, float from, float until, float R, float high, int seed, float cx = 0, float cy = 0)
         {
+            count = FxTone.Few(count);
             if (!In(t, from, until)) return;
             for (int i = 0; i < count; i++)
             {
@@ -189,6 +191,7 @@ namespace Game.Client
         // colours reads as a stone.)
         static void CryomancerBreath(List<FxStamp> o, int count, float t, float from, float to, float near, float far, int seed, int size, float alpha, float cx = 0, float cy = 0, float rise = 6)
         {
+            count = FxTone.Few(count);
             if (!In(t, from, to)) return;
             for (int i = 0; i < count; i++)
             {
