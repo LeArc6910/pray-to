@@ -24,6 +24,18 @@ namespace Game.Client
             o[o.Count - 1] = last;
         }
 
+        // A painted figure with the end of it at foot. Up: how much of it is out of the floor. Side turns it the other way round.
+        static void Wood(List<FxStamp> o, FxRamp ramp, int kind, float size, float x, float foot, int pose, bool turned = false, float up = 1, int worn = 0, float alpha = 1, uint tint = 0)
+        {
+            if (alpha <= 0.02f || up <= 0.04f) return;
+            int wide = SkillFxArt.Wide(size);
+            Put(o, FxShape.OfDruid, ramp, wide, up < 1 ? SkillFxArt.WoodRising(kind, pose, turned, up) : SkillFxArt.WoodFrame(kind, pose, turned, worn), x, foot + SkillFxArt.WoodTall(kind, wide, up) / 2f, Math.Min(1, alpha), 0, true);
+            if (tint == 0) return;
+            var last = o[o.Count - 1];
+            last.Tint = tint;
+            o[o.Count - 1] = last;
+        }
+
         // How worn at u (0 to 1) once it has begun to go: 0, then 1 to 3.
         static int Worn(float u) => u <= 0 ? 0 : 1 + (int)(Math.Min(0.99f, u) * 3);
 
@@ -144,8 +156,9 @@ namespace Game.Client
             Aura(o, FxRamp.Leaf, 160, ax, ay + 4, 0.85f * U(t, 0, 0.1f) * (1 - U(t, 0.3f, 0.7f)), true, true);
             WildFronds(o, FxRamp.Leaf, t, Out1, 0.45f, 62, ax, ay - 2, c.Seed);
             if (In(t, Out1 - 0.04f, 0.74f))
-                Wild(o, FxRamp.Leaf, SkillFxArt.WildWolf, 112, ax + side * (-12 + 24 * Out(u)), ay + 26 + 6 * Out(u), 1, 3, Worn(U(t, 0.34f, 0.72f)), side < 0, U(t, Out1 - 0.04f, Out1 + 0.03f) * (1 - 0.6f * U(t, 0.5f, 0.74f)), true, t < Out1 + 0.08f ? 0u : WildDim);
-            WildRend(o, FxRamp.Heal, t, 0.16f, 0.4f, 84, ax + side * 26, ay + 6, side > 0 ? -36 : 216, c.Seed);
+                Wood(o, FxRamp.Leaf, SkillFxArt.WoodBite, 128, ax + side * (-26 + 34 * Out(u)), ay - 50 + 5 * Out(u), t < 0.17f ? SkillFxArt.BiteOpen : t < 0.3f ? SkillFxArt.BiteWide : t < 0.44f ? SkillFxArt.BiteShut : SkillFxArt.BiteGrowl, side > 0, 1,
+                    Worn(U(t, 0.46f, 0.74f)), U(t, Out1 - 0.04f, Out1 + 0.02f) * (1 - 0.5f * U(t, 0.56f, 0.74f)));
+            WildRend(o, FxRamp.Heal, t, 0.16f, 0.4f, 72, ax + side * 34, ay - 16, side > 0 ? -36 : 216, c.Seed);
         }
 
         // The bear rears up behind, higher than the view of it, and the ground answers when it comes down.
@@ -154,10 +167,13 @@ namespace Game.Client
             const float Down = 0.4f;
             float ax = c.AwayX, ay = c.AwayY, up = Out(U(t, 0.1f, 0.3f)), fall = U(t, Down - 0.07f, Down);
             Aura(o, FxRamp.Leaf, 176, ax, ay + 6, 0.8f * U(t, 0, 0.12f) * (1 - U(t, 0.5f, 0.9f)), true, true);
+            // The leaves go out behind it: its face stays clear.
+            WildFronds(o, FxRamp.Leaf, t, Down, 0.5f, 104, ax, ay - 8, c.Seed);
             if (In(t, 0.1f, 0.92f))
-                Wild(o, FxRamp.Leaf, SkillFxArt.WildBear, 128, ax, ay + 12 + 24 * up - 14 * fall, t >= Down ? 1 : 0, 3, Worn(U(t, 0.56f, 0.92f)), false, U(t, 0.1f, 0.16f) * (1 - 0.6f * U(t, 0.7f, 0.92f)), true, In(t, Down, Down + 0.08f) ? 0u : WildDim);
+                Wood(o, FxRamp.Leaf, SkillFxArt.WoodBear, 144, ax, ay - 58 - 12 * fall + 4 * U(t, Down + 0.06f, Down + 0.2f),
+                    SkillFxArt.BearPose(t < 0.26f ? SkillFxArt.BearHigh : t < Down - 0.05f ? SkillFxArt.BearHigher : t < Down ? SkillFxArt.BearFalling : t < 0.7f ? SkillFxArt.BearDown : SkillFxArt.BearHigh, t < 0.2f ? 0 : t < 0.72f ? 2 : 1), false, up,
+                    Worn(U(t, 0.66f, 0.92f)), 1 - 0.5f * U(t, 0.76f, 0.92f), t < Down ? 0xE4E8DCu : 0);
             WildRoots(o, FxRamp.Moss, t, Down, 0.1f, 0.98f, 58, ax, ay - 4, c.Seed);
-            WildFronds(o, FxRamp.Leaf, t, Down, 0.5f, 78, ax, ay - 3, c.Seed);
             Roller(o, FxRamp.Dust, 7, t, Down, 0.55f, 20, 62, 40, c.Seed, ax, ay - 4, 0.7f);
             Quake(o, t, Down, 0.14f);
         }
@@ -217,7 +233,7 @@ namespace Game.Client
             if (t < 0.82f)
             {
                 float drop = U(t, 0, Down);
-                Wild(o, In(t, Down, Down + 0.07f) ? FxRamp.Heal : FxRamp.Leaf, SkillFxArt.WildPaw, 128, 0, 22 + 80 * (1 - drop * drop) + 10 * Out(gone), 0, 3, Worn(gone), false, Math.Min(1, 0.3f + t * 14) * (1 - 0.6f * U(gone, 0.5f, 1)), true, t < Down + 0.12f ? 0u : WildDim);
+                Wood(o, In(t, Down, Down + 0.04f) ? FxRamp.Heal : FxRamp.Leaf, SkillFxArt.WoodPaw, 128, 0, -34 + 90 * (1 - drop * drop) + (In(t, Down + 0.04f, Down + 0.12f) ? 3 : 0) + 14 * Out(gone), 0, false, 1, Worn(U(t, 0.46f, 0.82f)), Math.Min(1, 0.3f + t * 14) * (1 - 0.6f * U(gone, 0.6f, 1)));
             }
             WildRend(o, FxRamp.Heal, t, Down, 0.5f, 112, -52, 8, -70, seed, true);
             WildRend(o, FxRamp.Heal, t, Down + 0.02f, 0.5f, 112, 52, 8, -110, seed + 1, true);
@@ -282,13 +298,11 @@ namespace Game.Client
                 Aura(o, FxRamp.Heal, 176, side * 14, my, (0.5f + 0.4f * call) * up * left, true);
                 if (call > 0.1f) Put(o, FxShape.Rays, FxRamp.Holy, 192, (int)(t * 10) & 3, side * 14, my, 0.4f * call * up * left, 0, true);
                 Wild(o, FxRamp.Leaf, SkillFxArt.WildMoon, 128 * (0.6f + 0.4f * up), side * 14, my, 0, 3, Worn(gone), false, up * (1 - 0.6f * gone), true, call > 0.5f ? 0u : 0xDCE2D8u);
-                Wild(o, FxRamp.Leaf, SkillFxArt.WildWolf, 128, side * -8, 9 - 30 * (1 - up), 0, 3, Worn(gone), side < 0, up * (1 - 0.6f * gone), true, call > 0.6f ? 0u : 0xCCD6CCu);
+                // Head level between the calls, thrown back at each.
+                int loud = t < 0.02f || t > 1.1f ? 0 : call > 0.75f ? 3 : call > 0.4f ? 2 : t > 0.44f && t < 0.95f ? 2 : 1;
                 for (int s = -1; s <= 1; s += 2)
-                    if (t > 0.42f)
-                    {
-                        float come = Out(U(t, 0.42f, 0.6f));
-                        Wild(o, FxRamp.Moss, SkillFxArt.WildWolf, 112, s * (112 - 14 * come), -8 + 14 * come, 0, 3, Worn(gone), s < 0, come * (1 - 0.6f * gone), true, t < 0.54f ? 0u : WildDim);
-                    }
+                    if (t > 0.42f) Wood(o, FxRamp.Moss, SkillFxArt.WoodHowl, 96, s * 100, -66, t < 0.5f ? 1 : t < 0.98f ? 3 : 0, s < 0, 0.1f + 0.9f * Out(U(t, 0.42f, 0.58f)), Worn(gone), 1 - 0.6f * gone, 0xB4C2B0u);
+                Wood(o, FxRamp.Leaf, SkillFxArt.WoodHowl, 128, side * -12, -100, loud, side > 0, 0.1f + 0.9f * up, Worn(gone), 1 - 0.6f * gone, call > 0.6f ? 0u : 0xE4EADCu);
             }
             WildHedge(o, FxRamp.Moss, t, 0.02f, 1.5f, 8, 112, 62, 76, 0, -8, seed, 22, 1, -1);
             Drift(o, FxRamp.Heal, SkillFxArt.Motes, t, 0.1f, 0.7f, 224, 36, 0, 6, 0.85f, 1f);
@@ -307,6 +321,9 @@ namespace Game.Client
             Aura(o, FxRamp.Leaf, 288, 0, 0, 0.85f * U(t, 0, 0.15f) * left, true, true);
             WildRoots(o, FxRamp.Leaf, t, 0.02f, 0.24f, 1.4f, 104, 0, -4, seed);
             WildHedge(o, FxRamp.Moss, t, 0.02f, 1.45f, 8, 118, 66, 88, 0, -8, seed, 12, 1, 1);
+            // What the bite tears up goes out behind the two of them.
+            WildFronds(o, FxRamp.Leaf, t, 0.68f, 0.7f, 150, 0, -4, seed + 4);
+            WildRend(o, FxRamp.Heal, t, 0.7f, 0.55f, 176, dx * 50, dy * 50 - 34, face + 8, seed + 1, true);
             for (int i = 0; i < 2; i++)
             {
                 float burst = 0.38f + 0.1f * i, s = i == 0 ? 1 : -1;
@@ -315,13 +332,11 @@ namespace Game.Client
                 if (t < burst - 0.1f || t >= 1.5f) continue;
                 // Out of the hedge, a crouch, then the spring.
                 float come = Out(U(t, burst - 0.1f, burst + 0.08f)), spring = U(t, 0.58f, 0.68f), lunge = spring * spring;
-                Wild(o, t >= 0.68f && t < 0.76f ? FxRamp.Heal : FxRamp.Leaf, SkillFxArt.WildWolf, 160, s * (-106 + 22 * come + 22 * lunge) + dx * 7 * lunge, 14 + 10 * come + 4 * lunge + dy * 14 * lunge, 1, 3, Worn(gone), s < 0, come * (1 - 0.6f * gone), true, t < burst + 0.06f || In(t, 0.62f, 0.78f) ? 0u : 0xC8D2C6u);
-                if (t < 1.1f) Aura(o, FxRamp.Gold, 32, o[o.Count - 1].X + s * 14, o[o.Count - 1].Y + 26, come, true);
+                Wood(o, FxRamp.Leaf, SkillFxArt.WoodBite, 160, s * (124 - 26 * come + 6 * U(t, burst + 0.08f, 0.58f) - 26 * lunge) + dx * 7 * lunge, -84 + 8 * come + 5 * lunge + dy * 10 * lunge,
+                    t < burst + 0.04f ? SkillFxArt.BiteOpen : t < 0.57f ? SkillFxArt.BiteGrowl : t < 0.68f ? SkillFxArt.BiteWide : t < 0.86f ? SkillFxArt.BiteShut : t < 1 ? SkillFxArt.BiteOpen : SkillFxArt.BiteGrowl, s < 0, 1, Worn(gone), come * (1 - 0.6f * gone),
+                    t < burst + 0.06f || In(t, 0.62f, 0.78f) ? 0u : 0xE4EADCu);
             }
             WildHedge(o, FxRamp.Moss, t, 0.02f, 1.45f, 5, 112, 62, 80, 0, -8, seed, 22, 1, -1);
-            WildFronds(o, FxRamp.Leaf, t, 0.68f, 0.7f, 150, 0, -4, seed + 4);
-            WildRend(o, FxRamp.Gold, t, 0.66f, 0.62f, 208, dx * 60, dy * 60 + 14, face - 14, seed, true);
-            WildRend(o, FxRamp.Heal, t, 0.71f, 0.62f, 208, dx * 60, dy * 60 - 14, face + 14, seed + 1, true);
             Quake(o, t, 0.68f, 0.25f, 0.12f);
             Roller(o, FxRamp.Dust, 4, t, 0.4f, 0.7f, 40, 120, 56, seed, 0, -6, 0.55f);
             Spray(o, FxRamp.Leaf, SkillFxArt.Outward, t, 0.7f, 0.5f, 256, 0, 4, seed);
@@ -342,22 +357,23 @@ namespace Game.Client
             Aura(o, FxRamp.Leaf, 320, ax, ay, (0.65f + 0.3f * ring) * U(t, 0, 0.15f) * left, true, true);
             WildRoots(o, FxRamp.Leaf, t, 0.02f, 0.26f, 1.5f, 120, ax, ay - 6, seed);
             WildHedge(o, FxRamp.Moss, t, 0.06f, 1.5f, 10, 122, 70, 88, ax, ay - 8, seed, 12, 1, 1);
+            WildFronds(o, FxRamp.Heal, t, Second, 0.7f, 200, ax, ay + 8, seed + 1);
             if (t < 1.55f)
             {
                 Aura(o, FxRamp.Heal, 176, ax, ay + 40, (0.4f + 0.4f * ring) * up * left, true);
-                float swell = t < Second ? 1 : 1 + 0.06f * ring;
-                Wild(o, In(t, Shut, Shut + 0.08f) || In(t, Second, Second + 0.08f) ? FxRamp.Heal : FxRamp.Leaf, SkillFxArt.WildBear, 164 * swell, ax, ay + 6 - 46 * (1 - up) - 5 * U(t, Shut - 0.06f, Shut), t >= Second && t < 1 ? 1 : 0, 3, Worn(gone), false, up * (1 - 0.6f * gone), true, ring > 0.5f ? 0u : 0xC4CEC4u);
+                int arms = t < 0.22f ? SkillFxArt.BearHigh : t < Shut - 0.05f ? SkillFxArt.BearHigher : t < Shut ? SkillFxArt.BearFalling : t < Second - 0.06f ? SkillFxArt.BearDown : t < Second ? SkillFxArt.BearFalling : t < Second + 0.24f ? SkillFxArt.BearHigher : SkillFxArt.BearHigh;
+                Wood(o, FxRamp.Leaf, SkillFxArt.WoodBear, 176, ax, ay - 88 - 5 * U(t, Shut - 0.06f, Shut) * (1 - U(t, Second - 0.06f, Second)), SkillFxArt.BearPose(arms, t < Shut ? 0 : t < Second ? 1 : t < 1 ? 2 : 0, (int)(t * 3.5f) % 2 == 1), false, 0.1f + 0.9f * up,
+                    Worn(gone), 1 - 0.6f * gone, ring > 0.5f ? 0u : 0xDCE4D8u);
             }
             WildHedge(o, FxRamp.Moss, t, 0.06f, 1.5f, 8, 114, 64, 80, ax, ay - 8, seed, 22, 1, -1);
-            // Two hoops, from wide to tight.
+            // Two hoops, from wide to tight, drawn round its body below the jaw.
             for (int k = 0; k < 2; k++)
             {
                 float from = 0.04f + 0.05f * k, u = U(t, from, Shut);
                 if (t < from || t >= 1.5f) continue;
-                Wild(o, k == 1 ? FxRamp.Heal : FxRamp.Leaf, SkillFxArt.WildBriar, 288 - (150 - 34 * k) * u * u - 20 * k + 10 * ring, ax, ay - 4, seed + k, 3, Worn(U(t, 1f, 1.5f)), (k & 1) == 1, U(t, from, from + 0.06f) * (1 - 0.6f * gone), true, ring > 0.4f ? 0u : WildDim);
+                Wild(o, k == 1 ? FxRamp.Heal : FxRamp.Leaf, SkillFxArt.WildBriar, 288 - (130 - 34 * k) * u * u - 20 * k + 10 * ring, ax, ay - 4 - (32 + 16 * k) * u * u, seed + k, 3, Worn(U(t, 1f, 1.5f)), (k & 1) == 1, U(t, from, from + 0.06f) * (1 - 0.6f * gone), true, ring > 0.4f ? 0u : WildDim);
             }
-            WildBriar(o, FxRamp.Gold, t, Shut, 0.5f, 110, ax, ay - 4, seed + 4, 0.5f);
-            WildFronds(o, FxRamp.Heal, t, Second, 0.7f, 164, ax, ay - 4, seed + 1);
+            WildBriar(o, FxRamp.Gold, t, Shut, 0.5f, 110, ax, ay - 36, seed + 4, 0.5f);
             Roller(o, FxRamp.Dust, 9, t, Shut, 0.7f, 40, 118, 56, seed, ax, ay - 5, 0.55f);
             Quake(o, t, Shut, 0.25f, 0.12f);
             Quake(o, t, Second, 0.16f);
@@ -379,10 +395,11 @@ namespace Game.Client
             Aura(o, FxRamp.Leaf, 272, 0, 0, 0.9f * U(t, 0, 0.3f) * (1 - U(t, Thrown - 0.1f, Thrown)), true, true);
             WildRoots(o, FxRamp.Leaf, t, 0.03f, 0.34f, 1.65f, 136, 0, -6, seed);
             WildHedge(o, FxRamp.Moss, t, 0.1f, 1.65f, 9, 128, 76, 72, 0, -8, seed, 10);
-            if (In(t, 0.1f, End))
-                Wild(o, FxRamp.Leaf, SkillFxArt.WildOak, 276, 0, -14 + SkillFxArt.Wide(276) * 0.28f - 26 * (1 - up), 0, t < 0.24f ? 0 : t < 0.36f ? 1 : t < 0.48f ? 2 : 3, Worn(gone), t >= Thrown - 0.2f, U(t, 0.1f, 0.16f) * (1 - 0.6f * gone), true, In(t, Thrown, Thrown + 0.1f) ? 0u : 0xBCC8BCu);
             WildFronds(o, FxRamp.Leaf, t, 0.06f, 0.5f, 80, 0, -4, seed);
             Quake(o, t, 0.06f, 0.12f);
+            if (In(t, 0.1f, End))
+                Wood(o, In(t, 0.3f, 0.34f) ? FxRamp.Heal : FxRamp.Leaf, SkillFxArt.WoodOak, 176, 2, -34, SkillFxArt.OakPose(t < 0.32f ? SkillFxArt.OakStump : t < Lift + 0.06f || t > Thrown + 0.4f ? SkillFxArt.OakYoung : SkillFxArt.OakYoungCalls, t < Lift ? 0 : (int)(t * 7) % 3 - 1), false,
+                    0.1f + 0.9f * Out(U(t, 0.1f, 0.28f)), Worn(gone), 1 - 0.6f * gone, In(t, Thrown, Thrown + 0.1f) ? 0u : 0xE4EADCu);
             Quake(o, t, Lift, 0.16f);
             // The wheel.
             if (In(t, Lift, Thrown + 0.06f))
@@ -449,21 +466,21 @@ namespace Game.Client
                 WildFronds(o, (k & 1) == 0 ? FxRamp.Leaf : FxRamp.Heal, t, at, 0.62f, 104 + 30 * k, 0, -6, seed + k);
                 Quake(o, t, at, 0.12f + 0.05f * k);
             }
-            // The trunk heaves up, puts out its boughs, then its crown from the middle outward.
             if (In(t, Rise, Gone))
             {
-                float up = Out(U(t, Rise, Crown)), sway = 1.5f * (float)Math.Sin(t * 2.1f) * U(t, 1, 1.3f);
-                int stage = t < 0.5f ? 0 : t < 0.66f ? 1 : t < Crown ? 2 : 3, worn = t < Last + 0.12f ? 0 : Worn(U(t, Last + 0.12f, Gone));
-                float swell = t < Last - 0.18f ? 1 : t < Last ? 0.97f : 1;
-                const float Size = 352;
-                float tall = SkillFxArt.Wide(Size) * 0.56f;
+                float sway = 1.5f * (float)Math.Sin(t * 2.1f) * U(t, 1, 1.3f);
+                int worn = t < Last + 0.12f ? 0 : Worn(U(t, Last + 0.12f, Gone));
+                const float Size = 192, Foot = -20;
                 // Light behind the crown, so it stands off the dark.
                 Aura(o, FxRamp.Leaf, 320, 0, 62, 0.55f * U(t, Crown - 0.1f, Crown + 0.1f) * (0.7f + 0.3f * breath) * left, true);
                 if (t >= Crown && breath > 0.4f) Put(o, FxShape.Rays, FxRamp.Heal, 288, (int)beat & 3, 0, 60, 0.4f * breath, 0, true);
-                Wild(o, t >= Last && t < Last + 0.14f ? FxRamp.Heal : FxRamp.Leaf, SkillFxArt.WildOak, Size * swell, sway, -22 + tall / 2 - 34 * (1 - up), 0, stage, worn, beat >= 1, U(t, Rise, Rise + 0.08f) * (1 - 0.6f * U(t, 3.9f, Gone)), true, t < Last ? breath > 0.5f || t < Crown + 0.08f ? 0u : 0xD6DCCCu : WildDim);
+                // A stump, then a young tree, then what it has been all along.
+                int grown = t < 0.5f ? SkillFxArt.OakStump : t < 0.62f ? SkillFxArt.OakYoung : t < Crown ? SkillFxArt.OakYoungCalls : t < Crown + 0.3f || breath > 0.3f || In(t, Last - 0.18f, Last + 0.4f) ? SkillFxArt.OakOldCalls : SkillFxArt.OakOld;
+                bool lit = In(t, 0.5f, 0.54f) || In(t, Crown, Crown + 0.05f) || In(t, Last, Last + 0.1f);
+                Wood(o, lit ? FxRamp.Heal : FxRamp.Leaf, SkillFxArt.WoodOak, Size, 3, Foot, SkillFxArt.OakPose(grown, sway > 0.6f ? 1 : sway < -0.6f ? -1 : 0), false, 0.08f + 0.92f * Out(U(t, Rise, Rise + 0.18f)), worn, 1 - 0.6f * U(t, 3.9f, Gone), breath > 0.5f || t < Crown + 0.08f ? 0u : 0xE8ECE0u);
                 // Its eyes.
-                float gaze = U(t, 0.66f, 0.72f) * (0.6f + 0.4f * breath) * (t < Last + 0.3f ? 1 : 0);
-                if (gaze > 0) for (int side = -1; side <= 1; side += 2) Aura(o, FxRamp.Heal, 32, side * 14 + sway, 37, gaze, true);
+                float gaze = U(t, Crown, Crown + 0.06f) * (0.5f + 0.4f * breath) * (t < Last + 0.3f ? 1 : 0);
+                if (gaze > 0) for (int side = -1; side <= 1; side += 2) Aura(o, FxRamp.Heal, 16, side * 5, Foot + 62, gaze, true);
             }
             // Light let down through the leaves.
             for (int i = 0; i < 5; i++)
@@ -494,7 +511,7 @@ namespace Game.Client
             Night(o, FxRamp.Moss, t, 0, 0.14f, 3.4f, 0.8f, 0.7f);
             Tide(o, FxRamp.Leaf, t, Open, 0.4f, 0.3f);
             Tide(o, FxRamp.Gold, t, Roar, 0.6f, 0.42f);
-            Tide(o, FxRamp.Gold, t, Last, 0.7f, 0.6f);
+            Tide(o, FxRamp.Gold, t, Last, 0.8f, 0.85f);
             Blaze(o, FxRamp.Gold, t, Roar, 0.24f, 2);
             Blaze(o, FxRamp.Gold, t, Last, 0.36f, 2);
             Quake(o, t, Open, 0.3f);
@@ -522,27 +539,33 @@ namespace Game.Client
             {
                 float up = Out(U(t, Open, Roar - 0.1f)), breath = 2.5f * (float)Math.Sin(t * 4.2f);
                 bool stroke = In(t, Second - 0.12f, Second) || In(t, Third - 0.12f, Third) || In(t, Last - 0.34f, Last);
-                int pose = t < Open + 0.1f ? 2 : t < Open + 0.24f ? 0 : stroke ? 0 : In(t, Second, Second + 0.14f) || In(t, Third, Third + 0.14f) || t >= Last ? 2 : 1;
+                // How far the wings are raised, in degrees, and how open the hand of them is.
+                float beatAt = t < Third - 0.12f ? Second : t < Last - 0.34f ? Third : Last, lift = (beatAt == Last ? 0.34f : 0.12f), raise = t < Open + 0.3f ? -58 + 66 * Out(U(t, Open, Open + 0.3f)) : 8 + 3 * (float)Math.Sin(t * 4.2f);
+                raise += (24 - raise) * U(t, beatAt - lift, beatAt - 0.03f) * (1 - U(t, beatAt - 0.03f, beatAt + 0.03f)) - 34 * U(t, beatAt - 0.03f, beatAt + 0.03f) * (1 - U(t, beatAt + 0.1f, beatAt + 0.4f));
+                int hand = t < Open + 0.16f ? 1 : stroke ? 2 : In(t, beatAt, beatAt + 0.14f) ? 1 : 0;
                 int worn = t < Last + 0.14f ? 0 : Worn(U(t, Last + 0.14f, Gone - 0.1f));
-                // The throat turns with the roar and stays turned. The wings stay green, gold on each stroke, and burn only at the last:
-                // a dragon of leaves, not of fire.
-                var throat = t < Roar - 0.02f ? FxRamp.Leaf : t < Last + 0.1f ? FxRamp.Gold : FxRamp.Fire;
-                var wings = In(t, Roar + 0.06f, Roar + 0.2f) || In(t, Second, Second + 0.2f) || In(t, Third, Third + 0.24f) || In(t, Last - 0.1f, Last + 0.1f) ? FxRamp.Gold : t < Last ? FxRamp.Leaf : FxRamp.Fire;
+                // It keeps its own colours: a dragon of leaves, not of fire. All of it is gold for a moment on each stroke, and burns only at the last.
+                var body = In(t, Roar, Roar + 0.05f) || In(t, Last - 0.04f, Last + 0.14f) ? FxRamp.Gold : t < Last ? FxRamp.Leaf : FxRamp.Fire;
                 uint dim = call > 0.5f && t >= Roar && t < Last || t >= Last && t < Last + 0.12f ? 0u : 0xB8C0B4u;
-                float wing = 184 * (0.55f + 0.45f * up), alpha = U(t, Open, Open + 0.06f) * (1 - 0.6f * U(t, 3.6f, Gone));
+                float alpha = U(t, Open, Open + 0.06f) * (1 - 0.6f * U(t, 3.6f, Gone));
                 Aura(o, hot, 320, ax, ay + 50, 0.6f * up * (t < Roar ? 0.7f : 0.6f + 0.4f * call) * left, true);
                 if (t >= Roar && t < Last && call > 0.45f) Put(o, FxShape.Rays, FxRamp.Gold, 288, (int)(t * 12) & 3, ax, ay + 56, 0.45f * call, 0, true);
+                const int Wing = 160, Head = 160;
+                float sink = 60 * (1 - up) + (stroke ? -4 : 0);
                 for (int s = -1; s <= 1; s += 2)
                 {
-                    float w = SkillFxArt.Wide(wing);
-                    Wild(o, wings, SkillFxArt.WildWing, w, ax + s * (w / 2 + 2), ay + 26 + 0.125f * w - 20 * (1 - up) + breath, pose, 3, worn, s < 0, alpha, true, dim);
+                    // Turned about its root behind the shoulder, not about its middle.
+                    float tall = SkillFxArt.WoodHeight(SkillFxArt.WoodWing, Wing), mx = Wing / 2f, my = -(tall / 2 - tall * 0.33f), cos = Cos(raise), sin = Sin(raise);
+                    Put(o, FxShape.OfDruid, body, Wing, SkillFxArt.WoodFrame(SkillFxArt.WoodWing, hand, s < 0, worn), ax + s * (26 + mx * cos - my * sin), ay + 16 - sink * 0.6f + breath + mx * sin + my * cos, alpha, s * raise, true);
+                    if (dim != 0)
+                    {
+                        var last = o[o.Count - 1];
+                        last.Tint = dim;
+                        o[o.Count - 1] = last;
+                    }
                 }
-                const float Head = 176;
-                bool roar = t >= Roar && t < Last && call > 0.05f || In(t, Last, Last + 0.3f);
-                float sink = 70 * (1 - up) + (stroke ? -4 : 0);
-                Wild(o, throat, SkillFxArt.WildDragon, Head, ax - side * 26, ay - 64 + Head / 2 - sink + breath * 0.6f, roar ? 1 : 0, 3, worn, side < 0, alpha, true, dim);
-                float gaze = U(t, 0.8f, 0.86f) * (t < Last + 0.3f ? 1 : 0);
-                if (gaze > 0) Aura(o, FxRamp.Gold, 40, ax - side * 26 + side * 18, ay - 64 + 121 - sink + breath * 0.6f, gaze, true);
+                bool roar = t >= Roar && t < Last && call > 0.05f || In(t, Last, Last + 0.3f), pours = In(t, Second, Second + 0.42f) || In(t, Third, Third + 0.42f);
+                Wood(o, body, SkillFxArt.WoodDragon, Head, ax - side * 14, ay - 84 - sink + breath * 0.6f, pours ? SkillFxArt.DragonPours : roar ? SkillFxArt.DragonRoars : stroke || In(t, Roar - 0.14f, Roar) ? SkillFxArt.DragonBack : (int)(t * 2.4f) % 2 == 0 ? SkillFxArt.DragonStill : SkillFxArt.DragonDraws, side < 0, 1, worn, alpha, dim == 0 ? 0u : 0xE4EADCu);
             }
             WildHedge(o, FxRamp.Moss, t, 0.3f, 3.5f, 12, 164, 88, 100, ax, ay - 6, seed, 10, 1, -1);
             // Its breath: burning leaves poured from its jaws down along the floor before it.
@@ -553,10 +576,10 @@ namespace Game.Client
                 {
                     float go = U(t, at + 0.025f * i, at + 0.025f * i + 0.5f);
                     if (go <= 0 || go >= 1) continue;
-                    float along = Out(go), x = side * (52 + along * (46 + 12 * i)), y = 50 - 74 * along * along + 10 * Rnd(seed, i + k * 9, 404);
-                    Wild(o, go < 0.3f ? FxRamp.Gold : FxRamp.Fire, SkillFxArt.WildThicket, 40 + 56 * along, ax + x, ay + y, i + k, 3, Worn(U(go, 0.5f, 1)), (i & 1) == 0, 1 - 0.6f * U(go, 0.6f, 1), true);
+                    float along = Out(go), x = side * (46 + along * (40 + 12 * i)), y = -14 - 20 * along * along + (6 + 22 * along) * (Rnd(seed, i + k * 9, 404) - 0.5f);
+                    Wild(o, go < 0.3f ? FxRamp.Gold : FxRamp.Fire, SkillFxArt.WildThicket, 24 + 64 * along, ax + x, ay + y, i + k, 3, Worn(U(go, 0.5f, 1)), (i & 1) == 0, 1 - 0.6f * U(go, 0.6f, 1), true);
                 }
-                Flare(o, FxRamp.Fire, t, at, 0.3f, 112, ax + side * 56, ay + 50, seed + k, 0.8f, true);
+                Flare(o, FxRamp.Fire, t, at, 0.3f, 80, ax + side * 46, ay - 14, seed + k, 0.8f, true);
                 Spray(o, FxRamp.Fire, SkillFxArt.Outward, t, at + 0.05f, 0.5f, 224, ax + side * 60, ay, seed + k, 1, true);
             }
             Roller(o, FxRamp.Smoke, 12, t, Roar, 0.9f, 30, 150, 64, seed, ax, ay - 4, 0.7f);

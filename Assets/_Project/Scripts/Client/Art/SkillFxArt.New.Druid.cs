@@ -19,6 +19,11 @@ namespace Game.Client
 
         static partial void DruidArt(ref PixelImage image, Rgba[] r, int size, int frame)
         {
+            if (frame >= WoodOak)
+            {
+                image = PaintedWood(r, size, frame);
+                return;
+            }
             int kind = frame & ~127, variant = frame & 3, stage = frame >> 2 & 3, worn = frame >> 4 & 3;
             bool other = (frame & 64) != 0;
             switch (kind)

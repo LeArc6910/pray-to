@@ -257,10 +257,11 @@ namespace Game.Client
             float face = c.Dir * Deg, ax = c.AwayX, ay = c.AwayY;
             int seed = c.Seed;
             Put(o, FxShape.Wash, FxRamp.Moss, SkillFxArt.Even(18 + 22 * Out(U(t, 0, 0.2f))), 0, ax, ay - 2, 0.55f * (1 - U(t, 0.4f, End)), 0, true);
-            DruidHusk(o, t, 0, 0.13f, 0.58f, 9, 11, 16, seed, ax, ay + 7, 38);
-            DruidClaws(o, FxRamp.Leaf, t, 0.1f, 0.3f, ax, ay + 9, -38, 44, 8);
+            // Where a painted beast stands behind it, the leaves are gone quickly and nothing is drawn over its face.
+            DruidHusk(o, t, 0, 0.13f, SkillFxArt.WoodPainted ? 0.26f : 0.58f, 9, 11, 16, seed, ax, ay + 7, 38);
+            if (!SkillFxArt.WoodPainted) DruidClaws(o, FxRamp.Leaf, t, 0.1f, 0.3f, ax, ay + 9, -38, 44, 8);
             for (int side = -1; side <= 1; side += 2) DruidPrints(o, t, 0.16f, 0.055f, 3, 14, 10, face + side * 24, 8, false, 0.42f, ax, ay - 2);
-            Ring(o, FxRamp.Leaf, t, 0.13f, 30, 2, 0.12f, 0.24f, ax, ay, true);
+            if (!SkillFxArt.WoodPainted) Ring(o, FxRamp.Leaf, t, 0.13f, 30, 2, 0.12f, 0.24f, ax, ay, true);
             return End;
         }
 
@@ -270,9 +271,9 @@ namespace Game.Client
             const float End = 1, Down = 0.4f;
             float ax = c.AwayX, ay = c.AwayY;
             int seed = c.Seed;
-            DruidHusk(o, t, 0, 0.16f, 0.46f, 11, 14, 17, seed, ax, ay + 9, 30);
+            DruidHusk(o, t, 0, 0.16f, SkillFxArt.WoodPainted ? 0.26f : 0.46f, 11, 14, 17, seed, ax, ay + 9, 30);
             DruidRing(o, t, 0.02f, 0.2f, 0.26f, Down, 17, 7, seed, 90, 0.6f, ax, ay - 2, 0, true);
-            if (t >= Down)
+            if (t >= Down && !SkillFxArt.WoodPainted)
             {
                 float u = U(t, Down, End);
                 // Both forepaws, to either side of where it stands: under the body they could not be read.
@@ -280,11 +281,14 @@ namespace Game.Client
                     Sprig(o, u < 0.3f ? FxRamp.Leaf : u < 0.65f ? FxRamp.Moss : FxRamp.Dust, t < Down + 0.03f ? 32 : 28, SkillFxArt.SprigPaw + 1, ax + side * 27, ay - 7, 1 - 0.8f * u * u, side * -14, true);
             }
             FxLayers.Splits(o, FxRamp.Moss, 5, t, Down, 0.92f, 34, seed, ax, ay - 2);
-            Ring(o, FxRamp.Dust, t, Down, 44, 3, 0.14f, 0.32f, ax, ay - 2, true);
-            // The roar that calls them on.
-            Ring(o, FxRamp.Leaf, t, Down + 0.08f, 78, 2, 0.24f, 0.36f, ax, ay, true);
+            if (!SkillFxArt.WoodPainted)
+            {
+                Ring(o, FxRamp.Dust, t, Down, 44, 3, 0.14f, 0.32f, ax, ay - 2, true);
+                // The roar that calls them on.
+                Ring(o, FxRamp.Leaf, t, Down + 0.08f, 78, 2, 0.24f, 0.36f, ax, ay, true);
+            }
             FxLayers.Rubble(o, FxRamp.Dust, 6, t, Down, 34, seed, ax, ay);
-            Puffs(o, FxRamp.Dust, 4, t, Down, 0.85f, 16, 38, seed, 9, 0.55f, ax, ay);
+            Puffs(o, FxRamp.Dust, 4, t, Down, 0.85f, 16, 38, seed, 9, 0.55f, ax, ay - (SkillFxArt.WoodPainted ? 34 : 0));
             return End;
         }
 
@@ -344,7 +348,9 @@ namespace Game.Client
             float R = c.Radius, face = c.Dir * Deg;
             int seed = c.Seed;
             float u = U(t, Down, End);
-            if (t < Down)
+            // The painted paw comes down by itself: neither a small one before it nor its print over it.
+            if (SkillFxArt.WoodPainted) Put(o, FxShape.Wash, FxRamp.Dust, Steps(R * 1.9f), 1, 0, -2, t < Down ? 0 : 0.6f * (1 - u), 0, true);
+            else if (t < Down)
             {
                 float fall = U(t, 0, Down);
                 Sprig(o, FxRamp.Leaf, 32, SkillFxArt.SprigPaw + 1, 0, 44 * (1 - fall * fall) + 4, 1, face - 90);
@@ -363,8 +369,8 @@ namespace Game.Client
                 }
             }
             FxLayers.Splits(o, FxRamp.Moss, 5, t, Down, 0.9f, R * 1.1f, seed, 0, -2);
-            FxLayers.Shock(o, FxRamp.Dust, t, Down, R * 1.15f, 0, -2, 0.34f, true);
-            DruidClaws(o, FxRamp.Leaf, t, 0.03f, 0.24f, 0, 12, face - 90, R * 1.3f, 11, true);
+            if (!SkillFxArt.WoodPainted) FxLayers.Shock(o, FxRamp.Dust, t, Down, R * 1.15f, 0, -2, 0.34f, true);
+            if (!SkillFxArt.WoodPainted) DruidClaws(o, FxRamp.Leaf, t, 0.03f, 0.24f, 0, 12, face - 90, R * 1.3f, 11, true);
             // The second beat: what lay under the ground comes up round the print.
             Roots(o, t, 0.2f, End - 0.06f, 7, R * 0.95f, 20, seed, 26, 0, -2);
             FxLayers.Rubble(o, FxRamp.Dust, 5, t, Down, R, seed, 0, 0);
@@ -428,13 +434,16 @@ namespace Game.Client
             for (int i = 0; i < 3; i++)
             {
                 float at = 0.06f + 0.19f * i;
-                Ring(o, i == 1 ? FxRamp.Heal : FxRamp.Leaf, t, at, 42 + 27 * i, 3 - i / 2, 0.26f, 0.42f, 0, i == 0 ? 6 : 0, i > 0);
+                if (!SkillFxArt.WoodPainted) Ring(o, i == 1 ? FxRamp.Heal : FxRamp.Leaf, t, at, 42 + 27 * i, 3 - i / 2, 0.26f, 0.42f, 0, i == 0 ? 6 : 0, i > 0);
                 DruidFly(o, FxRamp.Leaf, 8, 6, t, at, 0.5f, 12, 44 + 20 * i, seed + i, 6);
             }
             // The pack is off, eight ways.
             for (int i = 0; i < 6; i++) DruidPrints(o, t, 0.28f + 0.02f * i, 0.075f, 4, 22, 17, i * 60 + 30, 10, false, 0.46f, 0, -2);
-            DruidClaws(o, FxRamp.Leaf, t, 0.44f, 0.4f, -34, 10, 58, 40, 7);
-            DruidClaws(o, FxRamp.Leaf, t, 0.48f, 0.4f, 34, 10, 122, 40, 7);
+            if (!SkillFxArt.WoodPainted)
+            {
+                DruidClaws(o, FxRamp.Leaf, t, 0.44f, 0.4f, -34, 10, 58, 40, 7);
+                DruidClaws(o, FxRamp.Leaf, t, 0.48f, 0.4f, 34, 10, 122, 40, 7);
+            }
             DruidFall(o, t, 0.6f, End, 7, 30, 44, 0, seed);
             return End;
         }
@@ -472,11 +481,11 @@ namespace Game.Client
                 if (t < from) continue;
                 float s = t - from, open = burst - from;
                 Put(o, FxShape.Wash, FxRamp.Moss, SkillFxArt.Even(12 + 24 * Out(U(s, 0, 0.2f))), 1 + i, x, y, 0.6f * (1 - U(t, 0.9f, End)), 0, true);
-                DruidHusk(o, s, 0.16f, open, open + 0.5f, 7, 10, 10, seed + i, x, y + 8, 30);
-                if (s > 0.16f && t < burst + 0.05f)
+                if (!SkillFxArt.WoodPainted) DruidHusk(o, s, 0.16f, open, open + 0.5f, 7, 10, 10, seed + i, x, y + 8, 30);
+                if (s > 0.16f && t < burst + 0.05f && !SkillFxArt.WoodPainted)
                     for (int eye = -1; eye <= 1; eye += 2) Put(o, FxShape.Dot, FxRamp.Gold, t < burst - 0.06f ? 2 : 3, 0, x + 3 * eye, y + 10);
-                DruidClaws(o, i == 0 ? FxRamp.Leaf : FxRamp.Heal, t, burst - 0.02f, 0.34f, x, y + 9, i == 0 ? -50 : 230, 46, 8, true);
-                Ring(o, FxRamp.Leaf, t, burst, 26, 2, 0.1f, 0.26f, x, y, true);
+                if (!SkillFxArt.WoodPainted) DruidClaws(o, i == 0 ? FxRamp.Leaf : FxRamp.Heal, t, burst - 0.02f, 0.34f, x, y + 9, i == 0 ? -50 : 230, 46, 8, true);
+                if (!SkillFxArt.WoodPainted) Ring(o, FxRamp.Leaf, t, burst, 26, 2, 0.1f, 0.26f, x, y, true);
                 DruidPrints(o, t, burst + 0.08f, 0.07f, 5, 12, 14, face, 10, false, 0.5f, x, y);
                 if (In(t, burst, burst + 0.16f)) FxLayers.Light(o, FxRamp.Leaf, 30, 0.6f * (1 - U(t, burst, burst + 0.16f)), x, y + 6);
             }
@@ -493,7 +502,7 @@ namespace Game.Client
             int seed = c.Seed;
             Put(o, FxShape.Wash, FxRamp.Moss, SkillFxArt.Even(20 + 36 * Out(U(t, 0, 0.3f))), 2, ax, ay - 2, 0.55f * (1 - old), 0, true);
             DruidRing(o, t, 0.02f, 0.26f, 0.9f, End, 27, 11, seed, -90, 0.62f, ax, ay - 2, 8, true, -30);
-            for (int row = 0; row < 3; row++)
+            for (int row = 0; row < 3 && !SkillFxArt.WoodPainted; row++)
             {
                 for (int i = 0; i < 8; i++)
                 {
@@ -507,10 +516,10 @@ namespace Game.Client
                     Sprig(o, ramp, 15, SkillFxArt.SprigLeaf + (i & 1), ax + x, ay + y, 1 - away, 90 - Cos(at) * (26 + 34 * ease) + 120 * away, Sin(at) > 0.3f);
                 }
             }
-            FxLayers.Shock(o, FxRamp.Leaf, t, Shut, 46, ax, ay + 4, 0.34f, true);
+            if (!SkillFxArt.WoodPainted) FxLayers.Shock(o, FxRamp.Leaf, t, Shut, 46, ax, ay + 4, 0.34f, true);
             if (In(t, Shut, Shut + 0.2f)) FxLayers.Light(o, FxRamp.Leaf, 44, 0.65f * (1 - U(t, Shut, Shut + 0.2f)), ax, ay + 8);
             // It rings a second time, outward, as the chest swells.
-            Ring(o, FxRamp.Heal, t, 0.52f, 58, 2, 0.18f, 0.36f, ax, ay, true);
+            if (!SkillFxArt.WoodPainted) Ring(o, FxRamp.Heal, t, 0.52f, 58, 2, 0.18f, 0.36f, ax, ay, true);
             FxLayers.Rubble(o, FxRamp.Dust, 8, t, 0.04f, 30, seed, ax, ay);
             DruidFall(o, t, 0.7f, End, 6, 26, 30, 0, seed, ax, ay, 7);
             return End;
@@ -539,7 +548,7 @@ namespace Game.Client
             FxLayers.Splits(o, FxRamp.Moss, 5, t, 0.04f, 1.1f, 40, seed, 0, -2);
             DruidRing(o, t, 0.03f, 0.3f, 1, 1.5f, 32, 10, seed, face, 0.62f, 0, -2, 8, true, 26);
             // Four vines climbing about the body, leaning in, let go when the wheel is thrown.
-            for (int i = 0; i < 4; i++)
+            for (int i = 0; i < 4 && !SkillFxArt.WoodPainted; i++)
             {
                 float at = i * 90 + 45, x = Cos(at) * 24, y = Sin(at) * 13 - 2, grown = Out(U(t, 0.2f + 0.012f * i, 0.46f)) * (1 - Out(old));
                 float sway = 3 * Sin(t * 330 + i * 72) * U(t, 0.5f, 0.6f);
@@ -586,11 +595,11 @@ namespace Game.Client
             const float End = 4.7f, Rise = 0.3f, Falls = 3.2f;
             int seed = c.Seed;
             // What it gives: light coming down through the leaves, crosses rising, a leaf let go now and then.
-            DruidMend(o, t, 1.15f, Falls, 14, 84, seed, -2);
+            if (!SkillFxArt.WoodPainted) DruidMend(o, t, 1.15f, Falls, 14, 84, seed, -2);
             Float(o, FxShape.Dot, FxRamp.Gold, 2, 0, 14, t, 0.95f, Falls, 80, 30, seed, 0, 24);
-            DruidFall(o, t, 1.1f, Falls, 14, 110, 60, 0, seed + 1);
+            DruidFall(o, t, 1.1f, Falls, SkillFxArt.WoodPainted ? 6 : 14, 110, 60, 0, seed + 1);
             // The body changes inside the leaves at the foot of it.
-            DruidHusk(o, t, 0, 0.26f, 0.8f, 11, 14, 18, seed, c.AwayX, c.AwayY + 9, 46);
+            DruidHusk(o, t, 0, 0.26f, SkillFxArt.WoodPainted ? 0.42f : 0.8f, 11, 14, 18, seed, c.AwayX, c.AwayY + 9, 46);
             FxLayers.Rubble(o, FxRamp.Dust, 12, t, Rise, 84, seed);
             // The last of it: the crown lets go all at once.
             DruidFly(o, FxRamp.Leaf, 11, 20, t, Falls, 0.8f, 20, 150, seed + 5, 10, 0, 0, 54);
@@ -613,9 +622,9 @@ namespace Game.Client
                 float at = i * 137.5f + 190 * u * u, r = 110 * (1 - u * u) + 8;
                 Sprig(o, (i & 1) == 0 ? FxRamp.Leaf : FxRamp.Moss, 12, SkillFxArt.SprigLeaf + (i & 1), ax + Cos(at) * r, ay + 8 + Sin(at) * r * 0.62f, Math.Min(1, 0.3f + 3 * u), at + 200);
             }
-            DruidHusk(o, t, 0, Open, Open + 0.46f, 12, 13, 20, seed, ax, ay + 8, 60);
+            DruidHusk(o, t, 0, Open, Open + (SkillFxArt.WoodPainted ? 0.12f : 0.46f), 12, 13, 20, seed, ax, ay + 8, 60);
             // The scales on the husk catch light row by row before it opens.
-            if (In(t, 0.16f, Open))
+            if (In(t, 0.16f, Open) && !SkillFxArt.WoodPainted)
             {
                 float row = U(t, 0.16f, Open);
                 for (int i = -2; i <= 2; i++) Sprig(o, FxRamp.Gold, 9, SkillFxArt.SprigLeaf + (i & 1), ax + i * 4.5f, ay - 3 + 24 * row - Math.Abs(i) * 1.5f, 1, 90 - i * 14);
