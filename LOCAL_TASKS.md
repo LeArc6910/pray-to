@@ -3363,3 +3363,10 @@ DevTools/Local/figures.sh                        # 뺀 자리를 새로 채우�
 
 - [ ] `git pull` 뒤 명령 한 줄(`DevTools/Local/setup.ps1` 또는 `setup.sh`)을 돌린다. 새 `.cs`(`Client/Art/SkillFx*.cs`, `HeroArt.Skills.*.cs`)와 새 그림(`Resources/Figures/*.bytes`)의 `.meta`가 생기면 함께 커밋한다. 감시 스크립트가 켜져 있으면 저절로 된다
 - [ ] PlayMode 화면 시험에서 직업 기술 사진이 나오는지, Console에 `Figures`를 못 읽었다는 말이 없는지 본다. 문제가 있으면 로그를 여기에 붙인다
+
+### 2026-12-27 보스 열아홉의 새 모션 받기 (로컬 세션, 명령 한 줄 + 사람)
+
+- [ ] `git pull` 뒤 명령 한 줄(`DevTools/Local/setup.ps1` 또는 `setup.sh`). 새 `.cs`(`Client/WorldView.BossMotion.cs`, `Client/WorldView.*.Motion.cs`, `Client/Art/*Art.Motion.cs`)의 `.meta`가 생기면 함께 커밋한다. 바뀐 시트와 규칙은 없다
+- [ ] 기대: EditMode 모두 통과, Console에 컴파일 오류 없음, PlayMode 실패 수가 앞 결과보다 늘지 않음
+- [ ] (사람) 보스를 실제 휴대폰과 PC에서 만나 본다: 걸음이 미끄러지지 않는지, 치기 전 움츠림이 예고로 읽히는지, 쓰러지는 몸짓이 끊기지 않는지, 처음 만날 때 그림을 만드느라 멈칫하지 않는지. 어색한 보스와 동작의 이름을 여기에 적는다
+- 결과: (비어 있음)

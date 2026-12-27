@@ -17,7 +17,8 @@
 지킬 것
 
 - **게임 규칙·수치·패턴·판정 시점은 바꾸지 않는다.** 그림과 연출만 바꾼다. 규칙을 바꿔야 자연스러워지는 것은 바꾸지 말고 보고한다(6절에 모은다)
-- 사람이 페이지에서 고르기 전에는 게임(main)에 넣지 않는다. 가지 `motion/boss-<보스 id>`에 둔다
+- 새로 고치는 모션은 사람이 페이지에서 고르기 전에는 게임(main)에 넣지 않는다. 가지 `motion/boss-<보스 id>`에 둔다
+- **열아홉의 코드 모션은 2026-12-27에 게임(main)에 넣었다**(사람의 말: "플레이어 모션과 이펙트, 보스 모션과 패턴, 이펙트 게임에 적용하자."). 로컬 AI 영상 작업본(가지 `motion/local-*`)은 넣지 않았다("나중에 필요하면 넣을거니까 이번에는 빼줘"). 넣은 뒤의 확인은 5절 끝의 "게임에 넣은 뒤"
 - 로컬 AI 모션은 시구레와 덩치 큰 셋(`void_devourer`·`red_dragon`·`black_hydra`)만 한다(셋은 사용자 결정, 2026-12-26: 덩치가 클수록 효과가 더 클 것 같다. `LOCAL_TASKS.md`의 2026-12-27 절). 큰 셋의 영상은 코드로 그린 몸이 아니라 사람이 고른 **시안 원본**(가지 `boss-concepts-draft`)에서 시작한다. 나머지는 지금 / 코드 두 칸이다
 
 ## 1. 지금 무엇이 어색한가 (2026-12-26 조사)
@@ -84,7 +85,7 @@
 
 ## 3. 공통으로 고치는 것
 
-가지 `motion/boss-common`(main에서 나온다)의 `Client/WorldView.BossMotion.cs`에 둔다. 보스 가지는 모두 **이 가지에서** 나온다. 보스 세션은 이 파일을 고치지 않는다. 모자란 것이 있으면 총괄에 알린다.
+`Client/WorldView.BossMotion.cs`에 있다(2026-12-27에 가지 `motion/boss-common`에서 main으로 옮겼다. 앞으로 보스 모션을 고치는 가지는 main에서 나온다). 보스 세션은 이 파일을 고치지 않는다. 모자란 것이 있으면 총괄에 알린다.
 
 | 도구 | 하는 일 |
 |---|---|
@@ -97,9 +98,9 @@
 | `Breathes`, `SinceFlinch` | 쉴 때 이어지는 숨, 맞은 뒤 지난 시간 |
 | `partial void <보스>Falls(id, at, ref BossFall fall)` | 죽을 때 보스마다 자기 쓰러짐. 그릴 렌더러와 매 프레임 그리는 함수(`Goes`, 끝나면 false)를 넘긴다. 안 만들면 지금 쓰러짐 그대로다. 열아홉 가운데 뼈대가 다른 여덟의 이름이 이미 있다 |
 
-쓰는 본보기는 `motion/boss-black_knight`의 `WorldView.Knight.cs`와 `Art/KnightArt.Motion.cs`다.
+쓰는 본보기는 `WorldView.Knight.cs`와 `Art/KnightArt.Motion.cs`다.
 
-표본은 `motion/boss-black_knight`(발두인, 무거운 보스)와 `motion/boss-shrine_samurai`(시구레, 빠른 보스)다.
+표본은 발두인(무거운 보스)과 시구레(빠른 보스)다.
 
 ## 4. 나머지 보스 나누기
 
@@ -129,7 +130,7 @@
 
 ### 보스 하나의 순서
 
-1. `git switch -c motion/boss-<id> origin/motion/boss-common`
+1. `git switch -c motion/boss-<id> origin/main`
 2. 5절의 명령으로 **지금** 영상과 숫자를 먼저 남긴다(고치기 전)
 3. 페이지에서 자기 보스에 사람이 남긴 말을 읽는다
 4. 자기 파일만 고친다: `Art/<보스>Art*.cs`, `WorldView.<보스>*.cs`. 새 장은 새 파일(`Art/<보스>Art.Motion.cs`)에 둔다
@@ -148,7 +149,7 @@
 
 ### 맡기는 글 본보기
 
-> 보스 모션 2단계, `<id>`(와 `<id>`)를 맡아라. `CLAUDE.md`, `Docs/BossMotion.md`를 읽고 4절의 "보스 하나의 순서"대로 한다. 가지는 `motion/boss-<id>`이고 `motion/boss-common`에서 나온다. 게임 규칙·수치·패턴·판정 시점은 바꾸지 않는다. 비교 페이지 id는 `<따로 적는다>`이고 자기 보스 문서만 쓴다. main에 푸시하지 않고 PR도 만들지 않는다. 끝나면(막혀도) `send_message`로 `session_id: "@parent"`에 결과 요약을 보내고 차례를 끝낸다.
+> 보스 모션 2단계, `<id>`(와 `<id>`)를 맡아라. `CLAUDE.md`, `Docs/BossMotion.md`를 읽고 4절의 "보스 하나의 순서"대로 한다. 가지는 `motion/boss-<id>`이고 main에서 나온다. 게임 규칙·수치·패턴·판정 시점은 바꾸지 않는다. 비교 페이지 id는 `<따로 적는다>`이고 자기 보스 문서만 쓴다. main에 푸시하지 않고 PR도 만들지 않는다. 끝나면(막혀도) `send_message`로 `session_id: "@parent"`에 결과 요약을 보내고 차례를 끝낸다.
 
 ## 5. 찍고 재고 올리는 법
 
@@ -287,6 +288,13 @@ python3 $P doc <보스> --notes 메모.json --movies <영상> --assets 목록.js
 메모는 `{"about": 한두 문장, "clips": [{"id", "name", "was": 지금 어색한 점, "now": 고친 점, "ai": 로컬 AI 칸의 설명}]}`. `--into`로 준 문서의 `picture`·`wide`는 이어받는다. 동작 순서가 페이지의 단추 순서다.
 
 용량: 보스 하나에 20~32MB, 열아홉이면 500~600MB다. 한 페이지 한도 1GiB, 5,000개 안에 든다. 모자라면 페이지를 묶음별로 나눈다. **2026-12-27 기준 약 1,026MB, 1,678개로 50MB가 채 안 남았다.** 바꿔 끼운 옛 영상 42개와 쓰이지 않던 영상 98개(약 86MB)는 지웠다. 비교 페이지에 남은 파일은 1538개, 약 910MB(한도 1GiB)다.
+
+### 게임에 넣은 뒤 (2026-12-27)
+
+- **넣은 것**: 1절 표의 열아홉과 공통 도구. 붉은 용과 검은 히드라는 처음부터 코드 모션으로 만들어 이미 있었다
+- **뒤에 고친 것을 되돌리지 않았다**: 가지가 나온 뒤 main에서 고친 휘두르는 소리(`HearSwing`·`HeardSwing`)는 main 것을, 그 소리가 나는 시점은 새 몸짓에 맞춘 가지 것을 쓴다. 규칙과 시트(`Scripts/Core`, `Data`)는 한 줄도 안 바뀌었다
+- **시안과 같은지**: 시안 판(`motion/boss-common`에 열아홉을 얹은 것)과 합친 판을 보스마다 같은 장면(등장·걷기·대기·맞음·기절·포효·쓰러짐과 모든 공격)으로 돌려 장마다의 상태·그림 이름·자리를 견줬다. 결과는 `CLOUD_LOG.md`의 2026-12-27 항목
+- **웹**: `node DevTools/WebPlaytest/sweep.js --only bossmotion`(`Docs/Playtest.md`)
 
 ## 6. 규칙을 바꿔야 자연스러워지는 것 (바꾸지 않았다)
 

@@ -24,7 +24,7 @@ namespace Game.Client
         }
 
         // How his judgement starts: he crouches, and is over in the middle of the hall when Core has him there.
-        static bool KnightTakesPlace(Body body, float since, ref KnightPose pose, ref int frame)
+        bool KnightTakesPlace(Body body, float since, ref KnightPose pose, ref int frame)
         {
             if (body.BossAttack?.Id != KnightDoomId || body.BossState != BossState.Telegraph || since > World.KnightTakesPlace) return false;
             float leaves = World.KnightTakesPlace - World.KnightAloft;
@@ -33,6 +33,13 @@ namespace Game.Client
                 pose = KnightPose.Crouch;
                 frame = Mathf.Clamp(Mathf.FloorToInt(since / leaves * KnightArt.FramesOf(pose)), 0, KnightArt.FramesOf(pose) - 1);
                 return true;
+            }
+            // He comes down hammer first, so the hammer is in the floor a moment before it goes up for the first of the row.
+            float down = body.BossSince + World.KnightTakesPlace;
+            if (!_knightStrokes.Exists(s => s.Cause < 0 && Mathf.Abs(s.Lands - down) < 0.5f))
+            {
+                _knightStrokes.Add(new KnightStroke(-1, 0, Time.time, down, KnightPose.Pound, Vec2.Zero));
+                _knightStrokes.Sort((a, b) => a.Lands.CompareTo(b.Lands));
             }
             KnightArt.AloftFrame((since - leaves) / World.KnightAloft, out pose, out frame);
             return true;

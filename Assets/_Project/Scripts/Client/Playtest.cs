@@ -4209,6 +4209,9 @@ namespace Game.Client
                 json.Field("guardedNumbers", root.GuardedNumbersShown);
                 json.Field("poisoned", player.Afflictions.Poisoned);
                 json.Field("renderTrace", root.RenderTrace);
+                // The bosses' motions (Docs/BossMotion.md): the picture each boss is in now, and the falls of their own under way.
+                json.Field("bossMotion", root.BossMotionShown);
+                json.Field("bossFalls", root.BossFallsShown);
                 json.Field("loot", world.GroundLoot.Count(l => Vec2.Distance(l.Position, player.Position) < 6));
                 json.Field("lootAll", world.GroundLoot.Count);
                 // The nearest copper vein within 16 tiles, as the minimap marks it (MapView.Sense).

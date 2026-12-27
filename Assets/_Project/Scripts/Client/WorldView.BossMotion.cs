@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Game.Core;
 using UnityEngine;
 
@@ -189,6 +190,12 @@ namespace Game.Client
             _bossFalls.Add(fall);
             return true;
         }
+
+        // For the playtests: each boss body as it is drawn now (its boss, what it is doing, and a number that is another one
+        // for every picture), and how many bosses lie falling in their own way.
+        public string BossMotionShown => string.Join(" ", _others.Values.Where(b => b.Kind == BodyKind.Boss && b.Shape.enabled && b.Shape.color.a > 0.05f && b.Shape.sprite != null)
+            .Select(b => $"{b.Id}:{b.BossState}:{b.Shape.sprite.GetHashCode()}{(b.Shape.flipX ? "f" : "")}"));
+        public int BossFallsShown => _bossFalls.Count + _falls.Count;
 
         void UpdateBossFalls()
         {

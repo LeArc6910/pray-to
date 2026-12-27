@@ -1,5 +1,15 @@
 # 웹 플레이 시험 (클라우드가 대신 해 보기)
 
+## 보스 모션 (`bossmotion`, 2026-12-27)
+
+`Docs/BossMotion.md`의 열아홉 보스를 웹에서 본다. `node DevTools/WebPlaytest/sweep.js --only bossmotion`. 열아홉을 한 번에 돌리면 길다: `MOTIONS=<보스>,<보스>`로 몇만 고르고 `--profile pc`·`phone`·`phone-wide`와 `--out`을 나눠 나란히 돌린다. 보스마다:
+
+- 등장, 걷기, 예고, 휘두름, 되돌아옴, 쓰러짐을 사진으로 남긴다(`bossmotion-<보스>-enter|walk|tell|strike|recover|fall-1..3`)
+- 상태의 `bossMotion`(몸마다 `보스:상태:그림 번호`)으로 걷는 동안 넷 이상, 예고에서 넷 이상, 휘두름·되돌아옴에서 셋 이상 다른 그림이 지나가는지 본다. 한 장으로 서 있거나 미끄러지면 실패다
+- 제 몸짓으로 쓰러지는 보스는 `bossFalls`가 0보다 큰지 본다
+
+동작이 매끄러운지는 프레임이 낮은 헤드리스로는 알 수 없다. 그것은 PatternStage 영상(`Docs/BossMotion.md` 5절)과 실제 기기로 본다.
+
 ## 장마다의 곁이야기 (`sidequests`, 2026-12-27)
 
 `Docs/Story.md` "quests.csv"의 바닥을 웹에서 본다. `node DevTools/WebPlaytest/sweep.js --only sidequests`. 세 부분이다. 먼저 실제 1장을 PC와 휴대폰 세로에서(사진 `sidequests-ch1-*`):

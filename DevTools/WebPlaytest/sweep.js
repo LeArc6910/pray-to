@@ -6,7 +6,7 @@
 //
 //   node DevTools/WebPlaytest/sweep.js [--wait [SHA]] [--only menu,basics,...] [--profile pc] [--url URL] [--out DIR]
 //
-// Sections: sidequests endings apostlestory fxink menu gates gimmick bosscall bosscontrol title ultimate pyromancer cryomancer electromancer knightclass rogue samuraiclass necromancer druid monk wardenclass bardclass chronoclass summoner skillrows forks testground cornerbuttons hunt harvest zones towns time difficulty basics first firstphone hour bag combat hero roll weapons arts bosses patterns tempo finishers finisherturns finishersongs reviewb review2 review3 review4 ground props forces order veineater samurai knight bosstalk warden antlion serpent titan voidlord wraith queen general spider bossplain clues talkbox arenas world farm life npc factory defense riftdef riftbuild riftmachines gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs starfall
+// Sections: bossmotion sidequests endings apostlestory fxink menu gates gimmick bosscall bosscontrol title ultimate pyromancer cryomancer electromancer knightclass rogue samuraiclass necromancer druid monk wardenclass bardclass chronoclass summoner skillrows forks testground cornerbuttons hunt harvest zones towns time difficulty basics first firstphone hour bag combat hero roll weapons arts bosses patterns tempo finishers finisherturns finishersongs reviewb review2 review3 review4 ground props forces order veineater samurai knight bosstalk warden antlion serpent titan voidlord wraith queen general spider bossplain clues talkbox arenas world farm life npc factory defense riftdef riftbuild riftmachines gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs starfall
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -4426,6 +4426,98 @@ async function dragon(browser) {
     await rest(1500);
     await shot('awakened-enter', '각성 1의 등장: 이름 옆의 "각성 1"');
     await game.context.close();
+  }
+}
+
+// ---------------------------------------------------------------- 보스 모션 (2026-12-27, Docs/BossMotion.md)
+// How the nineteen bosses' bodies move: walked in on and woken, coming on, winding a plain blow up, coming back from it, and
+// falling. The state tells the picture each boss is in (bossMotion), so the check counts how many it goes through: a body
+// that jumps from one pose to the next goes through two or three. PC all of them, the phones three. MOTIONS=boss,boss
+// narrows the list (several runs side by side).
+async function bossmotion(browser) {
+  let all = ['cave_warden', 'antlion', 'crystal_queen', 'lava_titan', 'void_lord', 'silk_mother', 'tide_serpent', 'black_knight', 'vein_eater', 'crown_wraith', 'mad_general',
+    'shrine_samurai', 'gate_twins', 'royal_colossus', 'hero_kyle', 'plague_marshal', 'old_demon_king', 'void_devourer', 'fallen_apostle'];
+  if (process.env.MOTIONS) all = all.filter(id => process.env.MOTIONS.split(',').includes(id));
+  // The bosses whose fall is drawn apart from the body.
+  const falls = ['black_knight', 'shrine_samurai', 'mad_general', 'antlion', 'void_lord', 'tide_serpent', 'vein_eater', 'lava_titan', 'silk_mother'];
+  for (const profileName of ['pc', 'phone', 'phone-wide']) {
+    if (profile && profileName !== profile) continue;
+    const pc = profileName === 'pc';
+    const bosses = pc ? all : all.filter(id => ['shrine_samurai', 'black_knight', 'tide_serpent'].includes(id));
+    if (!bosses.length) continue;
+    note(`\n## 보스 모션 (${profileName})\n`);
+    for (const id of bosses) {
+      const game = await open(browser, run, Profiles[profileName], url);
+      const shot = (name, text) => game.shot(`bossmotion-${id}-${name}${pc ? '' : `-${profileName}`}`, `${id}: ${text}`);
+      const body = t => (t.bossMotion || '').split(' ').filter(b => b.startsWith(id));
+      const state = t => ((t.bosses || '').split(' ').find(b => b.startsWith(id)) || '');
+      // The pictures seen while it is in one of these states, for so long at the most.
+      const seen = async (states, ms, stop) => {
+        const pictures = new Set();
+        for (const end = Date.now() + ms; Date.now() < end;) {
+          const t = await game.state();
+          for (const b of body(t)) if (states.test(`:${b.split(':')[1]}`)) pictures.add(b);
+          if (stop && stop(t)) break;
+          await game.wait(30);
+        }
+        return pictures.size;
+      };
+      for (let i = 0; i < 20 && !(await game.find('게임 시작')).length; i++) await game.wait(300);
+      await game.toWorldList({ name: 'playtest', newCharacter: true });
+      await game.press('시험장');
+      await game.press('시험장 들어가기');
+      await game.until(r => r.playing && r.testground, 45000);
+      await game.wait(1000);
+      await game.send('test undying on; test hits hide');
+      await game.send(`xp 2000000; equip void_sword void_helmet void_armor void_boots; journey 60 taken; bosses wake; heal; clear; goto arena ${id}`);
+      const woke = await game.until(t => /:(Enter|Approach|Recover|Telegraph|Strike)/.test(state(t)), 20000, game.state);
+      check(!!woke, `${id}: 깨어난다 (${woke ? state(woke) : '없음'})`);
+      if (!woke) {
+        await game.context.close();
+        continue;
+      }
+      await game.wait(700);
+      await shot('enter', '등장');
+      await game.until(t => /:(Approach|Recover|Telegraph|Strike)/.test(state(t)), 20000, game.state);
+      // Coming on: the player back at the arena's door, between two of its blows.
+      let walked = 0;
+      for (let i = 0; i < 6 && walked < 4; i++) {
+        await game.send(`heal 100000; clear; goto arena ${id} edge`);
+        await game.until(t => /:Approach/.test(state(t)), 9000, game.state);
+        walked = Math.max(walked, await seen(/:(Approach|Recover)/, 1500, t => /:(Telegraph|Strike)/.test(state(t))));
+      }
+      await shot('walk', '다가오거나 기다린다');
+      check(walked >= 4, `${id}: 다가오는(기다리는) 동안 그림이 이어진다 (${walked}장)`);
+      // A plain blow at a fifth of the speed, from its wind-up to the end of its recovery.
+      const plain = ((await game.state()).bossPlain || '').split(',')[0];
+      await game.until(t => /:(Approach|Recover)/.test(state(t)) && !t.finisherStage, 20000, game.state);
+      await game.send(`heal 100000; clear; goto boss ${id}; timescale 0.2; boss ${id} use ${plain}`);
+      await game.until(t => state(t).includes(`:Telegraph:${plain}`), 6000, game.state);
+      const wound = seen(/:Telegraph/, 9000, t => !/:Telegraph/.test(state(t)));
+      await game.wait(1200);
+      await shot('tell', `${plain}의 예비 동작`);
+      const tell = await wound;
+      await shot('strike', `${plain}을 내지른다`);
+      const back = await seen(/:(Strike|Recover)/, 6000, t => /:(Approach|Telegraph)/.test(state(t)));
+      await shot('recover', '마무리에서 돌아온다');
+      check(tell >= 4, `${id} ${plain}: 예비 동작의 그림이 이어진다 (${tell}장)`);
+      check(back >= 3, `${id} ${plain}: 내지르고 돌아오는 그림이 이어진다 (${back}장)`);
+      // Its fall, slowed.
+      await game.send('timescale 1');
+      await game.until(t => /:(Approach|Recover)/.test(state(t)) && !t.finisherStage, 20000, game.state);
+      await game.send(`heal 100000; clear; goto boss ${id}; timescale 0.4; boss ${id} hurt 1`);
+      let fell = 0;
+      for (const n of [1, 2, 3]) {
+        for (let i = 0; i < 6; i++) {
+          fell = Math.max(fell, (await game.state()).bossFalls || 0);
+          await game.wait(120);
+        }
+        await shot(`fall-${n}`, `쓰러짐 ${n}`);
+      }
+      if (falls.includes(id)) check(fell > 0, `${id}: 제 방식으로 쓰러진다 (${fell})`);
+      await game.send('timescale 1');
+      await game.context.close();
+    }
   }
 }
 
@@ -16238,7 +16330,7 @@ async function cornerbuttons(browser) {
   }
 }
 
-const Sections = { alertroom, endings, apostlestory, fxink, menu, twins, dial, echo, swarm, devourer, hydra, dragon, apostle, shadow, gates, gimmick, clues, cluesall, cluesasked, talkbox, sidequests, bosscall, bosscontrol, title, ultimate, pyromancer, cryomancer, electromancer, knightclass, rogue, samuraiclass, necromancer, druid, monk, wardenclass, bardclass, chronoclass, ranger, priest, berserker, summoner, forks, testground, cornerbuttons, hunt, harvest, zones, towns, time, difficulty, basics, first, firstphone, hour, bag, bagdrag, shopdrag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, finisherturns, finishersongs, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, bossplain, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, riftmachines, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, lifeskills, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall, skillrows, hints };
+const Sections = { bossmotion, alertroom, endings, apostlestory, fxink, menu, twins, dial, echo, swarm, devourer, hydra, dragon, apostle, shadow, gates, gimmick, clues, cluesall, cluesasked, talkbox, sidequests, bosscall, bosscontrol, title, ultimate, pyromancer, cryomancer, electromancer, knightclass, rogue, samuraiclass, necromancer, druid, monk, wardenclass, bardclass, chronoclass, ranger, priest, berserker, summoner, forks, testground, cornerbuttons, hunt, harvest, zones, towns, time, difficulty, basics, first, firstphone, hour, bag, bagdrag, shopdrag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, finisherturns, finishersongs, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, bossplain, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, riftmachines, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, lifeskills, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall, skillrows, hints };
 
 (async () => {
   fs.mkdirSync(out, { recursive: true });

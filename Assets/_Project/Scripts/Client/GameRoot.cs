@@ -269,6 +269,8 @@ namespace Game.Client
         internal float Coasted { get; set; }
         internal int GuardedNumbersShown => _view?.GuardedNumbersShown ?? 0;
         internal string RenderTrace => _view?.RenderTrace;
+        internal string BossMotionShown => _view?.BossMotionShown ?? "";
+        internal int BossFallsShown => _view?.BossFallsShown ?? 0;
 
         internal int CornersNear => _view == null || _client?.Map == null ? -1
             : _view.CornersNear(TileMap.Cell(_client.Position.X), TileMap.Cell(_client.Position.Y), 10);
