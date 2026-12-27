@@ -4046,9 +4046,6 @@ namespace Game.Client
         // A player: one of eight ways, in the motion and frame of what they are doing with what they hold (HeroArt).
         // The picture is cut from the hero's canvas and stands on its feet point; its white twin waits until a flash
         // shows it.
-        // How long a beast's step is shown before the other (DruidFormArt.Steps).
-        const float FormStepSeconds = 0.16f;
-
         void AnimateHero(Body body, Vec2 facing, float deltaTime, bool dead, bool moving)
         {
             // Down, and up again: the fall plays once and its last frame is held; a player first seen down is already
@@ -4063,34 +4060,14 @@ namespace Game.Client
             if (!dead && body.Motion == Motion.Roll && body.MotionTime > 0) facing = body.RollWay;
             var (look, left) = Sectors[SectorOf(facing)];
             Settle(body, deltaTime, dead);
-            bool shifted = HeroArt.OwnMotions && BeastSettle(body, deltaTime, dead);
+            bool shifted = BeastSettle(body, deltaTime, dead);
             var (move, frame, blink) = HeroPose(body, moving, dead);
             body.RiseTime = Mathf.Max(0, body.RiseTime - deltaTime);
+            // A shifted druid (Docs/ClassW2/druid.md) is the beast's own body, not a tinted person. Down, they are a
+            // person again.
             if (shifted && move != HeroMove.Fall && move != HeroMove.Rise)
             {
                 ShowBeast(body, look, left, moving);
-                return;
-            }
-            // A shifted druid (Docs/ClassW2/druid.md) is the beast's own body, not a tinted person: side, front or
-            // back, two steps while it walks, the second step held through a strike. Down, they are a person again.
-            // (The look before its own motions, HeroArt.OwnMotions.)
-            if (!HeroArt.OwnMotions && !dead && DruidFormArt.Has(body.Form) && move != HeroMove.Fall && move != HeroMove.Rise)
-            {
-                int form = body.Form;
-                bool second = moving ? (int)(body.Walked / FormStepSeconds) % 2 == 1 : body.StrikeTime > 0;
-                int step = second ? 1 : 0;
-                int formCode = -2 - ((((form * 8 + (int)look) * 2) + step) * 2 + (left ? 1 : 0));
-                if (formCode != body.Frame)
-                {
-                    body.Frame = formCode;
-                    string formKey = $"druidform/{form}/{look}/{step}";
-                    Func<PixelImage> beast = () => DruidFormArt.Canvas(form, look, step);
-                    body.Shape.sprite = Sprites.Anchored(formKey, beast, DruidFormArt.FeetX, DruidFormArt.FeetY);
-                    body.White = () => Sprites.Anchored(formKey + "/white", () => beast().Silhouette(), DruidFormArt.FeetX, DruidFormArt.FeetY);
-                    body.Shape.flipX = left;
-                    body.Glow.flipX = left;
-                    body.Top = -body.Feet + DruidFormArt.Tall(form) / (float)Sprites.PixelsPerUnit;
-                }
                 return;
             }
             // Down or drinking, the weapon is put away.

@@ -128,16 +128,6 @@ namespace Game.Client
             }
         }
 
-        // The king's crown: a band and five points, a glint on the middle one.
-        static void SummonerCrown(List<FxStamp> o, float t, float cx, float cy, float W, float alpha)
-        {
-            if (alpha <= 0.03f) return;
-            SummonerLine(o, FxRamp.Gold, cx - W * 0.62f, cy, cx + W * 0.62f, cy, 3, alpha);
-            for (int k = -2; k <= 2; k++)
-                Put(o, FxShape.Shard, FxRamp.Gold, SkillFxArt.Even(W * (k == 0 ? 0.7f : 0.5f)), 2, cx + k * W * 0.25f, cy + W * (k == 0 ? 0.34f : 0.24f), alpha, 90 - k * 9);
-            Put(o, FxShape.Glint, FxRamp.Gold, 9 + ((int)(t * 9) & 1) * 4, 1, cx, cy + W * 0.72f, alpha);
-        }
-
         // Tongues of ghost fire standing round a circle.
         static void SummonerFires(List<FxStamp> o, FxRamp ramp, float t, float from, float until, int count, float r, float cx, float cy, float squash, int size, int seed)
         {

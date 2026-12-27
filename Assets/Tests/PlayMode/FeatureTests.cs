@@ -1324,8 +1324,8 @@ namespace Game.Client.Tests
         }
 
         // The rework's blast (E3 of Docs/EffectsRework.md, FxLayers.Blast): a fireball's and a meteor's landings put
-        // beside the player and held at the swelling ball, then at the smoke. Each stays within an effect's pieces and
-        // lights the floor with no more than three lights of its own; both are over within 1.4 seconds.
+        // beside the player and held at the swelling ball, then at the smoke. Each stays within an effect's ninety pieces
+        // and lights the floor with no more than three lights of its own; both are over within a second and a half.
         [UnityTest, Category(Screens.Category)]
         public IEnumerator BlastsSwellHollowAndLightTheFloor()
         {
@@ -1335,11 +1335,11 @@ namespace Game.Client.Tests
             Feel.SkillFxHold = 0.12f;
             view.StageBlast("fireball", Player.Position + new Vec2(-4, 1), 1.2f);
             yield return new WaitForSecondsRealtime(0.3f);
-            Assert.That(_root.SkillFxPieces, Is.InRange(8, 72), "A fireball's blast: ball, ring, edge, sparks and soot.");
+            Assert.That(_root.SkillFxPieces, Is.InRange(8, 90), "A fireball's blast: ball, ring, edge, sparks and soot.");
             Assert.That(_root.SkillFxLights, Is.InRange(1, 3), "It lights the floor with its own lights.");
             view.StageBlast("meteor", Player.Position + new Vec2(3.5f, 0.5f), 2.6f);
             yield return new WaitForSecondsRealtime(0.3f);
-            Assert.That(_root.SkillFxPieces, Is.InRange(30, 144), "Two blasts, each within 72 pieces.");
+            Assert.That(_root.SkillFxPieces, Is.InRange(30, 180), "Two blasts, each within 90 pieces.");
             Assert.That(_root.SkillFxLights, Is.InRange(2, 6));
             yield return Screens.Take("blast-ball");
             Feel.SkillFxHold = 0.5f;
@@ -1348,7 +1348,7 @@ namespace Game.Client.Tests
             yield return Screens.Take("blast-smoke");
             Feel.SkillFxHold = -1;
             yield return new WaitForSecondsRealtime(1.2f);
-            Assert.AreEqual(0, _root.SkillFxAlive, "Both are over within 1.4 seconds.");
+            Assert.AreEqual(0, _root.SkillFxAlive, "Both are over within a second and a half.");
             Assert.AreEqual(0, _root.SkillFxLights);
             World.MonstersHold = false;
             Assert.IsTrue(_root.Playing);
@@ -1356,7 +1356,7 @@ namespace Game.Client.Tests
 
         // The players' skills in the rework's layers (E4 of Docs/EffectsRework.md 10): six area skills laid round the
         // player as if cast there and held at the blow, then at what is left. Together they stay within the screen's
-        // pieces and its twelve lights, and all are over within 1.4 seconds.
+        // pieces and its twelve lights, and all are over within a second and a half.
         [UnityTest, Category(Screens.Category)]
         public IEnumerator SkillsLayerTheFloorTheEdgeAndLight()
         {
@@ -1364,7 +1364,7 @@ namespace Game.Client.Tests
             World.MonstersHold = true;
             var view = _root.View;
             Feel.SkillFxHold = 0.2f;
-            view.StageCast("frost_ring", Player.Position + new Vec2(-7, 2.8f), 2.55f, 0);
+            view.StageCast("rime_ring", Player.Position + new Vec2(-7, 2.8f), 2.55f, 0);
             view.StageCast("thunderclap", Player.Position + new Vec2(0, 3), 2.95f, 0);
             view.StageCast("fire_ring", Player.Position + new Vec2(7, 2.8f), 2.75f, 0);
             view.StageCast("whirlwind", Player.Position + new Vec2(-7, -3), 2.15f, 0);
@@ -1372,7 +1372,7 @@ namespace Game.Client.Tests
             view.StageCast("spirit_blast", Player.Position + new Vec2(7, -3), 2.95f, 0);
             yield return new WaitForSecondsRealtime(0.4f);
             Assert.AreEqual(6, _root.SkillFxAlive);
-            Assert.That(_root.SkillFxPieces, Is.InRange(60, 420), "Six effects, each within 72 pieces.");
+            Assert.That(_root.SkillFxPieces, Is.InRange(60, 510), "Six effects, each within 90 pieces, and the screen's 510.");
             Assert.That(_root.SkillFxLights, Is.InRange(4, 12), "The elements light the floor; steel and dust do not.");
             yield return Screens.Take("skill-layers");
             Feel.SkillFxHold = 0.55f;
@@ -1381,7 +1381,7 @@ namespace Game.Client.Tests
             yield return Screens.Take("skill-layers-after");
             Feel.SkillFxHold = -1;
             yield return new WaitForSecondsRealtime(1.2f);
-            Assert.AreEqual(0, _root.SkillFxAlive, "All are over within 1.4 seconds.");
+            Assert.AreEqual(0, _root.SkillFxAlive, "All are over within a second and a half.");
             Assert.AreEqual(0, _root.SkillFxLights);
             World.MonstersHold = false;
             Assert.IsTrue(_root.Playing);

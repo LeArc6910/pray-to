@@ -409,6 +409,7 @@ namespace Game.Client
         // pool put away.
         void UpdateSkillFx(float deltaTime)
         {
+            double began = FxMeter.Now;
             EndGoneShots();
             int first = _fxUsed;
             for (int i = _fx.Count - 1; i >= 0; i--)
@@ -453,6 +454,7 @@ namespace Game.Client
                 if (_fxPool[i].enabled) _fxPool[i].enabled = false;
             }
             _fxShown = _fxUsed;
+            FxMeter.Laid(began, _fxUsed, _fx.Count);
             _skillShotsShown = _skillShotsDrawn;
         }
 
@@ -518,8 +520,10 @@ namespace Game.Client
                 else if (!FxSprites.TryGetValue(stamp.Key, out sprite) || sprite == null)
                 {
                     var copy = stamp;
+                    double drawing = FxMeter.Now;
                     sprite = Sprites.Centered($"sfx/{(int)copy.Shape}/{(int)copy.Ramp}/{copy.Size}/{copy.Frame}", () => SkillFxArt.Draw(copy.Shape, copy.Ramp, copy.Size, copy.Frame));
                     FxSprites[stamp.Key] = sprite;
+                    FxMeter.Drew(drawing);
                     if (IsWide(sprite) && !FxWide.ContainsKey(stamp.Key))
                     {
                         _fxWideBytes += Bytes(sprite);
@@ -597,10 +601,67 @@ namespace Game.Client
                 var ramp = fx.Skill == "chain_lightning" || fx.Skill == "thunderclap" ? FxRamp.Bolt
                     : fx.Program == FxProgram.Hit ? FxRamp.Fire
                     : fx.Skill == "fire_ring" || fx.Skill == "inferno" ? FxRamp.Fire
-                    : fx.Skill == "frost_ring" || fx.Skill == "blizzard" ? FxRamp.Cold
+                    : fx.Skill == "rime_ring" ? FxRamp.Cold
                     : fx.Skill == "spirit_blast" ? FxRamp.Spirit : fx.Context.Main;
                 _lights.Add(new LightSource(new Vec2(fx.At.x, fx.At.y), fx.Light, 0.9f * (1 - fx.Age / 0.45f) * InkOf(fx.By, fx.Floor), SkillFxArt.Ramp(ramp)[1], tints: true));
             }
+        }
+    }
+
+    // Counts what the players' effects cost while a check has it on (the playtest command fxmeter, Client/Playtest.cs):
+    // how long the frames were, how much of each the effects took to lay out, how many pieces were on the screen at once
+    // and how many had to be drawn for the first time. Off in play.
+    static class FxMeter
+    {
+        public static bool On { get; private set; }
+        public static int Frames { get; private set; }
+        public static float Seconds { get; private set; }
+        public static float WorstFrame { get; private set; }
+        // Frames longer than a fifteenth of a second: a hitch a player feels whatever the rate.
+        public static int Hitches { get; private set; }
+        public static float LayMs { get; private set; }
+        public static float WorstLayMs { get; private set; }
+        public static int MostPieces { get; private set; }
+        public static int MostAlive { get; private set; }
+        // Pieces drawn for the first time since the meter was turned on, and how long that took (part of LayMs).
+        public static int Drawn { get; private set; }
+        public static float DrawMs { get; private set; }
+
+        public static void Start()
+        {
+            On = true;
+            Frames = Hitches = MostPieces = MostAlive = Drawn = 0;
+            Seconds = WorstFrame = LayMs = WorstLayMs = DrawMs = 0;
+        }
+
+        public static void Stop() => On = false;
+
+        public static double Now => On ? Time.realtimeSinceStartupAsDouble : 0;
+
+        public static void Frame(float deltaTime)
+        {
+            if (!On) return;
+            Frames++;
+            Seconds += deltaTime;
+            WorstFrame = Mathf.Max(WorstFrame, deltaTime);
+            if (deltaTime > 1f / 15) Hitches++;
+        }
+
+        public static void Laid(double since, int pieces, int alive)
+        {
+            if (!On) return;
+            float took = (float)(Time.realtimeSinceStartupAsDouble - since) * 1000;
+            LayMs += took;
+            WorstLayMs = Mathf.Max(WorstLayMs, took);
+            MostPieces = Mathf.Max(MostPieces, pieces);
+            MostAlive = Mathf.Max(MostAlive, alive);
+        }
+
+        public static void Drew(double since)
+        {
+            if (!On) return;
+            Drawn++;
+            DrawMs += (float)(Time.realtimeSinceStartupAsDouble - since) * 1000;
         }
     }
 }

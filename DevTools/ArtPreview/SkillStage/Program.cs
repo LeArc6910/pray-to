@@ -11,7 +11,6 @@ namespace Game.Client
     // A class's skills filmed as the game's own screen draws them (Docs/PlayerMotion.md 7): the player stands before two
     // dummies, uses the skill, then uses it again another way and walks off at once, which is where a motion breaks.
     //   dotnet run -c Release --project DevTools/ArtPreview/SkillStage -- samurai [skill,skill] [--portrait] [--out folder]
-    // --before films the motions and effects as they were before the rework (HeroArt.OwnMotions, SkillFx.OwnEffects).
     // --sheet lays every nth frame round the player side by side instead (--every n), for looking a motion over.
     // --check goes over the classes' own motions and effects without filming (Checks.cs); --clips lays a class's own
     // motions out frame by frame, seen five ways.
@@ -27,7 +26,7 @@ namespace Game.Client
             for (int i = 0; i < args.Length; i++)
             {
                 if (!args[i].StartsWith("--")) words.Add(args[i]);
-                else if (args[i] == "--portrait" || args[i] == "--sheet" || args[i] == "--dark" || args[i] == "--before" || args[i] == "--check" || args[i] == "--clips" || args[i] == "--measure") options[args[i]] = "";
+                else if (args[i] == "--portrait" || args[i] == "--sheet" || args[i] == "--dark" || args[i] == "--check" || args[i] == "--clips" || args[i] == "--measure") options[args[i]] = "";
                 else options[args[i]] = args[++i];
             }
             if (options.TryGetValue("--piece", out string pieces)) return Pieces(pieces, options.TryGetValue("--out", out string picture) ? picture : "pieces.png");
@@ -43,7 +42,6 @@ namespace Game.Client
             var scenes = new List<string>(skills);
             if (words.Count > 1) scenes = words[1].Split(',').ToList();
             else scenes.Add("walk");
-            HeroArt.OwnMotions = SkillFx.OwnEffects = !options.ContainsKey("--before");
             Settings.Darkness = options.ContainsKey("--dark");
             string folder = options.TryGetValue("--out", out string given) ? given : Path.Combine(Root(), "DevTools", "ArtPreview", "out", "skills", classId);
             Directory.CreateDirectory(folder);

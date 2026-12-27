@@ -243,6 +243,7 @@ namespace UnityEngine
         public static float unscaledTime => time;
         public static float unscaledDeltaTime => deltaTime;
         public static float realtimeSinceStartup => time;
+        public static double realtimeSinceStartupAsDouble => time;
         public static int frameCount { get; set; }
     }
 

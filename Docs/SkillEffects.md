@@ -127,7 +127,7 @@ Core를 읽어 실제 판정에 맞췄다. 프로토콜과 Core는 바꾸지 않
 ## 구조
 
 - `Client/Art/SkillFxArt.cs`·`SkillFxArt.Layers.cs`: 조각 그림(불꽃, 결정, 번개, 호, 균열, 도깨비불, 룬 원 등과 E3의 층 조각, E4의 `Lump`·`Wash`·`Smear`·번개 후광)과 원소 램프 열하나. UnityEngine을 쓰지 않는다
-- `Client/Art/SkillFx.cs`: 스킬마다 "t초에 어떤 조각이 어디에"를 내는 상태 없는 함수(`Cast`, `Shot`, `Hit`, `Chain`, `Loop`). 게임과 미리보기가 같은 함수를 쓴다
+- `Client/Art/SkillFx.cs`(2026-12-27부터 직업마다의 그림은 `SkillFx.New.<직업>.cs`와 `.Grand.cs`, `Docs/PlayerMotion.md` 5절. 이 문서의 스킬별 시간표는 그 전의 모습이다): 스킬마다 "t초에 어떤 조각이 어디에"를 내는 상태 없는 함수(`Cast`, `Shot`, `Hit`, `Chain`, `Loop`). 게임과 미리보기가 같은 함수를 쓴다
 - `Client/WorldView.SkillFx.cs`: 사건과 투사체에서 이펙트를 시작하고, 조각을 스프라이트 풀로 그린다. 스프라이트는 조각·램프·크기·프레임 키로 한 번만 만든다(프레임마다 텍스처를 만들지 않는다). 터짐은 어둠을 잠깐 밝힌다
 - `Feel.SkillFx`: 끄면 전의 모습(종류별 고리·반짝이)으로 돌아간다. 새 이펙트가 없는 스킬(시트에 새로 넣은 것)도 전의 모습으로 그려진다
 

@@ -13,7 +13,7 @@
 - 철갑은 됨(2026-12-02): 지속 중 몬스터 공격의 밀어내기(`HitEffect.Push`)에 밀리지 않고(`World.Steadfast`) 2초마다 결의 +1. 보스 판의 미는 땅·물결·끌어당김(장판 힘)은 클라이언트가 같이 예측하는 움직임이라 그대로 받는다
 - 화면은 철벽을 모른다: 결의가 10을 넘어야 12칸으로 보인다.
 - 옛 전사 스킬(전투 함성, 돌진, 칼날 폭풍, 대지 가르기)은 시트에서 빠졌다. 옛 저장의 단계는 없는 스킬이라 버려진다.
-- 그림·소리(2026-12-02): 스킬 여덟(`shield_bash`, `block_stance`, `taunt`, `guardian_oath`, `counter_strike`, `shield_throw`, `bulwark`, `judgement_sword`)의 아이콘(`SkillArt`)·효과(`SkillFx.Knight.cs`)·소리(`SoundArtKits`)와 방패 아이템 그림(`ItemArt.ShieldRows`)이 있다. 색은 옅은 강철과 금. 없는 것: 손에 든 방패 모습, 날아가는 방패의 제 그림(지금은 부메랑 모양을 빌려 돈다. 시전 효과는 팔 휘두름만 남겼다). `charge`·`whirlwind`·`iron_skin`·`war_cry`·`ground_slam`은 옛 그림을 그대로 쓴다(갈래 모습은 없다).
+- 그림·소리(2026-12-02): 스킬 여덟(`shield_bash`, `block_stance`, `taunt`, `guardian_oath`, `counter_strike`, `shield_throw`, `bulwark`, `judgement_sword`)의 아이콘(`SkillArt`)·효과(`SkillFx.New.Warrior.cs`)·소리(`SoundArtKits`)와 방패 아이템 그림(`ItemArt.ShieldRows`)이 있다. 색은 옅은 강철과 금. 없는 것: 손에 든 방패 모습, 날아가는 방패의 제 그림(지금은 부메랑 모양을 빌려 돈다. 시전 효과는 팔 휘두름만 남겼다). `charge`·`whirlwind`·`iron_skin`·`war_cry`·`ground_slam`은 옛 그림을 그대로 쓴다(갈래 모습은 없다).
 - 게임 안 화면(웹 점검)에서는 아직 보지 않았다.
 
 ## 고유 장치: 결의

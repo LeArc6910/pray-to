@@ -395,6 +395,12 @@ namespace Game.Client
                     else if (words[1] == "ally") Settings.AllyFx = Int(words[2]);
                     else return $"no effects of '{words[1]}'";
                     return $"ok fxalpha {Settings.MyFx} {Settings.AllyFx}";
+                case "fxmeter":
+                    // fxmeter on|off: counts from now on what the players' effects cost, or stops (FxMeter, WorldView.SkillFx.cs);
+                    // the numbers so far are in the state's fxMeter.
+                    if (words[1] == "off") FxMeter.Stop();
+                    else FxMeter.Start();
+                    return $"ok fxmeter {words[1]}";
                 case "fxhold":
                     // fxhold <seconds|off>: skill effects stop at that age, for a picture of one phase (Docs/SkillEffects.md).
                     Feel.SkillFxHold = words[1] == "off" ? -1 : Float(words[1]);
@@ -3826,6 +3832,11 @@ namespace Game.Client
                 // Skill effects running and the pieces they draw (WorldView.SkillFx).
                 json.Field("skillFx", root.SkillFxAlive);
                 json.Field("skillFxPieces", root.SkillFxPieces);
+                // What the effects have cost since fxmeter was turned on: frames and their length, laying the pieces out
+                // (milliseconds in all and the worst frame's), the most pieces at once, pieces drawn for the first time.
+                json.Field("fxMeter", new RawJson(new Json('{').Field("on", FxMeter.On).Field("frames", FxMeter.Frames).Field("seconds", FxMeter.Seconds)
+                    .Field("worstFrame", FxMeter.WorstFrame * 1000).Field("hitches", FxMeter.Hitches).Field("lay", FxMeter.LayMs).Field("worstLay", FxMeter.WorstLayMs)
+                    .Field("pieces", FxMeter.MostPieces).Field("alive", FxMeter.MostAlive).Field("drawn", FxMeter.Drawn).Field("draw", FxMeter.DrawMs).Close('}')));
                 // Lights the effects' own pieces put on the light map (FxShape.Light: three an effect, twelve in all).
                 json.Field("skillFxLights", root.SkillFxLights);
                 // Projectiles drawn in their skill's own look (not the plain orb or arrow).

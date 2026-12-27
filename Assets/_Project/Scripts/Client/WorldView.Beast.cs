@@ -44,7 +44,7 @@ namespace Game.Client
 
         static void BeastSkill(Body body, SkillDefinition skill)
         {
-            if (!HeroArt.OwnMotions || skill.Class?.Id != "druid") return;
+            if (skill.Class?.Id != "druid") return;
             // The host's form may not be here yet: the skill says which it is.
             if (skill.Form > 0 && DruidFormArt.MoveOf(skill.Form, skill.Id) is var move && move != DruidFormArt.Move.Rest)
             {
@@ -56,7 +56,7 @@ namespace Game.Client
 
         static void BeastStart(Body body, DruidFormArt.Move move)
         {
-            if (!HeroArt.OwnMotions || body.Kind != BodyKind.Player || body.Form == 0) return;
+            if (body.Kind != BodyKind.Player || body.Form == 0) return;
             (body.Beast ??= new BeastBody()).Asked = move;
         }
 

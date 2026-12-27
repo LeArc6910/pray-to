@@ -15,7 +15,7 @@
 
 그림·소리(2026-12-03, 제 것):
 - 아이콘 13: `SkillArt.W2b.cs`(기 주황 `KiRamp`).
-- 효과 13: `SkillFx.W2b.cs`. 빌림 없음(`MonkBorrowed`는 비었다).
+- 효과 13: `SkillFx.New.Monk.cs`. 빌림 없음(`MonkBorrowed`는 비었다).
 - 소리 13: `SoundArt.W2b.cs`.
 - 건틀릿: 제 동작(`HeroStyle.Gauntlet`: 잽·크로스·어퍼컷, `HeroArt.Kinds.cs`), 든 그림(오른손만), 아이템 그림, 질풍 연타 효과(`art_flurry_start`, `art_flurry`) 모두 제 것. 남은 것은 README.
 - 기 점 열 개는 마나 아래(`GameRoot.DrawMechanic`, 주황, 5 이상이면 밝음).

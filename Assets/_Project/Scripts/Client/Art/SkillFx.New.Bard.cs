@@ -150,10 +150,6 @@ namespace Game.Client
             }
         }
 
-        // A bell hung from a point and tipped: rows of dark metal, wider to the lip, a light down one side.
-        static readonly int[] BellRows = { 12, 20, 24, 24, 24, 24, 28, 28, 32, 40 };
-        static readonly float[] BellSide = { 5, 0, 11, 4, 13, 18, 20, 30 };
-
         static float BardCast(string skill, in FxContext c, float t, List<FxStamp> o)
         {
             const FxRamp Gold = FxRamp.Gold, Violet = FxRamp.Violet, Dawn = FxRamp.Dawn;

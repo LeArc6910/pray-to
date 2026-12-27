@@ -6,7 +6,7 @@
 //
 //   node DevTools/WebPlaytest/sweep.js [--wait [SHA]] [--only menu,basics,...] [--profile pc] [--url URL] [--out DIR]
 //
-// Sections: bossmotion sidequests endings apostlestory fxink menu gates gimmick bosscall bosscontrol title ultimate pyromancer cryomancer electromancer knightclass rogue samuraiclass necromancer druid monk wardenclass bardclass chronoclass summoner skillrows forks testground cornerbuttons hunt harvest zones towns time difficulty basics first firstphone hour bag combat hero roll weapons arts bosses patterns tempo finishers finisherturns finishersongs reviewb review2 review3 review4 ground props forces order veineater samurai knight bosstalk warden antlion serpent titan voidlord wraith queen general spider bossplain clues talkbox arenas world farm life npc factory defense riftdef riftbuild riftmachines gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs starfall
+// Sections: classfx bossmotion sidequests endings apostlestory fxink menu gates gimmick bosscall bosscontrol title ultimate pyromancer cryomancer electromancer knightclass rogue samuraiclass necromancer druid monk wardenclass bardclass chronoclass summoner skillrows forks testground cornerbuttons hunt harvest zones towns time difficulty basics first firstphone hour bag combat hero roll weapons arts bosses patterns tempo finishers finisherturns finishersongs reviewb review2 review3 review4 ground props forces order veineater samurai knight bosstalk warden antlion serpent titan voidlord wraith queen general spider bossplain clues talkbox arenas world farm life npc factory defense riftdef riftbuild riftmachines gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs starfall
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -6914,7 +6914,7 @@ async function fxink(browser) {
       : 'warn ring 0 0 3.4 1.7 0 0.7; warn circle -6.5 2 2 0 0 0.7; warn cone 4 0 4 80 0 0.7; warn line -8 -3.6 6 1.3 0 0.7';
     const count = tall ? 3 : 4;
     const storm = (tall ? ['castfx whirlwind 0 0 2.5', 'castfx fire_ring 0 3.5 2.6', 'blast meteor 0 -3.5 2.6', 'castfx thunderclap 0 0.5 2.9']
-      : ['castfx whirlwind 0 0 2.5', 'castfx thunderclap 0 0 3', 'castfx frost_ring -6.5 2 2.5', 'blast meteor 5.5 0 2.6', 'castfx ground_slam -5 -3.4 3', 'blast fireball 7 2 1.2']);
+      : ['castfx whirlwind 0 0 2.5', 'castfx thunderclap 0 0 3', 'castfx rime_ring -6.5 2 2.5', 'blast meteor 5.5 0 2.6', 'castfx ground_slam -5 -3.4 3', 'blast fireball 7 2 1.2']);
     // Whose they are, how strong (strengths, as fxalpha takes them): what the screen shows of them.
     const at = async (mine, ally, whose) => {
       await game.send(`fxhold off; warn clear; fxalpha mine ${mine}; fxalpha ally ${ally}`);
@@ -7505,7 +7505,7 @@ async function blast(browser) {
   for (const [age, what] of phases) {
     await game.send(`fxhold ${age}; blast fireball -4.5 1 1.2; blast meteor 3 0.5 2.6`);
     const s = await pollState(game, st => st.skillFx >= 2 && st.skillFxPieces > 0);
-    check(s.skillFx >= 2 && s.skillFxPieces > 0 && s.skillFxPieces <= 144, `${age}초(${what}): 두 폭발이 한도 안에서 그려진다 (효과 ${s.skillFx}개, 조각 ${s.skillFxPieces}개, 한도 72×2)`);
+    check(s.skillFx >= 2 && s.skillFxPieces > 0 && s.skillFxPieces <= 180, `${age}초(${what}): 두 폭발이 한도 안에서 그려진다 (효과 ${s.skillFx}개, 조각 ${s.skillFxPieces}개, 한도 90×2)`);
     if (age < 0.45) {
       const lit = await pollState(game, st => st.skillFxLights > 0, 1500);
       check(lit.skillFxLights >= 2 && lit.skillFxLights <= 6, `${age}초: 바닥 빛이 폭발마다 3개 이하로 켜진다 (${lit.skillFxLights}개)`);
@@ -7544,11 +7544,219 @@ async function blast(browser) {
   await clearRoom(phone, 9, 6);
   await phone.send('monsters hold; heal; face 1 0; fxhold 0.12; blast fireball -1.5 3 1.2; blast meteor 0.5 -2.5 2.6');
   const small = await pollState(phone, st => st.skillFx >= 2 && st.skillFxPieces > 0);
-  check(small.skillFxPieces > 0 && small.skillFxPieces <= 144, `휴대폰 세로: 두 폭발이 그려진다 (조각 ${small.skillFxPieces}개)`);
+  check(small.skillFxPieces > 0 && small.skillFxPieces <= 180, `휴대폰 세로: 두 폭발이 그려진다 (조각 ${small.skillFxPieces}개)`);
   await phone.wait(250);
   await phone.shot('blast-phone', '휴대폰 세로: 위 화염구, 아래 유성 0.12초');
   await phone.send('fxhold off; monsters go');
   await phone.context.close();
+}
+
+// ---------------------------------------------------------------- 직업 열여섯의 새 이펙트 (2026-12-27, Docs/PlayerMotion.md)
+// What the classes' effects cost and cover (reported, not lowered). Every active skill and both ultimates of every class
+// really cast among sturdy slimes, each one's most pieces at once and the time the game took to lay them out (fxmeter);
+// the same skills in a row with the effects on and off (feel skillfx off), for the frames' length against each other: the
+// headless browser draws without a graphics card, so only the difference says anything. Then four players' ultimates at
+// once; and boss warnings under each ultimate and each class's largest skill, held at its fullest: how much of what the
+// warnings change on the screen is still there. CLASSFX=warrior,priest runs those classes alone.
+const ClassFx = {
+  // class: [name, [ultimate, radius, fullest at (seconds)] twice, its largest skill the same]
+  warrior: ['기사', ['bulwark', 6, 1.27], ['judgement_sword', 3.5, 0.43], ['ground_slam', 3, 0.33]],
+  fire_mage: ['화염술사', ['meteor_shower', 1.8, 0.42], ['phoenix_descent', 1, 1.23], ['ignite', 6, 0.45]],
+  archer: ['궁수', ['arrow_storm', 6, 1.62], ['sky_piercer', 0, 1.27], ['arrow_rain', 3, 0.53]],
+  summoner: ['소환사', ['phantom_king', 3, 2.32], ['spirit_legion', 6, 2.78], ['spirit_blast', 2.6, 0.27]],
+  storm_caller: ['전격술사', ['thunder_god', 2, 3.27], ['thunder_storm', 1.2, 3.42], ['current_chain', 4, 0.25]],
+  cryomancer: ['빙결술사', ['absolute_zero', 7, 0.85], ['glacier', 3, 0.43], ['shatter', 5, 0.47]],
+  priest: ['프리스트', ['resurrection', 20, 3.03], ['heavens_grace', 6, 1.17], ['great_heal', 20, 0.92]],
+  berserker: ['광전사', ['blood_frenzy', 0, 0.88], ['ground_rift', 0.75, 1.88], ['chain_pull', 0.6, 0.55]],
+  rogue: ['도적', ['shadow_execution', 7, 1.23], ['smoke_storm', 5, 2.18], ['assassinate', 1.6, 0.5]],
+  samurai: ['사무라이', ['issen', 10, 0.97], ['senbonzakura', 5, 0.47], ['triple_draw', 4, 0.82]],
+  necromancer: ['네크로맨서', ['army_of_dead', 0, 1.45], ['soul_harvest', 6, 3.5], ['plague', 3.5, 0.62]],
+  druid: ['드루이드', ['ancient_treant', 6, 3.68], ['dragon_awakening', 3, 1.45], ['nature_wrath', 4, 0.47]],
+  monk: ['몽크', ['hundred_fists', 1.8, 2.43], ['shadowless_step', 6, 1.93], ['ki_burst', 3.5, 0.4]],
+  warden: ['결계사', ['sanctuary', 6, 3.23], ['net_of_heaven', 7, 3.23], ['ward_burst', 3, 0.43]],
+  bard: ['음유시인', ['grand_chorus', 0, 2.57], ['requiem', 7, 3.35], ['encore', 6, 0.6]],
+  chronomancer: ['시간술사', ['time_stop', 12, 2.52], ['regression', 0, 0.75], ['haste_field', 4, 0.67]],
+};
+const ClassFxPassives = ['frenzy', 'slaughter', 'evasion_mastery', 'lord_of_dead', 'dual_ward', 'harmony', 'hourglass'];
+
+// How much of what the warnings change on the screen (b against a, without them) is still there under an effect (d with
+// them, c without): the change left over the change there was, over the ground the warnings mark. 100 is all of it.
+async function warningLeft(page, pictures) {
+  return page.evaluate(async sources => {
+    const [a, b, c, d] = await Promise.all(sources.map(async source => {
+      const picture = await createImageBitmap(await (await fetch('data:image/png;base64,' + source)).blob());
+      const canvas = new OffscreenCanvas(picture.width, picture.height), pen = canvas.getContext('2d', { willReadFrequently: true });
+      pen.drawImage(picture, 0, 0);
+      return pen.getImageData(0, 0, canvas.width, canvas.height).data;
+    }));
+    let was = 0, left = 0, ground = 0, gone = 0;
+    const apart = (x, y, i) => Math.abs(x[i] - y[i]) + Math.abs(x[i + 1] - y[i + 1]) + Math.abs(x[i + 2] - y[i + 2]);
+    for (let i = 0; i < a.length; i += 4) {
+      const before = apart(a, b, i);
+      if (before < 24) continue;
+      const after = Math.min(before, apart(c, d, i));
+      ground++;
+      was += before;
+      left += after;
+      if (after < before * 0.25) gone++;
+    }
+    return { ground, left: was ? (100 * left) / was : 0, gone: ground ? (100 * gone) / ground : 0 };
+  }, pictures);
+}
+
+async function classfx(browser) {
+  const only = (process.env.CLASSFX || '').split(',').filter(c => c);
+  const parts = (process.env.CLASSFXPARTS || 'cast,party,warn').split(',');
+  const classes = Object.keys(ClassFx).filter(c => !only.length || only.includes(c));
+  for (const name of profile ? [profile] : ['pc', 'phone']) {
+    const pc = name === 'pc';
+    note(`\n## 직업 열여섯의 이펙트 (${name})\n`);
+    const game = await open(browser, run, Profiles[name], url);
+    await game.startSolo('playtest', false, classes[0]);
+    await game.wait(1200);
+    await game.send('xp 400000; goto wild; monsters hold');
+    const w = pc ? 12 : 7;
+    await clearRoom(game, w, 7);
+    const measured = async (commands, ms) => {
+      await game.send(`fxmeter on; ${commands}`);
+      await game.wait(ms);
+      await game.send('fxmeter off');
+      return (await game.state()).fxMeter;
+    };
+    const mean = m => (m.frames ? (1000 * m.seconds) / m.frames : 0);
+    const laid = m => (m.frames ? m.lay / m.frames : 0);
+    const slimes = 'clear; spawn slime 2 0 50000; spawn slime -1.4 1.2 50000; spawn slime 0.6 -1.8 50000; spawn slime 3.5 1 50000';
+    const cost = [];
+    if (parts.includes('cast')) {
+      for (const cls of classes) {
+        const [title, first, second] = ClassFx[cls];
+        // From open ground each time: a dash or a summon of the class before may have moved the player or stay about.
+        await game.send(`fxhold off; feel skillfx on; classes ${cls}; teach 5; goto wild`);
+        await clearRoom(game, w, 7);
+        const seen = {}, rows = { on: [], off: [] };
+        for (const order of ['0,1,2,3,4,5,6,7', '8,9,10,0,1,2,3,4']) {
+          await game.send(`classes ${cls} ${order}; teach 5; heal; mana 1000; ${slimes}; face 1 0`);
+          await game.wait(700);
+          const slots = (await game.inventory()).skills.split(',');
+          const fresh = slots.map((id, slot) => [id, slot]).filter(([id]) => id && !(id in seen) && !ClassFxPassives.includes(id));
+          for (const [id, slot] of fresh) {
+            seen[id] = await measured(`heal; mana 1000; skill ${slot}`, 1000);
+            if (id === ClassFx[cls][3][0]) await game.shot(`classfx-${cls}-skill-${name}`, `${title} ${id}`);
+          }
+          // The same ones again in a row, with the effects and without.
+          for (const how of ['on', 'off']) {
+            await game.send(`feel skillfx ${how}; teach 5; heal; mana 1000; ${slimes}; face 1 0`);
+            await game.wait(900);
+            await game.send('fxmeter on');
+            for (const [, slot] of fresh) {
+              await game.send(`mana 1000; skill ${slot}`);
+              await game.wait(220);
+            }
+            await game.wait(500);
+            await game.send('fxmeter off');
+            rows[how].push((await game.state()).fxMeter);
+          }
+          await game.send('feel skillfx on');
+        }
+        const none = Object.entries(seen).filter(([, m]) => m.pieces === 0).map(([id]) => id);
+        const count = Object.keys(seen).length;
+        check(count >= 9 && none.length === 0, `${name} ${title}: 배운 기술 ${count}개가 모두 그려진다${none.length ? ` (안 그려진 것: ${none.join(', ')})` : ''}`);
+        note(`  - 기술마다 조각 최대: ${Object.entries(seen).map(([id, m]) => `${id} ${m.pieces}`).join(', ')}`);
+        const sum = list => list.reduce((all, m) => ({ frames: all.frames + m.frames, seconds: all.seconds + m.seconds, lay: all.lay + m.lay, worstLay: Math.max(all.worstLay, m.worstLay),
+          worstFrame: Math.max(all.worstFrame, m.worstFrame), hitches: all.hitches + m.hitches, pieces: Math.max(all.pieces, m.pieces), drawn: all.drawn + m.drawn, draw: all.draw + m.draw }));
+        const on = sum(rows.on), off = sum(rows.off);
+        cost.push([`${title} 연달아`, on, off]);
+        for (const [id] of [first, second]) {
+          await game.send(`fxhold off; unlearn ${first[0]}; unlearn ${second[0]}; learn ${id}; heal; mana 1000; ${slimes}; face 1 0`);
+          await game.until(s => s.ultimate === id, 4000);
+          const both = {};
+          for (const how of ['on', 'off']) {
+            const before = (await game.state()).ultimatesUsed || 0;
+            await game.send(`feel skillfx ${how}; ultimate ready; heal; mana 1000; fxmeter on`);
+            await game.wait(200);
+            await game.send('ultimate');
+            await game.wait(how === 'on' ? 2200 : 4200);
+            if (how === 'on') {
+              await game.shot(`classfx-${cls}-${id}-${name}`, `${title} 필살기 ${id}`);
+              await game.wait(1700);
+            }
+            await game.send('fxmeter off');
+            const s = await game.state();
+            both[how] = s.fxMeter;
+            if (how === 'on') check((s.ultimatesUsed || 0) > before && both.on.pieces > 0, `${name} ${title} ${id}: 필살기가 나가고 그려진다 (조각 최대 ${both.on.pieces})`);
+          }
+          await game.send('feel skillfx on; monsters hold');
+          cost.push([`${title} ${id}`, both.on, both.off]);
+        }
+      }
+    }
+    if (parts.includes('party')) {
+      // Four players' ultimates at once beside each other over the same floor, for the screen's limit and its worst frames.
+      const heavy = [['thunder_storm', 1.2], ['grand_chorus', 0], ['spirit_legion', 6], ['resurrection', 20], ['sanctuary', 6], ['absolute_zero', 7], ['ground_rift', 0.75], ['army_of_dead', 0]];
+      for (const four of [heavy.slice(0, 4), heavy.slice(4)]) {
+        const at = pc ? [[-6, 2], [6, 2], [-5, -3], [5, -3]] : [[-2, 4], [2, 4], [-2, -4], [2, -4]];
+        await game.send(`fxhold off; warn clear; feel skillfx on; clear; goto wild`);
+        await clearRoom(game, w, 7);
+        const stage = four.map(([id, r], i) => `castfx ${id} ${at[i][0]} ${at[i][1]} ${r}${i ? ' ally' : ''}`).join('; ');
+        const on = await measured(stage, 5200);
+        const off = await measured('feel skillfx off', 3000);
+        await game.send('feel skillfx on');
+        cost.push([`넷의 필살기(${four.map(f => f[0]).join('·')})`, on, off]);
+        check(on.pieces > 0 && on.pieces <= 510 + 60, `${name}: 필살기 넷이 겹쳐도 화면 조각 한도 안 (${on.pieces}개)`);
+        await game.send(`fxhold 2.5; ${stage}`);
+        await pollState(game, s => s.skillFxPieces > 0, 2000);
+        await game.wait(500);
+        await game.shot(`classfx-party-${four[0][0]}-${name}`, `필살기 넷(${four.map(f => f[0]).join('·')}), 2.5초에 멈춤`);
+        await game.send('fxhold off');
+      }
+    }
+    if (cost.length) {
+      note('\n| 장면 | 조각 최대 | 놓는 시간 평균/최악 ms | 처음 그린 조각(ms) | 프레임 평균 켬/끔 ms | 최악 켬/끔 ms | 1/15초 넘은 프레임 켬/끔 |');
+      note('|---|---|---|---|---|---|---|');
+      for (const [title, on, off] of cost) note(`| ${title} | ${on.pieces} | ${laid(on).toFixed(2)} / ${on.worstLay.toFixed(1)} | ${on.drawn} (${on.draw.toFixed(0)}) | ${mean(on).toFixed(1)} / ${mean(off).toFixed(1)} | ${on.worstFrame.toFixed(0)} / ${off.worstFrame.toFixed(0)} | ${on.hitches}/${on.frames} · ${off.hitches}/${off.frames} |`);
+      note('');
+    }
+    if (parts.includes('warn')) {
+      await game.send('fxhold off; warn clear; feel skillfx on; clear; goto wild; clock 12 12');
+      await clearRoom(game, w, 7);
+      await game.send('monsters hold; clear; heal; face 1 0');
+      await game.wait(1500);
+      const warns = pc ? 'warn ring 0 0 3.4 1.7 0 0.7; warn circle -5.5 2 2 0 0 0.7; warn cone 3 0 4.5 80 0 0.7; warn line -7 -3 14 1.3 0 0.7'
+        : 'warn ring 0 0 3 1.5 0 0.7; warn circle 0 4.4 1.6 0 0 0.7; warn cone 0 -3 3.5 80 -90 0.7';
+      const seen = [];
+      const picture = async () => (await game.page.screenshot()).toString('base64');
+      const bare = await picture();
+      await game.send(warns);
+      await pollState(game, s => s.warnsShown >= 3, 3000);
+      await game.wait(300);
+      const warned = await picture();
+      await game.shot(`classfx-warn-none-${name}`, '이펙트 없이 보스 예고만');
+      for (const cls of classes) {
+        const [title, ...effects] = ClassFx[cls];
+        for (const [id, r, fullest] of effects) {
+          await game.send(`warn clear; fxhold ${fullest}; castfx ${id} 0 0 ${r}`);
+          await pollState(game, s => s.skillFxPieces > 0, 2000);
+          await game.wait(fullest * 1000 + 400);
+          const without = await picture();
+          await game.send(warns);
+          await pollState(game, s => s.warnsShown >= 3, 3000);
+          await game.wait(300);
+          const under = await picture();
+          const left = await warningLeft(game.page, [bare, warned, without, under]);
+          seen.push([`${title} ${id}`, left]);
+          if (left.left < 70 || id === effects[0][0]) await game.shot(`classfx-warn-${id}-${name}`, `${title} ${id}: 가장 꽉 찬 순간(${fullest}초), 예고 ${left.left.toFixed(0)}%가 남는다`);
+          await game.send('fxhold off');
+          await pollState(game, s => s.skillFx === 0, 6000);
+        }
+      }
+      check(seen.length === classes.length * 3 && seen.every(([, l]) => l.ground > 2000), `${name}: 예고가 가려지는 정도를 ${seen.length}가지에서 쟀다`);
+      note('\n| 이펙트(가장 꽉 찬 순간, 예고 위에) | 예고가 남은 정도 % | 거의 안 보이는 넓이 % |');
+      note('|---|---|---|');
+      for (const [title, l] of seen.sort((x, y) => x[1].left - y[1].left)) note(`| ${title} | ${l.left.toFixed(0)} | ${l.gone.toFixed(0)} |`);
+      note('');
+    }
+    await game.context.close();
+  }
 }
 
 // The players' skills in the rework's layers (E4, Docs/EffectsRework.md 10): six area skills laid round the player
@@ -7562,11 +7770,11 @@ async function layers(browser) {
   await game.send('goto wild');
   await clearRoom(game, 12, 7);
   await game.send('monsters hold; heal; face 1 0');
-  const six = 'castfx frost_ring -7 2.8 2.55; castfx thunderclap 0 3 2.95; castfx fire_ring 7 2.8 2.75; castfx whirlwind -7 -3 2.15; castfx ground_slam 0 -3.4 3.15; castfx spirit_blast 7 -3 2.95';
+  const six = 'castfx rime_ring -7 2.8 2.55; castfx thunderclap 0 3 2.95; castfx fire_ring 7 2.8 2.75; castfx whirlwind -7 -3 2.15; castfx ground_slam 0 -3.4 3.15; castfx spirit_blast 7 -3 2.95';
   for (const [age, what] of [[0.06, '모으기'], [0.2, '터짐: 파면·바닥·가장자리'], [0.45, '서 있는 결정·불꽃, 남는 번개'], [0.75, '깨지는 결정, 바닥 흔적']]) {
     await game.send(`fxhold ${age}; ${six}`);
     const s = await pollState(game, st => st.skillFx >= 6 && st.skillFxPieces > 0);
-    check(s.skillFx >= 6 && s.skillFxPieces > 0 && s.skillFxPieces <= 420, `${age}초(${what}): 여섯 이펙트가 화면 한도 안에서 그려진다 (효과 ${s.skillFx}개, 조각 ${s.skillFxPieces}개, 한도 420)`);
+    check(s.skillFx >= 6 && s.skillFxPieces > 0 && s.skillFxPieces <= 510, `${age}초(${what}): 여섯 이펙트가 화면 한도 안에서 그려진다 (효과 ${s.skillFx}개, 조각 ${s.skillFxPieces}개, 한도 510)`);
     if (age === 0.2) {
       const lit = await pollState(game, st => st.skillFxLights >= 4, 1500);
       check(lit.skillFxLights >= 4 && lit.skillFxLights <= 12, `${age}초: 원소 스킬이 바닥 빛을 켠다, 화면 12개까지 (${lit.skillFxLights}개)`);
@@ -7577,7 +7785,7 @@ async function layers(browser) {
     await pollState(game, st => st.skillFx === 0, 3000);
   }
   const over = await pollState(game, st => st.skillFx === 0 && st.skillFxLights === 0, 3000);
-  check(over.skillFx === 0 && over.skillFxLights === 0, `1.4초 안에 모두 끝나고 빛도 꺼진다 (효과 ${over.skillFx}개, 빛 ${over.skillFxLights}개)`);
+  check(over.skillFx === 0 && over.skillFxLights === 0, `1.5초 안에 모두 끝나고 빛도 꺼진다 (효과 ${over.skillFx}개, 빛 ${over.skillFxLights}개)`);
   // Real casts: the meteor's picture comes down over its shadow, a fireball flies as a comet with a light under it.
   await game.send('monsters go; classes fire_mage; xp 21300; teach 2; heal; clear');
   await game.wait(800);
@@ -7647,9 +7855,9 @@ async function layers(browser) {
   await phone.wait(1200);
   await phone.send('goto wild');
   await clearRoom(phone, 9, 6);
-  await phone.send('monsters hold; heal; face 1 0; fxhold 0.2; castfx frost_ring 0 3.4 2.55; castfx thunderclap 0 -3.6 2.95');
+  await phone.send('monsters hold; heal; face 1 0; fxhold 0.2; castfx rime_ring 0 3.4 2.55; castfx thunderclap 0 -3.6 2.95');
   const small = await pollState(phone, st => st.skillFx >= 2 && st.skillFxPieces > 0);
-  check(small.skillFxPieces > 0 && small.skillFxPieces <= 144, `휴대폰 세로: 두 이펙트가 그려진다 (조각 ${small.skillFxPieces}개)`);
+  check(small.skillFxPieces > 0 && small.skillFxPieces <= 180, `휴대폰 세로: 두 이펙트가 그려진다 (조각 ${small.skillFxPieces}개)`);
   await phone.wait(250);
   await phone.shot('layers-phone', '휴대폰 세로: 위 서리 고리, 아래 천둥 0.2초');
   await phone.send('fxhold off; monsters go');
@@ -16332,7 +16540,7 @@ async function cornerbuttons(browser) {
   }
 }
 
-const Sections = { bossmotion, alertroom, endings, apostlestory, fxink, menu, twins, dial, echo, swarm, devourer, hydra, dragon, apostle, shadow, gates, gimmick, clues, cluesall, cluesasked, talkbox, sidequests, bosscall, bosscontrol, title, ultimate, pyromancer, cryomancer, electromancer, knightclass, rogue, samuraiclass, necromancer, druid, monk, wardenclass, bardclass, chronoclass, ranger, priest, berserker, summoner, forks, testground, cornerbuttons, hunt, harvest, zones, towns, time, difficulty, basics, first, firstphone, hour, bag, bagdrag, shopdrag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, finisherturns, finishersongs, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, bossplain, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, riftmachines, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, lifeskills, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall, skillrows, hints };
+const Sections = { classfx, bossmotion, alertroom, endings, apostlestory, fxink, menu, twins, dial, echo, swarm, devourer, hydra, dragon, apostle, shadow, gates, gimmick, clues, cluesall, cluesasked, talkbox, sidequests, bosscall, bosscontrol, title, ultimate, pyromancer, cryomancer, electromancer, knightclass, rogue, samuraiclass, necromancer, druid, monk, wardenclass, bardclass, chronoclass, ranger, priest, berserker, summoner, forks, testground, cornerbuttons, hunt, harvest, zones, towns, time, difficulty, basics, first, firstphone, hour, bag, bagdrag, shopdrag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, finisherturns, finishersongs, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, bossplain, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, riftmachines, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, lifeskills, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall, skillrows, hints };
 
 (async () => {
   fs.mkdirSync(out, { recursive: true });

@@ -3435,7 +3435,7 @@ DevTools/Local/figures.sh                        # 뺀 자리를 새로 채우�
 
 ### 2026-12-27 플레이어 새 모션·이펙트의 `.meta`와 화면 시험 (로컬 세션, 명령 한 줄)
 
-- [ ] `git pull` 뒤 명령 한 줄(`DevTools/Local/setup.ps1` 또는 `setup.sh`)을 돌린다. 새 `.cs`(`Client/Art/SkillFx*.cs`, `HeroArt.Skills.*.cs`)와 새 그림(`Resources/Figures/*.bytes`)의 `.meta`가 생기면 함께 커밋한다. 감시 스크립트가 켜져 있으면 저절로 된다
+- [ ] `git pull` 뒤 명령 한 줄(`DevTools/Local/setup.ps1` 또는 `setup.sh`)을 돌린다. 새 `.cs`(`Client/Art/SkillFx*.cs`, `HeroArt.Skills.*.cs`)와 새 그림(`Resources/Figures/*.bytes`)의 `.meta`가 생기면 함께 커밋한다. 옛 이펙트 파일 열다섯은 `.meta`까지 지웠고(2026-12-27) `SkillFx.Cues.cs`·`SkillFx.Bones.cs`·`SkillFx.Shared.cs`가 새로 생겼다. 감시 스크립트가 켜져 있으면 저절로 된다
 - [ ] PlayMode 화면 시험에서 직업 기술 사진이 나오는지, Console에 `Figures`를 못 읽었다는 말이 없는지 본다. 문제가 있으면 로그를 여기에 붙인다
 
 ### 2026-12-27 보스 열아홉의 새 모션 받기 (로컬 세션, 명령 한 줄 + 사람)
