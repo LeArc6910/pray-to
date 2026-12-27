@@ -163,7 +163,7 @@ namespace Game.Core
             LifeEffect.TurretDamage => "포탑 피해",
             LifeEffect.BrewExtra => "물약 하나 더",
             LifeEffect.PotionPower => "물약 채우는 양",
-            LifeEffect.PotionCooldown => "물약 재사용 대기",
+            LifeEffect.PotionCooldown => "물약 재사용 대기시간",
             LifeEffect.DigSpeed => "캐는 속도",
             LifeEffect.OreExtra => "광석 하나 더",
             LifeEffect.OreRune => "광맥 룬",
@@ -171,7 +171,7 @@ namespace Game.Core
             LifeEffect.RecallSpeed => "귀환 시간",
             LifeEffect.FindDouble => "보상 두 번",
             LifeEffect.MinionDamage => "소환수·펫 피해",
-            LifeEffect.MinionHealth => "소환수 체력",
+            LifeEffect.MinionHealth => "소환수 생명력",
             _ => "펫 경험치",
         };
 

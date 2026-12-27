@@ -352,7 +352,7 @@ async function playPc(browser, profile) {
   await game.page.keyboard.press('f');
   await game.page.waitForTimeout(700);
   check((await state(game)).zones === 1, '불타는 땅이 깔린다');
-  await shot(game, profile, 'pyro-zone', '화염술사: 불타는 땅(겨눈 곳에 0.5초마다 불꽃)');
+  await shot(game, profile, 'pyro-zone', '화염술사: 불타는 땅(조준한 지점에 0.5초마다 불꽃)');
   // Rank-5 forks (W1 갈림길): every skill at rank 5, 지옥불's ㄱ 불바다 leaves burning ground where it struck. The screen's
   // buttons are checked in sweep.js forks.
   await send(game, 'teach 5; fork inferno 1; classes fire_mage 2,10,4,3; mana 1000; heal');
@@ -396,7 +396,7 @@ async function playPc(browser, profile) {
   await game.page.waitForTimeout(400);
   const marked = await state(game);
   check(marked.mechanic === 'mark' && marked.markStacks >= 5 && marked.markedClient >= 1, `사냥꾼의 표식이 표적을 다섯 겹 표시한다 (${marked.markStacks}, 화면 ${marked.markedClient}, 점 ${marked.mechanicClient})`);
-  await shot(game, profile, 'ranger-mark', '레인저: 사냥꾼의 표식이 붙은 슬라임');
+  await shot(game, profile, 'ranger-mark', '궁수: 사냥꾼의 표식이 붙은 슬라임');
   await game.page.keyboard.press('e');
   await game.page.waitForTimeout(300);
   const trapped = await state(game);
@@ -417,7 +417,7 @@ async function playPc(browser, profile) {
   await game.page.keyboard.press('e');
   await game.page.waitForTimeout(300);
   check((await state(game)).holyShield > 0, '보호막이 걸린다');
-  await shot(game, profile, 'priest-heal', '프리스트: 치유와 보호막, 마나 아래 신앙 점');
+  await shot(game, profile, 'priest-heal', '사제: 치유와 보호막, 마나 아래 신앙 점');
   await game.context.close();
 
   // The berserker (W1, Docs/ClassW1/berserker.md): Q 피의 베기 costs health and fills rage. The whole check is

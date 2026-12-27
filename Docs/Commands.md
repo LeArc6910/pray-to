@@ -211,6 +211,8 @@ node DevTools/WebPlaytest/playtest.js --wait
 node DevTools/WebPlaytest/sweep.js --wait
 # 엔딩 넷(EB7). --profile pc|phone|phone-wide로 화면 하나만(셋을 나란히 돌릴 때는 --out을 따로)
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only endings --profile phone
+# 엔딩 뒤 이야기 63·64단계와 사도의 문, 갈래 대사(32·42·46·59)
+node DevTools/WebPlaytest/sweep.js --wait <커밋> --only apostlestory
 # 필살기 칸(W0b): 전사가 시험용 필살기를 배워 T·큰 단추로 쓰고 컷신·대기를 본다(PC, 휴대폰 세로·가로 작은 화면). Playtest 명령 `ultimate`, `ultimate ready`, 장면 `scene ultimate`
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only ultimate
 # 내·동료 이펙트 투명도(Docs/SkillEffects.md 투명도 설정): 보스 예고 위의 스킬 투명도 0·70·100%, 100%에 남는 것, 설정 단추, 새로 고침 뒤 유지. 가로는 --profile phone-wide
@@ -283,6 +285,10 @@ python3 DevTools/ArtPreview/PatternStage/motion_page.py film|same|movies|doc ...
 # 시구레의 장을 모두 꺼낸다 / 다른 그림(로컬 영상 모델의 장)을 끼워 찍는다
 dotnet run -c Release --project DevTools/ArtPreview/PatternStage -- shrine_samurai --dump <폴더>
 dotnet run -c Release --project DevTools/ArtPreview/PatternStage -- shrine_samurai --clip getsuei --frames <장 폴더> --out <폴더>
+# --dump와 --frames는 별 고래·붉은 별의 용·검은 히드라에서도 된다(장 이름은 장면과 시각, Docs/BossMotion.md 5절)
+# 큰 보스 셋의 영상을 시안 원본에서 만든다: 받기, 만들기, 점검, 다시 만들기(LOCAL_TASKS.md 2026-12-27). FAKE=1이면 모델 없이 도구만 돌려 본다
+python3 DevTools/ArtImport/LocalAi/boss_video.py source|run|state <보스>
+python3 DevTools/ArtImport/LocalAi/boss_video.py accept|reject <보스> <동작> ["까닭"]
 # 로컬 영상 모델이 만든 장을 시구레의 게임 장 크기로 맞추고 숫자로 점검한다(LOCAL_TASKS.md 2026-12-26 시구레)
 python3 -I DevTools/ArtImport/LocalAi/wan_put.py DevTools/ArtImport/LocalAi/shrine_samurai_video/motions.json <동작> <번호> <px 폴더> --top <장> --strike <장>
 # 비교 페이지에 올릴 영상과 자료(순서는 Docs/BossPersonality.md 4절). --wide는 모든 공격을 같은 넓은 화면으로, movies는 gif를 mp4로(ffmpeg), version은 판정과 영상 주소를 문서 하나로
@@ -366,9 +372,11 @@ node DevTools/WebPlaytest/sweep.js --wait <커밋> --only hunt
 
 
 ```
-# 보스 필살기 연출 틀(F1, Docs/BossFinishers.md 3): 큰 이름 카드 → 막대 밑 띠, 보스 색 어둠, 카메라 물러서기, 음악 낮추기,
+# 보스 필살기 연출 틀(F1, Docs/BossFinishers.md 3): 큰 이름 카드 → 막대 밑 띠, 보스 색 어둠, 카메라 물러서기, 보스 곡 그대로,
 # 터짐 한 번, 여운 흔적, 움직임 줄이기(시험 명령 motion reduced|normal). 용암 거인·시구레·공허·발두인(2페이즈) PC, 앞 둘 휴대폰 세로. 사진 finisher-*
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only finishers
+# 필살기 동안의 보스 곡: 모든 보스의 모든 필살기에서 곡이 바뀌거나 다시 시작하거나 작아지지 않는지(사진 없음, 합성 소리도 둘). FINISHERS=boss,boss로 나눠 함께 돌리면 빠르다
+node DevTools/WebPlaytest/sweep.js --wait <커밋> --only finishersongs
 # F3 2페이즈 필살기 아홉만(2페이즈로 넘긴 뒤 use, 초록 없음, 남는 것 확인). FINISHERS=boss,boss로 보스를 좁힌다
 FINISHERS_F3=1 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only finishers
 # 아레나와 입장 연출은 ENTRANCES=boss,boss로 보스를 좁힌다
@@ -426,6 +434,12 @@ node DevTools/WebPlaytest/sweep.js --wait <커밋> --only riftbuild
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only riftmachines
 # 웹 점검 구역 skillrows(PC·휴대폰, 스킬 칸 여덟 2026-12-03): 여덟 칸 글쇠 Q E R F ↑Q ↑E ↑R ↑F, PC는 Shift 누르는 동안 B줄·휠로 바꿈, 휴대폰은 [A→B], [스킬] 창의 [자동 켜기]·세트 저장·불러오기, 소환술사 정령 자동 소환, 싸우는 중 세트 불러오기 거절. Playtest 명령 `skillrow a|b`, `autoskill <id> on|off`, `skillset save|load <1-3>`
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only skillrows
+# 웹 점검 구역 talkbox: 대화 창의 더 묻기·건너뛰기, 일지의 다시 읽기, 주민의 한마디
+node DevTools/WebPlaytest/sweep.js --wait <커밋> --only talkbox
+# 웹 점검 구역 clues(왕관의 망령, 세 화면)·cluesall(나머지 보스 스물의 할 일과 보스 위 글, PC)·cluesasked(수정 거미 여왕·모르비스를 3단계까지 묻기, PC). Docs/BossEncounters.md 4절. 셋을 따로 띄우면 동시에 돈다
+node DevTools/WebPlaytest/sweep.js --wait <커밋> --only cluesall
+# 웹 점검 구역 alertroom: 알림 글과 던전 이름 카드를 월드 단추가 가리지 않는다(PC, 휴대폰 세로·가로)
+node DevTools/WebPlaytest/sweep.js --wait <커밋> --only alertroom
 # 웹 점검 구역 hints(PC·휴대폰 가로, 안내 문구 처음 한 번 2026-12-14, Docs/HintText.md 안 B): 목표 힌트가 처음 한 번 기기 말로, 창 설명이 처음 열 때만 펼쳐지고 그 뒤 [?], 일지 도움말 접힘, hints forget. Playtest 명령 `hints once|all|off|forget`
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only hints,npc,basics
 

@@ -271,29 +271,18 @@ namespace Game.Core
         {
         }
 
-        // Goals added after progress was saved as a count (2026-11-03): a count from then is of the goals without them.
-        public static readonly IReadOnlyCollection<string> AddedAfterCounts = new[]
+        // The sheet's goals and their order while progress was saved as a count (until 2026-11-03). Kept here rather than
+        // worked out from today's sheet, so goals can move or be added there without changing what an old count means.
+        public static readonly IReadOnlyList<string> CountOrder = new[]
         {
-            "life_mining", "merchant", "passive", "anvil", "assembler", "power_pole", "keg", "coop", "crab_pot", "friend", "rift_altar", "rift",
-            "free_power", "arc_furnace", "skill", "rank3", "serpent", "antlion", "level3", "class", "second_class", "mad_general",
-            // A full band of armor before the first boss (2026-11-25, Docs/Difficulty.md).
-            "copper_armor_set",
-            // The things to find (묶음 4c).
-            "camp", "shrine", "chest", "wanderer", "waystone", "minecart", "hidden", "elite", "vault",
+            "stone", "workbench", "torch", "floor", "copper", "copper_gear", "plant", "hoe", "fishing", "furnace", "boss", "bed", "level5",
+            "iron_bar", "iron_gear", "drill", "sprinkler", "generator", "biome", "deep", "mithril_ore", "queen", "mithril_gear", "level15",
+            "mithril_pickaxe", "obsidian_ore", "titan", "obsidian_gear", "obsidian_pickaxe", "void_ore", "void_lord", "void_gear",
         };
 
-        // Goals moved after the first boss (2026-11-11, the research report's candidate 4: the first half hour is
-        // digging, making and the first boss); a count from before 2026-11-03 had these three right after copper_gear.
-        static readonly string[] MovedAfterBoss = { "plant", "hoe", "fishing" };
-
-        // The goals a count saved before AddedAfterCounts stood for, in the order the sheet had then.
-        public static IEnumerable<string> FromCount(GuideData data, int done)
-        {
-            var then = data.Goals.Where(g => !AddedAfterCounts.Contains(g.Id) && !MovedAfterBoss.Contains(g.Id)).Select(g => g.Id).ToList();
-            int at = then.IndexOf("copper_gear") + 1;
-            then.InsertRange(at > 0 ? at : then.Count, MovedAfterBoss.Where(id => data.Goals.Any(g => g.Id == id)));
-            return then.Take(Math.Max(0, done));
-        }
+        // The goals an old count stood for.
+        public static IEnumerable<string> FromCount(GuideData data, int done) =>
+            CountOrder.Where(id => data.Goals.Any(g => g.Id == id)).Take(Math.Max(0, done));
 
         public IReadOnlyCollection<string> Passed => _passed;
 

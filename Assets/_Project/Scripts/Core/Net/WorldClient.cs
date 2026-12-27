@@ -976,7 +976,8 @@ namespace Game.Core
             GatePassed >= 0 && GatePassed < LevelGates.All.Count ? LevelGates.All[GatePassed].Boss : "", SealedExperience,
             _autoSkills.Select(s => s.Id), _skillSets.Select(set => set == null
                 ? ((IReadOnlyList<string>)Array.Empty<string>(), (IReadOnlyList<string>)Array.Empty<string>())
-                : ((IReadOnlyList<string>)set.Slots.Select(s => s.Id).ToList(), (IReadOnlyList<string>)set.Auto.Select(s => s.Id).ToList())).ToList(), EndingsSeen);
+                : ((IReadOnlyList<string>)set.Slots.Select(s => s.Id).ToList(), (IReadOnlyList<string>)set.Auto.Select(s => s.Id).ToList())).ToList(), EndingsSeen,
+            Clues.Select(pair => (pair.Key, pair.Value)).ToList(), Asked);
 
         // When this character was last played as of its last save: the save's, until SaveCharacter is given a clock.
         public long LastPlayedAt => _lastPlayedAt;
@@ -1148,6 +1149,25 @@ namespace Game.Core
         public HashSet<string> SideTaken { get; } = new HashSet<string>();
         // Goes up whenever the host tells the player's place in the story, for the screen to notice.
         public int JourneyVersion { get; private set; }
+        // What this player has found out of how each boss with hints is woken (CluesMessage), by boss.
+        public SortedDictionary<string, BossClue> Clues { get; } = new SortedDictionary<string, BossClue>(StringComparer.Ordinal);
+        // What this player has asked the people of the story (AskedMessage), by the question's id.
+        public SortedSet<string> Asked { get; } = new SortedSet<string>(StringComparer.Ordinal);
+        // How far this player has come, for what is said to them (StoryPast).
+        public StoryPast Past => new StoryPast(Story, JourneyStep, JourneyTaken, SideSteps, SideTaken, StoryChoices, Records);
+        // The questions to show on talking with who, hearing being the step they are giving just now (StoryData.AsksOf).
+        public List<StoryAsk> AsksOf(CharacterDefinition who, StoryStep hearing = null) => Story?.AsksOf(who, Past, Asked, hearing) ?? new List<StoryAsk>();
+        bool _cluesTold;
+        // What the player last said to themselves on being stuck (boss_hints.csv think), and how many times they have, for
+        // the screen to notice. Nobody else is told.
+        public string Thought { get; private set; } = "";
+        public int ThoughtVersion { get; private set; }
+        public BossClue ClueOf(string boss) => Clues.TryGetValue(boss, out var clue) ? clue : null;
+        // The hints of the boss, or null with none in the sheet.
+        public BossHints HintsOf(string boss) => Story?.Hints.FirstOrDefault(h => h.Boss == boss);
+        // Whether the person has something new to tell of a boss (StoryData.HintFrom), and what they told last.
+        public BossHint HintFrom(CharacterDefinition who) => who == null ? null : Story?.HintFrom(who, Clues);
+        public BossHint HeardFrom(CharacterDefinition who) => who == null ? null : Story?.HeardFrom(who, Clues);
 
         public StoryStep CurrentStep => Story?.Step(JourneyStep) is StoryStep step && step.Chain.Length == 0 ? step : null;
         // The steps this player has now, main then side, and whether each is taken (StoryData.Current).
@@ -1164,10 +1184,13 @@ namespace Game.Core
         public (CharacterDefinition Character, Vec2 At)? CharacterNear() => World.CharacterNear(Places, Position, Clock, dayMinutes: DayMinutes, choices: StoryChoices);
         public PlaceSite WaypointNear() => World.WaypointNear(Places, Position);
         public PlaceSite PlaceHere() => Places.FirstOrDefault(p => p.Contains(Position));
+        public byte[] TellAllCommand(bool all) => new InventoryCommandMessage(InventoryCommand.TellAll, 0, index: all ? 1 : 0).Encode();
         public byte[] TalkStoryCommand() => new InventoryCommandMessage(InventoryCommand.TalkStory, 0).Encode();
 
         // Answers what the person of the story asked (World.ChooseInStory, 2026-11-10).
         public byte[] ChooseStoryCommand(int choice) => new InventoryCommandMessage(InventoryCommand.ChooseStory, 0, index: choice).Encode();
+        // Asks the person of the story in reach (World.AskInStory).
+        public byte[] AskStoryCommand(StoryAsk ask) => new InventoryCommandMessage(InventoryCommand.AskStory, 0, index: ask.Index).Encode();
         // Answers how it ends again at a rift altar (World.ChooseEndingAgain, EB7).
         public byte[] ChooseEndingCommand(int choice) => new InventoryCommandMessage(InventoryCommand.ChooseEnding, 0, index: choice).Encode();
         public byte[] TeleportCommand(PlaceDefinition place) => new InventoryCommandMessage(InventoryCommand.Teleport, 0, index: place.Index).Encode();
@@ -1540,6 +1563,24 @@ namespace Game.Core
                             if (taken) SideTaken.Add(chain);
                         }
                         JourneyVersion++;
+                        break;
+                    case MessageType.Asked:
+                        Asked.Clear();
+                        Asked.UnionWith(AskedMessage.Decode(data).Asked);
+                        break;
+                    case MessageType.Clues:
+                        // The first tells what is already so (a save come back to); after it, a new stage is news.
+                        var before = new Dictionary<string, BossClue>(Clues);
+                        Clues.Clear();
+                        foreach (var (boss, clue) in CluesMessage.Decode(data).Clues)
+                        {
+                            Clues[boss] = clue;
+                            string thought = _cluesTold ? HintsOf(boss)?.ThoughtOn(before.TryGetValue(boss, out var had) ? had : null, clue) ?? "" : "";
+                            if (thought.Length == 0) continue;
+                            Thought = thought;
+                            ThoughtVersion++;
+                        }
+                        _cluesTold = true;
                         break;
                     case MessageType.Pois:
                         ApplyPois(PoisMessage.Decode(data));

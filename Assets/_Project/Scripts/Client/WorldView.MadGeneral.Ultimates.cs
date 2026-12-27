@@ -234,7 +234,6 @@ namespace Game.Client
             public GeneralField(WorldView view) : base(view, GeneralId, CavalryId) { }
 
             public override Color Edge => new Color(0.72f, 0.86f, 0.84f);
-            public override int Song => 1;
             public override bool Last(BossBeat beat) => beat.Id == "rank4";
             public override bool Own(BossBeat beat) => HasLoose(GhostBeat(beat).Kind);
 
@@ -359,7 +358,6 @@ namespace Game.Client
             public GeneralCamp(WorldView view) : base(view, GeneralId, VolleyId) { }
 
             public override Color Edge => new Color(1f, 0.6f, 0.3f);
-            public override int Song => 2;
             public override bool Last(BossBeat beat) => beat.Id == "aimc";
             public override bool Own(BossBeat beat) => beat.Id.StartsWith("aim", System.StringComparison.Ordinal);
 

@@ -109,7 +109,7 @@ namespace Game.Core
             {
                 case SkillKind.Nova:
                     parts.Add($"피해 {Hit($"{damage}%")}");
-                    parts.Add($"둘레 {Number(radius)}칸");
+                    parts.Add($"주변 {Number(radius)}칸");
                     break;
                 case SkillKind.Projectile:
                     parts.Add(count > 1 ? $"피해 {Hit($"{damage}%")} × {count}발" : $"피해 {Hit($"{damage}%")}");
@@ -125,7 +125,7 @@ namespace Game.Core
                         effects.Add($"때린 적에게 화상 {World.ShieldStacks}층");
                     }
                     parts.Add($"{duration}초 동안 {string.Join(", ", effects)}");
-                    if (skill.Damage > 0) parts.Add($"둘레 {Number(radius)}칸 적에게 초마다 피해 {HitOf(damage)}");
+                    if (skill.Damage > 0) parts.Add($"주변 {Number(radius)}칸 적에게 초마다 피해 {HitOf(damage)}");
                     break;
                 case SkillKind.Summon:
                     parts.Add($"{count}마리 · {duration}초");
@@ -146,13 +146,13 @@ namespace Game.Core
                     int burst = (int)Math.Round(damage * World.PillarBurst);
                     parts.Add($"{Number(World.PillarDelay)}초 뒤 피해 {HitOf(burst)}");
                     parts.Add($"이어서 {duration}초 동안 0.5초마다 (합 {HitOf(damage)})");
-                    parts.Add($"둘레 {Number(radius)}칸");
+                    parts.Add($"주변 {Number(radius)}칸");
                     parts.Add($"사거리 {Number(skill.Range)}칸");
                     break;
                 case SkillKind.Zone:
                     parts.Add($"피해 합 {Hit($"{damage}%")}");
                     parts.Add($"{duration}초 동안 0.5초마다");
-                    parts.Add(skill.Area > 0 ? $"반지름 {Number(skill.Area)}칸 안 아무 데나 둘레 {Number(radius)}칸" : $"둘레 {Number(radius)}칸");
+                    parts.Add(skill.Area > 0 ? $"반지름 {Number(skill.Area)}칸 안 아무 데나 주변 {Number(radius)}칸" : $"주변 {Number(radius)}칸");
                     parts.Add($"사거리 {Number(skill.Range)}칸");
                     break;
                 case SkillKind.Heal:

@@ -46,6 +46,8 @@ cp "$root/DevTools/Local/setup.sh" "$root/DevTools/Local/setup.ps1" "$root/DevTo
 mkdir -p DevTools/ArtImport/LocalAi/figures
 cp "$root/DevTools/ArtImport/LocalAi/figures.py" DevTools/ArtImport/LocalAi/
 cp "$root/DevTools/ArtImport/LocalAi/figures/edits.json" "$root/DevTools/ArtImport/LocalAi/figures/figures.json" DevTools/ArtImport/LocalAi/figures/
+# On art/local-figures the figures already drawn are there, as LFS pointers nothing can open. The checks draw their own.
+rm -rf DevTools/ArtImport/LocalAi/figures/made
 cp "$root/.gitignore" .
 cp "$root/LOCAL_TASKS.md" .
 git config user.name test
@@ -261,7 +263,8 @@ PY
     case_run "$name: a pose cannot be drawn without the chosen picture" 1 "$@" edits archer_hawk_dive
     expect "$work/out.txt" "고른 그림이 없다"
     mkdir -p "$made/archer_hawk"
-    cp "$(ls "$made"/necro_skull/necro_skull_*.png | head -1)" "$made/archer_hawk/archer_hawk_1102.png"
+    local skulls=("$made"/necro_skull/necro_skull_*.png)
+    cp "${skulls[0]}" "$made/archer_hawk/archer_hawk_1102.png"
     case_run "$name: a pose is drawn over the chosen picture" 0 "$@" edits archer_hawk_dive
     expect "$work/out.txt" "archer_hawk_dive 내리꽂는 매: 후보 6장"
     git -C "$work/remote.git" ls-tree -r --name-only art/local-figures -- "$made" > "$work/tree.txt"

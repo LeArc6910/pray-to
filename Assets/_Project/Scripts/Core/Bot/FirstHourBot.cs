@@ -202,6 +202,9 @@ namespace Game.Core
                     case "classes":
                         PickClass();
                         return;
+                    case "skills":
+                        if (LearnSkill()) return;
+                        break;
                     case "level":
                         Hunt();
                         return;
@@ -244,6 +247,15 @@ namespace Game.Core
             var chosen = ClassRules.Choose(_classes, new[] { ClassId }, 1);
             if (chosen.Count == 0 || !_world.ChangeClasses(_player.Id, chosen, null)) Skip(Current, "클래스를 고를 수 없음");
             Memory.Mark("class");
+        }
+
+        // Spends a point on the first skill of its classes not yet learned, else on raising one. False with no point.
+        bool LearnSkill()
+        {
+            Doing = "스킬 배우기";
+            var open = ClassRules.AllSkillsFor(_player.Classes).Where(s => SkillRules.CanRaise(_player, s)).ToList();
+            var skill = open.FirstOrDefault(s => !_player.Knows(s)) ?? open.FirstOrDefault();
+            return skill != null && _world.LearnSkill(_player.Id, skill);
         }
 
         // Works at having the thing: dug, made, caught, sold for, or a boss's drop. False when the bot cannot.
@@ -771,7 +783,7 @@ namespace Game.Core
             var standing = _world.Bosses.FirstOrDefault(b => b.Definition == boss);
             if (standing == null || standing.IsDead)
             {
-                Doing = "보스가 떨어뜨린 것 줍기";
+                Doing = "보스가 드롭한 것 줍기";
                 Go(BotTarget.LootOf(boss.MaterialId));
                 return;
             }

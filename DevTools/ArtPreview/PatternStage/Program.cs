@@ -85,7 +85,17 @@ namespace Game.Client
                 SamuraiFrames.Dump(dump);
                 return 0;
             }
-            if (options.TryGetValue("--frames", out string frames) && boss.Id == WorldView.SamuraiId) SamuraiFrames.Put(frames);
+            if (options.TryGetValue("--frames", out string frames))
+            {
+                if (boss.Id == WorldView.SamuraiId) SamuraiFrames.Put(frames);
+                else if (LiveFrames.Draws(boss.Id)) stage.Live = LiveFrames.Put(frames);
+                else Console.WriteLine($"--frames: {boss.Id}의 장을 끼우는 코드가 없다");
+            }
+            if (dump != null)
+            {
+                if (!LiveFrames.Draws(boss.Id) || !options.ContainsKey("--clip")) Console.WriteLine($"--dump: {boss.Id}는 --clip과 함께 쓴다(LiveFrames.cs)");
+                else stage.Live = LiveFrames.Dump(dump);
+            }
             // One motion at a time, the player stood on one side (Clip.cs).
             if (options.TryGetValue("--clip", out string clips))
             {

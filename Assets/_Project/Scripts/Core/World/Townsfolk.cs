@@ -10,7 +10,7 @@ namespace Game.Core
     // (their routes) and the clock (where on them they are).
     public sealed class TownsfolkKind
     {
-        public TownsfolkKind(string id, string name, string place, string look, string color, int count, string walk)
+        public TownsfolkKind(string id, string name, string place, string look, string color, int count, string walk, IReadOnlyList<(string Text, StoryWhen When)> says = null)
         {
             Id = id;
             Name = name;
@@ -19,6 +19,7 @@ namespace Game.Core
             Color = color;
             Count = count;
             Walk = walk;
+            Says = says ?? Array.Empty<(string, StoryWhen)>();
         }
 
         public string Id { get; }
@@ -31,6 +32,9 @@ namespace Game.Core
         // wander: from street to street; run: the same, quicker (children); gate: stands at a way in; stall: stands by a
         // market stall; court: walks the royal court.
         public string Walk { get; }
+        // What one of them says to themselves now and then, over the head (townsfolk.csv says, TownPerson.SaysAt); each maybe
+        // only on a condition (StoryWhen). None for a kind who says nothing.
+        public IReadOnlyList<(string Text, StoryWhen When)> Says { get; }
     }
 
     public static class TownsfolkSheet
@@ -38,23 +42,37 @@ namespace Game.Core
         public const string File = "townsfolk.csv";
         public static readonly string[] Walks = { "wander", "run", "gate", "stall", "court" };
 
-        public static IReadOnlyList<TownsfolkKind> Parse(string csv, List<string> errors = null)
+        // How long what they say may be (says), to stand over a head in two short lines.
+        public const int MaxSaid = 34;
+
+        // With the story given, the conditions on what they say are looked at against it too.
+        public static IReadOnlyList<TownsfolkKind> Parse(string csv, List<string> errors = null, StoryData story = null, BossData bosses = null)
         {
             var kinds = new List<TownsfolkKind>();
             if (string.IsNullOrWhiteSpace(csv)) return kinds;
-            var lines = csv.Replace("\r", "").Split('\n').Where(l => l.Trim().Length > 0).ToList();
-            var head = lines[0].Split(',');
-            int Col(string name) => Array.IndexOf(head, name);
-            foreach (var (line, n) in lines.Skip(1).Select((l, i) => (l, i + 2)))
+            foreach (var row in CsvTable.Read(csv).Rows)
             {
-                var c = line.Split(',');
-                string At(string name) => Col(name) >= 0 && Col(name) < c.Length ? c[Col(name)].Trim() : "";
-                if (!int.TryParse(At("count"), out int count) || count < 0 || count > 30 || !Walks.Contains(At("walk")))
+                if (!int.TryParse(row["count"], out int count) || count < 0 || count > 30 || !Walks.Contains(row["walk"]))
                 {
-                    errors?.Add($"{File} {n}줄: count는 0~30, walk는 {string.Join("·", Walks)}");
+                    errors?.Add($"{File} {row.Line}줄: count는 0~30, walk는 {string.Join("·", Walks)}");
                     continue;
                 }
-                kinds.Add(new TownsfolkKind(At("id"), At("name"), At("place"), At("look"), At("color"), count, At("walk")));
+                var says = new List<(string Text, StoryWhen When)>();
+                foreach (string written in row["says"].Split('|').Select(l => l.Trim()).Where(l => l.Length > 0))
+                {
+                    try
+                    {
+                        var said = StorySheet.When(written);
+                        if (said.Text.Length > MaxSaid) throw new FormatException($"says '{said.Text}'는 {MaxSaid}자까지 적습니다.");
+                        if (story != null && StorySheet.Wrong(said.When, story.Steps, bosses) is string wrong) throw new FormatException(wrong);
+                        says.Add(said);
+                    }
+                    catch (FormatException e)
+                    {
+                        errors?.Add($"{File} {row.Line}줄: {e.Message}");
+                    }
+                }
+                kinds.Add(new TownsfolkKind(row["id"], row["name"], row["place"], row["look"], row["color"], count, row["walk"], says));
             }
             return kinds;
         }
@@ -77,6 +95,20 @@ namespace Game.Core
         public TownsfolkKind Kind { get; }
         public int Index { get; }
         public IReadOnlyList<Vec2> Route { get; }
+
+        // What they say to themselves (townsfolk.csv says): a line now and then, each at their own times, SaySeconds of
+        // every SayEvery. By the clock, so that players side by side who have come as far read the same.
+        public const float SaySeconds = 5, SayEvery = 22;
+
+        // What stands over their head at the clock, or "".
+        public string SaysAt(long clock, StoryPast past)
+        {
+            if (Kind.Says.Count == 0) return "";
+            double t = Math.Max(0, clock) / (double)World.TicksPerSecond + Index * 7.3;
+            if (t % SayEvery >= SaySeconds) return "";
+            var says = Kind.Says.Where(s => s.When == null || s.When.Holds(past)).ToList();
+            return says.Count == 0 ? "" : says[(int)(((long)(t / SayEvery) + Index) % says.Count)].Text;
+        }
 
         // Where they are at the clock: standing ones at their spot, the rest along their route, a pause at each
         // corner, each at their own point of it. At night they keep to their first spot.

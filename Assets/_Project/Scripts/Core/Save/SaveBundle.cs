@@ -63,13 +63,13 @@ namespace Game.Core
                     string key = r.ReadString();
                     if (Encoding.UTF8.GetByteCount(key) > MaxKeyBytes || !SaveKeys.TryParse(key, out var kind, out _))
                         throw new InvalidDataException("저장 파일에 모르는 것이 들어 있습니다.");
-                    if (!seen.Add(key)) throw new InvalidDataException("저장 파일에 같은 저장본이 두 번 들어 있습니다.");
+                    if (!seen.Add(key)) throw new InvalidDataException("저장 파일에 같은 저장 데이터가 두 번 들어 있습니다.");
                     int length = r.ReadInt32();
                     if (length <= 0 || length > stream.Length - stream.Position) throw new InvalidDataException("저장 파일이 중간에 끊겼습니다.");
                     byte[] data = r.ReadBytes(length);
                     string magic = SaveKeys.MagicOf(kind);
                     if (data.Length < magic.Length || Encoding.ASCII.GetString(data, 0, magic.Length) != magic)
-                        throw new InvalidDataException($"저장 파일 속 {Describe(key)} 저장본이 깨졌습니다.");
+                        throw new InvalidDataException($"저장 파일 속 {Describe(key)} 저장 데이터가 깨졌습니다.");
                     saves.Add((key, data));
                 }
                 if (stream.Position != stream.Length) throw new InvalidDataException("저장 파일이 깨졌습니다.");

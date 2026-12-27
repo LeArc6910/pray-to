@@ -195,7 +195,6 @@ namespace Game.Client
 
             public TitanCanyon(WorldView view) : base(view, "rift") { }
 
-            public override int Song => 1;
             public override Color Edge => new Color(1, 0.62f, 0.3f);
             public override bool Last(BossBeat beat) => beat.Id == "heat_last";
             public override bool Own(BossBeat beat) => TitanBeat(beat, "heat");
@@ -292,7 +291,6 @@ namespace Game.Client
 
             public TitanCrater(WorldView view) : base(view, "fire_rain") { }
 
-            public override int Song => 2;
             public override Color Edge => new Color(1, 0.32f, 0.2f);
             public override bool Last(BossBeat beat) => beat.Id == "flood_last";
             public override bool Own(BossBeat beat) => TitanBeat(beat, "flood");

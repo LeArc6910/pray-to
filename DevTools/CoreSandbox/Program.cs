@@ -513,8 +513,11 @@ namespace CoreSandbox
             string guideFolder = FindFolder(Path.Combine("Assets", "_Project", "Data", "Guide"));
             string storyFolder = FindFolder(Path.Combine("Assets", "_Project", "Data", "Story"));
             string Story(string file) => File.ReadAllText(Path.Combine(storyFolder, file));
+            string bossFolder = FindFolder(Path.Combine("Assets", "_Project", "Data", "Bosses"));
+            string Boss(string file) => File.ReadAllText(Path.Combine(bossFolder, file));
             var guide = GuideSheet.Parse(File.ReadAllText(Path.Combine(guideFolder, GuideSheet.File)), loot);
-            var story = StorySheet.Parse(Story(StorySheet.PlacesFile), Story(StorySheet.CharactersFile), Story(StorySheet.StoryFile), loot, bosses);
+            var story = StorySheet.Parse(Story(StorySheet.PlacesFile), Story(StorySheet.CharactersFile), Story(StorySheet.StoryFile), loot, bosses,
+                Boss(BossHintSheet.File), Boss(BossHintSheet.RulesFile));
             foreach (string error in guide.Errors.Concat(story.Errors)) Console.Error.WriteLine(error);
             if (!guide.Success || !story.Success) Environment.Exit(1);
             return new BotSheets

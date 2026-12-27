@@ -60,7 +60,7 @@
 
 ## 6. 필살기
 
-규칙은 `Docs/BossUltimate.md`대로다. 이름 글자와 곡이 따로 있다.
+규칙은 `Docs/BossUltimate.md`대로다. 이름 글자가 따로 있고, 곡은 전투 곡이 그대로 이어진다.
 
 2026-12-26에 둘 다 다시 만들었다. 사람의 말: "히드라 필살기 2개가 너무 피하기 단순한 것 같아. 개성도 좀 더 부여하고 파훼법도 좀 더 어렵게 해서 다시 만들어줘". 앞의 판은 걸어가는 고요한 자리를 따라가고, 입을 다문 머리 앞에 서는 것이었다. 이제 히드라의 것(베면 둘로 나는 머리, 목, 검은 물)이 그대로 장치다. 둘 다 12초쯤이다.
 
@@ -124,7 +124,7 @@
 ## 9. 그림·소리
 
 - 뼈대 하나를 여덟 방향으로 돌려 그린다(`BoneCanvas`, 용과 같이 쓰는 틀). 몸 `BlackHydraArt.cs`, 뼈대 `BlackHydraArt.Rig.cs`, 동작 `BlackHydraArt.Motion.cs`
-- 머리 셋은 쉴 때도 저마다 다르게 움직인다. 곡은 전투 하나와 필살기 둘(`MusicArt.BlackHydra.cs`), 소리는 `BlackHydraSound.cs`
+- 머리 셋은 쉴 때도 저마다 다르게 움직인다. 곡은 전투 하나(`MusicArt.BlackHydra.cs`), 소리는 `BlackHydraSound.cs`
 - 보기: `dotnet run --project DevTools/ArtPreview -- --only black_hydra [종류]`(`Docs/Commands.md`)
 
 ## 10. 사람이 봐야 할 것

@@ -30,11 +30,6 @@ namespace Game.Client
         public static void PlayCreatureAt(string monster, Voice voice, Vector3 at, Vector3 listener, float volume = 0.6f) { }
     }
 
-    static class Music
-    {
-        public static float Lowered { get; set; } = 1;
-    }
-
     static class Ui
     {
         public static float Width => Screen.width;
@@ -44,6 +39,11 @@ namespace Game.Client
         public static Vector2 FromScreen(Vector2 pixels) => pixels;
         public static GUIStyle Text(GUIStyle style, int size, bool bold = false) => style;
         public static string Wrap(string text, GUIStyle style, float width) => text;
+        public static bool Short => false;
+        public static System.Collections.Generic.IReadOnlyList<Rect> WorldShown => System.Array.Empty<Rect>();
+        public static System.Collections.Generic.IReadOnlyList<Rect> Presses => System.Array.Empty<Rect>();
+        public static Rect OffButtons(Rect wanted, System.Collections.Generic.IReadOnlyList<Rect> buttons,
+            System.Collections.Generic.IReadOnlyList<Rect> rest, float bottom, float held = -1) => wanted;
     }
 
     static class Controls
@@ -67,6 +67,7 @@ namespace Game.Client
     static class Hints
     {
         public static bool FirstTime(string id) => false;
+        public static string Tail(string id, string text) => "";
     }
 
     static class DevInfo

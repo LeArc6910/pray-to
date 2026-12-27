@@ -43,6 +43,10 @@ namespace Game.Client
         public TextAsset bossBeats;
         // The bosses with a table of awakenings of their own (boss_awaken.csv, Docs/Bosses.md 각성 단계).
         public TextAsset bossAwaken;
+        // How a boss's waking is found out from the people who know (boss_hints.csv) and when they say more
+        // (hint_rules.csv), Docs/BossEncounters.md 4절.
+        public TextAsset bossHints;
+        public TextAsset hintRules;
         // Each boss's arena and entrance (arenas.csv, 2026-11-17, Docs/Bosses.md 아레나 컨셉).
         public TextAsset arenas;
         public TextAsset classes;
@@ -65,6 +69,8 @@ namespace Game.Client
         public TextAsset places;
         public TextAsset characters;
         public TextAsset townsfolk;
+        // What may be asked of the people of the story once a talk is over (asks.csv, Docs/Story.md 더 물어보기).
+        public TextAsset asks;
         public TextAsset story;
         // The words on screen in each language (Docs/Strings.md, 2026-11-11).
         public TextAsset strings;
@@ -106,9 +112,10 @@ namespace Game.Client
         public DifficultyData LoadDifficulty() => DifficultySheet.Parse(Text(difficulty));
         public StoryData LoadStory(LootData loot, BossData bosses)
         {
-            var data = StorySheet.Parse(Text(places), Text(characters), Text(story), loot, bosses);
+            var data = StorySheet.Parse(Text(places), Text(characters), Text(story), loot, bosses, bossHints == null ? null : bossHints.text, hintRules == null ? null : hintRules.text,
+                asks == null ? null : asks.text);
             // The grown towns' people (Docs/Towns.md); a sheet set up before them has none.
-            if (townsfolk != null) data.WithTownsfolk(TownsfolkSheet.Parse(townsfolk.text));
+            if (townsfolk != null) data.WithTownsfolk(TownsfolkSheet.Parse(townsfolk.text, story: data, bosses: bosses));
             return data;
         }
 

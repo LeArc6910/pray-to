@@ -46,7 +46,6 @@ namespace Game.Client
             public ApostleCathedral(WorldView view) : base(view, ApostleId, "fallen_rain") { }
 
             public override Color Edge => new Color(0.55f, 0.5f, 0.8f);
-            public override int Song => 1;
             public override bool Last(BossBeat beat) => beat.Id == "fall2";
             protected override float Half => 11;
 
@@ -146,7 +145,6 @@ namespace Game.Client
 
             public override Color Edge => new Color(0.32f, 0.2f, 0.52f);
             public override float Dark => 0;
-            public override int Song => 2;
             public override bool Last(BossBeat beat) => beat.Id == "judge5b";
             protected override float Half => 11.4f;
 

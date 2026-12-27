@@ -251,6 +251,7 @@ namespace Game.Core
             UpdateForage();
             UpdateHarvest();
             UpdateStory();
+            UpdateClues();
             UpdateStones();
             UpdateWanderer();
             UpdateLoot();

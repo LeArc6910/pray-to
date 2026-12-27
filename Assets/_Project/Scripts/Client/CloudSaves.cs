@@ -24,7 +24,7 @@ namespace Game.Client
         public static async Task<string> Upload(string name, string password, bool create)
         {
             var device = SaveStore.List().Select(key => (key, SaveStore.Read(key))).Where(save => save.Item2 != null && save.Item2.Length > 0).ToList();
-            if (device.Count == 0) return "올릴 저장본이 없습니다.";
+            if (device.Count == 0) return "올릴 저장 데이터가 없습니다.";
             string failed = await SignIn(name, password, create);
             if (failed != null) return failed;
             try
@@ -39,7 +39,7 @@ namespace Game.Client
             }
             catch (System.IO.InvalidDataException e)
             {
-                return $"클라우드의 저장본을 읽지 못해 올리지 않았습니다: {e.Message}";
+                return $"클라우드의 저장 데이터를 읽지 못해 올리지 않았습니다: {e.Message}";
             }
             catch (Exception e)
             {
@@ -59,7 +59,7 @@ namespace Game.Client
             try
             {
                 var bundle = await LoadOrNull();
-                return bundle == null ? (null, "이 계정의 클라우드에는 아직 올린 저장본이 없습니다.") : (bundle, null);
+                return bundle == null ? (null, "이 계정의 클라우드에는 아직 올린 저장 데이터가 없습니다.") : (bundle, null);
             }
             catch (Exception e)
             {

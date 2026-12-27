@@ -4,7 +4,7 @@ common.on,켜짐,On
 common.off,꺼짐,Off
 menu.daylength,하루 길이: {0}분,Day length: {0} min
 menu.language,언어,Language
-menu.saves,저장본,Saves
+menu.saves,저장 데이터,Saves
 menu.feedback,의견 보내기,Send feedback
 menu.darkness,어둠과 빛,Darkness and light
 menu.sound,효과음,Sound
@@ -23,7 +23,7 @@ menu.rumors_off,화살표,Arrows
 menu.rest,쉴 때 회복,Healing at rest
 menu.rest_quick,빠름(예전),Quick (old)
 menu.rest_slow,느림,Slow
-menu.rumors_note,소문: 갈 곳을 방향과 생물군계로만 알려 주고 지도에는 옅은 원을 그린다. 느림: 쉬면 8초 뒤 초당 1.5% 찬다(예전은 6초 뒤 3%). 야영지·제단·물약으로 회복한다,Rumours: the way is told only as a direction and a biome and the map draws a faint circle. Slow: resting heals 1.5% a second after 8 seconds (before: 3% after 6). Camps and shrines and potions heal.
+menu.rumors_note,소문: 갈 곳을 방향과 바이옴으로만 알려 주고 지도에는 옅은 원을 그린다. 보스를 불러내는 법도 사람들에게 물어 알아낸다(화살표는 바로 알려 준다). 느림: 쉬면 8초 뒤 초당 1.5% 찬다(예전은 6초 뒤 3%). 야영지·제단·물약으로 회복한다,Rumours: the way is told only as a direction and a biome and the map draws a faint circle. How a boss is woken is found out by asking people too (arrows tell it outright). Slow: resting heals 1.5% a second after 8 seconds (before: 3% after 6). Camps and shrines and potions heal.
 menu.shake,화면 흔들림,Screen shake
 menu.ui_size,UI 크기,UI size
 menu.fx_mine,내 이펙트 투명도,My FX transparency
@@ -45,9 +45,9 @@ menu.solo,혼자 하기,Play solo
 menu.version,버전 {0},Version {0}
 menu.font,글꼴,Font
 menu.font_pixel,도트,Pixel
-menu.font_smooth,매끈,Smooth
+menu.font_smooth,부드러운 글꼴,Smooth
 menu.keys,키 바꾸기,Change keys
-menu.keys_note,키 바꾸기: 단추를 누른 뒤 쓸 키를 누른다. 다른 일에 쓰던 키면 서로 바뀐다. Esc는 그만두기,"Change keys: press a button, then the key to use. A key used for something else swaps. Esc cancels"
+menu.keys_note,키 바꾸기: 버튼을 누른 뒤 쓸 키를 누른다. 다른 일에 쓰던 키면 서로 바뀐다. Esc는 그만두기,"Change keys: press a button, then the key to use. A key used for something else swaps. Esc cancels"
 menu.press_key,키를 누르세요…,Press a key…
 menu.keys_reset,처음 키로,Default keys
 menu.keys_fixed,"이동 WASD·화살표, 공격 스페이스·마우스, 메뉴 Esc는 바꿀 수 없다.","Move (WASD, arrows), attack (Space, mouse) and menu (Esc) cannot be changed."
@@ -55,12 +55,12 @@ menu.online_note,온라인 협동: 방을 만들면 코드가 나온다. 친구�
 menu.host_lan,호스트 (포트 {0}),Host (port {0})
 menu.classes_of,{0}의 클래스: {1},{0}'s classes: {1}
 menu.classes_new,"클래스는 게임 안에서 고른다: [스킬] 화면(PC는 K·휴대폰은 [메뉴]의 [스킬])에서 처음에 하나, 레벨 {0}에 둘째. 고르기 전에는 기본 공격만 쓴다.","Classes are picked in the game, on the [Skills] screen (K on PC, [Skills] in the [Menu] on a phone): one at the start, a second at level {0}. Until then only the basic attack."
-menu.export_first,저장본은 이 브라우저(앱)에만 있습니다. 브라우저 데이터를 지우면 사라지니 [저장본]에서 [전부 내보내기]로 파일을 남겨 두세요.,Saves live only in this browser (app). Clearing browser data loses them: keep a file with [Export all] under [Saves].
-menu.export_again,마지막으로 내보낸 지 {0}일이 넘었습니다. [저장본]에서 [전부 내보내기]로 파일을 새로 남겨 두세요.,It has been over {0} days since the last export. Keep a fresh file with [Export all] under [Saves].
+menu.export_first,저장 데이터는 이 브라우저(앱)에만 있습니다. 브라우저 데이터를 지우면 사라지니 [저장 데이터]에서 [전부 내보내기]로 파일을 남겨 두세요.,Saves live only in this browser (app). Clearing browser data loses them: keep a file with [Export all] under [Saves].
+menu.export_again,마지막으로 내보낸 지 {0}일이 넘었습니다. [저장 데이터]에서 [전부 내보내기]로 파일을 새로 남겨 두세요.,It has been over {0} days since the last export. Keep a fresh file with [Export all] under [Saves].
 menu.start,게임 시작,Start game
 menu.together,함께 하기,Play together
 menu.settings,설정,Settings
-menu.quit,끝내기,Quit
+menu.quit,게임 종료,Quit
 menu.back,뒤로,Back
 menu.tagline,"동굴 아래, 무너진 왕국의 이야기","Beneath the caves, the tale of a fallen kingdom"
 menu.online,온라인,Online
@@ -87,7 +87,7 @@ load.pois,보물을 숨기는 중,Hiding the treasure
 load.rails,광차 선로를 놓는 중,Laying the rails
 load.join,막힌 길을 트는 중,Opening blocked ways
 load.props,동굴을 꾸미는 중,Dressing the caves
-load.cellars,굴과 지하실을 파는 중,Digging lairs and cellars
+load.cellars,던전과 지하실을 파는 중,Digging lairs and cellars
 load.water,얕은 물과 틈을 내는 중,Making shallows and vents
 load.pocket,던전 자리를 마련하는 중,Making room for dungeons
 load.done,들어가는 중,Going in
@@ -109,9 +109,9 @@ look.eyes,눈,Eyes
 look.hair,머리 모양,Hair
 look.hair_color,머리색,Hair colour
 look.name,이름,Name
-look.pants,아랫옷,Trousers
+look.pants,하의,Trousers
 look.gender,성별,Gender
-look.shirt,윗옷,Shirt
+look.shirt,상의,Shirt
 look.skin,피부,Skin
 # The look's choices on the new character page (HeroArt.*Names keep the Korean too, 2026-11-26).
 look.hair.0,짧은 머리,Short
@@ -173,7 +173,7 @@ title.ask_character,"「{0}」 캐릭터를 지운다. 가방과 레벨, 지도�
 title.ask_discard,만들던 캐릭터를 버린다,Throw away the character being made
 title.ask_world,「{0}」 월드를 지운다. 지은 것과 상자가 모두 사라지고 되돌릴 수 없다,"Delete the world 「{0}」? Everything built and every chest goes, and it cannot be undone"
 title.been,가 본 월드,Been here
-title.broken,읽을 수 없는 저장본,Save cannot be read
+title.broken,읽을 수 없는 저장 데이터,Save cannot be read
 title.characters,캐릭터 고르기,Pick a character
 title.classes_later,클래스는 게임 안 [스킬] 화면에서 고른다,"Classes are picked in the game, on the [Skills] screen"
 title.code_field,코드 칸,Code field
@@ -192,10 +192,10 @@ title.make,만들기,Make
 title.make_character,새 캐릭터 만들기,New character
 title.make_world,새 월드 만들기,New world
 title.minutes,{0}분,{0} min
-title.name_empty,이름을 적는다,Write a name
+title.name_empty,이름을 입력,Write a name
 title.name_field,이름 칸,Name field
-title.name_hint,이름을 적는다,Write a name
-title.name_taken,「{0}」 캐릭터가 이미 있다. 다른 이름을 적는다,There is already a character 「{0}」. Write another name
+title.name_hint,이름을 입력,Write a name
+title.name_taken,「{0}」 캐릭터가 이미 있다. 다른 이름을 입력,There is already a character 「{0}」. Write another name
 title.new_character,새 캐릭터,New character
 title.new_line,새 캐릭터 · 아직 들어가지 않았다,New character · not played yet
 title.new_short,새 캐릭터,new character
@@ -214,7 +214,7 @@ title.today,오늘,Today
 title.together_pick,함께 할 캐릭터를 고른다,Pick the character to play together
 title.world_field,월드 이름 칸,World name field
 title.world_line,{0}일째 · {1},Day {0} · {1}
-title.world_taken,「{0}」 월드가 이미 있다. 다른 이름을 적는다,There is already a world 「{0}」. Write another name
+title.world_taken,「{0}」 월드가 이미 있다. 다른 이름을 입력,There is already a world 「{0}」. Write another name
 title.worlds,월드 고르기,Pick a world
 title.yesterday,어제,Yesterday
 # The loading screen's tips (Client/Tips.cs), also in the journal's goals page under 도움말.
@@ -225,24 +225,24 @@ tip.rest,가만히 쉬면 천천히 낫는다. 야영지·제단·물약은 더 
 tip.fall,쓰러지면 잠시 뒤 집에서 일어난다. 던전 안에서는 입구에서,"When you fall you get up at home after a while; in a dungeon, at its entrance"
 tip.pickaxe,곡괭이로 벽과 광맥을 캔다. 퀵슬롯에 두면 바로 바꿔 든다,A pickaxe digs walls and ore. Keep it in a quick slot to switch at once
 tip.workbench,"작업대에서 도구와 장비를, 화로에서 주괴를 만든다","Tools and gear are made at a workbench, bars at a furnace"
-tip.rumors,일지의 [소문]은 갈 곳을 방향과 생물군계로 알려 준다,The journal's [Rumours] tell you where to go by direction and biome
-tip.pin,지도에서 곳을 골라 [여기로 길 안내]를 누르면 목표 목록이 따라간다,Pick a spot on the map and press [Guide me here] to have the goal list follow it
-tip.waystones,한 번 연 길잡이 돌 사이는 빠르게 오갈 수 있다,Waystones once opened can be travelled between quickly
+tip.rumors,일지의 [소문]은 갈 곳을 방향과 바이옴으로 알려 준다,The journal's [Rumours] tell you where to go by direction and biome
+tip.pin,지도에서 장소를 골라 [여기로 길 안내]를 누르면 목표 목록이 따라간다,Pick a spot on the map and press [Guide me here] to have the goal list follow it
+tip.waystones,한 번 연 웨이포인트 사이는 빠르게 오갈 수 있다,Waystones once opened can be travelled between quickly
 tip.rails,끊긴 광차 선로를 고치면 광차를 타고 멀리 간다,Mend a broken minecart line to ride it far
 tip.packs,무리는 함께 알아챈다. 하나씩 끌어내 싸우면 쉽다,Packs notice together. Pull them out one at a time
-tip.elites,금빛 테를 두른 몬스터는 정예다. 세지만 더 많이 떨군다,"Monsters with a gold ring are elites: stronger, and they drop more"
+tip.elites,금빛 테를 두른 몬스터는 정예다. 세지만 더 많이 드롭한다,"Monsters with a gold ring are elites: stronger, and they drop more"
 tip.skills,스킬 점수로 스킬을 배우고 단계를 올린다,Skill points learn skills and raise their ranks
 tip.passives,특성 점수는 [특성] 화면의 나무에 쓴다,Passive points go into the tree on the [Passives] screen
 tip.bestiary,잡은 몬스터는 일지의 [도감]에 남는다,Monsters you fell are kept in the journal's [Bestiary]
 tip.merchant,상인에게 쓰지 않는 것을 팔고 모자란 것을 산다,Sell merchants what you do not use and buy what you lack
 tip.anvil,모루에서 장비를 강화한다,Gear is upgraded at the anvil
 tip.chest,상자에 넣어 두면 가방이 가벼워진다,Chests keep things so the bag stays light
-tip.torch,횃불을 세우면 그 둘레가 밝아진다,A torch lights the ground round it
+tip.torch,횃불을 세우면 그 주변이 밝아진다,A torch lights the ground round it
 tip.fish,물가에서 낚시를 한다. 구운 물고기는 든든한 먹을거리다,Fish at the water's edge. Grilled fish is a good meal
 tip.seeds,씨앗은 흙에 심어 기른다,Seeds are planted in soil and grown
 tip.dungeon,던전 문 너머는 들어갈 때마다 새로 지어진다. 끝 상자를 노리자,Past a dungeon gate it is built anew each time. Aim for the last chest
 tip.together,함께 하기: 방을 만들면 코드가 나온다. 친구는 그 코드로 참가한다,Play together: hosting a room gives a code friends join with
-tip.export,저장본은 이 기기에만 있다. [저장본]의 [전부 내보내기]로 파일을 남겨 두자,Saves live only on this device. Keep a file with [Export all] under [Saves]
+tip.export,저장 데이터는 이 기기에만 있다. [저장 데이터]의 [전부 내보내기]로 파일을 남겨 두자,Saves live only on this device. Keep a file with [Export all] under [Saves]
 tip.seed,같은 시드를 적으면 같은 월드가 만들어진다,The same seed makes the same world
 tip.characters,캐릭터는 어느 월드에나 들어간다. 가방과 레벨은 캐릭터를 따라간다,A character can go into any world. Its bag and level go with it
 tip.worlds,지은 것과 상자는 월드에 남는다,What you build and your chests stay in the world
@@ -253,8 +253,8 @@ tip.daylength,하루 길이는 새 월드를 만들 때와 설정에서 바꾼�
 difficulty.easy,쉬움,Easy
 difficulty.normal,보통,Normal
 difficulty.hard,어려움,Hard
-difficulty.as_sheet,몬스터 체력·공격력 그대로,Monster health and damage as they are
-difficulty.effect,몬스터 체력 {0}배 · 공격력 {1}배,Monster health ×{0} · damage ×{1}
+difficulty.as_sheet,몬스터 생명력·공격력 그대로,Monster health and damage as they are
+difficulty.effect,몬스터 생명력 {0}배 · 공격력 {1}배,Monster health ×{0} · damage ×{1}
 title.difficulty,난이도,Difficulty
 title.difficulty_note,. 만든 뒤에는 바꿀 수 없다,. It cannot be changed once the world is made
 menu.difficulty,난이도: {0},Difficulty: {0}

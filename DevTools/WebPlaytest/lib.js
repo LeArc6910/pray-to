@@ -47,6 +47,15 @@ const Profiles = {
 async function open(browser, run, profile, url, context) {
   context = context || (await browser.newContext({ ...profile.context, acceptDownloads: true }));
   const page = await context.newPage();
+  // A recorded song plays in an audio element of the browser's own, never put in the page, and Unity tells no place in it
+  // (timeSamples stays 0 on the web): kept as they are played, for songPlace.
+  await page.addInitScript(() => {
+    const play = HTMLMediaElement.prototype.play, sounding = (window.soundingElements = new Set());
+    HTMLMediaElement.prototype.play = function () {
+      sounding.add(this);
+      return play.call(this);
+    };
+  });
   const game = { run, profile, context, page, logs: [], touch: !!profile.touch };
   page.on('console', m => {
     const text = m.text();
@@ -143,6 +152,11 @@ function helpers(game) {
     }
   };
   h.state = () => h.ask('report');
+  // Seconds into the recorded song of that length now playing (null: none is).
+  h.songPlace = length => page.evaluate(length => {
+    const on = [...window.soundingElements].filter(e => !e.paused && !e.ended && Math.abs(e.duration - length) < 0.1);
+    return on.length === 0 ? null : on[0].currentTime;
+  }, length);
   h.texts = () => h.ask('texts');
   h.inventory = () => h.ask('inventory');
   h.look = (dx, dy) => h.ask(`look ${dx} ${dy}`);

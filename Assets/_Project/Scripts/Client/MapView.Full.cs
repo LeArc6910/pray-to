@@ -643,7 +643,7 @@ namespace Game.Client
             var at = place != null && _client.Waypoints.Contains(place.Definition.Index) ? place.Definition : null;
             var atStone = stone != null && _client.StoneOpen(stone.Index) ? stone : null;
             bool by = !_client.Held && (at != null || atStone != null);
-            const string notBy = "열린 웨이포인트나 길잡이 돌 곁에서 갈 수 있다";
+            const string notBy = "열린 웨이포인트나 웨이포인트 곁에서 갈 수 있다";
 
             // The places of the story whose spot is known: a house, or the waypoint's crystal once it is open.
             foreach (var site in _client.Places)
@@ -692,7 +692,7 @@ namespace Game.Client
                     case PoiKind.Waystone:
                     {
                         bool open = _client.StoneOpen(poi.Index);
-                        var mark = new Mark { At = poi.Center, Kind = MarkKind.Waypoint, Icon = MapIcons.Stone, Color = open ? WaypointOpen : new Color(0.6f, 0.7f, 0.82f), Name = $"{BiomeMap.Name(poi.Biome)}의 {name}", Info = (open ? "길잡이 돌 열림" : "아직 만지지 않았다") + " · " + way(poi.Center) };
+                        var mark = new Mark { At = poi.Center, Kind = MarkKind.Waypoint, Icon = MapIcons.Stone, Color = open ? WaypointOpen : new Color(0.6f, 0.7f, 0.82f), Name = $"{BiomeMap.Name(poi.Biome)}의 {name}", Info = (open ? "웨이포인트 열림" : "아직 만지지 않았다") + " · " + way(poi.Center) };
                         if (open && poi != atStone)
                         {
                             if (by) mark.Travel = _client.TravelToStoneCommand(poi);

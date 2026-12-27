@@ -218,7 +218,7 @@ namespace Game.Client
             foreach (var character in _client.Story.Characters)
             {
                 var now = character.As(_client.StoryChoices);
-                string voice = now.Hidden ? now.LineFor(_client.Today, _client.StoryChoices) : "";
+                string voice = now.Hidden ? now.LineFor(_client.Today, _client.Past) : "";
                 if (voice.Length > 0) _lines.Add((now.Name, voice));
             }
             _lines.Add(("균열의 기억", "문 앞에서 한 대답이 남아 있다. 다른 대답을 떠올릴 수도 있다."));

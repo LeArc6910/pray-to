@@ -123,7 +123,7 @@ namespace Game.Core.Tests
             var dungeon = world.DungeonOf(gate);
             Assert.IsNotNull(dungeon, "made as soon as someone starts going in");
             Assert.AreEqual(Biome.Mushroom, world.Biomes.At(dungeon.Layout.Entrance), "the pocket's slot takes the dungeon's biome");
-            Assert.AreEqual("포자 굴", dungeon.Name, "its row of dungeons.csv (묶음 5b)");
+            Assert.AreEqual("포자 던전", dungeon.Name, "its row of dungeons.csv (묶음 5b)");
             Run(world, World.EnterSeconds - 0.2f);
             Assert.IsFalse(world.InPocket(player.Position), "still gathering");
             Run(world, 0.3f);

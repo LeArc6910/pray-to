@@ -37,6 +37,10 @@ namespace Game.Core
         MapData = 30,
         // What a boss's fight has done to its ground (BossFloor).
         BossFloor = 31,
+        // What the player has found out of how the bosses are woken (Player.Clues).
+        Clues = 32,
+        // What the player has asked the people of the story (Player.Asked).
+        Asked = 33,
     }
 
     // Every message is one byte of MessageType followed by little-endian fields, so host and clients read them the
@@ -49,7 +53,7 @@ namespace Game.Core
 
         // Host and client must run the same rules and sheets, so a different version is refused (Docs/CrossPlay.md 버전 정책:
         // every change to the rules, the sheets or a message goes up; PC, phone and web of the same version play together).
-        public const string Version = "0.186.0";
+        public const string Version = "0.189.0";
 
         // Why a joiner of another version is refused, and who has to update: the older side.
         public static string VersionRefusal(string theirs)
@@ -558,6 +562,41 @@ namespace Game.Core
             var sides = new List<(string, int, bool)>();
             for (int n = r.ReadByte(); n > 0; n--) sides.Add((r.ReadString(), r.ReadUInt16(), r.ReadBoolean()));
             return new JourneyMessage(step, taken, waypoints, choices, sides, r.ReadByte());
+        });
+    }
+
+    // What the player has found out of how the bosses with hints are woken (Player.Clues, boss_hints.csv). Sent when it
+    // changes and when they join.
+    public sealed class CluesMessage
+    {
+        public CluesMessage(IReadOnlyList<(string Boss, BossClue Clue)> clues) => Clues = clues;
+
+        public IReadOnlyList<(string Boss, BossClue Clue)> Clues { get; }
+
+        public byte[] Encode() => Protocol.Build(MessageType.Clues, w => BossClue.Write(w, Clues));
+
+        public static CluesMessage Decode(byte[] data) => Protocol.Read(data, MessageType.Clues, r => new CluesMessage(BossClue.Read(r)));
+    }
+
+    // What the player has asked the people of the story (Player.Asked, asks.csv), by id. Sent when it changes and when they
+    // join.
+    public sealed class AskedMessage
+    {
+        public AskedMessage(IReadOnlyList<string> asked) => Asked = asked;
+
+        public IReadOnlyList<string> Asked { get; }
+
+        public byte[] Encode() => Protocol.Build(MessageType.Asked, w =>
+        {
+            w.Write((ushort)Asked.Count);
+            foreach (string id in Asked) w.Write(id);
+        });
+
+        public static AskedMessage Decode(byte[] data) => Protocol.Read(data, MessageType.Asked, r =>
+        {
+            var asked = new List<string>();
+            for (int n = r.ReadUInt16(); n > 0; n--) asked.Add(r.ReadString());
+            return new AskedMessage(asked);
         });
     }
 

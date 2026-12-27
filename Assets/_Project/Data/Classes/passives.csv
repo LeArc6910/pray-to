@@ -6,10 +6,10 @@ str2,근력,-4,0,str1,Melee:Damage+8%,,,warrior|berserker|rogue|samurai|monk
 str4,강철 피부,-5,0,str2,MaxHealth+10%;Armor+10%,notable,,warrior|berserker|rogue|samurai|monk
 str5,베기 연습,-6,2,str4,Melee:Damage+8%,,,warrior|berserker|rogue|samurai|monk
 str6,빠른 손,-7,3,str5,Melee:AttackSpeed+6%,,,warrior|berserker|rogue|samurai|monk
-str7,광전사,-9,3,str6,Melee:Damage+15%;AttackSpeed+5%,notable,,warrior|berserker|rogue|samurai|monk
+str7,버서커,-9,3,str6,Melee:Damage+15%;AttackSpeed+5%,notable,,warrior|berserker|rogue|samurai|monk
 str15,칼날 춤,-10,4,str7,Melee:AttackSpeed+6%,,,warrior|berserker|rogue|samurai|monk
 str30,칼끝 세우기,-11,4,str15,Melee:Damage+6%;AttackSpeed+3%,,,warrior|berserker|rogue|samurai|monk
-str_k2,광전사의 피,-12,5,str30,Armor-30%,keystone,berserk_blood:50/30,warrior|berserker|rogue|samurai|monk
+str_k2,버서커의 피,-12,5,str30,Armor-30%,keystone,berserk_blood:50/30,warrior|berserker|rogue|samurai|monk
 str3,두꺼운 가죽,-7,0,str4,Armor+8%;Melee:Damage+4%,,,warrior|berserker|rogue|samurai|monk
 str11,무기 숙련,-8,0,str3,Melee:SkillRank+1,notable,,warrior|berserker|rogue|samurai|monk
 str16,짓누르기,-9,0,str11,Melee:Damage+10%,,,warrior|monk
@@ -142,7 +142,7 @@ dex17,화살 세례,5,8,dex11,Ranged:AttackSpeed+8%;Ranged:Damage+6%,notable,,ar
 dex31,날 선 화살촉,7,8,dex17,Damage+5%,,,archer
 dex32,힘껏 당기기,8,9,dex31,Ranged:Damage+8%,,,archer
 dex33,꿰뚫기,8,10,dex32,Damage+6%,,,archer
-dex_k1,유리 대포,9,11,dex33,Damage*20%;MaxHealth-25%,keystone,,archer
+dex_k1,배수진,9,11,dex33,Damage*20%;MaxHealth-25%,keystone,,archer
 dex34,빠른 장전,5,9,dex17,Ranged:AttackSpeed+5%,,,
 dex35,손놀림,6,10,dex34,Ranged:AttackSpeed+4%;Ranged:Damage+3%,,,
 dex36,연속 사격,7,11,dex35,Ranged:AttackSpeed+6%,,,

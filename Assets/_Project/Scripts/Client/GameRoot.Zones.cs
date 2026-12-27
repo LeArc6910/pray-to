@@ -35,7 +35,7 @@ namespace Game.Client
         int AreaKey(Vec2 at, Biome biome) => (int)biome * 10000 + ZoneHere(at) * 10 + (HuntingGroundAt(at) != null ? 1 : 0);
 
         (int Low, int High) RangeHere(Vec2 at) =>
-            _client.DungeonHere is DungeonInstance dungeon ? Zones.LevelRange(dungeon.Level) : Zones.LevelRange(_client.Biomes.At(at), ZoneHere(at));
+            _client.DungeonHere is DungeonInstance dungeon ? Zones.LevelRange(dungeon) : Zones.LevelRange(_client.Biomes.At(at), ZoneHere(at));
 
         // "얼음 동굴 · Lv 15~19", "사냥터 · 흙 동굴 · Lv 3~7", and a warning when the player is short of it.
         string AreaBanner(Vec2 at, Biome biome)

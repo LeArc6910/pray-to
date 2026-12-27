@@ -234,7 +234,7 @@ namespace Game.Core.Tests
             foreach (var message in host.TakeOutgoing()) client.Receive(message.Data);
 
             Assert.AreEqual(ClientStatus.Refused, client.Status);
-            StringAssert.Contains("저장본", client.RefusedReason);
+            StringAssert.Contains("저장 데이터", client.RefusedReason);
             Assert.IsEmpty(host.World.Players);
             Assert.IsNull(client.SaveCharacter(), "nothing to overwrite the save with");
         }

@@ -119,7 +119,7 @@ namespace Game.Client
             if (Open) return;
             // A waystone touched (3c, World.Travel.cs): its button opens the same list as a place's waypoint.
             var stone = _client.StoneNear();
-            if (stone != null && _client.StoneOpen(stone.Index) && WorldButton(camera, new Vector3(stone.Center.X, stone.Center.Y + 1.6f, 0), "길잡이 돌"))
+            if (stone != null && _client.StoneOpen(stone.Index) && WorldButton(camera, new Vector3(stone.Center.X, stone.Center.Y + 1.6f, 0), "웨이포인트"))
             {
                 _waypoints = true;
                 Sounds.Play(Sound.Click);
@@ -135,7 +135,7 @@ namespace Game.Client
             var near = _client.CharacterNear();
             if (near is var (character, at))
             {
-                bool turn = _client.StepGivenBy(character) != null;
+                bool turn = _client.StepGivenBy(character) != null || _client.HintFrom(character) != null;
                 string talk = TalkLabel(character.Name);
                 if (WorldButton(camera, new Vector3(at.X, at.Y + 1.35f, 0), (turn ? "! " + talk : talk) + KeyHint)) Talk(character);
                 return;
@@ -195,6 +195,17 @@ namespace Game.Client
         // of it once taken, or else a line of their own. Lines that wait on an earlier answer show only after it.
         void Talk(CharacterDefinition character)
         {
+            _person = character;
+            _hearing = null;
+            _skipTo = null;
+            _asks = NoAsks;
+            _askedNow.Clear();
+            Speak(character);
+            FindAsks();
+        }
+
+        void Speak(CharacterDefinition character)
+        {
             Sounds.Play(Sound.Click);
             _line = 0;
             _tellsHost = false;
@@ -203,14 +214,26 @@ namespace Game.Client
             _merchant = null;
             StartLine();
             LastRumor = null;
-            if (_client.StepGivenBy(character) is (StoryStep step, bool taken))
+            var given = _client.StepGivenBy(character);
+            // What they know of a boss that is asked for (boss_hints.csv) comes before a step only being said again; the
+            // host judges the same way (StoryStep.ComesFirst, World.TalkInStory).
+            if (_client.HintFrom(character) is BossHint hint
+                && !(given is (StoryStep now, bool had) && now.ComesFirst(had, now.Goal == StoryGoal.Have && Held(now) >= now.Count)))
+            {
+                _lines = hint.Lines.Select(l => (character.Name, l)).ToList();
+                _lines[_lines.Count - 1] = (character.Name, hint.Lines[hint.Lines.Count - 1] + "\n(일지에 적었다)");
+                _tellsHost = true;
+                return;
+            }
+            if (given is (StoryStep step, bool taken))
             {
                 if (step.IsEnding)
                 {
                     PlayEnding(step, false);
                     return;
                 }
-                var said = step.LinesFor(_client.StoryChoices);
+                _hearing = step;
+                var said = step.LinesFor(_client.Past);
                 if (step.Choices.Count > 0)
                 {
                     // A question: its words (just the last once heard), then the answers to pick from.
@@ -221,16 +244,24 @@ namespace Game.Client
                 {
                     _lines = said.Select(l => (l.Speaker.Name, l.Text)).ToList();
                     _tellsHost = true;
+                    // Skipped, the talk still says what to do (Docs/StoryReview.md 2.3절).
+                    if (step.Goal != StoryGoal.None) _skipTo = Doing(step);
                 }
                 else if (step.Goal == StoryGoal.Have && Held(step) >= step.Count)
                 {
-                    _lines = new List<(string, string)> { (character.Name, "가져왔군. 고맙다.") };
+                    _lines = new List<(string, string)> { (character.Name, character.Thanks.Length > 0 ? character.Thanks : "가져왔군. 고맙다.") };
                     _tellsHost = true;
                 }
                 else _lines = new List<(string, string)> { (character.Name, said[said.Count - 1].Text), ("", Doing(step)) };
                 return;
             }
-            _lines = new List<(string, string)> { (character.Name, character.LineFor(_client.Today, _client.StoryChoices)) };
+            // Asked again before the boss is woken: what they told last, over again.
+            if (_client.HeardFrom(character) is BossHint heard)
+            {
+                _lines = heard.Lines.Select(l => (character.Name, l)).ToList();
+                return;
+            }
+            _lines = new List<(string, string)> { (character.Name, character.LineFor(_client.Today, _client.Past)) };
             // Then a rumour of something to find not yet known (묶음 4c, characters.csv rumor): a faint ring on the map.
             var map = _map();
             if (map == null) return;
@@ -244,6 +275,113 @@ namespace Game.Client
             map.Hear(target, today);
             LastRumor = line;
             _lines.Add((character.Name, line + "\n(소문: 지도에 옅은 원으로 적었다)"));
+        }
+
+        // ---- Asking more, and skipping (Docs/StoryReview.md 2.2·2.3절, 2026-12-26) ----
+
+        static readonly List<StoryAsk> NoAsks = new List<StoryAsk>();
+
+        // Who the talk is with and the step they are giving, for what may be asked of them (asks.csv).
+        CharacterDefinition _person;
+        StoryStep _hearing;
+        List<StoryAsk> _asks = NoAsks;
+        // Asked in this talk: shown as asked at once, before the host's word of it (WorldClient.Asked) is back.
+        readonly HashSet<string> _askedNow = new HashSet<string>();
+        // What there is to do, said in place of the lines skipped; null when the talk gives nothing to do.
+        string _skipTo;
+
+        // The questions under the talk's last line: none under a question of the story's own, at a stall or in an ending.
+        IReadOnlyList<StoryAsk> Asks => _choices != null || _merchant != null || _memory || EndingOpen ? NoAsks : _asks;
+
+        // Worked out once as a talk opens and again after each question, not on every frame drawn.
+        void FindAsks() => _asks = _person == null || _lines == null || EndingOpen || _choices != null ? NoAsks : _client.AsksOf(_person, _hearing);
+
+        bool WasAsked(StoryAsk ask) => _askedNow.Contains(ask.Id) || _client.Asked.Contains(ask.Id);
+
+        // Asks it: the answer takes the talk's place, and the questions stand under its last line again. Whether the talk
+        // takes a step at its end (_tellsHost) stays as it was.
+        void Ask(StoryAsk ask)
+        {
+            Sounds.Play(Sound.Click);
+            _send(_client.AskStoryCommand(ask));
+            _askedNow.Add(ask.Id);
+            _lines = ask.LinesFor(_client.Past).Select(l => (l.Speaker.Name, l.Text)).ToList();
+            _line = 0;
+            _skipTo = null;
+            StartLine();
+        }
+
+        // Whether [건너뛰기] stands beside [다음]: with more than one line left to come, or something to do to be told of. An
+        // ending has its own (DrawEnding).
+        bool CanSkip => _lines != null && !EndingOpen && _merchant == null && (_line < _lines.Count - 2 || _skipTo != null && _line < _lines.Count - 1);
+
+        // To the last line: what there is to do when a step is being given (its [알겠다] takes it as the last line's would),
+        // the question itself when there is one to answer.
+        void Skip()
+        {
+            Sounds.Play(Sound.Click);
+            if (_skipTo != null) _lines.Add(("", _skipTo));
+            _skipTo = null;
+            _line = _lines.Count - 1;
+            StartLine();
+        }
+
+        // The questions one under another (two to a row on a low, wide screen), those asked before faint, and the talk's end
+        // in the last place. True when the talk ended.
+        static int AskColumns => Ui.Short && TalkWidth >= 560 ? 2 : 1;
+
+        bool Questions(Rect area)
+        {
+            float height = ActionHeight;
+            int columns = AskColumns;
+            float width = (area.width - (columns - 1) * ChoiceGap) / columns;
+            var asks = Asks;
+            for (int i = 0; i <= asks.Count; i++)
+            {
+                var rect = new Rect(area.x + i % columns * (width + ChoiceGap), area.y + i / columns * (height + ChoiceGap), width, height);
+                if (i == asks.Count)
+                {
+                    // Narrower than the questions and at the right, where [다음] was.
+                    if (columns == 1) rect = new Rect(area.xMax - 100, rect.y, 100, height);
+                    if (Ui.Button(rect, _tellsHost ? "알겠다" : "닫기", _tellsHost ? Ui.Look.Primary : Ui.Look.Normal)) return EndTalk();
+                    continue;
+                }
+                var colour = GUI.color;
+                if (WasAsked(asks[i])) GUI.color = new Color(colour.r, colour.g, colour.b, colour.a * 0.55f);
+                bool pressed = Ui.Button(rect, asks[i].Question);
+                GUI.color = colour;
+                if (!pressed) continue;
+                Ask(asks[i]);
+                return false;
+            }
+            return false;
+        }
+
+        bool EndTalk()
+        {
+            Sounds.Play(Sound.Click);
+            if (_tellsHost) _send(_client.TalkStoryCommand());
+            _lines = null;
+            return true;
+        }
+
+        // The questions on the box now, "*" before one asked already, and whether [건너뛰기] is there (for the playtests).
+        public string AsksShown => _lines == null || _line < _lines.Count - 1 ? "" : string.Join(" | ", Asks.Select(a => (WasAsked(a) ? "*" : "") + a.Question));
+        public bool SkipShown => CanSkip;
+
+        // As [건너뛰기] and as a question's button would, for the PlayMode scene; false when it is not there to press.
+        public bool PressSkip()
+        {
+            if (!CanSkip) return false;
+            Skip();
+            return true;
+        }
+
+        public bool PressAsk(int index)
+        {
+            if (AsksShown.Length == 0 || index < 0 || index >= Asks.Count) return false;
+            Ask(Asks[index]);
+            return true;
         }
 
         // Talks to the person of the story nearest the player, as their button would (for the playtests).
@@ -480,7 +618,8 @@ namespace Game.Client
             float textWidth = TextWidth(portrait);
             string wrapped = Ui.Wrap(text, label, textWidth);
             float textHeight = label.CalcHeight(new GUIContent(wrapped), textWidth);
-            int actionRows = asking ? (_choices.Count + AnswerColumns - 1) / AnswerColumns : _merchant != null ? (MerchantChoices.Length + MerchantColumns - 1) / MerchantColumns : 1;
+            bool questions = last && Asks.Count > 0;
+            int actionRows = questions ? (Asks.Count + AskColumns) / AskColumns : asking ? (_choices.Count + AnswerColumns - 1) / AnswerColumns : _merchant != null ? (MerchantChoices.Length + MerchantColumns - 1) / MerchantColumns : 1;
             var lay = Lay(textHeight, portrait, actionRows);
             var panel = lay.Panel;
             Controls.Block(panel);
@@ -517,6 +656,8 @@ namespace Game.Client
             bool done = false;
             if (_merchant != null) done = MerchantActions(lay.Actions, typing);
             else if (asking) done = Answers(lay.Actions, typing);
+            // Once the line is all out, as the answers.
+            else if (questions) done = !typing && Questions(lay.Actions);
             else done = NextButton(lay, last, typing);
             if (done || _lines == null)
             {
@@ -546,23 +687,32 @@ namespace Game.Client
                     _revealed = true;
                     return false;
                 }
-                Sounds.Play(Sound.Click);
                 if (!last)
                 {
+                    Sounds.Play(Sound.Click);
                     _line++;
                     StartLine();
                     return false;
                 }
                 if (EndingOpen)
                 {
+                    Sounds.Play(Sound.Click);
                     SkipEnding();
                     return true;
                 }
-                if (_tellsHost) _send(_client.TalkStoryCommand());
-                _lines = null;
-                return true;
+                return EndTalk();
             }
-            Counter(new Rect(row.x, row.y, 120, height));
+            float skip = 0;
+            if (CanSkip)
+            {
+                skip = 90 + ChoiceGap;
+                if (Ui.Button(new Rect(row.xMax - 100 - skip, row.y, 90, height), "건너뛰기"))
+                {
+                    Skip();
+                    return false;
+                }
+            }
+            Counter(new Rect(row.x, row.y, Mathf.Min(120, row.width - 100 - skip), height));
             return false;
         }
 
@@ -701,7 +851,7 @@ namespace Game.Client
                 }
                 GUI.enabled = true;
             }
-            if (stones.Count > 0) GUILayout.Label("길잡이 돌", GUILayout.Height(22));
+            if (stones.Count > 0) GUILayout.Label("웨이포인트", GUILayout.Height(22));
             foreach (var stone in stones)
             {
                 bool open = _client.StoneOpen(stone.Index);
@@ -758,12 +908,33 @@ namespace Game.Client
                 var site = _client.SiteOf(taken ? step.Target : step.Who.Place);
                 if (site != null && (step.Goal == StoryGoal.Reach || !taken || step.Goal == StoryGoal.Have))
                     text += " · " + Way(site);
-                string hint = Settings.Rumors ? step.Rumor : step.Hint;
-                if (!Ui.Short && !side && !string.IsNullOrEmpty(hint) && taken) text += "\n" + hint;
+                string hint = Hint(step, taken);
+                if (!Ui.Short && !side && hint != null) text += "\n" + hint;
+                // How its boss is woken: whom to ask and what they said (BossHints.Lines); with arrows the step's own
+                // hint tells it outright.
+                if (Waking(_client, step, taken) is BossHints waking)
+                {
+                    var clue = _client.ClueOf(step.Boss);
+                    string more = Ui.Short ? waking.ShortLine(clue) : string.Join("\n", waking.Lines(clue));
+                    if (more.Length > 0) text += "\n" + more;
+                }
                 entries.Add((title, text));
             }
             return entries;
         }
+
+        // How to do a taken step, as [길 안내] says it (the sheet's hint or rumor), or null. The goal list writes the main
+        // story's where it has the room; the journal's card always does, the only place it reads on a phone, whose list
+        // folds to its title or is too short.
+        public static string Hint(StoryStep step, bool taken)
+        {
+            string hint = Settings.Rumors ? step.Rumor : step.Hint;
+            return taken && !string.IsNullOrEmpty(hint) ? hint : null;
+        }
+
+        // The hints to be asked for on a taken step's boss, or null: none are kept for it, or arrows tell it outright.
+        public static BossHints Waking(WorldClient client, StoryStep step, bool taken) =>
+            Settings.Rumors && taken && step.Goal == StoryGoal.Boss ? client.HintsOf(step.Boss) : null;
 
         // Why nobody gives the step yet (World.Ready, EB0): its boss is still to come, or it wants a higher level. Null
         // when it can be taken.

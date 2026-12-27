@@ -83,7 +83,8 @@ namespace Game.Core
         // How many times its dungeon had been entered before this one was made (its seed's part).
         public int Serial { get; }
         public ulong Seed { get; }
-        // The zone level of what is in it, and of its loot: its row's, or the gate's if higher.
+        // The zone level of what is in it, and of its loot: its row's, or the gate's if higher. A zone
+        // (1, 2, 3…), not a player's level, but for a rift's; what the screen says of it is Zones.Text.
         public int Level { get; }
         public DungeonLayout Layout { get; }
         // The ground its boss fights on, for a lair (LairGenerator); null for any other. The field's arenas are the world's.
@@ -269,7 +270,7 @@ namespace Game.Core
         // A boss's lair by its boss (A4): "왕관의 망령의 굴". Whoever wakes at dawn waits under the sky, not in a den (EB2),
         // and the apostle comes down into the temple's yard (EB10).
         public static string LairName(BossDefinition boss) =>
-            ComesAtDawn(boss) ? $"{boss.Name}의 새벽 공터" : boss.Arena?.Kind == ArenaKind.Sanctum ? $"{boss.Name}의 신전 안뜰" : boss.Arena?.Kind == ArenaKind.Crater ? $"{boss.Name}의 구덩이" : boss.Arena?.Kind == ArenaKind.Lakebed ? $"{boss.Name}의 호수 밑" : $"{boss.Name}의 굴";
+            ComesAtDawn(boss) ? $"{boss.Name}의 새벽 공터" : boss.Arena?.Kind == ArenaKind.Sanctum ? $"{boss.Name}의 신전 안뜰" : boss.Arena?.Kind == ArenaKind.Crater ? $"{boss.Name}의 구덩이" : boss.Arena?.Kind == ArenaKind.Lakebed ? $"{boss.Name}의 호수 밑" : $"{boss.Name}의 던전";
 
         DungeonData DungeonSheetData => Tiles?.Terrain?.Dungeons;
 
@@ -459,7 +460,7 @@ namespace Game.Core
 
         // The gate's dungeon, made in a free slot when it is not standing; null when every slot is taken. Its row is the
         // gate's biome's in dungeons.csv; without the sheet, 5a's plain dungeon.
-        DungeonInstance OpenDungeon(DungeonGate gate)
+        internal DungeonInstance OpenDungeon(DungeonGate gate)
         {
             if (DungeonOf(gate) is DungeonInstance standing) return standing;
             // A rift's portal leads only to its run while that stands (World.RiftDefense.cs).
@@ -492,7 +493,7 @@ namespace Game.Core
         }
 
         // Its slot back to rock, and whatever was left in it gone.
-        void CloseDungeon(DungeonInstance dungeon)
+        internal void CloseDungeon(DungeonInstance dungeon)
         {
             dungeon.State = DungeonState.Closed;
             _dungeons[dungeon.Slot] = null;

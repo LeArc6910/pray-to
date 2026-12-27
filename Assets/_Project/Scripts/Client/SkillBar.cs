@@ -175,7 +175,7 @@ namespace Game.Client
             {
                 int slot = start + place;
                 var area = Area(place, count);
-                Ui.Probe($"스킬 단추 {place + 1}", area);
+                Ui.Probe($"스킬 버튼 {place + 1}", area);
                 if (slot >= count)
                 {
                     // Row B with fewer than four: the empty places stay, so the buttons do not move.
@@ -321,7 +321,7 @@ namespace Game.Client
                 string spareLine = spare == null ? "" : $"\n보조 무기: {spare.Name}" + (client.SpareArtCooldownLeft > 0 ? $" ({Mathf.CeilToInt(client.SpareArtCooldownLeft)}초 뒤)" : " (준비됨)");
                 DrawTooltip(art == null
                     ? "무기 기술 없음\n곡괭이와 맨손에는 기술이 없다. 무기마다 고유 기술이 있다" + spareLine
-                    : $"{art.Name} ({Controls.ArtKeyName} · 오른쪽 클릭)\n{art.Description}\n마나 없이 {art.Cooldown:0.#}초마다. 무기 종류마다 대기가 따로다"
+                    : $"{art.Name} ({Controls.ArtKeyName} · 오른쪽 클릭)\n{art.Description}\n마나 없이 {art.Cooldown:0.#}초마다. 무기 종류마다 재사용 대기시간이 따로다"
                       + (art.Holds ? "\n누르고 있는 동안 모으고, 떼면 벤다" : "") + spareLine, area);
             }
         }
@@ -408,7 +408,7 @@ namespace Game.Client
 
             if (!Controls.UsingTouch && area.Contains(Event.current.mousePosition))
             {
-                DrawTooltip(potion != null ? $"{potion.Name} ×{count}\n{potion.Description}" : "물약이 없다. 몬스터와 보스가 떨어뜨린다", area);
+                DrawTooltip(potion != null ? $"{potion.Name} ×{count}\n{potion.Description}" : "물약이 없다. 몬스터와 보스가 드롭한다", area);
             }
         }
 

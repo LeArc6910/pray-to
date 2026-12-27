@@ -230,7 +230,7 @@ namespace Game.Core.Tests
                 // After the first hour's bot stops (level 5), so the first half hour stays one line.
                 Assert.Greater(ids.IndexOf(id), ids.IndexOf("level5"), id);
                 Assert.IsNotEmpty(Guide.Shipped.Goals.Single(g => g.Id == id).Rumor, id);
-                CollectionAssert.Contains(GuideProgress.AddedAfterCounts, id);
+                CollectionAssert.DoesNotContain(GuideProgress.CountOrder, id);
             }
             Assert.Greater(ids.IndexOf("vault"), ids.IndexOf("mithril_pickaxe"), "a vault wants the pickaxe that opens it");
             Assert.Greater(ids.IndexOf("minecart"), ids.IndexOf("anvil"), "iron bars first");

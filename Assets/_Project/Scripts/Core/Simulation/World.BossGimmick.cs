@@ -99,17 +99,30 @@ namespace Game.Core
                 for (int i = orders.Count - 1; i > 0; i--)
                 {
                     int j = _random.Next(i + 1);
-                    (orders[i], orders[j]) = (orders[j], orders[i]);
+                    // A walk's order is the way's own; the rolls are drawn all the same, so a seed's fight stays as measured.
+                    if (!step.Walk) (orders[i], orders[j]) = (orders[j], orders[i]);
                 }
             // Over the void they stand on the middle isle: a share of the whole reach would hang them over nothing.
             float reach = OnIsles(boss) ? MiddleIsle - 1.2f : boss.ArenaRadius * GimmickReach;
             for (int i = 0; i < step.Count; i++)
             {
-                var at = Collision.Resolve(Map, boss.Arena.Out(Vec2.FromAngle(turn + i * 2 * MathF.PI / step.Count), reach), radius);
+                var at = step.Walk ? WalkSpot(boss, i, step.Count) : boss.Arena.Out(Vec2.FromAngle(turn + i * 2 * MathF.PI / step.Count), reach);
+                at = Collision.Resolve(Map, at, radius);
                 if (!boss.Arena.Holds(at, -radius)) at = boss.Arena.Keep(at, radius + 0.5f);
                 _props.Add(new BossProp(_nextId++, boss.Id, kind, at, radius, health) { Wakes = true, Order = step.Ordered ? orders[i] : 0 });
             }
         }
+
+        // A walk's things (light:N:walk): from the way in, at the bottom, up to the seat at the top, to its left and right
+        // by turns, always the same. Where they stand says their order, and no number has to.
+        static Vec2 WalkSpot(Boss boss, int index, int count)
+        {
+            float up = count < 2 ? 0 : -WalkwayReach + index * 2 * WalkwayReach / (count - 1);
+            return boss.Home + new Vec2(index % 2 == 0 ? -WalkwaySide : WalkwaySide, up) * boss.ArenaRadius;
+        }
+
+        const float WalkwayReach = 0.8f;
+        const float WalkwaySide = 0.22f;
 
         static float GimmickTurn(Boss boss, int step) => (boss.Id % 7) * 0.37f + step * 0.6f;
 
@@ -193,6 +206,7 @@ namespace Game.Core
             // The last step done: its things go, and it comes in (its fighters those at its arena now).
             _props.RemoveAll(p => p.Owner == boss.Id && p.Wakes);
             EndDuel(boss);
+            LearnWaking(boss);
             Wake(boss);
         }
 
@@ -382,7 +396,7 @@ namespace Game.Core
             // A dummy the hero has cut shows which echo comes next (World.HeroKyle.Feet.cs).
             if (prop.Kind == PropKind.Pillar && !prop.Wakes) return (byte)(prop.Order << 1);
             // A plate of the fight itself (N7) says which line it holds to everyone.
-            int order = prop.Order > 0 && (prop.Kind == PropKind.Plate && !prop.Wakes || prop.Kind == PropKind.Rats || prop.Kind == PropKind.Shade || prop.Kind == PropKind.Cap || prop.Kind == PropKind.Slab || prop.Kind == PropKind.Lode || prop.Kind == PropKind.Vein && !prop.Wakes || IsPart(prop.Kind) || FindBoss(prop.Owner) is Boss boss && KnowsClue(viewer, boss)) ? Math.Min(prop.Order, 15) : 0;
+            int order = prop.Order > 0 && (prop.Kind == PropKind.Plate && !prop.Wakes || prop.Kind == PropKind.Rats || prop.Kind == PropKind.Shade || prop.Kind == PropKind.Cap || prop.Kind == PropKind.Slab || prop.Kind == PropKind.Lode || prop.Kind == PropKind.Vein && !prop.Wakes || IsPart(prop.Kind) || FindBoss(prop.Owner) is Boss boss && SeesOrder(viewer, boss)) ? Math.Min(prop.Order, 15) : 0;
             return (byte)((prop.Lit ? 1 : 0) | order << 1);
         }
     }

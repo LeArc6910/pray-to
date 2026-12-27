@@ -88,7 +88,7 @@ namespace Game.Core.Tests
         [Test]
         public void SkillsDescribeTheirNumbers()
         {
-            Assert.AreEqual("피해 250% · 둘레 1.8칸 · 마나 15 · 재사용 6초", SkillText.Numbers(Classes.Skill("whirlwind")));
+            Assert.AreEqual("피해 250% · 주변 1.8칸 · 마나 15 · 재사용 6초", SkillText.Numbers(Classes.Skill("whirlwind")));
             Assert.AreEqual("피해 130% · 사거리 10칸 · 폭발 1.2칸 · 마나 8 · 재사용 2초", SkillText.Numbers(Classes.Skill("fireball")));
             Assert.AreEqual(WarCryNumbers, SkillText.Numbers(Classes.Skill("war_cry")));
             Assert.AreEqual("8초 동안 모든 공격에 화염 태그 · 마나 22 · 재사용 24초", SkillText.Numbers(Classes.Skill("flame_brand")));

@@ -151,7 +151,6 @@ namespace Game.Client
             public KnightDeep(WorldView view) : base(view, KnightLeapId) { }
 
             public override Color Edge => new Color(0.9f, 0.3f, 0.22f);
-            public override int Song => 1;
             public override bool Last(BossBeat beat) => Named(beat, "fall");
             public override bool Own(BossBeat beat) => true;
 
@@ -438,7 +437,6 @@ namespace Game.Client
             public KnightIron(WorldView view) : base(view, KnightDoomId) { }
 
             public override Color Edge => new Color(1f, 0.55f, 0.3f);
-            public override int Song => 2;
             public override bool Last(BossBeat beat) => Named(beat, "hammer");
             public override bool Own(BossBeat beat) => true;
 

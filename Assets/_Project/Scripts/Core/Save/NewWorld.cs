@@ -14,7 +14,7 @@ namespace Game.Core
         public const int SeedLength = 20;
 
         static readonly string[] FirstWords = { "잠든", "깊은", "푸른", "붉은", "고요한", "잊힌", "빛나는", "오래된", "숨은", "젖은", "따뜻한", "차가운", "무너진", "작은", "먼", "검은" };
-        static readonly string[] LastWords = { "동굴", "굴", "광산", "골짜기", "샘", "뿌리", "등불", "왕국", "숲", "호수", "틈", "바위", "길", "마을", "심장", "땅" };
+        static readonly string[] LastWords = { "동굴", "던전", "광산", "골짜기", "샘", "뿌리", "등불", "왕국", "숲", "호수", "틈", "바위", "길", "마을", "심장", "땅" };
         static readonly string[] FirstWordsEn = { "Sleeping", "Deep", "Blue", "Red", "Quiet", "Lost", "Shining", "Old", "Hidden", "Wet", "Warm", "Cold", "Fallen", "Little", "Far", "Black" };
         static readonly string[] LastWordsEn = { "Cave", "Burrow", "Mine", "Hollow", "Spring", "Roots", "Lantern", "Kingdom", "Wood", "Lake", "Rift", "Rock", "Way", "Village", "Heart", "Land" };
 
