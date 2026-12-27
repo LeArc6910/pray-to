@@ -276,5 +276,145 @@
     "eye": "ok"
    }
   ]
+ },
+ "hurt": {
+  "title": "맞음: 가운데 머리가 젖혀졌다 돌아오기(네 번)",
+  "state": "합격",
+  "picked": 1,
+  "missing": [],
+  "tries": [
+   {
+    "try": 1,
+    "how": "back",
+    "frames": 17,
+    "seed": 11,
+    "cell": 3,
+    "size": "960x816",
+    "seconds": 50,
+    "mark": 1.0,
+    "faults": [],
+    "eye": "ok"
+   }
+  ]
+ },
+ "hydra_jets": {
+  "title": "엇갈린 물줄기: 모아 뿜고, 벌려 뿜고, 다시 모아 뿜기",
+  "state": "합격",
+  "picked": 1,
+  "missing": [],
+  "tries": [
+   {
+    "try": 1,
+    "how": "parts",
+    "frames": 89,
+    "seed": 11,
+    "cell": 3,
+    "size": "960x816",
+    "seconds": 245,
+    "mark": 1.0,
+    "faults": [],
+    "eye": "ok"
+   }
+  ]
+ },
+ "hydra_sweep": {
+  "title": "목 휩쓸기: 한 목을 뒤로 젖혔다가 낮게 휩쓸기(두 번)",
+  "state": "합격",
+  "picked": 1,
+  "missing": [],
+  "tries": [
+   {
+    "try": 1,
+    "how": "back",
+    "frames": 33,
+    "seed": 11,
+    "cell": 3,
+    "size": "960x816",
+    "seconds": 88,
+    "mark": 1.0,
+    "faults": [],
+    "eye": "ok"
+   }
+  ]
+ },
+ "hydra_dive": {
+  "title": "세 구멍: 가라앉고, 다시 솟아 포효하기",
+  "state": "합격",
+  "picked": 1,
+  "missing": [],
+  "tries": [
+   {
+    "try": 1,
+    "how": "parts",
+    "frames": 57,
+    "seed": 11,
+    "cell": 3,
+    "size": "960x816",
+    "seconds": 165,
+    "mark": 1.0,
+    "faults": [],
+    "eye": "ok"
+   }
+  ]
+ },
+ "hydra_rope": {
+  "title": "꼬인 목: 세 목을 꼬아 치켜들고 내려치기(두 번), 풀며 양옆 물기",
+  "state": "합격",
+  "picked": 1,
+  "missing": [],
+  "tries": [
+   {
+    "try": 1,
+    "how": "parts",
+    "frames": 89,
+    "seed": 11,
+    "cell": 3,
+    "size": "960x816",
+    "seconds": 247,
+    "mark": 1.0,
+    "faults": [],
+    "eye": "ok"
+   }
+  ]
+ },
+ "hydra_quarrel": {
+  "title": "먹이 다툼: 세 머리가 번갈아 물다가 함께 뿜기",
+  "state": "합격",
+  "picked": 1,
+  "missing": [],
+  "tries": [
+   {
+    "try": 1,
+    "how": "parts",
+    "frames": 97,
+    "seed": 11,
+    "cell": 3,
+    "size": "960x816",
+    "seconds": 263,
+    "mark": 1.0,
+    "faults": [],
+    "eye": "ok"
+   }
+  ]
+ },
+ "black_pillar": {
+  "title": "필살기 검은 물기둥: 가라앉고, 끝에 솟아 포효하기",
+  "state": "합격",
+  "picked": 1,
+  "missing": [],
+  "tries": [
+   {
+    "try": 1,
+    "how": "parts",
+    "frames": 49,
+    "seed": 11,
+    "cell": 3,
+    "size": "960x816",
+    "seconds": 143,
+    "mark": 1.0,
+    "faults": [],
+    "eye": "ok"
+   }
+  ]
  }
 }
