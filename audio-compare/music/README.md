@@ -32,3 +32,17 @@
 - `C_1.ogg`: seed 2011, 50.1초 만에 생성
 - `C_2.ogg`: seed 2012, 30.8초 만에 생성
 - `C_3.ogg`: seed 2013, 30.1초 만에 생성
+### 02 village
+
+- 프롬프트: `warm calm folk instruments, peaceful village theme, gentle and cozy, instrumental, no vocals`
+- bpm 95, 조성 D major, 길이 75.0초
+
+- `A_1.ogg`: seed 2021, 27.9초 만에 생성
+- `A_2.ogg`: seed 2022, 7.6초 만에 생성
+- `A_3.ogg`: seed 2023, 7.6초 만에 생성
+- `B_1.ogg`: seed 2021, 20.9초 만에 생성
+- `B_2.ogg`: seed 2022, 5.6초 만에 생성
+- `B_3.ogg`: seed 2023, 5.9초 만에 생성
+- `C_1.ogg`: seed 2021, 50.0초 만에 생성
+- `C_2.ogg`: seed 2022, 29.7초 만에 생성
+- `C_3.ogg`: seed 2023, 29.8초 만에 생성
