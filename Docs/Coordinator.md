@@ -296,3 +296,4 @@ vein_eater 난이도 균형, 현황판·`Docs/Materials.md` 갱신, 옛 예약 `
 - 2026-12-27 15:17 KST: 사람이 효과음 모델 비교를 택함("비교 글 준비"). LOCAL_TASKS에 '효과음 모델 비교' 절을 넣었다(SAO 1.0, SA3 Small SFX, MOSS 2.0, 소리 10개, 가지 audio/local-compare).
 - 2026-12-27 15:24 KST: 로컬 오디오 모델 전수 조사 뒤 비교 모델을 넷으로 고침(SAO 1.0, SA3 Medium, MOSS 2.0, SA3 Small SFX). 음악 후보(SA3 Medium, ACE Music V1 Flash, 예비 ACE-Step 1.5 XL)는 사람 결정 대기.
 - 2026-12-27 15:25 KST: 보스전 힌트·필살기·평타 간격(03ae58a, e35eec3)과 공격 효과음(cc3e434, 7b84b7c; CI·웹 데모 성공, 청취 안 함) 두 세션을 닫음. 남은 것: 휴대폰 가로 던전의 겹친 단추(사람 답 대기), Q0 보고 대기.
+- 2026-12-27 15:28 KST: 사람이 음악 모델 비교도 택함("음악 비교 추가"). LOCAL_TASKS에 '음악 모델 비교' 절을 넣었다. 겹친 단추 고치기 세션(session_01SfAJxkw5RjStq7FA9u28sR)을 시작함.
