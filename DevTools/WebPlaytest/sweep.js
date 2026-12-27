@@ -10349,7 +10349,7 @@ async function eighthQuests(browser) {
     await settle(t => t.questsKept === 0);
 
     // The same quest after two endings: whoever asks speaks of the ending that was chosen.
-    for (const [quest, name, person, called, ending, pick, answer, words] of [
+    for (const [quest, name, person, called, ending, reply, answer, words] of [
       ['last_line', '마지막 줄', 'mina', '미나', 1, /끝이라고 쓰자/, 'fin', '첫 번째 엔딩의 마지막 줄: 루에게 읽어 주었다'],
       ['last_line', '마지막 줄', 'mina', '미나', 3, /끝이라고 쓰자/, 'fin', '세 번째 엔딩의 마지막 줄: 문 앞에서 읽었다'],
       ['last_hunt', '마지막 토벌령', 'queen', '세라핀', 4, /찢어 버리자/, 'tear', '네 번째 엔딩의 토벌령: 조각을 쓸던 병사']]) {
@@ -10360,7 +10360,7 @@ async function eighthQuests(browser) {
       await pick(`! ${name}`);
       await listen();
       await shot(`ch8-${quest}-${ending}-choices`, `${name}: 고르기 (엔딩 ${ending})`);
-      check(await game.press(pick), `${profileName}: ${name}, 엔딩 ${ending}: 고른다`);
+      check(await game.press(reply), `${profileName}: ${name}, 엔딩 ${ending}: 고른다`);
       await settle(t => at(t, quest).startsWith(`${quest}:${answer}`));
       // The same person goes on by themselves.
       await listen();
