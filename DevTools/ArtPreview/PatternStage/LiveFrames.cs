@@ -36,7 +36,7 @@ namespace Game.Client
         }
     }
 
-    sealed class LiveFrames
+    sealed partial class LiveFrames
     {
         public const int PerSecond = 16;
         static readonly string[] Bosses = { "void_devourer", "red_dragon", "black_hydra" };
@@ -55,6 +55,7 @@ namespace Game.Client
         int _last = -1;
         // The first and the last number of the clip's pictures.
         (int From, int To)? _span;
+        readonly Dictionary<string, (int From, int To)?> _spans = new Dictionary<string, (int From, int To)?>();
         // The body whose picture was changed for the film, and the game's own.
         SpriteRenderer _body;
         Sprite _own;
@@ -83,10 +84,17 @@ namespace Game.Client
             if (!Ways.TryGetValue(face, out _way)) throw new InvalidDataException($"--face {face}: 왼쪽은 장이 없다(오른쪽 side로 찍는다)");
             _log.Clear();
             _read.Clear();
+            _span = SpanOf(clip);
+        }
+
+        // The first and the last number of a clip's pictures.
+        (int From, int To)? SpanOf(string clip)
+        {
+            if (_spans.TryGetValue(clip + _way, out var known)) return known;
             var numbers = _folders.Select(f => Path.Combine(f, _way)).Where(Directory.Exists)
                 .SelectMany(f => Directory.GetFiles(f, clip + "_*.png")).Select(f => Path.GetFileNameWithoutExtension(f).Substring(clip.Length + 1))
                 .Where(n => n.Length > 0 && n.All(char.IsDigit)).Select(n => int.Parse(n, CultureInfo.InvariantCulture)).ToArray();
-            _span = numbers.Length > 0 ? (numbers.Min(), numbers.Max()) : null;
+            return _spans[clip + _way] = numbers.Length > 0 ? (numbers.Min(), numbers.Max()) : null;
         }
 
         // Before the game draws: the body on its own page again, for the game may not set it anew this time.

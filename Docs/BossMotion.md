@@ -189,11 +189,24 @@ dotnet run -c Release --no-build --project DevTools/ArtPreview/PatternStage -- s
 | 용, 뒤에 더한 7개 | `hurt` `dragon_tail` `star_draw` | `dragon_dive` `star_chain` | `dragon_heart` `red_nova` |
 | 히드라, 뒤에 더한 7개 | `hurt` `hydra_jets` `hydra_sweep` | `hydra_dive` `hydra_rope` `black_pillar` | `hydra_quarrel` |
 
-뒤에 더한 21개는 2026-12-27에 준비했고 로컬이 만들 차례다(`LOCAL_TASKS.md` "큰 보스 셋의 빠진 동작 21개"). 이것으로 비교 페이지의 세 보스 동작에 로컬 AI 칸이 없는 것이 없어진다.
+뒤에 더한 21개는 2026-12-27에 준비했다(`LOCAL_TASKS.md` "큰 보스 셋의 빠진 동작 21개"). 고래의 7개는 2026-12-28에 올라와 페이지에 넣었고, 용과 히드라의 14개는 로컬이 만들고 있다. 이것으로 비교 페이지의 세 보스 동작에 로컬 AI 칸이 없는 것이 없어진다.
 
 ```
 dotnet run -c Release --no-build --project DevTools/ArtPreview/PatternStage -- red_dragon --clip dragon_claw,stun --face side --fps 50 --phase 1 --frames DevTools/ArtImport/LocalAi/red_dragon_video/pick --out <폴더>
 ```
+
+**보스전 전체**(고래만, 2026-12-28): `--fight`는 깨어나서 쓰러질 때까지 한 번에 이어 찍으며 몸에 `--frames`의 장을 깐다. 동작들이 실제 흐름에서 어떻게 이어지는지 본다. 견줌용이고 게임은 바뀌지 않는다.
+
+```
+dotnet run -c Release --no-build --project DevTools/ArtPreview/PatternStage -- void_devourer --fight --fps 50 --frames <장 폴더>/pick --out <폴더>/land
+dotnet run -c Release --no-build --project DevTools/ArtPreview/PatternStage -- void_devourer --fight --fps 50 --frames <장 폴더>/pick --portrait --out <폴더>/port
+python3 DevTools/ArtPreview/PatternStage/motion_page.py movies --ai <폴더> --crf 35 --out <mp4 폴더>
+```
+
+- `fight.mp4`(게임 화면), `fight_body.mp4`(몸만), `fight.csv`(언제부터 어느 장을 깔았나)가 나온다. 91초를 찍는 데 4분쯤 걸리니 가로와 세로를 나란히 돌린다. 같은 싸움이 나온다
+- 싸움은 게임의 것(`World`)이다. 도구가 정하는 것은 공격 순서(`Fight.cs`의 `FightOrder`), 기절 한 번, 단계가 바뀌는 때, 쓰러지는 때뿐이다. 플레이어는 스스로 걷고 치고 피한다
+- 몸을 채우는 순서: 그 동작의 장 → 다 쓰고 선 자세로 돌아왔으면 대기나 걷기 장을 되풀이 → 반쯤 잠긴 순간은 게임이 그린 몸
+- 문서의 `fight` 칸은 메모의 `fight`(설명, 장면 시각표)와 `fight_ai_<body|land|port>.mp4`로 `motion_page.py doc`이 만든다. 페이지는 `fight`가 있는 보스에만 "보스전 전체"를 보인다. 다른 큰 보스에 쓰려면 `WhaleParts`(그림자, 보는 쪽, 잠김)와 `FightOrder`를 그 보스 것으로 더한다
 
 페이지의 칸: 고래는 지금(main) / 코드(`motion/boss-void_devourer`) / 로컬 AI 셋이다. 용과 히드라는 main의 몸이 이미 코드 모션으로 만든 것이라 앞의 두 칸이 같으므로, 코드(main) / 로컬 AI 둘로 견준다.
 
@@ -216,7 +229,7 @@ dotnet run -c Release --no-build --project DevTools/ArtPreview/PatternStage -- r
 
 **큰 보스 셋 로컬 AI 판정** (2026-12-27, 가지 `motion/local-void_devourer`·`motion/local-red_dragon`·`motion/local-black_hydra`. 게임 화면으로 찍어 움직이는 재생으로 봄. "쓸 만함"은 견줄 값어치가 있다는 뜻이고 그대로 게임에 넣을 수 있다는 뜻은 아니다. 넣으려면 필요한 것은 아래에 있다)
 
-별 고래(7개: 쓸 만함 5, 아쉬움 2)
+별 고래(14개: 쓸 만함 9, 아쉬움 5. 아래 일곱 줄은 2026-12-28에 더함. 판정 시점과 자리는 세 칸이 같다)
 
 | 동작 | 판정 | 좋은 점 | 모자란 점 |
 |---|---|---|---|
@@ -227,6 +240,15 @@ dotnet run -c Release --no-build --project DevTools/ArtPreview/PatternStage -- r
 | 쓰러짐(`fall`) | 쓸 만함 | 옆으로 넘어가 힘이 빠진다 | 끝 자세 그대로 흐려진다 |
 | 별자리(`star_ring`) | 아쉬움 | 온몸을 굴려 마는 힘이 좋다 | 1.7초에 끝나 5.8초쯤 멈춘다. 고리가 닫히지 않는다. 꼬리 끝이 화면 왼쪽에 8점 닿는다 |
 | 별의 숨(`star_breath`) | 아쉬움 | 젖혔다 펴는 흐름이 매끄럽다 | 숨을 뿜는데 입이 안 열린다. 9초쯤 멈춘다 |
+| 등장(`enter`) | 쓸 만함 | 만 몸을 풀며 곧게 펴고 입을 벌렸다가 자리를 잡는다 | 솟아오르는 앞모습이 아니라 처음부터 옆모습 |
+| 헤엄치기(`walk`) | 쓸 만함 | 꼬리를 크게 치고 되풀이 이음매가 안 보인다 | 방향을 틀 때 도는 모습이 없다 |
+| 섬 덮치기(`isle_crash`) | 쓸 만함 | 뛰어올라 배로 떨어지는 무게가 보인다 | 반쯤 잠긴 장면은 게임이 그린 몸 |
+| 세계 삼키기(`world_swallow`) | 쓸 만함 | 마지막에 입을 크게 벌려 삼킨다 | 그 전에는 입을 다문 옆모습. 구멍 속은 안 보인다 |
+| 별을 지나(`star_passage`) | 아쉬움 | 잠기기 전과 나온 뒤가 자연스럽다 | 끝에서 돌아보지 않는다. 잠길 때 그림이 바뀐다 |
+| 별 흩뿌리기(`star_scatter`) | 아쉬움 | 뱉는 두 순간에 입을 두 번 벌린다 | 몸이 거의 그대로라 힘이 약하다 |
+| 꼬리 치기(`tail_lash`) | 아쉬움 | 온몸을 크게 휜다 | 돌면서 쓸어 치지 않아 어느 쪽을 치는지 알기 어렵다 |
+
+고래 전체: 게임의 남색보다 몸이 검고, 언제나 옆모습이라 위나 아래로 돌 때 좌우만 뒤집힌다. 보스전 전체에서는 동작이 바뀌는 순간 자세가 한 장 만에 바뀌는 곳이 여럿 있다(예고 시작, 별자리 끝, 기절 시작).
 
 붉은 별의 용(9개: 쓸 만함 7, 아쉬움 2)
 

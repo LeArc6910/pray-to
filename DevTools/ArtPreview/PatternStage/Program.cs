@@ -24,7 +24,7 @@ namespace Game.Client
             for (int i = 0; i < args.Length; i++)
             {
                 if (!args[i].StartsWith("--")) words.Add(args[i]);
-                else if (args[i] == "--sheet" || args[i] == "--dark" || args[i] == "--wide" || args[i] == "--portrait" || args[i] == "--announce" || args[i] == "--still" || args[i] == "--reel" || args[i] == "--list") options[args[i]] = "";
+                else if (args[i] == "--sheet" || args[i] == "--dark" || args[i] == "--wide" || args[i] == "--portrait" || args[i] == "--announce" || args[i] == "--still" || args[i] == "--reel" || args[i] == "--fight" || args[i] == "--list") options[args[i]] = "";
                 else options[args[i]] = args[++i];
             }
             var data = GameData.Load();
@@ -95,6 +95,17 @@ namespace Game.Client
             {
                 if (!LiveFrames.Draws(boss.Id) || !options.ContainsKey("--clip")) Console.WriteLine($"--dump: {boss.Id}는 --clip과 함께 쓴다(LiveFrames.cs)");
                 else stage.Live = LiveFrames.Dump(dump);
+            }
+            // From its waking to its fall with those pictures on (Fight.cs).
+            if (options.ContainsKey("--fight"))
+            {
+                if (stage.Live == null || boss.Id != "void_devourer" || dump != null)
+                {
+                    Console.WriteLine("--fight: void_devourer와 --frames 폴더가 있어야 한다(Fight.cs)");
+                    return 1;
+                }
+                if (options.ContainsKey("--portrait")) stage.FightTiles = (18, 32);
+                return stage.Fight(folder) ? 0 : 2;
             }
             // One motion at a time, the player stood on one side (Clip.cs).
             if (options.TryGetValue("--clip", out string clips))
