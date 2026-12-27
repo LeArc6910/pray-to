@@ -208,6 +208,8 @@ namespace Game.Client
         public static PlaceSite SiteOf(WorldClient client, QuestNow quest)
         {
             var stage = quest.Stage;
+            // Who speaks for one that is gone is where that ending took them (Lu, by the door or in the village).
+            if (stage.StandsIn) return client.SiteOf(stage.Who.As(client.StoryChoices).Place);
             if (!quest.Taken || stage.ByTalk) return client.SiteOf(stage.Who.Place);
             return stage.Place != null ? client.SiteOf(stage.Place) : null;
         }

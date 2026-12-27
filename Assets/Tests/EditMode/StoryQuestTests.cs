@@ -10,7 +10,7 @@ namespace Game.Core.Tests
     // sheet of the test's own; the shipped one is only looked over.
     public class StoryQuestTests
     {
-        const string Head = "quest,stage,chapter,slot,name,who,opens,lines,goal,todo,time,found,leaves,reward,hint,rumor,choices,next,thanks\n";
+        const string Head = "quest,stage,chapter,slot,name,who,opens,lines,goal,todo,time,found,leaves,reward,hint,rumor,choices,next,thanks,gone\n";
         const string Chapter = "3장 · 숨겨진 왕";
         const string Maren = "harbor_master", Ida = "fisher_ida";
 
@@ -196,6 +196,11 @@ namespace Game.Core.Tests
             Wrong(First("a", "s", Maren) + Then("a", "t", Maren, ("next", "s")), "닿지");
             Wrong(First("a", "s", Maren) + First("b", "s", Maren) + Then("a", "t", Maren), "이어서");
             Wrong(First("a", "s", Maren) + First("a", "t", Maren), "첫 줄");
+            Wrong(First("a", "s", Maren, ("gone", "t")), "'t'");
+            Wrong(First("a", "s", Maren, ("gone", "end")), "'end'");
+            Wrong(First("a", "s", Maren, ("next", "end"), ("gone", "t")) + Then("a", "t", Maren), "다른 사람");
+            Wrong(First("a", "s", Maren, ("next", "end"), ("gone", "t")) + Then("a", "t", Ida, ("goal", "have:slime_gel:1")), "말만 하는");
+            Wrong(First("a", "s", Maren, ("next", "end"), ("gone", "t")) + Then("a", "t", Ida, ("time", "night")), "말만 하는");
             Wrong(First("a", "s", Maren, ("opens", "quest:none")), "none");
             Wrong(First("a", "s", Maren, ("opens", "quest:a/none")), "none");
             Wrong(First("a", "s", Maren, ("opens", "quest:a/s=1")), "답");
@@ -484,6 +489,185 @@ namespace Game.Core.Tests
             before[4] = CharacterSave.QuestVersion - 1;
             Assert.AreEqual(77, CharacterSave.Read(before, Gear.Data).Experience);
             Assert.IsEmpty(CharacterSave.Read(before, Gear.Data).Quests);
+        }
+
+        // The quests Kyle has a stage of: all of them had no end once he lay down by the door (54=3, Docs/StoryReview.md 7.1).
+        static readonly string[] Kyles =
+        {
+            "lost_signs", "night_steps", "short_coat", "sword_by_mouth", "three_cures", "hot_porridge", "knock_below", "snore_guard", "empty_grave", "queen_supper",
+        };
+        const int EndingAsk = 53, QueenAsk = 8;
+
+        // A player past the question of how it ends (before it for an ending of 0), with those answers (from 1), as a save of theirs brings them in.
+        static Player Loaded(World world, int queen, int ending, params (string Quest, QuestState State)[] quests)
+        {
+            var read = CharacterSave.Read(CharacterSave.Write(new Equipment(), new Inventory(), 7, quests: quests.ToList()), Gear.Data);
+            var player = world.AddPlayer("a", null);
+            if (ending == 0) world.RestoreJourney(player, 50, false, null, new[] { (QueenAsk, queen - 1) });
+            else world.RestoreJourney(player, 58, false, null, new[] { (QueenAsk, queen - 1), (EndingAsk, ending - 1) });
+            world.RestoreQuests(player, read.Quests);
+            return player;
+        }
+
+        // At a stage, by the first way there; what it counts is done, so that only the people are left to find.
+        static QuestState Standing(QuestStage at, bool taken)
+        {
+            var from = new Dictionary<int, (int Stage, int Answer)>();
+            var next = new Queue<QuestStage>(new[] { at.Quest.Stages[0] });
+            while (next.Count > 0)
+            {
+                var stage = next.Dequeue();
+                var ways = stage.Choices.Count > 0 ? stage.Choices.Select((c, i) => (To: c.Next, Answer: i + 1)) : new[] { (To: stage.Next, Answer: 0) };
+                foreach (var (to, answer) in ways)
+                    if (to > 0 && to < at.Quest.Stages.Count && !from.ContainsKey(to))
+                    {
+                        from[to] = (stage.Index, answer);
+                        next.Enqueue(at.Quest.Stages[to]);
+                    }
+            }
+            var state = new QuestState { Stage = at.Id, Taken = taken, Count = taken && at.Counts ? at.Count : 0 };
+            for (int i = at.Index; i > 0; i = from[i].Stage) state.Passed.Insert(0, (at.Quest.Stages[from[i].Stage].Id, from[i].Answer));
+            return state;
+        }
+
+        // Plays a quest on to its end, or as far as there is someone to talk to; the stages gone through.
+        static List<string> PlayOn(World world, Player player, QuestDefinition quest, int answer)
+        {
+            var went = new List<string>();
+            for (int i = 0; i < 20 && world.QuestOf(player, quest) is QuestNow now; i++)
+            {
+                var stage = now.Stage;
+                went.Add(stage.Id);
+                if (!now.Taken || stage.ByTalk)
+                {
+                    if (!world.Places.SelectMany(p => p.PeopleAt(world.Clock, world.DayMinutes, player.StoryChoices)).Any(p => p.Character.Id == stage.Who.Id)) return went;
+                    StandBeside(world, player, stage.Who.Id);
+                    if (stage.Goal == QuestGoal.Have && stage.Material != null) player.Inventory.AddMaterial(stage.Material, stage.Count);
+                    else if (stage.Goal == QuestGoal.Have) player.Inventory.AddConsumable(stage.Consumable, stage.Count);
+                    bool told = world.TalkInQuest(player.Id, quest.Index);
+                    if (stage.Choices.Count > 0) Assert.IsTrue(world.ChooseInQuest(player.Id, quest.Index, answer), $"{quest.Id}/{stage.Id}");
+                    else Assert.IsTrue(told, $"{quest.Id}/{stage.Id}");
+                }
+                else if (stage.Goal == QuestGoal.Look)
+                {
+                    if (stage.Times.Count > 0) Until(world, stage.Times[0]);
+                    player.Position = Quests.SpotOf(world.Map, world.SiteOf(stage.Place), stage);
+                    Assert.IsTrue(world.LookInQuest(player.Id, quest.Index), $"{quest.Id}/{stage.Id}");
+                }
+                else
+                {
+                    Assert.IsTrue(stage.Counts && now.Count >= stage.Count, $"{quest.Id}/{stage.Id}");
+                    Run(world, World.TicksPerSecond);
+                }
+            }
+            return went;
+        }
+
+        // Whoever took one of Kyle's to the end where he sleeps can still finish it, from wherever they stood in it: an old
+        // save too, which is read here as it was written before.
+        [Test]
+        public void AQuestOfKylesEndsWithoutHim([ValueSource(nameof(Kyles))] string id, [Values(1, 2)] int queen)
+        {
+            var quest = Tales.Shipped.Quests.Single(q => q.Id == id);
+            var world = Host(Tales.Shipped).World;
+            var stuck = new List<string>();
+            foreach (var stage in quest.Stages.Where(s => s.Who.Id == "hero"))
+                foreach (bool taken in new[] { false, true })
+                    foreach (int answer in new[] { 0, 1 })
+                    {
+                        var player = Loaded(world, queen, 3, (id, Standing(stage, taken)));
+                        var went = PlayOn(world, player, quest, answer);
+                        if (!player.Quests[id].Done) stuck.Add($"{stage.Id}{(taken ? "*" : "")} → {string.Join(" → ", went)}");
+                        world.RemovePlayer(player.Id);
+                    }
+            Assert.IsEmpty(stuck, "카일이 없으면 끝낼 수 없습니다:\n" + string.Join("\n", stuck));
+        }
+
+        // Whoever an ending takes out of the world has someone who speaks for them, in every quest there is, and who is there.
+        [Test]
+        public void WhoeverAnEndingTakesHasSomeoneToSpeakForThem([Values(1, 2)] int queen, [Values(1, 2, 3, 4)] int ending)
+        {
+            var before = new Dictionary<int, int> { [QueenAsk] = queen - 1 };
+            var after = new Dictionary<int, int>(before) { [EndingAsk] = ending - 1 };
+            var stages = Tales.Shipped.Quests.SelectMany(q => q.Stages).Where(s => !s.Who.As(before).Hidden && s.Who.As(after).Hidden).ToList();
+            foreach (var stage in stages)
+            {
+                Assert.IsNotNull(stage.Gone, $"{stage.Quest.Id}/{stage.Id}: gone이 없습니다");
+                Assert.IsFalse(stage.Gone.Who.As(after).Hidden, $"{stage.Quest.Id}/{stage.Gone.Id}");
+            }
+            CollectionAssert.AreEquivalent(ending == 3 ? Kyles : new string[0], stages.Select(s => s.Quest.Id).Distinct());
+        }
+
+        // Before the end and in the other three, each stage is Kyle's as it was.
+        [Test]
+        public void WhereKyleIsHisQuestsAreHisOwn([Values(0, 1, 2, 4)] int ending)
+        {
+            var world = Host(Tales.Shipped).World;
+            foreach (var stage in Kyles.SelectMany(id => Tales.Shipped.Quest(id).Stages).Where(s => !s.StandsIn))
+                foreach (bool taken in new[] { false, true })
+                {
+                    var state = Standing(stage, taken);
+                    var player = Loaded(world, 1, ending, (stage.Quest.Id, state));
+                    var now = world.QuestOf(player, stage.Quest).Value;
+                    Assert.AreEqual((stage.Id, taken, state.Count), (now.Stage.Id, now.Taken, now.Count), $"{stage.Quest.Id}/{stage.Id}");
+                    world.RemovePlayer(player.Id);
+                }
+        }
+
+        // What needs nobody goes on as it was, a quest never begun is not begun, and when the ending is answered anew and he
+        // is back, so is his stage.
+        [Test]
+        public void OnlyWhatNeedsHimIsSpokenForWhileHeIsGone()
+        {
+            var world = Host(Tales.Shipped).World;
+            var steps = Tales.Shipped.Quest("night_steps");
+            var player = Loaded(world, 1, 3, ("night_steps", Standing(steps.Stage("still"), true)));
+            Assert.AreEqual("still", world.QuestOf(player, steps)?.Stage.Id, "the tree can still be looked at");
+            foreach (string id in Kyles.Where(k => k != "night_steps")) Assert.IsNull(world.QuestOf(player, Tales.Shipped.Quest(id)), id);
+
+            world.RestoreQuests(player, new[] { ("night_steps", Standing(steps.Stage("tell"), false)) });
+            Assert.AreEqual("left", world.QuestOf(player, steps)?.Stage.Id);
+            Assert.AreEqual("tell", player.Quests["night_steps"].Stage, "nothing of it is saved until it is told");
+            world.RestoreJourney(player, 58, false, null, new[] { (QueenAsk, 0), (EndingAsk, 0) });
+            Assert.AreEqual("tell", world.QuestOf(player, steps)?.Stage.Id);
+        }
+
+        // The player's own screen has the same stage, with whom it can be pressed, and it is paid for once.
+        [Test]
+        public void TheClientIsLedToWhoSpeaksForHim()
+        {
+            var story = Tales.Shipped;
+            var quest = story.Quest("night_steps");
+            var host = Host(story);
+            var client = new WorldClient("key1", "앨리스", Monsters.Shipped, Bosses.Staged, Gear.Data, Classes.Shipped, null, Tiles.Shipped) { Story = story };
+            host.Receive(1, client.JoinMessage());
+            void Pass()
+            {
+                for (int i = 0; i < 4; i++)
+                {
+                    host.Tick();
+                    foreach (var message in host.TakeOutgoing()) client.Receive(message.Data);
+                }
+            }
+            Pass();
+            var player = host.World.Players.First();
+            host.World.RestoreJourney(player, 58, false, null, new[] { (QueenAsk, 1), (EndingAsk, 2) });
+            host.World.RestoreQuests(player, new[] { (quest.Id, Standing(quest.Stage("tell"), true)) });
+            StandBeside(host.World, player, "lu");
+            Pass();
+            var now = client.QuestsFrom(story.Character("lu")).Single(q => q.Quest == quest);
+            Assert.AreEqual("left", now.Stage.Id);
+            Assert.IsTrue(client.Reports(now));
+            Assert.IsFalse(client.CurrentQuests.Any(q => q.Stage.Who.Id == "hero"));
+
+            var coin = Gear.Data.Materials.Single(m => m.Id == "coin");
+            int coins = player.Inventory.CountOf(coin);
+            host.Receive(1, client.TalkQuestCommand(quest));
+            host.Receive(1, client.TalkQuestCommand(quest));
+            Pass();
+            Assert.IsTrue(client.Quests[quest.Id].Done);
+            Assert.AreEqual(coins + 50, player.Inventory.CountOf(coin));
+            Assert.AreEqual("left", client.Quests[quest.Id].Passed.Last().Stage);
         }
     }
 }

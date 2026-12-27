@@ -28,7 +28,7 @@ const wait = option('--wait', false);
 // One screen alone (pc, phone, phone-wide), for the sections that go through several (endings): three can run side by side.
 const profile = option('--profile', '');
 const only = option('--only', '') ? String(option('--only', '')).split(',') : null;
-// Of the area sidequests, only these chapters' (1 to 8, 8 for what is left; 0 the tests' own sheet).
+// Of the area sidequests, only these chapters' (1 to 8, 8 for what is left; 9 the ten without Kyle; 0 the tests' own sheet).
 const chapters = option('--chapter', '') ? String(option('--chapter', '')).split(',').map(Number) : null;
 const run = createRun(out);
 const { note, check } = run;
@@ -10405,11 +10405,66 @@ async function eighthQuests(browser) {
   }
 }
 
+// The ending in which Kyle sleeps before the door: each of the quests with a word of his still to come goes on with whoever
+// speaks for him, from a save already caught in it. Then an ending in which he is there, whose words are still his own.
+async function kylelessQuests(browser) {
+  for (const profileName of profile ? [profile] : ['pc', 'phone']) {
+    note(`\n## 곁이야기: 카일이 없는 엔딩 (${profileName})\n`);
+    const game = await open(browser, run, Profiles[profileName], url);
+    await game.startSolo();
+    await game.wait(1200);
+    await game.send('still; guidance rumor; heal; clear; xp 2000000; equip void_sword void_helmet void_armor void_boots; bosses wake; skiptalk; journey 65 9=1,54=3; clock 12');
+    await game.wait(800);
+    const { settle, meetWith, listen, pick, shot } = questTalk(game, profileName);
+    const at = (s, id) => (s.quests || '').split(',').find(q => q.startsWith(id + ':')) || '';
+
+    // What Kyle was last to say (a thing to bring him, for the coat), who speaks for him, and what comes after.
+    for (const [quest, stage, name, person, called, after, home] of [
+      ['lost_signs', 'hut', '사라지는 이정표', 'lu', '루', 'tell', 1],
+      ['night_steps', 'tell', '밤마다 도는 발소리', 'lu', '루', 'done', 2],
+      ['short_coat', 'ask taken', '한 뼘 짧은 외투', 'lu', '루', 'done', 1],
+      ['sword_by_mouth', 'tell', '말로만 가르치는 칼', 'captain', '레온', 'done', 2],
+      ['three_cures', 'tell', '세 사람의 처방', 'lu', '루', 'done', 1],
+      ['hot_porridge', 'hut', '콩 세 알', 'mina', '미나', 'done', 2],
+      ['knock_below', 'signal', '쿵쿵이 아니라 똑똑', 'lu', '루', 'done', 1],
+      ['snore_guard', 'hero', '코 고는 소리를 지키는 법', 'lu', '루', 'done', 2],
+      ['empty_grave', 'tell', '빈 무덤에 넣을 것', 'captain', '레온', 'done', 1],
+      ['queen_supper', 'seat', '이상 있는 저녁', 'queen', '세라핀', 'done', 2]]) {
+      await game.send(`skiptalk; clear; journey 65 9=${home},54=3; clock 12; quest ${quest} ${stage}`);
+      let s = await settle(t => at(t, quest));
+      await game.wait(600);
+      const goals = await game.allText();
+      check(new RegExp(`${called}에게 말`).test(goals), `${profileName}: ${name}: 목표 목록이 ${called}에게 보낸다 (${at(s, quest)})`);
+      await meetWith(person, called);
+      await listen();
+      check(await pick(`! ${name}`), `${profileName}: ${name}: ${called}의 말 끝에 나온다`);
+      await listen();
+      await shot(`kyleless-${quest}`, `${name}: 카일 대신 말하는 ${called}`);
+      await game.press('알겠다');
+      s = await settle(t => at(t, quest).startsWith(`${quest}:${after}`));
+      check(at(s, quest).startsWith(`${quest}:${after}`), `${profileName}: ${name}: ${after === 'done' ? '끝난다' : '다음으로 간다'} (${s.quests})`);
+      await game.send(`skiptalk; quest ${quest} none`);
+      await settle(t => !at(t, quest));
+    }
+
+    // Where he is there, his words are his.
+    await game.send('skiptalk; clear; journey 65 9=1,54=1; clock 12; quest night_steps tell');
+    await settle(t => at(t, 'night_steps'));
+    await meetWith('hero', '카일');
+    await listen();
+    check(await pick('! 밤마다 도는 발소리'), `${profileName}: 첫 번째 엔딩에서는 카일이 듣는다`);
+    await listen();
+    await shot('kyleless-not', '첫 번째 엔딩: 카일에게 그대로 고르는 말');
+    check(await game.press(/루의 발자국이야/), `${profileName}: 카일에게 답한다`);
+    await game.context.close();
+  }
+}
+
 // The side quests (quests.csv, Docs/Story.md 곁이야기): taken in the talk, followed in the goal list, the journal and on the
 // map, a spot looked at, an answer given, a thing brought, and read again once done. On the tests' own sheet
 // (Client/Playtest.Quests.cs), read in the place of the shipped one on the title.
 async function sidequests(browser) {
-  const each = [firstQuests, secondQuests, thirdQuests, fourthQuests, fifthQuests, sixthQuests, seventhQuests, eighthQuests];
+  const each = [firstQuests, secondQuests, thirdQuests, fourthQuests, fifthQuests, sixthQuests, seventhQuests, eighthQuests, kylelessQuests];
   for (const [i, quests] of each.entries()) if (!chapters || chapters.includes(i + 1)) await quests(browser);
   if (chapters && !chapters.includes(0)) return;
   for (const profileName of profile ? [profile] : ['pc', 'phone', 'phone-wide', 'pc-small']) {

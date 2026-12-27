@@ -154,6 +154,11 @@ namespace Game.Core
         public IReadOnlyList<QuestChoice> Choices { get; internal set; } = Array.Empty<QuestChoice>();
         // The stage after it (index in the quest, or its count for the end).
         public int Next { get; internal set; }
+        // The stage had in its place while its person is nowhere in the world (gone: Kyle asleep by the door, 54=3), so that
+        // one begun can still be finished; or null.
+        public QuestStage Gone { get; internal set; }
+        // Whether it is had in place of others' (their Gone).
+        public bool StandsIn { get; internal set; }
 
         public string RewardText => string.Join(" · ", Rewards.Select(r => r.Text));
         // Whether it is counted as it is done.
@@ -242,7 +247,11 @@ namespace Game.Core
             if (stage == null) return null;
             // What was taken or counted belongs to the stage it was saved with.
             bool same = state != null && state.Stage == stage.Id;
-            return new QuestNow(stage, stage.Silent || same && state.Taken, same ? state.Count : 0);
+            bool taken = stage.Silent || same && state.Taken;
+            // One begun whose person is gone from the world goes on with whoever speaks for them. Only read, never saved, so
+            // an old save is let on as well, and the stage is theirs again if the person comes back (the ending told anew).
+            if (state != null && stage.Gone != null && (!taken || stage.ByTalk) && stage.Who.As(past.Choices).Hidden) return new QuestNow(stage.Gone, false, 0);
+            return new QuestNow(stage, taken, same ? state.Count : 0);
         }
 
         // Every quest the player has or could have, in sheet order.
@@ -356,7 +365,7 @@ namespace Game.Core
                 return quests;
             }
             var stages = new Dictionary<QuestDefinition, List<QuestStage>>();
-            var links = new List<(QuestStage Stage, string Choices, string Next, int Line)>();
+            var links = new List<(QuestStage Stage, string Choices, string Next, string Gone, int Line)>();
             foreach (var row in table.Rows)
             {
                 try
@@ -377,7 +386,7 @@ namespace Game.Core
                     var stage = Stage(row, quest, stages[quest], story, loot, bosses);
                     stage.Index = stages[quest].Count;
                     stages[quest].Add(stage);
-                    links.Add((stage, row["choices"], row["next"], row.Line));
+                    links.Add((stage, row["choices"], row["next"], row["gone"], row.Line));
                 }
                 catch (FormatException e)
                 {
@@ -391,11 +400,12 @@ namespace Game.Core
                 foreach (var left in quest.Stages.Where(s => s.Leaves != null).Select(s => s.Leaves))
                     left.After = quests.Take(quest.Index).Count(q => q.Stages.Any(s => s.Leaves is QuestKeepsake other
                         && other.Place == left.Place && other.Spot == left.Spot && other.Beside == left.Beside && other.BesideNth == left.BesideNth));
-            foreach (var (stage, choices, next, line) in links)
+            foreach (var (stage, choices, next, gone, line) in links)
             {
                 try
                 {
                     Link(stage, choices, next);
+                    StandIn(stage, gone);
                 }
                 catch (FormatException e)
                 {
@@ -571,7 +581,21 @@ namespace Game.Core
             stage.Choices = answers;
         }
 
-        static IEnumerable<int> Ways(QuestStage stage) => stage.Choices.Count > 0 ? stage.Choices.Select(c => c.Next) : new[] { stage.Next };
+        // gone: a stage of the quest that is only a talk, with someone else.
+        static void StandIn(QuestStage stage, string gone)
+        {
+            if (gone.Length == 0) return;
+            var other = stage.Quest.Stage(gone) ?? throw new FormatException($"gone '{gone}'는 이 곁이야기의 stage여야 합니다.");
+            if (other.Who == stage.Who || other.Goal != QuestGoal.None || other.Times.Count > 0) throw new FormatException($"gone '{gone}'는 다른 사람과 말만 하는 줄(goal과 time이 빈 줄)이어야 합니다.");
+            stage.Gone = other;
+            other.StandsIn = true;
+        }
+
+        static IEnumerable<int> Ways(QuestStage stage)
+        {
+            var ways = stage.Choices.Count > 0 ? stage.Choices.Select(c => c.Next) : new[] { stage.Next };
+            return stage.Gone != null ? ways.Append(stage.Gone.Index) : ways;
+        }
 
         // A stage nobody comes to, or one from which the end is never reached; or null.
         static string Lost(QuestDefinition quest)
