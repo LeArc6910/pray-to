@@ -745,5 +745,237 @@
     ]
    }
   ]
+ },
+ "hurt": {
+  "title": "맞음: 움찔하고 버티기(네 번)",
+  "state": "합격",
+  "picked": 1,
+  "missing": [],
+  "tries": [
+   {
+    "try": 1,
+    "how": "back",
+    "frames": 17,
+    "seed": 11,
+    "cell": 3,
+    "size": "1008x864",
+    "seconds": 68,
+    "mark": 1.0,
+    "faults": [],
+    "eye": "ok"
+   }
+  ]
+ },
+ "dragon_tail": {
+  "title": "꼬리 쓸기: 꼬리를 감았다가 쓸고 되쓸기",
+  "state": "합격",
+  "picked": 1,
+  "missing": [],
+  "tries": [
+   {
+    "try": 1,
+    "how": "back",
+    "frames": 33,
+    "seed": 11,
+    "cell": 3,
+    "size": "1008x864",
+    "seconds": 92,
+    "mark": 1.0,
+    "faults": [],
+    "eye": "ok"
+   }
+  ]
+ },
+ "star_draw": {
+  "title": "별빛 들이쉬기: 세 번 깊이 들이쉬고 내뻗기",
+  "state": "합격",
+  "picked": 1,
+  "missing": [],
+  "tries": [
+   {
+    "try": 1,
+    "how": "parts",
+    "frames": 85,
+    "seed": 11,
+    "cell": 3,
+    "size": "1008x864",
+    "seconds": 247,
+    "mark": 1.0,
+    "faults": [],
+    "eye": "ok"
+   }
+  ]
+ },
+ "dragon_dive": {
+  "title": "덮쳐 내리기: 뛰어올라 덮치고, 다시 떠서 날갯짓하다 내려서기",
+  "state": "합격",
+  "picked": 3,
+  "missing": [],
+  "tries": [
+   {
+    "try": 1,
+    "how": "parts",
+    "frames": 101,
+    "seed": 11,
+    "cell": 3,
+    "size": "1008x864",
+    "seconds": 307,
+    "mark": 0.965,
+    "faults": [
+     "화면 끝에 닿은 점"
+    ]
+   },
+   {
+    "try": 2,
+    "how": "parts",
+    "frames": 101,
+    "seed": 12,
+    "cell": 3,
+    "size": "1008x864",
+    "seconds": 307,
+    "mark": 0.989,
+    "faults": [
+     "끝 여섯 장과 원본의 색 비율 차이"
+    ]
+   },
+   {
+    "try": 3,
+    "how": "parts",
+    "frames": 101,
+    "seed": 13,
+    "cell": 3,
+    "size": "1008x864",
+    "seconds": 307,
+    "mark": 1.0,
+    "faults": [],
+    "eye": "ok"
+   }
+  ]
+ },
+ "star_chain": {
+  "title": "별빛 사슬: 날개를 세워 버티며 세 번 잡아채고 내려치기",
+  "state": "합격",
+  "picked": 4,
+  "missing": [],
+  "tries": [
+   {
+    "try": 1,
+    "how": "parts",
+    "frames": 105,
+    "seed": 11,
+    "cell": 3,
+    "size": "1008x864",
+    "seconds": 317,
+    "mark": 0.987,
+    "faults": [
+     "주황 가슴판"
+    ]
+   },
+   {
+    "try": 2,
+    "how": "parts",
+    "frames": 105,
+    "seed": 12,
+    "cell": 3,
+    "size": "1008x864",
+    "seconds": 315,
+    "mark": 0.918,
+    "faults": [
+     "주황 가슴판",
+     "발 높이가 원본에서 벗어난 거리"
+    ]
+   },
+   {
+    "try": 3,
+    "how": "parts",
+    "frames": 105,
+    "seed": 13,
+    "cell": 3,
+    "size": "1008x864",
+    "seconds": 315,
+    "mark": 0.974,
+    "faults": [
+     "몸에서 떨어진 조각"
+    ]
+   },
+   {
+    "try": 4,
+    "how": "parts",
+    "frames": 129,
+    "seed": 11,
+    "cell": 3,
+    "size": "1008x864",
+    "seconds": 392,
+    "mark": 1.0,
+    "faults": [],
+    "eye": "ok"
+   }
+  ]
+ },
+ "dragon_heart": {
+  "title": "가슴 열기: 가슴을 활짝 폈다가 내뿜기(세 번)",
+  "state": "합격",
+  "picked": 2,
+  "missing": [],
+  "tries": [
+   {
+    "try": 1,
+    "how": "back",
+    "frames": 33,
+    "seed": 11,
+    "cell": 3,
+    "size": "1008x864",
+    "seconds": 92,
+    "mark": 0.999,
+    "faults": [
+     "주황 가슴판"
+    ]
+   },
+   {
+    "try": 2,
+    "how": "back",
+    "frames": 33,
+    "seed": 12,
+    "cell": 3,
+    "size": "1008x864",
+    "seconds": 74,
+    "mark": 1.0,
+    "faults": [],
+    "eye": "ok"
+   }
+  ]
+ },
+ "red_nova": {
+  "title": "필살기 붉은 초신성: 웅크려 모으고, 내뿜고, 버티다, 날개를 펼치며 터뜨리기",
+  "state": "합격",
+  "picked": 2,
+  "missing": [],
+  "tries": [
+   {
+    "try": 1,
+    "how": "parts",
+    "frames": 197,
+    "seed": 11,
+    "cell": 3,
+    "size": "1008x864",
+    "seconds": 572,
+    "mark": 0.923,
+    "faults": [
+     "몸에서 떨어진 조각"
+    ]
+   },
+   {
+    "try": 2,
+    "how": "parts",
+    "frames": 197,
+    "seed": 12,
+    "cell": 3,
+    "size": "1008x864",
+    "seconds": 570,
+    "mark": 1.0,
+    "faults": [],
+    "eye": "ok"
+   }
+  ]
  }
 }
