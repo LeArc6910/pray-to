@@ -18,6 +18,11 @@ namespace Game.Client
 
         static partial void SummonerArt(ref PixelImage image, Rgba[] r, int size, int frame)
         {
+            if (frame >= PaintBeastKing)
+            {
+                image = PaintedBeast(r, size, frame);
+                return;
+            }
             int kind = frame & ~63, variant = frame & 3, worn = frame >> 2 & 3;
             image = kind == CallKing || kind == CallGuard || kind == CallWolf ? KingBeast(r, size, variant, (frame & 4) != 0, frame >> 3 & 3, kind)
                 : kind == CallDoor ? FloorDoor(r, size, variant, worn)

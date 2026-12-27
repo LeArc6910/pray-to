@@ -273,7 +273,8 @@ namespace Game.Client
                         }
                     SummonerDoor(o, Hide, t, 0, 0.7f, 17, x, y - 6, 20, 0.08f);
                     Puffs(o, FxRamp.Dust, 6, t, 0.08f, 0.6f, 8, 24, seed, 9, 0.7f, x, y - 6);
-                    if (In(t, 0.1f, 0.68f))
+                    // The painted one runs out by itself.
+                    if (!SkillFxArt.BeastsPainted && In(t, 0.1f, 0.68f))
                     {
                         float rise = Out(U(t, 0.1f, 0.24f)), gone = U(t, 0.5f, 0.68f);
                         SummonerMask(o, Hide, FxRamp.Gold, x, y - 4 + 20 * rise, 8 + 6 * rise, U(t, Out1, 0.26f), 1, 1 - gone, gone, 0.72f);
@@ -365,13 +366,13 @@ namespace Game.Client
                     SummonerPlace(0, 1, out float x, out float y);
                     y -= 6;
                     if (t < 0.3f) Put(o, FxShape.Cut, t < Seam ? FxRamp.Holy : Veil, CutLength(18 + 46 * U(t, 0, Seam)), 3, x, y + 48 - 32 * U(t, 0, Seam), 1 - U(t, Seam, 0.3f), 90);
-                    SummonerDoor(o, Veil, t, 0.05f, 1.05f, 27, x, y, 0, 0.26f, 0.12f);
-                    if (In(t, 0.04f, 1.1f)) Put(o, FxShape.Broken, Veil, 68, SkillFxArt.BrokenFrame(1, 1, (int)(t * 8)), x, y, 0.85f * (1 - U(t, 0.9f, 1.1f)), 0, true);
-                    float grip = Math.Min(U(t, 0.2f, 0.28f), 1 - U(t, 0.8f, Gone));
+                    SummonerDoor(o, Veil, t, 0.05f, SkillFxArt.BeastsPainted ? 0.2f : 1.05f, 27, x, y, 0, 0.26f, 0.12f);
+                    if (In(t, 0.04f, SkillFxArt.BeastsPainted ? 0.3f : 1.1f)) Put(o, FxShape.Broken, Veil, 68, SkillFxArt.BrokenFrame(1, 1, (int)(t * 8)), x, y, 0.85f * (1 - U(t, 0.9f, 1.1f)), 0, true);
+                    float grip = SkillFxArt.BeastsPainted ? 0 : Math.Min(U(t, 0.2f, 0.28f), 1 - U(t, 0.8f, Gone));
                     float pull = 3 * (float)Math.Sin(U(t, 0.28f, 0.5f) * Math.PI);
                     SummonerClaw(o, Veil, x - 25 - pull, y + 2 - 5 * U(t, 0.2f, 0.28f), 11, -110, grip);
                     SummonerClaw(o, Veil, x + 25 + pull, y + 2 - 5 * U(t, 0.2f, 0.28f), 11, -70, grip);
-                    if (In(t, Eyes, Eyes + 0.16f)) Put(o, FxShape.Glint, FxRamp.Holy, 17, 1, x, y + 36, 1 - U(t, Eyes, Eyes + 0.16f));
+                    if (!SkillFxArt.BeastsPainted && In(t, Eyes, Eyes + 0.16f)) Put(o, FxShape.Glint, FxRamp.Holy, 17, 1, x, y + 36, 1 - U(t, Eyes, Eyes + 0.16f));
                     for (int i = 0; i < 6; i++)
                         SummonerWisp(o, Veil, t, 0.22f + i * 0.07f, 0.66f, i * 60, 220, 22, 12, 44, 0.45f, x, y, 6, 1, 0.9f);
                     Fly(o, FxShape.Shard, Veil, 7, 1, 8, t, Gone, 0.3f, 6, 34, seed, 0, 6, x, y + 30, true);
@@ -425,7 +426,7 @@ namespace Game.Client
                 case "guardian":
                 {
                     const float Life = 1.45f, Rise = 0.3f, Clasp = 0.62f;
-                    SummonerDoor(o, Blue, t, 0, 1.0f, 30, 0, 0, 90, 0.2f, 0.14f);
+                    SummonerDoor(o, Blue, t, 0, SkillFxArt.BeastsPainted ? 0.16f : 1.0f, 30, 0, 0, 90, 0.2f, 0.14f);
                     if (In(t, 0.02f, 1.3f))
                     {
                         float seal = Math.Min(U(t, 0, 0.1f), 1 - U(t, 1.05f, 1.3f));
@@ -438,9 +439,10 @@ namespace Game.Client
                         for (int side = -1; side <= 1; side += 2)
                         {
                             float ax = side * (34 - 32 * eased), turn = side > 0 ? 28 * (1 - eased) : 180 - 28 * (1 - eased);
-                            Put(o, FxShape.Moon, Blue, 34, 128, ax, 10, fade, turn);
+                            if (!SkillFxArt.BeastsPainted) Put(o, FxShape.Moon, Blue, 34, 128, ax, 10, fade, turn);
                             Put(o, FxShape.Moon, FxRamp.Gold, 28, 104, ax, 10, 0.75f * fade, turn);
-                            SummonerClaw(o, Blue, side * (52 - 42 * eased), -4 - 14 * eased, 10, side > 0 ? 200 : -20, fade);
+                            // Its own paws do it, where it has them.
+                            if (!SkillFxArt.BeastsPainted) SummonerClaw(o, Blue, side * (52 - 42 * eased), -4 - 14 * eased, 10, side > 0 ? 200 : -20, fade);
                         }
                     }
                     if (In(t, Clasp, Clasp + 0.14f)) Put(o, FxShape.Glint, FxRamp.Holy, 21, 2, 0, -8, 1 - U(t, Clasp + 0.05f, Clasp + 0.14f));
@@ -459,7 +461,8 @@ namespace Game.Client
                 {
                     const float Life = 1.45f, Roar = 0.32f;
                     const FxRamp Hot = FxRamp.Fire;
-                    SummonerDoor(o, Hot, t, 0, 0.95f, 26, 0, 0, 0, 0.1f, 0.12f);
+                    // It is not to be seen through the beast that stands there.
+                    SummonerDoor(o, Hot, t, 0, SkillFxArt.BeastsPainted ? 0.12f : 0.95f, 26, 0, 0, 0, 0.1f, 0.12f);
                     FxLayers.Splits(o, Hot, 8, t, 0.08f, 1.2f, 54, seed);
                     for (int k = 0; k < 6; k++)
                     {

@@ -51,7 +51,7 @@ namespace Game.Client
             const float Most = 52;
             bool left = Cos(heading) < -0.01f;
             float lean = Math.Max(-Most, Math.Min(Most, (float)Math.Asin(Math.Max(-1, Math.Min(1, Sin(heading)))) * Deg));
-            Put(o, FxShape.OfSummoner, ramp, SkillFxArt.Wide(size), SkillFxArt.CallFrame(SkillFxArt.CallWraith, ((int)(t * 10) & 1) + (left ? 2 : 0), worn), x, y, alpha, left ? 180 - lean : lean, ground);
+            Put(o, FxShape.OfSummoner, ramp, SkillFxArt.Wide(size), SkillFxArt.BeastFrame(SkillFxArt.PaintBeastWraith, SkillFxArt.BeastStep((int)(t * 11), left), worn), x, y, alpha, left ? 180 - lean : lean, ground);
         }
 
         // It is flung out from the middle along a, from near to far, and burns out.
@@ -71,19 +71,32 @@ namespace Game.Client
             SummonerSpirit(o, ramp, t, size, cx + x, cy + y, heading, u < 0.68f ? 0 : 1 + (int)((u - 0.68f) * 9.2f), alpha * U(u, 0, 0.1f), ground);
         }
 
-        // One that faces us, foot at y: put together out of its own fire as it climbs, and gone the same way.
-        static void SummonerStands(List<FxStamp> o, FxRamp ramp, int kind, float width, float t, float from, float until, float x, float foot, int pose, bool shut, uint tint, float rise = 40, float climb = 0.3f, float fall = 0.4f, float alpha = 1)
+        // One that faces us, foot at y. It is up out of the door whole and at once, and goes down into it again. Until its eyes
+        // are open it stands in the dark.
+        static void SummonerStands(List<FxStamp> o, FxRamp ramp, int kind, float width, float t, float from, float until, float x, float foot, int pose, bool shut, uint tint, float climb = 0.15f, float fall = 0.24f, float alpha = 1)
         {
             if (!In(t, from, until + fall)) return;
-            float u = U(t, from, from + climb), v = U(t, until, until + fall);
-            int wide = SkillFxArt.Wide(width), worn = u < 1 ? 3 - (int)(u * 3.9f) : v > 0 ? 1 + (int)(v * 2.9f) : 0;
-            Put(o, FxShape.OfSummoner, ramp, wide, SkillFxArt.KingFrame(kind, pose, Math.Max(0, worn), shut), x, foot + wide * 0.375f - rise * (1 - Out(u)) - rise * v * v, alpha * (0.4f + 0.6f * u) * (1 - 0.7f * v), 0, true);
-            if (tint != 0) SummonerDim(o, tint);
+            float u = U(t, from, from + climb), v = U(t, until, until + fall), up = v > 0 ? 1 - v * v : 0.12f + 0.88f * Out(u);
+            int wide = SkillFxArt.Wide(width);
+            // Its paws are a little above the end of the picture.
+            float end = foot - wide * 0.03f;
+            Put(o, FxShape.OfSummoner, ramp, wide, SkillFxArt.BeastRising(kind, pose, up), x, end + SkillFxArt.BeastTall(kind, wide, up) / 2f, alpha * U(u, 0, 0.3f) * (1 - 0.6f * v), 0, true);
+            if (shut) SummonerDim(o, 0xA8A8C0u); else if (tint != 0) SummonerDim(o, tint);
             // The eyes burn: they are what is found first in so large a shape.
-            if (!shut && worn == 0 && v <= 0)
-                for (int side = -1; side <= 1; side += 2)
-                    Put(o, FxShape.Glint, FxRamp.Holy, wide > 200 ? 13 : 9, 2, x + side * wide * 0.056f, foot + wide * 0.45f, 0.9f, 0, true);
+            if (shut || up < 1) return;
+            var eyes = SkillFxArt.BeastEyes(kind);
+            float middle = end + SkillFxArt.BeastHeight(kind, wide) / 2f;
+            for (int side = -1; side <= 1; side += 2)
+                Put(o, FxShape.Glint, FxRamp.Holy, wide > 200 ? 13 : 9, 2, x + wide * (eyes.X + side * eyes.Apart), middle + wide * eyes.Y, 0.9f, 0, true);
         }
+
+        // A paw drawn up over a tenth of a second and brought down at a moment.
+        static int SummonerPaw(float t, float at) =>
+            t < at - 0.13f || t >= at + 0.2f ? SkillFxArt.PawDown : t < at - 0.08f ? SkillFxArt.PawUp : t < at ? SkillFxArt.PawHigh : t < at + 0.13f ? SkillFxArt.PawStruck : SkillFxArt.PawUp;
+
+        // How loud: up in a twentieth of a second, and dying away before until.
+        static int SummonerRoar(float t, float at, float until) =>
+            t < at - 0.03f || t >= until ? 0 : t < at ? 1 : t < at + 0.03f || t >= until - 0.05f ? 2 : 3;
 
         // A beast bounding to the left or right.
         static void SummonerRun(List<FxStamp> o, FxRamp ramp, float t, float from, float life, float size, float x0, float x1, float y, float hop, float alpha = 1, bool ground = true)
@@ -91,7 +104,7 @@ namespace Game.Client
             if (!In(t, from, from + life)) return;
             float u = (t - from) / life;
             int stride = (int)(t * 13) & 3;
-            Put(o, FxShape.OfSummoner, ramp, SkillFxArt.Wide(size), SkillFxArt.CallFrame(SkillFxArt.CallRun, stride, u < 0.6f ? 0 : 1 + (int)((u - 0.6f) * 7.4f)) + (x1 < x0 ? 16 : 0), x0 + (x1 - x0) * Out(u), y + hop * (float)Math.Sin(u * Math.PI), alpha * U(u, 0, 0.12f) * (u < 0.75f ? 1 : 1 - (u - 0.75f) * 2.5f), 0, ground);
+            Put(o, FxShape.OfSummoner, ramp, SkillFxArt.Wide(size), SkillFxArt.BeastFrame(SkillFxArt.PaintBeastRun, SkillFxArt.BeastStep(stride, x1 < x0), u < 0.76f ? 0 : 1 + (int)((u - 0.76f) * 12.4f)), x0 + (x1 - x0) * Out(u), y + hop * (float)Math.Sin(u * Math.PI), alpha * U(u, 0, 0.12f) * (u < 0.75f ? 1 : 1 - (u - 0.75f) * 2.5f), 0, ground);
         }
 
         // The furrows of a paw as wide as the view.
@@ -200,14 +213,15 @@ namespace Game.Client
                     Aura(o, Veil, 224, x, y, 0.6f * U(t, Seam, 0.3f) * (1 - U(t, Gone, 1.25f)), true, true);
                     SummonerGate(o, Veil, t, 0.02f, Gone, 60, x * 0.6f, y - 6, 0.34f, 0, true, 1, 0.36f);
                     Quake(o, t, Seam, 0.12f);
-                    // A horned shape as wide as the door, put together over it; its eyes open, and it lifts its paws.
-                    SummonerStands(o, Veil, SkillFxArt.CallKing, 176, t, 0.18f, Gone, x * 0.6f, -34, t >= Eyes && t < 0.82f ? 3 : 0, t < Eyes, 0xD0C8E4u, 40, 0.34f, 0.34f);
                     for (int i = 0; i < 3; i++) SummonerCircle(o, i == 1 ? Blue : Veil, t, 0.24f + i * 0.06f, Gone, 80, 60 + i * 120, 330, 30, 88);
                     Blaze(o, Veil, t, Eyes, 0.2f);
                     Quake(o, t, Eyes, 0.24f);
                     SummonerFireRing(o, Veil, t, Eyes, 0.6f, 112, x * 0.6f, y - 6, 0.35f, -90);
                     Surge(o, Veil, t, Eyes, 0.48f, 140, x * 0.6f, y - 6);
                     Roller(o, FxRamp.Shade, 6, t, Eyes, 0.7f, 44, 108, 72, seed, x * 0.6f, y - 6, 0.6f);
+                    // The horned one comes up through it whole; its eyes open, and it roars with a paw up.
+                    SummonerStands(o, Veil, SkillFxArt.PaintBeastKing, 176, t, 0.2f, Gone, x * 0.6f, -62 + (In(t, Eyes, Eyes + 0.05f) ? 3 : 0),
+                        SkillFxArt.BeastPose(SummonerPaw(t, 0.72f), 0, SummonerRoar(t, Eyes, 0.84f), t > 0.44f && t < Eyes), t < Eyes, 0xECE8F4u);
                     Drift(o, Veil, SkillFxArt.Motes, t, Eyes, 1.3f, 224, 40);
                     break;
                 }
@@ -248,13 +262,14 @@ namespace Game.Client
                     SummonerGate(o, Au, t, 0, Rests, 78, 0, 0, 0.28f, 0, true, 1, Rise);
                     Quake(o, t, 0.03f, 0.14f);
                     Surge(o, Au, t, Rise, 0.45f, 120);
-                    SummonerStands(o, Au, SkillFxArt.CallGuard, 192, t, 0.12f, Rests, 0, -41, t >= Clasp && t < 0.95f ? 3 : 0, t < 0.46f, 0xE0D8CCu, 34, 0.26f, 0.36f);
                     Quake(o, t, Rise, 0.18f);
                     Roller(o, FxRamp.Dust, 5, t, Rise, 0.6f, 60, 110, 70, seed, 0, -10, 0.7f);
                     Blaze(o, Au, t, Clasp, 0.3f, 2);
                     Quake(o, t, Clasp, 0.25f, 0.12f);
                     Surge(o, FxRamp.Holy, t, Clasp, 0.5f, 170);
                     SummonerFireRing(o, Au, t, Clasp, 0.7f, 124, 0, 0, 0.35f);
+                    int arms = SummonerPaw(t, Clasp);
+                    SummonerStands(o, Au, SkillFxArt.PaintBeastGuard, 160, t, 0.14f, Rests, 0, -64 + (In(t, Clasp, Clasp + 0.05f) ? -3 : 0), SkillFxArt.BeastPose(arms, arms, SummonerRoar(t, Clasp, 0.95f), t > 0.95f), false, 0xECE8E0u);
                     Drift(o, Au, SkillFxArt.Motes, t, Clasp, 1.45f, 256, 50);
                     break;
                 }
@@ -267,12 +282,12 @@ namespace Game.Client
                     Night(o, FxRamp.Blackfire, t, 0, 0.1f, Hush + 0.2f, 0.35f, 0.6f);
                     Aura(o, Hot, 288, 0, 10, 0.55f * U(t, 0.05f, Roar) * (1 - U(t, Hush, 1.35f)), true);
                     SummonerGate(o, Hot, t, 0, Hush, 72, 0, 0, 0.22f, 0, true, 1, 0.24f);
-                    int pose = t < Roar ? 0 : t < 0.52f ? 3 : t < 0.64f ? 1 : t < 0.76f ? 2 : 0;
-                    SummonerStands(o, Hot, SkillFxArt.CallWolf, 208, t, 0.08f, Hush + 0.1f, 0, -48, pose, t < 0.22f, 0xE0CCC0u, 40, 0.22f, 0.4f);
                     Blaze(o, Hot, t, Roar, 0.28f, 2);
                     Quake(o, t, Roar, 0.25f, 0.12f);
                     Surge(o, Hot, t, Roar, 0.5f, 165);
                     SummonerFireRing(o, Hot, t, Roar, 0.66f, 120, 0, 0, 0.35f);
+                    int pose = SkillFxArt.BeastPose(SummonerPaw(t, 0.58f), SummonerPaw(t, 0.72f), SummonerRoar(t, Roar, 0.9f), t > 0.92f);
+                    SummonerStands(o, Hot, SkillFxArt.PaintBeastWolf, 160, t, 0.08f, Hush + 0.1f, 0, -74 + (In(t, Roar, Roar + 0.05f) ? 3 : 0), pose, false, 0xECE4E0u);
                     SummonerRend(o, Hot, t, 0.58f, 0.34f, 176, -54, 10, -52, true);
                     SummonerRend(o, Hot, t, 0.72f, 0.36f, 176, 54, 10, -128, true);
                     Quake(o, t, 0.58f, 0.16f);
@@ -311,8 +326,8 @@ namespace Game.Client
             }
         }
 
-        // The king, six acts: a seam in the dark; the door dragged open in three heaves, wider each time; he is put together
-        // over it out of ghost fire, taller than the view, and opens his eyes; one paw, the other; then he is gone, and it
+        // The king, six acts: a seam in the dark; the door dragged open in three heaves, wider each time; he comes up
+        // through it, taller than the view, and opens his eyes; one paw, the other; then he is gone, and it
         // is still; and the door is slammed, and his roar goes over everything.
         static void SummonerKingGrand(in FxContext c, float t, List<FxStamp> o)
         {
@@ -345,7 +360,7 @@ namespace Game.Client
                 Surge(o, i == 1 ? Blue : Veil, t, heave[i], 0.55f, 120 + 35 * i);
                 Roller(o, FxRamp.Shade, 6, t, heave[i], 0.8f, 70 + 14 * i, 130 + 20 * i, 88, seed + i, 0, 0, 0.55f);
             }
-            for (int i = 0; i < 5; i++) SummonerCircle(o, i % 2 == 0 ? Blue : Veil, t, 0.5f + i * 0.08f, 1.5f, 104, i * 72, 420, 24, 128);
+            for (int i = 0; i < 5; i++) SummonerCircle(o, i % 2 == 0 ? Blue : Veil, t, 0.5f + i * 0.08f, 1.5f, 112, i * 72, 420, 24, 128);
 
             // His eyes open: the gold of it, and the roar.
             Blaze(o, FxRamp.Gold, t, Crowned, 0.34f, 2);
@@ -356,10 +371,12 @@ namespace Game.Client
             SummonerFireRing(o, Veil, t, Crowned + 0.2f, 0.8f, 200, 0, 10, 0.3f, -90);
 
             // Himself. Between two blows a paw goes up.
-            int pose = t < Crowned ? 0 : t < 1.72f ? 3 : t < Swipe ? 1 : t < 2.06f ? 0 : t < Again ? 2 : 0;
-            float breath = 2 * (float)Math.Sin(t * 3.4f), jolt = In(t, Crowned, Crowned + 0.06f) || In(t, Swipe, Swipe + 0.06f) || In(t, Again, Again + 0.06f) ? 4 : 0;
+            int pose = SkillFxArt.BeastPose(SummonerPaw(t, Swipe), SummonerPaw(t, Again), Math.Max(SummonerRoar(t, Crowned, 1.78f), SummonerRoar(t, Swipe, Again + 0.14f)));
+            // It is seen to breathe only where it does nothing else.
+            if (pose == 0) pose = SkillFxArt.BeastPose(0, 0, 0, Frac(t * 0.9f) > 0.5f);
+            float jolt = In(t, Crowned, Crowned + 0.06f) || In(t, Swipe, Swipe + 0.06f) || In(t, Again, Again + 0.06f) ? 4 : 0;
             if (In(t, 0.7f, Sinks + 0.42f)) Aura(o, Blue, 320, 0, 74, 0.5f * U(t, 0.8f, Crowned) * (1 - U(t, Sinks, Sinks + 0.3f)), true);
-            SummonerStands(o, Veil, SkillFxArt.CallKing, 256, t, 0.7f, Sinks, 0, -74 + breath - jolt, pose, t < Crowned || t > Sinks, 0xD8D0ECu, 70, 0.62f, 0.4f);
+            SummonerStands(o, Veil, SkillFxArt.PaintBeastKing, 224, t, 0.96f, Sinks, 0, -90 - jolt, pose, t < Crowned, 0xF0ECF8u, 0.24f, 0.34f);
 
             // One paw across the whole front, and the other, wider.
             for (int i = 0; i < 2; i++)
@@ -387,12 +404,12 @@ namespace Game.Client
             Surge(o, Veil, t, Slam + 0.1f, 0.7f, 224);
             SummonerFireRing(o, Blue, t, Slam + 0.05f, 0.9f, 215, 0, 0, 0.25f);
             Roller(o, FxRamp.Shade, 10, t, Slam, 1, 70, 170, 104, seed + 9, 0, 0, 0.7f);
-            for (int k = 0; k < 8; k++) SummonerFling(o, k % 2 == 0 ? Blue : Veil, t, Slam + 0.03f * (k & 1), 0.7f, 128, k * 45 + 12, 30, 200, 0, 0, 1, true, 24);
+            for (int k = 0; k < 8; k++) SummonerFling(o, k % 2 == 0 ? Blue : Veil, t, Slam + 0.03f * (k & 1), 0.7f, 112, k * 45 + 12, 30, 200, 0, 0, 1, true, 24);
             // What is left of him goes up over the shut door, larger than he was, roaring.
             if (In(t, Slam, Slam + 0.75f))
             {
                 float u = U(t, Slam, Slam + 0.75f);
-                Put(o, FxShape.OfSummoner, Blue, SkillFxArt.Wide(320), SkillFxArt.KingFrame(SkillFxArt.CallKing, 3, u < 0.25f ? 0 : 1 + (int)((u - 0.25f) * 3.9f)), 0, 14 + 26 * Out(u), 0.95f * (1 - 0.7f * U(u, 0.35f, 1)), 0, true);
+                Put(o, FxShape.OfSummoner, Blue, SkillFxArt.Wide(288), SkillFxArt.BeastFrame(SkillFxArt.PaintBeastKing, SkillFxArt.BeastPose(SkillFxArt.PawHigh, SkillFxArt.PawHigh, 3), u < 0.4f ? 0 : 1 + (int)((u - 0.4f) * 4.9f)), 0, -46 + 20 * Out(u), 0.95f * (1 - 0.7f * U(u, 0.35f, 1)), 0, true);
                 SummonerDim(o, 0xC4DCDCu);
             }
             Drift(o, Veil, SkillFxArt.Falling, t, Slam + 0.2f, Life, 320, -46);
@@ -472,7 +489,7 @@ namespace Game.Client
             if (In(t, Final, Final + 0.95f))
             {
                 float u = U(t, Final, Final + 0.95f);
-                Put(o, FxShape.OfSummoner, Blue, SkillFxArt.Wide(256), SkillFxArt.KingFrame(SkillFxArt.CallWolf, u < 0.12f ? 0 : 3, u < 0.45f ? 0 : 1 + (int)((u - 0.45f) * 5.4f)), fx * 0.6f, fy + 14 + 26 * Out(u), 1 - 0.7f * U(u, 0.5f, 1), 0, true);
+                Put(o, FxShape.OfSummoner, Blue, SkillFxArt.Wide(192), SkillFxArt.BeastFrame(SkillFxArt.PaintBeastWolf, SkillFxArt.BeastPose(u < 0.12f ? 0 : SkillFxArt.PawHigh, u < 0.12f ? 0 : SkillFxArt.PawHigh, u < 0.06f ? 0 : u < 0.12f ? 2 : 3), u < 0.5f ? 0 : 1 + (int)((u - 0.5f) * 5.9f)), fx * 0.6f, fy * 0.6f - 36 + 20 * Out(u), 1 - 0.7f * U(u, 0.5f, 1), 0, true);
                 SummonerDim(o, 0xCCE0E4u);
             }
             Drift(o, Blue, SkillFxArt.Falling, t, Last, Life, 320, -50);
