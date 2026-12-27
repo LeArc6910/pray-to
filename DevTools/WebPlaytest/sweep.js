@@ -9383,7 +9383,8 @@ async function sidequests(browser) {
     await closeBag(game);
     await game.press('지도');
     await game.wait(700);
-    check(/젖은 종이/.test(await game.allText()), `${profileName}: 큰 지도에 이름이 나온다`);
+    // The mark's own name: the goal list has the quest's too.
+    check((await game.find(/\(젖은 종이\): 물안개 항구/, '지도 표시')).length > 0, `${profileName}: 큰 지도에 이름이 나온다`);
     await shot('map', '큰 지도의 곁이야기 자리');
     await game.press('지도 닫기', undefined, { quiet: true });
     await game.wait(300);
@@ -9414,8 +9415,15 @@ async function sidequests(browser) {
     await game.press('! 젖은 종이');
     await listen();
     text = await game.allText();
-    check(/가족에게 전하자/.test(text) && /덮어 두자/.test(text) && /아직 멀리 있다/.test(text), `${profileName}: 고를 말 셋, 하나는 까닭과 함께 잠겨 있다`);
+    check(/가족에게 전하자/.test(text) && /덮어 두자/.test(text) && /루에게 물어보자/.test(text), `${profileName}: 고를 말 셋`);
     await shot('choices', '곁이야기의 고르기');
+    // One shut is drawn faint, and says why when pressed.
+    await game.press(/루에게 물어보자/);
+    await game.wait(1800);
+    text = await game.allText();
+    s = await game.state();
+    check(/아직 멀리 있다/.test(text) && s.quests === 'test_paper:tell', `${profileName}: 잠긴 답은 까닭만 말한다 (${s.quests})`);
+    await shot('shut', '잠긴 답을 누른 뒤의 까닭');
     check(await game.press(/가족에게 전하자/), `${profileName}: 답을 고른다`);
     s = await settle(t => t.questShown === 'given');
     check(s.questShown === 'given', `${profileName}: 그 답에 이어 말한다 (${s.questShown}, ${s.quests})`);
@@ -9459,7 +9467,7 @@ async function sidequests(browser) {
     check(await game.press('다시 읽기: 젖은 종이'), `${profileName}: 끝낸 곁이야기를 누른다`);
     await game.wait(600);
     text = await game.allText();
-    check(/눈이 나보다 밝겠지/.test(text) && /가족에게 전하자/.test(text) && /내일 배편에/.test(text) && !/서랍에 넣어/.test(text), `${profileName}: 들은 말과 고른 답만 다시 읽는다`);
+    check(/눈이 나보다 밝겠지/.test(text) && /가족에게 전하자/.test(text) && /내일 배편에/.test(text) && !/서랍에 넣어/.test(text) && /한 일: 항구 바닥에/.test(text), `${profileName}: 들은 말과 고른 답만 다시 읽는다`);
     await shot('reread', '곁이야기 다시 읽기');
     await game.press('돌아가기');
     await game.wait(500);

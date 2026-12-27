@@ -17,16 +17,18 @@ namespace Game.Client
 
         void DrawQuestGoals()
         {
-            var offers = new List<string>();
             foreach (var quest in _client.CurrentQuests)
-            {
                 if (StoryScreen.Begun(_client, quest)) DrawQuestGoal(quest);
-                else if (quest.Stage.OfferedAt(_client.Clock)) offers.Add($"{quest.Stage.Who.Name} ({quest.Stage.Who.Place.Name})");
-            }
-            // Who, not what: they say it themselves.
+        }
+
+        // Who has one to give, not what: they say it themselves.
+        void DrawQuestOffers()
+        {
+            var offers = _client.CurrentQuests.Where(q => !StoryScreen.Begun(_client, q) && q.Stage.OfferedAt(_client.Clock))
+                .Select(q => $"{q.Stage.Who.Name} ({q.Stage.Who.Place.Name})").Distinct().ToList();
             if (offers.Count == 0) return;
             PageHeading("곁이야기가 있는 사람");
-            PageLine(string.Join(", ", offers.Distinct()), InkDark);
+            PageLine(string.Join(", ", offers), InkDark);
         }
 
         void DrawQuestGoal(QuestNow quest)
@@ -77,8 +79,8 @@ namespace Game.Client
             bool over = !Controls.UsingTouch && r.Contains(Event.current.mousePosition);
             if (over && Event.current.type == EventType.Repaint) Fill(r, new Color(1f, 0.97f, 0.86f, 0.5f));
             string slot = QuestSheet.SlotNames[(int)quest.Slot];
-            Write(new Rect(r.x + 16, r.y, r.width - 40, r.height), $"{(done ? "✓" : "·")} {quest.Name} ({slot}){(done ? "" : " · 하는 중")}", over ? InkRed : done ? InkDark : InkFaint, align: TextAnchor.MiddleLeft);
-            Write(new Rect(r.xMax - 24, r.y, 16, r.height), "›", InkRed, align: TextAnchor.MiddleCenter);
+            Write(new Rect(r.x + 16, r.y, r.width - 40, r.height), $"· {quest.Name} ({slot}){(done ? "" : " · 하는 중")}", over ? InkRed : done ? InkDark : InkFaint, align: TextAnchor.MiddleLeft);
+            Write(new Rect(r.xMax - 24, r.y, 16, r.height), ">", InkRed, align: TextAnchor.MiddleCenter);
             if (Ui.Invisible(r, "다시 읽기: " + quest.Name)) _journalAfter = () => RereadQuest(quest);
         }
 
@@ -103,7 +105,10 @@ namespace Game.Client
                 if (!(_rereadQuest.Stage(id) is QuestStage stage)) continue;
                 SaidLines(stage.LinesFor(past));
                 if (answer > 0 && answer <= stage.Choices.Count) PageLine($"고른 말: \"{stage.Choices[answer - 1].Text}\"", InkRed, 4);
-                SaidLines(stage.FoundFor(past));
+                // What a look found is no one's word: it stands under what was done.
+                var found = stage.FoundFor(past);
+                if (found.Count > 0) PageLine($"한 일: {stage.Todo}", InkRed, 4);
+                SaidLines(found);
                 if (stage.Thanks.Length > 0) SaidLines(new[] { (stage.Who, stage.Thanks, (StoryWhen)null) });
                 Room(6);
             }

@@ -526,48 +526,14 @@ namespace Game.Client
                 if (guide.Done > 0) note.Buttons.Add((_showPassedGoals ? "마친 목표 접기" : $"마친 목표 보기 ({guide.Done})", () => _showPassedGoals = !_showPassedGoals, Ui.Look.Normal));
                 DrawNote(note);
                 if (_showPassedGoals)
-                    foreach (var passed in guide.PassedGoals) PageLine($"✓ {passed.Text}", InkFaint, 12);
+                    foreach (var passed in guide.PassedGoals) PageLine($"· {passed.Text}", InkFaint, 12);
             }
 
-            // The story's steps on now: the main one first, then each side story (taken or offered).
-            foreach (var (step, taken) in _client.CurrentSteps)
-            {
-                bool side = step.Chain.Length > 0;
-                var note = new Note
-                {
-                    Tag = side ? "곁이야기" : "큰 이야기",
-                    Title = string.IsNullOrEmpty(step.Chapter) ? step.Title : $"{step.Chapter}: {step.Title}",
-                    Accent = side ? new Color(0.25f, 0.45f, 0.62f) : InkRed,
-                };
-                Person(note, step.Who);
-                note.Lines.Add(($"할 일: {StoryGoal(step, taken)}", InkDark));
-                if (StoryScreen.Hint(step, taken) is string hint) note.Lines.Add((hint, InkFaint));
-                if (StoryScreen.Waking(_client, step, taken) is BossHints waking)
-                    foreach (string line in waking.Lines(_client.ClueOf(step.Boss))) note.Lines.Add((line, InkFaint));
-                var site = _client.SiteOf(taken ? step.Target : step.Who.Place);
-                if (site != null) note.Lines.Add(($"길: {WayTo(site)}", InkFaint));
-                if (taken && step.Goal == Game.Core.StoryGoal.Have)
-                {
-                    int have = step.Material != null ? _client.Bag.CountOfKind(step.Material) : step.Consumable != null ? _client.Bag.CountOf(step.Consumable) : 0;
-                    note.Share = Mathf.Clamp01((float)have / Mathf.Max(1, step.Count));
-                    note.BarText = $"{Mathf.Min(have, step.Count)}/{step.Count}";
-                }
-                if (step.Rewards.Count > 0) note.Lines.Add(($"보상: {step.RewardText}", InkGreen));
-                if (site != null)
-                {
-                    var spot = site;
-                    note.Buttons.Add(("지도에서 보기", () => ShowPlaceOnMap(spot), Ui.Look.Normal));
-                }
-                if (side && taken)
-                {
-                    string key = "side:" + step.Chain;
-                    note.Tracked = _screens.Tracked == key;
-                    note.Buttons.Add((note.Tracked ? "추적 그만" : "추적", () => _screens.Track(key), note.Tracked ? Ui.Look.Primary : Ui.Look.Normal));
-                }
-                DrawNote(note);
-            }
-
+            // The story now, then what is under way beside it, then what is still offered.
+            foreach (var (step, taken) in _client.CurrentSteps.Where(s => s.Step.Chain.Length == 0 || s.Taken)) DrawStepGoal(step, taken);
             DrawQuestGoals();
+            foreach (var (step, taken) in _client.CurrentSteps.Where(s => s.Step.Chain.Length > 0 && !s.Taken)) DrawStepGoal(step, taken);
+            DrawQuestOffers();
 
             // Today's requests of the people met, with how much of each is held.
             PageHeading("오늘의 부탁");
@@ -730,7 +696,7 @@ namespace Game.Client
             if (over && Event.current.type == EventType.Repaint) Fill(r, new Color(1f, 0.97f, 0.86f, 0.5f));
             Write(new Rect(r.x + 16, r.y, r.width - 40, r.height), $"· {step.Title}", over ? InkRed : InkDark, align: TextAnchor.MiddleLeft);
             if (!lines) return;
-            Write(new Rect(r.xMax - 24, r.y, 16, r.height), "›", InkRed, align: TextAnchor.MiddleCenter);
+            Write(new Rect(r.xMax - 24, r.y, 16, r.height), ">", InkRed, align: TextAnchor.MiddleCenter);
             if (Ui.Invisible(r, "다시 읽기: " + step.Title)) _journalAfter = () => Reread(new List<StoryStep> { step });
         }
 
@@ -769,6 +735,44 @@ namespace Game.Client
                     SaidLines(ask.LinesFor(past));
                 }
             }
+        }
+
+        // A step of the story on now: the main one, or a side story's (taken or offered).
+        void DrawStepGoal(StoryStep step, bool taken)
+        {
+            bool side = step.Chain.Length > 0;
+            var note = new Note
+            {
+                Tag = side ? "곁이야기" : "큰 이야기",
+                Title = string.IsNullOrEmpty(step.Chapter) ? step.Title : $"{step.Chapter}: {step.Title}",
+                Accent = side ? new Color(0.25f, 0.45f, 0.62f) : InkRed,
+            };
+            Person(note, step.Who);
+            note.Lines.Add(($"할 일: {StoryGoal(step, taken)}", InkDark));
+            if (StoryScreen.Hint(step, taken) is string hint) note.Lines.Add((hint, InkFaint));
+            if (StoryScreen.Waking(_client, step, taken) is BossHints waking)
+                foreach (string line in waking.Lines(_client.ClueOf(step.Boss))) note.Lines.Add((line, InkFaint));
+            var site = _client.SiteOf(taken ? step.Target : step.Who.Place);
+            if (site != null) note.Lines.Add(($"길: {WayTo(site)}", InkFaint));
+            if (taken && step.Goal == Game.Core.StoryGoal.Have)
+            {
+                int have = step.Material != null ? _client.Bag.CountOfKind(step.Material) : step.Consumable != null ? _client.Bag.CountOf(step.Consumable) : 0;
+                note.Share = Mathf.Clamp01((float)have / Mathf.Max(1, step.Count));
+                note.BarText = $"{Mathf.Min(have, step.Count)}/{step.Count}";
+            }
+            if (step.Rewards.Count > 0) note.Lines.Add(($"보상: {step.RewardText}", InkGreen));
+            if (site != null)
+            {
+                var spot = site;
+                note.Buttons.Add(("지도에서 보기", () => ShowPlaceOnMap(spot), Ui.Look.Normal));
+            }
+            if (side && taken)
+            {
+                string key = "side:" + step.Chain;
+                note.Tracked = _screens.Tracked == key;
+                note.Buttons.Add((note.Tracked ? "추적 그만" : "추적", () => _screens.Track(key), note.Tracked ? Ui.Look.Primary : Ui.Look.Normal));
+            }
+            DrawNote(note);
         }
 
         // Each speaker's name once over the lines they say in a row.
