@@ -16,6 +16,11 @@
  "look": "Pixel art game sprite animation of one gigantic black hydra, a heavy four-legged lizard body with dark black-green scales and mint green stripes, exactly three thick necks rising side by side at the front with three horned heads, yellow eyes, sharp white teeth, pale mint plates down the throats, a row of spikes down the back and one long tail curling up at its end.",
  "view": "Seen from the side, facing right the whole time.",
  "keep": "It moves slowly and heavily like a creature of enormous mass. Exactly three necks and three heads the whole time, every neck stays joined to the body, it keeps its size, its colours and its markings. Crisp hard-edged pixels, limited palette.",
+ "kin": [
+  {"as": [247, 232, 6], "of": [[120, 120, 16], [136, 136, 20], [152, 152, 16], [168, 168, 20], [184, 184, 28], [200, 200, 40]]},
+  {"as": [247, 232, 6], "near": 2, "of": [[168, 152, 88], [184, 168, 80], [200, 184, 96], [216, 192, 112], [232, 200, 120], [232, 208, 150], [240, 220, 170], [232, 216, 88]]},
+  {"as": [247, 232, 6], "near": 2, "else": [133, 35, 40], "of": [[184, 104, 56], [208, 120, 64], [232, 136, 72], [232, 160, 88], [200, 136, 72]]}
+ ],
  "marks": {
   "노란 눈": [
    [

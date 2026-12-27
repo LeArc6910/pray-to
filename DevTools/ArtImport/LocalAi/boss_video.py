@@ -177,6 +177,31 @@ def palette(picture):
     return np.round(np.array(colours))
 
 
+def pixels(path, cell, colours, spec):
+    """A clip's frame in game pixels. "kin" in motions.json: colours a small part takes while it moves ("of": a yellow eye gone
+    dull or pale) and the one of the picture's own they stand for ("as"), where the nearest one would be another (grey, a
+    tooth's white). With "near" only within so many pixels of that colour; elsewhere "else", or
+    the nearest as ever."""
+    import wan_frames
+    from scipy import ndimage
+    plain, kin = wan_frames.convert(path, cell, colours), spec.get("kin", [])
+    if not kin:
+        return plain
+    out = wan_frames.convert(path, cell, np.vstack([colours] + [np.array(k["of"], float) for k in kin]))
+    found = [np.any([(out == (*c, 255)).all(-1) for c in k["of"]], axis=0) for k in kin]
+    for k, at in zip(kin, found):
+        out[at] = plain[at]
+        if "else" in k:
+            out[at] = (*k["else"], 255)
+        if "near" not in k:
+            out[at] = (*k["as"], 255)
+    for k, at in zip(kin, found):
+        if "near" in k:
+            own = (out == (*k["as"], 255)).all(-1)
+            out[at & ndimage.binary_dilation(own, np.ones((3, 3)), k["near"])] = (*k["as"], 255)
+    return out
+
+
 # ---- making a clip
 
 def still(picture, key, path):
@@ -231,7 +256,6 @@ def length_of(motion, length):
 
 def one(boss, spec, motion, number, how, length, seed, cell):
     """One try, from the stills to the check."""
-    import wan_frames
     here = os.path.join(folder(boss), "tries", motion["id"], str(number))
     shutil.rmtree(here, ignore_errors=True)
     os.makedirs(here)
@@ -239,7 +263,7 @@ def one(boss, spec, motion, number, how, length, seed, cell):
     picture = posed(boss, spec, motion["angle"], cell)
     first = still(picture, key, os.path.join(here, "first.png"))
     colours = palette(picture)
-    original = wan_frames.convert(first, cell, colours)     # The concept picture itself in game pixels: what the check holds to.
+    original = pixels(first, cell, colours, spec)     # The concept picture itself in game pixels: what the check holds to.
     with open(os.path.join(folder(boss), "prompts", motion["id"] + ".txt"), encoding="utf-8") as f:
         lines = [l.strip() for l in f if l.strip()]
     said = lambda text: " ".join((motion.get("look", spec["look"]), motion.get("view", spec["view"]), text, motion.get("keep", spec["keep"]),
@@ -267,7 +291,7 @@ def one(boss, spec, motion, number, how, length, seed, cell):
     took = time.time() - began
     with open(os.path.join(here, "prompt.txt"), "w", encoding="utf-8", newline="\n") as f:
         f.write("\n\n".join(prompts) + "\n")
-    clip = [wan_frames.convert(f, cell, colours) for f in files]
+    clip = [pixels(f, cell, colours, spec) for f in files]
     found = measure(spec, motion, clip, original, how != "free" and returns)
     if motion["way"] == "reverse":
         clip = clip[::-1]
