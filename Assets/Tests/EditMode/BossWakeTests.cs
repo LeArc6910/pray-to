@@ -99,7 +99,7 @@ namespace Game.Core.Tests
                 _ => "",
             };
             int told = 0;
-            // The apostle's own step waits for the two fights before it (EB8, EB9): the story is not written that far yet.
+            // The apostle's own step waits for the one fight before it (steps 63 and 64): the story is not written that far yet.
             Assert.IsNull(Tales.Shipped.Step(Bosses.Staged.Find("fallen_apostle").Arena.Clue - 1), "written now: drop the exception");
             foreach (var boss in Bosses.Staged.Fights.Where(b => b.Arena?.Clue > 0 && b.Id != "fallen_apostle"))
             {
@@ -107,14 +107,15 @@ namespace Game.Core.Tests
                 Assert.IsNotNull(step, boss.Id);
                 Assert.AreEqual(StoryGoal.Boss, step.Goal, boss.Id);
                 Assert.AreEqual(boss.Id, step.Boss, boss.Id);
+                Assert.Greater(step.Lines.Count, 2, boss.Id);
+                told++;
+                if (boss.Arena.Wake == BossWake.Threshold) continue; // it wakes as you step in: nothing to be told of
                 var first = boss.Arena.Steps[0].Kind;
                 string verb = first == GimmickKind.Props ? "캐" : Verb(first);
                 StringAssert.Contains(verb, step.Hint, boss.Id);
                 if (step.Rumor.Length > 0) StringAssert.Contains(verb, step.Rumor, boss.Id + " (hearsay)");
-                Assert.Greater(step.Lines.Count, 2, boss.Id);
-                told++;
             }
-            Assert.AreEqual(12, told, "the field six and the six lairs whose steps are written");
+            Assert.AreEqual(14, told, "the field six and the eight lairs whose steps are written");
         }
 
         [Test]

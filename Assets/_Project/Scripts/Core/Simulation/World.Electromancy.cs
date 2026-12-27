@@ -349,7 +349,7 @@ namespace Game.Core
                 bursting.Add(enemy.Id);
             }
             foreach (var boss in _bosses)
-                if (!boss.IsDead && boss.Afflictions.Shocked && Vec2.Distance(boss.Position, player.Position) <= radius + boss.Definition.Radius)
+                if (!boss.IsDead && boss.Afflictions.Shocked && Vec2.Distance(boss.Meet(player.Position), player.Position) <= radius + boss.Definition.Radius)
                     points.Add(boss.Position);
             var shockedBefore = new HashSet<int>(_enemies.Where(e => e.Afflictions.Shocked).Select(e => e.Id));
             foreach (var at in points)

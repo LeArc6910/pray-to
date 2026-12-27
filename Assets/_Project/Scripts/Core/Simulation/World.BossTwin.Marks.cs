@@ -96,7 +96,7 @@ namespace Game.Core
         // "storm" strikes everyone but those on that colour; both only while the other stands, and "lone" in their place
         // while it lies.
         // The vein eater's wait for the ore in him (World.VeinEater.cs).
-        static bool Comes(Boss boss, BossBeat beat) => OreAllows(boss, beat) && (!Tints(boss)
+        static bool Comes(Boss boss, BossBeat beat) => OreAllows(boss, beat) && boss.Device?.Comes(beat) != false && (!Tints(boss)
             || (Is(beat, "twin") || Is(beat, "storm") ? Standing(boss.Twin) : !Is(beat, "lone") || !Standing(boss.Twin)));
 
         static bool Storms(Boss boss, BossBeat beat) => Tints(boss) && Is(beat, "storm");

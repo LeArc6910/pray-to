@@ -54,6 +54,8 @@ namespace Game.Client
     //                             boss <id> breakrats [n]   (EB4: n of the heaps the plague marshal scattered into broken)
     //                             boss <id> breaknests [n] | breakbanner   (EB4: n of its rat nests broken; one of its banners)
     //                             boss <id> breaklights [n]   (EB6: n of the lights in the devourer's belly put out, its holes given back)
+    //                             boss <id> breakpart <n>   (EB8: the nth part of the red dragon broken, World.DragonPart's order)
+    //                                                       (EB9: of the black hydra, its nth head cut off: 0 fierce, 1 sly, 2 drowsy)
     //                             boss <id> fell   goto callspot <id>   (BE5: felled now, to its empty place; by it, for [부르기])
     //   drop item <base> [rarity] [sockets] | rune | potion <id> | material <id>   (at the player's feet)
     //   goto spawn | <dx> <dy> | boss <id> | arena <id> (its middle) | pool | biome <name> | tile <type> | near <type>
@@ -214,6 +216,8 @@ namespace Game.Client
             for (int at = Piece; at < text.Length; at += Piece) Debug.Log("[playtest]+" + text.Substring(at, Math.Min(Piece, text.Length - at)));
         }
 
+        static bool Ally(string[] words) => words[words.Length - 1] == "ally";
+
         static int Int(string text) => int.Parse(text, CultureInfo.InvariantCulture);
 
         static float Float(string text) => float.Parse(text, CultureInfo.InvariantCulture);
@@ -348,9 +352,10 @@ namespace Game.Client
                     return null;
                 case "blast":
                     // blast <skill> <dx> <dy> <radius in tiles>: that skill's landing put beside the player, as its
-                    // projectile would leave it (WorldView.StageBlast, E3 of Docs/EffectsRework.md). Hold its age with fxhold.
+                    // projectile would leave it (WorldView.StageBlast, E3 of Docs/EffectsRework.md). A last word "ally"
+                    // makes it another player's; so for hit and castfx. Hold its age with fxhold.
                     if (root.View == null) return "no view";
-                    root.View.StageBlast(words[1], player.Position + new Vec2(Float(words[2]), Float(words[3])), Float(words[4]));
+                    root.View.StageBlast(words[1], player.Position + new Vec2(Float(words[2]), Float(words[3])), Float(words[4]), !Ally(words));
                     return null;
                 case "hit":
                     // hit <plain|fire|cold|bolt|poison|crystal|sand|stone|water|void> <dx> <dy> [degrees] [amount] [strong|added|mine]:
@@ -361,14 +366,22 @@ namespace Game.Client
                     if (!Enum.TryParse<HitElement>(words[1], true, out var hitElement)) return $"no element '{words[1]}'";
                     string hitHow = words.Length > 6 ? words[6] : "";
                     root.View.StageHit(hitElement, player.Position + new Vec2(Float(words[2]), Float(words[3])), words.Length > 4 ? Float(words[4]) : 0,
-                        hitHow == "strong", words.Length > 5 ? Int(words[5]) : 0, hitHow == "added", hitHow == "mine");
+                        hitHow == "strong", words.Length > 5 ? Int(words[5]) : 0, hitHow == "added", hitHow == "mine", Ally(words));
                     return null;
                 case "castfx":
                     // castfx <skill> <dx> <dy> <radius in tiles> [degrees]: that skill's own effect put beside the
                     // player as if cast there (WorldView.StageCast, E4 of Docs/EffectsRework.md). Hold its age with fxhold.
                     if (root.View == null) return "no view";
-                    root.View.StageCast(words[1], player.Position + new Vec2(Float(words[2]), Float(words[3])), Float(words[4]), words.Length > 5 ? Float(words[5]) * Mathf.Deg2Rad : 0);
+                    root.View.StageCast(words[1], player.Position + new Vec2(Float(words[2]), Float(words[3])), Float(words[4]), words.Length > 5 && words[5] != "ally" ? Float(words[5]) * Mathf.Deg2Rad : 0, !Ally(words));
                     return null;
+                case "fxalpha":
+                    // fxalpha <mine|ally> <0..100>: how strongly this player's or the others' effects are drawn, as the
+                    // settings keep it (Settings.MyFx, WorldView.FxInk): the strength, so the settings page's
+                    // transparency is 100 less this.
+                    if (words[1] == "mine") Settings.MyFx = Int(words[2]);
+                    else if (words[1] == "ally") Settings.AllyFx = Int(words[2]);
+                    else return $"no effects of '{words[1]}'";
+                    return $"ok fxalpha {Settings.MyFx} {Settings.AllyFx}";
                 case "fxhold":
                     // fxhold <seconds|off>: skill effects stop at that age, for a picture of one phase (Docs/SkillEffects.md).
                     Feel.SkillFxHold = words[1] == "off" ? -1 : Float(words[1]);
@@ -595,6 +608,9 @@ namespace Game.Client
                         var lights = world.Props.Where(p => p.Owner == boss.Id && p.Kind == PropKind.Belly).ToList();
                         foreach (var light in lights.Take(words.Length > 3 ? (int)Float(words[3]) : lights.Count)) world.ForceBreak(light);
                     }
+                    // boss <id> breakpart <n>: the nth part of the red dragon broken (EB8, 0 to 8 in World.DragonPart's order), or the
+                    // nth head of the black hydra cut off (EB9, 0 to 2; its last one stays on).
+                    else if (words[2] == "breakpart") world.ForcePart(boss, (int)Float(words[3]));
                     // boss <id> far: across its ground from the player, further than a screen is sent anything else (EB6).
                     else if (words[2] == "far")
                     {
@@ -3296,7 +3312,7 @@ namespace Game.Client
             json.Field("screen", $"{Ui.Width:0}x{Ui.Height:0}");
             // Device pixels a point and the menu's "UI 크기" (Ui.PointScale), and the safe area's edges in points (none
             // in a browser; a test may stand one in, "inset" below).
-            json.Field("uiScale", Ui.Scale).Field("uiSize", Settings.UiSize).Field("inset", Ui.Inset.ToString());
+            json.Field("uiScale", Ui.Scale).Field("uiSize", Settings.UiSize).Field("myFx", Settings.MyFx).Field("allyFx", Settings.AllyFx).Field("inset", Ui.Inset.ToString());
             // How many times leaving the page or app (a hidden tab, the window's focus) saved the game (GameRoot.SaveOnLeaving).
             json.Field("leaveSaves", root.LeaveSaves);
             json.Field("touch", Controls.UsingTouch);
@@ -3880,6 +3896,16 @@ namespace Game.Client
                     .Field("stills", root.View?.ApostleStills ?? 0).Field("glints", root.View?.ApostleGlints ?? 0).Field("shades", root.View?.ApostleShades ?? 0).Field("judged", root.View?.ApostleJudged ?? 0).Field("name", root.View?.ApostleNameShown ?? false)
                     .Field("softShades", root.View?.ApostleSoftShades ?? 0).Field("raysStopped", root.View?.ApostleRaysStopped ?? 0).Field("greatPlumes", root.View?.ApostleGreatPlumes ?? 0)
                     .Field("fell", root.View?.ApostleFell ?? 0).Field("awakening", fighting?.Awakening ?? 0).Raw('}'));
+                // EB8 (the red dragon, sweep.js "dragon"): its rows drawn, what it does, its ten parts whole (1) or broken (0) in
+                // World.DragonPart's order, how many broke, and the bars over them.
+                json.Field("dragon", new Json('{').Field("drawn", root.View?.DragonDrawn ?? 0).Field("does", root.View?.DragonDoes ?? "").Field("parts", root.View?.DragonPartsShown ?? "")
+                    .Field("breaks", root.View?.DragonBreaks ?? 0).Field("bars", GameRoot.DragonPartBars).Field("awakening", fighting?.Awakening ?? 0).Raw('}'));
+                // EB9 (the black hydra, sweep.js "hydra"): its rows drawn, what it does, its heads on (1) or off (0) in
+                // World.HydraHead's order, how many were cut off and how often they grew back, the bars over them, the
+                // seconds left to cut the others, whether it is under the water, how clear its lake is, and its last beat.
+                json.Field("hydra", new Json('{').Field("drawn", root.View?.HydraDrawn ?? 0).Field("does", root.View?.HydraDoes ?? "").Field("heads", root.View?.HydraHeadsShown ?? "")
+                    .Field("cuts", root.View?.HydraCuts ?? 0).Field("regrowths", root.View?.HydraRegrowths ?? 0).Field("bars", GameRoot.HydraHeadBars).Field("window", GameRoot.HydraWindowShown)
+                    .Field("under", root.View?.HydraUnder ?? false).Field("lake", root.View?.HydraLake ?? 0).Field("beat", root.View?.HydraBeat ?? "").Field("awakening", fighting?.Awakening ?? 0).Raw('}'));
                 // EB5 (the old demon king): his memories lit, the hall's floor changed and the sky seen through it, shadows that
                 // walk behind, the child he plays and what striking her gave him, mirrors broken, the night and its lantern.
                 json.Field("shadow", new Json('{').Field("memories", root.View?.DemonMemoriesLit ?? 0).Field("blows", root.View?.DemonBlowsShown ?? 0)
@@ -4012,6 +4038,9 @@ namespace Game.Client
                 json.Field("blastPieces", root.BlastPieces);
                 json.Field("bossFx", root.BossFxCount);
                 json.Field("bossFxPieces", root.BossFxPieces);
+                json.Field("playerFxPieces", root.PlayerFxPieces);
+                json.Field("playerFxStrongest", root.PlayerFxStrongest);
+                json.Field("bossFxStrongest", root.BossFxStrongest);
                 json.Field("hitFx", root.HitFxCount);
                 json.Field("hitFxPieces", root.HitFxPieces);
                 json.Field("hitFxAll", root.HitFxAll);

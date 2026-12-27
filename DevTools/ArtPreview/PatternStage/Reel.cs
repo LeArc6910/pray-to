@@ -166,7 +166,7 @@ namespace Game.Client
             if (film && falls)
             {
                 var fall = new System.Text.StringBuilder("t,state,key,flip,x,y\n");
-                foreach (var body in Bodies.ToList()) World.Hurt(body, (int)Math.Ceiling(body.Health));
+                foreach (var body in Bodies.ToList()) Fell(body);
                 for (int i = 0; i < FramesPerSecond * 4; i++)
                 {
                     Step(Vec2.Zero, new Vec2(0, 1), movie, actor);
@@ -182,13 +182,15 @@ namespace Game.Client
                 Console.WriteLine($"  {g.Count(),3}번 바뀐 넓이 {g.Average(j => j.Changed),5:0.00} 옮김 {g.Average(j => j.Shift),5:0.0}px 키 {g.Average(j => j.Top),5:0.0} | {g.Key.From} -> {g.Key.To} | {g.First().State} @{g.First().At:0.0}");
         }
 
-        const int BareSide = 112;
+        int BareSide = 112;
+        // How far up the picture its feet stand: lower for a body that flies, for its wings to stay in.
+        int BareLow = 112 / 3;
 
         // The body alone on a chequered floor that goes by under it: nothing of the blows' light over it, sliding shows at once.
-        static Color32[] Bare(BodyShot shot)
+        Color32[] Bare(BodyShot shot)
         {
             var picture = new Color32[BareSide * BareSide];
-            int left = (int)MathF.Round(shot.At.x * PixelsPerTile) - BareSide / 2, low = (int)MathF.Round(shot.At.y * PixelsPerTile) - BareSide / 3;
+            int left = (int)MathF.Round(shot.At.x * PixelsPerTile) - BareSide / 2, low = (int)MathF.Round(shot.At.y * PixelsPerTile) - BareLow;
             for (int y = 0; y < BareSide; y++)
                 for (int x = 0; x < BareSide; x++)
                 {

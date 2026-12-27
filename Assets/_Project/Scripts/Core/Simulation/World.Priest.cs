@@ -358,7 +358,7 @@ namespace Game.Core
             }
             foreach (var boss in _bosses)
             {
-                if (boss.IsDead || Vec2.Distance(boss.Position, centre) > radius + boss.Definition.Radius) continue;
+                if (boss.IsDead || Vec2.Distance(boss.Meet(centre), centre) > radius + boss.Definition.Radius) continue;
                 HitBoss(player, boss, damage, critical, tags, cause);
             }
             HitProps(centre, radius, damage);
@@ -411,7 +411,7 @@ namespace Game.Core
             // A boss is not bound, only slowed PriestBossSlowSeconds (priest.md: 보스는 느려짐; World.BossControl.cs).
             foreach (var boss in _bosses)
             {
-                if (boss.IsDead || boss.State == BossState.Dormant || Vec2.Distance(boss.Position, centre) > radius + boss.Definition.Radius) continue;
+                if (boss.IsDead || boss.State == BossState.Dormant || Vec2.Distance(boss.Meet(centre), centre) > radius + boss.Definition.Radius) continue;
                 _events.Add(new SimEvent(SimEventType.Chained, player.Id, boss.Id, amount: LightChainMark));
                 HitBoss(player, boss, damage, critical, tags, slot + 1);
                 SlowBoss(boss, PriestBossSlowShare, PriestBossSlowSeconds);
