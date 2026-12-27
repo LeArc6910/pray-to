@@ -82,6 +82,12 @@ namespace Game.Core
                     case "cave_warden":
                         return new WardenPillars();
 
+                    case "red_dragon":
+                        return new DragonBody();
+
+                    case "black_hydra":
+                        return new HydraBody();
+
                     default:
                         return null;
                 }
@@ -91,7 +97,7 @@ namespace Game.Core
             // between the ticks its body may be elsewhere along the way.
             public virtual void Dashes() { }
             public virtual void Dashed() { }
-            public virtual Vec2? Struck => null;
+            public virtual Vec2? Strikes => null;
             // On its way at a pace that has to be told every tick (WorldHost's snapshots).
             public virtual bool Rushing => false;
 
@@ -133,6 +139,27 @@ namespace Game.Core
             public virtual void Forget() { }
             // Its things for the phase stand (World.PlaceProps): as it wakes and at each new phase.
             public virtual void Placed() { }
+
+            // ---- A body too big for one round (EB8 N22, N24; the hydra's necks are the same) ----
+
+            // Its rounds, or nothing for a boss that is one; where a blow meets them (Boss.Meet).
+            public virtual IReadOnlyList<(Vec2 At, float Radius)> Bodies => null;
+            public virtual Vec2? Meet(Vec2 from, Vec2 facing) => null;
+            public virtual Vec2? MeetLine(Vec2 from, Vec2 to) => null;
+            // Up in the air, out of everyone's reach.
+            public virtual bool Flown => false;
+            // Takes a blow itself, parting it among its parts, and sets the boss's health by what is left of them; the
+            // blow as it is to be told. The phase its parts have it in. Then, the blow told, what came of it.
+            public virtual bool Takes(ref int amount) => false;
+            public virtual int? PhaseNow => null;
+            public virtual void Struck(int source) { }
+            // Where that blow is told to have fallen.
+            public virtual Vec2? Told => null;
+            // Whether a beat still comes with what it has lost.
+            public virtual bool Comes(BossBeat beat) => true;
+            // Whether it can still make that attack, and how big a mark of it is with what it has lost.
+            public virtual bool Can(BossAttack attack) => true;
+            public virtual (float Size, float Width) Shaped(BossAttack attack, BossBeat beat, float size, float width) => (size, width);
         }
 
         BossDevice DeviceOf(Boss boss)

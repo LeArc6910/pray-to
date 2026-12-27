@@ -1,0 +1,918 @@
+{
+ "style": "Pixel art style. 16-bit pixel art sprite, crafted by hand, large and imposing: {subject}. {look}. {view}. {palette}. Bold dark outline, detailed pixel shading with clear light and shadow, organic uneven shapes, strong readable silhouette. Nothing else in the picture, no text, no ground, no shadow on the background. {background}",
+ "backgrounds": {
+  "green": "The background is one plain flat solid bright green colour with no texture",
+  "magenta": "The background is one plain flat solid bright magenta colour with no texture"
+ },
+ "keep": 8,
+ "tries_per_look": 6,
+ "figures": [
+  {
+   "id": "summoner_king",
+   "job": "소환사",
+   "name": "뿔 달린 왕",
+   "kind": "base",
+   "round": 1,
+   "now": "OfSummoner:Spirit:320:0",
+   "game": [320, 240],
+   "size": [1152, 864],
+   "bg": "magenta",
+   "cut": [
+    "bottom"
+   ],
+   "loose": false,
+   "subject": "a giant ancient beast king spirit, a wolf-faced lord with a very wide branching antler crown, a thick layered fur mane and heavy clawed forelegs",
+   "view": "Seen from straight ahead, from the chest up, centered, the body cut off flat by the bottom edge of the picture, empty space at the left, right and top",
+   "palette": "Only cyan-teal ghost light colours: deep teal shadows, teal, pale mint highlights",
+   "looks": [
+    "Both forepaws planted in front, head lowered, staring calmly",
+    "Roaring with the mouth wide open and both clawed paws raised high beside the head, clear of the body",
+    "Head raised proudly, mouth shut, one paw lifted to the side",
+    "Snarling with bared fangs, shoulders hunched, claws spread wide to both sides"
+   ],
+   "move": "왼 앞발, 오른 앞발, 아래턱",
+   "later": "아래턱을 벌린 얼굴(다문 안을 고르면)"
+  },
+  {
+   "id": "summoner_guard",
+   "job": "소환사",
+   "name": "근위병",
+   "kind": "base",
+   "round": 1,
+   "now": "OfSummoner:Gold:192:64",
+   "game": [192, 144],
+   "size": [1152, 864],
+   "bg": "green",
+   "cut": [
+    "bottom"
+   ],
+   "loose": false,
+   "subject": "a huge guardian bear spirit with a broad heavy face, small round ears, thick shaggy fur and massive clawed paws",
+   "view": "Seen from straight ahead, from the chest up, centered, the body cut off flat by the bottom edge of the picture, empty space at the left, right and top",
+   "palette": "Only gold colours: brown shadows, gold, pale yellow highlights",
+   "looks": [
+    "Both paws resting in front like a guard, mouth shut",
+    "Rearing with both paws raised beside the head, roaring",
+    "Arms spread wide to block the way, growling",
+    "Head low, one paw forward, calm and heavy"
+   ],
+   "move": "왼 앞발, 오른 앞발, 아래턱",
+   "later": ""
+  },
+  {
+   "id": "summoner_wolf",
+   "job": "소환사",
+   "name": "늑대",
+   "kind": "base",
+   "round": 1,
+   "now": "OfSummoner:Fire:256:448",
+   "game": [256, 192],
+   "size": [1152, 864],
+   "bg": "green",
+   "cut": [
+    "bottom"
+   ],
+   "loose": false,
+   "subject": "a giant fierce wolf spirit with large pointed ears, a narrow muzzle, bristling neck fur and clawed forepaws, no antlers",
+   "view": "Seen from straight ahead, from the chest up, centered, the body cut off flat by the bottom edge of the picture, empty space at the left, right and top",
+   "palette": "Only fire colours: dark orange-brown shadows, orange, amber, pale yellow highlights, no pure red",
+   "looks": [
+    "Snarling straight at the viewer, both paws down",
+    "Lunging, mouth wide open, both paws raised with claws out",
+    "Head low between the shoulders, stalking",
+    "Howling-tense, ears back, fangs bared, one paw lifted to the side"
+   ],
+   "move": "왼 앞발, 오른 앞발, 아래턱",
+   "later": ""
+  },
+  {
+   "id": "summoner_run",
+   "job": "소환사",
+   "name": "달리는 늑대",
+   "kind": "base",
+   "round": 1,
+   "now": "OfSummoner:Spirit:176:192",
+   "game": [176, 105],
+   "size": [1280, 768],
+   "bg": "magenta",
+   "cut": [],
+   "loose": false,
+   "subject": "a spirit wolf running at full speed, long legs, fur streaming along its back, bushy tail",
+   "view": "Pure side view facing right, the whole body inside the picture with empty space on every side",
+   "palette": "Only cyan-teal ghost light colours: deep teal shadows, teal, pale mint highlights",
+   "looks": [
+    "Legs stretched out far forward and back in full leap",
+    "Legs gathered under the body",
+    "Front legs landing, back legs kicking off",
+    "Leaping with the mouth open"
+   ],
+   "move": "꼬리. 다리는 조각으로 옮기지 않는다",
+   "later": "고른 그림의 달리기 네 걸음"
+  },
+  {
+   "id": "summoner_wraith",
+   "job": "소환사",
+   "name": "망령",
+   "kind": "base",
+   "round": 1,
+   "now": "OfSummoner:Spirit:144:320",
+   "game": [144, 144],
+   "size": [1024, 1024],
+   "bg": "magenta",
+   "cut": [],
+   "loose": true,
+   "subject": "a flying ghost beast: only a wolf head with an open jaw, and behind it no body but long trailing tongues of ghost fire",
+   "view": "Pure side view facing right, the whole body inside the picture with empty space on every side",
+   "palette": "Only cyan-teal ghost light colours: deep teal shadows, teal, pale mint highlights",
+   "looks": [
+    "Jaw wide open, biting",
+    "Jaw half open, screaming, fire trailing straight back",
+    "Mouth shut, eyes glowing, fire curling",
+    "Hollow skull-like wolf face, long thin fire tails"
+   ],
+   "move": "아래턱, 뒤로 끌리는 불꼬리",
+   "later": ""
+  },
+  {
+   "id": "necro_reaper",
+   "job": "네크로맨서",
+   "name": "사신",
+   "kind": "base",
+   "round": 1,
+   "now": "OfNecromancer:Soul:184:0",
+   "game": [184, 158],
+   "size": [1088, 928],
+   "bg": "magenta",
+   "cut": [
+    "bottom"
+   ],
+   "loose": false,
+   "subject": "a giant grim reaper with a tall pointed cowl, a skull face with glowing eyes, bare ribs under a ragged torn cloak, holding one huge long-handled scythe",
+   "view": "Seen from straight ahead, from the waist up, centered, the body cut off flat by the bottom edge of the picture, empty space at the left, right and top",
+   "palette": "Dark deep teal cloth and ivory bone, with pale mint light in the eyes",
+   "looks": [
+    "The scythe held up high to one side with both bony hands, clear of the body",
+    "The scythe swung far out to the left",
+    "Arms opened wide, the scythe in one hand, the other hand clawed",
+    "Head bowed, the scythe held upright beside the body"
+   ],
+   "move": "낫, 왼팔, 오른팔",
+   "later": ""
+  },
+  {
+   "id": "necro_king",
+   "job": "네크로맨서",
+   "name": "망자의 왕",
+   "kind": "base",
+   "round": 1,
+   "now": "OfNecromancer:Soul:208:256",
+   "game": [208, 166],
+   "size": [1120, 896],
+   "bg": "magenta",
+   "cut": [
+    "bottom"
+   ],
+   "loose": false,
+   "subject": "a giant undead skeleton king with a crown of bone spikes growing out of the skull, spiked bone shoulder armour, a bare rib cage and spine and a ragged mantle",
+   "view": "Seen from straight ahead, from the waist up, centered, the body cut off flat by the bottom edge of the picture, empty space at the left, right and top",
+   "palette": "Dark deep teal cloth and ivory bone, with pale mint light in the eyes",
+   "looks": [
+    "Both long arms raised high, calling the dead",
+    "Both fists slammed down in front",
+    "Arms spread wide to both sides, palms up",
+    "One arm stretched out pointing to the side, the other low"
+   ],
+   "move": "왼팔, 오른팔, 아래턱",
+   "later": ""
+  },
+  {
+   "id": "necro_ranks",
+   "job": "네크로맨서",
+   "name": "해골 병사 줄",
+   "kind": "base",
+   "round": 1,
+   "now": "OfNecromancer:Soul:128:1280",
+   "game": [128, 64],
+   "size": [1408, 704],
+   "bg": "magenta",
+   "cut": [
+    "bottom"
+   ],
+   "loose": true,
+   "subject": "a row of exactly five skeleton soldiers standing shoulder to shoulder in one line, each holding an upright spear, one with a round shield, each a little different",
+   "view": "Seen from straight ahead, from the waist up, the row cut off flat by the bottom edge of the picture, empty space at the left, right and top",
+   "palette": "Dark deep teal cloth and ivory bone, with pale mint light in the eyes",
+   "looks": [
+    "Standing at attention, spears upright",
+    "Spears slightly leaning, ragged helmets",
+    "Jaws open, shouting, spears upright",
+    "Rising out of the ground, uneven heights"
+   ],
+   "move": "병사 하나씩(다섯 조각)",
+   "later": ""
+  },
+  {
+   "id": "necro_hand",
+   "job": "네크로맨서",
+   "name": "손",
+   "kind": "base",
+   "round": 1,
+   "now": "OfNecromancer:Soul:88:512",
+   "game": [88, 118],
+   "size": [864, 1152],
+   "bg": "magenta",
+   "cut": [
+    "bottom"
+   ],
+   "loose": false,
+   "subject": "one giant skeletal hand and forearm reaching straight up, long separate finger bones with sharp tips",
+   "view": "Seen from straight ahead, upright, the forearm cut off flat by the bottom edge of the picture, empty space at the left, right and top",
+   "palette": "Ivory and grey-green bone with dark teal shadows",
+   "looks": [
+    "Open, five fingers spread wide",
+    "Clawing, the fingers bent like hooks",
+    "Closed into a tight fist",
+    "Half closing around something unseen"
+   ],
+   "move": "손가락은 옮기지 않는다",
+   "later": "고른 그림의 편 손, 할퀴는 손, 쥔 손"
+  },
+  {
+   "id": "necro_skull",
+   "job": "네크로맨서",
+   "name": "해골",
+   "kind": "base",
+   "round": 1,
+   "now": "OfNecromancer:Soul:96:768",
+   "game": [96, 124],
+   "size": [896, 1152],
+   "bg": "magenta",
+   "cut": [],
+   "loose": false,
+   "subject": "one giant human-like skull with deep eye sockets, cracks and worn teeth",
+   "view": "Seen from straight ahead, the whole thing inside the picture with empty space on every side",
+   "palette": "Ivory and grey bone with dark teal shadows and pale mint light in the eye sockets",
+   "looks": [
+    "Jaw shut, silent",
+    "Jaw dropped wide open, screaming",
+    "With two curved horns growing from the forehead",
+    "Cracked open at one side, grinning"
+   ],
+   "move": "아래턱",
+   "later": ""
+  },
+  {
+   "id": "druid_oak",
+   "job": "드루이드",
+   "name": "고목",
+   "kind": "base",
+   "round": 1,
+   "now": "OfDruid:Leaf:276:12",
+   "game": [276, 154],
+   "size": [1360, 768],
+   "bg": "magenta",
+   "cut": [
+    "bottom"
+   ],
+   "loose": false,
+   "subject": "a giant ancient oak tree spirit, a wide thick trunk with an old face in the bark: heavy brow, two glowing eyes, a dark mouth, and a very wide leafy crown hanging down on both sides",
+   "view": "Seen from straight ahead, much wider than tall, the roots cut off flat by the bottom edge of the picture, empty space at the left, right and top",
+   "palette": "Leaf greens from dark to pale with brown bark and small orange-gold accents",
+   "looks": [
+    "Calm, eyes half shut",
+    "Angry, mouth open, branches like raised arms",
+    "Mossy and very old, long beard of moss",
+    "Awakening, eyes bright, thick branch arms spread to both sides"
+   ],
+   "move": "왼 가지, 오른 가지, 입",
+   "later": "덜 자란 단계(밑동, 줄기)"
+  },
+  {
+   "id": "druid_dragon",
+   "job": "드루이드",
+   "name": "용",
+   "kind": "base",
+   "round": 1,
+   "now": "OfDruid:Leaf:184:140",
+   "game": [184, 184],
+   "size": [1024, 1024],
+   "bg": "magenta",
+   "cut": [
+    "bottom",
+    "left"
+   ],
+   "loose": false,
+   "subject": "a forest dragon, only its long neck and head, scales like leaves, orange-gold belly plates, brown antler-like horns",
+   "view": "Side view facing right, the neck rising from the lower left corner where it is cut off by the picture edge, empty space above and at the right",
+   "palette": "Leaf greens from dark to pale with brown bark and small orange-gold accents",
+   "looks": [
+    "Roaring, jaws wide open with an orange glow inside",
+    "Mouth shut, looking down its snout",
+    "Neck coiled back, ready to strike",
+    "Breathing in, chest plates glowing, jaws half open"
+   ],
+   "move": "아래턱, 날개(따로 그림)",
+   "later": ""
+  },
+  {
+   "id": "druid_wolf",
+   "job": "드루이드",
+   "name": "늑대",
+   "kind": "base",
+   "round": 1,
+   "now": "OfDruid:Leaf:160:396",
+   "game": [160, 160],
+   "size": [1024, 1024],
+   "bg": "magenta",
+   "cut": [
+    "bottom"
+   ],
+   "loose": false,
+   "subject": "a forest wolf spirit with fur made of leaves and moss, bark on its muzzle, from the neck up",
+   "view": "Side view facing right, the neck cut off flat by the bottom edge of the picture, empty space at the left, right and top",
+   "palette": "Leaf greens from dark to pale with brown bark and small orange-gold accents",
+   "looks": [
+    "Howling, head thrown up",
+    "Biting, jaws wide open",
+    "Snarling, mouth half open, ears back",
+    "Watching silently, mouth shut"
+   ],
+   "move": "아래턱",
+   "later": "우는 머리와 무는 머리(하나만 고르면 다른 쪽)"
+  },
+  {
+   "id": "druid_bear",
+   "job": "드루이드",
+   "name": "곰",
+   "kind": "base",
+   "round": 1,
+   "now": "OfDruid:Leaf:164:524",
+   "game": [164, 131],
+   "size": [1152, 912],
+   "bg": "magenta",
+   "cut": [
+    "bottom"
+   ],
+   "loose": false,
+   "subject": "a giant forest bear spirit with shaggy fur of leaves and moss, bark claws and a heavy head",
+   "view": "Seen from straight ahead, from the chest up, centered, the body cut off flat by the bottom edge of the picture, empty space at the left, right and top",
+   "palette": "Leaf greens from dark to pale with brown bark and small orange-gold accents",
+   "looks": [
+    "Both arms raised with claws spread, roaring",
+    "Both arms raised, mouth shut, glaring",
+    "One arm swinging down, the other low",
+    "Arms wide open to both sides, roaring"
+   ],
+   "move": "왼팔, 오른팔, 아래턱",
+   "later": ""
+  },
+  {
+   "id": "druid_paw",
+   "job": "드루이드",
+   "name": "큰 앞발",
+   "kind": "base",
+   "round": 1,
+   "now": "OfDruid:Leaf:128:652",
+   "game": [128, 128],
+   "size": [1024, 1024],
+   "bg": "magenta",
+   "cut": [
+    "top"
+   ],
+   "loose": false,
+   "subject": "one giant beast forepaw covered in leafy moss fur, coming down from above, five long curved orange-gold claws pointing down",
+   "view": "Seen from straight ahead, the foreleg cut off flat by the top edge of the picture, empty space at the left, right and bottom",
+   "palette": "Leaf greens from dark to pale with brown bark and small orange-gold accents",
+   "looks": [
+    "Claws spread wide, slamming down",
+    "Claws together, pressing down",
+    "Turned slightly, raking to one side",
+    "Heavy and broad, bark plates on the back of the paw"
+   ],
+   "move": "통째로 옮긴다",
+   "later": ""
+  },
+  {
+   "id": "monk_guardian",
+   "job": "무도가",
+   "name": "수호신",
+   "kind": "base",
+   "round": 1,
+   "now": "OfMonk:Sand:240:0",
+   "game": [240, 177],
+   "size": [1184, 880],
+   "bg": "magenta",
+   "cut": [
+    "bottom"
+   ],
+   "loose": false,
+   "subject": "a wrathful temple guardian deity with six muscular arms, three on each side, a topknot with a blue bead, an angry face with small tusks, a bead necklace, a blue sash and a ring of flame behind the head",
+   "view": "Seen from straight ahead, from the waist up, centered, the body cut off flat by the bottom edge of the picture, empty space at the left, right and top",
+   "palette": "Bronze and tan-gold statue colours, brown shadows, with a few small blue accents",
+   "looks": [
+    "The two middle hands pressed together, the other four arms spread like a fan",
+    "All six fists raised, ready to strike",
+    "The three left fists thrown forward, the right arms drawn back",
+    "All six arms open wide, palms out"
+   ],
+   "move": "팔 여섯(왼쪽 셋, 오른쪽 셋), 뒤의 불 고리",
+   "later": ""
+  },
+  {
+   "id": "monk_fist",
+   "job": "무도가",
+   "name": "주먹",
+   "kind": "base",
+   "round": 1,
+   "now": "OfMonk:Gold:144:64",
+   "game": [144, 129],
+   "size": [1088, 976],
+   "bg": "green",
+   "cut": [],
+   "loose": false,
+   "subject": "one giant clenched fist punching straight at the viewer, square knuckles, thumb folded below the fingers",
+   "view": "Seen from straight ahead, the whole thing inside the picture with empty space on every side",
+   "palette": "Only gold colours: brown shadows, gold, pale yellow highlights",
+   "looks": [
+    "Bare fist, strong knuckles",
+    "Wrapped in hand wraps",
+    "Bronze statue fist with fine cracks",
+    "Slightly from below, heavier"
+   ],
+   "move": "통째로 옮긴다",
+   "later": ""
+  },
+  {
+   "id": "monk_palm",
+   "job": "무도가",
+   "name": "손바닥",
+   "kind": "base",
+   "round": 1,
+   "now": "OfMonk:Gold:112:128",
+   "game": [96, 112],
+   "size": [928, 1088],
+   "bg": "green",
+   "cut": [],
+   "loose": false,
+   "subject": "one giant open right palm pushed toward the viewer, five fingers together pointing up, a round eight-spoked wheel mark in the middle of the palm",
+   "view": "Seen from straight ahead, the whole thing inside the picture with empty space on every side",
+   "palette": "Only gold colours: brown shadows, gold, pale yellow highlights",
+   "looks": [
+    "Fingers close together",
+    "Fingers slightly spread",
+    "Bronze statue hand with fine cracks",
+    "Thumb folded across, wheel mark glowing"
+   ],
+   "move": "통째로 옮긴다",
+   "later": ""
+  },
+  {
+   "id": "monk_stance",
+   "job": "무도가",
+   "name": "자세 잡은 사람",
+   "kind": "base",
+   "round": 1,
+   "now": "OfMonk:Gold:96:512",
+   "game": [105, 96],
+   "size": [1072, 976],
+   "bg": "green",
+   "cut": [],
+   "loose": false,
+   "subject": "one martial artist phantom with a long trailing headband, loose trousers and a sash",
+   "view": "Pure side view facing right, the whole body inside the picture with empty space on every side",
+   "palette": "Only gold colours: brown shadows, gold, pale yellow highlights, white headband",
+   "looks": [
+    "Deep lunge punch, front fist straight out",
+    "High side kick, leg fully stretched",
+    "Low horse stance, both arms out",
+    "Crane stance on one leg, arms like wings"
+   ],
+   "move": "조각으로 옮기지 않는다",
+   "later": "고른 사람으로 나머지 자세(지르기, 높이 차기, 기마 자세, 두 손 밀기, 쓸어 차기, 학다리 여섯 가운데 없는 것)"
+  },
+  {
+   "id": "cryo_queen",
+   "job": "빙결술사",
+   "name": "여왕",
+   "kind": "base",
+   "round": 1,
+   "now": "OfCryomancer:Cold:208:0",
+   "game": [208, 166],
+   "size": [1120, 896],
+   "bg": "green",
+   "cut": [
+    "bottom"
+   ],
+   "loose": false,
+   "subject": "a cold ice queen with a tall crown of ice spikes, long hair, a stern beautiful face, a high-collared fully covering gown of ice crystal and a fan of ice blades behind her",
+   "view": "Seen from straight ahead, from the waist up, centered, the body cut off flat by the bottom edge of the picture, empty space at the left, right and top",
+   "palette": "Only ice blues: blue shadows, light blue, almost white highlights",
+   "looks": [
+    "Arms folded in front, looking down",
+    "Both arms lifted to the sides, palms up",
+    "Both palms pressed down in front",
+    "One fist raised, closing, the other arm low"
+   ],
+   "move": "왼팔, 오른팔, 뒤의 얼음 칼날 부채",
+   "later": ""
+  },
+  {
+   "id": "cryo_hand",
+   "job": "빙결술사",
+   "name": "손",
+   "kind": "base",
+   "round": 1,
+   "now": "OfCryomancer:Cold:112:320",
+   "game": [112, 112],
+   "size": [1024, 1024],
+   "bg": "green",
+   "cut": [
+    "bottom"
+   ],
+   "loose": false,
+   "subject": "one giant hand made of ice, seen from the back, long pointed nails, rising out of jagged ice shards",
+   "view": "Seen from straight ahead, upright, the ice at the wrist cut off flat by the bottom edge of the picture, empty space at the left, right and top",
+   "palette": "Only ice blues: blue shadows, light blue, almost white highlights",
+   "looks": [
+    "Open, fingers spread",
+    "Fingers bending to grab",
+    "Closed into a fist",
+    "Half closed, frost breaking off"
+   ],
+   "move": "손가락은 옮기지 않는다",
+   "later": "고른 그림의 편 손에서 쥔 손까지 네 단계"
+  },
+  {
+   "id": "samurai_warrior",
+   "job": "검객",
+   "name": "무사",
+   "kind": "base",
+   "round": 1,
+   "now": "OfSamurai:Steel:120:64",
+   "game": [120, 110],
+   "size": [1056, 976],
+   "bg": "green",
+   "cut": [
+    "bottom"
+   ],
+   "loose": false,
+   "subject": "a phantom samurai in layered armour, a helmet with a silver crescent moon crest, a dark face mask, holding one katana",
+   "view": "Seen from straight ahead, from the knees up, centered, the armour skirts cut off flat by the bottom edge of the picture, empty space at the left, right and top",
+   "palette": "Dark steel greys and pale silver with a dull dark red sash",
+   "looks": [
+    "One hand on the hilt of the sheathed katana at the waist",
+    "The katana drawn, held out to one side",
+    "The katana raised straight overhead with both hands",
+    "Seated, the bare katana resting across the knees"
+   ],
+   "move": "칼 든 팔과 칼",
+   "later": "앉은 자세(선 자세를 고르면)"
+  },
+  {
+   "id": "samurai_swallow",
+   "job": "검객",
+   "name": "제비",
+   "kind": "base",
+   "round": 1,
+   "now": "OfSamurai:Steel:144:448",
+   "game": [144, 144],
+   "size": [1024, 1024],
+   "bg": "green",
+   "cut": [],
+   "loose": false,
+   "subject": "one swallow bird in fast flight, long swept wings, a deeply forked tail",
+   "view": "Seen from above, flying to the right, the whole thing inside the picture with empty space on every side",
+   "palette": "Steel grey-blue and near-white, with a small dusty pink throat",
+   "looks": [
+    "Wings fully spread",
+    "Wings swept back in a dive",
+    "Banking, one wing up",
+    "Wings half folded, darting"
+   ],
+   "move": "왼 날개, 오른 날개",
+   "later": ""
+  },
+  {
+   "id": "archer_hawk",
+   "job": "궁수",
+   "name": "매",
+   "kind": "base",
+   "round": 1,
+   "now": "OfArcher:Gold:256:256",
+   "game": [256, 198],
+   "size": [1168, 896],
+   "bg": "magenta",
+   "cut": [],
+   "loose": false,
+   "subject": "a giant hunting hawk spirit with broad wings and sharp talons",
+   "view": "Seen from straight ahead, the whole thing inside the picture with empty space on every side",
+   "palette": "Gold and brown feathers with a white beak and white talons, a narrow leaf-green band on each wing",
+   "looks": [
+    "Gliding, both wings wide open",
+    "Rearing back, talons thrown forward, wings up",
+    "Wings raised high, beak open, screaming",
+    "Just landing, wings half spread, talons open"
+   ],
+   "move": "왼 날개, 오른 날개, 발톱",
+   "later": "머리를 아래로 하고 내리꽂는 모습"
+  },
+  {
+   "id": "bers_maw",
+   "job": "광전사",
+   "name": "짐승 아가리(위)",
+   "kind": "base",
+   "round": 1,
+   "now": "OfBerserker:Blood:288:0",
+   "game": [288, 218],
+   "size": [1136, 864],
+   "bg": "green",
+   "cut": [],
+   "loose": false,
+   "subject": "the upper half of a giant demon beast head: horn-like ears, angry eyes, a wrinkled snout and a row of huge upper fangs pointing down, no lower jaw at all",
+   "view": "Seen from straight ahead, the whole thing inside the picture with empty space on every side",
+   "palette": "Only dark blood colours: very dark crimson, dark red, with bone-cream fangs and pale yellow eyes, no bright red",
+   "looks": [
+    "Fangs long, eyes narrow",
+    "Snout wrinkled in rage, eyes wide",
+    "Scarred, one broken fang",
+    "Wild mane around the face, fangs dripping"
+   ],
+   "move": "통째로 옮긴다(아래턱은 따로)",
+   "later": ""
+  },
+  {
+   "id": "fire_phoenix",
+   "job": "화염술사",
+   "name": "불새",
+   "kind": "base",
+   "round": 1,
+   "now": "OfFireMage:Fire:288:0",
+   "game": [288, 207],
+   "size": [1200, 864],
+   "bg": "green",
+   "cut": [],
+   "loose": true,
+   "subject": "a giant phoenix of flame, head turned in profile to the right with a tall crest, two great wings and long burning tail feathers",
+   "view": "Seen from straight ahead, rearing upright, the whole thing inside the picture with empty space on every side",
+   "palette": "Only fire colours: dark orange-brown shadows, orange, amber, pale yellow highlights, no pure red",
+   "looks": [
+    "Both wings raised high",
+    "Both wings stretched straight out to the sides",
+    "Both wings swept down",
+    "Wings half shut around the body, beak open"
+   ],
+   "move": "왼 날개, 오른 날개, 꼬리 깃",
+   "later": ""
+  },
+  {
+   "id": "priest_angel",
+   "job": "성직자",
+   "name": "천사",
+   "kind": "base",
+   "round": 1,
+   "now": "OfPriest:Gold:256:0",
+   "game": [256, 206],
+   "size": [1120, 896],
+   "bg": "magenta",
+   "cut": [
+    "bottom"
+   ],
+   "loose": false,
+   "subject": "a solemn angel in a long hooded robe, the face hidden in soft shadow, a spiked halo behind the head and six large feathered wings",
+   "view": "Seen from straight ahead, from the waist up, centered, the body cut off flat by the bottom edge of the picture, empty space at the left, right and top",
+   "palette": "Only white-gold holy colours: tan shadows, cream, near-white highlights",
+   "looks": [
+    "All six wings folded around the body, head bowed",
+    "Wings half open, hands together",
+    "Wings wide open, both open hands held out to the sides",
+    "Both arms raised high, wings spread up"
+   ],
+   "move": "왼팔, 오른팔, 날개(따로 그림)",
+   "later": ""
+  },
+  {
+   "id": "rogue_hood",
+   "job": "도적",
+   "name": "두건 쓴 인물",
+   "kind": "base",
+   "round": 1,
+   "now": "OfRogue:Shade:320:0",
+   "game": [320, 248],
+   "size": [1152, 896],
+   "bg": "green",
+   "cut": [
+    "bottom"
+   ],
+   "loose": false,
+   "subject": "a looming hooded assassin, a pointed hood with a completely black face and only two glowing eyes, a long scarf blowing to the right, a dagger in each hand",
+   "view": "Seen from straight ahead, from the waist up, centered, the body cut off flat by the bottom edge of the picture, empty space at the left, right and top",
+   "palette": "Near-black violet cloth, dull violet edges, and only two pale violet glowing eyes",
+   "looks": [
+    "Both daggers low at the sides, looming still",
+    "Two daggers crossed in front of the chest",
+    "Arms flung out wide to both sides, throwing",
+    "One dagger raised high to stab down"
+   ],
+   "move": "단검 든 왼팔, 단검 든 오른팔, 목도리 자락",
+   "later": ""
+  },
+  {
+   "id": "storm_god",
+   "job": "폭풍술사",
+   "name": "뇌신",
+   "kind": "base",
+   "round": 1,
+   "now": "OfStormCaller:Violet:208:0",
+   "game": [208, 141],
+   "size": [1232, 832],
+   "bg": "green",
+   "cut": [
+    "bottom"
+   ],
+   "loose": false,
+   "subject": "a fierce thunder god with an oni face, fangs and two horns, a wild mane of hair, a bare muscular chest, a drumstick in each hand and a floating sash in a loop behind the shoulders",
+   "view": "Seen from straight ahead, from the waist up, centered, the body cut off flat by the bottom edge of the picture, empty space at the left, right and top",
+   "palette": "Only violet colours: deep violet shadows, violet, lavender highlights",
+   "looks": [
+    "Both drumsticks raised high",
+    "One drumstick high, the other struck down",
+    "Both drumsticks struck down in front, roaring",
+    "Arms wide to both sides, laughing"
+   ],
+   "move": "북채 든 왼팔, 북채 든 오른팔, 뒤의 띠",
+   "later": ""
+  },
+  {
+   "id": "warrior_knight",
+   "job": "전사",
+   "name": "기사",
+   "kind": "base",
+   "round": 1,
+   "now": "OfWarrior:Steel:192:256",
+   "game": [192, 164],
+   "size": [1088, 928],
+   "bg": "green",
+   "cut": [
+    "bottom"
+   ],
+   "loose": false,
+   "subject": "a giant phantom knight in full plate armour, a great helm with a gold cross on the face, a plume and a heavy cape",
+   "view": "Seen from straight ahead, from the waist up, centered, the body cut off flat by the bottom edge of the picture, empty space at the left, right and top",
+   "palette": "Steel greys and white with gold trim, an orange-brown cape and plume",
+   "looks": [
+    "Both hands resting on the pommel of a big sword standing point down in front",
+    "A shield on one arm, the other arm raising a big sword high",
+    "One arm pointing a big sword straight out to the side",
+    "Shield held in front, sword low"
+   ],
+   "move": "칼 든 팔과 칼, 방패 든 팔과 방패",
+   "later": ""
+  },
+  {
+   "id": "bers_jaw",
+   "job": "광전사",
+   "name": "아래턱",
+   "kind": "part",
+   "round": 1,
+   "now": "OfBerserker:Blood:288:256",
+   "game": [288, 126],
+   "size": [1408, 624],
+   "bg": "green",
+   "cut": [],
+   "loose": false,
+   "subject": "only the lower jaw of a giant demon beast, a wide curved jaw with a row of huge fangs pointing up and a dark tongue, no upper head at all",
+   "view": "Seen from straight ahead, much wider than tall, the whole thing inside the picture with empty space on every side",
+   "palette": "Only dark blood colours: very dark crimson, dark red, with bone-cream fangs, no bright red",
+   "looks": [
+    "Fangs long and even",
+    "Fangs uneven, blood dripping below",
+    "Heavy bone chin with spikes",
+    "Thick fur under the jaw"
+   ],
+   "move": "통째로 옮긴다",
+   "later": ""
+  },
+  {
+   "id": "fire_soar",
+   "job": "화염술사",
+   "name": "불새 나는 모습",
+   "kind": "part",
+   "round": 1,
+   "now": "OfFireMage:Fire:160:64",
+   "game": [160, 160],
+   "size": [1024, 1024],
+   "bg": "green",
+   "cut": [],
+   "loose": true,
+   "subject": "a phoenix of flame in flight, wings stretched out to both sides, a long burning tail",
+   "view": "Seen from above, flying to the right, the whole thing inside the picture with empty space on every side",
+   "palette": "Only fire colours: dark orange-brown shadows, orange, amber, pale yellow highlights, no pure red",
+   "looks": [
+    "Wings fully spread",
+    "Wings swept back, diving",
+    "Wings raised, just beating down",
+    "Tail very long, wings curved"
+   ],
+   "move": "왼 날개, 오른 날개",
+   "later": ""
+  },
+  {
+   "id": "druid_wing",
+   "job": "드루이드",
+   "name": "용 날개",
+   "kind": "part",
+   "round": 1,
+   "now": "OfDruid:Leaf:176:268",
+   "game": [176, 176],
+   "size": [1024, 1024],
+   "bg": "magenta",
+   "cut": [
+    "left"
+   ],
+   "loose": false,
+   "subject": "only one single dragon wing and no dragon, a brown wooden wing arm with four long branch fingers and rows of leaves as the membrane",
+   "view": "The wing root cut off by the left edge of the picture, the wing reaching to the right, empty space above, below and at the right",
+   "palette": "Leaf greens from dark to pale with brown bark and small orange-gold accents",
+   "looks": [
+    "Raised high",
+    "Stretched straight out to the right",
+    "Sweeping down",
+    "Half folded"
+   ],
+   "move": "뿌리를 축으로 돌린다",
+   "later": ""
+  },
+  {
+   "id": "priest_wings",
+   "job": "성직자",
+   "name": "천사 날개",
+   "kind": "part",
+   "round": 1,
+   "now": "OfPriest:Gold:256:66",
+   "game": [256, 182],
+   "size": [1216, 864],
+   "bg": "magenta",
+   "cut": [],
+   "loose": true,
+   "subject": "only a pair of large feathered angel wings and nobody between them, mirrored left and right, layered long feathers",
+   "view": "Seen from straight ahead, the whole thing inside the picture with empty space on every side",
+   "palette": "Only white-gold holy colours: tan shadows, cream, near-white highlights",
+   "looks": [
+    "Wide open to both sides",
+    "Raised up high",
+    "Half open",
+    "Folded down, tips crossing"
+   ],
+   "move": "왼 날개, 오른 날개",
+   "later": ""
+  },
+  {
+   "id": "rogue_eyes",
+   "job": "도적",
+   "name": "어둠 속의 두 눈",
+   "kind": "extra",
+   "round": 1,
+   "now": "OfRogue:Shade:192:1536",
+   "game": [192, 64],
+   "size": [1536, 512],
+   "bg": "green",
+   "cut": [],
+   "loose": true,
+   "subject": "only two narrow glaring eyes in a torn strip of black shadow, no face",
+   "view": "Seen from straight ahead, a wide low strip, the whole thing inside the picture with empty space on every side",
+   "palette": "Pale violet glowing eyes with near-black violet shadow around them",
+   "looks": [
+    "Narrowed in anger",
+    "Wide open",
+    "One eye half shut",
+    "Slanted, cruel, wisps of shadow at the ends"
+   ],
+   "move": "통째로 옮긴다",
+   "later": ""
+  },
+  {
+   "id": "archer_eye",
+   "job": "궁수",
+   "name": "매의 눈",
+   "kind": "extra",
+   "round": 1,
+   "now": "OfArcher:Gold:128:2562",
+   "game": [128, 64],
+   "size": [1408, 704],
+   "bg": "magenta",
+   "cut": [],
+   "loose": false,
+   "subject": "only one giant hawk eye with a stern brow ridge and small feathers around it, no head",
+   "view": "Seen from straight ahead, much wider than tall, the whole thing inside the picture with empty space on every side",
+   "palette": "Gold and dark brown with a black pupil and a pale glint",
+   "looks": [
+    "Wide open",
+    "Narrowed, aiming",
+    "Pupil shrunk to a dot",
+    "Brow low, feathers sharp"
+   ],
+   "move": "눈꺼풀",
+   "later": ""
+  }
+ ]
+}

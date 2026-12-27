@@ -198,7 +198,7 @@ namespace Game.Core
             }
             foreach (var boss in _bosses)
             {
-                if (boss.IsDead || !OnLine(start, end, facing, length, boss.Position, boss.Definition.Radius + width / 2)) continue;
+                if (boss.IsDead || !OnLine(start, end, facing, length, boss.MeetLine(start, end), boss.Definition.Radius + width / 2)) continue;
                 HitBoss(player, boss, damage, critical, tags, cause);
             }
         }
@@ -222,7 +222,7 @@ namespace Game.Core
             }
             foreach (var boss in _bosses)
             {
-                if (boss.IsDead || !Combat.InArc(player.Position, player.Facing, boss.Position, boss.Definition.Radius, reach, arc)) continue;
+                if (boss.IsDead || !Combat.InArc(player.Position, player.Facing, boss.Meet(player.Position, player.Facing), boss.Definition.Radius, reach, arc)) continue;
                 HitBoss(player, boss, damage, critical, player.ContextFor(skill), cause);
                 struck = true;
             }
@@ -275,7 +275,7 @@ namespace Game.Core
                 }
                 foreach (var boss in _bosses)
                 {
-                    if (boss.IsDead || hit.Contains(boss.Id) || Vec2.Distance(boss.Position, player.Position) > boss.Definition.Radius + GaleWidth / 2 + PlayerRadius) continue;
+                    if (boss.IsDead || hit.Contains(boss.Id) || Vec2.Distance(boss.Meet(player.Position), player.Position) > boss.Definition.Radius + GaleWidth / 2 + PlayerRadius) continue;
                     hit.Add(boss.Id);
                     HitBoss(player, boss, damage, critical, tags, slot + 1);
                 }
@@ -299,7 +299,7 @@ namespace Game.Core
             }
             foreach (var boss in _bosses)
             {
-                if (boss.IsDead || Vec2.Distance(boss.Position, player.Position) > reach + boss.Definition.Radius) continue;
+                if (boss.IsDead || Vec2.Distance(boss.Meet(player.Position), player.Position) > reach + boss.Definition.Radius) continue;
                 HitBoss(player, boss, damage, critical, tags, slot + 1);
                 if (!boss.IsDead) Poison(player, boss.Id, bleed, slot + 1, false);
             }
@@ -409,7 +409,7 @@ namespace Game.Core
                         if (!enemy.IsDead && !enemy.Away && Vec2.Distance(enemy.Position, state.PetalsAt) <= state.PetalsRadius + enemy.Definition.Radius)
                             HitEnemy(player, enemy, state.PetalDamage, state.PetalCritical, state.PetalsAt, tags, cause, knockback: false);
                     foreach (var boss in _bosses)
-                        if (!boss.IsDead && Vec2.Distance(boss.Position, state.PetalsAt) <= state.PetalsRadius + boss.Definition.Radius)
+                        if (!boss.IsDead && Vec2.Distance(boss.Meet(state.PetalsAt), state.PetalsAt) <= state.PetalsRadius + boss.Definition.Radius)
                             HitBoss(player, boss, state.PetalDamage, state.PetalCritical, tags, cause);
                 }
             }

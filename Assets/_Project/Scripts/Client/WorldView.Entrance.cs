@@ -269,6 +269,16 @@ namespace Game.Client
             body.EnterCue = frame;
             // A frame passed since the last one drawn (a slow device may skip some).
             bool Reached(int at) => last < at && frame >= at;
+            if (body.Id == DragonId)
+            {
+                DragonEntrance(body, frame, last, puff);
+                return;
+            }
+            if (body.Id == HydraId)
+            {
+                HydraEntrance(body, frame, last, puff);
+                return;
+            }
             if (body.Id == ApostleId)
             {
                 ApostleEntrance(body, frame, last, puff);
