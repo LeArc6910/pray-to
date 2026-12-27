@@ -175,3 +175,20 @@
 - `D_2.wav`: seed 1092, 1.3초 만에 생성
 - `D_3.wav`: seed 1093, 1.1초 만에 생성
 - `D_4.wav`: seed 1094, 1.1초 만에 생성
+### 10 heal
+
+- 프롬프트: `a soft gentle healing light, warm rising magical shimmer, short chime without a long bell tail`
+- 길이: 0.8초
+
+- `A_1.wav`: seed 1101, 4.2초 만에 생성
+- `A_2.wav`: seed 1102, 3.1초 만에 생성
+- `A_3.wav`: seed 1103, 3.1초 만에 생성
+- `A_4.wav`: seed 1104, 4.2초 만에 생성
+- `B_1.wav`: seed 1101, 3.1초 만에 생성
+- `B_2.wav`: seed 1102, 1.1초 만에 생성
+- `B_3.wav`: seed 1103, 1.1초 만에 생성
+- `B_4.wav`: seed 1104, 1.1초 만에 생성
+- `D_1.wav`: seed 1101, 1.1초 만에 생성
+- `D_2.wav`: seed 1102, 1.1초 만에 생성
+- `D_3.wav`: seed 1103, 1.1초 만에 생성
+- `D_4.wav`: seed 1104, 1.1초 만에 생성
