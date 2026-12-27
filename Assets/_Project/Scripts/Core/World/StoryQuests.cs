@@ -262,19 +262,33 @@ namespace Game.Core
         static Vec2 SpotOf(TileMap map, PlaceSite site, (int X, int Y) spot, TileType? beside, int nth, bool bare = false, int after = 0)
         {
             var (x, y) = beside is TileType what ? ThingOf(map, site, what, nth) : (site.X + spot.X, site.Y + spot.Y);
-            for (int ring = 0; ring <= site.Radius; ring++)
-                for (int dy = -ring; dy <= ring; dy++)
-                    for (int dx = -ring; dx <= ring; dx++)
-                    {
-                        if (Math.Max(Math.Abs(dx), Math.Abs(dy)) != ring) continue;
-                        // What is left stands where nothing else is drawn, a flowerbed or a doorway included, and no one of the
-                        // story stands before it.
-                        if (bare && map.InBounds(x + dx, y + dy) && (Structures.IsDecor(map[x + dx, y + dy]) || TileMap.IsDoor(map[x + dx, y + dy])
-                            || site.People.Any(p => TileMap.Cell(p.At.X) == x + dx && TileMap.Cell(p.At.Y) == y + dy))) continue;
-                        if (map.InBounds(x + dx, y + dy) && !map.IsSolid(x + dx, y + dy) && map[x + dx, y + dy] != TileType.Water && map[x + dx, y + dy] != TileType.Lava && after-- == 0) return TileMap.Center(x + dx, y + dy);
-                    }
+            // What is left is also kept from behind anything: a stall or a tree a tile or two before it would hide half of it.
+            // In a corner with no such room it stands where it can.
+            for (int clear = bare ? 2 : 0; clear >= 0; clear--)
+            {
+                int skip = after;
+                for (int ring = 0; ring <= (clear > 0 ? Math.Min(LeftReach, site.Radius) : site.Radius); ring++)
+                    for (int dy = -ring; dy <= ring; dy++)
+                        for (int dx = -ring; dx <= ring; dx++)
+                        {
+                            if (Math.Max(Math.Abs(dx), Math.Abs(dy)) != ring) continue;
+                            int cx = x + dx, cy = y + dy;
+                            if (!map.InBounds(cx, cy) || map.IsSolid(cx, cy) || map[cx, cy] == TileType.Water || map[cx, cy] == TileType.Lava) continue;
+                            // What is left stands where nothing else is drawn, a flowerbed or a doorway included, and no one of the
+                            // story stands before it.
+                            if (bare && (Drawn(map, cx, cy) || site.People.Any(p => TileMap.Cell(p.At.X) == cx && TileMap.Cell(p.At.Y) == cy))) continue;
+                            if (clear >= 1 && Drawn(map, cx, cy - 1) || clear >= 2 && Drawn(map, cx, cy - 2)) continue;
+                            if (skip-- == 0) return TileMap.Center(cx, cy);
+                        }
+            }
             return TileMap.Center(x, y);
         }
+
+        // How far from the thing it is left beside a clear tile is looked for.
+        const int LeftReach = 3;
+
+        // Whether something stands on the tile that would be drawn over what is behind it.
+        static bool Drawn(TileMap map, int x, int y) => map.InBounds(x, y) && (map.IsSolid(x, y) || Structures.IsDecor(map[x, y]) || TileMap.IsDoor(map[x, y]));
 
         // Asked every frame while a quest sends there, and the search is over the whole town.
         static readonly System.Runtime.CompilerServices.ConditionalWeakTable<TileMap, Dictionary<(int, int, TileType, int), (int X, int Y)>> Found =

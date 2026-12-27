@@ -2,11 +2,16 @@
 
 ## 장마다의 곁이야기 (`sidequests`, 2026-12-27)
 
-`Docs/Story.md` "quests.csv"의 바닥을 웹에서 본다. `node DevTools/WebPlaytest/sweep.js --only sidequests`. 두 부분이다. 먼저 실제 1장을 PC와 휴대폰 세로에서(사진 `sidequests-ch1-*`):
+`Docs/Story.md` "quests.csv"의 바닥을 웹에서 본다. `node DevTools/WebPlaytest/sweep.js --only sidequests`. 세 부분이다. 먼저 실제 1장을 PC와 휴대폰 세로에서(사진 `sidequests-ch1-*`):
 
 - "등불 밑의 눈금"을 촌장에게 받아 우물·동상·이정표를 차례로 [살펴보기] → 촌장에게 전하기 → 이정표 곁에 등불이 남는지(밤)
 - "주인 없는 창"에서 "아무도 못 봤어"를 고르면 그 답의 말로 이어지는지
 - 다른 이야기가 남기는 물건: 우물 곁의 솥과 의자, 왕도 동상 곁의 미나 그림
+
+다음은 실제 2장을 같은 두 화면에서(사진 `sidequests-ch2-*`):
+
+- "종에 찍힌 자국"을 도르에게 받아 갱도 입구 [살펴보기] → 둥지의 가르 → 도르에게 "망치를 내민 노인이 있었대"를 고르기 → 갱도 입구 곁에 꽃이 남는지
+- "두 사람 몫의 뱃삯", "사라지는 이정표", "밤마다 도는 발소리", "두 문의 등불"의 답마다 남는 물건이 다르거나 없는지(밤)
 
 이어서 바닥을 시험용 표(`Client/Playtest.Quests.cs`, 셋)로 바꿔 끼우고 PC, 휴대폰 세로·가로, 작은 PC 창에서:
 

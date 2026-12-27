@@ -131,6 +131,9 @@ namespace Game.Core.Tests
                     leftAt[cell] = stage.Quest.Id;
                     var site = made.Places.Single(p => p.Definition == left.Place);
                     Assert.IsFalse(site.People.Any(p => (TileMap.Cell(p.At.X), TileMap.Cell(p.At.Y)) == cell), stage.Quest.Id + ": 사람이 선 자리입니다");
+                    // Seen whole: nothing solid or drawn right before it (a stall hid half the pot by the well, 2026-12-27).
+                    var before = made.Map[cell.Item1, cell.Item2 - 1];
+                    Assert.IsFalse(made.Map.IsSolid(cell.Item1, cell.Item2 - 1) || Structures.IsDecor(before) || TileMap.IsDoor(before), $"{stage.Quest.Id}: 앞의 {before}에 가립니다");
                 }
             }
         }

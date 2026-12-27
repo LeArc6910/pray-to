@@ -321,7 +321,7 @@ namespace Game.Client
         {
             int cell = stand.Y * map.Width + stand.X;
             bool open = (stand.Kind == StandArt.Kind.Gate || stand.Kind == StandArt.Kind.Door) && _openDoors.Contains(cell);
-            int shape = stand.Kept ? PropArt.HasTownLook(stand.Type) ? (int)TownLooks.Of(stand.Biome) : 0
+            int shape = stand.Kept ? stand.Type == TileType.Signpost ? PropArt.NoticeShape : PropArt.HasTownLook(stand.Type) ? (int)TownLooks.Of(stand.Biome) : 0
                 : StandArt.ShapeAt(map, stand.X, stand.Y, open, stand.Biome, TownLooks.InTown(_client.Places, stand.X, stand.Y));
             bool lit = PropArt.LitAtNight(stand.Type) && _windowsLit;
             var type = stand.Type;
