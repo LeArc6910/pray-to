@@ -1319,14 +1319,19 @@ namespace Game.Core
         // Ticks into its rush-and-stop gait while it closes in (BossDefinition.Bursts).
         internal int GaitTicks { get; set; }
         // Finishers (2026-11-29, Docs/BossFinishers.md 결정): the tick each was last cast (its announce began), by the
-        // sheet's attack; the one cast and not yet over (until it chooses again); and the tick from which any may be
-        // chosen again (World.FinisherGap after the last was over).
+        // sheet's attack; the one cast and not yet over (until it chooses again); and the tick the next is due
+        // (World.FinisherEvery, FirstFinisher; -1 until the fight's first choice).
         internal Dictionary<BossAttack, long> FinisherCast { get; } = new Dictionary<BossAttack, long>();
         // Where its last prison's ring of crystals stood (World.LayCageRing), those the players broke left out: while any is
         // left its constellation may follow, though the crystals have gone of themselves by then (World.Prepared).
         internal List<Vec2> CageSpots { get; } = new List<Vec2>();
         internal BossAttack FinisherOn { get; set; }
-        internal long FinisherFree { get; set; }
+        internal long FinisherNext { get; set; } = -1;
+        // How far the blow under way has carried it at a dash, where it stood a tick ago, and the tick until which it
+        // stands after the blow (World.NoteRest).
+        internal float Dashed { get; set; }
+        internal Vec2 WasAt { get; set; }
+        internal long RestsUntil { get; set; }
         // A late blow still to give its tell (SimEventType.Cue) as it comes within World.CueSeconds.
         internal bool Cues { get; set; }
         // A catching mound (BossAttack.Catches) has come under its target and stopped.

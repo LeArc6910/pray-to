@@ -365,6 +365,11 @@ namespace CoreSandbox
                     var patternMonsters = LoadMonsters();
                     PatternSim.Run(data, patternMonsters, LoadBosses(patternMonsters), args.Length > 1 ? args[1] : "new", Seed(2), args.Contains("--md"));
                     break;
+                // --openings <boss,boss|all> [seeds] [seconds a phase] (Docs/BossFinishers.md 8): time in reach, rests, finishers.
+                case "--openings":
+                    var openMonsters = LoadMonsters();
+                    OpeningSim.Run(data, openMonsters, LoadBosses(openMonsters), args.Length > 1 ? args[1] : "all", Number(2, 3), Number(3, 120), args.Contains("--paths"));
+                    break;
                 case "--boss":
                     var monsters = LoadMonsters();
                     BossSim.Run(data, monsters, LoadBosses(monsters), Number(1, 300), Seed(2), players, gear, LoadClasses(classIds), reaction, dodge, bossId);
@@ -383,6 +388,7 @@ namespace CoreSandbox
                     Console.WriteLine("       dotnet run -- --loadtime [seeds] [map size] [--gen 1|2|3|4|5|6|7]");
                     Console.WriteLine("       dotnet run -- --mapstats [seeds] [map size] [--gen 1|2|3|4|5|6|7]");
                     Console.WriteLine("       dotnet run -- --patterns <boss,boss|new|all> [seed] [--md]");
+                    Console.WriteLine("       dotnet run -- --openings <boss,boss|all> [seeds] [seconds] [--paths]");
                     Console.WriteLine("       dotnet run -- --hits [1-5|copper|iron|mithril|obsidian|void|all] [--difficulty easy|normal|hard]");
                     Console.WriteLine("       dotnet run -- --pace [minutes] [seeds] [--gear ...] [--classes ...] [--level 8] [--no-director]");
                     break;

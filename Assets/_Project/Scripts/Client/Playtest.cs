@@ -1747,7 +1747,7 @@ namespace Game.Client
             return new Json('{').Field("given", clue.Given).Field("open", clue.Open).Field("stage", hints.StageOf(clue))
                 .Field("minutes", clue.StuckTicks / (60f * World.TicksPerSecond)).Field("think", root.ThoughtShown).Field("marked", root.MarkedPeople)
                 .Field("heard", string.Join(",", clue.Heard.Select(h => $"{h.Key}:{h.Value}")))
-                .Field("told", told == null ? "" : string.Join(" | ", hints.Lines(told))).Field("over", root.WakeLineShown).Field("signs", root.WakingSigns)
+                .Field("told", told == null ? "" : string.Join(" | ", hints.Lines(told))).Field("numbers", root.FloodNumbersShown).Field("signs", root.WakingSigns)
                 .Field("goals", string.Join(" | ", root.HudLines.Select(l => l.Replace('\n', ' '))))
                 .Close('}');
         }
@@ -3733,13 +3733,13 @@ namespace Game.Client
                 // BE5: the felled bosses' empty places (id:away|calling) and whether [부르기] is in reach.
                 json.Field("callSpots", string.Join(" ", world.CallSpots.Select(s => $"{s.Definition.Id}:{(s.Calling ? "calling" : "away")}")));
                 json.Field("callNear", root.LocalClient?.AltarNear() is EntityView calledNear && calledNear.BossAway);
-                // Its gimmick (BE2): the step it is on, how much of it is done, its things standing and lit, the order
-                // shown over them on this screen, and whether a lamp's [켜기] is in reach.
+                // Its gimmick (BE2): the step it is on, how much of it is done, its things standing and lit, the
+                // numbers drawn over a boss's things on this screen (none over a gimmick's), and whether a lamp's [켜기] is in reach.
                 json.Field("gimmickStep", nearBoss == null || World.StepNow(nearBoss) == null ? -1 : nearBoss.GimmickStep);
                 json.Field("gimmickDone", nearBoss?.GimmickDone ?? 0);
                 json.Field("gimmickThings", nearBoss == null ? 0 : world.Props.Count(p => p.Owner == nearBoss.Id && p.Wakes));
                 json.Field("gimmickLit", nearBoss == null ? 0 : world.Props.Count(p => p.Owner == nearBoss.Id && p.Wakes && p.Lit));
-                json.Field("gimmickOrderShown", root.LocalClient?.Props().Count(p => p.Order > 0) ?? 0);
+                json.Field("floodNumbers", root.FloodNumbersShown);
                 json.Field("lampNear", root.LocalClient?.LampNear() != null);
                 // The lair the player is in, if a boss's (A4).
                 json.Field("lair", root.LocalClient?.DungeonHere?.Gate.Lair?.Id);

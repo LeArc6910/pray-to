@@ -6,8 +6,8 @@ namespace Game.Core.Tests
 {
     // The person's third finisher review (2026-11-29, Docs/FinisherReview3.md): the crown wraith's puddles seep up one
     // every five seconds in its second and third phases, twelve at most (the oldest drying first), and its storm brand
-    // strikes five of them at random besides its marks on the players; the crystal queen's prison comes back after ten
-    // seconds instead of twelve (recast column); the black knight's judgement reaches nine tiles; the lava titan's rift
+    // strikes five of them at random besides its marks on the players; (the crystal queen's prison's own ten seconds went with
+    // the finishers' clock, 2026-12-27: BossFinisherRuleTests); the black knight's judgement reaches nine tiles; the lava titan's rift
     // reaches thirteen with a band round it; and no finisher is laid over a plain blow's marks, nor the other way round.
     public class FinisherReview3Tests
     {
@@ -129,43 +129,6 @@ namespace Game.Core.Tests
             Assert.AreEqual(3, puddles.Count);
             Assert.IsTrue(puddles.All(p => world.Hazards.Any(h => h.Damage == 100 && Vec2.Distance(h.Position, p.Position) < 1e-3f)));
             Assert.AreEqual(4, world.Hazards.Count(h => h.Damage == 100 && h.Source == boss.Id));
-        }
-
-        // ---- 3. The prison's own recast ----
-
-        [Test]
-        public void ThePrisonComesBackAfterTenSecondsTheConstellationAfterTwelve()
-        {
-            var queen = Bosses.Shipped.Find("crystal_queen");
-            var prison = queen.Attacks.Single(a => a.Id == "prison");
-            Assert.AreEqual(10f, prison.Recast, 1e-4f);
-            Assert.AreEqual(0f, queen.Attacks.Single(a => a.Id == "shard_hail").Recast, 1e-4f);
-            var (world, boss, player) = Awake(queen, Home + new Vec2(0, -6));
-            ToPhase(world, boss, player, 2, 0.35f);
-            Assert.IsTrue(world.ForceAttack(boss, "prison"));
-            long cast = boss.FinisherCast[prison];
-            bool ReadyAt(float seconds)
-            {
-                while (world.Tick < cast + World.Ticks(seconds)) Run(world, World.TickSeconds);
-                boss.FinisherCast[prison] = cast;
-                boss.FinisherOn = null;
-                boss.FinisherFree = 0;
-                return world.FinisherReady(boss, prison);
-            }
-            Assert.IsFalse(ReadyAt(9.9f), "not before ten seconds");
-            Assert.IsTrue(ReadyAt(10.05f), "ten, not twelve");
-        }
-
-        [Test]
-        public void ARecastIsOnlyForAFinisherAndNoShorterThanTheGap()
-        {
-            string Sheet(string warn, string recast) =>
-                Bosses.AttacksHeader.TrimEnd('\n') + ",warn,pool,follow,boost,pull,after,recast\n"
-                + $"dummy,a,a,,circle,nearest,1,10,1,,,,1,,,1,10,,{warn},,,,,,{recast}\n";
-            string bosses = Bosses.BossesHeader.TrimEnd('\n') + "\n" + "dummy,허수아비,100000,50,0,2,1,66|33,1,3,100\n";
-            Assert.IsTrue(Bosses.Parse(bosses, Sheet("strong", "10")).Success);
-            Assert.IsFalse(Bosses.Parse(bosses, Sheet("", "10")).Success, "not on a plain blow");
-            Assert.IsFalse(Bosses.Parse(bosses, Sheet("strong", "3")).Success, "not shorter than the gap");
         }
 
         // ---- 4. The judgement reaches nine tiles, and since it is six plates the whole of the hall ----
@@ -371,19 +334,19 @@ namespace Game.Core.Tests
             }
         }
 
-        // Its length is the sheet's (breath column), only on a finisher, no longer than the gap between two finishers.
+        // Its length is the sheet's (breath column), only on a finisher, no longer than five seconds.
         [Test]
-        public void ABreathIsOnlyForAFinisherAndNoLongerThanTheGap()
+        public void ABreathIsOnlyForAFinisherAndNoLongerThanFiveSeconds()
         {
             string Sheet(string warn, string breath) =>
-                Bosses.AttacksHeader.TrimEnd('\n') + ",warn,pool,follow,boost,pull,after,recast,breath\n"
-                + $"dummy,a,a,,circle,nearest,1,10,1,,,,1,,,1,10,,{warn},,,,,,,{breath}\n";
+                Bosses.AttacksHeader.TrimEnd('\n') + ",warn,pool,follow,boost,pull,after,breath\n"
+                + $"dummy,a,a,,circle,nearest,1,10,1,,,,1,,,1,10,,{warn},,,,,,{breath}\n";
             string bosses = Bosses.BossesHeader.TrimEnd('\n') + "\n" + "dummy,허수아비,100000,50,0,2,1,66|33,1,3,100\n";
             var parsed = Bosses.Parse(bosses, Sheet("strong", "2.5"));
             Assert.IsTrue(parsed.Success);
             Assert.AreEqual(2.5f, parsed.Find("dummy").Attacks[0].Breath, 1e-4f);
             Assert.IsFalse(Bosses.Parse(bosses, Sheet("", "2")).Success, "not on a plain blow");
-            Assert.IsFalse(Bosses.Parse(bosses, Sheet("strong", "6")).Success, "not longer than the gap");
+            Assert.IsFalse(Bosses.Parse(bosses, Sheet("strong", "6")).Success, "not longer than five seconds");
             Assert.IsTrue(Bosses.Shipped.Bosses.SelectMany(b => b.Attacks).All(a => a.Breath == 0), "every boss at World.FinisherBreath for now");
         }
 

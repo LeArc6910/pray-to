@@ -79,6 +79,8 @@ dotnet run --project DevTools/CoreSandbox -- --hits
 # 보스 패턴의 난이도를 네 요소(위험 범위·해야 하는 행동·속도·겹침)로 재서 쉬움/보통/어려움을 매긴다(점수표는 Docs/BossRework.md 2절). new = 엔드게임 일곱. --md는 문서에 붙일 표(시드를 꼭 적는다)
 dotnet run --project DevTools/CoreSandbox -- --patterns old_demon_king 1
 dotnet run --project DevTools/CoreSandbox -- --patterns new 1 --md
+# 보스를 때릴 틈과 필살기 시간(2026-12-27, Docs/BossRework.md 2절 "때릴 틈"·Docs/BossFinishers.md 8절): 걸어서 붙어 있는 사람이 닿는 시간의 몫, 공격 뒤 쉼, 필살기 첫 발·사이·종류별 횟수를 페이즈마다. 뒤 숫자는 시드 수와 페이즈마다 볼 초. all은 오래 걸리니 보스를 나눠 함께 돌린다. --paths는 공격마다 옮긴 거리도
+dotnet run --project DevTools/CoreSandbox -c Release -- --openings shrine_samurai 3 90
 # 엔드게임 보스 봇 20판씩(늘 구름·20% 놓침·40% 놓침), 기준 장비로. 난이도 판정이 아니라 참고 지표다(Docs/BossRework.md 2절)
 dotnet build DevTools/CoreSandbox -c Release
 DevTools/CoreSandbox/boss-seeds.sh old_demon_king 20
@@ -381,6 +383,8 @@ node DevTools/WebPlaytest/sweep.js --wait <커밋> --only finishersongs
 FINISHERS_F3=1 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only finishers
 # 아레나와 입장 연출은 ENTRANCES=boss,boss로 보스를 좁힌다
 ENTRANCES=black_knight node DevTools/WebPlaytest/sweep.js --wait <커밋> --only arenas
+# 필살기가 시간으로 번갈아(Docs/BossFinishers.md 8절): 시구레를 내버려 두고 2·3페이즈의 첫 필살기·사이·번갈아 나옴을 시계로 본다. PC, 사진 finisherturns-*. 3분쯤
+node DevTools/WebPlaytest/sweep.js --wait <커밋> --only finisherturns
 # 필살기 개선 B(Docs/BossFinishers.md 개선 B): 연화 삼섬 길 하나씩·표시 없는 돌진, 오의 천섬 두 겹, 전령 분신·차례 창, 번개 낙인 웅덩이. PC, 사진 reviewb-*. Playtest 명령 `boss <id> heralds [n]`
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only reviewb
 # 필살기 나오는 횟수(Docs/BossFinishers.md 13): 보스 출력의 「필살기(마지막 도전)」 줄. 보스 12마리 × 시드 1~10은 boss-id·장비·레벨만 바꿔(위 보스별 줄) 모은다
@@ -420,7 +424,7 @@ dotnet run --project DevTools/ArtPreview -- --only crown
 dotnet run --project DevTools/ArtPreview -- --only gimmick
 # 효과음만 WAV로(sounds/<이름>.wav, 길이·세기 검사 포함). 전체 그리기 없이 새 소리를 뽑아 볼 때
 dotnet run --project DevTools/ArtPreview -- --only sounds
-# 웹 점검 구역 gimmick(PC·휴대폰, BE2, Docs/BossEncounters.md 3절): 여왕에게 "light:2>plates:3:order"를 걸어 [켜기]로 등불 둘, 순서 숫자대로 발판 셋(PC는 틀린 순서도), 마지막에 깸. Playtest 명령 `boss <id> gimmick <걸음> [단서 단계]`·`goto gimmick <n>`, 상태 `gimmickStep`·`gimmickDone`·`gimmickThings`·`gimmickLit`·`gimmickOrderShown`·`lampNear`. BE7: 상태 `gimmickLooksShown`(보스 모습을 입은 소품 수)·`fogWallShown`(안개벽 조각 수)·`fogWallDx`·`fogWallDy`(가장 가까운 조각을 아레나 안에서 보는 자리), 명령 `goto arena <id> edge`(아레나 아래쪽 가장자리 안), 사진 `gimmick-*-fog`(여왕)·`gimmick-pc-fog-general`(장군 진영)
+# 웹 점검 구역 gimmick(PC·휴대폰, BE2, Docs/BossEncounters.md 3절): 여왕에게 "light:2>plates:3:order"를 걸어 [켜기]로 등불 둘, 정해진 순서대로 발판 셋(PC는 틀린 순서도, 화면에는 숫자도 진행 글도 없음), 마지막에 깸. Playtest 명령 `boss <id> gimmick <걸음> [단서 단계]`·`goto gimmick <n>`, 상태 `gimmickStep`·`gimmickDone`·`gimmickThings`·`gimmickLit`·`floodNumbers`(물건 위 숫자의 수. 역병 군단장의 버섯에만 있다)·`lampNear`. BE7: 상태 `gimmickLooksShown`(보스 모습을 입은 소품 수)·`fogWallShown`(안개벽 조각 수)·`fogWallDx`·`fogWallDy`(가장 가까운 조각을 아레나 안에서 보는 자리), 명령 `goto arena <id> edge`(아레나 아래쪽 가장자리 안), 사진 `gimmick-*-fog`(여왕)·`gimmick-pc-fog-general`(장군 진영)
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only gimmick
 # BE3·BE4: 열두 보스가 모두 기믹으로 깬다. Playtest `goto boss <id>`는 기믹 보스를 깨운다(`bosses hold`면 잠든 채, 기믹을 볼 때는 `goto arena`). 구역 arenas가 깨우기(기믹)와 단서 없는 굴 문(`journey 1` 뒤 [굴 들어가기]가 안 열림)을 본다
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only arenas

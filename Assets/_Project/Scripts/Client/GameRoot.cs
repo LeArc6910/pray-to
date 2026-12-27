@@ -129,8 +129,8 @@ namespace Game.Client
         internal string WakingSigns => _view?.WakingSigns ?? "";
         // Those with the gold "!" over their heads (WorldView.MarkedPeople).
         internal string MarkedPeople => _view == null ? "" : string.Join(",", _view.MarkedPeople);
-        // The line over the boss asleep nearby, as last drawn (DrawTriggerCount), for the playtests.
-        internal string WakeLineShown { get; private set; } = "";
+        // How many numbers stand over things of a fight, as last drawn (DrawFloodNumbers), for the playtests.
+        internal int FloodNumbersShown { get; private set; }
         internal (Vec2 At, Vec2 Middle)? FogWallNear(Vec2 from) => _view?.FogWallNear(from);
         internal int GimmickLooksShown => _view?.GimmickLooksShown ?? 0;
         internal int ShadesShown => _view?.ShadesShown ?? 0;
@@ -1222,55 +1222,20 @@ namespace Game.Client
             if (Ui.WorldButton(Ui.FromScreen(screen), text, 40 + 12 * text.Length)) KindleLamp();
         }
 
-        // Over a boss asleep among the things that wake it: how far along ("알 부수기 2/3"; a gimmick's step and which of
-        // its steps, "발판 밟기 1/3 (걸음 1/2)"), and over each thing of an ordered step its place, for one with the clue.
-        void DrawTriggerCount()
+        // Over each of the plague marshal's glowing caps the flood it opens in, which the fight asks to be read. Nothing else
+        // of a boss is numbered or counted over the world: how one is woken is asked of people (boss_hints.csv) and seen on
+        // the things themselves, lit or broken, and the other things' orders are the rules' own (World.PropMark).
+        void DrawFloodNumbers()
         {
-            WakeLineShown = "";
-            foreach (var boss in _client.Others())
-            {
-                if (boss.Kind != EntityKind.Boss || boss.BossState != BossState.Dormant) continue;
-                var arena = boss.Boss?.Arena;
-                if (arena == null || arena.Wake != BossWake.Trigger && arena.Wake != BossWake.Gimmick) continue;
-                if (Vec2.Distance(boss.Position, _client.Position) > 24) continue;
-                string text;
-                if (arena.Wake == BossWake.Gimmick)
-                {
-                    if (_client.GimmickOf(boss.Id) is not GimmickState gimmick || _client.GimmickStepOf(boss) is not GimmickStep step) continue;
-                    // One still finding out how it is woken is told only what can be seen (boss_hints.csv see).
-                    var hints = Settings.Rumors ? _client.HintsOf(boss.Boss.Id) : null;
-                    var clue = hints == null ? null : _client.ClueOf(hints.Boss);
-                    if (hints != null && !(clue != null && clue.Open) && !hints.ShowsOrder(clue)) text = hints.SeenWith(gimmick.Step, gimmick.Done, World.StepTotal(step));
-                    else
-                    {
-                        text = $"{StepName(arena, step, boss.Boss.Id)} {gimmick.Done}/{World.StepTotal(step)}";
-                        if (step.Ordered) text += " · 순서대로";
-                    }
-                    if (arena.Steps.Count > 1) text += $" (걸음 {gimmick.Step + 1}/{arena.Steps.Count})";
-                }
-                else
-                {
-                    int total = Math.Max(1, arena.Trigger > 0 ? arena.Trigger : 3);
-                    var kind = arena.Kind == ArenaKind.Mine ? PropKind.Vein : arena.Kind == ArenaKind.Warcamp ? PropKind.Banner : PropKind.Egg;
-                    int left = _client.Props().Count(p => p.Kind == kind && Vec2.Distance(p.Position, boss.Position) <= 20);
-                    text = $"{BreakName(arena)} 부수기 {total - left}/{total}";
-                }
-                Vector3 screen = _camera.WorldToScreenPoint(new Vector3(boss.Position.X, boss.Position.Y + 2.4f, 0));
-                if (screen.z < 0) continue;
-                var point = Ui.FromScreen(screen);
-                float width = Mathf.Min(Ui.Width - 16, 30 + 12 * text.Length);
-                SmallBox(new Rect(point.x - width / 2, point.y - 12, width, 24), text);
-                WakeLineShown = text;
-            }
-            // The order of an ordered step's things, over each (the host sends it only to those with the clue).
+            FloodNumbersShown = 0;
             foreach (var prop in _client.Props())
             {
-                // A heap's number is only which of them it is (World.PlagueMarshal.cs), and a shade's whose it is; a cap's is the flood it opens in.
-                if (prop.Order == 0 || prop.Kind == PropKind.Rats || prop.Kind == PropKind.Shade || Vec2.Distance(prop.Position, _client.Position) > 24) continue;
-                Vector3 screen = _camera.WorldToScreenPoint(new Vector3(prop.Position.X, prop.Position.Y + (prop.Kind == PropKind.Cap ? 3 : 0.9f), 0));
+                if (prop.Kind != PropKind.Cap || prop.Order == 0 || Vec2.Distance(prop.Position, _client.Position) > 24) continue;
+                Vector3 screen = _camera.WorldToScreenPoint(new Vector3(prop.Position.X, prop.Position.Y + 3, 0));
                 if (screen.z < 0) continue;
                 var point = Ui.FromScreen(screen);
                 SmallBox(new Rect(point.x - 12, point.y - 12, 24, 24), prop.Order.ToString());
+                FloodNumbersShown++;
             }
         }
 
@@ -1323,30 +1288,6 @@ namespace Game.Client
             _smallBox ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, wordWrap = false, clipping = TextClipping.Overflow, padding = new RectOffset(), margin = new RectOffset() };
             GUI.Label(rect, text, Ui.Text(_smallBox, 12));
         }
-
-        static string BreakName(ArenaDefinition arena) =>
-            arena.Kind == ArenaKind.Mine ? "공허석 광맥" : arena.Kind == ArenaKind.Warcamp ? "군기" : arena.Kind == ArenaKind.Web ? "고치" : arena.Kind == ArenaKind.Clearing ? "허수아비" : "알";
-
-        // Its things by the names the people of the story give them (boss_hints.csv).
-        string StepName(ArenaDefinition arena, GimmickStep step, string boss) => step.Kind switch
-        {
-            GimmickKind.Plates => "발판 밟기",
-            GimmickKind.Light => boss switch
-            {
-                "crown_wraith" => "촛대 켜기",
-                "shrine_samurai" or "fallen_apostle" => "석등 켜기",
-                "void_lord" or "void_devourer" => "공허 등불 켜기",
-                _ => "등불 켜기",
-            },
-            GimmickKind.Chains => "사슬 끊기",
-            GimmickKind.Memories => "기억 만지기",
-            GimmickKind.Strike => boss == "crystal_queen" ? "수정 첨탑 울리기" : "종 울리기",
-            GimmickKind.Bait => $"미끼 놓기 · {ItemName(step.Item)}",
-            GimmickKind.Duel => "부하 이기기",
-            GimmickKind.Wedge => "검은 쐐기 캐기 (곡괭이)",
-            GimmickKind.Dawn => "새벽(4~7시) 기다리기",
-            _ => BreakName(arena) + " 부수기",
-        };
 
         // ---- Dungeons (World.Dungeon.cs, 묶음 5a) ----
 
@@ -2398,7 +2339,7 @@ namespace Game.Client
                 DrawDungeonButtons();
                 DrawAltarButton();
                 DrawLampButton();
-                DrawTriggerCount();
+                DrawFloodNumbers();
                 DrawBedButton();
                 DrawRiftButton();
                 if (!(_storyScreen?.TalkOpen ?? false)) DrawStationButtons();
