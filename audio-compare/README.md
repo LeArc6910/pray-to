@@ -73,3 +73,20 @@
 - `D_2.wav`: seed 1032, 1.1초 만에 생성
 - `D_3.wav`: seed 1033, 1.1초 만에 생성
 - `D_4.wav`: seed 1034, 1.1초 만에 생성
+### 04 apostleparry
+
+- 프롬프트: `a short hard metal clash, a sword parrying a blow, no long ringing tail afterward`
+- 길이: 0.3초
+
+- `A_1.wav`: seed 1041, 3.1초 만에 생성
+- `A_2.wav`: seed 1042, 3.3초 만에 생성
+- `A_3.wav`: seed 1043, 2.1초 만에 생성
+- `A_4.wav`: seed 1044, 2.1초 만에 생성
+- `B_1.wav`: seed 1041, 2.1초 만에 생성
+- `B_2.wav`: seed 1042, 1.1초 만에 생성
+- `B_3.wav`: seed 1043, 1.1초 만에 생성
+- `B_4.wav`: seed 1044, 1.1초 만에 생성
+- `D_1.wav`: seed 1041, 1.4초 만에 생성
+- `D_2.wav`: seed 1042, 1.1초 만에 생성
+- `D_3.wav`: seed 1043, 1.1초 만에 생성
+- `D_4.wav`: seed 1044, 1.1초 만에 생성
