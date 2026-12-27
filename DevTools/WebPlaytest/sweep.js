@@ -6,7 +6,7 @@
 //
 //   node DevTools/WebPlaytest/sweep.js [--wait [SHA]] [--only menu,basics,...] [--profile pc] [--url URL] [--out DIR]
 //
-// Sections: sidequests endings apostlestory fxink menu gates gimmick bosscall bosscontrol title ultimate pyromancer cryomancer electromancer knightclass rogue samuraiclass necromancer druid monk wardenclass bardclass chronoclass summoner skillrows forks testground hunt harvest zones towns time difficulty basics first firstphone hour bag combat hero roll weapons arts bosses patterns tempo finishers finisherturns finishersongs reviewb review2 review3 review4 ground props forces order veineater samurai knight bosstalk warden antlion serpent titan voidlord wraith queen general spider bossplain clues talkbox arenas world farm life npc factory defense riftdef riftbuild riftmachines gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs starfall
+// Sections: sidequests endings apostlestory fxink menu gates gimmick bosscall bosscontrol title ultimate pyromancer cryomancer electromancer knightclass rogue samuraiclass necromancer druid monk wardenclass bardclass chronoclass summoner skillrows forks testground cornerbuttons hunt harvest zones towns time difficulty basics first firstphone hour bag combat hero roll weapons arts bosses patterns tempo finishers finisherturns finishersongs reviewb review2 review3 review4 ground props forces order veineater samurai knight bosstalk warden antlion serpent titan voidlord wraith queen general spider bossplain clues talkbox arenas world farm life npc factory defense riftdef riftbuild riftmachines gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs starfall
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -15967,7 +15967,113 @@ async function apostlestory(browser) {
   }
 }
 
-const Sections = { alertroom, endings, apostlestory, fxink, menu, twins, dial, echo, swarm, devourer, hydra, dragon, apostle, shadow, gates, gimmick, clues, cluesall, cluesasked, talkbox, sidequests, bosscall, bosscontrol, title, ultimate, pyromancer, cryomancer, electromancer, knightclass, rogue, samuraiclass, necromancer, druid, monk, wardenclass, bardclass, chronoclass, ranger, priest, berserker, summoner, forks, testground, hunt, harvest, zones, towns, time, difficulty, basics, first, firstphone, hour, bag, bagdrag, shopdrag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, finisherturns, finishersongs, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, bossplain, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, riftmachines, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, lifeskills, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall, skillrows, hints };
+// ---------------------------------------------------------------- 화면 구석 단추 겹침 (사용자 요청, 2026-12-27)
+// The buttons that stand in the corner under the minimap: [가방]·[메뉴] (touch), a dungeon's [던전 나가기], a rift's
+// [준비]·[도전]·[놓기: …], the test ground's [시험판], and the skill buttons below them. On a phone held sideways
+// [던전 나가기] stood under [가방]·[메뉴]. On every screen here no two of the buttons shown overlap, none runs off the
+// screen and none covers the time and place lines, out in the world, in a dungeon, in a rift before and after [도전] and
+// in the test ground (--profile takes one screen alone).
+async function cornerbuttons(browser) {
+  const names = ['phone-wide', 'phone-wide-small', 'phone', 'phone-small', 'pc-small', 'pc'];
+  for (const name of names) {
+    if (profile && profile !== name) continue;
+    const screen = Profiles[name];
+    const { width, height } = screen.context.viewport;
+    note(`\n## 구석 단추 겹침 ${name} ${width}×${height}\n`);
+    const apart = async (game, where, wanted) => {
+      const ui = (await game.state()).ui || {};
+      const near = (a, b) => a.every((v, i) => Math.abs(v - b[i]) < 1.5);
+      // The skill bar's places are told of twice, as drawn and by number: each place once.
+      const shown = [];
+      for (const b of await game.buttons())
+        if (b.shown && b.rect[2] > 0 && b.rect[3] > 0 && !shown.some(o => near(o.rect, b.rect))) shown.push(b);
+      // A button over a thing in the world goes where the thing is on the screen: only the corner's own must be clear of it.
+      const world = b => (ui.worldButtons || []).some(r => near(r, b.rect));
+      const missing = wanted.filter(label => !shown.some(b => b.label === label));
+      check(missing.length === 0, `${name} ${where}: 단추가 있다: ${wanted.join(', ')}${missing.length > 0 ? ` (없음: ${missing.join(', ')})` : ''}`);
+      const clashes = [];
+      for (let i = 0; i < shown.length; i++)
+        for (let j = i + 1; j < shown.length; j++)
+          if (overlapping(shown[i].rect, shown[j].rect) && (!(world(shown[i]) || world(shown[j])) || wanted.includes(shown[i].label) || wanted.includes(shown[j].label))) clashes.push(`${shown[i].label} [${shown[i].rect.map(Math.round)}] / ${shown[j].label} [${shown[j].rect.map(Math.round)}]`);
+      const lines = ui.infoLines;
+      for (const b of shown) if (!world(b) && overlaps(b.rect, lines)) clashes.push(`${b.label} [${b.rect.map(Math.round)}] / 시각·장소 줄 [${lines.map(Math.round)}]`);
+      check(clashes.length === 0, `${name} ${where}: 단추 ${shown.length}개가 서로, 시각·장소 줄과 겹치지 않는다${clashes.length > 0 ? ` (${clashes.join('; ')})` : ''}`);
+      const off = shown.filter(b => !inScreen(b.rect, b.screen.width, b.screen.height)).map(b => `${b.label} [${b.rect.map(Math.round)}]`);
+      check(off.length === 0, `${name} ${where}: 단추가 모두 화면 안에${off.length > 0 ? ` (${off.join('; ')})` : ''}`);
+    };
+
+    let game = await open(browser, run, screen, url);
+    await game.startSolo();
+    await game.wait(1200);
+    const column = game.touch ? ['가방', '메뉴'] : [];
+    // Skills in every slot and an ultimate: the corner below at its fullest.
+    await game.send('xp 21300; heal; monsters hold; clear; teach 1; probe on');
+    await game.wait(600);
+    await apart(game, '들판', column);
+    await game.shot('corner-field', '들판의 구석 단추');
+
+    await game.send('goto gate');
+    await game.wait(1200);
+    const enter = (await game.buttons()).find(b => /^\S.* 들어가기( \(|$)/.test(b.label));
+    check(!!enter && await game.press(enter.label), `${name}: 던전에 들어간다 (${enter ? enter.label : '단추 없음'})`);
+    await game.until(d => d.inPocket && d.clientInPocket, 6000, () => game.ask('dungeon'));
+    await game.wait(4500);
+    // Off the entrance room's door, whose own button says the same.
+    await game.send('goto far; clear; monsters hold');
+    await game.wait(800);
+    await apart(game, '던전 안', [...column, '던전 나가기']);
+    await game.shot('corner-dungeon', '던전 안의 [던전 나가기]');
+    check(await game.press('던전 나가기'), `${name}: [던전 나가기]를 진짜로 누른다`);
+    const leaving = await game.until(d => d.charging || !d.inPocket, 1500, () => game.ask('dungeon'));
+    const bag = (await game.state()).window;
+    check(!!leaving && !bag, `${name}: 눌린 것은 [던전 나가기]다 (열린 창 "${bag || ''}")`);
+    const out = await game.until(d => !d.inPocket && !d.clientInPocket, 7000, () => game.ask('dungeon'));
+    check(!!out, `${name}: 던전 밖으로 나왔다`);
+    await game.context.close();
+
+    game = await open(browser, run, screen, url);
+    await game.startSolo();
+    await game.wait(1200);
+    await game.send('xp 21300; heal; teach 1; scene riftbuild; probe on');
+    await game.wait(4500);
+    await apart(game, '균열 준비', [...column, '던전 나가기', 'riftReady', 'riftChallenge', 'riftPlacestone', 'riftPlaceturret']);
+    await game.shot('corner-rift', '균열 [준비]·[도전]·[놓기]');
+    await game.send('face 0 1');
+    check(await game.press('riftPlacestone'), `${name}: [놓기: 돌]을 누른다`);
+    check(!!(await game.until(s => s.riftPlaced === 1, 3000)), `${name}: 돌이 놓였다`);
+    check(await game.press('riftChallenge'), `${name}: [도전]을 누른다`);
+    check(!!(await game.until(s => s.rift && !/Prep/.test(s.rift), 3000)), `${name}: 도전이 시작됐다`);
+    await game.send('face off');
+    await apart(game, '균열 도전 뒤', [...column, '던전 나가기', 'riftPlacestone']);
+    await game.shot('corner-rift-on', '도전 뒤의 [놓기]');
+    await game.context.close();
+
+    game = await open(browser, run, screen, url);
+    for (let i = 0; i < 20 && !(await game.find('게임 시작')).length; i++) await game.wait(300);
+    await game.toWorldList({ name: `cb${width}`, newCharacter: true });
+    await game.press('시험장');
+    await game.press('시험장 들어가기');
+    check(!!(await game.until(r => r.playing && r.testground, 45000)), `${name}: 시험장에 들어간다`);
+    await game.wait(1500);
+    await game.send('probe on');
+    // A new character first: no skill yet, the slots close in the corner. Then with a full row.
+    await apart(game, '시험장', [...column, '시험판']);
+    await game.shot('corner-testground', '시험장의 구석 단추');
+    await game.send('xp 21300; heal; teach 1');
+    await game.wait(600);
+    await apart(game, '시험장, 스킬이 찬 뒤', [...column, '시험판']);
+    await game.send('test dungeon abandoned_mine');
+    check(!!(await game.until(d => d.inPocket && d.clientInPocket, 8000, () => game.ask('dungeon'))), `${name}: 시험장에서 던전에 들어간다`);
+    await game.wait(4500);
+    await game.send('goto far; clear; monsters hold');
+    await game.wait(800);
+    await apart(game, '시험장의 던전 안', [...column, '던전 나가기', '시험판']);
+    await game.shot('corner-testground-dungeon', '시험장 던전 안의 [던전 나가기]와 [시험판]');
+    await game.context.close();
+  }
+}
+
+const Sections = { alertroom, endings, apostlestory, fxink, menu, twins, dial, echo, swarm, devourer, hydra, dragon, apostle, shadow, gates, gimmick, clues, cluesall, cluesasked, talkbox, sidequests, bosscall, bosscontrol, title, ultimate, pyromancer, cryomancer, electromancer, knightclass, rogue, samuraiclass, necromancer, druid, monk, wardenclass, bardclass, chronoclass, ranger, priest, berserker, summoner, forks, testground, cornerbuttons, hunt, harvest, zones, towns, time, difficulty, basics, first, firstphone, hour, bag, bagdrag, shopdrag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, finisherturns, finishersongs, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, bossplain, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, riftmachines, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, lifeskills, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall, skillrows, hints };
 
 (async () => {
   fs.mkdirSync(out, { recursive: true });

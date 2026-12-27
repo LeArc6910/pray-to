@@ -96,6 +96,9 @@ namespace Game.Client
         public static Rect ArtArea(int skills)
         {
             var weapons = WeaponArea(skills);
+            // Before the first skill the slots stand close in the corner, and on a low screen one over the weapons' would
+            // reach [가방]·[메뉴] and the button under them (740×360, 2026-12-27): left of the weapons' there.
+            if (Controls.UsingTouch && Ui.Short && skills == 0) return new Rect(weapons.x - Gap - ArtSize, weapons.yMax - ArtSize, ArtSize, ArtSize);
             if (Controls.UsingTouch) return new Rect(weapons.center.x - ArtSize / 2, weapons.y - Gap - ArtSize, ArtSize, ArtSize);
             return new Rect(weapons.x - Gap - KeySize, weapons.y, KeySize, KeySize);
         }
@@ -121,6 +124,7 @@ namespace Game.Client
 
         // Whether the last bar drawn had the ultimate's slot (one learned), for Bounds.
         static bool _ultimateShown;
+        internal static bool UltimateShown => _ultimateShown;
 
         // Everything the slots cover, for keeping other text clear of them.
         public static Rect Bounds(int skills)

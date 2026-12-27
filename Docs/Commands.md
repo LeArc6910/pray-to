@@ -436,6 +436,8 @@ node DevTools/WebPlaytest/sweep.js --wait <커밋> --only bosscall
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only riftdef
 # 웹 점검 구역 riftbuild(PC 마우스·휴대폰 터치, D2): Playtest 장면 `scene riftbuild`(균열 안 준비 중, 돌·포탑), [놓기: 돌]로 설치물 1, [도전] 뒤에도 남고 "끝나면 사라진다", 남은 몫 "더 놓기 n개"(D8). JSON `riftPlaced`·`riftPutsLeft`
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only riftbuild
+# 웹 점검 구역 cornerbuttons(2026-12-27, 화면 여섯: 휴대폰 가로·세로 둘씩, 작은 PC 창, PC. --profile로 하나만): 미니맵 아래 구석의 단추([가방]·[메뉴]·[던전 나가기]·[준비]·[도전]·[놓기]·[시험판])와 스킬 단추가 서로, 시각·장소 줄과 겹치지 않고 화면 안인지. 들판, 던전, 균열(도전 앞뒤), 시험장(스킬 없음·가득·던전 안)
+node DevTools/WebPlaytest/sweep.js --wait <커밋> --only cornerbuttons --profile phone-wide
 # 웹 점검 구역 riftmachines(PC·휴대폰, D4): 장면 `scene riftmachines`(레벨 50 균열 탑 둘레에 박격포·포탑 세 등급·수리 기둥·발전기, 도전), 포탄·탄환이 줄어드는지(`riftShells`·`riftAmmo`), 그리고 `scene riftcross|riftcanyon|riftislands|riftring` 모양 넷 사진(`riftShape`, 50레벨 `riftBiome` Crystal)
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only riftmachines
 # 웹 점검 구역 skillrows(PC·휴대폰, 스킬 칸 여덟 2026-12-03): 여덟 칸 글쇠 Q E R F ↑Q ↑E ↑R ↑F, PC는 Shift 누르는 동안 B줄·휠로 바꿈, 휴대폰은 [A→B], [스킬] 창의 [자동 켜기]·세트 저장·불러오기, 소환술사 정령 자동 소환, 싸우는 중 세트 불러오기 거절. Playtest 명령 `skillrow a|b`, `autoskill <id> on|off`, `skillset save|load <1-3>`

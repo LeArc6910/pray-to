@@ -1363,9 +1363,9 @@ namespace Game.Client
             }
             if (_client.DungeonHere != null && !_client.IsDead)
             {
-                var info = Ui.InfoArea(0);
-                var rect = new Rect(Ui.MinimapArea.xMax - 120, Mathf.Max(info.y, Ui.InfoBottom) + 4, 120, 30);
+                var rect = Ui.UnderColumn(120);
                 Controls.Block(rect);
+                _cornerBottom = rect.yMax;
                 GUI.enabled = !going;
                 if (Ui.Button(rect, _client.DungeonChargeKind == World.DungeonLeavingMenu ? "나가는 중…" : "던전 나가기")) LeaveDungeonFromMenu();
                 GUI.enabled = true;
@@ -2344,6 +2344,8 @@ namespace Game.Client
                 _storyScreen.MerchantKeyHint = MeetHint(Meeting.Merchant);
                 _storyScreen.SpotKeyHint = MeetHint(Meeting.Spot);
             }
+            _cornerBottom = 0;
+            _cornerBeside = false;
             if (_client.Status == ClientStatus.Playing && !side && !_screens.HubOpen && !(_storyScreen?.ListOpen ?? false) && !dead)
             {
                 DrawMachineSwitch();
@@ -2429,6 +2431,11 @@ namespace Game.Client
         static (Rect Left, Rect Right) Columns() => (
             Rect.MinMaxRect(Ui.HudArea.x, Ui.HudArea.y, Ui.HudArea.xMax, Mathf.Max(Ui.HudArea.yMax, Ui.LeftColumnBottom)),
             Rect.MinMaxRect(Ui.MinimapArea.x, Ui.MinimapArea.y, Ui.MinimapArea.xMax, Mathf.Max(Ui.RightColumnBottom, Ui.InfoBottom)));
+
+        // How far down the buttons under the minimap column reach this pass (a dungeon's [던전 나가기], a rift's column), 0
+        // with none, and whether a rift's stand beside the column (Ui.BesideCell): the test ground's badge keeps clear.
+        float _cornerBottom;
+        bool _cornerBeside;
 
         // Where a banner may go: a quarter down the screen, across what a side window leaves, beside the HUD's column and
         // the minimap's (and the hub's panel) where it would meet them, or under them where too little is left beside.

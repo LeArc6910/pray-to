@@ -3221,6 +3221,8 @@ namespace Game.Client
                 list.Item(new Json('{').Field("label", "roll").Field("rect", Rect(OnScreen(SkillBar.RollArea(skills)))).Field("enabled", true).Field("shown", true).Raw('}'));
                 list.Item(new Json('{').Field("label", "swap").Field("rect", Rect(OnScreen(SkillBar.WeaponArea(skills)))).Field("enabled", true).Field("shown", true).Raw('}'));
                 list.Item(new Json('{').Field("label", "art").Field("rect", Rect(OnScreen(SkillBar.ArtArea(skills)))).Field("enabled", true).Field("shown", true).Raw('}'));
+                if (SkillBar.UltimateShown)
+                    list.Item(new Json('{').Field("label", "ultimate").Field("rect", Rect(OnScreen(SkillBar.UltimateArea(skills)))).Field("enabled", true).Field("shown", true).Raw('}'));
                 for (int slot = 0; slot < Hotbar.Slots; slot++)
                 {
                     list.Item(new Json('{').Field("label", $"quick {slot}").Field("rect", Rect(OnScreen(Hotbar.Area(slot, skills)))).Field("enabled", true).Field("shown", true).Raw('}'));
