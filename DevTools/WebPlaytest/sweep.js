@@ -9888,6 +9888,96 @@ async function thirdQuests(browser) {
   }
 }
 
+// The fourth chapter's shipped quests: one from the asking to the end (three things looked at around the harbour), what
+// each answer leaves standing, and one who comes to live at the nest once his fire has been answered.
+async function fourthQuests(browser) {
+  for (const profileName of profile ? [profile] : ['pc', 'phone']) {
+    note(`\n## 곁이야기: 4장의 실제 이야기 (${profileName})\n`);
+    const game = await open(browser, run, Profiles[profileName], url);
+    await game.startSolo();
+    await game.wait(1200);
+    await game.send('still; guidance rumor; heal; clear; xp 2000000; equip void_sword void_helmet void_armor void_boots; bosses wake; skiptalk; journey 36 taken; clock 20');
+    await game.wait(800);
+    const { settle, meetWith, listen, shot } = questTalk(game, profileName);
+    const at = (s, id) => (s.quests || '').split(',').find(q => q.startsWith(id + ':')) || '';
+
+    // The roll of the ship that was fired on: the boat, the crates and the nets, back to Maren, and on to Ur who reads it.
+    await meetWith('harbor_master', '마렌');
+    await listen();
+    check(await game.press('곁이야기: 안개 속의 명부'), `${profileName}: 마렌의 곁이야기를 누른다`);
+    await listen();
+    await shot('ch4-asking', '안개 속의 명부: 부탁의 마지막 줄');
+    await game.press('알겠다');
+    let s = await settle(t => at(t, 'drowned_roll') === 'drowned_roll:ask*');
+    check(at(s, 'drowned_roll') === 'drowned_roll:ask*', `${profileName}: 받는다 (${s.quests})`);
+    for (const [name, next, words] of [['boat', 'crates', '배'], ['crates', 'net', '상자'], ['net', 'tell', '그물 걸이']]) {
+      await game.send('clear; heal; goto questspot on');
+      await game.wait(1300);
+      await shot(`ch4-${name}`, `${words} 곁의 반짝이는 자리`);
+      check(await game.press(/^살펴보기/), `${profileName}: ${words} 곁에서 [살펴보기]`);
+      await listen();
+      await shot(`ch4-${name}-found`, `${words}에서 찾은 것`);
+      (await game.press('닫기', undefined, { quiet: true })) || (await game.press('알겠다', undefined, { quiet: true }));
+      s = await settle(t => at(t, 'drowned_roll').startsWith(`drowned_roll:${next}`));
+      check(at(s, 'drowned_roll').startsWith(`drowned_roll:${next}`), `${profileName}: ${words} 다음 (${s.quests})`);
+    }
+    await meetWith('harbor_master', '마렌');
+    await listen();
+    await game.press('! 안개 속의 명부');
+    await listen();
+    await shot('ch4-choices', '안개 속의 명부: 고르기');
+    check(await game.press(/내가 우르에게 전할게/), `${profileName}: 우르에게 전하기로 고른다`);
+    s = await settle(t => at(t, 'drowned_roll').startsWith('drowned_roll:elder'));
+    check(at(s, 'drowned_roll').startsWith('drowned_roll:elder'), `${profileName}: 다음은 둥지의 우르 (${s.quests})`);
+    await meetWith('demon_elder', '우르');
+    await listen();
+    await game.press('! 안개 속의 명부');
+    await listen();
+    await shot('ch4-elder', '우르가 명부를 읽는다');
+    await game.press('알겠다');
+    s = await settle(t => at(t, 'drowned_roll') === 'drowned_roll:done');
+    check(at(s, 'drowned_roll') === 'drowned_roll:done', `${profileName}: 끝난다 (${s.quests})`);
+
+    // The keeper of the ship's lamp: nobody to talk to until his quest is done, and standing at the nest after it.
+    await game.send('quest drowned_roll none; quest lamp_son done answer 2');
+    s = await settle(t => at(t, 'lamp_son') === 'lamp_son:done' && t.questsKept === 1);
+    check(s.questsKept === 1, `${profileName}: 첨탑 곁에 등불이 남는다 (${s.questsKept})`);
+    await game.send('clear; goto questkept');
+    await game.wait(1500);
+    await shot('ch4-lantern', '첨탑 곁의 등불(밤)');
+    await meetWith('lamp_son', '등불지기의 아들');
+    await listen();
+    await shot('ch4-lamp-son', '둥지에 사는 등불지기의 아들');
+    (await game.press('닫기', undefined, { quiet: true })) || (await game.press('알겠다', undefined, { quiet: true }));
+    await game.send('quest lamp_son none');
+    await settle(t => t.questsKept === 0);
+
+    // What an answer leaves, one quest at a time: a different thing, or nothing at all.
+    for (const [quest, answer, kept, name, words] of [
+      ['drowned_roll', 1, 0, '', ''], ['drowned_roll', 2, 1, 'well', '항구 우물 곁의 등불'],
+      ['king_walk', 2, 0, '', ''], ['king_walk', 1, 1, 'quilt', '오두막 장작더미 곁의 짐'],
+      ['crown_keeper', 1, 0, '', ''], ['crown_keeper', 2, 1, 'bed', '룬 곁의 꽃밭'],
+      ['first_fish', 2, 0, '', ''], ['first_fish', 1, 1, 'fish', '분수 곁의 상자'],
+      ['lamp_son', 1, 0, '', ''],
+      ['empty_post', 2, 0, '', ''], ['empty_post', 1, 1, 'barrel', '모닥불 곁의 물통'],
+      ['general_flag', 1, 0, '', ''], ['general_flag', 2, 1, 'flag', '큰 천막 곁의 깃발'],
+      ['hot_porridge', 1, 0, '', ''], ['hot_porridge', 2, 1, 'beans', '새벽 마을 우물 곁의 콩밭'],
+      ['foreman_catch', 1, 0, '', ''], ['foreman_catch', 2, 1, 'inn', '철곡 여관 곁의 통']]) {
+      await game.send(`skiptalk; clear; quest ${quest} done answer ${answer}`);
+      s = await settle(t => at(t, quest) === `${quest}:done` && t.questsKept === kept);
+      check(at(s, quest) === `${quest}:done` && s.questsKept === kept, `${profileName}: ${quest} 답 ${answer}: 남은 물건 ${s.questsKept}`);
+      if (kept) {
+        await game.send('clear; goto questkept');
+        await game.wait(1500);
+        await shot(`ch4-${name}`, words);
+      }
+      await game.send(`quest ${quest} none`);
+      await settle(t => t.questsKept === 0);
+    }
+    await game.context.close();
+  }
+}
+
 // The side quests (quests.csv, Docs/Story.md 곁이야기): taken in the talk, followed in the goal list, the journal and on the
 // map, a spot looked at, an answer given, a thing brought, and read again once done. On the tests' own sheet
 // (Client/Playtest.Quests.cs), read in the place of the shipped one on the title.
@@ -9895,6 +9985,7 @@ async function sidequests(browser) {
   await firstQuests(browser);
   await secondQuests(browser);
   await thirdQuests(browser);
+  await fourthQuests(browser);
   for (const profileName of profile ? [profile] : ['pc', 'phone', 'phone-wide', 'pc-small']) {
     note(`\n## 곁이야기: 받기, 살펴보기, 고르기, 가져가기, 다시 읽기 (${profileName})\n`);
     const game = await open(browser, run, Profiles[profileName], url);
