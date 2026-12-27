@@ -7674,9 +7674,11 @@ async function classfx(browser) {
           const both = {};
           for (const how of ['on', 'off']) {
             const before = (await game.state()).ultimatesUsed || 0;
-            await game.send(`feel skillfx ${how}; ultimate ready; heal; mana 1000; fxmeter on`);
-            await game.wait(200);
-            await game.send('ultimate');
+            // The client counts its own cooldown and mana: it takes the button only once the host's word has come.
+            await game.send(`feel skillfx ${how}; ultimate ready; heal; mana 1000`);
+            await game.until(s => s.ultimateTicks === 0 && s.ultimateClientSeconds <= 0, 4000);
+            await game.wait(300);
+            await game.send('fxmeter on; ultimate');
             await game.wait(how === 'on' ? 2200 : 4200);
             if (how === 'on') {
               await game.shot(`classfx-${cls}-${id}-${name}`, `${title} 필살기 ${id}`);
