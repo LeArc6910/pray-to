@@ -1823,8 +1823,12 @@ DevTools/Local/figures.sh edits                    # 뺀 자리를 새로 채우
 | `monk_stance_kick`·`_horse`·`_push`·`_sweep`·`_crane` | 무도가 자세 | 차기, 기마 자세, 밀기, 쓸기, 학 자세 |
 | `cryo_hand_bend`·`_half`·`_fist` | 빙결술사 손 | 조금 굽힘, 반쯤 쥠, 주먹 |
 
-- [ ] 하나만 그려 보기 / [ ] 16장면 모두 / [ ] 눈으로 점검
-- 결과: (비어 있음. 걸린 시간, 뺀 것과 이유, 못 그린 장면을 적는다)
+- [x] 하나만 그려 보기 / [x] 16장면 모두 / [x] 눈으로 점검
+- 결과: 16장면 모두 그렸다(처음 90장 52.6분 + 재채우기 2회). `archer_hawk_dive`는 먼저 하나만 그려서 확인했고(같은 매, 자세만 바뀜, 배경 문제 없음) 이상 없어 나머지를 이어 돌렸다.
+  - 뺀 것: `cryo_hand_bend`·`cryo_hand_half`에서 손바닥에 눈·입 같은 얼굴이 생긴 그림 7장(`cryo_hand_bend` 1101·1201·1202·1104·1204, `cryo_hand_half` 1201·1203). 두 번 빼고 채웠다(장면당 최대치). `cryo_hand_half`는 두 번째에 깨끗해졌지만 `cryo_hand_bend`는 마지막 1206에 얼굴이 남았다(두 번 다 채웠으므로 더 빼지 않고 그대로 둠, 1105도 얼굴이 희미하게 비침). 클라우드가 고를 때 `cryo_hand_bend`는 1102·1103·1203·1205 중에서 고르기를 권한다
+  - 다른 16장면(`archer_hawk_dive`, `summoner_king_roar`, `summoner_run_gather`·`_push`·`_stretch`, `druid_oak_stump`·`_young`, `druid_wolf_bite`, `monk_stance_kick`·`_horse`·`_push`·`_sweep`·`_crane`, `cryo_hand_fist`)는 전부 6/6 깨끗했다
+  - 걸린 시간: 그리기 52.6분 + 다른 세션(local-motion-bigboss, 보스 영상)이 GPU를 쓰는 동안 대기 195.5분(실제로 그린 건 5장) + 두 번째 재채우기 1.9분. 중간에 GPU를 기다리느라 오래 걸렸을 뿐 작업 자체는 안 막혔다
+  - 못 그린 장면: 없음
 
 ### 2026-12-26 직업 이펙트의 큰 형상 후보를 로컬 그림 모델로 (고르기용, 로컬 세션)
 
