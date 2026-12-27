@@ -13,6 +13,21 @@
 
 더 옛 기록은 `Docs/Archive/CloudLog-*.md`, 필요할 때 grep으로만 찾는다. (2026-12-01 정리: 최신 30개 항목만 남김. 보관 항목 중 로컬 확인이 비어 있던 것의 목록은 `Docs/Archive/CloudLog-Unchecked.md`)
 
+## 2026-12-27 22:32 KST · 큰 보스 셋의 빠진 로컬 AI 동작 21개 준비 (비교용, 도구와 문서만)
+
+- **바뀐 것**: 별 고래·붉은 별의 용·검은 히드라에서 말없이 뺐던 동작 21개를 로컬 세션이 만들 수 있게 준비했다. 게임 코드와 데이터는 그대로다
+  - `motions.json` 셋에 7개씩, 동작마다의 글(`prompts/`) 21개. 로컬이 가지에서 고친 글 일곱도 main에 옮겼다
+  - 앞 판의 문제를 줄이는 도구(`boss_lay.py`, `boss_video.py`): 긴 동작을 토막으로 이어 찍기, 치는 시각마다 다시 움직이기, 쉬는 동안 숨쉬기, 마지막은 시안 자세로, 히드라가 물에 잠기고 솟기, 판에서 잘리면 자르기 전 장도 남기기
+  - 문서: `LOCAL_TASKS.md`(순서·표·시작 글), `Docs/BossMotion.md` 5절
+- **요청 대조**: "빠진 동작 준비하고 앞으로 뭐 요청하면 임의로 빼지 말고 전부 포함"
+  - 별 고래 7: `enter` 됨, `walk` 됨, `star_passage` 됨, `star_scatter` 됨, `tail_lash` 됨, `isle_crash` 됨, `world_swallow` 됨
+  - 붉은 별의 용 7: `hurt` 됨, `dragon_tail` 됨, `star_draw` 됨, `dragon_dive` 됨, `star_chain` 됨, `dragon_heart` 됨, `red_nova` 됨
+  - 검은 히드라 7: `hurt` 됨, `hydra_jets` 됨, `hydra_sweep` 됨, `hydra_dive` 됨, `hydra_rope` 됨, `hydra_quarrel` 됨, `black_pillar` 됨
+  - 비교 페이지의 동작 목록과 맞춰 봤고 이 밖에 빠진 것은 없다. 여기서 "됨"은 준비까지다. 영상은 로컬이 만든다. 저장·안내 목표·Playtest 장면은 해당 없음(게임에 넣지 않는다)
+- **확인**: 가짜 영상(`FAKE=1`)으로 21개를 모두 끝까지 돌려 장 번호가 장면 시각과 맞는지 봤다. 고래 `star_passage`·`world_swallow`는 가짜 영상이 토막 중간에 자세를 갈아 끼워 숫자 점검에 걸렸다. 일부러 망친 영상은 걸러진다. 옛 동작 셋(고래 `fall`, 용 `walk`, 히드라 `stun`)은 옛 도구와 결과가 같다. 게임 장면에 셋(`star_passage`, `dragon_dive`, `hydra_dive`)을 깔아 찍었고 히드라가 물에 잠기고 솟는 것을 봤다. **진짜 영상 모델로는 확인하지 못했다**(그래픽카드가 없다)
+- **로컬에서 할 일**: `LOCAL_TASKS.md` "히드라 눈 색 고침 올리기" 다음 "큰 보스 셋의 빠진 동작 21개"
+- **로컬 확인**: [ ]
+
 ## 2026-12-27 22:20 KST · 서브 퀘스트 2장: 화면 확인, 종이 걸린 자리
 
 - **바뀐 것**: `4760428` 배포 뒤 웹 점검 `sidequests`는 통과 192, 실패 0(PC, 휴대폰 세로·가로, 작은 PC 창). 자동 검사(시험, 컴파일, 배포)도 모두 통과

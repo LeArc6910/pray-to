@@ -176,7 +176,7 @@ dotnet run -c Release --no-build --project DevTools/ArtPreview/PatternStage -- s
 dotnet run -c Release --no-build --project DevTools/ArtPreview/PatternStage -- shrine_samurai --dump <폴더>
 ```
 
-**큰 보스 셋**(`void_devourer`·`red_dragon`·`black_hydra`): 게임이 몸을 장으로 두지 않고 매번 그리므로, 장의 이름이 자세가 아니라 **그 장면의 시각**이다. `<장면>_<번호>.png`가 장면이 시작하고 번호/16초 뒤의 그림이고, 첫 번호 앞과 끝 번호 뒤에는 첫 장과 끝 장이 남는다. 그래서 `--clip`·`--face`·`--phase`는 `motions.json`에 적힌 대로 찍어야 맞는다. 옆모습은 오른쪽을 본다. `enter`는 다른 장면과 묶지 말고 따로, 용과 히드라는 `--face front`로 찍는다. `pick/<동작>/whole/`(자르기 전 장)이 있으면 그것을 더 큰 임시 판에 깔아 찍는다. `body_<동작>.mp4`의 틀은 고래 400점, 용과 히드라 352점이고, 높이 나는 동작은 `--feet 24`처럼 발을 아래로 내려 찍는다.
+**큰 보스 셋**(`void_devourer`·`red_dragon`·`black_hydra`): 게임이 몸을 장으로 두지 않고 매번 그리므로, 장의 이름이 자세가 아니라 **그 장면의 시각**이다. `<장면>_<번호>.png`가 장면이 시작하고 번호/16초 뒤의 그림이고, 첫 번호 앞과 끝 번호 뒤에는 첫 장과 끝 장이 남는다. 그래서 `--clip`·`--face`·`--phase`는 `motions.json`에 적힌 대로 찍어야 맞는다. 옆모습은 오른쪽을 본다. `enter`는 다른 장면과 묶지 말고 따로, 용과 히드라는 `--face front`, 고래는 `--face side`로 찍는다. `pick/<동작>/whole/`(자르기 전 장)이 있으면 그것을 더 큰 임시 판에 깔아 찍는다. `body_<동작>.mp4`의 틀은 고래 400점, 용과 히드라 352점이고, 높이 나는 동작은 `--feet 24`처럼 발을 아래로 내려 찍는다.
 
 페이즈가 다르면 길이가 달라 칸끼리 어긋난다. 코드 칸도 같은 페이즈로 찍는다.
 
@@ -185,6 +185,11 @@ dotnet run -c Release --no-build --project DevTools/ArtPreview/PatternStage -- s
 | 고래 | `swallow` `stun` `roar` `idle` | `star_breath` `star_ring` `fall` | |
 | 용 | `dragon_claw` `dragon_breath` `stun` `walk` `idle` `enter`(정면) | `dragon_meteor` `star_rain` `fall` | |
 | 히드라 | `hydra_bite` `black_rain` `roar` `walk` `idle` `enter`(정면) | `stun` `fall` | `mother_tide` |
+| 고래, 뒤에 더한 7개 | `enter` `walk` `star_passage` `star_scatter` `tail_lash` | `isle_crash` | `world_swallow` |
+| 용, 뒤에 더한 7개 | `hurt` `dragon_tail` `star_draw` | `dragon_dive` `star_chain` | `dragon_heart` `red_nova` |
+| 히드라, 뒤에 더한 7개 | `hurt` `hydra_jets` `hydra_sweep` | `hydra_dive` `hydra_rope` `black_pillar` | `hydra_quarrel` |
+
+뒤에 더한 21개는 2026-12-27에 준비했고 로컬이 만들 차례다(`LOCAL_TASKS.md` "큰 보스 셋의 빠진 동작 21개"). 이것으로 비교 페이지의 세 보스 동작에 로컬 AI 칸이 없는 것이 없어진다.
 
 ```
 dotnet run -c Release --no-build --project DevTools/ArtPreview/PatternStage -- red_dragon --clip dragon_claw,stun --face side --fps 50 --phase 1 --frames DevTools/ArtImport/LocalAi/red_dragon_video/pick --out <폴더>
@@ -262,6 +267,14 @@ dotnet run -c Release --no-build --project DevTools/ArtPreview/PatternStage -- r
 4. 여러 번 치는 패턴: `dragon_claw`(둘), `hydra_bite`(넷)는 칠 때마다 장을 처음으로 되돌린다. 지금은 장면이 시작한 시각으로만 돈다
 5. 걷기는 걷는 동안만 돌리고, 걸음 폭을 실제 옮긴 거리에 맞춘다
 6. 시안에 없는 모습: 용의 부서진 뿔·날개, 히드라의 베인 머리와 그루터기·물속에서 솟고 가라앉기, 등장 말고는 정면·뒤를 볼 때. 이때는 코드로 그린 몸을 쓰거나 그림을 새로 만든다
+
+**뒤에 더한 21개에서 줄인 것** (2026-12-27, `boss_lay.py`. 가짜 영상으로만 시험했다. 진짜 영상에서도 줄었는지는 로컬이 만든 뒤에 본다)
+
+- 위 2·3·4는 새 동작에서 도구가 덜어 준다: 긴 동작을 토막으로 이어 찍어 마지막은 시안 자세로 끝내고(`way: long`, `parts`), 토막이나 되풀이를 치는 시각마다 놓고(`beats`), 쉬는 시간은 `idle` 장으로 숨 쉰다(`rest`). 이미 만든 25개는 그대로다. 다시 만들 때 `motions.json`에 같은 칸을 더하면 된다
+- 히드라가 물에 잠기고 솟는 것은 발끝 물금에서 잘라 만든다(`under`). 6의 "물속에서 솟고 가라앉기"가 이것으로 줄어든다
+- 못 줄이는 것: 원본에 없는 각도. 고래 `enter`(위에서 본 모습)·`tail_lash`(반대로 돌기), 용 `dragon_tail`·`dragon_dive`(뒷모습)·`red_nova`(몸이 돌기)는 옆모습으로 한다. 부서진 뿔·날개와 베인 머리도 그대로 온전하게 나온다
+- 이펙트가 주인공이라 몸만으로는 약한 것: 용 `star_draw`·`star_chain`·`dragon_heart`. 몸이 보이는 때가 짧은 것: 고래 `star_passage`·`isle_crash`·`world_swallow`, 히드라 `hydra_dive`·`black_pillar`
+- 히드라가 게임 판 위로 16점 넘게 솟으면 잘린다. 판과 영상 크기가 달라 `whole/`을 만들지 못한다(용만 된다)
 
 **비교 페이지**("보스 모션 비교", 사람만 본다. 주소와 id는 저장소에 두지 않고 맡기는 글에 적는다)
 
