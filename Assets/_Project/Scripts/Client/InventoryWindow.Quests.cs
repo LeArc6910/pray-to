@@ -25,7 +25,7 @@ namespace Game.Client
         void DrawQuestOffers()
         {
             var offers = _client.CurrentQuests.Where(q => !StoryScreen.Begun(_client, q) && q.Stage.OfferedAt(_client.Clock))
-                .Select(q => $"{q.Stage.Who.Name} ({q.Stage.Who.Place.Name})").Distinct().ToList();
+                .Select(q => NameAndPlace(q.Stage.Who)).Distinct().ToList();
             if (offers.Count == 0) return;
             PageHeading("곁이야기가 있는 사람");
             PageLine(string.Join(", ", offers), InkDark);
@@ -37,8 +37,8 @@ namespace Game.Client
             var note = new Note { Tag = "곁이야기", Title = $"{quest.Quest.Chapter}: {quest.Quest.Name}", Accent = QuestAccent };
             Person(note, stage.Who);
             note.Lines.Add(($"할 일: {StoryScreen.Doing(_client, quest)}", InkDark));
-            if (StoryScreen.Hint(quest) is string hint) note.Lines.Add((hint, InkFaint));
-            var site = StoryScreen.SiteOf(_client, quest);
+            if (StoryScreen.Hint(_client, quest) is string hint) note.Lines.Add((hint, InkFaint));
+            var site = _client.SiteOf(quest);
             if (site != null) note.Lines.Add(($"길: {WayTo(site)}", InkFaint));
             if (quest.Taken && (stage.Counts || stage.Goal == QuestGoal.Have))
             {

@@ -28,7 +28,7 @@ const wait = option('--wait', false);
 // One screen alone (pc, phone, phone-wide), for the sections that go through several (endings): three can run side by side.
 const profile = option('--profile', '');
 const only = option('--only', '') ? String(option('--only', '')).split(',') : null;
-// Of the area sidequests, only these chapters' (1 to 8, 8 for what is left; 9 the ten without Kyle; 0 the tests' own sheet).
+// Of the area sidequests, only these chapters' (1 to 8, 8 for what is left; 9 the ten without Kyle; 10 where Lu went; 0 the tests' own sheet).
 const chapters = option('--chapter', '') ? String(option('--chapter', '')).split(',').map(Number) : null;
 const run = createRun(out);
 const { note, check } = run;
@@ -10460,11 +10460,56 @@ async function kylelessQuests(browser) {
   }
 }
 
+// Where an ending sends Lu (the nest, the city, the village): a quest of hers begun before it leads to where she lives now, in
+// the goal list with the way outright and as hearsay, and on the map, and she is there to hear it. Where she stays, as before.
+async function movedLuQuests(browser) {
+  for (const profileName of profile ? [profile] : ['pc', 'phone']) {
+    note(`\n## 곁이야기: 엔딩 뒤 옮겨 간 루 (${profileName})\n`);
+    const game = await open(browser, run, Profiles[profileName], url);
+    await game.startSolo();
+    await game.wait(1200);
+    await game.send('still; guidance rumor; heal; clear; xp 2000000; equip void_sword void_helmet void_armor void_boots; bosses wake; skiptalk; journey 50 9=2; clock 12');
+    await game.wait(800);
+    const { settle, meetWith, listen, pick, shot } = questTalk(game, profileName);
+    const at = (s, id) => (s.quests || '').split(',').find(q => q.startsWith(id + ':')) || '';
+    for (const [name, journey, place, called] of [
+      ['before', '50 9=2', '용사의 오두막', '루'],
+      ['a', '65 9=2,54=1', '용사의 오두막', '루'],
+      ['b', '65 9=2,54=2', '마족 둥지', '루시엔'],
+      ['c-village', '65 9=2,54=3', '새벽 마을', '루'],
+      ['c-city', '65 9=1,54=3', '왕도 루미나', '루'],
+      ['d', '65 9=2,54=4', '왕도 루미나', '루']]) {
+      await game.send(`skiptalk; clear; journey ${journey}; clock 12; goto place dawn_village; quest snore_guard tell`);
+      await settle(t => at(t, 'snore_guard'));
+      await game.wait(900);
+      const goals = await game.allText();
+      const line = (goals.match(new RegExp(`[^\\n]*${called}에게 말[^\\n]*`)) || [''])[0];
+      check(line.includes(place), `${profileName}: ${name}: 목표 목록이 ${place}의 ${called}에게 보낸다 (${line})`);
+      if (place !== '용사의 오두막') check(!/오두막의 루|오두막 루|오두막에서 루/.test(goals), `${profileName}: ${name}: 옛집의 루를 말하지 않는다`);
+      await shot(`lu-${name}-goal`, `${name}: 목표 목록이 ${place}로 보낸다`);
+      await game.press('지도');
+      await game.wait(700);
+      check((await game.find(new RegExp(`\\(코 고는 소리를 지키는 법\\): ${place}`), '지도 표시')).length > 0, `${profileName}: ${name}: 큰 지도의 표시가 ${place}에 있다`);
+      if (name === 'b' || name === 'd') await shot(`lu-${name}-map`, `${name}: 큰 지도의 표시`);
+      await game.press('지도 닫기', undefined, { quiet: true });
+      await game.wait(300);
+      await meetWith('lu', called);
+      await listen();
+      check(await pick('! 코 고는 소리를 지키는 법'), `${profileName}: ${name}: 그 자리의 ${called}에게 전한다`);
+      await listen();
+      if (name === 'b' || name === 'c-village') await shot(`lu-${name}-talk`, `${name}: 옮겨 간 곳에서 듣는 말`);
+      await game.send('skiptalk; quest snore_guard none');
+      await settle(t => !at(t, 'snore_guard'));
+    }
+    await game.context.close();
+  }
+}
+
 // The side quests (quests.csv, Docs/Story.md 곁이야기): taken in the talk, followed in the goal list, the journal and on the
 // map, a spot looked at, an answer given, a thing brought, and read again once done. On the tests' own sheet
 // (Client/Playtest.Quests.cs), read in the place of the shipped one on the title.
 async function sidequests(browser) {
-  const each = [firstQuests, secondQuests, thirdQuests, fourthQuests, fifthQuests, sixthQuests, seventhQuests, eighthQuests, kylelessQuests];
+  const each = [firstQuests, secondQuests, thirdQuests, fourthQuests, fifthQuests, sixthQuests, seventhQuests, eighthQuests, kylelessQuests, movedLuQuests];
   for (const [i, quests] of each.entries()) if (!chapters || chapters.includes(i + 1)) await quests(browser);
   if (chapters && !chapters.includes(0)) return;
   for (const profileName of profile ? [profile] : ['pc', 'phone', 'phone-wide', 'pc-small']) {

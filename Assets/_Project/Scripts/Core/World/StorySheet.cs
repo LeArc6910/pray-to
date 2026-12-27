@@ -402,8 +402,10 @@ namespace Game.Core
         public IReadOnlyList<(CharacterDefinition Speaker, string Text, StoryWhen When)> LinesFor(StoryPast past) =>
             Lines.Where(l => l.When == null || l.When.Holds(past)).ToList();
 
-        // Where the step leads: the place to reach, or else the giver's.
-        public PlaceDefinition Target => Goal == StoryGoal.Reach ? Place : Who.Place;
+        // Where the step leads one who gave these answers: once taken the place to reach, or else where its giver is by
+        // then. An ending moves some of them (characters.csv when: Lu), so nothing may read Who.Place for the way.
+        public PlaceDefinition LeadsTo(bool taken, IReadOnlyDictionary<int, int> choices) =>
+            taken && Goal == StoryGoal.Reach ? Place : Who.As(choices).Place;
     }
 
     // The face a line is said with (2026-11-30, the person: "change the portrait's expression to what the person

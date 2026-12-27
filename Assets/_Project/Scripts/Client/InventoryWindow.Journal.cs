@@ -479,6 +479,7 @@ namespace Game.Client
         void Person(Note note, CharacterDefinition who)
         {
             if (who == null) return;
+            who = _client.Now(who);
             note.Person = who.Id;
             note.Look = who.Look;
             note.PersonColor = ColorOf(who.Color, new Color(0.54f, 0.48f, 0.42f));
@@ -580,16 +581,23 @@ namespace Game.Client
 
         IReadOnlyList<NpcDefinition> People => _client.Npcs?.Npcs ?? (IReadOnlyList<NpcDefinition>)Array.Empty<NpcDefinition>();
 
+        // "루시엔 (마족 둥지)": who and where they are now, after the ending chosen.
+        string NameAndPlace(CharacterDefinition who)
+        {
+            who = _client.Now(who);
+            return who.Place == null ? who.Name : $"{who.Name} ({who.Place.Name})";
+        }
+
         // What a step asks, in a few words.
         string StoryGoal(StoryStep step, bool taken)
         {
-            if (!taken) return StoryScreen.Waiting(step, _client.Level) ?? $"{step.Who.Name}에게 말 걸기 ({step.Who.Place.Name})";
+            if (!taken) return StoryScreen.Waiting(_client, step) ?? $"{_client.Now(step.Who).Name}에게 말 걸기 ({_client.SiteOf(step, false)?.Definition.Name})";
             return step.Goal switch
             {
                 Game.Core.StoryGoal.Reach => $"{step.Place.Name}에 가기",
                 Game.Core.StoryGoal.Boss => $"{_client.BossName(step.Boss)} 쓰러뜨리기",
-                Game.Core.StoryGoal.Have => $"{step.Material?.Name ?? step.Consumable?.Name} {step.Count}개를 {step.Who.Name}에게",
-                _ => $"{step.Who.Name}에게 말 걸기",
+                Game.Core.StoryGoal.Have => $"{step.Material?.Name ?? step.Consumable?.Name} {step.Count}개를 {_client.Now(step.Who).Name}에게",
+                _ => $"{_client.Now(step.Who).Name}에게 말 걸기",
             };
         }
 
@@ -650,7 +658,7 @@ namespace Game.Client
                 Person(current, now.Who);
                 current.Lines.Add((StoryGoal(now, _client.JourneyTaken), InkDark));
                 if (_client.JourneyTaken && now.Goal == Game.Core.StoryGoal.Boss) AddWaking(current, now.Boss);
-                var site = _client.SiteOf(_client.JourneyTaken ? now.Target : now.Who.Place);
+                var site = _client.SiteOf(now, _client.JourneyTaken);
                 if (_client.JourneyTaken && now.Lines.Count > 0) current.Buttons.Add(("다시 읽기", () => Reread(new List<StoryStep> { now }), Ui.Look.Normal));
                 if (site != null) current.Buttons.Add(("지도에서 보기", () => ShowPlaceOnMap(site), Ui.Look.Normal));
             }
@@ -752,7 +760,7 @@ namespace Game.Client
             if (StoryScreen.Hint(step, taken) is string hint) note.Lines.Add((hint, InkFaint));
             if (StoryScreen.Waking(_client, step, taken) is BossHints waking)
                 foreach (string line in waking.Lines(_client.ClueOf(step.Boss))) note.Lines.Add((line, InkFaint));
-            var site = _client.SiteOf(taken ? step.Target : step.Who.Place);
+            var site = _client.SiteOf(step, taken);
             if (site != null) note.Lines.Add(($"길: {WayTo(site)}", InkFaint));
             if (taken && step.Goal == Game.Core.StoryGoal.Have)
             {
@@ -802,8 +810,8 @@ namespace Game.Client
                 return;
             }
             foreach (var heard in hints.HeardBy(clue))
-                note.Lines.Add(($"{heard.Who.Name}: \"{string.Join(" ", heard.Lines.Select(l => StoryMood.Split(l).Text))}\"", InkFaint));
-            string ask = string.Join(", ", hints.ToAsk(clue).Select(who => $"{who.Name} ({who.Place.Name})"));
+                note.Lines.Add(($"{_client.Now(heard.Who).Name}: \"{string.Join(" ", heard.Lines.Select(l => StoryMood.Split(l).Text))}\"", InkFaint));
+            string ask = string.Join(", ", hints.ToAsk(clue).Select(NameAndPlace));
             if (ask.Length > 0) note.Lines.Add(($"불러내는 법을 물어볼 사람: {ask}", InkRed));
         }
 
@@ -811,7 +819,7 @@ namespace Game.Client
         {
             var rows = story.Steps.Where(s => s.Chain == chain.Id).ToList();
             string name = string.IsNullOrEmpty(chain.First.Chapter) ? chain.First.Title : chain.First.Chapter;
-            var note = new Note { Tag = chain.First.Who.Name, Accent = new Color(0.25f, 0.45f, 0.62f) };
+            var note = new Note { Tag = _client.Now(chain.First.Who).Name, Accent = new Color(0.25f, 0.45f, 0.62f) };
             Person(note, chain.First.Who);
             if (_client.JourneyStep < chain.After)
             {

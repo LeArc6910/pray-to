@@ -1772,7 +1772,7 @@ namespace Game.Client
             var heard = new Json('[');
             foreach (var rumor in map?.Heard ?? new List<HeardRumor>())
                 heard.Item(new RawJson(new Json('{').Field("kind", rumor.Kind.ToString()).Field("index", rumor.Index).Field("day", rumor.Day).Close('}')));
-            var leads = client?.SiteOf(client.CurrentStep?.Target);
+            var leads = client?.SiteOf(client.CurrentStep, true);
             string arenas = map == null || client == null ? "" : string.Join(",", Enumerable.Range(0, client.Arenas.Count).Select(i => map.KnowledgeOfArena(i).ToString()));
             return new Json('{').Field("rumors", Settings.Rumors).Field("quickRest", root.HostWorld?.QuickRest ?? false).Field("quickRestChoice", Settings.QuickRest)
                 .Field("heard", heard.Raw(']')).Field("firstChapter", client != null && Rumors.FirstChapter(client.Story, client.JourneyStep))

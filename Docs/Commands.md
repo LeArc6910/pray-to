@@ -448,7 +448,7 @@ node DevTools/WebPlaytest/sweep.js --wait <커밋> --only riftmachines
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only skillrows
 # 웹 점검 구역 sidequests: 장마다의 곁이야기(받기, 살펴보기, 고르기, 모아 주기, 세기, 일지, 지도)
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only sidequests
-# 고친 장만, 화면을 나눠 동시에(1~8장, 8은 남은 것들, 9는 카일이 없는 엔딩의 열 개, 0은 시험용 표)
+# 고친 장만, 화면을 나눠 동시에(1~8장, 8은 남은 것들, 9는 카일이 없는 엔딩의 열 개, 10은 엔딩 뒤 옮겨 간 루, 0은 시험용 표)
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only sidequests --chapter 7,8 --profile phone
 # 웹 점검 구역 talkbox: 대화 창의 더 묻기·건너뛰기, 일지의 다시 읽기, 주민의 한마디
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only talkbox

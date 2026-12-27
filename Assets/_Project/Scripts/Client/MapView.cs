@@ -449,12 +449,12 @@ namespace Game.Client
                 if (KnowledgeOf(site) != WayKnown.Known) continue;
                 Marker(area, window, site.Center, Shapes.Circle, _client.Waypoints.Contains(site.Definition.Index) ? WaypointOpen : PlaceMark, MarkerSize * 1.5f);
             }
-            var leads = _client.SiteOf(_client.CurrentStep?.Target);
+            var leads = _client.SiteOf(_client.CurrentStep, true);
             if (leads != null) Leads(area, window, leads, new Color(1f, 0.85f, 0.35f, breath), MarkerSize * 2.8f, full);
             // A side story taken leads too, in a paler, smaller ring (2026-11-11).
             foreach (var (step, taken) in _client.CurrentSteps)
             {
-                if (step.Chain.Length == 0 || !taken || !(_client.SiteOf(step.Target) is PlaceSite side) || side == leads) continue;
+                if (step.Chain.Length == 0 || !taken || !(_client.SiteOf(step, true) is PlaceSite side) || side == leads) continue;
                 Leads(area, window, side, new Color(1f, 0.95f, 0.75f, breath * 0.8f), MarkerSize * 2.2f, full);
             }
             // So does a side quest begun (StoryScreen.Quests.cs), each place once.
@@ -470,7 +470,7 @@ namespace Game.Client
         IEnumerable<(PlaceSite Site, string Name)> QuestSites()
         {
             foreach (var quest in _client.CurrentQuests)
-                if (StoryScreen.Begun(_client, quest) && StoryScreen.SiteOf(_client, quest) is PlaceSite site) yield return (site, quest.Quest.Name);
+                if (StoryScreen.Begun(_client, quest) && _client.SiteOf(quest) is PlaceSite site) yield return (site, quest.Quest.Name);
         }
 
         // The things to find (묶음 3a), once their tile has been seen: a camp orange, a shrine white (grey once prayed at

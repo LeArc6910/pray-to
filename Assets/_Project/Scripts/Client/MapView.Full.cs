@@ -671,11 +671,11 @@ namespace Game.Client
             // Where the story leads, and each side story taken: a star once its spot is known, else a faint ring about it.
             // A side quest's place says its name on the map too, also where the story leads to the same place.
             var quests = QuestSites().GroupBy(q => q.Site).ToDictionary(g => g.Key, g => g.Select(q => q.Name).ToList());
-            var leads = _client.SiteOf(_client.CurrentStep?.Target);
+            var leads = _client.SiteOf(_client.CurrentStep, true);
             if (leads != null) Leads(leads, "이야기", new Color(1f, 0.82f, 0.3f), way, quests.TryGetValue(leads, out var told) ? told : null);
             foreach (var (step, taken) in _client.CurrentSteps)
             {
-                if (step.Chain.Length == 0 || !taken || !(_client.SiteOf(step.Target) is PlaceSite side) || side == leads || quests.ContainsKey(side)) continue;
+                if (step.Chain.Length == 0 || !taken || !(_client.SiteOf(step, true) is PlaceSite side) || side == leads || quests.ContainsKey(side)) continue;
                 Leads(side, "곁이야기", new Color(1f, 0.93f, 0.7f), way);
             }
             foreach (var quest in quests)

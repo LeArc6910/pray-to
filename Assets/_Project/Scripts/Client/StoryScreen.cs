@@ -265,12 +265,12 @@ namespace Game.Client
                 if (step.Choices.Count > 0)
                 {
                     // A question: its words (just the last once heard), then the answers to pick from.
-                    _lines = (taken ? said.Skip(said.Count - 1) : said).Select(l => (l.Speaker.Name, l.Text)).ToList();
+                    _lines = (taken ? said.Skip(said.Count - 1) : said).Select(l => (_client.Now(l.Speaker).Name, l.Text)).ToList();
                     _choices = Replies(step.Choices);
                 }
                 else if (!taken)
                 {
-                    _lines = said.Select(l => (l.Speaker.Name, l.Text)).ToList();
+                    _lines = said.Select(l => (_client.Now(l.Speaker).Name, l.Text)).ToList();
                     _tellsHost = true;
                     // Skipped, the talk still says what to do (Docs/StoryReview.md 2.3절).
                     if (step.Goal != StoryGoal.None) _skipTo = Doing(step);
@@ -340,7 +340,7 @@ namespace Game.Client
             Sounds.Play(Sound.Click);
             _send(_client.AskStoryCommand(ask));
             _askedNow.Add(ask.Id);
-            _lines = ask.LinesFor(_client.Past).Select(l => (l.Speaker.Name, l.Text)).ToList();
+            _lines = ask.LinesFor(_client.Past).Select(l => (_client.Now(l.Speaker).Name, l.Text)).ToList();
             _line = 0;
             _skipTo = null;
             StartLine();
@@ -977,8 +977,8 @@ namespace Game.Client
                 if (side) sides++;
                 if (followed) at = entries.Count;
                 string title = string.IsNullOrEmpty(step.Chapter) ? $"이야기: {step.Title}" : $"{step.Chapter}: {step.Title}";
-                string text = taken ? Doing(step) : Waiting(step, _client.Level) ?? $"{step.Who.Name}에게 말 걸기";
-                var site = _client.SiteOf(taken ? step.Target : step.Who.Place);
+                string text = taken ? Doing(step) : Waiting(_client, step) ?? $"{_client.Now(step.Who).Name}에게 말 걸기";
+                var site = _client.SiteOf(step, taken);
                 if (site != null && (step.Goal == StoryGoal.Reach || !taken || step.Goal == StoryGoal.Have))
                     text += " · " + Way(site);
                 string hint = Hint(step, taken);
@@ -1012,9 +1012,9 @@ namespace Game.Client
 
         // Why nobody gives the step yet (World.Ready, EB0): its boss is still to come, or it wants a higher level. Null
         // when it can be taken.
-        public static string Waiting(StoryStep step, int level) =>
+        public static string Waiting(WorldClient client, StoryStep step) =>
             step.Unmade ? "이야기가 아직 이어지지 않았다 (다음 판에서)"
-            : step.Level > level ? $"레벨 {step.Level}이 되면 {step.Who.Name}에게 (지금 {level})"
+            : step.Level > client.Level ? $"레벨 {step.Level}이 되면 {client.Now(step.Who).Name}에게 (지금 {client.Level})"
             : null;
 
         // What the taken step asks now.
@@ -1022,8 +1022,8 @@ namespace Game.Client
         {
             StoryGoal.Reach => $"{step.Place.Name}에 가기",
             StoryGoal.Boss => $"{_client.BossName(step.Boss)} 쓰러뜨리기",
-            StoryGoal.Have => $"{(step.Material?.Name ?? step.Consumable.Name)} {Math.Min(Held(step), step.Count)}/{step.Count} 모아 {step.Who.Name}에게 가져가기",
-            _ => $"{step.Who.Name}에게 말 걸기",
+            StoryGoal.Have => $"{(step.Material?.Name ?? step.Consumable.Name)} {Math.Min(Held(step), step.Count)}/{step.Count} 모아 {_client.Now(step.Who).Name}에게 가져가기",
+            _ => $"{_client.Now(step.Who).Name}에게 말 걸기",
         };
 
         // "왕도 루미나, 북동 34칸", or the name alone once there. With rumours (묶음 4c, MapView.KnowledgeOf) "북동쪽"

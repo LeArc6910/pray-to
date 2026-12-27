@@ -1230,6 +1230,12 @@ namespace Game.Core
 
         public string BossName(string id) => _bosses?.Bosses.FirstOrDefault(b => b.Id == id)?.Name ?? id;
         public PlaceSite SiteOf(PlaceDefinition place) => place == null ? null : Places.FirstOrDefault(p => p.Definition == place);
+        // The person as they are for this player now: their name, look and place after the ending they chose. What the screens
+        // say of a step's or a quest's person comes from here, as what stands in the world does (PlaceSite.PeopleAt).
+        public CharacterDefinition Now(CharacterDefinition who) => who?.As(StoryChoices);
+        // Where a step or a quest leads now, or null for none (LeadsTo).
+        public PlaceSite SiteOf(StoryStep step, bool taken) => step == null ? null : SiteOf(step.LeadsTo(taken, StoryChoices));
+        public PlaceSite SiteOf(QuestNow quest) => SiteOf(quest.Stage.LeadsTo(quest.Taken, StoryChoices));
         public (CharacterDefinition Character, Vec2 At)? CharacterNear() => World.CharacterNear(Places, Position, Clock, dayMinutes: DayMinutes, choices: StoryChoices);
         public PlaceSite WaypointNear() => World.WaypointNear(Places, Position);
         public PlaceSite PlaceHere() => Places.FirstOrDefault(p => p.Contains(Position));
@@ -1338,10 +1344,10 @@ namespace Game.Core
             }
             foreach (var (step, taken) in CurrentSteps)
             {
-                if (taken && step.Goal == StoryGoal.Have) Add(step.Material, step.Count, step.Who.Name);
+                if (taken && step.Goal == StoryGoal.Have) Add(step.Material, step.Count, Now(step.Who).Name);
             }
             foreach (var quest in CurrentQuests)
-                if (quest.Taken && quest.Stage.Goal == QuestGoal.Have) Add(quest.Stage.Material, quest.Stage.Count, quest.Stage.Who.Name);
+                if (quest.Taken && quest.Stage.Goal == QuestGoal.Have) Add(quest.Stage.Material, quest.Stage.Count, Now(quest.Stage.Who).Name);
             foreach (var npc in Npcs?.Npcs ?? Enumerable.Empty<NpcDefinition>())
             {
                 if (!Friendships.ContainsKey(npc.Id)) continue;

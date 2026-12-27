@@ -165,8 +165,20 @@ namespace Game.Core
         public bool Counts => Goal == QuestGoal.Elite || Goal == QuestGoal.Poi;
         // Whether talking to its person is what finishes it.
         public bool ByTalk => Goal == QuestGoal.None || Goal == QuestGoal.Have;
-        // Where it leads: the place to reach or look in, or else the person's.
-        public PlaceDefinition Target => Place ?? Who.Place;
+        // Where it leads one who gave these answers: where its person is by then while they are to be talked to or brought
+        // something, else the place it names; null when it can be done anywhere. As StoryStep.LeadsTo.
+        public PlaceDefinition LeadsTo(bool taken, IReadOnlyDictionary<int, int> choices) =>
+            taken && !ByTalk ? Place : Who.As(choices).Place;
+
+        // How to do it once taken, by the player's own setting: told as hearsay, or outright. The hearsay is how its person
+        // was seen where they asked for it ("Lu at the hut..."), so once they live elsewhere and it is asked no more, the plain way.
+        // {place} in it is the name of where its person is by now.
+        public string HintFor(bool rumors, StoryPast past)
+        {
+            var place = Who.As(past.Choices).Place;
+            bool gone = place != Who.Place && Quest.Opens != null && !Quest.Opens.Holds(past);
+            return (rumors && Rumor.Length > 0 && !gone ? Rumor : Hint).Replace("{place}", place.Name);
+        }
 
         // Nothing is said for it: it is taken the moment the stage before is done.
         public bool Silent => Lines.Count == 0;

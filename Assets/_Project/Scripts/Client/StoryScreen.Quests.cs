@@ -84,10 +84,11 @@ namespace Game.Client
             LastRumor = null;
             StartLine();
             var stage = quest.Stage;
-            var said = stage.LinesFor(_client.Past).Select(l => (l.Speaker?.Name ?? "", l.Text)).ToList();
+            var said = stage.LinesFor(_client.Past).Select(l => (_client.Now(l.Speaker)?.Name ?? "", l.Text)).ToList();
             if (said.Count == 0) said.Add(("", Doing(_client, quest)));
             bool brought = stage.Goal == QuestGoal.Have && _client.HeldFor(stage) >= stage.Count;
-            var thanks = (stage.Who.Name, stage.Thanks.Length > 0 ? stage.Thanks : stage.Who.Thanks.Length > 0 ? stage.Who.Thanks : "가져왔군. 고맙다.");
+            var who = _client.Now(stage.Who);
+            var thanks = (who.Name, stage.Thanks.Length > 0 ? stage.Thanks : who.Thanks.Length > 0 ? who.Thanks : "가져왔군. 고맙다.");
             if (stage.Choices.Count > 0)
             {
                 _lines = quest.Taken ? said.Skip(said.Count - 1).ToList() : said;
@@ -164,7 +165,7 @@ namespace Game.Client
         {
             Sounds.Play(Sound.Click);
             _send(_client.LookQuestCommand(quest.Quest));
-            _lines = quest.Stage.FoundFor(_client.Past).Select(l => (l.Speaker?.Name ?? "", l.Text)).ToList();
+            _lines = quest.Stage.FoundFor(_client.Past).Select(l => (_client.Now(l.Speaker)?.Name ?? "", l.Text)).ToList();
             if (_lines.Count == 0) _lines = null;
             _looking = true;
             _quest = null;
@@ -188,10 +189,10 @@ namespace Game.Client
         {
             var stage = quest.Stage;
             string when = stage.Times.Count > 0 ? $" ({stage.TimeText})" : "";
-            if (!quest.Taken || stage.Goal == QuestGoal.None) return $"{stage.Who.Name}에게 말 걸기{(stage.Goal == QuestGoal.None ? when : "")}";
+            if (!quest.Taken || stage.Goal == QuestGoal.None) return $"{client.Now(stage.Who).Name}에게 말 걸기{(stage.Goal == QuestGoal.None ? when : "")}";
             string count = stage.Counts && stage.Count > 1 ? $" {Math.Min(quest.Count, stage.Count)}/{stage.Count}" : "";
             if (stage.Goal == QuestGoal.Have)
-                return $"{stage.Material?.Name ?? stage.Consumable?.Name} {Math.Min(client.HeldFor(stage), stage.Count)}/{stage.Count} 모아 {stage.Who.Name}에게 가져가기";
+                return $"{stage.Material?.Name ?? stage.Consumable?.Name} {Math.Min(client.HeldFor(stage), stage.Count)}/{stage.Count} 모아 {client.Now(stage.Who).Name}에게 가져가기";
             if (stage.Todo.Length > 0) return stage.Todo + count + when;
             return stage.Goal switch
             {
@@ -203,20 +204,9 @@ namespace Game.Client
             } + when;
         }
 
-        // Where it leads now: its person while they are to be talked to or brought something, the place it names; null when
-        // it can be done anywhere.
-        public static PlaceSite SiteOf(WorldClient client, QuestNow quest)
+        public static string Hint(WorldClient client, QuestNow quest)
         {
-            var stage = quest.Stage;
-            // Who speaks for one that is gone is where that ending took them (Lu, by the door or in the village).
-            if (stage.StandsIn) return client.SiteOf(stage.Who.As(client.StoryChoices).Place);
-            if (!quest.Taken || stage.ByTalk) return client.SiteOf(stage.Who.Place);
-            return stage.Place != null ? client.SiteOf(stage.Place) : null;
-        }
-
-        public static string Hint(QuestNow quest)
-        {
-            string hint = Settings.Rumors && quest.Stage.Rumor.Length > 0 ? quest.Stage.Rumor : quest.Stage.Hint;
+            string hint = quest.Stage.HintFor(Settings.Rumors, client.Past);
             return quest.Taken && hint.Length > 0 ? hint : null;
         }
 
@@ -232,8 +222,8 @@ namespace Game.Client
                 bool room = Ui.Short ? sides + shown < 1 : shown < 1 || sides + shown < 2;
                 if (!followed && !room) continue;
                 string text = Doing(_client, quest);
-                if (SiteOf(_client, quest) is PlaceSite site) text += " · " + Way(site);
-                if (!Ui.Short && Hint(quest) is string hint) text += "\n" + hint;
+                if (_client.SiteOf(quest) is PlaceSite site) text += " · " + Way(site);
+                if (!Ui.Short && Hint(_client, quest) is string hint) text += "\n" + hint;
                 var entry = ($"곁이야기: {quest.Quest.Name}", text);
                 if (followed)
                 {

@@ -669,5 +669,137 @@ namespace Game.Core.Tests
             Assert.AreEqual(coins + 50, player.Inventory.CountOf(coin));
             Assert.AreEqual("left", client.Quests[quest.Id].Passed.Last().Stage);
         }
+
+        // An ending moves people (characters.csv when: Lu to the nest, the city or the village), and what is told of them has
+        // to follow (Docs/StoryReview.md 7.1): every step and stage, under every ending and either answer to the queen's
+        // question, leads to where its person really stands, or is told for them by another (gone).
+        static IEnumerable<(World World, Player Player, int Queen, int Ending)> Endings(StoryData story)
+        {
+            var world = Host(story).World;
+            foreach (int queen in new[] { 1, 2 })
+                foreach (int ending in new[] { 0, 1, 2, 3, 4 })
+                {
+                    var player = Loaded(world, queen, ending);
+                    yield return (world, player, queen, ending);
+                    world.RemovePlayer(player.Id);
+                }
+        }
+
+        static PlaceDefinition StandsAt(World world, Player player, CharacterDefinition who) =>
+            world.Places.FirstOrDefault(p => p.PeopleAt(world.Clock, world.DayMinutes, player.StoryChoices).Any(c => c.Character.Id == who.Id))?.Definition;
+
+        // The stage as it is had by this player, whatever stage of whichever quest it is.
+        static QuestNow Had(World world, Player player, QuestStage stage, bool taken)
+        {
+            world.RestoreQuests(player, new[] { (stage.Quest.Id, Standing(stage, taken)) });
+            return world.QuestOf(player, stage.Quest).Value;
+        }
+
+        [Test]
+        public void EveryStageLeadsToWhereItsPersonIs()
+        {
+            var story = Tales.Shipped;
+            var wrong = new List<string>();
+            foreach (var (world, player, queen, ending) in Endings(story))
+            {
+                void Check(string what, CharacterDefinition who, PlaceDefinition to)
+                {
+                    var at = StandsAt(world, player, who);
+                    if (at == null || to != at) wrong.Add($"{queen}/{ending} {what}: {who.Id} is at {at?.Id ?? "nowhere"}, led to {to?.Id ?? "nowhere"}");
+                    if (ending == 0 && to != who.Place) wrong.Add($"before the ending {what}: {to?.Id}");
+                }
+                foreach (var quest in story.Quests)
+                    foreach (var stage in quest.Stages.Where(s => !s.StandsIn))
+                        foreach (bool taken in new[] { false, true })
+                        {
+                            var now = Had(world, player, stage, taken);
+                            var to = now.Stage.LeadsTo(now.Taken, player.StoryChoices);
+                            // Out in the world, it is the place it names.
+                            if (now.Taken && !now.Stage.ByTalk) Assert.AreEqual(now.Stage.Place, to, quest.Id + "/" + stage.Id);
+                            else Check($"{quest.Id}/{stage.Id} {(taken ? "taken" : "")}", now.Stage.Who, to);
+                        }
+                // Of the story's own steps, those one can stand at with these answers: the last ones follow the ending.
+                foreach (var step in story.Steps.Where(s => ending == 0 ? s.Index <= EndingAsk : s.Index > EndingAsk))
+                {
+                    if (step.Who.As(player.StoryChoices).Hidden) continue;
+                    Check($"step {step.Index + 1}", step.Who, step.LeadsTo(false, player.StoryChoices));
+                    if (step.Goal == StoryGoal.Reach) Assert.AreEqual(step.Place, step.LeadsTo(true, player.StoryChoices));
+                    else Check($"step {step.Index + 1} taken", step.Who, step.LeadsTo(true, player.StoryChoices));
+                }
+            }
+            Assert.IsEmpty(wrong, string.Join("\n", wrong));
+        }
+
+        // Nor is Lu told of at the hut once she has left it, by the way there, the thanks or what is said: Kyle is not at her
+        // side to speak, nor she at his. Before the ending, and under the one she stays for, all of it is as it was.
+        [Test]
+        public void NobodySpeaksWhereTheyNoLongerLive()
+        {
+            var story = Tales.Shipped;
+            var wrong = new List<string>();
+            foreach (var (world, player, queen, ending) in Endings(story))
+                foreach (var stage in story.Quests.SelectMany(q => q.Stages).Where(s => !s.StandsIn && (s.Who.Id == "lu" || s.Who.Id == "hero")))
+                    foreach (bool taken in new[] { false, true })
+                    {
+                        var now = Had(world, player, stage, taken);
+                        string at = $"{queen}/{ending} {stage.Quest.Id}/{stage.Id}";
+                        bool home = ending < 2;
+                        if (home)
+                        {
+                            Assert.AreEqual(now.Stage.Rumor.Replace("{place}", "용사의 오두막"), now.Stage.HintFor(true, world.PastOf(player)), at);
+                            Assert.AreEqual(now.Stage.Hint.Replace("{place}", "용사의 오두막"), now.Stage.HintFor(false, world.PastOf(player)), at);
+                            continue;
+                        }
+                        var other = now.Stage.Who.Id == "lu" ? "hero" : "lu";
+                        foreach (var (speaker, text, _) in now.Stage.LinesFor(world.PastOf(player)))
+                            if (speaker != null && speaker.Id == other) wrong.Add($"{at}: {other} says \"{text}\"");
+                        if (now.Stage.Who.Id != "lu") continue;
+                        foreach (bool rumors in new[] { false, true })
+                        {
+                            string hint = now.Stage.HintFor(rumors, world.PastOf(player));
+                            if (now.Stage.Hint.Contains("{place}")) StringAssert.StartsWith(StandsAt(world, player, now.Stage.Who).Name + " 루", hint, at);
+                            if (hint.Contains("오두막의 루") || hint.Contains("오두막 루") || hint.Contains("오두막에서 루")) wrong.Add($"{at}: \"{hint}\"");
+                        }
+                    }
+            Assert.IsEmpty(wrong, string.Join("\n", wrong.Distinct()));
+        }
+
+        // The rift altar takes the ending back and another is chosen (ChooseEndingAgain): the goal list and the map go where she has gone.
+        [Test]
+        public void TheScreensFollowAnEndingChosenAgain()
+        {
+            var story = Tales.Shipped;
+            var host = Host(story);
+            var client = new WorldClient("key1", "앨리스", Monsters.Shipped, Bosses.Staged, Gear.Data, Classes.Shipped, null, Tiles.Shipped) { Story = story };
+            host.Receive(1, client.JoinMessage());
+            void Pass()
+            {
+                for (int i = 0; i < 4; i++)
+                {
+                    host.Tick();
+                    foreach (var message in host.TakeOutgoing()) client.Receive(message.Data);
+                }
+            }
+            Pass();
+            var player = host.World.Players.First();
+            var stage = story.Quest("star_bowl").Stage("give");
+            var lu = story.Character("lu");
+            foreach (var (queen, ending, place, name) in new[]
+            {
+                (2, 0, "hero_hut", lu.Name), (2, 1, "hero_hut", "소녀 루"), (2, 2, "demon_nest", "루시엔"), (1, 3, "royal_city", null),
+                (2, 3, "dawn_village", null), (2, 4, "royal_city", null), (2, 1, "hero_hut", "소녀 루"),
+            })
+            {
+                var answers = new List<(int, int)> { (QueenAsk, queen - 1) };
+                if (ending > 0) answers.Add((EndingAsk, ending - 1));
+                host.World.RestoreJourney(player, ending == 0 ? 50 : 58, false, null, answers.ToArray());
+                host.World.RestoreQuests(player, new[] { (stage.Quest.Id, Standing(stage, false)) });
+                Pass();
+                var now = client.CurrentQuests.Single(q => q.Stage == stage);
+                Assert.AreEqual(place, client.SiteOf(now)?.Definition.Id, $"{queen}/{ending}");
+                Assert.IsTrue(client.SiteOf(now).PeopleAt(client.Clock, client.DayMinutes, client.StoryChoices).Any(p => p.Character.Id == "lu"), $"{queen}/{ending}");
+                if (name != null) Assert.AreEqual(name, client.Now(lu).Name, $"{queen}/{ending}");
+            }
+        }
     }
 }
