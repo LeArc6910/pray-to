@@ -7633,15 +7633,26 @@ async function classfx(browser) {
       for (const cls of classes) {
         const [title, first, second] = ClassFx[cls];
         // From open ground each time: a dash or a summon of the class before may have moved the player or stay about.
-        await game.send(`fxhold off; feel skillfx on; classes ${cls}; teach 5; goto wild`);
+        // The class before's ranks go back too (resetskills): they would leave no points for this one's ultimates.
+        await game.send(`fxhold off; feel skillfx on; classes ${cls}; resetskills; teach 5; goto wild`);
         await clearRoom(game, w, 7);
         const seen = {}, rows = { on: [], off: [] };
-        for (const order of ['0,1,2,3,4,5,6,7', '8,9,10,0,1,2,3,4']) {
+        // The necromancer's raising and bursting are paid in souls (or corpses): full of them before each.
+        const souls = async () => {
+          if (cls !== 'necromancer') return;
+          await game.send('mechanic 99');
+          await game.until(s => s.mechanicClient === s.mechanicValue, 2000);
+        };
+        // The class's active skills by their place in the sheet, eight slots at a time; a place it has not (a passive is
+        // in none, a druid's form skills have their own slots) leaves the usual kit, all of it seen by then.
+        for (const order of ['0,1,2,3,4,5,6,7', '8,9,0,1,2,3,4,5', '10,0,1,2,3,4,5,6']) {
           await game.send(`classes ${cls} ${order}; teach 5; heal; mana 1000; ${slimes}; face 1 0`);
           await game.wait(700);
           const slots = (await game.inventory()).skills.split(',');
           const fresh = slots.map((id, slot) => [id, slot]).filter(([id]) => id && !(id in seen) && !ClassFxPassives.includes(id));
+          if (!fresh.length) continue;
           for (const [id, slot] of fresh) {
+            await souls();
             seen[id] = await measured(`heal; mana 1000; skill ${slot}`, 1000);
             if (id === ClassFx[cls][3][0]) await game.shot(`classfx-${cls}-skill-${name}`, `${title} ${id}`);
           }
@@ -7651,6 +7662,7 @@ async function classfx(browser) {
             await game.wait(900);
             await game.send('fxmeter on');
             for (const [, slot] of fresh) {
+              await souls();
               await game.send(`mana 1000; skill ${slot}`);
               await game.wait(220);
             }
@@ -7660,9 +7672,23 @@ async function classfx(browser) {
           }
           await game.send('feel skillfx on');
         }
+        // A druid's wolf and bear have skills of their own, in the slots once the form is on.
+        for (const form of cls === 'druid' ? ['wolf_form', 'bear_form'] : []) {
+          await game.send(`classes druid 0,1,2,3,4,5; teach 5; heal; mana 1000; ${slimes}; face 1 0`);
+          await game.wait(700);
+          await game.send(`skill ${form === 'wolf_form' ? 1 : 2}`);
+          const s = await game.until(t => t.form > 0, 3000);
+          await game.wait(600);
+          for (const [slot, id] of ((s && s.slotSkills) || '').split(',').entries())
+            if (id && !(id in seen) && !ClassFxPassives.includes(id)) seen[id] = await measured(`heal; mana 1000; skill ${slot}`, 1000);
+          await game.send('skill 0');
+          await game.until(t => t.form === 0, 2000);
+        }
         const none = Object.entries(seen).filter(([, m]) => m.pieces === 0).map(([id]) => id);
         const count = Object.keys(seen).length;
-        check(count >= 9 && none.length === 0, `${name} ${title}: 배운 기술 ${count}개가 모두 그려진다${none.length ? ` (안 그려진 것: ${none.join(', ')})` : ''}`);
+        // Eleven skills a class but its passives (one, two for the berserker).
+        const actives = { berserker: 9, rogue: 10, necromancer: 10, warden: 10, bard: 10, chronomancer: 10 }[cls] || 11;
+        check(count === actives && none.length === 0, `${name} ${title}: 배운 기술 ${count}/${actives}개가 모두 그려진다${none.length ? ` (안 그려진 것: ${none.join(', ')})` : ''}`);
         note(`  - 기술마다 조각 최대: ${Object.entries(seen).map(([id, m]) => `${id} ${m.pieces}`).join(', ')}`);
         const sum = list => list.reduce((all, m) => ({ frames: all.frames + m.frames, seconds: all.seconds + m.seconds, lay: all.lay + m.lay, worstLay: Math.max(all.worstLay, m.worstLay),
           worstFrame: Math.max(all.worstFrame, m.worstFrame), hitches: all.hitches + m.hitches, pieces: Math.max(all.pieces, m.pieces), drawn: all.drawn + m.drawn, draw: all.draw + m.draw }));
