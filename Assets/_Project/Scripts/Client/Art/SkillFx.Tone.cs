@@ -7,13 +7,13 @@ namespace Game.Client
     // effect are turned down after it is laid out, so a fight of many skills stays readable, while its own small shapes,
     // its colours and the edge at its true reach stay as they were drawn. An ultimate is never touched.
     // To make them all quieter or louder, change Strength alone; the rest say what each layer keeps at Strength 1.
-    static class FxTone
+    static partial class FxTone
     {
         // Off, every effect is as it was drawn (SkillStage --loud, the before of a comparison).
         public static bool On = true;
 
-        // 0 as drawn, 1 the table below, 1.5 half as much again.
-        public static float Strength = 1;
+        // 0 as drawn, 1 the table below, 1.5 (what the samples are at) half as much again.
+        public static float Strength = 1.5f;
 
         // The whole floor sunk in dark or washed in colour; the flash over the whole screen; the view's shaking.
         public const float Floor = 0.4f, Flash = 0.4f, Shake = 0.5f;
@@ -36,6 +36,10 @@ namespace Game.Client
 
         // A piece narrower than this is the skill itself and stays; from the second on it is turned down in full.
         const float Small = 40, Large = 120;
+
+        // The same for a class's own figures (a wolf's head, a pane of glass, a spire of ice), whose size is their width:
+        // they stand far taller and hide more than it says. (A column of light goes by its height for the same reason.)
+        const float Slight = 24, Grown = 72;
 
         static readonly HashSet<string> Ultimates = Spared();
 
@@ -81,7 +85,8 @@ namespace Game.Client
             {
                 var stamp = o[i];
                 // By how wide it is, so a growing piece is turned down little by little and never jumps.
-                float wide = Math.Clamp((stamp.Size - Small) / (Large - Small), 0, 1);
+                float wide = stamp.Shape >= FxShape.OfWarrior && stamp.Shape <= FxShape.OfChronomancer ? Math.Clamp((stamp.Size - Slight) / (Grown - Slight), 0, 1)
+                    : Math.Clamp(((stamp.Shape == FxShape.Pillar ? (stamp.Frame & 63) * 8 : stamp.Size) - Small) / (Large - Small), 0, 1);
                 switch (stamp.Shape)
                 {
                     case FxShape.Veil: stamp.Alpha *= Keep(stamp.Ground ? Floor : Flash); break;
@@ -111,9 +116,13 @@ namespace Game.Client
                         break;
                     default: stamp.Alpha *= Part(Keep(stamp.Ground ? Under : Over) * left, wide); break;
                 }
+                if (stamp.Shape == FxShape.OfCryomancer) CryomancerFigure(ref stamp, wide);
                 o[i] = stamp;
             }
         }
+
+        // What the cryomancer's ice does besides (SkillFx.Tone.Cryomancer.cs, only where its new effects are).
+        static partial void CryomancerFigure(ref FxStamp stamp, float wide);
 
         static float Part(float share, float wide) => 1 - (1 - share) * wide;
     }
