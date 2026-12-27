@@ -28,10 +28,13 @@ namespace Game.Client
             if (words[0] == "quests") return "quests " + QuestsOf(world, player);
             var quest = world.Story?.Quests.FirstOrDefault(q => q.Id == words[1]) ?? throw new ArgumentException($"no quest '{words[1]}'");
             player.Quests.Remove(quest.Id);
+            // Nothing in the game forgets a quest, so no message says so: the screen's own copy is told here.
+            if (words[2] == "none") root.LocalClient?.Quests.Remove(quest.Id);
             if (words[2] != "none")
             {
                 var state = new QuestState { Done = words[2] == "done", Taken = words.Contains("taken") };
-                int answer = Array.IndexOf(words, "answer") is int at && at > 0 ? Int(words[at + 1]) : 1;
+                // From the fourth word: a stage may be named answer too (spare_spear).
+                int answer = Array.IndexOf(words, "answer", 3) is int at && at > 0 ? Int(words[at + 1]) : 1;
                 if (!state.Done && quest.Stage(words[2]) == null) throw new ArgumentException($"no stage '{words[2]}'");
                 // Along the way that answer takes, to the stage named or the end; to a stage off that way, past all before it.
                 var way = new List<QuestStage>();

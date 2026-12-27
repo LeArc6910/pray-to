@@ -9417,6 +9417,7 @@ async function firstQuests(browser) {
     await shot('ch1-pot', '우물 곁의 솥과 의자 (저녁)');
     await game.send('quest road_pot none; quest burnt_field none; quest mina_drawing done answer 1; clock 12');
     s = await settle(t => t.questsKept === 1);
+    check(s.questsKept === 1, `${profileName}: 왕도에 붙은 그림 하나 (${s.questsKept})`);
     await game.send('clear; goto questkept');
     await game.wait(1500);
     await shot('ch1-drawing', '왕도 동상 곁에 붙은 미나의 그림');
