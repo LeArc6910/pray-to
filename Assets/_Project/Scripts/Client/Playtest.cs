@@ -275,6 +275,9 @@ namespace Game.Client
                     return "texts " + Texts(root);
                 case "report":
                     return "report " + Report(root);
+                case "quests" when words.Length > 1:
+                    if (root.Playing || root.Loading) return "error quests: only on the title";
+                    return UseQuests(root, words[1] == "test" ? TestQuests : null);
             }
             if (!root.Playing || !root.IsSolo || root.HostWorld == null) return $"error {words[0]}: not in a solo game";
 

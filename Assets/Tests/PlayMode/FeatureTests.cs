@@ -28,7 +28,7 @@ namespace Game.Client.Tests
         {
             Assert.IsNotNull(GameSheets.Load(), "GameSheets asset is missing. Run Game > Set Up Project first.");
             Forget();
-            Playtest.Quests = null;
+            GameSheets.QuestsInstead = null;
             _root = new GameObject("Game").AddComponent<GameRoot>();
             _root.PlayerName = Name;
             _root.WorldNameField = Name;

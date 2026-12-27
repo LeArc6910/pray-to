@@ -8,9 +8,6 @@ namespace Game.Client
     // a quest can go stands on screen whatever the shipped quests.csv holds.
     static partial class Playtest
     {
-        // The sheet read in the place of quests.csv, or null for the shipped one ("quests test", on the title).
-        internal static string Quests { get; set; }
-
         internal const string TestQuests =
             "quest,stage,chapter,slot,name,who,opens,lines,goal,todo,time,found,reward,hint,rumor,choices,next,thanks\n" +
             "test_paper,ask,4장 · 가라앉은 왕관,person,젖은 종이,harbor_master,,[생각] 부두에 종이가 한 장 붙어 있네. 물에 젖어 글씨가 번졌어.|[보통] 자네 눈이 나보다 밝겠지. 한번 봐 주게.,look:mist_harbor:3:1,항구 바닥에 붙은 종이를 살펴본다,,젖은 종이다. 이름이 여럿 적혀 있다.|@harbor_master [슬픔] 그건 배에 탔던 사람들이네.,,항구 가운데에서 반짝이는 곳,항구에 젖은 종이가 붙어 있다,,,\n" +
@@ -25,11 +22,6 @@ namespace Game.Client
         // [taken] [<count>] [answer n].
         static string QuestCommand(GameRoot root, string[] words)
         {
-            if (words[0] == "quests" && words.Length > 1)
-            {
-                if (root.Playing || root.Loading) return "error quests: only on the title";
-                return UseQuests(root, words[1] == "test" ? TestQuests : null);
-            }
             var player = root.HostPlayer;
             var world = root.HostWorld;
             if (words[0] == "quests") return "quests " + QuestsOf(world, player);
@@ -50,7 +42,7 @@ namespace Game.Client
 
         internal static string UseQuests(GameRoot root, string sheet)
         {
-            Quests = sheet;
+            GameSheets.QuestsInstead = sheet;
             var errors = root.ReadStoryAgain();
             return errors.Count == 0 ? null : "error quests: " + string.Join(" / ", errors);
         }

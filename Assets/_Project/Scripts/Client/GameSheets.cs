@@ -112,10 +112,14 @@ namespace Game.Client
         public DayEventData LoadEvents() => DayEventSheet.Parse(Text(events));
         public RiftStageData LoadRiftStages() => RiftStageSheet.Parse(Text(riftStages));
         public DifficultyData LoadDifficulty() => DifficultySheet.Parse(Text(difficulty));
+        // A playtest's own side quests, read in the place of quests.csv ("quests test" on the title, Playtest.Quests.cs);
+        // null for the shipped sheet. Kept here because the drawing tools build this file without the playtests.
+        internal static string QuestsInstead { get; set; }
+
         public StoryData LoadStory(LootData loot, BossData bosses)
         {
             var data = StorySheet.Parse(Text(places), Text(characters), Text(story), loot, bosses, bossHints == null ? null : bossHints.text, hintRules == null ? null : hintRules.text,
-                asks == null ? null : asks.text, Playtest.Quests ?? (quests == null ? null : quests.text));
+                asks == null ? null : asks.text, QuestsInstead ?? (quests == null ? null : quests.text));
             // The grown towns' people (Docs/Towns.md); a sheet set up before them has none.
             if (townsfolk != null) data.WithTownsfolk(TownsfolkSheet.Parse(townsfolk.text, story: data, bosses: bosses));
             return data;

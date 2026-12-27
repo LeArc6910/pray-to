@@ -9289,7 +9289,7 @@ async function sidequests(browser) {
   for (const profileName of profile ? [profile] : ['pc', 'phone', 'phone-wide', 'pc-small']) {
     note(`\n## 곁이야기: 받기, 살펴보기, 고르기, 가져가기, 다시 읽기 (${profileName})\n`);
     const game = await open(browser, run, Profiles[profileName], url);
-    await game.send('quests test');
+    check((await game.send('quests test')).some(line => line.startsWith('ok quests')), `${profileName}: 시험용 곁이야기로 바꾼다`);
     await game.startSolo();
     await game.wait(1200);
     await game.send('still; guidance rumor; heal; clear; xp 2000000; equip void_sword void_helmet void_armor void_boots; bosses wake; skiptalk; journey 23 taken');
