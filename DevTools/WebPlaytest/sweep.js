@@ -10483,16 +10483,28 @@ async function movedLuQuests(browser) {
       await settle(t => at(t, 'snore_guard'));
       await game.wait(900);
       const goals = await game.allText();
-      const line = (goals.match(new RegExp(`[^\\n]*${called}에게 말[^\\n]*`)) || [''])[0];
-      check(line.includes(place), `${profileName}: ${name}: 목표 목록이 ${place}의 ${called}에게 보낸다 (${line})`);
+      const line = goals.split(' | ').find(l => l.includes('곁이야기: 코 고는 소리를 지키는 법')) || '';
+      check(line.includes(`${called}에게 말 걸기 · ${place}`), `${profileName}: ${name}: 목표 목록이 ${place}의 ${called}에게 보낸다 (${line})`);
       if (place !== '용사의 오두막') check(!/오두막의 루|오두막 루|오두막에서 루/.test(goals), `${profileName}: ${name}: 옛집의 루를 말하지 않는다`);
       await shot(`lu-${name}-goal`, `${name}: 목표 목록이 ${place}로 보낸다`);
-      await game.press('지도');
-      await game.wait(700);
-      check((await game.find(new RegExp(`\\(코 고는 소리를 지키는 법\\): ${place}`), '지도 표시')).length > 0, `${profileName}: ${name}: 큰 지도의 표시가 ${place}에 있다`);
-      if (name === 'b' || name === 'd') await shot(`lu-${name}-map`, `${name}: 큰 지도의 표시`);
-      await game.press('지도 닫기', undefined, { quiet: true });
-      await game.wait(300);
+      // The map opens about the player, and only what is in view has a mark: looked at where she lives, and at the hut she left.
+      const marked = async (go, picture) => {
+        await game.send(`clear; heal; ${go}`);
+        await game.wait(1200);
+        await game.press('지도');
+        await game.wait(700);
+        const names = (await game.find(/\(코 고는 소리를 지키는 법\)/, '지도 표시')).map(b => b.label);
+        if (picture) await shot(picture, `${name}: 큰 지도의 표시`);
+        await game.press('지도 닫기', undefined, { quiet: true });
+        await game.wait(300);
+        return names;
+      };
+      let marks = await marked('goto person lu', name === 'b' || name === 'd' ? `lu-${name}-map` : '');
+      check(marks.length === 1 && marks[0].endsWith(`: ${place}`), `${profileName}: ${name}: 큰 지도의 표시가 ${place}에 있다 (${marks})`);
+      if (place !== '용사의 오두막') {
+        marks = await marked('goto place hero_hut', '');
+        check(marks.length === 0, `${profileName}: ${name}: 옛집에는 표시가 없다 (${marks})`);
+      }
       await meetWith('lu', called);
       await listen();
       check(await pick('! 코 고는 소리를 지키는 법'), `${profileName}: ${name}: 그 자리의 ${called}에게 전한다`);
