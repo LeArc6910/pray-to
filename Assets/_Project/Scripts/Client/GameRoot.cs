@@ -3527,7 +3527,8 @@ namespace Game.Client
         internal static Rect FoldedTrackerArea(float lineHeight)
         {
             var area = Ui.HudArea;
-            return new Rect(area.x, area.yMax + 6, area.width, Mathf.Ceil(Controls.UsingTouch ? Mathf.Max(Ui.TouchButtonHeight, lineHeight) : lineHeight));
+            // Four points under: with six, its tap area reached the time and place line across from it on a phone held upright.
+            return new Rect(area.x, area.yMax + 4, area.width, Mathf.Ceil(Controls.UsingTouch ? Mathf.Max(Ui.TouchButtonHeight, lineHeight) : lineHeight));
         }
 
         GUIStyle _trackerTitle;

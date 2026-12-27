@@ -150,6 +150,10 @@ namespace Game.Client
             && (_client.Rift.Phase == RiftPhase.Prep || _client.Rift.Phase == RiftPhase.Between) && !_client.IsDead && _riftPlaceables > 0;
         int _riftPlaceables;
 
+        // As wide as leaves the middle of the screen, where the button of the door one stands at is, clear: held upright the
+        // [놓기] column lay over the door's [던전 나가기] (375×812, 2026-12-27).
+        internal static float RiftColumnWidth(float screen) => Mathf.Clamp(screen / 2 - 72, 112, 160);
+
         void DrawRiftBuildButtons()
         {
             var rift = _client.Rift;
@@ -164,7 +168,7 @@ namespace Game.Client
             bool prep = rift.Phase == RiftPhase.Prep, beside = Ui.InfoBeside;
             // Under [준비] and [도전] with a little air, or in the cells after them.
             int first = prep ? 2 : 0;
-            var note = beside ? Ui.BesideCell(first + things.Count) : Ui.UnderColumn(160, prep ? 3 : 1);
+            var note = beside ? Ui.BesideCell(first + things.Count) : Ui.UnderColumn(RiftColumnWidth(Ui.Width), prep ? 3 : 1);
             if (prep && !beside) note.y += 8;
             note.height = 20;
             // D8: after the challenge the party has only so many puts (the stage's spares, World.RiftPutsOpen).
@@ -183,7 +187,7 @@ namespace Game.Client
             for (int i = 0; i < things.Count; i++)
             {
                 var material = things[i];
-                var cell = beside ? Ui.BesideCell(first + i) : new Rect(note.x, note.yMax + 2 + i * 34, 160, 30);
+                var cell = beside ? Ui.BesideCell(first + i) : new Rect(note.x, note.yMax + 2 + i * 34, note.width, 30);
                 Controls.Block(cell);
                 // A narrow cell (a small phone held sideways) has no room for a long name after "놓기: ".
                 string label = $"놓기: {material.Name} {_client.Bag.CountOf(material)}";

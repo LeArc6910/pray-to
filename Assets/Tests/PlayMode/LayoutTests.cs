@@ -148,7 +148,13 @@ namespace Game.Client.Tests
                 Ui.SizeOverride = new Vector2(width, height);
                 Ui.HudHeight = 160;
                 Controls.ForceTouch(touch);
-                if (!Ui.InfoBeside) continue;
+                if (!Ui.InfoBeside)
+                {
+                    // Under the column instead: a rift's column leaves the door's own button in the middle clear.
+                    var column = Ui.UnderColumn(GameRoot.RiftColumnWidth(Ui.Width), 3);
+                    if (width >= 360 && column.x < width / 2 + 56) problems.Add($"{name}: 균열 줄이 화면 가운데 문의 단추를 덮는다 {column}");
+                    continue;
+                }
                 low++;
                 var fixedParts = new List<(string, Rect)> { ("미니맵", Ui.MinimapArea), ("HUD", Ui.HudArea), ("시간·장소 줄", Ui.InfoArea(60)) };
                 fixedParts.AddRange(Enumerable.Range(0, 2).Select(i => ($"터치 버튼 {i}", Ui.TouchButtonArea(i, 2))));
