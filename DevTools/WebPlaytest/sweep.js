@@ -10284,6 +10284,109 @@ async function seventhQuests(browser) {
   }
 }
 
+// The quests of what is left, once the story is over: the letters cut from the pillars and never thrown away; then the last
+// line of Mina's book and the last order of the queen, whose words follow the ending chosen.
+async function eighthQuests(browser) {
+  for (const profileName of profile ? [profile] : ['pc', 'phone']) {
+    note(`\n## 곁이야기: 남은 것들의 실제 이야기 (${profileName})\n`);
+    const game = await open(browser, run, Profiles[profileName], url);
+    await game.startSolo();
+    await game.wait(1200);
+    await game.send('still; guidance rumor; heal; clear; xp 2000000; equip void_sword void_helmet void_armor void_boots; bosses wake; skiptalk; journey 65 9=1,54=1; clock 12');
+    await game.wait(800);
+    const { settle, meetWith, listen, shot } = questTalk(game, profileName);
+    const at = (s, id) => (s.quests || '').split(',').find(q => q.startsWith(id + ':')) || '';
+
+    await meetWith('temple_keeper', '에일라');
+    await listen();
+    check(await game.press('곁이야기: 버리라는 말은 없었다'), `${profileName}: 에일라의 곁이야기를 누른다`);
+    await listen();
+    await shot('ch8-asking', '버리라는 말은 없었다: 부탁의 마지막 줄');
+    await game.press('알겠다');
+    let s = await settle(t => at(t, 'cut_letters') === 'cut_letters:ask*');
+    check(at(s, 'cut_letters') === 'cut_letters:ask*', `${profileName}: 받는다 (${s.quests})`);
+    await game.send('clear; heal; clock 12; goto questspot on');
+    await game.wait(1300);
+    await shot('ch8-pillar', '부러진 기둥 곁의 반짝이는 자리');
+    check(await game.press(/^살펴보기/), `${profileName}: 부러진 기둥 곁에서 [살펴보기]`);
+    await listen();
+    await shot('ch8-pillar-found', '기둥 속에서 찾은 것');
+    (await game.press('닫기', undefined, { quiet: true })) || (await game.press('알겠다', undefined, { quiet: true }));
+    s = await settle(t => at(t, 'cut_letters').startsWith('cut_letters:tell'));
+    check(at(s, 'cut_letters').startsWith('cut_letters:tell'), `${profileName}: 기둥 다음은 에일라 (${s.quests})`);
+    await meetWith('temple_keeper', '에일라');
+    await listen();
+    await game.press('! 버리라는 말은 없었다');
+    await listen();
+    await shot('ch8-choices', '버리라는 말은 없었다: 고르기');
+    check(await game.press(/도로 넣어 두자/), `${profileName}: 도로 넣어 두기로 고른다`);
+    s = await settle(t => at(t, 'cut_letters').startsWith('cut_letters:keep'));
+    await meetWith('temple_keeper', '에일라');
+    await listen();
+    await game.press('! 버리라는 말은 없었다');
+    await listen();
+    await shot('ch8-end', '천에 한 줄을 보탠 에일라');
+    await game.press('알겠다');
+    s = await settle(t => at(t, 'cut_letters') === 'cut_letters:done' && t.questsKept === 1);
+    check(at(s, 'cut_letters') === 'cut_letters:done' && s.questsKept === 1, `${profileName}: 끝나고 기둥 곁에 꽃밭이 남는다 (${s.quests}, ${s.questsKept})`);
+    await game.send('clear; clock 12; goto questkept');
+    await game.wait(1500);
+    await shot('ch8-flowers', '부러진 기둥 곁의 꽃밭');
+    await game.send('quest cut_letters none');
+    await settle(t => t.questsKept === 0);
+
+    // The same quest after two endings: whoever asks speaks of the ending that was chosen.
+    for (const [quest, name, person, called, ending, pick, answer, words] of [
+      ['last_line', '마지막 줄', 'mina', '미나', 1, /끝이라고 쓰자/, 'fin', '첫 번째 엔딩의 마지막 줄: 루에게 읽어 주었다'],
+      ['last_line', '마지막 줄', 'mina', '미나', 3, /끝이라고 쓰자/, 'fin', '세 번째 엔딩의 마지막 줄: 문 앞에서 읽었다'],
+      ['last_hunt', '마지막 토벌령', 'queen', '세라핀', 4, /찢어 버리자/, 'tear', '네 번째 엔딩의 토벌령: 조각을 쓸던 병사']]) {
+      await game.send(`skiptalk; clear; journey 65 9=1,54=${ending}; clock 12; quest ${quest} tell`);
+      await settle(t => at(t, quest).startsWith(`${quest}:tell`));
+      await meetWith(person, called);
+      await listen();
+      await game.press(`! ${name}`);
+      await listen();
+      await shot(`ch8-${quest}-${ending}-choices`, `${name}: 고르기 (엔딩 ${ending})`);
+      check(await game.press(pick), `${profileName}: ${name}, 엔딩 ${ending}: 고른다`);
+      await settle(t => at(t, quest).startsWith(`${quest}:${answer}`));
+      await meetWith(person, called);
+      await listen();
+      await game.press(`! ${name}`);
+      await listen();
+      await shot(`ch8-${quest}-${ending}`, words);
+      await game.press('알겠다');
+      s = await settle(t => at(t, quest) === `${quest}:done`);
+      check(at(s, quest) === `${quest}:done`, `${profileName}: ${name}, 엔딩 ${ending}: 끝난다 (${s.quests})`);
+      await meetWith(person, called);
+      await listen();
+      await shot(`ch8-${quest}-${ending}-after`, `${name}을 마친 뒤의 평소 말 (엔딩 ${ending})`);
+      await game.send(`skiptalk; quest ${quest} none`);
+      await settle(t => !at(t, quest) && t.questsKept === 0);
+    }
+
+    // What an answer leaves, one quest at a time: a different thing, or nothing at all.
+    for (const [quest, answer, kept, name, words] of [
+      ['cut_letters', 1, 0, '', ''],
+      ['grandpa_light', 1, 1, 'well', '밤 항구 우물 곁의 등불'],
+      ['grandpa_light', 2, 0, '', ''],
+      ['clear_tea', 1, 1, 'tea', '둥지 큰 천막 곁의 의자'],
+      ['last_line', 1, 0, '', ''],
+      ['last_line', 2, 1, 'book', '새벽 마을 분수 곁의 상자']]) {
+      await game.send(`skiptalk; clear; quest ${quest} done answer ${answer}`);
+      s = await settle(t => at(t, quest) === `${quest}:done` && t.questsKept === kept);
+      check(at(s, quest) === `${quest}:done` && s.questsKept === kept, `${profileName}: ${quest} 답 ${answer}: 남은 물건 ${s.questsKept}`);
+      if (kept) {
+        await game.send(`clear; clock ${name === 'well' ? 23 : 12}; goto questkept`);
+        await game.wait(1500);
+        await shot(`ch8-${name}`, words);
+      }
+      await game.send(`quest ${quest} none`);
+      await settle(t => t.questsKept === 0);
+    }
+    await game.context.close();
+  }
+}
+
 // The side quests (quests.csv, Docs/Story.md 곁이야기): taken in the talk, followed in the goal list, the journal and on the
 // map, a spot looked at, an answer given, a thing brought, and read again once done. On the tests' own sheet
 // (Client/Playtest.Quests.cs), read in the place of the shipped one on the title.
@@ -10295,6 +10398,7 @@ async function sidequests(browser) {
   await fifthQuests(browser);
   await sixthQuests(browser);
   await seventhQuests(browser);
+  await eighthQuests(browser);
   for (const profileName of profile ? [profile] : ['pc', 'phone', 'phone-wide', 'pc-small']) {
     note(`\n## 곁이야기: 받기, 살펴보기, 고르기, 가져가기, 다시 읽기 (${profileName})\n`);
     const game = await open(browser, run, Profiles[profileName], url);
