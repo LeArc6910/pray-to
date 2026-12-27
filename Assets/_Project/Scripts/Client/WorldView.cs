@@ -36,6 +36,8 @@ namespace Game.Client
             // A druid's form (DruidForms; 0 a person): drawn as the beast's own body (DruidFormArt).
             public int Form;
             public SpriteRenderer Shadow;
+            // When a boss's swing was last heard (HearSwing).
+            public float SwungAt = -10;
             // What a player holds to the mouth (a bottle, food), drawn at the hand while they drink; and the weapon
             // in hand, which is part of the body's own picture (HeroArt), with its kind and colours.
             public SpriteRenderer Weapon;
@@ -1417,7 +1419,7 @@ namespace Game.Client
             else if (known && view.Phase > before.Phase)
             {
                 ShowBanner($"{view.Phase}페이즈!");
-                Sounds.Play(Sound.Roar, 1, Recordings.RoarName(view.Boss?.Id));
+                Sounds.Play(RoarOf(view.Boss?.Id), 1, Recordings.RoarName(view.Boss?.Id));
                 // The boss flares up: a ring bursting out and blades of light whirling round it, and the ground shakes.
                 var boss = Find(view.Id);
                 if (boss != null)
@@ -2615,6 +2617,14 @@ namespace Game.Client
                     }
                     // A spirit just darts at what it strikes; the hit makes the sound.
                     if (attacker.Kind == BodyKind.Minion) break;
+                    // A boss swings with its own weight (HearSwing), not a player's weapon.
+                    if (attacker.Kind == BodyKind.Boss && kind == BasicAttackKind.Swing && !NotABlade(attacker))
+                    {
+                        // The shrine samurai's draw has its own cut (SamuraiDraws).
+                        if (attacker.Id == "shrine_samurai") SamuraiDraws(attacker);
+                        else HearSwing(attacker, 1);
+                        break;
+                    }
                     // A call, a spell or a shot let go by a monster or boss is not a blade's swing: its own picture and
                     // sound come where it lands (2026-11-28, the owner: the mycelium mother's call drew a sword's arc
                     // and swished after its circle).
@@ -2632,13 +2642,6 @@ namespace Game.Client
                     if (kind != BasicAttackKind.Swing)
                     {
                         if (finisher) AddFlash(attacker.Position + (Vector3)(attacker.Lunge * 0.45f), 0.35f, ImpactWhite, FlashKind.Ring);
-                        break;
-                    }
-                    // A boss lunges but draws no blade's arc in front of it: its blows show where they land (2026-11-12,
-                    // the person: the sword-swing arc in front of a boss is better gone).
-                    if (attacker.Kind == BodyKind.Boss)
-                    {
-                        if (attacker.Id == "shrine_samurai") SamuraiDraws(attacker);
                         break;
                     }
                     attacker.SwingTime = SwingSeconds;
@@ -3541,7 +3544,25 @@ namespace Game.Client
 
         // A boss's own roar (2026-11-28, the owner: each boss its own): roar_<boss id> where that set is in, else the
         // roar every boss shares (Docs/SoundCredits.md 5차 has the twelve and what each should sound like).
-        void HearRoar(string boss, Vector3 at, float volume) => Hear(Sound.Roar, at, volume, Recordings.RoarName(boss));
+        // A swordsman, a knight or a general has no beast's roar: a war drum for theirs (2026-12-27).
+        void HearRoar(string boss, Vector3 at, float volume) => Hear(RoarOf(boss), at, volume, Recordings.RoarName(boss));
+
+        static Sound RoarOf(string boss) => boss is "shrine_samurai" or "hero_kyle" or "black_knight" or "mad_general" or "plague_marshal"
+            or "fallen_apostle" or "gate_twins" or "gate_twins_ember" or "old_demon_king" ? Sound.BossPresence : Sound.Roar;
+
+        // A boss's blow going through the air (2026-12-27): swing_<boss id> where that set is in, else the swing every
+        // boss shares. Its picture's swing and the blow itself both ask for it, a moment apart, and it is heard once;
+        // a boss whose stroke has a cut of its own says so with HeardSwing.
+        const float SwingGap = 0.3f;
+
+        void HearSwing(Body body, float volume, float gap = SwingGap)
+        {
+            if (Time.time - body.SwungAt < gap) return;
+            HeardSwing(body);
+            Hear(Sound.BossSwing, body.Position, volume, Recordings.SwingName(body.Id));
+        }
+
+        static void HeardSwing(Body body) => body.SwungAt = Time.time;
 
         // A spell's burst in its element's sound (2026-11-28, the owner: a fire spell's burst should sound like fire).
         void HearNova(Vector3 at, float volume, SpellElement element) => Hear(Sound.Nova, at, volume, Recordings.NovaName(element));

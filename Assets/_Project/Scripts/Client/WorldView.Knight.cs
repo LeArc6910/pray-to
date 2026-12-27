@@ -158,7 +158,7 @@ namespace Game.Client
             if (pose == KnightPose.Walk && (frame == 2 || frame == 6) && body.KnightStep != frame) Thud(body, 0.07f, 0.5f);
             body.KnightStep = pose == KnightPose.Walk ? frame : -1;
             // The swing begins: a heavy whoosh.
-            if ((pose == KnightPose.Smash || pose == KnightPose.Sweep || pose == KnightPose.Pound) && frame == 0) Hear(Sound.Heavy, body.Position, 1);
+            if ((pose == KnightPose.Smash || pose == KnightPose.Sweep || pose == KnightPose.Pound) && frame == 0) HearSwing(body, 1);
             body.Frame = code;
             string key = $"knight/{view}/{pose}/{frame}/{phase}";
             System.Func<PixelImage> draw = () => KnightArt.Draw(view, pose, frame, phase);

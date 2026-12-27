@@ -31,15 +31,15 @@ namespace Game.Client
             return Mix(parts, 0.7f);
         }
 
-        // A rank's spears run out as one: many small slides and the ring of the heads, a grunt of dead men under it.
+        // A rank's spears run out as one: many small slides and the knock of the heads, a grunt of dead men under it.
         internal static float[] GhostSpears()
         {
             var parts = new List<Part>();
             for (int i = 0; i < 4; i++)
             {
                 float at = 0.018f * i;
-                parts.Add(Noise(at, 0.12f, 0.5f, 0.85f, attack: 0.01f, decay: 6, seed: 1821 + i));
-                parts.Add(Tone(Wave.Sine, at + 0.03f, 0.22f, 1500 + 260 * i, 1420 + 260 * i, 0.14f, decay: 7));
+                parts.Add(Swish(at, 0.15f, 0.7f, 900, 4600 - 350 * i, 1200, 1821 + i, q: 1.8f, crest: 0.45f));
+                parts.Add(Tone(Wave.Triangle, at + 0.05f, 0.05f, 900 + 130 * i, 700 + 100 * i, 0.16f, attack: 0.001f, decay: 7));
             }
             parts.Add(Tone(Wave.Saw, 0, 0.18f, 118, 82, 0.35f, attack: 0.02f, decay: 5));
             return Mix(parts, 0.75f);

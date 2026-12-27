@@ -144,7 +144,7 @@ namespace Game.Client
             if (pose != LavaTitanPose.Enter && pose != LavaTitanPose.Walk && pose != LavaTitanPose.Idle && pose != LavaTitanPose.Roar && pose != LavaTitanPose.Rush)
             {
                 // The lunge begins: a heavy swing.
-                if (frame == 0 && LavaTitanArt.StrikeFrame(pose) > 0) Hear(Sound.Heavy, body.Position, 0.8f);
+                if (frame == 0 && LavaTitanArt.StrikeFrame(pose) > 0) HearSwing(body, 0.9f);
             }
             if (pose == LavaTitanPose.Walk && (frame == 2 || frame == 6)) TitanTreads(body);
             body.Frame = code;

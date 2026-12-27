@@ -34,11 +34,7 @@ namespace Game.Client
             var parts = new List<Part>();
             parts.Add(Noise(0, 0.22f, 0.5f, 0.35f, attack: 0.06f, decay: 4, seed: 703));
             for (int i = 0; i < 6; i++)
-            {
-                float at = 0.02f + i * 0.026f;
-                parts.Add(Noise(at, 0.09f, 0.3f, 0.95f, decay: 6, seed: 704 + i));
-                parts.Add(Tone(Wave.Sine, at, 0.1f, 2900 - i * 170, 1700 - i * 90, 0.09f, decay: 5));
-            }
+                parts.Add(Swish(0.02f + i * 0.026f, 0.1f, 0.5f, 2200, 6400 - i * 420, 1500, 704 + i, q: 1.8f, crest: 0.25f));
             return Mix(parts, 0.75f);
         }
 
@@ -50,9 +46,8 @@ namespace Game.Client
             {
                 float at = i * 0.032f;
                 parts.Add(Noise(at, 0.05f, 0.42f, 0.7f, decay: 8, seed: 712 + i));
-                parts.Add(Tone(Wave.Triangle, at, 0.07f, 900 + 130 * (i * 5 % 7), 300, 0.16f, decay: 7));
+                parts.Add(Tone(Wave.Triangle, at, 0.06f, 640 + 90 * (i * 5 % 7), 220, 0.2f, decay: 8));
             }
-            Bell(parts, 0.05f, 0.4f, 2093, 0.05f);
             return Mix(parts, 0.7f);
         }
 
@@ -64,11 +59,11 @@ namespace Game.Client
             {
                 float at = i * 0.018f;
                 parts.Add(Noise(at, 0.04f, 0.34f, 0.8f, decay: 8, seed: 771 + i));
-                parts.Add(Tone(Wave.Triangle, at, 0.3f, 420 + 60 * i, 1500 + 190 * i, 0.07f, attack: 0.3f, decay: 2.4f));
+                parts.Add(Swish(at + 0.02f, 0.32f, 0.26f, 700 + 90 * i, 3400 + 380 * i, 2600, 780 + i, q: 2.4f, crest: 0.86f));
             }
-            parts.Add(Noise(0.03f, 0.34f, 0.46f, 0.55f, attack: 0.65f, decay: 5, seed: 778));
-            parts.Add(Tone(Wave.Sine, 0.04f, 0.32f, 90, 260, 0.34f, attack: 0.6f, decay: 4));
-            Bell(parts, 0.32f, 0.5f, 1568, 0.09f);
+            parts.Add(Noise(0.03f, 0.34f, 0.46f, 0.55f, attack: 0.3f, decay: 2, seed: 778));
+            parts.Add(Tone(Wave.Sine, 0.04f, 0.32f, 90, 240, 0.34f, attack: 0.28f, decay: 2));
+            parts.Add(Noise(0.35f, 0.05f, 0.5f, 0.8f, decay: 8, seed: 779));
             return Mix(parts, 0.75f);
         }
 
@@ -88,22 +83,19 @@ namespace Game.Client
         {
             var parts = new List<Part>();
             parts.Add(Tone(Wave.Sine, 0, 0.6f, 196, 98, 0.42f, attack: 0.15f, decay: 2.2f));
-            parts.Add(Noise(0, 0.5f, 0.24f, 0.14f, attack: 0.3f, decay: 2.5f, seed: 784));
-            Bell(parts, 0.04f, 0.8f, 988, 0.08f);
+            parts.Add(Swish(0, 0.5f, 0.5f, 240, 760, 300, 784, q: 1.6f, crest: 0.5f));
             return Mix(parts, 0.7f);
         }
 
-        // The long sword: thinner and higher than a hero's, a note left on the air. heavy 1: both hands, the rush down.
+        // The long sword: thinner and quicker than a hero's, with the length of it trailing behind. heavy 1: both hands, the
+        // rush down.
         internal static float[] ApostleBlade(float heavy = 0)
         {
             var parts = new List<Part>();
-            float seconds = 0.2f + 0.18f * heavy;
-            parts.Add(Noise(0, seconds, 0.55f, 0.85f - 0.25f * heavy, attack: 0.02f, decay: 4, seed: 721));
-            parts.Add(Tone(Wave.Sine, 0, seconds, 2600 - 700 * heavy, 700 - 260 * heavy, 0.17f, attack: 0.02f, decay: 3));
-            Bell(parts, 0.02f, 0.5f + 0.3f * heavy, 2794 - 500 * heavy, 0.12f);
-            Bell(parts, 0.03f, 0.4f, 3520 - 700 * heavy, 0.06f);
-            if (heavy > 0) parts.Add(Tone(Wave.Triangle, 0.02f, 0.28f, 150, 52, 0.45f, decay: 4));
-            return Mix(parts, 0.75f + 0.12f * heavy);
+            Cut(parts, 0, 0.9f, 721, weight: heavy, bright: 1.22f);
+            parts.Add(Swish(0.05f, 0.22f + 0.14f * heavy, 0.36f, 3400, 2600 - 900 * heavy, 700, 723, q: 2, crest: 0.15f));
+            if (heavy > 0) parts.Add(Tone(Wave.Triangle, 0.05f, 0.28f, 150, 48, 0.45f * heavy, decay: 5));
+            return Mix(parts, 0.78f + 0.12f * heavy);
         }
 
         // The rush: wings shut, the air torn along the stones.
@@ -131,16 +123,14 @@ namespace Game.Client
             return Mix(parts, 0.65f);
         }
 
-        // A blow turned by it: iron on iron, and it does not stop ringing.
+        // A blow turned by it: iron on iron, hard, and the weight of the wing behind it.
         internal static float[] ApostleParry()
         {
             var parts = new List<Part>();
-            parts.Add(Noise(0, 0.05f, 0.7f, 0.95f, decay: 8, seed: 741));
-            parts.Add(Tone(Wave.Square, 0, 0.06f, 1800, 900, 0.22f, decay: 7));
-            Bell(parts, 0, 1.3f, 1175, 0.34f);
-            Bell(parts, 0.005f, 1.1f, 1761, 0.2f);
-            Bell(parts, 0.01f, 0.8f, 2793, 0.12f);
-            parts.Add(Tone(Wave.Triangle, 0, 0.2f, 190, 70, 0.4f, decay: 5));
+            Clash(parts, 0, 0.8f, 741, ring: 1, pitch: 0.92f);
+            parts.Add(Tone(Wave.Square, 0, 0.05f, 1800, 700, 0.18f, decay: 8));
+            parts.Add(Swish(0.02f, 0.3f, 0.5f, 3000, 2200, 380, 743, q: 1, crest: 0.08f));
+            parts.Add(Tone(Wave.Triangle, 0, 0.24f, 190, 58, 0.55f, decay: 5));
             return Mix(parts, 0.9f);
         }
 
@@ -174,7 +164,6 @@ namespace Game.Client
             parts.Add(Tone(Wave.Sine, 0, 0.4f, 130, 34, 0.75f, decay: 4));
             parts.Add(Noise(0.03f, 0.55f, 0.4f, 0.22f, attack: 0.05f, decay: 3, seed: 756));
             Crackle(parts, 0.05f, 0.4f, 9, 0.18f, 757);
-            Bell(parts, 0.01f, 0.7f, 1568, 0.1f);
             return Mix(parts, 0.95f);
         }
 

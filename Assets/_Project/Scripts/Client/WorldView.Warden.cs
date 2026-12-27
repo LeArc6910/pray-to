@@ -172,7 +172,7 @@ namespace Game.Client
             if (pose != WardenPose.Enter && pose != WardenPose.Walk && pose != WardenPose.Idle && pose != WardenPose.Charge && pose != WardenPose.Roar && pose != WardenPose.Stun)
             {
                 // The swing begins: a heavy whoosh; a roof punch lands with grit raining down.
-                if (frame == 0 && WardenArt.StrikeFrame(pose) > 0) Hear(Sound.Heavy, body.Position, 0.9f);
+                if (frame == 0 && WardenArt.StrikeFrame(pose) > 0) HearSwing(body, 1);
                 if (pose == WardenPose.Uppercut && frame == WardenArt.StrikeFrame(pose))
                     RoofStruck(body, false);
                 if (pose == WardenPose.Pound && attack != null && attack.Id == "cave_in" && frame == WardenArt.StrikeFrame(pose))

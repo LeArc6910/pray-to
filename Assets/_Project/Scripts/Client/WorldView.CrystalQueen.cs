@@ -144,7 +144,11 @@ namespace Game.Client
             int phase = Mathf.Clamp(body.BossPhase, 1, 3);
             int code = 700000 + ((((int)pose * 8 + (int)view) * 64 + frame) * 4 + phase) * 2 + (turned ? 1 : 0);
             if (code == body.Frame) return;
-            if (frame == 0 && CrystalQueenArt.StrikeFrame(pose) > 0) Hear(pose == CrystalQueenPose.Flash ? Sound.Cast : Sound.Swing, body.Position, 0.8f);
+            if (frame == 0 && CrystalQueenArt.StrikeFrame(pose) > 0)
+            {
+                if (pose == CrystalQueenPose.Flash) Hear(Sound.Cast, body.Position, 0.8f);
+                else HearSwing(body, 0.8f);
+            }
             if (pose == CrystalQueenPose.Flash && frame == CrystalQueenArt.StrikeFrame(pose)) CrownFlares(body, attack);
             if (pose == CrystalQueenPose.Lay && frame == CrystalQueenArt.StrikeFrame(pose)) EggsLaid(body);
             body.Frame = code;

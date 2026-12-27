@@ -105,9 +105,9 @@ namespace Game.Client
         public static float[] WhaleScatter()
         {
             var parts = new List<Part>();
-            parts.Add(Noise(0, 0.3f, 0.7f, 0.75f, attack: 0.002f, decay: 5, seed: 627));
+            parts.Add(Swish(0, 0.34f, 1, 3600, 4200, 380, 627, q: 0.9f, crest: 0.06f));
             parts.Add(Tone(Wave.Sine, 0, 0.35f, 260, 90, 0.6f, attack: 0.002f, decay: 5));
-            Glints(parts, 0, 0.36f, 9, 0.2f, 2, 1.12f);
+            Splinters(parts, 0, 0.32f, 9, 0.4f, 2200, 628);
             return Mix(parts, 0.85f);
         }
 
@@ -268,7 +268,7 @@ namespace Game.Client
         public static float[] WhaleScale()
         {
             var parts = new List<Part>();
-            Bell(parts, 0, 0.2f, 1244, 0.25f);
+            Clink(parts, 0, 520, 0.5f, 678);
             parts.Add(Noise(0, 0.05f, 0.5f, 0.6f, attack: 0.001f, decay: 9, seed: 677));
             parts.Add(Tone(Wave.Sine, 0, 0.14f, 240, 130, 0.5f, attack: 0.001f, decay: 7));
             return Mix(parts, 0.65f);

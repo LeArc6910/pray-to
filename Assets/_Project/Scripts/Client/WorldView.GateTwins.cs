@@ -173,7 +173,7 @@ namespace Game.Client
             int code = 1200000 + ((((((int)pose * 8 + (int)view) * 64 + frame) * 4 + phase) * 2 + (turned ? 1 : 0)) * 2 + (ember ? 1 : 0));
             if (code == body.Frame) return;
             // The blade cutting the air as the blow begins.
-            if (frame == 0 && GateTwinsArt.StrikeFrame(pose) > 0 && pose != GateTwinsPose.Enter && pose != GateTwinsPose.Die) Hear(Sound.Swing, body.Position, 0.7f);
+            if (frame == 0 && GateTwinsArt.StrikeFrame(pose) > 0 && pose != GateTwinsPose.Enter && pose != GateTwinsPose.Die) HearSwing(body, 0.8f);
             body.Frame = code;
             string key = $"gatetwin/{(ember ? "e" : "f")}/{view}/{pose}/{frame}/{phase}";
             System.Func<PixelImage> draw = () => GateTwinsArt.Draw(view, pose, frame, ember, phase);

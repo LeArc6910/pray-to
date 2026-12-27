@@ -164,7 +164,10 @@ namespace Game.Client
             if (code == body.Frame) return;
             // The blade cutting the air as the blow begins.
             if (!stroke && frame == 0 && blow == pose && pose != KylePose.Idle && HeroKyleArt.StrikeFrame(pose) > 0)
+            {
+                HeardSwing(body);
                 Hear(pose == KylePose.KnightSmash || pose == KylePose.TitanPlant ? Sound.KyleCutHeavy : Sound.KyleCut, body.Position, 0.75f);
+            }
             body.Frame = code;
             string key = $"kyle/{view}/{pose}/{frame}/{phase}";
             System.Func<PixelImage> draw = () => HeroKyleArt.Draw(view, pose, frame, phase);

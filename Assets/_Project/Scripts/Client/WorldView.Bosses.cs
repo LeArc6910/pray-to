@@ -917,7 +917,7 @@ namespace Game.Client
                 body.Clicked = true;
                 var hip = feet + body.Hip;
                 AddFlash(hip, 0.4f, Color.white, FlashKind.Impact);
-                Hear(Sound.Click, hip, 1);
+                Hear(Sound.SamuraiClick, hip, 0.8f);
                 // The air the cut stirred lets its blossom go: a few petals drifting down round it (the blade is home,
                 // so nothing hides it).
                 Petals(feet + new Vector3(0, 0.9f, 0), Vector3.zero, 6, 1.6f, 1.6f, 0.7f);
@@ -985,8 +985,7 @@ namespace Game.Client
             ScreenFlash(new Color(1, 1, 1, 0.35f * Press(SoftFlash)), 0.09f);
             if (Settings.ScreenShake && Feel.HitStop) _hitStop = Mathf.Max(_hitStop, DrawStop);
             _shake = Mathf.Max(_shake, 0.18f * Press(SoftShake));
-            Hear(Sound.Heavy, body.Position, 1);
-            Hear(Sound.Crit, body.Position, 0.6f);
+            Hear(Sound.SamuraiCutAir, body.Position, 1);
             // Blossom blown off the draw: a few petals only, and those thrown back behind it, so the blade stays clear
             // in front (2026-11-12, the person: "fewer petals right in front of the blade as it swings"); a ring of
             // pink at its feet and a star of light where the blade left the scabbard.

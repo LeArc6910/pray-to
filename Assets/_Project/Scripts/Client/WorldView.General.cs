@@ -163,8 +163,8 @@ namespace Game.Client
             if (pose == GeneralPose.Cleave || pose == GeneralPose.Command || pose == GeneralPose.Stab || pose == GeneralPose.Plant || pose == GeneralPose.Spin)
             {
                 // The swing begins: a whoosh of flame; the spin roars round with each turn.
-                if (frame == 0) Hear(Sound.Swing, body.Position, 1);
-                if (pose == GeneralPose.Spin && frame > 0 && frame % 4 == 0 && GeneralArt.Spinning(pose, frame)) Hear(Sound.Swing, body.Position, 0.7f);
+                if (frame == 0) HearSwing(body, 1);
+                if (pose == GeneralPose.Spin && frame > 0 && frame % 4 == 0 && GeneralArt.Spinning(pose, frame)) HearSwing(body, 0.8f, 0.1f);
                 // The order given: a horn-like roar as the sword comes down to point.
                 if (pose == GeneralPose.Command && frame == GeneralArt.StrikeFrame(pose))
                 {

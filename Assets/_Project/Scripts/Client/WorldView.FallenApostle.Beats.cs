@@ -84,6 +84,7 @@ namespace Game.Client
             if (pose != stroke.Blow || stroke.Swung || Time.time >= stroke.Lands + 0.05f) return true;
             stroke.Swung = true;
             ApostleSwings++;
+            HeardSwing(body);
             bool heavy = pose == ApostlePose.SlashDown || pose == ApostlePose.Judge;
             if (pose >= ApostlePose.Slash && pose <= ApostlePose.SlashDown || pose == ApostlePose.Judge) Hear(heavy ? Sound.ApostleBladeHeavy : Sound.ApostleBlade, body.Position, 0.85f);
             else if (pose == ApostlePose.Dash || pose == ApostlePose.Glide) Hear(Sound.ApostleRush, body.Position, 0.7f);

@@ -422,7 +422,7 @@ dotnet run --project DevTools/ArtPreview -- --only crown
 
 # BE7: 기믹 소품(문양 발판·등불·석등·촛대와 비친 왕관·공허 화로·종·수정 첨탑·쐐기), 안개벽, 미끼 그림만(gimmick/sheet.png, small.png)
 dotnet run --project DevTools/ArtPreview -- --only gimmick
-# 효과음만 WAV로(sounds/<이름>.wav, 길이·세기 검사 포함). 전체 그리기 없이 새 소리를 뽑아 볼 때
+# 효과음만 WAV로(sounds/<이름>.wav와 기술 소리 sounds/skills/<id>.wav, 길이·세기·벨 울림 검사 포함: 공격 소리가 0.13초 넘게 한 음으로 울리면 실패, SoundRing.cs). 전체 그리기 없이 새 소리를 뽑아 볼 때
 dotnet run --project DevTools/ArtPreview -- --only sounds
 # 웹 점검 구역 gimmick(PC·휴대폰, BE2, Docs/BossEncounters.md 3절): 여왕에게 "light:2>plates:3:order"를 걸어 [켜기]로 등불 둘, 정해진 순서대로 발판 셋(PC는 틀린 순서도, 화면에는 숫자도 진행 글도 없음), 마지막에 깸. Playtest 명령 `boss <id> gimmick <걸음> [단서 단계]`·`goto gimmick <n>`, 상태 `gimmickStep`·`gimmickDone`·`gimmickThings`·`gimmickLit`·`floodNumbers`(물건 위 숫자의 수. 역병 군단장의 버섯에만 있다)·`lampNear`. BE7: 상태 `gimmickLooksShown`(보스 모습을 입은 소품 수)·`fogWallShown`(안개벽 조각 수)·`fogWallDx`·`fogWallDy`(가장 가까운 조각을 아레나 안에서 보는 자리), 명령 `goto arena <id> edge`(아레나 아래쪽 가장자리 안), 사진 `gimmick-*-fog`(여왕)·`gimmick-pc-fog-general`(장군 진영)
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only gimmick

@@ -113,6 +113,7 @@ namespace Game.Client
             {
                 stroke.Swung = true;
                 KyleSwings++;
+                HeardSwing(body);
                 Hear(pose == KylePose.KnightSmash || pose == KylePose.TitanPlant ? Sound.KyleCutHeavy : Sound.KyleCut, body.Position, 0.7f);
             }
             return true;

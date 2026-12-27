@@ -3308,3 +3308,13 @@ DevTools/Local/figures.sh                        # 뺀 자리를 새로 채우�
 - 게임의 장 수·때리는 순간에 맞춘 장면 520장(104장 × 5방향)을 `DevTools/ArtImport/LocalAi/warden_video/`에 올렸다. 새 도구 `wan_bake.py`, 자주색 배경(`KEY=magenta`)
 - **클라우드에 맡김**: 로컬은 `.cs`를 고치지 않아 게임에는 아직 안 들어갔다. `Docs/MotionVideo.md` 7절대로 `WardenArt`에 잇고, 데이터 파일은 `python -I DevTools/ArtImport/LocalAi/wan_bake.py --from-png DevTools/ArtImport/LocalAi/warden_video Assets/_Project/Scripts/Client/Art/WardenArt.cs Assets/_Project/Scripts/Client/Art/WardenArt.Video.cs WardenArt WardenPose 112 100 8 6`로 만든다(약 950KB). 웹 데모 크기를 재고, `ArtPreview -- --only warden`과 웹 점검 보스 구역을 본다
 - GPU: 포트 8198, `gpu-lock.json`을 네 번 잡고(01:25~02:37) 매번 끄고 지웠다
+
+### 2026-12-27 칼과 공격의 녹음 넣기 (로컬 세션)
+
+- [ ] 코드로 만든 공격 소리의 벨 같은 울림은 클라우드가 없앴다(`Docs/SoundCredits.md` 6차). 진짜 녹음이면 더 나을 자리를 CC0 녹음으로 채운다. **코드는 이미 이어 두었다.** `Assets/_Project/Resources/Sfx/<세트>_1.wav`, `_2`, `_3`…을 넣기만 하면 그 소리가 나고, 없는 세트는 지금 소리 그대로다
+- 먼저 할 것(많이 들리는 순서): `sfx_slash`(시구레·카일·타천사의 베기와 검객 기술) → `sfx_boss_swing`(모든 보스의 휘두르기) → `sfx_sheathe`(납도) → `sfx_parry`(막아 내기, 지금은 모루 소리) → `sfx_slash_heavy` → `sfx_swing_heavy`(대검·망치·마무리 일격) → `sfx_draw` → `sfx_war_drum`(칼·갑옷 보스의 외침)
+- 그다음(있으면): `swing_black_knight`, `swing_mad_general`, `swing_cave_warden`, `skill_issen`, `skill_triple_draw`, `skill_waning_moon`, `skill_piercing_arrow`, `skill_assassinate`. 원하는 느낌은 6차의 표
+- 고르는 기준: CC0만(출처 팩은 `Docs/SoundCredits.md` 위쪽 표), 짧고 빠르게(베기 0.15~0.25초), 끝에 "쨍—" 하는 쇠 울림이 남으면 고르지 않는다. 한 세트에 세 개 이상. 사람에게 후보 A/B/C를 들려주고 고르게 한다
+- 가공: 모노 22050 Hz, 피크 -6 dBFS, 앞의 빈 소리 5 ms 안. 넣은 파일마다 `Docs/SoundCredits.md` 6차 아래에 파일별 기록(원본 이름, 팩, 라이선스, 날짜)을 적고 `.wav`와 `.meta`를 함께 커밋한다
+- 확인: 시구레(직선 돌진, 발도, 납도)와 카일 전투를 해 보고, 검객으로 `iaido`를 쓴다. 설정의 녹음 소리를 껐다 켜며 코드 소리와 견준다
+

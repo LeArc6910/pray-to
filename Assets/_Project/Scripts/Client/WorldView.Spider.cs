@@ -218,7 +218,7 @@ namespace Game.Client
             }
             body.SpiderStep = pose == SpiderPose.Walk ? frame : -1;
             // The swing begins.
-            if (frame == 0 && (pose == SpiderPose.Bite || pose == SpiderPose.Stab || pose == SpiderPose.Slam)) Hear(Sound.Heavy, body.Position, 0.8f);
+            if (frame == 0 && (pose == SpiderPose.Bite || pose == SpiderPose.Stab || pose == SpiderPose.Slam)) HearSwing(body, 0.9f);
             if (frame == 0 && (pose == SpiderPose.Shoot || pose == SpiderPose.Spit)) Hear(Sound.Shoot, body.Position, 0.9f);
             body.Frame = code;
             string key = $"spider/{view}/{pose}/{frame}/{phase}";

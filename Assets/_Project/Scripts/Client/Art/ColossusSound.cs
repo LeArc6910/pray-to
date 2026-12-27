@@ -88,10 +88,10 @@ namespace Game.Client
             for (int k = 0; k < 7; k++)
             {
                 float at = k * 0.028f;
-                Bell(parts, at, 0.22f, 980 + 170 * (k * 3 % 7), 0.2f);
-                parts.Add(Noise(at, 0.02f, 0.35f, 0.9f, attack: 0.001f, decay: 13, seed: 451 + k));
+                Clink(parts, at, 640 + 110 * (k * 3 % 7), 0.5f, 451 + k);
+                parts.Add(Swish(at, 0.16f, 0.24f, 1200, 3600 - 180 * k, 900, 465 + k, q: 2, crest: 0.3f, flutter: 0.6f));
             }
-            parts.Add(Noise(0, 0.35f, 0.4f, 0.8f, attack: 0.01f, decay: 5, seed: 461));
+            parts.Add(Noise(0, 0.35f, 0.3f, 0.6f, attack: 0.01f, decay: 5, seed: 461));
             return Mix(parts, 0.85f);
         }
 
@@ -109,7 +109,6 @@ namespace Game.Client
             // Drawn in: rising out of nothing and cut.
             parts.Add(Tone(Wave.Sine, 0.3f, 1.75f, 420, 55, 0.4f, attack: 1.4f, decay: 0.6f, vibrato: 0.02f, vibratoRate: 6));
             parts.Add(Noise(0.4f, 1.6f, 0.35f, 0.5f, attack: 1.4f, decay: 0.8f, seed: 471));
-            Bell(parts, 2.05f, 0.6f, 1318, 0.08f);
             return Mix(parts, 0.9f);
         }
 
@@ -151,14 +150,10 @@ namespace Game.Client
         {
             var parts = new List<Part>();
             parts.Add(Noise(0, 0.03f, 0.8f, 0.85f, attack: 0.001f, decay: 12, seed: 491));
-            Bell(parts, 0, 0.5f, 523, 0.25f);
-            for (int k = 0; k < 12; k++)
-            {
-                float at = 0.06f + 0.05f * k * (1 - 0.018f * k);
-                Bell(parts, at, 0.12f, 700 + 230 * (k * 5 % 7) / 2f, 0.12f);
-                parts.Add(Noise(at, 0.015f, 0.3f, 0.9f, attack: 0.001f, decay: 13, seed: 493 + k));
-            }
+            Clash(parts, 0, 0.4f, 492, ring: 0.4f, pitch: 0.6f);
+            for (int k = 0; k < 12; k++) Clink(parts, 0.06f + 0.05f * k * (1 - 0.018f * k), 480 + 60 * (k * 5 % 7), 0.36f, 493 + k);
             parts.Add(Tone(Wave.Sine, 0.62f, 0.3f, 130, 55, 0.6f, attack: 0.002f, decay: 6));
+            Clash(parts, 0.62f, 0.3f, 506, ring: 0.3f, pitch: 0.55f);
             return Mix(parts, 0.9f);
         }
 

@@ -43,7 +43,7 @@ namespace Game.Client
             if (now - LastPlayed[index] < MinGap && LastPlayed[index] > 0) return;
             LastPlayed[index] = now;
             var source = NextSource();
-            var recorded = Settings.RecordedSounds ? Recordings.Pick(set) ?? Recordings.Pick(Recordings.NameOf(sound)) : null;
+            var recorded = Settings.RecordedSounds ? Recordings.Pick(set) ?? Recordings.Pick(Recordings.BladeName(sound)) ?? Recordings.Pick(Recordings.NameOf(sound)) : null;
             source.clip = recorded ?? Clip(sound);
             source.volume = Mathf.Clamp01(volume * (recorded != null ? Recordings.GainOf(sound) : 1)) * Settings.Volume / Settings.MaxVolume * Duck;
             source.pitch = 1 + UnityEngine.Random.Range(-PitchJitter, PitchJitter);
@@ -88,8 +88,9 @@ namespace Game.Client
         // A skill's own sound (SoundArt.Skill) at a place in the world; false when the skill has none.
         public static bool PlaySkillAt(string id, Vector3 at, Vector3 listener, float volume = 1)
         {
-            // Fire, frost and lightning skills play their element's recording (2026-11-26).
-            var recorded = Settings.RecordedSounds ? Recordings.Pick(Recordings.SkillName(id)) : null;
+            // A skill's own recording (skill_<id>) where there is one; else fire, frost and lightning skills play their
+            // element's (2026-11-26) and the sword's a cut's (2026-12-27).
+            var recorded = Settings.RecordedSounds ? Recordings.Pick("skill_" + id) ?? Recordings.Pick(Recordings.SkillName(id)) : null;
             var clip = recorded ?? SkillClip(id);
             if (clip == null) return false;
             float distance = Vector2.Distance(at, listener);
