@@ -10180,6 +10180,110 @@ async function sixthQuests(browser) {
   }
 }
 
+// The seventh chapter's shipped quests: how each side greets the other, from the totem to the queen; then after the ending
+// that puts the nest under guard, the map's one box and what the queen says of it all.
+async function seventhQuests(browser) {
+  for (const profileName of profile ? [profile] : ['pc', 'phone']) {
+    note(`\n## 곁이야기: 7장의 실제 이야기 (${profileName})\n`);
+    const game = await open(browser, run, Profiles[profileName], url);
+    await game.startSolo();
+    await game.wait(1200);
+    await game.send('still; guidance rumor; heal; clear; xp 2000000; equip void_sword void_helmet void_armor void_boots; bosses wake; skiptalk; journey 52 taken; clock 12');
+    await game.wait(800);
+    const { settle, meetWith, listen, shot } = questTalk(game, profileName);
+    const at = (s, id) => (s.quests || '').split(',').find(q => q.startsWith(id + ':')) || '';
+
+    await meetWith('queen', '세라핀');
+    await listen();
+    check(await game.press('곁이야기: 고개를 숙이면'), `${profileName}: 여왕의 곁이야기를 누른다`);
+    await listen();
+    await shot('ch7-asking', '고개를 숙이면: 부탁의 마지막 줄');
+    await game.press('알겠다');
+    let s = await settle(t => at(t, 'bow_down') === 'bow_down:ask*');
+    check(at(s, 'bow_down') === 'bow_down:ask*', `${profileName}: 받는다 (${s.quests})`);
+    await game.send('clear; heal; clock 12; goto questspot on');
+    await game.wait(1300);
+    await shot('ch7-totem', '둥지 토템 곁의 반짝이는 자리');
+    check(await game.press(/^살펴보기/), `${profileName}: 토템 곁에서 [살펴보기]`);
+    await listen();
+    await shot('ch7-totem-found', '토템에서 찾은 것');
+    (await game.press('닫기', undefined, { quiet: true })) || (await game.press('알겠다', undefined, { quiet: true }));
+    s = await settle(t => at(t, 'bow_down').startsWith('bow_down:gar'));
+    check(at(s, 'bow_down').startsWith('bow_down:gar'), `${profileName}: 토템 다음은 가르 (${s.quests})`);
+    await meetWith('demon_watch', '가르');
+    await listen();
+    await game.press('! 고개를 숙이면');
+    await listen();
+    await shot('ch7-gar', '턱을 드는 인사를 말하는 가르');
+    await game.press('알겠다');
+    s = await settle(t => at(t, 'bow_down').startsWith('bow_down:tell'));
+    check(at(s, 'bow_down').startsWith('bow_down:tell'), `${profileName}: 가르 다음은 여왕 (${s.quests})`);
+    await meetWith('queen', '세라핀');
+    await listen();
+    await game.press('! 고개를 숙이면');
+    await listen();
+    await shot('ch7-choices', '고개를 숙이면: 고르기');
+    check(await game.press(/숙이는 뜻을 알려 주자/), `${profileName}: 뜻을 알려 주기로 고른다`);
+    s = await settle(t => at(t, 'bow_down').startsWith('bow_down:nod'));
+    await meetWith('queen', '세라핀');
+    await listen();
+    await game.press('! 고개를 숙이면');
+    await listen();
+    await shot('ch7-end', '이마를 부딪힌 여왕');
+    await game.press('알겠다');
+    s = await settle(t => at(t, 'bow_down') === 'bow_down:done' && t.questsKept === 1);
+    check(at(s, 'bow_down') === 'bow_down:done' && s.questsKept === 1, `${profileName}: 끝나고 토템 곁에 꽃밭이 남는다 (${s.quests}, ${s.questsKept})`);
+    await game.send('clear; clock 12; goto questkept');
+    await game.wait(1500);
+    await shot('ch7-flowers', '둥지 토템 곁의 꽃밭');
+
+    // After the fourth ending: the queen's own words then, and the box on the captain's map.
+    await game.send('skiptalk; journey 58 taken 9=1,54=4; clock 12');
+    await game.wait(800);
+    await meetWith('queen', '세라핀');
+    await listen();
+    await shot('ch7-after', '네 번째 엔딩 뒤 여왕의 평소 말');
+    await game.send('skiptalk; quest map_home tell');
+    await settle(t => at(t, 'map_home').startsWith('map_home:tell'));
+    await meetWith('captain', '레온');
+    await listen();
+    await game.press('! 지도에 없는 이름');
+    await listen();
+    check(await game.press(/집이라고 적자/), `${profileName}: 지도에 집이라고 적기로 고른다`);
+    await settle(t => at(t, 'map_home').startsWith('map_home:home'));
+    await meetWith('captain', '레온');
+    await listen();
+    await game.press('! 지도에 없는 이름');
+    await listen();
+    await shot('ch7-map', '네 번째 엔딩의 지도: 지웠다');
+    await game.press('알겠다');
+    s = await settle(t => at(t, 'map_home') === 'map_home:done');
+    check(at(s, 'map_home') === 'map_home:done', `${profileName}: 지도에 없는 이름이 끝난다 (${s.quests})`);
+    await game.send('quest map_home none; quest bow_down none');
+    await settle(t => t.questsKept === 0);
+
+    // What an answer leaves, one quest at a time: a different thing, or nothing at all.
+    for (const [quest, answer, kept, name, words] of [
+      ['bow_down', 1, 0, '', ''],
+      ['missing_bowl', 1, 0, '', ''],
+      ['missing_bowl', 2, 1, 'bowl', '신전 제단 곁의 등불'],
+      ['first_step', 2, 0, '', ''],
+      ['first_step', 1, 1, 'steps', '부러진 기둥 곁의 등불']]) {
+      await game.send(`skiptalk; clear; quest ${quest} done answer ${answer}`);
+      s = await settle(t => at(t, quest) === `${quest}:done` && t.questsKept === kept);
+      check(at(s, quest) === `${quest}:done` && s.questsKept === kept, `${profileName}: ${quest} 답 ${answer}: 남은 물건 ${s.questsKept}`);
+      if (kept) {
+        await game.send('clear; goto questkept');
+        await game.wait(1500);
+        await shot(`ch7-${name}`, words);
+      }
+      await game.send(`quest ${quest} none`);
+      await settle(t => t.questsKept === 0);
+    }
+    await game.context.close();
+  }
+}
+
 // The side quests (quests.csv, Docs/Story.md 곁이야기): taken in the talk, followed in the goal list, the journal and on the
 // map, a spot looked at, an answer given, a thing brought, and read again once done. On the tests' own sheet
 // (Client/Playtest.Quests.cs), read in the place of the shipped one on the title.
@@ -10190,6 +10294,7 @@ async function sidequests(browser) {
   await fourthQuests(browser);
   await fifthQuests(browser);
   await sixthQuests(browser);
+  await seventhQuests(browser);
   for (const profileName of profile ? [profile] : ['pc', 'phone', 'phone-wide', 'pc-small']) {
     note(`\n## 곁이야기: 받기, 살펴보기, 고르기, 가져가기, 다시 읽기 (${profileName})\n`);
     const game = await open(browser, run, Profiles[profileName], url);
