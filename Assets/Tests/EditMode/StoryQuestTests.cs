@@ -10,7 +10,7 @@ namespace Game.Core.Tests
     // sheet of the test's own; the shipped one is only looked over.
     public class StoryQuestTests
     {
-        const string Head = "quest,stage,chapter,slot,name,who,opens,lines,goal,todo,time,found,reward,hint,rumor,choices,next,thanks\n";
+        const string Head = "quest,stage,chapter,slot,name,who,opens,lines,goal,todo,time,found,leaves,reward,hint,rumor,choices,next,thanks\n";
         const string Chapter = "3장 · 숨겨진 왕";
         const string Maren = "harbor_master", Ida = "fisher_ida";
 
@@ -39,7 +39,10 @@ namespace Game.Core.Tests
         static StoryData Good(string rows, string characters = null)
         {
             var story = Read(rows, characters);
-            Assert.IsEmpty(story.Errors, string.Join("\n", story.Errors));
+            // The shipped people speak of the shipped quests, which these rows stand in for.
+            var shipped = Tales.Shipped.Quests.Select(q => $"'{q.Id}'").ToList();
+            var errors = story.Errors.Where(e => !(e.Contains("quests.csv에 없습니다") && shipped.Any(e.Contains))).ToList();
+            Assert.IsEmpty(errors, string.Join("\n", errors));
             return story;
         }
 
@@ -76,6 +79,8 @@ namespace Game.Core.Tests
         static void StoryAssert(StoryData story)
         {
             foreach (var slot in story.Quests.GroupBy(q => (q.Chapter, q.Slot))) Assert.LessOrEqual(slot.Count(), 2, $"{slot.Key}");
+            // A chapter goes in whole: ten, two to each place.
+            foreach (var chapter in story.Quests.GroupBy(q => q.Chapter)) Assert.AreEqual(10, chapter.Count(), chapter.Key + ": 한 장은 열 개입니다");
             var conditions = story.EveryLook.SelectMany(c => c.Lines.Select(l => l.When).Append(c.When))
                 .Concat(story.Steps.SelectMany(s => s.Lines.Select(l => l.When)))
                 .Concat(story.Asks.SelectMany(a => a.Lines.Select(l => l.When).Append(a.When)))
@@ -89,6 +94,59 @@ namespace Game.Core.Tests
                 foreach (var (_, text, _) in quest.Stages.SelectMany(s => s.Lines.Concat(s.Found)))
                     Assert.LessOrEqual(StoryMood.Split(text).Text.Length, 45, quest.Id + ": " + text);
             }
+        }
+
+        // The things the shipped quests send to look at, and those they leave, are there in the towns as they are laid out now:
+        // a sheet that asks for a thing the town may lack would send the player to the middle of it.
+        [Test]
+        public void WhatTheShippedQuestsPointAtIsInEveryTown([Values(1UL, 2UL, 3UL)] ulong seed)
+        {
+            var made = WorldGenerator.Generate(seed, WorldGenerator.GameSize, WorldGenerator.GameSize, Tales.Shipped, Bosses.Shipped.Arenas, WorldGenerator.LairVersion, Tiles.Shipped.Terrain);
+            // A step or two from the nth thing of the kind, there being that many; not in a wall and not past the place's edge.
+            void Near(PlaceDefinition place, TileType? what, int nth, System.Func<PlaceSite, Vec2> spot, string quest)
+            {
+                var site = made.Places.Single(p => p.Definition == place);
+                var at = spot(site);
+                Assert.IsFalse(made.Map.IsSolid(TileMap.Cell(at.X), TileMap.Cell(at.Y)), quest + ": 벽 속입니다");
+                if (what == null) return;
+                var all = new List<Vec2>();
+                for (int y = site.Y - site.Radius; y <= site.Y + site.Radius; y++)
+                    for (int x = site.X - site.Radius; x <= site.X + site.Radius; x++)
+                        if (made.Map.InBounds(x, y) && made.Map[x, y] == what) all.Add(TileMap.Center(x, y));
+                Assert.GreaterOrEqual(all.Count, nth, $"{quest}: {place.Id}에 {what}");
+                Assert.LessOrEqual(all.Min(t => (t - at).Length), 4.5f, $"{quest}: {what}에서 멉니다");
+            }
+            foreach (var stage in Tales.Shipped.Quests.SelectMany(q => q.Stages))
+            {
+                if (stage.Goal == QuestGoal.Look) Near(stage.Place, stage.Beside, stage.BesideNth, s => Quests.SpotOf(made.Map, s, stage), stage.Quest.Id);
+                if (stage.Leaves is QuestKeepsake left)
+                {
+                    Near(left.Place, left.Beside, left.BesideNth, s => Quests.SpotOf(made.Map, s, left), stage.Quest.Id);
+                    var at = Quests.SpotOf(made.Map, made.Places.Single(p => p.Definition == left.Place), left);
+                    Assert.IsFalse(Structures.IsDecor(made.Map[TileMap.Cell(at.X), TileMap.Cell(at.Y)]), stage.Quest.Id + ": 다른 물건 위에 놓입니다");
+                }
+            }
+        }
+
+        // A thing that a quest leaves is there for those who did that stage, the choice they took included, and for no one else.
+        [Test]
+        public void WhatAQuestLeavesIsForThoseWhoDidIt()
+        {
+            var story = Good(First("lamp", "ask", Maren, ("leaves", "Lantern:old_temple:2:1"), ("choices", "불을 켠다>lit|그냥 둔다>dark"))
+                + Then("lamp", "lit", Maren, ("leaves", "Bench:dawn_village:Well"), ("next", "end")) + Then("lamp", "dark", Maren, ("leaves", "Barrel:dawn_village:Well:1")));
+            var world = Host(story).World;
+            var player = world.AddPlayer("a", null);
+            var other = world.AddPlayer("b", null);
+            TileType[] Left(Player p) => Quests.Left(story, p.Quests).Select(l => l.What).ToArray();
+            StandBeside(world, player, Maren);
+            Assert.IsEmpty(Left(player));
+            Assert.IsTrue(world.TalkInQuest(player.Id, 0));
+            Assert.IsEmpty(Left(player), "not before it is answered");
+            Assert.IsTrue(world.ChooseInQuest(player.Id, 0, 0));
+            CollectionAssert.AreEqual(new[] { TileType.Lantern }, Left(player));
+            Assert.IsTrue(world.TalkInQuest(player.Id, 0));
+            CollectionAssert.AreEqual(new[] { TileType.Lantern, TileType.Bench }, Left(player));
+            Assert.IsEmpty(Left(other));
         }
 
         [Test]
@@ -109,6 +167,12 @@ namespace Game.Core.Tests
             Wrong(First("a", "s", Maren, ("goal", "fly:up")), "fly:up");
             Wrong(First("a", "s", Maren, ("goal", "reach:nowhere")), "nowhere");
             Wrong(First("a", "s", Maren, ("goal", "look:old_temple:50:0"), ("todo", "본다"), ("found", "글")), "안이어야");
+            Wrong(First("a", "s", Maren, ("goal", "look:dawn_village:Fountainn"), ("todo", "본다"), ("found", "글")), "Fountainn");
+            Wrong(First("a", "s", Maren, ("goal", "look:dawn_village:Well:0"), ("todo", "본다"), ("found", "글")), "1~99");
+            Wrong(First("a", "s", Maren, ("goal", "look:dawn_village:3"), ("todo", "본다"), ("found", "글")), "<칸 종류>");
+            Wrong(First("a", "s", Maren, ("leaves", "Lantern")), "leaves");
+            Wrong(First("a", "s", Maren, ("leaves", "Lantern:nowhere")), "nowhere");
+            Wrong(First("a", "s", Maren, ("leaves", "Wall:dawn_village")), "한 칸짜리 꾸밈");
             Wrong(First("a", "s", Maren, ("goal", "look:old_temple"), ("found", "글")), "todo");
             Wrong(First("a", "s", Maren, ("goal", "look:old_temple"), ("todo", "본다")), "found");
             Wrong(First("a", "s", Maren, ("goal", "poi:chest")), "do:poi");

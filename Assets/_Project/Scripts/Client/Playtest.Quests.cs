@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Game.Core;
 
@@ -19,7 +20,7 @@ namespace Game.Client
             "test_pack,thank,,,,harbor_master,,[기쁨] 어젯밤은 조용했네. 이걸 받게.,,,,,xp:300,,,,,\n";
 
         // quests test|off (on the title: the story is read again), quests (JSON of what stands), quest <id> none|done|<stage>
-        // [taken] [<count>] [answer n].
+        // [taken] [<count>] [answer n] (the answer taken wherever one was asked, 1).
         static string QuestCommand(GameRoot root, string[] words)
         {
             var player = root.HostPlayer;
@@ -30,10 +31,19 @@ namespace Game.Client
             if (words[2] != "none")
             {
                 var state = new QuestState { Done = words[2] == "done", Taken = words.Contains("taken") };
-                foreach (var stage in quest.Stages.TakeWhile(s => s.Id != words[2]))
-                    state.Passed.Add((stage.Id, stage.Choices.Count > 0 ? 1 : 0));
-                state.Stage = state.Done ? quest.Stages[quest.Stages.Count - 1].Id : quest.Stage(words[2])?.Id ?? throw new ArgumentException($"no stage '{words[2]}'");
-                if (words.Skip(3).FirstOrDefault(w => int.TryParse(w, out _)) is string count) state.Count = Int(count);
+                int answer = Array.IndexOf(words, "answer") is int at && at > 0 ? Int(words[at + 1]) : 1;
+                if (!state.Done && quest.Stage(words[2]) == null) throw new ArgumentException($"no stage '{words[2]}'");
+                // Along the way that answer takes, to the stage named or the end; to a stage off that way, past all before it.
+                var way = new List<QuestStage>();
+                for (var stage = quest.Stages[0]; stage != null; stage = quest.Stage(stage.Choices.Count > 0 ? stage.Choices[Math.Min(answer, stage.Choices.Count) - 1].Next : stage.Next))
+                {
+                    way.Add(stage);
+                    if (stage.Id == words[2]) break;
+                }
+                if (!state.Done && way[way.Count - 1].Id != words[2]) way = quest.Stages.TakeWhile(s => s.Id != words[2]).Append(quest.Stage(words[2])).ToList();
+                foreach (var stage in state.Done ? way : way.Take(way.Count - 1)) state.Passed.Add((stage.Id, stage.Choices.Count > 0 ? Math.Min(answer, stage.Choices.Count) : 0));
+                state.Stage = way[way.Count - 1].Id;
+                if (words.Skip(3).TakeWhile(w => w != "answer").FirstOrDefault(w => int.TryParse(w, out _)) is string count) state.Count = Int(count);
                 world.RestoreQuests(player, new[] { (quest.Id, state) });
             }
             player.InventoryVersion++;
@@ -43,7 +53,8 @@ namespace Game.Client
         internal static string UseQuests(GameRoot root, string sheet)
         {
             GameSheets.QuestsInstead = sheet;
-            var errors = root.ReadStoryAgain();
+            // The shipped people speak of the shipped quests, which the tests' sheet stands in for.
+            var errors = root.ReadStoryAgain().Where(e => sheet == null || !e.Contains("quests.csv에 없습니다")).ToList();
             return errors.Count == 0 ? null : "error quests: " + string.Join(" / ", errors);
         }
 

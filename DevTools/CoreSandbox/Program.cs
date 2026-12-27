@@ -290,7 +290,7 @@ namespace CoreSandbox
                     string flowFolder = FindFolder(Path.Combine("Assets", "_Project", "Data", "Story"));
                     string FlowFile(string file) => File.ReadAllText(Path.Combine(flowFolder, file));
                     var flowMonsters = LoadMonsters();
-                    var flowStory = StorySheet.Parse(FlowFile(StorySheet.PlacesFile), FlowFile(StorySheet.CharactersFile), FlowFile(StorySheet.StoryFile), data, LoadBosses(flowMonsters));
+                    var flowStory = StorySheet.Parse(FlowFile(StorySheet.PlacesFile), FlowFile(StorySheet.CharactersFile), FlowFile(StorySheet.StoryFile), data, LoadBosses(flowMonsters), questsCsv: FlowFile(QuestSheet.File));
                     var seedList = args.Length > 1 && !args[1].StartsWith("--") ? args[1].Split(',').Select(ulong.Parse) : Enumerable.Range(1, 12).Select(i => (ulong)i);
                     FlowSim.Run(flowStory, seedList, generator > 0 ? generator : WorldGenerator.NewWorldVersion, LoadTiles(data).Terrain);
                     break;
@@ -315,7 +315,7 @@ namespace CoreSandbox
                     var supplyBosses = LoadBosses(supplyMonsters);
                     string storyFolder = FindFolder(Path.Combine("Assets", "_Project", "Data", "Story"));
                     string StoryFile(string file) => File.ReadAllText(Path.Combine(storyFolder, file));
-                    var story = StorySheet.Parse(StoryFile(StorySheet.PlacesFile), StoryFile(StorySheet.CharactersFile), StoryFile(StorySheet.StoryFile), data, supplyBosses);
+                    var story = StorySheet.Parse(StoryFile(StorySheet.PlacesFile), StoryFile(StorySheet.CharactersFile), StoryFile(StorySheet.StoryFile), data, supplyBosses, questsCsv: StoryFile(QuestSheet.File));
                     SupplySim.Run(data, LoadTiles(data), LoadNpcs(data), supplyMonsters, supplyBosses, story);
                     break;
                 case "--factory":
@@ -523,7 +523,7 @@ namespace CoreSandbox
             string Boss(string file) => File.ReadAllText(Path.Combine(bossFolder, file));
             var guide = GuideSheet.Parse(File.ReadAllText(Path.Combine(guideFolder, GuideSheet.File)), loot);
             var story = StorySheet.Parse(Story(StorySheet.PlacesFile), Story(StorySheet.CharactersFile), Story(StorySheet.StoryFile), loot, bosses,
-                Boss(BossHintSheet.File), Boss(BossHintSheet.RulesFile));
+                Boss(BossHintSheet.File), Boss(BossHintSheet.RulesFile), questsCsv: Story(QuestSheet.File));
             foreach (string error in guide.Errors.Concat(story.Errors)) Console.Error.WriteLine(error);
             if (!guide.Success || !story.Success) Environment.Exit(1);
             return new BotSheets

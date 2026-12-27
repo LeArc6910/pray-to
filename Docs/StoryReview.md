@@ -440,7 +440,8 @@
 | 5 (끝, 2026-12-27) | 대사 늘리기 1~4장: 꼭 듣는 말, 물음 49개(13명), 평소 말 시기별, 고맙다는 말 8명, 주민 한마디 12종. 전문은 `Docs/DialogueScript.md`. 거신·봉인·포식자처럼 뒤 장에서 밝혀지는 것은 6번에서 쓴다 | 1 |
 | 6 (끝, 2026-12-27) | 대사 늘리기 5~7장, 엔딩 뒤, 상인: 꼭 듣는 말 165줄 → 252줄, 물음 56개를 더해 107개, 평소 말은 엔딩마다, 고맙다는 말 엔딩마다, 주민 한마디 18종에 뒤 이야기, 상인 8명의 말에 조건. 전문은 `Docs/DialogueScript.md` | 1 |
 | 7 (끝, 2026-12-27) | 서브 퀘스트 바닥(Q0): 새 표 `quests.csv`(머리줄만), 이름표 저장, 말 끝의 목록, 새 목표(살펴보기·정예 무리·야영지·제단·안내 조건·때), 표시, 일지. 쓰는 법은 `Docs/Story.md` "quests.csv" | 1 |
-| 8~15 | 서브 퀘스트 80개(Q1~Q4, 한 세션에 한 장 10개) | 8 |
+| 8 (끝, 2026-12-27) | 서브 퀘스트 1장 열 개, 마을에 남는 물건(`leaves`), 물건 곁 살펴보기. 전문은 `Docs/DialogueScript.md` "서브 퀘스트 · 1장" | 1 |
+| 9~15 | 서브 퀘스트 나머지 70개(2~8장, 한 세션에 한 장 10개). **이어 할 장: 2장** | 7 |
 | 16 | 처음부터 끝까지 이어서 점검: 갈래와 엔딩, 옛 저장, 휴대폰 화면 | 1 |
 
 - 2번이 끝나면 왕관의 망령 하나를 직접 해 보고, 재미있으면 3번으로 넘어간다.
@@ -449,12 +450,30 @@
 
 ### 7.1 8번부터 하는 세션에게 (2026-12-27)
 
-바닥은 데이터만 더하면 된다. 순서는 3.5절대로 3·4장부터이고, 한 세션에 한 장 10개다.
+바닥은 데이터만 더하면 된다. 한 세션에 한 장 10개다. 3.5절은 3·4장부터였으나 총괄이 1장부터 차례로 하기로 했다. **1장은 끝났고 다음은 2장이다.**
 
 - 고치는 파일: `Assets/_Project/Data/Story/quests.csv`(본문), 뒤에 바뀌는 말은 `characters.csv`·`asks.csv`·`townsfolk.csv`에 `?quest:` 조건으로. 대본은 `Docs/DialogueScript.md`에 장마다 절을 더한다
 - 한 장에 자리(`slot`) 다섯마다 둘. 같은 자리의 둘은 무대와 행동이 다르게(3.3절). 열 중 둘은 앞의 답(9단계 루, 왕관)에 따라 다르게: `lines`의 조건, `opens`, `choices`의 조건을 쓴다
 - 4장은 5.5절의 다섯이 있고 다섯을 더 짠다. 다섯 가운데 "안개 속의 명부"는 `look` 셋을 `lines` 없이 잇고, "빈 초소"는 `elite`, "등불지기의 아들"은 `poi:camp`, "왕관지기의 이름"은 `look`(룬 앞), "열이 내리는 죽"은 `have`로 된다
-- 아직 없는 것, 필요하면 그 장에서 만든다: 마을에 물건이 생기는 것(명부의 등불), 상인의 새 물건, 보스 단서를 보상으로 주는 것, 정해진 야영지 하나만 가리키는 목표(`poi:camp`는 아무 야영지나 센다. 정해진 곳은 `places.csv`의 장소와 `look`으로 한다)
+- 마을에 물건이 생기는 것은 `leaves` 열로 된다(1장에서 만듦). 아직 없는 것, 필요하면 그 장에서 만든다: 상인의 새 물건, 보스 단서를 보상으로 주는 것, 정해진 야영지 하나만 가리키는 목표(`poi:camp`는 아무 야영지나 센다. 정해진 곳은 `places.csv`의 장소와 `look`으로 한다)
 - 사람이 나타나거나 옮겨 가는 것은 `characters.csv`의 `when`에 `quest:<id>`를 적으면 된다
-- 장을 만들고 나면: `StoryQuestTests`의 `TheShippedSheetKeepsItsPromises`가 실제 표를 본다: 자리마다 둘까지, 모아 오기는 생활 자리에만, 보상이 있고, 마친 뒤 `?quest:<id>`로 바뀌는 말이나 사람이 하나 이상, 한 줄 45자까지. 장마다 꼭 열 개인지는 아직 보지 않으니 첫 장(8번)에서 더한다. 웹은 `quest <id> <stage>`로 중간부터 본다
+- 장을 만들고 나면: `StoryQuestTests`의 `TheShippedSheetKeepsItsPromises`가 실제 표를 본다: 자리마다 둘까지, 모아 오기는 생활 자리에만, 보상이 있고, 마친 뒤 `?quest:<id>`로 바뀌는 말이나 사람이 하나 이상, 한 줄 45자까지. 장마다 꼭 열 개인지도 본다(표에 있는 장만). 웹은 `quest <id> <stage>`로 중간부터 본다
 - 8번이 끝나면 사람에게 보이고 나머지 70개의 분위기를 정한다
+- 1장의 이야기: 엄마 찾는 그림(미나·레온), 주인 없는 창(레온·촌장), 등불 밑의 눈금(촌장), 하나 더 많은 깃발(여왕), 길에 두고 온 솥(촌장), 숨 쉬는 바위(미나), 북을 배운 괴물(레온), 불 켠 수레(여왕), 탄 밭의 감자(촌장), 식은 저녁상(레온·여왕). 열 중 아홉에 고를 말이 있고 갈래마다 뒤의 평소 말이 다르다. 같은 소재(명부 세기, 북, 신발, 솥)는 되풀이하지 않는다
+- 1장에서 열어 둔 것: 미나의 엄마는 지난겨울 왕도에 있었고 봄 전에 떠났다. 살았는지는 밝히지 않았다. 뒤 장에서 이어 쓸 수 있지만 끝까지 열어 두는 것이 기본이다. 달아난 병사는 새벽 마을 경비병이고 3중대 열아홉의 이름과 북이 나왔다
+- 보상 기준: 1장은 하나에 경험치 25~40, 동전 30~50쯤, 열을 다 하면 경험치 300쯤이다(본편 1장 한 단계가 30~100). 뒤 장은 그 장 본편 한 단계의 절반쯤으로 잡는다
+- 웹 점검은 장마다 하나만 처음부터 끝까지 실제로 해 보고(`sweep.js`의 `firstQuests` 보기), 나머지는 남는 물건과 갈래만 본다
+
+**어느 세계에나 있는 물건**(시드 20개에서 세어 봄. `look`·`leaves`에 쓸 수 있다)
+
+| 장소 | 늘 있는 것 | 없을 수도 있는 것(쓰지 않는다) |
+|---|---|---|
+| 새벽 마을 `dawn_village` | Shop Well Temple Fountain Cabin MushroomTree WeaponRack Cottage Stable Inn MarketStall LampPost Statue Barrel Smithy Signpost | Woodpile TrainingDummy Flowerbed Bench |
+| 왕도 `royal_city` | CastleWall Tower RoyalBanner(여섯 이상) LampPost Temple Pillar Smithy Shop Palace Cottage BigFountain Woodpile Cabin Inn Throne Statue(둘) TrainingDummy(둘) Hedge Flowerbed Barrel MushroomTree MarketStall Barracks Stable Brazier | WeaponRack |
+| 물안개 항구 `mist_harbor` | Cottage Crates WeaponRack Barrel Inn Lighthouse CastleWall NetRack Cabin Boat Fountain Well Smithy LampPost MarketStall Shop | Bollard Flowerbed Signpost Woodpile Anchor Bench |
+| 용사 오두막 | Barrel Bench Woodpile MushroomTree TrainingDummy Campfire LampPost | |
+| 철곡 | Lantern Barrel Shop Smithy Well Woodpile MineEntrance Fountain Flowerbed Cabin MarketStall Inn OrePile LampPost | Signpost WeaponRack MineCart Tower Bench |
+| 잊힌 신전 | MushroomTree Pillar Altar Rubble FallenColumn BrokenPillar RuneStone | |
+| 마족 둥지 | Spire Totem Cage BigTent Brazier DemonBanner Bones | |
+
+`elite:<수>:<생물군계>`의 생물군계 여덟은 어느 세계에나 넉넉히 있다.

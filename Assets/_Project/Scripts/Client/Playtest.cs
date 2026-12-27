@@ -75,7 +75,8 @@ namespace Game.Client
     //                             (what may be asked, [건너뛰기], the towns' people's words: talkAsks, talkSkip, townSays in the state)
     //   journey <step> [taken] [9=1,25=3]   at that step of the story, with the answers given before it
     //   quests test|off           on the title: the tests' own side quests in the place of quests.csv (Playtest.Quests.cs)
-    //   quest <id> none|done|<stage> [taken] [<count>]   that side quest there;   goto questspot [on]   by the spot to look at
+    //   quest <id> none|done|<stage> [taken] [<count>] [answer <n>]   that side quest there, by the way that answer takes;
+    //                             goto questspot [on]   by the spot to look at;   goto questkept   before the first thing one has left
     //   answer <n>, memory, skiptalk   (EB7) an answer of the talk by its number; the rift's memory; the talk or scene over
     //   rumors                    JSON (묶음 4c): the menu's two choices, the rumours heard, how well the way to where the story
     //                             leads and to each arena is known, and the goal list's story line
@@ -1470,6 +1471,12 @@ namespace Game.Client
                 // A few steps from the spot a side quest taken sends to look at, or onto it ("goto questspot on").
                 case "questspot":
                     to = (LookSpot(root.LocalClient) ?? throw new ArgumentException("no quest taken sends to look at a spot")) + new Vec2(0, words.Length > 2 ? -0.6f : -3);
+                    break;
+                // Before the first thing that a side quest done has left in its place.
+                case "questkept":
+                    var kept = Quests.Left(root.LocalClient.Story, player.Quests).FirstOrDefault() ?? throw new ArgumentException("no quest has left anything");
+                    var keptAt = root.LocalClient.SpotOf(kept).Value;
+                    to = Nearest(map, TileMap.Cell(keptAt.X), TileMap.Cell(keptAt.Y) - 2, (x, y) => Walkable(map, x, y)) ?? keptAt;
                     break;
                 // Beside someone of a grown town of that kind (townsfolk.csv id, its place), one saying a word now and for two
                 // seconds yet when there is one, to see it over their head.
@@ -3489,6 +3496,7 @@ namespace Game.Client
                 json.Field("sides", string.Join(",", player.SideSteps.Select(side => $"{side.Key}:{side.Value + 1}{(player.SideTaken.Contains(side.Key) ? "*" : "")}")
                     .Concat(player.SideTaken.Where(chain => !player.SideSteps.ContainsKey(chain)).Select(chain => $"{chain}:{(world.Story?.Chain(chain)?.First.Index ?? 0) + 1}*"))));
                 json.Field("quests", QuestsOf(world, player));
+                json.Field("questsKept", root.View == null ? 0 : root.View.KeptThings);
                 json.Field("place", world.PlaceAt(player.Position)?.Definition.Id ?? "");
                 json.Field("places", world.Places.Count);
                 // Where the first place's people are now: "chief:12.5,30.5;mina:...".

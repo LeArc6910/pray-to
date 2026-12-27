@@ -9328,10 +9328,107 @@ async function talkbox(browser) {
   }
 }
 
+function questTalk(game, profileName) {
+  return {
+    settle: async test => (await game.until(test, 8000)) || (await game.state()),
+    meetWith: async (id, name) => {
+      await game.send(`clear; heal; goto person ${id}`);
+      await game.wait(1200);
+      return check(await game.press(new RegExp(`${name}.*말하기`)), `${profileName}: ${name}에게 [말하기]`);
+    },
+    // Through what is said to the last line, its buttons up.
+    listen: async () => {
+      await game.wait(500);
+      for (let i = 0; i < 8 && (await game.press('다음', undefined, { quiet: true })); i++) await game.wait(450);
+      await game.wait(1800);
+    },
+    shot: (name, words) => game.shot(`sidequests-${name}-${profileName}`, words),
+  };
+}
+
+// The shipped quests of the first chapter: three traces looked at one after the other, what a quest leaves standing in the
+// town by day and night, an answer given, and the words that follow from it.
+async function firstQuests(browser) {
+  for (const profileName of profile ? [profile] : ['pc', 'phone']) {
+    note(`\n## 곁이야기: 1장의 실제 이야기 (${profileName})\n`);
+    const game = await open(browser, run, Profiles[profileName], url);
+    await game.startSolo();
+    await game.wait(1200);
+    await game.send('still; guidance rumor; heal; clear; bosses wake; skiptalk; journey 1 taken; clock 10');
+    await game.wait(800);
+    const { settle, meetWith, listen, shot } = questTalk(game, profileName);
+    const at = (s, id) => (s.quests || '').split(',').find(q => q.startsWith(id + ':')) || '';
+
+    // The lamp's notches: the well, the statue and the signpost of this world's village.
+    await meetWith('chief', '바르도');
+    await listen();
+    check(await game.press('곁이야기: 등불 밑의 눈금'), `${profileName}: 촌장의 곁이야기를 누른다`);
+    await listen();
+    await shot('ch1-asking', '등불 밑의 눈금: 부탁의 마지막 줄');
+    await game.press('알겠다');
+    let s = await settle(t => at(t, 'night_notches') === 'night_notches:ask*');
+    check(at(s, 'night_notches') === 'night_notches:ask*', `${profileName}: 받는다 (${s.quests})`);
+    for (const [name, next, words] of [['well', 'statue', '우물'], ['statue', 'post', '동상'], ['post', 'tell', '이정표']]) {
+      await game.send('clear; heal; goto questspot on');
+      await game.wait(1300);
+      await shot(`ch1-${name}`, `${words} 곁의 반짝이는 자리`);
+      check(await game.press(/^살펴보기/), `${profileName}: ${words} 곁에서 [살펴보기]`);
+      await listen();
+      if (name === 'post') await shot('ch1-found', '이정표에서 찾은 것');
+      (await game.press('닫기', undefined, { quiet: true })) || (await game.press('알겠다', undefined, { quiet: true }));
+      s = await settle(t => at(t, 'night_notches').startsWith(`night_notches:${next}`));
+      check(at(s, 'night_notches').startsWith(`night_notches:${next}`), `${profileName}: ${words} 다음은 ${next} (${s.quests})`);
+    }
+    await meetWith('chief', '바르도');
+    await listen();
+    await game.press('! 등불 밑의 눈금');
+    await listen();
+    await shot('ch1-tell', '촌장에게 전한 뒤의 말');
+    await game.press('알겠다');
+    s = await settle(t => at(t, 'night_notches') === 'night_notches:done' && t.questsKept === 1);
+    check(at(s, 'night_notches') === 'night_notches:done' && s.questsKept === 1, `${profileName}: 끝나고 등불이 하나 남는다 (${s.quests}, 남은 물건 ${s.questsKept})`);
+    await game.send('clear; clock 23; goto questkept');
+    await game.wait(1500);
+    await shot('ch1-lantern', '이정표 곁에 남은 등불 (밤)');
+
+    // An answer, and what comes of it: the captain's question about the spear, then the village guard's own words.
+    await game.send('skiptalk; journey 5 taken; clock 10; quest spare_spear answer');
+    await game.wait(500);
+    await meetWith('captain', '레온');
+    await listen();
+    await game.press('! 주인 없는 창');
+    await listen();
+    await shot('ch1-choices', '주인 없는 창: 고르기');
+    check(await game.press(/아무도 못 봤어/), `${profileName}: 숨기기로 고른다`);
+    s = await settle(t => t.questShown === 'hide');
+    check(s.questShown === 'hide', `${profileName}: 그 답에 이어 말한다 (${s.questShown})`);
+    await listen();
+    await shot('ch1-hidden', '주인 없는 창: 숨긴 뒤의 말');
+    await game.press('알겠다');
+    s = await settle(t => at(t, 'spare_spear') === 'spare_spear:done');
+    check(at(s, 'spare_spear') === 'spare_spear:done', `${profileName}: 끝난다 (${s.quests})`);
+
+    // What the others leave, each choice its own: the pot and the bench by the well, the picture in the royal city.
+    await game.send('skiptalk; quest night_notches none; quest road_pot done answer 2; quest burnt_field done answer 1; clock 19');
+    s = await settle(t => t.questsKept === 2);
+    check(s.questsKept === 2, `${profileName}: 우물 곁의 솥과 의자 (${s.questsKept})`);
+    await game.send('clear; goto questkept');
+    await game.wait(1500);
+    await shot('ch1-pot', '우물 곁의 솥과 의자 (저녁)');
+    await game.send('quest road_pot none; quest burnt_field none; quest mina_drawing done answer 1; clock 12');
+    s = await settle(t => t.questsKept === 1);
+    await game.send('clear; goto questkept');
+    await game.wait(1500);
+    await shot('ch1-drawing', '왕도 동상 곁에 붙은 미나의 그림');
+    await game.context.close();
+  }
+}
+
 // The side quests (quests.csv, Docs/Story.md 곁이야기): taken in the talk, followed in the goal list, the journal and on the
 // map, a spot looked at, an answer given, a thing brought, and read again once done. On the tests' own sheet
 // (Client/Playtest.Quests.cs), read in the place of the shipped one on the title.
 async function sidequests(browser) {
+  await firstQuests(browser);
   for (const profileName of profile ? [profile] : ['pc', 'phone', 'phone-wide', 'pc-small']) {
     note(`\n## 곁이야기: 받기, 살펴보기, 고르기, 가져가기, 다시 읽기 (${profileName})\n`);
     const game = await open(browser, run, Profiles[profileName], url);
@@ -9340,19 +9437,7 @@ async function sidequests(browser) {
     await game.wait(1200);
     await game.send('still; guidance rumor; heal; clear; xp 2000000; equip void_sword void_helmet void_armor void_boots; bosses wake; skiptalk; journey 23 taken');
     await game.wait(1000);
-    const settle = async test => (await game.until(test, 8000)) || (await game.state());
-    const meetWith = async (id, name) => {
-      await game.send(`clear; heal; goto person ${id}`);
-      await game.wait(1200);
-      return check(await game.press(new RegExp(`${name}.*말하기`)), `${profileName}: ${name}에게 [말하기]`);
-    };
-    // Through what is said to the last line, its buttons up.
-    const listen = async () => {
-      await game.wait(500);
-      for (let i = 0; i < 8 && (await game.press('다음', undefined, { quiet: true })); i++) await game.wait(450);
-      await game.wait(1800);
-    };
-    const shot = (name, words) => game.shot(`sidequests-${name}-${profileName}`, words);
+    const { settle, meetWith, listen, shot } = questTalk(game, profileName);
 
     // On offer: a "!" over the head, and the quests in a list under the talk.
     await game.send('clear; heal; goto person harbor_master');

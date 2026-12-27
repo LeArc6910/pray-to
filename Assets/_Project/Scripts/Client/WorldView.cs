@@ -4941,6 +4941,10 @@ namespace Game.Client
                         _lights.Add(new LightSource(TileMap.Center(x, y), 3.5f, 0.4f * strength, WaypointLight, tints: true));
                 }
             }
+            // Those the side quests left.
+            foreach (var kept in _kept)
+                if (kept.Type == TileType.LampPost || kept.Type == TileType.Lantern || kept.Type == TileType.Brazier || kept.Type == TileType.Campfire)
+                    _lights.Add(new LightSource(TileMap.Center(kept.X, kept.Y), 4.5f, 0.45f * strength, warm, tints: true));
         }
 
         void UpdateDark(Vec2 self)

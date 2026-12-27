@@ -276,7 +276,7 @@ namespace Game.Client
                 File.ReadAllText(Path.Combine(npcFolder, NpcSheet.RequestsFile)));
             string storyFolder = FindFolder(Path.Combine("Assets", "_Project", "Data", "Story"));
             var story = StorySheet.Parse(File.ReadAllText(Path.Combine(storyFolder, StorySheet.PlacesFile)), File.ReadAllText(Path.Combine(storyFolder, StorySheet.CharactersFile)),
-                File.ReadAllText(Path.Combine(storyFolder, StorySheet.StoryFile)), loot);
+                File.ReadAllText(Path.Combine(storyFolder, StorySheet.StoryFile)), loot, questsCsv: File.ReadAllText(Path.Combine(storyFolder, QuestSheet.File)));
             if (!loot.Success || !monsters.Success || !tiles.Success || !npcs.Success || !story.Success)
             {
                 foreach (string error in loot.Errors.Concat(monsters.Errors).Concat(tiles.Errors).Concat(npcs.Errors).Concat(story.Errors)) Console.Error.WriteLine(error);

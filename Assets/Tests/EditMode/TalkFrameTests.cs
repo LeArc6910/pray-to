@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -18,7 +19,7 @@ namespace Game.Core.Tests
 
         static StoryData Read(string characters = null, string steps = null, string asks = null) =>
             StorySheet.Parse(Tale(StorySheet.PlacesFile), characters ?? Tale(StorySheet.CharactersFile), steps ?? Tale(StorySheet.StoryFile), Gear.Data, Bosses.Staged,
-                File.ReadAllText(RepoFile.Find("Assets/_Project/Data/Bosses/" + BossHintSheet.File)), File.ReadAllText(RepoFile.Find("Assets/_Project/Data/Bosses/" + BossHintSheet.RulesFile)), asks ?? Tale(StoryAskSheet.File));
+                File.ReadAllText(RepoFile.Find("Assets/_Project/Data/Bosses/" + BossHintSheet.File)), File.ReadAllText(RepoFile.Find("Assets/_Project/Data/Bosses/" + BossHintSheet.RulesFile)), asks ?? Tale(StoryAskSheet.File), questsCsv: Tale(QuestSheet.File));
 
         static readonly (string, int, bool)[] SidesDone = Tales.Shipped.Steps.Where(s => s.Chain.Length > 0).Select(s => s.Chain).Distinct()
             .Select(chain => (chain, Tales.Shipped.Steps.Count, false)).ToArray();
@@ -250,8 +251,11 @@ namespace Game.Core.Tests
 
         // Everyone who has come this far, whichever way they went: each step of each way through, with only the answers
         // given before it. The last of a way is one who has done everything.
-        static IEnumerable<(List<StoryStep> Behind, StoryStep At, StoryPast Past)> Roads(bool felled = false)
+        // With an answer (from 1), every quest that is open by then is done as well, that answer given wherever it asks.
+        static IEnumerable<(List<StoryStep> Behind, StoryStep At, StoryPast Past)> Roads(bool felled = false, int answer = 0)
         {
+            var sides = SidesDone.ToDictionary(c => c.Item1, c => c.Item2);
+            var quests = Tales.Shipped.Quests.ToDictionary(q => q.Id, q => Finished(q, answer));
             var records = felled ? Bosses.Shipped.Fights.ToDictionary(b => (RecordKind.Boss, b.Id), _ => 1) : null;
             foreach (var way in Ways().Where(w => w.Count == Asked.Length))
             {
@@ -262,10 +266,33 @@ namespace Game.Core.Tests
                     var behind = road.Take(i).ToList();
                     var given = way.Where(w => behind.Any(s => s.Index == w.Key)).ToDictionary(w => w.Key, w => w.Value);
                     int at = i < road.Count ? road[i].Index : Tales.Shipped.Steps.Count;
-                    yield return (behind, i < road.Count ? road[i] : null, new StoryPast(Tales.Shipped, at, true,
-                        SidesDone.ToDictionary(c => c.Item1, c => c.Item2), new HashSet<string>(), given, records));
+                    StoryPast With(IReadOnlyDictionary<string, QuestState> done)
+                    {
+                        var choices = new StoryAnswers(done);
+                        foreach (var (step, chosen) in given) choices[step] = chosen;
+                        return new StoryPast(Tales.Shipped, at, true, sides, new HashSet<string>(), choices, records);
+                    }
+                    var past = With(null);
+                    if (answer > 0)
+                    {
+                        var all = With(quests);
+                        past = With(Tales.Shipped.Quests.Where(q => q.Opens == null || q.Opens.Holds(all)).ToDictionary(q => q.Id, q => quests[q.Id]));
+                    }
+                    yield return (behind, i < road.Count ? road[i] : null, past);
                 }
             }
+        }
+
+        static QuestState Finished(QuestDefinition quest, int answer)
+        {
+            var state = new QuestState { Done = true };
+            for (var stage = quest.Stages[0]; stage != null;)
+            {
+                int given = Math.Min(answer, stage.Choices.Count);
+                state.Passed.Add((stage.Id, given));
+                stage = quest.Stage(given > 0 ? stage.Choices[given - 1].Next : stage.Next);
+            }
+            return state;
         }
 
         static string Bare(string text) => StoryMood.Split(text).Text;
@@ -305,7 +332,8 @@ namespace Game.Core.Tests
         [Test]
         public void EveryQuestionIsOpenToSomeone()
         {
-            var roads = Roads().Concat(Roads(true)).ToList();
+            // Some are asked only of one who has done a quest.
+            var roads = Roads().Concat(Roads(true)).Concat(Roads(answer: 1)).Concat(Roads(answer: 2)).ToList();
             foreach (var ask in Tales.Shipped.Asks.Where(a => a.Step.Chain.Length > 0))
             {
                 // One of a side story, to someone just then on that step of it.
@@ -377,7 +405,7 @@ namespace Game.Core.Tests
                 (42, new[] { "거신" }), (53, new[] { "포식자" }), (59, new[] { "붉은 별", "붉은 용" }), (61, new[] { "히드라" }), (63, new[] { "사도" }),
             };
             var kinds = TownsfolkSheet.Parse(Tale(TownsfolkSheet.File), null, Tales.Shipped, Bosses.Shipped);
-            foreach (var (behind, at, past) in Roads())
+            foreach (var (behind, at, past) in Roads().Concat(Roads(answer: 1)).Concat(Roads(answer: 2)))
             {
                 var texts = HeardAt(past, at, kinds).ToList();
                 foreach (var (told, words) in later)

@@ -45,7 +45,13 @@ namespace Game.Client
             public StandArt.Kind Kind;
             public DecorPick Decor;
             public Biome Biome;
+            // Left by a side quest (quests.csv leaves): on the picture alone, the tile under it is still the floor.
+            public bool Kept;
         }
+
+        // What the side quests this player has done left standing, and where; the light of each lamp among them at night.
+        readonly List<Stand> _kept = new List<Stand>();
+        internal int KeptThings => _kept.Count;
 
         readonly Dictionary<(int X, int Y), List<Stand>> _standChunks = new Dictionary<(int, int), List<Stand>>();
         readonly HashSet<(int X, int Y)> _standDirty = new HashSet<(int, int)>();
@@ -217,6 +223,9 @@ namespace Game.Client
                 renderer.sortingOrder = Decor.Flat(pick.Kind) ? FlatDecorOrder : FootOrder(fy, StandArt.DecorTie);
                 decor++;
             }
+            FindKept();
+            foreach (var stand in _kept)
+                if (_standUsed < cap && Vector3.Distance(new Vector3(stand.X, stand.Y, 0), _self.Position) < KeptSight) DrawStand(map, stand, deltaTime, cap, ref faded);
             for (int i = _standUsed; i < _standPool.Count; i++)
                 if (_standPool[i].enabled) _standPool[i].enabled = false;
             _fadeGone.Clear();
@@ -283,6 +292,19 @@ namespace Game.Client
             return da.CompareTo(db);
         }
 
+        const float KeptSight = 40;
+
+        void FindKept()
+        {
+            _kept.Clear();
+            foreach (var left in Quests.Left(_client.Story, _client.Quests))
+            {
+                if (_client.SpotOf(left) is not Vec2 at) continue;
+                int x = Mathf.FloorToInt(at.X), y = Mathf.FloorToInt(at.Y);
+                _kept.Add(new Stand { X = x, Y = y, Type = left.What, Kind = StandArt.Kind.Prop, Biome = _client.Biomes[x, y], Kept = true });
+            }
+        }
+
         SpriteRenderer NextStand()
         {
             if (_standUsed == _standPool.Count) _standPool.Add(Renderer(_root.transform, "Stand", null, Color.white));
@@ -297,7 +319,8 @@ namespace Game.Client
         {
             int cell = stand.Y * map.Width + stand.X;
             bool open = (stand.Kind == StandArt.Kind.Gate || stand.Kind == StandArt.Kind.Door) && _openDoors.Contains(cell);
-            int shape = StandArt.ShapeAt(map, stand.X, stand.Y, open, stand.Biome, TownLooks.InTown(_client.Places, stand.X, stand.Y));
+            int shape = stand.Kept ? PropArt.HasTownLook(stand.Type) ? (int)TownLooks.Of(stand.Biome) : 0
+                : StandArt.ShapeAt(map, stand.X, stand.Y, open, stand.Biome, TownLooks.InTown(_client.Places, stand.X, stand.Y));
             bool lit = PropArt.LitAtNight(stand.Type) && _windowsLit;
             var type = stand.Type;
             var kind = stand.Kind;

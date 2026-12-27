@@ -1198,6 +1198,8 @@ namespace Game.Core
                 if (quest.Taken && quest.Stage.InTime(Clock) && SpotOf(quest.Stage) is Vec2 at && Vec2.Distance(Position, at) <= Game.Core.Quests.LookReach) return (quest, at);
             return null;
         }
+        // Where what a quest left stands.
+        public Vec2? SpotOf(QuestKeepsake left) => SiteOf(left.Place) is PlaceSite site ? Game.Core.Quests.SpotOf(Map, site, left) : (Vec2?)null;
         // Where the stage's spot to look at is, or null for a stage without one.
         public Vec2? SpotOf(QuestStage stage) => stage.Goal == QuestGoal.Look && SiteOf(stage.Place) is PlaceSite site ? Game.Core.Quests.SpotOf(Map, site, stage) : (Vec2?)null;
 

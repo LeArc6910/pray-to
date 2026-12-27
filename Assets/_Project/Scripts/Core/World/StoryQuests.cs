@@ -99,6 +99,16 @@ namespace Game.Core
         public bool OpenTo(StoryPast past) => When == null || When.Holds(past);
     }
 
+    // A small thing that a quest leaves standing: only drawn, so it is in nobody's way and nobody can take it.
+    public sealed class QuestKeepsake
+    {
+        public TileType What { get; internal set; }
+        public PlaceDefinition Place { get; internal set; }
+        public (int X, int Y) Spot { get; internal set; }
+        public TileType? Beside { get; internal set; }
+        public int BesideNth { get; internal set; } = 1;
+    }
+
     // One row of the sheet: who to talk to, what they say, and what to do then.
     public sealed class QuestStage
     {
@@ -112,6 +122,12 @@ namespace Game.Core
         // The place to reach, or the one with the spot to look at, Spot being that many tiles right and up of its middle.
         public PlaceDefinition Place { get; internal set; }
         public (int X, int Y) Spot { get; internal set; }
+        // The kind of thing the spot is beside, for a look at the well of a town laid out anew in every world; the first
+        // or a later one, counted from the middle out. None when the sheet gives a tile instead.
+        public TileType? Beside { get; internal set; }
+        public int BesideNth { get; internal set; } = 1;
+        // What stands in a place from when this stage is done, seen by those who did it (leaves), or null.
+        public QuestKeepsake Leaves { get; internal set; }
         public string Boss { get; internal set; }
         public MaterialDefinition Material { get; internal set; }
         public ConsumableDefinition Consumable { get; internal set; }
@@ -238,17 +254,58 @@ namespace Game.Core
 
         // Where the stage's spot is: the tile the sheet names, or the nearest one there is room to stand on (a house or a
         // player's wall may be there). The same on host and client, whose maps are.
-        public static Vec2 SpotOf(TileMap map, PlaceSite site, QuestStage stage)
+        public static Vec2 SpotOf(TileMap map, PlaceSite site, QuestStage stage) => SpotOf(map, site, stage.Spot, stage.Beside, stage.BesideNth);
+        public static Vec2 SpotOf(TileMap map, PlaceSite site, QuestKeepsake left) => SpotOf(map, site, left.Spot, left.Beside, left.BesideNth, true);
+
+        static Vec2 SpotOf(TileMap map, PlaceSite site, (int X, int Y) spot, TileType? beside, int nth, bool bare = false)
         {
-            int x = site.X + stage.Spot.X, y = site.Y + stage.Spot.Y;
+            var (x, y) = beside is TileType what ? ThingOf(map, site, what, nth) : (site.X + spot.X, site.Y + spot.Y);
             for (int ring = 0; ring <= site.Radius; ring++)
                 for (int dy = -ring; dy <= ring; dy++)
                     for (int dx = -ring; dx <= ring; dx++)
                     {
                         if (Math.Max(Math.Abs(dx), Math.Abs(dy)) != ring) continue;
+                        // What is left stands where nothing else is drawn, a flowerbed or a doorway included.
+                        if (bare && map.InBounds(x + dx, y + dy) && (Structures.IsDecor(map[x + dx, y + dy]) || TileMap.IsDoor(map[x + dx, y + dy]))) continue;
                         if (map.InBounds(x + dx, y + dy) && !map.IsSolid(x + dx, y + dy) && map[x + dx, y + dy] != TileType.Water && map[x + dx, y + dy] != TileType.Lava) return TileMap.Center(x + dx, y + dy);
                     }
             return TileMap.Center(x, y);
+        }
+
+        // Asked every frame while a quest sends there, and the search is over the whole town.
+        static readonly System.Runtime.CompilerServices.ConditionalWeakTable<TileMap, Dictionary<(int, int, TileType, int), (int X, int Y)>> Found =
+            new System.Runtime.CompilerServices.ConditionalWeakTable<TileMap, Dictionary<(int, int, TileType, int), (int X, int Y)>>();
+
+        // Where the place's nth thing of the kind from the middle stands; the last there is when there are fewer, and the
+        // middle itself when there are none (a world made before the towns were laid out this way).
+        static (int X, int Y) ThingOf(TileMap map, PlaceSite site, TileType what, int nth)
+        {
+            var known = Found.GetOrCreateValue(map);
+            var key = (site.X, site.Y, what, nth);
+            lock (known)
+            {
+                if (known.TryGetValue(key, out var at) && (map[at.X, at.Y] == what || at == (site.X, site.Y))) return at;
+                var all = new List<(int Far, int X, int Y)>();
+                for (int dy = -site.Radius; dy <= site.Radius; dy++)
+                    for (int dx = -site.Radius; dx <= site.Radius; dx++)
+                        if (dx * dx + dy * dy <= site.Radius * site.Radius && map.InBounds(site.X + dx, site.Y + dy) && map[site.X + dx, site.Y + dy] == what)
+                            all.Add((dx * dx + dy * dy, site.X + dx, site.Y + dy));
+                all.Sort();
+                at = all.Count == 0 ? (site.X, site.Y) : (all[Math.Min(nth, all.Count) - 1].X, all[Math.Min(nth, all.Count) - 1].Y);
+                return known[key] = at;
+            }
+        }
+
+        // What the quests done so far have left standing.
+        public static IEnumerable<QuestKeepsake> Left(StoryData story, IReadOnlyDictionary<string, QuestState> states)
+        {
+            if (story == null || states == null || states.Count == 0) yield break;
+            foreach (var quest in story.Quests)
+            {
+                if (!states.TryGetValue(quest.Id, out var state)) continue;
+                foreach (var stage in quest.Stages)
+                    if (stage.Leaves != null && state.Passed.Exists(p => p.Stage == stage.Id)) yield return stage.Leaves;
+            }
         }
     }
 
@@ -389,25 +446,49 @@ namespace Game.Core
             if (stage.Thanks.Length > 0 && stage.Goal != QuestGoal.Have) throw new FormatException("thanks는 have 목표에만 적습니다.");
             StoryMood.Check(stage.Thanks);
             if (row["reward"].Length > 0 && loot != null) stage.Rewards = row["reward"].Split('|').Select(part => GuideSheet.Reward(part.Trim(), loot)).ToList();
+            stage.Leaves = Leaves(row["leaves"], story);
             stage.Hint = row["hint"];
             stage.Rumor = row["rumor"].Length > 0 ? row["rumor"] : stage.Hint;
             if (row["choices"].Length > 0 && stage.Goal != QuestGoal.None) throw new FormatException("choices는 goal이 빈 줄(말만 하는 줄)에만 적습니다.");
             return stage;
         }
 
-        // "" (talk), reach:<place>, boss:<id>, have:<id>:<n>, look:<place>[:<right>:<up>], elite:<n>[:<biome>],
+        // <place>[:<right>:<up>] or <place>:<kind of tile>[:<which, from the middle out>], from the part given.
+        static (PlaceDefinition Place, (int X, int Y) Spot, TileType? Beside, int Nth) Spot(string[] parts, int from, string column, StoryData story)
+        {
+            var place = story.Place(parts[from]) ?? throw new FormatException($"{column}의 장소 '{parts[from]}'가 {StorySheet.PlacesFile}에 없습니다.");
+            if (parts.Length == from + 1) return (place, (0, 0), null, 1);
+            if (char.IsLetter(parts[from + 1][0]))
+                return (place, (0, 0), SheetValues.ParseEnum<TileType>(parts[from + 1], $"{column}의 칸 종류"), parts.Length == from + 3 ? Number(parts[from + 2]) : 1);
+            if (parts.Length != from + 3) throw new FormatException($"{column}의 자리는 <오른쪽>:<위>나 <칸 종류>[:<몇째>]로 적습니다.");
+            var spot = (X: Offset(parts[from + 1], $"{column}의 오른쪽 칸"), Y: Offset(parts[from + 2], $"{column}의 위쪽 칸"));
+            int far = place.Radius - 1;
+            if (spot.X * spot.X + spot.Y * spot.Y > far * far) throw new FormatException($"{column}의 자리는 '{parts[from]}'의 한가운데에서 {far}칸 안이어야 합니다.");
+            return (place, spot, null, 1);
+        }
+
+        // leaves: <kind of tile>:<a spot as in look>. One tile big and standing by itself.
+        static QuestKeepsake Leaves(string text, StoryData story)
+        {
+            if (text.Length == 0) return null;
+            string[] parts = text.Split(':');
+            if (parts.Length < 2 || parts.Length > 4) throw new FormatException($"leaves '{text}'는 <칸 종류>:<장소>[:<자리>]로 적습니다.");
+            var what = SheetValues.ParseEnum<TileType>(parts[0], "leaves의 칸 종류");
+            if (!Structures.IsDecor(what) || Structures.Footprint(what) != (1, 1)) throw new FormatException($"leaves의 '{parts[0]}'는 한 칸짜리 꾸밈이 아닙니다.");
+            var (place, spot, beside, nth) = Spot(parts, 1, "leaves", story);
+            return new QuestKeepsake { What = what, Place = place, Spot = spot, Beside = beside, BesideNth = nth };
+        }
+
+        // "" (talk), reach:<place>, boss:<id>, have:<id>:<n>, look:<place>[:<right>:<up>] or look:<place>:<kind of tile>[:<which>], elite:<n>[:<biome>],
         // poi:<camp|shrine>[:<n>] or do:<a condition of goals.csv>.
         static void Goal(QuestStage stage, string text, StoryData story, LootData loot, BossData bosses)
         {
             string[] parts = text.Split(':');
             switch (parts[0])
             {
-                case "look" when parts.Length == 2 || parts.Length == 4:
+                case "look" when parts.Length >= 2 && parts.Length <= 4:
                     stage.Goal = QuestGoal.Look;
-                    stage.Place = story.Place(parts[1]) ?? throw new FormatException($"goal의 장소 '{parts[1]}'가 {StorySheet.PlacesFile}에 없습니다.");
-                    if (parts.Length == 4) stage.Spot = (Offset(parts[2], "look의 오른쪽 칸"), Offset(parts[3], "look의 위쪽 칸"));
-                    int far = stage.Place.Radius - 1;
-                    if (stage.Spot.X * stage.Spot.X + stage.Spot.Y * stage.Spot.Y > far * far) throw new FormatException($"look의 자리는 '{parts[1]}'의 한가운데에서 {far}칸 안이어야 합니다.");
+                    (stage.Place, stage.Spot, stage.Beside, stage.BesideNth) = Spot(parts, 1, "look", story);
                     return;
                 case "elite" when parts.Length == 2 || parts.Length == 3:
                     stage.Goal = QuestGoal.Elite;
@@ -437,7 +518,7 @@ namespace Game.Core
                     stage.Count = count;
                     return;
             }
-            throw new FormatException($"goal '{text}'는 비우거나 reach:<장소>, boss:<보스>, have:<id>:<개수>, look:<장소>[:<오른쪽>:<위>], elite:<무리 수>[:<생물군계>], poi:<camp|shrine>[:<개수>], do:<goals.csv의 조건>으로 적습니다.");
+            throw new FormatException($"goal '{text}'는 비우거나 reach:<장소>, boss:<보스>, have:<id>:<개수>, look:<장소>[:<오른쪽>:<위>] 또는 look:<장소>:<칸 종류>[:<몇째>], elite:<무리 수>[:<생물군계>], poi:<camp|shrine>[:<개수>], do:<goals.csv의 조건>으로 적습니다.");
         }
 
         static int Number(string text)

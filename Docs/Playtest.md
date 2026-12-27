@@ -2,14 +2,20 @@
 
 ## 장마다의 곁이야기 (`sidequests`, 2026-12-27)
 
-`Docs/Story.md` "quests.csv"의 바닥을 웹에서 본다. `node DevTools/WebPlaytest/sweep.js --only sidequests`. 실제 표가 비어 있어도 되게 시험용 표(`Client/Playtest.Quests.cs`, 셋)로 바꿔 끼우고 PC, 휴대폰 세로·가로, 작은 PC 창에서:
+`Docs/Story.md` "quests.csv"의 바닥을 웹에서 본다. `node DevTools/WebPlaytest/sweep.js --only sidequests`. 두 부분이다. 먼저 실제 1장을 PC와 휴대폰 세로에서(사진 `sidequests-ch1-*`):
+
+- "등불 밑의 눈금"을 촌장에게 받아 우물·동상·이정표를 차례로 [살펴보기] → 촌장에게 전하기 → 이정표 곁에 등불이 남는지(밤)
+- "주인 없는 창"에서 "아무도 못 봤어"를 고르면 그 답의 말로 이어지는지
+- 다른 이야기가 남기는 물건: 우물 곁의 솥과 의자, 왕도 동상 곁의 미나 그림
+
+이어서 바닥을 시험용 표(`Client/Playtest.Quests.cs`, 셋)로 바꿔 끼우고 PC, 휴대폰 세로·가로, 작은 PC 창에서:
 
 - 마렌 머리 위의 `!` → 말 끝에 곁이야기 둘 → 하나를 눌러 [알겠다]로 받기 → 목표 목록, [일지]의 쪽지, 큰 지도의 이름
 - 반짝이는 자리로 가서 [살펴보기] → 찾은 글 → 마렌에게 전하고 고르기(하나는 까닭과 함께 잠김) → 끝난 배너와 보상
 - 이다에게 슬라임 젤 셋 모아 주기, 정예 무리 세기(1/2)
 - [일지] 이야기 쪽의 장마다 끝낸 수(2/3)와 다시 읽기(고르지 않은 답은 나오지 않는다)
 
-Playtest 명령: `quests test|off`(타이틀에서만. 시험용 표로 바꾸거나 되돌린다), `quests`(지금 상태 JSON), `quest <id> none|done|<stage> [taken] [<센 수>]`, `goto questspot [on]`(살펴볼 자리 앞, `on`은 바로 위). 상태값은 `talkErrands`(말 끝의 목록), `questShown`(지금 보이는 단계), `quests`(예: `test_paper:ask*,test_bait:done`. `*`는 받은 것). 진짜 곁이야기를 만드는 세션은 `quests test` 없이 `quest <id> <stage>`로 원하는 곳부터 본다.
+Playtest 명령: `quests test|off`(타이틀에서만. 시험용 표로 바꾸거나 되돌린다), `quests`(지금 상태 JSON), `quest <id> none|done|<stage> [taken] [<센 수>] [answer <n>]`(지나간 고를 말은 모두 n째 답을 고른 것으로 치고 그 갈래만 따라간다), `goto questspot [on]`(살펴볼 자리 앞, `on`은 바로 위), `goto questkept`(이야기가 남긴 첫 물건 앞). 상태값은 `questsKept`(화면에 서 있는 남은 물건 수), `talkErrands`(말 끝의 목록), `questShown`(지금 보이는 단계), `quests`(예: `test_paper:ask*,test_bait:done`. `*`는 받은 것). 진짜 곁이야기를 만드는 세션은 `quests test` 없이 `quest <id> <stage>`로 원하는 곳부터 본다.
 
 ## 대화 창 (`talkbox`, 2026-12-27)
 

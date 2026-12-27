@@ -284,7 +284,7 @@ namespace Game.Core.Tests
             string Sheet(string file) => File.ReadAllText(RepoFile.Find("Assets/_Project/Data/Bosses/" + file));
             string Story(string file) => File.ReadAllText(RepoFile.Find("Assets/_Project/Data/Story/" + file));
             string h = Sheet(BossHintSheet.File), r = Sheet(BossHintSheet.RulesFile);
-            return StorySheet.Parse(Story(StorySheet.PlacesFile), Story(StorySheet.CharactersFile), Story(StorySheet.StoryFile), Gear.Data, Bosses.Staged, hints?.Invoke(h) ?? h, rules?.Invoke(r) ?? r).Errors.ToList();
+            return StorySheet.Parse(Story(StorySheet.PlacesFile), Story(StorySheet.CharactersFile), Story(StorySheet.StoryFile), Gear.Data, Bosses.Staged, hints?.Invoke(h) ?? h, rules?.Invoke(r) ?? r, questsCsv: Story(QuestSheet.File)).Errors.ToList();
         }
 
         [Test]
