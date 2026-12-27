@@ -9809,12 +9809,92 @@ async function secondQuests(browser) {
   }
 }
 
+// The third chapter's shipped quests: one from the asking to the end (a cage bolted from the inside),
+// and what each answer leaves standing at the temple, the harbour, the capital, the nest and the towns.
+async function thirdQuests(browser) {
+  for (const profileName of profile ? [profile] : ['pc', 'phone']) {
+    note(`\n## 곁이야기: 3장의 실제 이야기 (${profileName})\n`);
+    const game = await open(browser, run, Profiles[profileName], url);
+    await game.startSolo();
+    await game.wait(1200);
+    await game.send('still; guidance rumor; heal; clear; xp 2000000; equip void_sword void_helmet void_armor void_boots; bosses wake; skiptalk; journey 10 taken; clock 10');
+    await game.wait(800);
+    const { settle, meetWith, listen, shot } = questTalk(game, profileName);
+    const at = (s, id) => (s.quests || '').split(',').find(q => q.startsWith(id + ':')) || '';
+
+    // The cage: the bolt inside it, Eila who housed the captives, and back to Ur with one of two answers.
+    await meetWith('demon_elder', '우르');
+    await listen();
+    check(await game.press('곁이야기: 안에서 잠근 우리'), `${profileName}: 우르의 곁이야기를 누른다`);
+    await listen();
+    await shot('ch3-asking', '안에서 잠근 우리: 부탁의 마지막 줄');
+    await game.press('알겠다');
+    let s = await settle(t => at(t, 'inside_bolt') === 'inside_bolt:ask*');
+    check(at(s, 'inside_bolt') === 'inside_bolt:ask*', `${profileName}: 받는다 (${s.quests})`);
+    await game.send('clear; heal; goto questspot on');
+    await game.wait(1300);
+    await shot('ch3-spot', '둥지의 우리 곁의 반짝이는 자리');
+    check(await game.press(/^살펴보기/), `${profileName}: 우리 곁에서 [살펴보기]`);
+    await listen();
+    await shot('ch3-found', '우리에서 찾은 것');
+    (await game.press('닫기', undefined, { quiet: true })) || (await game.press('알겠다', undefined, { quiet: true }));
+    s = await settle(t => at(t, 'inside_bolt').startsWith('inside_bolt:temple'));
+    check(at(s, 'inside_bolt').startsWith('inside_bolt:temple'), `${profileName}: 다음은 신전의 에일라 (${s.quests})`);
+    await meetWith('temple_keeper', '에일라');
+    await listen();
+    await game.press('! 안에서 잠근 우리');
+    await listen();
+    await shot('ch3-temple', '에일라가 포로 열둘을 말한다');
+    await game.press('알겠다');
+    s = await settle(t => at(t, 'inside_bolt').startsWith('inside_bolt:tell'));
+    check(at(s, 'inside_bolt').startsWith('inside_bolt:tell'), `${profileName}: 다음은 우르에게 전하기 (${s.quests})`);
+    await meetWith('demon_elder', '우르');
+    await listen();
+    await game.press('! 안에서 잠근 우리');
+    await listen();
+    await shot('ch3-choices', '안에서 잠근 우리: 고르기');
+    check(await game.press(/포로들이 아이들을 숨겼대/), `${profileName}: 포로들의 일을 말하기로 고른다`);
+    s = await settle(t => t.questShown === 'saved');
+    check(s.questShown === 'saved', `${profileName}: 그 답에 이어 말한다 (${s.questShown})`);
+    await listen();
+    await shot('ch3-saved', '포로들의 일을 말한 뒤의 말');
+    await game.press('알겠다');
+    s = await settle(t => at(t, 'inside_bolt') === 'inside_bolt:done' && t.questsKept === 1);
+    check(at(s, 'inside_bolt') === 'inside_bolt:done' && s.questsKept === 1, `${profileName}: 끝나고 토템이 남는다 (${s.quests}, 남은 물건 ${s.questsKept})`);
+    await game.send('clear; goto questkept');
+    await game.wait(1500);
+    await shot('ch3-totem', '우리 곁에 남은 토템');
+
+    // What an answer leaves, one quest at a time: a different thing, or nothing at all.
+    await game.send('quest inside_bolt none');
+    for (const [quest, answer, kept, name, words] of [
+      ['unsent_reply', 1, 0, '', ''], ['unsent_reply', 2, 1, 'letters', '제단 곁의 편지 상자'],
+      ['fish_whistle', 2, 0, '', ''], ['fish_whistle', 1, 1, 'barrel', '배 곁의 생선 통'],
+      ['no_horns', 2, 0, '', ''], ['no_horns', 1, 1, 'dummy', '병영 곁의 뿔 없는 허수아비'],
+      ['pebble_price', 2, 0, '', ''], ['pebble_price', 1, 1, 'bed', '조약돌을 두른 꽃밭'],
+      ['late_gloves', 1, 0, '', ''], ['late_gloves', 2, 1, 'tree', '오두막 곁의 버섯 나무']]) {
+      await game.send(`skiptalk; clear; quest ${quest} done answer ${answer}`);
+      s = await settle(t => at(t, quest) === `${quest}:done` && t.questsKept === kept);
+      check(at(s, quest) === `${quest}:done` && s.questsKept === kept, `${profileName}: ${quest} 답 ${answer}: 남은 물건 ${s.questsKept}`);
+      if (kept) {
+        await game.send('clear; goto questkept');
+        await game.wait(1500);
+        await shot(`ch3-${name}`, words);
+      }
+      await game.send(`quest ${quest} none`);
+      await settle(t => t.questsKept === 0);
+    }
+    await game.context.close();
+  }
+}
+
 // The side quests (quests.csv, Docs/Story.md 곁이야기): taken in the talk, followed in the goal list, the journal and on the
 // map, a spot looked at, an answer given, a thing brought, and read again once done. On the tests' own sheet
 // (Client/Playtest.Quests.cs), read in the place of the shipped one on the title.
 async function sidequests(browser) {
   await firstQuests(browser);
   await secondQuests(browser);
+  await thirdQuests(browser);
   for (const profileName of profile ? [profile] : ['pc', 'phone', 'phone-wide', 'pc-small']) {
     note(`\n## 곁이야기: 받기, 살펴보기, 고르기, 가져가기, 다시 읽기 (${profileName})\n`);
     const game = await open(browser, run, Profiles[profileName], url);
