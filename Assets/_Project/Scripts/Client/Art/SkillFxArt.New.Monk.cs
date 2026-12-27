@@ -19,6 +19,7 @@ namespace Game.Client
 
         static partial void MonkArt(ref PixelImage image, Rgba[] r, int size, int frame)
         {
+            if (MonkFigureArt(ref image, size, frame)) return;
             int kind = frame & ~63, spent = frame & 3, variant = frame >> 2 & 3;
             image = kind == MonkGod ? Guardian(r, size, frame & 3, (frame & 4) != 0, frame >> 3 & 3)
                 : kind == MonkFist ? GreatFist(r, size, spent, variant)

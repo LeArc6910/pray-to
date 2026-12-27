@@ -1,0 +1,9 @@
+{
+  "from": ["monk_fist", 1403],
+  "size": 144,
+  "room": [70, 75, 1070, 975],
+  "colours": 20,
+  "parts": [
+    {"name": "fist", "pivot": [570, 478]}
+  ]
+}

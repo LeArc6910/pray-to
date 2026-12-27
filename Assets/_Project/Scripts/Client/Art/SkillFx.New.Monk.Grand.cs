@@ -101,8 +101,9 @@ namespace Game.Client
         static void MonkDeflectGrand(float t, List<FxStamp> o, float face, float dx, float dy)
         {
             float turn = face - 70 + 140 * Out(U(t, 0, 0.22f)), a = 1 - U(t, 0.4f, 0.62f);
-            Aura(o, FxRamp.Wind, 144, dx * 14, Body + dy * 14, 0.9f * a * U(t, 0, 0.05f), true);
+            Aura(o, FxRamp.Wind, 160, dx * 14, Body + dy * 14, 0.9f * a * U(t, 0, 0.05f), true);
             MonkThrow(o, FxRamp.Wind, t, 0.02f, 0.4f, 104, 10, 20, face);
+            MonkGive(o, FxRamp.Gold, t, 0.03f, 0.42f, 76, dx * 14, Body + dy * 14, 1, 0.4f);
             MonkThrow(o, FxRamp.Gold, t, 0.2f, 0.42f, 128, 14, 38, face);
             MonkGreat(o, FxRamp.Gold, SkillFxArt.MonkPalm, 64, (int)(4 * U(t, 0.36f, 0.62f)), Cos(turn) * 30, Body + Sin(turn) * 24, 1);
         }
