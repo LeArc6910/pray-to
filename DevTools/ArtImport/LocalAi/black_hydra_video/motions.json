@@ -16,6 +16,11 @@
  "look": "Pixel art game sprite animation of one gigantic black hydra, a heavy four-legged lizard body with dark black-green scales and mint green stripes, exactly three thick necks rising side by side at the front with three horned heads, yellow eyes, sharp white teeth, pale mint plates down the throats, a row of spikes down the back and one long tail curling up at its end.",
  "view": "Seen from the side, facing right the whole time.",
  "keep": "It moves slowly and heavily like a creature of enormous mass. Exactly three necks and three heads the whole time, every neck stays joined to the body, it keeps its size, its colours and its markings. Crisp hard-edged pixels, limited palette.",
+ "kin": [
+  {"as": [247, 232, 6], "of": [[120, 120, 16], [136, 136, 20], [152, 152, 16], [168, 168, 20], [184, 184, 28], [200, 200, 40]]},
+  {"as": [247, 232, 6], "near": 2, "of": [[168, 152, 88], [184, 168, 80], [200, 184, 96], [216, 192, 112], [232, 200, 120], [232, 208, 150], [240, 220, 170], [232, 216, 88]]},
+  {"as": [247, 232, 6], "near": 2, "else": [133, 35, 40], "of": [[184, 104, 56], [208, 120, 64], [232, 136, 72], [232, 160, 88], [200, 136, 72]]}
+ ],
  "marks": {
   "노란 눈": [
    [
@@ -81,6 +86,13 @@
   {"id": "fall", "title": "쓰러짐: 녹아내리기 전까지", "hope": "될 것 같다", "clip": "fall", "angle": "side", "way": "free", "frames": 65, "from": 12, "to": 68, "phase": 2, "strike": 54},
   {"id": "enter", "title": "등장: 웅크렸다가 세 머리가 솟기(거꾸로 만든다)", "hope": "될 것 같다", "clip": "enter", "angle": "front", "way": "reverse", "frames": 49, "from": 44, "to": 80, "phase": 1, "view": "Seen from the front, facing the viewer the whole time."},
   {"id": "idle", "title": "머리마다 따로 흔들리는 숨쉬기(되풀이)", "hope": "어려울 것 같다", "clip": "idle", "angle": "side", "way": "round", "frames": 49, "from": 0, "to": 41, "phase": 1, "until": 90},
-  {"id": "walk", "title": "걷기(되풀이)", "hope": "어려울 것 같다", "clip": "walk", "angle": "side", "way": "round", "frames": 33, "from": 0, "to": 23, "phase": 1, "until": 81}
+  {"id": "walk", "title": "걷기(되풀이)", "hope": "어려울 것 같다", "clip": "walk", "angle": "side", "way": "round", "frames": 33, "from": 0, "to": 23, "phase": 1, "until": 81},
+  {"id": "hurt", "title": "맞음: 가운데 머리가 젖혀졌다 돌아오기(네 번)", "hope": "될 것 같다", "why": "게임은 맞은 머리마다 다르게 흔들리지만 네 번 모두 같은 움직임이다", "clip": "hurt", "angle": "side", "way": "back", "frames": 17, "from": 9, "to": 56, "phase": 1, "strike": 11, "until": 69, "rest": true, "beats": [{"from": 9, "to": 20, "strike": 11}, {"from": 20, "to": 31, "strike": 22}, {"from": 31, "to": 42, "strike": 33}, {"from": 42, "to": 56, "strike": 44}]},
+  {"id": "hydra_jets", "title": "엇갈린 물줄기: 모아 뿜고, 벌려 뿜고, 다시 모아 뿜기", "hope": "될 것 같다", "clip": "hydra_jets", "angle": "side", "way": "long", "parts": [33, 33, 25], "from": 10, "to": 87, "phase": 1, "strike": 29, "beats": [{"of": 0, "from": 10, "to": 38, "strike": 29}, {"of": 1, "from": 38, "to": 66}, {"of": 2, "from": 66, "to": 87, "strike": 71}]},
+  {"id": "hydra_sweep", "title": "목 휩쓸기: 한 목을 뒤로 젖혔다가 낮게 휩쓸기(두 번)", "hope": "어려울 것 같다", "why": "목이 옆으로 크게 돌아 화면 앞을 지나므로 길이가 줄거나 다른 목과 붙기 쉽다", "clip": "hydra_sweep", "angle": "side", "way": "back", "frames": 33, "from": 12, "to": 78, "phase": 1, "strike": 28, "until": 84, "rest": true, "room": 65, "beats": [{"from": 12, "to": 44, "strike": 28}, {"from": 44, "to": 78, "strike": 60}]},
+  {"id": "hydra_dive", "title": "세 구멍: 가라앉고, 다시 솟아 포효하기", "hope": "어려울 것 같다", "why": "96장 가운데 50장쯤은 물속이라 몸이 없다. 물에 잠기고 솟는 것은 도구가 발끝 물금에서 잘라 만든다", "clip": "hydra_dive", "angle": "side", "way": "long", "parts": [17, 41], "from": 8, "to": 96, "phase": 2, "ground": false, "room": 65, "under": [14, 22, 69, 72], "strike": 72, "beats": [{"of": 0, "from": 8, "to": 22}, {"of": 1, "from": 69, "to": 96}]},
+  {"id": "hydra_rope", "title": "꼬인 목: 세 목을 꼬아 치켜들고 내려치기(두 번), 풀며 양옆 물기", "hope": "어려울 것 같다", "why": "세 목을 꼬면 머리 수가 흐트러지기 쉽다", "clip": "hydra_rope", "angle": "side", "way": "long", "parts": [25, 25, 41], "from": 10, "to": 95, "phase": 2, "strike": 24, "room": 65, "beats": [{"of": 0, "from": 10, "to": 34, "strike": 24}, {"of": 1, "from": 34, "to": 60, "strike": 48}, {"of": 2, "from": 60, "to": 95, "strike": 74}]},
+  {"id": "hydra_quarrel", "title": "먹이 다툼: 세 머리가 번갈아 물다가 함께 뿜기", "hope": "어려울 것 같다", "why": "60장 동안 머리마다 다른 때에 물어야 해서 셋이 한꺼번에 움직이기 쉽다", "clip": "hydra_quarrel", "angle": "side", "way": "long", "parts": [33, 33, 33], "from": 12, "to": 101, "phase": 3, "strike": 80, "beats": [{"of": 0, "from": 12, "to": 42}, {"of": 1, "from": 42, "to": 72}, {"of": 2, "from": 72, "to": 101, "strike": 80}]},
+  {"id": "black_pillar", "title": "필살기 검은 물기둥: 가라앉고, 끝에 솟아 포효하기", "hope": "어려울 것 같다", "why": "199장 가운데 155장쯤은 물속이라 몸이 없다. 물기둥은 게임 이펙트다", "clip": "black_pillar", "angle": "side", "way": "long", "parts": [17, 33], "from": 8, "to": 199, "phase": 2, "ground": false, "room": 65, "under": [14, 22, 178, 181], "strike": 181, "beats": [{"of": 0, "from": 8, "to": 22}, {"of": 1, "from": 178, "to": 199}]}
  ]
 }

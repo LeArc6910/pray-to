@@ -129,8 +129,8 @@ namespace Game.Client
         internal string WakingSigns => _view?.WakingSigns ?? "";
         // Those with the gold "!" over their heads (WorldView.MarkedPeople).
         internal string MarkedPeople => _view == null ? "" : string.Join(",", _view.MarkedPeople);
-        // The line over the boss asleep nearby, as last drawn (DrawTriggerCount), for the playtests.
-        internal string WakeLineShown { get; private set; } = "";
+        // How many numbers stand over things of a fight, as last drawn (DrawFloodNumbers), for the playtests.
+        internal int FloodNumbersShown { get; private set; }
         internal (Vec2 At, Vec2 Middle)? FogWallNear(Vec2 from) => _view?.FogWallNear(from);
         internal int GimmickLooksShown => _view?.GimmickLooksShown ?? 0;
         internal int ShadesShown => _view?.ShadesShown ?? 0;
@@ -269,6 +269,8 @@ namespace Game.Client
         internal float Coasted { get; set; }
         internal int GuardedNumbersShown => _view?.GuardedNumbersShown ?? 0;
         internal string RenderTrace => _view?.RenderTrace;
+        internal string BossMotionShown => _view?.BossMotionShown ?? "";
+        internal int BossFallsShown => _view?.BossFallsShown ?? 0;
 
         internal int CornersNear => _view == null || _client?.Map == null ? -1
             : _view.CornersNear(TileMap.Cell(_client.Position.X), TileMap.Cell(_client.Position.Y), 10);
@@ -352,6 +354,13 @@ namespace Game.Client
             errors.AddRange(days.Errors);
             errors.AddRange(_story.Errors);
             if (errors.Count > 0) _status = "데이터 시트 오류:\n" + string.Join("\n", errors);
+        }
+
+        // The story's sheets read again, for a playtest's own side quests (Playtest.Quests.cs); only on the title.
+        internal IReadOnlyList<string> ReadStoryAgain()
+        {
+            _story = GameSheets.Load().LoadStory(_loot, _bosses);
+            return _story.Errors;
         }
 
         void Update()
@@ -984,6 +993,8 @@ namespace Game.Client
             // The door or cracked wall ahead: lock, unlock or mend it (U6).
             Door,
             Person,
+            // A spot a side quest sends to look at (StoryScreen.Quests.cs).
+            Spot,
             Merchant,
             Waypoint,
             Poi,
@@ -1020,6 +1031,7 @@ namespace Game.Client
             // Not while a talk is on (G again would start it over).
             if (_storyScreen != null && _storyScreen.Open) return Meeting.None;
             if (!_client.Held && _client.Places.Count > 0 && _client.CharacterNear() != null) return Meeting.Person;
+            if (!_client.Held && _storyScreen != null && _client.SpotNear() != null) return Meeting.Spot;
             if (_client.NpcNear() != null) return Meeting.Merchant;
             if (!_client.Held && _storyScreen != null && _storyScreen.CanOpenWaypoints) return Meeting.Waypoint;
             if (!_client.Held && _client.PoiNear() != null) return Meeting.Poi;
@@ -1043,6 +1055,7 @@ namespace Game.Client
                 case Meeting.Machine: return ToggleMachine();
                 case Meeting.Door: return DoDoorWork();
                 case Meeting.Person: return _storyScreen.TalkNear();
+                case Meeting.Spot: return _storyScreen.LookNear();
                 case Meeting.Merchant: return _storyScreen.TalkMerchantNear();
                 case Meeting.Waypoint:
                     Sounds.Play(Sound.Click);
@@ -1211,55 +1224,20 @@ namespace Game.Client
             if (Ui.WorldButton(Ui.FromScreen(screen), text, 40 + 12 * text.Length)) KindleLamp();
         }
 
-        // Over a boss asleep among the things that wake it: how far along ("알 부수기 2/3"; a gimmick's step and which of
-        // its steps, "발판 밟기 1/3 (걸음 1/2)"), and over each thing of an ordered step its place, for one with the clue.
-        void DrawTriggerCount()
+        // Over each of the plague marshal's glowing caps the flood it opens in, which the fight asks to be read. Nothing else
+        // of a boss is numbered or counted over the world: how one is woken is asked of people (boss_hints.csv) and seen on
+        // the things themselves, lit or broken, and the other things' orders are the rules' own (World.PropMark).
+        void DrawFloodNumbers()
         {
-            WakeLineShown = "";
-            foreach (var boss in _client.Others())
-            {
-                if (boss.Kind != EntityKind.Boss || boss.BossState != BossState.Dormant) continue;
-                var arena = boss.Boss?.Arena;
-                if (arena == null || arena.Wake != BossWake.Trigger && arena.Wake != BossWake.Gimmick) continue;
-                if (Vec2.Distance(boss.Position, _client.Position) > 24) continue;
-                string text;
-                if (arena.Wake == BossWake.Gimmick)
-                {
-                    if (_client.GimmickOf(boss.Id) is not GimmickState gimmick || _client.GimmickStepOf(boss) is not GimmickStep step) continue;
-                    // One still finding out how it is woken is told only what can be seen (boss_hints.csv see).
-                    var hints = Settings.Rumors ? _client.HintsOf(boss.Boss.Id) : null;
-                    var clue = hints == null ? null : _client.ClueOf(hints.Boss);
-                    if (hints != null && !(clue != null && clue.Open) && !hints.ShowsOrder(clue)) text = hints.SeenWith(gimmick.Step, gimmick.Done, World.StepTotal(step));
-                    else
-                    {
-                        text = $"{StepName(arena, step, boss.Boss.Id)} {gimmick.Done}/{World.StepTotal(step)}";
-                        if (step.Ordered) text += " · 순서대로";
-                    }
-                    if (arena.Steps.Count > 1) text += $" (걸음 {gimmick.Step + 1}/{arena.Steps.Count})";
-                }
-                else
-                {
-                    int total = Math.Max(1, arena.Trigger > 0 ? arena.Trigger : 3);
-                    var kind = arena.Kind == ArenaKind.Mine ? PropKind.Vein : arena.Kind == ArenaKind.Warcamp ? PropKind.Banner : PropKind.Egg;
-                    int left = _client.Props().Count(p => p.Kind == kind && Vec2.Distance(p.Position, boss.Position) <= 20);
-                    text = $"{BreakName(arena)} 부수기 {total - left}/{total}";
-                }
-                Vector3 screen = _camera.WorldToScreenPoint(new Vector3(boss.Position.X, boss.Position.Y + 2.4f, 0));
-                if (screen.z < 0) continue;
-                var point = Ui.FromScreen(screen);
-                float width = Mathf.Min(Ui.Width - 16, 30 + 12 * text.Length);
-                SmallBox(new Rect(point.x - width / 2, point.y - 12, width, 24), text);
-                WakeLineShown = text;
-            }
-            // The order of an ordered step's things, over each (the host sends it only to those with the clue).
+            FloodNumbersShown = 0;
             foreach (var prop in _client.Props())
             {
-                // A heap's number is only which of them it is (World.PlagueMarshal.cs), and a shade's whose it is; a cap's is the flood it opens in.
-                if (prop.Order == 0 || prop.Kind == PropKind.Rats || prop.Kind == PropKind.Shade || Vec2.Distance(prop.Position, _client.Position) > 24) continue;
-                Vector3 screen = _camera.WorldToScreenPoint(new Vector3(prop.Position.X, prop.Position.Y + (prop.Kind == PropKind.Cap ? 3 : 0.9f), 0));
+                if (prop.Kind != PropKind.Cap || prop.Order == 0 || Vec2.Distance(prop.Position, _client.Position) > 24) continue;
+                Vector3 screen = _camera.WorldToScreenPoint(new Vector3(prop.Position.X, prop.Position.Y + 3, 0));
                 if (screen.z < 0) continue;
                 var point = Ui.FromScreen(screen);
                 SmallBox(new Rect(point.x - 12, point.y - 12, 24, 24), prop.Order.ToString());
+                FloodNumbersShown++;
             }
         }
 
@@ -1312,30 +1290,6 @@ namespace Game.Client
             _smallBox ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, wordWrap = false, clipping = TextClipping.Overflow, padding = new RectOffset(), margin = new RectOffset() };
             GUI.Label(rect, text, Ui.Text(_smallBox, 12));
         }
-
-        static string BreakName(ArenaDefinition arena) =>
-            arena.Kind == ArenaKind.Mine ? "공허석 광맥" : arena.Kind == ArenaKind.Warcamp ? "군기" : arena.Kind == ArenaKind.Web ? "고치" : arena.Kind == ArenaKind.Clearing ? "허수아비" : "알";
-
-        // Its things by the names the people of the story give them (boss_hints.csv).
-        string StepName(ArenaDefinition arena, GimmickStep step, string boss) => step.Kind switch
-        {
-            GimmickKind.Plates => "발판 밟기",
-            GimmickKind.Light => boss switch
-            {
-                "crown_wraith" => "촛대 켜기",
-                "shrine_samurai" or "fallen_apostle" => "석등 켜기",
-                "void_lord" or "void_devourer" => "공허 등불 켜기",
-                _ => "등불 켜기",
-            },
-            GimmickKind.Chains => "사슬 끊기",
-            GimmickKind.Memories => "기억 만지기",
-            GimmickKind.Strike => boss == "crystal_queen" ? "수정 첨탑 울리기" : "종 울리기",
-            GimmickKind.Bait => $"미끼 놓기 · {ItemName(step.Item)}",
-            GimmickKind.Duel => "부하 이기기",
-            GimmickKind.Wedge => "검은 쐐기 캐기 (곡괭이)",
-            GimmickKind.Dawn => "새벽(4~7시) 기다리기",
-            _ => BreakName(arena) + " 부수기",
-        };
 
         // ---- Dungeons (World.Dungeon.cs, 묶음 5a) ----
 
@@ -1411,9 +1365,9 @@ namespace Game.Client
             }
             if (_client.DungeonHere != null && !_client.IsDead)
             {
-                var info = Ui.InfoArea(0);
-                var rect = new Rect(Ui.MinimapArea.xMax - 120, Mathf.Max(info.y, Ui.InfoBottom) + 4, 120, 30);
+                var rect = Ui.UnderColumn(120);
                 Controls.Block(rect);
+                _cornerBottom = rect.yMax;
                 GUI.enabled = !going;
                 if (Ui.Button(rect, _client.DungeonChargeKind == World.DungeonLeavingMenu ? "나가는 중…" : "던전 나가기")) LeaveDungeonFromMenu();
                 GUI.enabled = true;
@@ -1481,6 +1435,12 @@ namespace Game.Client
         internal string TalkLine => _storyScreen?.LineShown ?? "";
         internal string AsksShown => _storyScreen?.AsksShown ?? "";
         internal bool PressSkip() => _storyScreen != null && _storyScreen.PressSkip();
+        // Their side quests in the talk's list, the one being spoken of, and pressing one or looking at a spot (the same).
+        internal string ErrandsShown => _storyScreen?.ErrandsShown ?? "";
+        internal string QuestShown => _storyScreen?.QuestShown ?? "";
+        internal bool LookNear() => _storyScreen != null && _storyScreen.LookNear();
+        internal bool PressMoreErrands() => _storyScreen != null && _storyScreen.PressMoreErrands();
+        internal bool PressErrand(int index) => _storyScreen != null && _storyScreen.PressErrand(index);
         internal bool PressAsk(int index) => _storyScreen != null && _storyScreen.PressAsk(index);
         internal bool SkipShown => _storyScreen != null && _storyScreen.SkipShown;
         internal bool Rereading => _inventory != null && _inventory.Rereading;
@@ -2327,6 +2287,19 @@ namespace Game.Client
             // all while a window is open (4-5 가로 화면: the window takes the height), though its lines are still read.
             bool side = _screens.Current != GameScreen.None;
             var window = side ? ScreenStack.AreaOf(_screens.Current) : default;
+            // The talk's box and the waypoint list are drawn last but lie over the HUD: a press on them is hidden from what
+            // is drawn under them till their turn, as under the fallen card. On a phone held sideways the goal list reaches
+            // under the box, and its hint line took the tap on the box's first button (2026-12-27).
+            var e = Event.current;
+            var held = EventType.Ignore;
+            var cover = !side && _storyScreen != null && _storyScreen.Open ? StoryScreen.PanelShown : default;
+            if (cover.width > 0 && (e.isMouse || e.type == EventType.ScrollWheel) && cover.Contains(e.mousePosition))
+            {
+                held = e.type;
+                e.type = EventType.Ignore;
+            }
+            var covered = Ui.ProbeCover;
+            if (cover.width > 0 && !dead) Ui.ProbeCover = cover;
             _view?.DrawGui();
             // One's own ultimate's cut-in, over the world and under the HUD.
             UltimateCutscene.Draw();
@@ -2372,7 +2345,10 @@ namespace Game.Client
             {
                 _storyScreen.KeyHint = MeetHint(Meeting.Person);
                 _storyScreen.MerchantKeyHint = MeetHint(Meeting.Merchant);
+                _storyScreen.SpotKeyHint = MeetHint(Meeting.Spot);
             }
+            _cornerBottom = 0;
+            _cornerBeside = false;
             if (_client.Status == ClientStatus.Playing && !side && !_screens.HubOpen && !(_storyScreen?.ListOpen ?? false) && !dead)
             {
                 DrawMachineSwitch();
@@ -2381,7 +2357,7 @@ namespace Game.Client
                 DrawDungeonButtons();
                 DrawAltarButton();
                 DrawLampButton();
-                DrawTriggerCount();
+                DrawFloodNumbers();
                 DrawBedButton();
                 DrawRiftButton();
                 if (!(_storyScreen?.TalkOpen ?? false)) DrawStationButtons();
@@ -2401,6 +2377,8 @@ namespace Game.Client
             // A window closing shrinks away under the one opening.
             UiMotion.DrawGhosts();
             if (side) _inventory?.Draw();
+            if (held != EventType.Ignore) e.type = held;
+            Ui.ProbeCover = covered;
             // The story's talk and the waypoint list, over the rest (Docs/Story.md).
             if (_client.Status == ClientStatus.Playing && !side) _storyScreen?.DrawPanels();
             // Not where a window lies over it (an encounter window on a small screen reaches the column).
@@ -2456,6 +2434,11 @@ namespace Game.Client
         static (Rect Left, Rect Right) Columns() => (
             Rect.MinMaxRect(Ui.HudArea.x, Ui.HudArea.y, Ui.HudArea.xMax, Mathf.Max(Ui.HudArea.yMax, Ui.LeftColumnBottom)),
             Rect.MinMaxRect(Ui.MinimapArea.x, Ui.MinimapArea.y, Ui.MinimapArea.xMax, Mathf.Max(Ui.RightColumnBottom, Ui.InfoBottom)));
+
+        // How far down the buttons under the minimap column reach this pass (a dungeon's [던전 나가기], a rift's column), 0
+        // with none, and whether a rift's stand beside the column (Ui.BesideCell): the test ground's badge keeps clear.
+        float _cornerBottom;
+        bool _cornerBeside;
 
         // Where a banner may go: a quarter down the screen, across what a side window leaves, beside the HUD's column and
         // the minimap's (and the hub's panel) where it would meet them, or under them where too little is left beside.
@@ -3245,7 +3228,7 @@ namespace Game.Client
             // The story first (Docs/Story.md): where it leads and which way, then the side stories taken.
             int storyAt = entries.Count;
             // What the journal or the map was asked to follow (Docs/UiRework.md U5 추적, ScreenStack.Tracked): a spot on the
-            // map first, which way and how far; a side story right after the main story's; a person's story or request
+            // map first, which way and how far; a side story or quest right after the main story's; a person's story or request
             // before the other people's. It is marked with a flag beside its title.
             string tracked = _screens.Tracked ?? "";
             int trackedAt = -1;
@@ -3257,7 +3240,7 @@ namespace Game.Client
             }
             if (_storyScreen != null)
             {
-                entries.AddRange(_storyScreen.TrackerEntries(tracked.StartsWith("side:") ? tracked.Substring(5) : null, out int side));
+                entries.AddRange(_storyScreen.TrackerEntries(tracked, out int side));
                 if (side >= 0) trackedAt = storyAt + side;
             }
             var goal = Settings.Guide ? _guideProgress?.Current : null;
@@ -3468,7 +3451,7 @@ namespace Game.Client
         static bool IsChapter(string title) => title.Length > 1 && char.IsDigit(title[0]) && title.Contains("장");
 
         static string[] EntryIcon(string title) =>
-            IsChapter(title) ? UiIcons.Book
+            IsChapter(title) || title.StartsWith("곁이야기") ? UiIcons.Book
             : title.StartsWith("이야기") ? MapIcons.Place
             : title.StartsWith("부탁") ? MapIcons.Chest
             : MapIcons.Lead;
@@ -3547,7 +3530,8 @@ namespace Game.Client
         internal static Rect FoldedTrackerArea(float lineHeight)
         {
             var area = Ui.HudArea;
-            return new Rect(area.x, area.yMax + 6, area.width, Mathf.Ceil(Controls.UsingTouch ? Mathf.Max(Ui.TouchButtonHeight, lineHeight) : lineHeight));
+            // Four points under: with six, its tap area reached the time and place line across from it on a phone held upright.
+            return new Rect(area.x, area.yMax + 4, area.width, Mathf.Ceil(Controls.UsingTouch ? Mathf.Max(Ui.TouchButtonHeight, lineHeight) : lineHeight));
         }
 
         GUIStyle _trackerTitle;

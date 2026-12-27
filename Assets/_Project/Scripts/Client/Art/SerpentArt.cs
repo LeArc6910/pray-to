@@ -39,6 +39,10 @@ namespace Game.Client
         Fin,
         // Spent on nobody (UltimateRule): the head come down flat ahead of the coils, breathing there.
         Broken,
+        // Head first into the water, a blow felt, and its fall (SerpentArt.Motion.cs).
+        Plunge,
+        Flinch,
+        Fall,
     }
 
     // The tide serpent of the underground lake (2026-11-28): one picture of the local image models (Z-Image-Turbo with a
@@ -176,15 +180,18 @@ namespace Game.Client
 
         struct Pose
         {
-            public float HeadAhead, HeadUp, Flare, Throat, Swell, Squash, Writhe, Sink, Shake, Glow, Spray, Tail, Swing;
+            public float HeadAhead, HeadUp, Flare, Throat, Swell, Squash, Writhe, Deep, Shake, Glow, Spray, Tail, Swing;
+            // How far the sway has run from the head to the tail (radians); a swelling so many pixels wide, so far down the
+            // body (0 the head, 1 the lowest coil); the coils pushed ahead of where it stands; its fin up out of the water.
+            public float Wave, Bulge, Ripple, Shove, Fin;
         }
 
         static Pose P(float headAhead = 0, float headUp = 0, float flare = 0, float throat = 0, float swell = 0, float squash = 0,
-            float writhe = 0, float sink = 0, float shake = 0, float glow = 0.25f, float spray = 0, float tail = 0, float swing = 0) =>
+            float writhe = 0, float deep = 0, float shake = 0, float glow = 0.25f, float spray = 0, float tail = 0, float swing = 0) =>
             new Pose
             {
                 HeadAhead = headAhead, HeadUp = headUp, Flare = flare, Throat = throat, Swell = swell, Squash = squash,
-                Writhe = writhe, Sink = sink, Shake = shake, Glow = glow, Spray = spray, Tail = tail, Swing = swing,
+                Writhe = writhe, Deep = deep, Shake = shake, Glow = glow, Spray = spray, Tail = tail, Swing = swing,
             };
 
         static readonly Pose Rest = P();
@@ -192,9 +199,11 @@ namespace Game.Client
         static Pose Lerp(Pose a, Pose b, float u)
         {
             float L(float x, float y) => x + (y - x) * u;
-            return P(L(a.HeadAhead, b.HeadAhead), L(a.HeadUp, b.HeadUp), L(a.Flare, b.Flare), L(a.Throat, b.Throat), L(a.Swell, b.Swell),
-                L(a.Squash, b.Squash), L(a.Writhe, b.Writhe), L(a.Sink, b.Sink), L(a.Shake, b.Shake), L(a.Glow, b.Glow), L(a.Spray, b.Spray),
+            var p = P(L(a.HeadAhead, b.HeadAhead), L(a.HeadUp, b.HeadUp), L(a.Flare, b.Flare), L(a.Throat, b.Throat), L(a.Swell, b.Swell),
+                L(a.Squash, b.Squash), L(a.Writhe, b.Writhe), L(a.Deep, b.Deep), L(a.Shake, b.Shake), L(a.Glow, b.Glow), L(a.Spray, b.Spray),
                 L(a.Tail, b.Tail), L(a.Swing, b.Swing));
+            (p.Wave, p.Bulge, p.Ripple, p.Shove, p.Fin) = (L(a.Wave, b.Wave), L(a.Bulge, b.Bulge), L(a.Ripple, b.Ripple), L(a.Shove, b.Shove), L(a.Fin, b.Fin));
+            return p;
         }
 
         // Key poses at times 0..1, eased in and out between each pair.
@@ -226,11 +235,11 @@ namespace Game.Client
         static float StageSeconds(Stage stage) => stage switch
         {
             Stage.Swing => 0.03f,
-            Stage.Strike => 0.1f,
+            Stage.Strike => 0.05f,
             Stage.Rebound => 0.08f,
             Stage.Held => 0.12f,
-            Stage.Pull => 0.08f,
-            Stage.Recover => 0.06f,
+            Stage.Pull => 0.07f,
+            Stage.Recover => 0.065f,
             _ => 0.085f,
         };
 
@@ -240,14 +249,35 @@ namespace Game.Client
             var frames = new List<Pose>();
             var kinds = new List<Stage>();
             var last = from;
+            bool rests = stages[stages.Length - 1].Stage == Stage.Recover;
             foreach (var (stage, count, to) in stages)
             {
                 for (int i = 1; i <= count; i++)
                 {
                     float u = i / (float)count;
                     float eased = stage == Stage.Swing ? u * u : u * u * (3 - 2 * u);
-                    frames.Add(Lerp(last, to, eased));
+                    var pose = Lerp(last, to, eased);
+                    // Back to rest the head comes first and the coils are drawn in after it.
+                    if (stage == Stage.Pull || stage == Stage.Recover) pose = Led(last, to, Smooth(u * 1.15f), Smooth(u * 1.1f - 0.1f));
+                    // Lying where it struck it still heaves.
+                    if (stage == Stage.Held)
+                    {
+                        pose.HeadUp += 0.9f * (float)System.Math.Sin(u * System.Math.PI);
+                        pose.Squash += 0.02f * (float)System.Math.Sin(u * System.Math.PI);
+                        pose.Writhe += pose.Writhe < 0 ? -1 : 1;
+                    }
+                    (pose.Wave, pose.Bulge, pose.Ripple) = (0.55f * frames.Count, stage >= Stage.Rebound && stage <= Stage.Recover ? 1.6f * (1 - u * (stage == Stage.Recover ? 1 : 0)) : 0, (0.12f * frames.Count) % 1.1f);
+                    frames.Add(pose);
                     kinds.Add(stage);
+                }
+                // Past where it struck before it stops.
+                if (stage == Stage.Strike && rests)
+                {
+                    var over = Lerp(frames[System.Math.Max(0, frames.Count - 2)], frames[frames.Count - 1], 1.18f);
+                    (over.Swell, over.Throat, over.Spray, over.Deep, over.Glow) = (to.Swell, to.Throat, to.Spray, to.Deep, to.Glow);
+                    over.Swing = System.Math.Min(1.06f, over.Swing);
+                    frames.Add(over);
+                    kinds.Add(Stage.Strike);
                 }
                 last = to;
             }
@@ -265,9 +295,9 @@ namespace Game.Client
         // Swollen all over, the head pulled in, the frills half up.
         static readonly Pose Puffed = P(-2, 2, 1.5f, 2.5f, 0.09f, -0.06f, glow: 0.7f);
         // The head dipped to the floor ahead, the coils going down into the water.
-        static readonly Pose Dived = P(6, -11, 0, squash: -0.06f, sink: 6, glow: 0.6f);
+        static readonly Pose Dived = P(6, -11, 0, squash: -0.06f, deep: 6, glow: 0.6f);
         // The coils wound round and sinking, the head up and shaking.
-        static readonly Pose Wound = P(0, 4, 2, swell: 0.03f, squash: -0.08f, writhe: 2, sink: 5, shake: 0.5f, glow: 0.8f);
+        static readonly Pose Wound = P(0, 4, 2, swell: 0.03f, squash: -0.08f, writhe: 2, deep: 5, shake: 0.5f, glow: 0.8f);
         // Towering up as tall as the neck reaches, the frills spread.
         static readonly Pose Loomed = P(-3, 15, 3, squash: 0.1f, glow: 1);
         // The frills flared wide, the head raised a little between them to come down.
@@ -297,16 +327,15 @@ namespace Game.Client
             (Stage.Rebound, 1, P(9, -5, 1, squash: -0.03f, writhe: -2.5f, glow: 0.5f, tail: 0.48f, swing: 0.95f)),
             (Stage.Held, 3, P(9, -5, 1, squash: -0.03f, writhe: -2, glow: 0.4f, tail: 0.46f, swing: 1)),
             (Stage.Pull, 2, P(4, -2, 0, writhe: -1, tail: 0.25f, swing: 1)),
-            (Stage.Recover, 6, Rest));
+            (Stage.Recover, 9, Rest));
 
         // The head thrust out and down: a jet of water out of its jaws, the throat emptying.
         static readonly (Pose[] Frames, Stage[] Stages) SpitBlow = Expand(Drawn,
             (Stage.Swing, 2, P(3, 4, 2, 2, glow: 1)),
-            (Stage.Strike, 1, P(8, 1, 3, 0, squash: -0.03f, glow: 1, spray: 1)),
             (Stage.Strike, 1, P(9, 0, 3, -0.5f, squash: -0.04f, glow: 1, spray: 1)),
             (Stage.Rebound, 3, P(7, 1, 2, 0, glow: 0.7f, spray: 0.5f)),
             (Stage.Held, 2, P(6, 1, 1, glow: 0.5f)),
-            (Stage.Recover, 8, Rest));
+            (Stage.Recover, 11, Rest));
 
         // The head thrown up as it bursts: the swelling let go all at once.
         static readonly (Pose[] Frames, Stage[] Stages) BurstBlow = Expand(Puffed,
@@ -314,24 +343,24 @@ namespace Game.Client
             (Stage.Strike, 1, P(-2, 11, 4, -0.5f, -0.02f, 0.1f, glow: 1, spray: 1)),
             (Stage.Rebound, 3, P(-1, 7, 3, 0, 0, 0.04f, glow: 0.7f, spray: 0.5f)),
             (Stage.Held, 2, P(0, 4, 1, glow: 0.5f)),
-            (Stage.Recover, 8, Rest));
+            (Stage.Recover, 11, Rest));
 
         // A lunge low along the floor out of the water, the coils pushing it on.
         static readonly (Pose[] Frames, Stage[] Stages) SurgeBlow = Expand(Dived,
-            (Stage.Swing, 3, P(11, -9, 1, squash: -0.02f, writhe: 2, sink: 4, glow: 0.7f)),
-            (Stage.Strike, 1, P(13, -8, 2, squash: -0.06f, writhe: 2.5f, sink: 3, glow: 0.8f, spray: 1)),
-            (Stage.Rebound, 2, P(12, -7, 1, squash: -0.04f, writhe: 1.5f, sink: 2, glow: 0.6f)),
-            (Stage.Held, 3, P(12, -7, 1, squash: -0.04f, writhe: 1, sink: 2, glow: 0.5f)),
-            (Stage.Pull, 2, P(6, -3, 0, sink: 1)),
-            (Stage.Recover, 8, Rest));
+            (Stage.Swing, 3, P(11, -9, 1, squash: -0.02f, writhe: 2, deep: 4, glow: 0.7f)),
+            (Stage.Strike, 1, P(13, -8, 2, squash: -0.06f, writhe: 2.5f, deep: 3, glow: 0.8f, spray: 1)),
+            (Stage.Rebound, 2, P(12, -7, 1, squash: -0.04f, writhe: 1.5f, deep: 2, glow: 0.6f)),
+            (Stage.Held, 3, P(12, -7, 1, squash: -0.04f, writhe: 1, deep: 2, glow: 0.5f)),
+            (Stage.Pull, 2, P(6, -3, 0, deep: 1)),
+            (Stage.Recover, 11, Rest));
 
         // The coils churning round: the water dragged round with them.
         static readonly (Pose[] Frames, Stage[] Stages) WhirlBlow = Expand(Wound,
-            (Stage.Swing, 2, P(1, 5, 2, swell: 0.02f, squash: -0.04f, writhe: -3, sink: 4, glow: 1)),
-            (Stage.Strike, 1, P(2, 3, 3, swell: 0.04f, squash: -0.08f, writhe: 4, sink: 4, glow: 1, spray: 1)),
-            (Stage.Rebound, 3, P(1, 3, 2, squash: -0.05f, writhe: -3, sink: 3, glow: 0.8f, spray: 0.6f)),
-            (Stage.Held, 4, P(0, 3, 1, squash: -0.04f, writhe: 2, sink: 2, glow: 0.6f, spray: 0.3f)),
-            (Stage.Recover, 8, Rest));
+            (Stage.Swing, 2, P(1, 5, 2, swell: 0.02f, squash: -0.04f, writhe: -3, deep: 4, glow: 1)),
+            (Stage.Strike, 1, P(2, 3, 3, swell: 0.04f, squash: -0.08f, writhe: 4, deep: 4, glow: 1, spray: 1)),
+            (Stage.Rebound, 3, P(1, 3, 2, squash: -0.05f, writhe: -3, deep: 3, glow: 0.8f, spray: 0.6f)),
+            (Stage.Held, 4, P(0, 3, 1, squash: -0.04f, writhe: 2, deep: 2, glow: 0.6f, spray: 0.3f)),
+            (Stage.Recover, 11, Rest));
 
         // Down from its height: the head crashing onto the floor ahead, held there.
         static readonly (Pose[] Frames, Stage[] Stages) CrashBlow = Expand(Loomed,
@@ -340,7 +369,7 @@ namespace Game.Client
             (Stage.Rebound, 1, P(9, -9, 1, squash: -0.07f, glow: 0.8f)),
             (Stage.Held, 3, P(9, -9, 1, squash: -0.06f, glow: 0.6f)),
             (Stage.Pull, 2, P(4, -3, 0, squash: -0.02f)),
-            (Stage.Recover, 8, Rest));
+            (Stage.Recover, 11, Rest));
 
         // The flared head driven straight down: the water thrown out four ways.
         static readonly (Pose[] Frames, Stage[] Stages) SlamBlow = Expand(Flared,
@@ -349,7 +378,7 @@ namespace Game.Client
             (Stage.Rebound, 1, P(5, -7, 2, squash: -0.07f, glow: 0.8f)),
             (Stage.Held, 3, P(5, -7, 1, squash: -0.06f, glow: 0.6f)),
             (Stage.Pull, 2, P(2, -2, 0, squash: -0.02f)),
-            (Stage.Recover, 6, Rest));
+            (Stage.Recover, 9, Rest));
 
         // The spout thrown at the roof: the head jerked up, water pouring out of its jaws, falling back as rain.
         static readonly (Pose[] Frames, Stage[] Stages) SpoutBlow = Expand(Risen,
@@ -357,7 +386,7 @@ namespace Game.Client
             (Stage.Strike, 1, P(-2, 23, 5, -0.5f, squash: 0.16f, glow: 1, spray: 1.4f)),
             (Stage.Rebound, 3, P(-1, 18, 4, 0, squash: 0.1f, glow: 1, spray: 1)),
             (Stage.Held, 4, P(-1, 15, 3, 0, squash: 0.08f, glow: 0.8f, spray: 0.6f)),
-            (Stage.Recover, 10, Rest));
+            (Stage.Recover, 13, Rest));
 
         static (Pose[] Frames, Stage[] Stages)? BlowOf(SerpentPose pose) => pose switch
         {
@@ -376,16 +405,16 @@ namespace Game.Client
         // ---- The entrance: under the water with only ripples, bubbles rising; the head breaks the surface and looks
         // about, the whole body rises out with the frills flared, a roar, and down to rest. ----
 
-        static readonly Pose Under = P(0, 0, 0, glow: 0, sink: 62);
-        static readonly Pose Peek = P(2, 2, 1, glow: 0.4f, sink: 44);
+        static readonly Pose Under = P(0, 0, 0, glow: 0, deep: 46);
+        static readonly Pose Peek = P(2, 2, 1, glow: 0.4f, deep: 25);
         static readonly (Pose[] Frames, Stage[] Stages) Entrance = Expand(Under,
-            (Stage.Slow, 8, P(0, 0, 0, glow: 0, sink: 60, spray: 0.3f)),
-            (Stage.Slow, 6, P(0, 0, 0, glow: 0.2f, sink: 52, shake: 0.6f, spray: 0.4f)),
+            (Stage.Slow, 8, P(0, 0, 0, glow: 0, deep: 45, spray: 0.3f)),
+            (Stage.Slow, 6, P(0, 0, 0, glow: 0.2f, deep: 38, shake: 0.6f, spray: 0.4f)),
             (Stage.Slow, 6, Peek),
-            (Stage.Slow, 4, P(4, 2, 1, glow: 0.6f, sink: 44)),
-            (Stage.Slow, 4, P(-2, 3, 1, glow: 0.6f, sink: 42)),
-            (Stage.Swing, 5, P(-1, 10, 3, squash: 0.08f, sink: 12, glow: 0.9f)),
-            (Stage.Strike, 1, P(-2, 14, 5, squash: 0.12f, sink: 0, glow: 1, spray: 1.2f)),
+            (Stage.Slow, 4, P(4, 2, 1, glow: 0.6f, deep: 25)),
+            (Stage.Slow, 4, P(-2, 3, 1, glow: 0.6f, deep: 23)),
+            (Stage.Swing, 5, P(-1, 10, 3, squash: 0.08f, deep: 7, glow: 0.9f)),
+            (Stage.Strike, 1, P(-2, 14, 5, squash: 0.12f, deep: 0, glow: 1, spray: 1.2f)),
             (Stage.Rebound, 3, P(-2, 11, 5, squash: 0.08f, glow: 1, spray: 0.6f)),
             (Stage.Slow, 8, P(-3, 10, 5, 1, squash: 0.06f, shake: 1, glow: 1)),
             (Stage.Slow, 8, Rest));
@@ -419,8 +448,12 @@ namespace Game.Client
 
         public static int FramesOf(SerpentPose pose) => pose switch
         {
-            SerpentPose.Idle => 8,
-            SerpentPose.Walk => 8,
+            SerpentPose.Idle => 16,
+            SerpentPose.Walk => 16,
+            SerpentPose.Fin => 12,
+            SerpentPose.Plunge => 10,
+            SerpentPose.Flinch => 1,
+            SerpentPose.Fall => 23,
             SerpentPose.Coil => 18,
             SerpentPose.Draw => 12,
             SerpentPose.Puff => 12,
@@ -466,48 +499,46 @@ namespace Game.Client
         public const int BrokenFall = 6, BrokenBreath = 8;
         static readonly Pose Down = P(11, -14, 0, squash: -0.12f, glow: 0.05f);
 
-        static Pose PoseOf(SerpentPose pose, int frame)
+        static Pose PoseOf(SerpentLook look)
         {
+            var (pose, frame) = (look.Pose, look.Frame);
             int count = FramesOf(pose);
+            if (frame >= count && StrikeFrame(pose) >= 0 && pose != SerpentPose.Enter) return Hold(pose, (frame - count) % HoldFrames);
             int f = ((frame % count) + count) % count;
-            float t = count > 1 ? f / (float)(count - 1) : 0;
-            float cycle = f / (float)count * 2 * (float)System.Math.PI;
-            float s = (float)System.Math.Sin(cycle), c = (float)System.Math.Cos(cycle);
             switch (pose)
             {
-                case SerpentPose.Idle:
-                    // Swaying on its neck, the coils breathing, the frills stirring.
-                    return P(0.8f * s, 0.6f * c, 0.6f + 0.6f * s, swell: 0.02f * (1 + c) / 2, writhe: 0.5f * s);
-                case SerpentPose.Walk:
-                    // Slithering: the coils rippling, the head carried ahead and bobbing.
-                    return P(2 + 0.6f * c, 0.8f * s, 0.5f, squash: -0.02f, writhe: 2.2f * s);
+                case SerpentPose.Idle: return Resting(f);
+                case SerpentPose.Walk: return Crawling(f);
+                case SerpentPose.Fin: return Swims(f);
+                case SerpentPose.Plunge: return Plunging(f, look.After != SerpentPose.Enter);
+                case SerpentPose.Flinch: return Felt;
+                case SerpentPose.Fall: return Falling(f);
                 case SerpentPose.Coil:
-                    // The tail is up by two thirds of the warning and held there, quivering.
-                    return Keys(t, (0, Rest), (0.35f, P(-4, -4, 1, swell: 0.03f, squash: -0.07f, writhe: 2, glow: 0.4f, tail: 0.5f)), (0.7f, Coiled), (1, Coiled));
                 case SerpentPose.Draw:
-                    return Keys(t, (0, Rest), (0.45f, P(-3, 4, 1, 1.5f, squash: 0.02f, glow: 0.6f)), (1, Drawn));
                 case SerpentPose.Puff:
-                    return Keys(t, (0, Rest), (0.4f, P(-1, 1, 1, 1, 0.04f, -0.03f, glow: 0.5f)), (1, Puffed));
                 case SerpentPose.Dive:
-                    return Keys(t, (0, Rest), (0.45f, P(3, -5, 0, squash: -0.03f, sink: 2, glow: 0.4f)), (1, Dived));
                 case SerpentPose.Wind:
-                {
-                    // Round and round: the coils writhing as they wind, going down.
-                    var wind = Lerp(Wound, P(0, 4, 2, swell: 0.03f, squash: -0.08f, writhe: 2.5f * s, sink: 5, shake: 0.5f, glow: 0.8f), 1);
-                    return Keys(t, (0, Rest), (0.3f, Lerp(Rest, wind, 0.6f)), (1, wind));
-                }
                 case SerpentPose.Loom:
-                    return Keys(t, (0, Rest), (0.4f, P(-2, 7, 2, squash: 0.05f, glow: 0.7f)), (1, Loomed));
                 case SerpentPose.Flare:
-                    return Keys(t, (0, Rest), (0.45f, P(0, 0, 3, squash: -0.03f, glow: 0.7f)), (1, Flared));
                 case SerpentPose.Rise:
-                    return Keys(t, (0, Rest), (0.4f, P(-1, 9, 2, 1, squash: 0.07f, glow: 0.8f)), (1, Risen));
+                    return WindUpPose(pose, f, look.After);
                 case SerpentPose.Broken:
                     if (f < BrokenFall) return Keys(f / (float)BrokenFall, (0, P(-2, 6, 2, squash: 0.04f)), (0.45f, P(4, 3, 1, writhe: 2)), (1, Down));
-                    return Lerp(Down, P(11, -13, 0, squash: -0.05f, swell: 0.03f, glow: 0.05f), 0.5f - 0.5f * (float)System.Math.Cos((f - BrokenFall) / (float)BrokenBreath * 2 * System.Math.PI));
+                {
+                    // It pants there, each breath swelling down through it.
+                    float u = (f - BrokenFall) / (float)BrokenBreath;
+                    var lies = Lerp(Down, P(11, -13, 0, squash: -0.05f, swell: 0.03f, glow: 0.05f), 0.5f - 0.5f * (float)System.Math.Cos(u * 2 * System.Math.PI));
+                    (lies.Writhe, lies.Wave, lies.Bulge, lies.Ripple) = (0.8f, u * Turn, 1.8f * (float)System.Math.Sin(u * System.Math.PI), u);
+                    return lies;
+                }
                 case SerpentPose.Roar:
-                    if (f < RoarRise) return Keys(f / (float)RoarRise, (0, Rest), (0.5f, P(-1, 5, 3, squash: 0.03f, glow: 0.7f)), (1, RoarTop));
-                    return P(-3, 10 + s, 5 + c, 1, squash: 0.06f, shake: 1, glow: 1);
+                    if (f < RoarRise) return Keys(f / (float)RoarRise, (0, Rest), (0.25f, P(1, -3, 0, squash: -0.05f, writhe: 1, glow: 0.5f)), (0.6f, P(-1, 6, 3, squash: 0.03f, writhe: 1.5f, glow: 0.8f)), (1, RoarTop));
+                    {
+                    float turn = (f - RoarRise) / 4f * Turn;
+                    var roars = P(-3, 10 + (float)System.Math.Sin(turn), 5 + (float)System.Math.Cos(turn), 1, squash: 0.06f, writhe: 1.5f, shake: 1, glow: 1);
+                    (roars.Wave, roars.Bulge, roars.Ripple) = (turn, 2, 0.9f - (f - RoarRise) / 4f);
+                    return roars;
+                }
                 default:
                 {
                     var blow = BlowOf(pose);
@@ -532,7 +563,7 @@ namespace Game.Client
         static readonly Rgba Storm = new Rgba(200, 120, 255);
 
         // One frame. Faces right; WorldView flips it for the left.
-        public static PixelImage Draw(BossView view, SerpentPose pose, int frame, int phase) => Render(view, pose, frame, phase, out _);
+        public static PixelImage Draw(BossView view, SerpentPose pose, int frame, int phase) => Draw(view, new SerpentLook(pose, frame), phase);
 
         // Where the head and the body are in a frame (picture pixels): for the preview's check that nothing jumps from
         // one frame to the next.
@@ -544,7 +575,7 @@ namespace Game.Client
 
         public static Joints JointsOf(BossView view, SerpentPose pose, int frame)
         {
-            Render(view, pose, frame, 1, out var joints);
+            Render(view, PoseOf(new SerpentLook(pose, frame)), frame, 1, out var joints);
             return joints;
         }
 
@@ -554,11 +585,10 @@ namespace Game.Client
             return u * u * (3 - 2 * u);
         }
 
-        static PixelImage Render(BossView view, SerpentPose pose, int frame, int phase, out Joints joints)
+        static PixelImage Render(BossView view, Pose p, int frame, int phase, out Joints joints)
         {
-            if (pose == SerpentPose.Fin) return Swimming(view, frame, phase, out joints);
+            if (p.Fin > 0.98f) return Swimming(view, p.Wave, 1, frame, phase, out joints);
             var data = ViewOf(view);
-            var p = PoseOf(pose, frame);
             var image = data.Image;
             var canvas = new PixelImage(Width, Height);
             joints = new Joints { Top = int.MaxValue, Left = int.MaxValue, Bottom = -1, Right = -1 };
@@ -573,19 +603,31 @@ namespace Game.Client
             float duck = p.HeadUp < 0 && data.AheadY < 0 ? 0.35f : 1;
             float hx = p.HeadAhead * ax, hy = p.HeadAhead * ay - p.HeadUp * duck;
             float cx = data.MiddleX, cy = (data.Base + Ground) / 2f;
-            // Writhing: the coils' rows swaying side to side, the sway running along them with the frame.
-            float Sway(int y) => p.Writhe * (float)System.Math.Sin(y * 0.45f + frame * 0.9f);
+            // Writhing: the coils' rows swaying side to side, the sway running down them from the head.
+            float Sway(int y) => p.Writhe * (float)System.Math.Sin(y * 0.45f - p.Wave);
+            // How much wider the body is at a row, in pixels: the swelling on its way down it.
+            float Swollen(float y)
+            {
+                float down = (y - data.Joint) / (Ground - data.Joint) - p.Ripple;
+                return p.Bulge * (float)System.Math.Exp(-down * down * 40);
+            }
+            float pushX = p.Shove * ax, pushY = p.Shove * ay;
+            int deep = R(p.Deep);
             // Put a pixel of the picture on the canvas, the rows scaled toward the floor by the squash.
             void Put(float x, float y, Rgba c)
             {
-                int px = R(x) + Margin + shake, py = R(ground - (ground - (y + Headroom)) * stretch);
-                if (canvas.Inside(px, py)) canvas[px, py] = c;
+                int px = R(x) + Margin + shake, py = R(ground - (ground - (y + Headroom)) * stretch) + deep;
+                // Stretched, it reaches down to where the row below it lands, so no row is left empty between them.
+                int down = stretch > 1 ? R(ground - (ground - (y + 1 + Headroom)) * stretch) + deep : py + 1;
+                do
+                    if (canvas.Inside(px, py)) canvas[px, py] = c;
+                while (++py < down);
             }
             void Column(float x, float y0, float y1, Rgba c)
             {
                 // A pixel of the neck reaching down to where the row below it landed, so no gap opens as it stretches.
                 Put(x, y0, c);
-                for (float y = y0 + 1; y <= y1 + 0.01f; y += 1) Put(x, y, c);
+                for (float y = y0 + 1; y < y1 + 0.99f; y += 1) Put(x, y, c);
             }
 
             // The tail: out of the water behind the coils, reared up and hooked over toward where it will come down
@@ -594,8 +636,8 @@ namespace Game.Client
             {
                 if (p.Tail < 0.04f) return;
                 float endOn = 1 - System.Math.Abs(ax);
-                float rootX = cx - ax * data.HalfWidth * (0.72f - 1.0f * p.Swing) + endOn * data.HalfWidth * (0.62f - 0.3f * p.Swing);
-                float rootY = Ground - 6 - endOn * (data.AheadY > 0 ? 6 : 0) * (1 - p.Swing) + (2 + ay * 3) * p.Swing;
+                float rootX = cx + pushX - ax * data.HalfWidth * (0.72f - 1.0f * p.Swing) + endOn * data.HalfWidth * (0.62f - 0.3f * p.Swing);
+                float rootY = Ground + pushY - 6 - endOn * (data.AheadY > 0 ? 6 : 0) * (1 - p.Swing) + (2 + ay * 3) * p.Swing;
                 double up = System.Math.Atan2(-1, -ax * (0.22f + 0.9f * endOn * (1 - endOn)) + endOn * 0.28f);
                 double low = System.Math.Atan2(-0.04f + ay * 0.12f, ax - endOn);
                 if (low < up) low += 2 * System.Math.PI;
@@ -648,23 +690,24 @@ namespace Game.Client
                 for (int x = 0; x < 64; x++)
                 {
                     if (data.Parts[x, y] != Part.Coils) continue;
-                    float px = cx + (x - cx) * (1 + p.Swell), py = cy + (y - cy) * (1 + p.Swell * 0.6f);
+                    float swell = p.Swell + Swollen(y) / data.HalfWidth;
+                    float px = cx + pushX + (x - cx) * (1 + swell), py = cy + pushY + (y - cy) * (1 + p.Swell * 0.6f);
                     Put(px + Sway(y), py, image[x, y]);
-                    if (p.Swell > 0.04f) Put(px + Sway(y) + (x > cx ? 1 : -1), py, image[x, y]);
+                    if (swell > 0.04f) Put(px + Sway(y) + (x > cx ? 1 : -1), py, image[x, y]);
                 }
             for (int y = 63; y >= 0; y--)
             {
                 float b = Bend(y), below = Bend(y + 1);
                 // The throat swells about the middle of the neck.
-                float throat = p.Throat * (float)System.Math.Sin(System.Math.PI * System.Math.Max(0, System.Math.Min(1, b * 1.3f)));
+                float throat = p.Throat * (float)System.Math.Sin(System.Math.PI * System.Math.Max(0, System.Math.Min(1, b * 1.3f))) + Swollen(y);
                 for (int x = 0; x < 64; x++)
                 {
                     if (data.Parts[x, y] != Part.Neck) continue;
                     float side = x - data.NeckMiddle[y];
                     float push = side == 0 ? 0 : System.Math.Sign(side) * throat * System.Math.Min(1, System.Math.Abs(side) / 3);
                     float sway = Sway(y) * (1 - b);
-                    float dx = hx * b + push + sway, dy = hy * b;
-                    float dyBelow = hy * below;
+                    float dx = hx * b + push + sway + pushX * (1 - b), dy = hy * b + pushY * (1 - b);
+                    float dyBelow = hy * below + pushY * (1 - below);
                     Column(x + dx, y + dy, y + 1 + dyBelow - 1, image[x, y]);
                     if (System.Math.Abs(push) >= 1) Put(x + dx - System.Math.Sign(side), y + dy, image[x, y]);
                 }
@@ -677,27 +720,31 @@ namespace Game.Client
                 {
                     var part = data.Parts[x, y];
                     if (part != Part.Head && part != Part.Eye) continue;
-                    // The fin frills flare out sideways and up from the middle of the head.
-                    float dx = x - data.HeadX, dy = y - data.HeadY;
-                    float far = (float)System.Math.Sqrt(dx * dx + dy * dy);
-                    float out1 = far > 4 ? p.Flare * System.Math.Min(1, (far - 4) / 6) : 0;
-                    float fx = far > 0.1f ? dx / far : 0, fy = far > 0.1f ? dy / far : 0;
                     var c = image[x, y];
                     if (part == Part.Eye)
                     {
                         eyes.Add((x + hx, y + hy));
                         c = eye;
                     }
-                    else if (phase >= 3 && far > 8 && c.R + c.G + c.B > 120) c = c.Mix(Storm, 0.35f);
-                    Put(x + hx + fx * out1, y + hy + fy * out1 * 0.6f, c);
-                    if (out1 > 2) Put(x + hx + fx * out1 * 0.5f, y + hy + fy * out1 * 0.3f, c);
+                    else if (phase >= 3 && Far(x, y) > 8 && c.R + c.G + c.B > 120) c = c.Mix(Storm, 0.35f);
+                    // The fin frills flare out sideways and up from the middle of the head, each pixel of them by its
+                    // quarters, so that spread they stay whole and do not scatter into dots.
+                    if (p.Flare < 0.5f || Far(x, y) <= 4) Put(x + hx, y + hy, c);
+                    else
+                        for (int q = 0; q < 4; q++)
+                        {
+                            float qx = x + (q % 2 - 0.5f) * 0.5f, qy = y + (q / 2 - 0.5f) * 0.5f, far = Far(qx, qy);
+                            float spread = p.Flare * System.Math.Max(0, System.Math.Min(1, (far - 4) / 6)) / far;
+                            Put(qx + hx + (qx - data.HeadX) * spread, qy + hy + (qy - data.HeadY) * spread * 0.6f, c);
+                        }
                 }
+            float Far(float x, float y) => (float)System.Math.Sqrt((x - data.HeadX) * (x - data.HeadX) + (y - data.HeadY) * (y - data.HeadY));
             // A burning eye lights the scales next to it.
             if (glow > 0.75f || phase >= 3)
                 foreach (var (ex, ey) in eyes)
                     foreach (var (ox, oy) in new[] { (1, 0), (-1, 0), (0, -1) })
                     {
-                        int px = R(ex + ox) + Margin + shake, py = R(ground - (ground - (ey + oy + Headroom)) * stretch);
+                        int px = R(ex + ox) + Margin + shake, py = R(ground - (ground - (ey + oy + Headroom)) * stretch) + deep;
                         if (canvas.Inside(px, py) && canvas[px, py].A > 0 && data.Parts[System.Math.Max(0, System.Math.Min(63, R(ex - hx) + ox)), System.Math.Max(0, System.Math.Min(63, R(ey - hy) + oy))] != Part.Eye)
                             canvas[px, py] = canvas[px, py].Mix(eye, 0.45f);
                     }
@@ -711,27 +758,28 @@ namespace Game.Client
                 for (int x = 0; x < 64; x++)
                 {
                     if (data.Parts[x, y] == Part.None) continue;
-                    int px = x + Margin + shake, py = R(ground - (ground - (y + Headroom)) * stretch);
+                    int px = x + (data.Parts[x, y] == Part.Coils ? R(pushX) : 0) + Margin + shake, py = R(ground - (ground - (y + Headroom)) * stretch) + deep;
                     for (int oy = -1; oy <= 1; oy++)
                         if (canvas.Inside(px, py + oy)) rest[px, py + oy] = true;
                 }
             canvas.CloseGaps(rest, Outline, 4);
             joints.HeadX = data.HeadX + hx + Margin;
-            joints.HeadY = data.HeadY + hy + Headroom;
+            joints.HeadY = data.HeadY + hy + Headroom + deep;
 
-            // Sunk into the water: everything under the waterline is gone, a ring of ripples round where it went down.
-            var result = new PixelImage(Width, Height);
-            int waterLine = ground - R(p.Sink);
-            float middle = data.MiddleX + Margin + shake;
-            bool ripples = p.Sink >= 3;
-            float half = data.HalfWidth * System.Math.Min(1, 0.55f + p.Sink / 50);
+            // Down in the water: everything under the waterline is gone, a ring of ripples round where it went down; the dark
+            // of it and its fin are seen there as it swims off.
+            var result = p.Fin > 0.02f ? Swimming(view, p.Wave, p.Fin, frame, phase, out _) : new PixelImage(Width, Height);
+            int waterLine = ground - R(WaterUp * Smooth(p.Deep / 16));
+            float middle = data.MiddleX + pushX + Margin + shake;
+            bool ripples = p.Deep >= 1.5f && p.Fin < 0.9f;
+            float half = data.HalfWidth * System.Math.Min(1, 0.55f + p.Deep / 30) * (1 - 0.6f * p.Fin);
             if (ripples) Ripples(result, middle, waterLine, half, false, frame);
             for (int y = 0; y < Height; y++)
                 for (int x = 0; x < Width; x++)
                 {
                     var c = canvas[x, y];
                     if (c.A == 0) continue;
-                    if (p.Sink > 0.5f && y > waterLine) continue;
+                    if (p.Deep > 0.5f && y > waterLine) continue;
                     // Just above the water the body is wet and darker.
                     if (ripples && y > waterLine - 2) c = c.Mix(WaterDark, 0.4f);
                     result[x, y] = c;

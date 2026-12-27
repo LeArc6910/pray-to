@@ -9,9 +9,6 @@ namespace Game.Client
     // classes can be worked on side by side without touching one file.
     static partial class HeroArt
     {
-        // Off, the game moves as it did before the classes had motions of their own (the before of a comparison).
-        public static bool OwnMotions = true;
-
         // The classes in the sheet's order and their skills (classes.csv, skills.csv; a test holds them to the sheets).
         // The order numbers the moves: a class has a block of BlockSize from FirstOwn on, its skills first.
         static readonly (string Class, string[] Skills)[] OwnSkills =
@@ -83,7 +80,7 @@ namespace Game.Client
 
         // A class's own motion for a skill (or one of its manners) with what they hold; HeroMove.Stand when it has none.
         public static HeroMove OwnMove(string classId, string what, HeroStyle style) =>
-            OwnMotions && classId != null && OwnMoves.TryGetValue(classId + "/" + what, out var move) && ClipOf(move, style) != null ? move : HeroMove.Stand;
+            classId != null && OwnMoves.TryGetValue(classId + "/" + what, out var move) && ClipOf(move, style) != null ? move : HeroMove.Stand;
 
         // Ends at ease (the sword back in its scabbard), so the class's own stance follows and not the shared one.
         public static bool EndsAtEase(HeroMove move, HeroStyle style) => IsOwn(move) && ClipOf(move, style).AtEase;
@@ -146,7 +143,7 @@ namespace Game.Client
 
         public static bool Wears(string classId)
         {
-            if (!OwnMotions || string.IsNullOrEmpty(classId)) return false;
+            if (string.IsNullOrEmpty(classId)) return false;
             if (Wearers.TryGetValue(classId, out bool wears)) return wears;
             var layers = new List<(float, int, PixelImage)>();
             var gear = new HeroGear(HeroGear.Plain(HeroWeapon.Sword), classId);

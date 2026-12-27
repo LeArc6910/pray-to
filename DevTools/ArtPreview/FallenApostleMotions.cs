@@ -52,10 +52,11 @@ namespace Game.Client
             return new (string, (ApostlePose, int, float)[])[]
             {
                 ("enter", All(Blow(ApostlePose.Enter), rest)),
-                ("idle", Run(ApostlePose.Idle, 0.13f)),
-                ("walk", Run(ApostlePose.Walk, 0.09f)),
+                ("idle", Run(ApostlePose.Idle, 0.1375f)),
+                ("walk", Run(ApostlePose.Walk, 0.055f)),
+                ("start", All(rest, Run(ApostlePose.Start, FallenApostleArt.FlinchStep), rest)),
                 ("hurt", All(rest, Blow(ApostlePose.Hurt))),
-                ("roar", All(rest, Run(ApostlePose.Roar, 0.06f, 0, FallenApostleArt.RoarFrom - 1), Run(ApostlePose.Roar, 0.08f, FallenApostleArt.RoarFrom), Run(ApostlePose.Roar, 0.08f, FallenApostleArt.RoarFrom))),
+                ("roar", All(rest, Run(ApostlePose.Roar, 0.06f, 0, FallenApostleArt.RoarFrom - 1), Run(ApostlePose.Roar, 0.1f, FallenApostleArt.RoarFrom), Run(ApostlePose.Roar, 0.1f, FallenApostleArt.RoarFrom))),
                 Attack("feather_fan"),
                 Attack("chase_dash"),
                 Attack("triple_slash"),
@@ -67,7 +68,7 @@ namespace Game.Client
                 Attack("snuff_lamp"),
                 Attack("fallen_rain"),
                 Attack("nameless_judgment"),
-                ("spent", Run(ApostlePose.Spent, 0.13f)),
+                ("spent", Run(ApostlePose.Spent, 0.1f)),
                 ("death", All(rest, Blow(ApostlePose.Death))),
                 ("broken", All(rest, Blow(ApostlePose.Broken))),
             };
@@ -84,8 +85,6 @@ namespace Game.Client
             }
             return (step.Pose, step.Frame);
         }
-
-        static int ApostlePhase(string name) => name is "snuff_lamp" or "nameless_judgment" ? 3 : 1;
 
         public static bool FallenApostle(string folder, string what)
         {
@@ -118,7 +117,7 @@ namespace Game.Client
                         bool fromFront = k >= side;
                         int n = fromFront ? front : side, i = fromFront ? k - side : k;
                         var (pose, frame) = ApostleAt(rows[r].Steps, total * i / (n - 0.999f) * 0.999f);
-                        TwinBlit(sheet, FallenApostleArt.Draw(fromFront ? BossView.Front : BossView.Side, pose, frame, ApostlePhase(rows[r].Name)), k * W, r * H, (r + k) % 2 == 0 ? ground : groundDark);
+                        TwinBlit(sheet, FallenApostleArt.Draw(fromFront ? BossView.Front : BossView.Side, pose, frame), k * W, r * H, (r + k) % 2 == 0 ? ground : groundDark);
                     }
                 });
                 Png.Save(sheet, Path.Combine(folder, "apostle_sheet.png"));
@@ -186,8 +185,8 @@ namespace Game.Client
                     {
                         var canvas = new PixelImage(width, H);
                         canvas.Fill(0, 0, width, H, ground);
-                        TwinBlit(canvas, FallenApostleArt.Draw(BossView.Side, key.Pose, key.Frame, ApostlePhase(row.Name)), 0, 0, ground);
-                        TwinBlit(canvas, FallenApostleArt.Draw(BossView.Front, key.Pose, key.Frame, ApostlePhase(row.Name)), W, 0, ground);
+                        TwinBlit(canvas, FallenApostleArt.Draw(BossView.Side, key.Pose, key.Frame), 0, 0, ground);
+                        TwinBlit(canvas, FallenApostleArt.Draw(BossView.Front, key.Pose, key.Frame), W, 0, ground);
                         pixels = new Rgba[width * H];
                         for (int y = 0; y < H; y++)
                             for (int x = 0; x < width; x++) pixels[y * width + x] = canvas[x, y];

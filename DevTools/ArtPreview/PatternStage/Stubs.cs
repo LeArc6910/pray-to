@@ -39,6 +39,7 @@ namespace Game.Client
         public static Vector2 FromScreen(Vector2 pixels) => pixels;
         public static GUIStyle Text(GUIStyle style, int size, bool bold = false) => style;
         public static string Wrap(string text, GUIStyle style, float width) => text;
+        public static bool Short => false;
         public static System.Collections.Generic.IReadOnlyList<Rect> WorldShown => System.Array.Empty<Rect>();
         public static System.Collections.Generic.IReadOnlyList<Rect> Presses => System.Array.Empty<Rect>();
         public static Rect OffButtons(Rect wanted, System.Collections.Generic.IReadOnlyList<Rect> buttons,

@@ -12,6 +12,8 @@ namespace Game.Client
     {
         const string KnightId = "black_knight";
         const float KnightOneBeat = 0.25f;
+        // Time a blow must still be off for him to turn round to it before he hauls the hammer up.
+        const float KnightTurnTime = 0.75f;
 
         readonly List<KnightStroke> _knightStrokes = new List<KnightStroke>();
         readonly HashSet<int> _knightSeen = new HashSet<int>();
@@ -24,7 +26,7 @@ namespace Game.Client
         public int KnightSlabs { get; private set; }
 
         // The marks on the floor made into blows to come. Ones called off (he was thrown off balance) are dropped.
-        void TrackKnightStrokes()
+        void TrackKnightStrokes(Vec2 facing)
         {
             float now = Time.time;
             _knightSeen.Clear();
@@ -36,20 +38,40 @@ namespace Game.Client
                 _knightSeen.Add(hazard.Cause * 256 + hazard.Beat);
                 float lands = now + (1 - view.Progress) * hazard.Duration / World.TicksPerSecond;
                 bool ran = KnightArt.RunsOn(beat.Id);
+                // A mark the host holds back lands later than it first said.
+                if (_knightStrokes.Find(s => s.Mark == hazard.Id && s.Cause == hazard.Cause) is KnightStroke known && known.Lands > now && lands > known.Lands + 0.05f) known.Lands = lands;
+                // A beat that splits the floor both ways has a mark for each: he strikes on the side he faces, not with his
+                // back to it.
+                if (_knightStrokes.Find(s => s.Cause == hazard.Cause && s.Beat == hazard.Beat && Mathf.Abs(s.Shown - now) < 0.02f) is KnightStroke pair && pair.Way.Length > 0.3f
+                    && Vec2.Dot(hazard.Direction, facing) > Vec2.Dot(pair.Way, facing) + 0.1f) pair.Way = hazard.Direction;
                 if (_knightStrokes.Any(s => s.Cause == hazard.Cause && (s.Beat == hazard.Beat && ran || Mathf.Abs(s.Lands - lands) < KnightOneBeat))) continue;
                 var blow = KnightArt.BlowOfBeat(attack, beat.Id);
-                _knightStrokes.Add(new KnightStroke(hazard.Cause, hazard.Beat, now, lands, blow, blow == KnightPose.Pound ? Vec2.Zero : hazard.Direction, KnightArt.Leaps(beat.Id)));
+                _knightStrokes.Add(new KnightStroke(hazard.Cause, hazard.Beat, now, lands, blow, blow == KnightPose.Pound ? Vec2.Zero : hazard.Direction, KnightArt.Leaps(beat.Id)) { Mark = hazard.Id });
             }
-            _knightStrokes.RemoveAll(s => now > s.Lands + 1.2f || s.Lands > now + 0.1f && !_knightSeen.Contains(s.Cause * 256 + s.Beat));
+            _knightStrokes.RemoveAll(s => now > s.Lands + 1.8f || s.Cause >= 0 && s.Lands > now + 0.1f && !_knightSeen.Contains(s.Cause * 256 + s.Beat));
             _knightStrokes.Sort((a, b) => a.Lands.CompareTo(b.Lands));
         }
 
         // His pose for the blows on their way, turned to the one he swings.
-        bool KnightStrokePose(ref int sector, ref KnightPose pose, ref int frame)
+        bool KnightStrokePose(KnightMotion m, ref int sector, ref KnightPose pose, ref int frame)
         {
-            if (!KnightArt.StrokeFrame(_knightStrokes, Time.time, out var struck, out int at, out var stroke)) return false;
+            // Facing well away from where the next one goes, with time to spare: he turns on his feet first, then hauls
+            // the hammer up in what is left (the blow itself is never late).
+            float now = Time.time;
+            var next = _knightStrokes.Find(s => s.Lands > now);
+            if (next != null && !next.Leaps && !((KnightPose)m.Pose is KnightPose.Raise or KnightPose.Wind or KnightPose.Haul) && next.Lands - now > KnightTurnTime
+                && !_knightStrokes.Exists(s => s.Lands <= now && s.Lands > now - 0.8f)
+                && ViewsApart(m.Shown, next.Way.Length > 0.3f ? SectorOf(next.Way) : sector) >= 2) m.Free = now + 0.02f;
+            if (!KnightArt.StrokeFrame(_knightStrokes, now, m.Free, out var struck, out int at, out var stroke)) return false;
+            // The next one called off with the hammer already on its way up: it does not go back into the floor.
+            if (m.Stroke != null && m.Stroke.Lands > stroke.Lands + 0.01f) return false;
+            m.Stroke = stroke;
             (pose, frame) = (struck, at);
+            if (stroke.Lands <= now) m.StruckAt = now;
+            // In a row of blows one at his own feet comes down the way he already stands, wherever his mark has gone.
             if (stroke.Way.Length > 0.3f) sector = SectorOf(stroke.Way);
+            else if (_knightStrokes.Exists(s => s.Lands <= now) && m.Struck >= 0) sector = m.Struck;
+            m.Struck = sector;
             return true;
         }
 

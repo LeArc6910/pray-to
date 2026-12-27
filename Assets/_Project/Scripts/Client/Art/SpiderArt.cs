@@ -44,6 +44,9 @@ namespace Game.Client
         Descend,
         // Her finisher broken (Docs/BossUltimate.md): let down flat on her belly, the legs out from under her, twitching.
         Broken,
+        // Along a thread with her legs folded under her (SpiderArt.Motion.cs), and hung from the roof, swaying.
+        Glide,
+        Hang,
     }
 
     // The silk mother of the forgotten shrine (2026-11-13, Docs/Bosses.md 실 잣는 어미 아라네): a great cave spider, its
@@ -423,18 +426,9 @@ namespace Game.Client
             return pose;
         }
 
-        // Key poses at times 0..1, eased in and out between each pair.
-        static Pose Keys(float t, params (float At, Pose Pose)[] keys)
-        {
-            if (t <= keys[0].At) return keys[0].Pose;
-            for (int i = 1; i < keys.Length; i++)
-            {
-                if (t > keys[i].At) continue;
-                float u = (t - keys[i - 1].At) / (keys[i].At - keys[i - 1].At);
-                return Lerp(keys[i - 1].Pose, keys[i].Pose, u * u * (3 - 2 * u));
-            }
-            return keys[keys.Length - 1].Pose;
-        }
+        // Key poses at times 0..1, gone through without stopping at each: at rest only at the first, the last, and where it
+        // turns back (SpiderArt.Motion.cs).
+        static Pose Keys(float t, params (float At, Pose Pose)[] keys) => Through(t, keys);
 
         // A blow's frames come in stages, each frame shown for its stage's time: the swing (too fast to follow, streaks
         // behind the legs and body), the strike, the rebound, held where it struck, and the way back to rest.
@@ -458,13 +452,37 @@ namespace Game.Client
 
         // A blow laid out from key poses: each stage moves from the pose before to its own over so many frames; a swing
         // speeds up into the strike and remembers the frame before it for its streaks, the rest ease in and out.
+        const int SettleFrames = 3;
+
         static (Pose[] Frames, Stage[] Stages) Expand(Pose from, params (Stage Stage, int Frames, Pose To)[] stages)
         {
             var frames = new List<Pose>();
             var kinds = new List<Stage>();
             var at = from;
-            foreach (var (stage, count, to) in stages)
+            for (int i = 0; i < stages.Length; i++)
             {
+                var (stage, count, to) = stages[i];
+                if (stage == Stage.Recover)
+                {
+                    // The whole way back in one: through the pose between and a little past rest, and settled.
+                    var way = new List<(float At, Pose Pose)> { (0, at) };
+                    int all = 0, gone = 0;
+                    for (int k = i; k < stages.Length; k++) all += stages[k].Frames;
+                    all += SettleFrames;
+                    for (int k = i; k < stages.Length; k++)
+                    {
+                        gone += stages[k].Frames;
+                        way.Add((gone / (float)all, k == stages.Length - 1 ? Settling(at) : stages[k].To));
+                    }
+                    way.Add((1, stages[stages.Length - 1].To));
+                    var keys = way.ToArray();
+                    for (int k = 1; k <= all; k++)
+                    {
+                        frames.Add(Through(k / (float)all, keys));
+                        kinds.Add(Stage.Recover);
+                    }
+                    break;
+                }
                 for (int k = 1; k <= count; k++)
                 {
                     float u = k / (float)count;
@@ -551,8 +569,8 @@ namespace Game.Client
 
         // Down on its mark: falling with the legs opening, flat on the floor with all eight thrown wide, then pushing
         // itself up again.
-        static readonly (Pose[] Frames, Stage[] Stages) LandBlow = Expand(P(up: 30, pitch: -4, abUp: 4, tuck: 0.7f, thread: 1),
-            (Stage.Swing, 2, P(up: 7, pitch: -2, abUp: 3, tuck: 0.25f, thread: 1, p0: (2, 3, 4), p1: (0, 4, 4), p2: (0, 4, 4), p3: (-2, 3, 4))),
+        static readonly (Pose[] Frames, Stage[] Stages) LandBlow = Expand(P(up: 5, pitch: -20, abUp: 5, abFwd: 2, tuck: 0.62f, thread: 1),
+            (Stage.Swing, 4, P(up: 4, pitch: -5, abUp: 3, tuck: 0.12f, thread: 1, p0: (2, 3, 4), p1: (0, 4, 4), p2: (0, 4, 4), p3: (-2, 3, 4))),
             (Stage.Strike, 1, P(up: -5.5f, abUp: -2, swell: 0.08f, p0: (4, 7, 0), p1: (0, 8, 0), p2: (0, 8, 0), p3: (-4, 7, 0))),
             (Stage.Rebound, 1, P(up: -3, abUp: 1.5f, swell: -0.03f, p0: (4, 7, 0), p1: (0, 8, 0), p2: (0, 8, 0), p3: (-4, 7, 0))),
             (Stage.Held, 2, P(up: -4, abUp: 0, p0: (4, 7, 0), p1: (0, 8, 0), p2: (0, 8, 0), p3: (-4, 7, 0))),
@@ -616,24 +634,26 @@ namespace Game.Client
         // How many frames each pose has: a wind-up through its telegraph, a blow through its swing and recovery, a loop.
         public static int FramesOf(SpiderPose pose) => pose switch
         {
-            SpiderPose.Idle => 6,
+            SpiderPose.Idle => 24,
             SpiderPose.Walk => 12,
-            SpiderPose.Rear => 14,
-            SpiderPose.Cock => 14,
-            SpiderPose.Spin => 14,
-            SpiderPose.Crouch => 10,
+            SpiderPose.Rear => 16,
+            SpiderPose.Cock => 16,
+            SpiderPose.Spin => 16,
+            SpiderPose.Crouch => 12,
             SpiderPose.Spring => 4,
             SpiderPose.Rush => 6,
-            SpiderPose.Skid => 9,
-            SpiderPose.Gape => 14,
-            SpiderPose.Gather => 10,
+            SpiderPose.Skid => 12,
+            SpiderPose.Gape => 16,
+            SpiderPose.Gather => 12,
             SpiderPose.Rise => 16,
-            SpiderPose.Splay => 20,
+            SpiderPose.Splay => 22,
             SpiderPose.Screech => ScreechRise + 4,
-            SpiderPose.Flinch => 6,
-            SpiderPose.Die => 20,
-            SpiderPose.Tug => 24,
+            SpiderPose.Flinch => 5,
+            SpiderPose.Die => 24,
+            SpiderPose.Tug => 26,
             SpiderPose.Descend => 46,
+            SpiderPose.Glide => 10,
+            SpiderPose.Hang => HangSways * 2,
             SpiderPose.Broken => BrokenDown + BrokenLies + 5,
             _ => BlowOf(pose)?.Frames.Length ?? 1,
         };
@@ -669,7 +689,8 @@ namespace Game.Client
         {
             int count = FramesOf(pose);
             int f = ((frame % count) + count) % count;
-            float t = count > 1 ? f / (float)(count - 1) : 0;
+            if (WindsUp(pose) && f >= count - Strains) return Strained(PoseOf(pose, count - Strains - 1), f == count - 1);
+            float t = count > 1 ? f / (float)(count - 1 - (WindsUp(pose) ? Strains : 0)) : 0;
             float cycle = f / (float)count;
             float turn = cycle * 2 * (float)System.Math.PI;
             float s = (float)System.Math.Sin(turn), c = (float)System.Math.Cos(turn);
@@ -677,10 +698,7 @@ namespace Game.Client
             {
                 case SpiderPose.Idle:
                 {
-                    // Breathing: the body rising a little on its legs, the abdomen swelling, the fangs working, one
-                    // front leg feeling the floor.
-                    float b = 0.5f - 0.5f * c;
-                    return P(up: 0.8f * b, abUp: 0.7f * b, swell: 0.035f * b, fang: 0.2f * b, l0: (0.5f * b, 0, 1.6f * System.Math.Max(0, s)));
+                    return Resting(cycle);
                 }
                 case SpiderPose.Walk:
                 case SpiderPose.Rush:
@@ -742,11 +760,11 @@ namespace Game.Client
                     // Out of the crouch into the run's first stride.
                     return Lerp(Crouched, PoseOf(SpiderPose.Rush, 0), (f + 1) / (float)(count + 1));
                 case SpiderPose.Skid:
-                    // The run's last stride into the braking legs, then settling.
-                    return Keys(t,
-                        (0, PoseOf(SpiderPose.Rush, 0)),
-                        (0.35f, Braked),
-                        (1, Rest));
+                    return Braking(f);
+                case SpiderPose.Glide:
+                    return Gliding(t);
+                case SpiderPose.Hang:
+                    return Hanging(f / 2 - HangSways / 2, f % 2 == 1);
                 case SpiderPose.Gape:
                     // Drawn back and up; the abdomen pumps as the venom comes.
                     {
@@ -767,8 +785,8 @@ namespace Game.Client
                     // Off the floor slowly, then away.
                     return Keys(t,
                         (0, Gathered),
-                        (0.3f, P(up: 4, pitch: -5, abUp: 5, abFwd: 2, tuck: 0.8f, thread: 1)),
-                        (0.6f, P(up: 26, pitch: -5, abUp: 5, abFwd: 2, tuck: 1, thread: 1)),
+                        (0.3f, P(up: 4, pitch: -18, abUp: 5, abFwd: 2, tuck: 0.66f, thread: 1)),
+                        (0.6f, P(up: 26, pitch: -20, abUp: 5, abFwd: 2, tuck: 1, thread: 1)),
                         (1, Hauled));
                 case SpiderPose.Splay:
                     // Down onto its belly; the legs go up pair by pair from the front, then all shake.
@@ -814,15 +832,15 @@ namespace Game.Client
                 case SpiderPose.Descend:
                     // Down the thread at an even pace; the legs open as it nears the floor; onto it low and wide; up on
                     // the hind legs with the fangs open; and down.
-                    return Keys(t,
+                    return Swayed(f, Keys(t,
                         (0, Hauled),
-                        (0.4f, P(up: 26, pitch: -4, abUp: 4, abFwd: 2, tuck: 0.75f, thread: 1)),
-                        (0.52f, P(up: 12, pitch: -3, abUp: 4, abFwd: 1, tuck: 0.4f, thread: 1, p0: (2, 3, 4), p1: (0, 4, 4), p2: (0, 4, 4), p3: (-2, 3, 4))),
-                        (0.6f, P(up: 1, pitch: -2, abUp: 2, tuck: 0.1f, thread: 0.8f, p0: (3, 6, 2), p1: (0, 7, 2), p2: (0, 7, 2), p3: (-3, 6, 2))),
+                        (0.4f, P(up: 26, pitch: -30, abUp: 4, abFwd: 2, tuck: 0.75f, thread: 1)),
+                        (0.52f, P(up: 12, pitch: -26, abUp: 4, abFwd: 1, tuck: 0.4f, thread: 1, p0: (2, 3, 4), p1: (0, 4, 4), p2: (0, 4, 4), p3: (-2, 3, 4))),
+                        (0.6f, P(up: 1, pitch: -10, abUp: 2, tuck: 0.1f, thread: 0.8f, p0: (3, 6, 2), p1: (0, 7, 2), p2: (0, 7, 2), p3: (-3, 6, 2))),
                         (0.66f, P(up: -4.5f, abUp: -1, swell: 0.06f, thread: 0.3f, p0: (4, 7, 0), p1: (0, 8, 0), p2: (0, 8, 0), p3: (-4, 7, 0))),
                         (0.82f, P(fwd: -3, up: 6, pitch: 22, fang: 1, glow: 0.4f, p0: (-10, 7, 22), p1: (-3, 5, 9), p2: (0, 1, 0), p3: (-3, 2, 0))),
                         (0.86f, P(fwd: -3, up: 6.3f, pitch: 23, fang: 1, glow: 0.5f, p0: (-10.5f, 7.5f, 23), p1: (-3, 5, 9.5f), p2: (0, 1, 0), p3: (-3, 2, 0))),
-                        (1, Rest));
+                        (1, Rest)));
                 case SpiderPose.Broken:
                 {
                     // Up off her feet, down on her belly with a bounce, and the legs slid out from under her.
@@ -851,15 +869,10 @@ namespace Game.Client
                     // Knocked back off its front feet, and down again.
                     return Keys(t,
                         (0, Rest),
-                        (0.3f, P(fwd: -3, up: -1, pitch: 7, swell: -0.04f, fang: 0.5f, p0: (-2, 1, 4), p1: (-1, 0, 0), p3: (1, 0, 0))),
+                        (0.3f, P(fwd: -1.8f, up: -0.8f, pitch: 4, swell: -0.03f, fang: 0.4f, l0: (-1, 1, 2.5f))),
                         (1, Rest));
                 case SpiderPose.Die:
-                    // The legs give way and it drops; then they curl in over it.
-                    return Keys(t,
-                        (0, Rest),
-                        (0.2f, P(fwd: -2, up: -3, pitch: 9, swell: -0.03f, fang: 0.8f, p0: (-2, 1, 6), p1: (-1, 1, 0), p3: (1, 0, 0))),
-                        (0.45f, P(up: -6, pitch: 2, swell: -0.06f, fang: 0.4f, curl: 0.25f, p0: (-2, 2, 4), p1: (-1, 3, 5), p2: (1, 3, 5), p3: (2, 2, 4))),
-                        (1, P(up: -6.5f, swell: -0.12f, curl: 1)));
+                    return Dying(t);
                 default:
                     return BlowOf(pose) is (Pose[] frames, Stage[] _) ? frames[System.Math.Max(0, System.Math.Min(frames.Length - 1, f))] : Rest;
             }
@@ -1093,9 +1106,10 @@ namespace Game.Client
             return joints;
         }
 
-        static PixelImage Render(BossView view, SpiderPose pose, int frame, int phase, out Joints joints)
+        static PixelImage Render(BossView view, SpiderPose pose, int frame, int phase, out Joints joints) => Render(view, PoseOf(pose, frame), phase, out joints);
+
+        static PixelImage Render(BossView view, Pose p, int phase, out Joints joints)
         {
-            var p = PoseOf(pose, frame);
             var rig = RigOf(view);
             var body = Solve(p);
             double angle = rig.Angle * System.Math.PI / 180;

@@ -221,7 +221,7 @@ namespace CoreSandbox
             foreach (var thing in things) world.ForceBreak(thing);
         }
 
-        static void Drive(World world, Player player, FlowField toArena, Vec2 arena, int reactionTicks, bool dodge)
+        internal static void Drive(World world, Player player, FlowField toArena, Vec2 arena, int reactionTicks, bool dodge)
         {
             if (player.IsDead) return;
             var boss = Prey(world);

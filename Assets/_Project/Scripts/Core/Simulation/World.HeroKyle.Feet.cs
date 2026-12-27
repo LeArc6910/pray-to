@@ -95,6 +95,7 @@ namespace Game.Core
             if (!score.Opens || boss.State != BossState.Recover) return;
             score.Opens = false;
             boss.StateTicks += Ticks(MisreadSeconds);
+            boss.RestsUntil += Ticks(MisreadSeconds);
         }
 
         // Which way he walks at his target: in, and round to one side and then the other.

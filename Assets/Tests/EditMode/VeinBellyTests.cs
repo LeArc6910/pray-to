@@ -35,8 +35,10 @@ namespace Game.Core.Tests
             for (int next = 2; next <= phase; next++)
             {
                 world.DamageBoss(boss, player.Id, (int)Math.Ceiling(boss.Health - boss.MaxHealth * (next == 2 ? 0.6f : 0.3f)), false);
-                // The finisher that opens the phase, to its end.
-                Rest(world, boss, boss.Definition.Roar + 15);
+                // The phase's finisher in place of whatever opens it (a vein eaten, it may be), to its end.
+                for (int i = 0; i < World.Ticks(boss.Definition.Roar + 1) && (boss.Phase < next || boss.State == BossState.Roar); i++) Rest(world, boss, World.TickSeconds);
+                Assert.IsTrue(world.ForceAttack(boss, next == 2 ? "burrow" : "cave_in"));
+                Rest(world, boss, 15);
                 Assert.AreEqual(next, boss.Phase);
             }
             boss.Position = boss.Home;

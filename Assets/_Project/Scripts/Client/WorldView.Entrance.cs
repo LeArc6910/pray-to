@@ -369,7 +369,7 @@ namespace Game.Client
                     if (Reached(SamuraiArt.EnterFrames(body.EntersAgain).From + 2)) Hear(Sound.Step, feet, 1);
                     if (Reached(SamuraiArt.SeizaGrip))
                     {
-                        Hear(Sound.Click, feet, 1);
+                        Hear(Sound.SamuraiClick, feet, 0.8f);
                         AddFlash(feet + new Vector3(0, 0.5f, 0), 0.7f, Color.white, FlashKind.Impact);
                         Petals(feet + new Vector3(0, 0.5f, 0), Vector3.up, 10, 2.2f, 0.9f, 2f);
                     }
@@ -388,7 +388,7 @@ namespace Game.Client
                     {
                         Explode(feet + new Vector3(0.5f, 0.3f, 0), 0.8f, FxRamp.Fire, air: true);
                         Bits(feet + new Vector3(0.5f, 0.2f, 0), Vector3.up, WarFireColor, 5);
-                        Hear(Sound.Swing, feet, 1);
+                        HearSwing(body, 1);
                     }
                     if (!body.EntersAgain && Reached(GeneralArt.EnterRoar))
                     {
@@ -515,7 +515,7 @@ namespace Game.Client
                     if (!body.EntersAgain && Reached(SerpentArt.EnterRoar))
                     {
                         AddFlash(feet + new Vector3(0, 2f, 0), 1.6f, TideColor, FlashKind.Ring);
-                        Hear(Sound.Roar, feet, 1);
+                        HearRoar(body.Id, feet, 1);
                     }
                     break;
 
@@ -546,7 +546,7 @@ namespace Game.Client
                     if (!body.EntersAgain && Reached(VoidLordArt.EnterRoar))
                     {
                         AddFlash(feet + new Vector3(0, 2.2f, 0), 1.6f, VoidLordColor, FlashKind.Ring);
-                        Hear(Sound.Roar, feet, 1);
+                        HearRoar(body.Id, feet, 1);
                     }
                     break;
 

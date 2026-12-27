@@ -85,6 +85,8 @@ namespace Game.Core
             public byte[] SentFriendships;
             // The player's AskedVersion when what they have asked was last sent.
             public int SentAsked = -1;
+            // The player's QuestVersion when the quests that changed were last sent.
+            public int SentQuests = -1;
             // The player's LifeVersion when their life skills were last sent.
             public int SentLife = -1;
             // The player's KitVersion when their classes and slots were last sent (a learned skill fills a slot).
@@ -324,6 +326,15 @@ namespace Game.Core
                 pair.Value.SentAsked = player.AskedVersion;
                 Send(pair.Key, new AskedMessage(player.Asked.ToList()).Encode(), reliable: true);
             }
+            // Where each is in the side quests: those that changed since.
+            foreach (var pair in _connections)
+            {
+                var player = pair.Value.Player;
+                if (player == null || pair.Value.SentQuests == player.QuestVersion) continue;
+                var changed = player.Quests.Where(q => q.Value.Version > pair.Value.SentQuests).Select(q => (q.Key, q.Value)).ToList();
+                pair.Value.SentQuests = player.QuestVersion;
+                if (changed.Count > 0) Send(pair.Key, new QuestsMessage(changed).Encode(), reliable: true);
+            }
             // Locked doors before the snapshot too, so an owner's client lets them through as soon as the host does.
             foreach (var pair in _connections)
             {
@@ -448,6 +459,7 @@ namespace Game.Core
             if (saved != null) World.RestoreJourney(player, saved.JourneyStep, saved.JourneyTaken, saved.Waypoints, saved.StoryChoices, saved.SideStories, saved.EndingsSeen);
             if (saved != null) World.RestoreClues(player, saved.Clues);
             if (saved != null) World.RestoreAsked(player, saved.Asked);
+            if (saved != null) World.RestoreQuests(player, saved.Quests);
             if (saved != null) World.RestoreGate(player, saved.GatePassed, saved.SealedExperience, saved.Version < CharacterSave.GateVersion);
             player.RefreshStats();
             GivePickaxe(player);
@@ -821,6 +833,15 @@ namespace Game.Core
                     break;
                 case InventoryCommand.AskStory:
                     World.AskInStory(player.Id, command.Index);
+                    break;
+                case InventoryCommand.TalkQuest:
+                    World.TalkInQuest(player.Id, command.Index);
+                    break;
+                case InventoryCommand.ChooseQuest:
+                    World.ChooseInQuest(player.Id, command.Index / QuestSheet.ChoiceStep, command.Index % QuestSheet.ChoiceStep);
+                    break;
+                case InventoryCommand.LookQuest:
+                    World.LookInQuest(player.Id, command.Index);
                     break;
                 case InventoryCommand.TellAll:
                     World.TellAll(player.Id, command.Index != 0);

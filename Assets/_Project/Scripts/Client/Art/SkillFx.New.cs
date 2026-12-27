@@ -4,17 +4,14 @@ namespace Game.Client
 {
     // Each class's reworked effects (Docs/PlayerMotion.md), in a file of its own (SkillFx.New.<Class>.cs): it fills in
     // its partial method below, setting life to how long the effect takes in all, or leaves life alone for a program it does
-    // not draw, and then the effect of before is drawn. A Loop or a Shot sets life to anything not negative.
+    // not draw (a passive's cue is in SkillFx.Cues.cs; else nothing is drawn). A Loop or a Shot sets life to anything not
+    // negative.
     static partial class SkillFx
     {
-        // Off, the effects are as they were before the rework (the before of a comparison).
-        public static bool OwnEffects = true;
-
         // Below nought: this class draws nothing of its own for it.
         static float New(FxProgram program, string skill, in FxContext c, float t, List<FxStamp> o)
         {
             float life = -1;
-            if (!OwnEffects) return life;
             switch (HeroArt.ClassOfSkill(skill))
             {
                 case "warrior": WarriorNew(program, skill, c, t, o, ref life); break;
@@ -37,15 +34,15 @@ namespace Game.Client
             return life;
         }
 
-        // How long a reworked effect takes; below nought for one that is as before (the check, SkillStage --check).
+        // How long a class's own effect takes; below nought for a program it draws nothing for (the check, SkillStage --check).
         public static float NewLife(FxProgram program, string skill, in FxContext c) => New(program, skill, c, 0.01f, new List<FxStamp>());
 
         static readonly Dictionary<string, bool> NewLoops = new Dictionary<string, bool>();
 
-        // Whether a skill has a loop only the rework draws, worked out once by asking for a moment of it.
-        static bool HasNewLoop(string skill)
+        // Whether a skill shows something while it runs (a buff, a stance), worked out once by asking for a moment of it.
+        public static bool HasLoop(string skill)
         {
-            if (!OwnEffects || skill == null) return false;
+            if (skill == null) return false;
             if (!NewLoops.TryGetValue(skill, out bool has)) NewLoops[skill] = has = New(FxProgram.Loop, skill, new FxContext { Radius = 24, Main = FxRamp.Steel }, 0.5f, new List<FxStamp>()) >= 0;
             return has;
         }

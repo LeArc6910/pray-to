@@ -52,121 +52,6 @@ namespace Game.Client
         // Over the marks and the hands hung over them, under the light of a blow.
         const int ColossusOverOrder = DarkOrder + 16;
 
-        // The arms follow the hands on the floor, jump for jump, winding round to them while they stand; or those it swings
-        // itself (AimArms).
-        void FollowHands(Body body)
-        {
-            foreach (var view in _client.Hazards())
-            {
-                var line = view.State;
-                if (line.Shape != HazardShape.Sweep || line.FromMonster) continue;
-                int hand = ColossusHandOf(line);
-                if (hand < 2 && Time.time < _clockAimed[hand]) continue;
-                float to = line.Direction.Angle * Mathf.Rad2Deg;
-                _colossusHands[hand] = Mathf.MoveTowardsAngle(_colossusHands[hand], to, (line.Sweep.Live ? 900 : 160) * Time.deltaTime);
-            }
-            AimArms(Time.time);
-        }
-
-        void AnimateColossus(Body body, Vec2 facing, bool dead)
-        {
-            var attack = body.BossAttack;
-            float since = Time.time - body.BossSince;
-            var pose = ColossusPose.Idle;
-            int frame = Mathf.FloorToInt(Time.time / ColossusArt.FrameSeconds(pose)) % ColossusArt.FramesOf(pose);
-            if (dead)
-            {
-                frame = 0;
-            }
-            else if (Entering(body))
-            {
-                if (body.BossState == BossState.Dormant)
-                {
-                    pose = ColossusPose.Chained;
-                    frame = Mathf.FloorToInt(Time.time / ColossusArt.FrameSeconds(pose)) % ColossusArt.FramesOf(pose);
-                    body.EnterFrame = -1;
-                }
-                else
-                {
-                    pose = ColossusPose.Enter;
-                    frame = ColossusArt.FrameAt(pose, Mathf.Clamp01(since / body.EnterSeconds));
-                    body.EnterFrame = frame;
-                }
-            }
-            else if (body.BossState == BossState.Roar)
-            {
-                pose = ColossusPose.Roar;
-                int frames = ColossusArt.FramesOf(pose), rise = ColossusArt.StrikeFrame(pose) + 4;
-                int f = Mathf.FloorToInt(since / ColossusArt.FrameSeconds(pose));
-                frame = f < rise ? f : rise + f % (frames - rise);
-            }
-            else if (body.BossState == BossState.Telegraph && attack != null)
-            {
-                ColossusPoses(attack, out var windUp, out var blow);
-                float telegraph = TelegraphOf(body, attack);
-                float swing = ColossusArt.StrikeFrame(blow) * ColossusArt.FrameSeconds(blow);
-                float left = telegraph - since;
-                if (left > swing) (pose, frame) = (windUp, ColossusArt.FrameAt(windUp, since / Mathf.Max(0.1f, telegraph - swing)));
-                else (pose, frame) = (blow, Mathf.Clamp(Mathf.FloorToInt((swing - left) / ColossusArt.FrameSeconds(blow)), 0, Mathf.Max(0, ColossusArt.StrikeFrame(blow) - 1)));
-            }
-            else if (body.BossState == BossState.Recover && attack != null)
-            {
-                // Each time one of its beats lands it strikes again; what lays none, once.
-                ColossusPoses(attack, out _, out var blow);
-                int f = attack.Beats.Count > 0 ? ClockStroke(blow) : ColossusArt.StrikeFrame(blow) + Mathf.FloorToInt(since / ColossusArt.FrameSeconds(blow));
-                if (f >= 0 && f < ColossusArt.FramesOf(blow)) (pose, frame) = (blow, f);
-            }
-            else if (body.BossState == BossState.Stun)
-            {
-                pose = ColossusPose.Broken;
-                int f = Mathf.FloorToInt(since / ColossusArt.FrameSeconds(pose));
-                frame = f < ColossusArt.BrokenFall ? f : ColossusArt.BrokenFall + (f - ColossusArt.BrokenFall) % (ColossusArt.FramesOf(pose) - ColossusArt.BrokenFall);
-            }
-            else if (!dead && _clockAttack != null && ColossusArt.PosesOf(_clockAttack, out _, out var going) && ClockStroke(going) is int stroke && stroke >= 0) (pose, frame) = (going, stroke);
-
-            _colossusPose = pose;
-            _colossusFrame = frame;
-            int phase = _clockPhase = Mathf.Clamp(body.BossPhase, 1, 3);
-            if (!dead) FollowHands(body);
-            PlaceArms(body, pose, frame, phase, facing.Angle * Mathf.Rad2Deg);
-            int code = 1300000 + ((int)pose * 64 + frame) * 4 + phase;
-            if (code == body.Frame) return;
-            body.Frame = code;
-            string key = $"colossus/{pose}/{frame}/{phase}";
-            System.Func<PixelImage> draw = () => ColossusArt.Draw(pose, frame, phase);
-            var pivot = new Vector2(0.5f, ColossusArt.Floor / (float)ColossusArt.Height);
-            body.Shape.sprite = Sprites.Get(key, draw, pivot);
-            body.Glow.sprite = Sprites.Get(key + "/white", () => draw().Silhouette(), pivot);
-            body.Shape.flipX = body.Glow.flipX = false;
-            body.Top = -body.Feet + ColossusArt.BodyHeight / (float)Sprites.PixelsPerUnit;
-        }
-
-        // The three arms at their shoulders, before or behind the body as they point.
-        void PlaceArms(Body body, ColossusPose pose, int frame, int phase, float facing)
-        {
-            if (_colossusBody != body || _colossusArms[0] == null)
-            {
-                _colossusBody = body;
-                for (int hand = 0; hand < 3; hand++) _colossusArms[hand] = Renderer(body.Shape.transform, "Colossus arm", null, Color.white);
-            }
-            for (int hand = 0; hand < 3; hand++)
-            {
-                var arm = _colossusArms[hand];
-                arm.enabled = body.Shape.enabled && (hand < 2 || phase >= 3);
-                if (!arm.enabled) continue;
-                var reach = hand == 2 ? default : ColossusArt.ArmOf(pose, frame, hand == 1);
-                if (hand < 2 && Time.time < _clockAimed[hand]) reach = new ColossusArt.Reach { Turn = _colossusHands[hand], Own = 1 };
-                var (turn, lift) = ColossusArt.Bins(reach, _colossusHands[hand], facing);
-                bool hot = hand < 2 && ColossusArt.Hot(pose, frame);
-                int which = hand;
-                arm.sprite = Sprites.Centered($"colossus/arm/{hand}/{turn}/{lift}/{(hot ? 1 : 0)}", () => ColossusArt.Arm(which, turn, lift, hot));
-                var (x, y) = ColossusArt.Shoulder(pose, frame, hand);
-                arm.transform.localPosition = new Vector3(x / (float)Sprites.PixelsPerUnit, y / (float)Sprites.PixelsPerUnit, 0);
-                arm.color = body.Shape.color;
-                arm.sortingOrder = body.Shape.sortingOrder + (hand < 2 && ColossusArt.InFront(turn, lift) ? 1 : -1);
-            }
-        }
-
         // ---- What it gives off: steam, sparks between its teeth, dust shaken off the roof, and its sounds. ----
 
         void ColossusExtras(Body body, EntityView view)
@@ -288,64 +173,6 @@ namespace Game.Client
             Thud(body, 0.35f, 1);
         }
 
-        // ---- Its fall: the spring running down, its arms dropping to six o'clock and its eyes going out. ----
-
-        const float ColossusFallLie = 1.2f;
-        const float ColossusFallFade = 1f;
-
-        void ColossusFalls(Vector3 at)
-        {
-            var renderer = Renderer(_root.transform, "Fallen colossus", null, Color.white);
-            renderer.transform.localPosition = at;
-            renderer.sortingOrder = FootOrder(at.y);
-            _falls.Add(new Fall { Renderer = renderer, Since = Time.time, Colossus = true });
-            Hear(Sound.ColossusFall, at, 1);
-            HearRoar(ColossusId, at, 0.8f);
-            AddFlash(at + new Vector3(0, 2.4f, 0), 2.4f, ColossusBright, FlashKind.Impact);
-            if (Settings.ScreenShake) _shake = Mathf.Max(_shake, 0.4f);
-            if (Settings.ScreenShake && Feel.HitStop) _hitStop = Mathf.Max(_hitStop, 0.18f);
-            ScreenFlash(Faded(ColossusBright, 0.3f), 0.18f);
-        }
-
-        // One frame of its fall; false once gone.
-        bool UpdateColossusFall(Fall fall)
-        {
-            float age = Time.time - fall.Since;
-            float down = ColossusArt.LengthOf(ColossusPose.Die);
-            if (age > down + ColossusFallLie + ColossusFallFade)
-            {
-                Object.Destroy(fall.Renderer.gameObject);
-                return false;
-            }
-            int frames = ColossusArt.FramesOf(ColossusPose.Die);
-            int frame = age >= down ? frames - 1 : ColossusArt.FrameAt(ColossusPose.Die, age / down);
-            var at = fall.Renderer.transform.localPosition;
-            var heart = at + new Vector3(0, 1.9f, 0);
-            if (frame != fall.Frame)
-            {
-                int last = fall.Frame;
-                fall.Frame = frame;
-                float second = Mathf.Round(_colossusHands[2] / 7.5f) * 7.5f;
-                fall.Renderer.sprite = Sprites.Get($"colossus/fall/{frame}/{second}", () => ColossusArt.Whole(ColossusPose.Die, frame, 3, 200, 340, second),
-                    new Vector2(0.5f, ColossusArt.WholeFloor / (float)ColossusArt.WholeHeight));
-                if (frame < frames - 5) Chips(heart + (Vector3)(Random.insideUnitCircle * 1.4f), Vector3.up, frame % 2 == 0 ? FxRamp.Steel : FxRamp.Gold, 3, 26, 160);
-                if (frame < frames - 8) Chips(at + new Vector3(frame % 2 == 0 ? -1.9f : 1.9f, 3, 0), Vector3.up, FxRamp.Mist, 2, 24, 40);
-                int slumped = frames - 5;
-                if (last < slumped && frame >= slumped)
-                {
-                    Hear(Sound.ColossusSlam, at, 0.8f);
-                    Cracks(at, 3, 6);
-                    AddFlash(at, 3, ColossusGold, FlashKind.Ring);
-                    if (Settings.ScreenShake) _shake = Mathf.Max(_shake, 0.3f);
-                }
-            }
-            // Its core, shaking still, throws its sparks all to one side: something calls it.
-            else if (age > down && age < down + ColossusFallLie && Random.value < Time.deltaTime * 14)
-                Chips(heart + new Vector3(-0.4f, 0, 0), new Vector3(-1, 0.25f, 0), FxRamp.Cold, 1, 30, 12);
-            fall.Renderer.color = new Color(1, 1, 1, 1 - Mathf.Clamp01((age - down - ColossusFallLie) / ColossusFallFade));
-            return true;
-        }
-
         // ---- Its hall: the great face, the toothed ring that carries (N8), the hours' plates, the chains, the ticking,
         // and the grey of stopped time. ----
 
@@ -461,7 +288,8 @@ namespace Game.Client
             if (stopped) apart = Mathf.Lerp(apart, 1.4f, _clockStill);
             _clockTickAt = Time.time + apart;
             _clockTock = !_clockTock;
-            if (stopped && _clockStill >= 0.95f && _colossusFrame > 8) return;
+            if (stopped && _clockStill >= 0.95f && _colossusFrame > ColossusArt.FramesOf(ColossusPose.StopWind) / 2) return;
+            if (ColossusSticks) return;
             Hear(_clockTock ? Sound.ColossusTock : Sound.ColossusTick, new Vector3(_clockMiddle.X, _clockMiddle.Y, 0), 0.4f);
         }
 

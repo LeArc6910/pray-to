@@ -79,6 +79,8 @@ dotnet run --project DevTools/CoreSandbox -- --hits
 # 보스 패턴의 난이도를 네 요소(위험 범위·해야 하는 행동·속도·겹침)로 재서 쉬움/보통/어려움을 매긴다(점수표는 Docs/BossRework.md 2절). new = 엔드게임 일곱. --md는 문서에 붙일 표(시드를 꼭 적는다)
 dotnet run --project DevTools/CoreSandbox -- --patterns old_demon_king 1
 dotnet run --project DevTools/CoreSandbox -- --patterns new 1 --md
+# 보스를 때릴 틈과 필살기 시간(2026-12-27, Docs/BossRework.md 2절 "때릴 틈"·Docs/BossFinishers.md 8절): 걸어서 붙어 있는 사람이 닿는 시간의 몫, 공격 뒤 쉼, 필살기 첫 발·사이·종류별 횟수를 페이즈마다. 뒤 숫자는 시드 수와 페이즈마다 볼 초. all은 오래 걸리니 보스를 나눠 함께 돌린다. --paths는 공격마다 옮긴 거리도
+dotnet run --project DevTools/CoreSandbox -c Release -- --openings shrine_samurai 3 90
 # 엔드게임 보스 봇 20판씩(늘 구름·20% 놓침·40% 놓침), 기준 장비로. 난이도 판정이 아니라 참고 지표다(Docs/BossRework.md 2절)
 dotnet build DevTools/CoreSandbox -c Release
 DevTools/CoreSandbox/boss-seeds.sh old_demon_king 20
@@ -148,6 +150,8 @@ dotnet run --project DevTools/ArtPreview -- --only w1
 dotnet run --project DevTools/ArtPreview -- --only w2
 # 스킬 아이콘만(out/skills.png): 그림이 없거나 쌍둥이면 실패. W2b(무도가·결계술사·음유시인·시간술사) 아이콘을 고칠 때 쓴다
 dotnet run --project DevTools/ArtPreview -- --only skills
+# 보스 열아홉의 몸짓(Docs/BossMotion.md): 등장·걷기·예고·휘두름·쓰러짐 사진과 지나간 그림 수. 나눠 돌릴 때는 --profile과 --out도 따로
+MOTIONS=void_lord,antlion node DevTools/WebPlaytest/sweep.js --only bossmotion --profile pc
 # 보스 고유 이펙트(E6): out/bossfx/<보스>.png·_gray(줄마다 이펙트 하나, 밑에 타격 도형), report.txt(조각·빛 수). 한 이펙트 72조각·빛 3개를 넘으면 실패. 웹 점검은 sweep.js --only bossfx
 dotnet run --project DevTools/ArtPreview -- --only bossfx
 # 보스 하나만(박자의 공통 이펙트 층 네 줄 포함, Docs/BossRework.md 3절)
@@ -285,7 +289,7 @@ python3 DevTools/ArtPreview/PatternStage/motion_page.py film|same|movies|doc ...
 # 시구레의 장을 모두 꺼낸다 / 다른 그림(로컬 영상 모델의 장)을 끼워 찍는다
 dotnet run -c Release --project DevTools/ArtPreview/PatternStage -- shrine_samurai --dump <폴더>
 dotnet run -c Release --project DevTools/ArtPreview/PatternStage -- shrine_samurai --clip getsuei --frames <장 폴더> --out <폴더>
-# --dump와 --frames는 별 고래·붉은 별의 용·검은 히드라에서도 된다(장 이름은 장면과 시각, Docs/BossMotion.md 5절)
+# --dump와 --frames는 별 고래·붉은 별의 용·검은 히드라에서도 된다(장 이름은 장면과 시각, Docs/BossMotion.md 5절). 높이 나는 동작의 몸 영상은 --feet 24로 발을 내린다
 # 큰 보스 셋의 영상을 시안 원본에서 만든다: 받기, 만들기, 점검, 다시 만들기(LOCAL_TASKS.md 2026-12-27). FAKE=1이면 모델 없이 도구만 돌려 본다
 python3 DevTools/ArtImport/LocalAi/boss_video.py source|run|state <보스>
 python3 DevTools/ArtImport/LocalAi/boss_video.py accept|reject <보스> <동작> ["까닭"]
@@ -300,16 +304,20 @@ python3 DevTools/ArtPreview/PatternStage/compare.py movies /tmp/persona /tmp/per
 # 필살기를 이름이 뜨는 1초부터(--announce), 휴대폰 세로 화면으로(--portrait)
 dotnet run --project DevTools/ArtPreview/PatternStage -- shrine_samurai ougi --phase 3 --announce --portrait --sheet
 # 플레이어 직업 기술의 모션·이펙트를 게임 화면 그대로 찍기(브라우저와 배포 없이, Docs/PlayerMotion.md 7절). 기술마다 mp4, walk는 서기·걷기·방향 전환·평타·구르기
-dotnet run -c Release --project DevTools/ArtPreview/SkillStage -- samurai [iaido,issen|walk] [--portrait] [--before(손보기 전)] [--out 폴더]
+dotnet run -c Release --project DevTools/ArtPreview/SkillStage -- samurai [iaido,issen|walk] [--portrait] [--out 폴더]
 # 장면을 나란히(몇 장마다, 몇 초부터 몇 초까지, 사람 둘레 몇 픽셀)
 dotnet run -c Release --project DevTools/ArtPreview/SkillStage -- samurai iaido --sheet --every 2 --from 0.5 --to 1.2 --box 40 --zoom 2
 # 직업 동작만 다섯 방향 × 장마다, 그리고 직업 목록·타격 시각·조각 수 검사
 dotnet run -c Release --project DevTools/ArtPreview/SkillStage -- samurai --clips [iaido]
+# 드루이드는 변신한 몸도: wolf, bear, treant, dragon
+dotnet run -c Release --project DevTools/ArtPreview/SkillStage -- druid wolf,bear --clips
 dotnet run -c Release --project DevTools/ArtPreview/SkillStage -- --check
 # 화려함과 무게 재기(바뀐 넓이, 밝은 넓이, 덧칠, 그림 메모리, 기준 미달), 큰 형상 하나만 보기, 어두운 던전(가지 motion/fx-common, Docs/PlayerMotion.md 4절)
 dotnet run -c Release --project DevTools/ArtPreview/SkillStage -- warrior [bulwark] --measure
 dotnet run -c Release --project DevTools/ArtPreview/SkillStage -- --piece 'OfWarrior:Steel:256:0,1' --out pieces.png
 dotnet run -c Release --project DevTools/ArtPreview/SkillStage -- warrior bulwark --sheet --dark
+# 일반 스킬 이펙트를 낮춘 판(가지 fx-tone/<직업>, Docs/PlayerMotion.md 11절). battle은 여러 기술이 겹친 실전, --loud는 낮추지 않은 판, --tone은 낮추는 세기
+dotnet run -c Release --project DevTools/ArtPreview/SkillStage -- druid battle [--loud | --tone 1.5] [--measure] [--out 폴더]
 # 비교 페이지용: 찍은 장면을 직업마다 한 영상으로 잇기, 페이지 문서 만들기(Docs/PlayerMotion.md 9절)
 python3 DevTools/ArtPreview/SkillStage/reel.py join samurai code <찍은 폴더> <모으는 폴더>
 python3 DevTools/ArtPreview/SkillStage/reel.py doc samurai <모으는 폴더> <새 문서.json> --into <지금 문서.json> --status ready --summary "한 줄" --notes 메모.json --url code_w=/_blob/<id> --url code_p=/_blob/<id>
@@ -381,6 +389,8 @@ node DevTools/WebPlaytest/sweep.js --wait <커밋> --only finishersongs
 FINISHERS_F3=1 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only finishers
 # 아레나와 입장 연출은 ENTRANCES=boss,boss로 보스를 좁힌다
 ENTRANCES=black_knight node DevTools/WebPlaytest/sweep.js --wait <커밋> --only arenas
+# 필살기가 시간으로 번갈아(Docs/BossFinishers.md 8절): 시구레를 내버려 두고 2·3페이즈의 첫 필살기·사이·번갈아 나옴을 시계로 본다. PC, 사진 finisherturns-*. 3분쯤
+node DevTools/WebPlaytest/sweep.js --wait <커밋> --only finisherturns
 # 필살기 개선 B(Docs/BossFinishers.md 개선 B): 연화 삼섬 길 하나씩·표시 없는 돌진, 오의 천섬 두 겹, 전령 분신·차례 창, 번개 낙인 웅덩이. PC, 사진 reviewb-*. Playtest 명령 `boss <id> heralds [n]`
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only reviewb
 # 필살기 나오는 횟수(Docs/BossFinishers.md 13): 보스 출력의 「필살기(마지막 도전)」 줄. 보스 12마리 × 시드 1~10은 boss-id·장비·레벨만 바꿔(위 보스별 줄) 모은다
@@ -418,9 +428,9 @@ dotnet run --project DevTools/ArtPreview -- --only crown
 
 # BE7: 기믹 소품(문양 발판·등불·석등·촛대와 비친 왕관·공허 화로·종·수정 첨탑·쐐기), 안개벽, 미끼 그림만(gimmick/sheet.png, small.png)
 dotnet run --project DevTools/ArtPreview -- --only gimmick
-# 효과음만 WAV로(sounds/<이름>.wav, 길이·세기 검사 포함). 전체 그리기 없이 새 소리를 뽑아 볼 때
+# 효과음만 WAV로(sounds/<이름>.wav와 기술 소리 sounds/skills/<id>.wav, 길이·세기·벨 울림 검사 포함: 공격 소리가 0.13초 넘게 한 음으로 울리면 실패, SoundRing.cs). 전체 그리기 없이 새 소리를 뽑아 볼 때
 dotnet run --project DevTools/ArtPreview -- --only sounds
-# 웹 점검 구역 gimmick(PC·휴대폰, BE2, Docs/BossEncounters.md 3절): 여왕에게 "light:2>plates:3:order"를 걸어 [켜기]로 등불 둘, 순서 숫자대로 발판 셋(PC는 틀린 순서도), 마지막에 깸. Playtest 명령 `boss <id> gimmick <걸음> [단서 단계]`·`goto gimmick <n>`, 상태 `gimmickStep`·`gimmickDone`·`gimmickThings`·`gimmickLit`·`gimmickOrderShown`·`lampNear`. BE7: 상태 `gimmickLooksShown`(보스 모습을 입은 소품 수)·`fogWallShown`(안개벽 조각 수)·`fogWallDx`·`fogWallDy`(가장 가까운 조각을 아레나 안에서 보는 자리), 명령 `goto arena <id> edge`(아레나 아래쪽 가장자리 안), 사진 `gimmick-*-fog`(여왕)·`gimmick-pc-fog-general`(장군 진영)
+# 웹 점검 구역 gimmick(PC·휴대폰, BE2, Docs/BossEncounters.md 3절): 여왕에게 "light:2>plates:3:order"를 걸어 [켜기]로 등불 둘, 정해진 순서대로 발판 셋(PC는 틀린 순서도, 화면에는 숫자도 진행 글도 없음), 마지막에 깸. Playtest 명령 `boss <id> gimmick <걸음> [단서 단계]`·`goto gimmick <n>`, 상태 `gimmickStep`·`gimmickDone`·`gimmickThings`·`gimmickLit`·`floodNumbers`(물건 위 숫자의 수. 역병 군단장의 버섯에만 있다)·`lampNear`. BE7: 상태 `gimmickLooksShown`(보스 모습을 입은 소품 수)·`fogWallShown`(안개벽 조각 수)·`fogWallDx`·`fogWallDy`(가장 가까운 조각을 아레나 안에서 보는 자리), 명령 `goto arena <id> edge`(아레나 아래쪽 가장자리 안), 사진 `gimmick-*-fog`(여왕)·`gimmick-pc-fog-general`(장군 진영)
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only gimmick
 # BE3·BE4: 열두 보스가 모두 기믹으로 깬다. Playtest `goto boss <id>`는 기믹 보스를 깨운다(`bosses hold`면 잠든 채, 기믹을 볼 때는 `goto arena`). 구역 arenas가 깨우기(기믹)와 단서 없는 굴 문(`journey 1` 뒤 [굴 들어가기]가 안 열림)을 본다
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only arenas
@@ -430,10 +440,16 @@ node DevTools/WebPlaytest/sweep.js --wait <커밋> --only bosscall
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only riftdef
 # 웹 점검 구역 riftbuild(PC 마우스·휴대폰 터치, D2): Playtest 장면 `scene riftbuild`(균열 안 준비 중, 돌·포탑), [놓기: 돌]로 설치물 1, [도전] 뒤에도 남고 "끝나면 사라진다", 남은 몫 "더 놓기 n개"(D8). JSON `riftPlaced`·`riftPutsLeft`
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only riftbuild
+# 웹 점검 구역 cornerbuttons(2026-12-27, 화면 여섯: 휴대폰 가로·세로 둘씩, 작은 PC 창, PC. --profile로 하나만): 미니맵 아래 구석의 단추([가방]·[메뉴]·[던전 나가기]·[준비]·[도전]·[놓기]·[시험판])와 스킬 단추가 서로, 시각·장소 줄과 겹치지 않고 화면 안인지. 들판, 던전, 균열(도전 앞뒤), 시험장(스킬 없음·가득·던전 안)
+node DevTools/WebPlaytest/sweep.js --wait <커밋> --only cornerbuttons --profile phone-wide
 # 웹 점검 구역 riftmachines(PC·휴대폰, D4): 장면 `scene riftmachines`(레벨 50 균열 탑 둘레에 박격포·포탑 세 등급·수리 기둥·발전기, 도전), 포탄·탄환이 줄어드는지(`riftShells`·`riftAmmo`), 그리고 `scene riftcross|riftcanyon|riftislands|riftring` 모양 넷 사진(`riftShape`, 50레벨 `riftBiome` Crystal)
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only riftmachines
 # 웹 점검 구역 skillrows(PC·휴대폰, 스킬 칸 여덟 2026-12-03): 여덟 칸 글쇠 Q E R F ↑Q ↑E ↑R ↑F, PC는 Shift 누르는 동안 B줄·휠로 바꿈, 휴대폰은 [A→B], [스킬] 창의 [자동 켜기]·세트 저장·불러오기, 소환술사 정령 자동 소환, 싸우는 중 세트 불러오기 거절. Playtest 명령 `skillrow a|b`, `autoskill <id> on|off`, `skillset save|load <1-3>`
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only skillrows
+# 웹 점검 구역 sidequests: 장마다의 곁이야기(받기, 살펴보기, 고르기, 모아 주기, 세기, 일지, 지도)
+node DevTools/WebPlaytest/sweep.js --wait <커밋> --only sidequests
+# 고친 장만, 화면을 나눠 동시에(1~8장, 8은 남은 것들, 9는 카일이 없는 엔딩의 열 개, 10은 엔딩 뒤 옮겨 간 루, 0은 시험용 표)
+node DevTools/WebPlaytest/sweep.js --wait <커밋> --only sidequests --chapter 7,8 --profile phone
 # 웹 점검 구역 talkbox: 대화 창의 더 묻기·건너뛰기, 일지의 다시 읽기, 주민의 한마디
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only talkbox
 # 웹 점검 구역 clues(왕관의 망령, 세 화면)·cluesall(나머지 보스 스물의 할 일과 보스 위 글, PC)·cluesasked(수정 거미 여왕·모르비스를 3단계까지 묻기, PC). Docs/BossEncounters.md 4절. 셋을 따로 띄우면 동시에 돈다

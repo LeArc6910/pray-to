@@ -77,8 +77,38 @@ namespace Game.Client
         {
             var under = new Rect(MinimapArea.xMax - InfoWidth, RightColumnBottom + 4, InfoWidth, height);
             if (!Controls.UsingTouch || under.y + InfoReserve <= SkillBar.Bounds(SkillBar.MostSkills).yMin) return under;
-            var beside = new Rect(MinimapArea.x - 8 - InfoWidth, RightColumnBottom - InfoReserve, InfoWidth, height);
-            return beside.x >= HudArea.xMax + 6 ? beside : under;
+            // A little narrower where the HUD comes close (a small phone with a notch): the lines wrap.
+            float right = MinimapArea.x - 8, left = Mathf.Max(right - InfoWidth, HudArea.xMax + 6);
+            // Level with the column's bottom, or a little higher where the weapon art's and the ultimate's buttons reach up
+            // beside it (under 372 points tall).
+            float top = Mathf.Min(RightColumnBottom, SkillBar.UltimateArea(SkillBar.MostSkills).y - 4) - InfoReserve;
+            return right - left >= InfoLeast ? new Rect(left, top, right - left, height) : under;
+        }
+
+        const float InfoLeast = 160;
+
+        // Whether those lines stand to the left of the column (a phone held sideways) instead of under it.
+        public static bool InfoBeside => InfoArea(0).xMax < MinimapArea.x;
+
+        // A button at the foot of the column ([던전 나가기]), `row` more of them above it: under the time and place lines,
+        // or, where those stand beside the column, right under [가방]·[메뉴] (2026-12-27: by the lines' height alone it
+        // lay under those two). There is room for one there, over the skill buttons.
+        public static Rect UnderColumn(float width, int row = 0)
+        {
+            float top = InfoBeside ? RightColumnBottom : Mathf.Max(InfoArea(0).y, InfoBottom);
+            return new Rect(MinimapArea.xMax - width, top + 4 + row * 34, width, 30);
+        }
+
+        // Where the info lines stand beside the column, the room over them, between the HUD and the minimap: two columns
+        // of three cells for a rift's buttons (a boss's bar is there only once its fight is on).
+        public const int BesideCells = 6;
+
+        public static Rect BesideCell(int index)
+        {
+            float right = MinimapArea.x - 8;
+            float width = Mathf.Min(160, Mathf.Floor((right - HudArea.xMax - 10 - 4) / 2));
+            float top = InfoArea(0).y - (BesideCells / 2) * 34;
+            return new Rect(right - (2 - index % 2) * width - (1 - index % 2) * 4, top + index / 2 * 34, width, 30);
         }
 
         public static float RightColumnBottom => MinimapArea.yMax + (Controls.UsingTouch ? ColumnGap + TouchButtonHeight : 0);
@@ -552,7 +582,7 @@ namespace Game.Client
         public static bool WorldButton(Vector2 point, string text, float width)
         {
             float height = WorldButtonHeight;
-            var wanted = new Rect(point.x - width / 2, point.y - height / 2, width, height);
+            var wanted = OffLeftColumn(new Rect(point.x - width / 2, point.y - height / 2, width, height), HudArea.xMax, LeftColumnBottom);
             var rect = Stack(wanted, WorldTaken, Width);
             WorldTaken.Add(rect);
             Controls.Block(rect);
@@ -564,7 +594,7 @@ namespace Game.Client
         public static bool WorldStepper(Vector2 point, string text, float width, bool less, bool more, out int step)
         {
             float height = WorldButtonHeight;
-            var rect = Stack(new Rect(point.x - width / 2, point.y - height / 2, width, height), WorldTaken, Width);
+            var rect = Stack(OffLeftColumn(new Rect(point.x - width / 2, point.y - height / 2, width, height), HudArea.xMax, LeftColumnBottom), WorldTaken, Width);
             WorldTaken.Add(rect);
             Controls.Block(rect);
             step = 0;
@@ -618,6 +648,14 @@ namespace Game.Client
                 if (nearest < float.MaxValue) break;
             }
             return best;
+        }
+
+        // A button whose middle is right of the status box and the goal list but whose end lies over them stands beside them
+        // instead: on a small phone held sideways a door's [던전 나가기] covered [목표 접기] (740×360, 2026-12-27).
+        internal static Rect OffLeftColumn(Rect wanted, float columnRight, float columnBottom)
+        {
+            if (wanted.y < columnBottom + 2 && wanted.center.x > columnRight) wanted.x = Mathf.Max(wanted.x, columnRight + 2);
+            return wanted;
         }
 
         // Where a button wanted at that rect goes: on the screen across, and above any taken one it would touch.

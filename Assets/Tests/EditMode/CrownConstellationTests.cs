@@ -103,11 +103,11 @@ namespace Game.Core.Tests
             // Their ten seconds over.
             Until(world, 20, () =>
             {
-                boss.FinisherFree = long.MaxValue;
+                boss.FinisherNext = long.MaxValue;
                 return !Crystals(world).Any(c => ring.Any(r => Vec2.Distance(r, c.Position) < 0.5f));
             });
             boss.FinisherOn = null;
-            boss.FinisherFree = 0;
+            boss.FinisherNext = 0;
             Assert.IsTrue(world.FinisherReady(boss, Hail(boss)), "it may still be chosen");
             OverSix(world, boss);
         }
@@ -132,7 +132,7 @@ namespace Game.Core.Tests
             world.ForceBreak(Crystals(world)[0]);
             Assert.AreEqual(World.CageCrystals - 1, boss.CageSpots.Count);
             boss.FinisherOn = null;
-            boss.FinisherFree = 0;
+            boss.FinisherNext = 0;
             Assert.IsTrue(world.FinisherReady(boss, Hail(boss)));
             OverSix(world, boss);
         }
@@ -149,7 +149,7 @@ namespace Game.Core.Tests
             foreach (var crystal in Crystals(world).Where(c => ring.Any(r => Vec2.Distance(r, c.Position) < 0.5f))) world.ForceBreak(crystal);
             Assert.IsNotEmpty(Crystals(world), "others stand");
             boss.FinisherOn = null;
-            boss.FinisherFree = 0;
+            boss.FinisherNext = 0;
             Assert.IsFalse(world.FinisherReady(boss, Hail(boss)));
         }
     }

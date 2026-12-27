@@ -6,74 +6,63 @@ namespace Game.Client
     // rather than iron, the voices of the five he has fought under the echoes of their blows, and the two finishers.
     static partial class SoundArt
     {
-        // The blade scraping out of a scabbard, then left ringing.
+        // The blade scraping out of a scabbard, and the bite of it coming free.
         internal static float[] KyleDraw()
         {
             var parts = new List<Part>();
-            parts.Add(Noise(0, 0.42f, 0.34f, 0.8f, attack: 0.3f, decay: 1.2f, seed: 601));
-            parts.Add(Tone(Wave.Saw, 0.04f, 0.38f, 900, 2600, 0.05f, attack: 0.25f, decay: 1));
-            parts.Add(Noise(0.4f, 0.07f, 0.5f, 0.9f, decay: 6, seed: 602));
-            Bell(parts, 0.41f, 0.9f, 1760, 0.24f);
-            Bell(parts, 0.42f, 0.8f, 2637, 0.12f);
-            return Mix(parts, 0.8f);
+            Scrape(parts, 0, 0.42f, 0.6f, 900, 3000, 601);
+            Clash(parts, 0.4f, 0.3f, 602, ring: 0.7f, pitch: 1.25f);
+            parts.Add(Swish(0.4f, 0.2f, 0.6f, 3200, 5200, 1100, 605, q: 1.4f, crest: 0.15f));
+            return Mix(parts, 0.75f);
         }
 
         // Put away: the scrape falling, the guard clicking home.
         internal static float[] KyleSheathe()
         {
             var parts = new List<Part>();
-            parts.Add(Noise(0, 0.34f, 0.28f, 0.7f, attack: 0.05f, decay: 2, seed: 603));
-            parts.Add(Tone(Wave.Saw, 0, 0.32f, 2300, 760, 0.045f, decay: 1.4f));
-            parts.Add(Noise(0.35f, 0.05f, 0.55f, 0.6f, decay: 7, seed: 604));
-            parts.Add(Tone(Wave.Square, 0.35f, 0.06f, 420, 180, 0.2f, decay: 6));
-            Bell(parts, 0.36f, 0.3f, 1320, 0.08f);
+            Scrape(parts, 0, 0.34f, 0.5f, 2700, 950, 603);
+            Clack(parts, 0.35f, 0.8f, 604);
             return Mix(parts, 0.75f);
         }
 
-        // A quick cut: air parted, and the thin note of the edge. heavy 1: the whole body behind it.
+        // A quick cut: air parted and nothing left of it. heavy 1: the whole body behind it.
         internal static float[] KyleCut(float heavy = 0)
         {
             var parts = new List<Part>();
-            float seconds = 0.2f + 0.16f * heavy;
-            parts.Add(Noise(0, seconds, 0.6f, 0.75f - 0.2f * heavy, attack: 0.03f, decay: 4, seed: 605));
-            parts.Add(Tone(Wave.Sine, 0, seconds * 0.9f, 1900 - 500 * heavy, 520 - 200 * heavy, 0.16f, attack: 0.02f, decay: 3));
-            Bell(parts, 0.03f, 0.26f + 0.3f * heavy, 2350 - 400 * heavy, 0.09f);
-            if (heavy > 0)
-            {
-                parts.Add(Tone(Wave.Triangle, 0.02f, 0.26f, 170, 60, 0.4f * heavy, decay: 4));
-                parts.Add(Noise(0.05f, 0.3f, 0.3f * heavy, 0.3f, decay: 4, seed: 606));
-            }
-            return Mix(parts, 0.75f + 0.15f * heavy);
+            Cut(parts, 0, 0.9f, 605, weight: 0.3f + 0.7f * heavy, bright: 0.86f);
+            if (heavy > 0) parts.Add(Swish(0.06f, 0.34f, 0.5f * heavy, 700, 900, 220, 606, q: 0.7f, crest: 0.2f));
+            return Mix(parts, 0.78f + 0.12f * heavy);
         }
 
-        // The stance: a foot set down, the breath held, one thin note waiting.
+        // The stance: a foot set down, the grip turned, a breath drawn in and held.
         internal static float[] KyleStance()
         {
             var parts = new List<Part>();
             parts.Add(Noise(0, 0.09f, 0.4f, 0.25f, decay: 6, seed: 607));
+            parts.Add(Tone(Wave.Sine, 0, 0.1f, 130, 64, 0.4f, decay: 6));
             parts.Add(Tone(Wave.Square, 0.1f, 0.04f, 1250, 900, 0.12f, decay: 6));
-            parts.Add(Tone(Wave.Sine, 0.14f, 1.1f, 1174, 1174, 0.14f, attack: 0.4f, decay: 1.5f, vibrato: 0.004f, vibratoRate: 5));
-            parts.Add(Tone(Wave.Sine, 0.14f, 1.1f, 1181, 1181, 0.1f, attack: 0.4f, decay: 1.5f));
+            parts.Add(Swish(0.14f, 0.9f, 0.26f, 420, 1500, 1100, 608, q: 2, crest: 0.8f));
+            parts.Add(Tone(Wave.Triangle, 0.14f, 1f, 98, 98, 0.24f, attack: 0.5f, decay: 1.2f, vibrato: 0.006f, vibratoRate: 5));
             return Mix(parts, 0.55f);
         }
 
-        // He has seen which way you roll: two sharp notes, up, and a breath drawn in.
+        // He has seen which way you roll: two sharp short notes, up, and a breath drawn in.
         internal static float[] KyleRead()
         {
             var parts = new List<Part>();
-            parts.Add(Tone(Wave.Pulse, 0, 0.09f, 988, 988, 0.24f, decay: 3));
-            parts.Add(Tone(Wave.Pulse, 0.09f, 0.26f, 1480, 1480, 0.26f, decay: 4));
-            Bell(parts, 0.09f, 0.5f, 2960, 0.14f);
-            parts.Add(Noise(0.05f, 0.4f, 0.12f, 0.7f, attack: 0.3f, decay: 1, seed: 608));
+            parts.Add(Tone(Wave.Pulse, 0, 0.07f, 494, 494, 0.24f, decay: 5));
+            parts.Add(Tone(Wave.Pulse, 0.09f, 0.13f, 740, 740, 0.26f, decay: 6));
+            parts.Add(Noise(0.09f, 0.02f, 0.3f, 0.95f, decay: 9, seed: 609));
+            parts.Add(Swish(0.1f, 0.36f, 0.4f, 900, 3600, 2600, 608, q: 1.5f, crest: 0.8f));
             return Mix(parts, 0.7f);
         }
 
-        // Another's blow called up in his sword: his own ring first, and the owner's voice far under it.
+        // Another's blow called up in his sword: his own iron first, and the owner's voice far under it.
         // 0 the mad general, 1 the shrine samurai, 2 the black knight, 3 the lava titan, 4 the void lord.
         internal static float[] KyleEcho(int whose)
         {
             var parts = new List<Part>();
-            Bell(parts, 0, 0.7f, 1318, 0.16f);
+            Clash(parts, 0, 0.24f, 610, ring: 0.6f, pitch: 1.1f);
             switch (whose)
             {
                 case 0:
@@ -84,10 +73,9 @@ namespace Game.Client
                     Crackle(parts, 0.2f, 0.5f, 6, 0.25f, 612);
                     break;
                 case 1:
-                    // A shrine bell and the hush before the draw.
-                    Bell(parts, 0.05f, 1.1f, 622, 0.26f);
-                    Bell(parts, 0.18f, 0.9f, 932, 0.16f);
-                    parts.Add(Noise(0.1f, 0.6f, 0.12f, 0.6f, attack: 0.4f, decay: 1, seed: 613));
+                    // The hush before the draw, a low temple bell far under it, and steel leaving the wood.
+                    Bell(parts, 0.05f, 0.9f, 155.6f, 0.4f);
+                    Scrape(parts, 0.12f, 0.6f, 0.4f, 1300, 3000, 613);
                     break;
                 case 2:
                     // Black iron: a door of it let fall a long way down.
@@ -116,9 +104,8 @@ namespace Game.Client
         internal static float[] KyleShade()
         {
             var parts = new List<Part>();
-            parts.Add(Noise(0, 0.3f, 0.6f, 0.2f, attack: 0.05f, decay: 3, seed: 621));
-            parts.Add(Tone(Wave.Sine, 0, 0.28f, 420, 120, 0.3f, attack: 0.03f, decay: 3));
-            parts.Add(Tone(Wave.Sine, 0.02f, 0.3f, 311, 293, 0.14f, attack: 0.05f, decay: 3));
+            parts.Add(Swish(0, 0.3f, 0.9f, 260, 1100, 240, 621, q: 1.1f, crest: 0.3f));
+            parts.Add(Tone(Wave.Sine, 0.03f, 0.2f, 150, 60, 0.4f, attack: 0.03f, decay: 4));
             return Mix(parts, 0.6f);
         }
 
@@ -134,15 +121,14 @@ namespace Game.Client
             return Mix(parts, 0.7f);
         }
 
-        // The mist drawn in (two seconds, the wind-up of the hero's flash): wind that rises and narrows to one note,
-        // then nothing at all just before.
+        // The mist drawn in (two seconds, the wind-up of the hero's flash): wind that rises and narrows until it is almost a
+        // whistle, then nothing at all just before.
         internal static float[] KyleMistCharge()
         {
             var parts = new List<Part>();
             parts.Add(Noise(0, 1.8f, 0.5f, 0.12f, attack: 1.4f, decay: 0.3f, seed: 625));
-            parts.Add(Noise(0.4f, 1.4f, 0.3f, 0.5f, attack: 1.2f, decay: 0.3f, seed: 626));
-            parts.Add(Tone(Wave.Sine, 0.2f, 1.6f, 220, 880, 0.2f, attack: 1.3f, decay: 0.3f));
-            parts.Add(Tone(Wave.Sine, 0.6f, 1.2f, 1760, 1764, 0.1f, attack: 1, decay: 0.3f, vibrato: 0.004f, vibratoRate: 6));
+            parts.Add(Swish(0.1f, 1.72f, 0.7f, 300, 2600, 3200, 626, q: 2.6f, crest: 0.94f));
+            parts.Add(Tone(Wave.Sine, 0.2f, 1.6f, 110, 330, 0.24f, attack: 1.3f, decay: 0.3f));
             foreach (float at in new[] { 0.1f, 0.7f, 1.15f, 1.45f, 1.65f })
                 parts.Add(Tone(Wave.Triangle, at, 0.16f, 74, 48, 0.4f, decay: 4));
             return Mix(parts, 0.75f);
@@ -153,10 +139,9 @@ namespace Game.Client
         {
             var parts = new List<Part>();
             parts.Add(Noise(0, 0.1f, 0.9f, 0.95f, decay: 5, seed: 627));
-            parts.Add(Tone(Wave.Saw, 0, 0.12f, 3200, 700, 0.24f, decay: 3));
-            Bell(parts, 0.01f, 1.3f, 2093, 0.3f);
-            Bell(parts, 0.02f, 1.1f, 3136, 0.16f);
-            parts.Add(Noise(0.17f, 0.9f, 0.8f, 0.3f, attack: 0.02f, decay: 3, seed: 628));
+            Cut(parts, 0, 1, 630, weight: 0.4f, bright: 1.2f);
+            parts.Add(Tone(Wave.Saw, 0, 0.1f, 3200, 400, 0.2f, decay: 5));
+            parts.Add(Swish(0.17f, 0.9f, 1.1f, 2600, 1500, 160, 628, q: 0.7f, crest: 0.05f));
             parts.Add(Tone(Wave.Triangle, 0.17f, 0.6f, 130, 38, 0.7f, decay: 3));
             Crackle(parts, 0.3f, 0.5f, 8, 0.2f, 629);
             return Mix(parts, 0.95f);

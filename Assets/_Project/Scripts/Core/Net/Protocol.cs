@@ -41,6 +41,8 @@ namespace Game.Core
         Clues = 32,
         // What the player has asked the people of the story (Player.Asked).
         Asked = 33,
+        // Where the player is in the side quests that changed (Player.Quests).
+        Quests = 34,
     }
 
     // Every message is one byte of MessageType followed by little-endian fields, so host and clients read them the
@@ -53,7 +55,7 @@ namespace Game.Core
 
         // Host and client must run the same rules and sheets, so a different version is refused (Docs/CrossPlay.md 버전 정책:
         // every change to the rules, the sheets or a message goes up; PC, phone and web of the same version play together).
-        public const string Version = "0.189.0";
+        public const string Version = "0.190.0";
 
         // Why a joiner of another version is refused, and who has to update: the older side.
         public static string VersionRefusal(string theirs)
@@ -598,6 +600,18 @@ namespace Game.Core
             for (int n = r.ReadUInt16(); n > 0; n--) asked.Add(r.ReadString());
             return new AskedMessage(asked);
         });
+    }
+
+    // Where the player is in side quests (Player.Quests, quests.csv), by the quest's id: those that changed, and all begun
+    // when they join.
+    public sealed class QuestsMessage
+    {
+        public QuestsMessage(IReadOnlyList<(string Quest, QuestState State)> quests) => Quests = quests;
+
+        public IReadOnlyList<(string Quest, QuestState State)> Quests { get; }
+
+        public byte[] Encode() => Protocol.Build(MessageType.Quests, w => QuestState.Write(w, Quests));
+        public static QuestsMessage Decode(byte[] data) => Protocol.Read(data, MessageType.Quests, r => new QuestsMessage(QuestState.Read(r)));
     }
 
     // One dungeon standing in the pocket, as the host tells it (DungeonsMessage): where, which, from what seed, and how

@@ -109,6 +109,10 @@ namespace Game.Client
         // are the pickup's and the victory's).
         Buy,
         Chest,
+        // A boss's own swing and its call (2026-12-27, the owner: the bosses' attack sounds are makeshift). Until then
+        // a boss swung with the player's small swing, and a man in armour roared with the beasts' roar.
+        BossSwing,
+        BossPresence,
         // The UI's own (Docs/UiRework.md 4-6 소리, U1): a window opening (a soft rising slide of stone and a lift),
         // closing (the same falling), the pointer coming onto a button (a tiny tick), a button pressed (a short
         // wooden knock with a bright top), going back or closing by its button (two notes down), and a press refused
@@ -821,8 +825,7 @@ namespace Game.Client
             switch (sound)
             {
                 case Sound.Swing:
-                    parts.Add(Noise(0, 0.14f, 1, 0.22f, attack: 0.03f, decay: 3));
-                    parts.Add(Tone(Wave.Sine, 0, 0.12f, 320, 160, 0.25f));
+                    Cut(parts, 0, 0.9f, 11, weight: 0.35f, bright: 0.62f);
                     level = 0.55f;
                     break;
                 case Sound.Hit:
@@ -833,7 +836,8 @@ namespace Game.Client
                 case Sound.Crit:
                     parts.Add(Tone(Wave.Square, 0, 0.12f, 170, 55, 0.8f, decay: 5));
                     parts.Add(Noise(0, 0.05f, 0.6f, 0.5f, decay: 8));
-                    parts.Add(Tone(Wave.Pulse, 0.03f, 0.16f, 1320, 1320, 0.35f, decay: 4));
+                    parts.Add(Tone(Wave.Pulse, 0.02f, 0.06f, 1320, 660, 0.3f, decay: 6));
+                    parts.Add(Swish(0.01f, 0.14f, 0.7f, 3800, 5200, 1100, 13, q: 1.2f, crest: 0.12f));
                     level = 0.9f;
                     break;
                 case Sound.Hurt:
@@ -1045,9 +1049,27 @@ namespace Game.Client
                     break;
                 }
                 case Sound.Heavy:
-                    parts.Add(Noise(0, 0.22f, 1, 0.3f, attack: 0.05f, decay: 2.5f, seed: 21));
-                    parts.Add(Tone(Wave.Sine, 0, 0.2f, 220, 90, 0.4f, decay: 2.5f));
+                    parts.Add(Swish(0, 0.3f, 1, 320, 1500, 300, 21, q: 0.9f, crest: 0.4f));
+                    parts.Add(Tone(Wave.Sine, 0.04f, 0.2f, 170, 62, 0.5f, attack: 0.04f, decay: 3));
                     level = 0.7f;
+                    break;
+                case Sound.BossSwing:
+                    // Wider and lower than a player's swing: a great arm and what is in it going by, the air pushed ahead.
+                    Cut(parts, 0.02f, 0.95f, 24, weight: 0.85f, bright: 0.7f);
+                    parts.Add(Swish(0, 0.3f, 0.5f, 220, 700, 180, 26, q: 0.9f, crest: 0.4f));
+                    level = 0.7f;
+                    break;
+                case Sound.BossPresence:
+                    // A swordsman does not roar: two strokes on a war drum and the air going out of the room with them.
+                    foreach (float at in new[] { 0f, 0.24f })
+                    {
+                        float hard = at > 0 ? 1 : 0.7f;
+                        parts.Add(Tone(Wave.Sine, at, 0.55f, 105, 44, hard, attack: 0.002f, decay: 3.2f));
+                        parts.Add(Tone(Wave.Triangle, at, 0.14f, 190, 80, 0.5f * hard, attack: 0.001f, decay: 6));
+                        parts.Add(Noise(at, 0.05f, 0.5f * hard, 0.35f, attack: 0.001f, decay: 8, seed: 27));
+                    }
+                    parts.Add(Swish(0.2f, 0.75f, 0.7f, 240, 1300, 200, 28, q: 0.8f, crest: 0.22f));
+                    level = 0.95f;
                     break;
                 case Sound.Thump:
                     parts.Add(Tone(Wave.Square, 0, 0.16f, 120, 40, 0.9f, decay: 4));
@@ -1171,9 +1193,7 @@ namespace Game.Client
                     level = 0.5f;
                     break;
                 case Sound.Clang:
-                    parts.Add(Tone(Wave.Square, 0, 0.12f, 1250, 1180, 0.35f, attack: 0.001f, decay: 6));
-                    parts.Add(Tone(Wave.Sine, 0, 0.2f, 1870, 1850, 0.3f, decay: 5));
-                    parts.Add(Noise(0, 0.03f, 0.5f, 0.9f, decay: 8, seed: 57));
+                    Clash(parts, 0, 0.7f, 57, ring: 0.4f);
                     level = 0.45f;
                     break;
                 case Sound.Daze:
@@ -1522,13 +1542,11 @@ namespace Game.Client
                     level = 0.6f;
                     break;
                 case Sound.StarFall:
-                    // 0.6 s: the whistle down, the small burst, a glitter after.
-                    parts.Add(Tone(Wave.Sine, 0, 0.3f, 2900, 760, 0.3f, attack: 0.05f, decay: 0.6f, vibrato: 0.01f, vibratoRate: 30));
-                    parts.Add(Tone(Wave.Sine, 0, 0.3f, 4350, 1140, 0.1f, attack: 0.08f, decay: 0.6f));
+                    // 0.6 s: the air torn on the way down, the small burst, its pieces after.
+                    parts.Add(Swish(0, 0.32f, 0.8f, 4200, 3400, 900, 173, q: 2.8f, crest: 0.6f));
                     parts.Add(Noise(0.3f, 0.14f, 0.8f, 0.35f, attack: 0.001f, decay: 5, seed: 174));
                     parts.Add(Tone(Wave.Sine, 0.3f, 0.2f, 210, 62, 0.7f, attack: 0.002f, decay: 4));
-                    Bell(parts, 0.32f, 0.28f, 1760, 0.2f);
-                    Bell(parts, 0.38f, 0.2f, 2637, 0.12f);
+                    Splinters(parts, 0.31f, 0.2f, 6, 0.4f, 2300, 175);
                     level = 0.6f;
                     break;
                 case Sound.GravityFlip:
@@ -1682,13 +1700,11 @@ namespace Game.Client
                     level = 0.4f;
                     break;
                 case Sound.IceBreak:
-                    // The crack: a low thump and a burst of bright noise; then three shards ringing, each lower.
+                    // The crack: a low thump and a burst of bright noise; then the shards coming down.
                     parts.Add(Tone(Wave.Sine, 0, 0.14f, 170, 60, 0.8f, attack: 0.001f, decay: 5));
                     parts.Add(Noise(0, 0.3f, 0.9f, 0.97f, attack: 0.001f, decay: 5, seed: 72));
                     parts.Add(Noise(0.02f, 0.12f, 0.5f, 0.6f, decay: 6, seed: 73));
-                    parts.Add(Tone(Wave.Sine, 0.05f, 0.12f, 3600, 2900, 0.25f, decay: 6));
-                    parts.Add(Tone(Wave.Sine, 0.13f, 0.14f, 2900, 2200, 0.2f, decay: 6));
-                    parts.Add(Tone(Wave.Sine, 0.23f, 0.18f, 2300, 1700, 0.16f, decay: 5));
+                    Splinters(parts, 0.04f, 0.34f, 9, 0.5f, 2600, 74);
                     level = 0.6f;
                     break;
             }
@@ -1759,10 +1775,10 @@ namespace Game.Client
                     level = 0.75f;
                     break;
                 case "flame_brand":
-                    // A match struck: a hiss, a warm rise and a glint.
+                    // A match struck: a hiss, the flame taking hold with a warm rise, and it licks along the blade.
                     parts.Add(Noise(0, 0.5f, 0.6f, 0.7f, attack: 0.1f, decay: 2.5f, seed: 54));
                     parts.Add(Tone(Wave.Triangle, 0.05f, 0.45f, 330, 660, 0.35f, decay: 2));
-                    Bell(parts, 0.2f, 0.4f, 880, 0.2f);
+                    parts.Add(Swish(0.16f, 0.36f, 0.6f, 500, 2100, 700, 51, q: 0.9f, crest: 0.45f, flutter: 0.6f));
                     level = 0.65f;
                     break;
                 case "fire_ring":
@@ -1773,8 +1789,9 @@ namespace Game.Client
                     level = 0.85f;
                     break;
                 case "meteor":
-                    // A whistle falling from the sky, then the crash.
-                    parts.Add(Tone(Wave.Sine, 0, 0.6f, 1800, 400, 0.35f, attack: 0.1f, decay: 0.8f));
+                    // Air torn open from high up, lower and louder the nearer it comes, then the crash.
+                    parts.Add(Swish(0, 0.62f, 0.9f, 4200, 520, 240, 53, q: 1.5f, crest: 0.88f));
+                    parts.Add(Tone(Wave.Saw, 0.15f, 0.44f, 150, 60, 0.25f, attack: 0.35f, decay: 0.8f));
                     parts.Add(Noise(0.55f, 0.6f, 1, 0.1f, decay: 3, seed: 56));
                     parts.Add(Tone(Wave.Sine, 0.55f, 0.5f, 90, 30, 1, decay: 3));
                     Crackle(parts, 0.6f, 0.4f, 4, 0.35f, 57);
@@ -1831,9 +1848,15 @@ namespace Game.Client
                     level = 0.65f;
                     break;
                 case "arrow_rain":
-                    // A shot up, and arrows whistling down.
-                    parts.Add(Tone(Wave.Triangle, 0, 0.12f, 500, 900, 0.5f, decay: 3));
-                    for (int k = 0; k < 5; k++) parts.Add(Tone(Wave.Sine, 0.15f + 0.08f * k, 0.3f, 2200 - 100 * k, 900, 0.18f, decay: 2));
+                    // A shot up, and the shafts coming down one after another and biting into the ground.
+                    Twang(parts, 0, 0.6f, 60);
+                    parts.Add(Swish(0, 0.16f, 0.5f, 900, 2600, 3600, 61, q: 1.6f, crest: 0.4f));
+                    for (int k = 0; k < 5; k++)
+                    {
+                        parts.Add(Swish(0.16f + 0.08f * k, 0.16f, 0.6f, 4400 - 250 * k, 3600 - 200 * k, 900, 62 + k, q: 1.7f, crest: 0.25f));
+                        parts.Add(Noise(0.3f + 0.08f * k, 0.03f, 0.45f, 0.6f, attack: 0.001f, decay: 8, seed: 70 + k));
+                        parts.Add(Tone(Wave.Triangle, 0.3f + 0.08f * k, 0.05f, 260 - 15 * k, 130, 0.4f, attack: 0.001f, decay: 6));
+                    }
                     level = 0.6f;
                     break;
 

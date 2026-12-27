@@ -71,6 +71,8 @@ namespace Game.Client
         public TextAsset townsfolk;
         // What may be asked of the people of the story once a talk is over (asks.csv, Docs/Story.md 더 물어보기).
         public TextAsset asks;
+        // The favours people ask (quests.csv, Docs/Story.md 부탁).
+        public TextAsset quests;
         public TextAsset story;
         // The words on screen in each language (Docs/Strings.md, 2026-11-11).
         public TextAsset strings;
@@ -110,10 +112,14 @@ namespace Game.Client
         public DayEventData LoadEvents() => DayEventSheet.Parse(Text(events));
         public RiftStageData LoadRiftStages() => RiftStageSheet.Parse(Text(riftStages));
         public DifficultyData LoadDifficulty() => DifficultySheet.Parse(Text(difficulty));
+        // A playtest's own side quests, read in the place of quests.csv ("quests test" on the title, Playtest.Quests.cs);
+        // null for the shipped sheet. Kept here because the drawing tools build this file without the playtests.
+        internal static string QuestsInstead { get; set; }
+
         public StoryData LoadStory(LootData loot, BossData bosses)
         {
             var data = StorySheet.Parse(Text(places), Text(characters), Text(story), loot, bosses, bossHints == null ? null : bossHints.text, hintRules == null ? null : hintRules.text,
-                asks == null ? null : asks.text);
+                asks == null ? null : asks.text, QuestsInstead ?? (quests == null ? null : quests.text));
             // The grown towns' people (Docs/Towns.md); a sheet set up before them has none.
             if (townsfolk != null) data.WithTownsfolk(TownsfolkSheet.Parse(townsfolk.text, story: data, bosses: bosses));
             return data;

@@ -88,6 +88,7 @@ namespace Game.Client
             if (kind == Kind.Door) return PropArt.Door(shape);
             if (BiomeProps.Is(type)) return BiomeArt.Prop(type, shape);
             if (type == TileType.MushroomTree && shape != 0) return BiomeArt.PlaceTree(shape == 2 ? Biome.Mushroom : shape == 3 ? Biome.Ice : shape == 4 ? Biome.Sand : shape == 5 ? Biome.Crystal : shape == 6 ? Biome.Lake : shape == 7 ? Biome.Lava : shape == 8 ? Biome.Abyss : Biome.Cave);
+            if (type == TileType.Signpost && shape == PropArt.NoticeShape) return PropArt.NoticeBoard();
             if (type == TileType.RingCap) return BiomeArt.RingCap(shape);
             if (type == TileType.IceColumn) return (shape & 16) != 0 ? GateTwinsArt.IceWall(shape & 3, (shape & 8) != 0, (shape & 4) != 0) : BiomeArt.IceColumn(shape);
             // A miner's hut in a town takes its town's look (the cave's landmark huts stand in the dirt cave: the plain one).
