@@ -307,6 +307,8 @@ dotnet run -c Release --project DevTools/ArtPreview/SkillStage -- samurai [iaido
 dotnet run -c Release --project DevTools/ArtPreview/SkillStage -- samurai iaido --sheet --every 2 --from 0.5 --to 1.2 --box 40 --zoom 2
 # 직업 동작만 다섯 방향 × 장마다, 그리고 직업 목록·타격 시각·조각 수 검사
 dotnet run -c Release --project DevTools/ArtPreview/SkillStage -- samurai --clips [iaido]
+# 드루이드는 변신한 몸도: wolf, bear, treant, dragon
+dotnet run -c Release --project DevTools/ArtPreview/SkillStage -- druid wolf,bear --clips
 dotnet run -c Release --project DevTools/ArtPreview/SkillStage -- --check
 # 화려함과 무게 재기(바뀐 넓이, 밝은 넓이, 덧칠, 그림 메모리, 기준 미달), 큰 형상 하나만 보기, 어두운 던전(가지 motion/fx-common, Docs/PlayerMotion.md 4절)
 dotnet run -c Release --project DevTools/ArtPreview/SkillStage -- warrior [bulwark] --measure

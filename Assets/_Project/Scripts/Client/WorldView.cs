@@ -35,6 +35,8 @@ namespace Game.Client
             public FxBy By;
             // A druid's form (DruidForms; 0 a person): drawn as the beast's own body (DruidFormArt).
             public int Form;
+            // Which body of theirs is on screen and what the beast does (WorldView.Beast.cs); null for who never shifted.
+            public BeastBody Beast;
             public SpriteRenderer Shadow;
             // When a boss's swing was last heard (HearSwing).
             public float SwungAt = -10;
@@ -2610,6 +2612,7 @@ namespace Game.Client
                             attacker.Motion = Motion.None;
                             attacker.MotionTime = 0;
                         }
+                        BeastBlow(attacker, step);
                     }
                     else
                     {
@@ -4060,11 +4063,18 @@ namespace Game.Client
             if (!dead && body.Motion == Motion.Roll && body.MotionTime > 0) facing = body.RollWay;
             var (look, left) = Sectors[SectorOf(facing)];
             Settle(body, deltaTime, dead);
+            bool shifted = HeroArt.OwnMotions && BeastSettle(body, deltaTime, dead);
             var (move, frame, blink) = HeroPose(body, moving, dead);
             body.RiseTime = Mathf.Max(0, body.RiseTime - deltaTime);
+            if (shifted && move != HeroMove.Fall && move != HeroMove.Rise)
+            {
+                ShowBeast(body, look, left, moving);
+                return;
+            }
             // A shifted druid (Docs/ClassW2/druid.md) is the beast's own body, not a tinted person: side, front or
             // back, two steps while it walks, the second step held through a strike. Down, they are a person again.
-            if (!dead && DruidFormArt.Has(body.Form) && move != HeroMove.Fall && move != HeroMove.Rise)
+            // (The look before its own motions, HeroArt.OwnMotions.)
+            if (!HeroArt.OwnMotions && !dead && DruidFormArt.Has(body.Form) && move != HeroMove.Fall && move != HeroMove.Rise)
             {
                 int form = body.Form;
                 bool second = moving ? (int)(body.Walked / FormStepSeconds) % 2 == 1 : body.StrikeTime > 0;

@@ -172,6 +172,7 @@ namespace Game.Client
                     break;
             }
             StartOwn(caster, skill);
+            BeastSkill(caster, skill);
             var fx = AddFx(FxProgram.Cast, skill.Id, feet, context, mine, follow, light);
             if (fx == null) return;
             fx.Ghost = ghost;
