@@ -1511,7 +1511,8 @@ $PY $B state void_devourer                     # 어디까지 됐는지
 **결과** (제 가지의 이 자리에 적는다. 합격한 동작과 횟수, 모자란 점, 걸린 시간, `--cell`, 오류)
 
 - [ ] 별 고래 7개: `enter` `walk` `star_passage` `star_scatter` `tail_lash` `isle_crash` `world_swallow`
-- [ ] 붉은 별의 용 7개: `hurt` `dragon_tail` `star_draw` `dragon_dive` `star_chain` `dragon_heart` `red_nova`
+- [x] 붉은 별의 용 7개: `hurt` `dragon_tail` `star_draw` `dragon_dive` `star_chain` `dragon_heart` `red_nova`
+  - 7개 모두 합격(숫자 통과 + 눈 점검). hurt·dragon_tail·star_draw는 1번째 만에, dragon_dive는 3번째, star_chain은 4번째, dragon_heart·red_nova는 2번째 만에 숫자를 통과했다. red_nova는 197장짜리라 가장 오래 걸렸다(약 572초). 커밋 `161a6f51`(motion/local-red_dragon)
 - [ ] 검은 히드라 7개: `hurt` `hydra_jets` `hydra_sweep` `hydra_dive` `hydra_rope` `hydra_quarrel` `black_pillar`
 
 **시작 글** (로컬 세션에 그대로 붙여 넣는다)
