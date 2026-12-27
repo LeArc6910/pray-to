@@ -517,9 +517,9 @@ namespace Game.Client
                     break;
                 case "hunting_hawk":
                 {
-                    // It comes down on the prey with its wings shut, and opens them as it takes hold.
-                    const float strike = 0.08f;
-                    if (t < strike) ArcherHawk(o, SkillFxArt.ArcStoops, 112, 0, 70 * (1 - t / strike) + 8, 0.95f, 0, 0, ArcherGold, false);
+                    // It comes down on the prey head first, its beak where the prey is, long enough to be seen, and opens its wings as it takes hold.
+                    const float strike = 0.12f;
+                    if (t < strike) ArcherHawk(o, SkillFxArt.ArcStoops, 96, 0, 80 * (1 - t / strike) + 46, 0.95f, 0, ArcherFar, ArcherGold, false);
                     else ArcherHawk(o, SkillFxArt.ArcRears, 144, 0, 22 + 24 * U(t, strike, 0.6f), 0.9f, U(t, strike + 0.12f, 0.56f), ArcherFar);
                     Flare(o, ArcherGold, t, strike, 0.22f, 96, 0, 0, seed);
                     Surge(o, ArcherLeaf, t, strike, 0.42f, 72);

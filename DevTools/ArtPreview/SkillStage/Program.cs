@@ -356,6 +356,12 @@ namespace Game.Client
             }
             Play(hold, Vec2.Zero, right);
             if (skill.IsUltimate) return _film;
+            if (id == "hunting_hawk")
+            {
+                // The dive on a marked foe, which only the hawk's trait 급강하 brings: shown by hand, or no film would have it.
+                _view.StageBlast(id, _places[0], skill.Radius);
+                Play(1, Vec2.Zero, right);
+            }
             // Back in place, and again another way, walking off a quarter of a second after.
             Put(_start);
             Hide(id, down);

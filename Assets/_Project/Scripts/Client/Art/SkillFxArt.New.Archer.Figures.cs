@@ -14,7 +14,7 @@ namespace Game.Client
 
         public static bool ArcPainted => FigurePictures.Has(ArcEyeFile);
 
-        const string ArcHawkFile = "archer_hawk", ArcEyeFile = "archer_eye";
+        const string ArcHawkFile = "archer_hawk", ArcEyeFile = "archer_eye", ArcDiveFile = "archer_hawk_dive";
 
         // The pose of a hawk so long after a beat of its wings, one beat each so many seconds.
         public static int ArcBeating(float age, float every)
@@ -26,6 +26,13 @@ namespace Game.Client
 
         static PixelImage ArcherPaintedHawk(Rgba[] r, int size, int pose, int worn)
         {
+            if (pose == ArcStoops && FigurePictures.Has(ArcDiveFile))
+            {
+                // Head down on the prey, a picture of its own.
+                var dive = FigurePictures.Draw(ArcDiveFile, size, FigurePictures.HeightOf(ArcDiveFile, size), ReferenceEquals(r, Ramp5(FxRamp.Gold)) ? null : r, 1);
+                ArcherWear(dive, worn, 241);
+                return dive;
+            }
             // How far the wings are down from where they were painted, high, and how far the feet are drawn up.
             float down = pose == ArcGlides ? 24 : pose == ArcHalf ? 9 : pose == ArcBeats ? 48 : pose == ArcStoops ? -34 : 0;
             float feet = pose == ArcRears ? 3 : pose == ArcStoops ? 6 : pose == ArcHalf ? -7 : -14;

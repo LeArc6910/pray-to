@@ -689,7 +689,7 @@ namespace Game.Client
                 case "hunting_hawk":
                 {
                     // Down out of the sun, three claws, and up again. It comes every 0.7 s, so it is short and light.
-                    const float strike = 0.08f;
+                    const float strike = 0.12f;
                     float side = (seed & 1) == 0 ? 1 : -1;
                     if (In(t, 0, 0.5f))
                     {
