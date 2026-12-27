@@ -7,7 +7,7 @@ using System.Text;
 using Game.Core;
 using UnityEngine;
 
-// A whole fight of the star whale or the dragon of the red star from its waking to its fall, with a folder's pictures laid over
+// A whole fight of the star whale, the dragon of the red star or the mother of the black lake from its waking to its fall, with a folder's pictures laid over
 // its body (Docs/BossMotion.md 5): how the motions filmed one at a time by --clip run into one another. For comparing only: the
 // game itself never reads them.
 //
@@ -19,7 +19,9 @@ using UnityEngine;
 // What fills the body, in this order: the pictures of what it does; when those are over and it is back in its standing pose, or it
 // does nothing, the standing or the walking pictures round and round; the game's own drawing while it is under the ground, and
 // where a motion has no pictures at all (the dragon's roar). The pictures look to the right only: mirrored while it faces left, and
-// the side is changed only between motions. A motion made from the front (the dragon's entrance) is shown as it is.
+// the side is changed only between motions. A motion made from the front (the dragon's entrance, the hydra's) is shown as it is.
+// The hydra's pictures of what it does under the water are empty where it is gone: its necks out of their holes are the game's, and
+// so is its coming up out of the lake before its entrance's first picture.
 // fight.mp4 is the game's picture, fight_body.mp4 the body alone, fight.csv what was shown from when.
 namespace Game.Client
 {
@@ -30,6 +32,8 @@ namespace Game.Client
         {
             var body = Find(id);
             if (body != null && _dragons.TryGetValue(body, out var dragon)) return (body.Shape, body.Glow, dragon.Shade, dragon.Yaw, 0);
+            // Not until it is wholly gone: its pictures go under by themselves.
+            if (body != null && _hydras.TryGetValue(body, out var hydra)) return (body.Shape, body.Glow, hydra.Shade, hydra.Yaw, hydra.Motion.High < -4 ? 1 : 0);
             return body != null && _whales.TryGetValue(body, out var whale) ? (body.Shape, body.Glow, whale.Shade, whale.Faces, whale.Pose.Sunk) : ((SpriteRenderer, SpriteRenderer, SpriteRenderer, float, float)?)null;
         }
 
@@ -73,6 +77,8 @@ namespace Game.Client
             public int BareSide, BareLow;
             // It turns through every angle, its pictures do not: the player stays to its left or right between the blows.
             public bool Beside;
+            // How long its fall is filmed, in seconds.
+            public float Falls = 4;
         }
 
         static readonly Dictionary<string, FightPlan> Fights = new Dictionary<string, FightPlan>
@@ -99,9 +105,21 @@ namespace Game.Client
                 },
                 IdleRound = 50, WalkRound = 23, Land = (48, 27), Port = (27, 48), Length = 11, Tall = 11, Rise = 6, Floors = new[] { "star_rain", "red_nova" }, BareSide = 440, BareLow = 80, Beside = true,
             },
+            // Seventeen tiles long and fourteen high. A head is cut off it right after its health was set for the second phase, with
+            // enough blows after it for the head to be there again before the finisher.
+            [HydraFight] = new FightPlan
+            {
+                Order = new[]
+                {
+                    new[] { "hydra_bite", "hydra_jets", "black_rain", "hydra_sweep" },
+                    new[] { "hydra_dive", "stun", "hydra_rope", "hydra_jets", "black_pillar" },
+                    new[] { "hydra_quarrel", "hydra_sweep", "mother_tide" },
+                },
+                IdleRound = 41, WalkRound = 23, Land = (44, 25), Port = (25, 44), Length = 10, Tall = 8.5f, Rise = 5, Floors = new[] { "black_pillar", "mother_tide" }, BareSide = 352, BareLow = 60, Beside = true, Falls = 6.5f,
+            },
         };
 
-        const string DragonFight = "red_dragon";
+        const string DragonFight = "red_dragon", HydraFight = "black_hydra";
         // How long an attack may stay unseen.
         const int FightMost = 260;
         const float BesideFar = 6;
@@ -124,7 +142,7 @@ namespace Game.Client
             var inv = CultureInfo.InvariantCulture;
             var plan = Fights[_definition.Id];
             var FightTiles = portrait ? plan.Port : plan.Land;
-            bool dragon = _definition.Id == DragonFight;
+            bool dragon = _definition.Id == DragonFight, hydra = _definition.Id == HydraFight;
             if (Live == null || _boss.State != BossState.Dormant) return false;
             _width = FightTiles.Wide * PixelsPerTile;
             _height = FightTiles.High * PixelsPerTile;
@@ -182,6 +200,13 @@ namespace Game.Client
                         string next = order[scene++];
                         // A spine broken off the dragon, which is what stuns it.
                         if (next == "stun" && dragon) World.ForcePart(body, (int)World.DragonPart.Rump);
+                        // The middle head cut off the hydra: it writhes, and the head grows back when its time is over.
+                        // (Not with a finisher in mind, which a head cut off does not stop.)
+                        else if (next == "stun" && hydra)
+                        {
+                            body.Attack = null;
+                            World.ForcePart(body, (int)World.HydraHead.Sly);
+                        }
                         else if (next == "stun") (body.State, body.StateTicks) = (BossState.Stun, World.Ticks(2.4f));
                         else body.Attack = body.Definition.Attacks.First(a => a.Id == next).ForPhase(body.Phase);
                     }
@@ -354,7 +379,8 @@ namespace Game.Client
                     float x = MathF.Cos(parts.Value.Faces);
                     if (reel.Left ? x > 0.2f : x < -0.2f) reel.Left = !reel.Left;
                 }
-                if (sunk) return "game";
+                // The hydra's own pictures are cut by the water and empty under it; only standing and walking ones would lie on it.
+                if (sunk && (!hydra || reel.Round) || hydra && (body.State == BossState.Dormant || reel.Clip == "enter" && n < from)) return "game";
                 if (reel.Round) n %= Round(reel.Clip);
                 if (Live.Picture(reel.Clip, n, own) is not Sprite picture) return "game";
                 void Put(SpriteRenderer of)
@@ -376,12 +402,12 @@ namespace Game.Client
             // It sleeps out there (the whale unseen), and the player waits before it.
             Put(body.Home + new Vec2(0, -5));
             middle = body.Home + new Vec2(0, -2);
-            // (The dragon wakes by itself as the player steps into its crater: filmed from there on.)
-            for (int t = 0; !dragon && t < World.Ticks(1); t++) Idle();
-            for (int i = 0; i < (dragon ? 0.6f : 1) * FramesPerSecond && body.State == BossState.Dormant; i++) Shoot();
+            // (The dragon and the hydra wake by themselves as the player steps in: filmed from there on.)
+            for (int t = 0; !dragon && !hydra && t < World.Ticks(1); t++) Idle();
+            for (int i = 0; i < (dragon || hydra ? 0.6f : 1) * FramesPerSecond && body.State == BossState.Dormant; i++) Shoot();
             World.WakeNow(body);
             while (!fell && Now() < FightMost) Shoot();
-            for (int i = 0; fell && i < 4 * FramesPerSecond; i++) Shoot();
+            for (int i = 0; fell && i < plan.Falls * FramesPerSecond; i++) Shoot();
             File.WriteAllText(Path.Combine(folder, "fight.csv"), log.ToString());
             Console.WriteLine($"보스전 {Now():0.0}초: 몸이 보인 {seen}장 가운데 {laid}장({100f * laid / Math.Max(1, seen):0.0}%)에 넣은 장, 나머지는 게임이 그린 몸{(fell ? "" : ". 쓰러지기 전에 끝났다")}");
             return fell;

@@ -101,7 +101,7 @@ namespace Game.Client
             {
                 if (stage.Live == null || !Stage.Fightable(boss.Id) || dump != null)
                 {
-                    Console.WriteLine("--fight: void_devourer나 red_dragon과 --frames 폴더가 있어야 한다(Fight.cs)");
+                    Console.WriteLine("--fight: void_devourer, red_dragon, black_hydra 가운데 하나와 --frames 폴더가 있어야 한다(Fight.cs)");
                     return 1;
                 }
                 return stage.Fight(folder, options.ContainsKey("--portrait")) ? 0 : 2;
