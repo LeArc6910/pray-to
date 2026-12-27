@@ -56,3 +56,20 @@
 - `D_2.wav`: seed 1022, 1.1초 만에 생성
 - `D_3.wav`: seed 1023, 1.1초 만에 생성
 - `D_4.wav`: seed 1024, 1.1초 만에 생성
+### 03 kylesheathe
+
+- 프롬프트: `a sword sliding into its sheath, metal against leather, soft click at the very end`
+- 길이: 0.45초
+
+- `A_1.wav`: seed 1031, 4.2초 만에 생성
+- `A_2.wav`: seed 1032, 3.1초 만에 생성
+- `A_3.wav`: seed 1033, 2.3초 만에 생성
+- `A_4.wav`: seed 1034, 3.1초 만에 생성
+- `B_1.wav`: seed 1031, 3.1초 만에 생성
+- `B_2.wav`: seed 1032, 1.1초 만에 생성
+- `B_3.wav`: seed 1033, 1.1초 만에 생성
+- `B_4.wav`: seed 1034, 1.1초 만에 생성
+- `D_1.wav`: seed 1031, 2.1초 만에 생성
+- `D_2.wav`: seed 1032, 1.1초 만에 생성
+- `D_3.wav`: seed 1033, 1.1초 만에 생성
+- `D_4.wav`: seed 1034, 1.1초 만에 생성
