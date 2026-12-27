@@ -60,3 +60,17 @@
 - `C_1.ogg`: seed 2031, 50.1초 만에 생성
 - `C_2.ogg`: seed 2032, 29.9초 만에 생성
 - `C_3.ogg`: seed 2033, 30.0초 만에 생성
+### 04 title
+
+- 프롬프트: `grand but lyrical main theme melody, epic orchestral instrumental title screen music, no vocals`
+- bpm 85, 조성 G major, 길이 75.0초
+
+- `A_1.ogg`: seed 2041, 28.2초 만에 생성
+- `A_2.ogg`: seed 2042, 7.6초 만에 생성
+- `A_3.ogg`: seed 2043, 8.0초 만에 생성
+- `B_1.ogg`: seed 2041, 20.7초 만에 생성
+- `B_2.ogg`: seed 2042, 5.8초 만에 생성
+- `B_3.ogg`: seed 2043, 5.6초 만에 생성
+- `C_1.ogg`: seed 2041, 49.9초 만에 생성
+- `C_2.ogg`: seed 2042, 29.8초 만에 생성
+- `C_3.ogg`: seed 2043, 29.7초 만에 생성
