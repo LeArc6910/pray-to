@@ -312,6 +312,8 @@ dotnet run -c Release --project DevTools/ArtPreview/SkillStage -- --check
 dotnet run -c Release --project DevTools/ArtPreview/SkillStage -- warrior [bulwark] --measure
 dotnet run -c Release --project DevTools/ArtPreview/SkillStage -- --piece 'OfWarrior:Steel:256:0,1' --out pieces.png
 dotnet run -c Release --project DevTools/ArtPreview/SkillStage -- warrior bulwark --sheet --dark
+# 일반 스킬 이펙트를 낮춘 판(가지 fx-tone/<직업>, Docs/PlayerMotion.md 11절). battle은 여러 기술이 겹친 실전, --loud는 낮추지 않은 판, --tone은 낮추는 세기
+dotnet run -c Release --project DevTools/ArtPreview/SkillStage -- druid battle [--loud | --tone 1.5] [--measure] [--out 폴더]
 # 비교 페이지용: 찍은 장면을 직업마다 한 영상으로 잇기, 페이지 문서 만들기(Docs/PlayerMotion.md 9절)
 python3 DevTools/ArtPreview/SkillStage/reel.py join samurai code <찍은 폴더> <모으는 폴더>
 python3 DevTools/ArtPreview/SkillStage/reel.py doc samurai <모으는 폴더> <새 문서.json> --into <지금 문서.json> --status ready --summary "한 줄" --notes 메모.json --url code_w=/_blob/<id> --url code_p=/_blob/<id>
