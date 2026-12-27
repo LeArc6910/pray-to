@@ -207,6 +207,7 @@ namespace Game.Client
             float hop = 0, float rise = 0, float cx = 0, float cy = 0, bool aimed = false, float cone = 360, float toward = 0, float alpha = 1)
         {
             if (!In(t, from, from + life * 1.2f)) return;
+            count = FxTone.Few(count);
             for (int i = 0; i < count; i++)
             {
                 float own = life * (0.75f + 0.45f * Rnd(seed, i, 3));
@@ -224,6 +225,7 @@ namespace Game.Client
             float cx = 0, float cy = 0, float alpha = 1)
         {
             if (!In(t, from, to)) return;
+            count = FxTone.Few(count);
             float span = to - from;
             for (int i = 0; i < count; i++)
             {
@@ -241,6 +243,7 @@ namespace Game.Client
             float cx = 0, float cy = 0, float rise = 6)
         {
             if (!In(t, from, to)) return;
+            count = FxTone.Few(count);
             float u = (t - from) / (to - from);
             for (int i = 0; i < count; i++)
             {

@@ -81,6 +81,7 @@ namespace Game.Client
         // Feathers sinking: each from its own height, rocking from side to side as it falls, lying a moment and gone.
         static void PriestFeathers(List<FxStamp> o, int count, float t, float from, float to, float radius, float high, int seed, float cx = 0, float cy = 0, int size = 10)
         {
+            count = FxTone.Few(count);
             if (!In(t, from, to)) return;
             float span = to - from;
             for (int i = 0; i < count; i++)

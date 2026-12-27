@@ -13,8 +13,17 @@ namespace Game.Client
         // Below nought: this class draws nothing of its own for it.
         static float New(FxProgram program, string skill, in FxContext c, float t, List<FxStamp> o)
         {
+            if (!OwnEffects) return -1;
+            int from = o.Count;
+            bool was = FxTone.Begin(skill);
+            float life = Drawn(program, skill, c, t, o);
+            FxTone.End(was, o, from, life > 0 && program != FxProgram.Loop && program != FxProgram.Shot ? t / life : 0);
+            return life;
+        }
+
+        static float Drawn(FxProgram program, string skill, in FxContext c, float t, List<FxStamp> o)
+        {
             float life = -1;
-            if (!OwnEffects) return life;
             switch (HeroArt.ClassOfSkill(skill))
             {
                 case "warrior": WarriorNew(program, skill, c, t, o, ref life); break;

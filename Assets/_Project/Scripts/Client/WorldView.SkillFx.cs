@@ -139,7 +139,7 @@ namespace Game.Client
                 case SkillKind.Nova:
                     Start(caster, Motion.Spin);
                     context.Lift = caster.Feet * Sprites.PixelsPerUnit;
-                    if (mine) _shake = Mathf.Max(_shake, skill.Radius >= 3 ? 0.08f : 0.06f);
+                    if (mine) _shake = Mathf.Max(_shake, (skill.Radius >= 3 ? 0.08f : 0.06f) * FxTone.Jolt(skill.Id));
                     light = skill.Radius + 2;
                     break;
                 case SkillKind.Buff:
@@ -155,7 +155,7 @@ namespace Game.Client
                     float moved = Vector3.Distance(caster.Position, caster.LastPosition);
                     context.Length = (moved > 0.5f ? Mathf.Min(moved, skill.Range) : skill.Range) * Sprites.PixelsPerUnit;
                     ghost = caster.Shape.sprite;
-                    if (mine) _shake = Mathf.Max(_shake, 0.05f);
+                    if (mine) _shake = Mathf.Max(_shake, 0.05f * FxTone.Jolt(skill.Id));
                     break;
                 case SkillKind.Projectile:
                     Start(caster, Motion.Thrust);
