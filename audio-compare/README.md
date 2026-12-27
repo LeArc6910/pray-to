@@ -1,0 +1,41 @@
+# 효과음 모델 비교 (2026-12-27 LOCAL_TASKS.md)
+
+게임의 소리 파일은 바꾸지 않았다. 이 폴더만 `audio/local-compare` 가지에 올라간다.
+
+## 모델과 라이선스
+
+- **A 지금 쓰는 모델: Stable Audio Open 1.0** (체크포인트 `stable-audio-open-1.0.safetensors`, 이미 있던 것)
+- **B Stable Audio 3 Medium** (`stable_audio_3_medium.safetensors`, Comfy-Org 리패키징). Stability AI Community
+  License: 연 매출 100만 달러 미만이면 상업적 이용 무료(재배포·파인튜닝·2차 저작물 포함), 결과물 소유권은 만든
+  사람에게 있다. 100만 달러를 넘으면 Stability AI의 Enterprise 라이선스가 따로 필요하다. 원문: stability.ai/license
+- **C MOSS-SoundEffect v2.0 — 건너뜀.** 모델 가중치 자체는 Apache-2.0(상업 이용 자유)이지만 이 ComfyUI에
+  공식으로 들어있는 노드가 없고, 찾은 것은 검토되지 않은 서드파티 커스텀노드(Linchwe/ComfyUI-MOSS-SFX,
+  HuizhiXu/comfyui-moss-soundeffect-v2)뿐이었다. 그래픽카드가 있는 이 PC에 낯선 깃허브 코드를 설치하는
+  위험을 지지 않기로 하고, 지침이 허락한 대로("ComfyUI에서 안 돌면 건너뛴다") 건너뛰었다.
+- **D Stable Audio 3 Small SFX** (`stable_audio_3_small_sfx.safetensors`). B와 같은 Stability AI Community
+  License(연 매출 100만 달러 기준)를 쓴다.
+
+같은 영어 프롬프트를 세 모델에 그대로 썼다(공식 템플릿의 Qwen 리프롬프트 단계는 건너뛰었다 — 그걸 쓰면 모델마다
+프롬프트가 달라져 비교가 안 된다). B·D는 공식 8스텝 LCM 샘플러 기본값, A는 Stable Audio Open 공식 템플릿의
+50스텝 dpmpp_3m_sde_gpu 기본값을 그대로 썼다. 가공은 셋을 같게: 앞뒤 무음을 자르고(ffmpeg silenceremove),
+피크 -6dBFS로 맞추고, 모노 44100Hz로 뽑았다.
+
+## 소리별 기록
+
+### 01 samuraicutair
+
+- 프롬프트: `a single fast sharp sword slash cutting through air, quick clean whoosh, no metallic ring, dry transient, short`
+- 길이: 0.3초
+
+- `A_1.wav`: seed 1011, 14.2초 만에 생성
+- `A_2.wav`: seed 1012, 2.1초 만에 생성
+- `A_3.wav`: seed 1013, 3.1초 만에 생성
+- `A_4.wav`: seed 1014, 3.2초 만에 생성
+- `B_1.wav`: seed 1011, 17.2초 만에 생성
+- `B_2.wav`: seed 1012, 1.1초 만에 생성
+- `B_3.wav`: seed 1013, 1.1초 만에 생성
+- `B_4.wav`: seed 1014, 1.1초 만에 생성
+- `D_1.wav`: seed 1011, 5.2초 만에 생성
+- `D_2.wav`: seed 1012, 1.1초 만에 생성
+- `D_3.wav`: seed 1013, 1.1초 만에 생성
+- `D_4.wav`: seed 1014, 1.1초 만에 생성
