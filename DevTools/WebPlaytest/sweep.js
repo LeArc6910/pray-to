@@ -4470,6 +4470,8 @@ async function bossmotion(browser) {
       await game.wait(1000);
       await game.send('test undying on; test hits hide');
       await game.send(`xp 2000000; equip void_sword void_helmet void_armor void_boots; journey 60 taken; bosses wake; heal; clear; goto arena ${id}`);
+      // Most of them sleep till their gimmick is solved, whoever walks in: woken by name.
+      if (!/:(Enter|Approach|Recover|Telegraph|Strike)/.test(state(await game.state()))) await game.send(`boss ${id} enter`);
       const woke = await game.until(t => /:(Enter|Approach|Recover|Telegraph|Strike)/.test(state(t)), 20000, game.state);
       check(!!woke, `${id}: 깨어난다 (${woke ? state(woke) : '없음'})`);
       if (!woke) {
