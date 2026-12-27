@@ -18,6 +18,7 @@ namespace Game.Client
 
         static partial void CryomancerArt(ref PixelImage image, Rgba[] r, int size, int frame)
         {
+            if (CryomancerFigureArt(ref image, size, frame)) return;
             int kind = frame & ~63, variant = frame & 3, spent = frame >> 2 & 3;
             image = kind == IceQueen ? Queen(r, size, variant, (frame & 4) != 0, frame >> 3 & 3)
                 : kind == IceBerg ? Berg(r, size, variant, spent)

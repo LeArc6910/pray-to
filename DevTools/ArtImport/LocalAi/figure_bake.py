@@ -10,6 +10,7 @@
 #   from [id, number]  size (width in game pixels)  room [x0, y0, x1, y1] (what of the picture the canvas covers)
 #   colours (31 at most)  tone {ramp: five colours light to dark, pull: 0 to 1, spare: how colourful a pixel must be unlike
 #   the ramp to be left alone; a part may have its own}  mirror {about, keep: left|right}  flip  turn (quarters, clockwise)
+#   pale (0 to 255: a figure of the background's own hue keeps what is paler than this)
 #   erase [shape..]  parts [{name, shape, not, pivot, fill, from, scale, anchor, at, lid, dark}], those behind first
 # A shape is a list of corners. A part: `shape` what it takes (all, without), `not` what it leaves, `pivot` what it turns
 # about; `fill` [{shape, way: up|down|left|right|near|dark}] paints what is empty inside the shape, by drawing out the
@@ -54,6 +55,9 @@ class Source:
         share = (grey * off).sum(2) / max(1.0, float((off * off).sum()))
         same = np.linalg.norm(grey - share[..., None] * off, axis=2) < 30 + 40 * np.clip(share, 0, 1)
         gone = (np.linalg.norm(c - bg, axis=2) < CLEAR) | (same & (share > 0.45))
+        if "pale" in recipe:
+            # A figure of the background's own hue, but pale (mint ice on green): kept where its least channel is above this.
+            gone &= c.min(axis=2) <= recipe["pale"]
         self.colour, self.there, self.size = c, ~gone, im.size
         self.there &= ~any_of(recipe.get("erase"), im.size)
         if "mirror" in recipe:
