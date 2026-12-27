@@ -9978,6 +9978,92 @@ async function fourthQuests(browser) {
   }
 }
 
+// The fifth chapter's shipped quests: the stones put back where they were dug from, from the asking to the end, and what
+// each answer leaves standing.
+async function fifthQuests(browser) {
+  for (const profileName of profile ? [profile] : ['pc', 'phone']) {
+    note(`\n## 곁이야기: 5장의 실제 이야기 (${profileName})\n`);
+    const game = await open(browser, run, Profiles[profileName], url);
+    await game.startSolo();
+    await game.wait(1200);
+    await game.send('still; guidance rumor; heal; clear; xp 2000000; equip void_sword void_helmet void_armor void_boots; bosses wake; skiptalk; journey 33 taken; clock 12');
+    await game.wait(800);
+    const { settle, meetWith, listen, shot } = questTalk(game, profileName);
+    const at = (s, id) => (s.quests || '').split(',').find(q => q.startsWith(id + ':')) || '';
+
+    // The void stones picked out of the heap and held against the wall they were dug from.
+    await meetWith('foreman', '도르');
+    await listen();
+    check(await game.press('곁이야기: 되돌려 놓는 돌'), `${profileName}: 도르의 곁이야기를 누른다`);
+    await listen();
+    await shot('ch5-asking', '되돌려 놓는 돌: 부탁의 마지막 줄');
+    await game.press('알겠다');
+    let s = await settle(t => at(t, 'stone_back') === 'stone_back:ask*');
+    check(at(s, 'stone_back') === 'stone_back:ask*', `${profileName}: 받는다 (${s.quests})`);
+    for (const [name, next, words] of [['heap', 'mouth', '광석 더미'], ['mouth', 'tell', '갱도 입구']]) {
+      await game.send('clear; heal; goto questspot on');
+      await game.wait(1300);
+      await shot(`ch5-${name}`, `${words} 곁의 반짝이는 자리`);
+      check(await game.press(/^살펴보기/), `${profileName}: ${words} 곁에서 [살펴보기]`);
+      await listen();
+      await shot(`ch5-${name}-found`, `${words}에서 찾은 것`);
+      (await game.press('닫기', undefined, { quiet: true })) || (await game.press('알겠다', undefined, { quiet: true }));
+      s = await settle(t => at(t, 'stone_back').startsWith(`stone_back:${next}`));
+      check(at(s, 'stone_back').startsWith(`stone_back:${next}`), `${profileName}: ${words} 다음 (${s.quests})`);
+    }
+    await meetWith('foreman', '도르');
+    await listen();
+    await game.press('! 되돌려 놓는 돌');
+    await listen();
+    await shot('ch5-choices', '되돌려 놓는 돌: 고르기');
+    check(await game.press(/모두 제자리에 돌려놓자/), `${profileName}: 모두 돌려놓기로 고른다`);
+    await listen();
+    await shot('ch5-end', '돌을 다 넣은 도르');
+    await game.press('알겠다');
+    s = await settle(t => at(t, 'stone_back') === 'stone_back:done' && t.questsKept === 1);
+    check(at(s, 'stone_back') === 'stone_back:done' && s.questsKept === 1, `${profileName}: 끝나고 갱도 입구 곁에 돌무더기가 남는다 (${s.quests}, ${s.questsKept})`);
+    await game.send('clear; goto questkept');
+    await game.wait(1500);
+    await shot('ch5-stones', '갱도 입구 곁의 돌무더기');
+    await game.send('quest stone_back none');
+    await settle(t => t.questsKept === 0);
+
+    // What an answer leaves, one quest at a time: a different thing, or nothing at all.
+    for (const [quest, answer, kept, name, words] of [
+      ['tune_half', 2, 0, '', ''],
+      ['tune_half', 1, 1, 'rune', '토템 곁의 룬 돌'],
+      ['third_step', 1, 0, '', ''],
+      ['third_step', 2, 1, 'hedge', '훈련 허수아비 곁의 울타리'],
+      ['knock_below', 1, 0, '', ''],
+      ['knock_below', 2, 1, 'barrel', '오두막 통 곁의 통'],
+      ['stone_back', 2, 0, '', ''],
+      ['gate_unseen', 1, 0, '', ''],
+      ['gate_unseen', 2, 1, 'brazier', '첨탑 곁의 화로'],
+      ['late_echo', 1, 0, '', ''],
+      ['late_echo', 2, 1, 'totem', '제단 곁의 토템'],
+      ['two_fires', 1, 0, '', ''],
+      ['two_fires', 2, 0, '', ''],
+      ['empty_hole', 2, 0, '', ''],
+      ['empty_hole', 1, 1, 'tree', '쓰러진 기둥 곁의 벚나무'],
+      ['corn_night', 2, 0, '', ''],
+      ['corn_night', 1, 1, 'tent', '마구간 곁의 천막'],
+      ['snore_guard', 1, 0, '', ''],
+      ['snore_guard', 2, 0, '', '']]) {
+      await game.send(`skiptalk; clear; quest ${quest} done answer ${answer}`);
+      s = await settle(t => at(t, quest) === `${quest}:done` && t.questsKept === kept);
+      check(at(s, quest) === `${quest}:done` && s.questsKept === kept, `${profileName}: ${quest} 답 ${answer}: 남은 물건 ${s.questsKept}`);
+      if (kept) {
+        await game.send('clear; goto questkept');
+        await game.wait(1500);
+        await shot(`ch5-${name}`, words);
+      }
+      await game.send(`quest ${quest} none`);
+      await settle(t => t.questsKept === 0);
+    }
+    await game.context.close();
+  }
+}
+
 // The side quests (quests.csv, Docs/Story.md 곁이야기): taken in the talk, followed in the goal list, the journal and on the
 // map, a spot looked at, an answer given, a thing brought, and read again once done. On the tests' own sheet
 // (Client/Playtest.Quests.cs), read in the place of the shipped one on the title.
@@ -9986,6 +10072,7 @@ async function sidequests(browser) {
   await secondQuests(browser);
   await thirdQuests(browser);
   await fourthQuests(browser);
+  await fifthQuests(browser);
   for (const profileName of profile ? [profile] : ['pc', 'phone', 'phone-wide', 'pc-small']) {
     note(`\n## 곁이야기: 받기, 살펴보기, 고르기, 가져가기, 다시 읽기 (${profileName})\n`);
     const game = await open(browser, run, Profiles[profileName], url);
