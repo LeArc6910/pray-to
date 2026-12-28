@@ -202,7 +202,7 @@ def main():
     parser.add_argument("platform", choices=["windows", "android"])
     parser.add_argument("game", type=pathlib.Path)
     parser.add_argument("out", type=pathlib.Path)
-    parser.add_argument("--minutes", type=float, default=40, help="how long the test may take for its steps")
+    parser.add_argument("--minutes", type=float, default=40, help="how long the test may take for its steps (Windows; an Android build has its own)")
     parser.add_argument("--most", type=float, default=55, help="minutes until it is ended")
     parser.add_argument("--still", type=float, default=5, help="minutes without a new step until it is ended")
     asked = parser.parse_args()

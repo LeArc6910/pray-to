@@ -21,6 +21,10 @@ namespace Game.Client
     sealed partial class SmokeTest : MonoBehaviour
     {
         const string Argument = "-smoketest", MinutesArgument = "-smoketest-minutes";
+#if UNITY_ANDROID && SMOKE_TEST
+        // An emulator that draws with the processor takes about an hour and a half for everything (Windows 25 minutes).
+        const float AndroidMinutes = 110;
+#endif
         const int PictureWidth = 960, StackLines = 30, StepsNamed = 40;
 
         // Read by JsonUtility, so fields, not properties.
@@ -78,7 +82,7 @@ namespace Game.Client
         static void StartIfAsked()
         {
 #if UNITY_ANDROID && SMOKE_TEST
-            Begin(Path.Combine(Application.persistentDataPath, "smoketest"), 40);
+            Begin(Path.Combine(Application.persistentDataPath, "smoketest"), AndroidMinutes);
 #else
             var words = Environment.GetCommandLineArgs();
             int at = Array.IndexOf(words, Argument);

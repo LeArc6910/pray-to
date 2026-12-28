@@ -60,7 +60,7 @@ def read_log(path):
 def title(error):
     """The error's first line, or for one thrown again what it was thrown again as: that names the type at fault."""
     again = re.search(r"^Rethrow as (.+)$", error["stack"], re.M)
-    return f"{again.group(1).strip()} (안쪽: {error['message']})" if again else error["message"]
+    return f"{again.group(1).strip()} (안쪽: {error['message']})" if again else error["message"].strip() or "(메시지 없음)"
 
 
 def short(names, most=12):
