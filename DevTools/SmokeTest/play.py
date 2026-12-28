@@ -18,17 +18,18 @@ import time
 
 PACKAGE = "com.prayto.smoketest"
 ON_DEVICE = f"/storage/emulated/0/Android/data/{PACKAGE}/files/smoketest"
+ACTIVITY = "com.unity3d.player.UnityPlayerGameActivity"
 EVERY = 5
 
 
 class Windows:
-    def __init__(self, game, out, minutes):
+    def __init__(self, game, out, minutes, words):
         self.out = out
         # No graphics card on the test computer: WARP is Direct3D drawn by the processor, so everything is really drawn.
         self.game = subprocess.Popen([
             str(game), "-smoketest", str(out / "test"), "-smoketest-minutes", str(minutes),
             "-logFile", str(out / "player.log"), "-force-driver-type-warp",
-            "-screen-fullscreen", "0", "-screen-width", "960", "-screen-height", "540"])
+            "-screen-fullscreen", "0", "-screen-width", "960", "-screen-height", "540", *words.split()])
 
     def running(self):
         return self.game.poll() is None
@@ -46,7 +47,7 @@ class Windows:
 
 
 class Android:
-    def __init__(self, game, out, minutes):
+    def __init__(self, game, out, minutes, words):
         self.out = out
         # The test's length is the build's own (SmokeTest.StartIfAsked).
         self.adb("install", "-r", "-g", str(game), check=True, timeout=600)
@@ -55,7 +56,8 @@ class Android:
         self.adb("logcat", "-c")
         self.log = open(out / "player.log", "wb")
         self.logcat = subprocess.Popen(["adb", "logcat", "-v", "time"], stdout=self.log)
-        self.adb("shell", "monkey", "-p", PACKAGE, "-c", "android.intent.category.LAUNCHER", "1", check=True)
+        # Unity reads its command line from the start's "unity" extra.
+        self.adb("shell", f"am start -W -n {PACKAGE}/{ACTIVITY}" + (f" -e unity '{words}'" if words else ""), check=True)
         self.began = time.monotonic()
         self.answered = False
 
@@ -117,13 +119,14 @@ def main():
     parser.add_argument("--minutes", type=float, default=40, help="how long the test may take for its steps")
     parser.add_argument("--most", type=float, default=55, help="minutes until it is ended")
     parser.add_argument("--still", type=float, default=5, help="minutes without a new step until it is ended")
+    parser.add_argument("--unity", default="", help="more words for the game's command line, as in --unity=-force-vulkan")
     asked = parser.parse_args()
     out = asked.out.resolve()
     out.mkdir(parents=True, exist_ok=True)
     game = asked.game.resolve(strict=True)
 
     began = moved = time.monotonic()
-    run = (Windows if asked.platform == "windows" else Android)(game, out, asked.minutes)
+    run = (Windows if asked.platform == "windows" else Android)(game, out, asked.minutes, asked.unity)
     ending, seen = "ended", b""
     while run.running():
         time.sleep(EVERY)

@@ -153,7 +153,17 @@ jobs:
     needs: [plan, build-android]
     if: ${{ !cancelled() && (needs.plan.outputs.android == 'run' || needs.build-android.result == 'success') }}
     runs-on: ubuntu-latest
-    timeout-minutes: 80
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: vulkan, api: 34, emulator: '-gpu swiftshader_indirect', unity: '-force-vulkan'}
+          - {name: dynamic, api: 34, emulator: '-gpu swiftshader_indirect -feature GLESDynamicVersion', unity: ''}
+          - {name: swangle, api: 34, emulator: '-gpu swangle_indirect', unity: ''}
+          - {name: swangle-dynamic, api: 34, emulator: '-gpu swangle_indirect -feature GLESDynamicVersion', unity: ''}
+          - {name: guest-angle, api: 34, emulator: '-gpu swiftshader_indirect -feature GuestAngle', unity: ''}
+          - {name: guest-angle-35, api: 35, emulator: '-gpu swiftshader_indirect -feature GuestAngle', unity: ''}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -176,7 +186,7 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
           tools="$ANDROID_HOME/cmdline-tools/latest/bin"
-          image="system-images;android-34;google_apis;x86_64"
+          image="system-images;android-${{ matrix.api }};google_apis;x86_64"
           (yes || true) | "$tools/sdkmanager" --licenses > /dev/null
           "$tools/sdkmanager" --install platform-tools emulator "$image" > /dev/null
           # Said outright, for the two tools look in different places by themselves.
@@ -187,7 +197,7 @@ jobs:
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
           mkdir -p out
           nohup "$ANDROID_HOME/emulator/emulator" -avd test -no-window -no-audio -no-boot-anim -no-snapshot \
-            -gpu swiftshader_indirect -memory 4096 -cores 4 > out/emulator.log 2>&1 &
+            ${{ matrix.emulator }} -memory 4096 -cores 4 > out/emulator.log 2>&1 &
           emulator=$!
           for _ in $(seq 120); do
             if [ "$(timeout 10 adb shell getprop sys.boot_completed 2> /dev/null | tr -d '\r')" = 1 ]; then break; fi
@@ -211,7 +221,7 @@ jobs:
           adb shell svc power stayon true
 
       - name: Play
-        run: python3 -I DevTools/SmokeTest/play.py android game/smoketest.apk out
+        run: python3 -I DevTools/SmokeTest/play.py android game/smoketest.apk out --still 1.5 --most 5 --unity='${{ matrix.unity }}'
 
       - name: Report
         if: always()
@@ -226,7 +236,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: smoketest-android
+          name: probe-${{ matrix.name }}
           path: |
             out
             !out/test/play
