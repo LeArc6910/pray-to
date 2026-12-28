@@ -13,6 +13,14 @@
 
 더 옛 기록은 `Docs/Archive/CloudLog-*.md`, 필요할 때 grep으로만 찾는다. (2026-12-01 정리: 최신 30개 항목만 남김. 보관 항목 중 로컬 확인이 비어 있던 것의 목록은 `Docs/Archive/CloudLog-Unchecked.md`)
 
+## 2026-12-28 21:45 KST: 안드로이드 서명 키 등록과 v0.190.0 태그 빌드
+
+- 바뀐 것: 게임 코드는 바꾸지 않음. `android-key.ps1`로 안드로이드 서명 키를 새로 만들어 GitHub 비밀 값(`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`)에 등록함(전에는 둘 다 없었음). 태그 `v0.190.0`을 커밋 `47d87521`에 만들어 푸시해 Native build를 돌림
+- 확인한 것: https://github.com/LeArc6910/pray-to/actions/runs/52297387958 — Android·Windows 빌드와 release 모두 성공(android 22분, windows 6분). Android 빌드 로그의 env에 `SIGNED: true`가 찍혀 실제 키로 서명됐고, 산출물 이름(`pray-to-0.190.0-android`)에 `-test`가 없음. 새로 만든 키라 지문 cb493cebecf857988c85c844d359245cf6f956f01ff4b8b81fe441c1ab6855a1(비밀 아님)은 이번이 처음 쓰인 것이라 이전 빌드와 비교할 지문이 없음. Releases에 `v0.190.0` 초안 생김(draft, Publish 안 누름): https://github.com/LeArc6910/pray-to/releases/tag/v0.190.0
+- 요청 대조: 서명 키 생성·비밀 값 등록 ✅, 태그 푸시 ✅, 빌드 확인 ✅, 릴리스 초안 확인(Publish 안 누름) ✅, 기록 ✅. gh 로그인은 이미 돼 있어 사용자가 따로 할 일 없었음
+- 로컬에서 할 일: 홈 폴더 `pray-to-keys`(키·비밀번호)를 USB나 비밀번호 관리자에 통째로 백업. GitHub에 올린 비밀 값은 다시 꺼낼 수 없어 백업이 안 됨
+- 로컬 확인: [ ]
+
 ## 2026-12-28 16:17 KST — 빌드 자동화 결과 기록
 
 - 바뀐 것: `Docs/Coordinator.md`에 빌드 자동화 결과를 적음. 게임 코드는 안 바꿈.

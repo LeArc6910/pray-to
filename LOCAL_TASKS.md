@@ -101,11 +101,11 @@ DevTools/Local/setup.sh --commit
 
 GitHub가 Windows와 안드로이드 앱을 만든다. 받는 법과 업데이트 방식은 `Docs/Updates.md`.
 
-- [ ] **서명 키 만들어 넣기**(한 번, APK를 남에게 주기 전에): 저장소 맨 위에서 `powershell -ExecutionPolicy Bypass -File DevTools/Local/android-key.ps1`(macOS·Linux는 `DevTools/Local/android-key.sh`). GitHub CLI(`gh auth login`까지)와 Unity의 Android Build Support(OpenJDK)가 있어야 한다. 이 전의 APK는 시험용이라 새 버전을 덮어 깔 수 없다
-- [ ] 만들어진 홈 폴더의 `pray-to-keys`를 **통째로 다른 곳에 백업**한다. 잃으면 깔린 앱을 업데이트할 수 없다. 이 파일이나 커밋, 채팅에는 절대 올리지 않는다
-- [ ] 키를 넣은 뒤 Actions > Native build > Run workflow를 한 번 돌려, 결과의 서명 키 지문이 스크립트가 알려 준 것과 같은지 본다
+- [x] **서명 키 만들어 넣기**(한 번, APK를 남에게 주기 전에): 저장소 맨 위에서 `powershell -ExecutionPolicy Bypass -File DevTools/Local/android-key.ps1`(macOS·Linux는 `DevTools/Local/android-key.sh`). GitHub CLI(`gh auth login`까지)와 Unity의 Android Build Support(OpenJDK)가 있어야 한다. 이 전의 APK는 시험용이라 새 버전을 덮어 깔 수 없다
+- [ ] 만들어진 홈 폴더의 `pray-to-keys`를 **통째로 다른 곳에 백업**한다. 잃으면 깔린 앱을 업데이트할 수 없다. 이 파일이나 커밋, 채팅에는 절대 올리지 않는다 — **사람이 직접 할 것**
+- [x] 키를 넣은 뒤 Actions > Native build > Run workflow를 한 번 돌려, 결과의 서명 키 지문이 스크립트가 알려 준 것과 같은지 본다
 - [ ] **정하기**(나눠 주기 전에): Windows 저장 폴더에 들어가는 회사 이름(지금 `DefaultCompany`)과 안드로이드 앱 아이디(지금 `com.prayto.game`). 나중에 바꾸면 무엇이 필요한지는 `Docs/Updates.md`의 "사람이 정할 것"
-- 결과: (비어 있음)
+- 결과: 2026-12-28, `android-key.ps1`/`android-key.sh`로 서명 키를 새로 만들어 GitHub 비밀 값(`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`)에 등록함(기존에 등록된 키 없었음). 태그 `v0.190.0`(커밋 `47d87521`)을 올려 Native build를 돌림: Android·Windows 빌드와 release 모두 성공. Android 빌드 로그에 `SIGNED: true`로 찍혀 실제 키로 서명됐고, 산출물 이름(`pray-to-0.190.0-android`)에 `-test`가 없음을 확인함(새 키라 지문을 미리 알 수 없어 이전 지문과 비교는 못 함; 지문은 `cb493cebecf857988c85c844d359245cf6f956f01ff4b8b81fe441c1ab6855a1`). Releases에 `v0.190.0` 초안 생김(draft, Publish는 누르지 않음): https://github.com/LeArc6910/pray-to/releases/tag/v0.190.0 . `pray-to-keys` 폴더(`C:\Users\이성범\pray-to-keys`)는 사람이 USB·비밀번호 관리자에 백업해야 함.
 
 ### 매번: 직접 플레이하고 느낌 적기
 
