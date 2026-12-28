@@ -406,6 +406,8 @@ node DevTools/WebPlaytest/sweep.js --wait <커밋> --only finishersongs
 FINISHERS_F3=1 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only finishers
 # 아레나와 입장 연출은 ENTRANCES=boss,boss로 보스를 좁힌다
 ENTRANCES=black_knight node DevTools/WebPlaytest/sweep.js --wait <커밋> --only arenas
+# 보스 이름 카드와 체력 막대의 글: 모든 보스(각성 포함)를 휴대폰 세로·가로와 작은 PC 창에서(세 화면이 동시에 돈다). BOSSES=id,id로 보스를, --profile phone으로 화면을 좁힌다
+node DevTools/WebPlaytest/sweep.js --wait <커밋> --only bosscard
 # 필살기가 시간으로 번갈아(Docs/BossFinishers.md 8절): 시구레를 내버려 두고 2·3페이즈의 첫 필살기·사이·번갈아 나옴을 시계로 본다. PC, 사진 finisherturns-*. 3분쯤
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only finisherturns
 # 필살기 개선 B(Docs/BossFinishers.md 개선 B): 연화 삼섬 길 하나씩·표시 없는 돌진, 오의 천섬 두 겹, 전령 분신·차례 창, 번개 낙인 웅덩이. PC, 사진 reviewb-*. Playtest 명령 `boss <id> heralds [n]`

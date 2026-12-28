@@ -1018,7 +1018,6 @@ namespace Game.Client
             }
 
             DrawBelly();
-            DrawEntranceCard();
             DrawBossWords();
         }
 

@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using System.Linq;
 using Game.Core;
 using UnityEngine;
 
@@ -21,6 +23,9 @@ namespace Game.Client
             public float Start;
             public float Seconds;
             public Vector3 At;
+            // The card as placed, and the screen it was placed for.
+            public EntranceCard Card;
+            public Vector2 Screen;
         }
 
         EntranceShow _entrance;
@@ -119,22 +124,11 @@ namespace Game.Client
             }
             if (age < 0) return;
             float fade = Mathf.Clamp01(Mathf.Min(age / 0.25f, (_words.Seconds - age) / 0.5f));
-            _wordsName ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, wordWrap = false, clipping = TextClipping.Overflow };
-            _wordsText ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.UpperCenter, wordWrap = true, clipping = TextClipping.Overflow };
-            Ui.Text(_wordsName, 13, bold: true);
-            Ui.Text(_wordsText, 18, bold: false);
-            float room = Mathf.Min(Ui.Width - 32, 560);
+            var (band, wrapped, room, textHeight) = WordsBand();
+            float top = band.y;
             // The words come out a letter at a time over the first part, as if said.
             int shown = Mathf.Clamp(Mathf.CeilToInt(age / 0.035f), 0, _words.Text.Length);
-            string quote = "\u201C" + _words.Text + "\u201D";
-            string wrapped = Ui.Wrap(quote, _wordsText, room);
-            float textHeight = _wordsText.CalcHeight(new GUIContent(wrapped), room);
-            float height = 20 + textHeight + 14;
-            // Below the middle of the view, clear of the card and of the banners at the top (a place's name, "처치!",
-            // an achievement), and above the skill bar and quick slots (the web check, 2026-11-30: at the top the
-            // last word lay under the achievement banner on a phone).
-            float top = Mathf.Min(Ui.Height * 0.58f, Ui.Height * 0.74f - height);
-            WordsRect = new Rect((Ui.Width - room - 24) / 2, top, room + 24, height);
+            WordsRect = band;
             var before = GUI.color;
             GUI.color = new Color(0.05f, 0.03f, 0.08f, 0.72f * fade);
             GUI.DrawTexture(WordsRect, Texture2D.whiteTexture);
@@ -148,14 +142,32 @@ namespace Game.Client
             WordsFit = textHeight <= _wordsText.fontSize * 1.6f * 3;
         }
 
+        // Where the words' band goes, the words over lines in it, and those lines' width and height.
+        (Rect Band, string Wrapped, float Room, float TextHeight) WordsBand()
+        {
+            _wordsName ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, wordWrap = false, clipping = TextClipping.Overflow };
+            _wordsText ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.UpperCenter, wordWrap = true, clipping = TextClipping.Overflow };
+            Ui.Text(_wordsName, 13, bold: true);
+            Ui.Text(_wordsText, 18, bold: false);
+            float room = Mathf.Min(Ui.Width - 32, 560);
+            string wrapped = Ui.Wrap("\u201C" + _words.Text + "\u201D", _wordsText, room);
+            float textHeight = _wordsText.CalcHeight(new GUIContent(wrapped), room);
+            float height = 20 + textHeight + 14;
+            // Below the middle of the view, clear of the card and of the banners at the top (a place's name, "처치!",
+            // an achievement), and above the skill bar and quick slots (the web check, 2026-11-30: at the top the
+            // last word lay under the achievement banner on a phone).
+            float top = Mathf.Min(Ui.Height * 0.58f, Ui.Height * 0.74f - height);
+            return (new Rect((Ui.Width - room - 24) / 2, top, room + 24, height), wrapped, room, textHeight);
+        }
+
         // The band of the words as last drawn, and whether they took at most three lines (for the layout checks).
         public Rect WordsRect { get; private set; }
         public bool WordsFit { get; private set; } = true;
 
         // The entrance on show now, for the playtests: the boss's id, or null.
         public string EntranceShown => _entrance?.Boss.Id;
-        // Whether the card's name and title, as last drawn, fit the screen's width.
-        public bool EntranceFits { get; private set; } = true;
+        // Whether the card's name and title, as last drawn, fit its band.
+        public bool EntranceFits => _entrance?.Card.Name == null || _entrance.Card.Fits;
 
         // Where the view looks: at the player, and while a boss comes in, most of the way over to it, as far as keeps
         // the player on the screen (a phone held upright shows little to either side).
@@ -177,10 +189,13 @@ namespace Game.Client
             return new Vector3(self.x + offset.x, self.y + offset.y, self.z);
         }
 
-        // The card: a dark band across the upper part of the screen, the boss's name large on it, what it is called
-        // under that, and under that the level it is made for when the player is short of it. The name is drawn as
-        // large as fits the screen's width, so a long name fits a phone held upright.
-        void DrawEntranceCard()
+        // The card: a dark band in the upper part of the screen, the boss's name large on it, what it is called under
+        // that, and under that the level it is made for when the player is short of it. It stands in the room the HUD
+        // leaves (PlaceCard): the boss's bar, the goal list, the time and place lines and a dungeon's button used to lie
+        // over the name on every small screen, the band being a fixed fifth down (2026-12-29). GameRoot draws it after
+        // its HUD and says what is in the way: `bar`, the boss's bar; `hard`, what the card keeps clear of; `soft`, what
+        // may give way to it (the time and place lines wait while it lies there, GameRoot.DrawInfo).
+        public void DrawEntranceCard(Rect bar, IReadOnlyList<Rect> hard, IReadOnlyList<Rect> soft)
         {
             if (_entrance == null || Event.current.type != EventType.Repaint) return;
             float age = Time.time - _entrance.Start;
@@ -189,52 +204,149 @@ namespace Game.Client
             if (fade <= 0) return;
             _cardName ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, wordWrap = false, clipping = TextClipping.Overflow };
             _cardTitle ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, wordWrap = false, clipping = TextClipping.Overflow };
-            string name = _entrance.Awakening > 0 ? $"{_entrance.Boss.Name} · 각성 {_entrance.Awakening}" : _entrance.Boss.Name;
-            string title = _entrance.Boss.Arena?.Title ?? "";
-            string level = _entrance.Boss.Level > _client.Level ? $"권장 레벨 {_entrance.Boss.Level}" : "";
-            float room = Ui.Width - 24;
-            int nameSize = 36;
-            foreach (int size in new[] { 36, 30, 24, 20, 16 })
+            // Placed once it opens and left there, unless something comes in its way (the bar a frame later, a turned phone).
+            var screen = new Vector2(Ui.Width, Ui.Height);
+            var card = _entrance.Card;
+            if (age < 0.2f || _entrance.Screen != screen || card.Band.Overlaps(bar) || hard.Any(o => o.Overlaps(card.Band)))
             {
-                nameSize = size;
-                Ui.Text(_cardName, size, bold: true);
-                if (_cardName.CalcSize(new GUIContent(name)).x <= room) break;
+                string called = _entrance.Awakening > 0 ? $"{_entrance.Boss.Name} · 각성 {_entrance.Awakening}" : _entrance.Boss.Name;
+                string level = _entrance.Boss.Level > _client.Level ? $"권장 레벨 {_entrance.Boss.Level}" : "";
+                // Above the words it says a moment later, where they will be.
+                float floor = _words != null ? WordsBand().Band.y - 4 : Ui.Height * 0.58f;
+                card = PlaceCard(called, _entrance.Boss.Arena?.Title ?? "", level, bar, hard, soft, floor, (text, size, bold) =>
+                {
+                    var style = Ui.Text(bold ? _cardName : _cardTitle, size, bold);
+                    return style.CalcSize(new GUIContent(text)).x;
+                });
+                _entrance.Card = card;
+                _entrance.Screen = screen;
             }
-            int titleSize = 16;
-            foreach (int size in new[] { 16, 14, 12 })
-            {
-                titleSize = size;
-                Ui.Text(_cardTitle, size, bold: false);
-                if (_cardTitle.CalcSize(new GUIContent(title)).x <= room) break;
-            }
-            EntranceFits = _cardName.CalcSize(new GUIContent(name)).x <= room && _cardTitle.CalcSize(new GUIContent(title)).x <= room;
-            float nameHeight = nameSize * 1.35f, titleHeight = title.Length > 0 ? titleSize * 1.5f : 0, levelHeight = level.Length > 0 ? titleSize * 1.5f : 0;
-            float height = nameHeight + titleHeight + levelHeight + 18;
-            // Under the boss's health bar and the top of the HUD, over the middle of the view.
-            float top = Mathf.Max(64, Ui.Height * 0.2f);
+            Ui.Text(_cardName, card.NameSize, bold: true);
+            Ui.Text(_cardTitle, CardTitleSize, bold: false);
             // The band opens from the middle.
             float open = Mathf.Clamp01(age / 0.3f);
             open = open * open * (3 - 2 * open);
+            var band = card.Band;
+            var opened = new Rect(band.center.x - band.width * open / 2, band.y, band.width * open, band.height);
             var before = GUI.color;
             GUI.color = new Color(0, 0, 0, 0.62f * fade);
-            GUI.DrawTexture(new Rect(Ui.Width * (1 - open) / 2, top, Ui.Width * open, height), Texture2D.whiteTexture);
+            GUI.DrawTexture(opened, Texture2D.whiteTexture);
             GUI.color = new Color(1f, 0.82f, 0.4f, 0.8f * fade);
-            GUI.DrawTexture(new Rect(Ui.Width * (1 - open) / 2, top, Ui.Width * open, 1), Texture2D.whiteTexture);
-            GUI.DrawTexture(new Rect(Ui.Width * (1 - open) / 2, top + height - 1, Ui.Width * open, 1), Texture2D.whiteTexture);
+            GUI.DrawTexture(new Rect(opened.x, opened.y, opened.width, 1), Texture2D.whiteTexture);
+            GUI.DrawTexture(new Rect(opened.x, opened.yMax - 1, opened.width, 1), Texture2D.whiteTexture);
             GUI.color = before;
-            float y = top + 9;
-            Shadowed(new Rect(0, y, Ui.Width, nameHeight), name, new Color(1f, 0.9f, 0.62f, fade), _cardName);
-            y += nameHeight;
-            if (title.Length > 0)
+            float y = band.y + CardPad(card.Tight), nameHeight = CardLine(card.NameSize, card.Tight), titleHeight = CardLine(CardTitleSize, card.Tight);
+            foreach (string line in card.Name.Split('\n'))
             {
-                Shadowed(new Rect(0, y, Ui.Width, titleHeight), title, new Color(0.92f, 0.9f, 0.86f, fade), _cardTitle);
+                Shadowed(new Rect(band.x, y, band.width, nameHeight), line, new Color(1f, 0.9f, 0.62f, fade), _cardName);
+                y += nameHeight;
+            }
+            if (card.Title.Length > 0)
+            {
+                Shadowed(new Rect(band.x, y, band.width, titleHeight), card.Title, new Color(0.92f, 0.9f, 0.86f, fade), _cardTitle);
                 y += titleHeight;
             }
-            if (level.Length > 0) Shadowed(new Rect(0, y, Ui.Width, levelHeight), level, new Color(1f, 0.55f, 0.45f, fade), _cardTitle);
+            if (card.Level.Length > 0) Shadowed(new Rect(band.x, y, band.width, titleHeight), card.Level, new Color(1f, 0.55f, 0.45f, fade), _cardTitle);
         }
 
-        // The card's box on the screen while it shows, for the layout checks and the playtests (zero when none).
-        public Rect EntranceCardRect => _entrance == null ? default : new Rect(0, Mathf.Max(64, Ui.Height * 0.2f), Ui.Width, 110);
+        // The entrance card as placed: its band, its lines (a name over two lines has a break in it), the letters' size,
+        // and whether they all fit in the band.
+        internal struct EntranceCard
+        {
+            public Rect Band;
+            public string Name;
+            public string Title;
+            public string Level;
+            public int NameSize;
+            // Its lines closer together, and no level: the bar's name line says that too ("권장 Lv 27").
+            public bool Tight;
+            public bool Fits;
+        }
+
+        const int CardTitleSize = 14;
+        static float CardPad(bool tight) => tight ? 4 : 8;
+
+        // A line's height on the card for letters asked at that size, by the size they are drawn at (Ui.TextSize).
+        static float CardLine(int size, bool tight) => Mathf.Ceil(Ui.TextSize(size) * (tight ? 1.2f : 1.4f));
+
+        // The largest name that fits, at the highest place that takes it: a fifth down the screen, or under what is in the
+        // way there, between the columns where they leave a card's width, and above `floor`. First clear of everything;
+        // then over what may give way; then in a narrower room with its lines close together (a phone held sideways, or a
+        // small one in a dungeon); and only then in the smallest letters, at the last under the bar whatever is there.
+        internal static EntranceCard PlaceCard(string name, string title, string level, Rect bar, IReadOnlyList<Rect> hard, IReadOnlyList<Rect> soft, float floor, System.Func<string, int, bool, float> measure)
+        {
+            float under = bar.width > 0 ? bar.yMax + 6 : 8;
+            float start = Mathf.Max(under, 64, Mathf.Round(Ui.Height * 0.2f));
+            string halves = Halves(name, text => measure(text, 24, true));
+            var large = new[] { (name, 36), (name, 30), (name, 24), (halves, 24) };
+            var small = new[] { (name, 16), (halves, 16) };
+
+            EntranceCard Card(string text, int size, bool tight, float left, float top, float width)
+            {
+                string said = tight ? "" : level;
+                float height = CardPad(tight) * 2 + CardLine(size, tight) * text.Split('\n').Length + CardLine(CardTitleSize, tight) * ((title.Length > 0 ? 1 : 0) + (said.Length > 0 ? 1 : 0));
+                float widest = Mathf.Max(text.Split('\n').Max(l => measure(l, size, true)), title.Length > 0 ? measure(title, CardTitleSize, false) : 0, said.Length > 0 ? measure(said, CardTitleSize, false) : 0);
+                return new EntranceCard { Band = new Rect(left, top, width, height), Name = text, Title = title, Level = said, NameSize = size, Tight = tight, Fits = widest + 16 <= width };
+            }
+
+            bool TryPlace((string, int)[] names, bool over, bool tight, float least, out EntranceCard card)
+            {
+                var obstacles = (over ? hard : hard.Concat(soft)).Where(o => o.width > 0 && o.height > 0).ToList();
+                var tops = new List<float> { start };
+                tops.AddRange(obstacles.Select(o => o.yMax + 6).Where(t => t > start).OrderBy(t => t));
+                if (under < start) tops.Add(under);
+                foreach (var (text, size) in names)
+                foreach (float top in tops)
+                {
+                    float tall = Card(text, size, tight, 0, top, 0).Band.height;
+                    if (top + tall > floor) continue;
+                    float left = 0, right = Ui.Width;
+                    foreach (var o in obstacles)
+                    {
+                        if (top >= o.yMax || top + tall <= o.y) continue;
+                        if (o.center.x < Ui.Width / 2) left = Mathf.Max(left, o.xMax + 6);
+                        else right = Mathf.Min(right, o.x - 6);
+                    }
+                    if (right - left < least) continue;
+                    card = Card(text, size, tight, left, top, right - left);
+                    if (card.Fits) return true;
+                }
+                card = default;
+                return false;
+            }
+
+            float wide = Mathf.Min(240, Ui.Width - 24);
+            if (TryPlace(large, over: false, tight: false, wide, out var placed)
+                || TryPlace(large, over: true, tight: false, wide, out placed)
+                || TryPlace(large, over: true, tight: false, 160, out placed)
+                || TryPlace(large, over: true, tight: true, 160, out placed)
+                || TryPlace(small, over: true, tight: false, 160, out placed)
+                || TryPlace(small, over: true, tight: true, 160, out placed)) return placed;
+            return Card(halves, 16, true, 0, under, Ui.Width);
+        }
+
+        // A name over two lines, broken at the space that leaves the longer line shortest (a "·" there goes with the break).
+        static string Halves(string name, System.Func<string, float> measure)
+        {
+            string best = name;
+            float shortest = float.MaxValue;
+            for (int i = name.IndexOf(' '); i > 0; i = name.IndexOf(' ', i + 1))
+            {
+                string first = name.Substring(0, i), second = name.Substring(i + 1);
+                if (first.EndsWith(" ·")) continue;
+                if (second.StartsWith("· ")) second = second.Substring(2);
+                float longer = Mathf.Max(measure(first), measure(second));
+                if (longer >= shortest) continue;
+                shortest = longer;
+                best = first + "\n" + second;
+            }
+            return best;
+        }
+
+        // The card's band on the screen while it shows, as last drawn, and its name's letters ("size|line/line"), for the
+        // HUD's other pieces, the layout checks and the playtests (zero and null when none).
+        public Rect EntranceCardRect => _entrance?.Card.Band ?? default;
+        public string EntranceCardName => _entrance?.Card.Name == null ? null : $"{Ui.TextSize(_entrance.Card.NameSize)}|{_entrance.Card.Name.Replace('\n', '/')}";
 
         static readonly Color SummonColor = new Color(0.66f, 0.72f, 1f);
 

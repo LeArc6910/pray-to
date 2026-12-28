@@ -266,6 +266,58 @@ namespace Game.Client.Tests
             Assert.IsEmpty(problems, string.Join("\n", problems));
         }
 
+        // A boss's entrance card stands where nothing of the HUD lies over it, whatever the boss's name (2026-12-29: on
+        // every small screen the bar, the goal list and the time and place lines hid it): inside the screen, clear of the
+        // bar, the two columns and a dungeon's button, above the words the boss says, and its name in letters of 24 or
+        // more (12 only for a pair called awakened, on the smallest screen on its side). Letters are measured here as wide
+        // as they are at most: a Korean one its size, the rest six tenths of it.
+        [Test]
+        public void TheEntranceCardKeepsClearOfTheHud()
+        {
+            var problems = new List<string>();
+            var sizes = new List<(string Name, float Width, float Height, bool Touch)> { ("작은 휴대폰 세로 (U2)", 375, 812, true), ("작은 휴대폰 가로 (U2)", 740, 360, true) };
+            sizes.AddRange(Sizes);
+            // Every length of a name there is or may be: one word, two, three, and awakened; its title as long as the longest.
+            var names = new[] { "옛 마왕", "개미귀신", "용사 카일", "광맥 포식자 그룸", "미쳐 버린 장군 모르그", "검은 성 문지기 서리", "왕국 거신 아스트라", "옛 마왕 · 각성 5", "미쳐 버린 장군 모르그 · 각성 5", "검은 성 문지기 서리 · 각성 5" };
+            float Measure(string text, int size, bool bold) => text.Sum(c => c >= 0x1100 ? 1f : 0.6f) * Ui.TextSize(size);
+            foreach (var (name, width, height, touch) in sizes)
+            {
+                Ui.SizeOverride = new Vector2(width, height);
+                Controls.ForceTouch(touch);
+                bool folds = GameRoot.TrackerFolds(true);
+                Ui.HudHeight = GameRoot.BossBarBesideHud ? 150 : GameRoot.HudBarsHeight;
+                Ui.LeftColumnBottom = Ui.HudArea.yMax + 6 + (folds ? GameRoot.FoldedTrackerArea(28).height : 100);
+                var info = Ui.InfoArea(48);
+                Ui.InfoBottom = info.yMax;
+                foreach (bool dungeon in new[] { false, true })
+                foreach (float title in new[] { 20f, 36f })
+                foreach (string boss in names)
+                {
+                    var bar = GameRoot.BossBarArea(title);
+                    var hard = new List<Rect>
+                    {
+                        Rect.MinMaxRect(Ui.HudArea.x, Ui.HudArea.y, Ui.HudArea.xMax, Ui.LeftColumnBottom),
+                        Rect.MinMaxRect(Ui.MinimapArea.x, Ui.MinimapArea.y, Ui.MinimapArea.xMax, Ui.RightColumnBottom),
+                    };
+                    if (dungeon) hard.Add(Ui.UnderColumn(120));
+                    // Words over two lines (three on a phone held upright), as WorldView.WordsBand puts them.
+                    float words = 34 + (width < 600 ? 3 : 2) * 29;
+                    float floor = Mathf.Min(height * 0.58f, height * 0.74f - words) - 4;
+                    var card = WorldView.PlaceCard(boss, "마왕성 문을 지키던 두 근위", "권장 레벨 60", bar, hard, new[] { info }, floor, Measure);
+                    string where = $"{name} {width}×{height}, {boss}{(dungeon ? ", 던전" : "")}";
+                    if (!card.Fits) problems.Add($"{where}: 글자가 카드보다 넓다 {card.Band}");
+                    if (!Inside(card.Band, width, height)) problems.Add($"{where}: 화면 밖 {card.Band}");
+                    if (card.Band.yMax > floor + 0.01f) problems.Add($"{where}: 보스의 말과 겹친다 {card.Band} / {floor}");
+                    foreach (var other in hard.Append(bar))
+                        if (Overlap(card.Band, other)) problems.Add($"{where}: HUD와 겹친다 {card.Band} / {other}");
+                    if (Ui.TextSize(card.NameSize) < 24 && !(height < 380 && boss.Length > 12)) problems.Add($"{where}: 이름이 작다 {card.NameSize} {card.Band}");
+                    // A name breaks only between words, and no line starts or ends with the "·".
+                    if (card.Name.Split('\n').Any(l => l.StartsWith("·") || l.EndsWith("·") || l.Trim() != l)) problems.Add($"{where}: 이름 줄바꿈 '{card.Name}'");
+                }
+            }
+            Assert.IsEmpty(problems, string.Join("\n", problems));
+        }
+
         // Every screen of its own (Docs/UiRework.md U2: the bag, skills, passives, character, journal, map) fits the
         // screens the person named (a small PC window, a small phone held upright and on its side) and the rest: inside
         // the screen with room under its head and its close button on the screen; the full screens cover a phone; the bag

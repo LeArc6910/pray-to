@@ -3481,6 +3481,11 @@ namespace Game.Client
                 .Field("motion", Settings.ReduceMotion ? "reduced" : "normal")
                 // U7: the HUD box, the buffs' row, the fallen card, the banner's strip, the hub's panel (when open), how
                 // strong the low-health red is at the screen's edges, and whether the goal list was folded by hand.
+                // The boss bar's name line with its breaks, and a boss's entrance card: its band, its name ("size|line/line")
+                // and the band of the words said under it (2026-12-29, sweep.js "bosscard").
+                .Field("bossTitle", root.BossShown ? GameRoot.BossTitleShown : null).Field("bossTitleWhole", GameRoot.BossTitleWhole).Field("entranceCard", Rect(root.View?.EntranceCardRect ?? default))
+                .Field("entranceName", root.View?.EntranceCardName).Field("words", Rect(root.BossWords != null ? root.View.WordsRect : default))
+                .Field("minimap", Rect(Ui.MinimapArea)).Field("columnBottom", Ui.RightColumnBottom)
                 .Field("hud", Rect(Ui.HudArea)).Field("buffs", Rect(GameRoot.BuffsShown)).Field("death", Rect(GameRoot.DeathShown))
                 .Field("banner", Rect(WorldView.BannerShown))// The buttons over the world, and a dungeon's name card: no alert goes under them (2026-12-27).
                 .Field("worldButtons", Rects(Ui.WorldShown)).Field("pressable", Rects(Ui.Presses)).Field("dungeonCard", Rect(root.View?.DungeonCardRect ?? default))

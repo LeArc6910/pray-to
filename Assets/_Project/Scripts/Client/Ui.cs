@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using System.Text;
 using UnityEngine;
 #if UNITY_WEBGL && !UNITY_EDITOR
@@ -292,6 +293,35 @@ namespace Game.Client
             wrapped = result.ToString();
             Wrapped[key] = wrapped;
             return wrapped;
+        }
+
+        // A line made of parts joined by " · ", for the width: whole where it fits; else each group on a line of its own
+        // ("광맥 포식자 그룸" / "1/3페이즈 · 권장 Lv 27"); and a group too long for one broken between its parts, the "·"
+        // there going with the break. So a part is never split ("권장 / Lv 27") unless it alone is wider than the line,
+        // and then between words (Wrap).
+        public static string WrapParts(GUIStyle style, float width, params string[] groups)
+        {
+            const string dot = " · ";
+            var said = groups.Where(g => !string.IsNullOrEmpty(g)).ToList();
+            string whole = string.Join(dot, said);
+            // A little short of the width, as in Wrap.
+            if (TextWidth(style, whole) <= width - 4) return whole;
+            var lines = new List<string>();
+            foreach (string group in said)
+            {
+                string line = null;
+                foreach (string part in group.Split(new[] { dot }, System.StringSplitOptions.None))
+                {
+                    if (line != null && TextWidth(style, line + dot + part) <= width - 4) line += dot + part;
+                    else
+                    {
+                        if (line != null) lines.Add(line);
+                        line = part;
+                    }
+                }
+                lines.Add(line);
+            }
+            return string.Join("\n", lines.Select(l => TextWidth(style, l) <= width - 4 ? l : Wrap(l, style, width)));
         }
 
         // The words of a line, with a lone separator ("·", "+", "/") kept on the word before it, so no line starts

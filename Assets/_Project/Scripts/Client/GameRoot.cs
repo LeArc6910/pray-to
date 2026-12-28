@@ -1411,7 +1411,7 @@ namespace Game.Client
                 var kind = other.Monster;
                 var place = BossBarArea(0);
                 float width = place.width, x = place.x, top = place.y;
-                var title = new GUIContent($"{dungeon.Name}의 주인 · {World.EliteName(kind, EliteRank.Leader, other.Affixes)} · {World.EliteAffixLine(other.Affixes)}");
+                var title = new GUIContent(Ui.WrapParts(GUI.skin.label, width, $"{dungeon.Name}의 주인", $"{World.EliteName(kind, EliteRank.Leader, other.Affixes)} · {World.EliteAffixLine(other.Affixes)}"));
                 float titleHeight = GUI.skin.label.CalcHeight(title, width);
                 GUI.Label(new Rect(x, top, width, titleHeight), title);
                 UiSkin.Bar(new Rect(x, top + titleHeight, width, 18), other.MaxHealth > 0 ? Mathf.Clamp01(other.Health / other.MaxHealth) : 0, "", boss: true);
@@ -2338,6 +2338,7 @@ namespace Game.Client
             {
                 DrawHud(compact: side);
             }
+            DrawEntranceCard(side);
             // Banners in the room the windows, the hub and the two columns leave (U7: never over a window).
             var bannerWindow = _screens.Covers ? default : window;
             Rect? hubPanel = _screens.HubOpen ? ScreenStack.HubLayout().Panel : (Rect?)null;
@@ -2349,6 +2350,8 @@ namespace Game.Client
             // A finisher's big card stands where a banner does on a low screen (a phone held sideways): the banner waits
             // the second it is up, else the two are read through each other (EB1, 2026-12-23).
             if (BossShown && FinisherCard is "big" or "shrink" && FinisherShown.Overlaps(bannerRoom)) bannerRoom = default;
+            // Nor over a boss's entrance card (2026-12-29): the place's name and warning come once it has gone.
+            if (_view != null && _view.EntranceCardRect.width > 0) bannerRoom = default;
             var bar = BossShown ? BossBarShown : default;
             if (bar.width > 0) bar.height += 32; // The finisher's name under it (UnderBossBar).
             var (leftColumn, rightColumn) = Columns();
@@ -2456,6 +2459,26 @@ namespace Game.Client
         static (Rect Left, Rect Right) Columns() => (
             Rect.MinMaxRect(Ui.HudArea.x, Ui.HudArea.y, Ui.HudArea.xMax, Mathf.Max(Ui.HudArea.yMax, Ui.LeftColumnBottom)),
             Rect.MinMaxRect(Ui.MinimapArea.x, Ui.MinimapArea.y, Ui.MinimapArea.xMax, Mathf.Max(Ui.RightColumnBottom, Ui.InfoBottom)));
+
+        // A boss's entrance card in the room the HUD leaves it (WorldView.PlaceCard): clear of the boss's bar, the HUD and
+        // its goals, the minimap with its buttons and a dungeon's or a rift's under them. The time and place lines, and
+        // the test ground's log, give way where there is no room beside them.
+        void DrawEntranceCard(bool side)
+        {
+            if (_view?.EntranceShown == null) return;
+            var (left, _) = Columns();
+            var hard = new List<Rect> { left, Rect.MinMaxRect(Ui.MinimapArea.x, Ui.MinimapArea.y, Ui.MinimapArea.xMax, Ui.RightColumnBottom) };
+            // As the last pass left it: those buttons are drawn after this.
+            if (_cornerBottom > 0 && !side)
+            {
+                var button = Ui.UnderColumn(120);
+                hard.Add(Rect.MinMaxRect(button.x, button.y, button.xMax, Mathf.Max(button.yMax, _cornerBottom)));
+            }
+            var soft = new List<Rect>();
+            if (!side) soft.Add(InfoRoom);
+            if (TestGround.Shown.width > 0) soft.Add(TestGround.Shown);
+            _view.DrawEntranceCard(BossBarShown, hard, soft);
+        }
 
         // How far down the buttons under the minimap column reach this pass (a dungeon's [던전 나가기], a rift's column), 0
         // with none, and whether a rift's stand beside the column (Ui.BesideCell): the test ground's badge keeps clear.
@@ -2641,7 +2664,7 @@ namespace Game.Client
                 var line = new Rect(14, y, width, height);
                 if (bag is Rect window && line.Overlaps(window)) continue;
                 // Nor over a banner or the fallen card (U7: the lines, banners and cards never on one another).
-                if (line.Overlaps(WorldView.BannerShown) || dead && line.Overlaps(DeathCardArea())) continue;
+                if (line.Overlaps(WorldView.BannerShown) || _view != null && line.Overlaps(_view.EntranceCardRect) || dead && line.Overlaps(DeathCardArea())) continue;
                 // Each on the HUD's panel (3a), fading with its line.
                 float fade = Mathf.Clamp01((AcquiredSeconds - age) / 1f);
                 var plate = GUI.color;
@@ -3169,6 +3192,8 @@ namespace Game.Client
         // lines under the minimap (and the touch buttons), right-aligned to it.
         // Where those lines were drawn in the last repaint, for the playtests: none of them under a banner.
         internal static Rect InfoShown { get; private set; }
+        // The room they take, those waiting for a banner or an entrance card to go included.
+        internal static Rect InfoRoom { get; private set; }
 
         List<string> DrawInfo()
         {
@@ -3204,7 +3229,8 @@ namespace Game.Client
             // On a low screen a banner reaches this far to the side: the lines from there down wait until it is gone, else
             // the two are read through each other (EB1, 2026-12-23).
             bool under = false;
-            Rect drawn = default;
+            Rect drawn = default, taken = default;
+            var card = _view != null ? _view.EntranceCardRect : default;
             for (int i = 0; i < lines.Count; i++)
             {
                 // Broken between words: the label itself would cut a long place's "권장 레벨 60" inside one.
@@ -3222,7 +3248,8 @@ namespace Game.Client
                     wide = Mathf.Min(area.width, style.CalcSize(content).x);
                     letters = new Rect(area.xMax - wide, y, wide, height);
                 }
-                under |= letters.Overlaps(WorldView.BannerShown);
+                taken = taken.width > 0 ? Rect.MinMaxRect(Mathf.Min(taken.x, letters.x), taken.y, letters.xMax, letters.yMax) : letters;
+                under |= letters.Overlaps(WorldView.BannerShown) || card.width > 0 && letters.Overlaps(card);
                 if (under)
                 {
                     y += height;
@@ -3232,7 +3259,7 @@ namespace Game.Client
                 ShadowLabel(new Rect(area.x, y, area.width, height), line, style, i == placeLine ? DangerColor(Zones.Danger(_client.Level, RangeHere(_client.Position))) : new Color(0.92f, 0.9f, 0.85f));
                 y += height;
             }
-            if (Event.current.type == EventType.Repaint) InfoShown = drawn;
+            if (Event.current.type == EventType.Repaint) (InfoShown, InfoRoom) = (drawn, taken);
             Ui.InfoBottom = y;
             return lines;
         }
@@ -3606,6 +3633,10 @@ namespace Game.Client
 
         // Where the boss bar was drawn in the last repaint (zero when none), for the playtests.
         internal static Rect BossBarShown { get; private set; }
+        // Its name line as last drawn, with the breaks in it.
+        internal static string BossTitleShown { get; private set; }
+        // Whether the label breaks it nowhere else.
+        internal static bool BossTitleWhole { get; private set; }
 
         static GUIStyle _bossTitle;
 
@@ -3637,8 +3668,8 @@ namespace Game.Client
             var place = BossBarArea(0);
             float width = place.width, x = place.x, top = place.y;
             // The name line as tall as the font needs, so it is not cut off, and the bar under it.
-            string advice = boss.Boss.Level > level ? $" · 권장 Lv {boss.Boss.Level}" : "";
-            var title = new GUIContent($"{(boss.Boss.Twin == null ? boss.BossTitle : $"{(boss.Boss.IsSecond ? boss.Boss.Twin : boss.Boss).Name} · {ShortTwinName(boss.Boss.IsSecond ? boss.Boss : boss.Boss.Twin)}{(boss.Awakening > 0 ? $" · 각성 {boss.Awakening}" : "")}")} · {boss.Phase}/{boss.Boss.PhaseCount}페이즈{advice}");
+            string called = boss.Boss.Twin == null ? boss.BossTitle : $"{(boss.Boss.IsSecond ? boss.Boss.Twin : boss.Boss).Name} · {ShortTwinName(boss.Boss.IsSecond ? boss.Boss : boss.Boss.Twin)}{(boss.Awakening > 0 ? $" · 각성 {boss.Awakening}" : "")}";
+            string state = $"{boss.Phase}/{boss.Boss.PhaseCount}페이즈{(boss.Boss.Level > level ? $" · 권장 Lv {boss.Boss.Level}" : "")}";
             _bossTitle ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, wordWrap = true };
             Ui.Text(_bossTitle, 12, bold: true);
             int phases = Mathf.Max(1, boss.Boss.PhaseCount);
@@ -3646,6 +3677,10 @@ namespace Game.Client
             float pips = phases * (pip + 3);
             var skull = UiSkin.IconSize(MapIcons.Skull);
             float room = Mathf.Max(40, width - skull.x - 8 - pips - 8);
+            // Its name and how the fight stands on a line each where one does not hold both: the label by itself broke
+            // "페이즈" and "권장 Lv 27" in the middle (2026-12-29).
+            var title = new GUIContent(Ui.WrapParts(_bossTitle, room, called, state));
+            if (Event.current.type == EventType.Repaint) (BossTitleShown, BossTitleWhole) = (title.text, _bossTitle.CalcHeight(title, room) <= _bossTitle.CalcHeight(title, 9999) + 0.5f);
             float titleHeight = Mathf.Max(20, _bossTitle.CalcHeight(title, room));
             var line = new Rect(x, top, width, titleHeight);
             if (Event.current.type == EventType.Repaint)
@@ -3756,6 +3791,8 @@ namespace Game.Client
             _interlude ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, wordWrap = true };
             Ui.Text(_interlude, 14, bold: true);
             float width = Mathf.Min(under.width, _interlude.CalcSize(words).x + 36);
+            // Broken between its parts where it is too long for the bar's width (a phone held upright).
+            words.text = Ui.WrapParts(_interlude, width - 8, $"막간 · {task}", $"{left}초");
             float height = Mathf.Max(24, _interlude.CalcHeight(words, width));
             var band = new Rect(under.x + (under.width - width) / 2, under.y, width, height);
             var previous = GUI.color;
