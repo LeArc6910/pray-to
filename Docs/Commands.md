@@ -365,7 +365,12 @@ dotnet run --project DevTools/ArtPreview/PatternStage -- vein_eater burrow --pha
 # 공허의 포식자: 공격마다 설 섬이 다르다(setup의 goto isle). 박자 시트를 미리 읽고 다음 자리까지 셈해 피한다. belly는 일부러 삼켜져 공격 연타로 나오는 모습
 node DevTools/WebPlaytest/patterns.js --boss void_devourer [--only star_breath,belly] --out /tmp/patterns
 
-# Windows·Android 앱 빌드는 로컬 Unity에서(모듈과 명령은 Docs/NativeBuild.md): -executeMethod Game.Client.Editor.NativeBuild.RunBatchWindows / RunBatchAndroid
+# Windows·Android 앱을 GitHub Actions에서 빌드하기(받는 곳과 태그는 Docs/Updates.md). platform은 all, windows, android
+gh api -X POST repos/learc6910/pray-to/actions/workflows/native-build.yml/dispatches -f ref=main -f 'inputs[platform]=all'
+# 안드로이드 서명 키 만들어 비밀 값에 넣기(사람, 한 번): DevTools/Local/android-key.ps1 또는 android-key.sh
+# 나눠 줄 버전마다 저장본 표본 하나 더하기(Docs/Updates.md)
+dotnet test DevTools/Game.Core.Tests --filter WriteTodaysSample -- NUnit.ExplicitMode=None
+# 로컬 Unity에서 앱 빌드(모듈과 명령은 Docs/NativeBuild.md): -executeMethod Game.Client.Editor.NativeBuild.RunBatchWindows / RunBatchAndroid
 
 # 로컬 명령 한 줄 스크립트 확인 (pwsh가 있으면 PowerShell 쪽도)
 bash DevTools/Local/test/run.sh

@@ -73,7 +73,7 @@
 | MonsterWarnings.md | 일반 몬스터 경고 표시 정리 | 진행 | 6 |
 | MotionVideo.md | 로컬 영상 모델로 모션 만드는 방법, 나중에 바꿀 모션 표 | 참고 | 10 |
 | Multiplayer.md | 호스트 권한 멀티플레이 구조 | 참고 | 14 |
-| NativeBuild.md | PC·휴대폰 네이티브 빌드 계획 | 참고 | 9 |
+| NativeBuild.md | PC·휴대폰 네이티브 빌드 설정과 로컬 빌드 | 참고 | 9 |
 | NewBosses.md | 엔드게임 새 보스 컨셉 기획안 | 진행 | 35 |
 | NextTasks.md | 남은 일과 다음 작업 목록(새 세션이 이어받을 때 먼저 읽음) | 진행 | 12 |
 | NpcArtDrafts.md | NPC 초상화·마을 도트 시안 | 참고 | 8 |
@@ -112,6 +112,7 @@
 | UiRework.md | UI 다시 짜기 설계 제안과 사람 선택 | 끝남 | 131 |
 | WeaponAudit.md | 무기 점검(공허검 타격음·모션) | 끝남 | 4 |
 | Weapons.md | 무기 종류 확장과 무기 두 벌(A~C) | 진행 | 21 |
+| Updates.md | 버전 번호, 앱 자동 빌드·받는 곳, 서명 키, 업데이트 방식(1.0 전과 출시 뒤), 저장 호환 규칙 | 참고 | 14 |
 | WebDemo.md | 웹 데모 빌드와 배포 | 참고 | 25 |
 | WorldFlow.md | 월드의 흐름(조사 후보 24) | 참고 | 8 |
 | WorldRework.md | 월드와 전투 다시 짜기 5단계 설계 | 끝남 | 248 |

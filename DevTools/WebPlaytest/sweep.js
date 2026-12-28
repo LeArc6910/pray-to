@@ -14617,6 +14617,8 @@ async function title(browser) {
     const b = await game.page.screenshot();
     const t1 = await game.title();
     check(t0.motion === false || (!a.equals(b) && t1.pan !== t0.pan), `${name}: 뒤의 동굴이 흐른다 (창 ${Math.round(t0.pan)} → ${Math.round(t1.pan)}, 사진 ${a.equals(b) ? '같음' : '다름'})`);
+    const release = fs.readFileSync(path.join(__dirname, '../../VERSION'), 'utf8').trim();
+    check(t1.version === release, `${name}: 시작 화면의 버전이 VERSION과 같다 (${t1.version}, 파일 ${release})`);
     check(t1.backdrop === 1, `${name}: 처음 기기에서는 흙 동굴만 (생물군계 ${t1.backdrop})`);
     await game.shot('title', '시작 화면(흐르는 동굴, 로고, 글자 단추)');
 

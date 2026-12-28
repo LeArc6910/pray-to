@@ -400,9 +400,9 @@ namespace Game.Client
             }
             GUI.enabled = true;
 
-            // The corners: the version at the bottom right, the export reminder (web and phone saves live only in the
+            // The corners: the game's version (VERSION, Docs/Updates.md) at the bottom right, the export reminder (web and phone saves live only in the
             // browser or the app) at the bottom left, and why the game cannot start, when it cannot, under the words.
-            TitleDraw.Text(new Rect(Ui.Width - 208, Ui.Height - 22, 200, 20), string.Format(Strings.T("menu.version", "버전 {0}"), Protocol.Version), 12,
+            TitleDraw.Text(new Rect(Ui.Width - 208, Ui.Height - 22, 200, 20), string.Format(Strings.T("menu.version", "버전 {0}"), Application.version), 12,
                 TitleDraw.Faint, TextAnchor.MiddleRight);
             float noteWidth = Mathf.Min(side ? Ui.Width / 2 - 24 : 360, Ui.Width - 24);
             if (SaveMenu.ExportDue)

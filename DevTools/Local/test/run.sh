@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Runs setup.sh and setup.ps1, and watch.sh and watch.ps1, against fake-unity in a throwaway clone with its own
 # remote, so the scripts can be checked without Unity; figures.sh and figures.ps1 against fake-comfy, without ComfyUI
-# or a graphics card. CI runs this; run it after changing any of them. The PowerShell half needs pwsh, the figures
-# python3 with pillow and numpy. A part can be run alone: run.sh sh, run.sh ps1 or run.sh figures.
+# or a graphics card; android-key.sh and android-key.ps1 against a fake gh, with a home of their own. CI runs this; run
+# it after changing any of them. The PowerShell half needs pwsh, the figures python3 with pillow and numpy, the key a
+# JDK's keytool. A part can be run alone: run.sh sh, run.sh ps1, run.sh figures or run.sh key.
 set -eo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -13,6 +14,7 @@ if [ $# -eq 0 ]; then
     parts=(sh)
     if command -v pwsh > /dev/null; then parts+=(ps1); else echo "pwsh not found; skipped setup.ps1, watch.ps1 and figures.ps1"; fi
     if python3 -c "import PIL, numpy" 2> /dev/null; then parts+=(figures); else echo "python3 has no pillow or numpy; skipped figures.sh and figures.ps1"; fi
+    if command -v keytool > /dev/null; then parts+=(key); else echo "keytool not found; skipped android-key.sh and android-key.ps1"; fi
     logs="$(mktemp -d)"
     trap 'rm -rf "$logs"' EXIT
     pids=()
@@ -42,7 +44,7 @@ cd "$work/clone"
 git checkout -q -B main
 # Test the working copies, so uncommitted edits are covered too.
 mkdir -p DevTools/Local
-cp "$root/DevTools/Local/setup.sh" "$root/DevTools/Local/setup.ps1" "$root/DevTools/Local/watch.sh" "$root/DevTools/Local/watch.ps1" "$root/DevTools/Local/figures.sh" "$root/DevTools/Local/figures.ps1" DevTools/Local/
+cp "$root/DevTools/Local/setup.sh" "$root/DevTools/Local/setup.ps1" "$root/DevTools/Local/watch.sh" "$root/DevTools/Local/watch.ps1" "$root/DevTools/Local/figures.sh" "$root/DevTools/Local/figures.ps1" "$root/DevTools/Local/android-key.sh" "$root/DevTools/Local/android-key.ps1" DevTools/Local/
 mkdir -p DevTools/ArtImport/LocalAi/figures
 cp "$root/DevTools/ArtImport/LocalAi/figures.py" DevTools/ArtImport/LocalAi/
 cp "$root/DevTools/ArtImport/LocalAi/figures/edits.json" "$root/DevTools/ArtImport/LocalAi/figures/figures.json" DevTools/ArtImport/LocalAi/figures/
@@ -274,7 +276,64 @@ PY
     unset FIGURES_PYTHON COMFY_DIR GPU_LOCK
 }
 
+# $1: label, $2: the option for a new key, then the command
+check_key() {
+    local name="$1" new="$2"
+    shift 2
+    local home="$work/home" keys="$work/home/pray-to-keys" real_home="$HOME" real_path="$PATH"
+    rm -rf "$home" "$work/fake-gh"
+    mkdir -p "$home" "$work/fake-gh"
+    export FAKE_GH="$work/fake-gh"
+    # Keeps what it is told to upload, and lists it.
+    cat > "$work/fake-gh/gh" <<'GH'
+#!/usr/bin/env bash
+if [ -e "$FAKE_GH/logged-out" ]; then echo "gh auth login" >&2; exit 4; fi
+case "$1 $2" in
+    "secret list") if [ -f "$FAKE_GH/uploaded" ]; then sed 's/=.*/\t2026-12-28/' "$FAKE_GH/uploaded"; fi ;;
+    "secret set") echo "$*" > "$FAKE_GH/args"; cp "${*: -1}" "$FAKE_GH/uploaded" ;;
+    *) exit 1 ;;
+esac
+GH
+    chmod +x "$work/fake-gh/gh"
+    export HOME="$home" PATH="$work/fake-gh:$PATH"
+
+    touch "$work/fake-gh/logged-out"
+    case_run "$name: not signed in to GitHub, the key is made and waits" 1 "$@"
+    expect "$work/out.txt" "gh auth login"
+    rm "$work/fake-gh/logged-out"
+    cp "$keys/pray-to.keystore" "$work/first.keystore"
+    case_run "$name: run again, the same key goes up" 0 "$@"
+    expect "$work/out.txt" "이미 있는 키를 씁니다"
+    expect "$work/fake-gh/args" "--repo LeArc6910/pray-to"
+    if ! cmp -s "$keys/pray-to.keystore" "$work/first.keystore"; then echo "  FAIL: the key changed"; failed=1; fi
+    if ! sed -n 's/^ANDROID_KEYSTORE_BASE64=//p' "$work/fake-gh/uploaded" | base64 --decode | cmp -s - "$work/first.keystore"; then
+        echo "  FAIL: what went up is not the key"
+        failed=1
+    fi
+    local password
+    password="$(sed -n 's/^ANDROID_KEYSTORE_PASSWORD=//p' "$work/fake-gh/uploaded")"
+    if [ "${#password}" != 48 ] || grep -qF "$password" "$work/out.txt"; then echo "  FAIL: the password is missing, or was shown"; failed=1; fi
+    if ! grep -qE "[0-9a-f]{64}" "$work/out.txt"; then echo "  FAIL: no fingerprint"; failed=1; fi
+
+    rm "$keys/github-secrets.env"
+    case_run "$name: half a key is not used" 1 "$@"
+    expect "$work/out.txt" "하나만 있습니다"
+    rm -rf "$keys"
+    case_run "$name: a key GitHub has is not replaced by a new one" 1 "$@"
+    expect "$work/out.txt" "GitHub에는 이미 키가 있는데"
+    if [ -e "$keys" ]; then echo "  FAIL: a key was made"; failed=1; fi
+    case_run "$name: unless it is lost" 0 "$@" "$new"
+    if cmp -s "$keys/pray-to.keystore" "$work/first.keystore"; then echo "  FAIL: no new key"; failed=1; fi
+    if grep -qi keystore <<< "$(git status --porcelain --untracked-files=all)"; then echo "  FAIL: a key is in the repository"; failed=1; fi
+    export HOME="$real_home" PATH="$real_path"
+    unset FAKE_GH
+}
+
 case "$1" in
+    key)
+        check_key android-key.sh --new-key bash DevTools/Local/android-key.sh
+        if command -v pwsh > /dev/null; then check_key android-key.ps1 -NewKey pwsh -NoProfile -File DevTools/Local/android-key.ps1; fi
+        ;;
     sh)
         check_runner setup.sh --commit bash DevTools/Local/setup.sh --no-pull
         check_watch watch.sh bash DevTools/Local/watch.sh --once

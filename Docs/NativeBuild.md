@@ -1,6 +1,6 @@
 # 네이티브 빌드: PC(Windows)와 휴대폰 앱 (2026-11-26)
 
-지금은 웹 데모(`Docs/WebDemo.md`)로만 내보내지만, 나중에 Windows 실행 파일과 휴대폰 앱(Android, iOS)도 낸다(`Docs/Design.md` 기술 원칙 7). 웹 브라우저가 대신 해 주던 일 가운데 앱이 스스로 해야 하는 것을 미리 해 두었다. 웹 데모의 동작은 그대로다(UI 크기 설정만 새로 생겼고 100%면 전과 같다).
+웹 데모(`Docs/WebDemo.md`)와 함께 Windows 실행 파일과 휴대폰 앱(Android, 나중에 iOS)도 낸다(`Docs/Design.md` 기술 원칙 7). 웹 브라우저가 대신 해 주던 일 가운데 앱이 스스로 해야 하는 것을 미리 해 두었다. 웹 데모의 동작은 그대로다(UI 크기 설정만 새로 생겼고 100%면 전과 같다).
 
 ## 웹과 앱이 다른 것
 
@@ -39,10 +39,12 @@ Unity는 휴대폰에서 따로 말하지 않으면 초당 30프레임으로 돈
 
 ## 빌드하기 (`Client/Editor/NativeBuild.cs`)
 
-메뉴 Game > Build Windows / Build Android, 또는 명령줄. 빌드에 필요한 Player Settings는 빌드를 시작할 때 스크립트가 정한다(`ProjectSettings/`를 손으로 고치지 않는다). 빌드 전에 `ProjectSetup.SetUp`을 돌린다(웹 빌드와 같이).
+**GitHub Actions가 빌드한다**(2026-12-28): Actions > Native build > Run workflow, 또는 버전 태그(`v0.191.0`). 받는 곳, 버전 번호, 서명 키, 업데이트는 `Docs/Updates.md`. 워크플로 `.github/workflows/native-build.yml`이 GameCI 이미지(`windows-mono`, `android`) 안에서 `.github/scripts/build-native.sh`로 아래와 같은 스크립트를 부른다.
+
+로컬에서는 메뉴 Game > Build Windows / Build Android, 또는 명령줄. 버전은 `VERSION` 파일에서 읽는다(`GameVersion`). 빌드에 필요한 Player Settings는 빌드를 시작할 때 스크립트가 정한다(`ProjectSettings/`를 손으로 고치지 않는다). 빌드 전에 `ProjectSetup.SetUp`을 돌린다(웹 빌드와 같이).
 
 - **Windows**: x64, **Mono**. Windows용 Unity 에디터에는 Mono 빌드 지원이 함께 깔려 따로 설치할 것이 없다. IL2CPP는 "Windows Build Support (IL2CPP)" 모듈과 Visual Studio의 C++ 도구가 더 필요해서 지금은 쓰지 않는다(성능이 모자라면 그때 바꾼다). 창 모드 전체 화면, 창 크기 바꾸기 허용. 결과 `Builds/Windows/pray-to.exe`
-- **Android**: APK, **IL2CPP ARM64**(Google Play는 64비트를 요구하고 Mono는 32비트 ARM만 만든다), 최소 API 26(Android 8.0), 대상 API는 설치된 가장 높은 것, 세로·가로 자동 회전(거꾸로 세로는 빼고), 인터넷 권한(온라인 방·클라우드 저장), 앱 아이디 `com.prayto.game`(스토어에 올리기 전에 정한다). 에디터의 디버그 키로 서명한다(내 휴대폰에 깔기에는 충분, 스토어에는 따로 키를 만든다). 결과 `Builds/Android/pray-to.apk`
+- **Android**: APK, **IL2CPP ARM64**(Google Play는 64비트를 요구하고 Mono는 32비트 ARM만 만든다), 최소 API 26(Android 8.0), 대상 API는 설치된 가장 높은 것, 세로·가로 자동 회전(거꾸로 세로는 빼고), 인터넷 권한(온라인 방·클라우드 저장), 앱 아이디 `com.prayto.game`(나눠 주기 전에 정한다, `Docs/Updates.md`). `versionCode`는 빌드할 때마다 커진다. 홈 폴더의 `pray-to-keys`에 서명 키가 있으면 그 키로(`AndroidSigning`), 없으면 에디터의 디버그 키로 서명하고 경고한다(이 컴퓨터에서 만든 것끼리만 덮어 깔린다). 결과 `Builds/Android/pray-to.apk`
 - **iOS**: 아직 없다. Mac과 Xcode가 있어야 하고, 같은 방식으로 `BuildIos`를 더하면 된다
 
 ### 로컬에 깔아 둘 것

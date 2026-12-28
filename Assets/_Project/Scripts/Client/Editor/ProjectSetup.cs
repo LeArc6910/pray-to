@@ -9,7 +9,7 @@ using UnityEngine.Rendering.Universal;
 namespace Game.Client.Editor
 {
     // The project settings Unity would otherwise have someone click through after the first open: the Input System
-    // package as the only input backend, the product name, 2D editor mode, a URP asset with the 2D renderer for
+    // package as the only input backend, the product name and version, 2D editor mode, a URP asset with the 2D renderer for
     // every quality level, and the web build settings. Then it builds the scene with SceneSetup. Safe to run again.
     // The local setup script (DevTools/Local/setup.ps1, setup.sh) calls RunBatch through -executeMethod.
     public static class ProjectSetup
@@ -33,6 +33,7 @@ namespace Game.Client.Editor
         {
             bool inputChanged = UseNewInputSystem();
             PlayerSettings.productName = ProductName;
+            GameVersion.Apply();
             EditorSettings.defaultBehaviorMode = EditorBehaviorMode.Mode2D;
             UseWebSettings();
             UsePixelFont();

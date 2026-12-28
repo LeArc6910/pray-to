@@ -97,6 +97,16 @@ DevTools/Local/setup.sh --commit
 - [ ] 같은 곳에서 **Cloud Save**를 쓸 수 있는지 본다(처음 쓰는 거라 켜라고 하면 켠다). 무료 한도가 있다. 결제 수단을 요구하면 진행하기 전에 정한다
 - [ ] 결과 보고에는 켰는지만 적는다. 계정의 아이디·비밀번호는 적지 않는다
 
+### 앱 빌드와 안드로이드 서명 키용 (2026-12-28)
+
+GitHub가 Windows와 안드로이드 앱을 만든다. 받는 법과 업데이트 방식은 `Docs/Updates.md`.
+
+- [ ] **서명 키 만들어 넣기**(한 번, APK를 남에게 주기 전에): 저장소 맨 위에서 `powershell -ExecutionPolicy Bypass -File DevTools/Local/android-key.ps1`(macOS·Linux는 `DevTools/Local/android-key.sh`). GitHub CLI(`gh auth login`까지)와 Unity의 Android Build Support(OpenJDK)가 있어야 한다. 이 전의 APK는 시험용이라 새 버전을 덮어 깔 수 없다
+- [ ] 만들어진 홈 폴더의 `pray-to-keys`를 **통째로 다른 곳에 백업**한다. 잃으면 깔린 앱을 업데이트할 수 없다. 이 파일이나 커밋, 채팅에는 절대 올리지 않는다
+- [ ] 키를 넣은 뒤 Actions > Native build > Run workflow를 한 번 돌려, 결과의 서명 키 지문이 스크립트가 알려 준 것과 같은지 본다
+- [ ] **정하기**(나눠 주기 전에): Windows 저장 폴더에 들어가는 회사 이름(지금 `DefaultCompany`)과 안드로이드 앱 아이디(지금 `com.prayto.game`). 나중에 바꾸면 무엇이 필요한지는 `Docs/Updates.md`의 "사람이 정할 것"
+- 결과: (비어 있음)
+
 ### 매번: 직접 플레이하고 느낌 적기
 
 아래 "할 일"의 플레이 확인. 테스트는 에러가 나는지만 본다. 손맛, 난이도, 보기 좋은지는 사람만 알 수 있다.
@@ -3479,4 +3489,19 @@ pray-to 저장소에서 보스 곡과 모든 효과음을 로컬 모델별로 �
 - [ ] `git pull` 뒤 명령 한 줄(`DevTools/Local/setup.ps1` 또는 `setup.sh`). 새 `.cs`(`Client/WorldView.BossMotion.cs`, `Client/WorldView.*.Motion.cs`, `Client/Art/*Art.Motion.cs`)의 `.meta`가 생기면 함께 커밋한다. 바뀐 시트와 규칙은 없다
 - [ ] 기대: EditMode 모두 통과, Console에 컴파일 오류 없음, PlayMode 실패 수가 앞 결과보다 늘지 않음
 - [ ] (사람) 보스를 실제 휴대폰과 PC에서 만나 본다: 걸음이 미끄러지지 않는지, 치기 전 움츠림이 예고로 읽히는지, 쓰러지는 몸짓이 끊기지 않는지, 처음 만날 때 그림을 만드느라 멈칫하지 않는지. 어색한 보스와 동작의 이름을 여기에 적는다
+- 결과: (비어 있음)
+
+### 2026-12-28 받은 Windows·안드로이드 앱을 실제로 켜 보기 (사람)
+
+클라우드는 앱이 만들어지는 것까지만 확인했다. 실제 PC와 휴대폰에서 켜 본 적은 없다.
+
+- [ ] https://github.com/LeArc6910/pray-to/actions/workflows/native-build.yml 의 최근 성공한 실행을 열고 아래쪽 Artifacts에서 두 앱을 받는다(없으면 Run workflow). 시작 화면 오른쪽 아래 버전이 `VERSION` 파일과 같은지 본다
+- [ ] **Windows**: 압축을 풀고 `pray-to.exe`. 켜지는지, 저장하고 껐다 켜면 이어지는지, 폴더를 새로 받은 것으로 바꿔도 이어지는지
+- [ ] **안드로이드**: APK를 깔고 켜지는지, 저장이 이어지는지. 서명 키를 넣은 뒤에는 APK 두 개를 차례로 받아 **덮어 깔리고 저장이 그대로인지**
+- [ ] 웹 데모와 앱이 온라인 방에서 함께 되는지(Relay를 켠 뒤)
+- 결과: (비어 있음)
+
+### 2026-12-28 새 `.cs`의 `.meta` (로컬 세션, 명령 한 줄)
+
+- [ ] `git pull` 뒤 명령 한 줄(`DevTools/Local/setup.ps1` 또는 `setup.sh`). 새 `.cs`(`Client/Editor/GameVersion.cs`, `Client/Editor/AndroidSigning.cs`, `Assets/Tests/EditMode/VersionTests.cs`, `SaveSampleTests.cs`)의 `.meta`를 커밋한다. `ProjectSettings/ProjectSettings.asset`의 `bundleVersion`이 `VERSION`과 같게 바뀌는 것은 맞는 변화이니 함께 커밋한다
 - 결과: (비어 있음)

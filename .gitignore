@@ -40,6 +40,12 @@ crashlytics-build.properties
 *.app
 *.unitypackage
 
+# Signing keys and their passwords never go in (Docs/Updates.md)
+*.keystore
+*.jks
+*.p12
+github-secrets.env
+
 # .NET dev tools build output
 DevTools/**/bin/
 DevTools/**/obj/

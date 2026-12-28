@@ -75,7 +75,7 @@ namespace Game.Client
         public static string FormUrl()
         {
             string body = "## 무엇이 좋았거나 아쉬웠나요?\n\n\n\n## 자동으로 붙은 정보\n\n" +
-                          $"- 버전: {Protocol.Version}\n- 기기: {Device}\n- 플레이 시간: {Clock((int)Played)}\n- 단계: {Summary}\n";
+                          $"- 버전: {Application.version} (통신 {Protocol.Version})\n- 기기: {Device}\n- 플레이 시간: {Clock((int)Played)}\n- 단계: {Summary}\n";
             return $"{IssueUrl}?title={Uri.EscapeDataString("[의견] ")}&body={Uri.EscapeDataString(body)}";
         }
     }

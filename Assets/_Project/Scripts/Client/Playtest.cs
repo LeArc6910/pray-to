@@ -3386,8 +3386,8 @@ namespace Game.Client
             // picked, those made but not played yet, the question over the page (deletecharacter, deleteworld, discard), the
             // lists' rows as they write them ("name|Lv 3|12분 · 오늘|look hex", "name|day|time · ago"), the look on the making
             // page (hex), the new world's seed as its row shows it (nine digits when random), and the drifting cave behind: the
-            // biomes in it (bits) and where its window is (pixels).
-            json.Field("title", new Json('{').Field("page", root.TitlePage).Field("flow", root.TitleFlow).Field("character", root.PlayerName)
+            // biomes in it (bits) and where its window is (pixels). version: the game's, as its corner shows it.
+            json.Field("title", new Json('{').Field("version", Application.version).Field("page", root.TitlePage).Field("flow", root.TitleFlow).Field("character", root.PlayerName)
                 .Field("world", root.PickedWorld).Field("newCharacter", root.NewCharacterName).Field("newWorld", root.NewWorldName).Field("newWorldSeed", root.NewWorldSeedLabel)
                 .Field("makeDifficulty", DifficultyText.Key(root.MakeDifficulty)).Field("newWorldDifficulty", root.NewWorldDifficulty).Field("ask", root.TitleAsk)
                 .Field("characters", Strings(root.CharacterRows)).Field("worlds", Strings(root.WorldRows)).Field("look", root.MakingLook.Packed.ToString("x6")).Field("gender", root.MakingLook.Gender)

@@ -85,7 +85,8 @@ namespace Game.Client.Editor
 
         // An APK to put on a phone (adb install, or copied over): IL2CPP for ARM64, upright or sideways as the phone is
         // held, drawn under a notch or camera hole too (the screens keep to the safe area themselves, Ui.Inset). Signed
-        // with the editor's debug key: enough for one's own phones, not for a store.
+        // with the project's own key when it is there (AndroidSigning), else with the editor's debug key: enough to try
+        // on one's own phone, but an APK signed elsewhere will not install over it.
         public static BuildReport BuildAndroid(string path)
         {
             if (!Supported(BuildTarget.Android))
@@ -107,13 +108,24 @@ namespace Game.Client.Editor
             PlayerSettings.allowedAutorotateToLandscapeLeft = true;
             PlayerSettings.allowedAutorotateToLandscapeRight = true;
             EditorUserBuildSettings.buildAppBundle = false;
-            return Build(path, BuildTarget.Android, BuildOptions.None);
+            // Only for the build: the number and the key's path would otherwise be left changed in ProjectSettings.
+            int code = PlayerSettings.Android.bundleVersionCode;
+            PlayerSettings.Android.bundleVersionCode = GameVersion.AndroidCode(DateTime.UtcNow);
+            try
+            {
+                using (AndroidSigning.Use()) return Build(path, BuildTarget.Android, BuildOptions.None);
+            }
+            finally
+            {
+                PlayerSettings.Android.bundleVersionCode = code;
+            }
         }
 
         static BuildReport Build(string path, BuildTarget target, BuildOptions options)
         {
             string[] scenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray();
             if (scenes.Length == 0) throw new InvalidOperationException("No scenes in the build list. Run Game > Set Up Project first.");
+            GameVersion.Apply();
             string folder = Path.GetDirectoryName(path);
             if (!string.IsNullOrEmpty(folder)) Directory.CreateDirectory(folder);
 
@@ -125,7 +137,7 @@ namespace Game.Client.Editor
                 options = options,
             });
             var summary = report.summary;
-            Debug.Log($"Native build ({target}) {summary.result} at {path}: {summary.totalSize / (1024f * 1024f):0.0} MB, {summary.totalErrors} errors, took {summary.totalTime}");
+            Debug.Log($"Native build {PlayerSettings.bundleVersion} ({target}) {summary.result} at {path}: {summary.totalSize / (1024f * 1024f):0.0} MB, {summary.totalErrors} errors, took {summary.totalTime}");
             return report;
         }
 
