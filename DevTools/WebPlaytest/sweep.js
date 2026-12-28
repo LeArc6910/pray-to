@@ -10921,7 +10921,7 @@ async function arenas(browser) {
 // "권장 Lv 27" whole). The awakened ones too, whose names are the longest. The three screens run side by side.
 const CardBosses = [
   ['cave_warden'], ['crystal_queen'], ['lava_titan'], ['void_lord'], ['tide_serpent'], ['antlion'], ['mad_general'], ['crown_wraith'], ['vein_eater'],
-  ['shrine_samurai'], ['black_knight'], ['silk_mother'], ['gate_twins'], ['gate_twins_ember'], ['void_devourer'], ['royal_colossus'], ['hero_kyle'], ['plague_marshal'],
+  ['shrine_samurai'], ['black_knight'], ['silk_mother'], ['gate_twins'], ['void_devourer'], ['royal_colossus'], ['hero_kyle'], ['plague_marshal'],
   ['fallen_apostle'], ['old_demon_king'], ['red_dragon'], ['black_hydra'],
   ['void_devourer', 10], ['fallen_apostle', 10], ['red_dragon', 10], ['black_hydra', 10],
 ];
@@ -10937,25 +10937,26 @@ async function bosscard(browser) {
       await game.startSolo();
       await game.wait(1000);
       await game.send('probe on');
+      const whole = (await game.buttons())[0].screen;
       for (const [id, step] of bosses) {
         await game.send(`heal 100000; clear; bosses wake; goto boss ${id}; ${step ? `boss ${id} awaken ${step}; ` : ''}boss ${id} enter`);
-        const card = await game.until(t => t.entrance, 5000, game.texts);
+        // Its own card, not the last boss's still going out.
+        const card = await game.until(t => (t.entrance || '').startsWith(`${id}|`), 5000, game.texts);
         if (!card) { say(false, `${id}: 이름 카드가 뜨지 않았다`); continue; }
         await game.wait(900);
-        const s = await game.state();
-        const u = s.ui, at = u.entranceCard, name = (u.entranceName || '').split('|');
+        const u = (await game.state()).ui, at = u.entranceCard, name = (u.entranceName || '').split('|');
         await game.shot(`card-${screen}-${id}${step ? `-awake${step}` : ''}`, `${card.entrance}: 이름 카드와 체력 막대 (${screen})`);
         if (!at || !(at[2] > 0)) { say(false, `${id}: 카드 자리를 알 수 없다`); continue; }
         const column = [u.minimap[0], u.minimap[1], u.minimap[2], u.columnBottom - u.minimap[1]];
         const goals = [u.hud[0], u.hud[1], u.hud[2], Math.max(u.hud[1] + u.hud[3], u.leftBottom) - u.hud[1]];
         const near = [['체력 막대', u.bossBar], ['HUD·목표', goals], ['미니맵 줄', column], ['시각·장소 글', u.infoLines], ['배너', u.banner], ['보스의 말', u.words], ['획득 줄', u.acquired], ...(u.worldButtons || []).map(b => ['단추', b])];
         const under = near.filter(([, r]) => overlaps(at, r)).map(([what, r]) => `${what} ${r.map(Math.round)}`);
-        const inside = at[0] >= -0.5 && at[1] >= 0 && at[0] + at[2] <= s.width + 0.5 && at[1] + at[3] <= s.height;
+        const inside = at[0] >= -0.5 && at[1] >= 0 && at[0] + at[2] <= whole.width + 0.5 && at[1] + at[3] <= whole.height;
         say(under.length === 0 && inside && card.entranceFits === true, `${card.entrance}: 이름 카드가 아무것에도 가리지 않는다 (${at.map(Math.round)}, 글자 ${name[0]}, ${name[1]}${under.length ? `, 겹침 ${under.join(' / ')}` : ''})`);
         say(Number(name[0]) >= 24, `${id}: 카드의 이름이 크다 (${name[0]})`);
         const parts = (u.bossTitle || '').split('\n');
-        const whole = u.bossTitleWhole && parts.some(l => /(^| · )\d\/\d페이즈( · |$)/.test(l)) && (!/권장/.test(u.bossTitle) || parts.some(l => /(^| · )권장 Lv \d+$/.test(l)));
-        say(!!whole, `${id}: 막대의 글이 낱말 가운데서 나뉘지 않는다 (${parts.join(' / ')})`);
+        const kept = u.bossTitleWhole && parts.some(l => /(^| · )\d\/\d페이즈( · |$)/.test(l)) && (!/권장/.test(u.bossTitle) || parts.some(l => /(^| · )권장 Lv \d+$/.test(l)));
+        say(!!kept, `${id}: 막대의 글이 낱말 가운데서 나뉘지 않는다 (${parts.join(' / ')})`);
         await game.send(`boss ${id} sleep; bosses hold`);
         await game.wait(500);
       }

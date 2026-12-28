@@ -941,6 +941,8 @@ namespace Game.Client
             Label(_self.Position + new Vector3(0, _self.Top + 0.4f, 0), _self.Name, Color.white);
             foreach (var body in _others.Values)
             {
+                // While a boss's name card is up its small name waits: it would show through the card's words.
+                if (_entrance != null && body.Kind == BodyKind.Boss) continue;
                 if (!string.IsNullOrEmpty(body.Name)) Label(body.Shown + new Vector3(0, body.Top + 0.4f, 0), body.Name, Color.white);
             }
             DrawEliteTags();
