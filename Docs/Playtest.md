@@ -399,7 +399,7 @@ dotnet run --project DevTools/CoreSandbox -- --hour 60 1,2,3,4,5,6,7,8
 
 **결과 읽기**: 실행 페이지의 요약에 오류 목록(메시지, 횟수, 난 단계, 스택)과 해 본 수·못 해 본 것이 나온다. 사진과 로그는 Artifacts의 `smoketest-windows`·`smoketest-android`(2주). `test/progress.txt`의 마지막 줄이 멎은 곳이다. 안드로이드(IL2CPP)에서는 정적 초기화 오류가 `Couldn't extract exception string ... TypeInitializationException`으로만 나오고 스택이 비어, 어느 클래스인지는 같은 커밋의 Windows 결과로 본다. 요약은 `DevTools/SmokeTest/summarize.py`가 만들고, 오류가 하나라도 있거나 끝까지 못 돌면 실패다.
 
-**조건**: 시험 컴퓨터에 그래픽 카드가 없어 Windows는 WARP(프로세서로 그리는 Direct3D 11), 안드로이드 에뮬레이터는 SwiftShader로 그린다(에뮬레이터 기본은 OpenGL ES 3.0까지라 3.1이 필요한 Unity가 시작하지 못한다. `-feature GuestAngle`로 켜야 된다). 그리는 코드는 진짜로 돌지만 그래픽 카드·드라이버마다 다른 문제와 성능은 알 수 없다. Unity 6.5부터 x86_64 안드로이드 빌드가 없어져 시험용 APK도 ARM64이고, 에뮬레이터의 Google APIs 이미지가 ARM을 옮겨 돌린다. 시험용 APK는 앱 아이디가 다르고(`com.prayto.smoketest`) `SMOKE_TEST`를 정의한 것이라, 배포하는 APK에는 시험이 켜지는 길이 없다.
+**조건**: 시험 컴퓨터에 그래픽 카드가 없어 Windows는 WARP(프로세서로 그리는 Direct3D 11), 안드로이드 에뮬레이터는 SwiftShader로 그린다(에뮬레이터 기본은 OpenGL ES 3.0까지라 3.1이 필요한 Unity가 시작하지 못한다. `-feature GuestAngle`로 켜야 된다). ARM 번역기는 Unity 엔진의 잠금 대기 명령(`sevl`)을 몰라 두 스레드가 겹치는 순간 게임이 꺼진다(로그의 `Undefined instruction 0xd50320bf`). 그래서 `play.py`가 에뮬레이터에 설치된 시험용 앱의 `libunity.so`에서만 그 대기를 뺀다. 진짜 휴대폰에서는 나지 않는 일이고, 그 밖의 엔진과 게임 코드는 그대로다. 그리는 코드는 진짜로 돌지만 그래픽 카드·드라이버마다 다른 문제와 성능은 알 수 없다. Unity 6.5부터 x86_64 안드로이드 빌드가 없어져 시험용 APK도 ARM64이고, 에뮬레이터의 Google APIs 이미지가 ARM을 옮겨 돌린다. 시험용 APK는 앱 아이디가 다르고(`com.prayto.smoketest`) `SMOKE_TEST`를 정의한 것이라, 배포하는 APK에는 시험이 켜지는 길이 없다.
 
 **하지 않는 것**: 몬스터 종류 전부, 던전·생물군계 돌기, 보통 세계 만들기·저장·이어 하기, 온라인 협동, 쓰는 순간이 없는 패시브 스킬 7개.
 

@@ -12,13 +12,40 @@ import argparse
 import json
 import pathlib
 import re
+import struct
 import subprocess
 import sys
+import tempfile
 import time
 
 PACKAGE = "com.prayto.smoketest"
 ON_DEVICE = f"/storage/emulated/0/Android/data/{PACKAGE}/files/smoketest"
 EVERY = 5
+
+
+# "sevl; wfe", the two instructions Unity's engine waits a moment with when two threads want the same lock.
+SHORT_WAIT = struct.pack("<2I", 0xD50320BF, 0xD503205F)
+NOTHING = struct.pack("<2I", 0xD503201F, 0xD503201F)
+
+
+def without_short_waits(library):
+    """The ARM64 library with its short waits doing nothing, and how many there were. Only its code is looked at."""
+    made, count = bytearray(library), 0
+    if library[:5] != b"\x7fELF\x02":
+        raise RuntimeError("not a 64-bit ELF library")
+    headers, = struct.unpack_from("<Q", library, 32)
+    size, number = struct.unpack_from("<2H", library, 54)
+    for i in range(number):
+        kind, flags, start, _, _, length = struct.unpack_from("<2I4Q", library, headers + i * size)
+        if kind != 1 or not flags & 1:
+            continue
+        at = library.find(SHORT_WAIT, start, start + length)
+        while at >= 0:
+            if at % 4 == 0:
+                made[at:at + len(NOTHING)] = NOTHING
+                count += 1
+            at = library.find(SHORT_WAIT, at + 1, start + length)
+    return bytes(made), count
 
 
 class Windows:
@@ -50,6 +77,8 @@ class Android:
         self.out = out
         # The test's length is the build's own (SmokeTest.StartIfAsked).
         self.adb("install", "-r", "-g", str(game), check=True, timeout=600)
+        if self.adb("shell", "getprop", "ro.product.cpu.abi").strip() == "x86_64":
+            self.suit_translation()
         self.adb("shell", "rm", "-rf", ON_DEVICE)
         self.adb("logcat", "-G", "16M")
         self.adb("logcat", "-c")
@@ -58,6 +87,25 @@ class Android:
         self.adb("shell", "monkey", "-p", PACKAGE, "-c", "android.intent.category.LAUNCHER", "1", check=True)
         self.began = time.monotonic()
         self.answered = False
+
+    def suit_translation(self):
+        """An x86 emulator runs the ARM game by translation, which does not know the instruction sevl: the game dies
+        (SIGILL, "Undefined instruction 0xd50320bf") whenever two threads happen to meet at a lock, at the start or an
+        hour in. The installed copy of the engine gets its short waits taken out; they only ever saved power. Needs adb
+        root, which emulators give."""
+        apk = re.search(r"package:(\S+/)base\.apk", self.adb("shell", "pm", "path", PACKAGE, check=True)).group(1)
+        engine, passing = apk + "lib/arm64/libunity.so", "/data/local/tmp/libunity.so"
+        with tempfile.TemporaryDirectory() as folder:
+            here = pathlib.Path(folder) / "libunity.so"
+            self.adb("pull", engine, str(here), check=True, timeout=300)
+            made, count = without_short_waits(here.read_bytes())
+            here.write_bytes(made)
+            self.adb("push", str(here), passing, check=True, timeout=300)
+        # Written into the file that is there, which keeps its owner and label.
+        self.adb("shell", f"cat {passing} > {engine} && rm {passing}", check=True, timeout=300)
+        if self.adb("shell", f"stat -c %s {engine}").strip() != str(len(made)):
+            raise RuntimeError("the engine's file could not be written")
+        print(f"took {count} short waits out of the engine for the emulator", flush=True)
 
     def answer_warning(self):
         """Unity asks before it starts on a device it does not know, as an emulator is: "Your device does not match the
