@@ -23,6 +23,10 @@ on:
         description: 알려진 고장을 고친 빌드로 (그 뒤에 가려진 오류 찾기)
         type: boolean
         default: false
+      from:
+        description: 새로 빌드하지 않고 이미 끝난 Run test의 시험용 빌드를 쓸 때 그 실행 번호 (3일 안)
+        type: string
+        default: ''
 
 concurrency:
   group: run-test-${{ github.event.workflow_run.id || github.run_id }}
@@ -39,12 +43,14 @@ jobs:
       commit: ${{ steps.plan.outputs.commit }}
       windows: ${{ steps.plan.outputs.windows }}
       android: ${{ steps.plan.outputs.android }}
+      from: ${{ steps.plan.outputs.from }}
     steps:
-      # windows: build (make one here), run (the Native build's own files) or none. android: build or none.
+      # windows and android: build (make one here), run (one already made, by the run named in from) or none.
       - id: plan
         env:
           GH_TOKEN: ${{ github.token }}
           PLATFORM: ${{ inputs.platform }}
+          FROM: ${{ inputs.from }}
           RUN: ${{ github.event.workflow_run.id }}
           COMMIT: ${{ github.event.workflow_run.head_sha || github.sha }}
         run: |
@@ -56,13 +62,16 @@ jobs:
             if grep -q '^pray-to-.*-windows$' <<< "$made"; then windows=run; fi
             if grep -qE '^pray-to-.*-android(-test)?$' <<< "$made"; then android=build; fi
           else
-            if [ "$PLATFORM" != android ]; then windows=build; fi
-            if [ "$PLATFORM" != windows ]; then android=build; fi
+            how=build
+            if [ -n "$FROM" ]; then how=run; fi
+            if [ "$PLATFORM" != android ]; then windows=$how; fi
+            if [ "$PLATFORM" != windows ]; then android=$how; fi
           fi
           {
             echo "commit=$COMMIT"
             echo "windows=$windows"
             echo "android=$android"
+            echo "from=${RUN:-${FROM:-$GITHUB_RUN_ID}}"
           } | tee -a "$GITHUB_OUTPUT"
 
   build-windows:
@@ -95,10 +104,10 @@ jobs:
 
       - uses: actions/download-artifact@v4
         with:
-          pattern: ${{ needs.plan.outputs.windows == 'run' && 'pray-to-*-windows' || 'smoketest-build-windows' }}
+          pattern: ${{ github.event_name == 'workflow_run' && 'pray-to-*-windows' || 'smoketest-build-windows' }}
           merge-multiple: true
           path: game
-          run-id: ${{ github.event.workflow_run.id || github.run_id }}
+          run-id: ${{ needs.plan.outputs.from }}
           github-token: ${{ github.token }}
 
       - name: Play
@@ -142,6 +151,7 @@ jobs:
 
   android:
     needs: [plan, build-android]
+    if: ${{ !cancelled() && (needs.plan.outputs.android == 'run' || needs.build-android.result == 'success') }}
     runs-on: ubuntu-latest
     timeout-minutes: 80
     steps:
@@ -154,6 +164,8 @@ jobs:
         with:
           name: smoketest-build-android
           path: game
+          run-id: ${{ needs.plan.outputs.android == 'run' && needs.plan.outputs.from || github.run_id }}
+          github-token: ${{ github.token }}
 
       # The runner has the Android tools and a processor that can run the emulator at full speed (KVM), but no graphics
       # card: the emulator draws with the processor (SwiftShader). The APK is ARM, as Unity makes no other; the Google APIs
@@ -167,13 +179,18 @@ jobs:
           image="system-images;android-34;google_apis;x86_64"
           (yes || true) | "$tools/sdkmanager" --licenses > /dev/null
           "$tools/sdkmanager" --install platform-tools emulator "$image" > /dev/null
+          # Said outright, for the two tools look in different places by themselves.
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
           echo no | "$tools/avdmanager" create avd --name test --package "$image" --device pixel_5
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
           nohup "$ANDROID_HOME/emulator/emulator" -avd test -no-window -no-audio -no-boot-anim -no-snapshot \
             -gpu swiftshader_indirect -memory 4096 -cores 4 > emulator.log 2>&1 &
+          emulator=$!
           for _ in $(seq 120); do
             if [ "$(timeout 10 adb shell getprop sys.boot_completed 2> /dev/null | tr -d '\r')" = 1 ]; then break; fi
+            if ! kill -0 "$emulator" 2> /dev/null; then break; fi
             sleep 3
           done
           if [ "$(timeout 10 adb shell getprop sys.boot_completed | tr -d '\r')" != 1 ]; then
