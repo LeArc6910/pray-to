@@ -48,7 +48,11 @@ activate_unity() {
 # $1: the build target, $2: the method to run, $3: where the build goes (in the project). Exits when the build fails.
 #
 # The editor is sometimes killed (exit 137) a second after it starts, before it has done anything; it happened in
-# three of the first dozen builds (2026-10-28) and a second start has always worked. Only that is retried.
+# three of the first dozen builds (2026-10-28) and a second start has always worked.
+#
+# The builds share one account's license, so a build that ends and returns it just as another starts takes the other's
+# away: "No valid Unity Editor license found", exit 198 (2026-12-28). The license is activated again and the editor
+# started once more. Only these two are retried.
 run_unity() {
     local attempt status
     for attempt in 1 2 3; do
@@ -60,9 +64,19 @@ run_unity() {
             -executeMethod "$2" \
             -customBuildPath "$PWD/$3" \
             -logFile /dev/stdout || status=$?
-        if [ "$status" -ne 137 ] || [ "$attempt" = 3 ]; then break; fi
-        echo "::warning::The editor was killed (exit 137) on attempt $attempt; starting it again"
-        sleep 10
+        if [ "$attempt" = 3 ]; then break; fi
+        case "$status" in
+            137)
+                echo "::warning::The editor was killed (exit 137) on attempt $attempt; starting it again"
+                sleep 10
+                ;;
+            198)
+                echo "::warning::The Unity license was gone (exit 198) on attempt $attempt; activating it again"
+                sleep 10
+                activate_unity
+                ;;
+            *) break ;;
+        esac
     done
     if [ "$status" -ne 0 ]; then exit "$status"; fi
 }
