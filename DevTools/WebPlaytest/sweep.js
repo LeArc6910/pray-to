@@ -5713,7 +5713,7 @@ async function gear(browser) {
   const reordered = await game.until(i => i.skills !== skills, 3000, game.inventory);
   check(!!reordered, `[칸에 넣기]로 스킬 칸 순서를 바꾼다 (${skills} → ${(await game.inventory()).skills})`);
   // Giving the fire mage up for the archer: a change, for coins by level (2026-11-09); two slots at this level.
-  await game.press('[2] 화염 마법사');
+  await game.press('[2] 화염술사');
   await game.press('[ ] 궁수');
   await game.send('give coin 600');
   await game.wait(400);
@@ -5935,7 +5935,7 @@ async function save(browser) {
   await game.wait(300);
   await game.shot('menu-saved', '나간 뒤 savetest의 월드 목록(이어하기)');
   const menuText = await game.allText();
-  check(/savetest의 클래스: 기사 \+ 화염 마법사/.test(menuText), '메뉴가 저장된 캐릭터의 클래스를 보인다(savetest의 클래스: 기사 + 화염 마법사)');
+  check(/savetest의 클래스: 기사 \+ 화염술사/.test(menuText), '메뉴가 저장된 캐릭터의 클래스를 보인다(savetest의 클래스: 기사 + 화염술사)');
   check((await game.find(/^\[[ \d]\] /)).length === 0, '저장된 캐릭터는 메뉴에서 클래스 단추가 없다(게임 안에서 바꾼다)');
   await game.startSolo('savetest', true);
   await game.wait(1500);
@@ -6488,7 +6488,7 @@ async function castSkillFx(game, cls, name, id, slot, withOld, spiritsSlot) {
 
 async function skillfx(browser) {
   note('\n## 스킬 쉰다섯 가지의 이펙트 (PC)\n');
-  const classes = [['warrior', '기사'], ['fire_mage', '화염 마법사'], ['archer', '궁수'], ['summoner', '소환사'], ['storm_caller', '전격술사']];
+  const classes = [['warrior', '기사'], ['fire_mage', '화염술사'], ['archer', '궁수'], ['summoner', '소환사'], ['storm_caller', '전격술사']];
   const game = await open(browser, run, Profiles.pc, url);
   await game.startSolo();
   await game.wait(1200);
@@ -6537,7 +6537,7 @@ async function skillfx(browser) {
   await phone.wait(800);
   await phone.send('goto wild');
   await clearRoom(phone, 7, 5);
-  for (const [cls, name, order] of [['warrior', '기사', '10,0,1,2,3,4,5,6'], ['fire_mage', '화염 마법사', '10,0,1,2,3,4,5,6'], ['storm_caller', '전격술사', '10,0,1,2,3,4,5,6']]) {
+  for (const [cls, name, order] of [['warrior', '기사', '10,0,1,2,3,4,5,6'], ['fire_mage', '화염술사', '10,0,1,2,3,4,5,6'], ['storm_caller', '전격술사', '10,0,1,2,3,4,5,6']]) {
     await phone.send(`classes ${cls}; xp 21300; teach 2; heal; clear`);
     await phone.wait(600);
     await phone.send(`classes ${cls} ${order}; teach 2`);
@@ -11199,8 +11199,9 @@ async function roll(browser) {
       await game.startSolo();
     }
     await game.wait(1000);
-    // Four skills on the bar, out of the village, in a lane of floor with a wall eight tiles east.
-    await game.send('teach; goto wild; heal');
+    // Four skills on the bar, out of the village, in a lane of floor with a wall eight tiles east; the wild's own monsters
+    // stand still, so the only blows are the ones sent.
+    await game.send('teach; goto wild; heal; monsters hold');
     await game.wait(1200);
     await game.send('scene roll; face 1 0');
     await game.wait(600);
@@ -11288,11 +11289,14 @@ async function roll(browser) {
     // The view stops when the hero does (2026-12-28: it used to come along for half a second after): after a roll and
     // after every skill that moves its user. A jump of place is a glide of a tenth of a second, whatever the frames.
     const still = async (label, act) => {
-      await game.send('viewlate');
+      // On a slowed clock: a frame here takes about a tenth of a second, as long as the whole glide, and would read as
+      // anything from none to two of them.
+      await game.send('timescale 0.2; viewlate');
       const from = await game.state();
       await act();
-      await game.wait(1300);
+      await game.wait(4000);
       const to = await game.state();
+      await game.send('timescale 1');
       const gone = Math.hypot(to.x - from.x, to.y - from.y);
       check(gone > 0.8, `${name} ${label}: 몸이 옮겨 갔다 (${gone.toFixed(2)}칸)`);
       check(to.viewLate <= 0.15, `${name} ${label}: 몸이 멎으면 화면도 멎는다 (${to.viewLate.toFixed(3)}초 뒤까지 움직임)`);
@@ -11302,7 +11306,10 @@ async function roll(browser) {
     await still('구르기', press);
     for (const [owner, at, label, foe] of [['warrior', 3, '방패 돌진'], ['archer', 2, '질풍 걸음'], ['storm_caller', 2, '번개 도약'], ['rogue', 3, '그림자 걸음', true],
       ['samurai', 3, '물러나 베기'], ['samurai', 5, '질풍참'], ['monk', 3, '잔영 걸음'], ['monk', 5, '철산고']]) {
-      await game.send(`classes ${owner} ${at}; heal; mana 1000; scene roll; face 1 0${foe ? '; spawn slime 4 0' : ''}`);
+      // Learnt first and put in their slots after: an order leaves out what is not learnt yet, and slot 0 would then
+      // hold the class's first skill.
+      const order = [at, ...[0, 1, 2, 3].filter(k => k !== at)].slice(0, 4).join(',');
+      await game.send(`classes ${owner}; teach 2; classes ${owner} ${order}; heal; mana 1000; scene roll; face 1 0${foe ? '; spawn slime 4 0' : ''}`);
       await game.wait(900);
       await still(label, () => game.send('skill 0'));
       if (foe) await game.send('clear');
