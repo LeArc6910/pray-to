@@ -8,6 +8,7 @@
 | ArmorCurve.md | 방어 곡선 식과 시험장 확인 | 참고 | 3 |
 | ArtPipeline.md | AI 생성 도구로 아트·사운드를 만드는 방안 조사와 도트 그래픽 현황 | 참고 | 51 |
 | ArtSources.md | 무료 도트 그림·생성형 AI 바깥 자료 조사 결과 | 끝남 | 41 |
+| AudioCompare.md | 보스 곡과 모든 효과음을 로컬 모델별로 만들어 견주는 규칙(표는 `DevTools/ArtImport/LocalAi/Audio2026-12-28`) | 진행 | 22 |
 | Automation.md | 자동화(기계) 규칙과 시트 작성법 | 참고 | 23 |
 | BiomeRework.md | 생물군계 다시 짜기 설계 제안과 사람 선택 | 끝남 | 309 |
 | Biomes.md | 생물군계(구역별 바닥·벽·몬스터) 배치 | 참고 | 43 |
