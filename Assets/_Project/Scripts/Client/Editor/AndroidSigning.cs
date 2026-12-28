@@ -38,7 +38,7 @@ namespace Game.Client.Editor
             PlayerSettings.Android.keystorePass = password;
             PlayerSettings.Android.keyaliasName = Alias;
             PlayerSettings.Android.keyaliasPass = password;
-            Debug.Log("Native build: signing the APK with the project's key.");
+            Debug.Log("Native build: signing the APK with the key given (Docs/Updates.md).");
             return restore;
         }
 
