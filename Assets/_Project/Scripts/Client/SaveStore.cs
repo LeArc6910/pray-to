@@ -57,7 +57,7 @@ namespace Game.Client
         public static void Delete(string key)
         {
             DeviceFiles.Delete(PathOf(key));
-            if (!PlayerPrefs.HasKey(OldKey(key))) return;
+            if (!DeviceFiles.OwnPlace || !PlayerPrefs.HasKey(OldKey(key))) return;
             PlayerPrefs.DeleteKey(OldKey(key));
             PlayerPrefs.Save();
         }
@@ -73,7 +73,7 @@ namespace Game.Client
         static void MoveFromPlayerPrefs(string key)
         {
             string old = OldKey(key);
-            if (!PlayerPrefs.HasKey(old)) return;
+            if (!DeviceFiles.OwnPlace || !PlayerPrefs.HasKey(old)) return;
             if (!File.Exists(PathOf(key)))
             {
                 string text = PlayerPrefs.GetString(old, "");

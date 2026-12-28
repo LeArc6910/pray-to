@@ -12,7 +12,12 @@ namespace Game.Client
     // (Docs/Saving.md).
     static class DeviceFiles
     {
-        public static string PathOf(string name) => Path.Combine(Application.persistentDataPath, name);
+        // Another folder in its place, or null: the run test (SmokeTest.cs) plays on a computer whose own saves and
+        // settings must not be touched, so it neither reads nor writes there, nor in the old PlayerPrefs (OwnPlace).
+        internal static string Folder { get; set; }
+        internal static bool OwnPlace => Folder == null;
+
+        public static string PathOf(string name) => Path.Combine(Folder ?? Application.persistentDataPath, name);
 
         // Written beside and then moved over, so a crash mid-write cannot leave half a file.
         public static void Write(string path, byte[] data)

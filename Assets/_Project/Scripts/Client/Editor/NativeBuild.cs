@@ -24,6 +24,8 @@ namespace Game.Client.Editor
         public const string AndroidPath = "Builds/Android/pray-to.apk";
         // The app's name on Android (Google Play's id, if it ever goes there; change it before the first upload).
         public const string AndroidId = "com.prayto.game";
+        // The run test's own build (SmokeTest.cs): another app beside the game, so it can touch nobody's saves.
+        public const string AndroidTestId = "com.prayto.smoketest";
         // Android 8.0: every phone of the last several years, and what Unity 6 supports well.
         const AndroidSdkVersions MinAndroid = AndroidSdkVersions.AndroidApiLevel26;
 
@@ -39,6 +41,10 @@ namespace Game.Client.Editor
         public static void RunBatchWindows() => RunBatch(BuildTarget.StandaloneWindows64, () => BuildWindows(Argument("-customBuildPath") ?? WindowsPath));
 
         public static void RunBatchAndroid() => RunBatch(BuildTarget.Android, () => BuildAndroid(Argument("-customBuildPath") ?? AndroidPath));
+
+        // The run test's APK (Docs/Playtest.md, 실행 시험): the phones' own build but for playing itself as it starts. ARM
+        // like theirs (Unity 6.5 dropped x64 Android), which the emulator's Google APIs images translate.
+        public static void RunBatchAndroidTest() => RunBatch(BuildTarget.Android, () => BuildAndroid(Argument("-customBuildPath") ?? AndroidPath, test: true));
 
         static void RunBatch(BuildTarget target, Func<BuildReport> build)
         {
@@ -87,7 +93,7 @@ namespace Game.Client.Editor
         // held, drawn under a notch or camera hole too (the screens keep to the safe area themselves, Ui.Inset). Signed
         // with the project's own key when it is there (AndroidSigning), else with the editor's debug key: enough to try
         // on one's own phone, but an APK signed elsewhere will not install over it.
-        public static BuildReport BuildAndroid(string path)
+        public static BuildReport BuildAndroid(string path, bool test = false)
         {
             if (!Supported(BuildTarget.Android))
             {
@@ -95,7 +101,7 @@ namespace Game.Client.Editor
                 return null;
             }
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
-            PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, AndroidId);
+            PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, test ? AndroidTestId : AndroidId);
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
             PlayerSettings.Android.minSdkVersion = MinAndroid;
             PlayerSettings.Android.targetSdkVersion = AndroidSdkVersions.AndroidApiLevelAuto;
@@ -113,15 +119,16 @@ namespace Game.Client.Editor
             PlayerSettings.Android.bundleVersionCode = GameVersion.AndroidCode(DateTime.UtcNow);
             try
             {
-                using (AndroidSigning.Use()) return Build(path, BuildTarget.Android, BuildOptions.None);
+                using (AndroidSigning.Use()) return Build(path, BuildTarget.Android, BuildOptions.None, test ? new[] { "SMOKE_TEST" } : null);
             }
             finally
             {
                 PlayerSettings.Android.bundleVersionCode = code;
+                if (test) PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, AndroidId);
             }
         }
 
-        static BuildReport Build(string path, BuildTarget target, BuildOptions options)
+        static BuildReport Build(string path, BuildTarget target, BuildOptions options, string[] defines = null)
         {
             string[] scenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray();
             if (scenes.Length == 0) throw new InvalidOperationException("No scenes in the build list. Run Game > Set Up Project first.");
@@ -135,6 +142,7 @@ namespace Game.Client.Editor
                 locationPathName = path,
                 target = target,
                 options = options,
+                extraScriptingDefines = defines ?? Array.Empty<string>(),
             });
             var summary = report.summary;
             Debug.Log($"Native build {PlayerSettings.bundleVersion} ({target}) {summary.result} at {path}: {summary.totalSize / (1024f * 1024f):0.0} MB, {summary.totalErrors} errors, took {summary.totalTime}");

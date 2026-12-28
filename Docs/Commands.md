@@ -209,6 +209,9 @@ dotnet build DevTools/UnityCompileCheck
 # 웹 빌드처럼: 웹 플레이어의 DLL로 게임 어셈블리만. 에디터에만 있는 API를 쓰면 여기서 걸린다
 dotnet build DevTools/UnityCompileCheck/Assemblies/Game.Client -p:DefineConstants=UNITY_WEBGL -p:UnityAssemblies=$PWD/DevTools/UnityCompileCheck/.unity/WebGL -o /tmp/webgl-check
 
+# 설치판 실행 시험(Docs/Playtest.md). 보통은 Actions의 Run test가 돌린다. 받은 결과만 다시 요약하기
+python3 -I DevTools/SmokeTest/summarize.py <smoketest-windows를 푼 폴더>
+gh api -X POST repos/LeArc6910/pray-to/actions/workflows/run-test.yml/dispatches -f ref=main -f 'inputs[platform]=windows' -f 'inputs[patched]=false'
 # 웹 데모를 헤드리스 Chromium으로 플레이해 보기(사진과 report.md가 DevTools/WebPlaytest/out/에). --wait면 배포를 기다린다
 node DevTools/WebPlaytest/playtest.js --wait
 # LOCAL_TASKS.md의 사람 확인을 차례로 해 보는 전체 점검(30~40분, 결과는 out/sweep/). --only로 일부만

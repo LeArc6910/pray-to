@@ -39,7 +39,7 @@ Unity는 휴대폰에서 따로 말하지 않으면 초당 30프레임으로 돈
 
 ## 빌드하기 (`Client/Editor/NativeBuild.cs`)
 
-**GitHub Actions가 빌드한다**(2026-12-28): Actions > Native build > Run workflow, 또는 버전 태그(`v0.191.0`). 받는 곳, 버전 번호, 서명 키, 업데이트는 `Docs/Updates.md`. 워크플로 `.github/workflows/native-build.yml`이 GameCI 이미지(`windows-mono`, `android`) 안에서 `.github/scripts/build-native.sh`로 아래와 같은 스크립트를 부른다.
+**GitHub Actions가 빌드한다**(2026-12-28): Actions > Native build > Run workflow, 또는 버전 태그(`v0.191.0`). 받는 곳, 버전 번호, 서명 키, 업데이트는 `Docs/Updates.md`. 워크플로 `.github/workflows/native-build.yml`이 GameCI 이미지(`windows-mono`, `android`) 안에서 `.github/scripts/build-native.sh`로 아래와 같은 스크립트를 부른다. 빌드가 끝나면 Run test가 켜서 시험한다(`Docs/Playtest.md`의 실행 시험).
 
 로컬에서는 메뉴 Game > Build Windows / Build Android, 또는 명령줄. 버전은 `VERSION` 파일에서 읽는다(`GameVersion`). 빌드에 필요한 Player Settings는 빌드를 시작할 때 스크립트가 정한다(`ProjectSettings/`를 손으로 고치지 않는다). 빌드 전에 `ProjectSetup.SetUp`을 돌린다(웹 빌드와 같이).
 

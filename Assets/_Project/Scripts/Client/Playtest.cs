@@ -1159,7 +1159,7 @@ namespace Game.Client
             }
         }
 
-        static bool Walkable(TileMap map, int x, int y) =>
+        internal static bool Walkable(TileMap map, int x, int y) =>
             map.InBounds(x, y) && !map.IsSolid(x, y) && map[x, y] != TileType.Water && map[x, y] != TileType.Lava;
 
         // Moves the player, as recalling does. To a boss's arena (beside it, so it wakes), into a biome (the open
@@ -2212,7 +2212,7 @@ namespace Game.Client
         // The tile nearest (x, y), by rings outward, that passes the test.
         static readonly Vec2[] WildOffsets = { new Vec2(10, 0), new Vec2(-10, 0), new Vec2(0, 10), new Vec2(0, -10), new Vec2(7, 7), new Vec2(-7, 7), new Vec2(7, -7), new Vec2(-7, -7) };
 
-        static Vec2? Nearest(TileMap map, int x, int y, Func<int, int, bool> test)
+        internal static Vec2? Nearest(TileMap map, int x, int y, Func<int, int, bool> test)
         {
             int reach = Math.Max(map.Width, map.Height);
             for (int ring = 0; ring < reach; ring++)

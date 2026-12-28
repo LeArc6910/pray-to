@@ -101,6 +101,19 @@ namespace Game.Client
         // Projectiles drawn in their skill's own look that frame.
         public int SkillShotsDrawn => _skillShotsShown;
 
+        // Lets every running effect go, for the run test (SmokeTest.cs): one whose drawing throws stays alive and throws
+        // again each frame, cutting off the rest of the frame, and the skills after it could not be seen.
+        internal void DropSkillFx()
+        {
+            _fx.Clear();
+            _launches.Clear();
+            _skillShots.Clear();
+            _youngShots.Clear();
+            _pendingGone.Clear();
+            _hitSparks.Clear();
+            _bossFx.Clear();
+        }
+
         static bool HasSkillFx(SkillDefinition skill) => Feel.SkillFx && skill != null && SkillFx.Knows(skill.Id);
 
         // The colours of a skill with no element of its own: steel or wind, or the element a running buff lends.

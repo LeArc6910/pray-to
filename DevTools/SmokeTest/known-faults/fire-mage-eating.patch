@@ -1,0 +1,14 @@
+diff --git a/Assets/_Project/Scripts/Client/Art/SkillFxArt.New.FireMage.cs b/Assets/_Project/Scripts/Client/Art/SkillFxArt.New.FireMage.cs
+index 1a86091..9670893 100644
+--- a/Assets/_Project/Scripts/Client/Art/SkillFxArt.New.FireMage.cs
++++ b/Assets/_Project/Scripts/Client/Art/SkillFxArt.New.FireMage.cs
+@@ -124,7 +124,8 @@ static void Eaten(PixelImage image, int spent, int seed)
+             }
+         }
+ 
+-        static readonly Rgba[] _eating = Ramp5(FxRamp.Fire);
++        static Rgba[] _eatingMade;
++        static Rgba[] _eating => _eatingMade ??= Ramp5(FxRamp.Fire);
+ 
+         // The firebird rearing, seen from the front, size its span (0.72 as tall): a crested head turned to one side on a long
+         // neck, a burning breast, wings of three rows of feathers and a tail of long plumes that curl at their ends.

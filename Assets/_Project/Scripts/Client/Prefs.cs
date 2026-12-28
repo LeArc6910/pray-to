@@ -35,7 +35,7 @@ namespace Game.Client
 
         public static void Delete(string key)
         {
-            if (PlayerPrefs.HasKey(key))
+            if (DeviceFiles.OwnPlace && PlayerPrefs.HasKey(key))
             {
                 PlayerPrefs.DeleteKey(key);
                 PlayerPrefs.Save();
@@ -71,7 +71,7 @@ namespace Game.Client
         // An old PlayerPrefs value of the key, a string or a whole number as it was set, into the file.
         static bool MoveFromPlayerPrefs(string key)
         {
-            if (!PlayerPrefs.HasKey(key)) return false;
+            if (!DeviceFiles.OwnPlace || !PlayerPrefs.HasKey(key)) return false;
             const string NotText = "\u0001";
             string value = PlayerPrefs.GetString(key, NotText);
             if (value == NotText) value = PlayerPrefs.GetInt(key, 0).ToString(CultureInfo.InvariantCulture);

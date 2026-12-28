@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Runs inside GameCI's Unity image for the Native build workflow: builds the game for windows or android ($1) at the
-# path given as $2, in the project. The license and the editor are unity.sh's business; so is what it needs in the
+# Runs inside GameCI's Unity image for the Native build and Run test workflows: builds the game for windows or android,
+# or the run test's own APK (android-test), as $1 says, at the path given as $2, in the project. The license and the editor are unity.sh's business; so is what it needs in the
 # environment.
 #
 # An APK is signed with the project's key when ANDROID_KEYSTORE_BASE64 and ANDROID_KEYSTORE_PASSWORD are given
@@ -10,8 +10,8 @@
 # workflow keep a cache or a file with it in.
 set -euo pipefail
 
-platform="${1:?usage: build-native.sh windows|android <output>}"
-output="${2:?usage: build-native.sh windows|android <output>}"
+platform="${1:?usage: build-native.sh windows|android|android-test <output>}"
+output="${2:?usage: build-native.sh windows|android|android-test <output>}"
 # shellcheck source=.github/scripts/unity.sh
 . "$(dirname "$0")/unity.sh"
 
@@ -74,6 +74,11 @@ case "$platform" in
         prepare_key
         run_unity Android Game.Client.Editor.NativeBuild.RunBatchAndroid "$output"
         ;;
+    android-test)
+        # Given no key, so signed with one thrown away: it is only for the emulator.
+        prepare_key
+        run_unity Android Game.Client.Editor.NativeBuild.RunBatchAndroidTest "$output"
+        ;;
     *)
         echo "::error::Unknown platform $platform"
         exit 1
@@ -85,7 +90,7 @@ if [ ! -f "$output" ]; then
     exit 1
 fi
 
-if [ "$platform" = android ]; then
+if [ "$platform" != windows ]; then
     # Which key signed it, as anyone can read off the APK: two APKs with the same digest install over each other.
     # The JDK is not on the image's path, and apksigner is a script that wants java.
     java="$(find "$android_tools" -path '*/bin/java' -type f | head -n 1)"

@@ -44,7 +44,7 @@
 ## 게임을 고쳤을 때 하는 일
 
 1. 고친 것을 main에 올린다. 테스트가 돌고 웹 데모가 바뀐다
-2. 앱으로 해 볼 때: Actions > **Native build** > **Run workflow**(https://github.com/LeArc6910/pray-to/actions/workflows/native-build.yml ). 끝난 실행 아래쪽 Artifacts에서 `pray-to-<버전>-windows`와 `pray-to-<버전>-android`를 받는다. Windows는 10분, 안드로이드는 26~32분 걸렸다(2026-12-28). 안드로이드는 대부분 C++ 컴파일이라 캐시가 있어도 줄지 않는다. 2주 뒤 지워진다. 저장소가 공개라서 GitHub에 로그인한 사람은 누구나 받을 수 있다
+2. 앱으로 해 볼 때: Actions > **Native build** > **Run workflow**(https://github.com/LeArc6910/pray-to/actions/workflows/native-build.yml ). 끝난 실행 아래쪽 Artifacts에서 `pray-to-<버전>-windows`와 `pray-to-<버전>-android`를 받는다. Windows는 10분, 안드로이드는 26~32분 걸렸다(2026-12-28). 안드로이드는 대부분 C++ 컴파일이라 캐시가 있어도 줄지 않는다. 2주 뒤 지워진다. 저장소가 공개라서 GitHub에 로그인한 사람은 누구나 받을 수 있다. 빌드가 끝나면 **Run test**가 이어서 그 빌드를 켜고 스스로 놀게 해 오류를 찾는다(`Docs/Playtest.md`의 실행 시험). 실패해도 릴리즈는 막지 않으니, 초안을 Publish하기 전에 그 결과를 본다
 3. 나눠 줄 버전일 때: `VERSION`을 올려 main에 넣고, 그 커밋에 같은 번호의 태그를 단다. 이것은 사람이 하거나 사람이 말했을 때만 한다
 
    ```

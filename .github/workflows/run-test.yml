@@ -1,0 +1,215 @@
+name: Run test
+
+# Starts a built game and lets it play itself: every skill, boss and window once, collecting every error
+# (Client/SmokeTest.cs; Docs/Playtest.md, 실행 시험). Windows on a Windows computer, Android on an emulator.
+#
+# By itself after every Native build, on the very Windows files that came out of it, and on an APK of the same commit
+# built to play itself (the phones' APK has none of the test in it). A workflow of its own, so what it finds never holds a release
+# back. By hand (Actions > Run test > Run workflow) it builds the chosen branch itself.
+#
+# Each run leaves its report on its summary page, and the pictures and logs as smoketest-windows and smoketest-android.
+on:
+  workflow_run:
+    workflows: [Native build]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: 무엇을 시험할까
+        type: choice
+        options: [all, windows, android]
+        default: all
+      patched:
+        description: 알려진 고장을 고친 빌드로 (그 뒤에 가려진 오류 찾기)
+        type: boolean
+        default: false
+
+concurrency:
+  group: run-test-${{ github.event.workflow_run.id || github.run_id }}
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  plan:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion != 'cancelled'
+    runs-on: ubuntu-latest
+    outputs:
+      commit: ${{ steps.plan.outputs.commit }}
+      windows: ${{ steps.plan.outputs.windows }}
+      android: ${{ steps.plan.outputs.android }}
+    steps:
+      # windows: build (make one here), run (the Native build's own files) or none. android: build or none.
+      - id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PLATFORM: ${{ inputs.platform }}
+          RUN: ${{ github.event.workflow_run.id }}
+          COMMIT: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          windows=none
+          android=none
+          if [ -n "$RUN" ]; then
+            made="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/artifacts?per_page=100" --jq '.artifacts[].name')"
+            echo "$made"
+            if grep -q '^pray-to-.*-windows$' <<< "$made"; then windows=run; fi
+            if grep -qE '^pray-to-.*-android(-test)?$' <<< "$made"; then android=build; fi
+          else
+            if [ "$PLATFORM" != android ]; then windows=build; fi
+            if [ "$PLATFORM" != windows ]; then android=build; fi
+          fi
+          {
+            echo "commit=$COMMIT"
+            echo "windows=$windows"
+            echo "android=$android"
+          } | tee -a "$GITHUB_OUTPUT"
+
+  build-windows:
+    needs: plan
+    if: needs.plan.outputs.windows == 'build'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.plan.outputs.commit }}
+          lfs: true
+      - uses: ./.github/actions/test-build
+        with:
+          platform: windows
+          patched: ${{ inputs.patched }}
+          unity-email: ${{ secrets.UNITY_EMAIL }}
+          unity-password: ${{ secrets.UNITY_PASSWORD }}
+
+  windows:
+    needs: [plan, build-windows]
+    if: ${{ !cancelled() && (needs.plan.outputs.windows == 'run' || needs.build-windows.result == 'success') }}
+    runs-on: windows-latest
+    timeout-minutes: 80
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.plan.outputs.commit }}
+          sparse-checkout: DevTools/SmokeTest
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: ${{ needs.plan.outputs.windows == 'run' && 'pray-to-*-windows' || 'smoketest-build-windows' }}
+          merge-multiple: true
+          path: game
+          run-id: ${{ github.event.workflow_run.id || github.run_id }}
+          github-token: ${{ github.token }}
+
+      - name: Play
+        run: python -I DevTools/SmokeTest/play.py windows game/pray-to.exe out
+
+      - name: Report
+        if: always()
+        shell: bash
+        run: |
+          status=0
+          python -I DevTools/SmokeTest/summarize.py out --title "Windows 실행 시험" > report.md || status=$?
+          cat report.md | tee -a "$GITHUB_STEP_SUMMARY"
+          mkdir -p out && cp report.md out/
+          exit "$status"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: smoketest-windows
+          path: |
+            out
+            !out/test/play
+          retention-days: 14
+
+  build-android:
+    needs: plan
+    if: needs.plan.outputs.android == 'build'
+    runs-on: ubuntu-latest
+    timeout-minutes: 80
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.plan.outputs.commit }}
+          lfs: true
+      - uses: ./.github/actions/test-build
+        with:
+          platform: android-test
+          patched: ${{ inputs.patched || false }}
+          unity-email: ${{ secrets.UNITY_EMAIL }}
+          unity-password: ${{ secrets.UNITY_PASSWORD }}
+
+  android:
+    needs: [plan, build-android]
+    runs-on: ubuntu-latest
+    timeout-minutes: 80
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.plan.outputs.commit }}
+          sparse-checkout: DevTools/SmokeTest
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: smoketest-build-android
+          path: game
+
+      # The runner has the Android tools and a processor that can run the emulator at full speed (KVM), but no graphics
+      # card: the emulator draws with the processor (SwiftShader). The APK is ARM, as Unity makes no other; the Google APIs
+      # images run ARM apps by translation, which the plain ones do not.
+      - name: Start the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          tools="$ANDROID_HOME/cmdline-tools/latest/bin"
+          image="system-images;android-34;google_apis;x86_64"
+          (yes || true) | "$tools/sdkmanager" --licenses > /dev/null
+          "$tools/sdkmanager" --install platform-tools emulator "$image" > /dev/null
+          echo no | "$tools/avdmanager" create avd --name test --package "$image" --device pixel_5
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          nohup "$ANDROID_HOME/emulator/emulator" -avd test -no-window -no-audio -no-boot-anim -no-snapshot \
+            -gpu swiftshader_indirect -memory 4096 -cores 4 > emulator.log 2>&1 &
+          for _ in $(seq 120); do
+            if [ "$(timeout 10 adb shell getprop sys.boot_completed 2> /dev/null | tr -d '\r')" = 1 ]; then break; fi
+            sleep 3
+          done
+          if [ "$(timeout 10 adb shell getprop sys.boot_completed | tr -d '\r')" != 1 ]; then
+            tail -n 50 emulator.log
+            echo "::error::The emulator did not start."
+            exit 1
+          fi
+          runs="$(adb shell getprop ro.product.cpu.abilist | tr -d '\r')"
+          echo "The emulator runs: $runs"
+          case "$runs" in
+            *arm64-v8a*) ;;
+            *) echo "::error::This emulator image does not run ARM64 apps."; exit 1 ;;
+          esac
+          adb root
+          adb wait-for-device
+          adb shell settings put secure immersive_mode_confirmations confirmed
+          adb shell svc power stayon true
+
+      - name: Play
+        run: python3 -I DevTools/SmokeTest/play.py android game/smoketest.apk out
+
+      - name: Report
+        if: always()
+        run: |
+          mkdir -p out
+          status=0
+          python3 -I DevTools/SmokeTest/summarize.py out --title "안드로이드 실행 시험" > report.md || status=$?
+          tee -a "$GITHUB_STEP_SUMMARY" < report.md
+          cp report.md out/
+          exit "$status"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: smoketest-android
+          path: |
+            out
+            !out/test/play
+          retention-days: 14
