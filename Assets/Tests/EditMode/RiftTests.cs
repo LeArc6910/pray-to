@@ -521,7 +521,77 @@ namespace Game.Core.Tests
                 Assert.GreaterOrEqual(RiftStageSheet.Default.Of(stage).Rebuilds, 10, $"stage {stage}: at least a turret ring again");
             Assert.Less(RiftStageSheet.Default.Of(10).Rebuilds, 60, "a bag of machines does not hold the tenth stage");
         }
-    
+
+        // A run's island that came out a tile otherwise on a joiner's device is taken from the host (2026-12-28,
+        // Docs/CrossPlay.md), and one that came out the same is not asked for.
+        [Test]
+        public void AJoinerWhoseIslandCameOutOtherwiseTakesTheHosts()
+        {
+            var host = new WorldHost(3, Monsters.Shipped, Gear.Data, new HostConfig { MapSize = 512, MapVersion = WorldGenerator.RoomVersion }, new WorldConfig { EnemyTarget = 0 },
+                Bosses.Shipped, Classes.Shipped, Tiles.Shipped, story: Tales.Shipped);
+            var alice = new WorldClient("key-a", "앨리스", Monsters.Shipped, Bosses.Shipped, Gear.Data, Classes.Shipped, null, Tiles.Shipped) { Story = Tales.Shipped };
+            var world = host.World;
+            world.MonstersHold = true;
+            // What the host says of the slot's print is turned over on its way, as if the tiles had come out otherwise.
+            bool off = false;
+            ulong line = 1;
+            void Pass(float seconds)
+            {
+                for (int i = World.Ticks(seconds); i >= 0; i--)
+                {
+                    host.Tick();
+                    foreach (var message in host.TakeOutgoing())
+                    {
+                        if (message.Connection != line) continue;
+                        var data = message.Data;
+                        if (off && Protocol.TypeOf(data) == MessageType.Dungeons)
+                            data = new DungeonsMessage(DungeonsMessage.Decode(data).Dungeons.Select(d => new DungeonStatus(d.Slot, d.Gate, d.Serial, d.Seed, d.State, d.Level,
+                                d.Definition, d.Flags, d.Cleared, d.Used, d.Started, d.ClearSeconds, d.Deaths, d.Print ^ 1)).ToList()).Encode();
+                        alice.Receive(data);
+                    }
+                    alice.AdvanceRenderClock(World.TickSeconds);
+                }
+            }
+            host.Receive(1, alice.JoinMessage());
+            Pass(0.2f);
+            var a = world.FindPlayer(alice.PlayerId);
+            int px = TileMap.Cell(a.Position.X), py = TileMap.Cell(a.Position.Y) + 1;
+            world.Map[px, py] = TileType.RiftAltar;
+            void Open()
+            {
+                a.Inventory.AddMaterial(Shard, 1);
+                Assert.IsTrue(world.OpenRiftDefense(a.Id, 50, 1));
+                Pass(World.EnterSeconds + 0.3f);
+            }
+            Open();
+            int slot = world.RiftRuns.Single().Dungeon.Slot;
+            DungeonInstance In(System.Collections.Generic.IEnumerable<DungeonInstance> all) => all.Single(d => d.Slot == slot);
+            Assert.AreNotEqual(0, In(alice.Dungeons).MapPrint);
+            Assert.AreEqual(In(world.Dungeons).MapPrint, In(alice.Dungeons).MapPrint, "laid the same from the seed");
+            Assert.IsNull(alice.TakeMapRequest(), "so nothing is asked for");
+
+            // Another player, to whom it is told otherwise.
+            alice = new WorldClient("key-b", "밥", Monsters.Shipped, Bosses.Shipped, Gear.Data, Classes.Shipped, null, Tiles.Shipped) { Story = Tales.Shipped };
+            off = true;
+            line = 2;
+            host.Receive(line, alice.JoinMessage());
+            Pass(0.3f);
+            var (left, bottom, w, h) = DungeonPocket.Box(alice.Map, slot);
+            int cx = left + w / 2, cy = bottom + h / 2;
+            alice.Map[cx, cy] = alice.Map[cx, cy] == TileType.RiftAltar ? TileType.Floor : TileType.RiftAltar;
+            Assert.AreNotEqual(MapPrint.OfSlot(world.Map, slot), MapPrint.OfSlot(alice.Map, slot));
+            byte[] ask = null, next;
+            while ((next = alice.TakeMapRequest()) != null)
+                if (MapRequestMessage.Decode(next).Slot == slot) ask = next;
+            Assert.IsNotNull(ask, "asks for the host's");
+            alice.TakeRebuiltSlots();
+            host.Receive(line, ask);
+            Pass(0.1f);
+            Assert.AreEqual(1, alice.SlotsFromHost);
+            Assert.AreEqual(MapPrint.OfSlot(world.Map, slot), MapPrint.OfSlot(alice.Map, slot));
+            CollectionAssert.Contains(alice.TakeRebuiltSlots(), slot, "and the screen draws it again");
+        }
+
         // Over the wire (D5): a player who comes in late sees what was put down before, and a run's waves are told only
         // to those inside it, not to a player out in the world.
         [Test]

@@ -68,8 +68,8 @@ namespace Game.Client
         }
 
         // A bank of cloud or dust.
-        internal static void Bank(List<FxStamp> o, FxRamp ramp, float width, float x, float y, int variant, int worn, float alpha, bool ground = false, bool lit = false) =>
-            Put(o, FxShape.Billow, ramp, SkillFxArt.Wide(width), SkillFxArt.BillowFrame(variant, worn, lit), x, y, alpha, 0, ground);
+        internal static void Bank(List<FxStamp> o, FxRamp ramp, float width, float x, float y, int variant, int worn, float alpha, bool ground = false, bool lit = false, uint tint = 0) =>
+            Put(o, FxShape.Billow, ramp, SkillFxArt.Wide(width), SkillFxArt.BillowFrame(variant, worn, lit), x, y, alpha, 0, ground, tint);
 
         // A ring of dust banks rolling out from a blow, swelling and wearing away.
         internal static void Roller(List<FxStamp> o, FxRamp ramp, int count, float t, float from, float life, float near, float far, float width, int seed, float cx = 0, float cy = 0, float alpha = 0.85f, bool ground = true)

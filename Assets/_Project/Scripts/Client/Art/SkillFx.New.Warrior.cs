@@ -81,8 +81,7 @@ namespace Game.Client
                 Put(o, FxShape.Cut, light ? Gold : Steel, CutLength(size), 2 + (t < at + 0.12f ? 0 : 4), x, y - 1, 0.9f, 0, true);
                 if (!light)
                 {
-                    Put(o, FxShape.Shield, Steel, size, 0, x, foot);
-                    if (size > 24) Shaded(o, 0xB4BED2u);
+                    Put(o, FxShape.Shield, Steel, size, 0, x, foot, tint: size > 24 ? 0xB4BED2u : 0);
                 }
                 if (light || t < at + 0.1f || t > until - 0.08f) Put(o, FxShape.Shield, Gold, size, 1, x, foot);
                 return;

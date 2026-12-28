@@ -11,16 +11,8 @@ namespace Game.Client
     {
         // ---- the class's great pieces ----
 
-        static void RogueShaded(List<FxStamp> o, uint tint)
-        {
-            if (o.Count == 0) return;
-            var last = o[o.Count - 1];
-            last.Tint = tint;
-            o[o.Count - 1] = last;
-        }
-
-        static void RoguePiece(List<FxStamp> o, FxRamp ramp, int kind, int one, int worn, float size, float x, float y, float alpha, float angle = 0, bool ground = true) =>
-            Put(o, FxShape.OfRogue, ramp, SkillFxArt.Wide(size), SkillFxArt.RogueFrame(kind, one, worn), x, y, alpha, angle, ground);
+        static void RoguePiece(List<FxStamp> o, FxRamp ramp, int kind, int one, int worn, float size, float x, float y, float alpha, float angle = 0, bool ground = true, uint tint = 0) =>
+            Put(o, FxShape.OfRogue, ramp, SkillFxArt.Wide(size), SkillFxArt.RogueFrame(kind, one, worn), x, y, alpha, angle, ground, tint);
 
         // The pair of cuts, right across: whole at once and white, then violet, then rags of itself.
         static void RogueGreatCut(List<FxStamp> o, FxRamp ramp, float t, float from, float x, float y, float angle, float length, int seed, float life = 0.34f, bool ground = true, float alpha = 1)
@@ -68,13 +60,11 @@ namespace Game.Client
             {
                 // The painted one: its cloth blown about. Its face is the thing: as large as the view holds, hood to daggers, and no larger.
                 int frame = SkillFxArt.RogueFrame(SkillFxArt.RogueHood, pose + (blind ? SkillFxArt.HoodBlind : 0), worn) + (((int)(t * 7) & 1) != 0 ? SkillFxArt.RogueBlown : 0);
-                Put(o, FxShape.OfRogue, ramp, size, frame, x + slip, eyes - size * SkillFxArt.RogueHoodEyes, alpha * (0.55f + 0.45f * Math.Min(came, left)), 0, true);
-                RogueShaded(o, 0xD6D8EA);
+                Put(o, FxShape.OfRogue, ramp, size, frame, x + slip, eyes - size * SkillFxArt.RogueHoodEyes, alpha * (0.55f + 0.45f * Math.Min(came, left)), 0, true, tint: 0xD6D8EA);
                 return;
             }
-            RoguePiece(o, ramp, SkillFxArt.RogueHood, pose + (blind ? SkillFxArt.HoodBlind : 0), worn, size, x + slip, eyes - size * 0.184f, alpha * (0.55f + 0.45f * Math.Min(came, left)));
             // What it holds is behind whoever stands before it: no brighter than they are.
-            if (pose != SkillFxArt.HoodLooms) RogueShaded(o, 0xB4B8D2);
+            RoguePiece(o, ramp, SkillFxArt.RogueHood, pose + (blind ? SkillFxArt.HoodBlind : 0), worn, size, x + slip, eyes - size * 0.184f, alpha * (0.55f + 0.45f * Math.Min(came, left)), tint: pose != SkillFxArt.HoodLooms ? 0xB4B8D2u : 0);
         }
 
         // What a measure of the hooded one is: as it was drawn, and painted, when its hood and its daggers are both to be in view.
@@ -91,9 +81,7 @@ namespace Game.Client
         // One of its blades, its point the way of angle and its middle here.
         static void RogueBlade(List<FxStamp> o, FxRamp ramp, float length, float x, float y, float angle, int worn = 0, float alpha = 1, bool ground = true, uint tint = 0xB4BED2)
         {
-            int before = o.Count;
-            RoguePiece(o, ramp, SkillFxArt.RogueKnife, 0, worn, length, x, y, alpha, angle, ground);
-            if (o.Count > before) RogueShaded(o, tint);
+            RoguePiece(o, ramp, SkillFxArt.RogueKnife, 0, worn, length, x, y, alpha, angle, ground, tint: tint);
         }
 
         // ---- a skill's great layer, and how long it goes on ----

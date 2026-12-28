@@ -1,4 +1,5 @@
 using System.IO;
+using Game.Core;
 using UnityEngine;
 
 namespace Game.Client
@@ -19,19 +20,13 @@ namespace Game.Client
 
         public static string PathOf(string name) => Path.Combine(Folder ?? Application.persistentDataPath, name);
 
-        // Written beside and then moved over, so a crash mid-write cannot leave half a file.
-        public static void Write(string path, byte[] data)
-        {
-            Directory.CreateDirectory(Path.GetDirectoryName(path));
-            File.WriteAllBytes(path + ".new", data);
-            if (File.Exists(path)) File.Delete(path);
-            File.Move(path + ".new", path);
-        }
+        // Whole or as it was, whenever the game dies in the middle, and read back so (SafeFiles).
+        public static void Write(string path, byte[] data) => SafeFiles.Write(path, data);
 
-        public static void Delete(string path)
-        {
-            if (!File.Exists(path)) return;
-            File.Delete(path);
-        }
+        public static bool Exists(string path) => SafeFiles.Exists(path);
+
+        public static byte[] Read(string path) => SafeFiles.Read(path);
+
+        public static void Delete(string path) => SafeFiles.Delete(path);
     }
 }

@@ -64,11 +64,7 @@ namespace Game.Client
         // Banks of thundercloud: dark, and burning from within for as long as the light says (0 to 1).
         static void StormBank(List<FxStamp> o, float x, float y, float width, int variant, int worn, float light, float alpha, bool ground)
         {
-            Bank(o, FxRamp.Violet, width, x, y, variant, worn, alpha, ground, light > 0);
-            if (light > 0.5f || alpha <= 0) return;
-            var last = o[o.Count - 1];
-            last.Tint = ground ? 0x57507Au : 0x6A6488u;
-            o[o.Count - 1] = last;
+            Bank(o, FxRamp.Violet, width, x, y, variant, worn, alpha, ground, light > 0, light > 0.5f ? 0 : ground ? 0x57507Au : 0x6A6488u);
         }
 
         // ---- a skill's great layer ----

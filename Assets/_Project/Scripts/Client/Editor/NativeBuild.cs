@@ -28,6 +28,18 @@ namespace Game.Client.Editor
         public const string AndroidTestId = "com.prayto.smoketest";
         // Android 8.0: every phone of the last several years, and what Unity 6 supports well.
         const AndroidSdkVersions MinAndroid = AndroidSdkVersions.AndroidApiLevel26;
+        // Android 16, which the builds have been made for since 0.190.0. A number of its own rather than the newest SDK
+        // that happens to be on the machine: how the phone treats the app goes by it, so it is raised on purpose, once
+        // the app was tried with the next one (2026-12-28, Docs/NativeBuild.md).
+        const AndroidSdkVersions TargetAndroid = AndroidSdkVersions.AndroidApiLevel36;
+
+        // The same numbers in ProjectSettings (ProjectSetup.SetUp), so that a build made from the editor's own window has
+        // them too.
+        public static void UseAndroidLevels()
+        {
+            PlayerSettings.Android.minSdkVersion = MinAndroid;
+            PlayerSettings.Android.targetSdkVersion = TargetAndroid;
+        }
 
         [MenuItem("Game/Build Windows")]
         public static void BuildWindowsFromMenu() => FromMenu(BuildWindows(WindowsPath));
@@ -103,8 +115,7 @@ namespace Game.Client.Editor
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, test ? AndroidTestId : AndroidId);
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
-            PlayerSettings.Android.minSdkVersion = MinAndroid;
-            PlayerSettings.Android.targetSdkVersion = AndroidSdkVersions.AndroidApiLevelAuto;
+            UseAndroidLevels();
             // Online play (the relay and the cloud saves) needs the network.
             PlayerSettings.Android.forceInternetPermission = true;
             PlayerSettings.Android.renderOutsideSafeArea = true;

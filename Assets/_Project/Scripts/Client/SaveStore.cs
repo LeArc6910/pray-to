@@ -27,6 +27,8 @@ namespace Game.Client
         {
             var keys = new List<string>();
             if (!Directory.Exists(Folder)) return keys;
+            // One a write cut short left beside its place goes back there first, or it would not be listed.
+            foreach (string left in Directory.GetFiles(Folder, "*.sav" + SafeFiles.Fresh)) SafeFiles.Recover(left.Substring(0, left.Length - SafeFiles.Fresh.Length));
             foreach (string path in Directory.GetFiles(Folder, "*.sav"))
             {
                 // Not one being written (DeviceFiles.Write), which Windows would match too.
@@ -40,15 +42,14 @@ namespace Game.Client
         public static bool Exists(string key)
         {
             MoveFromPlayerPrefs(key);
-            return File.Exists(PathOf(key));
+            return DeviceFiles.Exists(PathOf(key));
         }
 
         // Null when there is no such save.
         public static byte[] Read(string key)
         {
             MoveFromPlayerPrefs(key);
-            string path = PathOf(key);
-            return File.Exists(path) ? File.ReadAllBytes(path) : null;
+            return DeviceFiles.Read(PathOf(key));
         }
 
         public static void Write(string key, byte[] data) => DeviceFiles.Write(PathOf(key), data);
@@ -60,6 +61,30 @@ namespace Game.Client
             if (!DeviceFiles.OwnPlace || !PlayerPrefs.HasKey(OldKey(key))) return;
             PlayerPrefs.DeleteKey(OldKey(key));
             PlayerPrefs.Save();
+        }
+
+        // ---- Which saves this game plays with, so that another one open on the same computer keeps off them. A phone runs
+        // one of an app, and a browser's folder is not one that other tabs lock. ----
+
+        static readonly SaveLocks _locks = new SaveLocks(PathOf);
+
+        static bool Locking => Application.platform != RuntimePlatform.WebGLPlayer && !Application.isMobilePlatform;
+
+        // Holds the save until Release; false when another game on this computer plays with it.
+        public static bool Take(string key) => !Locking || _locks.Take(key);
+
+        public static void Release()
+        {
+            if (_locks.Any) _locks.Release();
+        }
+
+        // The first of these saves that another game on this computer plays with, or null.
+        public static string TakenElsewhere(IEnumerable<string> keys)
+        {
+            if (!Locking) return null;
+            foreach (string key in keys)
+                if (_locks.HeldElsewhere(key)) return key;
+            return null;
         }
 
         static string Folder => DeviceFiles.PathOf("saves");
@@ -74,7 +99,7 @@ namespace Game.Client
         {
             string old = OldKey(key);
             if (!DeviceFiles.OwnPlace || !PlayerPrefs.HasKey(old)) return;
-            if (!File.Exists(PathOf(key)))
+            if (!DeviceFiles.Exists(PathOf(key)))
             {
                 string text = PlayerPrefs.GetString(old, "");
                 if (text.Length == 0) return;

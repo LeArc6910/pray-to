@@ -17,11 +17,7 @@ namespace Game.Client
         static void Sam(List<FxStamp> o, FxRamp ramp, int kind, int variant, float width, float x, float y, float alpha, float angle = 0, bool ground = true, int worn = 0, bool lit = false, bool left = false, uint tint = 0)
         {
             if (alpha <= 0.02f) return;
-            Put(o, FxShape.OfSamurai, ramp, SkillFxArt.Wide(width), SkillFxArt.SamFrame(kind, variant, worn, lit, left), x, y, Math.Min(1, alpha), angle, ground);
-            if (tint == 0) return;
-            FxStamp last = o[o.Count - 1];
-            last.Tint = tint;
-            o[o.Count - 1] = last;
+            Put(o, FxShape.OfSamurai, ramp, SkillFxArt.Wide(width), SkillFxArt.SamFrame(kind, variant, worn, lit, left), x, y, Math.Min(1, alpha), angle, ground, tint);
         }
 
         // A figure or tree standing with its foot at a height.

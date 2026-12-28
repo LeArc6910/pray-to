@@ -10,14 +10,6 @@ namespace Game.Client
     {
         // ---- the class's great pieces ----
 
-        // The last piece laid, seen through a darker air.
-        static void SummonerDim(List<FxStamp> o, uint tint)
-        {
-            FxStamp last = o[o.Count - 1];
-            last.Tint = tint;
-            o[o.Count - 1] = last;
-        }
-
         // The great door: struck into the floor shut, its leaves drawn apart over open seconds, and from until on closed
         // again (or, left open, simply worn away).
         static void SummonerGate(List<FxStamp> o, FxRamp ramp, float t, float from, float until, float R, float cx, float cy, float open = 0.3f, float turn = 0, bool closes = true, float alpha = 1, float under = 9)
@@ -29,9 +21,8 @@ namespace Game.Client
             int leaf = Math.Min(3, (int)(u * 3.99f));
             if (closes && t >= until) leaf = Math.Min(leaf, (int)(2.99f * (1 - U(t, until, until + shut))));
             float w = U(t, last - gone, last);
-            Put(o, FxShape.OfSummoner, ramp, SkillFxArt.Wide(2 * R * grow), SkillFxArt.CallFrame(SkillFxArt.CallDoor, leaf, w <= 0 ? 0 : 1 + (int)(2.9f * w)), cx, cy, alpha * (1 - 0.5f * w), turn, true);
             // From under on something stands before it: it falls back into the dark.
-            if (t >= under) SummonerDim(o, 0x8C8894u);
+            Put(o, FxShape.OfSummoner, ramp, SkillFxArt.Wide(2 * R * grow), SkillFxArt.CallFrame(SkillFxArt.CallDoor, leaf, w <= 0 ? 0 : 1 + (int)(2.9f * w)), cx, cy, alpha * (1 - 0.5f * w), turn, true, tint: t >= under ? 0x8C8894u : 0);
         }
 
         // A ring of will-o'-wisps running round and out to R, and coming to bits there.
@@ -46,12 +37,12 @@ namespace Game.Client
 
         // One beast's spirit flying the way of heading. It is a face from the side: it leans into a climb or a dive, but
         // never so far that it stands on its ear.
-        static void SummonerSpirit(List<FxStamp> o, FxRamp ramp, float t, float size, float x, float y, float heading, int worn, float alpha, bool ground = true)
+        static void SummonerSpirit(List<FxStamp> o, FxRamp ramp, float t, float size, float x, float y, float heading, int worn, float alpha, bool ground = true, uint tint = 0)
         {
             const float Most = 52;
             bool left = Cos(heading) < -0.01f;
             float lean = Math.Max(-Most, Math.Min(Most, (float)Math.Asin(Math.Max(-1, Math.Min(1, Sin(heading)))) * Deg));
-            Put(o, FxShape.OfSummoner, ramp, SkillFxArt.Wide(size), SkillFxArt.BeastFrame(SkillFxArt.PaintBeastWraith, SkillFxArt.BeastStep((int)(t * 11), left), worn), x, y, alpha, left ? 180 - lean : lean, ground);
+            Put(o, FxShape.OfSummoner, ramp, SkillFxArt.Wide(size), SkillFxArt.BeastFrame(SkillFxArt.PaintBeastWraith, SkillFxArt.BeastStep((int)(t * 11), left), worn), x, y, alpha, left ? 180 - lean : lean, ground, tint);
         }
 
         // It is flung out from the middle along a, from near to far, and burns out.
@@ -80,8 +71,7 @@ namespace Game.Client
             int wide = SkillFxArt.Wide(width);
             // Its paws are a little above the end of the picture.
             float end = foot - wide * 0.03f;
-            Put(o, FxShape.OfSummoner, ramp, wide, SkillFxArt.BeastRising(kind, pose, up), x, end + SkillFxArt.BeastTall(kind, wide, up) / 2f, alpha * U(u, 0, 0.3f) * (1 - 0.6f * v), 0, true);
-            if (shut) SummonerDim(o, 0xA8A8C0u); else if (tint != 0) SummonerDim(o, tint);
+            Put(o, FxShape.OfSummoner, ramp, wide, SkillFxArt.BeastRising(kind, pose, up), x, end + SkillFxArt.BeastTall(kind, wide, up) / 2f, alpha * U(u, 0, 0.3f) * (1 - 0.6f * v), 0, true, tint: shut ? 0xA8A8C0u : tint);
             // The eyes burn: they are what is found first in so large a shape.
             if (shut || up < 1) return;
             var eyes = SkillFxArt.BeastEyes(kind);
@@ -349,9 +339,8 @@ namespace Game.Client
                 float at = step == 0 ? 0.04f : step == 1 ? 0.3f : step == 2 ? 0.62f : 0.96f, kick = 1 - U(t, at, at + 0.1f);
                 int leaf = t < Sinks + 0.2f ? step : t < 2.78f ? 2 : t < 2.86f ? 1 : 0;
                 float R = 88 + 18 * step;
-                Put(o, FxShape.OfSummoner, Veil, SkillFxArt.Wide(2 * R * (step == 0 ? 0.6f + 0.4f * (1 - kick) : 1 + 0.04f * kick)), SkillFxArt.CallFrame(SkillFxArt.CallDoor, leaf, 0), 0, 0, U(t, 0.04f, 0.12f), 0, true);
                 // Darker once he stands before it.
-                if (In(t, 0.96f, Sinks + 0.2f)) SummonerDim(o, 0x9088B0u);
+                Put(o, FxShape.OfSummoner, Veil, SkillFxArt.Wide(2 * R * (step == 0 ? 0.6f + 0.4f * (1 - kick) : 1 + 0.04f * kick)), SkillFxArt.CallFrame(SkillFxArt.CallDoor, leaf, 0), 0, 0, U(t, 0.04f, 0.12f), 0, true, tint: In(t, 0.96f, Sinks + 0.2f) ? 0x9088B0u : 0);
             }
             float[] heave = { 0.3f, 0.62f, 0.96f };
             for (int i = 0; i < 3; i++)
@@ -409,8 +398,7 @@ namespace Game.Client
             if (In(t, Slam, Slam + 0.75f))
             {
                 float u = U(t, Slam, Slam + 0.75f);
-                Put(o, FxShape.OfSummoner, Blue, SkillFxArt.Wide(288), SkillFxArt.BeastFrame(SkillFxArt.PaintBeastKing, SkillFxArt.BeastPose(SkillFxArt.PawHigh, SkillFxArt.PawHigh, 3), u < 0.4f ? 0 : 1 + (int)((u - 0.4f) * 4.9f)), 0, -46 + 20 * Out(u), 0.95f * (1 - 0.7f * U(u, 0.35f, 1)), 0, true);
-                SummonerDim(o, 0xC4DCDCu);
+                Put(o, FxShape.OfSummoner, Blue, SkillFxArt.Wide(288), SkillFxArt.BeastFrame(SkillFxArt.PaintBeastKing, SkillFxArt.BeastPose(SkillFxArt.PawHigh, SkillFxArt.PawHigh, 3), u < 0.4f ? 0 : 1 + (int)((u - 0.4f) * 4.9f)), 0, -46 + 20 * Out(u), 0.95f * (1 - 0.7f * U(u, 0.35f, 1)), 0, true, tint: 0xC4DCDCu);
             }
             Drift(o, Veil, SkillFxArt.Falling, t, Slam + 0.2f, Life, 320, -46);
             Drift(o, Blue, SkillFxArt.Motes, t, Slam + 0.4f, Life, 288, 50);
@@ -457,9 +445,8 @@ namespace Game.Client
                     float x = Way(t, true), y = Way(t, false), bx = Way(t - 0.03f, true), by = Way(t - 0.03f, false), sx = x - bx, sy = y - by;
                     float speed = (float)Math.Sqrt(sx * sx + sy * sy), heading = speed > 0.4f ? (float)Math.Atan2(sy, sx) * Deg : dir + (pass == 0 ? 90 : -90);
                     float size = (i == 0 ? 192 + 32 * pass : 96 + 40 * Rnd(seed, i, 82) + 16 * pass) * (1 - 0.45f * gather);
-                    SummonerSpirit(o, i == 0 || i % 3 != 1 ? Blue : Veil, t + i * 0.03f, size, x, y, heading, gather < 0.7f ? 0 : 1 + (int)((gather - 0.7f) * 9), U(t, born, born + 0.08f) * (1 - U(t, 2.35f, 2.6f)));
                     // The ones behind are darker, or the river is one glare with no head.
-                    if (i > 0) SummonerDim(o, i % 3 != 1 ? 0x7C98A8u : 0x9C8CB8u);
+                    SummonerSpirit(o, i == 0 || i % 3 != 1 ? Blue : Veil, t + i * 0.03f, size, x, y, heading, gather < 0.7f ? 0 : 1 + (int)((gather - 0.7f) * 9), U(t, born, born + 0.08f) * (1 - U(t, 2.35f, 2.6f)), tint: i > 0 ? i % 3 != 1 ? 0x7C98A8u : 0x9C8CB8u : 0);
                 }
             }
             // Where it breaks: at the end of each pass, a wave and smoke, the second time the larger.
@@ -489,8 +476,7 @@ namespace Game.Client
             if (In(t, Final, Final + 0.95f))
             {
                 float u = U(t, Final, Final + 0.95f);
-                Put(o, FxShape.OfSummoner, Blue, SkillFxArt.Wide(192), SkillFxArt.BeastFrame(SkillFxArt.PaintBeastWolf, SkillFxArt.BeastPose(u < 0.12f ? 0 : SkillFxArt.PawHigh, u < 0.12f ? 0 : SkillFxArt.PawHigh, u < 0.06f ? 0 : u < 0.12f ? 2 : 3), u < 0.5f ? 0 : 1 + (int)((u - 0.5f) * 5.9f)), fx * 0.6f, fy * 0.6f - 36 + 20 * Out(u), 1 - 0.7f * U(u, 0.5f, 1), 0, true);
-                SummonerDim(o, 0xCCE0E4u);
+                Put(o, FxShape.OfSummoner, Blue, SkillFxArt.Wide(192), SkillFxArt.BeastFrame(SkillFxArt.PaintBeastWolf, SkillFxArt.BeastPose(u < 0.12f ? 0 : SkillFxArt.PawHigh, u < 0.12f ? 0 : SkillFxArt.PawHigh, u < 0.06f ? 0 : u < 0.12f ? 2 : 3), u < 0.5f ? 0 : 1 + (int)((u - 0.5f) * 5.9f)), fx * 0.6f, fy * 0.6f - 36 + 20 * Out(u), 1 - 0.7f * U(u, 0.5f, 1), 0, true, tint: 0xCCE0E4u);
             }
             Drift(o, Blue, SkillFxArt.Falling, t, Last, Life, 320, -50);
             Drift(o, Veil, SkillFxArt.Motes, t, Last, Life, 288, 46);

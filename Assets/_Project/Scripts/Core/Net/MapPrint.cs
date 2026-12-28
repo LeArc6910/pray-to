@@ -27,6 +27,64 @@ namespace Game.Core
             return hash == 0 ? 1 : hash;
         }
 
+        // The same over one slot of the dungeons' pocket, its tiles only: the host says it of each dungeon as laid
+        // (DungeonStatus.Print), and a client whose own came out otherwise asks for that slot.
+        public static ulong OfSlot(TileMap map, int slot)
+        {
+            var (left, bottom, w, h) = DungeonPocket.Box(map, slot);
+            ulong hash = 14695981039346656037UL;
+            for (int y = bottom; y < bottom + h; y++)
+                for (int x = left; x < left + w; x++)
+                    hash = (hash ^ (byte)map[x, y]) * 1099511628211UL;
+            return hash == 0 ? 1 : hash;
+        }
+
+        // A slot's tiles as runs of (count, tile), the count a ushort.
+        public static byte[] PackSlot(TileMap map, int slot)
+        {
+            var (left, bottom, w, h) = DungeonPocket.Box(map, slot);
+            using var stream = new MemoryStream();
+            using var writer = new BinaryWriter(stream);
+            int count = 0;
+            byte tile = 0;
+            for (int i = 0; i < w * h; i++)
+            {
+                byte t = (byte)map[left + i % w, bottom + i / w];
+                if (count > 0 && (t != tile || count == ushort.MaxValue))
+                {
+                    writer.Write((ushort)count);
+                    writer.Write(tile);
+                    count = 0;
+                }
+                tile = t;
+                count++;
+            }
+            writer.Write((ushort)count);
+            writer.Write(tile);
+            return stream.ToArray();
+        }
+
+        // Puts a slot's packed tiles over the map. False (and nothing changed) when they are not a slot's.
+        public static bool UnpackSlot(byte[] data, TileMap map, int slot)
+        {
+            if (slot < 0 || slot >= DungeonPocket.SlotsOf(map) || data.Length % 3 != 0) return false;
+            var (left, bottom, w, h) = DungeonPocket.Box(map, slot);
+            long total = 0;
+            for (int at = 0; at < data.Length; at += 3) total += data[at] | data[at + 1] << 8;
+            if (total != w * h) return false;
+            int i = 0;
+            for (int at = 0; at < data.Length; at += 3)
+            {
+                var tile = (TileType)data[at + 2];
+                for (int count = data[at] | data[at + 1] << 8; count > 0; count--, i++)
+                {
+                    int x = left + i % w, y = bottom + i / w;
+                    if (map[x, y] != tile) map[x, y] = tile;
+                }
+            }
+            return true;
+        }
+
         // Runs of (count, tile, biome), the count a ushort.
         public static byte[] Pack(TileMap map, BiomeMap biomes)
         {
@@ -95,26 +153,43 @@ namespace Game.Core
         public const int PartBytes = 48 * 1024;
     }
 
+    // Asks the host for its map: the world's, or one slot of the dungeons' pocket.
     public sealed class MapRequestMessage
     {
-        public byte[] Encode() => Protocol.Build(MessageType.MapRequest, w => { });
+        // The slot that is no slot: the world.
+        public const int World = -1;
+
+        public MapRequestMessage(int slot = World)
+        {
+            Slot = slot;
+        }
+
+        public int Slot { get; }
+
+        public byte[] Encode() => Protocol.Build(MessageType.MapRequest, w => w.Write((sbyte)Slot));
+
+        public static MapRequestMessage Decode(byte[] data) => Protocol.Read(data, MessageType.MapRequest, r => new MapRequestMessage(r.ReadSByte()));
     }
 
     public sealed class MapDataMessage
     {
-        public MapDataMessage(int part, int parts, byte[] bytes)
+        public MapDataMessage(int part, int parts, byte[] bytes, int slot = MapRequestMessage.World)
         {
+            Slot = slot;
             Part = part;
             Parts = parts;
             Bytes = bytes ?? Array.Empty<byte>();
         }
 
+        // The pocket's slot these tiles are of, or MapRequestMessage.World.
+        public int Slot { get; }
         public int Part { get; }
         public int Parts { get; }
         public byte[] Bytes { get; }
 
         public byte[] Encode() => Protocol.Build(MessageType.MapData, w =>
         {
+            w.Write((sbyte)Slot);
             w.Write(Part);
             w.Write(Parts);
             w.Write(Bytes.Length);
@@ -123,13 +198,14 @@ namespace Game.Core
 
         public static MapDataMessage Decode(byte[] data) => Protocol.Read(data, MessageType.MapData, r =>
         {
+            int slot = r.ReadSByte();
             int part = r.ReadInt32(), parts = r.ReadInt32(), length = r.ReadInt32();
             if (length < 0 || length > MapPrint.PartBytes || parts <= 0 || parts > 4096 || part < 0 || part >= parts) throw new InvalidDataException("Bad map part.");
-            return new MapDataMessage(part, parts, r.ReadBytes(length));
+            return new MapDataMessage(part, parts, r.ReadBytes(length), slot);
         });
 
         // The packed map cut into its parts' messages.
-        public static List<byte[]> Split(byte[] packed)
+        public static List<byte[]> Split(byte[] packed, int slot = MapRequestMessage.World)
         {
             var messages = new List<byte[]>();
             int parts = Math.Max(1, (packed.Length + MapPrint.PartBytes - 1) / MapPrint.PartBytes);
@@ -138,7 +214,7 @@ namespace Game.Core
                 int start = i * MapPrint.PartBytes, length = Math.Min(MapPrint.PartBytes, packed.Length - start);
                 var bytes = new byte[length];
                 Array.Copy(packed, start, bytes, 0, length);
-                messages.Add(new MapDataMessage(i, parts, bytes).Encode());
+                messages.Add(new MapDataMessage(i, parts, bytes, slot).Encode());
             }
             return messages;
         }

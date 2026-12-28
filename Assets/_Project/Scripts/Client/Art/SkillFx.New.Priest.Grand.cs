@@ -16,11 +16,7 @@ namespace Game.Client
         static void PriestPut(List<FxStamp> o, FxRamp ramp, int kind, float size, int variant, int worn, float x, float y, float alpha = 1, bool ground = true, uint tint = 0, float turn = 0)
         {
             if (alpha <= 0.03f || worn > 3) return;
-            Put(o, FxShape.OfPriest, ramp, SkillFxArt.Wide(size), SkillFxArt.PriestFrame(kind, variant, worn), x, y, alpha, turn, ground);
-            if (tint == 0) return;
-            var last = o[o.Count - 1];
-            last.Tint = tint;
-            o[o.Count - 1] = last;
+            Put(o, FxShape.OfPriest, ramp, SkillFxArt.Wide(size), SkillFxArt.PriestFrame(kind, variant, worn), x, y, alpha, turn, ground, tint);
         }
 
         // How far a thing has come together or apart: 3 at from down to 0 after born, and up again to 3 from until on, 4 when it is gone.
@@ -103,10 +99,7 @@ namespace Game.Client
             for (int i = 0; i < 6; i++)
             {
                 int side = i % 2 == 0 ? -1 : 1, row = i / 2;
-                Bank(o, FxRamp.Gold, width * (1 - 0.14f * row), x + side * (apart * (0.35f + 0.65f * open) + row * 26 + 3 * (float)Math.Sin(t * 1.3f + i)), y - row * 20 + 2 * (float)Math.Sin(t + i * 2), seed + i, (int)(worn * 3.9f), alpha * U(t, from, from + 0.2f) * (1 - 0.5f * worn), true, (row & 1) == 0);
-                var last = o[o.Count - 1];
-                last.Tint = PriestDim;
-                o[o.Count - 1] = last;
+                Bank(o, FxRamp.Gold, width * (1 - 0.14f * row), x + side * (apart * (0.35f + 0.65f * open) + row * 26 + 3 * (float)Math.Sin(t * 1.3f + i)), y - row * 20 + 2 * (float)Math.Sin(t + i * 2), seed + i, (int)(worn * 3.9f), alpha * U(t, from, from + 0.2f) * (1 - 0.5f * worn), true, (row & 1) == 0, PriestDim);
             }
         }
 

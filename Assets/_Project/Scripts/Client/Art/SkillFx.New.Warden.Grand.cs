@@ -19,21 +19,14 @@ namespace Game.Client
         static void WardenGreat(List<FxStamp> o, FxRamp ramp, int kind, float width, float x, float y, float alpha = 1, int worn = 0, int variant = 0, float angle = 0, bool ground = true, uint tint = 0)
         {
             if (alpha <= 0.02f) return;
-            Put(o, FxShape.OfWarden, ramp, SkillFxArt.Wide(width), SkillFxArt.WardenFrame(kind, worn, 0, variant), x, y, alpha, angle, ground);
-            if (tint == 0) return;
-            var last = o[o.Count - 1];
-            last.Tint = tint;
-            o[o.Count - 1] = last;
+            Put(o, FxShape.OfWarden, ramp, SkillFxArt.Wide(width), SkillFxArt.WardenFrame(kind, worn, 0, variant), x, y, alpha, angle, ground, tint);
         }
 
         // A building with its foot at a height, so much of it (0 to 1) up out of the floor.
         static void WardenBuilt(List<FxStamp> o, int kind, float width, float x, float foot, float up, float alpha = 1, int worn = 0, int variant = 0, uint tint = WardenDusk)
         {
             int wide = SkillFxArt.Wide(width), sunk = (int)(15.9f * (1 - up)), tall = Math.Max(2, 2 * (SkillFxArt.WardenHeight(kind, wide) * (16 - sunk) / 32));
-            Put(o, FxShape.OfWarden, WardenLine, wide, SkillFxArt.WardenFrame(kind, worn, sunk, variant), x, foot + tall / 2f, alpha, 0, true);
-            var last = o[o.Count - 1];
-            last.Tint = tint;
-            o[o.Count - 1] = last;
+            Put(o, FxShape.OfWarden, WardenLine, wide, SkillFxArt.WardenFrame(kind, worn, sunk, variant), x, foot + tall / 2f, alpha, 0, true, tint);
         }
 
         // A wave with four sides, going out and wearing thin; inward, it closes on the middle instead.

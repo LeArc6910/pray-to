@@ -540,6 +540,9 @@ namespace Game.Client
                     World.FriendshipOf(player, person).Points = Math.Clamp(Int(words[2]), 0, World.MaxHearts) * World.PointsPerHeart;
                     player.InventoryVersion++;
                     return null;
+                case "viewlate":
+                    root.ForgetViewLate();
+                    return null;
                 case "teach":
                     World.TeachAll(player, words.Length > 1 ? Int(words[1]) : 1);
                     return null;
@@ -3540,6 +3543,8 @@ namespace Game.Client
                 json.Field("rolling", player.Rolling);
                 json.Field("dodging", player.Dodging);
                 json.Field("rollsShown", root.RollsShown);
+                // How long the view went on after the hero stood still, in seconds, since "viewlate" last forgot it.
+                json.Field("viewLate", root.ViewLate);
                 json.Field("dodgesShown", root.DodgesShown);
                 json.Field("weapon", player.Equipment[ItemSlot.Weapon]?.Base.Id);
                 // The second weapon and the kind in hand (Docs/Weapons.md).

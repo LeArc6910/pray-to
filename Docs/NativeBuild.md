@@ -44,7 +44,7 @@ Unity는 휴대폰에서 따로 말하지 않으면 초당 30프레임으로 돈
 로컬에서는 메뉴 Game > Build Windows / Build Android, 또는 명령줄. 버전은 `VERSION` 파일에서 읽는다(`GameVersion`). 빌드에 필요한 Player Settings는 빌드를 시작할 때 스크립트가 정한다(`ProjectSettings/`를 손으로 고치지 않는다). 빌드 전에 `ProjectSetup.SetUp`을 돌린다(웹 빌드와 같이).
 
 - **Windows**: x64, **Mono**. Windows용 Unity 에디터에는 Mono 빌드 지원이 함께 깔려 따로 설치할 것이 없다. IL2CPP는 "Windows Build Support (IL2CPP)" 모듈과 Visual Studio의 C++ 도구가 더 필요해서 지금은 쓰지 않는다(성능이 모자라면 그때 바꾼다). 창 모드 전체 화면, 창 크기 바꾸기 허용. 결과 `Builds/Windows/pray-to.exe`
-- **Android**: APK, **IL2CPP ARM64**(Google Play는 64비트를 요구하고 Mono는 32비트 ARM만 만든다), 최소 API 26(Android 8.0), 대상 API는 설치된 가장 높은 것, 세로·가로 자동 회전(거꾸로 세로는 빼고), 인터넷 권한(온라인 방·클라우드 저장), 앱 아이디 `com.prayto.game`(나눠 주기 전에 정한다, `Docs/Updates.md`). `versionCode`는 빌드할 때마다 커진다. 홈 폴더의 `pray-to-keys`에 서명 키가 있으면 그 키로(`AndroidSigning`), 없으면 에디터의 디버그 키로 서명하고 경고한다(이 컴퓨터에서 만든 것끼리만 덮어 깔린다). 결과 `Builds/Android/pray-to.apk`
+- **Android**: APK, **IL2CPP ARM64**(Google Play는 64비트를 요구하고 Mono는 32비트 ARM만 만든다), 최소 API 26(Android 8.0), 대상 API 36(Android 16, `NativeBuild.TargetAndroid`. 2026-12-28부터 숫자를 못박는다: 빌드하는 컴퓨터에 깔린 SDK에 따라 달라지지 않게. 올릴 때는 새 안드로이드에서 해 본 뒤 이 숫자를 고친다. `ProjectSetup.SetUp`이 `ProjectSettings`에도 넣는다), 세로·가로 자동 회전(거꾸로 세로는 빼고), 인터넷 권한(온라인 방·클라우드 저장), 앱 아이디 `com.prayto.game`(나눠 주기 전에 정한다, `Docs/Updates.md`). `versionCode`는 빌드할 때마다 커진다. 홈 폴더의 `pray-to-keys`에 서명 키가 있으면 그 키로(`AndroidSigning`), 없으면 에디터의 디버그 키로 서명하고 경고한다(이 컴퓨터에서 만든 것끼리만 덮어 깔린다). 결과 `Builds/Android/pray-to.apk`
 - **iOS**: 아직 없다. Mac과 Xcode가 있어야 하고, 같은 방식으로 `BuildIos`를 더하면 된다
 
 ### 로컬에 깔아 둘 것

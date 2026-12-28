@@ -17,12 +17,8 @@ namespace Game.Client
         static void ArcherPiece(List<FxStamp> o, FxRamp ramp, int kind, float size, float x, float y, float alpha = 1, float gone = 0, float angle = 0, bool ground = true, uint tint = 0)
         {
             if (gone >= 1 || alpha <= 0) return;
-            int worn = gone <= 0 ? 0 : 1 + (int)(2.9f * gone), before = o.Count;
-            Put(o, FxShape.OfArcher, ramp, SkillFxArt.Wide(size), SkillFxArt.ArcFrame(kind, worn), x, y, alpha * (1 - 0.45f * gone), angle, ground);
-            if (tint == 0 || o.Count == before) return;
-            FxStamp last = o[o.Count - 1];
-            last.Tint = tint;
-            o[o.Count - 1] = last;
+            int worn = gone <= 0 ? 0 : 1 + (int)(2.9f * gone);
+            Put(o, FxShape.OfArcher, ramp, SkillFxArt.Wide(size), SkillFxArt.ArcFrame(kind, worn), x, y, alpha * (1 - 0.45f * gone), angle, ground, tint);
         }
 
         // The great bow, its grip at x, y: it is there half drawn, comes to the full, is loosed, and its string sings a

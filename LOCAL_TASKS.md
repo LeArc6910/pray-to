@@ -3506,3 +3506,11 @@ pray-to 저장소에서 보스 곡과 생물군계·장소 BGM, 모든 효과음
 
 - [ ] `git pull` 뒤 명령 한 줄(`DevTools/Local/setup.ps1` 또는 `setup.sh`). 새 `.cs`(`Client/Editor/GameVersion.cs`, `Client/Editor/AndroidSigning.cs`, `Assets/Tests/EditMode/VersionTests.cs`, `SaveSampleTests.cs`)의 `.meta`를 커밋한다. `ProjectSettings/ProjectSettings.asset`의 `bundleVersion`이 `VERSION`과 같게 바뀌는 것은 맞는 변화이니 함께 커밋한다
 - 결과: (비어 있음)
+
+### 2026-12-29 고칠 점 21개를 고친 뒤 받기 (로컬 세션, 명령 한 줄)
+
+- [ ] `git pull` 뒤 명령 한 줄(`DevTools/Local/setup.ps1` 또는 `setup.sh`). 새 `.cs`(`Core/Save/SafeFiles.cs`, `Core/Save/SaveLocks.cs`, `Core/Net/SelfGlide.cs`, `Core/World/WholeTrig.cs`, `Client/NumberStyle.cs`, `Assets/Tests/EditMode/SafeFilesTests.cs`, `SelfGlideTests.cs`)의 `.meta`를 커밋한다
+- [ ] `ProjectSettings/ProjectSettings.asset`의 `AndroidTargetSdkVersion`이 0에서 36으로, `bundleVersion`이 0.191.0으로 바뀌는 것은 맞는 변화이니 함께 커밋한다(에디터 스크립트가 바꾼다)
+- [ ] 안드로이드를 이 컴퓨터에서 빌드한다면 Android SDK Platform 36이 깔려 있어야 한다. 없으면 빌드 로그의 말을 여기에 붙인다
+- [ ] PlayMode의 `DeviceStorageTests`(새 시험 다섯)가 통과하는지 본다
+- 결과: (비어 있음)

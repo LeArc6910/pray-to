@@ -60,5 +60,79 @@ namespace Game.Client.Tests
             Assert.IsFalse(Prefs.Has(Text));
             Assert.AreEqual("none", Prefs.Get(Text, "none"));
         }
+
+        // A write cut short between the old file going and the new one being named (2026-12-28, SafeFiles).
+        [Test]
+        public void ASaveCutShortIsFoundAndListedAgain()
+        {
+            SaveStore.Write(Save, new byte[] { 1 });
+            string path = SaveStore.PathOf(Save);
+            File.Move(path, path + Game.Core.SafeFiles.Fresh);
+            CollectionAssert.Contains(SaveStore.List(), Save);
+            CollectionAssert.AreEqual(new byte[] { 1 }, SaveStore.Read(Save));
+            Assert.IsFalse(File.Exists(path + Game.Core.SafeFiles.Fresh));
+        }
+
+        // Another game on the computer has the save: it is said, and this one does not take it.
+        [Test]
+        public void ASaveAnotherGamePlaysIsNotTaken()
+        {
+            SaveStore.Write(Save, new byte[] { 1 });
+            using (var other = new Game.Core.SaveLocks(SaveStore.PathOf))
+            {
+                Assert.IsTrue(other.Take(Save));
+                Assert.IsNotNull(SaveStore.TakenElsewhere(new[] { Save }));
+                Assert.IsFalse(SaveStore.Take(Save));
+            }
+            Assert.IsNull(SaveStore.TakenElsewhere(new[] { Save }));
+            Assert.IsTrue(SaveStore.Take(Save));
+            SaveStore.Release();
+        }
+
+        // Another game changed a setting since this one read them: setting one here keeps the other's.
+        [Test]
+        public void SettingOneThingKeepsWhatAnotherGameSet()
+        {
+            Prefs.Set(Number, 1);
+            string path = DeviceFiles.PathOf("settings.txt");
+            File.AppendAllText(path, Text + "\tother\n");
+            File.SetLastWriteTimeUtc(path, System.DateTime.UtcNow.AddSeconds(5));
+            Prefs.Set(Number, 2);
+            Prefs.Reload();
+            Assert.AreEqual(2, Prefs.Get(Number, 0));
+            Assert.AreEqual("other", Prefs.Get(Text, ""));
+        }
+
+        // A phone's app gives out no files, so its reminder speaks of the cloud and never of the buttons it lacks.
+        [Test]
+        public void TheReminderSpeaksOfWhatTheDeviceHas()
+        {
+            foreach (bool first in new[] { true, false })
+            {
+                StringAssert.Contains("내보내기", SaveMenu.Reminder(true, first));
+                StringAssert.DoesNotContain("내보내기", SaveMenu.Reminder(false, first));
+                StringAssert.Contains("올리기", SaveMenu.Reminder(false, first));
+            }
+        }
+
+        // On a computer set to German a half is "0,5": not in the game.
+        [Test]
+        public void NumbersAreWrittenTheSameInEveryLand()
+        {
+            var was = System.Threading.Thread.CurrentThread.CurrentCulture;
+            try
+            {
+                System.Threading.Thread.CurrentThread.CurrentCulture = new System.Globalization.CultureInfo("de-DE");
+                NumberStyle.Apply();
+                Assert.AreEqual("0.5", 0.5f.ToString());
+                Assert.AreEqual("1,234.5", $"{1234.5:#,0.0}");
+                Assert.AreEqual(1.5f, float.Parse("1.5"));
+            }
+            finally
+            {
+                System.Threading.Thread.CurrentThread.CurrentCulture = was;
+                System.Globalization.CultureInfo.DefaultThreadCurrentCulture = System.Globalization.CultureInfo.InvariantCulture;
+            }
+        }
     }
 }

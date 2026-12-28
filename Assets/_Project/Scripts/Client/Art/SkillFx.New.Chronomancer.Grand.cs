@@ -14,11 +14,7 @@ namespace Game.Client
         static void ChronomancerPiece(List<FxStamp> o, FxRamp ramp, float size, int frame, float x, float y, float alpha, float angle, bool ground, uint tint = 0)
         {
             if (alpha <= 0.03f || size < 12) return;
-            Put(o, FxShape.OfChronomancer, ramp, SkillFxArt.Wide(size), frame, x, y, Math.Min(1, alpha), angle, ground);
-            if (tint == 0 || o.Count == 0) return;
-            var last = o[o.Count - 1];
-            last.Tint = tint;
-            o[o.Count - 1] = last;
+            Put(o, FxShape.OfChronomancer, ramp, SkillFxArt.Wide(size), frame, x, y, Math.Min(1, alpha), angle, ground, tint);
         }
 
         // A wheel turned by so many steps (an eighth of a sixth of a round each): clockwise is on, less is back.

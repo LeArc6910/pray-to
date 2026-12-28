@@ -56,7 +56,7 @@ namespace Game.Core
         // Host and client must run the same rules and sheets, so a different version is refused (Docs/CrossPlay.md 버전 정책:
         // every change to the rules, the sheets or a message goes up; PC, phone and web of the same version play together).
         // The file VERSION, the game's own version, starts with the same two numbers (Docs/Updates.md; VersionTests).
-        public const string Version = "0.190.0";
+        public const string Version = "0.191.0";
 
         // Why a joiner of another version is refused, and who has to update: the older side.
         public static string VersionRefusal(string theirs)
@@ -620,8 +620,10 @@ namespace Game.Core
     public sealed class DungeonStatus
     {
         public DungeonStatus(int slot, int gate, int serial, ulong seed, DungeonState state, int level, int definition = NoDefinition,
-            DungeonFlags flags = DungeonFlags.None, uint cleared = 0, uint used = 0, long started = -1, int clearSeconds = 0, int deaths = 0)
+            DungeonFlags flags = DungeonFlags.None, uint cleared = 0, uint used = 0, long started = -1, int clearSeconds = 0, int deaths = 0,
+            ulong print = 0)
         {
+            Print = print;
             Slot = slot;
             Gate = gate;
             Serial = serial;
@@ -655,9 +657,11 @@ namespace Game.Core
         public long Started { get; }
         public int ClearSeconds { get; }
         public int Deaths { get; }
+        // The slot's tiles as the host laid them (MapPrint.OfSlot), or 0: not said.
+        public ulong Print { get; }
 
         public static DungeonStatus Of(DungeonInstance d) => new DungeonStatus(d.Slot, d.Gate.Index, d.Serial, d.Seed, d.State, d.Level,
-            d.Gate.Rift ? World.RiftDefinition : d.Definition?.Index ?? NoDefinition, d.Flags, d.ClearedRooms, d.UsedThings, d.Started, d.ClearSeconds, d.Deaths);
+            d.Gate.Rift ? World.RiftDefinition : d.Definition?.Index ?? NoDefinition, d.Flags, d.ClearedRooms, d.UsedThings, d.Started, d.ClearSeconds, d.Deaths, d.MapPrint);
     }
 
     // The dungeons standing in the pocket (World.Dungeon.cs, 묶음 5a·5b): for each, its slot, gate, how often it had been
@@ -692,6 +696,7 @@ namespace Game.Core
                 w.Write(d.Started);
                 w.Write((ushort)Math.Clamp(d.ClearSeconds, 0, ushort.MaxValue));
                 w.Write((ushort)Math.Clamp(d.Deaths, 0, ushort.MaxValue));
+                w.Write(d.Print);
             }
         });
 
@@ -700,7 +705,7 @@ namespace Game.Core
             var dungeons = new List<DungeonStatus>();
             for (int count = r.ReadByte(); count > 0; count--)
                 dungeons.Add(new DungeonStatus(r.ReadByte(), r.ReadUInt16(), r.ReadInt32(), r.ReadUInt64(), (DungeonState)r.ReadByte(), r.ReadUInt16(), r.ReadByte(),
-                    (DungeonFlags)r.ReadUInt16(), r.ReadUInt32(), r.ReadUInt32(), r.ReadInt64(), r.ReadUInt16(), r.ReadUInt16()));
+                    (DungeonFlags)r.ReadUInt16(), r.ReadUInt32(), r.ReadUInt32(), r.ReadInt64(), r.ReadUInt16(), r.ReadUInt16(), r.ReadUInt64()));
             return new DungeonsMessage(dungeons);
         });
     }

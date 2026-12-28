@@ -1423,9 +1423,6 @@ namespace Game.Client
         };
 
 
-        // A turret's barrel pointing along +x from the middle, with a dark muzzle.
-        public static readonly PixelImage TurretBarrel = MakeBarrel();
-
         static PixelImage MakeBarrel()
         {
             var image = new PixelImage(TileArt.Size, TileArt.Size);
@@ -2381,6 +2378,10 @@ namespace Game.Client
         static readonly Rgba Steel = Rgba.Hex("#A4AEBC");
         static readonly Rgba SteelLight = Rgba.Hex("#D4DCE6");
         static readonly Rgba SteelDark = Rgba.Hex("#5A6270");
+
+        // A turret's barrel pointing along +x from the middle, with a dark muzzle.
+        // (After the colours it is made of: fields are set from the top down.)
+        public static readonly PixelImage TurretBarrel = MakeBarrel();
 
         // The drill's bit, a cone pointing along +x from the middle of the tile to its edge. The view turns it to
         // face the vein.

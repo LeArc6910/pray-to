@@ -102,6 +102,8 @@ namespace Game.Core
         // The host's tick the first player came in, or -1 before; the seconds the run took, once done.
         public long Started { get; internal set; } = -1;
         public int ClearSeconds { get; internal set; }
+        // Its slot's tiles as laid (Core MapPrint.OfSlot), before a door opens or a thing is built.
+        public ulong MapPrint { get; internal set; }
         // How often a player fell in it.
         public int Deaths { get; internal set; }
         // Ticks no one has been in it.
@@ -485,7 +487,7 @@ namespace Game.Core
                 layout = DungeonPocket.Carve(Map, slot, seed);
             }
             int level = Math.Max(definition?.Level ?? 0, ZoneLevelAt(gate.Center));
-            var dungeon = new DungeonInstance(slot, gate, serial, seed, level, layout, key);
+            var dungeon = new DungeonInstance(slot, gate, serial, seed, level, layout, key) { MapPrint = MapPrint.OfSlot(Map, slot) };
             _dungeons[slot] = dungeon;
             Biomes.SetPocket(slot, gate.Biome);
             DungeonVersion++;

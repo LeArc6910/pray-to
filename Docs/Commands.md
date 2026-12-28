@@ -208,6 +208,11 @@ DevTools/UnityCompileCheck/fetch-unity.sh
 dotnet build DevTools/UnityCompileCheck
 # 웹 빌드처럼: 웹 플레이어의 DLL로 게임 어셈블리만. 에디터에만 있는 API를 쓰면 여기서 걸린다
 dotnet build DevTools/UnityCompileCheck/Assemblies/Game.Client -p:DefineConstants=UNITY_WEBGL -p:UnityAssemblies=$PWD/DevTools/UnityCompileCheck/.unity/WebGL -o /tmp/webgl-check
+# 정적 필드의 초기화 순서(2026-12-28): 파일 순서를 바꿔 두 번 컴파일하고 정적 초기화를 돌려, 아직 안 만들어진 값을 읽은 필드를 찾는다(40초쯤, fetch-unity.sh 먼저). 있으면 실패
+dotnet run -c Release --project DevTools/InitOrder
+# 일부러 틀리게 만든 클래스를 잡는지, Unity가 있어야만 초기화되는 클래스가 무엇인지
+dotnet run -c Release --project DevTools/InitOrder -- --self-test
+dotnet run -c Release --project DevTools/InitOrder -- --list
 
 # 설치판 실행 시험(Docs/Playtest.md). 보통은 Actions의 Run test가 돌린다. 받은 결과만 다시 요약하기
 python3 -I DevTools/SmokeTest/summarize.py <smoketest-windows를 푼 폴더>
@@ -317,6 +322,8 @@ dotnet run -c Release --project DevTools/ArtPreview/SkillStage -- samurai --clip
 # 드루이드는 변신한 몸도: wolf, bear, treant, dragon
 dotnet run -c Release --project DevTools/ArtPreview/SkillStage -- druid wolf,bear --clips
 dotnet run -c Release --project DevTools/ArtPreview/SkillStage -- --check
+# 모든 스킬·필살기의 이펙트를 처음부터 끝까지 몇 천분의 1초마다 그려 본다(10초쯤). 어느 순간이든 오류가 나면 실패한다
+dotnet run -c Release --project DevTools/ArtPreview/SkillStage -- --moments
 # 화려함과 무게 재기(바뀐 넓이, 밝은 넓이, 덧칠, 그림 메모리, 기준 미달), 큰 형상 하나만 보기, 어두운 던전(가지 motion/fx-common, Docs/PlayerMotion.md 4절)
 dotnet run -c Release --project DevTools/ArtPreview/SkillStage -- warrior [bulwark] --measure
 dotnet run -c Release --project DevTools/ArtPreview/SkillStage -- --piece 'OfWarrior:Steel:256:0,1' --out pieces.png

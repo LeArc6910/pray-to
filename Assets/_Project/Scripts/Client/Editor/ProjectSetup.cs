@@ -36,6 +36,7 @@ namespace Game.Client.Editor
             GameVersion.Apply();
             EditorSettings.defaultBehaviorMode = EditorBehaviorMode.Mode2D;
             UseWebSettings();
+            NativeBuild.UseAndroidLevels();
             UsePixelFont();
             UsePipeline(LoadOrCreatePipeline());
             AssetDatabase.SaveAssets();

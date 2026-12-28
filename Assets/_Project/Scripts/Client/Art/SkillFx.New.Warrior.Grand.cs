@@ -10,19 +10,11 @@ namespace Game.Client
     {
         // ---- the class's great pieces ----
 
-        // The last piece laid, in a darker metal or stone.
-        static void Shaded(List<FxStamp> o, uint tint)
-        {
-            FxStamp last = o[o.Count - 1];
-            last.Tint = tint;
-            o[o.Count - 1] = last;
-        }
-
         // A piece standing with its foot at y.
-        static void WarStand(List<FxStamp> o, FxRamp ramp, int kind, float width, float x, float foot, float alpha = 1, int worn = 0, int sunk = 0, bool ground = true)
+        static void WarStand(List<FxStamp> o, FxRamp ramp, int kind, float width, float x, float foot, float alpha = 1, int worn = 0, int sunk = 0, bool ground = true, uint tint = 0)
         {
             int wide = SkillFxArt.Wide(width), tall = Math.Max(2, 2 * (SkillFxArt.WarHeight(kind, wide) * (8 - sunk) / 16));
-            Put(o, FxShape.OfWarrior, ramp, wide, SkillFxArt.WarFrame(kind, worn, sunk), x, foot + tall / 2f, alpha, 0, ground);
+            Put(o, FxShape.OfWarrior, ramp, wide, SkillFxArt.WarFrame(kind, worn, sunk), x, foot + tall / 2f, alpha, 0, ground, tint);
         }
 
         // It comes up out of the floor in one heave, stands, and from until on falls apart stone by stone, or goes back down.
@@ -35,9 +27,8 @@ namespace Game.Client
             int sunk = u < 1 ? (int)(7.9f * (1 - u) * (1 - u)) : sinks ? (int)(8 * v) : 0;
             bool slab = kind >= SkillFxArt.WarSlab && kind < SkillFxArt.WarCleave;
             float jolt = In(t, at + up, at + up + 0.05f) ? 3 : 0;
-            WarStand(o, ramp, kind, width, x, foot + jolt, alpha * (sinks ? 1 : 1 - 0.5f * v), sinks ? 0 : v <= 0 ? 0 : 1 + (int)(2.9f * v), sunk);
             // Broken floor is darker than the dust it throws up, so what stands before it is seen.
-            if (slab) Shaded(o, 0xB8A48Cu);
+            WarStand(o, ramp, kind, width, x, foot + jolt, alpha * (sinks ? 1 : 1 - 0.5f * v), sinks ? 0 : v <= 0 ? 0 : 1 + (int)(2.9f * v), sunk, tint: slab ? 0xB8A48Cu : 0);
             // The dust it stands up in hides its foot.
             if (In(t, at, at + 0.5f))
             {
@@ -107,10 +98,7 @@ namespace Game.Client
             if (alpha <= 0.03f) return;
             int own = SkillFxArt.Wide(wide), size = SkillFxArt.WarKnightRoom(pose, own);
             float raised = pose == SkillFxArt.KnightRaises ? own : 0;
-            Put(o, FxShape.OfWarrior, FxRamp.Steel, size, SkillFxArt.WarKnightFrame(pose, left, worn, step), x + (left ? -1 : 1) * raised * SkillFxArt.WarRaisedLeft, foot + SkillFxArt.WarKnightTall(own) / 2f + raised * SkillFxArt.WarRaisedLow, alpha, 0, true);
-            var last = o[o.Count - 1];
-            last.Tint = tint;
-            o[o.Count - 1] = last;
+            Put(o, FxShape.OfWarrior, FxRamp.Steel, size, SkillFxArt.WarKnightFrame(pose, left, worn, step), x + (left ? -1 : 1) * raised * SkillFxArt.WarRaisedLeft, foot + SkillFxArt.WarKnightTall(own) / 2f + raised * SkillFxArt.WarRaisedLow, alpha, 0, true, tint);
         }
 
         // Up between the first two, held, and down again by the last.

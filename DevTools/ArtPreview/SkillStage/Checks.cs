@@ -70,6 +70,58 @@ namespace Game.Client
             return wrong.Count == 0 ? 0 : 1;
         }
 
+        // Every effect at every moment a screen may show it (2026-12-28): a piece that has faded to nothing is not put down,
+        // and what counted on it being there fell over at that one moment. The steps of Measure are too wide to
+        // meet it, so here they are a few thousandths, from an empty list, in every program and in contexts of all sorts.
+        static int EveryMoment(GameData data)
+        {
+            const float step = 0.004f;
+            var contexts = new List<FxContext>();
+            foreach (var (radius, length) in new[] { (0f, 0f), (24f, 40f), (80f, 100f), (200f, 260f) })
+                foreach (bool full in new[] { false, true })
+                    contexts.Add(new FxContext
+                    {
+                        Radius = radius, Length = length, Seed = full ? 7 : -12345, Main = full ? FxRamp.Fire : FxRamp.Steel, Dir = full ? -2.6f : 0.4f, Lift = full ? 8 : 0,
+                        Points = full ? new[] { 30f, -20f, -44f, 12f } : null, Span = full ? 0.6f : 0, MarkX = full ? 60 : 0, MarkY = full ? -30 : 0, Mark = full ? 40 : 0,
+                        AwayX = full ? 25 : 0, AwayY = full ? -10 : 0,
+                    });
+            var ids = HeroArt.OwnSkillLists.SelectMany(c => c.Skills).Concat(data.Classes.Skills.Select(s => s.Id)).Distinct().ToList();
+            var found = new System.Collections.Concurrent.ConcurrentBag<string>();
+            long moments = 0;
+            System.Threading.Tasks.Parallel.ForEach(ids, id =>
+            {
+                var stamps = new List<FxStamp>();
+                long seen = 0;
+                foreach (FxProgram program in Enum.GetValues(typeof(FxProgram)))
+                {
+                    float until = program == FxProgram.Loop || program == FxProgram.Shot ? 3 : 6;
+                    for (int c = 0; c < contexts.Count; c++)
+                    {
+                        float t = 0;
+                        try
+                        {
+                            for (; t < until; t += step, seen++)
+                            {
+                                stamps.Clear();
+                                bool alive = SkillFx.Stamps(program, id, contexts[c], t, stamps);
+                                if (stamps.Any(s => float.IsNaN(s.X + s.Y + s.Alpha + s.Angle) || float.IsInfinity(s.X + s.Y))) throw new ArithmeticException("조각 자리가 숫자가 아니다");
+                                if (!alive) break;
+                            }
+                        }
+                        catch (Exception e)
+                        {
+                            found.Add($"{id} {program}: {t:0.000}초(상황 {c + 1})에 {e.GetType().Name} {e.Message}");
+                            break;
+                        }
+                    }
+                }
+                System.Threading.Interlocked.Add(ref moments, seen);
+            });
+            foreach (string line in found.OrderBy(f => f, StringComparer.Ordinal)) Console.WriteLine("문제: " + line);
+            Console.WriteLine($"이펙트 {ids.Count}개를 {moments}순간 그려 봄: " + (found.Count == 0 ? "문제 없음" : $"문제 {found.Count}개"));
+            return found.Count == 0 ? 0 : 1;
+        }
+
         // The most pieces a new effect has at once and how long it takes; below nought when it is not a new one.
         static (int Most, float Life) Measure(FxProgram program, string skill)
         {

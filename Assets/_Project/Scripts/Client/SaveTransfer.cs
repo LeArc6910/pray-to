@@ -68,6 +68,11 @@ namespace Game.Client
             return string.IsNullOrEmpty(documents) ? DeviceFiles.PathOf("exports") : Path.Combine(documents, "pray-to");
         }
 
+        // Whether saves go out and come in as files. Not on a phone's own app: the only folder it may write without asking
+        // is its own, which no other app opens since Android 11 and which goes with the app, so a file there was no
+        // copy at all (2026-12-28). The cloud is the way there (SaveMenu).
+        public static bool Files => InBrowser || !Application.isMobilePlatform;
+
         public static bool InBrowser
         {
             get

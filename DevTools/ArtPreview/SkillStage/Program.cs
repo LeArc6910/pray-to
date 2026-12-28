@@ -12,7 +12,8 @@ namespace Game.Client
     // dummies, uses the skill, then uses it again another way and walks off at once, which is where a motion breaks.
     //   dotnet run -c Release --project DevTools/ArtPreview/SkillStage -- samurai [skill,skill] [--portrait] [--out folder]
     // --sheet lays every nth frame round the player side by side instead (--every n), for looking a motion over.
-    // --check goes over the classes' own motions and effects without filming (Checks.cs); --clips lays a class's own
+    // --check goes over the classes' own motions and effects without filming (Checks.cs), --moments draws every
+    // effect at every moment, looking for one that falls over; --clips lays a class's own
     // motions out frame by frame, seen five ways.
     static partial class SkillStage
     {
@@ -26,13 +27,14 @@ namespace Game.Client
             for (int i = 0; i < args.Length; i++)
             {
                 if (!args[i].StartsWith("--")) words.Add(args[i]);
-                else if (args[i] == "--portrait" || args[i] == "--sheet" || args[i] == "--dark" || args[i] == "--check" || args[i] == "--clips" || args[i] == "--measure") options[args[i]] = "";
+                else if (args[i] == "--portrait" || args[i] == "--sheet" || args[i] == "--dark" || args[i] == "--check" || args[i] == "--moments" || args[i] == "--clips" || args[i] == "--measure") options[args[i]] = "";
                 else options[args[i]] = args[++i];
             }
             if (options.TryGetValue("--piece", out string pieces)) return Pieces(pieces, options.TryGetValue("--out", out string picture) ? picture : "pieces.png");
             var data = GameData.Load();
             string classId = words.Count > 0 ? words[0] : "samurai";
             if (options.ContainsKey("--check")) return Check(data);
+            if (options.ContainsKey("--moments")) return EveryMoment(data);
             var skills = data.Classes.Skills.Where(s => s.Class?.Id == classId && !s.IsPassive).Select(s => s.Id).ToList();
             if (skills.Count == 0)
             {

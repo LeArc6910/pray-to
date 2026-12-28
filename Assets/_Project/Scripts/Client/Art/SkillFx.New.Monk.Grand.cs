@@ -13,12 +13,7 @@ namespace Game.Client
         // One great piece, seen through this much of the dark (0 as it is).
         static void MonkPut(List<FxStamp> o, FxRamp ramp, float size, int frame, float x, float y, float alpha, float turn, bool ground, uint tint)
         {
-            int before = o.Count;
-            if (alpha > 0.02f) Put(o, FxShape.OfMonk, ramp, SkillFxArt.Wide(size), frame, x, y, alpha, turn, ground);
-            if (tint == 0 || o.Count == before) return;
-            FxStamp last = o[o.Count - 1];
-            last.Tint = tint;
-            o[o.Count - 1] = last;
+            if (alpha > 0.02f) Put(o, FxShape.OfMonk, ramp, SkillFxArt.Wide(size), frame, x, y, alpha, turn, ground, tint);
         }
 
         // One of the great shapes (SkillFxArt.New.Monk).

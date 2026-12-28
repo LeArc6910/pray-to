@@ -17,11 +17,7 @@ namespace Game.Client
         static void Wild(List<FxStamp> o, FxRamp ramp, int kind, float size, float x, float y, int variant, int stage = 3, int worn = 0, bool other = false, float alpha = 1, bool ground = true, uint tint = 0, float angle = 0)
         {
             if (alpha <= 0.02f || size < 8) return;
-            Put(o, FxShape.OfDruid, ramp, SkillFxArt.Wide(size), SkillFxArt.WildFrame(kind, variant, stage, worn, other), x, y, Math.Min(1, alpha), angle, ground);
-            if (tint == 0) return;
-            var last = o[o.Count - 1];
-            last.Tint = tint;
-            o[o.Count - 1] = last;
+            Put(o, FxShape.OfDruid, ramp, SkillFxArt.Wide(size), SkillFxArt.WildFrame(kind, variant, stage, worn, other), x, y, Math.Min(1, alpha), angle, ground, tint);
         }
 
         // A painted figure with the end of it at foot. Up: how much of it is out of the floor. Side turns it the other way round.
@@ -29,11 +25,7 @@ namespace Game.Client
         {
             if (alpha <= 0.02f || up <= 0.04f) return;
             int wide = SkillFxArt.Wide(size);
-            Put(o, FxShape.OfDruid, ramp, wide, up < 1 ? SkillFxArt.WoodRising(kind, pose, turned, up) : SkillFxArt.WoodFrame(kind, pose, turned, worn), x, foot + SkillFxArt.WoodTall(kind, wide, up) / 2f, Math.Min(1, alpha), 0, true);
-            if (tint == 0) return;
-            var last = o[o.Count - 1];
-            last.Tint = tint;
-            o[o.Count - 1] = last;
+            Put(o, FxShape.OfDruid, ramp, wide, up < 1 ? SkillFxArt.WoodRising(kind, pose, turned, up) : SkillFxArt.WoodFrame(kind, pose, turned, worn), x, foot + SkillFxArt.WoodTall(kind, wide, up) / 2f, Math.Min(1, alpha), 0, true, tint);
         }
 
         // How worn at u (0 to 1) once it has begun to go: 0, then 1 to 3.
@@ -556,13 +548,7 @@ namespace Game.Client
                 {
                     // Turned about its root behind the shoulder, not about its middle.
                     float tall = SkillFxArt.WoodHeight(SkillFxArt.WoodWing, Wing), mx = Wing / 2f, my = -(tall / 2 - tall * 0.33f), cos = Cos(raise), sin = Sin(raise);
-                    Put(o, FxShape.OfDruid, body, Wing, SkillFxArt.WoodFrame(SkillFxArt.WoodWing, hand, s < 0, worn), ax + s * (26 + mx * cos - my * sin), ay + 16 - sink * 0.6f + breath + mx * sin + my * cos, alpha, s * raise, true);
-                    if (dim != 0)
-                    {
-                        var last = o[o.Count - 1];
-                        last.Tint = dim;
-                        o[o.Count - 1] = last;
-                    }
+                    Put(o, FxShape.OfDruid, body, Wing, SkillFxArt.WoodFrame(SkillFxArt.WoodWing, hand, s < 0, worn), ax + s * (26 + mx * cos - my * sin), ay + 16 - sink * 0.6f + breath + mx * sin + my * cos, alpha, s * raise, true, dim);
                 }
                 bool roar = t >= Roar && t < Last && call > 0.05f || In(t, Last, Last + 0.3f), pours = In(t, Second, Second + 0.42f) || In(t, Third, Third + 0.42f);
                 Wood(o, body, SkillFxArt.WoodDragon, Head, ax - side * 14, ay - 84 - sink + breath * 0.6f, pours ? SkillFxArt.DragonPours : roar ? SkillFxArt.DragonRoars : stroke || In(t, Roar - 0.14f, Roar) ? SkillFxArt.DragonBack : (int)(t * 2.4f) % 2 == 0 ? SkillFxArt.DragonStill : SkillFxArt.DragonDraws, side < 0, 1, worn, alpha, dim == 0 ? 0u : 0xE4EADCu);

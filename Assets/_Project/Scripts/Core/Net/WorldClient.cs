@@ -679,6 +679,9 @@ namespace Game.Core
                     // it looks: the host keeps the gate's. The old king's hall, dreamt behind the same hut (EB5), is as dark as the abyss.
                     Biomes.SetPocket(slot, rift ? layout.Biome : gate.Lair?.Arena?.Kind == ArenaKind.Clearing ? Biome.Mushroom : gate.Lair?.Arena?.Kind == ArenaKind.Dream ? Biome.Abyss : gate.Biome);
                     _rebuiltSlots.Add(slot);
+                    // Laid otherwise than the host's: ask for theirs (Docs/CrossPlay.md 지도 일치).
+                    have.MapPrint = MapPrint.OfSlot(Map, slot);
+                    if (status.Print != 0 && status.Print != have.MapPrint && !_askSlots.Contains(slot)) _askSlots.Add(slot);
                     if (rift) LayBuiltTiles(slot);
                 }
                 // The run's progress: the doors it opened and the chests opened, laid over the seed's tiles.
@@ -1670,6 +1673,10 @@ namespace Game.Core
                 // A garbled message is dropped; the next snapshot replaces it.
             }
         }
+
+        // How many times the host has put the local player somewhere else itself (a skill that moves its user, a shove, a
+        // door): the screen carries the eye over each (SelfGlide).
+        public int Corrections => _seenCorrections;
 
         // The player's own dodge roll (World.Roll.cs), begun here first like their walking: ticks of it left, ticks
         // until the next may begin, the way it goes, and how many have begun (for the screen to play each once).
@@ -2679,12 +2686,23 @@ namespace Game.Core
         public bool MapDiffers { get; private set; }
         public bool MapFromHost { get; private set; }
         bool _askMap;
-        byte[][] _mapParts;
+        readonly Dictionary<int, byte[][]> _mapParts = new Dictionary<int, byte[][]>();
 
-        // The one message asking the host for its map, once, or null.
+        // The slots of the dungeons' pocket whose tiles came out other than the host's, still to be asked for, and how
+        // many the host's were taken in for.
+        readonly List<int> _askSlots = new List<int>();
+        public int SlotsFromHost { get; private set; }
+
+        // The next message asking the host for its map or a slot of the pocket, each once, or null.
         public byte[] TakeMapRequest()
         {
-            if (!_askMap) return null;
+            if (!_askMap)
+            {
+                if (_askSlots.Count == 0) return null;
+                int slot = _askSlots[0];
+                _askSlots.RemoveAt(0);
+                return new MapRequestMessage(slot).Encode();
+            }
             _askMap = false;
             return new MapRequestMessage().Encode();
         }
@@ -2692,11 +2710,20 @@ namespace Game.Core
         void TakeMapPart(MapDataMessage part)
         {
             if (Map == null || Biomes == null) return;
-            if (_mapParts == null || _mapParts.Length != part.Parts) _mapParts = new byte[part.Parts][];
-            _mapParts[part.Part] = part.Bytes;
-            if (_mapParts.Any(p => p == null)) return;
-            var packed = _mapParts.SelectMany(p => p).ToArray();
-            _mapParts = null;
+            // The world's and each slot's parts are gathered apart: one may be asked for while another is on its way.
+            if (!_mapParts.TryGetValue(part.Slot, out var parts) || parts.Length != part.Parts) _mapParts[part.Slot] = parts = new byte[part.Parts][];
+            parts[part.Part] = part.Bytes;
+            if (parts.Any(p => p == null)) return;
+            var packed = parts.SelectMany(p => p).ToArray();
+            _mapParts.Remove(part.Slot);
+            if (part.Slot != MapRequestMessage.World)
+            {
+                if (!MapPrint.UnpackSlot(packed, Map, part.Slot)) return;
+                SlotsFromHost++;
+                if (!_rebuiltSlots.Contains(part.Slot)) _rebuiltSlots.Add(part.Slot);
+                DungeonVersion++;
+                return;
+            }
             if (MapPrint.Unpack(packed, Map, Biomes)) MapFromHost = true;
         }
 

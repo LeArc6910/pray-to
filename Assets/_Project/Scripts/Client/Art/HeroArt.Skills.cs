@@ -83,7 +83,11 @@ namespace Game.Client
             classId != null && OwnMoves.TryGetValue(classId + "/" + what, out var move) && ClipOf(move, style) != null ? move : HeroMove.Stand;
 
         // Ends at ease (the sword back in its scabbard), so the class's own stance follows and not the shared one.
-        public static bool EndsAtEase(HeroMove move, HeroStyle style) => IsOwn(move) && ClipOf(move, style).AtEase;
+        public static bool EndsAtEase(HeroMove move, HeroStyle style) => IsOwn(move) && ClipOf(move, style) is Clip clip && clip.AtEase;
+
+        // Whether the motion is made for what is in hand: a class's own is only for the weapons its class carries, and what
+        // is in hand can change in the middle of one.
+        public static bool Has(HeroMove move, HeroStyle style) => ClipOf(move, style) != null;
 
         static Clip MakeOwn(HeroMove move, HeroStyle style, Pose rest)
         {

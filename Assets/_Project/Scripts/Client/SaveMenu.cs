@@ -34,7 +34,7 @@ namespace Game.Client
         // Cloud saves (CloudSaves, 2026-11-09): the account as typed, and an upload or a download under way.
         string _cloudName = "";
         string _cloudPassword = "";
-        Task<string> _uploading;
+        Task<(bool Done, string Message)> _uploading;
         Task<(byte[] Bundle, string Message)> _downloading;
 
         public SaveMenu(Action<string> pickCharacter, Action<string> pickWorld)
@@ -53,11 +53,15 @@ namespace Game.Client
             GUILayout.Label(Ui.Wrap(
                 SaveTransfer.InBrowser
                     ? "파일로 내려받거나 다른 기기로 옮긴다. 브라우저 데이터를 지우면 웹 저장 데이터도 사라진다."
-                    : "파일로 내보내거나 다른 기기로 옮긴다.", label, width));
-            GUILayout.BeginHorizontal();
-            if (Ui.LayoutButton("전부 내보내기")) Act(() => Export(_keys, "전부 " + DateTime.Now.ToString("yyyy-MM-dd HHmm")));
-            if (Ui.LayoutButton(_folderOpen ? "가져오기 닫기" : "가져오기")) Act(Import);
-            GUILayout.EndHorizontal();
+                    : SaveTransfer.Files ? "파일로 내보내거나 다른 기기로 옮긴다."
+                    : "앱을 지우면 저장 데이터도 사라진다. 아래 클라우드 저장에 [올리기]로 남겨 두고, 다른 기기에서는 [받기]로 가져온다.", label, width));
+            if (SaveTransfer.Files)
+            {
+                GUILayout.BeginHorizontal();
+                if (Ui.LayoutButton("전부 내보내기")) Act(() => Export(_keys, "전부 " + DateTime.Now.ToString("yyyy-MM-dd HHmm")));
+                if (Ui.LayoutButton(_folderOpen ? "가져오기 닫기" : "가져오기")) Act(Import);
+                GUILayout.EndHorizontal();
+            }
             DrawCloud(width);
             if (_message.Length > 0) GUILayout.Label(Ui.Wrap(_message, label, width));
             if (_incoming != null) DrawClashes(width);
@@ -98,7 +102,7 @@ namespace Game.Client
                 });
             }
             GUI.enabled = true;
-            if (Ui.LayoutButton("내보내기")) Act(export);
+            if (SaveTransfer.Files && Ui.LayoutButton("내보내기")) Act(export);
             bool confirming = _confirmDelete == key;
             if (Ui.LayoutButton(confirming ? "정말 지우기" : "지우기"))
             {
@@ -110,13 +114,22 @@ namespace Game.Client
                         return;
                     }
                     var keys = belonging();
+                    _confirmDelete = null;
+                    if (Taken(keys)) return;
                     foreach (string gone in keys) SaveStore.Delete(gone);
                     _message = $"지웠습니다: {SaveTransfer.Describe(keys)}";
-                    _confirmDelete = null;
                     Relist();
                 });
             }
             GUILayout.EndHorizontal();
+        }
+
+        // Whether another game on this computer plays with one of these saves, and says so.
+        bool Taken(IEnumerable<string> keys)
+        {
+            string taken = SaveStore.TakenElsewhere(keys);
+            if (taken != null) _message = GameRoot.SaveInUse(taken);
+            return taken != null;
         }
 
         // A name and a password, and [올리기], [받기] and [계정 만들기]. What comes down goes in as a file's saves do,
@@ -165,7 +178,10 @@ namespace Game.Client
         {
             if (_uploading != null && _uploading.IsCompleted)
             {
-                _message = _uploading.Status == TaskStatus.RanToCompletion ? _uploading.Result : "올리지 못했습니다.";
+                var (done, message) = _uploading.Status == TaskStatus.RanToCompletion ? _uploading.Result : (false, "올리지 못했습니다.");
+                _message = message;
+                // Every save is off this device, as much as in a file.
+                if (done) Prefs.Set(ExportedKey, DateTime.UtcNow.ToString("o"));
                 _uploading = null;
                 Relist();
             }
@@ -200,13 +216,25 @@ namespace Game.Client
         {
             GUILayout.Label(Ui.Wrap($"이 폴더에 넣은 {SaveTransfer.Extension} 파일을 가져온다: {SaveTransfer.Folder}", GUI.skin.label, width));
             GUILayout.BeginHorizontal();
-            if (Ui.LayoutButton("폴더 열기")) SaveTransfer.OpenFolder();
+            if (Ui.LayoutButton("폴더 열기")) Act(OpenFolder);
             if (Ui.LayoutButton("목록 새로")) Act(() => _folderFiles = SaveTransfer.FilesInFolder());
             GUILayout.EndHorizontal();
             if (_folderFiles.Count == 0) GUILayout.Label(Ui.Wrap("폴더에 저장 파일이 없다.", GUI.skin.label, width));
             foreach (string path in _folderFiles)
             {
                 if (Ui.LayoutButton(Ui.Wrap(Path.GetFileName(path), GUI.skin.button, width))) Act(() => ReadFile(path));
+            }
+        }
+
+        void OpenFolder()
+        {
+            try
+            {
+                SaveTransfer.OpenFolder();
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is NotSupportedException || e is ArgumentException)
+            {
+                _message = $"폴더를 열지 못했습니다: {e.Message}";
             }
         }
 
@@ -235,7 +263,7 @@ namespace Game.Client
         const string ExportedKey = "saves.exported";
         const int ExportDays = 7;
 
-        // Saves are kept, it is a web or touch device, and none were exported in the last ExportDays (or ever).
+        // Saves are kept, it is a web or touch device, and none were exported or put in the cloud in the last ExportDays (or ever).
         public static bool ExportDue
         {
             get
@@ -246,8 +274,15 @@ namespace Game.Client
             }
         }
 
-        public static string ExportReminder =>
-            Prefs.Get(ExportedKey, "").Length == 0
+        // On a phone's app, which gives out no files, it speaks of the cloud instead (SaveTransfer.Files).
+        public static string ExportReminder => Reminder(SaveTransfer.Files, Prefs.Get(ExportedKey, "").Length == 0);
+
+        internal static string Reminder(bool files, bool first) =>
+            !files
+                ? first
+                    ? Strings.T("menu.cloud_first", "저장 데이터는 이 앱에만 있습니다. 앱을 지우면 사라지니 [저장 데이터]의 클라우드 저장에 [올리기]로 남겨 두세요.")
+                    : string.Format(Strings.T("menu.cloud_again", "마지막으로 올린 지 {0}일이 넘었습니다. [저장 데이터]의 클라우드 저장에 [올리기]로 새로 남겨 두세요."), ExportDays)
+            : first
                 ? Strings.T("menu.export_first", "저장 데이터는 이 브라우저(앱)에만 있습니다. 브라우저 데이터를 지우면 사라지니 [저장 데이터]에서 [전부 내보내기]로 파일을 남겨 두세요.")
                 : string.Format(Strings.T("menu.export_again", "마지막으로 내보낸 지 {0}일이 넘었습니다. [저장 데이터]에서 [전부 내보내기]로 파일을 새로 남겨 두세요."), ExportDays);
 
@@ -344,6 +379,7 @@ namespace Game.Client
         void Bring()
         {
             var keys = _incoming.Select(save => save.Key).ToList();
+            if (Taken(keys)) return;
             try
             {
                 SaveTransfer.Bring(_incoming);

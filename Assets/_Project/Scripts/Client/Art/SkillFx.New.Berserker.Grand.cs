@@ -11,14 +11,6 @@ namespace Game.Client
     {
         // ---- the class's great pieces ----
 
-        // The last piece laid, darker, so that who stands before it is seen.
-        static void BerserkerShade(List<FxStamp> o, uint tint)
-        {
-            FxStamp last = o[o.Count - 1];
-            last.Tint = tint;
-            o[o.Count - 1] = last;
-        }
-
         // The head of the beast with its mouth round x, y: gape is how far apart the jaws stand (0 shut, 1 as wide as they go).
         static void BerserkerBeast(List<FxStamp> o, float width, float x, float y, float gape, float alpha, int worn = 0, float shake = 0, uint tint = 0xC4BED0u)
         {
@@ -27,14 +19,11 @@ namespace Game.Client
             {
                 // Painted whole, its jaw a part of it; the mouth, not the picture, has its middle at x, y.
                 int open = (int)(gape * SkillFxArt.BersGapes + 0.5f);
-                Put(o, FxShape.OfBerserker, Blood, wide, SkillFxArt.BersFrame(SkillFxArt.BersUpper, worn, open), x + shake, y + wide * (SkillFxArt.BersTeeth + SkillFxArt.BersDrop * 0.5f * gape), alpha, 0, true);
-                BerserkerShade(o, tint);
+                Put(o, FxShape.OfBerserker, Blood, wide, SkillFxArt.BersFrame(SkillFxArt.BersUpper, worn, open), x + shake, y + wide * (SkillFxArt.BersTeeth + SkillFxArt.BersDrop * 0.5f * gape), alpha, 0, true, tint: tint);
                 return;
             }
-            Put(o, FxShape.OfBerserker, Blood, wide, SkillFxArt.BersFrame(SkillFxArt.BersUpper, worn), x + shake, y + wide * (0.2f + 0.17f * gape), alpha, 0, true);
-            BerserkerShade(o, tint);
-            Put(o, FxShape.OfBerserker, Blood, wide, SkillFxArt.BersFrame(SkillFxArt.BersLower, worn), x - shake, y - wide * (0.12f + 0.2f * gape), alpha, 0, true);
-            BerserkerShade(o, tint);
+            Put(o, FxShape.OfBerserker, Blood, wide, SkillFxArt.BersFrame(SkillFxArt.BersUpper, worn), x + shake, y + wide * (0.2f + 0.17f * gape), alpha, 0, true, tint: tint);
+            Put(o, FxShape.OfBerserker, Blood, wide, SkillFxArt.BersFrame(SkillFxArt.BersLower, worn), x - shake, y - wide * (0.12f + 0.2f * gape), alpha, 0, true, tint: tint);
         }
 
         // It comes with its mouth open, snaps it at shut, grinds, and runs away to nothing.
@@ -62,8 +51,7 @@ namespace Game.Client
                 float b = a + side * 20;
                 Put(o, FxShape.OfBerserker, Blood, wide, SkillFxArt.BersFrame(SkillFxArt.BersAxe, 1), px + Cos(b) * wide * 0.46f, py + Sin(b) * wide * 0.46f, 0.45f, b, true);
             }
-            Put(o, FxShape.OfBerserker, Blood, wide, SkillFxArt.BersFrame(SkillFxArt.BersAxe, v <= 0 ? 0 : 1 + (int)(2.9f * v)), px + Cos(a) * wide * 0.46f, py + Sin(a) * wide * 0.46f + jolt, Math.Min(1, 0.5f + u) * (1 - 0.4f * v), a, true);
-            BerserkerShade(o, 0xCCC6D2u);
+            Put(o, FxShape.OfBerserker, Blood, wide, SkillFxArt.BersFrame(SkillFxArt.BersAxe, v <= 0 ? 0 : 1 + (int)(2.9f * v)), px + Cos(a) * wide * 0.46f, py + Sin(a) * wide * 0.46f + jolt, Math.Min(1, 0.5f + u) * (1 - 0.4f * v), a, true, tint: 0xCCC6D2u);
         }
 
         // Air torn by claws, out along where turn points; it spreads as it goes and hangs in rags.
@@ -98,9 +86,8 @@ namespace Game.Client
             if (!In(t, at, until + gone)) return;
             float u = U(t, at, at + up), v = U(t, until, until + gone);
             int wide = SkillFxArt.Wide(width), sunk = u < 1 ? (int)(7.9f * (1 - u) * (1 - u)) : 0, tall = Math.Max(2, 2 * (SkillFxArt.BersHeight(SkillFxArt.BersRock, wide) * (8 - sunk) / 16));
-            Put(o, FxShape.OfBerserker, FxRamp.Dust, wide, SkillFxArt.BersFrame(SkillFxArt.BersRock, v <= 0 ? 0 : 1 + (int)(2.9f * v), seed & 3, sunk), x, foot + tall / 2f + (In(t, at + up, at + up + 0.05f) ? 3 : 0), 1 - 0.4f * v, 0, true);
             // Down among the dust: who stands before it is lighter than it is.
-            BerserkerShade(o, 0xA89CA4u);
+            Put(o, FxShape.OfBerserker, FxRamp.Dust, wide, SkillFxArt.BersFrame(SkillFxArt.BersRock, v <= 0 ? 0 : 1 + (int)(2.9f * v), seed & 3, sunk), x, foot + tall / 2f + (In(t, at + up, at + up + 0.05f) ? 3 : 0), 1 - 0.4f * v, 0, true, tint: 0xA89CA4u);
         }
 
         // Rock in a ring, uneven in place, size and time; the far ones first, so the near stand before them.

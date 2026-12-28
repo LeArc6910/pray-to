@@ -1213,17 +1213,27 @@ namespace Game.Client
             else if (keepPressed) Later(() => _ask = MenuAsk.None);
         }
 
+        // Another game on this computer plays with the save, which stays then; said on the title screen's own line.
+        bool KeptByAnother(string key)
+        {
+            if (SaveStore.TakenElsewhere(new[] { key }) == null) return false;
+            _status = SaveInUse(key);
+            return true;
+        }
+
         void Answer(MenuAsk ask, string name)
         {
             _ask = MenuAsk.None;
             switch (ask)
             {
                 case MenuAsk.DeleteCharacter:
+                    if (KeptByAnother(SaveStore.CharacterKey(name))) break;
                     SaveList.DeleteCharacter(name);
                     if (CharacterName == name) _playerName = "";
                     RefreshSaves();
                     break;
                 case MenuAsk.DeleteWorld:
+                    if (KeptByAnother(SaveStore.WorldKey(name))) break;
                     SaveList.DeleteWorld(name);
                     if (_pickedWorld == name) _pickedWorld = "";
                     RefreshSaves();
@@ -1263,6 +1273,9 @@ namespace Game.Client
             if (Application.platform != RuntimePlatform.WebGLPlayer)
             {
                 Heading(Strings.T("menu.lan", "같은 네트워크(LAN)"));
+                // The first room opened on a Windows PC has the firewall ask, and a no there keeps every friend out.
+                if (Application.platform == RuntimePlatform.WindowsPlayer || Application.platform == RuntimePlatform.WindowsEditor)
+                    PageNote(Strings.T("menu.lan_firewall", "처음 방을 열면 Windows 방화벽이 묻는다. [액세스 허용](개인 네트워크)을 눌러야 친구가 들어온다"));
                 var lan = GUILayoutUtility.GetRect(_menuColumn, RowHeight);
                 if (Item(lan, string.Format(Strings.T("menu.host_lan", "호스트 (포트 {0})"), NetLink.DefaultPort), _pageItem)) Later(() =>
                 {

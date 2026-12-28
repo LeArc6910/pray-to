@@ -98,6 +98,11 @@ namespace Game.Client
         internal int SkillFxAlive => _view?.SkillFxAlive ?? 0;
         // Rolls begun on the screen and dodged blows shown (WorldView.StartRoll), for the playtests.
         internal int RollsShown => _view?.RollsShown ?? 0;
+        internal float ViewLate => _view?.ViewLate ?? 0;
+        internal void ForgetViewLate()
+        {
+            if (_view != null) _view.ViewLate = 0;
+        }
         // The weapon arts shown (WorldView.ShowArt) and the client's count of the cooldown, for the playtests.
         internal int ArtsShown => _view?.ArtsShown ?? 0;
         internal string LastArt => _view == null || _view.ArtsShown == 0 ? null : $"{_view.LastArt} {_view.LastArtPhase}";
@@ -381,6 +386,8 @@ namespace Game.Client
                 if (rejoin) Rejoin();
                 return;
             }
+            // Back in the menu, or a start that came to nothing: the saves are any other game's to play with again.
+            if (_client == null && _loader == null) SaveStore.Release();
             if (_client == null)
             {
                 // A solo or hosted world being made, a slice of time a frame (WorldLoader); the game starts once it is.
@@ -1977,6 +1984,11 @@ namespace Game.Client
             world = null;
             // The test ground is made new each time from its seed, whatever world of that name there may be.
             if (_testGround) return true;
+            if (!SaveStore.Take(SaveStore.WorldKey(WorldName)))
+            {
+                _status = SaveInUse(SaveStore.WorldKey(WorldName)) + " 다른 월드를 골라도 됩니다.";
+                return false;
+            }
             byte[] worldData = SaveStore.Read(SaveStore.WorldKey(WorldName));
             if (worldData == null) return true;
             try
@@ -2057,10 +2069,20 @@ namespace Game.Client
 
         static long Now() => DateTimeOffset.UtcNow.ToUnixTimeSeconds();
 
+        // Why a save cannot be played, deleted or replaced now.
+        internal static string SaveInUse(string key) => $"{SaveTransfer.Describe(new[] { key })}: 이 컴퓨터에서 켠 다른 게임이 쓰고 있습니다. 그 게임을 끝내고 다시 하세요.";
+
         // The saved character for this name, checked here so a broken save stops the start with a reason (and is
         // never overwritten). Null data means a new character.
         bool LoadCharacter(out byte[] data)
         {
+            data = null;
+            // Another game open on this computer would write over it, and this one over the other's.
+            if (!_testGround && !SaveStore.Take(SaveStore.CharacterKey(CharacterName)))
+            {
+                _status = SaveInUse(SaveStore.CharacterKey(CharacterName)) + " 다른 캐릭터를 골라도 됩니다.";
+                return false;
+            }
             data = SaveStore.Read(SaveStore.CharacterKey(CharacterName));
             if (data == null) return true;
             try
@@ -3169,8 +3191,9 @@ namespace Game.Client
             if (_mode != Mode.Solo)
             {
                 string room = _mode == Mode.Host ? (_roomCode != null ? $"방 코드 {_roomCode}" : $"호스트 · 포트 {NetLink.DefaultPort}") : "참가 중";
-                // A room hosted on the web stops while its tab is hidden (Docs/CrossPlay.md).
-                if (_mode == Mode.Host && Application.platform == RuntimePlatform.WebGLPlayer) lines.Add(WebHostWarning);
+                // A room hosted on the web stops while its tab is hidden, and one hosted on a phone while the app is not in
+                // front (Docs/CrossPlay.md).
+                if (_mode == Mode.Host && HostWarning is string warning) lines.Add(warning);
                 lines.Add($"{room} · {_client.Names.Count}명");
             }
 

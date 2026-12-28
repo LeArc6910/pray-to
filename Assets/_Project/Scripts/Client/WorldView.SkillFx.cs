@@ -430,7 +430,7 @@ namespace Game.Client
                 var fx = _fx[i];
                 fx.Age += deltaTime;
                 if (Feel.SkillFxHold >= 0) fx.Age = Mathf.Min(fx.Age, Feel.SkillFxHold);
-                if (fx.Follow != null && fx.Follow.Root != null) fx.At = fx.Follow.Position - new Vector3(0, fx.Follow.Feet, 0);
+                if (fx.Follow != null && fx.Follow.Root != null) fx.At = fx.Follow.Shown - new Vector3(0, fx.Follow.Feet, 0);
                 else if (fx.Caster != null && fx.Caster.Root != null)
                 {
                     fx.Context.AwayX = (fx.Caster.Position.x - fx.At.x) * Sprites.PixelsPerUnit;

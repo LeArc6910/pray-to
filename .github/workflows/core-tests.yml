@@ -33,6 +33,10 @@ jobs:
       - name: Check the class motions and effects
         run: dotnet run -c Release --project DevTools/ArtPreview/SkillStage -- --check
 
+      # Every skill's effect at every few thousandths of a second: fails when one throws at any moment.
+      - name: Draw every moment of the skills' effects
+        run: dotnet run -c Release --project DevTools/ArtPreview/SkillStage -- --moments
+
       - name: Keep the pixel art pictures
         uses: actions/upload-artifact@v4
         with:
@@ -52,6 +56,13 @@ jobs:
 
       - name: Compile-check Unity scripts
         run: dotnet build DevTools/UnityCompileCheck
+
+      # Static fields that read another file's before they are made come out otherwise by the order a compiler takes the
+      # files in, which is not the same on every platform (Docs/Codebase.md): compiled in several orders and compared.
+      - name: Check the order of static fields
+        run: |
+          dotnet run -c Release --project DevTools/InitOrder -- --self-test
+          dotnet run -c Release --project DevTools/InitOrder
 
       # Again as the web build sees them: code behind #if UNITY_WEBGL, against the web player's own assemblies, which
       # lack the editor-only API the editor's have. Only the game's assembly; editor and test code are not in it.

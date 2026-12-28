@@ -217,6 +217,10 @@ namespace Game.Client
             public float HurtTime;
             public Vector3 Position;
             public Vector3 LastPosition;
+            // How far from its true place it is drawn, while the eye is carried over a jump of the player's own (SelfGlide);
+            // what follows a body on the screen goes by Shown, what is reckoned from it by Position.
+            public Vector3 Slide;
+            public Vector3 Shown => Position + Slide;
             // The way a player's roll goes, while its motion plays (Motion.Roll).
             public Vec2 RollWay;
             // The way it faced when last placed (the buffs' cues sit at the weapon hand, WorldView.SkillFx).
@@ -586,7 +590,16 @@ namespace Game.Client
         SpriteRenderer _dark;
         readonly HashSet<int> _seen = new HashSet<int>();
         readonly List<int> _gone = new List<int>();
+        // The camera rides on the player's own body as it is drawn (_glide), with no lag of its own: a roll's or a dash's
+        // end is the view's end too. Only the look aside to a boss (_look) comes and goes softly.
         Vector3 _cameraTarget;
+        Vector3 _look;
+        readonly SelfGlide _glide = new SelfGlide();
+        Vec2 _seenAt;
+        float _stillFor;
+        // The longest the view has gone on after the player stood still, in seconds, since it was last set to 0 (Playtest).
+        public float ViewLate { get; set; }
+        bool _wasHeld;
         float _shake;
         float _hitStop;
         // How many of the player's own rolls the screen has begun (WorldClient.Rolls).
@@ -670,10 +683,15 @@ namespace Game.Client
                 _hitStop -= deltaTime;
                 _shake *= Mathf.Exp(-10 * deltaTime);
                 _camera.transform.position = _cameraTarget + (Vector3)(UnityEngine.Random.insideUnitCircle * _shake);
+                _wasHeld = true;
                 return;
             }
             _hitStop = 0;
             var selfPosition = Vec2.Lerp(_client.PreviousPosition, _client.Position, Mathf.Clamp01(tickFraction));
+            // Coming out of a hit-stop the body has gone on underneath: that is caught up as a jump is.
+            _glide.Step(selfPosition, _client.Corrections, deltaTime, _wasHeld);
+            _wasHeld = false;
+            _self.Slide = new Vector3(_glide.Offset.X, _glide.Offset.Y, 0);
             // Orders this frame are counted from near the player (FootOrder).
             SetDepthOrigin(selfPosition.Y);
             var (selfTint, selfGlow) = StatusLook(_client.SelfStatus, Color.white, Color.clear);
@@ -764,13 +782,20 @@ namespace Game.Client
             }
 
             // The view goes to a boss as it comes in and back again (WorldView.Entrance.cs).
-            var focus = FinisherFocus(EntranceFocus(new Vector3(selfPosition.X, selfPosition.Y, _cameraTarget.z)));
-            _cameraTarget = Vector3.Lerp(_cameraTarget, focus, 1 - Mathf.Exp(-12 * deltaTime));
+            var seen = new Vector3(selfPosition.X + _glide.Offset.X, selfPosition.Y + _glide.Offset.Y, _cameraTarget.z);
+            var focus = FinisherFocus(EntranceFocus(seen));
+            _look = Vector3.Lerp(_look, focus - seen, 1 - Mathf.Exp(-12 * deltaTime));
+            // How long after the player last moved the view was still coming along (Playtest viewLate; the look aside to a
+            // boss is meant to).
+            _stillFor = (selfPosition - _seenAt).LengthSquared > 1e-6f ? 0 : _stillFor + deltaTime;
+            _seenAt = selfPosition;
+            if (((Vector2)(seen + _look - _cameraTarget)).sqrMagnitude > 1e-5f && _look.sqrMagnitude < 1e-4f) ViewLate = Mathf.Max(ViewLate, _stillFor);
+            _cameraTarget = seen + _look;
             // Off in the menu (Settings.ScreenShake), hits still flash and sound but the view holds still.
             _shake = Settings.ScreenShake && Feel.Shake ? _shake * Mathf.Exp(-10 * deltaTime) : 0;
             var jolt = (Vector3)(UnityEngine.Random.insideUnitCircle * _shake);
             _camera.transform.position = _cameraTarget + jolt;
-            UpdateDark(selfPosition);
+            UpdateDark(new Vec2(seen.x, seen.y));
         }
 
         Texture2D _fog;
@@ -916,13 +941,13 @@ namespace Game.Client
             Label(_self.Position + new Vector3(0, _self.Top + 0.4f, 0), _self.Name, Color.white);
             foreach (var body in _others.Values)
             {
-                if (!string.IsNullOrEmpty(body.Name)) Label(body.Position + new Vector3(0, body.Top + 0.4f, 0), body.Name, Color.white);
+                if (!string.IsNullOrEmpty(body.Name)) Label(body.Shown + new Vector3(0, body.Top + 0.4f, 0), body.Name, Color.white);
             }
             DrawEliteTags();
             // Whoever is lying in bed, with a slow "Zz" rising over them.
             foreach (var body in _others.Values.Append(_self))
             {
-                if (body.Sleeping) Label(body.Position + new Vector3(0.3f, body.Top + 0.8f + 0.1f * Mathf.Sin(Time.time * 2), 0), "Zz", SleepLabel);
+                if (body.Sleeping) Label(body.Shown + new Vector3(0.3f, body.Top + 0.8f + 0.1f * Mathf.Sin(Time.time * 2), 0), "Zz", SleepLabel);
             }
             foreach (var spot in _callSpots.Values)
             {
@@ -3753,7 +3778,7 @@ namespace Game.Client
             body.LastPosition = body.Position;
             body.Faced = facing;
             body.Position = new Vector3(position.X, position.Y, 0);
-            body.Root.localPosition = body.Position;
+            body.Root.localPosition = body.Shown;
             // By the feet, not the middle (묶음 B0): the same line props and fences sort by.
             int order = FootOrder(position.Y - body.Feet);
 
@@ -4144,6 +4169,12 @@ namespace Game.Client
             {
                 body.AtEase = true;
                 return;
+            }
+            // What they hold changed in the middle of a motion of their own that is not made for the new weapon: it is over.
+            if (body.Motion == Motion.Own && body.MotionTime > 0 && !HeroArt.Has(body.OwnMove, body.Gear.Style))
+            {
+                body.Motion = Motion.None;
+                body.MotionTime = 0;
             }
             if (body.Motion == Motion.Own && body.MotionTime > 0)
             {
@@ -4951,7 +4982,7 @@ namespace Game.Client
             _lights.Clear();
             _lights.Add(WorldLights.Carried(self));
             foreach (var body in _others.Values)
-                if (body.Kind == BodyKind.Player) _lights.Add(WorldLights.Carried(new Vec2(body.Position.x, body.Position.y)));
+                if (body.Kind == BodyKind.Player) _lights.Add(WorldLights.Carried(new Vec2(body.Shown.x, body.Shown.y)));
             int carried = _lights.Count;
             foreach (var body in _others.Values)
                 if (body.Kind == BodyKind.Minion) _lights.Add(new LightSource(new Vec2(body.Position.x, body.Position.y), MinionLight, 0.7f * InkOf(body.By), body.Color, tints: true));

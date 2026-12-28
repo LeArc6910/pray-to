@@ -96,7 +96,7 @@ namespace Game.Client
         static float CrownFork(in BossContext c, float t, List<FxStamp> o)
         {
             const float run = 0.1f, life = 0.8f;
-            float R = Math.Max(14, c.Size), far = Math.Clamp(c.Width, R, 220), left = 1 - U(t, 0.12f, 0.3f);
+            float R = Math.Max(14, c.Size), far = Math.Clamp(c.Width, R, Math.Max(R, 220)), left = 1 - U(t, 0.12f, 0.3f);
             if (left > 0 && ((int)(t * 25) % 4 != 3 || t < run))
             {
                 float gone = Out(U(t, 0, run)), bx = Cos(c.Dir) * far, by = Sin(c.Dir) * far;

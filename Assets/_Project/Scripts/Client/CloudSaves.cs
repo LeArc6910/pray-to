@@ -20,13 +20,13 @@ namespace Game.Client
         // The one cloud file of an account.
         const string FileKey = "saves";
 
-        // Uploads every save on this device. create first makes the account. Returns what happened, for the screen.
-        public static async Task<string> Upload(string name, string password, bool create)
+        // Uploads every save on this device. create first makes the account. Returns whether they are up there now and what happened, for the screen.
+        public static async Task<(bool Done, string Message)> Upload(string name, string password, bool create)
         {
             var device = SaveStore.List().Select(key => (key, SaveStore.Read(key))).Where(save => save.Item2 != null && save.Item2.Length > 0).ToList();
-            if (device.Count == 0) return "올릴 저장 데이터가 없습니다.";
+            if (device.Count == 0) return (false, "올릴 저장 데이터가 없습니다.");
             string failed = await SignIn(name, password, create);
-            if (failed != null) return failed;
+            if (failed != null) return (false, failed);
             try
             {
                 var cloud = await LoadOrNull();
@@ -34,16 +34,16 @@ namespace Game.Client
                 var merged = SaveBundle.Over(kept, device);
                 await CloudSaveService.Instance.Files.Player.SaveAsync(FileKey, SaveBundle.Write(merged));
                 int others = merged.Count - device.Count;
-                return $"클라우드에 올렸습니다: {SaveTransfer.Describe(device.Select(s => s.key))}"
-                    + (others > 0 ? $". 다른 기기에서 올린 {others}개는 그대로 둡니다." : "");
+                return (true, $"클라우드에 올렸습니다: {SaveTransfer.Describe(device.Select(s => s.key))}"
+                    + (others > 0 ? $". 다른 기기에서 올린 {others}개는 그대로 둡니다." : ""));
             }
             catch (System.IO.InvalidDataException e)
             {
-                return $"클라우드의 저장 데이터를 읽지 못해 올리지 않았습니다: {e.Message}";
+                return (false, $"클라우드의 저장 데이터를 읽지 못해 올리지 않았습니다: {e.Message}");
             }
             catch (Exception e)
             {
-                return Explain(e, "올리지 못했습니다");
+                return (false, Explain(e, "올리지 못했습니다"));
             }
             finally
             {

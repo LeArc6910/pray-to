@@ -20,7 +20,7 @@
 - `Assets/_Project/Scripts/Core` (`Game.Core`): 게임 규칙과 시뮬레이션 전부. UnityEngine을 참조하지 않는다(`noEngineReferences`). netstandard2.1, C# 9
 - `Assets/_Project/Data`: 데이터 시트(CSV). Core가 직접 읽는다. 시트마다 형식 문서가 있다(`Docs/Codebase.md`의 목록). 시트를 새로 추가하면 `GameSheets`와 `SceneSetup`에도 넣는다
 - `Assets/Tests/EditMode`(Core 테스트, `dotnet test`와 Unity가 같은 파일), `Assets/Tests/PlayMode`(Unity에서만 도는 화면 시험. 새 화면을 만들면 장면과 사진을 더한다)
-- `DevTools/`: Unity 없이 빌드·테스트·시뮬레이션하는 .NET 프로젝트(`Game.Core`, `Game.Core.Tests`, `CoreSandbox`, `ArtPreview`, `UnityCompileCheck`, `Local`, `WebPlaytest`). 소스는 `Assets/`에서 가져다 쓰므로 여기에 게임 코드를 두지 않는다. 새 패키지 API는 `UnityCompileCheck/Stubs/`에 패키지와 같은 시그니처로 적는다. `Local`의 짝 스크립트(ps1·sh)는 함께 고친다
+- `DevTools/`: Unity 없이 빌드·테스트·시뮬레이션하는 .NET 프로젝트(`Game.Core`, `Game.Core.Tests`, `CoreSandbox`, `ArtPreview`, `UnityCompileCheck`, `InitOrder`, `Local`, `WebPlaytest`). 소스는 `Assets/`에서 가져다 쓰므로 여기에 게임 코드를 두지 않는다. 새 패키지 API는 `UnityCompileCheck/Stubs/`에 패키지와 같은 시그니처로 적는다. `Local`의 짝 스크립트(ps1·sh)는 함께 고친다
 - `Assets/_Project/Scripts/Client` (`Game.Client`): 화면, 입력, 네트워크 전송만. 게임 규칙을 두지 않는다. 그림·소리는 `Art/`의 코드로 그린다. UI는 IMGUI, 크기는 `Ui`의 점 단위(`Ui.Width`), 줄바꿈은 `Ui.Wrap`, 입력은 `Controls`(키보드·마우스와 터치)
 - 웹 데모: `.github/workflows/web-demo.yml`이 GitHub Pages에 올린다(`Docs/WebDemo.md`)
 

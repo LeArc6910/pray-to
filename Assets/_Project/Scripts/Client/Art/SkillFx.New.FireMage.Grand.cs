@@ -17,11 +17,7 @@ namespace Game.Client
         static void FireMageShape(List<FxStamp> o, FxRamp ramp, int kind, int variant, int spent, float size, float x, float y, float alpha, float turn = 0, bool ground = true, uint shade = 0xFFFFFF)
         {
             if (alpha <= 0.02f || size < 8) return;
-            Put(o, FxShape.OfFireMage, ramp, SkillFxArt.Wide(size), SkillFxArt.FireFrame(kind, variant, spent), x, y, Math.Min(1, alpha), turn, ground);
-            if (shade == 0xFFFFFF) return;
-            var last = o[o.Count - 1];
-            last.Tint = shade;
-            o[o.Count - 1] = last;
+            Put(o, FxShape.OfFireMage, ramp, SkillFxArt.Wide(size), SkillFxArt.FireFrame(kind, variant, spent), x, y, Math.Min(1, alpha), turn, ground, shade == 0xFFFFFF ? 0 : shade);
         }
 
         // Fire standing up out of the floor at (x, y): it leaps past its height, burns there, and goes in scraps. Turn swings
@@ -68,10 +64,7 @@ namespace Game.Client
         static void FireMageBank(List<FxStamp> o, float x, float y, float width, int variant, int worn, bool lit, float alpha, bool ground = true)
         {
             if (alpha <= 0.02f) return;
-            Bank(o, lit ? FxRamp.Fire : FxRamp.Smoke, width, x, y, variant, worn, alpha, ground, lit);
-            var last = o[o.Count - 1];
-            last.Tint = lit ? 0xC89090u : 0xA8807Cu;
-            o[o.Count - 1] = last;
+            Bank(o, lit ? FxRamp.Fire : FxRamp.Smoke, width, x, y, variant, worn, alpha, ground, lit, lit ? 0xC89090u : 0xA8807Cu);
         }
 
         // A firebird, its middle at (x, y), its wings as SkillFxArt.FireWing counts them.
@@ -80,10 +73,7 @@ namespace Game.Client
             if (alpha <= 0.02f) return;
             // The widest go by every other hold: they are large pictures to keep, and only ever beat fast.
             int step = size < 224 ? (int)(wing + 0.5f) : 2 * (int)(wing / 2 + 0.5f);
-            Put(o, FxShape.OfFireMage, FxRamp.Fire, SkillFxArt.Wide(size), SkillFxArt.FireWing(kind, step, spent), x, y, Math.Min(1, alpha), turn, ground);
-            var last = o[o.Count - 1];
-            last.Tint = shade;
-            o[o.Count - 1] = last;
+            Put(o, FxShape.OfFireMage, FxRamp.Fire, SkillFxArt.Wide(size), SkillFxArt.FireWing(kind, step, spent), x, y, Math.Min(1, alpha), turn, ground, shade);
         }
 
         // From one hold of the wings to another between two moments, quick at first.

@@ -207,8 +207,11 @@ namespace Game.Core
                     case MessageType.MapRequest:
                         if (_connections.TryGetValue(connection, out var asking) && asking.Player != null)
                         {
+                            int slot = MapRequestMessage.Decode(data).Slot;
+                            if (slot >= DungeonPocket.SlotsOf(World.Map)) break;
                             MapsSent++;
-                            foreach (var part in MapDataMessage.Split(MapPrint.Pack(World.Map, _generated.Biomes))) Send(connection, part, reliable: true);
+                            var packed = slot < 0 ? MapPrint.Pack(World.Map, _generated.Biomes) : MapPrint.PackSlot(World.Map, slot);
+                            foreach (var part in MapDataMessage.Split(packed, slot < 0 ? MapRequestMessage.World : slot)) Send(connection, part, reliable: true);
                         }
                         break;
                     case MessageType.Input:

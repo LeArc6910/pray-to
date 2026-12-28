@@ -329,8 +329,6 @@ namespace Game.Client
         // of the last, quicker than the eye, then nothing left.
         static readonly Pose LastUp = P(-3, rise: 2, drop: 1, twist: 0, right: (-6, 5, 0), left: (5, -5, 0), hand: (0, -6, 13), blade: (-0.15f, 0, 1), cape: 6, bow: 1, glow: 1, grit: 1, smoke: 1, shake: 0.5f, pulse: 0.7f);
 
-        static readonly (Pose[] Frames, Stage[] Stages) LastBlow = LastStrokes();
-
         static (Pose[] Frames, Stage[] Stages) LastStrokes()
         {
             Pose Black(float lean, float side, float drop, float twist, bool step, (float, float, float) hand, (float, float, float) blade, float trail) => P(lean, side, drop: drop, twist: twist,
@@ -365,6 +363,9 @@ namespace Game.Client
         }
 
         static readonly Pose SpentPose = P(6, drop: 5.5f, twist: -4, right: (-6, 5, 0), left: (5, -5, 0), hand: (8, -6, -6), blade: (0.05f, 0, -1), cape: 0, bow: 3, eye: -1);
+
+        // (After the pose it ends in: fields are set from the top down.)
+        static readonly (Pose[] Frames, Stage[] Stages) LastBlow = LastStrokes();
 
         static readonly Pose BrokenPose = P(11, drop: 11.5f, twist: -6, right: (-6, 5, 0), left: (-8, -5, 0), knee: 1, hand: (13, -5, -12), blade: (0.8f, -0.6f, -0.04f), cape: -1.5f, bow: 5, eye: -1);
 

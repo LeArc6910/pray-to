@@ -500,7 +500,10 @@ namespace Game.Client
 
         // ---- What they carry ----
 
-        static readonly HeroGear BardLute = new HeroGear(HeroWeapon.Staff, "bard_lute", String, Gold, GoldDark, Gold, GoldDark, "lute");
+        // (Made when first asked for: what it is made of is in another file of this class, and which file's fields are set
+        // first is not the same on every platform. DevTools/InitOrder looks for these.)
+        static HeroGear? _bardLute;
+        static HeroGear BardLute => _bardLute ??= new HeroGear(HeroWeapon.Staff, "bard_lute", String, Gold, GoldDark, Gold, GoldDark, "lute");
 
         // The lute, in the hands or on the back or on its way between them, and the weapon on the back while they play.
         static partial void BardWear(HeroGear gear, in Rig rig, Pose pose, List<(float Depth, int Order, PixelImage Image)> layers)

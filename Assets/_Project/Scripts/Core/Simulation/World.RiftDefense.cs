@@ -250,7 +250,7 @@ namespace Game.Core
             int serial = record.Entered++;
             ulong seed = DungeonPocket.SeedFor(_forageSeed, RiftRecordKey, serial);
             var layout = RiftDefenseGenerator.Lay(Map, slot, seed, level);
-            var dungeon = new DungeonInstance(slot, gate, serial, seed, level, layout, RiftRecordKey);
+            var dungeon = new DungeonInstance(slot, gate, serial, seed, level, layout, RiftRecordKey) { MapPrint = MapPrint.OfSlot(Map, slot) };
             _dungeons[slot] = dungeon;
             Biomes.SetPocket(slot, layout.Biome);
             DungeonVersion++;

@@ -43,7 +43,10 @@ namespace Game.Client
             (Rgba.Hex("#7A4E36"), Rgba.Hex("#6A422E"), Rgba.Hex("#523224")),
         };
 
-        static readonly Rgba[] EyeColors =
+        // (Made when first asked for: what it is made of is in another file of this class, and which file's fields are set
+        // first is not the same on every platform. DevTools/InitOrder looks for these.)
+        static Rgba[] _eyeColors;
+        static Rgba[] EyeColors => _eyeColors ??= new[]
         {
             Ink, Rgba.Hex("#6E3A14"), Rgba.Hex("#2452C4"), Rgba.Hex("#1E7A3A"), Rgba.Hex("#5E6878"), Rgba.Hex("#B02430"),
         };

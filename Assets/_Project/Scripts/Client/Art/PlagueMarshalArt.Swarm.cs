@@ -6,7 +6,10 @@ namespace Game.Client
     // caps the flood parts round, the planted banner.
     static partial class PlagueMarshalArt
     {
-        static readonly System.Collections.Generic.Dictionary<char, Rgba> RatColors = new System.Collections.Generic.Dictionary<char, Rgba>
+        // (Made when first asked for: what it is made of is in another file of this class, and which file's fields are set
+        // first is not the same on every platform. DevTools/InitOrder looks for these.)
+        static System.Collections.Generic.Dictionary<char, Rgba> _ratColors;
+        static System.Collections.Generic.Dictionary<char, Rgba> RatColors => _ratColors ??= new System.Collections.Generic.Dictionary<char, Rgba>
         {
             ['k'] = Ink, ['1'] = Fur[1], ['2'] = Fur[2], ['3'] = Fur[3], ['4'] = Fur[4], ['p'] = new Rgba(196, 120, 104), ['t'] = new Rgba(150, 84, 72), ['e'] = new Rgba(255, 84, 48), ['g'] = Rot[3],
         };

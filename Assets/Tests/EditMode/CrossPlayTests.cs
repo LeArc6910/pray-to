@@ -65,6 +65,54 @@ namespace Game.Core.Tests
             Assert.AreEqual(1, host.MapsSent);
         }
 
+        // The rift's islands are laid in whole numbers (2026-12-28): the same as the sines they stand for, near enough that
+        // no tile moves, and the same on every device.
+        [Test]
+        public void WholeSinesLayWhatTheRealOnesDo()
+        {
+            for (int angle = -30; angle < 720; angle++)
+            {
+                for (int length = 1; length <= 60; length++)
+                {
+                    foreach (int percent in new[] { 55, 100 })
+                    {
+                        double sin = System.Math.Sin(angle * System.Math.PI / 180) * length * percent / 100, cos = System.Math.Cos(angle * System.Math.PI / 180) * length * percent / 100;
+                        Assert.LessOrEqual(System.Math.Abs(WholeTrig.Sin(angle, length, percent) - sin), 0.5 + 0.001, $"sin {angle} x {length} x {percent}%");
+                        Assert.LessOrEqual(System.Math.Abs(WholeTrig.Cos(angle, length, percent) - cos), 0.5 + 0.001, $"cos {angle} x {length} x {percent}%");
+                    }
+                }
+            }
+            Assert.AreEqual(10, WholeTrig.Sin(90, 10));
+            Assert.AreEqual(-10, WholeTrig.Cos(180, 10));
+            Assert.AreEqual(5, WholeTrig.Sin(30, 10));
+            Assert.AreEqual(0, WholeTrig.Sin(360, 10));
+        }
+
+        [Test]
+        public void ASlotPacksAndComesBackTheSame()
+        {
+            var world = WorldGenerator.Generate(5, WorldGenerator.GameSize, WorldGenerator.GameSize, Tales.Shipped, Bosses.Shipped.Arenas, WorldGenerator.NewWorldVersion, Tiles.Shipped.Terrain);
+            var other = world.Copy();
+            int most = 0;
+            for (ulong seed = 1; seed <= 6; seed++)
+            {
+                RiftDefenseGenerator.Lay(world.Map, 1, seed, 50);
+                Assert.AreNotEqual(MapPrint.OfSlot(world.Map, 1), MapPrint.OfSlot(other.Map, 1));
+                var packed = MapPrint.PackSlot(world.Map, 1);
+                most = System.Math.Max(most, packed.Length);
+                Assert.IsFalse(MapPrint.UnpackSlot(packed.Take(packed.Length - 3).ToArray(), other.Map, 1), "a short one is refused");
+                Assert.IsFalse(MapPrint.UnpackSlot(packed, other.Map, DungeonPocket.SlotsOf(other.Map)), "there is no such slot");
+                Assert.IsTrue(MapPrint.UnpackSlot(packed, other.Map, 1));
+                Assert.AreEqual(MapPrint.OfSlot(world.Map, 1), MapPrint.OfSlot(other.Map, 1));
+                Assert.AreEqual(MapPrint.OfSlot(world.Map, 0), MapPrint.OfSlot(other.Map, 0), "the slot beside it is left alone");
+            }
+            Assert.Less(most, MapPrint.PartBytes, "one message");
+            // The slot is said in both messages, and the world is no slot.
+            Assert.AreEqual(3, MapRequestMessage.Decode(new MapRequestMessage(3).Encode()).Slot);
+            Assert.AreEqual(MapRequestMessage.World, MapRequestMessage.Decode(new MapRequestMessage().Encode()).Slot);
+            Assert.AreEqual(3, MapDataMessage.Decode(MapDataMessage.Split(new byte[10], 3)[0]).Slot);
+        }
+
         [Test]
         public void AnotherVersionIsToldWhoUpdates()
         {

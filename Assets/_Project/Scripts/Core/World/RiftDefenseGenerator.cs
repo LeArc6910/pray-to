@@ -162,10 +162,11 @@ namespace Game.Core
                     int turn = random.Next(0, 360);
                     for (int i = 0; i < 3; i++)
                     {
-                        double angle = (turn + i * 120 + random.Next(-15, 16)) * Math.PI / 180;
+                        // In whole numbers (WholeTrig), so that the islands lie the same on every device.
+                        int angle = turn + i * 120 + random.Next(-15, 16);
                         int length = random.Next(MinLength + 2, MaxLength - 3);
-                        var mouth = (cx + (int)Math.Round(Math.Cos(angle) * length), cy + (int)Math.Round(Math.Sin(angle) * length));
-                        var landing = (cx + (int)Math.Round(Math.Cos(angle) * length * 0.55), cy + (int)Math.Round(Math.Sin(angle) * length * 0.55));
+                        var mouth = (cx + WholeTrig.Cos(angle, length), cy + WholeTrig.Sin(angle, length));
+                        var landing = (cx + WholeTrig.Cos(angle, length, 55), cy + WholeTrig.Sin(angle, length, 55));
                         int width = random.Next(4, 6);
                         Way((cx, cy), mouth, width);
                         Disc(landing.Item1, landing.Item2, random.Next(4, 6), TileType.Floor);

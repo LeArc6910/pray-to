@@ -38,8 +38,25 @@ namespace Game.Client
 #if UNITY_WEBGL && !UNITY_EDITOR
             if (!Application.isMobilePlatform) return Bridged(rect, text ?? "", max, key, style, password);
 #endif
+            string done = PhoneDone(key, max);
             GUI.SetNextControlName(key);
-            return password ? GUI.PasswordField(rect, text ?? "", '*', max, style) : GUI.TextField(rect, text ?? "", max, style);
+            text = done ?? text ?? "";
+            return password ? GUI.PasswordField(rect, text, '*', max, style) : GUI.TextField(rect, text, max, style);
+        }
+
+        // A phone's own keyboard ends the typing with its done key, which comes as no key press: the keyboard says Done.
+        // IMGUI keeps the keyboard with the field's editor and drops it at the next repaint without a word, so it is
+        // asked before the field is drawn. The words as typed when it was the done key, else null.
+        static string PhoneDone(string key, int max)
+        {
+            if (!TouchScreenKeyboard.isSupported || GUI.GetNameOfFocusedControl() != key) return null;
+            if (!(GUIUtility.QueryStateObject(typeof(TextEditor), GUIUtility.keyboardControl) is TextEditor editor)) return null;
+            var keyboard = editor.keyboardOnScreen;
+            if (keyboard == null || keyboard.status != TouchScreenKeyboard.Status.Done) return null;
+            editor.keyboardOnScreen = null;
+            _submitted = key;
+            string typed = keyboard.text ?? "";
+            return typed.Length > max ? typed.Substring(0, max) : typed;
         }
 
         // The same in a GUILayout row, as wide as the row gives (GUILayout.TextField's place).
@@ -50,8 +67,8 @@ namespace Game.Client
             return Field(rect, text, max, key, style, password);
         }
 
-        // Whether Enter ended the typing in this field (once; the page's box on the web, or IMGUI's own field with the
-        // keys while it has them).
+        // Whether Enter ended the typing in this field (once; the page's box on the web, a phone's keyboard by its done
+        // key, or IMGUI's own field with the keys while it has them).
         public static bool Submitted(string key)
         {
             var e = Event.current;

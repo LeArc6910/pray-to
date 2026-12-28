@@ -14,11 +14,7 @@ namespace Game.Client
         static void DeathPut(List<FxStamp> o, FxRamp ramp, int kind, int variant, float width, float x, float y, float alpha = 1, int worn = 0, int sunk = 0, bool ground = true, float angle = 0, uint tint = 0)
         {
             if (alpha <= 0.01f) return;
-            Put(o, FxShape.OfNecromancer, ramp, SkillFxArt.Wide(width), SkillFxArt.DeathFrame(kind, variant, worn, sunk), x, y, Math.Min(1, alpha), angle, ground);
-            if (tint == 0) return;
-            FxStamp last = o[o.Count - 1];
-            last.Tint = tint;
-            o[o.Count - 1] = last;
+            Put(o, FxShape.OfNecromancer, ramp, SkillFxArt.Wide(width), SkillFxArt.DeathFrame(kind, variant, worn, sunk), x, y, Math.Min(1, alpha), angle, ground, tint);
         }
 
         // One of the painted figures (SkillFxArt.New.Necromancer.Figures.cs) at a pose, dimmed as all the dead are, with its eyes

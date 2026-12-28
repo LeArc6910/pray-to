@@ -46,6 +46,8 @@ namespace Game.Client
             Always,
         }
 
+        static readonly Color HuntMark = new Color(1f, 0.55f, 0.25f);
+
         // The legend's toggles: in the world, and in a dungeon.
         static readonly (MarkKind Kind, string Name, string[] Icon, Color Color)[] WorldLegend =
         {
@@ -69,8 +71,6 @@ namespace Game.Client
             (MarkKind.Things, "상자·모닥불", MapIcons.Chest, new Color(1f, 0.85f, 0.35f)),
             (MarkKind.Shortcut, "지름길 돌", MapIcons.Stone, new Color(0.43f, 0.75f, 1f)),
         };
-
-        static readonly Color HuntMark = new Color(1f, 0.55f, 0.25f);
 
         static (MarkKind Kind, string Name, string[] Icon, Color Color)[] LegendOf(bool dungeon) => dungeon ? DungeonLegend : WorldLegend;
 

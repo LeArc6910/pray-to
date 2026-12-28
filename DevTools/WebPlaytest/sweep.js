@@ -11285,6 +11285,31 @@ async function roll(browser) {
     check(struck.rolls === dodged.rolls + 1 && struck.health < dodged.health && struck.dodges === dodged.dodges,
       `${name}: 무적이 끝난 뒤(0.4초)의 타격은 맞는다 (${dodged.health} → ${struck.health})`);
 
+    // The view stops when the hero does (2026-12-28: it used to come along for half a second after): after a roll and
+    // after every skill that moves its user. A jump of place is a glide of a tenth of a second, whatever the frames.
+    const still = async (label, act) => {
+      await game.send('viewlate');
+      const from = await game.state();
+      await act();
+      await game.wait(1300);
+      const to = await game.state();
+      const gone = Math.hypot(to.x - from.x, to.y - from.y);
+      check(gone > 0.8, `${name} ${label}: 몸이 옮겨 갔다 (${gone.toFixed(2)}칸)`);
+      check(to.viewLate <= 0.15, `${name} ${label}: 몸이 멎으면 화면도 멎는다 (${to.viewLate.toFixed(3)}초 뒤까지 움직임)`);
+    };
+    await game.send('heal; clear; scene roll; face 1 0');
+    await game.wait(1200);
+    await still('구르기', press);
+    for (const [owner, at, label, foe] of [['warrior', 3, '방패 돌진'], ['archer', 2, '질풍 걸음'], ['storm_caller', 2, '번개 도약'], ['rogue', 3, '그림자 걸음', true],
+      ['samurai', 3, '물러나 베기'], ['samurai', 5, '질풍참'], ['monk', 3, '잔영 걸음'], ['monk', 5, '철산고']]) {
+      await game.send(`classes ${owner} ${at}; heal; mana 1000; scene roll; face 1 0${foe ? '; spawn slime 4 0' : ''}`);
+      await game.wait(900);
+      await still(label, () => game.send('skill 0'));
+      if (foe) await game.send('clear');
+    }
+    await game.send('classes warrior,fire_mage; teach; heal; scene roll');
+    await game.wait(600);
+
     // The look with each weapon (a tumble, a slide, a gliding step), on the PC.
     if (!game.touch) {
       // Back and forth along the lane, so each has room.

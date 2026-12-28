@@ -124,7 +124,10 @@ namespace Game.Client
             }
         }
 
-        static readonly Rgba[] _eating = Ramp5(FxRamp.Fire);
+        // (Made when first asked for: what it is made of is in another file of this class, and which file's fields are set
+        // first is not the same on every platform. DevTools/InitOrder looks for these.)
+        static Rgba[] _eatingMade;
+        static Rgba[] _eating => _eatingMade ??= Ramp5(FxRamp.Fire);
 
         // The firebird rearing, seen from the front, size its span (0.72 as tall): a crested head turned to one side on a long
         // neck, a burning breast, wings of three rows of feathers and a tail of long plumes that curl at their ends.

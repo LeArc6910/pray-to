@@ -145,10 +145,10 @@ namespace Game.Client
 
         // ---- helpers ----
 
-        internal static void Put(List<FxStamp> o, FxShape shape, FxRamp ramp, int size, int frame, float x, float y, float alpha = 1, float angle = 0, bool ground = false)
+        internal static void Put(List<FxStamp> o, FxShape shape, FxRamp ramp, int size, int frame, float x, float y, float alpha = 1, float angle = 0, bool ground = false, uint tint = 0)
         {
             if (alpha <= 0.03f || size <= 0) return;
-            o.Add(new FxStamp { Shape = shape, Ramp = ramp, Size = size, Frame = frame, X = x, Y = y, Alpha = Math.Min(1, alpha), Angle = angle, Ground = ground });
+            o.Add(new FxStamp { Shape = shape, Ramp = ramp, Size = size, Frame = frame, X = x, Y = y, Alpha = Math.Min(1, alpha), Angle = angle, Ground = ground, Tint = tint });
         }
 
         // How strongly a landing mark shows by how far along the flight is: pale, never as strong as an enemy's warning.

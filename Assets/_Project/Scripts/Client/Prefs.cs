@@ -27,6 +27,7 @@ namespace Game.Client
         public static void Set(string key, string value)
         {
             if (Values.TryGetValue(key, out string old) && old == value) return;
+            TakeOthers();
             Values[key] = value;
             Write();
         }
@@ -40,8 +41,20 @@ namespace Game.Client
                 PlayerPrefs.DeleteKey(key);
                 PlayerPrefs.Save();
             }
-            if (Values.Remove(key)) Write();
+            if (!Values.ContainsKey(key)) return;
+            TakeOthers();
+            Values.Remove(key);
+            Write();
         }
+
+        // Two games open on one computer share the file, and each writes it whole: what the other changed since this one
+        // read or wrote it is read first, so only the key set now changes.
+        static void TakeOthers()
+        {
+            if (File.GetLastWriteTimeUtc(PathOf) != _stamp) _values = Load();
+        }
+
+        static System.DateTime _stamp;
 
         // Reads the file again (tests).
         internal static void Reload() => _values = null;
@@ -51,7 +64,9 @@ namespace Game.Client
         static Dictionary<string, string> Load()
         {
             var values = new Dictionary<string, string>();
-            if (!File.Exists(PathOf)) return values;
+            bool there = DeviceFiles.Exists(PathOf);
+            _stamp = File.GetLastWriteTimeUtc(PathOf);
+            if (!there) return values;
             foreach (string line in File.ReadAllText(PathOf, Encoding.UTF8).Split('\n'))
             {
                 int tab = line.IndexOf('\t');
@@ -66,6 +81,7 @@ namespace Game.Client
             var text = new StringBuilder();
             foreach (var pair in Values) text.Append(Escape(pair.Key)).Append('\t').Append(Escape(pair.Value)).Append('\n');
             DeviceFiles.Write(PathOf, Encoding.UTF8.GetBytes(text.ToString()));
+            _stamp = File.GetLastWriteTimeUtc(PathOf);
         }
 
         // An old PlayerPrefs value of the key, a string or a whole number as it was set, into the file.
