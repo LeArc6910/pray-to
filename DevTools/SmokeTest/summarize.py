@@ -118,6 +118,8 @@ def main():
         say.append(f"버전 {result.get('version')}, {result.get('platform')}, 그래픽 {result.get('graphics')} ({result.get('graphicsType')}), "
                    f"{result.get('seconds', 0) / 60:.1f}분, 사진 {len(pictures)}장")
         say.append("")
+    if play.get("restarts"):
+        say += [f"기기가 설정을 바꾸며 화면을 다시 만들어 게임이 시작하자마자 끝났습니다. {play['restarts']}번 다시 켰습니다(그때의 로그는 `start-*.log`).", ""]
     say += [f"- {line}" for line in wrong]
     if wrong:
         say.append("")

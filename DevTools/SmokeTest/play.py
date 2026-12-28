@@ -79,14 +79,46 @@ class Android:
         self.adb("install", "-r", "-g", str(game), check=True, timeout=600)
         if self.adb("shell", "getprop", "ro.product.cpu.abi").strip() == "x86_64":
             self.suit_translation()
-        self.adb("shell", "rm", "-rf", ON_DEVICE)
         self.adb("logcat", "-G", "16M")
+        self.settle()
+        self.restarts = 0
+        self.begin()
+
+    def settle(self):
+        """Waits until the device is done starting. It says it has started well before that, and while it still changes
+        its own settings it makes the app on screen anew, on which Unity ends the game."""
+        self.adb("shell", "am", "wait-for-broadcast-idle", timeout=180)
+        began, same, config = time.monotonic(), 0, None
+        while same < 6 and time.monotonic() - began < 180:
+            time.sleep(EVERY)
+            now = self.adb("shell", "am", "get-config")
+            same = same + 1 if now == config else 0
+            config = now
+        print(f"the device came to rest, {time.monotonic() - began:.0f} s", flush=True)
+
+    def begin(self):
+        self.adb("shell", "rm", "-rf", ON_DEVICE)
         self.adb("logcat", "-c")
-        self.log = open(out / "player.log", "wb")
+        self.log = open(self.out / "player.log", "wb")
         self.logcat = subprocess.Popen(["adb", "logcat", "-v", "time"], stdout=self.log)
         self.adb("shell", "monkey", "-p", PACKAGE, "-c", "android.intent.category.LAUNCHER", "1", check=True)
         self.began = time.monotonic()
         self.answered = False
+
+    def made_anew(self):
+        """Whether the device ended the game by making its screen anew just after the start (settle)."""
+        if self.restarts >= 2 or time.monotonic() - self.began > 180:
+            return False
+        said = (self.out / "player.log").read_bytes()
+        return re.search(rb"finishDrawing of relaunch: Window\{[^}]*" + re.escape(PACKAGE.encode()), said) is not None
+
+    def begin_again(self):
+        self.restarts += 1
+        print(f"the device made the game's screen anew and that ended it: started again ({self.restarts})", flush=True)
+        self.end_log()
+        (self.out / "player.log").rename(self.out / f"start-{self.restarts}.log")
+        self.settle()
+        self.begin()
 
     def suit_translation(self):
         """An x86 emulator runs the ARM game by translation, which does not know the instruction sevl: the game dies
@@ -135,7 +167,12 @@ class Android:
     def running(self):
         # An answer that never came is not an app that is gone.
         found = self.adb("shell", f"pidof {PACKAGE} || echo none").strip()
-        return found != "none" or time.monotonic() - self.began < 30
+        if found != "none" or time.monotonic() - self.began < 30:
+            return True
+        if not self.made_anew():
+            return False
+        self.begin_again()
+        return True
 
     def progress(self):
         found = self.adb("shell", f"cat {ON_DEVICE}/progress.txt 2> /dev/null").encode()
@@ -151,10 +188,13 @@ class Android:
     def gather(self):
         self.adb("pull", ON_DEVICE, str(self.out / "test"), timeout=300)
         time.sleep(2)
+        self.end_log()
+        return None
+
+    def end_log(self):
         self.logcat.terminate()
         self.logcat.wait(30)
         self.log.close()
-        return None
 
 
 def main():
@@ -170,8 +210,8 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     game = asked.game.resolve(strict=True)
 
-    began = moved = time.monotonic()
     run = (Windows if asked.platform == "windows" else Android)(game, out, asked.minutes)
+    began = moved = time.monotonic()
     ending, seen = "ended", b""
     while run.running():
         time.sleep(EVERY)
@@ -189,7 +229,8 @@ def main():
             break
     code = run.gather()
     (out / "play.json").write_text(json.dumps({
-        "platform": asked.platform, "ending": ending, "code": code, "seconds": round(time.monotonic() - began)}))
+        "platform": asked.platform, "ending": ending, "code": code, "seconds": round(time.monotonic() - began),
+        "restarts": getattr(run, "restarts", 0)}))
     print(f"ending: {ending}, exit code {code}")
 
 
