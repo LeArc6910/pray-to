@@ -37,6 +37,7 @@ namespace Game.Client
         public static bool Probing => false;
         public static Rect FullScreen => new Rect(0, 0, Width, Height);
         public static Vector2 FromScreen(Vector2 pixels) => pixels;
+        public static int TextSize(int size) => size;
         public static GUIStyle Text(GUIStyle style, int size, bool bold = false) => style;
         public static string Wrap(string text, GUIStyle style, float width) => text;
         public static bool Short => false;
