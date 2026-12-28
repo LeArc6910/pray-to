@@ -55,6 +55,12 @@ def read_log(path):
     return exceptions, crashes
 
 
+def title(error):
+    """The error's first line, or for one thrown again what it was thrown again as: that names the type at fault."""
+    again = re.search(r"^Rethrow as (.+)$", error["stack"], re.M)
+    return f"{again.group(1).strip()} (안쪽: {error['message']})" if again else error["message"]
+
+
 def short(names, most=12):
     return ", ".join(names[:most]) + (f" 밖 {len(names) - most}개" if len(names) > most else "")
 
@@ -90,8 +96,8 @@ def main():
     for error in result.get("errors") or []:
         why = excused(error["message"] + "\n" + error["stack"])
         (passed if why else errors).append((error, why))
-    known = [error["message"] for error, _ in errors + passed]
-    unheard = {text: count for text, count in exceptions.items() if not excused(text) and not any(text in k or k in text for k in known)}
+    known = [error["message"] + "\n" + error["stack"] for error, _ in errors + passed]
+    unheard = {text: count for text, count in exceptions.items() if not excused(text) and not any(text in k or k.split("\n", 1)[0] in text for k in known)}
     if errors:
         wrong.append(f"오류 {len(errors)}가지, 모두 {sum(e['count'] for e, _ in errors)}번.")
     if unheard:
@@ -115,10 +121,13 @@ def main():
         say.append("")
 
     for error, _ in errors:
-        say.append(f"### {error['message'][:300]}")
+        say.append(f"### {title(error)[:300]}")
         say.append("")
         say.append(f"{error['count']}번. 처음 난 곳: {error['firstStep']}. 난 단계: {short(error['steps'])}")
         say += ["", "```", error["stack"][:3000], "```", ""]
+    running = sum("멎지 않음" in (s["how"] or "") for s in result.get("steps") or [])
+    if running:
+        say += [f"단계 {running}개는 끝난 뒤에도 오류가 멎지 않았습니다. 그다음 단계의 오류는 앞에서 이어진 것일 수 있으니 처음 난 곳부터 봅니다.", ""]
     if unheard:
         say += ["### 로그에만 있는 예외", ""] + [f"- {count}번 `{text[:300]}`" for text, count in unheard.items()] + [""]
 
@@ -141,7 +150,8 @@ def main():
         ways = {}
         for s in steps:
             if s["kind"] in ("skill", "ultimate", "fork", "art") and s["outcome"] != "skipped":
-                ways[s["how"]] = ways.get(s["how"], 0) + 1
+                how = s["how"].replace(" (오류가 멎지 않음)", "")
+                ways[how] = ways.get(how, 0) + 1
         if ways:
             say += ["쓴 길: " + ", ".join(f"{how or '적지 않음'} {count}" for how, count in ways.items()), ""]
     if passed:

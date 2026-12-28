@@ -221,7 +221,12 @@ namespace Game.Client
             Note(NameOf(_step));
         }
 
+        // Errors that did not stop when a step ended run on into the next.
+        bool _unsettled;
+
         // The step's end. After an error, what draws is let go and the errors are waited out, so the next step's are its own.
+        // Errors that already outlived one such wait get only a short one: a build that fails every frame would
+        // otherwise use up the test's time before the bosses.
         IEnumerator EndStep()
         {
             if (_root != null && _root.View != null) _step.effects = Mathf.Max(_step.effects, _root.SkillFxAlive);
@@ -229,7 +234,7 @@ namespace Game.Client
             {
                 _step.outcome = "error";
                 int quiet = 0, seen = ErrorCount;
-                float until = Time.realtimeSinceStartup + 3;
+                float until = Time.realtimeSinceStartup + (_unsettled ? 0.3f : 3);
                 while (quiet < 3 && Time.realtimeSinceStartup < until)
                 {
                     if (_root != null && _root.View != null) _root.View.DropSkillFx();
@@ -237,8 +242,10 @@ namespace Game.Client
                     quiet = ErrorCount == seen ? quiet + 1 : 0;
                     seen = ErrorCount;
                 }
-                if (quiet < 3) _step.how += " (오류가 멎지 않음)";
+                _unsettled = quiet < 3;
+                if (_unsettled) _step.how += " (오류가 멎지 않음)";
             }
+            else _unsettled = false;
             _step.errors = ErrorCount - _stepErrors;
             _step.seconds = Time.realtimeSinceStartup - _stepBegan;
             _report.steps.Add(_step);
