@@ -15,7 +15,9 @@ import sys
 KINDS = [("title", "시작 화면"), ("ground", "시험장"), ("class", "직업 바꾸기"), ("skill", "스킬"), ("ultimate", "필살기"),
          ("fork", "갈림 ㄱ·ㄴ"), ("art", "무기 기술"), ("window", "창"), ("boss", "보스"), ("attack", "보스 패턴"), ("types", "모든 형식 준비")]
 # Errors that are the test computer's and not the game's: (pattern, why). Kept short, each seen in a real run.
-OF_THE_COMPUTER = []
+OF_THE_COMPUTER = [
+    (r"ClassNotFoundException.*com\.google\.android\.play\.core\.assetpacks", "Unity가 Play 스토어의 추가 파일 기능이 있는지 물어본 것(쓰지 않음)"),
+]
 # "Name.Space.SomeException: ..." at the start of a line, once logcat's own words are off it.
 EXCEPTION = re.compile(r"^(?:Uncaught |Rethrow as )?((?:[A-Za-z_][\w`]*\.)*[A-Za-z_]\w*Exception)\b(:.*|)$")
 CRASH = re.compile(r"Crash!!!|=== Native Crash Reporting ===|Fatal signal \d+|Obtained \d+ stack frames|>>> com\.prayto\.smoketest <<<|ANR in com\.prayto\.smoketest")

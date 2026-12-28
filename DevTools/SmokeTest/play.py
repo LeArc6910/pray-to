@@ -11,6 +11,7 @@ that froze is a result. Always exits 0 once it has a result to read; summarize.p
 import argparse
 import json
 import pathlib
+import re
 import subprocess
 import sys
 import time
@@ -56,6 +57,19 @@ class Android:
         self.logcat = subprocess.Popen(["adb", "logcat", "-v", "time"], stdout=self.log)
         self.adb("shell", "monkey", "-p", PACKAGE, "-c", "android.intent.category.LAUNCHER", "1", check=True)
         self.began = time.monotonic()
+        self.answered = False
+
+    def answer_warning(self):
+        """Unity asks before it starts on a device it does not know, as an emulator is: "Your device does not match the
+        hardware requirements of this application", ABORT or CONTINUE. Taps CONTINUE."""
+        screen = self.adb("exec-out", "uiautomator", "dump", "/dev/tty")
+        for node in re.findall(r"<node [^>]*>", screen):
+            at = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', node)
+            if at and f'package="{PACKAGE}"' in node and re.search(r'text="continue"', node, re.I):
+                left, top, right, bottom = map(int, at.groups())
+                self.adb("shell", "input", "tap", str((left + right) // 2), str((top + bottom) // 2))
+                print("answered the device warning with CONTINUE", flush=True)
+                self.answered = True
 
     @staticmethod
     def adb(*words, check=False, timeout=60):
@@ -76,7 +90,10 @@ class Android:
         return found != "none" or time.monotonic() - self.began < 30
 
     def progress(self):
-        return self.adb("shell", "cat", f"{ON_DEVICE}/progress.txt").encode()
+        found = self.adb("shell", f"cat {ON_DEVICE}/progress.txt 2> /dev/null").encode()
+        if not found and not self.answered:
+            self.answer_warning()
+        return found
 
     def stop(self):
         with open(self.out / "still.png", "wb") as picture:
