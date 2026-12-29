@@ -144,6 +144,7 @@ namespace CoreSandbox
             double score = 0;
             var before = Found.Where(r => r.Classes == string.Join("+", owners.Select(o => o.Id))).ToList();
             if (before.Count > 0) return GoOn(loot, classes, build, stage, before, effort);
+            if (pair && owners.All(o => Found.Any(r => r.Classes == o.Id && r.Stage == stage.Name))) return GoOnTogether(loot, classes, build, stage, effort);
             // The first look for a way to play is taken from more than one start, for a hill climb stops on small hills.
             for (int start = 0; start < 2; start++)
             {
@@ -236,6 +237,61 @@ namespace CoreSandbox
                 row.Weapons[weapon] = BalanceSearch.Improve(loot, other, Plan(row.Plan), false, Look, Tries(40, effort), n++).Score;
             }
             return row;
+        }
+
+        // Two classes, gone on from the best each found alone: either one first (only the first's device works) in its own
+        // gear, with the other's skills left off, after its own, or in turn with them. So a pair is never far below the
+        // better of the two.
+        static Row GoOnTogether(LootData loot, ClassData classes, BalanceBuild build, BalanceStage stage, int effort)
+        {
+            Row Best(ClassDefinition owner) => Found.Where(r => r.Classes == owner.Id && r.Stage == stage.Name).OrderByDescending(r => r.Single).First();
+            var nodes = classes.Passives.GroupBy(n => n.Name).ToDictionary(g => g.Key, g => g.First());
+            BalanceBuild best = null;
+            List<BalancePiece> pieces = null;
+            BalancePlan plan = null;
+            double score = -1;
+            ulong n = 70;
+            foreach (var owners in new[] { build.Classes, build.Classes.Reverse().ToArray() })
+            {
+                Row first = Best(owners[0]), second = Best(owners[1]);
+                foreach (var worn in new[] { first, second })
+                {
+                    var next = build.Copy();
+                    next.Classes = owners;
+                    var gear = worn.Gear.Select(g => Piece(loot, g)).ToList();
+                    next.Items = BalanceGear.Make(loot, stage, gear);
+                    next.Passives = Spend(classes, next, worn.Keystones.Select(k => nodes[k]).ToList());
+                    var starts = Enumerable.Range(0, 3).Select(way => Fit(Joined(Plan(worn.Plan), Plan((worn == first ? second : first).Plan), way), next)).ToList();
+                    var start = starts.OrderByDescending(p => BalanceSearch.Score(loot, next, p, false, Look)).First();
+                    var (found, got) = BalanceSearch.Improve(loot, next, start, false, Look, Tries(60, effort), n++);
+                    if (got > score) (best, pieces, plan, score) = (next, gear, found, got);
+                }
+            }
+            var row = new Row { Classes = string.Join("+", best.Classes.Select(o => o.Id)), Stage = stage.Name, Rank = build.Rank };
+            Row one = Best(best.Classes[0]), two = Best(best.Classes[1]);
+            var plans = new List<BalancePlan>();
+            foreach (var (a, b) in new[] { (one, two), (two, one) })
+            foreach (var part in new Func<Row, string>[] { r => r.PackPlan, r => r.BurstPlan, r => r.BurstPackPlan })
+            foreach (int way in new[] { 0, 2 }) plans.Add(Fit(Joined(Plan(part(a)), Plan(part(b)), way), best));
+            return Finish(loot, classes, best, stage, pieces, plan, row, effort, plans);
+        }
+
+        // way 0: the second's skills are off, 1: after the first's, 2: one of each in turn.
+        static BalancePlan Joined(BalancePlan first, BalancePlan second, int way)
+        {
+            var plan = first.Copy();
+            var more = second.Order.Where(id => !plan.Order.Contains(id)).ToList();
+            if (way < 2) plan.Order.AddRange(more);
+            else for (int i = 0; i < more.Count; i++) plan.Order.Insert(Math.Min(plan.Order.Count, 2 * i + 1), more[i]);
+            foreach (string id in more)
+            {
+                if (way == 0 || second.Off.Contains(id)) plan.Off.Add(id);
+                if (second.Gates.TryGetValue(id, out var gate)) plan.Gates[id] = gate;
+                if (second.Crystals.TryGetValue(id, out var held)) plan.Crystals[id] = new List<SupportKind>(held);
+                if (second.Still.Contains(id)) plan.Still.Add(id);
+            }
+            foreach (var fork in second.Forks) plan.Forks.TryAdd(fork.Key, fork.Value);
+            return plan;
         }
 
         static Row Finish(LootData loot, ClassData classes, BalanceBuild build, BalanceStage stage, List<BalancePiece> pieces, BalancePlan plan, Row row, int effort, List<BalancePlan> others)
