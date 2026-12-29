@@ -2,7 +2,9 @@
 
 현황판: https://claude.ai/artifact/9LdoMz1sXVaFYFqzTncgBH (갱신 방법 `Docs/Dashboard.md`). 이전 세션들의 아티팩트·문서 모음은 `Docs/Materials.md`(새 세션에 넘기는 기준)
 
-현재 총괄 세션: `session_01SfAJxkKSJh5Y2wLf4kFsf1`(2026-12-22 17시부터. 옛 총괄 `session_01SfAJxmuDaehJqcKrNeXqmU`, `session_01SfAJxkWJ9vg2xXhTVgdmsv`은 보관). 주간 점검 예약 `trig_01Q1LwNSXPFMSZFzzKH1xPP2`(매주 화 17:00 KST)가 이 세션에 묶여 있다(옛 `trig_014Nf4ie8egs3PSR1wSSuzGA`, `trig_018WEua9Xr4HP5Zgpk8Wgmo3`은 꺼 둠). 현황판 세션 `session_01SfAJxkTT17bLLY1pCLi6gA`(끝남).
+현재 총괄 세션: `session_01SfAJxkoTHMXiAkWb8jvqkR`(2026-12-29 17시부터. 옛 총괄 `session_01SfAJxkKSJh5Y2wLf4kFsf1`, `session_01SfAJxmuDaehJqcKrNeXqmU`, `session_01SfAJxkWJ9vg2xXhTVgdmsv`은 보관). 주간 점검 예약 `trig_01MVpejKuk6QyWuaKJ3SaXte`(매주 화 17:00 KST)가 이 세션에 묶여 있다(옛 `trig_01Q1LwNSXPFMSZFzzKH1xPP2`는 지움. 더 옛 `trig_014Nf4ie8egs3PSR1wSSuzGA`, `trig_018WEua9Xr4HP5Zgpk8Wgmo3`은 꺼 둠). 현황판 세션 `session_01SfAJxkTT17bLLY1pCLi6gA`(끝남).
+
+하위 세션 생성 깊이는 총괄이 바뀔 때마다 하나씩 늘어난다(옛 총괄 3, 지금 총괄 4, 한도 8).
 
 사람 결정(2026-11-29): 총괄 관리는 Sonnet 새 세션이 맡는다(긴 대화의 토큰을 아끼려고). 이 문서는 그 세션이 처음 읽을 것이다. 자세한 규칙은 `CLAUDE.md`(특히 "작업 분담", "토큰 아끼기", "규칙")가 먼저다.
 
