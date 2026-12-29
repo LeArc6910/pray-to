@@ -309,7 +309,7 @@ namespace Game.Core
             // A mid-boss's lair (B1c): the biome's mid-boss and a few of its pack, each day anew.
             if (pack.Slot == 0 && _rooms != null && _rooms.Lairs.Contains(room.Index) && MusterLair(pack, random)) return;
             // A camp of elites (묶음 2-2): its leader's pack or its champions, each day anew.
-            if ((room.Role == RoomRole.Elite || StarsFallen && IsStarfallRoom(room)) && pack.Slot == 0 && _rooms != null)
+            if ((room.Role == RoomRole.Elite || StarFellIn(room)) && pack.Slot == 0 && _rooms != null)
             {
                 MusterElite(pack, random);
                 while (pack.Roster.Count > pack.Spots.Count) pack.Roster.RemoveAt(pack.Roster.Count - 1);
@@ -358,12 +358,12 @@ namespace Game.Core
             if (room != null) packs = packs.Where(k => k.Members.All(m => RoomHolds(room, m.Monster))).ToList();
             if (loose) packs = packs.Where(k => k.Members.All(m => !m.Monster.Big)).ToList();
             // Where the stars fell, the star monsters' (World.Starfall.cs); never anywhere else.
-            if (InStarfall(at))
+            if (StarPlace(at) is string starPlace)
             {
-                var stars = packs.Where(k => k.Place == StarfallPlace && k.Weight > 0 && (big || !k.Big)).ToList();
+                var stars = packs.Where(k => k.Place == starPlace && k.Weight > 0 && (big || !k.Big)).ToList();
                 if (stars.Count > 0) return stars;
             }
-            packs = packs.Where(k => k.Place != StarfallPlace).ToList();
+            packs = packs.Where(k => k.Place != StarfallPlace && k.Place != GreatStarPlace).ToList();
             var haunt = Places.FirstOrDefault(p => Vec2.Distance(at, p.Center) <= p.Radius + HauntReach && packs.Any(k => k.Place == p.Definition.Id && k.Weight > 0));
             if (haunt != null) return packs.Where(k => k.Place == haunt.Definition.Id && k.Weight > 0 && (big || !k.Big)).ToList();
             int zone = ZoneLevelAt(at);

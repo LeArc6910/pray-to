@@ -13,8 +13,8 @@ namespace Game.Core.Tests
         static WorldHost Rooms(ulong seed = 5) => new WorldHost(seed, Monsters.Shipped, Gear.Data,
             new HostConfig { MapSize = Size, MapVersion = WorldGenerator.RoomVersion }, tiles: Tiles.Shipped, story: Tales.Shipped);
 
-        static int Veins(World world) =>
-            Enumerable.Range(0, world.Map.Height).Sum(y => Enumerable.Range(0, world.Map.Width).Count(x => world.Map[x, y] == TileType.StardustOre));
+        static int Veins(World world, TileType ore = TileType.StardustOre) =>
+            Enumerable.Range(0, world.Map.Height).Sum(y => Enumerable.Range(0, world.Map.Width).Count(x => world.Map[x, y] == ore));
 
         [Test]
         public void ADeepRoomOfEachBiomeIsPickedTheSameForTheSameSeed()
@@ -148,5 +148,155 @@ namespace Game.Core.Tests
             Assert.IsFalse(again.World.TakeEvents().Any(e => e.Type == SimEventType.Starfall));
         }
 
+        // The great star (Docs/LevelCap60.md LC7): once Kyle's trial is passed, into the sand, the lake and the lava, with
+        // orichalcum and the monsters of the seventh band.
+        [Test]
+        public void TheGreatStarFallsOnceKyleIsDown()
+        {
+            var world = Rooms().World;
+            Assert.That(world.GreatStarRooms.Count, Is.GreaterThan(0));
+            Assert.IsTrue(world.GreatStarRooms.All(r => World.GreatStarBiomes.Contains(r.Biome)));
+            Assert.AreEqual(World.GreatStarLevel, Bosses.Shipped.Find("hero_kyle").DropLevel);
+            world.Restore(Enumerable.Empty<TileChange>(), Enumerable.Empty<(CropDefinition, int, int, long, long)>(), World.GreatStarLevel - 1);
+            world.Step();
+            Assert.IsTrue(world.StarsFallen);
+            Assert.IsFalse(world.GreatStarFallen, "not before Kyle");
+            Assert.AreEqual("stardust_ore", world.StarOre);
+            Assert.AreEqual(0, Veins(world, TileType.OrichalcumOre), "no orichalcum before the great star falls");
+            world.TakeEvents();
+
+            world.Restore(Enumerable.Empty<TileChange>(), Enumerable.Empty<(CropDefinition, int, int, long, long)>(), World.GreatStarLevel);
+            world.Step();
+            Assert.IsTrue(world.GreatStarFallen);
+            Assert.AreEqual("orichalcum_ore", world.StarOre);
+            var events = world.TakeEvents().Where(e => e.Type == SimEventType.Starfall).ToList();
+            Assert.That(events.Count, Is.GreaterThan(0));
+            Assert.IsTrue(events.All(e => e.Target == World.GreatStar), "the great star's own banner");
+        }
+
+        [TestCase(1UL)]
+        [TestCase(3UL)]
+        [TestCase(5UL)]
+        [TestCase(11UL)]
+        public void EveryGreatSiteHasItsOreAndItsCamp(ulong seed)
+        {
+            var world = Rooms(seed).World;
+            world.FallGreatStar();
+            foreach (var room in world.GreatStarRooms)
+            {
+                int reach = room.Radius + World.StarfallSearch, own = 0;
+                for (int y = room.Y - reach; y <= room.Y + reach; y++)
+                    for (int x = room.X - reach; x <= room.X + reach; x++)
+                        if (world.Map.InBounds(x, y) && world.Map[x, y] == TileType.OrichalcumOre) own++;
+                Assert.That(own, Is.GreaterThanOrEqualTo(World.StarfallMinVeins), $"seed {seed} {room.Biome} radius {room.Radius}");
+                var pack = world.RoomPack(room, 0);
+                Assert.That(pack.Roster.Count, Is.GreaterThan(0), $"seed {seed} {room.Biome}");
+                Assert.AreNotEqual(EliteRank.None, pack.Elite);
+                Assert.AreEqual(World.GreatStarPlace, pack.Definition.Place);
+                Assert.IsTrue(pack.Roster.All(m => m.Band == 7), "the great star's monsters are of the seventh band");
+            }
+        }
+
+        [Test]
+        public void TheGreatFallIsSavedAndAnOlderSaveHasNone()
+        {
+            var host = Rooms();
+            host.World.FallStars();
+            host.World.FallGreatStar();
+            int veins = Veins(host.World, TileType.OrichalcumOre);
+            byte[] bytes = host.SaveWorld(now: 5_000);
+            var again = Rooms();
+            again.Restore(WorldSave.Read(bytes, Tiles.Shipped));
+            Assert.IsTrue(again.World.GreatStarFallen);
+            Assert.AreEqual(veins, Veins(again.World, TileType.OrichalcumOre));
+            again.World.Step();
+            Assert.IsFalse(again.World.TakeEvents().Any(e => e.Type == SimEventType.Starfall), "not a second time");
+
+            // A save of format 19 ended with the first stars.
+            byte[] older = bytes.Take(bytes.Length - 1).ToArray();
+            Assert.AreEqual(20, System.BitConverter.ToInt32(older, 4));
+            older[4] = 19;
+            var old = WorldSave.Read(older, Tiles.Shipped);
+            Assert.IsTrue(old.StarsFallen);
+            Assert.IsFalse(old.GreatStarFallen);
+        }
+
+        // Each vein wants the pickaxe of the metal before it (the owner's choice, 2026-12-29), and that pickaxe is made
+        // without the vein's own ore, so no step is ever shut.
+        // The abyss's vault pays in the newest star's ore besides, and nothing of it before a star falls (LC7).
+        [Test]
+        public void TheDeepVaultPaysInTheNewestStarsOre()
+        {
+            foreach (var (stars, ore) in new[] { (0, (string)null), (1, "stardust_ore"), (2, "orichalcum_ore") })
+            {
+                World world = null;
+                Poi vault = null;
+                foreach (ulong seed in new ulong[] { 1, 3, 5, 11, 2, 4 })
+                {
+                    world = Rooms(seed).World;
+                    if ((vault = world.Pois.FirstOrDefault(p => p.Definition.Id == "vault_void")) != null) break;
+                }
+                Assert.IsNotNull(vault, "a world with a deep vault");
+                if (stars > 0) world.FallStars();
+                if (stars > 1) world.FallGreatStar();
+                var player = world.AddPlayer("a", Gear.Wearing("copper_sword"));
+                player.Position = vault.Center;
+                Assert.IsTrue(world.UsePoi(player.Id, vault.Index));
+                int Of(string id) => player.Inventory.CountOf(Gear.Data.Materials.First(m => m.Id == id));
+                Assert.That(Of("void_ore"), Is.GreaterThanOrEqualTo(6), "its own reward stays");
+                foreach (string star in new[] { "stardust_ore", "orichalcum_ore" })
+                    if (star == ore) Assert.That(Of(star), Is.GreaterThanOrEqualTo(World.StarVaultOreMin), star);
+                    else Assert.AreEqual(0, Of(star), $"{stars} stars: no {star}");
+            }
+        }
+
+        [Test]
+        public void EveryVeinWantsThePickaxeOfTheMetalBefore()
+        {
+            var veins = new[] { TileType.CopperOre, TileType.IronOre, TileType.MithrilOre, TileType.ObsidianOre, TileType.VoidOre, TileType.StardustOre, TileType.OrichalcumOre };
+            var metals = new[] { "copper", "iron", "mithril", "obsidian", "void", "stardust", "orichalcum" };
+            for (int i = 1; i < veins.Length; i++)
+            {
+                var before = Gear.Data.FindBase(metals[i - 1] + "_pickaxe");
+                Assert.AreEqual(before.Level, Tiles.Shipped.Find(veins[i]).Pickaxe, $"{metals[i]} with a {before.Id}");
+                var made = Gear.Data.Recipes.First(r => r.Item == before).Ingredients.Select(n => n.Material.Id).ToList();
+                Assert.IsFalse(made.Any(m => metals.Skip(i).Any(m.StartsWith)), $"{before.Id} asks for nothing of its own vein's or later: {string.Join(", ", made)}");
+                Assert.AreEqual(metals[i - 1] + (i == 1 ? "_ore" : "_bar"), made[0]);
+            }
+            // The best of all digs everything.
+            Assert.IsTrue(Tiles.Shipped.Tiles.All(t => t.Pickaxe <= Gear.Data.FindBase("orichalcum_pickaxe").Level));
+        }
+
+        [TestCase(TileType.MithrilOre, "copper_pickaxe", "iron_pickaxe", "mithril_ore")]
+        [TestCase(TileType.VoidOre, "mithril_pickaxe", "obsidian_pickaxe", "void_ore")]
+        [TestCase(TileType.StardustOre, "obsidian_pickaxe", "void_pickaxe", "stardust_ore")]
+        [TestCase(TileType.OrichalcumOre, "void_pickaxe", "stardust_pickaxe", "orichalcum_ore")]
+        public void AVeinTurnsAwayAPickaxeOneShort(TileType vein, string weak, string strong, string ore)
+        {
+            (World, Player) Facing(string pickaxe)
+            {
+                var map = Maps.FromRows(
+                    "#######",
+                    "#.....#",
+                    "#..#..#",
+                    "#.....#",
+                    "#######");
+                map[3, 2] = vein;
+                var world = new World(map, TileMap.Center(2, 2), Monsters.Shipped, 1, new WorldConfig { EnemyTarget = 0 }, Gear.Data, Tiles.Shipped);
+                var player = world.AddPlayer("a", Gear.Wearing(pickaxe));
+                world.MovePlayer(player.Id, player.Position, new Vec2(1, 0), 1);
+                world.SetAttacking(player.Id, true);
+                return (world, player);
+            }
+
+            var (shut, _) = Facing(weak);
+            shut.Step();
+            Assert.AreEqual(World.NeedsBetterPickaxe, shut.TakeEvents().Single(e => e.Type == SimEventType.Dug).Amount, weak);
+
+            var (open, miner) = Facing(strong);
+            for (int i = 0; i < World.TicksPerSecond * 20 && open.Map[3, 2] == vein; i++) open.Step();
+            Assert.AreEqual(TileType.Floor, open.Map[3, 2], strong);
+            Assert.AreEqual(1, miner.Inventory.CountOf(Gear.Data.FindMaterial(ore)));
+        }
     }
 }

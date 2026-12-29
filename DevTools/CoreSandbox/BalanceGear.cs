@@ -17,7 +17,7 @@ namespace CoreSandbox
             new BalanceStage { Name = "초반", Level = 10, Tier = 2, Rarity = Rarity.Uncommon, Affixes = 1, Upgrade = 0 },
             new BalanceStage { Name = "중반", Level = 25, Tier = 3, Rarity = Rarity.Rare, Affixes = 3, Upgrade = 1 },
             new BalanceStage { Name = "후반", Level = 45, Tier = 5, Rarity = Rarity.Epic, Affixes = 5, Upgrade = 3 },
-            new BalanceStage { Name = "최종", Level = 60, Tier = 6, Rarity = Rarity.Epic, Affixes = 6, Upgrade = 5 },
+            new BalanceStage { Name = "최종", Level = 60, Tier = 7, Rarity = Rarity.Epic, Affixes = 6, Upgrade = 5 },
         };
     }
 

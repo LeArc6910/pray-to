@@ -147,6 +147,8 @@ Playtest 명령 `hints once|all|off|forget`.
 2. `scene starfall`(공허의 군주를 쓰러뜨린 것처럼 지금 별이 떨어진다): 알림이 한 번 뜨는지(`bannersShown` 1). 사진 `starfall-banner`
 3. 자리마다 `monsters hold` 뒤 `goto starfall <n>`(그 방 가운데 빈 바닥. 6단계 정예에게 쓰러지지 않게 먼저 세운다): 가장 가까운 자리의 스타더스트 광맥(`veins`, 반지름 + 8칸 안, 12칸 이상), 무리가 별 몬스터(`packs`의 `place` starfall)이고 첫 무리를 정예가 이끄는지, 별 몬스터가 6단계(`band`)이고 그려지는지. 사진 `starfall-abyss`·`starfall-ice`·`starfall-mushroom`
 
+큰 별(2026-12-29, LC7)도 같은 구역이 본다: `scene greatstar`(카일을 쓰러뜨린 것처럼)의 알림 한 번, `goto greatstar <n>`마다(모래·호수·용암) 오리하르콘 광맥 12칸 이상·무리의 place `greatstar`·정예·7단계 몬스터. PC에서는 광맥 다섯(미스릴~오리하르콘)을 한 단계 모자란 곡괭이로 쳐서 "○○ 곡괭이가 필요하다"가 맞는지, 스타더스트 곡괭이로 오리하르콘이 캐지는지도 본다. JSON 칸은 `greatFallen·inGreat·greatVeins·greatBanners·greatSites`
+
 명령: `scene starfall`, `goto starfall [n]`, `starfall`(JSON: 떨어짐, 자리 안인지, 진행 레벨, 생물군계, 12칸 안의 광맥 수, 알림 수, 자리마다 생물군계·가운데·반지름·거리, 24칸 안 자리의 무리마다 id·place·자리 번호·정예, 24칸 안 몬스터마다 종·단계·정예·생명력·거리·그려졌는지). 사람에게는 별이 떨어질 때의 소리(천둥)만 묻는다
 
 ## 시험장 (`testground`, 2026-11-26)

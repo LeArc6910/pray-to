@@ -1,7 +1,7 @@
 tile,name,hardness,material,count,extra,extra_chance,drill,light,light_color,pickaxe
 Wall,돌벽,3,stone,1,mushroom_spore,8,,,,
 CopperOre,구리 광맥,5,copper_ore,1,,,yes,,,
-IronOre,철 광맥,8,iron_ore,1,fire_pepper_seed,15,yes,,,
+IronOre,철 광맥,8,iron_ore,1,fire_pepper_seed,15,yes,,,1
 Workbench,작업대,1,workbench,1,,,,,,
 Furnace,화로,1,furnace,1,,,,3.5,#FF9A48,
 Chest,상자,1,chest,1,,,,,,
@@ -9,7 +9,7 @@ Drill,채굴기,1,drill,1,,,,,,
 Smelter,제련로,1,smelter,1,,,,4,#FF8A3C,
 Conveyor,운반 벨트,1,conveyor,1,,,,,,
 Torch,횃불,1,torch,1,,,,6.5,#FFC27A,
-MithrilOre,미스릴 광맥,12,mithril_ore,1,,,yes,2,#8FE6F2,
+MithrilOre,미스릴 광맥,12,mithril_ore,1,,,yes,2,#8FE6F2,10
 Splitter,분배기,1,splitter,1,,,,,,
 Arm,로봇 팔,1,robot_arm,1,,,,,,
 Lamp,버섯 등불,1,glow_lamp,1,,,,8,#6FE8D0,
@@ -19,7 +19,8 @@ Bed,침대,1,bed,1,,,,,,
 Sprinkler,스프링클러,1,sprinkler,1,,,,,,
 Harvester,수확기,1,harvester,1,,,,,,
 VoidOre,공허석 광맥,24,void_ore,1,,,yes,1.5,#9A6CFF,30
-StardustOre,스타더스트 광맥,30,stardust_ore,1,star_shard,10,yes,1.5,#C4DCFF,30
+StardustOre,스타더스트 광맥,30,stardust_ore,1,star_shard,10,yes,1.5,#C4DCFF,40
+OrichalcumOre,오리하르콘 광맥,36,orichalcum_ore,1,star_ember,10,yes,1.8,#FFC94A,50
 StoneFloor,돌 바닥,2,stone_floor,1,,,,,,
 BrickFloor,벽돌 바닥,2,brick_floor,1,,,,,,
 GlowFloor,빛 타일,2,glow_floor,1,,,,2.5,#8FE8D8,

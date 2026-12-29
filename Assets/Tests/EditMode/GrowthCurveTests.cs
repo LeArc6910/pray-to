@@ -9,7 +9,7 @@ namespace Game.Core.Tests
     // flattens the stairs fails here.
     public class GrowthCurveTests
     {
-        static readonly string[] Tiers = { "copper", "iron", "mithril", "obsidian", "void", "stardust" };
+        static readonly string[] Tiers = { "copper", "iron", "mithril", "obsidian", "void", "stardust", "orichalcum" };
         static readonly string[] Slots = { "sword", "armor", "helmet", "boots", "ring", "amulet" };
 
         // The tier of gear a boss is met in: its level's tens (a level 23 boss is a mithril boss), copper below 10.
@@ -17,6 +17,10 @@ namespace Game.Core.Tests
 
         static PlayerStats Wearing(int tier, int level) =>
             PlayerStats.From(Gear.Wearing(Slots.Select(s => $"{Tiers[tier]}_{s}").ToArray()), level: level);
+
+        // Orichalcum splits what was stardust's last stretch in two (levels 45~54 and 55~60, Docs/LevelCap60.md LC7), so its
+        // step is about half as much again, not twice.
+        static bool HalfStep(int tier) => Tiers[tier] == "orichalcum";
 
         // Sword hits to bring the boss down, through its armour.
         static float HitsToKill(BossDefinition boss, PlayerStats stats) => boss.Health * (100 + boss.Armor) / 100f / stats.Damage;
@@ -82,10 +86,10 @@ namespace Game.Core.Tests
             {
                 var below = Wearing(tier - 1, 1);
                 var above = Wearing(tier, 1);
-                Assert.That(above.Damage / below.Damage, Is.InRange(1.9f, 2.8f), $"{Tiers[tier]} damage over {Tiers[tier - 1]}");
-                Assert.That(above.Armor / below.Armor, Is.InRange(1.7f, 2.3f), $"{Tiers[tier]} armour over {Tiers[tier - 1]}");
+                Assert.That(above.Damage / below.Damage, HalfStep(tier) ? Is.InRange(1.45f, 1.75f) : Is.InRange(1.9f, 2.8f), $"{Tiers[tier]} damage over {Tiers[tier - 1]}");
+                Assert.That(above.Armor / below.Armor, HalfStep(tier) ? Is.InRange(1.4f, 1.6f) : Is.InRange(1.7f, 2.3f), $"{Tiers[tier]} armour over {Tiers[tier - 1]}");
                 float gearHealth = above.MaxHealth - PlayerStats.BaseHealth, gearHealthBelow = below.MaxHealth - PlayerStats.BaseHealth;
-                Assert.That(gearHealth / gearHealthBelow, Is.InRange(1.7f, 2.4f), $"{Tiers[tier]} health over {Tiers[tier - 1]}");
+                Assert.That(gearHealth / gearHealthBelow, HalfStep(tier) ? Is.InRange(1.4f, 1.6f) : Is.InRange(1.7f, 2.4f), $"{Tiers[tier]} health over {Tiers[tier - 1]}");
             }
         }
 
@@ -134,7 +138,7 @@ namespace Game.Core.Tests
                 var behind = Wearing(tier - 1, tier * 10 - 1);
 
                 float slower = HitsToKill(boss, behind) / HitsToKill(boss, ready);
-                Assert.Greater(slower, 2f, $"{boss.Id}: the tier below takes over twice as long ({slower:0.00})");
+                Assert.Greater(slower, HalfStep(tier) ? 1.6f : 2f, $"{boss.Id}: the tier below takes over twice as long (a half step: 1.6 times; {slower:0.00})");
                 // Its finishing blow (2026-11-25, Docs/Difficulty.md): dressed for it, nearly all of the health but not quite,
                 // so a full health bar lives through one; a tier down, well past all of it.
                 // The sets at the middle of their rolls (HitTable.Wearing): the lowest rolls of the tier do not live through it.

@@ -16,7 +16,7 @@ namespace Game.Client
     //                             band, band armor, share through, zone, saved, aim)
     //   test level <n> [points|attack|defense]     the level, its points left or spent (TestKit.Build)
     //   test classes <id,id>      those classes at once
-    //   test gear <band 1-5> [sword|bow|staff] [rarity] [low|middle|high] [upgrade]   the band's full set worn
+    //   test gear <band 1-7> [sword|bow|staff] [rarity] [low|middle|high] [upgrade]   the band's full set worn
     //   test piece <base> [rarity] [roll] [upgrade]   one item worn;   test bare   nothing worn
     //   test rune <id> | runes clear    test eat <food>    test heal    test undying on|off    test rising here|off
     //   test hits show|hide|clear       test home        test boss <id> | revive <id>   test dungeon <id>

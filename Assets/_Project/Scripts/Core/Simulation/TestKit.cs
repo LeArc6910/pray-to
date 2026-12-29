@@ -82,7 +82,7 @@ namespace Game.Core
             return seed;
         }
 
-        // The band's full set (DamageBands.TierNames: 1 copper ... 5 void): the weapon of the kind (sword, bow, staff),
+        // The band's full set (DamageBands.TierNames: 1 copper ... 7 orichalcum): the weapon of the kind (sword, bow, staff),
         // helmet, chest, boots, ring and amulet.
         public static List<Item> BandSet(LootData loot, int band, string weapon, Rarity rarity, Roll roll, int upgrade)
         {

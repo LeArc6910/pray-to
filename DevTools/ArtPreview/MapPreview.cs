@@ -50,7 +50,9 @@ namespace Game.Client
                 case TileType.IronOre:
                 case TileType.MithrilOre:
                 case TileType.ObsidianOre:
-                case TileType.VoidOre: return Ore;
+                case TileType.VoidOre:
+                case TileType.StardustOre:
+                case TileType.OrichalcumOre: return Ore;
                 case TileType.Road: return Road;
                 case TileType.MushroomTree: return Feature;
                 case TileType.CrackedWall: return Rgba.Hex("#B89A6A");

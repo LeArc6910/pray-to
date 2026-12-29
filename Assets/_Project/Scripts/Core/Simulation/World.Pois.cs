@@ -194,7 +194,7 @@ namespace Game.Core
                         AddMaterial(player, Coin, count);
                         break;
                     case PoiRewardKind.Ore:
-                        AddMaterial(player, OreAt(poi), count);
+                        AddMaterial(player, poi.Biome == Biome.Abyss ? StarOre ?? OreAt(poi) : OreAt(poi), count);
                         break;
                     case PoiRewardKind.Forage:
                         AddMaterial(player, ForageOf.TryGetValue(poi.Biome, out string forage) ? forage : null, count);
@@ -213,8 +213,15 @@ namespace Game.Core
                         break;
                 }
             }
+            // The deepest vaults pay in what the stars brought besides, once they have fallen (LC7).
+            if (definition.Id == StarVault) AddMaterial(player, StarOre, _random.Next(StarVaultOreMin, StarVaultOreMax + 1));
             player.InventoryVersion++;
         }
+
+        // The vault that pays star ore besides, and how much.
+        const string StarVault = "vault_void";
+        public const int StarVaultOreMin = 4;
+        public const int StarVaultOreMax = 6;
 
         void AddMaterial(Player player, string id, int count)
         {

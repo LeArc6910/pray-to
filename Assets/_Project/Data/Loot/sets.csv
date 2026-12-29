@@ -71,6 +71,12 @@ comet,,6,MaxHealth+8%,,warrior,Melee:Damage+30%;Armor+15%
 nebula,성운 비단,2,Ranged:Damage+15%;MoveSpeed+5%
 nebula,,4,,first_strike:80
 nebula,,6,CritDamage+40,,archer,Ranged:Damage+30%;CritChance+6
+starlion,별사자 갈기,2,Melee:Damage+15%;MaxHealth+6%
+starlion,,4,,kill_heal:5;low_health:40/40/0
+starlion,,6,CritChance+8,,berserker,Melee:Damage+30%;MaxHealth+10%
+corona,해무리 비단,2,Magic:Damage+15%;MaxMana+40
+corona,,4,,ward_damage:40;roll_ward:14/3/6
+corona,,6,CooldownRecovery+8%,,priest,Magic:Damage+30%;MaxHealth+10%
 colossus,왕국 거신,2,Armor+20%;MaxHealth+8%
 colossus,,3,,thorns:90;block_reflect:3,storm_caller,Lightning:Damage+30%;MaxHealth+10%
 old_throne,옛 왕좌,2,Damage+10%;MaxHealth+6%

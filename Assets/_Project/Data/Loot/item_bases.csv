@@ -53,6 +53,7 @@ void_armor,공허 갑옷,chest,40,,Armor+96~112;MaxHealth+85~105,3,100
 void_boots,공허 장화,boots,40,,Armor+38~46,2,100
 void_ring,공허 반지,ring,40,,MaxHealth+80~95,1,60
 void_amulet,공허 목걸이,amulet,40,,Damage+18~22%,1,60
+void_pickaxe,공허 곡괭이,weapon,40,melee,Damage+27~31;MiningSpeed+240%,1,0,pickaxe
 # 6단계: 스타더스트(2026-12-01, Docs/LevelCap60.md LC1): 공허 × 1.95(무기)·× 1.84(방어도·생명력), 착용 45
 stardust_sword,스타더스트 검,weapon,50,melee,Damage+172~199,3,28
 stardust_bow,스타더스트 활,weapon,50,ranged,Damage+140~164;AttackSpeed+5%,3,28
@@ -62,8 +63,19 @@ stardust_armor,스타더스트 갑옷,chest,50,,Armor+177~206;MaxHealth+156~193,
 stardust_boots,스타더스트 장화,boots,50,,Armor+70~85,2,100
 stardust_ring,스타더스트 반지,ring,50,,MaxHealth+147~175,1,60
 stardust_amulet,스타더스트 목걸이,amulet,50,,Damage+27~32%,1,60
+stardust_pickaxe,스타더스트 곡괭이,weapon,50,melee,Damage+53~61;MiningSpeed+300%,1,0,pickaxe
+# 7단계: 오리하르콘(2026-12-29, Docs/LevelCap60.md LC7): 스타더스트 × 1.5, 착용 55
+orichalcum_sword,오리하르콘 검,weapon,60,melee,Damage+258~299,3,28
+orichalcum_bow,오리하르콘 활,weapon,60,ranged,Damage+210~246;AttackSpeed+5%,3,28
+orichalcum_staff,오리하르콘 지팡이,weapon,60,magic,Damage+210~246;Magic:Damage+60%;AttackSpeed-15%,3,28
+orichalcum_helmet,오리하르콘 투구,helmet,60,,Armor+155~182,2,100
+orichalcum_armor,오리하르콘 갑옷,chest,60,,Armor+266~309;MaxHealth+234~290,3,100
+orichalcum_boots,오리하르콘 장화,boots,60,,Armor+105~128,2,100
+orichalcum_ring,오리하르콘 반지,ring,60,,MaxHealth+221~263,1,60
+orichalcum_amulet,오리하르콘 목걸이,amulet,60,,Damage+37~43%,1,60
+orichalcum_pickaxe,오리하르콘 곡괭이,weapon,60,melee,Damage+80~91;MiningSpeed+360%,1,0,pickaxe
 
-# 무기 종류(2026-11-27, Docs/Weapons.md): 구간마다 광석 무기 11종. 같은 구간의 초당 피해가 비슷하게 피해를 적었다(검 × 단검 0.6, 건틀릿 0.5, 대검 1.7, 창 1.15, 망치 1.9 / 활 × 석궁 2.2, 부메랑 0.85 / 지팡이 × 완드 0.49, 오브 1.2)
+# 무기 종류(2026-11-27, Docs/Weapons.md): 구간마다 광석 무기 11종(방패까지, 2026-12-29부터 모든 구간). 방패는 피해가 검의 절반쯤이고 방어도가 같은 구간 투구. 같은 구간의 초당 피해가 비슷하게 피해를 적었다(검 × 단검 0.6, 건틀릿 0.5, 대검 1.7, 창 1.15, 망치 1.9 / 활 × 석궁 2.2, 부메랑 0.85 / 지팡이 × 완드 0.49, 오브 1.2)
 copper_dagger,구리 단검,weapon,1,melee,Damage+2~4;CritChance+8,3,27,,,,,,,,,,dagger
 copper_gauntlet,구리 권갑,weapon,1,melee,Damage+2~3,3,27,,,,,,,,,,gauntlet
 copper_lute,구리 류트,weapon,1,magic,Damage+3~4;Magic:Damage+30%;AttackSpeed-15%,3,27,,,,,,,,,,lute
@@ -96,6 +108,7 @@ mithril_crossbow,미스릴 석궁,weapon,20,ranged,Damage+37~48,3,27,,,,,,,,,,cr
 mithril_boomerang,미스릴 부메랑,weapon,20,ranged,Damage+14~19,3,27,,,,,,,,,,throwing
 mithril_wand,미스릴 완드,weapon,20,magic,Damage+8~11;Magic:Damage+40%,3,27,,,,,,,,,,wand
 mithril_orb,미스릴 수정구,weapon,20,magic,Damage+20~26;Magic:Damage+40%,3,27,,,,,,,,,,orb
+mithril_shield,미스릴 방패,weapon,20,melee,Damage+10~13;Armor+15~19,3,20,,,,,,,,,,shield
 obsidian_dagger,흑요석 단검,weapon,30,melee,Damage+26~31;CritChance+8,3,27,,,,,,,,,,dagger
 obsidian_gauntlet,흑요석 권갑,weapon,30,melee,Damage+22~26,3,27,,,,,,,,,,gauntlet
 obsidian_lute,흑요석 류트,weapon,30,magic,Damage+29~35;Magic:Damage+45%;AttackSpeed-15%,3,27,,,,,,,,,,lute
@@ -106,6 +119,7 @@ obsidian_crossbow,흑요석 석궁,weapon,30,ranged,Damage+79~95,3,27,,,,,,,,,,c
 obsidian_boomerang,흑요석 부메랑,weapon,30,ranged,Damage+31~37,3,27,,,,,,,,,,throwing
 obsidian_wand,흑요석 완드,weapon,30,magic,Damage+17~21;Magic:Damage+45%,3,27,,,,,,,,,,wand
 obsidian_orb,흑요석 수정구,weapon,30,magic,Damage+43~52;Magic:Damage+45%,3,27,,,,,,,,,,orb
+obsidian_shield,흑요석 방패,weapon,30,melee,Damage+22~26;Armor+30~36,3,20,,,,,,,,,,shield
 void_dagger,공허 단검,weapon,40,melee,Damage+53~61;CritChance+8,3,27,,,,,,,,,,dagger
 void_gauntlet,공허 권갑,weapon,40,melee,Damage+44~51,3,27,,,,,,,,,,gauntlet
 void_lute,공허 류트,weapon,40,magic,Damage+58~68;Magic:Damage+50%;AttackSpeed-15%,3,27,,,,,,,,,,lute
@@ -116,6 +130,7 @@ void_crossbow,공허 석궁,weapon,40,ranged,Damage+158~185,3,27,,,,,,,,,,crossb
 void_boomerang,공허 부메랑,weapon,40,ranged,Damage+61~71,3,27,,,,,,,,,,throwing
 void_wand,공허 완드,weapon,40,magic,Damage+35~41;Magic:Damage+50%,3,27,,,,,,,,,,wand
 void_orb,공허 수정구,weapon,40,magic,Damage+86~101;Magic:Damage+50%,3,27,,,,,,,,,,orb
+void_shield,공허 방패,weapon,40,melee,Damage+44~51;Armor+56~66,3,20,,,,,,,,,,shield
 stardust_dagger,스타더스트 단검,weapon,50,melee,Damage+103~119;CritChance+8,3,27,,,,,,,,,,dagger
 stardust_gauntlet,스타더스트 권갑,weapon,50,melee,Damage+86~100,3,27,,,,,,,,,,gauntlet
 stardust_lute,스타더스트 류트,weapon,50,magic,Damage+113~132;Magic:Damage+55%;AttackSpeed-15%,3,27,,,,,,,,,,lute
@@ -126,6 +141,18 @@ stardust_crossbow,스타더스트 석궁,weapon,50,ranged,Damage+308~361,3,27,,,
 stardust_boomerang,스타더스트 부메랑,weapon,50,ranged,Damage+119~138,3,27,,,,,,,,,,throwing
 stardust_wand,스타더스트 완드,weapon,50,magic,Damage+68~80;Magic:Damage+55%,3,27,,,,,,,,,,wand
 stardust_orb,스타더스트 수정구,weapon,50,magic,Damage+168~197;Magic:Damage+55%,3,27,,,,,,,,,,orb
+stardust_shield,스타더스트 방패,weapon,50,melee,Damage+86~100;Armor+103~121,3,20,,,,,,,,,,shield
+orichalcum_dagger,오리하르콘 단검,weapon,60,melee,Damage+155~179;CritChance+8,3,27,,,,,,,,,,dagger
+orichalcum_gauntlet,오리하르콘 권갑,weapon,60,melee,Damage+129~150,3,27,,,,,,,,,,gauntlet
+orichalcum_lute,오리하르콘 류트,weapon,60,magic,Damage+170~198;Magic:Damage+60%;AttackSpeed-15%,3,27,,,,,,,,,,lute
+orichalcum_greatsword,오리하르콘 대검,weapon,60,melee,Damage+438~506,3,27,,,,,,,,,,greatsword
+orichalcum_spear,오리하르콘 창,weapon,60,melee,Damage+296~342,3,27,,,,,,,,,,spear
+orichalcum_hammer,오리하르콘 망치,weapon,60,melee,Damage+489~567,3,27,,,,,,,,,,hammer
+orichalcum_crossbow,오리하르콘 석궁,weapon,60,ranged,Damage+462~542,3,27,,,,,,,,,,crossbow
+orichalcum_boomerang,오리하르콘 부메랑,weapon,60,ranged,Damage+179~207,3,27,,,,,,,,,,throwing
+orichalcum_wand,오리하르콘 완드,weapon,60,magic,Damage+102~120;Magic:Damage+60%,3,27,,,,,,,,,,wand
+orichalcum_orb,오리하르콘 수정구,weapon,60,magic,Damage+252~296;Magic:Damage+60%,3,27,,,,,,,,,,orb
+orichalcum_shield,오리하르콘 방패,weapon,60,melee,Damage+129~150;Armor+155~182,3,20,,,,,,,,,,shield
 
 # 전설: 보스만 떨어뜨린다(legendary, chance%). 정해진 능력치, 소켓은 모두 열려 있다
 warden_maul,수호자의 바위망치,weapon,10,melee,Damage+28~34;Armor+8~10;AttackSpeed-10%,2,0,,cave_warden,25,,warden,,,,,hammer
@@ -140,12 +167,12 @@ general_blade,모르그의 불꽃 대검,weapon,20,melee,Damage+58~68;FireDamage
 legion_mantle,군단장의 망토,chest,20,,Armor+43~51;MaxHealth+41~48;MoveSpeed+5%,2,0,,mad_general,25,,general
 wraith_circlet,망령의 관,helmet,30,,Armor+48~56;MaxMana+71~85;Lightning:Damage+20%,2,0,,crown_wraith,25,,wraith
 drowned_mantle,물에 젖은 왕의 망토,chest,30,,Armor+83~97;MaxHealth+75~88;HealthRegen+2,2,0,,crown_wraith,25,,wraith
-# 균열 전설(2026-11-04): 균열을 깨면 떨어진다(chance% + 단계마다 3%). 셋은 공허 순례자 세트(sets.csv)
-pilgrim_hood,공허 순례자의 두건,helmet,45,,Armor+62~72;MaxHealth+60~70;CritChance+3,2,0,,rift,4,,pilgrim
-pilgrim_robe,공허 순례자의 옷,chest,45,,Armor+105~120;MaxHealth+100~115;HealthRegen+3,3,0,,rift,4,,pilgrim
-pilgrim_treads,공허 순례자의 신,boots,45,,Armor+44~52;MoveSpeed+10%;MaxHealth+45~52,2,0,,rift,4,,pilgrim
-rift_edge,균열 칼날,weapon,45,melee,Damage+108~122;CritChance+6;CritDamage+40,3,0,,rift,4
-rift_eye,균열의 눈,amulet,45,,Damage+24%;MaxHealth+90~100;AttackSpeed+10%;MaxMana+40;ManaRegen+3,1,0,,rift,4
+# 균열 전설(2026-11-04): 균열을 깨면 떨어진다(chance% + 단계마다 3%). 셋은 공허 순례자 세트(sets.csv). 45는 스타더스트 × 1.15, 48은 × 1.3, 55(별빛)는 오리하르콘 × 1.15(2026-12-29 LC7)
+pilgrim_hood,공허 순례자의 두건,helmet,45,,Armor+118~139;MaxHealth+90~105;CritChance+3,2,0,,rift,4,,pilgrim
+pilgrim_robe,공허 순례자의 옷,chest,45,,Armor+204~237;MaxHealth+180~222;HealthRegen+3,3,0,,rift,4,,pilgrim
+pilgrim_treads,공허 순례자의 신,boots,45,,Armor+80~98;MoveSpeed+10%;MaxHealth+68~78,2,0,,rift,4,,pilgrim
+rift_edge,균열 칼날,weapon,45,melee,Damage+198~229;CritChance+6;CritDamage+40,3,0,,rift,4
+rift_eye,균열의 눈,amulet,45,,Damage+33%;MaxHealth+135~150;AttackSpeed+10%;MaxMana+40;ManaRegen+3,1,0,,rift,4
 # 균열 조각으로 모루에서 만든다(떨어지지 않는다, 2026-11-09)
 rift_band,균열 고리,ring,45,,SkillRank+1;MaxHealth+60~75,1,0,,,,,,,,,#D8C8FF
 rift_charm,균열 부적,amulet,45,,CooldownRecovery+12~15%;Damage+10~12%,1,0,,,,,,,,,#D8C8FF
@@ -155,13 +182,13 @@ antlion_mandible,개미귀신의 턱칼,weapon,20,melee,Damage+20~24;CritChance+
 sandwhirl_boots,모래 회오리 장화,boots,20,,Armor+17~20;MaxHealth+35~42;MoveSpeed+8%,2,0,,antlion,25,,antlion
 abyssal_harpoon,심해의 작살,weapon,30,ranged,Damage+125~147;ColdDamage+37~48;CritChance+3,2,0,,tide_serpent,25,,serpent,,,,,crossbow
 scale_mail,뱀비늘 갑옷,chest,30,,Armor+83~97;MaxHealth+75~88;HealthRegen+2,2,0,,tide_serpent,25,,serpent
-rift_scepter,끝없는 균열의 홀,weapon,48,magic,Damage+140~157;Magic:Damage+50%;CritChance+5,3,0,,rift,1,,,,,,,orb
-rift_loop,끝없는 고리,ring,48,,Damage+15~18%;MaxHealth+80~95;CooldownRecovery+8~10%,1,0,,rift,1
-star_pilgrim_hood,별빛 순례자의 두건,helmet,55,,Armor+118~139;MaxHealth+90~105;CritChance+4,2,0,,rift_star,4,,,,,,#F2D27A
-star_pilgrim_robe,별빛 순례자의 옷,chest,55,,Armor+204~237;MaxHealth+180~222;HealthRegen+5,3,0,,rift_star,4,,,,,,#F2D27A
-star_pilgrim_treads,별빛 순례자의 신,boots,55,,Armor+80~98;MoveSpeed+12%;MaxHealth+68~78,2,0,,rift_star,4,,,,,,#F2D27A
-star_rift_edge,별빛 균열 칼날,weapon,55,melee,Damage+198~229;CritChance+7;CritDamage+50,3,0,,rift_star,4,,,,,,#F2D27A
-star_rift_eye,별빛 균열의 눈,amulet,55,,Damage+33%;MaxHealth+135~150;AttackSpeed+12%;MaxMana+60;ManaRegen+4,1,0,,rift_star,4,,,,,,#F2D27A
+rift_scepter,끝없는 균열의 홀,weapon,48,magic,Damage+218~256;Magic:Damage+55%;CritChance+5,3,0,,rift,1,,,,,,,orb
+rift_loop,끝없는 고리,ring,48,,Damage+15~18%;MaxHealth+191~228;CooldownRecovery+8~10%,1,0,,rift,1
+star_pilgrim_hood,별빛 순례자의 두건,helmet,55,,Armor+177~209;MaxHealth+135~158;CritChance+4,2,0,,rift_star,4,,,,,,#F2D27A
+star_pilgrim_robe,별빛 순례자의 옷,chest,55,,Armor+306~356;MaxHealth+270~333;HealthRegen+5,3,0,,rift_star,4,,,,,,#F2D27A
+star_pilgrim_treads,별빛 순례자의 신,boots,55,,Armor+120~147;MoveSpeed+12%;MaxHealth+102~117,2,0,,rift_star,4,,,,,,#F2D27A
+star_rift_edge,별빛 균열 칼날,weapon,55,melee,Damage+297~344;CritChance+7;CritDamage+50,3,0,,rift_star,4,,,,,,#F2D27A
+star_rift_eye,별빛 균열의 눈,amulet,55,,Damage+45%;MaxHealth+203~225;AttackSpeed+12%;MaxMana+60;ManaRegen+4,1,0,,rift_star,4,,,,,,#F2D27A
 # 사냥 재료 세트(2026-11-27, Docs/Gear.md): 그 구간 광석 장비 × 1.15, 작업대에서 광석 제작법 + 사냥 재료
 beetle_weapon,딱정벌레 껍질 검,weapon,1,melee,Damage+5~6,3,0,,,,1,beetle,,,,#6E8A4A
 beetle_helmet,딱정벌레 껍질 투구,helmet,1,,Armor+4~5,2,0,,,,1,beetle,,,,#6E8A4A
@@ -235,6 +262,18 @@ nebula_armor,성운 비단 갑옷,chest,50,,Armor+204~237;MaxHealth+179~222,3,0,
 nebula_boots,성운 비단 장화,boots,50,,Armor+81~98,2,0,,,,45,nebula,,,,#9AB8FF
 nebula_ring,성운 비단 반지,ring,50,,MaxHealth+169~201,1,0,,,,45,nebula,,,,#9AB8FF
 nebula_amulet,성운 비단 목걸이,amulet,50,,Damage+31~37%,1,0,,,,45,nebula,,,,#9AB8FF
+starlion_weapon,별사자 갈기 대검,weapon,60,melee,Damage+504~582,3,0,,,,55,starlion,,,,#F2B84A,greatsword
+starlion_helmet,별사자 갈기 투구,helmet,60,,Armor+178~209,2,0,,,,55,starlion,,,,#F2B84A
+starlion_armor,별사자 갈기 갑옷,chest,60,,Armor+306~355;MaxHealth+269~334,3,0,,,,55,starlion,,,,#F2B84A
+starlion_boots,별사자 갈기 장화,boots,60,,Armor+121~147,2,0,,,,55,starlion,,,,#F2B84A
+starlion_ring,별사자 갈기 반지,ring,60,,MaxHealth+254~302,1,0,,,,55,starlion,,,,#F2B84A
+starlion_amulet,별사자 갈기 목걸이,amulet,60,,Damage+43~49%,1,0,,,,55,starlion,,,,#F2B84A
+corona_weapon,해무리 비단 지팡이,weapon,60,magic,Damage+241~283;Magic:Damage+60%;AttackSpeed-15%,3,0,,,,55,corona,,,,#FFE6A8
+corona_helmet,해무리 비단 투구,helmet,60,,Armor+178~209,2,0,,,,55,corona,,,,#FFE6A8
+corona_armor,해무리 비단 갑옷,chest,60,,Armor+306~355;MaxHealth+269~334,3,0,,,,55,corona,,,,#FFE6A8
+corona_boots,해무리 비단 장화,boots,60,,Armor+121~147,2,0,,,,55,corona,,,,#FFE6A8
+corona_ring,해무리 비단 반지,ring,60,,MaxHealth+254~302,1,0,,,,55,corona,,,,#FFE6A8
+corona_amulet,해무리 비단 목걸이,amulet,60,,Damage+43~49%,1,0,,,,55,corona,,,,#FFE6A8
 # 정예 고유(legendary=elite): 그 구간 정예가 떨군다. 광석 × 1.3과 특이 기능
 chief_fang,우두머리의 송곳니 목걸이,amulet,1,,Damage+4~5%,1,0,,elite,10,1,,kill_heal:5,,,#E8D2A0
 champion_spikes,챔피언의 가시 장화,boots,1,,Armor+3~4,2,0,,elite,10,1,,thorns:40,,,#A07050
@@ -260,7 +299,11 @@ comet_maul,혜성 망치,weapon,50,melee,Damage+424~491,3,0,,elite,10,45,,crit_b
 starfall_crown,별비 왕관,helmet,50,,Armor+134~157,2,0,,elite,10,45,,kill_heal:5,,,#C4DCFF
 nebula_mantle,성운 망토,chest,50,,Armor+230~268;MaxHealth+203~251,3,0,,elite,10,45,,thorns:80,,,#9AB8FF
 meteor_band,운석 반지,ring,50,,MaxHealth+191~228,1,0,,elite,10,45,,vs_burning:30,,,#6A6070
-# 보스 세트의 새 조각: 다음 구간 광석 × 1.575, 착용은 다음 구간 시작(마지막 구간 보스는 스타더스트 × 1.65, 착용 55. 발두인·아라네는 2026-12-01 LC1부터 스타더스트 × 1.575, 착용 50)
+sunpiercer,해를 꿰는 창,weapon,60,melee,Damage+385~445,3,0,,elite,10,55,,first_strike:90,,,#FFD25A,spear
+seer_crown,별지기의 관,helmet,60,,Armor+202~237,2,0,,elite,10,55,,kill_mana:10,,,#8CB4FF
+pride_boots,사자 무리의 장화,boots,60,,Armor+137~166,2,0,,elite,10,55,,roll_ward:20/3/6,,,#F2B84A
+ember_charm,별 불씨 목걸이,amulet,60,,Damage+48~56%,1,0,,elite,10,55,,crit_burn:60,,,#FF9A4A
+# 보스 세트의 새 조각: 다음 구간 광석 × 1.575, 착용은 다음 구간 시작(발두인·아라네·거신·역병 원수는 스타더스트 × 1.575 착용 50, 쌍둥이·카일은 오리하르콘 × 1.575 착용 55, 마지막 구간 보스는 오리하르콘 × 1.65 착용 55, 레벨 60 보스는 × 1.75 안팎 착용 60. 2026-12-29 LC7)
 warden_helm,수호자의 돌투구,helmet,10,,Armor+12~14;HealthRegen+1,2,0,,cave_warden,25,,warden
 antlion_carapace,개미귀신 껍질 갑옷,chest,20,,Armor+43~51;MaxHealth+41~48;MoveSpeed+4%,2,0,,antlion,25,,antlion
 queen_shroud,여왕의 실 망토,chest,20,,Armor+43~51;MaxHealth+41~48;CritChance+3,2,0,,crystal_queen,25,,queen
@@ -281,44 +324,44 @@ knight_plate,흑철 갑옷,chest,50,,Armor+279~324;MaxHealth+246~304;HealthRegen
 mother_staff,실 잣는 지팡이,weapon,50,magic,Damage+220~258;Magic:Damage+67%;AttackSpeed-15%;MaxMana+30,2,0,,silk_mother,25,,mother
 mother_robe,거미 비단 옷,chest,50,,Armor+279~324;MaxHealth+246~304;HealthRegen+3,2,0,,silk_mother,25,,mother
 mother_ring,어미의 반지,ring,50,,MaxHealth+232~276;ManaRegen+3,1,0,,silk_mother,25,,mother
-gate_helm,문지기의 가면,helmet,55,,Armor+170~200;CritChance+4,2,0,,gate_twins,25,,gatekeeper
-gate_plate,문지기의 판금,chest,55,,Armor+292~340;MaxHealth+257~318;HealthRegen+3,2,0,,gate_twins,25,,gatekeeper
-gate_boots,문지기의 장화,boots,55,,Armor+116~140;MoveSpeed+8%,2,0,,gate_twins,25,,gatekeeper
-frost_and_ember,서리와 잿불,weapon,55,melee,Damage+252~293;ColdDamage+16~20;FireDamage+16~20;AttackSpeed+10%,3,0,,gate_twins,10,,,crit_burn:40;vs_chilled:35
-whale_helm,별고래의 눈,helmet,60,,Armor+178~208;CritChance+5,2,0,,void_devourer,25,,starwhale
-whale_mantle,별고래의 외투,chest,60,,Armor+301~353;MaxHealth+287~355;HealthRegen+4,2,0,,void_devourer,25,,starwhale
-whale_ring,별고래의 반지,ring,60,,MaxHealth+271~322;ManaRegen+4,1,0,,void_devourer,25,,starwhale
-starwhale_song,별고래의 노래,amulet,60,,Damage+27~32%;MaxMana+40,1,0
-star_breath_staff,별의 숨결,weapon,60,magic,Damage+240~280;Magic:Damage+75%;AttackSpeed-12%;MaxMana+40,3,0,,void_devourer,10,,,vs_chilled:40;first_strike:60
+gate_helm,문지기의 가면,helmet,55,,Armor+243~286;CritChance+4,2,0,,gate_twins,25,,gatekeeper
+gate_plate,문지기의 판금,chest,55,,Armor+418~487;MaxHealth+368~455;HealthRegen+3,2,0,,gate_twins,25,,gatekeeper
+gate_boots,문지기의 장화,boots,55,,Armor+166~200;MoveSpeed+8%,2,0,,gate_twins,25,,gatekeeper
+frost_and_ember,서리와 잿불,weapon,55,melee,Damage+379~441;ColdDamage+23~29;FireDamage+23~29;AttackSpeed+10%,3,0,,gate_twins,10,,,crit_burn:40;vs_chilled:35
+whale_helm,별고래의 눈,helmet,60,,Armor+267~312;CritChance+5,2,0,,void_devourer,25,,starwhale
+whale_mantle,별고래의 외투,chest,60,,Armor+452~530;MaxHealth+431~533;HealthRegen+4,2,0,,void_devourer,25,,starwhale
+whale_ring,별고래의 반지,ring,60,,MaxHealth+407~483;ManaRegen+4,1,0,,void_devourer,25,,starwhale
+starwhale_song,별고래의 노래,amulet,60,,Damage+37~43%;MaxMana+40,1,0
+star_breath_staff,별의 숨결,weapon,60,magic,Damage+360~420;Magic:Damage+75%;AttackSpeed-12%;MaxMana+40,3,0,,void_devourer,10,,,vs_chilled:40;first_strike:60
 colossus_helm,거신의 투구,helmet,50,,Armor+162~191;MaxHealth+60~72,2,0,,royal_colossus,25,,colossus
 colossus_plate,거신의 흉갑,chest,50,,Armor+279~324;MaxHealth+246~304,2,0,,royal_colossus,25,,colossus
 colossus_boots,거신의 디딤쇠,boots,50,,Armor+110~134;MaxHealth+60~72,2,0,,royal_colossus,25,,colossus
 colossus_watch,멈춘 회중시계,amulet,50,,CooldownRecovery+18~22%;Damage+31~37%,1,0,,royal_colossus,10,,,roll_ward:15/3/6;first_strike:60
-dawn_band,카일의 머리띠,helmet,55,,Armor+170~200;CritChance+4,2,0,,hero_kyle,25,,dawn_hero
-dawn_cloak,새벽 망토,chest,55,,Armor+292~340;MaxHealth+257~318;HealthRegen+3,2,0,,hero_kyle,25,,dawn_hero
-dawn_boots,샛길의 장화,boots,55,,Armor+116~140;MoveSpeed+8%,2,0,,hero_kyle,25,,dawn_hero
-unswung_sword,베지 않은 칼,weapon,55,melee,Damage+270~314;AttackSpeed+10%;CritChance+5,3,0,,hero_kyle,10,,,first_strike:90;roll_ward:14/3/5
+dawn_band,카일의 머리띠,helmet,55,,Armor+243~286;CritChance+4,2,0,,hero_kyle,25,,dawn_hero
+dawn_cloak,새벽 망토,chest,55,,Armor+418~487;MaxHealth+368~455;HealthRegen+3,2,0,,hero_kyle,25,,dawn_hero
+dawn_boots,샛길의 장화,boots,55,,Armor+166~200;MoveSpeed+8%,2,0,,hero_kyle,25,,dawn_hero
+unswung_sword,베지 않은 칼,weapon,55,melee,Damage+387~450;AttackSpeed+10%;CritChance+5,3,0,,hero_kyle,10,,,first_strike:90;roll_ward:14/3/5
 plague_beak,까마귀 부리 투구,helmet,50,,Armor+162~191;CritChance+4,2,0,,plague_marshal,25,,plague
 plague_plate,녹슨 놋쇠 판금,chest,50,,Armor+279~324;MaxHealth+246~304,2,0,,plague_marshal,25,,plague
 rat_king_ring,쥐 꼬리 반지,ring,50,,MaxHealth+232~276;MoveSpeed+4%,1,0,,plague_marshal,25,,plague
 plague_censer,약초 향로,amulet,50,,Damage+24~29%;HealthRegen+4,1,0
 rat_king_spear,쥐왕의 창,weapon,50,melee,Damage+295~342;AttackSpeed+8%;CritChance+5,3,0,,plague_marshal,10,,,crit_burn:80;kill_heal:4,,,,spear
-apostle_mantle,검은 깃 망토,chest,60,,Armor+301~353;MaxHealth+287~355;Damage+8%,2,0,,fallen_apostle,25,,blackwing
-apostle_boots,안뜰을 딛는 장화,boots,60,,Armor+120~146;MoveSpeed+8%,2,0,,fallen_apostle,25,,blackwing
-apostle_ring,검은 고리,ring,60,,MaxHealth+271~322;CritChance+4,1,0,,fallen_apostle,25,,blackwing
-apostle_charm,이름 없는 깃,amulet,60,,Damage+27~32%;CritDamage+20,1,0
-nameless_sword,이름을 지운 칼,weapon,60,melee,Damage+286~333;AttackSpeed+12%;CritChance+5,3,0,,fallen_apostle,10,,,ward_damage:45;roll_ward:12/3/5
-throne_crown,옛 왕의 뿔 왕관,helmet,55,,Armor+174~204;CritChance+4,2,0,,old_demon_king,25,,old_throne
-throne_cloak,옛 왕의 검은 털옷,chest,55,,Armor+297~346;MaxHealth+272~336;HealthRegen+4,2,0,,old_demon_king,25,,old_throne
-throne_signet,쐐기 문장 반지,ring,55,,MaxHealth+264~314;Fire:Damage+12%,1,0,,old_demon_king,25,,old_throne
-crown_scepter,재로 돌아간 왕홀,weapon,55,magic,Damage+232~270;Fire:Damage+75%;AttackSpeed-12%;MaxMana+40,3,0,,old_demon_king,10,,,vs_burning:40;kill_heal:30
-dragonscale_mail,붉은 비늘 갑옷,chest,60,,Armor+296~346;MaxHealth+301~366;Damage+7%,2,0,,red_dragon,25,,red_star
-dragonscale_boots,재를 밟는 비늘 장화,boots,60,,Armor+118~142;MoveSpeed+8%,2,0,,red_dragon,25,,red_star
-dragon_ring,용의 눈 반지,ring,60,,MaxHealth+271~322;Fire:Damage+14%,1,0,,red_dragon,25,,red_star
-dragon_heartstone,식지 않는 심장 조각,amulet,60,,Damage+27~32%;Fire:Damage+16%,1,0
-red_star_blade,별을 가른 대검,weapon,60,melee,Damage+294~340;Fire:Damage+45%;AttackSpeed-10%,3,0,,red_dragon,10,,,vs_burning:45;kill_heal:30
-black_water_mail,검은 물 갑옷,chest,60,,Armor+286~334;MaxHealth+318~386;Damage+7%,2,0,,black_hydra,25,,black_water
-black_water_hood,세 갈래 뿔 두건,helmet,60,,Armor+154~186;MaxHealth+196~238;CritChance+5,2,0,,black_hydra,25,,black_water
-black_water_boots,호수 밑을 걷는 장화,boots,60,,Armor+114~138;MoveSpeed+9%,2,0,,black_hydra,25,,black_water
-mother_fang_spear,어미의 송곳니 창,weapon,60,melee,Damage+304~352;Cold:Damage+40%;AttackSpeed+8%,3,0,,black_hydra,10,,,vs_chilled:45;kill_heal:30,,,,spear
-spring_eye,마르지 않는 샘의 눈,amulet,60,,Damage+27~32%;Cold:Damage+16%,1,0
+apostle_mantle,검은 깃 망토,chest,60,,Armor+452~530;MaxHealth+431~533;Damage+8%,2,0,,fallen_apostle,25,,blackwing
+apostle_boots,안뜰을 딛는 장화,boots,60,,Armor+180~219;MoveSpeed+8%,2,0,,fallen_apostle,25,,blackwing
+apostle_ring,검은 고리,ring,60,,MaxHealth+407~483;CritChance+4,1,0,,fallen_apostle,25,,blackwing
+apostle_charm,이름 없는 깃,amulet,60,,Damage+37~43%;CritDamage+20,1,0
+nameless_sword,이름을 지운 칼,weapon,60,melee,Damage+429~500;AttackSpeed+12%;CritChance+5,3,0,,fallen_apostle,10,,,ward_damage:45;roll_ward:12/3/5
+throne_crown,옛 왕의 뿔 왕관,helmet,55,,Armor+261~306;CritChance+4,2,0,,old_demon_king,25,,old_throne
+throne_cloak,옛 왕의 검은 털옷,chest,55,,Armor+446~519;MaxHealth+408~504;HealthRegen+4,2,0,,old_demon_king,25,,old_throne
+throne_signet,쐐기 문장 반지,ring,55,,MaxHealth+396~471;Fire:Damage+12%,1,0,,old_demon_king,25,,old_throne
+crown_scepter,재로 돌아간 왕홀,weapon,55,magic,Damage+348~405;Fire:Damage+75%;AttackSpeed-12%;MaxMana+40,3,0,,old_demon_king,10,,,vs_burning:40;kill_heal:30
+dragonscale_mail,붉은 비늘 갑옷,chest,60,,Armor+444~519;MaxHealth+452~549;Damage+7%,2,0,,red_dragon,25,,red_star
+dragonscale_boots,재를 밟는 비늘 장화,boots,60,,Armor+177~213;MoveSpeed+8%,2,0,,red_dragon,25,,red_star
+dragon_ring,용의 눈 반지,ring,60,,MaxHealth+407~483;Fire:Damage+14%,1,0,,red_dragon,25,,red_star
+dragon_heartstone,식지 않는 심장 조각,amulet,60,,Damage+37~43%;Fire:Damage+16%,1,0
+red_star_blade,별을 가른 대검,weapon,60,melee,Damage+441~510;Fire:Damage+45%;AttackSpeed-10%,3,0,,red_dragon,10,,,vs_burning:45;kill_heal:30
+black_water_mail,검은 물 갑옷,chest,60,,Armor+429~501;MaxHealth+477~579;Damage+7%,2,0,,black_hydra,25,,black_water
+black_water_hood,세 갈래 뿔 두건,helmet,60,,Armor+231~279;MaxHealth+294~357;CritChance+5,2,0,,black_hydra,25,,black_water
+black_water_boots,호수 밑을 걷는 장화,boots,60,,Armor+171~207;MoveSpeed+9%,2,0,,black_hydra,25,,black_water
+mother_fang_spear,어미의 송곳니 창,weapon,60,melee,Damage+456~528;Cold:Damage+40%;AttackSpeed+8%,3,0,,black_hydra,10,,,vs_chilled:45;kill_heal:30,,,,spear
+spring_eye,마르지 않는 샘의 눈,amulet,60,,Damage+37~43%;Cold:Damage+16%,1,0

@@ -2574,14 +2574,24 @@ namespace Game.Client
         }
 
         float _starfallShown = -100;
+        float _greatStarShown = -100;
         // Starfall banners shown (LC2, the playtest's "starfall").
         public int StarfallsShown { get; private set; }
+        public int GreatStarsShown { get; private set; }
 
         void Show(SimEvent e)
         {
             _by = ByOf(e);
             ShowEvent(e);
             _by = FxBy.None;
+        }
+
+        // The least pickaxe that digs the tile there (tiles.csv pickaxe), by name: every ore wants the grade before its own.
+        string PickaxeFor(Vec2 at)
+        {
+            int needs = _client.Tiles.Find(_client.Map[TileMap.Cell(at.X), TileMap.Cell(at.Y)])?.Pickaxe ?? 0;
+            var pickaxe = _client.Loot.Bases.Where(b => b.IsPickaxe && b.Level >= needs).OrderBy(b => b.Level).FirstOrDefault();
+            return pickaxe != null ? pickaxe.Name : "더 좋은 곡괭이";
         }
 
         void ShowEvent(SimEvent e)
@@ -2601,8 +2611,17 @@ namespace Game.Client
                 case SimEventType.Rage:
                     if (Find(e.Source) is { } raging) ShowRage(e, raging.Root.localPosition);
                     break;
-                // The stars fell (World.Starfall.cs): one event for each site, so the banner only once.
+                // The stars fell (World.Starfall.cs): one event for each site, so the banner only once for each star.
                 case SimEventType.Starfall:
+                    if (e.Target == World.GreatStar)
+                    {
+                        if (Time.time - _greatStarShown <= 5) break;
+                        _greatStarShown = Time.time;
+                        GreatStarsShown++;
+                        ShowBanner("더 큰 별이 떨어졌다! 모래·호수·용암의 깊은 곳에서 오리하르콘이 빛난다");
+                        Sounds.Play(Sound.Thunder, 1f);
+                        break;
+                    }
                     if (Time.time - _starfallShown > 5)
                     {
                         _starfallShown = Time.time;
@@ -3066,7 +3085,7 @@ namespace Game.Client
                         Hear(Sound.Hit, struck, 0.35f);
                         if (Time.time < _pickaxeHintAt) break;
                         _pickaxeHintAt = Time.time + 2.5f;
-                        string hint = e.Amount == World.NeedsBetterPickaxe ? "더 좋은 곡괭이가 필요하다(미스릴 이상)" : "곡괭이가 필요하다";
+                        string hint = e.Amount == World.NeedsBetterPickaxe ? $"{PickaxeFor(e.Position)}가 필요하다" : "곡괭이가 필요하다";
                         _floating.Add(new Floating { Position = struck, Text = hint, Color = new Color(1f, 0.85f, 0.5f) });
                         break;
                     }

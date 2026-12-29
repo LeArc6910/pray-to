@@ -16,7 +16,7 @@ namespace Game.Client
         public static void Write(string output, LootData loot)
         {
             var rows = loot.Sets.Where(s => s.Id != "pilgrim").Select(s => loot.Bases.Where(b => b.Set == s).ToList()).ToList();
-            for (int band = 1; band <= 5; band++)
+            for (int band = 1; band <= DamageBands.Bands; band++)
                 rows.Add(loot.Bases.Where(b => b.IsEliteUnique && DamageBands.BandOfLevel(b.Level) == band).ToList());
             var trophies = loot.Materials.Where(m => m.Drops.Count > 0).ToList();
             int columns = Math.Max(rows.Max(r => r.Count), trophies.Count);
@@ -36,19 +36,28 @@ namespace Game.Client
             WriteWeapons(output, loot);
         }
 
-        // out/weapons.png (Docs/Weapons.md): a row a band of the eleven ore weapons, sword to orb, and a last row of the
-        // set, elite and boss weapons by kind.
+        // out/weapons.png (Docs/Weapons.md): a row a band of the eleven ore weapons, sword to orb, with the metal's shield,
+        // pickaxe, ore, bar and vein, and a last row of the set, elite and boss weapons by kind.
         static void WriteWeapons(string output, LootData loot)
         {
             string[] kinds = TestKit.Weapons;
             var rows = DamageBands.TierNames.Select(t => kinds.Select(k => loot.Bases.FirstOrDefault(b => b.Id == $"{t}_{k}")).Where(b => b != null).ToList()).ToList();
             rows.Add(loot.Bases.Where(b => b.Slot == ItemSlot.Weapon && b.Weight == 0 && !b.IsPickaxe && b.Kind.Id is not ("sword" or "bow" or "staff")).ToList());
-            int columns = rows.Max(r => r.Count);
+            int columns = Math.Max(kinds.Length + 5, rows.Max(r => r.Count));
             var sheet = new PixelImage(columns * Cell + 4, rows.Count * Cell + 4);
             for (int y = 0; y < sheet.Height; y++)
                 for (int x = 0; x < sheet.Width; x++) sheet[x, y] = Rgba.Hex("#2A2430");
             for (int r = 0; r < rows.Count; r++)
                 for (int c = 0; c < rows[r].Count; c++) Put(sheet, ItemArt.Gear(rows[r][c]), c, r);
+            // After the weapons, each metal's shield and pickaxe, its ore and bar, and its vein in the ground.
+            for (int r = 0; r < DamageBands.TierNames.Length; r++)
+            {
+                string metal = DamageBands.TierNames[r];
+                var icons = new[] { "shield", "pickaxe" }.Select(k => loot.Bases.FirstOrDefault(b => b.Id == $"{metal}_{k}")).Where(b => b != null).Select(ItemArt.Gear)
+                    .Concat(new[] { "ore", "bar" }.Select(k => loot.FindMaterial($"{metal}_{k}")).Where(m => m != null).Select(ItemArt.Material))
+                    .Append(TileArt.Ground(TileArt.Index((GroundKind)Enum.Parse(typeof(GroundKind), metal + "Ore", true), 0, 0))).ToList();
+                for (int c = 0; c < icons.Count; c++) Put(sheet, icons[c], kinds.Length + c, r);
+            }
             var big = new PixelImage(sheet.Width * Scale, sheet.Height * Scale);
             for (int y = 0; y < big.Height; y++)
                 for (int x = 0; x < big.Width; x++) big[x, y] = sheet[x / Scale, y / Scale];

@@ -5069,9 +5069,9 @@ async function world(browser) {
   await clearRoom(game, 2, 2);
   await game.send('build ObsidianOre 1 0; face 1 0; equip copper_pickaxe');
   await game.send('attack on 1 0');
-  const better = await game.until(r => (r.floating || []).some(f => has(f, '더 좋은 곡괭이')), 3000, game.texts);
+  const better = await game.until(r => (r.floating || []).some(f => has(f, '미스릴 곡괭이')), 3000, game.texts);
   await game.send('attack off');
-  check(!!better, '흑요석에 약한 곡괭이로는 "더 좋은 곡괭이가 필요하다"');
+  check(!!better, '흑요석에 약한 곡괭이로는 "미스릴 곡괭이가 필요하다"');
 
   // Light: a torch in the dark, the light wells over a day.
   await game.send('goto spawn; clear');
@@ -14930,10 +14930,12 @@ async function b4mobs(browser) {
 
 // Where the stars fell (2026-12-01, Docs/LevelCap60.md LC2, Docs/Playtest.md starfall), on a PC and a phone held upright:
 // the stars fall (the banner once), a site in each of the abyss, the ice caves and the mushroom forest, stardust veins in
-// the rock round it, and its packs the star monsters' (band 6) under an elite, each drawn. How the fall sounds is the
-// person's.
+// the rock round it, and its packs the star monsters' (band 6) under an elite, each drawn. Then the great star (LC7) the
+// same way in the sand, the lake and the lava: orichalcum and the monsters of band 7; a stardust pickaxe mines its vein
+// and a void one is told which it needs. How the fall sounds is the person's.
 async function starfall(browser) {
   const stars = ['star_wisp', 'comet_stalker', 'stardust_slime', 'meteor_golem'];
+  const greats = ['star_seer', 'star_lion', 'gilded_slime', 'orichalcum_golem'];
   for (const name of ['pc', 'phone']) {
     const profile = Profiles[name];
     note(`\n## 별이 떨어진 곳 (${name === 'pc' ? 'PC' : '휴대폰 세로'})\n`);
@@ -14964,6 +14966,47 @@ async function starfall(browser) {
       const near = here.monsters.filter(m => stars.includes(m.kind));
       check(near.length > 0 && near.every(m => m.band === 6 && m.drawn), `${name}: 별 몬스터는 6단계이고 그려진다 (${near.map(m => `${m.kind}${m.drawn ? '' : '(안 그려짐)'}`).join(', ')})`);
       await game.shot(`starfall-${site.biome.toLowerCase()}`, `${site.biome}의 별이 떨어진 곳: 광맥과 별 몬스터`);
+    }
+
+    await game.send('equip orichalcum_sword; equip orichalcum_armor; equip orichalcum_helmet; equip orichalcum_boots; heal; clear');
+    const quiet = await game.ask('starfall');
+    check(!quiet.greatFallen && quiet.greatSites.length > 0, `${name}: 큰 별이 떨어지기 전 (떨어짐 ${quiet.greatFallen}, 자리 ${quiet.greatSites.map(s => s.biome).join(', ')})`);
+    await game.send('scene greatstar');
+    const great = (await game.until(s => s.greatBanners > 0, 4000, () => game.ask('starfall'))) || await game.ask('starfall');
+    check(great.greatFallen && great.greatBanners === 1 && great.bannersShown === 1, `${name}: 큰 별이 떨어지고 알림이 따로 한 번 뜬다 (${great.greatBanners})`);
+    await game.shot('greatstar-banner', '더 큰 별이 떨어졌다! 알림');
+    for (let n = 0; n < great.greatSites.length; n++) {
+      await game.send(`monsters hold; heal; clear; goto greatstar ${n}`);
+      const here = (await game.until(s => s.packs.length > 0 && s.monsters.length > 0 && s.monsters.every(m => m.drawn), 10000, () => game.ask('starfall'))) || await game.ask('starfall');
+      const site = great.greatSites[n];
+      check(here.inGreat && here.greatVeins >= 4, `${name}: ${site.biome}의 큰 별 자리에 오리하르콘 광맥 (${here.greatVeins}칸, 안 ${here.inGreat})`);
+      check(here.packs.length > 0 && here.packs.every(p => p.place === 'greatstar') && here.packs.some(p => p.slot === 0 && p.elite !== 'None'),
+        `${name}: ${site.biome}의 무리가 큰 별 몬스터이고 정예가 이끈다 (${here.packs.map(p => `${p.id}/${p.elite}`).join(', ')})`);
+      const near = here.monsters.filter(m => greats.includes(m.kind));
+      check(near.length > 0 && near.every(m => m.band === 7 && m.drawn), `${name}: 큰 별 몬스터는 7단계이고 그려진다 (${near.map(m => `${m.kind}${m.drawn ? '' : '(안 그려짐)'}`).join(', ')})`);
+      await game.shot(`greatstar-${site.biome.toLowerCase()}`, `${site.biome}의 큰 별이 떨어진 곳: 광맥과 몬스터, 오리하르콘 장비`);
+    }
+
+    // Every vein asks for the pickaxe of the metal before it (tiles.csv pickaxe): one short is told its name, the right
+    // one mines it.
+    if (!game.touch) {
+      await game.send('monsters hold; clear; goto greatstar 0');
+      await clearRoom(game, 2, 2);
+      for (const [ore, weak, needs] of [['MithrilOre', 'copper', '철'], ['ObsidianOre', 'iron', '미스릴'], ['VoidOre', 'mithril', '흑요석'],
+        ['StardustOre', 'obsidian', '공허'], ['OrichalcumOre', 'void', '스타더스트']]) {
+        await game.send(`build ${ore} 1 0; face 1 0; equip ${weak}_pickaxe`);
+        await game.wait(2700);
+        await game.send('attack on 1 0');
+        const told = await game.until(r => (r.floating || []).some(f => has(f, `${needs} 곡괭이가 필요하다`)), 3500, game.texts);
+        if (ore === 'OrichalcumOre') await game.shot('greatstar-pickaxe', '공허 곡괭이로 오리하르콘 광맥을 치면 스타더스트 곡괭이가 필요하다');
+        await game.send('attack off');
+        check(!!told, `${name}: ${ore}를 ${weak} 곡괭이로 치면 "${needs} 곡괭이가 필요하다"`);
+      }
+      const whole = await game.ask('starfall');
+      await game.send('equip stardust_pickaxe; attack on 1 0');
+      const mined = await game.until(s => s.greatVeins < whole.greatVeins, 12000, () => game.ask('starfall'));
+      await game.send('attack off');
+      check(!!mined, `${name}: 스타더스트 곡괭이로는 오리하르콘 광맥이 캐진다 (${whole.greatVeins} → ${mined ? mined.greatVeins : '그대로'}칸)`);
     }
     await game.send('monsters hold; clear');
     await game.context.close();

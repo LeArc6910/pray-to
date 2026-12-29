@@ -327,7 +327,7 @@ namespace Game.Client
         // The band a piece is worn in: its level's (the last band's 45 too).
         static int GearBand(ItemBase b) => DamageBands.BandOfLevel(b.Level);
 
-        // The level a band's ordinary bases are made at (item_bases.csv: 1, 10, 20, 30, 40).
+        // The level a band's ordinary bases are made at (item_bases.csv: 1, 10, 20 ... 60).
         static int BandBaseLevel(int band) => band <= 1 ? 1 : (band - 1) * 10;
 
         // ---- 이동 ----

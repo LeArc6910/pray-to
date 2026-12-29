@@ -332,6 +332,12 @@ async function playPc(browser, profile) {
   const star = await ask(game, 'starfall');
   check(star.fallen && star.inSite && star.veins > 0, `별이 떨어진 곳에 광맥이 있다 (${star.veins}칸)`);
   await shot(game, profile, 'starfall', '별이 떨어진 곳');
+  // And the great star (LC7): its first site has orichalcum veins.
+  await send(game, 'equip orichalcum_sword orichalcum_armor; heal; clear; scene greatstar; goto greatstar 0');
+  await game.page.waitForTimeout(3000);
+  const great = await ask(game, 'starfall');
+  check(great.greatFallen && great.inGreat && great.greatVeins > 0, `큰 별이 떨어진 곳에 오리하르콘 광맥이 있다 (${great.greatVeins}칸)`);
+  await shot(game, profile, 'greatstar', '큰 별이 떨어진 곳');
   await game.context.close();
 
   // The pyromancer (W1, Docs/ClassW1/pyromancer.md): E 지옥불 stacks burn, R 점화 sets them off, F 불타는 땅 where the

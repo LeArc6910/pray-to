@@ -8,7 +8,7 @@ namespace Game.Core.Tests
     public class GearCatalogTests
     {
         static readonly LootData Data = Gear.Data;
-        static readonly string[] Bands = { "copper", "iron", "mithril", "obsidian", "void", "stardust" };
+        static readonly string[] Bands = { "copper", "iron", "mithril", "obsidian", "void", "stardust", "orichalcum" };
 
         // The middle of the flat stats that make a piece good: a weapon's damage, armour's armour and health, a ring's health.
         static float MainOf(ItemBase b) => b.Implicits.Where(m => m.Kind == ModifierKind.Flat && m.Tags == SkillTag.None
@@ -97,6 +97,28 @@ namespace Game.Core.Tests
                     float mine = main.Where(m => oreMain.Any(o => o.Stat == m.Stat)).Sum(m => (m.Min + m.Max) / 2f);
                     Assert.That(mine / upgraded, Is.InRange(0.97f, 1.15f), $"{b.Id} against {next.Id} +5");
                 }
+            }
+        }
+
+        // Every step has its shield and its pickaxe, each better than the step before: the shield strikes for half the
+        // step's sword and guards as its helmet does.
+        [Test]
+        public void EveryStepHasAShieldAndAPickaxe()
+        {
+            float At(string id, string stat) => Gear.Data.FindBase(id).Implicits.Where(m => m.Stat.ToString() == stat).Sum(m => (m.Min + m.Max) / 2f);
+            float guard = 0, mining = 0;
+            foreach (string metal in new[] { "copper", "iron", "mithril", "obsidian", "void", "stardust", "orichalcum" })
+            {
+                Assert.IsTrue(Gear.Data.Recipes.Any(r => r.Item?.Id == metal + "_shield"), metal);
+                Assert.IsTrue(Gear.Data.Recipes.Any(r => r.Item?.Id == metal + "_pickaxe"), metal);
+                Assert.That(At(metal + "_shield", "Armor"), Is.GreaterThan(guard), metal);
+                Assert.That(At(metal + "_pickaxe", "Damage"), Is.GreaterThan(mining), metal);
+                if (metal != "copper" && metal != "iron")
+                {
+                    Assert.AreEqual(At(metal + "_helmet", "Armor"), At(metal + "_shield", "Armor"), 1.01f, metal);
+                    Assert.AreEqual(At(metal + "_sword", "Damage") / 2, At(metal + "_shield", "Damage"), 1.01f, metal);
+                }
+                (guard, mining) = (At(metal + "_shield", "Armor"), At(metal + "_pickaxe", "Damage"));
             }
         }
 

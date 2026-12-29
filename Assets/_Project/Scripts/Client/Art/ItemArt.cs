@@ -28,8 +28,8 @@ namespace Game.Client
 
         // ---- Gear ----
 
-        // Tiers by item level (item_bases.csv): copper, iron, mithril, obsidian, void, stardust (silvery blue, Docs/LevelCap60.md).
-        static Ramp Metal(int level) => Ramp.Of(level >= 50 ? "#B4D2F4" : level >= 40 ? "#B48CFF" : level >= 30 ? "#6E5A9E" : level >= 20 ? "#7CD2E2" : level >= 10 ? "#B4BECC" : "#D27C46");
+        // Tiers by item level (item_bases.csv): copper, iron, mithril, obsidian, void, stardust (silvery blue), orichalcum (sun gold; Docs/LevelCap60.md).
+        static Ramp Metal(int level) => Ramp.Of(level >= 60 ? "#FFDF86" : level >= 50 ? "#B4D2F4" : level >= 40 ? "#B48CFF" : level >= 30 ? "#6E5A9E" : level >= 20 ? "#7CD2E2" : level >= 10 ? "#B4BECC" : "#D27C46");
 
         static readonly string[] Sword =
         {
@@ -1212,6 +1212,51 @@ namespace Game.Client
             "..mmmdd...",
         };
 
+        // A star's ember: a four-pointed star with a white-hot middle, sparks coming off it.
+        static readonly string[] StarEmber =
+        {
+            "....L...w.",
+            "....L.....",
+            "...LwM....",
+            "...LwM....",
+            "LLLwwwMMm.",
+            "..MMwMmm..",
+            "...MMm....",
+            ".w..Mm....",
+            "....m...L.",
+            "....d.....",
+        };
+
+        // A lock of a star lion's mane: three curved tongues of fire tied at the root.
+        static readonly string[] LionMane =
+        {
+            "..L...L...",
+            ".LL..LM.L.",
+            ".LM.LwM.LM",
+            "LwM.LMM.MM",
+            "LMMLwMmLMm",
+            ".MMMMMmMm.",
+            ".mMMMmmm..",
+            "..dwwwd...",
+            "...mmm....",
+            "...d.d....",
+        };
+
+        // Corona thread: a ring of silk wound round, an open middle and rays off it.
+        static readonly string[] CoronaSilk =
+        {
+            "L...L...L.",
+            ".L.LLL.M..",
+            "..LwMMMm..",
+            ".LwM..Mm..",
+            "LLM....MmM",
+            ".LM....Mm.",
+            ".LMM..Mmm.",
+            "..MMMMmm..",
+            ".M.mmm.m..",
+            "M...m...m.",
+        };
+
         // Nebula thread: a wound ball with strands crossing, a loose end and two star glints.
         static readonly string[] NebulaSilk =
         {
@@ -1886,6 +1931,12 @@ namespace Game.Client
                 case "stardust_ore": return PixelImage.FromRows(RockAnd(Ramp.Of("#C4DCFF")), OreChunk).Outlined(Outline);
                 case "stardust_bar": return Bar(Ramp.Of("#A8C8F0"));
                 case "star_shard": return Ramped(Shard, Ramp.Of("#E8F0FF"));
+                // The seventh tier (2026-12-29, LC7): sunlit gold, paler than a legendary's.
+                case "orichalcum_ore": return PixelImage.FromRows(RockAnd(Ramp.Of("#FFC94A")), OreChunk).Outlined(Outline);
+                case "orichalcum_bar": return Bar(Ramp.Of("#FFD468"));
+                case "star_ember": return Ramped(StarEmber, Ramp.Of("#FFB23A"));
+                case "lion_mane": return Ramped(LionMane, Ramp.Of("#F08A2E"));
+                case "corona_silk": return Ramped(CoronaSilk, Ramp.Of("#FFC2D8"));
                 case "comet_core": return Ramped(CometCore, Ramp.Of("#6EC8E8"));
                 case "nebula_silk": return Ramped(NebulaSilk, Ramp.Of("#C878E8"));
                 case "void_essence": return RampedOwn(Gem15, Ramp.Of("#C8A8FF"));

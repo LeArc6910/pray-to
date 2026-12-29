@@ -48,3 +48,6 @@ abyss_shadow,abyss,3,50,star_slime:3|abyss_stalker:1|shadow_stalker:1,,
 starfall_wisps,,5,100,stardust_slime:3|star_wisp:1-2,,starfall
 starfall_comets,,5,60,stardust_slime:3|comet_stalker:2,,starfall
 starfall_golems,,5,50,stardust_slime:3|meteor_golem:1|star_wisp:0-1,,starfall
+greatstar_seers,,5,60,gilded_slime:3|star_seer:1-2,,greatstar
+greatstar_lions,,5,70,gilded_slime:3|star_lion:1-2,,greatstar
+greatstar_golems,,5,50,gilded_slime:3|orichalcum_golem:1|star_seer:0-1,,greatstar

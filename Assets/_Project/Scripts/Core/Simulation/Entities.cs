@@ -1022,7 +1022,7 @@ namespace Game.Core
         // those who stood at its arena when it woke fight it. Their screen shows a short banner.
         BossShut,
         // The stars fell (World.Starfall.cs, Docs/LevelCap60.md LC2): one for each site, at its middle; Amount is how many
-        // sites. Everyone's screen shows a banner.
+        // sites, Target World.FirstStar or World.GreatStar (LC7). Everyone's screen shows a banner.
         Starfall,
         // Target, a player, called the felled boss of the empty place Source (World.BossCall, Docs/BossEncounters.md 5절):
         // Amount CallBegun as its gathering starts, CallRefused with nothing in the bag that calls it.

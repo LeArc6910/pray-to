@@ -36,7 +36,9 @@ namespace Game.Core
         // world whose progress level reached 40 has them fall again when it loads (the veins come as new tile changes).
         // 19 (2026-12-03, Docs/Difficulty.md 난이도 고르기): the world's difficulty (WorldDifficulty) as a byte, at the end of
         // the head after the progress level, so the world list shows it. Before it, a world is easy.
-        public const int FormatVersion = 19;
+        // 20 (2026-12-29, Docs/LevelCap60.md LC7): whether the great star has fallen (World.GreatStarFallen), last. Before it,
+        // a world whose progress level reached 54 has it fall when it loads.
+        public const int FormatVersion = 20;
         // How long each crop took to grow before format 7, in seconds, so a crop from then comes back as far along.
         static readonly Dictionary<string, float> SecondsBeforeDays = new Dictionary<string, float>
         {
@@ -132,6 +134,8 @@ namespace Game.Core
         public IReadOnlyList<DungeonRecord> DungeonRecords { get; private set; }
         // Whether the stars have fallen (World.Starfall.cs); false for a save from before format 18.
         public bool StarsFallen { get; private set; }
+        // And whether the great star has (World.GreatStarFallen); false before format 20.
+        public bool GreatStarFallen { get; private set; }
 
         public sealed class SavedMachine
         {
@@ -302,6 +306,7 @@ namespace Game.Core
                     w.Write(record.Clears);
                 }
                 w.Write(world.StarsFallen);
+                w.Write(world.GreatStarFallen);
             }
             return stream.ToArray();
         }
@@ -467,12 +472,13 @@ namespace Game.Core
                 for (int count = version >= 16 ? r.ReadInt32() : 0; count > 0; count--)
                     records.Add(new DungeonRecord(r.ReadString(), r.ReadInt32(), r.ReadInt32(), r.ReadInt32(), r.ReadInt32()));
                 bool starsFallen = version >= 18 && r.ReadBoolean();
+                bool greatStar = version >= 20 && r.ReadBoolean();
                 return new WorldSave(seed, savedAt, clock, riftTier, Math.Max(1, progress), tiles, crops, chests, machines, warnings, beds,
                     defenseLevel, defenseDay, locks)
                 {
                     CreatedAt = createdAt, PlayedSeconds = played, Visited = visited,
                     Width = width, Height = height, Generator = generator, OpenedPois = opened, Prayers = prayers, LastCamps = camps, FixedRails = rails, DungeonEntries = entries,
-                    DungeonRecords = records, StarsFallen = starsFallen, Difficulty = difficulty,
+                    DungeonRecords = records, StarsFallen = starsFallen, GreatStarFallen = greatStar, Difficulty = difficulty,
                 };
 
                 void Add<T>(T definition, Action<T> add, string id) where T : class

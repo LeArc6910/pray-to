@@ -6,41 +6,47 @@ namespace Game.Core
 {
     // What one hit takes off a player (Docs/Difficulty.md, 2026-11-25, the owner's request: "적어도 한방에 체력이 20퍼센트
     // 이상 … 그 레벨대의 장비를 충분히 갖추면 5퍼센트 정도"). Every monster and boss belongs to a band, one for each tier of
-    // gear (copper, iron, mithril, obsidian, void, stardust: Docs/LevelCap60.md), and armor is weighed against the band of what struck: a full common
+    // gear (copper, iron, mithril, obsidian, void, stardust, orichalcum: Docs/LevelCap60.md), and armor is weighed against the band of what struck: a full common
     // set of the band's helmet, chest and boots takes a hit down to 1 / (1 + GearGuard), the set of the band below to
     // about twice that, no armor not at all. Armor counts as the square of its share of the band's, so a band's gear is
     // what keeps its monsters off and the gear of the band below gives way fast (the gate between bands).
     public static class DamageBands
     {
-        public const int Bands = 6;
+        public const int Bands = 7;
         // The band the rift's monsters are weighed in, whatever its tier (World.Rift.cs): the void, where it was made.
         public const int RiftBand = 5;
 
         // The rift levels whose stage-1 hits the hit table holds to the band's targets (HitTable, D5).
-        public static readonly int[] RiftCheckedLevels = { 20, 30, 40, 50 };
-        public static readonly string[] TierNames = { "copper", "iron", "mithril", "obsidian", "void", "stardust" };
-        public static readonly string[] BandNames = { "구리", "철", "미스릴", "흑요석", "공허", "스타더스트" };
+        public static readonly int[] RiftCheckedLevels = { 20, 30, 40, 50, 55 };
+        public static readonly string[] TierNames = { "copper", "iron", "mithril", "obsidian", "void", "stardust", "orichalcum" };
+        public static readonly string[] BandNames = { "구리", "철", "미스릴", "흑요석", "공허", "스타더스트", "오리하르콘" };
 
         // The armor of each tier's helmet, chest and boots, common, at the middle of their rolls rounded down (item_bases.csv): the
         // armor a band's monsters are weighed against. DifficultyTests checks these against the sheet.
-        static readonly float[] BandArmor = { 13, 29, 59, 113, 207, 380 };
+        static readonly float[] BandArmor = { 13, 29, 59, 113, 207, 380, 571 };
 
         // Full band armor divides a hit by 1 + GearGuard (3.5): 20% bare is about 5% in the band's gear.
         public const float GearGuard = 2.5f;
 
         // The level a band's monsters are weighed at (Docs/Difficulty.md): where the band's fields and dungeons are met.
         // A boss is weighed at its own level + 1.
-        static readonly int[] BandLevels = { 5, 13, 23, 32, 42, 54 };
+        static readonly int[] BandLevels = { 5, 13, 23, 32, 42, 54, 58 };
 
         // The maximum health of a character at the band's level in the band's full common set (sword, helmet, chest,
         // boots, ring, amulet at the middle of their rolls), no class: what a band's hits are made against. The rift
         // scales its monsters by it (World.Rift.cs). DifficultyTests checks these against the sheet.
-        static readonly float[] BandHealth = { 125, 193, 278, 382, 525, 744 };
+        static readonly float[] BandHealth = { 125, 193, 278, 382, 525, 744, 925 };
 
         public static int Clamp(int band) => Math.Clamp(band, 1, Bands);
 
-        // The band of a level: its tens, copper below 10 (a level 23 boss is a mithril boss), 60 still stardust.
-        public static int BandOfLevel(int level) => Clamp(level / 10 + 1);
+        // The band of a level: its tens, copper below 10 (a level 23 boss is a mithril boss), stardust
+        // up to 54 and orichalcum from 55 (LC7, the wear level of its gear).
+        public static int BandOfLevel(int level) => level >= OrichalcumLevel ? Bands : Math.Min(Bands - 1, Clamp(level / 10 + 1));
+
+        public const int OrichalcumLevel = 55;
+
+        // The first level of a band.
+        public static int FirstLevelOf(int band) => Clamp(band) == Bands ? OrichalcumLevel : 10 * (Clamp(band) - 1);
 
         public static float ArmorOf(int band) => BandArmor[Clamp(band) - 1];
 
@@ -414,7 +420,7 @@ namespace Game.Core
             // A rift defense's monsters at stage 1 of each level, in its band (World.RiftDefense.cs). Held to the band's targets
             // at the levels in RiftCheckedLevels (D5, 40 in D6): a band's first rift, where the field's first zone is held too.
             // The second rift of a band hits a zone step harder, as the field's deeper zone does; at 10 four kinds sit a tenth
-            // of a point over; 60 is the last rift, a zone past stardust's deepest field on purpose (Docs/RiftDefense.md 12절).
+            // of a point over; 60 is the last rift, orichalcum's second (Docs/RiftDefense.md 12절, LC7).
             foreach (var (riftLevel, _) in World.RiftLevels)
                 foreach (var monster in World.RiftDefenseKinds(monsters.Monsters, riftLevel))
                     Add(DamageBands.BandOfLevel(riftLevel), riftLevel, "균열", monster.Name, $"Lv {riftLevel} 1단계 보통 한 방", DamageBands.KindOf(monster),
@@ -445,7 +451,7 @@ namespace Game.Core
             if (step >= 2) swaps.AddRange(loot.Bases.Where(b => b.IsEliteUnique && BandOfGear(b) == band));
             if (step >= 3)
             {
-                var boss = loot.Bases.Where(b => b.IsLegendary && !b.IsEliteUnique && b.Legendary != "rift" && BandOfGear(b) == band).ToList();
+                var boss = loot.Bases.Where(b => b.IsLegendary && !b.IsEliteUnique && b.Legendary != World.RiftLegendaries && b.Legendary != World.RiftStarLegendaries && BandOfGear(b) == band).ToList();
                 if (boss.Count == 0) return null;
                 swaps.AddRange(boss);
             }

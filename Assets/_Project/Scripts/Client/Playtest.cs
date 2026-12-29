@@ -1258,13 +1258,14 @@ namespace Game.Client
                     root.HeldAim = new Vec2(0, -prop.Dy);
                     break;
                 }
-                // In the nth site where the stars fell (LC2, World.Starfall.cs; "scene starfall" makes them fall first): on
-                // open floor near its middle.
+                // In the nth site where the stars fell (LC2, World.Starfall.cs; "scene starfall" makes them fall first), or
+                // where the great star did (LC7, "scene greatstar"): on open floor near its middle.
                 case "starfall":
+                case "greatstar":
                 {
                     int nthSite = words.Length > 2 ? Int(words[2]) : 0;
-                    var fallenSite = world.StarfallRooms.Skip(nthSite).FirstOrDefault()
-                        ?? throw new InvalidOperationException($"no starfall site {nthSite}: a world of rooms has them");
+                    var fallenSite = (words[1] == "greatstar" ? world.GreatStarRooms : world.StarfallRooms).Skip(nthSite).FirstOrDefault()
+                        ?? throw new InvalidOperationException($"no {words[1]} site {nthSite}: a world of rooms has them");
                     to = Nearest(map, fallenSite.X, fallenSite.Y, (x, y) => Walkable(map, x, y) && !Game.Core.Collision.Overlaps(map, TileMap.Center(x, y), World.PlayerRadius))
                         ?? fallenSite.Center;
                     break;

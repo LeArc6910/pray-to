@@ -136,6 +136,26 @@ namespace Game.Core.Tests
 
         // ---- A run ----
 
+        // The deepest dungeon's first run of the day pays in the newest star's ore besides, and nothing before one falls (LC7).
+        [TestCase(0, null)]
+        [TestCase(1, "stardust_ore")]
+        [TestCase(2, "orichalcum_ore")]
+        public void TheDeepestDungeonPaysInTheNewestStarsOre(int stars, string ore)
+        {
+            var world = Hand(Biome.Abyss, out var gate, "broken_gate", World.StarDungeonLevel);
+            if (stars > 0) world.FallStars();
+            if (stars > 1) world.FallGreatStar();
+            var player = world.AddPlayer("a", null);
+            var dungeon = GoIn(world, gate, player);
+            Assert.That(dungeon.Level, Is.GreaterThanOrEqualTo(World.StarDungeonLevel));
+            dungeon.Flags |= DungeonFlags.BossDown;
+            var chest = dungeon.Layout.Things.Single(t => t.End);
+            player.Position = chest.Center + new Vec2(0, -1.2f);
+            Assert.IsTrue(world.UseDungeonThing(player.Id, chest.Index));
+            foreach (string star in new[] { "stardust_ore", "orichalcum_ore" })
+                Assert.AreEqual(star == ore ? World.StarDungeonOre : 0, player.Inventory.CountOf(Gear.Data.Materials.First(m => m.Id == star)), star);
+        }
+
         // A plain floor of 320 by 40 with the pocket above it, a gate of the biome on it, and its dungeon chosen.
         static World Hand(Biome biome, out DungeonGate gate, string dungeon = null, int zone = 1)
         {

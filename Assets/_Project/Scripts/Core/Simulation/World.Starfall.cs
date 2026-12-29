@@ -10,6 +10,8 @@ namespace Game.Core
     // monsters' (packs.csv place "starfall"), led by an elite every day. The rooms are picked from the world's own rooms
     // by its seed, so the map the generator made does not change (no generator version) and worlds made before this
     // get them too; the veins are tile changes like any dug or built tile, saved and sent to clients as those are.
+    // A second, greater star falls the same way once Kyle's trial is passed (LC7, GreatStarLevel): into the sand, the
+    // lake and the lava, with orichalcum veins and its own monsters (packs.csv place "greatstar").
     public sealed partial class World
     {
         // The progress level (a boss's drop level) at which the stars fall: the void lord's.
@@ -24,7 +26,16 @@ namespace Game.Core
         public const int StarfallReach = 2;
         public const int StarfallVeinPercent = 40;
 
+        // The great star (LC7): the progress level of Kyle's trial (the last boss of the sixth step), its biomes and packs.
+        public const int GreatStarLevel = 54;
+        public static readonly Biome[] GreatStarBiomes = { Biome.Sand, Biome.Lake, Biome.Lava };
+        public const string GreatStarPlace = "greatstar";
+        // SimEventType.Starfall's Target: which fell.
+        public const int FirstStar = 0;
+        public const int GreatStar = 1;
+
         readonly List<RoomNode> _starfallRooms = new List<RoomNode>();
+        readonly List<RoomNode> _greatStarRooms = new List<RoomNode>();
 
         // Whether the stars have fallen in this world (saved, WorldSave format 18).
         public bool StarsFallen { get; private set; }
@@ -34,14 +45,39 @@ namespace Game.Core
 
         public bool IsStarfallRoom(RoomNode room) => room != null && _starfallRooms.Contains(room);
 
+        // Whether the great star has fallen (saved, WorldSave format 20), and where it falls.
+        public bool GreatStarFallen { get; private set; }
+
+        public IReadOnlyList<RoomNode> GreatStarRooms => _greatStarRooms;
+
         // Whether a spot is within a site where the stars have fallen.
-        public bool InStarfall(Vec2 at) => StarsFallen && _starfallRooms.Any(r => Vec2.Distance(at, r.Center) <= r.Radius + StarfallReach);
+        public bool InStarfall(Vec2 at) => StarsFallen && Near(_starfallRooms, at);
+
+        public bool InGreatStar(Vec2 at) => GreatStarFallen && Near(_greatStarRooms, at);
+
+        static bool Near(List<RoomNode> rooms, Vec2 at) => rooms.Any(r => Vec2.Distance(at, r.Center) <= r.Radius + StarfallReach);
+
+        // The packs' place of a fallen star's site there, or null (World.PackChoices).
+        string StarPlace(Vec2 at) => InStarfall(at) ? StarfallPlace : InGreatStar(at) ? GreatStarPlace : null;
+
+        // Whether a star has fallen into the room: an elite leads its packs every day.
+        bool StarFellIn(RoomNode room) => StarsFallen && _starfallRooms.Contains(room) || GreatStarFallen && _greatStarRooms.Contains(room);
+
+        // The newest ore a star has brought, or null before any: what the deepest vaults and dungeon pay in besides.
+        public string StarOre => GreatStarFallen ? "orichalcum_ore" : StarsFallen ? "stardust_ore" : null;
 
         void SetStarfall(RoomGraph rooms)
         {
             _starfallRooms.Clear();
+            _greatStarRooms.Clear();
             if (rooms == null) return;
-            foreach (var biome in StarfallBiomes)
+            PickStarRooms(StarfallBiomes, _starfallRooms);
+            PickStarRooms(GreatStarBiomes, _greatStarRooms);
+        }
+
+        void PickStarRooms(Biome[] biomes, List<RoomNode> picked)
+        {
+            foreach (var biome in biomes)
             {
                 var own = _packRooms.Where(n => n.Biome == biome).ToList();
                 if (own.Count == 0) continue;
@@ -56,15 +92,15 @@ namespace Game.Core
                 var open = deep.Where(n => !NearRoad(n.X, n.Y)).ToList();
                 if (open.Count > 0) deep = open;
                 var random = new GameRandom(_forageSeed + (ulong)biome * 0x9E3779B97F4A7C15UL, stream: 61);
-                _starfallRooms.Add(deep.OrderBy(n => n.Index).ElementAt(random.Next(deep.Count)));
+                picked.Add(deep.OrderBy(n => n.Index).ElementAt(random.Next(deep.Count)));
             }
         }
 
-        // Called every step: the stars fall once the progress level reaches StarfallLevel.
+        // Called every step: the stars fall once the progress level reaches StarfallLevel, the great star at GreatStarLevel.
         void CheckStarfall()
         {
-            if (StarsFallen || ProgressLevel < StarfallLevel || _starfallRooms.Count == 0) return;
-            FallStars();
+            if (!StarsFallen && ProgressLevel >= StarfallLevel && _starfallRooms.Count > 0) FallStars();
+            if (!GreatStarFallen && ProgressLevel >= GreatStarLevel && _greatStarRooms.Count > 0) FallGreatStar();
         }
 
         // The stars fall now: the rock round each site turns to stardust in places, its packs are mustered anew as the
@@ -73,12 +109,24 @@ namespace Game.Core
         {
             if (StarsFallen) return;
             StarsFallen = true;
-            foreach (var room in _starfallRooms)
+            Fall(_starfallRooms, TileType.StardustOre, FirstStar);
+        }
+
+        internal void FallGreatStar()
+        {
+            if (GreatStarFallen) return;
+            GreatStarFallen = true;
+            Fall(_greatStarRooms, TileType.OrichalcumOre, GreatStar);
+        }
+
+        void Fall(List<RoomNode> rooms, TileType ore, int star)
+        {
+            foreach (var room in rooms)
             {
-                foreach (var (x, y) in StarfallVeins(room)) SetTile(x, y, TileType.StardustOre);
+                foreach (var (x, y) in StarfallVeins(room)) SetTile(x, y, ore);
                 // Today's packs there go; the star monsters come in their place (World.Muster).
                 foreach (var pack in _roomPacks.Values.Where(p => p.Room == room && !p.Active)) pack.Day = -1;
-                _events.Add(new SimEvent(SimEventType.Starfall, 0, 0, _starfallRooms.Count, position: room.Center));
+                _events.Add(new SimEvent(SimEventType.Starfall, 0, star, rooms.Count, position: room.Center));
             }
         }
 
@@ -149,6 +197,10 @@ namespace Game.Core
         }
 
         // A world loaded from a save: whether its stars had fallen (the veins come back with its changed tiles).
-        internal void RestoreStarfall(bool fallen) => StarsFallen = fallen;
+        internal void RestoreStarfall(bool fallen, bool great)
+        {
+            StarsFallen = fallen;
+            GreatStarFallen = great;
+        }
     }
 }

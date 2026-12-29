@@ -236,6 +236,9 @@ namespace Game.Core
         public const float DoorReach = 3;
         // The day's first run of a dungeon in the world gives each at its end chest a rare piece or better and a rune more.
         public const int FirstRunItems = 1;
+        // The dungeon deep enough to pay in star ore besides (the broken gate), and how much (LC7, World.StarOre).
+        public const int StarDungeonLevel = 5;
+        public const int StarDungeonOre = 6;
         public const int FirstRunRunes = 1;
         const int DungeonCheckTicks = 5;
 
@@ -946,6 +949,8 @@ namespace Game.Core
                         Give(owner, _lootGenerator.RollItem(level, _random, (int)owner.Stats.ItemRarity, Rarity.Rare));
                     for (int i = 0; i < FirstRunRunes && _lootGenerator != null; i++)
                         if (_lootGenerator.RollRune(level, _random) is RuneDefinition rune) owner.Inventory.AddRune(rune);
+                    // The deepest dungeon pays in star ore besides, once the stars have fallen (LC7).
+                    if (dungeon.Level >= StarDungeonLevel) AddMaterial(owner, StarOre, StarDungeonOre);
                     owner.InventoryVersion++;
                 }
             }

@@ -61,7 +61,8 @@ namespace Game.Core.Tests
         [TestCase(25, 20)]
         [TestCase(35, 30)]
         [TestCase(45, 40)]
-        [TestCase(99, 50)]
+        [TestCase(55, 50)]
+        [TestCase(99, 60)]
         public void OnlyTheNewestStepOfBasesDrops(int level, int step)
         {
             var bases = new LootGenerator(Data).BasesAt(level);

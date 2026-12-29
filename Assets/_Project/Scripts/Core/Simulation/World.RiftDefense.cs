@@ -402,8 +402,8 @@ namespace Game.Core
             run.TowerHealth = Math.Min(run.TowerMax, run.TowerHealth + run.TowerMax * TowerHealShare);
         }
 
-        // The kinds that come at a level (3절 몬스터 구간): the level's band's own (BandOfLevel: 10-15 iron … 50-60
-        // stardust), none of the big bodies (they would fill a way); with fewer than three, the band just under it too
+        // The kinds that come at a level (3절 몬스터 구간): the level's band's own (BandOfLevel: 10-15 iron … 50
+        // stardust, 55-60 orichalcum), none of the big bodies (they would fill a way); with fewer than three, the band just under it too
         // (D6: 40-45 has one kind of its own and took every older band's down to the slimes), else every band under it.
         public static List<MonsterDefinition> RiftDefenseKinds(IReadOnlyList<MonsterDefinition> monsters, int level)
         {
@@ -417,8 +417,8 @@ namespace Game.Core
         }
 
         // The zone a rift's monsters are made as strong as (World.ToughenForZone), so stage 1 is that level's field
-        // (8절): the band's first level is zone 1, and each 5 levels past it one more (10 → 1, 15 → 2, 60 → 3).
-        public static int RiftZone(int level) => 1 + Math.Max(0, level - 10 * (DamageBands.BandOfLevel(level) - 1)) / 5;
+        // (8절): the band's first level is zone 1, and each 5 levels past it one more (10 → 1, 15 → 2, 55 → 1, 60 → 2).
+        public static int RiftZone(int level) => 1 + Math.Max(0, level - DamageBands.FirstLevelOf(DamageBands.BandOfLevel(level))) / 5;
 
         // The zone of one kind at the level: a kind of an older band (RiftDefenseKinds' fallback) one deeper, as it
         // would stand at the far end of its own band (D6), so the band's first rift hits as its field does.

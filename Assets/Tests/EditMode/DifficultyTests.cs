@@ -90,7 +90,9 @@ namespace Game.Core.Tests
                 Assert.Less(row.Above, row.Geared);
             }
             // A band ahead, an ordinary monster barely scratches; a boss's quick blow still does.
-            Assert.Less(Table.Where(r => r.Checked && r.Kind == HitKind.Normal && r.Band < DamageBands.Bands).Max(r => r.Above), 0.03f);
+            // The last step is a half one (orichalcum over stardust, Docs/LevelCap60.md LC7): a stardust monster scratches a little more.
+            Assert.Less(Table.Where(r => r.Checked && r.Kind == HitKind.Normal && r.Band < DamageBands.Bands - 1).Max(r => r.Above), 0.03f);
+            Assert.Less(Table.Where(r => r.Checked && r.Kind == HitKind.Normal && r.Band == DamageBands.Bands - 1).Max(r => r.Above), 0.035f);
             Assert.Greater(Table.Where(r => r.Checked && r.Kind == HitKind.Quick && r.Band < DamageBands.Bands).Min(r => r.Above), 0.15f);
         }
 
@@ -111,7 +113,9 @@ namespace Game.Core.Tests
             Assert.AreEqual(2, DamageBands.BandOfLevel(10));
             Assert.AreEqual(5, DamageBands.BandOfLevel(48));
             Assert.AreEqual(6, DamageBands.BandOfLevel(50));
-            Assert.AreEqual(6, DamageBands.BandOfLevel(60), "60 is still stardust");
+            Assert.AreEqual(6, DamageBands.BandOfLevel(54), "Kyle is still stardust");
+            Assert.AreEqual(7, DamageBands.BandOfLevel(55), "orichalcum is worn from 55 (Docs/LevelCap60.md LC7)");
+            Assert.AreEqual(7, DamageBands.BandOfLevel(60));
         }
 
         [Test]

@@ -1078,7 +1078,7 @@ namespace Game.Client
             // The star monsters (LC2) take the extra colours of the shape they borrow (below) until drawn.
             string twin = StarTwins.TryGetValue(id, out var borrowed) ? borrowed : id;
             if (Extras.TryGetValue(twin, out var extra) || BigExtras.TryGetValue(twin, out extra) || BiomeExtras.TryGetValue(twin, out extra) || IceSandExtras.TryGetValue(twin, out extra)
-                || CrystalLakeExtras.TryGetValue(twin, out extra) || LavaVoidExtras.TryGetValue(twin, out extra))
+                || CrystalLakeExtras.TryGetValue(twin, out extra) || LavaVoidExtras.TryGetValue(twin, out extra) || GreatStarExtras.TryGetValue(twin, out extra))
             {
                 foreach (var pair in extra) colors[pair.Key] = pair.Value;
             }
@@ -1087,10 +1087,12 @@ namespace Game.Client
             else if (pose == MonsterPose.Hurt) colors['e'] = ramp.Dark;
             // The void eye's white and iris go with its eye (CreatureArt.LavaVoid.cs, B4b).
             LavaVoidView(id, view, colors);
+            // The great star's: the seer's iris, the golem's core (CreatureArt.GreatStar.cs, LC7).
+            GreatStarView(id, view, pose, colors);
             // A kind's own pose colours (a bomb scarab's fuse flaring, CreatureArt.IceSand.cs).
             IceSandPose(id, pose, frame, colors);
             // The big kinds (L, XL) are drawn at their own size, never stretched (CreatureArt.Big.cs).
-            var frames = BigFrames(id) ?? BiomeFrames(id) ?? id switch
+            var frames = BigFrames(id) ?? BiomeFrames(id) ?? GreatStarFrames(id) ?? id switch
             {
                 "ice_slime" => IceCube,
                 "magma_slime" => MagmaBlob,

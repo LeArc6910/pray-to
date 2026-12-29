@@ -204,6 +204,7 @@ namespace Game.Client
         internal int VentsShown => _view?.VentsShown ?? 0;
         // LC2: the starfall banners shown (WorldView).
         internal int StarfallsShown => _view?.StarfallsShown ?? 0;
+        internal int GreatStarsShown => _view?.GreatStarsShown ?? 0;
         internal int VentBurstsShown => _view?.VentBurstsShown ?? 0;
         internal int CrumblesShown => _view?.CrumblesShown ?? 0;
         internal int FallsShown => _view?.FallsShown ?? 0;
