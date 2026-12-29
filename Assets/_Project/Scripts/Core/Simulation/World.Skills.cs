@@ -493,16 +493,29 @@ namespace Game.Core
         // A player's projectile stops at the first enemy or boss it touches, at a wall, or at the end of its range,
         // and hits what it touches there; a skill's bursts and hits everything in its radius. Returns whether it is
         // gone.
+        // Further than this in a tick (tiles) a weapon's shot is looked at halfway as well (24 and 26 a second).
+        const float FastShotStep = 0.7f;
+
         bool FlyFriendly(Projectile projectile, bool ended)
         {
             if (projectile.Skill?.Rule == SkillRuleNames.Orb) return FlyOrb(projectile, ended);
             var owner = FindPlayer(projectile.Source);
             if (owner == null) return true;
-            var at = projectile.Position;
             var pierced = projectile.Pierced;
-            bool touching = _enemies.Any(e => !e.IsDead && !e.Away && !pierced.Contains(e.Id) && Vec2.Distance(e.Position, at) <= projectile.Radius + e.Definition.Radius)
+            bool Touches(Vec2 at) => _enemies.Any(e => !e.IsDead && !e.Away && !pierced.Contains(e.Id) && Vec2.Distance(e.Position, at) <= projectile.Radius + e.Definition.Radius)
                 || _bosses.Any(b => !b.IsDead && !pierced.Contains(b.Id) && Vec2.Distance(b.Meet(at), at) <= projectile.Radius + b.Definition.Radius)
                 || TouchesBreakable(at, projectile.Radius);
+            // A bullet or a crossbow's bolt goes further in a tick than a small monster is wide: halfway counts too, and what
+            // it strikes is pushed on the way it flies wherever in the body the tick ended.
+            bool fast = projectile.Skill == null && projectile.Velocity.Length * TickSeconds > FastShotStep;
+            if (fast)
+            {
+                var half = projectile.Position - projectile.Velocity * (TickSeconds / 2);
+                if (Touches(half)) projectile.Position = half;
+            }
+            var at = projectile.Position;
+            bool touching = Touches(at);
+            Vec2? pushedFrom = fast ? at - projectile.Velocity.Normalized : (Vec2?)null;
             if (!touching && !ended) return false;
             // One that goes through hits what it touches and flies on, softer, while it has monsters left to pass; one
             // thrown to come back (TurnTicks) goes through everything, as hard, striking each once each way.
@@ -513,7 +526,7 @@ namespace Game.Core
             if (touching && !ended && (projectile.PiercesLeft > 0 || returns))
             {
                 HitArea(owner, at, projectile.Radius, projectile.Damage, projectile.Critical, projectile.Cause + 1, projectile.Tags, pierced,
-                    projectile.Skill == null ? projectile.More : 0, struck: struck);
+                    projectile.Skill == null ? projectile.More : 0, struck: struck, push: projectile.Push, from: pushedFrom);
                 if (basic) TraitHits(owner, at, projectile.Velocity.Normalized, true, projectile.More > 1, struck, projectile.Struck);
                 if (struck?.Count > 0) projectile.Struck = true;
                 if (returns) return false;
@@ -528,7 +541,8 @@ namespace Game.Core
             if (projectile.Skill?.Radius > 0) _events.Add(new SimEvent(SimEventType.Burst, owner.Id, amount: projectile.Cause, position: at));
             float burst = projectile.Skill == null ? projectile.Burst : owner.RadiusOf(projectile.Skill);
             HitArea(owner, at, Math.Max(burst, projectile.Radius), projectile.Damage, projectile.Critical, projectile.Cause + 1,
-                projectile.Tags, pierced.Count > 0 ? pierced : null, projectile.Skill == null ? projectile.More : 0, struck: struck);
+                projectile.Tags, pierced.Count > 0 ? pierced : null, projectile.Skill == null ? projectile.More : 0, struck: struck,
+                push: projectile.Push, from: projectile.Push > 1 ? at - projectile.Velocity.Normalized * Math.Max(burst, projectile.Radius) : pushedFrom);
             if (basic) TraitHits(owner, at, projectile.Velocity.Normalized, true, projectile.More > 1, struck, projectile.Struck);
             if (projectile.Skill != null)
             {
@@ -541,16 +555,18 @@ namespace Game.Core
         }
 
         // Every enemy and boss touching the circle takes the hit, but those in skip; hit ones join skip.
+        // push and from: how far monsters are pushed, and away from where (the centre when null; a cannon's shell pushes the
+        // way it flew).
         // A basic attack's arrow or bolt (elements > 0, its finisher's more) also strikes with the weapon's elements.
         void HitArea(Player player, Vec2 centre, float radius, float damage, bool critical, int cause, SkillTag tags, HashSet<int> skip = null,
-            float elements = 0, bool knockback = true, List<(object Target, float Damage, bool Critical)> struck = null)
+            float elements = 0, bool knockback = true, List<(object Target, float Damage, bool Critical)> struck = null, float push = 1, Vec2? from = null)
         {
             foreach (var enemy in _enemies.ToList())
             {
                 if (enemy.IsDead || Vec2.Distance(enemy.Position, centre) > radius + enemy.Definition.Radius) continue;
                 if (skip != null && !skip.Add(enemy.Id)) continue;
                 float grown = struck == null ? damage : damage * TraitMore(player, enemy.Id);
-                HitEnemy(player, enemy, grown, critical, centre, tags, cause, knockback);
+                HitEnemy(player, enemy, grown, critical, from ?? centre, tags, cause, knockback, push: push);
                 struck?.Add((enemy, grown, critical));
                 if (elements > 0) AddElements(player, enemy, null, critical, elements);
             }

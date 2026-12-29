@@ -153,7 +153,7 @@ namespace Game.Client
             var attack = new List<(string[], string, string)>
             {
                 (GrowthArt.Sword, $"{stats.Attack.Name} 피해", $"{stats.Damage:0.#}{added}"),
-                (GrowthArt.Speed, "초당 공격", $"{stats.AttacksPerSecond:0.##}"),
+                (GrowthArt.Speed, "초당 공격", $"{stats.AverageAttacksPerSecond:0.##}"),
                 (GrowthArt.Target, "치명타 확률", $"{stats.CritChance:0.#}%"),
                 (GrowthArt.Target, "치명타 피해", $"×{stats.CritDamage:0}%"),
             };

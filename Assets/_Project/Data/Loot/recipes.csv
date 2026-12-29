@@ -52,6 +52,8 @@ copper_spear,copper_spear,1,copper_bar:3|stone:2,Workbench
 copper_hammer,copper_hammer,1,copper_bar:4|stone:2,Workbench
 copper_crossbow,copper_crossbow,1,copper_bar:3|stone:3,Workbench
 copper_boomerang,copper_boomerang,1,copper_bar:3|stone:3,Workbench
+copper_gun,copper_gun,1,copper_bar:3|stone:3,Workbench
+copper_cannon,copper_cannon,1,copper_bar:3|stone:3,Workbench
 copper_wand,copper_wand,1,copper_bar:3|slime_gel:2,Workbench
 copper_orb,copper_orb,1,copper_bar:3|slime_gel:2,Workbench
 copper_shield,copper_shield,1,copper_bar:3|stone:3,Workbench
@@ -63,6 +65,8 @@ iron_spear,iron_spear,1,iron_bar:4|warden_core:1,Workbench
 iron_hammer,iron_hammer,1,iron_bar:6|warden_core:1,Workbench
 iron_crossbow,iron_crossbow,1,iron_bar:4|warden_core:1,Workbench
 iron_boomerang,iron_boomerang,1,iron_bar:4|warden_core:1,Workbench
+iron_gun,iron_gun,1,iron_bar:4|warden_core:1,Workbench
+iron_cannon,iron_cannon,1,iron_bar:4|warden_core:1,Workbench
 iron_wand,iron_wand,1,iron_bar:4|warden_core:1,Workbench
 iron_orb,iron_orb,1,iron_bar:4|warden_core:1,Workbench
 iron_shield,iron_shield,1,iron_bar:4|warden_core:1,Workbench
@@ -74,6 +78,8 @@ mithril_spear,mithril_spear,1,mithril_bar:4|queen_heart:1,Workbench
 mithril_hammer,mithril_hammer,1,mithril_bar:6|queen_heart:1,Workbench
 mithril_crossbow,mithril_crossbow,1,mithril_bar:4|queen_heart:1,Workbench
 mithril_boomerang,mithril_boomerang,1,mithril_bar:4|queen_heart:1,Workbench
+mithril_gun,mithril_gun,1,mithril_bar:4|queen_heart:1,Workbench
+mithril_cannon,mithril_cannon,1,mithril_bar:4|queen_heart:1,Workbench
 mithril_wand,mithril_wand,1,mithril_bar:4|queen_heart:1,Workbench
 mithril_orb,mithril_orb,1,mithril_bar:4|queen_heart:1,Workbench
 mithril_shield,mithril_shield,1,mithril_bar:4|queen_heart:1,Workbench
@@ -85,6 +91,8 @@ obsidian_spear,obsidian_spear,1,obsidian_bar:4|titan_heart:1,Workbench
 obsidian_hammer,obsidian_hammer,1,obsidian_bar:6|titan_heart:1,Workbench
 obsidian_crossbow,obsidian_crossbow,1,obsidian_bar:4|titan_heart:1,Workbench
 obsidian_boomerang,obsidian_boomerang,1,obsidian_bar:4|titan_heart:1,Workbench
+obsidian_gun,obsidian_gun,1,obsidian_bar:4|titan_heart:1,Workbench
+obsidian_cannon,obsidian_cannon,1,obsidian_bar:4|titan_heart:1,Workbench
 obsidian_wand,obsidian_wand,1,obsidian_bar:4|titan_heart:1,Workbench
 obsidian_orb,obsidian_orb,1,obsidian_bar:4|titan_heart:1,Workbench
 obsidian_shield,obsidian_shield,1,obsidian_bar:4|titan_heart:1,Workbench
@@ -96,6 +104,8 @@ void_spear,void_spear,1,void_bar:4|void_essence:1,Workbench
 void_hammer,void_hammer,1,void_bar:6|void_essence:1,Workbench
 void_crossbow,void_crossbow,1,void_bar:4|void_essence:1,Workbench
 void_boomerang,void_boomerang,1,void_bar:4|void_essence:1,Workbench
+void_gun,void_gun,1,void_bar:4|void_essence:1,Workbench
+void_cannon,void_cannon,1,void_bar:4|void_essence:1,Workbench
 void_wand,void_wand,1,void_bar:4|void_essence:1,Workbench
 void_orb,void_orb,1,void_bar:4|void_essence:1,Workbench
 void_shield,void_shield,1,void_bar:4|void_essence:1,Workbench
@@ -115,6 +125,8 @@ stardust_spear,stardust_spear,1,stardust_bar:4|star_shard:2,Workbench
 stardust_hammer,stardust_hammer,1,stardust_bar:6|star_shard:2,Workbench
 stardust_crossbow,stardust_crossbow,1,stardust_bar:4|star_shard:2,Workbench
 stardust_boomerang,stardust_boomerang,1,stardust_bar:4|star_shard:2,Workbench
+stardust_gun,stardust_gun,1,stardust_bar:4|star_shard:2,Workbench
+stardust_cannon,stardust_cannon,1,stardust_bar:4|star_shard:2,Workbench
 stardust_wand,stardust_wand,1,stardust_bar:4|star_shard:2,Workbench
 stardust_orb,stardust_orb,1,stardust_bar:4|star_shard:2,Workbench
 stardust_shield,stardust_shield,1,stardust_bar:4|star_shard:2,Workbench
@@ -134,6 +146,8 @@ orichalcum_spear,orichalcum_spear,1,orichalcum_bar:4|star_ember:2,Workbench
 orichalcum_hammer,orichalcum_hammer,1,orichalcum_bar:6|star_ember:2,Workbench
 orichalcum_crossbow,orichalcum_crossbow,1,orichalcum_bar:4|star_ember:2,Workbench
 orichalcum_boomerang,orichalcum_boomerang,1,orichalcum_bar:4|star_ember:2,Workbench
+orichalcum_gun,orichalcum_gun,1,orichalcum_bar:4|star_ember:2,Workbench
+orichalcum_cannon,orichalcum_cannon,1,orichalcum_bar:4|star_ember:2,Workbench
 orichalcum_wand,orichalcum_wand,1,orichalcum_bar:4|star_ember:2,Workbench
 orichalcum_orb,orichalcum_orb,1,orichalcum_bar:4|star_ember:2,Workbench
 orichalcum_shield,orichalcum_shield,1,orichalcum_bar:4|star_ember:2,Workbench
@@ -370,6 +384,8 @@ beetle_weapon_hammer,beetle_weapon_hammer,1,copper_bar:4|stone:2|beetle_shell:5,
 beetle_weapon_bow,beetle_weapon_bow,1,copper_bar:3|stone:2|beetle_shell:5,Workbench
 beetle_weapon_crossbow,beetle_weapon_crossbow,1,copper_bar:3|stone:2|beetle_shell:5,Workbench
 beetle_weapon_throwing,beetle_weapon_throwing,1,copper_bar:3|stone:2|beetle_shell:5,Workbench
+beetle_weapon_gun,beetle_weapon_gun,1,copper_bar:3|stone:2|beetle_shell:5,Workbench
+beetle_weapon_cannon,beetle_weapon_cannon,1,copper_bar:3|stone:2|beetle_shell:5,Workbench
 beetle_weapon_staff,beetle_weapon_staff,1,copper_bar:3|stone:2|beetle_shell:5,Workbench
 beetle_weapon_lute,beetle_weapon_lute,1,copper_bar:3|stone:2|beetle_shell:5,Workbench
 beetle_weapon_wand,beetle_weapon_wand,1,copper_bar:3|stone:2|beetle_shell:5,Workbench
@@ -383,6 +399,8 @@ slime_weapon_hammer,slime_weapon_hammer,1,copper_bar:4|slime_gel:2|slime_gel:10|
 slime_weapon_bow,slime_weapon_bow,1,copper_bar:3|slime_gel:2|slime_gel:10|rat_pelt:2,Workbench
 slime_weapon_crossbow,slime_weapon_crossbow,1,copper_bar:3|slime_gel:2|slime_gel:10|rat_pelt:2,Workbench
 slime_weapon_throwing,slime_weapon_throwing,1,copper_bar:3|slime_gel:2|slime_gel:10|rat_pelt:2,Workbench
+slime_weapon_gun,slime_weapon_gun,1,copper_bar:3|slime_gel:2|slime_gel:10|rat_pelt:2,Workbench
+slime_weapon_cannon,slime_weapon_cannon,1,copper_bar:3|slime_gel:2|slime_gel:10|rat_pelt:2,Workbench
 slime_weapon_lute,slime_weapon_lute,1,copper_bar:3|slime_gel:2|slime_gel:10|rat_pelt:2,Workbench
 slime_weapon_wand,slime_weapon_wand,1,copper_bar:3|slime_gel:2|slime_gel:10|rat_pelt:2,Workbench
 slime_weapon_orb,slime_weapon_orb,1,copper_bar:3|slime_gel:2|slime_gel:10|rat_pelt:2,Workbench
@@ -394,6 +412,8 @@ frostwolf_weapon_spear,frostwolf_weapon_spear,1,iron_bar:4|warden_core:1|frost_p
 frostwolf_weapon_hammer,frostwolf_weapon_hammer,1,iron_bar:6|warden_core:1|frost_pelt:5,Workbench
 frostwolf_weapon_crossbow,frostwolf_weapon_crossbow,1,iron_bar:4|warden_core:1|frost_pelt:5,Workbench
 frostwolf_weapon_throwing,frostwolf_weapon_throwing,1,iron_bar:4|warden_core:1|frost_pelt:5,Workbench
+frostwolf_weapon_gun,frostwolf_weapon_gun,1,iron_bar:4|warden_core:1|frost_pelt:5,Workbench
+frostwolf_weapon_cannon,frostwolf_weapon_cannon,1,iron_bar:4|warden_core:1|frost_pelt:5,Workbench
 frostwolf_weapon_staff,frostwolf_weapon_staff,1,iron_bar:4|warden_core:1|frost_pelt:5,Workbench
 frostwolf_weapon_lute,frostwolf_weapon_lute,1,iron_bar:4|warden_core:1|frost_pelt:5,Workbench
 frostwolf_weapon_wand,frostwolf_weapon_wand,1,iron_bar:4|warden_core:1|frost_pelt:5,Workbench
@@ -407,6 +427,8 @@ scorpion_weapon_hammer,scorpion_weapon_hammer,1,iron_bar:6|warden_core:1|scorpio
 scorpion_weapon_bow,scorpion_weapon_bow,1,iron_bar:4|warden_core:1|scorpion_stinger:5,Workbench
 scorpion_weapon_crossbow,scorpion_weapon_crossbow,1,iron_bar:4|warden_core:1|scorpion_stinger:5,Workbench
 scorpion_weapon_throwing,scorpion_weapon_throwing,1,iron_bar:4|warden_core:1|scorpion_stinger:5,Workbench
+scorpion_weapon_gun,scorpion_weapon_gun,1,iron_bar:4|warden_core:1|scorpion_stinger:5,Workbench
+scorpion_weapon_cannon,scorpion_weapon_cannon,1,iron_bar:4|warden_core:1|scorpion_stinger:5,Workbench
 scorpion_weapon_staff,scorpion_weapon_staff,1,iron_bar:4|warden_core:1|scorpion_stinger:5,Workbench
 scorpion_weapon_lute,scorpion_weapon_lute,1,iron_bar:4|warden_core:1|scorpion_stinger:5,Workbench
 scorpion_weapon_wand,scorpion_weapon_wand,1,iron_bar:4|warden_core:1|scorpion_stinger:5,Workbench
@@ -419,6 +441,8 @@ crab_weapon_spear,crab_weapon_spear,1,mithril_bar:4|queen_heart:1|crab_shell:5,W
 crab_weapon_bow,crab_weapon_bow,1,mithril_bar:4|queen_heart:1|crab_shell:5,Workbench
 crab_weapon_crossbow,crab_weapon_crossbow,1,mithril_bar:4|queen_heart:1|crab_shell:5,Workbench
 crab_weapon_throwing,crab_weapon_throwing,1,mithril_bar:4|queen_heart:1|crab_shell:5,Workbench
+crab_weapon_gun,crab_weapon_gun,1,mithril_bar:4|queen_heart:1|crab_shell:5,Workbench
+crab_weapon_cannon,crab_weapon_cannon,1,mithril_bar:4|queen_heart:1|crab_shell:5,Workbench
 crab_weapon_staff,crab_weapon_staff,1,mithril_bar:4|queen_heart:1|crab_shell:5,Workbench
 crab_weapon_lute,crab_weapon_lute,1,mithril_bar:4|queen_heart:1|crab_shell:5,Workbench
 crab_weapon_wand,crab_weapon_wand,1,mithril_bar:4|queen_heart:1|crab_shell:5,Workbench
@@ -432,6 +456,8 @@ salamander_weapon_hammer,salamander_weapon_hammer,1,mithril_bar:6|queen_heart:1|
 salamander_weapon_bow,salamander_weapon_bow,1,mithril_bar:4|queen_heart:1|salamander_scale:5,Workbench
 salamander_weapon_crossbow,salamander_weapon_crossbow,1,mithril_bar:4|queen_heart:1|salamander_scale:5,Workbench
 salamander_weapon_throwing,salamander_weapon_throwing,1,mithril_bar:4|queen_heart:1|salamander_scale:5,Workbench
+salamander_weapon_gun,salamander_weapon_gun,1,mithril_bar:4|queen_heart:1|salamander_scale:5,Workbench
+salamander_weapon_cannon,salamander_weapon_cannon,1,mithril_bar:4|queen_heart:1|salamander_scale:5,Workbench
 salamander_weapon_staff,salamander_weapon_staff,1,mithril_bar:4|queen_heart:1|salamander_scale:5,Workbench
 salamander_weapon_lute,salamander_weapon_lute,1,mithril_bar:4|queen_heart:1|salamander_scale:5,Workbench
 salamander_weapon_wand,salamander_weapon_wand,1,mithril_bar:4|queen_heart:1|salamander_scale:5,Workbench
@@ -444,6 +470,8 @@ shadow_weapon_spear,shadow_weapon_spear,1,obsidian_bar:4|titan_heart:1|shadow_si
 shadow_weapon_hammer,shadow_weapon_hammer,1,obsidian_bar:6|titan_heart:1|shadow_silk:5,Workbench
 shadow_weapon_crossbow,shadow_weapon_crossbow,1,obsidian_bar:4|titan_heart:1|shadow_silk:5,Workbench
 shadow_weapon_throwing,shadow_weapon_throwing,1,obsidian_bar:4|titan_heart:1|shadow_silk:5,Workbench
+shadow_weapon_gun,shadow_weapon_gun,1,obsidian_bar:4|titan_heart:1|shadow_silk:5,Workbench
+shadow_weapon_cannon,shadow_weapon_cannon,1,obsidian_bar:4|titan_heart:1|shadow_silk:5,Workbench
 shadow_weapon_staff,shadow_weapon_staff,1,obsidian_bar:4|titan_heart:1|shadow_silk:5,Workbench
 shadow_weapon_lute,shadow_weapon_lute,1,obsidian_bar:4|titan_heart:1|shadow_silk:5,Workbench
 shadow_weapon_wand,shadow_weapon_wand,1,obsidian_bar:4|titan_heart:1|shadow_silk:5,Workbench
@@ -457,6 +485,8 @@ voideye_weapon_hammer,voideye_weapon_hammer,1,obsidian_bar:6|titan_heart:1|void_
 voideye_weapon_bow,voideye_weapon_bow,1,obsidian_bar:4|titan_heart:1|void_lens:5,Workbench
 voideye_weapon_crossbow,voideye_weapon_crossbow,1,obsidian_bar:4|titan_heart:1|void_lens:5,Workbench
 voideye_weapon_throwing,voideye_weapon_throwing,1,obsidian_bar:4|titan_heart:1|void_lens:5,Workbench
+voideye_weapon_gun,voideye_weapon_gun,1,obsidian_bar:4|titan_heart:1|void_lens:5,Workbench
+voideye_weapon_cannon,voideye_weapon_cannon,1,obsidian_bar:4|titan_heart:1|void_lens:5,Workbench
 voideye_weapon_lute,voideye_weapon_lute,1,obsidian_bar:4|titan_heart:1|void_lens:5,Workbench
 voideye_weapon_wand,voideye_weapon_wand,1,obsidian_bar:4|titan_heart:1|void_lens:5,Workbench
 voideye_weapon_orb,voideye_weapon_orb,1,obsidian_bar:4|titan_heart:1|void_lens:5,Workbench
@@ -469,6 +499,8 @@ silk_weapon_hammer,silk_weapon_hammer,1,void_bar:6|void_essence:1|spider_silk:5,
 silk_weapon_bow,silk_weapon_bow,1,void_bar:4|void_essence:1|spider_silk:5,Workbench
 silk_weapon_crossbow,silk_weapon_crossbow,1,void_bar:4|void_essence:1|spider_silk:5,Workbench
 silk_weapon_throwing,silk_weapon_throwing,1,void_bar:4|void_essence:1|spider_silk:5,Workbench
+silk_weapon_gun,silk_weapon_gun,1,void_bar:4|void_essence:1|spider_silk:5,Workbench
+silk_weapon_cannon,silk_weapon_cannon,1,void_bar:4|void_essence:1|spider_silk:5,Workbench
 silk_weapon_staff,silk_weapon_staff,1,void_bar:4|void_essence:1|spider_silk:5,Workbench
 silk_weapon_lute,silk_weapon_lute,1,void_bar:4|void_essence:1|spider_silk:5,Workbench
 silk_weapon_wand,silk_weapon_wand,1,void_bar:4|void_essence:1|spider_silk:5,Workbench
@@ -482,6 +514,8 @@ rift_weapon_hammer,rift_weapon_hammer,1,void_bar:6|void_essence:1|rift_ichor:5,W
 rift_weapon_bow,rift_weapon_bow,1,void_bar:4|void_essence:1|rift_ichor:5,Workbench
 rift_weapon_crossbow,rift_weapon_crossbow,1,void_bar:4|void_essence:1|rift_ichor:5,Workbench
 rift_weapon_throwing,rift_weapon_throwing,1,void_bar:4|void_essence:1|rift_ichor:5,Workbench
+rift_weapon_gun,rift_weapon_gun,1,void_bar:4|void_essence:1|rift_ichor:5,Workbench
+rift_weapon_cannon,rift_weapon_cannon,1,void_bar:4|void_essence:1|rift_ichor:5,Workbench
 rift_weapon_staff,rift_weapon_staff,1,void_bar:4|void_essence:1|rift_ichor:5,Workbench
 rift_weapon_lute,rift_weapon_lute,1,void_bar:4|void_essence:1|rift_ichor:5,Workbench
 rift_weapon_wand,rift_weapon_wand,1,void_bar:4|void_essence:1|rift_ichor:5,Workbench
@@ -494,6 +528,8 @@ comet_weapon_hammer,comet_weapon_hammer,1,stardust_bar:6|star_shard:2|comet_core
 comet_weapon_bow,comet_weapon_bow,1,stardust_bar:4|star_shard:2|comet_core:5,Workbench
 comet_weapon_crossbow,comet_weapon_crossbow,1,stardust_bar:4|star_shard:2|comet_core:5,Workbench
 comet_weapon_throwing,comet_weapon_throwing,1,stardust_bar:4|star_shard:2|comet_core:5,Workbench
+comet_weapon_gun,comet_weapon_gun,1,stardust_bar:4|star_shard:2|comet_core:5,Workbench
+comet_weapon_cannon,comet_weapon_cannon,1,stardust_bar:4|star_shard:2|comet_core:5,Workbench
 comet_weapon_staff,comet_weapon_staff,1,stardust_bar:4|star_shard:2|comet_core:5,Workbench
 comet_weapon_lute,comet_weapon_lute,1,stardust_bar:4|star_shard:2|comet_core:5,Workbench
 comet_weapon_wand,comet_weapon_wand,1,stardust_bar:4|star_shard:2|comet_core:5,Workbench
@@ -506,6 +542,8 @@ nebula_weapon_spear,nebula_weapon_spear,1,stardust_bar:4|star_shard:2|nebula_sil
 nebula_weapon_hammer,nebula_weapon_hammer,1,stardust_bar:6|star_shard:2|nebula_silk:5,Workbench
 nebula_weapon_crossbow,nebula_weapon_crossbow,1,stardust_bar:4|star_shard:2|nebula_silk:5,Workbench
 nebula_weapon_throwing,nebula_weapon_throwing,1,stardust_bar:4|star_shard:2|nebula_silk:5,Workbench
+nebula_weapon_gun,nebula_weapon_gun,1,stardust_bar:4|star_shard:2|nebula_silk:5,Workbench
+nebula_weapon_cannon,nebula_weapon_cannon,1,stardust_bar:4|star_shard:2|nebula_silk:5,Workbench
 nebula_weapon_staff,nebula_weapon_staff,1,stardust_bar:4|star_shard:2|nebula_silk:5,Workbench
 nebula_weapon_lute,nebula_weapon_lute,1,stardust_bar:4|star_shard:2|nebula_silk:5,Workbench
 nebula_weapon_wand,nebula_weapon_wand,1,stardust_bar:4|star_shard:2|nebula_silk:5,Workbench
@@ -518,6 +556,8 @@ starlion_weapon_hammer,starlion_weapon_hammer,1,orichalcum_bar:6|star_ember:2|li
 starlion_weapon_bow,starlion_weapon_bow,1,orichalcum_bar:4|star_ember:2|lion_mane:5,Workbench
 starlion_weapon_crossbow,starlion_weapon_crossbow,1,orichalcum_bar:4|star_ember:2|lion_mane:5,Workbench
 starlion_weapon_throwing,starlion_weapon_throwing,1,orichalcum_bar:4|star_ember:2|lion_mane:5,Workbench
+starlion_weapon_gun,starlion_weapon_gun,1,orichalcum_bar:4|star_ember:2|lion_mane:5,Workbench
+starlion_weapon_cannon,starlion_weapon_cannon,1,orichalcum_bar:4|star_ember:2|lion_mane:5,Workbench
 starlion_weapon_staff,starlion_weapon_staff,1,orichalcum_bar:4|star_ember:2|lion_mane:5,Workbench
 starlion_weapon_lute,starlion_weapon_lute,1,orichalcum_bar:4|star_ember:2|lion_mane:5,Workbench
 starlion_weapon_wand,starlion_weapon_wand,1,orichalcum_bar:4|star_ember:2|lion_mane:5,Workbench
@@ -531,6 +571,8 @@ corona_weapon_hammer,corona_weapon_hammer,1,orichalcum_bar:6|star_ember:2|corona
 corona_weapon_bow,corona_weapon_bow,1,orichalcum_bar:4|star_ember:2|corona_silk:5,Workbench
 corona_weapon_crossbow,corona_weapon_crossbow,1,orichalcum_bar:4|star_ember:2|corona_silk:5,Workbench
 corona_weapon_throwing,corona_weapon_throwing,1,orichalcum_bar:4|star_ember:2|corona_silk:5,Workbench
+corona_weapon_gun,corona_weapon_gun,1,orichalcum_bar:4|star_ember:2|corona_silk:5,Workbench
+corona_weapon_cannon,corona_weapon_cannon,1,orichalcum_bar:4|star_ember:2|corona_silk:5,Workbench
 corona_weapon_lute,corona_weapon_lute,1,orichalcum_bar:4|star_ember:2|corona_silk:5,Workbench
 corona_weapon_wand,corona_weapon_wand,1,orichalcum_bar:4|star_ember:2|corona_silk:5,Workbench
 corona_weapon_orb,corona_weapon_orb,1,orichalcum_bar:4|star_ember:2|corona_silk:5,Workbench

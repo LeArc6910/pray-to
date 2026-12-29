@@ -64,7 +64,7 @@ namespace Game.Client
             var weapons = new[] { HeroWeapon.Sword, HeroWeapon.Bow, HeroWeapon.Staff, HeroWeapon.Pick, HeroWeapon.None };
             // The four of old and bare hands, then the kinds with motions of their own (HeroStyle, Docs/Weapons.md 묶음 B).
             var gears = weapons.Select(HeroGear.Plain)
-                .Concat(new[] { "dagger", "gauntlet", "greatsword", "spear", "hammer", "crossbow", "throwing", "lute", "wand", "orb" }.Select(HeroGear.PlainKind)).ToList();
+                .Concat(new[] { "dagger", "gauntlet", "greatsword", "spear", "hammer", "crossbow", "throwing", "gun", "cannon", "lute", "wand", "orb" }.Select(HeroGear.PlainKind)).ToList();
             foreach (var gear in gears)
             {
                 var weapon = gear.Style;
@@ -86,7 +86,15 @@ namespace Game.Client
                 rows.Add(chain.Concat(Rest(gear)).ToList());
                 // The dodge roll, which looks different by what is held (HeroMove.Roll).
                 rows.Add(Once(HeroMove.Roll, gear).ToList());
-                jumps += MotionCheck.Write(folder, name, new[] { "attack1", "attack2", "attack3", "chain", "roll" }, rows.ToArray(), floor, HeroArt.Size, HeroArt.Size, Point, Views, 3);
+                var names = new List<string> { "attack1", "attack2", "attack3", "chain", "roll" };
+                // A gun's loading, and the art of a gun and of a cannon.
+                foreach (var (move, title) in new[] { (HeroMove.Reload, "reload"), (HeroMove.Salvo, "salvo") })
+                {
+                    if (!HeroArt.Has(move, weapon)) continue;
+                    rows.Add(Once(move, gear).ToList());
+                    names.Add(title);
+                }
+                jumps += MotionCheck.Write(folder, name, names.ToArray(), rows.ToArray(), floor, HeroArt.Size, HeroArt.Size, Point, Views, 3);
             }
 
             // What every weapon does the same way, with a sword in hand and with nothing.
@@ -121,6 +129,7 @@ namespace Game.Client
                 table.AppendLine($"## {weapon}");
                 foreach (HeroMove move in Enum.GetValues(typeof(HeroMove)))
                 {
+                    if (!HeroArt.Has(move, weapon)) continue;
                     int count = HeroArt.FramesOf(move, weapon), strike = HeroArt.StrikeFrame(move, weapon);
                     float until = 0;
                     for (int f = 0; f < Math.Max(0, strike); f++) until += HeroArt.FrameSeconds(move, weapon, f);

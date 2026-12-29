@@ -9,7 +9,7 @@ namespace Game.Core.Tests
     {
         static readonly MonsterDefinition Slime = Monsters.Shipped.Find("slime");
         static readonly string[] Tiers = { "copper", "iron", "mithril", "obsidian", "void" };
-        static readonly string[] Kinds = { "sword", "dagger", "gauntlet", "greatsword", "spear", "hammer", "bow", "crossbow", "boomerang", "staff", "lute", "wand", "orb" };
+        static readonly string[] Kinds = { "sword", "dagger", "gauntlet", "greatsword", "spear", "hammer", "bow", "crossbow", "boomerang", "gun", "cannon", "staff", "lute", "wand", "orb" };
 
         static World Room(int size = 20) =>
             new World(Maps.Room(size), TileMap.Center(size / 2, size / 2), Monsters.Shipped, 1, new WorldConfig { EnemyTarget = 0 });
@@ -37,10 +37,10 @@ namespace Game.Core.Tests
         }
 
         [Test]
-        public void EveryWeaponHasAKindAndEveryStepHasAllElevenFromOre()
+        public void EveryWeaponHasAKindAndEveryStepHasThemAllFromOre()
         {
             CollectionAssert.IsEmpty(Gear.Data.Errors);
-            Assert.AreEqual(14, Gear.Data.WeaponKinds.Count, "thirteen to fight with and the pickaxe; a shield is no weapon (ShieldSlotTests)");
+            Assert.AreEqual(16, Gear.Data.WeaponKinds.Count, "fifteen to fight with and the pickaxe; a shield is no weapon (ShieldSlotTests)");
             foreach (var weapon in Gear.Data.Bases.Where(b => b.Slot == ItemSlot.Weapon))
                 Assert.IsTrue(Gear.Data.WeaponKinds.Contains(weapon.Kind), weapon.Id);
             foreach (string tier in Tiers)
@@ -66,7 +66,7 @@ namespace Game.Core.Tests
             float hits = stats.Attack.Returns ? 2 : 1;
             // Gear.Wearing rolls the lowest; the middle of the range is what a kind is written for.
             var damage = Gear.Data.FindBase(id).Implicits.First(m => m.Stat == StatType.Damage && m.Kind == ModifierKind.Flat);
-            return stats.Damage * (damage.Min + damage.Max) / 2f / damage.Min * stats.AttacksPerSecond * hits;
+            return stats.Damage * (damage.Min + damage.Max) / 2f / damage.Min * stats.AverageAttacksPerSecond * hits * (1 + stats.CritChance / 100f * (stats.CritDamage / 100f - 1));
         }
 
         [Test]
@@ -77,7 +77,7 @@ namespace Game.Core.Tests
                 float sword = PerSecond($"{tier}_sword"), bow = PerSecond($"{tier}_bow"), staff = PerSecond($"{tier}_staff");
                 foreach (string kind in new[] { "dagger", "greatsword", "spear", "hammer" })
                     Assert.That(PerSecond($"{tier}_{kind}") / sword, Is.InRange(0.85f, 1.12f), $"{tier} {kind}");
-                foreach (string kind in new[] { "crossbow", "boomerang" })
+                foreach (string kind in new[] { "crossbow", "boomerang", "gun", "cannon" })
                     Assert.That(PerSecond($"{tier}_{kind}") / bow, Is.InRange(0.85f, 1.12f), $"{tier} {kind}");
                 foreach (string kind in new[] { "wand", "orb" })
                     Assert.That(PerSecond($"{tier}_{kind}") / staff, Is.InRange(0.8f, 1.15f), $"{tier} {kind}");
@@ -192,7 +192,7 @@ namespace Game.Core.Tests
         public void ASkillHitsForTheWeaponsDamageASecondNotForItsOneBlow()
         {
             foreach (string tier in Tiers)
-                foreach (string[] kinds in new[] { new[] { "sword", "dagger", "greatsword", "spear", "hammer" }, new[] { "bow", "crossbow" }, new[] { "staff", "wand", "orb" } })
+                foreach (string[] kinds in new[] { new[] { "sword", "dagger", "greatsword", "spear", "hammer" }, new[] { "bow", "crossbow", "gun", "cannon" }, new[] { "staff", "wand", "orb" } })
                 {
                     float Skilled(string kind)
                     {
@@ -204,7 +204,7 @@ namespace Game.Core.Tests
                         Assert.That(Skilled(kind) / Skilled(kinds[0]), Is.InRange(0.8f, 1.15f), $"{tier} {kind}");
                 }
             var hammer = PlayerStats.From(Gear.Wearing("iron_hammer"));
-            Assert.AreEqual(hammer.Damage * hammer.Kind.Speed, hammer.SkillDamageFor(SkillTag.None), 1e-3, "a skill");
+            Assert.AreEqual(hammer.Damage * hammer.Kind.Pace, hammer.SkillDamageFor(SkillTag.None), 1e-3, "a skill");
             Assert.AreEqual(hammer.Damage, hammer.DamageFor(SkillTag.None), 1e-3, "a basic attack strikes with the whole blow");
             var sword = PlayerStats.From(Gear.Wearing("iron_sword"));
             Assert.AreEqual(sword.DamageFor(SkillTag.None), sword.SkillDamageFor(SkillTag.None), 1e-3, "a kind of pace 1 is as it was");
@@ -269,6 +269,8 @@ namespace Game.Core.Tests
         [TestCase("copper_bow", ShotLook.Plain)]
         [TestCase("copper_crossbow", ShotLook.Bolt)]
         [TestCase("copper_boomerang", ShotLook.Boomerang)]
+        [TestCase("copper_gun", ShotLook.Bullet)]
+        [TestCase("copper_cannon", ShotLook.Shell)]
         [TestCase("copper_staff", ShotLook.Plain)]
         [TestCase("copper_wand", ShotLook.Spark)]
         [TestCase("copper_orb", ShotLook.Orb)]

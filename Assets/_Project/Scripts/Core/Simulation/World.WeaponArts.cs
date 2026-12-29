@@ -34,13 +34,15 @@ namespace Game.Core
         internal PlayerStats Stats { get; }
         internal BasicAttack Attack { get; }
         internal Vec2 Aim { get; set; }
-        // An orb's well.
+        // An orb's well, or where a cannon's shells come down.
         internal Vec2 Centre { get; }
         public int Age { get; internal set; }
-        // How many of its hits or shots are out.
+        // How many of its hits or shots are out, and how many there will be (a gun's go by its magazine).
         internal int Done { get; set; }
-        // Whether it keeps the player from basic attacks and other arts (all but an orb's well, which goes on alone).
-        public bool Busy => Kind != WeaponArtKind.Gravity;
+        internal int Shots { get; set; }
+        // Whether it keeps the player from basic attacks and other arts (all but an orb's well and a cannon's shells in the
+        // air, which go on alone).
+        public bool Busy => Kind != WeaponArtKind.Gravity && Kind != WeaponArtKind.Bombard;
     }
 
     // Weapon arts (Docs/Weapons.md 묶음 C): one for each weapon kind, from weapon_kinds.csv, used with that weapon in
@@ -52,6 +54,14 @@ namespace Game.Core
         public const int ArtCause = 50;
         // How hard a staff's wave pushes, times a swing's.
         const float WavePush = 3;
+        // How hard each of a cannon's shells pushes, how far apart they come down, how long the first is in the air, and how
+        // long the cannoneer stands after firing them.
+        const float BombardPush = 2;
+        const float BombardScatter = 0.7f;
+        const float BombardFlight = 0.6f;
+        const float BombardStand = 0.4f;
+        // A cannon finds its mark within this many degrees of the way it aims.
+        const float BombardArc = 50;
         // How far past an orb's burst it draws monsters, and how fast (tiles a second).
         const float WellPull = 0.75f;
         const float WellPullSpeed = 3.5f;
@@ -80,8 +90,9 @@ namespace Game.Core
             if (art.Kind == WeaponArtKind.Vital && VitalTarget(player, art) == null) return false;
 
             player.ArtReady[kind.Id] = Tick + Ticks(art.Cooldown);
-            var centre = art.Kind == WeaponArtKind.Gravity ? Reach(player.Position, facing, art.Reach) : player.Position;
-            var active = new ActiveArt(art, stats, stats.Attack, facing, centre);
+            var centre = art.Kind == WeaponArtKind.Gravity ? Reach(player.Position, facing, art.Reach)
+                : art.Kind == WeaponArtKind.Bombard ? BombardPlace(player, art) : player.Position;
+            var active = new ActiveArt(art, stats, stats.Attack, facing, centre) { Shots = art.Count };
             switch (art.Kind)
             {
                 case WeaponArtKind.Vital:
@@ -103,6 +114,14 @@ namespace Game.Core
                     Resound(player, art);
                     return true;
             }
+            if (art.Kind == WeaponArtKind.Volley)
+            {
+                // Everything left in the magazine, or a few snatched in while it loads.
+                active.Shots = Math.Max(art.Count, LoadedOf(player));
+                player.Rounds = 0;
+                player.ReloadAt = Tick + Ticks(art.Time) + Ticks(stats.ReloadSeconds);
+            }
+            if (art.Kind == WeaponArtKind.Bombard) player.AttackCooldown = Math.Max(player.AttackCooldown, Ticks(BombardStand));
             // The rest go on over ticks (UpdateArt).
             player.Art = active;
             ArtEvent(player, active, ArtPhase.Start, centre);
@@ -126,6 +145,26 @@ namespace Game.Core
             if (player.Art == null || !player.Art.Busy) return;
             ArtEvent(player, player.Art, ArtPhase.End, player.Position);
             player.Art = null;
+        }
+
+        // Where a cannon's shells come down: on the nearest monster or boss it can see near the way it aims, else as far as
+        // it reaches that way.
+        Vec2 BombardPlace(Player player, WeaponArt art)
+        {
+            Vec2? best = null;
+            float nearest = float.MaxValue;
+            foreach (var enemy in _enemies)
+                if (!enemy.IsDead && !enemy.Away) Consider(enemy.Position, enemy.Definition.Radius);
+            foreach (var boss in _bosses)
+                if (!boss.IsDead) Consider(boss.Meet(player.Position, player.Facing), boss.Definition.Radius);
+            return best ?? Reach(player.Position, player.Facing, art.Reach);
+
+            void Consider(Vec2 at, float radius)
+            {
+                float d = Vec2.Distance(at, player.Position);
+                if (d >= nearest || !Combat.InArc(player.Position, player.Facing, at, radius, art.Reach, BombardArc) || !ClearLine(player.Position, at, ThinLine)) return;
+                (best, nearest) = (at, d);
+            }
         }
 
         void UpdateArt(Player player)
@@ -191,6 +230,33 @@ namespace Game.Core
                         int i = active.Done++;
                         float side = art.Count <= 1 ? 0 : (i % 2 == 0 ? 1 : -1) * ((i + 1) / 2) / (float)((art.Count + 1) / 2);
                         ArtShot(player, active, Rotate(active.Aim, side * art.Arc / 2 * MathF.PI / 180), art.Power);
+                    }
+                    if (active.Done >= art.Count) player.Art = null;
+                    break;
+                case WeaponArtKind.Volley:
+                    while (active.Done < active.Shots && active.Age >= active.Done * time / active.Shots)
+                    {
+                        // The muzzle climbs to and fro as it empties.
+                        int i = active.Done++;
+                        float side = (i % 4 == 0 ? 0 : i % 4 == 1 ? 1 : i % 4 == 2 ? -1 : 0.4f) * (0.4f + 0.6f * i / active.Shots);
+                        var way = Rotate(active.Aim, side * art.Arc / 2 * MathF.PI / 180);
+                        ArtEvent(player, active, ArtPhase.Strike, player.Position);
+                        ArtShot(player, active, way, art.Power);
+                    }
+                    if (active.Done < active.Shots) break;
+                    player.Art = null;
+                    player.LastAttackTick = -1;
+                    SpendRound(player, 0);
+                    player.AttackCooldown = player.AttackRecovery;
+                    break;
+                case WeaponArtKind.Bombard:
+                    // The first after its flight, the rest evenly up to Time; round about the place, the first on it.
+                    while (active.Done < art.Count && active.Age >= Ticks(BombardFlight) + active.Done * Math.Max(1, time - Ticks(BombardFlight)) / Math.Max(1, art.Count - 1))
+                    {
+                        int i = active.Done++;
+                        var at = i == 0 ? active.Centre : Reach(active.Centre, Rotate(active.Aim, (i * 120 - 60) * MathF.PI / 180), BombardScatter);
+                        ArtEvent(player, active, ArtPhase.Strike, at);
+                        ArtStrike(player, active, (where, radius) => Vec2.Distance(where, at) <= art.Radius + radius, art.Power, at, push: BombardPush, line: false);
                     }
                     if (active.Done >= art.Count) player.Art = null;
                     break;

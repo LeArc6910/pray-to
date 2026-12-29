@@ -90,7 +90,7 @@ namespace Game.Client
         {
             string tint = kind switch
             {
-                WeaponArtKind.Backstep or WeaponArtKind.Pierce or WeaponArtKind.Whirl or WeaponArtKind.Flurry => "#D9B860",
+                WeaponArtKind.Backstep or WeaponArtKind.Pierce or WeaponArtKind.Whirl or WeaponArtKind.Flurry or WeaponArtKind.Volley or WeaponArtKind.Bombard => "#D9B860",
                 WeaponArtKind.Wave or WeaponArtKind.Barrage or WeaponArtKind.Gravity or WeaponArtKind.Resound => "#B07CF0",
                 _ => "#B8C8DC",
             };
@@ -179,6 +179,35 @@ namespace Game.Client
                     c.Arc(6, 10, 6, 120, 210, ramp.Light);
                     c.Dot(2, 3, Rgba.Hex("#FFFFFF"));
                     c.Dot(13, 13, Rgba.Hex("#FFFFFF"));
+                    break;
+                case WeaponArtKind.Volley:
+                    // The mouth of a barrel at the left, its star, and three rounds fanned out of it on their streaks.
+                    c.Line(1, 7, 3, 7, Rgba.Hex("#C8D0DC"));
+                    c.Line(1, 8, 3, 8, Rgba.Hex("#8A94A6"));
+                    c.Line(1, 9, 3, 9, Rgba.Hex("#4A5264"));
+                    c.Line(5, 5, 5, 11, Rgba.Hex("#FFB040"));
+                    c.Line(4, 8, 7, 8, Rgba.Hex("#FFFFFF"));
+                    c.Line(8, 6, 11, 4, Rgba.Hex("#D86A28"));
+                    c.Line(8, 8, 11, 8, Rgba.Hex("#D86A28"));
+                    c.Line(8, 10, 11, 12, Rgba.Hex("#D86A28"));
+                    c.Line(12, 4, 13, 3, Rgba.Hex("#FFE080"));
+                    c.Line(12, 8, 14, 8, Rgba.Hex("#FFE080"));
+                    c.Line(12, 12, 13, 13, Rgba.Hex("#FFE080"));
+                    break;
+                case WeaponArtKind.Bombard:
+                    // A round shell coming down on its trail of fire into the mark on the ground.
+                    c.Line(11, 1, 9, 4, Rgba.Hex("#FFE080"));
+                    c.Line(12, 2, 10, 5, Rgba.Hex("#E8702A"));
+                    c.Line(10, 1, 8, 4, Rgba.Hex("#E8702A"));
+                    c.Disc(8, 7, 2, Rgba.Hex("#3A4052"));
+                    c.Dot(7, 6, Rgba.Hex("#C8D0DC"));
+                    c.Dot(9, 8, Rgba.Hex("#1E2230"));
+                    c.Line(4, 13, 11, 13, ramp.Light);
+                    c.Line(2, 11, 2, 12, ramp.Light);
+                    c.Line(13, 11, 13, 12, ramp.Light);
+                    c.Line(3, 10, 4, 10, ramp.Main);
+                    c.Line(11, 10, 12, 10, ramp.Main);
+                    c.Line(7, 11, 9, 11, Rgba.Hex("#FF8A6A"));
                     break;
                 case WeaponArtKind.Gravity:
                     c.Disc(8, 8, 3, Rgba.Hex("#2A1650"));

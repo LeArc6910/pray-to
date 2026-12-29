@@ -84,6 +84,8 @@ copper_spear,구리 창,weapon,1,melee,Damage+5~7,3,27,,,,,,,,,,spear
 copper_hammer,구리 망치,weapon,1,melee,Damage+8~11,3,27,,,,,,,,,,hammer
 copper_crossbow,구리 석궁,weapon,1,ranged,Damage+7~11,3,27,,,,,,,,,,crossbow
 copper_boomerang,구리 부메랑,weapon,1,ranged,Damage+3~4,3,27,,,,,,,,,,throwing
+copper_gun,구리 총,weapon,1,ranged,Damage+2~4;CritChance+6,3,27,,,,,,,,,,gun
+copper_cannon,구리 대포,weapon,1,ranged,Damage+6~9,3,27,,,,,,,,,,cannon
 copper_wand,구리 완드,weapon,1,magic,Damage+1~3;Magic:Damage+30%,3,27,,,,,,,,,,wand
 copper_orb,구리 수정구,weapon,1,magic,Damage+4~6;Magic:Damage+30%,3,27,,,,,,,,,,orb
 copper_shield,구리 방패,shield,1,,Armor+3~5,3,20
@@ -95,6 +97,8 @@ iron_spear,철 창,weapon,10,melee,Damage+10~14,3,27,,,,,,,,,,spear
 iron_hammer,철 망치,weapon,10,melee,Damage+17~23,3,27,,,,,,,,,,hammer
 iron_crossbow,철 석궁,weapon,10,ranged,Damage+15~22,3,27,,,,,,,,,,crossbow
 iron_boomerang,철 부메랑,weapon,10,ranged,Damage+6~8,3,27,,,,,,,,,,throwing
+iron_gun,철 총,weapon,10,ranged,Damage+6~8;CritChance+6,3,27,,,,,,,,,,gun
+iron_cannon,철 대포,weapon,10,ranged,Damage+13~18,3,27,,,,,,,,,,cannon
 iron_wand,철 완드,weapon,10,magic,Damage+3~5;Magic:Damage+35%,3,27,,,,,,,,,,wand
 iron_orb,철 수정구,weapon,10,magic,Damage+8~12;Magic:Damage+35%,3,27,,,,,,,,,,orb
 iron_shield,철 방패,shield,10,,Armor+7~10,3,20
@@ -106,6 +110,8 @@ mithril_spear,미스릴 창,weapon,20,melee,Damage+24~30,3,27,,,,,,,,,,spear
 mithril_hammer,미스릴 망치,weapon,20,melee,Damage+40~49,3,27,,,,,,,,,,hammer
 mithril_crossbow,미스릴 석궁,weapon,20,ranged,Damage+37~48,3,27,,,,,,,,,,crossbow
 mithril_boomerang,미스릴 부메랑,weapon,20,ranged,Damage+14~19,3,27,,,,,,,,,,throwing
+mithril_gun,미스릴 총,weapon,20,ranged,Damage+14~17;CritChance+6,3,27,,,,,,,,,,gun
+mithril_cannon,미스릴 대포,weapon,20,ranged,Damage+32~40,3,27,,,,,,,,,,cannon
 mithril_wand,미스릴 완드,weapon,20,magic,Damage+8~11;Magic:Damage+40%,3,27,,,,,,,,,,wand
 mithril_orb,미스릴 수정구,weapon,20,magic,Damage+20~26;Magic:Damage+40%,3,27,,,,,,,,,,orb
 mithril_shield,미스릴 방패,shield,20,,Armor+15~19,3,20
@@ -117,6 +123,8 @@ obsidian_spear,흑요석 창,weapon,30,melee,Damage+51~60,3,27,,,,,,,,,,spear
 obsidian_hammer,흑요석 망치,weapon,30,melee,Damage+84~99,3,27,,,,,,,,,,hammer
 obsidian_crossbow,흑요석 석궁,weapon,30,ranged,Damage+79~95,3,27,,,,,,,,,,crossbow
 obsidian_boomerang,흑요석 부메랑,weapon,30,ranged,Damage+31~37,3,27,,,,,,,,,,throwing
+obsidian_gun,흑요석 총,weapon,30,ranged,Damage+28~34;CritChance+6,3,27,,,,,,,,,,gun
+obsidian_cannon,흑요석 대포,weapon,30,ranged,Damage+67~79,3,27,,,,,,,,,,cannon
 obsidian_wand,흑요석 완드,weapon,30,magic,Damage+17~21;Magic:Damage+45%,3,27,,,,,,,,,,wand
 obsidian_orb,흑요석 수정구,weapon,30,magic,Damage+43~52;Magic:Damage+45%,3,27,,,,,,,,,,orb
 obsidian_shield,흑요석 방패,shield,30,,Armor+30~36,3,20
@@ -128,6 +136,8 @@ void_spear,공허 창,weapon,40,melee,Damage+101~117,3,27,,,,,,,,,,spear
 void_hammer,공허 망치,weapon,40,melee,Damage+167~194,3,27,,,,,,,,,,hammer
 void_crossbow,공허 석궁,weapon,40,ranged,Damage+158~185,3,27,,,,,,,,,,crossbow
 void_boomerang,공허 부메랑,weapon,40,ranged,Damage+61~71,3,27,,,,,,,,,,throwing
+void_gun,공허 총,weapon,40,ranged,Damage+57~66;CritChance+6,3,27,,,,,,,,,,gun
+void_cannon,공허 대포,weapon,40,ranged,Damage+133~155,3,27,,,,,,,,,,cannon
 void_wand,공허 완드,weapon,40,magic,Damage+35~41;Magic:Damage+50%,3,27,,,,,,,,,,wand
 void_orb,공허 수정구,weapon,40,magic,Damage+86~101;Magic:Damage+50%,3,27,,,,,,,,,,orb
 void_shield,공허 방패,shield,40,,Armor+56~66,3,20
@@ -139,6 +149,8 @@ stardust_spear,스타더스트 창,weapon,50,melee,Damage+197~228,3,27,,,,,,,,,,
 stardust_hammer,스타더스트 망치,weapon,50,melee,Damage+326~378,3,27,,,,,,,,,,hammer
 stardust_crossbow,스타더스트 석궁,weapon,50,ranged,Damage+308~361,3,27,,,,,,,,,,crossbow
 stardust_boomerang,스타더스트 부메랑,weapon,50,ranged,Damage+119~138,3,27,,,,,,,,,,throwing
+stardust_gun,스타더스트 총,weapon,50,ranged,Damage+111~129;CritChance+6,3,27,,,,,,,,,,gun
+stardust_cannon,스타더스트 대포,weapon,50,ranged,Damage+259~303,3,27,,,,,,,,,,cannon
 stardust_wand,스타더스트 완드,weapon,50,magic,Damage+68~80;Magic:Damage+55%,3,27,,,,,,,,,,wand
 stardust_orb,스타더스트 수정구,weapon,50,magic,Damage+168~197;Magic:Damage+55%,3,27,,,,,,,,,,orb
 stardust_shield,스타더스트 방패,shield,50,,Armor+103~121,3,20
@@ -150,6 +162,8 @@ orichalcum_spear,오리하르콘 창,weapon,60,melee,Damage+296~342,3,27,,,,,,,,
 orichalcum_hammer,오리하르콘 망치,weapon,60,melee,Damage+489~567,3,27,,,,,,,,,,hammer
 orichalcum_crossbow,오리하르콘 석궁,weapon,60,ranged,Damage+462~542,3,27,,,,,,,,,,crossbow
 orichalcum_boomerang,오리하르콘 부메랑,weapon,60,ranged,Damage+179~207,3,27,,,,,,,,,,throwing
+orichalcum_gun,오리하르콘 총,weapon,60,ranged,Damage+166~194;CritChance+6,3,27,,,,,,,,,,gun
+orichalcum_cannon,오리하르콘 대포,weapon,60,ranged,Damage+388~454,3,27,,,,,,,,,,cannon
 orichalcum_wand,오리하르콘 완드,weapon,60,magic,Damage+102~120;Magic:Damage+60%,3,27,,,,,,,,,,wand
 orichalcum_orb,오리하르콘 수정구,weapon,60,magic,Damage+252~296;Magic:Damage+60%,3,27,,,,,,,,,,orb
 orichalcum_shield,오리하르콘 방패,shield,60,,Armor+155~182,3,20
@@ -366,7 +380,7 @@ black_water_boots,호수 밑을 걷는 장화,boots,60,,Armor+171~207;MoveSpeed+
 mother_fang_spear,어미의 송곳니 창,weapon,60,melee,Damage+456~528;Cold:Damage+40%;AttackSpeed+8%,3,0,,black_hydra,10,,,vs_chilled:45;kill_heal:30,,,,spear
 spring_eye,마르지 않는 샘의 눈,amulet,60,,Damage+37~43%;Cold:Damage+16%,1,0
 # >>> weapon table (DevTools/WeaponTable/make_weapons.py)
-# 사냥 세트: 세트마다 13종 가운데 하나를 골라 만든다. 세트 효과는 같다
+# 사냥 세트: 세트마다 15종 가운데 하나를 골라 만든다. 세트 효과는 같다
 beetle_weapon_dagger,딱정벌레 껍질 단검,weapon,1,melee,Damage+3~4;CritChance+8,3,0,,,,1,beetle,,,,#6E8A4A,dagger
 beetle_weapon_gauntlet,딱정벌레 껍질 권갑,weapon,1,melee,Damage+2~4,3,0,,,,1,beetle,,,,#6E8A4A,gauntlet
 beetle_weapon_greatsword,딱정벌레 껍질 대검,weapon,1,melee,Damage+9~11,3,0,,,,1,beetle,,,,#6E8A4A,greatsword
@@ -375,6 +389,8 @@ beetle_weapon_hammer,딱정벌레 껍질 망치,weapon,1,melee,Damage+10~12,3,0,
 beetle_weapon_bow,딱정벌레 껍질 활,weapon,1,ranged,Damage+4~5;AttackSpeed+5%,3,0,,,,1,beetle,,,,#6E8A4A,bow
 beetle_weapon_crossbow,딱정벌레 껍질 석궁,weapon,1,ranged,Damage+10~11,3,0,,,,1,beetle,,,,#6E8A4A,crossbow
 beetle_weapon_throwing,딱정벌레 껍질 부메랑,weapon,1,ranged,Damage+3~5,3,0,,,,1,beetle,,,,#6E8A4A,throwing
+beetle_weapon_gun,딱정벌레 껍질 총,weapon,1,ranged,Damage+3~4;CritChance+6,3,0,,,,1,beetle,,,,#6E8A4A,gun
+beetle_weapon_cannon,딱정벌레 껍질 대포,weapon,1,ranged,Damage+8~9,3,0,,,,1,beetle,,,,#6E8A4A,cannon
 beetle_weapon_staff,딱정벌레 껍질 지팡이,weapon,1,magic,Damage+4~5;Magic:Damage+32%;AttackSpeed-15%,3,0,,,,1,beetle,,,,#6E8A4A,staff
 beetle_weapon_lute,딱정벌레 껍질 류트,weapon,1,magic,Damage+3~5;Magic:Damage+32%;AttackSpeed-15%,3,0,,,,1,beetle,,,,#6E8A4A,lute
 beetle_weapon_wand,딱정벌레 껍질 완드,weapon,1,magic,Damage+2~3;Magic:Damage+32%,3,0,,,,1,beetle,,,,#6E8A4A,wand
@@ -388,6 +404,8 @@ slime_weapon_hammer,슬라임 젤 망치,weapon,1,melee,Damage+10~12,3,0,,,,1,sl
 slime_weapon_bow,슬라임 젤 활,weapon,1,ranged,Damage+4~5;AttackSpeed+5%,3,0,,,,1,slime,,,,#7CD94D,bow
 slime_weapon_crossbow,슬라임 젤 석궁,weapon,1,ranged,Damage+10~11,3,0,,,,1,slime,,,,#7CD94D,crossbow
 slime_weapon_throwing,슬라임 젤 부메랑,weapon,1,ranged,Damage+3~5,3,0,,,,1,slime,,,,#7CD94D,throwing
+slime_weapon_gun,슬라임 젤 총,weapon,1,ranged,Damage+3~4;CritChance+6,3,0,,,,1,slime,,,,#7CD94D,gun
+slime_weapon_cannon,슬라임 젤 대포,weapon,1,ranged,Damage+8~9,3,0,,,,1,slime,,,,#7CD94D,cannon
 slime_weapon_lute,슬라임 젤 류트,weapon,1,magic,Damage+3~5;Magic:Damage+32%;AttackSpeed-15%,3,0,,,,1,slime,,,,#7CD94D,lute
 slime_weapon_wand,슬라임 젤 완드,weapon,1,magic,Damage+2~3;Magic:Damage+32%,3,0,,,,1,slime,,,,#7CD94D,wand
 slime_weapon_orb,슬라임 젤 수정구,weapon,1,magic,Damage+5~7;Magic:Damage+32%,3,0,,,,1,slime,,,,#7CD94D,orb
@@ -399,6 +417,8 @@ frostwolf_weapon_spear,서리 늑대 창,weapon,10,melee,Damage+13~15,3,0,,,,5,f
 frostwolf_weapon_hammer,서리 늑대 망치,weapon,10,melee,Damage+21~25,3,0,,,,5,frostwolf,,,,#C8E4F0,hammer
 frostwolf_weapon_crossbow,서리 늑대 석궁,weapon,10,ranged,Damage+20~23,3,0,,,,5,frostwolf,,,,#C8E4F0,crossbow
 frostwolf_weapon_throwing,서리 늑대 부메랑,weapon,10,ranged,Damage+7~9,3,0,,,,5,frostwolf,,,,#C8E4F0,throwing
+frostwolf_weapon_gun,서리 늑대 총,weapon,10,ranged,Damage+7~9;CritChance+6,3,0,,,,5,frostwolf,,,,#C8E4F0,gun
+frostwolf_weapon_cannon,서리 늑대 대포,weapon,10,ranged,Damage+17~19,3,0,,,,5,frostwolf,,,,#C8E4F0,cannon
 frostwolf_weapon_staff,서리 늑대 지팡이,weapon,10,magic,Damage+9~11;Magic:Damage+37%;AttackSpeed-15%,3,0,,,,5,frostwolf,,,,#C8E4F0,staff
 frostwolf_weapon_lute,서리 늑대 류트,weapon,10,magic,Damage+7~9;Magic:Damage+37%;AttackSpeed-15%,3,0,,,,5,frostwolf,,,,#C8E4F0,lute
 frostwolf_weapon_wand,서리 늑대 완드,weapon,10,magic,Damage+4~5;Magic:Damage+37%,3,0,,,,5,frostwolf,,,,#C8E4F0,wand
@@ -412,6 +432,8 @@ scorpion_weapon_hammer,전갈 독침 망치,weapon,10,melee,Damage+21~25,3,0,,,,
 scorpion_weapon_bow,전갈 독침 활,weapon,10,ranged,Damage+9~11;AttackSpeed+5%,3,0,,,,5,scorpion,,,,#C8962E,bow
 scorpion_weapon_crossbow,전갈 독침 석궁,weapon,10,ranged,Damage+20~23,3,0,,,,5,scorpion,,,,#C8962E,crossbow
 scorpion_weapon_throwing,전갈 독침 부메랑,weapon,10,ranged,Damage+7~9,3,0,,,,5,scorpion,,,,#C8962E,throwing
+scorpion_weapon_gun,전갈 독침 총,weapon,10,ranged,Damage+7~9;CritChance+6,3,0,,,,5,scorpion,,,,#C8962E,gun
+scorpion_weapon_cannon,전갈 독침 대포,weapon,10,ranged,Damage+17~19,3,0,,,,5,scorpion,,,,#C8962E,cannon
 scorpion_weapon_staff,전갈 꼬리 지팡이,weapon,10,magic,Damage+9~11;Magic:Damage+37%;AttackSpeed-15%,3,0,,,,5,scorpion,,,,#C8962E,staff
 scorpion_weapon_lute,전갈 독침 류트,weapon,10,magic,Damage+7~9;Magic:Damage+37%;AttackSpeed-15%,3,0,,,,5,scorpion,,,,#C8962E,lute
 scorpion_weapon_wand,전갈 독침 완드,weapon,10,magic,Damage+4~5;Magic:Damage+37%,3,0,,,,5,scorpion,,,,#C8962E,wand
@@ -424,6 +446,8 @@ crab_weapon_spear,게 껍데기 창,weapon,20,melee,Damage+29~33,3,0,,,,15,crab,
 crab_weapon_bow,게 껍데기 활,weapon,20,ranged,Damage+21~24;AttackSpeed+5%,3,0,,,,15,crab,,,,#D2603C,bow
 crab_weapon_crossbow,게 껍데기 석궁,weapon,20,ranged,Damage+45~53,3,0,,,,15,crab,,,,#D2603C,crossbow
 crab_weapon_throwing,게 껍데기 부메랑,weapon,20,ranged,Damage+18~20,3,0,,,,15,crab,,,,#D2603C,throwing
+crab_weapon_gun,게 껍데기 총,weapon,20,ranged,Damage+17~19;CritChance+6,3,0,,,,15,crab,,,,#D2603C,gun
+crab_weapon_cannon,게 껍데기 대포,weapon,20,ranged,Damage+38~45,3,0,,,,15,crab,,,,#D2603C,cannon
 crab_weapon_staff,게 껍데기 지팡이,weapon,20,magic,Damage+21~24;Magic:Damage+42%;AttackSpeed-15%,3,0,,,,15,crab,,,,#D2603C,staff
 crab_weapon_lute,게 껍데기 류트,weapon,20,magic,Damage+17~20;Magic:Damage+42%;AttackSpeed-15%,3,0,,,,15,crab,,,,#D2603C,lute
 crab_weapon_wand,게 껍데기 완드,weapon,20,magic,Damage+10~12;Magic:Damage+42%,3,0,,,,15,crab,,,,#D2603C,wand
@@ -437,6 +461,8 @@ salamander_weapon_hammer,불도롱뇽 비늘 망치,weapon,20,melee,Damage+47~55
 salamander_weapon_bow,불도롱뇽 비늘 활,weapon,20,ranged,Damage+21~24;AttackSpeed+5%,3,0,,,,15,salamander,,,,#E8502A,bow
 salamander_weapon_crossbow,불도롱뇽 비늘 석궁,weapon,20,ranged,Damage+45~53,3,0,,,,15,salamander,,,,#E8502A,crossbow
 salamander_weapon_throwing,불도롱뇽 비늘 부메랑,weapon,20,ranged,Damage+18~20,3,0,,,,15,salamander,,,,#E8502A,throwing
+salamander_weapon_gun,불도롱뇽 비늘 총,weapon,20,ranged,Damage+17~19;CritChance+6,3,0,,,,15,salamander,,,,#E8502A,gun
+salamander_weapon_cannon,불도롱뇽 비늘 대포,weapon,20,ranged,Damage+38~45,3,0,,,,15,salamander,,,,#E8502A,cannon
 salamander_weapon_staff,불도롱뇽 뼈 지팡이,weapon,20,magic,Damage+21~24;Magic:Damage+42%;AttackSpeed-15%,3,0,,,,15,salamander,,,,#E8502A,staff
 salamander_weapon_lute,불도롱뇽 비늘 류트,weapon,20,magic,Damage+17~20;Magic:Damage+42%;AttackSpeed-15%,3,0,,,,15,salamander,,,,#E8502A,lute
 salamander_weapon_wand,불도롱뇽 비늘 완드,weapon,20,magic,Damage+10~12;Magic:Damage+42%,3,0,,,,15,salamander,,,,#E8502A,wand
@@ -449,6 +475,8 @@ shadow_weapon_spear,그림자 비단 창,weapon,30,melee,Damage+59~69,3,0,,,,25,
 shadow_weapon_hammer,그림자 비단 망치,weapon,30,melee,Damage+97~113,3,0,,,,25,shadow,,,,#4A3A6E,hammer
 shadow_weapon_crossbow,그림자 비단 석궁,weapon,30,ranged,Damage+92~108,3,0,,,,25,shadow,,,,#4A3A6E,crossbow
 shadow_weapon_throwing,그림자 비단 부메랑,weapon,30,ranged,Damage+36~42,3,0,,,,25,shadow,,,,#4A3A6E,throwing
+shadow_weapon_gun,그림자 비단 총,weapon,30,ranged,Damage+33~38;CritChance+6,3,0,,,,25,shadow,,,,#4A3A6E,gun
+shadow_weapon_cannon,그림자 비단 대포,weapon,30,ranged,Damage+78~90,3,0,,,,25,shadow,,,,#4A3A6E,cannon
 shadow_weapon_staff,그림자 비단 지팡이,weapon,30,magic,Damage+42~49;Magic:Damage+47%;AttackSpeed-15%,3,0,,,,25,shadow,,,,#4A3A6E,staff
 shadow_weapon_lute,그림자 비단 류트,weapon,30,magic,Damage+34~40;Magic:Damage+47%;AttackSpeed-15%,3,0,,,,25,shadow,,,,#4A3A6E,lute
 shadow_weapon_wand,그림자 비단 완드,weapon,30,magic,Damage+20~24;Magic:Damage+47%,3,0,,,,25,shadow,,,,#4A3A6E,wand
@@ -462,6 +490,8 @@ voideye_weapon_hammer,공허 눈 망치,weapon,30,melee,Damage+97~113,3,0,,,,25,
 voideye_weapon_bow,공허 눈 활,weapon,30,ranged,Damage+42~49;AttackSpeed+5%,3,0,,,,25,voideye,,,,#8C5AE8,bow
 voideye_weapon_crossbow,공허 눈 석궁,weapon,30,ranged,Damage+92~108,3,0,,,,25,voideye,,,,#8C5AE8,crossbow
 voideye_weapon_throwing,공허 눈 부메랑,weapon,30,ranged,Damage+36~42,3,0,,,,25,voideye,,,,#8C5AE8,throwing
+voideye_weapon_gun,공허 눈 총,weapon,30,ranged,Damage+33~38;CritChance+6,3,0,,,,25,voideye,,,,#8C5AE8,gun
+voideye_weapon_cannon,공허 눈 대포,weapon,30,ranged,Damage+78~90,3,0,,,,25,voideye,,,,#8C5AE8,cannon
 voideye_weapon_lute,공허 눈 류트,weapon,30,magic,Damage+34~40;Magic:Damage+47%;AttackSpeed-15%,3,0,,,,25,voideye,,,,#8C5AE8,lute
 voideye_weapon_wand,공허 눈 완드,weapon,30,magic,Damage+20~24;Magic:Damage+47%,3,0,,,,25,voideye,,,,#8C5AE8,wand
 voideye_weapon_orb,공허 눈 수정구,weapon,30,magic,Damage+50~59;Magic:Damage+47%,3,0,,,,25,voideye,,,,#8C5AE8,orb
@@ -474,6 +504,8 @@ silk_weapon_hammer,거미 비단 망치,weapon,40,melee,Damage+192~223,3,0,,,,35
 silk_weapon_bow,거미 비단 활,weapon,40,ranged,Damage+83~96;AttackSpeed+5%,3,0,,,,35,silk,,,,#E8E0D0,bow
 silk_weapon_crossbow,거미 비단 석궁,weapon,40,ranged,Damage+182~212,3,0,,,,35,silk,,,,#E8E0D0,crossbow
 silk_weapon_throwing,거미 비단 부메랑,weapon,40,ranged,Damage+70~82,3,0,,,,35,silk,,,,#E8E0D0,throwing
+silk_weapon_gun,거미 비단 총,weapon,40,ranged,Damage+65~76;CritChance+6,3,0,,,,35,silk,,,,#E8E0D0,gun
+silk_weapon_cannon,거미 비단 대포,weapon,40,ranged,Damage+153~178,3,0,,,,35,silk,,,,#E8E0D0,cannon
 silk_weapon_staff,거미 다리 지팡이,weapon,40,magic,Damage+83~96;Magic:Damage+52%;AttackSpeed-15%,3,0,,,,35,silk,,,,#E8E0D0,staff
 silk_weapon_lute,거미 비단 류트,weapon,40,magic,Damage+67~78;Magic:Damage+52%;AttackSpeed-15%,3,0,,,,35,silk,,,,#E8E0D0,lute
 silk_weapon_wand,거미 비단 완드,weapon,40,magic,Damage+40~47;Magic:Damage+52%,3,0,,,,35,silk,,,,#E8E0D0,wand
@@ -487,6 +519,8 @@ rift_weapon_hammer,균열 정수 망치,weapon,40,melee,Damage+192~223,3,0,,,,35
 rift_weapon_bow,균열 정수 활,weapon,40,ranged,Damage+83~96;AttackSpeed+5%,3,0,,,,35,rift,,,,#5AE8D2,bow
 rift_weapon_crossbow,균열 정수 석궁,weapon,40,ranged,Damage+182~212,3,0,,,,35,rift,,,,#5AE8D2,crossbow
 rift_weapon_throwing,균열 정수 부메랑,weapon,40,ranged,Damage+70~82,3,0,,,,35,rift,,,,#5AE8D2,throwing
+rift_weapon_gun,균열 정수 총,weapon,40,ranged,Damage+65~76;CritChance+6,3,0,,,,35,rift,,,,#5AE8D2,gun
+rift_weapon_cannon,균열 정수 대포,weapon,40,ranged,Damage+153~178,3,0,,,,35,rift,,,,#5AE8D2,cannon
 rift_weapon_staff,균열 조각 지팡이,weapon,40,magic,Damage+83~96;Magic:Damage+52%;AttackSpeed-15%,3,0,,,,35,rift,,,,#5AE8D2,staff
 rift_weapon_lute,균열 정수 류트,weapon,40,magic,Damage+67~78;Magic:Damage+52%;AttackSpeed-15%,3,0,,,,35,rift,,,,#5AE8D2,lute
 rift_weapon_wand,균열 정수 완드,weapon,40,magic,Damage+40~47;Magic:Damage+52%,3,0,,,,35,rift,,,,#5AE8D2,wand
@@ -499,6 +533,8 @@ comet_weapon_hammer,혜성 조각 망치,weapon,50,melee,Damage+375~435,3,0,,,,4
 comet_weapon_bow,혜성 조각 활,weapon,50,ranged,Damage+162~188;AttackSpeed+5%,3,0,,,,45,comet,,,,#F0A060,bow
 comet_weapon_crossbow,혜성 조각 석궁,weapon,50,ranged,Damage+356~413,3,0,,,,45,comet,,,,#F0A060,crossbow
 comet_weapon_throwing,혜성 조각 부메랑,weapon,50,ranged,Damage+137~159,3,0,,,,45,comet,,,,#F0A060,throwing
+comet_weapon_gun,혜성 조각 총,weapon,50,ranged,Damage+128~148;CritChance+6,3,0,,,,45,comet,,,,#F0A060,gun
+comet_weapon_cannon,혜성 조각 대포,weapon,50,ranged,Damage+299~347,3,0,,,,45,comet,,,,#F0A060,cannon
 comet_weapon_staff,혜성 조각 지팡이,weapon,50,magic,Damage+162~188;Magic:Damage+57%;AttackSpeed-15%,3,0,,,,45,comet,,,,#F0A060,staff
 comet_weapon_lute,혜성 조각 류트,weapon,50,magic,Damage+130~152;Magic:Damage+57%;AttackSpeed-15%,3,0,,,,45,comet,,,,#F0A060,lute
 comet_weapon_wand,혜성 조각 완드,weapon,50,magic,Damage+79~91;Magic:Damage+57%,3,0,,,,45,comet,,,,#F0A060,wand
@@ -511,6 +547,8 @@ nebula_weapon_spear,성운 비단 창,weapon,50,melee,Damage+226~263,3,0,,,,45,n
 nebula_weapon_hammer,성운 비단 망치,weapon,50,melee,Damage+375~435,3,0,,,,45,nebula,,,,#9AB8FF,hammer
 nebula_weapon_crossbow,성운 비단 석궁,weapon,50,ranged,Damage+356~413,3,0,,,,45,nebula,,,,#9AB8FF,crossbow
 nebula_weapon_throwing,성운 비단 부메랑,weapon,50,ranged,Damage+137~159,3,0,,,,45,nebula,,,,#9AB8FF,throwing
+nebula_weapon_gun,성운 비단 총,weapon,50,ranged,Damage+128~148;CritChance+6,3,0,,,,45,nebula,,,,#9AB8FF,gun
+nebula_weapon_cannon,성운 비단 대포,weapon,50,ranged,Damage+299~347,3,0,,,,45,nebula,,,,#9AB8FF,cannon
 nebula_weapon_staff,성운 비단 지팡이,weapon,50,magic,Damage+162~188;Magic:Damage+57%;AttackSpeed-15%,3,0,,,,45,nebula,,,,#9AB8FF,staff
 nebula_weapon_lute,성운 비단 류트,weapon,50,magic,Damage+130~152;Magic:Damage+57%;AttackSpeed-15%,3,0,,,,45,nebula,,,,#9AB8FF,lute
 nebula_weapon_wand,성운 비단 완드,weapon,50,magic,Damage+79~91;Magic:Damage+57%,3,0,,,,45,nebula,,,,#9AB8FF,wand
@@ -523,6 +561,8 @@ starlion_weapon_hammer,별사자 갈기 망치,weapon,60,melee,Damage+561~653,3,
 starlion_weapon_bow,별사자 갈기 활,weapon,60,ranged,Damage+242~282;AttackSpeed+5%,3,0,,,,55,starlion,,,,#F2B84A,bow
 starlion_weapon_crossbow,별사자 갈기 석궁,weapon,60,ranged,Damage+534~621,3,0,,,,55,starlion,,,,#F2B84A,crossbow
 starlion_weapon_throwing,별사자 갈기 부메랑,weapon,60,ranged,Damage+205~239,3,0,,,,55,starlion,,,,#F2B84A,throwing
+starlion_weapon_gun,별사자 갈기 총,weapon,60,ranged,Damage+191~223;CritChance+6,3,0,,,,55,starlion,,,,#F2B84A,gun
+starlion_weapon_cannon,별사자 갈기 대포,weapon,60,ranged,Damage+448~520,3,0,,,,55,starlion,,,,#F2B84A,cannon
 starlion_weapon_staff,별사자 갈기 지팡이,weapon,60,magic,Damage+242~282;Magic:Damage+60%;AttackSpeed-15%,3,0,,,,55,starlion,,,,#F2B84A,staff
 starlion_weapon_lute,별사자 갈기 류트,weapon,60,magic,Damage+196~227;Magic:Damage+60%;AttackSpeed-15%,3,0,,,,55,starlion,,,,#F2B84A,lute
 starlion_weapon_wand,별사자 갈기 완드,weapon,60,magic,Damage+118~137;Magic:Damage+60%,3,0,,,,55,starlion,,,,#F2B84A,wand
@@ -536,10 +576,12 @@ corona_weapon_hammer,해무리 비단 망치,weapon,60,melee,Damage+561~653,3,0,
 corona_weapon_bow,해무리 비단 활,weapon,60,ranged,Damage+242~282;AttackSpeed+5%,3,0,,,,55,corona,,,,#FFE6A8,bow
 corona_weapon_crossbow,해무리 비단 석궁,weapon,60,ranged,Damage+534~621,3,0,,,,55,corona,,,,#FFE6A8,crossbow
 corona_weapon_throwing,해무리 비단 부메랑,weapon,60,ranged,Damage+205~239,3,0,,,,55,corona,,,,#FFE6A8,throwing
+corona_weapon_gun,해무리 비단 총,weapon,60,ranged,Damage+191~223;CritChance+6,3,0,,,,55,corona,,,,#FFE6A8,gun
+corona_weapon_cannon,해무리 비단 대포,weapon,60,ranged,Damage+448~520,3,0,,,,55,corona,,,,#FFE6A8,cannon
 corona_weapon_lute,해무리 비단 류트,weapon,60,magic,Damage+196~227;Magic:Damage+60%;AttackSpeed-15%,3,0,,,,55,corona,,,,#FFE6A8,lute
 corona_weapon_wand,해무리 비단 완드,weapon,60,magic,Damage+118~137;Magic:Damage+60%,3,0,,,,55,corona,,,,#FFE6A8,wand
 corona_weapon_orb,해무리 비단 수정구,weapon,60,magic,Damage+291~339;Magic:Damage+60%,3,0,,,,55,corona,,,,#FFE6A8,orb
-# 정예 고유(착용 구간마다 13종)
+# 정예 고유(착용 구간마다 15종)
 elite1_sword,쥐왕의 앞니검,weapon,1,melee,Damage+6~7,3,0,,elite,10,1,,low_health:40/30/0,,,#C8B090,sword
 elite1_gauntlet,쥐왕의 발톱,weapon,1,melee,Damage+3~4,3,0,,elite,10,1,,low_health:40/30/0,,,#C8B090,gauntlet
 elite1_greatsword,쥐왕의 식칼,weapon,1,melee,Damage+10~12,3,0,,elite,10,1,,kill_heal:3,,,#C8B090,greatsword
@@ -548,6 +590,8 @@ elite1_hammer,하수구 뚜껑망치,weapon,1,melee,Damage+12~13,3,0,,elite,10,1
 elite1_bow,쥐꼬리 활,weapon,1,ranged,Damage+4~6;AttackSpeed+5%,3,0,,elite,10,1,,first_strike:50,,,#C8B090,bow
 elite1_crossbow,쥐덫 석궁,weapon,1,ranged,Damage+11~12,3,0,,elite,10,1,,first_strike:50,,,#C8B090,crossbow
 elite1_throwing,쥐왕의 접시날,weapon,1,ranged,Damage+4~5,3,0,,elite,10,1,,roll_ward:8/4/6,,,#C8B090,throwing
+elite1_gun,쥐왕의 딱총,weapon,1,ranged,Damage+3~5;CritChance+6,3,0,,elite,10,1,,first_strike:50,,,#C8B090,gun
+elite1_cannon,깡통 대포,weapon,1,ranged,Damage+9~11,3,0,,elite,10,1,,kill_heal:3,,,#C8B090,cannon
 elite1_staff,촛농 지팡이,weapon,1,magic,Damage+4~6;Magic:Damage+35%;AttackSpeed-15%,3,0,,elite,10,1,,kill_mana:4,,,#C8B090,staff
 elite1_lute,찍찍이 류트,weapon,1,magic,Damage+4~5;Magic:Damage+35%;AttackSpeed-15%,3,0,,elite,10,1,,kill_mana:4,,,#C8B090,lute
 elite1_wand,쥐왕의 성냥,weapon,1,magic,Damage+2~3;Magic:Damage+35%,3,0,,elite,10,1,,kill_mana:4,,,#C8B090,wand
@@ -561,6 +605,8 @@ elite5_hammer,두개골 망치,weapon,10,melee,Damage+24~28,3,0,,elite,10,5,,fir
 elite5_bow,우두머리의 힘줄활,weapon,10,ranged,Damage+10~12;AttackSpeed+5%,3,0,,elite,10,5,,roll_ward:9/4/6,,,#D8C8A0,bow
 elite5_crossbow,집게 석궁,weapon,10,ranged,Damage+22~26,3,0,,elite,10,5,,kill_heal:3,,,#D8C8A0,crossbow
 elite5_throwing,갈비뼈 부메랑,weapon,10,ranged,Damage+8~10,3,0,,elite,10,5,,kill_heal:3,,,#D8C8A0,throwing
+elite5_gun,무리 사냥총,weapon,10,ranged,Damage+8~10;CritChance+6,3,0,,elite,10,5,,low_health:40/30/0,,,#D8C8A0,gun
+elite5_cannon,해골 대포,weapon,10,ranged,Damage+18~22,3,0,,elite,10,5,,first_strike:55,,,#D8C8A0,cannon
 elite5_staff,해골 토템,weapon,10,magic,Damage+10~12;Magic:Damage+40%;AttackSpeed-15%,3,0,,elite,10,5,,first_strike:55,,,#D8C8A0,staff
 elite5_lute,울음뼈 류트,weapon,10,magic,Damage+8~10;Magic:Damage+40%;AttackSpeed-15%,3,0,,elite,10,5,,roll_ward:9/4/6,,,#D8C8A0,lute
 elite5_wand,독샘 완드,weapon,10,magic,Damage+4~6;Magic:Damage+40%,3,0,,elite,10,5,,low_health:40/30/0,,,#D8C8A0,wand
@@ -573,6 +619,8 @@ elite15_hammer,소라 망치,weapon,20,melee,Damage+54~62,3,0,,elite,10,15,,thor
 elite15_bow,수염 활,weapon,20,ranged,Damage+24~27;AttackSpeed+5%,3,0,,elite,10,15,,first_strike:60,,,#E86A4A,bow
 elite15_crossbow,가재 석궁,weapon,20,ranged,Damage+51~60,3,0,,elite,10,15,,first_strike:60,,,#E86A4A,crossbow
 elite15_throwing,조개날 부메랑,weapon,20,ranged,Damage+20~23,3,0,,elite,10,15,,roll_ward:10/4/6,,,#E86A4A,throwing
+elite15_gun,따개비 소총,weapon,20,ranged,Damage+18~22;CritChance+6,3,0,,elite,10,15,,first_strike:60,,,#E86A4A,gun
+elite15_cannon,소라 나팔포,weapon,20,ranged,Damage+43~51,3,0,,elite,10,15,,kill_heal:3,,,#E86A4A,cannon
 elite15_staff,산호 지팡이,weapon,20,magic,Damage+24~27;Magic:Damage+45%;AttackSpeed-15%,3,0,,elite,10,15,,kill_mana:6,,,#E86A4A,staff
 elite15_lute,파도 소리 류트,weapon,20,magic,Damage+19~23;Magic:Damage+45%;AttackSpeed-15%,3,0,,elite,10,15,,kill_mana:6,,,#E86A4A,lute
 elite15_wand,진주 완드,weapon,20,magic,Damage+12~13;Magic:Damage+45%,3,0,,elite,10,15,,kill_mana:6,,,#E86A4A,wand
@@ -586,6 +634,8 @@ elite25_hammer,눈알 망치,weapon,30,melee,Damage+110~128,3,0,,elite,10,25,,fi
 elite25_bow,촉수 활,weapon,30,ranged,Damage+48~55;AttackSpeed+5%,3,0,,elite,10,25,,roll_ward:12/4/6,,,#8C5AA8,bow
 elite25_crossbow,먹물 석궁,weapon,30,ranged,Damage+105~121,3,0,,elite,10,25,,kill_heal:4,,,#8C5AA8,crossbow
 elite25_throwing,그림자 낫날,weapon,30,ranged,Damage+41~47,3,0,,elite,10,25,,kill_heal:4,,,#8C5AA8,throwing
+elite25_gun,그림자 단총,weapon,30,ranged,Damage+37~44;CritChance+6,3,0,,elite,10,25,,low_health:40/40/0,,,#8C5AA8,gun
+elite25_cannon,심연의 아가리,weapon,30,ranged,Damage+88~102,3,0,,elite,10,25,,first_strike:65,,,#8C5AA8,cannon
 elite25_lute,속삭이는 류트,weapon,30,magic,Damage+38~45;Magic:Damage+50%;AttackSpeed-15%,3,0,,elite,10,25,,roll_ward:12/4/6,,,#8C5AA8,lute
 elite25_wand,깜박이는 완드,weapon,30,magic,Damage+23~26;Magic:Damage+50%,3,0,,elite,10,25,,low_health:40/40/0,,,#8C5AA8,wand
 elite25_orb,감기지 않는 눈,weapon,30,magic,Damage+57~67;Magic:Damage+50%,3,0,,elite,10,25,,kill_mana:8,,,#8C5AA8,orb
@@ -597,6 +647,8 @@ elite35_spear,실잣개 창,weapon,40,melee,Damage+131~152,3,0,,elite,10,35,,fir
 elite35_hammer,고치 망치,weapon,40,melee,Damage+217~252,3,0,,elite,10,35,,thorns:50,,,#D8C8FF,hammer
 elite35_crossbow,거미턱 석궁,weapon,40,ranged,Damage+206~240,3,0,,elite,10,35,,first_strike:70,,,#D8C8FF,crossbow
 elite35_throwing,틈새 고리날,weapon,40,ranged,Damage+80~92,3,0,,elite,10,35,,roll_ward:14/4/6,,,#D8C8FF,throwing
+elite35_gun,틈새 바늘총,weapon,40,ranged,Damage+74~86;CritChance+6,3,0,,elite,10,35,,first_strike:70,,,#D8C8FF,gun
+elite35_cannon,고치 대포,weapon,40,ranged,Damage+173~201,3,0,,elite,10,35,,kill_heal:4,,,#D8C8FF,cannon
 elite35_staff,허물 지팡이,weapon,40,magic,Damage+94~109;Magic:Damage+55%;AttackSpeed-15%,3,0,,elite,10,35,,kill_mana:8,,,#D8C8FF,staff
 elite35_lute,거미줄 류트,weapon,40,magic,Damage+76~88;Magic:Damage+55%;AttackSpeed-15%,3,0,,elite,10,35,,kill_mana:8,,,#D8C8FF,lute
 elite35_wand,실끝 완드,weapon,40,magic,Damage+46~53;Magic:Damage+55%,3,0,,elite,10,35,,kill_mana:8,,,#D8C8FF,wand
@@ -609,6 +661,8 @@ elite45_spear,유성 창,weapon,50,melee,Damage+256~297,3,0,,elite,10,45,,low_he
 elite45_bow,성운 활,weapon,50,ranged,Damage+183~212;AttackSpeed+5%,3,0,,elite,10,45,,roll_ward:17/4/6,,,#F0A060,bow
 elite45_crossbow,별찌 석궁,weapon,50,ranged,Damage+402~468,3,0,,elite,10,45,,kill_heal:5,,,#F0A060,crossbow
 elite45_throwing,공전하는 날,weapon,50,ranged,Damage+154~180,3,0,,elite,10,45,,kill_heal:5,,,#F0A060,throwing
+elite45_gun,별똥 권총,weapon,50,ranged,Damage+144~168;CritChance+6,3,0,,elite,10,45,,low_health:40/45/0,,,#F0A060,gun
+elite45_cannon,운석 대포,weapon,50,ranged,Damage+338~393,3,0,,elite,10,45,,first_strike:80,,,#F0A060,cannon
 elite45_staff,떠돌이별 지팡이,weapon,50,magic,Damage+183~212;Magic:Damage+60%;AttackSpeed-15%,3,0,,elite,10,45,,first_strike:80,,,#F0A060,staff
 elite45_lute,먼지구름 류트,weapon,50,magic,Damage+148~171;Magic:Damage+60%;AttackSpeed-15%,3,0,,elite,10,45,,roll_ward:17/4/6,,,#F0A060,lute
 elite45_wand,섬광 완드,weapon,50,magic,Damage+89~103;Magic:Damage+60%,3,0,,elite,10,45,,low_health:40/45/0,,,#F0A060,wand
@@ -621,11 +675,13 @@ elite55_hammer,해시계 망치,weapon,60,melee,Damage+635~738,3,0,,elite,10,55,
 elite55_bow,노을 활,weapon,60,ranged,Damage+274~319;AttackSpeed+5%,3,0,,elite,10,55,,first_strike:90,,,#FFD25A,bow
 elite55_crossbow,햇살 석궁,weapon,60,ranged,Damage+604~701,3,0,,elite,10,55,,first_strike:90,,,#FFD25A,crossbow
 elite55_throwing,해바퀴,weapon,60,ranged,Damage+232~270,3,0,,elite,10,55,,roll_ward:20/4/6,,,#FFD25A,throwing
+elite55_gun,한낮의 장총,weapon,60,ranged,Damage+216~252;CritChance+6,3,0,,elite,10,55,,first_strike:90,,,#FFD25A,gun
+elite55_cannon,해무리 대포,weapon,60,ranged,Damage+506~589,3,0,,elite,10,55,,kill_heal:5,,,#FFD25A,cannon
 elite55_staff,별지기의 지팡이,weapon,60,magic,Damage+274~319;Magic:Damage+60%;AttackSpeed-15%,3,0,,elite,10,55,,kill_mana:10,,,#FFD25A,staff
 elite55_lute,사자 갈기 류트,weapon,60,magic,Damage+221~257;Magic:Damage+60%;AttackSpeed-15%,3,0,,elite,10,55,,kill_mana:10,,,#FFD25A,lute
 elite55_wand,불씨 완드,weapon,60,magic,Damage+134~155;Magic:Damage+60%,3,0,,elite,10,55,,kill_mana:10,,,#FFD25A,wand
 elite55_orb,별지기의 눈동자,weapon,60,magic,Damage+329~383;Magic:Damage+60%,3,0,,elite,10,55,,first_strike:90,,,#FFD25A,orb
-# 균열 전설(착용 5부터 구간마다 13종)
+# 균열 전설(착용 5부터 구간마다 15종)
 rift_first_sword,첫 균열의 칼날,weapon,5,melee,Damage+11~13;CritChance+3;CritDamage+15,3,0,,rift_first,4,,,,,,#9ED8C8,sword
 rift_first_dagger,첫 균열의 송곳,weapon,5,melee,Damage+6~8;CritChance+11;CritDamage+15,3,0,,rift_first,4,,,,,,#9ED8C8,dagger
 rift_first_gauntlet,첫 균열의 주먹,weapon,5,melee,Damage+6~7;CritChance+3;CritDamage+15,3,0,,rift_first,4,,,,,,#9ED8C8,gauntlet
@@ -635,6 +691,8 @@ rift_first_hammer,첫 균열의 철퇴,weapon,5,melee,Damage+21~25;CritChance+3;
 rift_first_bow,첫 균열의 장궁,weapon,5,ranged,Damage+9~11;AttackSpeed+5%;CritChance+3;CritDamage+15,3,0,,rift_first,4,,,,,,#9ED8C8,bow
 rift_first_crossbow,첫 균열의 쇠뇌,weapon,5,ranged,Damage+20~23;CritChance+3;CritDamage+15,3,0,,rift_first,4,,,,,,#9ED8C8,crossbow
 rift_first_throwing,첫 균열의 고리날,weapon,5,ranged,Damage+7~9;CritChance+3;CritDamage+15,3,0,,rift_first,4,,,,,,#9ED8C8,throwing
+rift_first_gun,첫 균열의 총열,weapon,5,ranged,Damage+7~9;CritChance+9;CritDamage+15,3,0,,rift_first,4,,,,,,#9ED8C8,gun
+rift_first_cannon,첫 균열의 포구,weapon,5,ranged,Damage+17~19;CritChance+3;CritDamage+15,3,0,,rift_first,4,,,,,,#9ED8C8,cannon
 rift_first_staff,첫 균열의 지팡이,weapon,5,magic,Damage+9~11;Magic:Damage+35%;AttackSpeed-15%;CritChance+3;MaxMana+10,3,0,,rift_first,4,,,,,,#9ED8C8,staff
 rift_first_lute,첫 균열의 현,weapon,5,magic,Damage+7~9;Magic:Damage+35%;AttackSpeed-15%;CritChance+3;MaxMana+10,3,0,,rift_first,4,,,,,,#9ED8C8,lute
 rift_first_wand,첫 균열의 마법봉,weapon,5,magic,Damage+4~5;Magic:Damage+35%;CritChance+3;MaxMana+10,3,0,,rift_first,4,,,,,,#9ED8C8,wand
@@ -648,6 +706,8 @@ rift_split_hammer,갈라진 틈의 철퇴,weapon,15,melee,Damage+47~55;CritChanc
 rift_split_bow,갈라진 틈의 장궁,weapon,15,ranged,Damage+21~24;AttackSpeed+5%;CritChance+4;CritDamage+20,3,0,,rift_split,4,,,,,,#8CC8E8,bow
 rift_split_crossbow,갈라진 틈의 쇠뇌,weapon,15,ranged,Damage+45~53;CritChance+4;CritDamage+20,3,0,,rift_split,4,,,,,,#8CC8E8,crossbow
 rift_split_throwing,갈라진 틈의 고리날,weapon,15,ranged,Damage+18~20;CritChance+4;CritDamage+20,3,0,,rift_split,4,,,,,,#8CC8E8,throwing
+rift_split_gun,갈라진 틈의 총열,weapon,15,ranged,Damage+17~19;CritChance+10;CritDamage+20,3,0,,rift_split,4,,,,,,#8CC8E8,gun
+rift_split_cannon,갈라진 틈의 포구,weapon,15,ranged,Damage+38~45;CritChance+4;CritDamage+20,3,0,,rift_split,4,,,,,,#8CC8E8,cannon
 rift_split_staff,갈라진 틈의 지팡이,weapon,15,magic,Damage+21~24;Magic:Damage+40%;AttackSpeed-15%;CritChance+4;MaxMana+15,3,0,,rift_split,4,,,,,,#8CC8E8,staff
 rift_split_lute,갈라진 틈의 현,weapon,15,magic,Damage+17~20;Magic:Damage+40%;AttackSpeed-15%;CritChance+4;MaxMana+15,3,0,,rift_split,4,,,,,,#8CC8E8,lute
 rift_split_wand,갈라진 틈의 마법봉,weapon,15,magic,Damage+10~12;Magic:Damage+40%;CritChance+4;MaxMana+15,3,0,,rift_split,4,,,,,,#8CC8E8,wand
@@ -661,6 +721,8 @@ rift_deep_hammer,깊은 균열의 철퇴,weapon,25,melee,Damage+97~113;CritChanc
 rift_deep_bow,깊은 균열의 장궁,weapon,25,ranged,Damage+42~49;AttackSpeed+5%;CritChance+5;CritDamage+25,3,0,,rift_deep,4,,,,,,#7E8CE8,bow
 rift_deep_crossbow,깊은 균열의 쇠뇌,weapon,25,ranged,Damage+92~108;CritChance+5;CritDamage+25,3,0,,rift_deep,4,,,,,,#7E8CE8,crossbow
 rift_deep_throwing,깊은 균열의 고리날,weapon,25,ranged,Damage+36~42;CritChance+5;CritDamage+25,3,0,,rift_deep,4,,,,,,#7E8CE8,throwing
+rift_deep_gun,깊은 균열의 총열,weapon,25,ranged,Damage+33~38;CritChance+11;CritDamage+25,3,0,,rift_deep,4,,,,,,#7E8CE8,gun
+rift_deep_cannon,깊은 균열의 포구,weapon,25,ranged,Damage+78~90;CritChance+5;CritDamage+25,3,0,,rift_deep,4,,,,,,#7E8CE8,cannon
 rift_deep_staff,깊은 균열의 지팡이,weapon,25,magic,Damage+42~49;Magic:Damage+45%;AttackSpeed-15%;CritChance+5;MaxMana+20,3,0,,rift_deep,4,,,,,,#7E8CE8,staff
 rift_deep_lute,깊은 균열의 현,weapon,25,magic,Damage+34~40;Magic:Damage+45%;AttackSpeed-15%;CritChance+5;MaxMana+20,3,0,,rift_deep,4,,,,,,#7E8CE8,lute
 rift_deep_wand,깊은 균열의 마법봉,weapon,25,magic,Damage+20~24;Magic:Damage+45%;CritChance+5;MaxMana+20,3,0,,rift_deep,4,,,,,,#7E8CE8,wand
@@ -674,6 +736,8 @@ rift_twisted_hammer,뒤틀린 균열의 철퇴,weapon,35,melee,Damage+192~223;Cr
 rift_twisted_bow,뒤틀린 균열의 장궁,weapon,35,ranged,Damage+83~96;AttackSpeed+5%;CritChance+5;CritDamage+30,3,0,,rift_twisted,4,,,,,,#B070E0,bow
 rift_twisted_crossbow,뒤틀린 균열의 쇠뇌,weapon,35,ranged,Damage+182~212;CritChance+5;CritDamage+30,3,0,,rift_twisted,4,,,,,,#B070E0,crossbow
 rift_twisted_throwing,뒤틀린 균열의 고리날,weapon,35,ranged,Damage+70~82;CritChance+5;CritDamage+30,3,0,,rift_twisted,4,,,,,,#B070E0,throwing
+rift_twisted_gun,뒤틀린 균열의 총열,weapon,35,ranged,Damage+65~76;CritChance+11;CritDamage+30,3,0,,rift_twisted,4,,,,,,#B070E0,gun
+rift_twisted_cannon,뒤틀린 균열의 포구,weapon,35,ranged,Damage+153~178;CritChance+5;CritDamage+30,3,0,,rift_twisted,4,,,,,,#B070E0,cannon
 rift_twisted_staff,뒤틀린 균열의 지팡이,weapon,35,magic,Damage+83~96;Magic:Damage+50%;AttackSpeed-15%;CritChance+5;MaxMana+25,3,0,,rift_twisted,4,,,,,,#B070E0,staff
 rift_twisted_lute,뒤틀린 균열의 현,weapon,35,magic,Damage+67~78;Magic:Damage+50%;AttackSpeed-15%;CritChance+5;MaxMana+25,3,0,,rift_twisted,4,,,,,,#B070E0,lute
 rift_twisted_wand,뒤틀린 균열의 마법봉,weapon,35,magic,Damage+40~47;Magic:Damage+50%;CritChance+5;MaxMana+25,3,0,,rift_twisted,4,,,,,,#B070E0,wand
@@ -686,6 +750,8 @@ rift_hammer,끝없는 균열의 철퇴,weapon,45,melee,Damage+375~435;CritChance
 rift_bow,끝없는 균열의 장궁,weapon,45,ranged,Damage+162~188;AttackSpeed+5%;CritChance+6;CritDamage+40,3,0,,rift,4,,,,,,#D8C0FF,bow
 rift_crossbow,끝없는 균열의 쇠뇌,weapon,45,ranged,Damage+356~413;CritChance+6;CritDamage+40,3,0,,rift,4,,,,,,#D8C0FF,crossbow
 rift_throwing,끝없는 균열의 고리날,weapon,45,ranged,Damage+137~159;CritChance+6;CritDamage+40,3,0,,rift,4,,,,,,#D8C0FF,throwing
+rift_gun,끝없는 균열의 총열,weapon,45,ranged,Damage+128~148;CritChance+12;CritDamage+40,3,0,,rift,4,,,,,,#D8C0FF,gun
+rift_cannon,끝없는 균열의 포구,weapon,45,ranged,Damage+299~347;CritChance+6;CritDamage+40,3,0,,rift,4,,,,,,#D8C0FF,cannon
 rift_staff,끝없는 균열의 지팡이,weapon,45,magic,Damage+162~188;Magic:Damage+55%;AttackSpeed-15%;CritChance+6;MaxMana+30,3,0,,rift,4,,,,,,#D8C0FF,staff
 rift_lute,끝없는 균열의 현,weapon,45,magic,Damage+130~152;Magic:Damage+55%;AttackSpeed-15%;CritChance+6;MaxMana+30,3,0,,rift,4,,,,,,#D8C0FF,lute
 rift_wand,끝없는 균열의 마법봉,weapon,45,magic,Damage+79~91;Magic:Damage+55%;CritChance+6;MaxMana+30,3,0,,rift,4,,,,,,#D8C0FF,wand
@@ -697,6 +763,8 @@ rift_star_hammer,별빛 균열의 철퇴,weapon,55,melee,Damage+561~653;CritChan
 rift_star_bow,별빛 균열의 장궁,weapon,55,ranged,Damage+242~282;AttackSpeed+5%;CritChance+7;CritDamage+50,3,0,,rift_star,4,,,,,,#F2D27A,bow
 rift_star_crossbow,별빛 균열의 쇠뇌,weapon,55,ranged,Damage+534~621;CritChance+7;CritDamage+50,3,0,,rift_star,4,,,,,,#F2D27A,crossbow
 rift_star_throwing,별빛 균열의 고리날,weapon,55,ranged,Damage+205~239;CritChance+7;CritDamage+50,3,0,,rift_star,4,,,,,,#F2D27A,throwing
+rift_star_gun,별빛 균열의 총열,weapon,55,ranged,Damage+191~223;CritChance+13;CritDamage+50,3,0,,rift_star,4,,,,,,#F2D27A,gun
+rift_star_cannon,별빛 균열의 포구,weapon,55,ranged,Damage+448~520;CritChance+7;CritDamage+50,3,0,,rift_star,4,,,,,,#F2D27A,cannon
 rift_star_staff,별빛 균열의 지팡이,weapon,55,magic,Damage+242~282;Magic:Damage+60%;AttackSpeed-15%;CritChance+7;MaxMana+40,3,0,,rift_star,4,,,,,,#F2D27A,staff
 rift_star_lute,별빛 균열의 현,weapon,55,magic,Damage+196~227;Magic:Damage+60%;AttackSpeed-15%;CritChance+7;MaxMana+40,3,0,,rift_star,4,,,,,,#F2D27A,lute
 rift_star_wand,별빛 균열의 마법봉,weapon,55,magic,Damage+118~137;Magic:Damage+60%;CritChance+7;MaxMana+40,3,0,,rift_star,4,,,,,,#F2D27A,wand
@@ -710,6 +778,8 @@ cave_warden_spear,수호자의 석순창,weapon,10,melee,Damage+15~17;Armor+8~10
 cave_warden_bow,수호자의 돌활,weapon,10,ranged,Damage+10~12;AttackSpeed+5%;Armor+8~10,2,0,,cave_warden,25,,warden,trait_wave:60/5,,,,bow
 cave_warden_crossbow,수호자의 투석 석궁,weapon,10,ranged,Damage+23~26;Armor+8~10,2,0,,cave_warden,25,,warden,trait_wave:60/5,,,,crossbow
 cave_warden_throwing,수호자의 돌접시,weapon,10,ranged,Damage+8~10;Armor+8~10,2,0,,cave_warden,25,,warden,trait_wave:60/5,,,,throwing
+cave_warden_gun,수호자의 돌총,weapon,10,ranged,Damage+8~10;CritChance+6;Armor+8~10,2,0,,cave_warden,25,,warden,trait_wave:60/5,,,,gun
+cave_warden_cannon,수호자의 석굴 대포,weapon,10,ranged,Damage+19~22;Armor+8~10,2,0,,cave_warden,25,,warden,trait_wave:60/5,,,,cannon
 cave_warden_staff,수호자의 석주 지팡이,weapon,10,magic,Damage+10~12;Magic:Damage+35%;AttackSpeed-15%;Armor+8~10,2,0,,cave_warden,25,,warden,trait_wave:60/5,,,,staff
 cave_warden_lute,수호자의 돌북 류트,weapon,10,magic,Damage+8~10;Magic:Damage+35%;AttackSpeed-15%;Armor+8~10,2,0,,cave_warden,25,,warden,trait_wave:60/5,,,,lute
 cave_warden_wand,수호자의 조약돌 완드,weapon,10,magic,Damage+5~6;Magic:Damage+35%;Armor+8~10,2,0,,cave_warden,25,,warden,trait_wave:60/5,,,,wand
@@ -718,22 +788,26 @@ antlion_gauntlet,개미귀신의 앞턱,weapon,20,melee,Damage+16~19;CritChance+
 antlion_greatsword,모래 구덩이 대검,weapon,20,melee,Damage+54~63;CritChance+4,2,0,,antlion,25,,antlion,trait_sandpit:55/1.8,,,,greatsword
 antlion_spear,유사의 창,weapon,20,melee,Damage+37~42;CritChance+4,2,0,,antlion,25,,antlion,trait_sandpit:55/1.8,,,,spear
 antlion_crossbow,개미지옥 석궁,weapon,20,ranged,Damage+57~67;CritChance+4,2,0,,antlion,25,,antlion,trait_sandpit:55/1.8,,,,crossbow
+antlion_cannon,모래 분출 대포,weapon,20,ranged,Damage+49~56;CritChance+4,2,0,,antlion,25,,antlion,trait_sandpit:55/1.8,,,,cannon
 crystal_queen_bow,여왕의 수정현,weapon,20,ranged,Damage+25~28;AttackSpeed+5%;CritChance+4,2,0,,crystal_queen,25,,queen,trait_seed:50/1.2,,,,bow
 crystal_queen_staff,여왕의 수정 가지,weapon,20,magic,Damage+25~28;Magic:Damage+40%;AttackSpeed-15%;CritChance+4,2,0,,crystal_queen,25,,queen,trait_seed:50/1.2,,,,staff
 crystal_queen_lute,여왕의 유리 류트,weapon,20,magic,Damage+20~23;Magic:Damage+40%;AttackSpeed-15%;CritChance+4,2,0,,crystal_queen,25,,queen,trait_seed:50/1.2,,,,lute
 crystal_queen_orb,여왕의 알,weapon,20,magic,Damage+29~33;Magic:Damage+40%;CritChance+4,2,0,,crystal_queen,25,,queen,trait_seed:50/1.2,,,,orb
 mad_general_sword,모르그의 지휘도,weapon,20,melee,Damage+31~36;CritDamage+20,2,0,,mad_general,25,,general,trait_plague:110/1.8,,,,sword
 mad_general_hammer,모르그의 군기망치,weapon,20,melee,Damage+58~68;CritDamage+20,2,0,,mad_general,25,,general,trait_plague:110/1.8,,,,hammer
+mad_general_gun,모르그의 권총,weapon,20,ranged,Damage+20~24;CritChance+6;CritDamage+20,2,0,,mad_general,25,,general,trait_plague:110/1.8,,,,gun
 mad_general_wand,모르그의 지휘봉,weapon,20,magic,Damage+12~15;Magic:Damage+40%;CritDamage+20,2,0,,mad_general,25,,general,trait_plague:110/1.8,,,,wand
 tide_serpent_spear,파도 뱀의 삼지창,weapon,30,melee,Damage+78~91;CritChance+4,2,0,,tide_serpent,25,,serpent,trait_tide:30/3,,,,spear
 tide_serpent_throwing,파도 뱀의 지느러미,weapon,30,ranged,Damage+48~55;CritChance+4,2,0,,tide_serpent,25,,serpent,trait_tide:30/3,,,,throwing
 tide_serpent_lute,파도 뱀의 물결 류트,weapon,30,magic,Damage+45~52;Magic:Damage+45%;AttackSpeed-15%;CritChance+4,2,0,,tide_serpent,25,,serpent,trait_tide:30/3,,,,lute
 crown_wraith_dagger,망령의 비수,weapon,30,melee,Damage+40~47;CritChance+12,2,0,,crown_wraith,25,,wraith,trait_soul:90/6,,,,dagger
 crown_wraith_bow,망령의 곡궁,weapon,30,ranged,Damage+56~65;AttackSpeed+5%;CritChance+4,2,0,,crown_wraith,25,,wraith,trait_soul:90/6,,,,bow
+crown_wraith_gun,망령의 화승총,weapon,30,ranged,Damage+44~51;CritChance+10,2,0,,crown_wraith,25,,wraith,trait_soul:90/6,,,,gun
 crown_wraith_orb,망령의 왕관석,weapon,30,magic,Damage+67~78;Magic:Damage+45%;CritChance+4,2,0,,crown_wraith,25,,wraith,trait_soul:90/6,,,,orb
 lava_titan_gauntlet,거인의 용암 주먹,weapon,30,melee,Damage+34~39;Armor+22~28,2,0,,lava_titan,25,,titan,trait_lava:160/1.3/2.5,,,,gauntlet
 lava_titan_greatsword,거인의 쇳물 대검,weapon,30,melee,Damage+115~133;Armor+22~28,2,0,,lava_titan,25,,titan,trait_lava:160/1.3/2.5,,,,greatsword
 lava_titan_hammer,거인의 모루,weapon,30,melee,Damage+129~150;Armor+22~28,2,0,,lava_titan,25,,titan,trait_lava:160/1.3/2.5,,,,hammer
+lava_titan_cannon,거인의 용암 대포,weapon,30,ranged,Damage+103~119;Armor+22~28,2,0,,lava_titan,25,,titan,trait_lava:160/1.3/2.5,,,,cannon
 lava_titan_wand,거인의 부지깽이,weapon,30,magic,Damage+27~31;Magic:Damage+45%;Armor+22~28,2,0,,lava_titan,25,,titan,trait_lava:160/1.3/2.5,,,,wand
 vein_eater_sword,포식자의 앞니,weapon,30,melee,Damage+68~78;MiningSpeed+40%,2,0,,vein_eater,25,,vein,trait_gnaw:5/6,,,,sword
 vein_eater_crossbow,포식자의 뱉는 턱,weapon,30,ranged,Damage+123~142;MiningSpeed+40%,2,0,,vein_eater,25,,vein,trait_gnaw:5/6,,,,crossbow
@@ -741,23 +815,27 @@ shrine_samurai_dagger,벚꽃 비수,weapon,40,melee,Damage+81~95;CritChance+13,2
 shrine_samurai_bow,벚꽃 화궁,weapon,40,ranged,Damage+111~129;AttackSpeed+5%;CritChance+5,2,0,,shrine_samurai,25,,samurai,trait_iai:150/2,,,,bow
 shrine_samurai_spear,벚꽃 장창,weapon,40,melee,Damage+155~181;CritChance+5,2,0,,shrine_samurai,25,,samurai,trait_iai:150/2,,,,spear
 shrine_samurai_throwing,벚꽃 수리검,weapon,40,ranged,Damage+94~109;CritChance+5,2,0,,shrine_samurai,25,,samurai,trait_iai:150/2,,,,throwing
+shrine_samurai_gun,벚꽃 조총,weapon,40,ranged,Damage+88~102;CritChance+11,2,0,,shrine_samurai,25,,samurai,trait_iai:150/2,,,,gun
 shrine_samurai_lute,벚꽃 비파,weapon,40,magic,Damage+90~104;Magic:Damage+50%;AttackSpeed-15%;CritChance+5,2,0,,shrine_samurai,25,,samurai,trait_iai:150/2,,,,lute
 shrine_samurai_wand,벚꽃 부채,weapon,40,magic,Damage+54~63;Magic:Damage+50%;CritChance+5,2,0,,shrine_samurai,25,,samurai,trait_iai:150/2,,,,wand
 void_lord_gauntlet,공허 군주의 손아귀,weapon,40,melee,Damage+67~78;CritChance+6,2,0,,void_lord,25,,voidlord,trait_echo:60,,,,gauntlet
 void_lord_greatsword,공허 군주의 단죄,weapon,40,melee,Damage+228~264;CritChance+6,2,0,,void_lord,25,,voidlord,trait_echo:60,,,,greatsword
 void_lord_hammer,공허 군주의 옥새,weapon,40,melee,Damage+254~296;CritChance+6,2,0,,void_lord,25,,voidlord,trait_echo:60,,,,hammer
 void_lord_crossbow,공허 군주의 사출기,weapon,40,ranged,Damage+241~281;CritChance+6,2,0,,void_lord,25,,voidlord,trait_echo:60,,,,crossbow
+void_lord_cannon,공허 군주의 포구,weapon,40,ranged,Damage+203~236;CritChance+6,2,0,,void_lord,25,,voidlord,trait_echo:60,,,,cannon
 void_lord_staff,공허 군주의 지팡이,weapon,40,magic,Damage+110~128;Magic:Damage+50%;AttackSpeed-15%;CritChance+6,2,0,,void_lord,25,,voidlord,trait_echo:60,,,,staff
 void_lord_orb,공허 군주의 눈,weapon,40,magic,Damage+132~153;Magic:Damage+50%;CritChance+6,2,0,,void_lord,25,,voidlord,trait_echo:60,,,,orb
 black_knight_sword,흑철 장검,weapon,50,melee,Damage+264~306;Armor+50~60,2,0,,black_knight,25,,knight,trait_grudge:170/1.8,,,,sword
 black_knight_hammer,흑철 전투망치,weapon,50,melee,Damage+500~581;Armor+50~60,2,0,,black_knight,25,,knight,trait_grudge:170/1.8,,,,hammer
 black_knight_crossbow,흑철 중석궁,weapon,50,ranged,Damage+475~552;Armor+50~60,2,0,,black_knight,25,,knight,trait_grudge:170/1.8,,,,crossbow
+black_knight_cannon,흑철 대포,weapon,50,ranged,Damage+399~464;Armor+50~60,2,0,,black_knight,25,,knight,trait_grudge:170/1.8,,,,cannon
 silk_mother_dagger,실 끊는 비수,weapon,50,melee,Damage+158~183;CritChance+13,2,0,,silk_mother,25,,mother,trait_thread:22/4.5,,,,dagger
 silk_mother_bow,명주실 활,weapon,50,ranged,Damage+216~252;AttackSpeed+5%;CritChance+5,2,0,,silk_mother,25,,mother,trait_thread:22/4.5,,,,bow
 silk_mother_wand,물레 가락,weapon,50,magic,Damage+105~123;Magic:Damage+55%;CritChance+5,2,0,,silk_mother,25,,mother,trait_thread:22/4.5,,,,wand
 royal_colossus_gauntlet,거신의 주먹,weapon,50,melee,Damage+132~154;MaxHealth+60~75,3,0,,royal_colossus,10,,,trait_stand:28/1.5;thorns:40,,,,gauntlet
 royal_colossus_orb,거신의 핵,weapon,50,magic,Damage+259~302;Magic:Damage+55%;MaxHealth+60~75,3,0,,royal_colossus,10,,,trait_stand:28/1.5;thorns:40,,,,orb
 plague_marshal_throwing,쥐 떼의 바퀴,weapon,50,ranged,Damage+185~214;CritChance+5,3,0,,plague_marshal,10,,,trait_rats:22/3;kill_heal:4,,,,throwing
+plague_marshal_gun,쥐 떼의 나팔총,weapon,50,ranged,Damage+173~200;CritChance+11,3,0,,plague_marshal,10,,,trait_rats:22/3;kill_heal:4,,,,gun
 plague_marshal_lute,쥐 부르는 류트,weapon,50,magic,Damage+176~205;Magic:Damage+55%;AttackSpeed-15%;CritChance+5,3,0,,plague_marshal,10,,,trait_rats:22/3;kill_heal:4,,,,lute
 gate_twins_dagger,마주 선 단검,weapon,55,melee,Damage+236~275;CritChance+13,3,0,,gate_twins,10,,,trait_twin:45;first_strike:60,,,,dagger
 gate_twins_crossbow,두 문의 석궁,weapon,55,ranged,Damage+710~825;CritChance+5,3,0,,gate_twins,10,,,trait_twin:45;first_strike:60,,,,crossbow
@@ -768,6 +846,8 @@ void_devourer_lute,별고래의 갈비 류트,weapon,60,magic,Damage+275~320;Mag
 fallen_apostle_bow,꺾인 날개의 활,weapon,60,ranged,Damage+352~409;AttackSpeed+5%;CritChance+5,3,0,,fallen_apostle,10,,,trait_feather:40;ward_damage:45;roll_ward:12/3/5,,,,bow
 fallen_apostle_throwing,검은 깃 고리,weapon,60,ranged,Damage+298~347;CritChance+5,3,0,,fallen_apostle,10,,,trait_feather:40;ward_damage:45;roll_ward:12/3/5,,,,throwing
 red_dragon_spear,별을 꿰는 뿔,weapon,60,melee,Damage+478~555;CritDamage+30,3,0,,red_dragon,10,,,trait_star:95/2;kill_heal:30,,,,spear
+red_dragon_cannon,용의 목구멍,weapon,60,ranged,Damage+630~733;CritDamage+30,3,0,,red_dragon,10,,,trait_star:95/2;kill_heal:30,,,,cannon
 red_dragon_wand,용의 눈썹뼈,weapon,60,magic,Damage+166~193;Magic:Damage+60%;CritDamage+30,3,0,,red_dragon,10,,,trait_star:95/2;kill_heal:30,,,,wand
 black_hydra_gauntlet,아홉 머리의 턱,weapon,60,melee,Damage+216~251;CritChance+5,3,0,,black_hydra,10,,,trait_heads:85;roll_ward:14/3/5,,,,gauntlet
+black_hydra_gun,아홉 머리의 연발총,weapon,60,ranged,Damage+279~324;CritChance+11,3,0,,black_hydra,10,,,trait_heads:85;roll_ward:14/3/5,,,,gun
 # <<< weapon table

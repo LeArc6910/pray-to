@@ -174,7 +174,7 @@ time_bolt,x1,1; aging,x1,1
             double device = !Device.TryGetValue(owner.Id, out var d) ? 1 : build.Level >= 32 ? d.Late : d.Early;
             double through = 100 / (100 + armor) * device;
             var row = new Row { Class = owner.Id, Stage = stage.Name };
-            double swing = stats.Damage * Crit(stats.AttackTags) * 1.06 * stats.AttacksPerSecond * through;
+            double swing = stats.Damage * Crit(stats.AttackTags) * 1.06 * stats.AverageAttacksPerSecond * through;
             bool melee = owner.Weapon == SkillTag.Melee;
             row.Basic = swing;
             var used = new List<(SkillDefinition Skill, double Hit, double Many, double Wait, double Mana)>();

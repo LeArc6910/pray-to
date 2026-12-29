@@ -176,7 +176,7 @@ namespace Game.Client
             var pose = clip.Frames[Math.Max(0, Math.Min(clip.Frames.Length - 1, number % WalkingFrom))];
             int walk = number / WalkingFrom % 16 - 1, settled = number / SettledFrom;
             if (walk < 0) return pose;
-            var steps = clip.AtEase && OwnMove(ClassOf(move), OwnWalk, style) is var own && own != HeroMove.Stand ? ClipOf(own, style) : ClipOf(HeroMove.Walk, FamilyOf(style));
+            var steps = clip.AtEase && OwnMove(ClassOf(move), OwnWalk, style) is var own && own != HeroMove.Stand ? ClipOf(own, style) : style == HeroStyle.Gun || style == HeroStyle.Cannon ? ClipOf(HeroMove.Walk, style) : ClipOf(HeroMove.Walk, FamilyOf(style));
             var step = steps.Frames[walk % steps.Frames.Length];
             // The nearest way round for whatever was turned, so a full turn does not unwind.
             step.Pivot = pose.Pivot + Nearest(step.Pivot - pose.Pivot);

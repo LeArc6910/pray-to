@@ -82,9 +82,9 @@ namespace CoreSandbox
                 float reach = art.Kind switch
                 {
                     WeaponArtKind.Slam or WeaponArtKind.Whirl => art.Radius + 0.8f,
-                    WeaponArtKind.Backstep or WeaponArtKind.Barrage => 7,
+                    WeaponArtKind.Backstep or WeaponArtKind.Barrage or WeaponArtKind.Volley => 7,
                     WeaponArtKind.Gravity => art.Reach + art.Radius,
-                    WeaponArtKind.Pierce => art.Reach,
+                    WeaponArtKind.Pierce or WeaponArtKind.Bombard => art.Reach,
                     _ => art.Reach + 0.8f,
                 };
                 if (toTarget.Length <= reach) world.UseWeaponArt(player.Id, toTarget);

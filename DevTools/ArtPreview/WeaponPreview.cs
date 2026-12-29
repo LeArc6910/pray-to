@@ -12,7 +12,7 @@ namespace Game.Client
     {
         const int Scale = 3;
         static readonly Rgba Tunic = Rgba.Hex("#3F7FD8");
-        static readonly string[] Kinds = { "sword", "dagger", "gauntlet", "greatsword", "spear", "hammer", "bow", "crossbow", "throwing", "staff", "lute", "wand", "orb" };
+        static readonly string[] Kinds = { "sword", "dagger", "gauntlet", "greatsword", "spear", "hammer", "bow", "crossbow", "throwing", "gun", "cannon", "staff", "lute", "wand", "orb" };
 
         public static void Write(string output, LootData loot)
         {
@@ -51,6 +51,46 @@ namespace Game.Client
             Console.WriteLine($"{path}: 무기 종류 {Kinds.Length}줄 (아이콘, 서기 옆·아래, 연타 1·2·3단의 타격 장)");
             WriteCombos(output, loot);
             WriteShots(output);
+            WriteRanged(output, loot);
+        }
+
+        // out/weapons_ranged.png: the guns and the crossbow from all five sides, a row each: standing, a step of the walk,
+        // the three steps' blow and the hold after it, and the loading spread over its length (a gun's six rounds; the
+        // way back of the third step for the two that load after every shot).
+        static void WriteRanged(string output, LootData loot)
+        {
+            const int cell = HeroArt.Size, scale = 3, loads = 7;
+            var kinds = new[] { "gun", "cannon", "crossbow" };
+            var looks = new[] { Look.Side, Look.DownSide, Look.Down, Look.UpSide, Look.Up };
+            var sheet = new PixelImage((2 + 6 + loads) * cell, kinds.Length * looks.Length * cell);
+            for (int y = 0; y < sheet.Height; y++)
+                for (int x = 0; x < sheet.Width; x++) sheet[x, y] = (x / cell + y / cell) % 2 == 0 ? Rgba.Hex("#3A3240") : Rgba.Hex("#332C3A");
+            for (int k = 0; k < kinds.Length; k++)
+                for (int l = 0; l < looks.Length; l++)
+                {
+                    var item = loot.Bases.FirstOrDefault(b => b.Id == $"iron_{kinds[k]}");
+                    var gear = item != null ? ItemArt.Held(item) : HeroGear.PlainKind(kinds[k]);
+                    int row = k * looks.Length + l, column = 0;
+                    void Put(HeroMove move, int frame) => sheet.Draw(HeroArt.Draw(looks[l], move, frame, gear, Tunic), column++ * cell, row * cell);
+                    Put(HeroMove.Stand, 0);
+                    Put(HeroMove.Walk, 2);
+                    for (int s = 0; s < 3; s++)
+                    {
+                        var move = (HeroMove)((int)HeroMove.Attack1 + s);
+                        int strike = HeroArt.StrikeFrame(move, gear.Style);
+                        Put(move, strike);
+                        Put(move, HeroArt.FrameAt(move, gear.Style, HeroArt.StrikeSeconds(move, gear.Style) + 0.09f));
+                    }
+                    var load = kinds[k] == "gun" ? HeroMove.Reload : HeroMove.Attack3;
+                    float from = kinds[k] == "gun" ? 0.05f : 0.25f, length = HeroArt.SecondsOf(load, gear.Style);
+                    for (int i = 0; i < loads; i++) Put(load, HeroArt.FrameAt(load, gear.Style, from + (length - 0.05f - from) * i / (loads - 1)));
+                }
+            var big = new PixelImage(sheet.Width * scale, sheet.Height * scale);
+            for (int y = 0; y < big.Height; y++)
+                for (int x = 0; x < big.Width; x++) big[x, y] = sheet[x / scale, y / scale];
+            string path = Path.Combine(output, "weapons_ranged.png");
+            Png.Save(big, path);
+            Console.WriteLine($"{path}: 총·대포·석궁을 다섯 방향에서 (서기, 걷기, 연타 세 단의 타격과 그 뒤, 장전 일곱 장)");
         }
 
         // out/weapons_shots.png: the kinds' own shots beside the arrow and the ball, tinted as the game tints them
@@ -61,6 +101,7 @@ namespace Game.Client
             var shots = new (PixelImage Image, Rgba Tint, float Share)[]
             {
                 (ItemArt.Arrow, magic, 0), (ItemArt.CrossbowBolt, magic, 0), (ItemArt.BoomerangShot, magic, 0),
+                (ItemArt.BulletShot, magic, 0), (ItemArt.ShellShot, magic, 0),
                 (ItemArt.Orb, magic, 1), (ItemArt.OrbShot, magic, 1), (ItemArt.Spark, magic, 1),
             };
             const int cell = 20, scale = 6;
@@ -96,13 +137,13 @@ namespace Game.Client
                 for (int x = 0; x < big.Width; x++) big[x, y] = sheet[x / scale, y / scale];
             string path = Path.Combine(output, "weapons_shots.png");
             Png.Save(big, path);
-            Console.WriteLine($"{path}: 화살, 석궁 볼트, 부메랑, 구슬, 오브 탄, 완드 불꽃, 도는 부메랑");
+            Console.WriteLine($"{path}: 화살, 석궁 볼트, 부메랑, 총알, 포탄, 구슬, 오브 탄, 완드 불꽃, 도는 부메랑");
         }
 
         // out/weapons_combo.png: a row a kind with motions of its own, side on: for each of the three combo steps the
         // frame a chained blow starts from, the one before the blow, the blow, the hold after it and the way home,
         // with the step's length and the time to its blow (the attack's time between blows from weapon_kinds.csv).
-        static readonly string[] Own = { "sword", "dagger", "gauntlet", "greatsword", "spear", "hammer", "crossbow", "throwing", "lute", "wand", "orb" };
+        static readonly string[] Own = { "sword", "dagger", "gauntlet", "greatsword", "spear", "hammer", "crossbow", "throwing", "gun", "cannon", "lute", "wand", "orb" };
 
         static void WriteCombos(string output, LootData loot)
         {

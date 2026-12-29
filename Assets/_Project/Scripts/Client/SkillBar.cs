@@ -349,14 +349,34 @@ namespace Game.Client
             Fill(corner, new Color(0, 0, 0, 0.45f));
             if (spare != null) Sprites.DrawInGui(corner, Sprites.Icon(spare.Base));
             GUI.color = previous;
+            if (client.Magazine > 0) DrawRounds(client, new Rect(area.x + Inner + 1, area.yMax - Inner - 9, area.width - Inner * 2 - small - 3, 8));
             if (!Controls.UsingTouch) GUI.Label(KeyArea(area), Controls.SwapKeyName, _keyStyle);
 
             if (!Controls.UsingTouch && area.Contains(Event.current.mousePosition))
             {
                 string Line(string label, Item item) => item == null ? $"{label}: 없음" : $"{label}: {ItemText.Name(item)} ({item.Base.Kind.Name})";
                 DrawTooltip($"무기 바꾸기 ({Controls.SwapKeyName})\n{Line("손", held)}\n{Line("보조", spare)}\n"
+                    + (client.Magazine > 0 ? $"탄 {client.LoadedRounds}/{client.Magazine}, 다 쏘거나 {client.Stats.ReloadSeconds:0.#}초 쉬면 다시 찬다\n" : "")
                     + "클래스 스킬은 손에 든 것과 상관없이 그 클래스 무기의 힘을 받는다. 보조 무기는 가방에서 [보조로]", area);
             }
+        }
+
+        static readonly Color RoundIn = new Color(1f, 0.82f, 0.36f), RoundOut = new Color(0.3f, 0.3f, 0.36f), Loading = new Color(1f, 0.62f, 0.26f);
+
+        // The rounds of a weapon with a magazine (weapon_kinds.csv magazine): one mark each, bright while it is in; empty, a bar
+        // that fills as it is loaded. Here in the weapon's slot, and at the hero's feet (WorldView.DrawMagazine).
+        internal static void DrawRounds(WorldClient client, Rect area)
+        {
+            Fill(area, new Color(0, 0, 0, 0.6f));
+            int loaded = client.LoadedRounds;
+            var inside = new Rect(area.x + 1, area.y + 1, area.width - 2, area.height - 2);
+            if (loaded == 0)
+            {
+                Fill(new Rect(inside.x, inside.y, inside.width * client.ReloadShare, inside.height), Loading);
+                return;
+            }
+            float step = inside.width / client.Magazine;
+            for (int i = 0; i < client.Magazine; i++) Fill(new Rect(inside.x + i * step + 0.5f, inside.y, step - 1, inside.height), i < loaded ? RoundIn : RoundOut);
         }
 
         // The dodge roll: its picture, dim and shaded while it cannot be used again yet. Tapped or clicked through

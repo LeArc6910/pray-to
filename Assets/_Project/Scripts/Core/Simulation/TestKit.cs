@@ -30,7 +30,7 @@ namespace Game.Core
         }
 
         // The ore weapons of a band, by their ids' ends (Docs/Weapons.md; a shield is no weapon).
-        public static readonly string[] Weapons = { "sword", "dagger", "gauntlet", "greatsword", "spear", "hammer", "bow", "crossbow", "boomerang", "staff", "lute", "wand", "orb" };
+        public static readonly string[] Weapons = { "sword", "dagger", "gauntlet", "greatsword", "spear", "hammer", "bow", "crossbow", "boomerang", "gun", "cannon", "staff", "lute", "wand", "orb" };
         static readonly string[] Pieces = { "helmet", "armor", "boots", "ring", "amulet" };
 
         static int At(ModifierRange range, Roll roll) => roll switch

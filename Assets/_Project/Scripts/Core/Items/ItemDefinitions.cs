@@ -106,10 +106,10 @@ namespace Game.Core
             get => Slot != ItemSlot.Weapon ? null : _kind ?? WeaponKind.DefaultFor(this);
             internal set => _kind = value;
         }
-        // An ordinary weapon of a kind no class uses now (WeaponKind.Hidden): it does not drop, is not made and is not
-        // sold. A set's, a boss's, an elite's or a rift's of the same kind is had like any other (Docs/WeaponTable.md),
+        // An ordinary weapon of a kind no class uses now (WeaponKind.Hidden), or any of a kind hidden everywhere
+        // (WeaponKind.HiddenEverywhere, the boomerang): it does not drop, is not made and is not sold. A set's, a boss's, an elite's or a rift's of the same kind is had like any other (Docs/WeaponTable.md),
         // but for the old elemental ones, which wait for the elements' rework.
-        public bool IsHidden => Kind?.Hidden == true && (IsElemental || !IsLegendary && SetId.Length == 0);
+        public bool IsHidden => Kind?.Hidden == true && (Kind.HiddenEverywhere || IsElemental || !IsLegendary && SetId.Length == 0);
         // A weapon of fire, cold or lightning: by its tags or by what it adds.
         public bool IsElemental => Slot == ItemSlot.Weapon && ((Tags & AnyElement) != 0 || Implicits.Any(m => (m.Tags & AnyElement) != 0
             || m.Stat == StatType.FireDamage || m.Stat == StatType.ColdDamage || m.Stat == StatType.LightningDamage));

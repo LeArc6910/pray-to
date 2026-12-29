@@ -3594,6 +3594,12 @@ namespace Game.Client
                 json.Field("artGoing", player.Art?.Kind.ToString());
                 json.Field("artsShown", root.ArtsShown);
                 json.Field("lastArt", root.LastArt);
+                // A gun's magazine (Docs/RangedExpansion.md): the rounds left on the host and as the client shows them, how
+                // many it holds, and whether it is being loaded.
+                json.Field("rounds", world.LoadedOf(player));
+                json.Field("roundsShown", root.LocalClient?.LoadedRounds ?? 0);
+                json.Field("magazine", root.LocalClient?.Magazine ?? 0);
+                json.Field("reloading", root.LocalClient?.Reloading ?? false);
                 // The boss weapons' traits (Docs/WeaponTable.md): those the view has shown, the last one and its phase.
                 json.Field("weaponTrait", player.Equipment[ItemSlot.Weapon]?.Base.Trait?.Kind.ToString());
                 json.Field("traitsShown", root.TraitsShown);
@@ -4235,6 +4241,11 @@ namespace Game.Client
                 json.Field("ownArcs", view?.OwnArcsShown ?? 0);
                 json.Field("lastShotLook", view != null ? view.LastShotLook.ToString() : "-");
                 json.Field("orbBursts", view?.OrbBurstsShown ?? 0);
+                // A gun's and a cannon's own (WorldView.Arts): flashes at the muzzle, rounds and shells that ended in sparks
+                // or a blast, and reloads drawn and heard.
+                json.Field("muzzles", view?.MuzzlesShown ?? 0);
+                json.Field("roundsEnded", view?.RoundsEnded ?? 0);
+                json.Field("reloads", view?.ReloadsShown ?? 0);
                 json.Field("mobShots", root.MonsterShotsDrawn);
                 // F2 (Docs/EffectsRework.md 15): monsters' blows landed as their warning's shape and shots drawn in a
                 // kind's own colour; bands of pools drawn; flashes where shots were let fly and how many shots the last

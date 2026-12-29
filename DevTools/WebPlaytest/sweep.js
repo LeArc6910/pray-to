@@ -11273,7 +11273,7 @@ async function wordsclear(browser) {
 const KindsOwn = [
   ['dagger', '단검', 'Dagger', 0.3125], ['greatsword', '대검', 'Greatsword', 0.833], ['spear', '창', 'Spear', 0.588],
   ['hammer', '망치', 'Hammer', 1.0], ['crossbow', '석궁', 'Crossbow', 1.111], ['boomerang', '부메랑', 'Boomerang', 0.833],
-  ['wand', '완드', 'Wand', 0.286], ['orb', '수정구', 'Orb', 0.735],
+  ['wand', '완드', 'Wand', 0.286], ['orb', '수정구', 'Orb', 0.735], ['gun', '총', 'Gun', 0.2], ['cannon', '대포', 'Cannon', 1.0],
 ];
 
 // The hero's attacks by weapon (2026-11-19, HeroArt): with each weapon the attack is held at three sturdy slimes and
@@ -11326,7 +11326,7 @@ async function hero(browser) {
       {
         const after = await game.state();
         const sounds = after.ownAttackSounds - before.ownAttackSounds, arcs = after.ownArcs - before.ownArcs;
-        const swings = !/bow|staff|crossbow|boomerang|wand|orb/.test(weapon);
+        const swings = !/bow|staff|crossbow|boomerang|wand|orb|gun|cannon/.test(weapon);
         check(sounds >= 2 && (!swings || arcs >= 2), `${profile} ${name}: 공격 소리 ${sounds}번${swings ? `, 베는 호 ${arcs}번` : ''}`);
       }
       if (own) {
@@ -11366,10 +11366,12 @@ async function hero(browser) {
 async function bossweapons(browser) {
   // The first weapon of each trait, from the sheet itself.
   const sheet = fs.readFileSync(path.join(__dirname, '../../Assets/_Project/Data/Loot/item_bases.csv'), 'utf8').split('\n');
-  const first = new Map();
+  const first = new Map(), shooters = [];
   for (const line of sheet) {
     const trait = (line.match(/,trait_([a-z]+):/) || [])[1];
     if (trait && !first.has(trait)) first.set(trait, line.split(','));
+    // Every boss's gun and cannon too: the traits in a kind of their own (Docs/RangedExpansion.md).
+    if (trait && /^[a-z_]+_(gun|cannon),/.test(line)) shooters.push([trait, line.split(',')]);
   }
   for (const name of ['pc', 'phone']) {
     note(`\n## 보스 무기의 특성 (${name === 'pc' ? 'PC' : '휴대폰 세로'})\n`);
@@ -11383,8 +11385,9 @@ async function bossweapons(browser) {
     await game.send('xp 2000000; goto wild; heal');
     await game.wait(1000);
     if (name === 'pc') check(first.size === 21, `시트에 특성이 21가지 (${first.size})`);
+    if (name === 'pc') check(shooters.length === 12, `시트에 보스 총·대포가 12가지 (${shooters.length})`);
     // Every trait on the PC; on the phone a swung one, a shot one and one that needs the dodge.
-    for (const [trait, row] of name === 'pc' ? first : [...first].filter(([t]) => ['wave', 'star', 'heads'].includes(t))) {
+    for (const [trait, row] of name === 'pc' ? [...first, ...shooters.filter(([t, r]) => first.get(t)[0] !== r[0])] : [...first].filter(([t]) => ['wave', 'star', 'heads'].includes(t)).concat(shooters.slice(0, 2))) {
       // Whoever holds a grudge must be struck first: slimes that strike back. The gnawing grows on one target: one slime.
       await game.send(`attack off; clear; goto wild; heal; equip ${row[0]}; ${trait === 'gnaw' ? 'spawn slime 1.8 0 50000' : `scene ${trait === 'grudge' ? 'knight' : 'cryo'}`}; face 1 0`);
       await game.wait(300);
@@ -11408,7 +11411,7 @@ async function bossweapons(browser) {
         await game.send(`attack on ${fx} ${fy}`);
         shown = await game.until(s => s.traitsShown > before && String(s.lastTrait).split(' ')[0].toLowerCase() === want, 250, game.state);
       }
-      if (shown) await game.shot(`trait-${trait}-${name}`, `${row[1]}: 평타의 특성 ${trait}`);
+      if (shown) await game.shot(`trait-${trait}${/_(gun|cannon)$/.test(row[0]) ? row[0].replace(/^.*_/, '-') : ''}-${name}`, `${row[1]}: 평타의 특성 ${trait}`);
       await game.send('attack off; face off');
       check(!!shown, `${name}: ${row[1]}(${row[0]})의 평타에서 특성 ${trait}이 나온다`);
     }
@@ -11431,13 +11434,13 @@ async function bossweapons(browser) {
     await game.press('만들 수 있는 것만');
     await game.wait(300);
     const rows = (await game.find('만들기', /^딱정벌레 껍질/)).map(b => b.row.split('\n')[0]);
-    check(rows.filter(r => /^딱정벌레 껍질 검(\s|$)/.test(r)).length === 1 && !rows.some(r => /^딱정벌레 껍질 (단검|권갑|대검|창|망치|활|석궁|부메랑|지팡이|류트|완드|수정구)(\s|$)/.test(r)), `${name}: 다른 종류는 줄을 따로 차지하지 않는다 (${rows.join(', ')})`);
+    check(rows.filter(r => /^딱정벌레 껍질 검(\s|$)/.test(r)).length === 1 && !rows.some(r => /^딱정벌레 껍질 (단검|권갑|대검|창|망치|활|석궁|총|대포|지팡이|류트|완드|수정구)(\s|$)/.test(r)), `${name}: 다른 종류는 줄을 따로 차지하지 않는다 (${rows.join(', ')})`);
     check(await game.press('종류', /^딱정벌레 껍질 검/), `${name}: [종류]를 누른다`);
     await game.wait(400);
     const cells = (await game.buttons()).filter(b => /^종류 /.test(b.label));
-    check(cells.length === 13, `${name}: 종류 13칸이 펼쳐진다 (${cells.length})`);
-    check(cells.every(b => b.shown), `${name}: 13칸이 목록 밖으로 밀리지 않고 다 보인다 (${cells.filter(b => b.shown).length})`);
-    await game.shot(`setweapon-kinds-${name}`, '세트 무기의 종류 13칸');
+    check(cells.length === 14, `${name}: 종류 14칸이 펼쳐진다 (${cells.length})`);
+    check(cells.every(b => b.shown), `${name}: 14칸이 목록 밖으로 밀리지 않고 다 보인다 (${cells.filter(b => b.shown).length})`);
+    await game.shot(`setweapon-kinds-${name}`, '세트 무기의 종류 14칸');
     await game.press('종류 대검');
     await game.wait(400);
     check((await game.find('만들기', /^딱정벌레 껍질 대검/)).length === 1, `${name}: 대검을 고르면 줄이 딱정벌레 껍질 대검으로 바뀐다`);
@@ -11502,9 +11505,25 @@ async function weapons(browser) {
     await game.send('bag off');
     await game.wait(500);
 
-    if (name === 'pc') {
+    // A gun's magazine (Docs/RangedExpansion.md): six rounds, then 1.5 seconds of loading, shown under the hero and in
+    // the weapons' slot.
+    {
       await clearRoom(game, 4, 4);
-      for (const [kind, label] of [['dagger', '단검'], ['greatsword', '대검'], ['spear', '창'], ['hammer', '망치'], ['crossbow', '석궁'], ['boomerang', '부메랑'], ['wand', '완드'], ['orb', '수정구']]) {
+      await game.send('monsters hold; heal; hero iron_gun 1 0');
+      const low = await game.until(t => t.magazine === 6 && t.rounds > 0 && t.rounds <= 3, 6000);
+      await game.shot(`weapons-rounds-${name}`, '총: 발밑과 무기 칸의 남은 탄');
+      check(!!low, `${name}: 총은 쏠 때마다 탄이 준다 (${low ? `${low.rounds}/${low.magazine}, 화면 ${low.roundsShown}` : '줄지 않음'})`);
+      const loading = await game.until(t => t.reloading && t.roundsShown === 0, 6000);
+      await game.wait(500);
+      await game.shot(`weapons-reload-${name}`, '총: 여섯 발을 다 쏘고 장전하는 중');
+      const again = await game.until(t => !t.reloading && t.rounds >= 5, 6000);
+      check(!!loading && !!again && again.reloads > 0, `${name}: 여섯 발 뒤 장전하고 다시 찬다 (장전 모습 ${again ? again.reloads : 0}번)`);
+      await game.send('attack off; clear');
+      await game.wait(400);
+    }
+
+    if (name === 'pc') {
+      for (const [kind, label] of [['dagger', '단검'], ['greatsword', '대검'], ['spear', '창'], ['hammer', '망치'], ['crossbow', '석궁'], ['boomerang', '부메랑'], ['wand', '완드'], ['orb', '수정구'], ['gun', '총'], ['cannon', '대포']]) {
         await game.send(`heal; hero iron_${kind} 1 0`);
         const struck = await game.until(t => t.hurtMonsters > 0, 5000);
         const held = await game.state();
@@ -11515,13 +11534,14 @@ async function weapons(browser) {
         // stop less; its own shot; an orb's bursts where it stops.
         await game.wait(900);
         const felt = await game.state();
-        if (kind === 'greatsword' || kind === 'hammer')
+        if (kind === 'greatsword' || kind === 'hammer' || kind === 'cannon')
           check(felt.blowShake >= 0.05 && felt.blowStop >= 0.06, `${name} ${label}: 무거운 타격 (흔들림 ${felt.blowShake}, 멈춤 ${felt.blowStop}초)`);
         if (kind === 'dagger' || kind === 'wand')
           check(felt.blowStop > 0 && felt.blowStop <= 0.046, `${name} ${label}: 가벼운 타격 (멈춤 ${felt.blowStop}초, 흔들림 ${felt.blowShake})`);
-        const looks = { crossbow: 'Bolt', boomerang: 'Boomerang', wand: 'Spark', orb: 'Orb' };
+        const looks = { crossbow: 'Bolt', boomerang: 'Boomerang', wand: 'Spark', orb: 'Orb', gun: 'Bullet', cannon: 'Shell' };
         if (looks[kind]) check(felt.lastShotLook === looks[kind] && felt.kindShots > 0, `${name} ${label}: 제 탄 모양 (${felt.lastShotLook})`);
         if (kind === 'orb') check(felt.orbBursts > 0, `${name} ${label}: 멈춘 곳에서 터진다 (${felt.orbBursts}번)`);
+        if (kind === 'gun' || kind === 'cannon') check(felt.muzzles > 0 && felt.roundsEnded > 0, `${name} ${label}: 총구 불꽃 ${felt.muzzles}번, 닿은 곳의 ${kind === 'gun' ? '불똥' : '폭발'} ${felt.roundsEnded}번`);
         await game.send('attack off; clear');
         await game.wait(400);
       }
@@ -11590,10 +11610,10 @@ async function arts(browser) {
       check(!!s, `${name}: 오른쪽 클릭으로도 쓴다`);
 
       await clearRoom(game, 4, 4);
-      // The slimes stand still: a first-level hero falls to them before the eleven have gone round, and a fall cuts an
+      // The slimes stand still: a first-level hero falls to them before they have all gone round, and a fall cuts an
       // art off (an orb's well died with its player on the first run, 2026-11-28).
       await game.send('monsters hold');
-      const kinds = [['sword', '검'], ['dagger', '단검'], ['greatsword', '대검'], ['spear', '창'], ['hammer', '망치'], ['bow', '활'], ['crossbow', '석궁'], ['boomerang', '부메랑'], ['staff', '지팡이'], ['wand', '완드'], ['orb', '수정구']];
+      const kinds = [['sword', '검'], ['dagger', '단검'], ['greatsword', '대검'], ['spear', '창'], ['hammer', '망치'], ['bow', '활'], ['crossbow', '석궁'], ['boomerang', '부메랑'], ['staff', '지팡이'], ['wand', '완드'], ['orb', '수정구'], ['gun', '총'], ['cannon', '대포']];
       for (const [kind, label] of kinds) {
         await game.send(`heal; art ready; hero iron_${kind} 1 0; attack off`);
         await game.wait(500);
@@ -11612,7 +11632,7 @@ async function arts(browser) {
         const used = await game.until(t => t.artTicks > 0 && t.artsShown > before, 3000);
         check(!!used, `${name} ${label}: 기술이 쓰이고 화면에 보인다 (${used ? used.lastArt : '안 쓰임'})`);
         // Pictured at its blow: a lasting one (an aim, a lift, a throw, a well) after its beginning.
-        const lasting = { hammer: 400, crossbow: 550, boomerang: 500, wand: 300, orb: 800, sword: 100 };
+        const lasting = { hammer: 400, crossbow: 550, boomerang: 500, wand: 300, orb: 800, sword: 100, gun: 200, cannon: 750 };
         await game.wait(lasting[kind] ?? 60);
         await game.shot(`arts-${kind}`, `${label}의 기술`);
         if (kind !== 'sword') {

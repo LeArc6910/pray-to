@@ -56,6 +56,6 @@
 
 ## 작업 순서 (세션 셋, 차례대로)
 
-1. 무기: 총·대포, 석궁 다시 켜기, 부메랑 숨기기, 원거리 갈래 정리 (무기 추가 세션 `session_01SfAJxixQjSPnQ4sKFfycWx`이 끝난 뒤 시작)
+1. **됨(2026-12-30, 0.196.0)** 무기: 총·대포, 석궁 다시 켜기, 부메랑 숨기기, 원거리 갈래 정리. 규칙·수치는 `Docs/Weapons.md` "총과 대포", 칸 표는 `Docs/WeaponTable.md` 2절. 2·3단계의 직업은 `classes.csv`의 `weapon`을 `ranged`로 두면 네 무기를 모두 쓴다 (무기 추가 세션 `session_01SfAJxixQjSPnQ4sKFfycWx`이 끝난 뒤 시작)
 2. 총사·사냥꾼 (궁수 스킬 둘 교체 포함)
 3. 아틸러리·연금술사

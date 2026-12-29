@@ -103,6 +103,8 @@ namespace Game.Client
             // A player's poses (CreatureArt.Pose): time left in a strike, a cast and a flinch.
             public float StrikeTime;
             public float CastTime;
+            // A gun being loaded (SimEventType.Reload): how much of it is left and how long it takes in all.
+            public float ReloadTime, ReloadLength;
             // A motion of the player's own (2026-11-09): drinking, a skill thrown forward or round; its time left and
             // length, and what is in hand.
             public Motion Motion;
@@ -993,6 +995,7 @@ namespace Game.Client
                     Label(at + new Vector3(0, 0.9f, 0), $"전력 {machine.Supply}/{machine.Demand}", machine.Supply >= machine.Demand ? PowerLabel : OffLabel);
             }
             DrawReelGauge();
+            DrawMagazine();
             // The people of the story: their names, gold for whoever a story (main or side) waits on now and for one with
             // something new to tell of a boss's waking (boss_hints.csv).
             var waiting = _client.CurrentSteps.Select(s => s.Step.Who.Id).ToList();
@@ -2453,7 +2456,7 @@ namespace Game.Client
                     if (look != ShotLook.Plain)
                     {
                         sprite = ShotSprite(look);
-                        arrow = look == ShotLook.Bolt || look == ShotLook.Boomerang || look == ShotLook.Shield;
+                        arrow = look == ShotLook.Bolt || look == ShotLook.Boomerang || look == ShotLook.Shield || look == ShotLook.Bullet || look == ShotLook.Shell;
                         _shotLooks[projectile.Id] = (look, color, projectile.Radius);
                         KindShotsShown++;
                         LastShotLook = look;
@@ -2504,6 +2507,8 @@ namespace Game.Client
                         var spark = AddFx(FxProgram.Cast, SkillFx.SparkHit, pair.Value.transform.localPosition, new FxContext { Main = FxRamp.Steel }, true);
                         if (spark != null) spark.By = _by;
                     }
+                    // A gun's round ends in splinters thrown back, a cannon's shell in its burst.
+                    else if (shotLook.Look == ShotLook.Bullet || shotLook.Look == ShotLook.Shell) RoundGone(pair.Value.transform, shotLook.Look);
                     _by = FxBy.None;
                 }
                 // An enemy's ends in a ring and bits, the rocks and a monster's too; venom and crescents end their way.
@@ -2539,6 +2544,8 @@ namespace Game.Client
             ShotLook.Orb => Sprites.Centered("shot/orbshot", () => ItemArt.OrbShot),
             ShotLook.Spark => Sprites.Centered("shot/spark", () => ItemArt.Spark),
             ShotLook.Shield => Sprites.Centered("shot/shield", () => ItemArt.ShieldShot),
+            ShotLook.Bullet => Sprites.Centered("shot/bullet", () => ItemArt.BulletShot),
+            ShotLook.Shell => Sprites.Centered("shot/shell", () => ItemArt.ShellShot),
             _ => OrbSprite,
         };
 
@@ -2722,6 +2729,7 @@ namespace Game.Client
                     // draw the arc. A bow is drawn and let go, a staff raised and thrust (the attack's own motion).
                     if (kind != BasicAttackKind.Swing)
                     {
+                        if (Muzzle(attacker, e.Direction.Angle)) break;
                         if (finisher) AddFlash(attacker.Position + (Vector3)(attacker.Lunge * 0.45f), 0.35f, ImpactWhite, FlashKind.Ring);
                         break;
                     }
@@ -2917,6 +2925,9 @@ namespace Game.Client
                     break;
                 case SimEventType.Art:
                     ShowArt(e);
+                    break;
+                case SimEventType.Reload:
+                    ShowReload(e);
                     break;
                 case SimEventType.Trait:
                     ShowTrait(e);
@@ -3910,6 +3921,7 @@ namespace Game.Client
             body.FlashTime = Mathf.Max(0, body.FlashTime - deltaTime);
             body.StrikeTime = Mathf.Max(0, body.StrikeTime - deltaTime);
             body.CastTime = Mathf.Max(0, body.CastTime - deltaTime);
+            body.ReloadTime = Mathf.Max(0, body.ReloadTime - deltaTime);
             body.HurtTime = Mathf.Max(0, body.HurtTime - deltaTime);
             body.MotionTime = Mathf.Max(0, body.MotionTime - deltaTime);
             if (body.MotionTime <= 0) body.Motion = Motion.None;
@@ -4239,7 +4251,7 @@ namespace Game.Client
                 return;
             }
             bool rolling = body.Motion == Motion.Roll && Has(body, HeroArt.OwnRoll);
-            if (body.StrikeTime > 0 || body.CastTime > 0 || body.MotionTime > 0 && !rolling)
+            if (body.StrikeTime > 0 || body.CastTime > 0 || body.ReloadTime > 0 || body.MotionTime > 0 && !rolling)
             {
                 body.AtEase = false;
                 body.Idle = body.EaseTime = 0;
@@ -4308,7 +4320,14 @@ namespace Game.Client
                 var hurt = Manner(HeroArt.OwnHurt, HeroMove.Hurt);
                 return (hurt, HeroArt.FrameAt(hurt, hand, HurtSeconds - body.HurtTime), false);
             }
-            if (body.Motion == Motion.Own && body.MotionTime > 0)
+            if (body.Motion == Motion.Own && body.MotionTime > 0 && body.OwnMove == HeroMove.Salvo)
+            {
+                // The art of a gun and a cannon: a gun's is run with, a cannon's until it has thumped its three away.
+                float into = body.MotionLength - body.MotionTime;
+                if (hand == HeroStyle.Gun && body.ReloadTime > 0 && into > KickSeconds) return ReloadPose(body, moving);
+                return (HeroMove.Salvo, ArmedFrame(HeroMove.Salvo, body, into, moving && (hand == HeroStyle.Gun || into > LobSeconds)), false);
+            }
+            else if (body.Motion == Motion.Own && body.MotionTime > 0)
             {
                 if (OwnFrame(body.OwnMove, hand, body.MotionLength - body.MotionTime, moving, body.Walked, out int shown)) return (body.OwnMove, shown, false);
             }
@@ -4325,8 +4344,15 @@ namespace Game.Client
                 var move = (HeroMove)((int)HeroMove.Attack1 + Mathf.Clamp(body.Combo, 0, World.ComboSteps - 1));
                 float elapsed = body.StrikeLength - body.StrikeTime;
                 var style = body.Gear.Style;
+                // The rounds just gone are being put back as soon as the last one's kick is over.
+                if (style == HeroStyle.Gun && body.ReloadTime > 0 && elapsed > KickSeconds) return ReloadPose(body, moving);
+                // A gun is fired on the run, and what a crossbow and a cannon do after the shot (bent or loaded again)
+                // goes on over the walking legs.
+                if (style == HeroStyle.Gun || style == HeroStyle.Cannon || style == HeroStyle.Crossbow)
+                    return (move, ArmedFrame(move, body, elapsed, moving && (style == HeroStyle.Gun || elapsed > HeroArt.StrikeSeconds(move, style) + PlantSeconds)), false);
                 if (!(moving && elapsed > HeroArt.StrikeSeconds(move, style) + PlantSeconds)) return (move, HeroArt.FrameAt(move, style, elapsed), false);
             }
+            else if (body.ReloadTime > 0 && hand == HeroStyle.Gun) return ReloadPose(body, moving);
             else if (body.CastTime > 0) return (HeroMove.Cast, HeroArt.FrameAt(HeroMove.Cast, held, body.CastLength - body.CastTime), false);
             if (body.EaseTime > 0 && HeroArt.OwnMove(body.ClassId, HeroArt.OwnEase, hand) is var ease && ease != HeroMove.Stand)
             {

@@ -343,6 +343,10 @@ namespace Game.Core
             var target = DigTarget(player);
             bool rock = target != null && IsRock(target.Value.Tile);
             bool shoot = stats.Attack.Shoots && (target == null || rock);
+            // An empty gun waits for its loading, even if a roll cut the recovery short; what is close enough to break by hand
+            // is struck with the butt all the same.
+            int magazine = shoot ? stats.Kind.Magazine : 0;
+            if (magazine > 0 && LoadedOf(player) == 0) return;
             var kind = shoot ? stats.Attack.Kind : BasicAttackKind.Swing;
             // The next step of the combo if the last attack was just now, else the first.
             bool going = player.LastAttackTick >= 0 && Tick - player.LastAttackTick <= player.AttackRecovery + Ticks(ComboWindowSeconds);
@@ -367,11 +371,38 @@ namespace Game.Core
             player.ComboStep = step;
             player.LastAttackTick = Tick;
             player.AttackRecovery = finisher ? interval * FinisherRecoveryPercent / 100 : interval;
+            if (magazine > 0) SpendRound(player, player.Rounds - 1);
             player.AttackCooldown = player.AttackRecovery;
             ChargeSwing(player);
             if (hands) TraitAttack(player, finisher, shoot);
             _events.Insert(at, new SimEvent(SimEventType.Attack, player.Id, amount: (int)kind + ComboStride * step, direction: player.Facing));
             if (_shades.Count > 0) NoteSwing(player, shoot);
+        }
+
+        // The shots in the magazine of the gun in hand: full again once the loading (or as long a rest) is over. 0 for a
+        // weapon without one.
+        public int LoadedOf(Player player)
+        {
+            int magazine = player.Stats.Kind.Magazine;
+            if (magazine <= 0) return 0;
+            if (Tick >= player.ReloadAt || player.Rounds > magazine) player.Rounds = magazine;
+            return player.Rounds;
+        }
+
+        // Ticks until an empty magazine is loaded (0 while there are shots left).
+        public int ReloadTicksLeft(Player player) =>
+            player.Stats.Kind.Magazine <= 0 || LoadedOf(player) > 0 ? 0 : (int)Math.Max(0, player.ReloadAt - Tick);
+
+        // Leaves so many shots. The magazine fills after a rest as long as a loading; with none left that rest is the
+        // recovery of this attack.
+        void SpendRound(Player player, int left)
+        {
+            int loading = Math.Max(1, Ticks(player.Stats.ReloadSeconds));
+            player.Rounds = Math.Max(0, left);
+            player.ReloadAt = Tick + loading;
+            if (player.Rounds > 0) return;
+            player.AttackRecovery = Math.Max(player.AttackRecovery, loading);
+            _events.Add(new SimEvent(SimEventType.Reload, player.Id, amount: loading, direction: player.Facing, position: player.Position));
         }
 
         public static bool HoldsPickaxe(Player player) => player.Equipment[ItemSlot.Weapon]?.Base.IsPickaxe == true;
@@ -408,6 +439,7 @@ namespace Game.Core
                 PiercesLeft = shot.Pierce,
                 TurnTicks = shot.Returns ? Math.Max(1, flight) : 0,
                 Burst = shot.Burst * (finisher ? FinisherShotRadius : 1),
+                Push = shot.Push * (finisher && shot.Push > 1 ? FinisherPush : 1),
                 Look = shot.Look,
             };
             _projectiles.Add(projectile);

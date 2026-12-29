@@ -180,7 +180,7 @@ namespace CoreSandbox
 
             Console.WriteLine($"{definition.Name}: seed = {seed}, 봇 {players}명, 장비 {string.Join(", ", gear)}, 클래스 {FightSim.ClassNames(classes)}, 반응 {reaction}초, 피하기 {(dodge ? "켬" : "끔")}, 구르기 {(dodge && RollBot.Enabled ? "켬" : "끔")}");
             var first = bots[0].Player.Stats;
-            Console.WriteLine($"  봇 능력치: 생명력 {first.MaxHealth:0}, 피해 {first.Damage:0.#}, 초당 공격 {first.AttacksPerSecond:0.##}, 방어도 {first.Armor:0}");
+            Console.WriteLine($"  봇 능력치: 생명력 {first.MaxHealth:0}, 피해 {first.Damage:0.#}, 초당 공격 {first.AverageAttacksPerSecond:0.##}, 방어도 {first.Armor:0}");
             Console.WriteLine(killedAt.HasValue
                 ? $"처치: {killedAt:0.0}초 (보스를 깨운 횟수 {wakes}, 전멸 후 초기화 {wakes - 1}번)"
                 : $"처치 못 함 ({seconds}초, 보스를 깨운 횟수 {wakes})");

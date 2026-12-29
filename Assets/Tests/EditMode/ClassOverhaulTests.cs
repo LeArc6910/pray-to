@@ -137,7 +137,7 @@ namespace Game.Core.Tests
         [Test]
         public void HiddenWeaponKindsDoNotDrop()
         {
-            foreach (string id in new[] { "spear", "hammer", "crossbow", "throwing" })
+            foreach (string id in new[] { "spear", "hammer", "throwing" })
                 Assert.IsTrue(Gear.Data.WeaponKinds.Single(k => k.Id == id).Hidden, id);
             Assert.IsFalse(Gear.Data.WeaponKinds.Single(k => k.Id == "sword").Hidden);
             Assert.IsTrue(Gear.Data.FindBase("copper_spear").IsHidden, "kept in the sheets");

@@ -158,6 +158,10 @@ namespace Game.Core
         // Of the basic attack. Fists hit for 1 before any gear.
         public float Damage { get; }
         public float AttacksPerSecond { get; }
+        // Over a whole while, a gun's loading counted (WeaponKind.Pace), and the seconds that loading takes: attack speed from
+        // gear shortens it as it does the time between shots.
+        public float AverageAttacksPerSecond => AttacksPerSecond * Kind.Pace / Kind.Speed;
+        public float ReloadSeconds => Kind.Reload * BaseAttacksPerSecond * Kind.Speed / Math.Max(0.1f, AttacksPerSecond);
         // Percent.
         public float CritChance { get; }
         // Percent of normal damage a critical hit deals.
@@ -174,10 +178,10 @@ namespace Game.Core
         public float DamageFor(SkillTag context) => (float)_sheet.Get(StatType.Damage, _armed ? 0 : 1, context) * _share;
 
         // What a class's skill with these tags takes its percent of (Docs/Weapons.md, 스킬이 힘을 받는 규칙): as
-        // DamageFor, but the weapon's own hit counts by the second, times its kind's speed. Quick light weapons and slow
+        // DamageFor, but the weapon's own hit counts by the second, times its kind's pace. Quick light weapons and slow
         // heavy ones then give skills the same. Affixes and runes count as they are, and attack speed from gear does not.
         public float SkillDamageFor(SkillTag context) =>
-            (float)_sheet.Get(StatType.Damage, (_armed ? 0 : 1) + _weaponHit * (Kind.Speed - 1), context) * _share;
+            (float)_sheet.Get(StatType.Damage, (_armed ? 0 : 1) + _weaponHit * (Kind.Pace - 1), context) * _share;
 
         // The numbers a class's skill draws on (Docs/Weapons.md, 스킬이 힘을 받는 규칙): the worn weapon of the class's
         // branch (ClassDefinition.Weapon), the one in hand first; with neither, the stronger of the two at
@@ -332,6 +336,9 @@ namespace Game.Core
         White,
         Quill,
         WhiteQuill,
+        // A gun's bullet and a cannon's shell (weapon_kinds.csv look).
+        Bullet,
+        Shell,
     }
 
     public sealed class BasicAttack
@@ -341,7 +348,7 @@ namespace Game.Core
         public static readonly BasicAttack Bolt = new BasicAttack(BasicAttackKind.Bolt, "마법 탄", speed: 11, range: 7, radius: 0.2f);
 
         internal BasicAttack(BasicAttackKind kind, string name, float speed = 0, float range = 0, float radius = 0, float reach = World.MeleeReach,
-            float arc = World.MeleeArcDegrees, float push = 1, int pierce = 0, bool returns = false, float burst = 0, float stun = 0)
+            float arc = World.MeleeArcDegrees, float push = 1, int pierce = 0, bool returns = false, float burst = 0, float stun = 0, ShotLook? look = null)
         {
             Kind = kind;
             Name = name;
@@ -355,6 +362,7 @@ namespace Game.Core
             Returns = returns;
             Burst = burst;
             Stun = stun;
+            _look = look;
         }
 
         public BasicAttackKind Kind { get; }
@@ -363,7 +371,7 @@ namespace Game.Core
         public float Speed { get; }
         public float Range { get; }
         public float Radius { get; }
-        // For swings: how far past the player's edge and how wide (degrees), and how far it pushes (1 the usual).
+        // For swings: how far past the player's edge and how wide (degrees). For both: how far it pushes (1 the usual).
         public float Reach { get; }
         public float Arc { get; }
         public float Push { get; }
@@ -377,11 +385,12 @@ namespace Game.Core
         public bool Shoots => Kind != BasicAttackKind.Swing;
 
         // How its shot looks on the screen (Docs/Weapons.md 묶음 B): a boomerang that comes back, an orb's burst, a
-        // crossbow's bolt that goes through, a wand's thin spark, or the plain arrow or ball.
-        public ShotLook Look => Returns ? ShotLook.Boomerang : Burst > 0 ? ShotLook.Orb
+        // crossbow's bolt that goes through, a wand's thin spark, or the plain arrow or ball. A kind may say it itself.
+        readonly ShotLook? _look;
+        public ShotLook Look => _look ?? (Returns ? ShotLook.Boomerang : Burst > 0 ? ShotLook.Orb
             : Kind == BasicAttackKind.Arrow && Pierce > 0 ? ShotLook.Bolt
             : Kind == BasicAttackKind.Bolt && Radius < Bolt.Radius ? ShotLook.Spark
-            : ShotLook.Plain;
+            : ShotLook.Plain);
 
         public static BasicAttack For(SkillTag weaponTags) =>
             (weaponTags & SkillTag.Melee) != 0 ? Swing

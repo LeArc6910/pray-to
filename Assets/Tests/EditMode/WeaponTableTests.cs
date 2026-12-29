@@ -9,7 +9,7 @@ namespace Game.Core.Tests
     public class WeaponTableTests
     {
         static readonly LootData Data = Gear.Data;
-        static readonly string[] Kinds = { "sword", "dagger", "gauntlet", "greatsword", "spear", "hammer", "bow", "crossbow", "throwing", "staff", "lute", "wand", "orb" };
+        static readonly string[] Kinds = { "sword", "dagger", "gauntlet", "greatsword", "spear", "hammer", "bow", "crossbow", "gun", "cannon", "staff", "lute", "wand", "orb" };
         static readonly Vec2 Right = new Vec2(1, 0);
         static readonly MonsterDefinition Slime = Monsters.Shipped.Find("slime");
 
@@ -49,7 +49,7 @@ namespace Game.Core.Tests
             foreach (var set in Data.Sets.Where(s => Data.Bases.Any(b => b.Set == s && !b.IsLegendary)))
             {
                 // The scorpion's own first staff is one of the old elemental ones.
-                var weapons = set.WeaponsIn(Data).Where(w => !w.IsElemental).ToList();
+                var weapons = set.WeaponsIn(Data).Where(w => !w.IsElemental && !w.IsHidden).ToList();
                 CollectionAssert.AreEquivalent(Kinds, weapons.Select(w => w.Kind.Id), set.Id);
                 foreach (var weapon in weapons) Assert.IsTrue(Data.Recipes.Any(r => r.Item == weapon), weapon.Id);
                 foreach (var weapon in weapons)
@@ -81,7 +81,8 @@ namespace Game.Core.Tests
         public void TheOldElementalWeaponsAreAsTheyWere()
         {
             Assert.IsTrue(Data.Bases.Where(b => b.IsElemental).All(b => b.Trait == null));
-            Assert.IsTrue(Data.FindBase("abyssal_harpoon").IsHidden, "a hidden kind's elemental weapon waits for the rework");
+            Assert.IsTrue(Data.Bases.Where(b => b.IsElemental && b.Kind.Hidden).All(b => b.IsHidden), "a hidden kind's elemental weapon waits for the rework");
+            Assert.IsFalse(Data.FindBase("abyssal_harpoon").IsHidden, "crossbows are back, this one with them");
             Assert.IsTrue(Data.FindBase("iron_spear").IsHidden, "the ore weapon of a hidden kind stays put away");
             Assert.IsFalse(Data.FindBase("beetle_weapon_spear").IsHidden);
         }
@@ -92,7 +93,7 @@ namespace Game.Core.Tests
             var generator = new LootGenerator(Data);
             var random = new GameRandom(4);
             var warden = generator.WeaponsOf("cave_warden");
-            Assert.AreEqual(13, warden.Count);
+            Assert.AreEqual(14, warden.Count);
             var bow = Data.FindBase("iron_bow").Kind;
             int bows = Enumerable.Range(0, 3600).Count(_ => LootGenerator.PickWeapon(warden, bow, random).Kind.Id == "bow");
             // Six in eighteen.
@@ -128,10 +129,12 @@ namespace Game.Core.Tests
             public List<SimEvent> Events = new List<SimEvent>();
             readonly Dictionary<int, Vec2> _places = new Dictionary<int, Vec2>();
 
-            public Bout(string weapon)
+            public Bout(string weapon) : this(Data, Gear.Wearing(weapon)) { }
+
+            public Bout(LootData data, Equipment wearing)
             {
-                World = new World(Maps.Room(40), TileMap.Center(20, 20), Monsters.Shipped, 1, new WorldConfig { EnemyTarget = 0 }, Data);
-                Player = World.AddPlayer("a", Gear.Wearing(weapon));
+                World = new World(Maps.Room(40), TileMap.Center(20, 20), Monsters.Shipped, 1, new WorldConfig { EnemyTarget = 0 }, data);
+                Player = World.AddPlayer("a", wearing);
                 World.MonstersHold = true;
                 World.MovePlayer(Player.Id, Player.Position, Right, 1);
                 Player.Facing = Right;
@@ -175,21 +178,42 @@ namespace Game.Core.Tests
         [Test]
         public void EveryBossWeaponsTraitComesOut()
         {
-            foreach (var weapon in Data.Bases.Where(b => b.Trait != null))
+            foreach (var weapon in Data.Bases.Where(b => b.Trait != null)) ComesOut(new Bout(weapon.Id), weapon, weapon.Id);
+        }
+
+        static void ComesOut(Bout bout, ItemBase weapon, string name)
+        {
+            bout.Put(weapon.Kind.Attack.Shoots ? 4 : 1.1f);
+            bout.Put(weapon.Kind.Attack.Shoots ? 5.2f : 2.3f);
+            bout.Run(12, each: tick =>
             {
-                var bout = new Bout(weapon.Id);
-                bout.Put(weapon.Kind.Attack.Shoots ? 4 : 1.1f);
-                bout.Put(weapon.Kind.Attack.Shoots ? 5.2f : 2.3f);
-                bout.Run(12, each: tick =>
-                {
-                    if (tick % 60 == 30) bout.World.TraitHurt(bout.Player);
-                    if (tick % 100 == 50) bout.World.Roll(bout.Player.Id, new Vec2(0, tick % 200 == 50 ? 1 : -1));
-                    foreach (var enemy in bout.World.Enemies) Bout.Wind(enemy, tick % 60 < 20);
-                    // Steps on the spot, for the walker's.
-                    if (tick % 100 < 40) bout.Player.Position += new Vec2(0, tick % 2 == 0 ? 0.2f : -0.2f);
-                });
-                Assert.IsTrue(bout.Events.Any(e => e.Type == SimEventType.Trait), weapon.Id);
-                if (weapon.Trait.Value.Kind != GearEffectKind.TraitGnaw) Assert.IsNotEmpty(bout.Blows(), weapon.Id);
+                if (tick % 60 == 30) bout.World.TraitHurt(bout.Player);
+                if (tick % 100 == 50) bout.World.Roll(bout.Player.Id, new Vec2(0, tick % 200 == 50 ? 1 : -1));
+                foreach (var enemy in bout.World.Enemies) Bout.Wind(enemy, tick % 60 < 20);
+                // Steps on the spot, for the walker's.
+                if (tick % 100 < 40) bout.Player.Position += new Vec2(0, tick % 2 == 0 ? 0.2f : -0.2f);
+            });
+            Assert.IsTrue(bout.Events.Any(e => e.Type == SimEventType.Trait), name);
+            if (weapon.Trait.Value.Kind != GearEffectKind.TraitGnaw) Assert.IsNotEmpty(bout.Blows(), name);
+        }
+
+        // Every trait on a gun, a cannon and a crossbow, those no boss gives one of included (Docs/RangedExpansion.md).
+        [TestCase("gun")]
+        [TestCase("cannon")]
+        [TestCase("crossbow")]
+        public void EveryTraitWorksOnEveryNewRangedWeapon(string kind)
+        {
+            var data = ShippedLoot.Load();
+            var weapon = data.FindBase("cave_warden_" + kind);
+            var traits = data.Bases.Where(b => b.Trait != null).GroupBy(b => b.Trait.Value.Kind).Select(g => g.First().Effects).ToList();
+            Assert.AreEqual(21, traits.Count);
+            // Crits often enough for the echo, which only a crit wakes, from the slowest of them.
+            foreach (var effects in traits)
+            {
+                weapon.Effects = effects;
+                var wearing = new Equipment();
+                wearing.Equip(new Item(weapon, 60, Rarity.Legendary, weapon.Implicits.Select(r => new Modifier(r.Stat, r.Kind, r.Min, r.Tags)).Append(new Modifier(StatType.CritChance, ModifierKind.Flat, 30)).ToList(), new ItemAffix[0], 0));
+                ComesOut(new Bout(data, wearing), weapon, $"{kind} {effects[0].Kind}");
             }
         }
 

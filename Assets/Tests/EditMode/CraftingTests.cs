@@ -331,7 +331,7 @@ namespace Game.Core.Tests
         [Test]
         public void AHiddenWeaponKindIsNotMade()
         {
-            // The class overhaul (Docs/ClassOverhaul.md 2절): no class uses spears, hammers, crossbows or boomerangs, so
+            // The class overhaul (Docs/ClassOverhaul.md 2절): no class uses spears, hammers or boomerangs, so
             // they are kept but not made, though a sword from the same ore still is.
             var spear = RecipeFor("copper_spear");
             Assert.IsTrue(spear.Hidden);

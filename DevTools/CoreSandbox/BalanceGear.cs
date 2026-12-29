@@ -50,11 +50,11 @@ namespace CoreSandbox
     {
         static readonly string[] Pieces = { "helmet", "armor", "boots", "ring", "amulet" };
 
-        public static readonly string[] Weapons = { "sword", "dagger", "gauntlet", "greatsword", "bow", "staff", "lute", "wand", "orb" };
+        public static readonly string[] Weapons = { "sword", "dagger", "gauntlet", "greatsword", "bow", "crossbow", "gun", "cannon", "staff", "lute", "wand", "orb" };
 
         public static SkillTag BranchOf(string weapon) => weapon switch
         {
-            "bow" => SkillTag.Ranged,
+            "bow" or "crossbow" or "gun" or "cannon" => SkillTag.Ranged,
             "staff" or "lute" or "wand" or "orb" => SkillTag.Magic,
             _ => SkillTag.Melee,
         };

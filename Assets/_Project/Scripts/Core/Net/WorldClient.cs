@@ -1923,6 +1923,16 @@ namespace Game.Core
         public float ArtCharge => Art == null || !Art.Holds || _artAge < 0 ? 0
             : Math.Min(1, (float)((_artAge + (HostTick - _skillsTick)) / World.TicksPerSecond / Math.Max(0.01f, Art.Time)));
         int _artCooldown, _spareArtCooldown, _artAge = -1;
+        // The magazine of the gun in hand (0 for a weapon without one): how many shots it holds and has left, and how far its
+        // loading has come (0 to 1; 1 when it is not loading).
+        public int Magazine => Stats?.Kind?.Magazine ?? 0;
+        public int Rounds { get; private set; }
+        // The rounds in it now: a magazine left alone for the loading time is full again (World.LoadedOf).
+        public int LoadedRounds => Reloading ? Math.Min(Rounds, Magazine) : Magazine;
+        public bool Reloading => Magazine > 0 && ReloadLeft > 0;
+        public float ReloadLeft => (float)Math.Max(0, (_reloadTicks - (HostTick - _skillsTick)) / World.TicksPerSecond);
+        public float ReloadShare => !Reloading ? 1 : 1 - Math.Min(1, ReloadLeft / Math.Max(0.05f, Stats.ReloadSeconds));
+        int _reloadTicks;
         // Pressed and not yet let go (a held art), on this side.
         bool _artHeld;
 
@@ -2793,6 +2803,8 @@ namespace Game.Core
             _artCooldown = self.ArtCooldown;
             _spareArtCooldown = self.SpareArtCooldown;
             _artAge = self.ArtAge;
+            Rounds = self.Rounds;
+            _reloadTicks = self.ReloadTicks;
             _ultimateCooldown = self.UltimateCooldown;
             _guardTicks = self.GuardTicks;
             MechanicValue = self.Mechanic;

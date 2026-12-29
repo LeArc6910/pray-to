@@ -210,7 +210,7 @@ dotnet run --project DevTools/ArtPreview -- --only portraits
 dotnet run --project DevTools/ArtPreview -- --only people
 # 시작화면 개편의 그림만(out/title/: looks.png 주인공 외형(머리 모양·색·피부·눈·옷, 기본 외형과 옛 그림 비교), looks_moves.png 무작위 외형의 모션, logo.png·logo_glint.png 로고와 반짝임, buttons.png 글자 단추·판·목록 줄, biome_icons.png, loading_<생물군계>.png 로딩 장면, T3 화면 시안 screens_pc.png·screens_phone.png·screens_phonewide.png와 화면마다 screen_<크기>_<title|characters|make|worlds|loading|hub>.png. Docs/TitleRework.md T2·T3)
 dotnet run --project DevTools/ArtPreview -- --only title
-# 무기 종류를 주인공이 든 모습(out/weapons_held.png), 종류마다 연타 1·2·3단 다섯 장씩(out/weapons_combo.png, 시간도 출력), 종류마다 탄(out/weapons_shots.png). Docs/Weapons.md 묶음 B. 아이콘 줄은 --only gear의 out/weapons.png
+# 무기 종류를 주인공이 든 모습(out/weapons_held.png), 종류마다 연타 1·2·3단 다섯 장씩(out/weapons_combo.png, 시간도 출력), 종류마다 탄(out/weapons_shots.png), 총·대포·석궁의 쏘기·장전 크게(out/weapons_ranged.png). Docs/Weapons.md 묶음 B. 아이콘 줄은 --only gear의 out/weapons.png
 dotnet run --project DevTools/ArtPreview -- --only weapons
 # 무기 점검: 무기마다 연타 1~3단의 호·탄 그림, 휘두르기·맞힘 소리, 손에 든 그림, 종류의 동작·느낌(out/weapon_audit.md, 빠지면 실패). Docs/WeaponAudit.md
 dotnet run --project DevTools/ArtPreview -- --only weaponaudit
@@ -218,7 +218,7 @@ dotnet run --project DevTools/ArtPreview -- --only weaponaudit
 dotnet run --project DevTools/ArtPreview -- --only weapontraits
 # 필살기 이름 글자: 지금 시트의 필살기 이름마다 세 글씨체로 한 줄·두 줄(out/letters.png). 뒤에 이름을 적으면 그 이름만
 dotnet run --project DevTools/ArtPreview -- --only letters '연화 삼섬' '오의 천섬'
-# 무기 고유 기술: 종류마다 실제 이펙트 프로그램 네 순간(out/weapon_arts.png). Docs/Weapons.md 묶음 C
+# 무기 고유 기술: 종류마다 실제 이펙트 프로그램 네 순간과 총·대포의 평타(총구·탄피·폭발), 기술 아이콘(out/weapon_arts.png). Docs/Weapons.md 묶음 C
 dotnet run --project DevTools/ArtPreview -- --only weaponarts
 # 그림 린트만(몇 초): 외딴 픽셀·색 수·흔들림·쌍둥이를 세고 out/lint.md에 적는다. 기준(lint-baseline.txt)보다 늘면 실패
 dotnet run --project DevTools/ArtPreview -- --only lint

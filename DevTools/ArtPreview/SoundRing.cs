@@ -18,7 +18,7 @@ namespace Game.Client
 
         // The sounds that are a blow, by what is in their names.
         static readonly string[] Blows = { "Cut", "Blade", "Slash", "Swing", "Heavy", "Crit", "Clang", "Thrust", "Lash", "Parry", "Sheathe", "Draw" };
-        static readonly HashSet<Sound> AlsoBlows = new HashSet<Sound> { Sound.SamuraiClick, Sound.SamuraiSlide, Sound.SamuraiOpen };
+        static readonly HashSet<Sound> AlsoBlows = new HashSet<Sound> { Sound.SamuraiClick, Sound.SamuraiSlide, Sound.SamuraiOpen, Sound.GunShot, Sound.CannonFire };
 
         // Skills that ring because that is what they are: a song, a blessing, a ward, time, a soul's small bell.
         public static readonly HashSet<string> RingingSkills = new HashSet<string>

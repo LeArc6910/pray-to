@@ -34,6 +34,10 @@ namespace Game.Client
         Orb,
         Gauntlet,
         Lute,
+        // The guns (2026-12-29, Docs/RangedExpansion.md): held in the bow's hand and moved like one, but shot, loaded
+        // and carried their own way.
+        Gun,
+        Cannon,
     }
 
     // What the hero is doing. The three attacks are the steps of the basic-attack combo (World.ComboSteps) and differ
@@ -63,6 +67,11 @@ namespace Game.Client
         // sword, a pickaxe or bare hands a tumble over the floor, with a bow a low slide, with a staff a gliding step
         // that leaves afterimages (WorldView). It is drawn facing the way they roll and lasts as long as the roll.
         Roll,
+        // Six rounds put back into a gun (SimEventType.Reload), drawn as long as the loading takes.
+        Reload,
+        // A weapon art of the ranged two (Docs/Weapons.md 무기 스킬), only of a gun and a cannon (HeroArt.Has): a gun's
+        // rounds poured out, begun again at every one; a cannon stood up on a knee and thumped three times.
+        Salvo,
     }
 
     // A worn shield's colours, from the lit edge to the back.
@@ -144,7 +153,7 @@ namespace Game.Client
         // The weapon a kind is drawn like and does its other moves as (rest, walk, skills, roll); its strikes are its own (Style).
         public static HeroWeapon MotionOf(string kind) => kind switch
         {
-            "bow" or "crossbow" => HeroWeapon.Bow,
+            "bow" or "crossbow" or "gun" or "cannon" => HeroWeapon.Bow,
             "staff" or "wand" or "orb" or "spear" or "lute" => HeroWeapon.Staff,
             "pickaxe" or "hammer" => HeroWeapon.Pick,
             _ => HeroWeapon.Sword,
@@ -160,6 +169,8 @@ namespace Game.Client
             "hammer" => HeroStyle.Hammer,
             "crossbow" => HeroStyle.Crossbow,
             "throwing" => HeroStyle.Boomerang,
+            "gun" => HeroStyle.Gun,
+            "cannon" => HeroStyle.Cannon,
             "wand" => HeroStyle.Wand,
             "orb" => HeroStyle.Orb,
             _ => (HeroStyle)kind,
@@ -631,6 +642,35 @@ namespace Game.Client
             return pose;
         }
 
+        // The guns are carried otherwise than the bow whose motions they share: a gun slanted across the front with its
+        // muzzle down, a cannon's tube resting back against the shoulder.
+        static Pose RestOf(HeroStyle style, HeroWeapon weapon)
+        {
+            var pose = RestOf(weapon);
+            if (style == HeroStyle.Gun)
+            {
+                pose.HandL = V(-3.5f, 4, 6.5f);
+                pose.HandR = V(3.5f, 2.5f, 7);
+                pose.Yaw = 20;
+                pose.Pitch = -28;
+            }
+            else if (style == HeroStyle.Cannon)
+            {
+                pose.HandL = V(-4.5f, 3.5f, 6.5f);
+                pose.HandR = V(3.5f, 3, 6);
+                pose.Yaw = 15;
+                pose.Pitch = 28;
+            }
+            return pose;
+        }
+
+        // The archer's skills draw a string that a gun has not: the other hand then stays at its grip.
+        static Pose Gripped(Pose pose, HeroStyle style)
+        {
+            if ((style == HeroStyle.Gun || style == HeroStyle.Cannon) && pose.Draw > 0) pose.Draw = Math.Min(pose.Draw, 0.34f);
+            return pose;
+        }
+
         // ---- The motions ----
 
         static readonly Dictionary<int, Clip> Clips = new Dictionary<int, Clip>();
@@ -639,7 +679,7 @@ namespace Game.Client
 
         static Clip ClipOf(HeroMove move, HeroStyle style)
         {
-            int key = (int)move * 16 + (int)style;
+            int key = (int)move * 32 + (int)style;
             if (!Clips.TryGetValue(key, out var clip)) Clips[key] = clip = Make(move, style);
             return clip;
         }
@@ -647,7 +687,7 @@ namespace Game.Client
         static HeroWeapon FamilyOf(HeroStyle style) => style switch
         {
             HeroStyle.Dagger or HeroStyle.Greatsword or HeroStyle.Boomerang or HeroStyle.Gauntlet => HeroWeapon.Sword,
-            HeroStyle.Crossbow => HeroWeapon.Bow,
+            HeroStyle.Crossbow or HeroStyle.Gun or HeroStyle.Cannon => HeroWeapon.Bow,
             HeroStyle.Spear or HeroStyle.Wand or HeroStyle.Orb or HeroStyle.Lute => HeroWeapon.Staff,
             HeroStyle.Hammer => HeroWeapon.Pick,
             _ => (HeroWeapon)style,
@@ -714,7 +754,7 @@ namespace Game.Client
             // The weapon is put away to drink.
             if (move == HeroMove.Drink) weapon = HeroWeapon.None;
             _making = weapon;
-            var rest = RestOf(weapon);
+            var rest = move == HeroMove.Drink ? RestOf(weapon) : RestOf(style, weapon);
             if (IsOwn(move)) return MakeOwn(move, style, rest);
             if (move >= HeroMove.Attack1 && move <= HeroMove.Attack3 && style > HeroStyle.Pick) return KindAttack(style, move - HeroMove.Attack1, rest);
             switch (move)
@@ -738,6 +778,8 @@ namespace Game.Client
                 case HeroMove.Spread: return Spreading(rest, weapon);
                 case HeroMove.Drink: return Drinking(rest);
                 case HeroMove.Hurt: return Flinch(rest);
+                case HeroMove.Reload: return Reloading(rest);
+                case HeroMove.Salvo: return style == HeroStyle.Gun ? Fanning(rest) : style == HeroStyle.Cannon ? Lobbing(rest) : null;
                 case HeroMove.Fall: return Falling(rest);
                 // A spear is no spellcaster's: it tumbles like the blades.
                 case HeroMove.Roll: return weapon == HeroWeapon.Bow ? Sliding(rest) : weapon == HeroWeapon.Staff && style != HeroStyle.Spear ? Gliding(rest) : Tumbling(rest, weapon);
@@ -1694,9 +1736,9 @@ namespace Game.Client
 
         static Pose Frame(HeroMove move, HeroStyle style, int frame)
         {
-            if (frame >= WalkingFrom) return Blend(move, style, frame);
+            if (frame >= WalkingFrom) return Gripped(Blend(move, style, frame), style);
             var frames = ClipOf(move, style).Frames;
-            return frames[Math.Max(0, Math.Min(frames.Length - 1, frame))];
+            return Gripped(frames[Math.Max(0, Math.Min(frames.Length - 1, frame))], style);
         }
 
         // The figure alone, cut from the canvas (previews and sheets): standing still with nothing in hand it is
@@ -2123,6 +2165,8 @@ namespace Game.Client
             if (toe != 0 && image.Inside(x + (toe > 0 ? 0 : -1), y - 1)) image[x + (toe > 0 ? 0 : -1), y - 1] = Colors['o'];
         }
 
+        // A gun's hot muzzle and a cannon's dark mouth.
+        static readonly Rgba FireGlow = Rgba.Hex("#FFB347"), Bore = Rgba.Hex("#1B1620");
         static readonly Rgba Wood = Rgba.Hex("#8E5C34"), WoodDark = Rgba.Hex("#5E3C20"), GripRed = Rgba.Hex("#A8442E"), Gold = Rgba.Hex("#F2CC5C"), GoldDark = Rgba.Hex("#B88A2A"),
             String = Rgba.Hex("#ECE4D2"), White = Rgba.Hex("#FFFFFF");
 
@@ -2348,6 +2392,46 @@ namespace Game.Client
                     }
                     var grip = At(-1.5f, 1.2f);
                     Dot(image, grip.X, grip.Y, GripRed);
+                    return true;
+                }
+                case "gun":
+                {
+                    // A six-shot carbine: a bent wooden stock and a wooden fore-end under a dark barrel with one light
+                    // edge, so that it is not taken for a blade; the round drum with the stone in it hangs under the
+                    // frame whichever way the gun is turned.
+                    float under = At(0, 1).Y >= At(0, -1).Y ? 1 : -1;
+                    var dark = gear.Shade.Mix(Bore, 0.45f);
+                    Bar(At(-0.4f, 0.1f * under), At(-4.8f, 1.7f * under), 1.05f, WoodDark);
+                    Bar(At(-0.8f, -0.2f * under), At(-4.6f, 1.1f * under), 0.45f, Wood);
+                    Thick(4f, 11.2f, 0.75f, dark, -0.3f * under);
+                    Bar(At(4.2f, 0.9f * under), At(7.6f, 0.9f * under), 0.6f, Wood);
+                    Thick(-0.8f, 4.4f, 1.15f, gear.Main);
+                    fine(0f, -0.9f * under, 10.6f, -0.7f * under, gear.Shade.Mix(gear.Main, 0.5f));
+                    var drum = At(2f, 1.7f * under);
+                    Line(image, drum.X, drum.Y, drum.X, drum.Y, 1.6f, dark);
+                    Line(image, drum.X, drum.Y, drum.X, drum.Y, 0.8f, gear.Gem);
+                    var sight = At(10.4f, -1.5f * under);
+                    Dot(image, sight.X, sight.Y, Gold);
+                    var muzzle = At(11.6f, -0.3f * under);
+                    if (pose.Glow > 0.2f) Dot(image, muzzle.X, muzzle.Y, pose.Glow > 0.5f ? White : FireGlow);
+                    return true;
+                }
+                case "cannon":
+                {
+                    // A hand cannon: a fat tube with gold hoops, wider at the mouth, the dark bore, a round breech with
+                    // the stone set in it as the touch-hole, and a wooden saddle under the hand.
+                    float under = At(0, 1).Y >= At(0, -1).Y ? 1 : -1;
+                    Bar(At(-1.4f, 2.3f * under), At(3f, 2.3f * under), 0.95f, WoodDark);
+                    Thick(-3.4f, 7.6f, 2.2f, gear.Shade.Mix(Bore, 0.3f));
+                    Thick(-3.4f, 7.6f, 1.55f, gear.Shade.Mix(gear.Main, 0.35f), -0.5f * under);
+                    fine(-3.4f, -1.5f * under, 7.6f, -1.5f * under, gear.Main);
+                    Bar(At(-0.4f, -1.9f), At(-0.4f, 2.1f), 0.5f, GoldDark);
+                    Bar(At(4.2f, -1.9f), At(4.2f, 2.1f), 0.5f, Gold);
+                    Bar(At(7.9f, -2.4f), At(7.9f, 2.4f), 0.85f, gear.Main);
+                    Bar(At(8.9f, -1.3f), At(8.9f, 1.3f), 0.6f, pose.Glow > 0.5f ? FireGlow : pose.Arrow > 0.5f ? gear.Shade : Bore);
+                    var breech = At(-4.4f);
+                    Line(image, breech.X, breech.Y, breech.X, breech.Y, 1.3f, gear.Main);
+                    Line(image, breech.X, breech.Y, breech.X, breech.Y, 0.75f, pose.Glow > 0.2f ? White : gear.Gem);
                     return true;
                 }
                 case "throwing":

@@ -40,7 +40,7 @@ namespace CoreSandbox
             string tier = DamageBands.TierNames[DamageBands.TierNames.Count() - 1] + "_";
             var all = loot.Bases.Where(b => b.Slot == ItemSlot.Weapon && !b.IsPickaxe && !b.IsLegendary && b.Id.StartsWith(tier, StringComparison.Ordinal)).ToList();
             double Hit(ItemBase b) => Of(b, StatType.Damage, ModifierKind.Flat);
-            double Rate(ItemBase b) => b.Kind.Speed * (1 + Of(b, StatType.AttackSpeed, ModifierKind.Increased) / 100);
+            double Rate(ItemBase b) => b.Kind.Pace * (1 + Of(b, StatType.AttackSpeed, ModifierKind.Increased) / 100);
             Console.WriteLine($"\n### 무기 종류 ({tier}, 갈래의 첫 무기를 1로)\n\n| 무기 | 갈래 | 한 방 | 한 방의 비율(스킬이 쓰는 것) | 빠르기 | 초당 피해 비율(평타) | 드랍 |\n|---|---|---|---|---|---|---|");
             foreach (var branch in all.GroupBy(b => b.Kind.Branch))
             {

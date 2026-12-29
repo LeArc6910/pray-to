@@ -20,6 +20,15 @@ namespace Game.Client
         // Where a wand's spark ends (WorldView, a Spark shot gone).
         public const string SparkHit = "art_spark_hit";
 
+        // A gun's and a cannon's shots (WorldView): what leaves the muzzle, and where a round or a shell ends (Radius: the
+        // burst's reach). Where a cannon's art comes down (Radius a shell's reach, Length all the time until the last).
+        public const string MuzzleGun = "art_muzzle_gun", MuzzleCannon = "art_muzzle_cannon", BulletHit = "art_bullet_hit", ShellHit = "art_shell_hit", BombardMark = "art_bombard_mark";
+
+        // The bombardment as the host drops it (World.WeaponArts): the first after its flight, the rest spread over what
+        // is left of its time, 0.7 tiles off the middle.
+        const int BombardShells = 3;
+        const float BombardFlight = 0.6f, ShellSpread = 0.7f * 16;
+
         // The program for an art at a phase: "art_parry" for the blow, "art_parry_start", "art_parry_blocked".
         public static string ArtId(WeaponArtKind kind, ArtPhase phase) =>
             ArtPrefix + kind.ToString().ToLowerInvariant() + (phase == ArtPhase.Start ? "_start" : phase == ArtPhase.Blocked ? "_blocked" : "");
@@ -359,6 +368,159 @@ namespace Game.Client
                     FxLayers.Shock(o, FxRamp.Spirit, t, 0, R / 1.6f, dx * R * 0.4f, dy * R * 0.4f, 0.28f, true);
                     Fly(o, FxShape.Dot, FxRamp.Spirit, 2, 2, 7, t, 0.04f, 0.35f, R * 0.3f, R, seed, cone: 80, toward: face);
                     return 0.45f;
+                }
+                // ---------------- gun ----------------
+                case MuzzleGun:
+                case "art_volley":
+                {
+                    // A round let go: a white star at the muzzle for a frame or two, a tongue of fire out of it, sparks
+                    // and a curl of smoke. The art's rounds are the hotter: longer tongues to both sides and an empty
+                    // thrown from the drum at each.
+                    bool hot = skill != MuzzleGun;
+                    float tipX = dx * 15, tipY = Body + (hot ? -2 : 1) + dy * 15, burn = hot ? 0.09f : 0.07f;
+                    if (In(t, 0, burn))
+                    {
+                        float u = t / burn;
+                        int tongue = (hot ? 18 : 13) - (int)(5 * u);
+                        Put(o, FxShape.Streak, FxRamp.Fire, tongue, u < 0.6f ? 3 : 2, tipX + dx * tongue / 2, tipY + dy * tongue / 2, 1 - u * u * 0.5f, face);
+                        Put(o, FxShape.Glint, FxRamp.Gold, (hot ? 13 : 11) - (int)(4 * u), u < 0.5f ? 2 : 1, tipX, tipY);
+                        for (int side = -1; hot && side <= 1; side += 2)
+                            Put(o, FxShape.Streak, FxRamp.Fire, 9, 1, tipX + Cos(face + side * 42) * 6, tipY + Sin(face + side * 42) * 6, 1 - u, face + side * 42);
+                        FxLayers.Light(o, FxRamp.Fire, hot ? 30 : 24, 0.85f * (1 - u * 0.6f), tipX, tipY, 2);
+                    }
+                    FxLayers.Embers(o, FxRamp.Fire, hot ? 5 : 3, t, 0, hot ? 16 : 12, seed, tipX, tipY, 36, face, 0.14f);
+                    if (hot) Fly(o, FxShape.Dot, FxRamp.Gold, 2, 1, 1, t, 0, 0.34f, 2, 11, seed, hop: 11, cx: dx * 5, cy: Body + dy * 5, cone: 40, toward: face + (dx >= 0 ? 125 : -125));
+                    Puffs(o, FxRamp.Smoke, 2, t, 0.05f, 0.34f, 1, 4, seed, 4, 0.45f, tipX + dx * 3, tipY + dy * 3, 7);
+                    return 0.42f;
+                }
+                case "art_volley_start":
+                {
+                    // Before the first round: a ring closing on the drum, which glows, and a low spray of dust off the heels.
+                    if (In(t, 0, 0.16f))
+                    {
+                        float u = t / 0.16f;
+                        Put(o, FxShape.Edge, FxRamp.Gold, SkillFxArt.Even(26 - 16 * Out(u)), 1, dx * 6, Body + dy * 6, 0.9f);
+                        Put(o, FxShape.Glint, FxRamp.Gold, 5 + (int)(6 * u), 1, dx * 6, Body + dy * 6);
+                        FxLayers.Light(o, FxRamp.Gold, 20, 0.5f * u, dx * 6, Body, 2);
+                    }
+                    Puffs(o, FxRamp.Dust, 4, t, 0.02f, 0.42f, 3, 11, seed, 5, 0.5f, 0, 1, 3);
+                    return 0.45f;
+                }
+                case BulletHit:
+                {
+                    // A round's end: a flick of light, splinters thrown back the way it came and a ring of dust.
+                    if (In(t, 0, 0.12f))
+                    {
+                        Put(o, FxShape.Glint, FxRamp.Gold, t < 0.05f ? 9 : 5, t < 0.05f ? 2 : 1, 0, 0);
+                        FxLayers.Light(o, FxRamp.Fire, 14, 0.5f * (1 - t / 0.12f), 0, 0, 2);
+                    }
+                    Ring(o, FxRamp.Dust, t, 0, 6, 1, 0.06f, 0.16f);
+                    FxLayers.Embers(o, FxRamp.Fire, 4, t, 0, 9, seed, 0, 0, 130, face + 180, 0.14f);
+                    return 0.3f;
+                }
+                // ---------------- cannon ----------------
+                case MuzzleCannon:
+                {
+                    // A shell let go: a ball of fire at the mouth, a broad tongue, a ring blown off it square to the
+                    // shot, embers, and smoke that rolls out and hangs; dust kicked up under the heels.
+                    float tipX = dx * 17, tipY = Body + 1 + dy * 17;
+                    FxLayers.Ball(o, FxRamp.Fire, t, 0, 9, seed, tipX + dx * 4, tipY + dy * 4);
+                    if (In(t, 0, 0.13f))
+                    {
+                        float u = t / 0.13f;
+                        for (int i = -1; i <= 1; i++)
+                        {
+                            float a = face + i * 24;
+                            int tongue = (i == 0 ? 24 : 16) - (int)(7 * u);
+                            Put(o, FxShape.Streak, FxRamp.Fire, tongue, 3, tipX + Cos(a) * tongue / 2, tipY + Sin(a) * tongue / 2, 1 - u * u, a);
+                        }
+                        FxLayers.Light(o, FxRamp.Fire, 46, 1 - u * 0.6f, tipX, tipY, 2);
+                    }
+                    Ring(o, FxRamp.Dust, t, 0, 13, 2, 0.1f, 0.22f, tipX, tipY);
+                    FxLayers.Embers(o, FxRamp.Fire, 8, t, 0, 24, seed, tipX, tipY, 56, face, 0.22f);
+                    FxLayers.Plumes(o, 4, t, 0.08f, 12, seed, tipX + dx * 6, tipY + dy * 6, 0.6f);
+                    Puffs(o, FxRamp.Dust, 5, t, 0.02f, 0.5f, 4, 13, seed + 3, 6, 0.5f, -dx * 4, 1 - dy * 4, 3);
+                    return 0.85f;
+                }
+                case ShellHit:
+                {
+                    // Where a shell bursts, out to what it hits: the shared blast with rocks and a scorch left behind.
+                    return FxLayers.Blast(o, t, R, FxRamp.Fire, seed, 9, 3, true, 0.9f);
+                }
+                case "art_bombard_start":
+                {
+                    // Three shells thumped up out of a muzzle stood on end (HeroArt.Lobbing's three kicks): a gout of
+                    // fire straight up at each, its shell a streak gone off the top, smoke, and dust round the knee.
+                    float tipX = dx * 7, tipY = Body + 15 + dy * 4;
+                    for (int i = 0; i < 3; i++)
+                    {
+                        float from = 0.08f + i * 0.12f, age = t - from;
+                        if (age < 0) continue;
+                        if (age < 0.1f)
+                        {
+                            float u = age / 0.1f;
+                            Put(o, FxShape.Flame, FxRamp.Fire, 15 - (int)(5 * u), (int)(t * 20) & 3, tipX, tipY + 5);
+                            Put(o, FxShape.Glint, FxRamp.Gold, 13 - (int)(6 * u), 2, tipX, tipY);
+                            FxLayers.Light(o, FxRamp.Fire, 40, 1 - 0.5f * u, tipX, tipY, 2);
+                        }
+                        if (age < 0.2f)
+                        {
+                            float up = 130 * age / 0.2f;
+                            Put(o, FxShape.Streak, FxRamp.Fire, 16, 2, tipX + dx * up * 0.25f, tipY + 8 + up, 1 - age / 0.2f, 90 - dx * 14);
+                        }
+                        FxLayers.Embers(o, FxRamp.Fire, 5, t, from, 17, seed + i, tipX, tipY, 70, 90, 0.2f);
+                        Ring(o, FxRamp.Dust, t, from, 14, 1, 0.1f, 0.24f, 0, 1, true);
+                    }
+                    FxLayers.Plumes(o, 5, t, 0.12f, 12, seed, tipX, tipY + 2, 0.7f);
+                    Puffs(o, FxRamp.Dust, 7, t, 0.08f, 0.7f, 5, 16, seed + 2, 7, 0.5f, 0, 1, 4);
+                    return 1.05f;
+                }
+                case BombardMark:
+                {
+                    // Where they come down, for as long as they are on their way: the pale amber of a player's own mark
+                    // at the true reach (never an enemy's red), a sight closing on the middle, and each shell a shadow
+                    // that grows on the floor under a ball that drops on it with its tail behind.
+                    float time = c.Length > 0 ? c.Length : 1;
+                    if (!In(t, 0, time)) return time;
+                    float shown = U(t, 0, 0.1f) * (1 - U(t, time - 0.1f, time));
+                    float reach = R + ShellSpread;
+                    Put(o, FxShape.Dashes, FxRamp.Gold, SkillFxArt.Even(2 * reach), (int)(t * 8) & 1, 0, 0, 0.8f * shown, 0, true);
+                    if (t < BombardFlight)
+                    {
+                        float u = t / BombardFlight;
+                        Put(o, FxShape.Reticle, FxRamp.Gold, SkillFxArt.Even(2 * reach * (1.15f - 0.75f * Out(u))), 0, 0, 0, 0.5f + 0.5f * u, 0, true);
+                    }
+                    for (int i = 0; i < BombardShells; i++)
+                    {
+                        float lands = i == 0 ? BombardFlight : BombardFlight + i * (time - BombardFlight) / (BombardShells - 1);
+                        float left = lands - t;
+                        if (left <= 0) continue;
+                        float a = face + i * 120 - 60, x = i == 0 ? 0 : Cos(a) * ShellSpread, y = i == 0 ? 0 : Sin(a) * ShellSpread;
+                        float near = 1 - Math.Min(1, left / BombardFlight);
+                        Put(o, FxShape.Shadow, FxRamp.Smoke, 4 + (int)(10 * near), 0, x, y, 0.35f + 0.5f * near, 0, true);
+                        // The last third of a second of its fall is in sight.
+                        const float seen = 0.3f;
+                        if (left > seen) continue;
+                        float high = 150 * left / seen;
+                        Put(o, FxShape.Streak, FxRamp.Fire, 28, 3, x, y + high + 17, 0.85f, -90);
+                        Put(o, FxShape.Streak, FxRamp.Smoke, 40, 2, x, y + high + 34, 0.4f, -90);
+                        Put(o, FxShape.Blob, FxRamp.Smoke, 8, 5, x, y + high + 4);
+                        Put(o, FxShape.Lump, FxRamp.Smoke, 9, 16, x, y + high + 4);
+                        Put(o, FxShape.Glint, FxRamp.Gold, 5, 1, x - 1, y + high + 6);
+                        FxLayers.Light(o, FxRamp.Fire, 12 + 14 * near, 0.6f * near, x, y, 2);
+                    }
+                    return time;
+                }
+                case "art_bombard":
+                {
+                    // A shell's landing: the blast out to its reach with splits in the floor, more rock and a column of fire.
+                    FxLayers.Splits(o, FxRamp.Fire, 6, t, 0.02f, 1.1f, R * 0.95f, seed);
+                    if (In(t, 0, 0.16f))
+                    {
+                        float u = t / 0.16f;
+                        for (int i = 0; i < 3; i++) Put(o, FxShape.Flame, FxRamp.Fire, 22 - i * 4 - (int)(8 * u), ((int)(t * 20) + i) & 3, (i - 1) * 6, 8 + 6 * u, 1 - u * u);
+                    }
+                    return FxLayers.Blast(o, t, R, FxRamp.Fire, seed, 11, 5, true, 1.1f);
                 }
                 // ---------------- wand ----------------
                 case "art_barrage_start":

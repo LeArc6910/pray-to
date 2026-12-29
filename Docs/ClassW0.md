@@ -14,7 +14,7 @@
 | `classes.csv` 새 열 `role`(tank·damage·control·support), `mechanic`(고유 장치 이름, W0c에서 검사), `old`(이 클래스로 옮겨 올 옛 클래스 id, W1에서 채운다) | `ClassSheet.cs`, `classes.csv` |
 | 캐릭터 저장 형식 22: 옛 저장본은 클래스 둘까지(`old` 표대로 옮김), 배운 스킬·결정·칸 순서를 비우고(포인트 모두 돌려줌, 결정은 가방으로), 특성을 모두 돌려준다(한 번 공짜). 경고 한 줄로 알린다 | `CharacterSave.cs` |
 | 기기의 칸 순서 키 `skillorder3` → `skillorder4` | `GameRoot.cs`, `SaveList.cs`, `TestSaves.cs` |
-| `weapon_kinds.csv`에 `hidden` 열(창·망치·석궁·부메랑). 드랍(`LootGenerator.BasesAt`), 제작(제작 목록·호스트 제작 명령), 상점에서 뺀다. 시트·코드·가진 것은 그대로 | `WeaponKinds.cs`, `LootGenerator.cs`, `World.Mining.cs`(제작), 제작 화면 |
+| `weapon_kinds.csv`에 `hidden` 열(창·망치·석궁·부메랑). 드랍(`LootGenerator.BasesAt`), 제작(제작 목록·호스트 제작 명령), 상점에서 뺀다. 시트·코드·가진 것은 그대로(2026-12-30에 석궁은 다시 켰다) | `WeaponKinds.cs`, `LootGenerator.cs`, `World.Mining.cs`(제작), 제작 화면 |
 | 안내 목표: 셋째 클래스 빼기, 둘째는 Lv 25 | `goals.csv`, `Docs/Guide.md` |
 | 화면: "클래스 N/2", 제목 화면 문구, 클래스 고르기 카드 위 역할 띠(전체·탱·딜·제어·지원, 18장 카드의 틀) | `InventoryWindow.Skills.cs`, `GameRoot.Title.cs`, `strings.csv` |
 | 시험: 칸 레벨, 최대 둘, 12줄·필살기 검사, 갈림길 열, 저장 22 옮기기(셋째 빠짐, 포인트·특성·결정 돌려받음), 숨긴 무기가 드랍·제작에 안 나옴 | `ClassTests.cs`, `SaveTests.cs`, `LootTests.cs` |

@@ -335,6 +335,8 @@ namespace Game.Core
             // A guard, charge or aim of the weapon put away is cut off; an orb's well goes on (World.WeaponArts.cs).
             CancelArt(player);
             ClearTrait(player);
+            // An empty gun's loading holds back the gun alone (Player.ReloadAt), not the weapon taken in its place.
+            if (ReloadTicksLeft(player) > 0) player.AttackCooldown = 0;
             player.Equipment.SwapWeapons();
             player.RefreshStats();
             player.InventoryVersion++;

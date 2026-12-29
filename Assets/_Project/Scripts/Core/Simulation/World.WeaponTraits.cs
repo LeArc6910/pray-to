@@ -99,7 +99,7 @@ namespace Game.Core
         float TraitDamage(Player player, float percent, bool timed, out bool critical) =>
             RollDamage(player.Stats, out critical) * percent / 100f * (timed ? Pace(player) : 1);
 
-        static float Pace(Player player) => Math.Max(0.1f, player.Stats.Kind?.Speed ?? 1);
+        static float Pace(Player player) => Math.Max(0.1f, player.Stats.Kind?.Pace ?? 1);
 
         void Later(Player player, GearEffectKind kind, float seconds, Vec2 at, Vec2 direction, float radius, float damage, bool critical, int beats = 1, float every = 0,
             float length = 0, int target = 0)

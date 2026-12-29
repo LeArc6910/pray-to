@@ -21,9 +21,11 @@ namespace Game.Client
         // The swing's sound quieter (light weapons) or the heavy whoosh on every step (heavy ones).
         public readonly float Volume;
         public readonly bool HeavySound;
+        // What a shot of it sounds like when it is not a bow's twang (a gun's crack, a cannon's boom).
+        public readonly Sound? Shot;
 
         WeaponFeel(float shake = 0, float heavy = 1, float stop = 1, float lunge = 1, float knock = 1, float arc = 1, float thin = 1,
-            bool bigStar = false, float kick = 0, float burst = 0, float volume = 1, bool heavySound = false)
+            bool bigStar = false, float kick = 0, float burst = 0, float volume = 1, bool heavySound = false, Sound? shot = null)
         {
             Shake = shake;
             Heavy = heavy;
@@ -37,6 +39,7 @@ namespace Game.Client
             Burst = burst;
             Volume = volume;
             HeavySound = heavySound;
+            Shot = shot;
         }
 
         // Built through the constructor with an argument: `new WeaponFeel()` of a struct is its zeroed default, which
@@ -51,7 +54,7 @@ namespace Game.Client
         // The sound of a basic attack let go: a bow's shot, a magic bolt's zap, a heavy whoosh on a finisher or a heavy
         // weapon's every step, else the swing (WorldView's Attack event).
         public Sound SwingSound(BasicAttackKind kind, bool finisher) =>
-            kind == BasicAttackKind.Arrow ? Sound.Shoot : kind == BasicAttackKind.Bolt ? Sound.Zap
+            kind == BasicAttackKind.Arrow ? Shot ?? Sound.Shoot : kind == BasicAttackKind.Bolt ? Sound.Zap
             : finisher || HeavySound ? Sound.Heavy : Sound.Swing;
 
         // The sound of a blow landing on someone else (WorldView's Hit event): a heavy one's thump, a crit, or the hit.
@@ -64,6 +67,9 @@ namespace Game.Client
             HeroStyle.Spear => new WeaponFeel(lunge: 1.5f, arc: 1.3f, thin: 0.35f),
             HeroStyle.Hammer => new WeaponFeel(shake: 0.07f, heavy: 2, stop: 1.8f, lunge: 1.2f, knock: 1.4f, arc: 1.1f, bigStar: true, heavySound: true),
             HeroStyle.Crossbow => new WeaponFeel(heavy: 1.2f, stop: 1.3f, lunge: -1.2f, knock: 1.3f, kick: 0.04f),
+            // Six quick little kicks; what a round does is a flick, what a shell does is felt.
+            HeroStyle.Gun => new WeaponFeel(heavy: 0.7f, stop: 0.5f, lunge: -0.6f, knock: 0.7f, kick: 0.02f, volume: 0.8f, shot: Sound.GunShot),
+            HeroStyle.Cannon => new WeaponFeel(shake: 0.05f, heavy: 1.6f, stop: 1.4f, lunge: -1.8f, knock: 1.5f, bigStar: true, kick: 0.07f, burst: 0.06f, shot: Sound.CannonFire),
             HeroStyle.Boomerang => new WeaponFeel(stop: 0.8f, lunge: 0.8f, knock: 0.8f),
             HeroStyle.Wand => new WeaponFeel(heavy: 0.5f, stop: 0.4f, lunge: 0.4f, knock: 0.5f, volume: 0.6f),
             HeroStyle.Gauntlet => new WeaponFeel(heavy: 0.7f, stop: 0.7f, lunge: 1f, knock: 0.5f, arc: 0.6f, thin: 0.6f, volume: 0.8f),

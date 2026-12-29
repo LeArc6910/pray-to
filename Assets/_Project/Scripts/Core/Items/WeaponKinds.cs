@@ -36,6 +36,31 @@ namespace Game.Core
         public SkillTag Branch { get; }
         // Times the usual basic attacks a second (PlayerStats.BaseAttacksPerSecond).
         public float Speed { get; }
+        // A gun's: so many shots, then Reload seconds of loading (at the kind's own pace: attack speed from gear shortens it as
+        // it does the time between shots, PlayerStats.ReloadSeconds). 0 for a weapon that never loads.
+        public int Magazine { get; internal set; }
+        public float Reload { get; internal set; }
+
+        // How often it attacks over a whole while, times the usual, loading and the finishers' longer recovery counted:
+        // Speed itself for a weapon that never loads. What a second of the weapon is worth goes by this (the class
+        // skills' share of the weapon's hit, a trait's timed blows, the balance tables).
+        public float Pace
+        {
+            get
+            {
+                if (Magazine <= 0) return Speed;
+                float finisher = World.FinisherRecoveryPercent / 100f;
+                float between = 1 / (PlayerStats.BaseAttacksPerSecond * Speed), seconds = 0;
+                for (int shot = 1; shot <= Magazine; shot++)
+                {
+                    float recovery = between * (shot % World.ComboSteps == 0 ? finisher : 1);
+                    seconds += shot == Magazine ? Math.Max(recovery, Reload) : recovery;
+                }
+                float usual = PlayerStats.BaseAttacksPerSecond * World.ComboSteps / (World.ComboSteps - 1 + finisher);
+                return Magazine / seconds / usual;
+            }
+        }
+
         public BasicAttack Attack { get; }
         // What the tooltip says of it.
         public string Description { get; }
@@ -44,6 +69,9 @@ namespace Game.Core
         // No class uses it since the class overhaul (weapon_kinds.csv hidden, Docs/ClassOverhaul.md 2절): kept in the
         // sheets and in what players have, but no longer dropped, made or sold, until a class takes it up again.
         public bool Hidden { get; internal set; }
+        // Hidden from every source (hidden=all): a boss's, a set's, an elite's and a rift's weapon of it too, not the ore ones
+        // alone (the boomerang, Docs/RangedExpansion.md).
+        public bool HiddenEverywhere { get; internal set; }
 
         // The kind a base is without a kind of its own: by its tool and tags.
         public static WeaponKind DefaultFor(ItemBase itemBase) =>
@@ -94,12 +122,21 @@ namespace Game.Core
                         pierce: row["pierce"].Length > 0 ? SheetValues.ParseNumber(row["pierce"], "pierce") : 0,
                         returns: row["returns"].Length > 0 && SheetValues.ParseBool(row["returns"], "returns"),
                         burst: Decimal(row, "burst", 0),
-                        stun: Decimal(row, "stun", 0));
+                        stun: Decimal(row, "stun", 0),
+                        look: row["look"].Length > 0 ? SheetValues.ParseEnum<ShotLook>(row["look"], "look") : (ShotLook?)null);
+                    int magazine = row["magazine"].Length > 0 ? SheetValues.ParseNumber(row["magazine"], "magazine") : 0;
+                    float reload = Decimal(row, "reload", 0);
+                    if (magazine < 0 || magazine > 100) throw new FormatException("magazine은 0~100입니다.");
+                    if (magazine > 0 && (!attack.Shoots || reload <= 0)) throw new FormatException("탄창이 있는 무기는 쏘는 무기이고 reload가 0보다 커야 합니다.");
+                    bool everywhere = string.Equals(row["hidden"], "all", StringComparison.OrdinalIgnoreCase);
                     if (attack.Shoots && (attack.Speed <= 0 || attack.Range <= 0)) throw new FormatException("쏘는 무기는 shot_speed와 range가 0보다 커야 합니다.");
                     if (!attack.Shoots && (attack.Reach <= 0 || attack.Arc <= 0 || attack.Arc > 360)) throw new FormatException("휘두르는 무기는 reach가 0보다, arc가 0~360이어야 합니다.");
                     kinds.Add(new WeaponKind(id, name, branch, speed, attack, row["description"], WeaponArt.Read(row))
                     {
-                        Hidden = row["hidden"].Length > 0 && SheetValues.ParseBool(row["hidden"], "hidden"),
+                        Hidden = everywhere || row["hidden"].Length > 0 && SheetValues.ParseBool(row["hidden"], "hidden"),
+                        HiddenEverywhere = everywhere,
+                        Magazine = magazine,
+                        Reload = magazine > 0 ? reload : 0,
                     });
                 }
                 catch (FormatException e)
@@ -146,6 +183,11 @@ namespace Game.Core
         Flurry,
         // Lute: strikes within Radius around for Power, no push; the allies in it strike harder for Time.
         Resound,
+        // Gun: every shot left in the magazine (at least Count) over Time, within Arc degrees, then it loads.
+        Volley,
+        // Cannon: Count shells on one place up to Reach ahead over Time, each bursting within Radius for Power and pushing
+        // hard.
+        Bombard,
     }
 
     public sealed class WeaponArt
@@ -197,16 +239,17 @@ namespace Game.Core
             if (art.Power <= 0 || art.Cooldown <= 0) throw new FormatException("art_power와 art_cooldown은 0보다 커야 합니다.");
             bool needsReach = kind == WeaponArtKind.Parry || kind == WeaponArtKind.Vital || kind == WeaponArtKind.Charge || kind == WeaponArtKind.Dash
                 || kind == WeaponArtKind.Backstep || kind == WeaponArtKind.Pierce || kind == WeaponArtKind.Wave || kind == WeaponArtKind.Gravity
-                || kind == WeaponArtKind.Flurry;
+                || kind == WeaponArtKind.Flurry || kind == WeaponArtKind.Bombard;
             if (needsReach && art.Reach <= 0) throw new FormatException($"{row["art"]}에는 art_reach가 있어야 합니다.");
             bool needsRadius = kind == WeaponArtKind.Dash || kind == WeaponArtKind.Slam || kind == WeaponArtKind.Pierce || kind == WeaponArtKind.Whirl || kind == WeaponArtKind.Gravity
-                || kind == WeaponArtKind.Resound;
+                || kind == WeaponArtKind.Resound || kind == WeaponArtKind.Bombard;
             if (needsRadius && art.Radius <= 0) throw new FormatException($"{row["art"]}에는 art_radius가 있어야 합니다.");
             bool needsTime = kind == WeaponArtKind.Parry || kind == WeaponArtKind.Charge || kind == WeaponArtKind.Slam || kind == WeaponArtKind.Pierce
                 || kind == WeaponArtKind.Whirl || kind == WeaponArtKind.Barrage || kind == WeaponArtKind.Gravity || kind == WeaponArtKind.Flurry
-                || kind == WeaponArtKind.Resound;
+                || kind == WeaponArtKind.Resound || kind == WeaponArtKind.Volley || kind == WeaponArtKind.Bombard;
             if (needsTime && art.Time <= 0) throw new FormatException($"{row["art"]}에는 art_time이 있어야 합니다.");
-            bool needsCount = kind == WeaponArtKind.Backstep || kind == WeaponArtKind.Whirl || kind == WeaponArtKind.Barrage || kind == WeaponArtKind.Flurry;
+            bool needsCount = kind == WeaponArtKind.Backstep || kind == WeaponArtKind.Whirl || kind == WeaponArtKind.Barrage || kind == WeaponArtKind.Flurry
+                || kind == WeaponArtKind.Volley || kind == WeaponArtKind.Bombard;
             if (needsCount && art.Count <= 0) throw new FormatException($"{row["art"]}에는 art_count가 있어야 합니다.");
             if ((kind == WeaponArtKind.Parry || kind == WeaponArtKind.Vital || kind == WeaponArtKind.Charge || kind == WeaponArtKind.Wave || kind == WeaponArtKind.Flurry) && (art.Arc <= 0 || art.Arc > 360))
                 throw new FormatException("art_arc는 0~360입니다.");

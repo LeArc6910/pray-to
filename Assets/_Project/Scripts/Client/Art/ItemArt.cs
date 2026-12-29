@@ -229,6 +229,34 @@ namespace Game.Client
             "....rr....",
         };
 
+        static readonly string[] Gun =
+        {
+            "........yL",
+            ".......LMm",
+            "......LMm.",
+            ".....LMm..",
+            "....LMm...",
+            "...LMmgm..",
+            "..hMmgwGm.",
+            ".hHrymGm..",
+            "hHhrr.....",
+            "Hh........",
+        };
+
+        static readonly string[] Cannon =
+        {
+            ".....LLMm.",
+            "....LMddMm",
+            "...yLddddM",
+            "..LMyMddMm",
+            ".LMMMyMMm.",
+            "LyMMMMym..",
+            "LMyMMMm...",
+            "MgwyMmhH..",
+            "mGgMm.hh..",
+            ".mmm......",
+        };
+
         static readonly string[] Boomerang =
         {
             "..........",
@@ -745,6 +773,8 @@ namespace Game.Client
             "hammer" => Hammer,
             "crossbow" => Crossbow,
             "throwing" => Boomerang,
+            "gun" => Gun,
+            "cannon" => Cannon,
             "wand" => Wand,
             "orb" => OrbRows,
             "bow" => Bow,
@@ -2359,6 +2389,29 @@ namespace Game.Client
             "HsshhhhhhMMm.",
             "HsshhhhhhMLLM",
             "Hs.......m...");
+
+        // A gun's round: a white-hot head and a short tail of its own light, so a run of six reads as a dotted line.
+        public static readonly PixelImage BulletShot = PixelImage.FromRows(new Dictionary<char, Rgba>
+            { ['o'] = Rgba.Hex("#E8742A"), ['y'] = Rgba.Hex("#FFC94A"), ['Y'] = Rgba.Hex("#FFE9A0"), ['W'] = Rgba.White },
+            ".....oyyy.",
+            "o.ooyyYYWW",
+            ".....oyyy.");
+
+        // A cannon's shell: an iron ball lit from above, a gold band round it, its fuse burning behind.
+        public static readonly PixelImage ShellShot = PixelImage.FromRows(new Dictionary<char, Rgba>
+            {
+                ['d'] = Rgba.Hex("#23222E"), ['m'] = Rgba.Hex("#474A5C"), ['M'] = Rgba.Hex("#6C7288"), ['L'] = Rgba.Hex("#B9C2D6"), ['W'] = Rgba.White,
+                ['b'] = Rgba.Hex("#E0A93A"), ['B'] = Rgba.Hex("#A87420"), ['o'] = Rgba.Hex("#E8742A"), ['y'] = Rgba.Hex("#FFD45E"),
+            },
+            "......dddd..",
+            "....ddMbMMd.",
+            "....dMLbLMMd",
+            "..odMLWbLMMd",
+            "oyyyMLLbMMmd",
+            ".oodMMMBMmmd",
+            "....dmMBmmmd",
+            "....ddmBmmd.",
+            "......dddd..");
 
         // A boomerang seen from above, bent at its elbow; the view spins it as it flies.
         public static readonly PixelImage BoomerangShot = PixelImage.FromRows(new Dictionary<char, Rgba>(ArrowColors) { ['L'] = Rgba.Hex("#F0F4FA"), ['d'] = Rgba.Hex("#4A5262") },

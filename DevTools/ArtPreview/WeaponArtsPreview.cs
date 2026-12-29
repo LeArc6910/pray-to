@@ -25,6 +25,7 @@ namespace Game.Client
                 X = x;
                 Y = y;
                 Hero = hero;
+                Program = null;
             }
 
             public ArtPhase Phase { get; }
@@ -32,6 +33,8 @@ namespace Game.Client
             public float X { get; }
             public float Y { get; }
             public float Hero { get; }
+            // Another program than the art's own at that phase (a shot's flash and burst).
+            public string Program { get; init; }
         }
 
         public static void Write(string output, LootData loot)
@@ -41,7 +44,8 @@ namespace Game.Client
             var slime = CreatureArt.Monster("slime", Rgba.Hex("#6FCF5A"), 0);
             int rowH = H + Label + Gap;
             var kinds = loot.WeaponKinds.Where(k => k.Art != null).ToList();
-            var sheet = new PixelImage(4 * (W + Gap), kinds.Count * rowH);
+            var shooters = kinds.Where(k => k.Attack.Look == ShotLook.Bullet || k.Attack.Look == ShotLook.Shell).ToList();
+            var sheet = new PixelImage(4 * (W + Gap), (kinds.Count + shooters.Count) * rowH);
             sheet.Fill(0, 0, sheet.Width, sheet.Height, Backdrop);
             for (int r = 0; r < kinds.Count; r++)
             {
@@ -51,6 +55,24 @@ namespace Game.Client
                 var moments = MomentsOf(art);
                 for (int i = 0; i < moments.Count; i++)
                     sheet.Draw(Render(art, kind, moments[i], floor, slime), i * (W + Gap), r * rowH + Label);
+                // Its icon on the skill bar.
+                sheet.Draw(SkillArt.WeaponArt(art.Kind), W - SkillArt.Size - 2, r * rowH + Label + 2);
+            }
+            // A gun's and a cannon's plain shot: its flash, and what it leaves where it ends.
+            for (int r = 0; r < shooters.Count; r++)
+            {
+                var kind = shooters[r];
+                bool shell = kind.Attack.Look == ShotLook.Shell;
+                string muzzle = shell ? SkillFx.MuzzleCannon : SkillFx.MuzzleGun, hit = shell ? SkillFx.ShellHit : SkillFx.BulletHit;
+                var moments = new[]
+                {
+                    new Moment(ArtPhase.Strike, 0.02f) { Program = muzzle }, new Moment(ArtPhase.Strike, shell ? 0.16f : 0.08f) { Program = muzzle },
+                    new Moment(ArtPhase.Strike, 0.04f, 50, 8) { Program = hit }, new Moment(ArtPhase.Strike, shell ? 0.24f : 0.1f, 50, 8) { Program = hit },
+                };
+                int top = (kinds.Count + r) * rowH;
+                sheet.Small(2, top + 1, $"{kind.Id.ToUpperInvariant()}  SHOT", Tag);
+                for (int i = 0; i < moments.Length; i++)
+                    sheet.Draw(Render(kind.Art, kind, moments[i], floor, slime), i * (W + Gap), top + Label);
             }
             string path = Path.Combine(output, "weapon_arts.png");
             Png.Save(SkillFxPreview.Scaled(sheet, Scale), path);
@@ -74,15 +96,22 @@ namespace Game.Client
                 WeaponArtKind.Barrage => new List<Moment> { new(ArtPhase.Start, 0.04f), new(ArtPhase.Start, 0.33f), new(ArtPhase.Start, 0.56f), new(ArtPhase.Start, 0.78f) },
                 WeaponArtKind.Gravity => new List<Moment> { new(ArtPhase.Start, 0.3f, well), new(ArtPhase.Start, 1.2f, well), new(ArtPhase.Strike, 0.08f, well), new(ArtPhase.Strike, 0.3f, well) },
                 WeaponArtKind.Flurry => new List<Moment> { new(ArtPhase.Start, 0.05f), new(ArtPhase.Start, 0.15f), new(ArtPhase.Strike, 0.03f), new(ArtPhase.Strike, 0.1f) },
+                WeaponArtKind.Volley => new List<Moment> { new(ArtPhase.Start, 0.05f), new(ArtPhase.Strike, 0.02f), new(ArtPhase.Strike, 0.07f), new(ArtPhase.Strike, 0.14f) },
+                WeaponArtKind.Bombard => new List<Moment> { new(ArtPhase.Start, 0.12f), new(ArtPhase.Start, 0.5f, 84) { Program = SkillFx.BombardMark }, new(ArtPhase.Strike, 0.06f, 84), new(ArtPhase.Strike, 0.3f, 84) },
                 WeaponArtKind.Resound => new List<Moment> { new(ArtPhase.Strike, 0.05f), new(ArtPhase.Strike, 0.15f), new(ArtPhase.Strike, 0.3f), new(ArtPhase.Strike, 0.5f) },
                 _ => new List<Moment>(),
             };
         }
 
         // The context the game gives the art at that phase (WorldView.ShowArt).
-        static FxContext ContextOf(WeaponArt art, Moment moment)
+        static FxContext ContextOf(WeaponArt art, WeaponKind kind, Moment moment)
         {
             var c = new FxContext { Dir = 0, Seed = 7, Main = FxRamp.Steel };
+            if (moment.Program == SkillFx.ShellHit)
+            {
+                c.Radius = kind.Attack.Burst * T;
+                return c;
+            }
             switch (art.Kind)
             {
                 case WeaponArtKind.Parry:
@@ -94,6 +123,7 @@ namespace Game.Client
                 case WeaponArtKind.Slam:
                 case WeaponArtKind.Whirl:
                 case WeaponArtKind.Gravity:
+                case WeaponArtKind.Bombard:
                     c.Radius = art.Radius * T;
                     c.Length = art.Time;
                     break;
@@ -101,6 +131,7 @@ namespace Game.Client
                     c.Radius = art.Radius * T;
                     break;
                 case WeaponArtKind.Barrage:
+                case WeaponArtKind.Volley:
                     c.Length = art.Time;
                     break;
                 case WeaponArtKind.Dash:
@@ -149,8 +180,17 @@ namespace Game.Client
         {
             int heroX = HeroX + (int)moment.Hero + (art.Kind == WeaponArtKind.Backstep ? 32 : 0);
             var scene = new SkillFxPreview.Scene { Width = W, Height = H, HeroX = heroX, HeroY = HeroY, Slime = slime };
+            var gear = HeroGear.PlainKind(kind.Id);
             var move = moment.Phase == ArtPhase.Strike && moment.Time < 0.2f ? HeroMove.Attack3 : HeroMove.Stand;
-            scene.Hero = HeroArt.Draw(Look.Side, move, 0, HeroGear.PlainKind(kind.Id), Rgba.Hex("#3F7FD8"));
+            int frame = 0;
+            // Their own motion for the art, their own shot for the flash.
+            if (kind.Attack.Look == ShotLook.Bullet || kind.Attack.Look == ShotLook.Shell)
+            {
+                move = moment.Program == null || moment.Program == SkillFx.BombardMark ? HeroMove.Salvo : moment.X == 0 ? HeroMove.Attack1 : HeroMove.Stand;
+                float into = move == HeroMove.Attack1 ? HeroArt.StrikeSeconds(move, gear.Style) + moment.Time : moment.Time;
+                if (move != HeroMove.Stand) frame = HeroArt.FrameAt(move, gear.Style, into);
+            }
+            scene.Hero = HeroArt.Draw(Look.Side, move, frame, gear, Rgba.Hex("#3F7FD8"));
             foreach (float x in art.Kind == WeaponArtKind.Whirl || art.Kind == WeaponArtKind.Slam || art.Kind == WeaponArtKind.Resound ? new[] { -20f, 24f, 0f } : new[] { 22f, 50f, 84f, 120f })
                 scene.Slimes.Add((HeroX + (int)x + (art.Kind == WeaponArtKind.Backstep ? 32 : 0), HeroY + (x == 0 ? -30 : 0)));
             var image = new PixelImage(W, H);
@@ -158,7 +198,7 @@ namespace Game.Client
                 for (int x = 0; x < W; x += floor.Width)
                     image.Draw(floor, x, y);
             var stamps = new List<FxStamp>();
-            SkillFx.Stamps(FxProgram.Cast, SkillFx.ArtId(art.Kind, moment.Phase), ContextOf(art, moment), moment.Time, stamps);
+            SkillFx.Stamps(FxProgram.Cast, moment.Program ?? SkillFx.ArtId(art.Kind, moment.Phase), ContextOf(art, kind, moment), moment.Time, stamps);
             // Laid from the art's origin; Blit measures from the hero, so the origin is given as the hero's offset.
             float ox = moment.X - moment.Hero, oy = moment.Y;
             foreach (var stamp in stamps) if (stamp.Ground) SkillFxPreview.Blit(image, scene, ox, oy, stamp);

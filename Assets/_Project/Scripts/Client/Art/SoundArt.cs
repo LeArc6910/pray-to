@@ -496,6 +496,12 @@ namespace Game.Client
         HydraEbb,
         HydraFall,
         HydraClear,
+        // A gun's round and its six put back (1.5 s, HeroArt.Reloading); a cannon's shell let go, with the next one dropped
+        // in and rammed home after it (HeroArt.Blast); shells coming down on a spot (the art, World.WeaponArts Bombard).
+        GunShot,
+        GunReload,
+        CannonFire,
+        ShellFall,
     }
 
     // A monster's kind of voice (2026-11-09): what it sounds like when it notices someone, attacks and is struck.
@@ -944,6 +950,54 @@ namespace Game.Client
                     parts.Add(Tone(Wave.Triangle, 0, 0.14f, 720, 250, 0.7f, decay: 4));
                     parts.Add(Noise(0, 0.06f, 0.35f, 0.7f, decay: 6));
                     level = 0.6f;
+                    break;
+                case Sound.GunShot:
+                    // A dry crack, a knock under it and a short hiss after.
+                    parts.Add(Noise(0, 0.03f, 1, 0.75f, attack: 0.001f, decay: 7, seed: 71));
+                    parts.Add(Noise(0.008f, 0.13f, 0.4f, 0.3f, decay: 6, seed: 72));
+                    parts.Add(Tone(Wave.Triangle, 0, 0.07f, 420, 110, 0.7f, decay: 5));
+                    parts.Add(Tone(Wave.Sine, 0, 0.09f, 150, 60, 0.5f, decay: 4));
+                    level = 0.55f;
+                    break;
+                case Sound.GunReload:
+                {
+                    // Broken open, the empties falling, three pairs pushed in and the snap that shuts it: on the beats
+                    // of HeroArt.Reloading (the kick is over 0.2 s after the last round).
+                    void Click(float at, float high, float loud)
+                    {
+                        parts.Add(Tone(Wave.Pulse, at, 0.022f, high, high * 0.8f, 0.4f * loud, decay: 8));
+                        parts.Add(Noise(at, 0.02f, 0.5f * loud, 0.85f, decay: 8, seed: 73 + (int)(at * 40)));
+                    }
+                    Click(0.27f, 1500, 0.9f);
+                    Click(0.3f, 950, 0.7f);
+                    for (int i = 0; i < 4; i++) parts.Add(Tone(Wave.Sine, 0.4f + i * 0.035f, 0.06f, 2900 - i * 260, 2700 - i * 260, 0.14f, decay: 6));
+                    for (int i = 0; i < 3; i++)
+                    {
+                        float at = 0.63f + i * 0.195f;
+                        parts.Add(Noise(at - 0.03f, 0.05f, 0.18f, 0.6f, decay: 3, seed: 81 + i));
+                        Click(at, 1150 + i * 90, 0.65f);
+                    }
+                    Click(1.26f, 1700, 1.1f);
+                    parts.Add(Tone(Wave.Triangle, 1.26f, 0.07f, 300, 170, 0.6f, decay: 6));
+                    level = 0.4f;
+                    break;
+                }
+                case Sound.CannonFire:
+                    parts.Add(Noise(0, 0.05f, 0.9f, 0.5f, attack: 0.001f, decay: 6, seed: 91));
+                    parts.Add(Noise(0, 0.34f, 0.9f, 0.1f, attack: 0.002f, decay: 5, seed: 92));
+                    parts.Add(Tone(Wave.Sine, 0, 0.3f, 130, 42, 1, decay: 3.5f));
+                    parts.Add(Tone(Wave.Triangle, 0, 0.08f, 260, 90, 0.5f, decay: 5));
+                    // The next ball: rolled in, rammed home twice.
+                    parts.Add(Noise(0.5f, 0.09f, 0.07f, 0.5f, attack: 0.03f, decay: 2, seed: 93));
+                    parts.Add(Tone(Wave.Triangle, 0.63f, 0.07f, 210, 130, 0.2f, decay: 6));
+                    parts.Add(Tone(Wave.Triangle, 0.74f, 0.06f, 240, 150, 0.16f, decay: 6));
+                    level = 0.8f;
+                    break;
+                case Sound.ShellFall:
+                    // The whistle of what is on its way down, until the blast.
+                    parts.Add(Tone(Wave.Sine, 0, 0.55f, 1500, 520, 0.4f, decay: 0.4f, vibrato: 0.01f, vibratoRate: 14));
+                    parts.Add(Noise(0.1f, 0.45f, 0.12f, 0.6f, attack: 0.3f, decay: 0.5f, seed: 94));
+                    level = 0.35f;
                     break;
                 case Sound.Zap:
                     parts.Add(Tone(Wave.Square, 0, 0.18f, 300, 1200, 0.45f, decay: 2, vibrato: 0.05f, vibratoRate: 40));

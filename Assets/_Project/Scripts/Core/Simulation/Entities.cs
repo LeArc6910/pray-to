@@ -486,6 +486,10 @@ namespace Game.Core
         public int ComboStep { get; internal set; }
         internal long LastAttackTick { get; set; } = -1;
         internal int AttackRecovery { get; set; }
+        // A gun's magazine (WeaponKind.Magazine, World.LoadedOf): the shots left, and the tick it is full again if none is
+        // fired till then. Kept through a swap, so putting the gun away and back is no way round the loading.
+        internal int Rounds { get; set; }
+        internal long ReloadAt { get; set; }
         // The weapon arts (World.WeaponArts.cs, Docs/Weapons.md 묶음 C): the tick each kind's is ready again, kept for
         // each kind apart so a swap neither resets nor shares it; and the one going on, if any.
         internal Dictionary<string, long> ArtReady { get; } = new Dictionary<string, long>();
@@ -1052,6 +1056,8 @@ namespace Game.Core
         // A boss weapon's trait (World.WeaponTraits.cs): Source the player, Amount World.TraitAmount (the trait, the
         // TraitPhase and its size), at Position toward Direction.
         Trait,
+        // A player's gun is empty and loads (World.Reload): Amount the ticks it takes.
+        Reload,
     }
 
     public readonly struct SimEvent
@@ -1938,6 +1944,8 @@ namespace Game.Core
         internal HashSet<int> Pierced { get; } = new HashSet<int>();
         // A basic attack's: how wide it bursts where it stops (an orb's, Docs/Weapons.md); 0 for only what it touches.
         public float Burst { get; internal set; }
+        // A basic attack's: how far what it hits is pushed (1 the usual; a cannon's shell more).
+        internal float Push { get; set; } = 1;
         // It struck something already, so a boss weapon's trait that comes once an attack is spent (World.WeaponTraits.cs).
         internal bool Struck { get; set; }
         // A basic attack's look on the screen (BasicAttack.Look).

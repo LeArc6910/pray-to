@@ -29,6 +29,8 @@ namespace Game.Client
                 ["gauntlet"] = (new CrestPlace(2, 7, 0, -1, -1, 0), new CrestPlace(7, 7, 0, -1, 1, 0), (4, 5)),
                 ["bow"] = (new CrestPlace(2, 4, 0, -1, -1, 0), new CrestPlace(2, 5, 0, 1, -1, 0), (2, 4)),
                 ["crossbow"] = (new CrestPlace(4, 7, 0, -1, -1, 0), new CrestPlace(5, 7, 0, -1, 1, 0), (4, 5)),
+                ["gun"] = (new CrestPlace(5, 4, 1, -1, -1, 0), new CrestPlace(6, 4, 1, -1, 0, 1), (6, 6)),
+                ["cannon"] = (new CrestPlace(3, 3, 1, -1, -1, 0), new CrestPlace(6, 5, 1, -1, 0, 1), (2, 7)),
                 ["throwing"] = (new CrestPlace(4, 4, -1, -1, -1, 0), new CrestPlace(6, 6, 1, 0, 0, 1), (5, 5)),
                 ["staff"] = (new CrestPlace(6, 3, 1, -1, -1, 0), new CrestPlace(6, 3, 1, -1, 0, 1), (5, 4)),
                 ["wand"] = (new CrestPlace(5, 5, 1, -1, -1, 0), new CrestPlace(5, 5, 1, -1, 0, 1), (4, 6)),

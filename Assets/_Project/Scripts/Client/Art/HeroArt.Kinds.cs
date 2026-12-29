@@ -16,6 +16,8 @@ namespace Game.Client
             HeroStyle.Hammer => step == 0 ? Smash(rest) : step == 1 ? Swat(rest) : LeapSmash(rest),
             HeroStyle.Crossbow => Loose(rest, step),
             HeroStyle.Boomerang => Throw(rest, step),
+            HeroStyle.Gun => Fire(rest, step),
+            HeroStyle.Cannon => Blast(rest, step),
             HeroStyle.Wand => Flick(rest, step),
             HeroStyle.Gauntlet => step == 2 ? FistUppercut(rest) : Jab(rest, step == 1),
             HeroStyle.Lute => Strum(rest, step),
@@ -568,6 +570,214 @@ namespace Game.Client
                 St(0.2f, hauled, Ease.Both, least: 4),
                 St(0.12f, set, Ease.Both, least: 3),
                 St(0.15f, With(rest, (ref Pose p) => p.Arrow = 0.6f), Ease.Both, least: 4));
+        }
+
+        // Gun (0.2 s between rounds, six and then Reloading): from the shoulder, from the hip with the other foot ahead,
+        // and the third leaned into, its muzzle thrown up. It stays aimed a while after each, so a run of shots is one
+        // held stance that jerks and not six raises of the arms; the blow is all in the first two frames.
+        static Clip Fire(Pose rest, int step)
+        {
+            var aimed = With(rest, (ref Pose p) =>
+            {
+                p.HandL = step == 1 ? V(-1.5f, 6.5f, 8.5f) : V(-1, 7, 10.8f);
+                p.HandR = step == 1 ? V(2, 2, 8) : V(1.8f, 2.8f, 10.2f);
+                p.Yaw = 0;
+                p.Pitch = 0;
+                p.Twist = step == 1 ? 12 : -22;
+                p.Lean = step == 2 ? 1.8f : 0.8f;
+                p.Drop = step == 0 ? 0.5f : 1;
+                p.FootL = V(-3, step == 1 ? -2 : 3, 0);
+                p.FootR = V(3, step == 1 ? 3 : -2, 0);
+            });
+            float kick = step == 2 ? 26 : 13, back = step == 2 ? 2.6f : 1.6f;
+            var loosed = With(aimed, (ref Pose p) =>
+            {
+                p.HandL.F -= back;
+                p.HandR.F -= back;
+                p.HandL.U += step == 2 ? 1.4f : 0.6f;
+                p.Pitch = kick;
+                p.Lean -= step == 2 ? 3 : 1.6f;
+                p.Glow = 1;
+            });
+            return Build(rest,
+                St(0.02f, aimed, Ease.Out, Beat.Swing, least: 2),
+                St(0.025f, loosed, Ease.Even, Beat.Strike, chain: true, least: 2),
+                St(0.06f, With(aimed, (ref Pose p) => { p.Pitch = kick * 0.3f; p.Lean -= 0.4f; p.Glow = 0.4f; }), Ease.Out, least: 3),
+                St(step == 2 ? 0.16f : 0.12f, aimed, Ease.Both, least: 2),
+                St(0.14f, rest, Ease.Both, least: 4));
+        }
+
+        // Six rounds back into the drum (weapon_kinds.csv reload: 1.5 s, played quicker when it loads quicker): the gun
+        // tipped up and broken open, the empties shaken out, a hand to the belt and three pairs pushed in one after
+        // another, and a snap of the wrists that shuts it.
+        static Clip Reloading(Pose rest)
+        {
+            var broken = With(rest, (ref Pose p) =>
+            {
+                p.HandL = V(-1.5f, 5, 8.5f);
+                p.HandR = V(2, 4, 9.5f);
+                p.Yaw = 10;
+                p.Pitch = 62;
+                p.Twist = -12;
+                p.Lean = -0.5f;
+                p.Glow = 0.4f;
+            });
+            var shaken = With(broken, (ref Pose p) => { p.HandL.U += 1.4f; p.HandR = V(3.5f, 2, 8); p.Pitch = 78; p.Hop = 0.6f; p.Glow = 0; });
+            var belt = With(broken, (ref Pose p) => { p.HandL = V(-1.5f, 5, 8); p.HandR = V(5, -0.5f, 4.5f); p.Pitch = 48; p.Twist = 14; p.Lean = 0.8f; p.Glow = 0; });
+            var fed = With(belt, (ref Pose p) => { p.HandR = V(0.5f, 4.6f, 7.6f); p.Pitch = 42; p.Twist = -6; p.Drop = 0.5f; });
+            var shut = With(rest, (ref Pose p) =>
+            {
+                p.HandL = V(-1, 6.5f, 9.5f);
+                p.HandR = V(1.8f, 3, 9.5f);
+                p.Yaw = 0;
+                p.Pitch = -14;
+                p.Twist = -20;
+                p.Lean = 1.6f;
+                p.Drop = 1;
+            });
+            return Build(rest,
+                St(0.14f, broken, Ease.Out, least: 4),
+                St(0.12f, shaken, Ease.Out, least: 3),
+                St(0.16f, belt, Ease.Both, least: 4),
+                St(0.09f, fed, Ease.In, least: 3), St(0.13f, belt, Ease.Both, least: 3),
+                St(0.09f, fed, Ease.In, least: 3), St(0.13f, belt, Ease.Both, least: 3),
+                St(0.09f, fed, Ease.In, least: 3), St(0.1f, fed),
+                St(0.11f, With(broken, (ref Pose p) => p.Glow = 0), Ease.Out, least: 3),
+                St(0.07f, shut, Ease.In, least: 3),
+                St(0.12f, With(shut, (ref Pose p) => { p.Pitch = 0; p.Lean = 0.6f; }), Ease.Out, least: 3),
+                St(0.15f, rest, Ease.Both, least: 4));
+        }
+
+        // Cannon (1 s): braced at the hip and let go, swung up onto the shoulder for the second, and knelt behind for
+        // the third, whose kick lifts the feet and slides them back. Then the muzzle is stood up, a ball dropped in
+        // and rammed home before it comes back down.
+        static Clip Blast(Pose rest, int step)
+        {
+            var aimed = With(rest, (ref Pose p) =>
+            {
+                // Out past the side of the body, so that the tube is not hidden behind the back when it is fired away.
+                p.HandL = step == 1 ? V(-5.5f, 4.5f, 12.5f) : step == 2 ? V(-6, 5.5f, 9.5f) : V(-6.5f, 5, 9.5f);
+                p.HandR = step == 1 ? V(-1, 3, 12) : step == 2 ? V(-1, 3, 8.5f) : V(-1.5f, 2, 9.5f);
+                p.Yaw = 0;
+                p.Pitch = step == 1 ? 4 : 0;
+                p.Twist = step == 1 ? 10 : -16;
+                p.Lean = 1.6f;
+                p.Drop = step == 2 ? 3 : 1;
+                p.Arrow = 1;
+                p.Glow = 0.4f;
+                p.FootL = V(-3.5f, step == 1 ? -2.5f : 3.5f, 0);
+                p.FootR = V(3.5f, step == 1 ? 3.5f : -3, 0);
+            });
+            float kick = step == 2 ? 34 : 22, back = step == 2 ? 4 : 2.8f;
+            var loosed = With(aimed, (ref Pose p) =>
+            {
+                p.HandL.F -= back;
+                p.HandR.F -= back;
+                p.HandL.U += 1.6f;
+                p.HandR.U += 1;
+                p.Pitch = kick;
+                p.Lean = step == 2 ? -4 : -3;
+                p.Drop = step == 2 ? 1 : 0;
+                p.Arrow = 0;
+                p.Glow = 1;
+                if (step == 2) { p.Hop = 1.6f; p.FootL.F -= 2; p.FootR.F -= 1; }
+            });
+            var braced = With(loosed, (ref Pose p) =>
+            {
+                p.Pitch = kick * 0.45f;
+                p.Lean = -2;
+                p.Drop = step == 2 ? 3 : 2;
+                p.Hop = 0;
+                p.Glow = 0.4f;
+                p.HandL.U -= 1.5f;
+                p.HandR.U -= 1;
+            });
+            var stood = With(rest, (ref Pose p) =>
+            {
+                p.HandL = V(-1.5f, 4.5f, 5.5f);
+                p.HandR = V(4, 1.5f, 10);
+                p.Yaw = 10;
+                p.Pitch = 74;
+                p.Twist = -8;
+                p.Drop = 1;
+            });
+            var dropped = With(stood, (ref Pose p) => { p.HandR = V(1, 5, 14.5f); p.Twist = 6; p.Drop = 0; p.Arrow = 1; });
+            var rammed = With(stood, (ref Pose p) => { p.HandR = V(0.5f, 5, 11.5f); p.Drop = 2; p.Lean = 1.2f; p.Arrow = 1; });
+            return Build(rest,
+                St(0.03f, aimed, Ease.Out, Beat.Swing, least: 3),
+                St(0.025f, loosed, Ease.Even, Beat.Strike, chain: true, least: 2),
+                St(step == 2 ? 0.16f : 0.12f, braced, Ease.Out, least: 4),
+                St(step == 2 ? 0.06f : 0.1f, With(braced, (ref Pose p) => { p.Lean = -1; p.Glow = 0; }), least: 2),
+                St(0.15f, stood, Ease.Both, least: 5),
+                St(0.12f, dropped, Ease.Both, least: 4),
+                St(0.07f, rammed, Ease.In, least: 3),
+                St(0.06f, With(rammed, (ref Pose p) => { p.HandR.U += 2; p.Drop = 1; }), Ease.Out, least: 2),
+                St(0.06f, rammed, Ease.In, least: 2),
+                St(0.17f, With(rest, (ref Pose p) => p.Arrow = 1), Ease.Both, least: 5));
+        }
+
+        // The gun's art (World.WeaponArts Volley: every round left within 0.6 s): held low at the hip in one hand, wide on
+        // its feet, the other hand slapping the hammer back. Begun again at every round, so it is all jerk and slap;
+        // after the last it stays aimed a moment and comes back up.
+        static Clip Fanning(Pose rest)
+        {
+            var braced = With(rest, (ref Pose p) =>
+            {
+                p.HandL = V(-1.5f, 6, 8);
+                p.HandR = V(3.2f, 1.5f, 11.5f);
+                p.Yaw = 0;
+                p.Pitch = 2;
+                p.Twist = -14;
+                p.Lean = 1.8f;
+                p.Drop = 2;
+                p.FootL = V(-4, 3, 0);
+                p.FootR = V(4, -2.5f, 0);
+            });
+            var slapped = With(braced, (ref Pose p) =>
+            {
+                p.HandL.F -= 1.6f;
+                p.HandL.U += 0.8f;
+                p.HandR = V(1.6f, 1, 8.4f);
+                p.Pitch = 15;
+                p.Lean = -0.2f;
+                p.Glow = 1;
+            });
+            return Build(rest,
+                St(0.015f, braced, Ease.Out, Beat.Swing, least: 1),
+                St(0.02f, slapped, Ease.Even, Beat.Strike, chain: true, least: 2),
+                St(0.06f, With(braced, (ref Pose p) => { p.HandR.F -= 1.5f; p.Glow = 0.5f; }), Ease.Out, least: 3),
+                St(0.2f, With(braced, (ref Pose p) => p.Pitch = 0), Ease.Both, least: 3),
+                St(0.16f, rest, Ease.Both, least: 4));
+        }
+
+        // The cannon's art (World.WeaponArts Bombard: three shells that come down 0.6 s later): down on a knee, the breech
+        // on the ground between the feet and the muzzle up at the sky, thumped three times, each sinking into the
+        // legs and jumping the tube, and the smoking muzzle brought down again.
+        static Clip Lobbing(Pose rest)
+        {
+            var knelt = With(rest, (ref Pose p) =>
+            {
+                p.HandL = V(-5, 4.5f, 8);
+                p.HandR = V(-0.5f, 1.5f, 5.5f);
+                p.Yaw = 0;
+                p.Pitch = 58;
+                p.Twist = -10;
+                p.Lean = 0.8f;
+                p.Drop = 4;
+                p.Arrow = 1;
+                p.Glow = 0.4f;
+                p.FootL = V(-4, 4, 0);
+                p.FootR = V(3.5f, -3.5f, 0);
+            });
+            var thumped = With(knelt, (ref Pose p) => { p.HandL.U -= 2.2f; p.HandR.U -= 2; p.HandL.F -= 1; p.Pitch = 66; p.Lean = -1.4f; p.Drop = 5.5f; p.Glow = 1; p.Arrow = 0; });
+            var lifted = With(knelt, (ref Pose p) => { p.HandL.U += 0.8f; p.Pitch = 55; p.Drop = 3.4f; p.Glow = 0.6f; });
+            return Build(rest,
+                St(0.07f, knelt, Ease.Out, Beat.Swing, least: 4),
+                St(0.025f, thumped, Ease.Even, Beat.Strike, chain: true, least: 2), St(0.095f, lifted, Ease.Out, least: 3),
+                St(0.025f, thumped, Ease.Even, Beat.Swing, least: 2), St(0.095f, lifted, Ease.Out, least: 3),
+                St(0.025f, thumped, Ease.Even, Beat.Swing, least: 2), St(0.12f, lifted, Ease.Out, least: 3),
+                St(0.22f, With(knelt, (ref Pose p) => { p.Glow = 0.2f; p.Arrow = 0; p.Lean = 0; }), Ease.Both, least: 2),
+                St(0.24f, rest, Ease.Both, least: 6));
         }
 
         // Boomerang (0.83 s): thrown overarm, sidearm and, the finisher, out of a whole turn; the hand stays open and

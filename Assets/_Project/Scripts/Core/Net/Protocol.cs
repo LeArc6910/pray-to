@@ -56,7 +56,7 @@ namespace Game.Core
         // Host and client must run the same rules and sheets, so a different version is refused (Docs/CrossPlay.md 버전 정책:
         // every change to the rules, the sheets or a message goes up; PC, phone and web of the same version play together).
         // The file VERSION, the game's own version, starts with the same two numbers (Docs/Updates.md; VersionTests).
-        public const string Version = "0.195.0";
+        public const string Version = "0.196.0";
 
         // Why a joiner of another version is refused, and who has to update: the older side.
         public static string VersionRefusal(string theirs)
@@ -1648,8 +1648,12 @@ namespace Game.Core
             int mechanic = 0,
             int gatePassed = -1,
             int nextGate = -1,
-            int sealedExperience = 0)
+            int sealedExperience = 0,
+            int rounds = 0,
+            int reloadTicks = 0)
         {
+            Rounds = rounds;
+            ReloadTicks = reloadTicks;
             GatePassed = gatePassed;
             NextGate = nextGate;
             SealedExperience = sealedExperience;
@@ -1712,6 +1716,9 @@ namespace Game.Core
         public int ArtCooldown { get; }
         public int SpareArtCooldown { get; }
         public int ArtAge { get; }
+        // A gun's magazine: the shots left, and the ticks until an empty one is loaded (World.LoadedOf).
+        public int Rounds { get; }
+        public int ReloadTicks { get; }
         // The ultimate slot (Docs/ClassW0.md W0b): ticks until it is ready, and ticks left untouchable after using it.
         public int UltimateCooldown { get; }
         public int GuardTicks { get; }
@@ -1834,6 +1841,8 @@ namespace Game.Core
             w.Write((byte)Math.Clamp(Self.GatePassed + 1, 0, byte.MaxValue));
             w.Write((byte)Math.Clamp(Self.NextGate + 1, 0, byte.MaxValue));
             w.Write(Math.Max(0, Self.SealedExperience));
+            w.Write((byte)Math.Clamp(Self.Rounds, 0, byte.MaxValue));
+            w.Write(Protocol.Ticks(Self.ReloadTicks));
 
             w.Write((ushort)Entities.Count);
             foreach (var entity in Entities)
@@ -2010,9 +2019,11 @@ namespace Game.Core
             int gatePassed = r.ReadByte() - 1;
             int nextGate = r.ReadByte() - 1;
             int sealedExperience = r.ReadInt32();
+            int rounds = r.ReadByte();
+            int reloadTicks = r.ReadUInt16();
             var self = new SelfState(corrections, position, health, maxHealth, moveSpeed, cooldowns, buffs, consumableCooldown, food, foodTicks, status, experience,
                 bedX, bedY, mana, maxMana, craftRecipe, craftProgress, craftLeft, artCooldown, spareArtCooldown, artAge, ultimateCooldown, guardTicks, mechanic,
-                gatePassed, nextGate, sealedExperience);
+                gatePassed, nextGate, sealedExperience, rounds, reloadTicks);
 
             int entityCount = r.ReadUInt16();
             var entities = new List<EntityState>(entityCount);
