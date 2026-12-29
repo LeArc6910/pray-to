@@ -611,20 +611,22 @@ namespace Game.Client
         // two never sit on one spot (Docs/UiRework.md 2절 겹침 버그: [끄기] under [○○와 말하기] on a phone).
         public static bool WorldButton(Vector2 point, string text, float width)
         {
-            float height = WorldButtonHeight;
-            var wanted = OffLeftColumn(new Rect(point.x - width / 2, point.y - height / 2, width, height), HudArea.xMax, LeftColumnBottom);
-            var rect = Stack(wanted, WorldTaken, Width);
+            var rect = WorldButtonAt(point, width);
             WorldTaken.Add(rect);
             Controls.Block(rect);
             return Button(rect, text);
         }
+
+        // Where one drawn now would stand.
+        public static Rect WorldButtonAt(Vector2 point, float width) =>
+            Stack(OffLeftColumn(new Rect(point.x - width / 2, point.y - WorldButtonHeight / 2, width, WorldButtonHeight), HudArea.xMax, LeftColumnBottom), WorldTaken, Width);
 
         // The same with a less and a more at its ends (how far awakened a boss is called): step is -1, 0 or 1. An end that
         // goes no further is drawn dead.
         public static bool WorldStepper(Vector2 point, string text, float width, bool less, bool more, out int step)
         {
             float height = WorldButtonHeight;
-            var rect = Stack(OffLeftColumn(new Rect(point.x - width / 2, point.y - height / 2, width, height), HudArea.xMax, LeftColumnBottom), WorldTaken, Width);
+            var rect = WorldButtonAt(point, width);
             WorldTaken.Add(rect);
             Controls.Block(rect);
             step = 0;

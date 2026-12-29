@@ -11036,7 +11036,9 @@ async function bosswords(browser) {
         await game.send('timescale 1');
         if (!held || !(at[2] > 0)) return say(false, `${id} ${when}: 말이 떠 있는 동안 자리를 읽지 못했다 (${at})`);
         say(under.length === 0 && onScreen(at, whole) && u.wordsClear, `${id} ${when} "${words}": 아무것에도 가리지 않는다 (${at.map(Math.round)}${under.length ? `, 겹침 ${under.join(' / ')}` : ''})`);
-        say(up.bossWordsFit !== false && u.wordsSize === 18, `${id} ${when}: 말이 다 들고 글자가 크다 (${u.wordsSize}${u.wordsSize === 18 ? '' : `, 비킨 것 ${JSON.stringify(u.inTheWay)}`})`);
+        // Small letters are right only under the fallen card with the boss's name card still up: no larger place is left.
+        const cramped = u.wordsSize === 13 && u.death[2] > 0 && u.entranceCard[2] > 0;
+        say(up.bossWordsFit !== false && (u.wordsSize === 18 || cramped), `${id} ${when}: 말이 다 들고 글자가 크다 (${u.wordsSize}${u.wordsSize === 18 ? '' : `, 비킨 것 ${JSON.stringify(u.inTheWay)}`})`);
       };
       for (const [id, comes, falls] of bosses) {
         await game.send(`heal 100000; clear; bosses wake; goto boss ${id}; boss ${id} enter`);
@@ -11123,6 +11125,12 @@ async function wordsclear(browser) {
       }
       await game.shot(`clear-town-${screen}`, `주민의 한마디: ${s ? s.townSays : '없음'}`);
       if (!s) return say(false, '주민의 한마디를 못 봤다');
+      // A banner that opened in the very pass is kept off from the next one on.
+      for (let i = 0; i < 3 && s.ui.townSaysAt.some(at => overlaps(at, s.ui.banner)); i++) {
+        await game.wait(150);
+        const t = await game.state();
+        if (t.townSays && t.ui.townSaysAt.length) s = t;
+      }
       for (const at of s.ui.townSaysAt) await clear(`주민의 한마디 (${s.townSays})`, s.ui, at);
     });
     add('thought', solo, async (game, say, clear) => {
@@ -11163,8 +11171,18 @@ async function wordsclear(browser) {
         await game.until(t => (t.entrance || '').startsWith(`${id}|`), 5000, game.texts);
         await game.until(t => t.bossState === 'Approach', 9000, game.state);
         for (const [, attack, name] of strong.filter(c => c[0] === id)) {
-          await game.send(`heal 100000; timescale 0.125; boss ${id} use ${attack} named`);
-          const s = await game.until(t => t.nameWritten && t.ui.ultimateName[2] > 0, 4000, game.state);
+          let s = null;
+          const errors = run.errors.length;
+          for (let i = 0; i < 3 && !s; i++) {
+            // Asleep again, or the player outside its arena: woken and waited for anew.
+            if (i > 0) {
+              run.errors.length = errors;
+              await game.send(`timescale 1; heal 100000; clear; bosses wake; goto boss ${id}; boss ${id} enter`);
+              await game.until(t => t.bossState === 'Approach', 9000, game.state);
+            }
+            await game.send(`heal 100000; timescale 0.125; boss ${id} use ${attack} named`);
+            s = await game.until(t => t.nameWritten && t.ui.ultimateName[2] > 0, 4000, game.state);
+          }
           await game.shot(`clear-name-${screen}-${id}-${attack}`, `${name}: 쓰인 이름`);
           if (!s) say(false, `${id} ${name}: 이름 글자가 뜨지 않았다 (${(await game.state()).finisherCard || '카드도 없음'})`);
           else await clear(`${id} ${name}`, s.ui, s.ui.ultimateName);

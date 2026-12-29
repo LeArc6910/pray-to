@@ -1191,6 +1191,7 @@ namespace Game.Client
                 text = name.Length == 0 ? "제단에 불 밝히기" : $"제단에 바치기 · {name} (처음은 없이)";
             }
             text += MeetHint(Meeting.Altar);
+            var point = Ui.FromScreen(screen);
             int open = boss.BossAway ? boss.AwakeningsOpen : 0;
             if (open > 0)
             {
@@ -1198,12 +1199,15 @@ namespace Game.Client
                 int now = CallAwakening(boss);
                 text = $"{(now > 0 ? $"각성 {now}" : "각성 없음")} · {text}";
                 float wide = Mathf.Min(Ui.Width - 16, 40 + 12 * text.Length + 2 * Ui.WorldButtonHeight);
-                if (Ui.WorldStepper(Ui.FromScreen(screen), text, wide, now > 0, now < open, out int step)) UseAltar();
+                if (OnWords(Ui.WorldButtonAt(point, wide))) return;
+                if (Ui.WorldStepper(point, text, wide, now > 0, now < open, out int step)) UseAltar();
                 _callAwakening = now + step;
                 return;
             }
             float width = Mathf.Min(Ui.Width - 16, 40 + 12 * text.Length);
-            if (Ui.WorldButton(Ui.FromScreen(screen), text, width)) UseAltar();
+            // A boss's name card or last words are read first (2026-12-29: the call-back button of one felled at once lay on its card).
+            if (OnWords(Ui.WorldButtonAt(point, width))) return;
+            if (Ui.WorldButton(point, text, width)) UseAltar();
         }
 
         string ItemName(string id) =>
@@ -2538,7 +2542,8 @@ namespace Game.Client
             return list;
         }
 
-        // What such words may lie on where there is no other room: the time and place lines and a banner wait for them.
+        // What such words may lie on where there is no other room: the time and place lines and a banner wait for them. The
+        // name of one's own ultimate does not, being read itself, but is gone in a moment.
         List<Rect> MayGiveWay(bool side)
         {
             var list = new List<Rect>();
@@ -2546,6 +2551,7 @@ namespace Game.Client
             if (TestGround.Shown.width > 0) list.Add(TestGround.Shown);
             if (BossShown && FinisherShown.width > 0) list.Add(FinisherShown);
             if (WorldView.BannerShown.width > 0) list.Add(WorldView.BannerShown);
+            if (UltimateCutscene.NameAt.width > 0) list.Add(UltimateCutscene.NameAt);
             return list;
         }
 
@@ -2709,7 +2715,7 @@ namespace Game.Client
 
         // Words that are up for a moment and must be read (none is an empty rect): a boss's entrance card and what it says,
         // the name of its finisher, of the player's own, what to do in a boss's belly and one's own thought (2026-12-29).
-        // The banner, the lines at the top right and the "획득" lines wait until they are gone.
+        // The banner, the lines at the top right, the "획득" lines and an altar's button wait until they are gone.
         Rect[] MustRead()
         {
             var thought = string.IsNullOrEmpty(ThoughtShown) ? default : ThoughtAt;
