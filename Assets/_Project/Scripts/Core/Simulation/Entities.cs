@@ -1058,6 +1058,11 @@ namespace Game.Core
         Trait,
         // A player's gun is empty and loads (World.Reload): Amount the ticks it takes.
         Reload,
+        // A player's shot whose end is seen (an orb's burst, a wand's star, a gun's splinters, a cannon's shell:
+        // World.EndSeen) is over: Source the shot's id, Amount World.SpentAmount (its look and size), Direction the way it
+        // flew, at Position. A shot let go against a body is over before any snapshot carries it, and this is all a screen
+        // hears of it.
+        ShotSpent,
     }
 
     public readonly struct SimEvent
@@ -1098,7 +1103,7 @@ namespace Game.Core
             || type == SimEventType.AnimalsPetted || type == SimEventType.Trampled || type == SimEventType.MovedIn
             || type == SimEventType.MonsterFx || type == SimEventType.PoiOpened || type == SimEventType.Blessed
             || type == SimEventType.Ambush || type == SimEventType.Trap || type == SimEventType.Dungeon || type == SimEventType.Art
-            || type == SimEventType.Trait;
+            || type == SimEventType.Trait || type == SimEventType.ShotSpent;
     }
 
     public enum BossState : byte

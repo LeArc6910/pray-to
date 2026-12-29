@@ -200,16 +200,15 @@ namespace Game.Client
         }
 
         // A round or a shell that is gone: hit something or came to the end of its way.
-        void RoundGone(Transform shot, ShotLook look)
+        void RoundGone(Vector3 at, float degrees, ShotLook look)
         {
             RoundsEnded++;
             bool shell = look == ShotLook.Shell;
             float burst = shell ? ShellBurst() : 0;
-            var at = shot.localPosition;
             if (Feel.SkillFx)
             {
                 var fx = AddFx(FxProgram.Cast, shell ? SkillFx.ShellHit : SkillFx.BulletHit, at,
-                    new FxContext { Dir = shot.localEulerAngles.z * Mathf.Deg2Rad, Radius = burst * Sprites.PixelsPerUnit, Main = FxRamp.Steel }, true, light: burst + 1);
+                    new FxContext { Dir = degrees * Mathf.Deg2Rad, Radius = burst * Sprites.PixelsPerUnit, Main = FxRamp.Steel }, true, light: burst + 1);
                 if (fx != null) fx.By = _by;
             }
             else if (shell) AddFlash(at, burst, Palette.Weapons, FlashKind.Burst);

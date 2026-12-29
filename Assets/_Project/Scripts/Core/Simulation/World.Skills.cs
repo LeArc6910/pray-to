@@ -539,6 +539,9 @@ namespace Game.Core
             if (returns && ended && !touching) return true;
 
             if (projectile.Skill?.Radius > 0) _events.Add(new SimEvent(SimEventType.Burst, owner.Id, amount: projectile.Cause, position: at));
+            if (projectile.Skill == null && EndSeen(projectile.Look))
+                _events.Add(new SimEvent(SimEventType.ShotSpent, projectile.Id, amount: SpentAmount(projectile.Look, projectile.Radius),
+                    direction: projectile.Velocity.Normalized, position: at, tags: projectile.Tags));
             float burst = projectile.Skill == null ? projectile.Burst : owner.RadiusOf(projectile.Skill);
             HitArea(owner, at, Math.Max(burst, projectile.Radius), projectile.Damage, projectile.Critical, projectile.Cause + 1,
                 projectile.Tags, pierced.Count > 0 ? pierced : null, projectile.Skill == null ? projectile.More : 0, struck: struck,
@@ -553,6 +556,14 @@ namespace Game.Core
             }
             return true;
         }
+
+        // The weapon shots that end in a picture of their own (SimEventType.ShotSpent).
+        public static bool EndSeen(ShotLook look) => look == ShotLook.Orb || look == ShotLook.Spark || look == ShotLook.Bullet || look == ShotLook.Shell;
+
+        // What ShotSpent carries in its amount: the look in the low four bits, the radius in hundredths of a tile above.
+        public static int SpentAmount(ShotLook look, float radius) => (int)look | Math.Clamp((int)MathF.Round(radius * 100), 0, 2047) << 4;
+        public static ShotLook SpentLook(int amount) => (ShotLook)(amount & 15);
+        public static float SpentRadius(int amount) => (amount >> 4) / 100f;
 
         // Every enemy and boss touching the circle takes the hit, but those in skip; hit ones join skip.
         // push and from: how far monsters are pushed, and away from where (the centre when null; a cannon's shell pushes the

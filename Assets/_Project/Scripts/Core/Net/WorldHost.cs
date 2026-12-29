@@ -112,6 +112,8 @@ namespace Game.Core
         readonly Dictionary<ulong, Connection> _connections = new Dictionary<ulong, Connection>();
         readonly List<Outgoing> _outgoing = new List<Outgoing>();
         readonly List<SimEvent> _pendingEvents = new List<SimEvent>();
+        // The shots in the air as the last snapshots went out: a screen sees those end by itself (SimEventType.ShotSpent).
+        readonly HashSet<int> _shotsSent = new HashSet<int>();
         readonly MonsterData _monsters;
         readonly BossData _bosses;
         readonly LootData _loot;
@@ -405,6 +407,8 @@ namespace Game.Core
                 if (pair.Value.Player != null) Send(pair.Key, SnapshotBytes(pair.Value.Player), reliable: false);
             }
             _pendingEvents.Clear();
+            _shotsSent.Clear();
+            foreach (var shot in World.Projectiles) _shotsSent.Add(shot.Id);
         }
 
         public List<Outgoing> TakeOutgoing()
@@ -1023,13 +1027,14 @@ namespace Game.Core
                     || e.Type == SimEventType.Starfall
                     || e.Type == SimEventType.Died && e.Position.LengthSquared > 0 && InView(e.Position)
                     || e.Type == SimEventType.MonsterFx && InView(e.Position)
+                    || e.Type == SimEventType.ShotSpent && !_shotsSent.Contains(e.Source) && InView(e.Position)
                     // A mark no one laid landing (an icicle, a steam vent's burst: Source 0) is told to whoever sees where.
                     || e.Type == SimEventType.Impact && e.Source == 0 && InView(e.Position)
                     // A dungeon's own turns (room cleared, key, master down, door open) come from no one: told to
                     // everyone in that dungeon's part of the pocket, wherever in it they stand.
                     || e.Type == SimEventType.Dungeon && e.Source == 0 && World.AreaOf(e.Position) == area
                     || e.Type == SimEventType.Defense || e.Type == SimEventType.TurretShot || e.Type == SimEventType.Rain)
-                .OrderBy(e => e.Type == SimEventType.Attack ? 2 : e.Type == SimEventType.Hit ? 1 : 0)
+                .OrderBy(e => e.Type == SimEventType.Attack ? 2 : e.Type == SimEventType.Hit || e.Type == SimEventType.ShotSpent ? 1 : 0)
                 .Take(_config.MaxEventsPerSnapshot)
                 .ToList();
             var rift = RiftFor(viewer);

@@ -4245,6 +4245,7 @@ namespace Game.Client
                 // or a blast, and reloads drawn and heard.
                 json.Field("muzzles", view?.MuzzlesShown ?? 0);
                 json.Field("roundsEnded", view?.RoundsEnded ?? 0);
+                json.Field("unseenEnds", view?.UnseenShotEnds ?? 0);
                 json.Field("reloads", view?.ReloadsShown ?? 0);
                 json.Field("mobShots", root.MonsterShotsDrawn);
                 // F2 (Docs/EffectsRework.md 15): monsters' blows landed as their warning's shape and shots drawn in a

@@ -2500,16 +2500,10 @@ namespace Game.Client
                 {
                     _by = _shotInk.TryGetValue(pair.Key, out var shotInk) ? shotInk.By : FxBy.Mine;
                     _shotLooks.Remove(pair.Key);
-                    if (shotLook.Look == ShotLook.Orb) OrbBurst(pair.Value.transform.localPosition, shotLook.Color, shotLook.Radius);
-                    // A wand's spark ends in a small star (the barrage's sparks and its plain shots alike).
-                    else if (shotLook.Look == ShotLook.Spark && Feel.SkillFx)
-                    {
-                        var spark = AddFx(FxProgram.Cast, SkillFx.SparkHit, pair.Value.transform.localPosition, new FxContext { Main = FxRamp.Steel }, true);
-                        if (spark != null) spark.By = _by;
-                    }
-                    // A gun's round ends in splinters thrown back, a cannon's shell in its burst.
-                    else if (shotLook.Look == ShotLook.Bullet || shotLook.Look == ShotLook.Shell) RoundGone(pair.Value.transform, shotLook.Look);
+                    ShotEnds(shotLook.Look, pair.Value.transform.localPosition, pair.Value.transform.localEulerAngles.z, shotLook.Color, shotLook.Radius);
                     _by = FxBy.None;
+                    // Its ShotSpent may still be on its way.
+                    _endedShots[_endedNext++ % _endedShots.Length] = pair.Key;
                 }
                 // An enemy's ends in a ring and bits, the rocks and a monster's too; venom and crescents end their way.
                 EnemyShotGone(pair.Key, pair.Value.transform.localPosition, pair.Value.sprite != CrescentSprite && pair.Value.sprite != VenomGlobSprite);
@@ -2531,6 +2525,37 @@ namespace Game.Client
                 MonsterShotGone(id);
             }
             UpdateShotPops(deltaTime);
+        }
+
+        // The ids of the last weapon shots this screen drew the end of, round and round.
+        readonly int[] _endedShots = new int[64];
+        int _endedNext;
+        // For the playtests: shots over before they were ever drawn, whose end showed all the same.
+        public int UnseenShotEnds { get; private set; }
+
+        // How a weapon kind's own shot ends (World.EndSeen).
+        void ShotEnds(ShotLook look, Vector3 at, float degrees, Color color, float radius)
+        {
+            if (look == ShotLook.Orb) OrbBurst(at, color, radius);
+            // A wand's spark ends in a small star (the barrage's sparks and its plain shots alike).
+            else if (look == ShotLook.Spark && Feel.SkillFx)
+            {
+                var spark = AddFx(FxProgram.Cast, SkillFx.SparkHit, at, new FxContext { Main = FxRamp.Steel }, true);
+                if (spark != null) spark.By = _by;
+            }
+            // A gun's round ends in splinters thrown back, a cannon's shell in its burst.
+            else if (look == ShotLook.Bullet || look == ShotLook.Shell) RoundGone(at, degrees, look);
+        }
+
+        // A shot is over (SimEventType.ShotSpent). One that was drawn ends as it is taken away (DrawProjectiles); one let go
+        // against a body never was, and ends here.
+        void ShotSpent(SimEvent e)
+        {
+            if (_projectiles.ContainsKey(e.Source) || System.Array.IndexOf(_endedShots, e.Source) >= 0) return;
+            UnseenShotEnds++;
+            var at = new Vector3(e.Position.X, e.Position.Y, 0);
+            _by = ByNearest(at);
+            ShotEnds(World.SpentLook(e.Amount), at, e.Direction.Angle * Mathf.Rad2Deg, Palette.Of(e.Tags | SkillTag.Magic), World.SpentRadius(e.Amount));
         }
 
         static Sprite ArrowSprite => Sprites.Centered("shot/arrow", () => ItemArt.Arrow);
@@ -2928,6 +2953,9 @@ namespace Game.Client
                     break;
                 case SimEventType.Reload:
                     ShowReload(e);
+                    break;
+                case SimEventType.ShotSpent:
+                    ShotSpent(e);
                     break;
                 case SimEventType.Trait:
                     ShowTrait(e);

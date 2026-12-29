@@ -56,7 +56,7 @@ namespace Game.Core
         // Host and client must run the same rules and sheets, so a different version is refused (Docs/CrossPlay.md 버전 정책:
         // every change to the rules, the sheets or a message goes up; PC, phone and web of the same version play together).
         // The file VERSION, the game's own version, starts with the same two numbers (Docs/Updates.md; VersionTests).
-        public const string Version = "0.196.0";
+        public const string Version = "0.197.0";
 
         // Why a joiner of another version is refused, and who has to update: the older side.
         public static string VersionRefusal(string theirs)
@@ -1928,7 +1928,7 @@ namespace Game.Core
                 // A crit in the low bit; for a weapon's elemental hit (World.ElementalCause) the element's place + 1 in
                 // the two bits above it; above those the elements a player's hit struck with (World.ElementBits).
                 int element = e.Type == SimEventType.Hit && World.ElementOfCause(e.Cause) != SkillTag.None ? e.Cause - World.ElementalCause + 1 : 0;
-                int struck = e.Type == SimEventType.Hit ? World.ElementBits(e.Tags) : 0;
+                int struck = e.Type == SimEventType.Hit || e.Type == SimEventType.ShotSpent ? World.ElementBits(e.Tags) : 0;
                 w.Write((byte)((e.Critical ? 1 : 0) | (element & 3) << 1 | struck << 3));
                 w.Write(Protocol.PackDirection(e.Direction));
             }

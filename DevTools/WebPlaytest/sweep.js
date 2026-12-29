@@ -11527,7 +11527,10 @@ async function weapons(browser) {
 
     if (name === 'pc') {
       for (const [kind, label] of [['dagger', '단검'], ['greatsword', '대검'], ['spear', '창'], ['hammer', '망치'], ['crossbow', '석궁'], ['boomerang', '부메랑'], ['wand', '완드'], ['orb', '수정구'], ['gun', '총'], ['cannon', '대포']]) {
-        await game.send(`heal; hero iron_${kind} 1 0`);
+        // What shoots does so at slimes that stand where they are: one walked up against the hero stops a shot before it is
+        // ever drawn, and its look is what is read here. What strikes needs them to come.
+        const looks = { crossbow: 'Bolt', boomerang: 'Boomerang', wand: 'Spark', orb: 'Orb', gun: 'Bullet', cannon: 'Shell' };
+        await game.send(`monsters ${looks[kind] ? 'hold' : 'go'}; heal; hero iron_${kind} 1 0`);
         const struck = await game.until(t => t.hurtMonsters > 0, 5000);
         const held = await game.state();
         check(!!struck && held.weaponKind === (kind === 'boomerang' ? 'throwing' : kind), `${name} ${label}: 기본 공격이 슬라임에 닿는다 (${held.weaponKind})`);
@@ -11541,13 +11544,23 @@ async function weapons(browser) {
           check(felt.blowShake >= 0.05 && felt.blowStop >= 0.06, `${name} ${label}: 무거운 타격 (흔들림 ${felt.blowShake}, 멈춤 ${felt.blowStop}초)`);
         if (kind === 'dagger' || kind === 'wand')
           check(felt.blowStop > 0 && felt.blowStop <= 0.046, `${name} ${label}: 가벼운 타격 (멈춤 ${felt.blowStop}초, 흔들림 ${felt.blowShake})`);
-        const looks = { crossbow: 'Bolt', boomerang: 'Boomerang', wand: 'Spark', orb: 'Orb', gun: 'Bullet', cannon: 'Shell' };
         if (looks[kind]) check(felt.lastShotLook === looks[kind] && felt.kindShots > 0, `${name} ${label}: 제 탄 모양 (${felt.lastShotLook})`);
         if (kind === 'orb') check(felt.orbBursts > 0, `${name} ${label}: 멈춘 곳에서 터진다 (${felt.orbBursts}번)`);
         if (kind === 'gun' || kind === 'cannon') check(felt.muzzles > 0 && felt.roundsEnded > 0, `${name} ${label}: 총구 불꽃 ${felt.muzzles}번, 닿은 곳의 ${kind === 'gun' ? '불똥' : '폭발'} ${felt.roundsEnded}번`);
         await game.send('attack off; clear');
         await game.wait(400);
       }
+      // Against a body, a shot is over before it is ever drawn: how it ends shows all the same (SimEventType.ShotSpent).
+      for (const [kind, label, ended] of [['orb', '수정구', 'orbBursts'], ['gun', '총', 'roundsEnded'], ['cannon', '대포', 'roundsEnded']]) {
+        await game.send(`monsters hold; heal; hero iron_${kind} 1 0; spawn slime 0.4 0 50000`);
+        const before = await game.state();
+        const after = await game.until(t => t.unseenEnds >= before.unseenEnds + 3 && t[ended] >= before[ended] + 3, 8000);
+        await game.shot(`weapons-close-${kind}`, `${label}: 바로 앞에 붙은 몬스터에게 쏘기`);
+        check(!!after, `${name} ${label}: 붙은 몬스터에게 쏴도 끝나는 모습이 보인다 (${after ? `그리기 전에 끝난 탄 ${after.unseenEnds - before.unseenEnds}, 끝난 모습 ${after[ended] - before[ended]}` : '보이지 않음'})`);
+        await game.send('attack off; clear');
+        await game.wait(400);
+      }
+      await game.send('monsters go');
     }
     await game.context.close();
   }

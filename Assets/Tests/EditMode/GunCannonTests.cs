@@ -282,5 +282,67 @@ namespace Game.Core.Tests
             Assert.AreEqual(6, client.LoadedRounds, "a rest fills it");
             Assert.IsFalse(client.Reloading);
         }
+
+        // A shot let go against a body is over before any snapshot carries it: the host says so, with where and what it was,
+        // and says nothing of one the screen sees fly.
+        [TestCase("iron_gun", ShotLook.Bullet)]
+        [TestCase("iron_cannon", ShotLook.Shell)]
+        [TestCase("iron_orb", ShotLook.Orb)]
+        [TestCase("iron_wand", ShotLook.Spark)]
+        public void AShotOverBeforeItIsSeenStillTellsTheScreenWhereItEnded(string weapon, ShotLook look)
+        {
+            foreach (bool close in new[] { true, false })
+            {
+                var host = new WorldHost(7, Monsters.Shipped, Gear.Data, new HostConfig { StarterGear = new[] { weapon } }, new WorldConfig { EnemyTarget = 0 },
+                    Bosses.Shipped, Classes.Shipped, Tiles.Shipped);
+                var client = new WorldClient("key", "a", Monsters.Shipped, Bosses.Shipped, Gear.Data, Classes.Shipped, new string[0], Tiles.Shipped);
+                var seen = new HashSet<int>();
+                var told = new List<SimEvent>();
+                int attacks = 0;
+                void Tick(int ticks)
+                {
+                    for (int i = 0; i < ticks; i++)
+                    {
+                        host.Tick();
+                        foreach (var message in host.TakeOutgoing()) client.Receive(message.Data);
+                        client.AdvanceRenderClock(World.TickSeconds);
+                        foreach (var shot in client.Projectiles()) seen.Add(shot.Id);
+                        foreach (var e in client.TakeEvents())
+                        {
+                            if (e.Type == SimEventType.ShotSpent) told.Add(e);
+                            if (e.Type == SimEventType.Attack && e.Source == client.PlayerId) attacks++;
+                        }
+                    }
+                }
+                host.Receive(1, client.JoinMessage());
+                Tick(2);
+                var player = host.World.Players.Single();
+                host.World.MonstersHold = true;
+                host.World.MovePlayer(player.Id, player.Position, Right, 1);
+                var slime = Tough(host.World, player, close ? 0.4f : 3);
+                host.World.SetAttacking(player.Id, true);
+                Tick(World.TicksPerSecond * 3);
+                host.World.SetAttacking(player.Id, false);
+                Tick(World.TicksPerSecond * 2);
+
+                Assert.Greater(attacks, 1);
+                Assert.Greater(Lost(slime), 0);
+                Assert.IsEmpty(told.Where(e => seen.Contains(e.Source)), "never of one the screen drew");
+                Assert.AreEqual(attacks, seen.Count + told.Count, "every shot is seen to fly or told to have ended");
+                if (!close)
+                {
+                    Assert.IsEmpty(told);
+                    continue;
+                }
+                Assert.IsNotEmpty(told);
+                foreach (var e in told)
+                {
+                    Assert.AreEqual(look, World.SpentLook(e.Amount));
+                    Assert.Greater(World.SpentRadius(e.Amount), 0.05f);
+                    Assert.Less(Vec2.Distance(e.Position, player.Position), 2, "where it struck, the slime pushed on a little");
+                    Assert.Greater(e.Direction.X, 0.9f);
+                }
+            }
+        }
     }
 }
