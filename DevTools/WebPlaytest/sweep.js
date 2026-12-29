@@ -11036,7 +11036,7 @@ async function bosswords(browser) {
         await game.send('timescale 1');
         if (!held || !(at[2] > 0)) return say(false, `${id} ${when}: 말이 떠 있는 동안 자리를 읽지 못했다 (${at})`);
         say(under.length === 0 && onScreen(at, whole) && u.wordsClear, `${id} ${when} "${words}": 아무것에도 가리지 않는다 (${at.map(Math.round)}${under.length ? `, 겹침 ${under.join(' / ')}` : ''})`);
-        say(up.bossWordsFit !== false && u.wordsSize === 18, `${id} ${when}: 말이 다 들고 글자가 크다 (${u.wordsSize})`);
+        say(up.bossWordsFit !== false && u.wordsSize === 18, `${id} ${when}: 말이 다 들고 글자가 크다 (${u.wordsSize}${u.wordsSize === 18 ? '' : `, 비킨 것 ${JSON.stringify(u.inTheWay)}`})`);
       };
       for (const [id, comes, falls] of bosses) {
         await game.send(`heal 100000; clear; bosses wake; goto boss ${id}; boss ${id} enter`);

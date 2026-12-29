@@ -1285,7 +1285,8 @@ namespace Game.Client
             if (_view != null)
             {
                 var taken = new List<Rect>(_view.Covering) { PlayerOnScreen };
-                if (Ui.NearestClear(box, taken, Ui.WordsRoom) is Rect clear) box = clear;
+                // Beside the time and place lines and a banner too, where there is room; else they wait (MustRead).
+                if ((Ui.NearestClear(box, taken.Concat(_view.MayGiveWay).ToList(), Ui.WordsRoom) ?? Ui.NearestClear(box, taken, Ui.WordsRoom)) is Rect clear) box = clear;
             }
             if (Event.current.type == EventType.Repaint) ThoughtAt = box;
             var before = GUI.color;
@@ -2707,10 +2708,14 @@ namespace Game.Client
         }
 
         // Words that are up for a moment and must be read (none is an empty rect): a boss's entrance card and what it says,
-        // the name of its finisher, of the player's own, and what to do in a boss's belly (2026-12-29). The banner, the
-        // lines at the top right and the "획득" lines wait until they are gone.
-        Rect[] MustRead() => _view == null ? new[] { UltimateCutscene.NameAt }
-            : new[] { UltimateCutscene.NameAt, _view.EntranceCardRect, _view.WordsUp, _view.UltimateNameAt, _view.BellyWords };
+        // the name of its finisher, of the player's own, what to do in a boss's belly and one's own thought (2026-12-29).
+        // The banner, the lines at the top right and the "획득" lines wait until they are gone.
+        Rect[] MustRead()
+        {
+            var thought = string.IsNullOrEmpty(ThoughtShown) ? default : ThoughtAt;
+            return _view == null ? new[] { UltimateCutscene.NameAt, thought }
+                : new[] { UltimateCutscene.NameAt, thought, _view.EntranceCardRect, _view.WordsUp, _view.UltimateNameAt, _view.BellyWords };
+        }
 
         bool OnWords(Rect at) => at.width > 0 && MustRead().Any(words => words.width > 0 && words.Overlaps(at));
 

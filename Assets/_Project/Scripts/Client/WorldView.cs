@@ -1961,7 +1961,7 @@ namespace Game.Client
             string shown = "";
             int drawn = 0;
             if (Event.current.type == EventType.Repaint) TownSaysAt.Clear();
-            var taken = _townSays.Count > 0 ? new List<Rect>(Covering) : null;
+            var taken = _townSays.Count > 0 ? Covering.Concat(MayGiveWay).ToList() : null;
             foreach (var (_, at, text) in _townSays)
             {
                 if (drawn == SayMost) break;

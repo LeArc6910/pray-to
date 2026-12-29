@@ -180,7 +180,11 @@ namespace Game.Client
             var hard = new List<Rect>(InTheWay);
             // The card stands above them (its floor is this band), and stays where it is once it is up.
             if (EntranceCardRect.width > 0) hard.Add(EntranceCardRect);
-            if (_words.Place is WordsPlace stands && _words.Screen == screen && (stands.Clear ? !hard.Any(o => o.Overlaps(stands.Band)) : Time.time - _words.PlacedAt < 0.5f)) return stands;
+            WordsPlace? kept = _words.Screen == screen ? _words.Place : null;
+            bool clear = kept is WordsPlace stands && stands.Clear && !hard.Any(o => o.Overlaps(stands.Band));
+            // In small letters, or over something, only for want of room: looked for again soon, for what took it may have gone
+            // (the boss's bar, as the one it fought has fallen).
+            if (kept is WordsPlace now && (clear && now.Size == WordsLarge || (clear || !now.Clear) && Time.time - _words.PlacedAt < 0.3f)) return now;
             string words = "\u201C" + _words.Text + "\u201D";
             var place = PlaceWords(hard, MayGiveWay, (size, room) =>
             {
@@ -188,6 +192,7 @@ namespace Game.Client
                 string wrapped = Ui.Wrap(words, _wordsText, room);
                 return (wrapped, _wordsText.CalcHeight(new GUIContent(wrapped), room));
             });
+            if (clear && place.Size != WordsLarge) place = kept.Value;
             (_words.Place, _words.Screen, _words.PlacedAt) = (place, screen, Time.time);
             return place;
         }
