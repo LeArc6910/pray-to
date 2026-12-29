@@ -13,6 +13,7 @@ namespace Game.Client
         // The kind chosen for each set's weapon (GearSet.Id → WeaponKind.Id), and the set whose kinds are open.
         readonly Dictionary<string, string> _setKind = new Dictionary<string, string>();
         string _setKindOpen;
+        bool _kindsJustOpened;
 
         // The recipes with each set's weapons gathered in the place of the first: the one chosen, and all its kinds
         // (null for a recipe that is not a set's weapon).
@@ -44,6 +45,7 @@ namespace Game.Client
         {
             string id = SetOf(recipe).Id;
             _setKindOpen = _setKindOpen == id ? null : id;
+            _kindsJustOpened = _setKindOpen != null;
             Sounds.Play(Sound.Click);
         }
 
@@ -55,6 +57,12 @@ namespace Game.Client
             float cell = Controls.UsingTouch ? 46 : 40;
             GUILayout.Label(Fit($"종류: {ItemText.KindLine(chosen.Item)}", _textWidth), GUILayout.Width(_textWidth));
             var grid = Grid(kinds.Count, cell);
+            // Opened at the foot of the list, they would be out of sight: the list goes down to show them all.
+            if (_kindsJustOpened && Event.current.type == EventType.Repaint)
+            {
+                _showDownTo = grid.yMax;
+                _kindsJustOpened = false;
+            }
             for (int i = 0; i < kinds.Count; i++)
             {
                 var recipe = kinds[i];

@@ -199,7 +199,7 @@ async function playPc(browser, profile) {
   for (let i = 0; i < 20 && !trait; i++) {
     await game.page.waitForTimeout(250);
     const now = await state(game);
-    if (now.lastTrait === 'TraitWave' && now.traitsShown > 0) trait = now;
+    if (String(now.lastTrait).startsWith('TraitWave') && now.traitsShown > 0) trait = now;
   }
   await shot(game, profile, 'trait', '수호자의 돌칼: 연타 끝의 충격파');
   check(!!trait, '보스 무기(수호자의 돌칼)의 연타 끝에 충격파가 나간다');

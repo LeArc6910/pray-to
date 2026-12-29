@@ -11379,12 +11379,14 @@ async function bossweapons(browser) {
       await game.until(s => s.playing, 25000);
     } else await game.startSolo('playtest', false, 'warrior,archer');
     await game.wait(1000);
-    await game.send('xp 2000000; heal');
+    // Out of the village, where no monster may stand.
+    await game.send('xp 2000000; goto wild; heal');
+    await game.wait(1000);
     if (name === 'pc') check(first.size === 21, `시트에 특성이 21가지 (${first.size})`);
     // Every trait on the PC; on the phone a swung one, a shot one and one that needs the dodge.
     for (const [trait, row] of name === 'pc' ? first : [...first].filter(([t]) => ['wave', 'star', 'heads'].includes(t))) {
-      // Whoever holds a grudge must be struck first: slimes that strike back.
-      await game.send(`attack off; clear; heal; equip ${row[0]}; scene ${trait === 'grudge' ? 'knight' : 'cryo'}; face 1 0`);
+      // Whoever holds a grudge must be struck first: slimes that strike back. The gnawing grows on one target: one slime.
+      await game.send(`attack off; clear; heal; equip ${row[0]}; ${trait === 'gnaw' ? 'spawn slime 1.8 0 50000' : `scene ${trait === 'grudge' ? 'knight' : 'cryo'}`}; face 1 0`);
       await game.wait(300);
       const before = (await game.state()).traitsShown;
       const want = `Trait${trait}`.toLowerCase();
@@ -11392,8 +11394,16 @@ async function bossweapons(browser) {
       let shown = null;
       for (let i = 0; i < 40 && !shown; i++) {
         if (trait === 'heads' && i % 8 === 0) await game.send('roll');
+        // The dawn gathers over a walk (PC only, so the real keys): away and back to the slimes.
+        if (trait === 'dawn' && i % 8 === 0) {
+          for (const key of ['KeyA', 'KeyD']) {
+            await game.page.keyboard.down(key);
+            await game.wait(900);
+            await game.page.keyboard.up(key);
+          }
+        }
         if (i % 5 === 0) await game.send('heal');
-        shown = await game.until(s => s.traitsShown > before && String(s.lastTrait).toLowerCase() === want, 250, game.state);
+        shown = await game.until(s => s.traitsShown > before && String(s.lastTrait).split(' ')[0].toLowerCase() === want, 250, game.state);
       }
       if (shown) await game.shot(`trait-${trait}-${name}`, `${row[1]}: 평타의 특성 ${trait}`);
       await game.send('attack off; face off');
@@ -11414,12 +11424,16 @@ async function bossweapons(browser) {
     await game.send('xp 3000; equip copper_sword; build Workbench 1 0; face 1 0; give copper_bar 20; give stone 20; give beetle_shell 20');
     await game.wait(800);
     check(await stationTab(game, '딱정벌레 껍질 검'), `${name}: 작업대 창에 딱정벌레 껍질 세트 무기가 손에 든 종류(검)로 한 줄`);
+    // The whole list is some 8000 points long with the sets at its end: shortened as a person would.
+    await game.press('만들 수 있는 것만');
+    await game.wait(300);
     const rows = (await game.find('만들기', /^딱정벌레 껍질/)).map(b => b.row.split('\n')[0]);
-    check(rows.filter(r => /검$/.test(r)).length === 1 && !rows.some(r => /대검|활|지팡이|수정구/.test(r)), `${name}: 다른 종류는 줄을 따로 차지하지 않는다 (${rows.join(', ')})`);
+    check(rows.filter(r => /^딱정벌레 껍질 검(\s|$)/.test(r)).length === 1 && !rows.some(r => /^딱정벌레 껍질 (단검|권갑|대검|창|망치|활|석궁|부메랑|지팡이|류트|완드|수정구)(\s|$)/.test(r)), `${name}: 다른 종류는 줄을 따로 차지하지 않는다 (${rows.join(', ')})`);
     check(await game.press('종류', /^딱정벌레 껍질 검/), `${name}: [종류]를 누른다`);
     await game.wait(400);
     const cells = (await game.buttons()).filter(b => /^종류 /.test(b.label));
     check(cells.length === 13, `${name}: 종류 13칸이 펼쳐진다 (${cells.length})`);
+    check(cells.every(b => b.shown), `${name}: 13칸이 목록 밖으로 밀리지 않고 다 보인다 (${cells.filter(b => b.shown).length})`);
     await game.shot(`setweapon-kinds-${name}`, '세트 무기의 종류 13칸');
     await game.press('종류 대검');
     await game.wait(400);

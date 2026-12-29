@@ -171,13 +171,18 @@ namespace Game.Client
             }
             GUILayout.BeginArea(pane);
             scroll = Ui.BeginScrollView(scroll, GUILayout.ExpandHeight(true));
+            _showDownTo = null;
             draw();
             Ui.EndScrollView();
             GUILayout.EndArea();
+            // Something opened under the pane's lower edge is brought up into sight.
+            if (_showDownTo is float bottom) scroll.y = Mathf.Max(scroll.y, bottom + 6 - pane.height);
             return scroll;
         }
 
         static GUIStyle _paneHeading;
+        // How far down the list just drawn must be seen (KindCells), or null.
+        float? _showDownTo;
 
         // A finger dragging scrolls the pane it started in (Ui.TouchScroll keeps one drag at a time).
         void PaneTouch(Rect first, Rect second)
@@ -224,16 +229,31 @@ namespace Game.Client
         // A card in a list: a well with the thing's icon in a slot of its colour, its name over a second line, its price
         // with a coin at the right, and room after that for the caller's buttons (the rect given back). `row` is what the
         // playtests know the row by: the old line's words. A card of a thing not to be had yet is faint.
-        Rect Card(Sprite icon, Color edge, string name, string sub, string row, int price, float buttons, Color? subColor = null, string tooltip = null, bool dim = false)
+        Rect Card(Sprite icon, Color edge, string name, string sub, string row, int price, float buttons, Color? subColor = null, string tooltip = null, bool dim = false, bool whole = false)
         {
-            float height = Controls.UsingTouch ? 50 : 42;
+            float height = Controls.UsingTouch ? 50 : 42, slotSize = height - 10, nameHeight = height / 2 - 1;
+            CardStyles();
+            // `whole`: a second line too long for the card goes on under itself and the card grows, instead of being cut.
+            // Where the buttons leave it next to no room (a phone held upright), they go in a row of their own under the words.
+            string under = null;
+            bool below = false;
+            if (whole && !string.IsNullOrEmpty(sub))
+            {
+                float room = _textWidth - height - 8 - buttons;
+                below = room < 110;
+                if (below) room += buttons;
+                under = Ui.Wrap(sub, _cardSub, room);
+                float more = _cardSub.CalcHeight(new GUIContent(under), room) - _cardSub.CalcHeight(new GUIContent("가"), room);
+                if (more > 1) height += Mathf.Ceil(more);
+                else under = null;
+            }
+            float words = height;
+            if (below) height += ButtonHeight + 2;
+            float textX = slotSize + 12;
             var rect = GUILayoutUtility.GetRect(_textWidth, height + 4, GUILayout.Width(_textWidth), GUILayout.Height(height + 4));
             rect.height = height;
             Ui.Row(row);
             Hover(rect, tooltip);
-            _cardName ??= new GUIStyle(GUI.skin.label) { wordWrap = false, clipping = TextClipping.Clip, alignment = TextAnchor.MiddleLeft, padding = new RectOffset(0, 0, 0, 0), margin = new RectOffset(0, 0, 0, 0) };
-            _cardSub ??= new GUIStyle(_cardName);
-            _cardPrice ??= new GUIStyle(_cardName) { alignment = TextAnchor.MiddleRight };
             _cardName.normal.textColor = new Color(0.97f, 0.93f, 0.85f);
             _cardSub.normal.textColor = subColor ?? UiSkin.Muted;
             _cardPrice.normal.textColor = new Color(1f, 0.85f, 0.4f);
@@ -243,13 +263,13 @@ namespace Game.Client
             if (e.type == EventType.Repaint)
             {
                 UiSkin.Inset(rect);
-                var slot = new Rect(rect.x + 5, rect.y + 5, height - 10, height - 10);
+                var slot = new Rect(rect.x + 5, rect.y + 5, slotSize, slotSize);
                 UiSkin.SlotFrame(slot, edge);
                 float inset = Mathf.Round(slot.width * 0.16f);
                 if (icon != null) Sprites.DrawInGui(new Rect(slot.x + inset, slot.y + inset, slot.width - 2 * inset, slot.height - 2 * inset), icon);
             }
-            float textX = rect.x + height + 2;
-            float right = rect.xMax - 6 - buttons;
+            textX += rect.x;
+            float right = rect.xMax - 6 - (below ? 0 : buttons);
             if (price >= 0)
             {
                 string text = price.ToString("N0");
@@ -261,11 +281,18 @@ namespace Game.Client
             }
             float textWidth = Mathf.Max(20, right - textX);
             bool two = !string.IsNullOrEmpty(sub);
-            GUI.Label(new Rect(textX, two ? rect.y + 3 : rect.y, textWidth, two ? height / 2 - 1 : height), Ui.Wrap(name, _cardName, 9999), _cardName);
-            if (two) GUI.Label(new Rect(textX, rect.y + height / 2 - 1, textWidth, height / 2 - 2), Ui.Wrap(sub, _cardSub, 9999), _cardSub);
+            GUI.Label(new Rect(textX, two ? rect.y + 3 : rect.y, textWidth, two ? nameHeight : height), Ui.Wrap(name, _cardName, 9999), _cardName);
+            if (two) GUI.Label(new Rect(textX, rect.y + nameHeight, textWidth, words - nameHeight - 3), under ?? Ui.Wrap(sub, _cardSub, 9999), _cardSub);
             GUI.color = previous;
             float buttonHeight = Mathf.Min(ButtonHeight, height - 8);
-            return new Rect(rect.xMax - 4 - buttons, rect.y + (height - buttonHeight) / 2, buttons, buttonHeight);
+            return new Rect(rect.xMax - 4 - buttons, below ? rect.yMax - 4 - buttonHeight : rect.y + (height - buttonHeight) / 2, buttons, buttonHeight);
+        }
+
+        static void CardStyles()
+        {
+            _cardName ??= new GUIStyle(GUI.skin.label) { wordWrap = false, clipping = TextClipping.Clip, alignment = TextAnchor.MiddleLeft, padding = new RectOffset(0, 0, 0, 0), margin = new RectOffset(0, 0, 0, 0) };
+            _cardSub ??= new GUIStyle(_cardName);
+            _cardPrice ??= new GUIStyle(_cardName) { alignment = TextAnchor.MiddleRight };
         }
 
         // A button in a card's room, from its left (`x` moves past it).
@@ -646,7 +673,7 @@ namespace Game.Client
                 var edge = recipe.Item != null ? Palette.Of(Rarity.Common) : recipe.Consumable != null ? Palette.Potion : Palette.Material;
                 bool toAssembler = assembler != null && World.Assembles(recipe);
                 var room = Card(icon, edge, name, needs, $"{name}\n{needs}", -1, (toAssembler ? 188 : 112) + (kinds != null ? 52 : 0),
-                    times > 0 ? new Color(0.55f, 0.9f, 0.5f) : (Color?)null, RecipeTooltip(recipe), dim: times == 0);
+                    times > 0 ? new Color(0.55f, 0.9f, 0.5f) : (Color?)null, RecipeTooltip(recipe), dim: times == 0, whole: true);
                 float x = 0;
                 var pressed = seconds > 0 ? Sound.Click : Sound.Craft;
                 GUI.enabled = enabled && times > 0;
