@@ -16130,9 +16130,9 @@ async function shieldSlot(game, name) {
   await game.wait(300);
   await game.send('bag on');
   await game.wait(800);
-  await pick(game, /구리 방패/);
+  await pick(game, /오리하르콘 방패/);
   await game.wait(300);
-  const others = (await game.find('기사만', '구리 방패'))[0];
+  const others = (await game.find('기사만', '오리하르콘 방패'))[0];
   check(!!others && !others.enabled, `${name}: 기사가 아니면 방패의 단추가 "기사만"이고 눌리지 않는다`);
   await game.shot(`knightclass-slot-others-${name}`, '기사가 아닌 직업의 가방: 방패 칸이 없고 방패의 단추는 "기사만"');
   await game.send('bag off');
