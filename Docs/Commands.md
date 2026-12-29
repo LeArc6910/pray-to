@@ -408,6 +408,10 @@ FINISHERS_F3=1 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only finishe
 ENTRANCES=black_knight node DevTools/WebPlaytest/sweep.js --wait <커밋> --only arenas
 # 보스 이름 카드와 체력 막대의 글: 모든 보스(각성 포함)를 휴대폰 세로·가로와 작은 PC 창에서(세 화면이 동시에 돈다). BOSSES=id,id로 보스를, --profile phone으로 화면을 좁힌다
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only bosscard
+# 보스의 말이 가리지 않는지: 말하는 보스의 모든 대사(등장, 공격 때, 쓰러질 때)를 휴대폰 세로 둘·가로 둘과 작은 PC 창에서. BOSSES=id,id로 보스를, --profile phone-wide로 화면을 좁힌다
+node DevTools/WebPlaytest/sweep.js --wait <커밋> --only bosswords
+# 화면 위의 다른 글(내 필살기 이름, 보스 필살기 이름 글자, 뱃속 안내, 주민의 한마디, 혼잣말)이 가리지 않는지: 휴대폰 가로 둘. PART=cut,town,thought,names,belly로 글을, BOSSES=로 필살기 보스를 좁힌다
+node DevTools/WebPlaytest/sweep.js --wait <커밋> --only wordsclear
 # 필살기가 시간으로 번갈아(Docs/BossFinishers.md 8절): 시구레를 내버려 두고 2·3페이즈의 첫 필살기·사이·번갈아 나옴을 시계로 본다. PC, 사진 finisherturns-*. 3분쯤
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only finisherturns
 # 필살기 개선 B(Docs/BossFinishers.md 개선 B): 연화 삼섬 길 하나씩·표시 없는 돌진, 오의 천섬 두 겹, 전령 분신·차례 창, 번개 낙인 웅덩이. PC, 사진 reviewb-*. Playtest 명령 `boss <id> heralds [n]`

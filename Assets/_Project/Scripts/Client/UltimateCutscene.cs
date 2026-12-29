@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using System.Linq;
 using Game.Core;
 using UnityEngine;
 
@@ -48,6 +50,7 @@ namespace Game.Client
             if (skill == null) return;
             _skill = skill;
             _since = Time.time;
+            _at = default;
             Played++;
         }
 
@@ -65,8 +68,15 @@ namespace Game.Client
             }
         }
 
-        // Over the world and under the HUD. Sized in Ui points to the screen's width, so it fits a phone held upright.
-        public static void Draw()
+        // Where the name stands, for the playtests too: its letters and the line over them.
+        internal static Rect NameAt => Playing && Settings.MyFx > 0 ? _at : default;
+        static Rect _at;
+        static int _size;
+
+        // Over the world and under the HUD. Sized in Ui points to the screen's width, so it fits a phone held upright; and
+        // clear of what is drawn over it (GameRoot.InTheWay): on a phone held sideways the goal list and the buttons over the
+        // world covered the name (2026-12-29).
+        public static void Draw(IReadOnlyList<Rect> inTheWay)
         {
             // One's own effects thinned (Settings.MyFx) thin this too: it covers the middle of the screen.
             if (!Playing || Settings.MyFx <= 0) return;
@@ -97,12 +107,32 @@ namespace Game.Client
                 Ui.Text(_name, size, bold: true);
                 text = _name.CalcSize(words);
             }
+            // Its letters and the line over them in the middle, or beside what is there; smaller where nothing takes them so large.
+            Rect Wanted(Vector2 letters) => new Rect((Ui.Width - letters.x) / 2 - 8, Ui.Height * 0.4f - letters.y * 0.9f - 20, letters.x + 16, letters.y * 1.8f + 20);
+            bool stands = _at.width > 0 && _at.xMax <= Ui.Width && _at.yMax <= Ui.Height && !inTheWay.Any(o => o.Overlaps(_at));
+            if (!stands)
+            {
+                _at = Wanted(text);
+                _size = size;
+                foreach (int tried in new[] { size, 28, 24, 20, 16 })
+                {
+                    if (tried > size) continue;
+                    Ui.Text(_name, tried, bold: true);
+                    if (!(Ui.NearestClear(Wanted(_name.CalcSize(words)), inTheWay, Ui.WordsRoom) is Rect clear)) continue;
+                    (_at, _size) = (clear, tried);
+                    break;
+                }
+            }
+            size = _size;
+            Ui.Text(_name, size, bold: true);
+            text = _name.CalcSize(words);
+            var middle = new Vector2(_at.center.x, _at.yMax - text.y * 0.9f);
             // The stroke sweeps in from the left over the in, as wide as the words want, a little above the middle.
             float width = Mathf.Min(Ui.Width * 0.94f, text.x + 110);
             float height = text.y * 1.8f;
             float sweep = Settings.ReduceMotion ? 1 : 1 - Mathf.Pow(1 - come, 3);
             float thin = Mathf.Lerp(0.55f, 1, go);
-            var band = new Rect((Ui.Width - width) / 2 - (1 - sweep) * Ui.Width * 0.6f, Ui.Height * 0.4f - height * thin / 2, width, height * thin);
+            var band = new Rect(middle.x - width / 2 - (1 - sweep) * Ui.Width * 0.6f, middle.y - height * thin / 2, width, height * thin);
             if (Event.current.type == EventType.Repaint)
             {
                 _band ??= Sprites.TextureOf(FinisherArt.Band());

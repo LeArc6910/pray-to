@@ -13,6 +13,22 @@
 
 더 옛 기록은 `Docs/Archive/CloudLog-*.md`, 필요할 때 grep으로만 찾는다. (2026-12-01 정리: 최신 30개 항목만 남김. 보관 항목 중 로컬 확인이 비어 있던 것의 목록은 `Docs/Archive/CloudLog-Unchecked.md`)
 
+## 2026-12-29 14:45 KST: 휴대폰 가로 화면에서 보스의 말이 가려지던 것을 고침
+
+- 바뀐 것
+  - **원인**: 말 띠를 늘 화면 가운데 아래에, HUD보다 먼저 그렸다. 휴대폰 가로는 왼쪽 목표 칸과 오른쪽 스킬 단추가 그 자리까지 들어와 말의 양 끝을 덮었다(844×390에서 띠 130~714, 목표 칸 ~350, 단추 590~). 휴대폰 세로도 스킬이 여덟이면 두 줄짜리 말이 단추에 닿았다
+  - **보스의 말**: 가장 가까운 빈자리를 찾아 HUD와 단추 위에 그린다(`WorldView.PlaceWords`, `Ui.NearestClear`). 낮은 화면에서는 말하는 동안 목표를 접는다. 시각·지역 글, 획득 줄, 배너는 말을 비킨다. 대사는 한 글자도 바꾸지 않았다
+  - **원인이 같은 다른 글**: 내 필살기의 이름, 전장에 쓰이는 보스 필살기 이름, 포식자 뱃속의 안내, 주민의 한마디, 혼잣말도 같은 방법으로 비킨다
+  - 그대로 둔 것: 필살기의 큰 이름 카드(HUD 위에 그려 글이 가리지 않는다), 이름표와 물건 이름 같은 월드 위의 작은 표지(그 물건에 붙어 있어야 한다)
+  - 시험: `LayoutTests.EveryBossesWordsKeepClearOfTheHud`, `WordsGoToTheNearestClearPlace`, `sweep.js`의 `bosswords`·`wordsclear` 구역. 상태 보고에 `inTheWay`, `wordsClear`, `wordsSize`, `cutName`, `ultimateName`, `townSaysAt`, `belly`, `thoughtAt`. 화면만 바뀌어 버전은 그대로다
+- 요청 대조("말 가림 지금 고치기")
+  - 휴대폰 가로에서 보스의 말이 가리는 것: 고침
+  - 모든 보스의 모든 대사(등장, 공격 때, 쓰러질 때)를 휴대폰 가로·세로와 작은 PC 창에서: 배치 시험 통과(옛 자리로 되돌리면 실패하는 것도 확인). 실제 화면은 배포 뒤 `bosswords`로 확인하고 다음 항목에 적는다
+  - 같은 원인으로 가려지는 다른 글: 다섯 가지 고침. 실제 화면은 배포 뒤 `wordsclear`로 확인
+  - 저장·안내 목표: 해당 없음. 문서: `Docs/Bosses.md`, `Docs/Commands.md`, `Docs/Playtest.md`
+- 로컬에서 할 일: 없음
+- 로컬 확인: [ ]
+
 ## 2026-12-29 08:30 KST: 앞의 이름 카드 커밋이 깨뜨린 자동 검사를 고침
 
 - 바뀐 것: 이름 카드 코드가 `Ui.TextSize`를 부르게 됐는데, Unity 없이 그림을 그리는 프로젝트의 가짜 `Ui`(`DevTools/ArtPreview/PatternStage/Stubs.cs`)에는 없어 `ebcf0544`와 `90579658`의 Core tests가 "Check the class motions and effects"에서 컴파일 실패로 멈췄다. 가짜 쪽에 더했다. 게임은 그대로다. 멈춘 뒤 건너뛴 검사(직업 동작·이펙트, 이펙트의 모든 순간, 정적 필드 순서, Unity 쪽 컴파일, 로컬 스크립트)도 여기서 돌려 모두 통과

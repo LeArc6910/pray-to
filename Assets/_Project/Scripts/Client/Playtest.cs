@@ -3485,6 +3485,12 @@ namespace Game.Client
                 // and the band of the words said under it (2026-12-29, sweep.js "bosscard").
                 .Field("bossTitle", root.BossShown ? GameRoot.BossTitleShown : null).Field("bossTitleWhole", GameRoot.BossTitleWhole).Field("entranceCard", Rect(root.View?.EntranceCardRect ?? default))
                 .Field("entranceName", root.View?.EntranceCardName).Field("words", Rect(root.BossWords != null ? root.View.WordsRect : default))
+                // All that is drawn over the view, and the words that keep clear of it (2026-12-29, sweep.js "bosswords"): whether a
+                // boss's do and how large, one's own ultimate's name, a boss's ultimate's, the towns' people's, being swallowed.
+                .Field("inTheWay", Rects(root.View?.InTheWay ?? Array.Empty<Rect>())).Field("wordsClear", root.View?.WordsClear ?? true).Field("wordsSize", root.View?.WordsSize ?? 0)
+                .Field("cutName", Rect(UltimateCutscene.NameAt)).Field("ultimateName", Rect(root.View?.UltimateNameAt ?? default))
+                .Field("townSaysAt", Rects(root.View?.TownSaysAt ?? new List<Rect>())).Field("belly", Rect(root.View?.BellyWords ?? default))
+                .Field("thoughtAt", Rect(string.IsNullOrEmpty(root.ThoughtShown) ? default : root.ThoughtAt))
                 .Field("minimap", Rect(Ui.MinimapArea)).Field("columnBottom", Ui.RightColumnBottom)
                 .Field("hud", Rect(Ui.HudArea)).Field("buffs", Rect(GameRoot.BuffsShown)).Field("death", Rect(GameRoot.DeathShown))
                 .Field("banner", Rect(WorldView.BannerShown))// The buttons over the world, and a dungeon's name card: no alert goes under them (2026-12-27).

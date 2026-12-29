@@ -1029,10 +1029,18 @@ namespace Game.Client
             if (Settings.ScreenShake) _shake = Mathf.Max(_shake, 0.1f);
         }
 
+        // Where the words of being swallowed stand (none otherwise), for the playtests too.
+        internal Rect BellyWords { get; private set; }
+
         // Under the HUD: walls of flesh with ribs and swallowed stars in them, what to do about it and for how long.
         void DrawBelly()
         {
-            if (_bellyIn <= 0 || Event.current.type != EventType.Repaint) return;
+            if (Event.current.type != EventType.Repaint) return;
+            if (_bellyIn <= 0)
+            {
+                BellyWords = default;
+                return;
+            }
             bool tall = Ui.Height > Ui.Width;
             int frame = Mathf.FloorToInt(Time.time * 4) % VoidDevourerArt.BellyFrames;
             var picture = Sprites.Centered($"whale/belly/{tall}/{frame}", () => VoidDevourerArt.Belly(tall ? 90 : 160, tall ? 160 : 90, frame));
@@ -1043,12 +1051,19 @@ namespace Game.Client
             GUI.DrawTexture(new Rect(Ui.Width * (1 - grown) / 2, Ui.Height * (1 - grown) / 2, Ui.Width * grown, Ui.Height * grown), picture.texture);
             _bellyText ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, wordWrap = false, clipping = TextClipping.Overflow };
             float left = Mathf.Max(0, World.SwallowSeconds - (Time.time - _bellySince));
-            float top = Ui.Height * 0.3f, bar = Mathf.Min(220, Ui.Width - 60);
+            float bar = Mathf.Min(220, Ui.Width - 60);
+            // In the middle, or beside the goal list and the buttons where they reach it (a phone held sideways, 2026-12-29).
+            var wanted = new Rect((Ui.Width - bar) / 2 - 4, Ui.Height * 0.3f, bar + 8, 84);
+            var covering = Covering;
+            bool stands = BellyWords.width == wanted.width && !covering.Any(o => o.Overlaps(BellyWords)) && Ui.WordsRoom.Contains(BellyWords.min) && Ui.WordsRoom.Contains(BellyWords.max);
+            if (!stands) BellyWords = Ui.NearestClear(wanted, covering, Ui.WordsRoom) ?? wanted;
+            var words = BellyWords;
+            float top = words.y;
             Ui.Text(_bellyText, 20, bold: true);
-            Shadowed(new Rect(0, top, Ui.Width, 28), "삼켜졌다!", new Color(1, 0.62f, 0.55f, _bellyIn), _bellyText);
+            Shadowed(new Rect(words.x, top, words.width, 28), "삼켜졌다!", new Color(1, 0.62f, 0.55f, _bellyIn), _bellyText);
             Ui.Text(_bellyText, 14, bold: false);
-            Shadowed(new Rect(0, top + 28, Ui.Width, 20), "공격을 눌러 안에서 두드리세요", new Color(0.92f, 0.95f, 1, _bellyIn), _bellyText);
-            var back = new Rect((Ui.Width - bar) / 2, top + 54, bar, 8);
+            Shadowed(new Rect(words.x, top + 28, words.width, 20), "공격을 눌러 안에서 두드리세요", new Color(0.92f, 0.95f, 1, _bellyIn), _bellyText);
+            var back = new Rect(words.x + 4, top + 54, bar, 8);
             void Bar(Rect box, float share, Color color)
             {
                 GUI.color = new Color(0, 0, 0, 0.7f * _bellyIn);
@@ -1058,7 +1073,7 @@ namespace Game.Client
             }
             Bar(back, _bellyBeats / (float)World.SwallowBeats, WhaleGlow);
             GUI.color = before;
-            Shadowed(new Rect(0, top + 64, Ui.Width, 20), $"{left:0.0}초", new Color(1, 0.8f, 0.6f, _bellyIn), _bellyText);
+            Shadowed(new Rect(words.x, top + 64, words.width, 20), $"{left:0.0}초", new Color(1, 0.8f, 0.6f, _bellyIn), _bellyText);
             GUI.color = before;
         }
 

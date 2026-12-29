@@ -83,6 +83,11 @@ namespace Game.Client
             public string Text;
             public float Start;
             public float Seconds;
+            // Where they stand, for which screen, since when, and whether chosen since they began to be said.
+            public WordsPlace? Place;
+            public Vector2 Screen;
+            public float PlacedAt;
+            public bool Said;
         }
 
         BossWords _words;
@@ -103,6 +108,26 @@ namespace Game.Client
             };
         }
 
+        // Whether a boss has something to say, from its card's opening on: a low screen's goal list folds meanwhile, for the
+        // words' band lies where its lines are (GameRoot.TrackerFoldsAnyway).
+        public bool BossSpeaks => _words != null && Time.time < _words.Start + _words.Seconds;
+
+        // What is drawn over the view this pass and would cover words in it, as GameRoot finds it (GameRoot.InTheWay): the HUD
+        // and the goals, the minimap, the boss's bar, every button. `MayGiveWay` is what words may lie on where there is no
+        // other room (the time and place lines, which wait for them; the test ground's log).
+        public IReadOnlyList<Rect> InTheWay { get; set; } = System.Array.Empty<Rect>();
+        public IReadOnlyList<Rect> MayGiveWay { get; set; } = System.Array.Empty<Rect>();
+
+        // What covers the other words in the view: all that, and a boss's words, drawn over it.
+        public IReadOnlyList<Rect> Covering
+        {
+            get
+            {
+                var said = WordsUp;
+                return said.width > 0 ? InTheWay.Append(said).ToList() : InTheWay;
+            }
+        }
+
         // The words a boss is saying now, for the playtests: "name|words", or null.
         public string BossWordsShown => _words != null && Time.time >= _words.Start && Time.time < _words.Start + _words.Seconds ? $"{_words.Speaker}|{_words.Text}" : null;
 
@@ -113,7 +138,8 @@ namespace Game.Client
             ShowBossWords(boss, boss.Arena.Fall, 0.4f);
         }
 
-        void DrawBossWords()
+        // Over the HUD and its buttons and under any window (GameRoot.DrawPlay), in a place clear of them all (PlaceWords).
+        public void DrawBossWords()
         {
             if (_words == null || Event.current.type != EventType.Repaint) return;
             float age = Time.time - _words.Start;
@@ -124,45 +150,109 @@ namespace Game.Client
             }
             if (age < 0) return;
             float fade = Mathf.Clamp01(Mathf.Min(age / 0.25f, (_words.Seconds - age) / 0.5f));
-            var (band, wrapped, room, textHeight) = WordsBand();
-            float top = band.y;
+            if (!_words.Said) (_words.Said, _words.Place) = (true, null);
+            var place = PlacedWords();
+            var band = place.Band;
             // The words come out a letter at a time over the first part, as if said.
             int shown = Mathf.Clamp(Mathf.CeilToInt(age / 0.035f), 0, _words.Text.Length);
             WordsRect = band;
             var before = GUI.color;
             GUI.color = new Color(0.05f, 0.03f, 0.08f, 0.72f * fade);
-            GUI.DrawTexture(WordsRect, Texture2D.whiteTexture);
+            GUI.DrawTexture(band, Texture2D.whiteTexture);
             GUI.color = new Color(1f, 0.82f, 0.4f, 0.6f * fade);
-            GUI.DrawTexture(new Rect(WordsRect.x, WordsRect.y, WordsRect.width, 1), Texture2D.whiteTexture);
+            GUI.DrawTexture(new Rect(band.x, band.y, band.width, 1), Texture2D.whiteTexture);
             GUI.color = before;
-            Shadowed(new Rect(0, top + 4, Ui.Width, 16), _words.Speaker, new Color(1f, 0.82f, 0.45f, fade), _wordsName);
+            Ui.Text(_wordsName, 13, bold: true);
+            Ui.Text(_wordsText, place.Size, bold: false);
+            Shadowed(new Rect(band.x, band.y + (place.Tight ? 1 : 4), band.width, 16), _words.Speaker, new Color(1f, 0.82f, 0.45f, fade), _wordsName);
             // The unsaid part is drawn clear so the lines do not move as the words come.
-            string said = Ui.Wrap("\u201C" + _words.Text.Substring(0, shown) + (shown >= _words.Text.Length ? "\u201D" : ""), _wordsText, room);
-            Shadowed(new Rect((Ui.Width - room) / 2, top + 20, room, textHeight), shown >= _words.Text.Length ? wrapped : said, new Color(0.96f, 0.94f, 0.9f, fade), _wordsText);
-            WordsFit = textHeight <= _wordsText.fontSize * 1.6f * 3;
+            string said = Ui.Wrap("\u201C" + _words.Text.Substring(0, shown) + (shown >= _words.Text.Length ? "\u201D" : ""), _wordsText, place.Room);
+            Shadowed(new Rect(band.center.x - place.Room / 2, band.y + WordsHead(place.Tight), place.Room, place.TextHeight), shown >= _words.Text.Length ? place.Wrapped : said, new Color(0.96f, 0.94f, 0.9f, fade), _wordsText);
+            WordsFit = place.Fits;
         }
 
-        // Where the words' band goes, the words over lines in it, and those lines' width and height.
-        (Rect Band, string Wrapped, float Room, float TextHeight) WordsBand()
+        // The words' place as it stands: chosen once, and left there unless the screen turned or something came in its way.
+        WordsPlace PlacedWords()
         {
             _wordsName ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, wordWrap = false, clipping = TextClipping.Overflow };
             _wordsText ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.UpperCenter, wordWrap = true, clipping = TextClipping.Overflow };
-            Ui.Text(_wordsName, 13, bold: true);
-            Ui.Text(_wordsText, 18, bold: false);
-            float room = Mathf.Min(Ui.Width - 32, 560);
-            string wrapped = Ui.Wrap("\u201C" + _words.Text + "\u201D", _wordsText, room);
-            float textHeight = _wordsText.CalcHeight(new GUIContent(wrapped), room);
-            float height = 20 + textHeight + 14;
-            // Below the middle of the view, clear of the card and of the banners at the top (a place's name, "처치!",
-            // an achievement), and above the skill bar and quick slots (the web check, 2026-11-30: at the top the
-            // last word lay under the achievement banner on a phone).
-            float top = Mathf.Min(Ui.Height * 0.58f, Ui.Height * 0.74f - height);
-            return (new Rect((Ui.Width - room - 24) / 2, top, room + 24, height), wrapped, room, textHeight);
+            var screen = new Vector2(Ui.Width, Ui.Height);
+            var hard = new List<Rect>(InTheWay);
+            // The card stands above them (its floor is this band), and stays where it is once it is up.
+            if (EntranceCardRect.width > 0) hard.Add(EntranceCardRect);
+            if (_words.Place is WordsPlace stands && _words.Screen == screen && (stands.Clear ? !hard.Any(o => o.Overlaps(stands.Band)) : Time.time - _words.PlacedAt < 0.5f)) return stands;
+            string words = "\u201C" + _words.Text + "\u201D";
+            var place = PlaceWords(hard, MayGiveWay, (size, room) =>
+            {
+                Ui.Text(_wordsText, size, bold: false);
+                string wrapped = Ui.Wrap(words, _wordsText, room);
+                return (wrapped, _wordsText.CalcHeight(new GUIContent(wrapped), room));
+            });
+            (_words.Place, _words.Screen, _words.PlacedAt) = (place, screen, Time.time);
+            return place;
+        }
+
+        // A boss's words as placed: their band, the words over their lines, those lines' width and height, the letters'
+        // size, whether the band is drawn close about them, whether nothing covers it, and whether they take three lines at
+        // the most (four in small letters).
+        internal struct WordsPlace
+        {
+            public Rect Band;
+            public string Wrapped;
+            public float Room, TextHeight;
+            public int Size;
+            public bool Tight, Clear, Fits;
+        }
+
+        const int WordsLarge = 18, WordsSmall = 13;
+        static float WordsHead(bool tight) => tight ? 17 : 20;
+
+        // Below the middle of the view, clear of the card and of the banners at the top (a place's name, "처치!", an
+        // achievement), and above the skill bar and quick slots (the web check, 2026-11-30: at the top the last word lay
+        // under the achievement banner on a phone). Where something is in the way there, the nearest place to it that is
+        // clear (2026-12-29: on a phone held sideways the goal list covered the words' beginning and the skill buttons their
+        // end), narrower if that takes no more lines than it is worth; then with the band close about the words; then over what may give way;
+        // then in smaller letters; and at the last over whatever is there, the band being drawn above it all.
+        internal static WordsPlace PlaceWords(IReadOnlyList<Rect> hard, IReadOnlyList<Rect> soft, System.Func<int, float, (string Wrapped, float Height)> measure)
+        {
+            float most = Mathf.Min(Ui.Width - 32, 560);
+            WordsPlace At(int size, bool tight, float room, out Rect wanted)
+            {
+                var (wrapped, textHeight) = measure(size, room);
+                float height = WordsHead(tight) + textHeight + (tight ? 3 : 14);
+                wanted = new Rect((Ui.Width - room - 24) / 2, Mathf.Min(Ui.Height * 0.58f, Ui.Height * 0.74f - height), room + 24, height);
+                return new WordsPlace { Band = wanted, Wrapped = wrapped, Room = room, TextHeight = textHeight, Size = size, Tight = tight, Fits = textHeight <= Ui.TextSize(size) * 1.6f * (size == WordsLarge ? 3 : 4) };
+            }
+            var all = hard.Concat(soft).ToList();
+            foreach (var (size, tight, over) in new[] { (WordsLarge, false, false), (WordsLarge, true, false), (WordsLarge, false, true), (WordsLarge, true, true), (WordsSmall, false, true), (WordsSmall, true, true) })
+            {
+                WordsPlace? best = null;
+                float least = float.MaxValue;
+                for (float room = most; room >= 160; room -= 20)
+                {
+                    var place = At(size, tight, room, out var wanted);
+                    if (!place.Fits) break;
+                    if (!(Ui.NearestClear(wanted, over ? hard : all, Ui.WordsRoom) is Rect clear)) continue;
+                    float cost = Mathf.Abs(clear.x - wanted.x) + Mathf.Abs(clear.y - wanted.y) + wanted.height * 0.5f + (most - room) * 0.05f;
+                    if (cost >= least) continue;
+                    least = cost;
+                    place.Band = clear;
+                    place.Clear = true;
+                    best = place;
+                }
+                if (best is WordsPlace found) return found;
+            }
+            return At(WordsLarge, false, most, out _);
         }
 
         // The band of the words as last drawn, and whether they took at most three lines (for the layout checks).
         public Rect WordsRect { get; private set; }
         public bool WordsFit { get; private set; } = true;
+        // Whether that band stands clear of everything on the screen, and its letters' size.
+        public bool WordsClear => _words?.Place == null || _words.Place.Value.Clear;
+        public int WordsSize => _words?.Place?.Size ?? 0;
+        // The band while its words are up, for what gives way to it (GameRoot's lines and banners).
+        public Rect WordsUp => BossWordsShown != null && _words.Place is WordsPlace up ? up.Band : default;
 
         // The entrance on show now, for the playtests: the boss's id, or null.
         public string EntranceShown => _entrance?.Boss.Id;
@@ -212,7 +302,7 @@ namespace Game.Client
                 string called = _entrance.Awakening > 0 ? $"{_entrance.Boss.Name} · 각성 {_entrance.Awakening}" : _entrance.Boss.Name;
                 string level = _entrance.Boss.Level > _client.Level ? $"권장 레벨 {_entrance.Boss.Level}" : "";
                 // Above the words it says a moment later, where they will be.
-                float floor = _words != null ? WordsBand().Band.y - 4 : Ui.Height * 0.58f;
+                float floor = _words != null ? PlacedWords().Band.y - 4 : Ui.Height * 0.58f;
                 card = PlaceCard(called, _entrance.Boss.Arena?.Title ?? "", level, bar, hard, soft, floor, (text, size, bold) =>
                 {
                     var style = Ui.Text(bold ? _cardName : _cardTitle, size, bold);

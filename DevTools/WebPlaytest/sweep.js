@@ -6,7 +6,7 @@
 //
 //   node DevTools/WebPlaytest/sweep.js [--wait [SHA]] [--only menu,basics,...] [--profile pc] [--url URL] [--out DIR]
 //
-// Sections: classfx bossmotion bosscard sidequests endings apostlestory fxink menu gates gimmick bosscall bosscontrol title ultimate pyromancer cryomancer electromancer knightclass rogue samuraiclass necromancer druid monk wardenclass bardclass chronoclass summoner skillrows forks testground cornerbuttons hunt harvest zones towns time difficulty basics first firstphone hour bag combat hero roll weapons arts bosses patterns tempo finishers finisherturns finishersongs reviewb review2 review3 review4 ground props forces order veineater samurai knight bosstalk warden antlion serpent titan voidlord wraith queen general spider bossplain clues talkbox arenas world farm life npc factory defense riftdef riftbuild riftmachines gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs starfall
+// Sections: classfx bossmotion bosscard bosswords wordsclear sidequests endings apostlestory fxink menu gates gimmick bosscall bosscontrol title ultimate pyromancer cryomancer electromancer knightclass rogue samuraiclass necromancer druid monk wardenclass bardclass chronoclass summoner skillrows forks testground cornerbuttons hunt harvest zones towns time difficulty basics first firstphone hour bag combat hero roll weapons arts bosses patterns tempo finishers finisherturns finishersongs reviewb review2 review3 review4 ground props forces order veineater samurai knight bosstalk warden antlion serpent titan voidlord wraith queen general spider bossplain clues talkbox arenas world farm life npc factory defense riftdef riftbuild riftmachines gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs starfall
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -10971,6 +10971,219 @@ async function bosscard(browser) {
   }
 }
 
+// ---------------------------------------------------------------- 보스의 말과 화면 위 글이 가리지 않는지 (2026-12-29)
+// What lies over a rectangle of words: everything drawn over the view (inTheWay, as the game itself finds it) and, read on
+// their own, the bar, the HUD with its goals, the minimap column, the lines and every button.
+async function wordsUnder(game, u, at, less = []) {
+  const near = [
+    ['체력 막대', u.bossBar], ['HUD·목표', [u.hud[0], u.hud[1], u.hud[2], Math.max(u.hud[1] + u.hud[3], u.leftBottom) - u.hud[1]]],
+    ['미니맵 줄', [u.minimap[0], u.minimap[1], u.minimap[2], u.columnBottom - u.minimap[1]]],
+    ['이름 카드', u.entranceCard], ['시각·장소 글', u.infoLines], ['배너', u.banner], ['획득 줄', u.acquired], ['보스의 말', u.words],
+    ...(u.worldButtons || []).map(b => ['월드 단추', b]), ...(u.inTheWay || []).map(b => ['화면 위', b]),
+    ...(await game.buttons()).filter(b => b.shown).map(b => [`단추 ${b.label}`, b.rect]),
+  ];
+  return near.filter(([what, r]) => !less.includes(what) && overlaps(at, r)).map(([what, r]) => `${what} ${r.map(Math.round)}`);
+}
+const onScreen = (at, whole) => at[0] >= -0.5 && at[1] >= -0.5 && at[0] + at[2] <= whole.width + 0.5 && at[1] + at[3] <= whole.height + 0.5;
+
+// Every word every boss says (arenas.csv say and fall, and what it says over an attack), on phones held upright and
+// sideways and in a small PC window: said whole, in the large letters, on the screen, and under nothing drawn over the
+// view. BOSSES=boss,boss narrows the list; --profile one screen.
+const WordsOver = {
+  hero_kyle: [['last_day', '...그날도 이랬지.']],
+  plague_marshal: [['plague_banner', '썩어라. 왕께서 돌아오실 땅이다.'], ['rat_flood', '일어나라, 백 년을 기다린 군단이여.']],
+  fallen_apostle: [['snuff_lamp', '이 불은 이제 필요 없소.'], ['nameless_judgment', '그대의 이름을 지우겠소.']],
+  old_demon_king: [['dawn', '새벽은 오지 않는다.']],
+};
+function bossWordsSheet() {
+  const [head, ...rows] = fs.readFileSync(path.join(__dirname, '../../Assets/_Project/Data/Bosses/arenas.csv'), 'utf8').replace(/^\uFEFF/, '').split(/\r?\n/)
+    .filter(line => line && !line.startsWith('#')).map(line => (line.match(/("([^"]|"")*"|[^,]*)(,|$)/g) || []).map(c => c.replace(/,$/, '').replace(/^"|"$/g, '').replace(/""/g, '"')));
+  const say = head.indexOf('say'), fall = head.indexOf('fall');
+  return rows.filter(r => r[say] || r[fall]).map(r => [r[0], r[say], r[fall]]);
+}
+async function bosswords(browser) {
+  const all = bossWordsSheet();
+  check(all.length >= 11, `말하는 보스를 시트에서 읽었다 (${all.length})`);
+  const bosses = all.filter(([id]) => !process.env.BOSSES || process.env.BOSSES.split(',').includes(id));
+  const lines = {};
+  const screens = ['phone', 'phone-small', 'phone-wide', 'phone-wide-small', 'pc-small'].filter(p => !profile || p === profile);
+  const play = async screen => {
+    const game = await open(browser, run, Profiles[screen], url);
+    const said = lines[screen] = [];
+    const say = (ok, text) => said.push([ok, `${screen} ${text}`]);
+    try {
+      await game.startSolo();
+      await game.wait(1000);
+      await game.send('probe on; xp 2000000; equip void_sword void_helmet void_armor void_boots; heal');
+      const whole = (await game.buttons())[0].screen;
+      const read = async (id, when, words, tag) => {
+        const up = await game.until(t => (t.bossWords || '').endsWith(`|${words}`), 7000, game.texts);
+        if (!up) return say(false, `${id} ${when}: "${words}"가 뜨지 않았다`);
+        await game.wait(450);
+        const u = (await game.state()).ui, at = u.words;
+        await game.shot(`words-${screen}-${id}-${tag}`, `${up.bossWords} (${when}, ${screen})`);
+        if (!at || !(at[2] > 0)) return say(false, `${id} ${when}: 말의 자리를 알 수 없다`);
+        const under = await wordsUnder(game, u, at, ['보스의 말']);
+        say(under.length === 0 && onScreen(at, whole) && u.wordsClear, `${id} ${when} "${words}": 아무것에도 가리지 않는다 (${at.map(Math.round)}${under.length ? `, 겹침 ${under.join(' / ')}` : ''})`);
+        say(up.bossWordsFit !== false && u.wordsSize === 18, `${id} ${when}: 말이 다 들고 글자가 크다 (${u.wordsSize})`);
+      };
+      for (const [id, comes, falls] of bosses) {
+        await game.send(`heal 100000; clear; bosses wake; goto boss ${id}; boss ${id} enter`);
+        if (comes) await read(id, '등장', comes, 'say');
+        for (const [attack, words] of WordsOver[id] || []) {
+          await game.send(`heal 100000; boss ${id} use ${attack}`);
+          await read(id, attack, words, attack);
+        }
+        // One blow may only end a phase: struck until it falls.
+        let fell = false;
+        for (let i = 0; i < 6 && !fell; i++) {
+          await game.send(`heal 100000; boss ${id} hurt 1`);
+          fell = !!(await game.until(t => (t.bossWords || '').endsWith(`|${falls}`), 2500, game.texts));
+        }
+        if (falls) await read(id, '쓰러질 때', falls, 'fall');
+        await game.send('bosses hold; heal 100000; clear');
+        await game.until(t => !t.bossWords, 9000, game.texts);
+      }
+    } catch (e) {
+      say(false, `중단: ${e.message.split('\n')[0]}`);
+    }
+    await game.context.close();
+  };
+  // Three screens at a time, so that the machine keeps up.
+  await Promise.all([0, 1, 2].map(async () => { while (screens.length) await play(screens.shift()); }));
+  for (const [screen, said] of Object.entries(lines)) {
+    note(`\n## 보스의 말 (${screen})\n`);
+    for (const [ok, text] of said) check(ok, text);
+  }
+}
+
+// The other words said over the view, on phones held sideways (and upright, --profile phone): a player's own ultimate's
+// name, a finisher's name written over its place, the words inside the devourer's belly, a townsman's word and one's own
+// thought. PART=cut,town,thought,names,belly narrows it, BOSSES= the finishers.
+async function wordsclear(browser) {
+  const wanted = part => !process.env.PART || process.env.PART.split(',').includes(part);
+  const strong = fs.readFileSync(path.join(__dirname, '../../Assets/_Project/Data/Bosses/boss_attacks.csv'), 'utf8').split(/\r?\n/).filter(l => l && !l.startsWith('#')).map(l => l.split(','))
+    .filter(c => c.includes('strong') && c[0] !== 'gate_twins_ember' && c[0] !== 'void_devourer' && (!process.env.BOSSES || process.env.BOSSES.split(',').includes(c[0])));
+  const lines = {};
+  const jobs = [];
+  for (const screen of profile ? [profile] : ['phone-wide-small', 'phone-wide']) {
+    const add = (part, start, play) => wanted(part.split(' ')[0]) && jobs.push(async () => {
+      const said = lines[`${screen} ${part}`] = [];
+      const say = (ok, text) => said.push([ok, `${screen} ${text}`]);
+      const game = await open(browser, run, Profiles[screen], url);
+      try {
+        await start(game);
+        await game.wait(1000);
+        const whole = (await game.buttons())[0].screen;
+        const clear = async (what, u, at, less) => {
+          if (!at || !(at[2] > 0)) return say(false, `${what}: 자리를 알 수 없다`);
+          const under = await wordsUnder(game, u, at, less);
+          say(under.length === 0 && onScreen(at, whole), `${what}: 아무것에도 가리지 않는다 (${at.map(Math.round)}${under.length ? `, 겹침 ${under.join(' / ')}` : ''})`);
+        };
+        await play(game, say, clear);
+      } catch (e) {
+        say(false, `${part} 중단: ${e.message.split('\n')[0]}`);
+      }
+      await game.context.close();
+    });
+    const solo = game => game.startSolo();
+    const strongest = 'xp 2000000; equip void_sword void_helmet void_armor void_boots; heal';
+    add('cut', solo, async (game, say, clear) => {
+      await game.send('goto town; scene ultimate');
+      await game.wait(1200);
+      await game.send('timescale 0.2; ultimate');
+      const s = await game.until(t => t.ui.cutName[2] > 0, 6000, game.state);
+      await game.shot(`clear-cut-${screen}`, '내 필살기의 이름');
+      await clear('내 필살기의 이름', s ? s.ui : (await game.state()).ui, s && s.ui.cutName);
+      await game.send('timescale 1');
+    });
+    add('town', solo, async (game, say, clear) => {
+      await game.send('guidance rumor; skiptalk');
+      let s = null;
+      for (let i = 0; i < 60 && !s; i++) {
+        if (i % 6 === 0) await game.send('clear; heal; goto townsfolk fisher mist_harbor');
+        await game.wait(300);
+        const t = await game.state();
+        if (t.townSays && (t.ui.townSaysAt || []).length) s = t;
+      }
+      await game.shot(`clear-town-${screen}`, `주민의 한마디: ${s ? s.townSays : '없음'}`);
+      if (!s) return say(false, '주민의 한마디를 못 봤다');
+      for (const at of s.ui.townSaysAt) await clear(`주민의 한마디 (${s.townSays})`, s.ui, at);
+    });
+    add('thought', solo, async (game, say, clear) => {
+      await game.send(`still; guidance rumor; ${strongest}; clear; bosses wake; skiptalk`);
+      await game.wait(800);
+      await game.send('heal; clear; goto arena crystal_queen');
+      await game.wait(1500);
+      let c = await game.ask('clue crystal_queen minutes 9.98');
+      for (let i = 0; i < 30 && !c.think; i++) {
+        await game.wait(250);
+        c = await game.ask('clue crystal_queen');
+      }
+      const s = await game.state();
+      await game.shot(`clear-thought-${screen}`, `혼잣말: ${c.think}`);
+      say(!!c.think, `혼잣말이 떴다 (${c.think || '없음'})`);
+      if (c.think) await clear('혼잣말', s.ui, s.ui.thoughtAt);
+    });
+    // The finishers in two halves, side by side.
+    for (const half of [0, 1]) add(`names ${half + 1}`, solo, async (game, say, clear) => {
+      await game.send(strongest);
+      const bosses = [...new Set(strong.map(c => c[0]))].filter((_, i) => i % 2 === half);
+      for (const id of bosses) {
+        await game.send(`heal 100000; clear; bosses wake; goto boss ${id}; boss ${id} enter`);
+        await game.until(t => (t.entrance || '').startsWith(`${id}|`), 5000, game.texts);
+        await game.until(t => t.bossState === 'Approach', 9000, game.state);
+        for (const [, attack, name] of strong.filter(c => c[0] === id)) {
+          await game.send(`heal 100000; timescale 0.125; boss ${id} use ${attack} named`);
+          const s = await game.until(t => t.nameWritten && t.ui.ultimateName[2] > 0, 4000, game.state);
+          await game.shot(`clear-name-${screen}-${id}-${attack}`, `${name}: 쓰인 이름`);
+          if (!s) say(false, `${id} ${name}: 이름 글자가 뜨지 않았다 (${(await game.state()).finisherCard || '카드도 없음'})`);
+          else await clear(`${id} ${name}`, s.ui, s.ui.ultimateName);
+          await game.send(`timescale 1; heal 100000; boss ${id} sleep`);
+          await game.wait(300);
+          await game.send(`heal 100000; clear; goto boss ${id}`);
+          await game.until(t => t.bossState && t.bossState !== 'Dormant' && t.bossState !== 'Enter', 9000, game.state);
+        }
+        await game.send(`boss ${id} sleep; bosses hold`);
+        await game.wait(400);
+      }
+    });
+    add('belly', async game => {
+      for (let i = 0; i < 20 && !(await game.find('게임 시작')).length; i++) await game.wait(300);
+      await game.toWorldList({ name: 'playtest', newCharacter: true });
+      await game.press('시험장');
+      await game.press('시험장 들어가기');
+      await game.until(r => r.playing && r.testground, 45000);
+    }, async (game, say, clear) => {
+      const id = 'void_devourer';
+      const state = t => ((t.bosses || '').split(' ').find(b => b.startsWith(id)) || '');
+      await game.send('test undying on; test hits hide');
+      await game.send(`${strongest}; journey 60 taken; bosses wake; clear; goto arena ${id}`);
+      await game.wait(2500);
+      for (const n of [1, 2, 3, 4, 5]) {
+        await game.send(`heal; goto gimmick ${n}`);
+        await game.wait(800);
+        await game.press(/^켜기/);
+        await game.until(t => t.gimmickLit === n || (n === 5 && state(t) && !/:Dormant/.test(state(t))), 5000, game.state);
+      }
+      await game.until(t => /:(Approach|Recover)/.test(state(t)), 40000, game.state);
+      let inside = null;
+      for (let i = 0; i < 4 && !inside; i++) {
+        await game.send(`heal; clear; goto whale; boss ${id} use swallow`);
+        inside = await game.until(t => t.whale.held && t.whale.belly && t.ui.belly[2] > 0, 8000, game.state);
+      }
+      await game.shot(`clear-belly-${screen}`, '삼켜진 화면의 안내');
+      say(!!inside, `포식자에게 삼켜졌다 (${inside ? '뱃속' : '안 삼켜짐'})`);
+      if (inside) await clear('뱃속의 안내', inside.ui, inside.ui.belly);
+    });
+  }
+  await Promise.all([0, 1, 2].map(async () => { while (jobs.length) await jobs.shift()(); }));
+  for (const [part, said] of Object.entries(lines)) {
+    note(`\n## 화면 위의 다른 글 (${part})\n`);
+    for (const [ok, text] of said) check(ok, text);
+  }
+}
+
 // The weapon kinds with motions and a feel of their own (Docs/Weapons.md 묶음 B): id, name, HeroStyle, the time between
 // basic attacks (0.5 s / speed).
 const KindsOwn = [
@@ -17344,7 +17557,7 @@ async function cornerbuttons(browser) {
   }
 }
 
-const Sections = { classfx, bossmotion, bosscard, alertroom, endings, apostlestory, fxink, menu, twins, dial, echo, swarm, devourer, hydra, dragon, apostle, shadow, gates, gimmick, clues, cluesall, cluesasked, talkbox, sidequests, bosscall, bosscontrol, title, ultimate, pyromancer, cryomancer, electromancer, knightclass, rogue, samuraiclass, necromancer, druid, monk, wardenclass, bardclass, chronoclass, ranger, priest, berserker, summoner, forks, testground, cornerbuttons, hunt, harvest, zones, towns, time, difficulty, basics, first, firstphone, hour, bag, bagdrag, shopdrag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, finisherturns, finishersongs, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, bossplain, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, riftmachines, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, lifeskills, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall, skillrows, hints };
+const Sections = { classfx, bossmotion, bosscard, bosswords, wordsclear, alertroom, endings, apostlestory, fxink, menu, twins, dial, echo, swarm, devourer, hydra, dragon, apostle, shadow, gates, gimmick, clues, cluesall, cluesasked, talkbox, sidequests, bosscall, bosscontrol, title, ultimate, pyromancer, cryomancer, electromancer, knightclass, rogue, samuraiclass, necromancer, druid, monk, wardenclass, bardclass, chronoclass, ranger, priest, berserker, summoner, forks, testground, cornerbuttons, hunt, harvest, zones, towns, time, difficulty, basics, first, firstphone, hour, bag, bagdrag, shopdrag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, finisherturns, finishersongs, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, bossplain, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, riftmachines, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, lifeskills, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall, skillrows, hints };
 
 (async () => {
   fs.mkdirSync(out, { recursive: true });

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Game.Core;
 using UnityEngine;
 
@@ -114,6 +115,8 @@ namespace Game.Client
         public string SceneName { get; private set; } = "";
         public float SceneShown { get; private set; }
         public bool NameShown { get; private set; }
+        // And where, in Ui points.
+        public Rect UltimateNameAt { get; private set; }
         Color _sceneEdge = Color.white;
 
         // How far an ordinary blow of a boss with places of its own presses on the picture beside a finisher's: its blows
@@ -135,10 +138,12 @@ namespace Game.Client
         void DrawUltimates()
         {
             (SceneName, SceneShown, NameShown, _sceneEdge) = ("", 0, false, Color.white);
+            UltimateNameAt = default;
             foreach (var scene in Ultimates)
             {
                 scene.Draw();
                 NameShown |= scene.NameUp;
+                if (scene.NameUp) UltimateNameAt = scene.NameAt;
                 if (scene.Shown <= SceneShown) continue;
                 (SceneName, SceneShown, _sceneEdge) = (scene.Attack, scene.Shown, scene.Edge);
             }
@@ -434,6 +439,38 @@ namespace Game.Client
                 return _rows = SizeOf(cut, two.Width, two.Height) > 1.2f * SizeOf(cut, one.Width, one.Height) ? 2 : 1;
             }
 
+            // Where the name lies on the screen (Ui points, for the playtests too), and how much of its size it kept.
+            public Rect NameAt { get; private set; }
+            float _nameKeeps = 1, _namePlacedFor = -1;
+
+            // The name is drawn in the world, under the HUD: clear of what covers it (GameRoot.InTheWay), smaller where nothing
+            // takes it whole. On a phone held sideways the goal list and the skill keys lay over its first and last letters
+            // (2026-12-29). `middle` is from the middle of the view, in tiles.
+            void KeepClear(float broad, float high, ref Vector2 middle)
+            {
+                var view = Ui.FullScreen;
+                float point = view.height / (2 * View._camera.orthographicSize);
+                var at = new Vector2(view.center.x + middle.x * point, view.center.y - middle.y * point);
+                var covering = View.Covering;
+                Rect Sized(float keeps) => new Rect(at.x - broad * keeps * point / 2, at.y - high * keeps * point / 2, broad * keeps * point, high * keeps * point);
+                // Chosen once as it comes, and again only if something came over it.
+                bool stands = _namePlacedFor == _nameAt && !covering.Any(o => o.Overlaps(NameAt));
+                if (!stands)
+                {
+                    _namePlacedFor = _nameAt;
+                    (_nameKeeps, NameAt) = (1, Sized(1));
+                    var screen = new Rect(0, 0, Ui.Width, Ui.Height);
+                    if (covering.Any(o => o.Overlaps(NameAt)))
+                        for (float keeps = 1; keeps > 0.35f; keeps -= 0.05f)
+                        {
+                            if (!(Ui.NearestClear(Sized(keeps), covering, screen) is Rect clear)) continue;
+                            (_nameKeeps, NameAt) = (keeps, clear);
+                            break;
+                        }
+                }
+                middle = new Vector2((NameAt.center.x - view.center.x) / point, (view.center.y - NameAt.center.y) / point);
+            }
+
             void DrawName()
             {
                 var cut = Cut;
@@ -474,7 +511,11 @@ namespace Game.Client
                 float alpha = still || !band ? Mathf.Min(Mathf.Clamp01(age / NameOpens), Mathf.Clamp01((World.AnnounceSeconds - age) / 0.14f)) : 1;
                 var middle = View._camera.transform.position - View._root.transform.position;
                 // Under the boss's bar at the top; the small name under that bar waits until this one is gone (GameRoot.DrawFinisherName).
-                middle = new Vector3(middle.x + cut.Side * Mathf.Max(0, wide - broad / 2), middle.y + half * cut.Up, 0);
+                var from = new Vector2(cut.Side * Mathf.Max(0, wide - broad / 2), half * cut.Up);
+                KeepClear(broad, high, ref from);
+                (size, high) = (size * _nameKeeps, high * _nameKeeps);
+                float across = middle.x;
+                middle = new Vector3(middle.x + from.x, middle.y + from.y, 0);
                 float px = size / Sprites.PixelsPerUnit;
                 _name.sprite = picture;
                 // It drifts a little across, and starts as the last of its pictures comes.
@@ -485,12 +526,13 @@ namespace Game.Client
                 if (band)
                 {
                     Color Faded(Color color) => new Color(color.r, color.g, color.b, color.a * alpha);
-                    _band.transform.localPosition = middle;
+                    var strip = new Vector3(across, middle.y, 0);
+                    _band.transform.localPosition = strip;
                     _band.transform.localScale = new Vector3(wide * 2 + 4, high * open, 1);
                     _band.color = Faded(cut.Back);
                     foreach (var (edge, side) in new[] { (_over, 1), (_under, -1) })
                     {
-                        edge.transform.localPosition = middle + new Vector3(0, side * high * open / 2, 0);
+                        edge.transform.localPosition = strip + new Vector3(0, side * high * open / 2, 0);
                         edge.transform.localScale = new Vector3(wide * 2 + 4, (drawn ? 2 : 3) * px, 1);
                         edge.color = Faded(cut.Line);
                     }
@@ -498,7 +540,7 @@ namespace Game.Client
                     {
                         float length = 3 + 6 * PixelNoise.Value(i, 1, 101), span = 2 * wide + 14, speed = 26 + 30 * PixelNoise.Value(i, 2, 101);
                         float x = Mathf.Repeat(PixelNoise.Value(i, 3, 101) * span + age * speed, span) - span / 2;
-                        _streaks[i].transform.localPosition = middle + new Vector3(-x, (PixelNoise.Value(i, 4, 101) - 0.5f) * high * 0.94f * open, 0);
+                        _streaks[i].transform.localPosition = strip + new Vector3(-x, (PixelNoise.Value(i, 4, 101) - 0.5f) * high * 0.94f * open, 0);
                         _streaks[i].transform.localScale = new Vector3(length, (i % 4 == 0 ? 2 : 1) * px, 1);
                         _streaks[i].color = i % 3 == 0 ? cut.Streak : cut.StreakToo;
                     }

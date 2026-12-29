@@ -45,6 +45,8 @@ namespace Game.Client
         public static System.Collections.Generic.IReadOnlyList<Rect> Presses => System.Array.Empty<Rect>();
         public static Rect OffButtons(Rect wanted, System.Collections.Generic.IReadOnlyList<Rect> buttons,
             System.Collections.Generic.IReadOnlyList<Rect> rest, float bottom, float held = -1) => wanted;
+        public static Rect? NearestClear(Rect wanted, System.Collections.Generic.IReadOnlyList<Rect> inTheWay, Rect within, float gap = 4) => wanted;
+        public static Rect WordsRoom => new Rect(4, 4, Width - 8, Height - 8);
     }
 
     static class Controls

@@ -1020,7 +1020,6 @@ namespace Game.Client
             }
 
             DrawBelly();
-            DrawBossWords();
         }
 
         // Over the HUD (GameRoot draws it after its panels), in the room GameRoot leaves it (U7: across what a window, the
@@ -1953,27 +1952,38 @@ namespace Game.Client
 
         // What the towns' people say on the screen now (for the playtests): as last drawn, none of it past the screen's edge.
         internal string TownSaysShown { get; private set; } = "";
+        internal readonly List<Rect> TownSaysAt = new List<Rect>();
+        // How far from over the head the words may stand to keep clear.
+        const float SayStrays = 90;
 
         void DrawTownSays()
         {
             string shown = "";
             int drawn = 0;
+            if (Event.current.type == EventType.Repaint) TownSaysAt.Clear();
+            var taken = _townSays.Count > 0 ? new List<Rect>(Covering) : null;
             foreach (var (_, at, text) in _townSays)
             {
                 if (drawn == SayMost) break;
                 Vector3 screen = _camera.WorldToScreenPoint(new Vector3(at.x, at.y + 1.05f, 0));
                 if (screen.z < 0 || screen.x < 0 || screen.x > Screen.width || screen.y < 0 || screen.y > Screen.height) continue;
-                drawn++;
-                shown += (shown.Length > 0 ? " | " : "") + text;
                 Vector2 point = Ui.FromScreen(screen);
                 string wrapped = Ui.Wrap(text, _labelStyle, 180);
                 var size = _labelStyle.CalcSize(new GUIContent(wrapped));
                 // A dark plate behind: the words were lost on a town's light cobbles (the web check, 2026-12-27).
                 var plate = new Rect(point.x - size.x / 2 - 4, point.y - size.y - 1, size.x + 8, size.y + 2);
+                // Off the HUD, the buttons and the one said before it, not far from the head: of one who stands under the
+                // goal list nothing is heard, rather than half a line (2026-12-29).
+                if (!(Ui.NearestClear(plate, taken, Ui.WordsRoom) is Rect clear) || Vector2.Distance(clear.center, plate.center) > SayStrays) continue;
+                plate = clear;
+                taken.Add(plate);
+                drawn++;
+                shown += (shown.Length > 0 ? " | " : "") + text;
+                if (Event.current.type == EventType.Repaint) TownSaysAt.Add(plate);
                 GUI.color = TownSaysPlate;
                 GUI.DrawTexture(plate, Texture2D.whiteTexture);
                 GUI.color = Color.white;
-                Shadowed(new Rect(point.x - size.x / 2 - 2, point.y - size.y, size.x + 4, size.y), wrapped, TownSaysColor, _labelStyle);
+                Shadowed(new Rect(plate.x + 2, plate.y + 1, size.x + 4, size.y), wrapped, TownSaysColor, _labelStyle);
             }
             TownSaysShown = shown;
         }

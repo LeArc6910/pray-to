@@ -1256,6 +1256,8 @@ namespace Game.Client
         int _thoughtSeen;
         static GUIStyle _thoughtStyle;
         internal string ThoughtShown { get; private set; } = "";
+        // Where it was last drawn, for the playtests.
+        internal Rect ThoughtAt { get; private set; }
 
         void DrawThought()
         {
@@ -1279,6 +1281,13 @@ namespace Game.Client
             float width = size.x + 20, height = size.y + 8;
             var box = new Rect(Mathf.Clamp(point.x - width / 2, 8, Mathf.Max(8, Ui.Width - 8 - width)), point.y - height, width, height);
             box = Ui.OverWorldButtons(box);
+            // Nor under the skill keys, drawn after this, nor over the goals or the one who thinks it.
+            if (_view != null)
+            {
+                var taken = new List<Rect>(_view.Covering) { PlayerOnScreen };
+                if (Ui.NearestClear(box, taken, Ui.WordsRoom) is Rect clear) box = clear;
+            }
+            if (Event.current.type == EventType.Repaint) ThoughtAt = box;
             var before = GUI.color;
             float strength = Mathf.Clamp01(Mathf.Min(ThoughtSeconds - _thoughtLeft, _thoughtLeft) * 4);
             GUI.color = new Color(1, 1, 1, strength);
@@ -2322,9 +2331,13 @@ namespace Game.Client
             }
             var covered = Ui.ProbeCover;
             if (cover.width > 0 && !dead) Ui.ProbeCover = cover;
+            _bossSpeaks = _view?.BossSpeaks ?? false;
+            var inTheWay = InTheWay(side, side ? window : cover, dead);
+            if (_view != null) (_view.InTheWay, _view.MayGiveWay) = (inTheWay, MayGiveWay(side));
+            _keysShown = false;
             _view?.DrawGui();
             // One's own ultimate's cut-in, over the world and under the HUD.
-            UltimateCutscene.Draw();
+            UltimateCutscene.Draw(_view?.Covering ?? inTheWay);
             // Low on health: the screen's edges glow red, pulsing slowly unless motion is reduced (U7).
             if (!dead && _client.Status == ClientStatus.Playing && Feel.HurtGlow) UiSkin.RedEdges(Ui.FullScreen, UiMotion.LowHealthGlow(LowHealthShare));
             if (side && Ui.Short)
@@ -2352,6 +2365,8 @@ namespace Game.Client
             if (BossShown && FinisherCard is "big" or "shrink" && FinisherShown.Overlaps(bannerRoom)) bannerRoom = default;
             // Nor over a boss's entrance card (2026-12-29): the place's name and warning come once it has gone.
             if (_view != null && _view.EntranceCardRect.width > 0) bannerRoom = default;
+            // Nor over what a boss is saying.
+            if (_view != null && _view.WordsUp.Overlaps(bannerRoom)) bannerRoom = default;
             var bar = BossShown ? BossBarShown : default;
             if (bar.width > 0) bar.height += 32; // The finisher's name under it (UnderBossBar).
             var (leftColumn, rightColumn) = Columns();
@@ -2397,8 +2412,11 @@ namespace Game.Client
                 {
                     SkillBar.Draw(_client);
                     _hotbar?.Draw(_client.Skills.Count);
+                    _keysShown = true;
                 }
             }
+            // What a boss is saying, over the HUD and the buttons and clear of them (WorldView.PlaceWords), under any window.
+            _view?.DrawBossWords();
             // A window closing shrinks away under the one opening.
             UiMotion.DrawGhosts();
             if (side) _inventory?.Draw();
@@ -2466,18 +2484,61 @@ namespace Game.Client
         void DrawEntranceCard(bool side)
         {
             if (_view?.EntranceShown == null) return;
+            var soft = new List<Rect>();
+            if (!side) soft.Add(InfoRoom);
+            if (TestGround.Shown.width > 0) soft.Add(TestGround.Shown);
+            _view.DrawEntranceCard(BossBarShown, TheColumns(side), soft);
+        }
+
+        // The HUD with its goals, and the minimap with its buttons and a dungeon's or a rift's under them.
+        List<Rect> TheColumns(bool side)
+        {
             var (left, _) = Columns();
-            var hard = new List<Rect> { left, Rect.MinMaxRect(Ui.MinimapArea.x, Ui.MinimapArea.y, Ui.MinimapArea.xMax, Ui.RightColumnBottom) };
+            // As it will be this pass, the last one's list being still open as a boss begins to speak (TrackerFoldsAnyway).
+            if (_bossSpeaks && Ui.Short && !_trackerFolded) left.yMax = Mathf.Min(left.yMax, FoldedTrackerArea(Ui.TouchButtonHeight).yMax);
+            var columns = new List<Rect> { left, Rect.MinMaxRect(Ui.MinimapArea.x, Ui.MinimapArea.y, Ui.MinimapArea.xMax, Ui.RightColumnBottom) };
             // As the last pass left it: those buttons are drawn after this.
             if (_cornerBottom > 0 && !side)
             {
                 var button = Ui.UnderColumn(120);
-                hard.Add(Rect.MinMaxRect(button.x, button.y, button.xMax, Mathf.Max(button.yMax, _cornerBottom)));
+                columns.Add(Rect.MinMaxRect(button.x, button.y, button.xMax, Mathf.Max(button.yMax, _cornerBottom)));
             }
-            var soft = new List<Rect>();
-            if (!side) soft.Add(InfoRoom);
-            if (TestGround.Shown.width > 0) soft.Add(TestGround.Shown);
-            _view.DrawEntranceCard(BossBarShown, hard, soft);
+            return columns;
+        }
+
+        // Whether a boss has something to say this pass; whether the goal list was one line, and the skill keys and quick
+        // slots up, as last drawn.
+        static bool _bossSpeaks, _trackerFolded;
+        bool _keysShown;
+
+        // All that is drawn over the view, as the last pass left it: words in the view (a boss's, one's own ultimate's name,
+        // the towns' people's, being swallowed) keep clear of these, for they are drawn over them or under them, and on a
+        // small screen the words lost their ends (2026-12-29).
+        // `window` is one open beside the world, or the talk's box.
+        List<Rect> InTheWay(bool side, Rect window, bool dead)
+        {
+            // On a low screen no HUD is drawn beside an open window.
+            var list = side && Ui.Short ? new List<Rect>() : TheColumns(side);
+            if (BossShown) list.Add(BossBarShown);
+            if (window.width > 0) list.Add(window);
+            if (dead) list.Add(DeathCardArea());
+            // The skill keys are pressed on a touch screen only, so only there among what is pressed.
+            if (_keysShown && !Controls.UsingTouch) list.Add(SkillBar.Bounds(_client.Skills.Count));
+            // Not what lies over the whole screen: it has only just shut.
+            foreach (var press in Ui.Presses)
+                if (press.width * press.height < Ui.Width * Ui.Height * 0.6f) list.Add(press);
+            return list;
+        }
+
+        // What such words may lie on where there is no other room: the time and place lines and a banner wait for them.
+        List<Rect> MayGiveWay(bool side)
+        {
+            var list = new List<Rect>();
+            if (!side) list.Add(InfoRoom);
+            if (TestGround.Shown.width > 0) list.Add(TestGround.Shown);
+            if (BossShown && FinisherShown.width > 0) list.Add(FinisherShown);
+            if (WorldView.BannerShown.width > 0) list.Add(WorldView.BannerShown);
+            return list;
         }
 
         // How far down the buttons under the minimap column reach this pass (a dungeon's [던전 나가기], a rift's column), 0
@@ -2663,8 +2724,8 @@ namespace Game.Client
                 if (y < floor) break;
                 var line = new Rect(14, y, width, height);
                 if (bag is Rect window && line.Overlaps(window)) continue;
-                // Nor over a banner or the fallen card (U7: the lines, banners and cards never on one another).
-                if (line.Overlaps(WorldView.BannerShown) || _view != null && line.Overlaps(_view.EntranceCardRect) || dead && line.Overlaps(DeathCardArea())) continue;
+                // Nor over a banner, a boss's words or the fallen card (U7: the lines, banners and cards never on one another).
+                if (line.Overlaps(WorldView.BannerShown) || _view != null && line.Overlaps(_view.EntranceCardRect) || _view != null && line.Overlaps(_view.WordsUp) || dead && line.Overlaps(DeathCardArea())) continue;
                 // Each on the HUD's panel (3a), fading with its line.
                 float fade = Mathf.Clamp01((AcquiredSeconds - age) / 1f);
                 var plate = GUI.color;
@@ -3231,6 +3292,7 @@ namespace Game.Client
             bool under = false;
             Rect drawn = default, taken = default;
             var card = _view != null ? _view.EntranceCardRect : default;
+            var said = _view != null ? _view.WordsUp : default;
             for (int i = 0; i < lines.Count; i++)
             {
                 // Broken between words: the label itself would cut a long place's "권장 레벨 60" inside one.
@@ -3249,7 +3311,7 @@ namespace Game.Client
                     letters = new Rect(area.xMax - wide, y, wide, height);
                 }
                 taken = taken.width > 0 ? Rect.MinMaxRect(Mathf.Min(taken.x, letters.x), taken.y, letters.xMax, letters.yMax) : letters;
-                under |= letters.Overlaps(WorldView.BannerShown) || card.width > 0 && letters.Overlaps(card);
+                under |= letters.Overlaps(WorldView.BannerShown) || card.width > 0 && letters.Overlaps(card) || said.width > 0 && letters.Overlaps(said);
                 if (under)
                 {
                     y += height;
@@ -3375,6 +3437,7 @@ namespace Game.Client
             // a tap opens the journal's goals. The lines above still carry every entry for the playtests.
             bool canFold = !TrackerFoldsAnyway(_view?.ActiveBoss != null);
             float toggle = Controls.UsingTouch ? Ui.TouchButtonHeight : 20;
+            if (Event.current.type == EventType.Repaint) _trackerFolded = TrackerFolds(_view?.ActiveBoss != null);
             if (TrackerFolds(_view?.ActiveBoss != null))
             {
                 var (firstTitle, _) = entries[trackedAt >= 0 ? trackedAt : 0];
@@ -3607,7 +3670,9 @@ namespace Game.Client
         // Folded by hand too ([목표 접기], U7), where it is not folded anyway.
         internal static bool TrackerFolds(bool boss) => TrackerFoldsAnyway(boss) || TrackerFoldedByHand;
 
-        internal static bool TrackerFoldsAnyway(bool boss) => Ui.Width < 600 && Ui.Height > Ui.Width || boss && !BossBarBesideHud;
+        // And on a low screen (a phone held sideways) while a boss speaks: its words lie where the list's lines are, which
+        // reached down to the quick slots there (2026-12-29).
+        internal static bool TrackerFoldsAnyway(bool boss) => Ui.Width < 600 && Ui.Height > Ui.Width || boss && !BossBarBesideHud || _bossSpeaks && Ui.Short;
 
         // Whether the boss bar fits between the HUD box and the minimap; else it goes under the left column.
         internal static bool BossBarBesideHud => Ui.MinimapArea.x - 10 - (Ui.HudArea.xMax + 10) >= 200;

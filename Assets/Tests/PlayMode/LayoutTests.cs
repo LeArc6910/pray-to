@@ -1,5 +1,8 @@
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
+using System.Runtime.CompilerServices;
+using System.Text.RegularExpressions;
 using Game.Core;
 using NUnit.Framework;
 using UnityEngine;
@@ -300,7 +303,7 @@ namespace Game.Client.Tests
                         Rect.MinMaxRect(Ui.MinimapArea.x, Ui.MinimapArea.y, Ui.MinimapArea.xMax, Ui.RightColumnBottom),
                     };
                     if (dungeon) hard.Add(Ui.UnderColumn(120));
-                    // Words over two lines (three on a phone held upright), as WorldView.WordsBand puts them.
+                    // Words over two lines (three on a phone held upright), as WorldView.PlaceWords wants them.
                     float words = 34 + (width < 600 ? 3 : 2) * 29;
                     float floor = Mathf.Min(height * 0.58f, height * 0.74f - words) - 4;
                     var card = WorldView.PlaceCard(boss, "마왕성 문을 지키던 두 근위", "권장 레벨 60", bar, hard, new[] { info }, floor, Measure);
@@ -316,6 +319,101 @@ namespace Game.Client.Tests
                 }
             }
             Assert.IsEmpty(problems, string.Join("\n", problems));
+        }
+
+        // Every word a boss says: arenas.csv's say and fall, and what is said in the middle of a fight, which stands in the
+        // views (ShowBossWords(view.Boss, "...")).
+        static List<string> BossWords([CallerFilePath] string here = "")
+        {
+            string project = Path.Combine(Path.GetDirectoryName(here), "..", "..", "_Project");
+            var rows = File.ReadAllLines(Path.Combine(project, "Data", "Bosses", "arenas.csv")).Where(l => l.Length > 0 && l[0] != '#').Select(l => l.Split(',')).ToList();
+            int say = System.Array.IndexOf(rows[0], "say"), fall = System.Array.IndexOf(rows[0], "fall");
+            var words = rows.Skip(1).SelectMany(r => new[] { r[say], r[fall] }).Where(w => w.Length > 0).ToList();
+            foreach (string file in Directory.GetFiles(Path.Combine(project, "Scripts", "Client"), "WorldView.*.cs"))
+                words.AddRange(Regex.Matches(File.ReadAllText(file), "ShowBossWords\\(view\\.Boss, \"([^\"]+)\"").Cast<Match>().Select(m => m.Groups[1].Value));
+            return words;
+        }
+
+        // What is on the screen in a boss's fight, for the words that keep clear of it (GameRoot.InTheWay): the HUD with its
+        // goals (one line on a low screen while a boss speaks), the minimap's column, a dungeon's button, the boss's bar,
+        // every skill key and quick slot, and [가방]·[메뉴].
+        static List<Rect> InAFight(float height, bool touch, bool dungeon, int skills, float title)
+        {
+            Ui.HudHeight = GameRoot.BossBarBesideHud ? 150 : GameRoot.HudBarsHeight;
+            bool folds = GameRoot.TrackerFolds(true) || Ui.Short;
+            Ui.LeftColumnBottom = folds ? GameRoot.FoldedTrackerArea(28).yMax : Ui.HudArea.yMax + 156;
+            var hard = new List<Rect>
+            {
+                Rect.MinMaxRect(Ui.HudArea.x, Ui.HudArea.y, Ui.HudArea.xMax, Ui.LeftColumnBottom),
+                Rect.MinMaxRect(Ui.MinimapArea.x, Ui.MinimapArea.y, Ui.MinimapArea.xMax, Ui.RightColumnBottom),
+                GameRoot.BossBarArea(title),
+            };
+            if (dungeon) hard.Add(Ui.UnderColumn(120));
+            hard.AddRange(Enumerable.Range(0, SkillBar.Shown(skills)).Append(skills).Select(slot => SkillBar.Area(slot, skills)));
+            hard.AddRange(new[] { SkillBar.WeaponArea(skills), SkillBar.ArtArea(skills), SkillBar.RollArea(skills), SkillBar.UltimateArea(skills) });
+            hard.AddRange(Enumerable.Range(0, Hotbar.Slots).Select(slot => Hotbar.Area(slot, skills)));
+            return hard;
+        }
+
+        // A boss's words are read whole on every screen (2026-12-29: on a phone held sideways the goal list lay over their
+        // beginning and the skill buttons over their end): every one there is, inside the screen, clear of all of that, in
+        // the large letters and at most three lines. Letters are measured as the pixel font has them, a little wide.
+        [Test]
+        public void EveryBossesWordsKeepClearOfTheHud()
+        {
+            var problems = new List<string>();
+            var said = BossWords();
+            Assert.Greater(said.Count, 25, "보스의 말을 다 읽지 못했다");
+            var sizes = new List<(string Name, float Width, float Height, bool Touch)> { ("작은 휴대폰 세로 (U2)", 375, 812, true), ("작은 휴대폰 가로 (U2)", 740, 360, true) };
+            sizes.AddRange(Sizes);
+            foreach (var (name, width, height, touch) in sizes)
+            {
+                Ui.SizeOverride = new Vector2(width, height);
+                Controls.ForceTouch(touch);
+                foreach (bool dungeon in new[] { false, true })
+                foreach (float title in new[] { 20f, 36f })
+                foreach (int skills in new[] { 2, 4, 8 })
+                {
+                    var hard = InAFight(height, touch, dungeon, skills, title);
+                    var info = Ui.InfoArea(48);
+                    foreach (string words in said)
+                    {
+                        var place = WorldView.PlaceWords(hard, new[] { info }, (size, room) =>
+                        {
+                            // Broken between words, as Ui.Wrap does.
+                            float letter = Ui.TextSize(size), line = 0;
+                            int lines = 1;
+                            foreach (string word in ("\u201C" + words + "\u201D").Split(' '))
+                            {
+                                float wide = word.Sum(c => c >= 0x1100 ? 0.8f : 0.5f) * letter, gap = line > 0 ? 0.4f * letter : 0;
+                                if (line + gap + wide > room) (lines, line) = (lines + 1, wide);
+                                else line += gap + wide;
+                            }
+                            return (words, lines * letter * 1.35f + 6);
+                        });
+                        string where = $"{name} {width}×{height}, 스킬 {skills}{(dungeon ? ", 던전" : "")}, 막대 {title}, {words}";
+                        if (!place.Clear || !place.Fits) problems.Add($"{where}: 놓을 자리가 없다 {place.Band}");
+                        if (place.Size != 18) problems.Add($"{where}: 글자가 작다 {place.Size} {place.Band}");
+                        if (!Inside(place.Band, width, height)) problems.Add($"{where}: 화면 밖 {place.Band}");
+                        foreach (var other in hard)
+                            if (Overlap(place.Band, other)) problems.Add($"{where}: 가린다 {place.Band} / {other}");
+                    }
+                }
+            }
+            Assert.IsEmpty(problems, string.Join("\n", problems));
+        }
+
+        // Words that lie where something is move to the nearest place that is clear, and stay where they are when nothing is.
+        [Test]
+        public void WordsGoToTheNearestClearPlace()
+        {
+            var screen = new Rect(0, 0, 400, 200);
+            var wanted = new Rect(100, 80, 100, 20);
+            Assert.AreEqual(wanted, Ui.NearestClear(wanted, new[] { new Rect(0, 0, 50, 200), default }, screen));
+            Assert.AreEqual(new Rect(124, 80, 100, 20), Ui.NearestClear(wanted, new[] { new Rect(0, 0, 120, 200) }, screen));
+            Assert.AreEqual(new Rect(100, 56, 100, 20), Ui.NearestClear(wanted, new[] { new Rect(50, 80, 300, 120) }, screen));
+            Assert.IsNull(Ui.NearestClear(wanted, new[] { new Rect(0, 0, 350, 200) }, screen));
+            Assert.IsNull(Ui.NearestClear(new Rect(0, 0, 500, 20), new Rect[0], screen));
         }
 
         // Every screen of its own (Docs/UiRework.md U2: the bag, skills, passives, character, journal, map) fits the

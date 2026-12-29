@@ -680,6 +680,52 @@ namespace Game.Client
             return best;
         }
 
+        // Where words wanted at that rect go so that nothing drawn on the screen covers them (2026-12-29: on a phone held
+        // sideways a boss's words, one's own ultimate's name and the towns' people's words ended under the goal list and the
+        // skill buttons): as wanted when that is clear, else the nearest place inside `within` that is, straight across or
+        // down or both. Null where none has the room.
+        internal static Rect? NearestClear(Rect wanted, IReadOnlyList<Rect> inTheWay, Rect within, float gap = 4)
+        {
+            if (wanted.width > within.width || wanted.height > within.height) return null;
+            var start = new Rect(Mathf.Clamp(wanted.x, within.x, within.xMax - wanted.width), Mathf.Clamp(wanted.y, within.y, within.yMax - wanted.height), wanted.width, wanted.height);
+            bool Clear(Rect rect)
+            {
+                foreach (var o in inTheWay)
+                    if (o.width > 0 && o.height > 0 && rect.Overlaps(o)) return false;
+                return true;
+            }
+            if (Clear(start)) return start;
+            var across = new List<float> { start.x };
+            var down = new List<float> { start.y };
+            void Add(List<float> list, float at, float least, float most)
+            {
+                if (at >= least && at <= most && !list.Contains(at)) list.Add(at);
+            }
+            foreach (var o in inTheWay)
+            {
+                if (o.width <= 0 || o.height <= 0) continue;
+                Add(across, o.xMax + gap, within.x, within.xMax - wanted.width);
+                Add(across, o.x - gap - wanted.width, within.x, within.xMax - wanted.width);
+                Add(down, o.yMax + gap, within.y, within.yMax - wanted.height);
+                Add(down, o.y - gap - wanted.height, within.y, within.yMax - wanted.height);
+            }
+            Rect? best = null;
+            float nearest = float.MaxValue;
+            foreach (float x in across)
+            foreach (float y in down)
+            {
+                float far = Mathf.Abs(x - wanted.x) + Mathf.Abs(y - wanted.y);
+                if (far >= nearest) continue;
+                var rect = new Rect(x, y, wanted.width, wanted.height);
+                if (!Clear(rect)) continue;
+                (nearest, best) = (far, rect);
+            }
+            return best;
+        }
+
+        // The screen less a narrow edge: where words over the world may stand.
+        internal static Rect WordsRoom => new Rect(4, 4, Width - 8, Height - 8);
+
         // A button whose middle is right of the status box and the goal list but whose end lies over them stands beside them
         // instead: on a small phone held sideways a door's [던전 나가기] covered [목표 접기] (740×360, 2026-12-27).
         internal static Rect OffLeftColumn(Rect wanted, float columnRight, float columnBottom)
