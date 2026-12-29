@@ -11104,7 +11104,7 @@ async function wordsclear(browser) {
     const solo = game => game.startSolo();
     const strongest = 'xp 2000000; equip void_sword void_helmet void_armor void_boots; heal';
     add('cut', solo, async (game, say, clear) => {
-      await game.send('goto town; scene ultimate');
+      await game.send('goto place dawn_village; scene ultimate');
       await game.wait(1200);
       await game.send('timescale 0.2; ultimate');
       const s = await game.until(t => t.ui.cutName[2] > 0, 6000, game.state);
