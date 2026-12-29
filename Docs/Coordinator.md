@@ -25,6 +25,7 @@
 
 | 세션 | id | 상태 |
 |---|---|---|
+| 필살기 이름이 뜨는 동안 이름표 숨기기 | `session_01SfAJxhNYViuxqf4tkr2Asa` | 2026-12-29 시작. 사람 결정: 보스·모험가 이름표를 숨긴다 |
 | 용어 점검 | `session_01SfAJxmoiSXjrsXTjzbmHU7` | 필살기 새 이름까지 반영했다고 보고. 15만을 넘어 다시 깨우지 않는다. 남은 선택이 없으면 보관 |
 | 시나리오 (옛) | `session_01SfAJxiLPYzKLHPk8e6jbpW` | 사람 결정으로 열어 둠. 진행 중 작업 없음. 15만을 넘어 다시 깨우지 않는다 |
 
@@ -33,7 +34,7 @@
 - 효과음·음악 로컬 생성: 보스별 곡과 모든 효과음을 모델별로 만드는 지시가 `LOCAL_TASKS.md`에 있다. 결과가 가지 `audio/local-compare`에 올라오면 비교 페이지에 넣고 사람이 고른다
 - 고칠 점 21개와 설치판 실행 시험은 끝(버전 0.191.0, Windows·안드로이드 에뮬레이터 오류 0). 남은 하나(안드로이드 targetSdk 36)는 로컬에서 설정 명령 한 줄
 - 급하지 않은 옛 일: 안 쓰는 옛 영상 6개 지우기, 시구레 기절의 되풀이만 다시, CC0 타격음, 곁이야기 시트의 설정 명령, 보스 열아홉의 새 모션 받기, `Docs/StoryReview.md` 표의 16번
-- 보스 말 가림 고치기는 끝(969c0dbf, Core tests·웹 데모 성공, 세션 보관). 사람이 정할 것: 큰 필살기 이름 위에 보스·모험가의 작은 이름표가 약 1초 겹쳐 보이는데 숨길지. PlayMode `LayoutTests` 셋(`TheBagAndHudFit`, `TheGrowthScreensFit`, `TheFixedPartsKeepToTheSafeArea`)은 그 작업 전부터 실패 중(`LOCAL_TASKS.md` 결과), 손대지 않음
+- 보스 말 가림 고치기는 끝(969c0dbf, Core tests·웹 데모 성공, 세션 보관). 이름표 겹침은 사람이 숨기라고 해서 새 세션에 맡김. PlayMode `LayoutTests` 셋(`TheBagAndHudFit`, `TheGrowthScreensFit`, `TheFixedPartsKeepToTheSafeArea`)은 그 작업 전부터 실패 중(`LOCAL_TASKS.md` 결과), 손대지 않음
 - 답 없는 제안: 이펙트 그림 미리 만들기, 첫 두 시간 흐름 점검, 핑과 게임패드, 루 대사 전후 비교
 
 ## 지금 하는 일: 엔드게임 보스
