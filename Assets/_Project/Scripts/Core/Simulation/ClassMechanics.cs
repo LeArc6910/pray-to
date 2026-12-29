@@ -108,6 +108,14 @@ namespace Game.Core
         // the skills that bend time for allies. An amber bar.
         public const string Sand = "sand";
         public const int SandMax = 100;
+        // The gunner's aim (World.Gunner.cs): a point each half second stood still, one lost each AimLoseSeconds on the
+        // move. Each is more damage and critical chance at range. Shown as five steel-blue dots.
+        public const string Aim = "aim";
+        public const int AimMax = 5;
+        // The hunter's traps ready in the bag (World.Hunter.cs): full at first and on rising, one more each BagSeconds.
+        // Shown as five amber dots.
+        public const string TrapBag = "trap_bag";
+        public const int TrapBagMax = 5;
 
         static readonly ClassMechanic[] Rules =
         {
@@ -128,6 +136,8 @@ namespace Game.Core
             new ClassMechanic(Ward, "결계 내구도", WardMax),
             new ClassMechanic(Beat, "연주 박자", BeatMax, fallSeconds: BeatFallSeconds),
             new ClassMechanic(Sand, "시간 모래", SandMax),
+            new ClassMechanic(Aim, "조준", AimMax),
+            new ClassMechanic(TrapBag, "덫 주머니", TrapBagMax),
         };
 
         public static IReadOnlyList<ClassMechanic> All => Rules;

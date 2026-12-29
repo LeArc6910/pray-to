@@ -55,19 +55,42 @@ namespace Game.Core
         {
             if (!projectile.Friendly || projectile.Skill == null) return;
             var owner = FindPlayer(projectile.Source);
-            if (owner == null || !owner.Forked(projectile.Skill, SkillForkRules.Homing)) return;
+            if (owner == null) return;
+            if (projectile.Skill.Rule == SkillRuleNames.ChaseArrows)
+            {
+                Chase(owner, projectile);
+                return;
+            }
+            if (!owner.Forked(projectile.Skill, SkillForkRules.Homing)) return;
             var target = _enemies
                 .Where(e => !e.IsDead && !e.Away && !projectile.Pierced.Contains(e.Id) && Vec2.Distance(e.Position, projectile.Position) <= HomingReach)
                 .OrderBy(e => Vec2.Distance(e.Position, projectile.Position)).ThenBy(e => e.Id).FirstOrDefault();
             if (target == null) return;
+            TurnToward(projectile, target.Position, HomingTurn);
+        }
+
+        // 추적 화살 after its quarry; the quarry gone, after whatever is nearest it.
+        void Chase(Player owner, Projectile projectile)
+        {
+            var (found, at, _) = Body(projectile.Quarry, projectile.Position);
+            if (!found)
+            {
+                projectile.Quarry = QuarryOf(owner, projectile.Skill, 0);
+                (found, at, _) = Body(projectile.Quarry, projectile.Position);
+            }
+            if (found) TurnToward(projectile, at, ChaseTurn);
+        }
+
+        static void TurnToward(Projectile projectile, Vec2 at, float turn)
+        {
             float speed = projectile.Velocity.Length;
             if (speed < 1e-4f) return;
-            var want = (target.Position - projectile.Position).Normalized;
+            var want = (at - projectile.Position).Normalized;
             var now = projectile.Velocity / speed;
             float cross = now.X * want.Y - now.Y * want.X;
             float dot = now.X * want.X + now.Y * want.Y;
             float angle = MathF.Atan2(cross, dot);
-            float step = Math.Clamp(angle, -HomingTurn * TickSeconds, HomingTurn * TickSeconds);
+            float step = Math.Clamp(angle, -turn * TickSeconds, turn * TickSeconds);
             projectile.Velocity = Rotate(now, step) * speed;
         }
 

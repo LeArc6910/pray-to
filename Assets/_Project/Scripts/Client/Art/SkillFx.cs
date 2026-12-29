@@ -38,6 +38,9 @@ namespace Game.Client
         Chain,
         // The quiet cue of a buff that is running, for as long as it runs.
         Loop,
+        // What comes a while after the use, when the host says so: the shot of a skill that takes aim first (at the muzzle, Dir
+        // and Length its way), the ground of one put down away from its user (Radius the ground's).
+        Later,
     }
 
     struct FxContext
@@ -96,7 +99,7 @@ namespace Game.Client
         // The archer's skills that ride the wind; the rest of the archer's are steel.
         static readonly HashSet<string> Windy = new HashSet<string>
         {
-            "volley", "gale_step", "power_shot", "arrow_rain", "explosive_arrow", "piercing_arrow", "arrow_storm", "sky_piercer",
+            "volley", "gale_step", "power_shot", "chase_arrows", "running_shot", "arrow_rain", "explosive_arrow", "piercing_arrow", "arrow_storm", "sky_piercer",
         };
 
         // The colours of a skill with no element of its own.
@@ -114,6 +117,8 @@ namespace Game.Client
                 case "necromancer": return FxRamp.Soul;
                 case "druid": return FxRamp.Leaf;
                 case "archer": return Windy.Contains(skill) ? FxRamp.Wind : FxRamp.Steel;
+                case "gunner": return FxRamp.Powder;
+                case "hunter": return FxRamp.Hide;
                 default: return FxRamp.Steel;
             }
         }
@@ -139,6 +144,7 @@ namespace Game.Client
                 }
                 case FxProgram.Hit: return t < (life >= 0 ? life : Hit(skill, c, t, o));
                 case FxProgram.Chain: return t < (life >= 0 ? life : Chain(c, t, o));
+                case FxProgram.Later: return t < life;
                 default: return true;
             }
         }

@@ -71,9 +71,17 @@ namespace Game.Core.Tests
             CollectionAssert.AreEqual(new[] { 1, 3, 5, 8, 11, 15, 19, 23, 28, 32, 37 }, FireMage.Skills.Where(s => !s.IsUltimate).Select(s => s.Level));
             CollectionAssert.AreEqual(new[] { "meteor_shower", "phoenix_descent" }, FireMage.Ultimates.Select(s => s.Id));
             // The ranger of W1 (Docs/ClassW1/ranger.md).
-            CollectionAssert.AreEqual(new[] { "volley", "hunters_mark", "gale_step", "power_shot", "trap", "eagle_eye", "explosive_arrow", "piercing_arrow", "hunting_hawk", "sniper_stance", "arrow_rain" }, Archer.Skills.Where(s => !s.IsUltimate).Select(s => s.Id));
+            CollectionAssert.AreEqual(new[] { "volley", "hunters_mark", "gale_step", "power_shot", "chase_arrows", "eagle_eye", "explosive_arrow", "piercing_arrow", "hunting_hawk", "running_shot", "arrow_rain" }, Archer.Skills.Where(s => !s.IsUltimate).Select(s => s.Id));
             CollectionAssert.AreEqual(new[] { 1, 3, 5, 8, 11, 15, 19, 23, 28, 32, 37 }, Archer.Skills.Where(s => !s.IsUltimate).Select(s => s.Level));
             CollectionAssert.AreEqual(new[] { "arrow_storm", "sky_piercer" }, Archer.Ultimates.Select(s => s.Id));
+            // The gunner and the hunter (Docs/ClassW3): the same levels, two ultimates each.
+            var gunner = Classes.Shipped.Find("gunner");
+            CollectionAssert.AreEqual(new[] { "quick_shot", "recoil_leap", "buckshot", "instant_reload", "cover", "snipe", "flash_round", "powder_keg", "gun_instinct", "rapid_stance", "ricochet" }, gunner.Skills.Where(s => !s.IsUltimate).Select(s => s.Id));
+            CollectionAssert.AreEqual(new[] { "barrage", "decisive_shot" }, gunner.Ultimates.Select(s => s.Id));
+            var hunter = Classes.Shipped.Find("hunter");
+            CollectionAssert.AreEqual(new[] { "snare", "bear_trap", "hunters_shot", "net_throw", "thorn_fence", "decoy", "hunter_roll", "blast_trap", "trapper", "hunting_instinct", "trap_volley" }, hunter.Skills.Where(s => !s.IsUltimate).Select(s => s.Id));
+            CollectionAssert.AreEqual(new[] { "hunting_field", "drive_hunt" }, hunter.Ultimates.Select(s => s.Id));
+            foreach (var ranged in new[] { gunner, hunter }) CollectionAssert.AreEqual(new[] { 1, 3, 5, 8, 11, 15, 19, 23, 28, 32, 37 }, ranged.Skills.Where(s => !s.IsUltimate).Select(s => s.Level));
             // The summoner of W1 (Docs/ClassW1/summoner.md).
             CollectionAssert.AreEqual(new[] { "spirits", "spirit_pact", "life_spring", "beast_call", "spirit_horde", "spirit_blast", "phantom_call", "swap", "guardian", "wild", "command" }, Summoner.Skills.Where(s => !s.IsUltimate).Select(s => s.Id));
             CollectionAssert.AreEqual(new[] { "phantom_king", "spirit_legion" }, Summoner.Ultimates.Select(s => s.Id));

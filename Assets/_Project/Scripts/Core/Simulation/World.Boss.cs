@@ -1917,6 +1917,13 @@ namespace Game.Core
                     _projectiles.Remove(projectile);
                     continue;
                 }
+                // A gunner's cover stops a monster's shot; a gunner's own shot sets off their keg (World.Barriers.cs, World.Gunner.cs).
+                if (BarrierStops(projectile, from))
+                {
+                    _projectiles.Remove(projectile);
+                    continue;
+                }
+                SetOffKegs(projectile, from);
                 // A monster's shot may come off the wall or turn back there (World.MonsterAttacks.cs).
                 bool wall = Collision.Overlaps(Map, projectile.Position, projectile.Radius * 0.5f);
                 // Crystal turns any shot, a player's too (World.CrystalLake.cs, B3b).

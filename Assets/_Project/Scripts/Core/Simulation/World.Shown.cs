@@ -24,6 +24,21 @@ namespace Game.Core
         Smoke,       // a smoke cloud at At, Radius (Subject: its owner)
         Corpse,      // a corpse at At (Value: its look)
         Soul,        // a soul flying from At to the necromancer Subject (To: where it left from is At)
+        // The gunner's and the hunter's (World.Gunner.cs, World.Hunter.cs, World.Barriers.cs). Subject: the owner.
+        Muzzle,      // a skill's shot leaving the barrel at At toward To (Value: 0 a shot, 1 저격, 2 결정적 한 발)
+        Aiming,      // a gunner aiming (Subject, Value: 0 저격, 1 결정적 한 발)
+        HotRounds,   // charged rounds left (Subject, Value)
+        Cover,       // 엄폐물 from At to To (Value: its health in percent, 128 more for 철판)
+        Fence,       // 가시 울타리 from At to To (Value: 1 poisoned)
+        Keg,         // 화약통 at At (Value: 1 a small one)
+        Snare,       // 올가미 at At
+        BearTrap,    // 곰덫 at At (Value: 1 the big one)
+        BlastTrap,   // 폭발 덫 at At
+        TrapSprung,  // a trap going off at At, Radius (Value: World.TrapKind, 3 몰이's jaws)
+        Decoy,       // 미끼 at At (Value: its health in percent)
+        HuntingField, // 사냥터 at At, Radius
+        DriveHunt,   // 몰이 at At, Radius
+        Caught,      // a monster or a boss a trap caught (Subject)
     }
 
     public readonly struct ShownState
@@ -57,10 +72,12 @@ namespace Game.Core
         // Which kinds carry a place, a second place and a radius (the rest hang on their Subject's body).
         public static bool Placed(ShownKind kind) =>
             kind != ShownKind.TimeSlowed && kind != ShownKind.Afterimage && kind != ShownKind.Foresight && kind != ShownKind.WardSlots
-            && kind != ShownKind.Song && kind != ShownKind.Asleep;
-        public static bool Travels(ShownKind kind) => kind == ShownKind.TimeTrail || kind == ShownKind.Soul;
+            && kind != ShownKind.Song && kind != ShownKind.Asleep && kind != ShownKind.Aiming && kind != ShownKind.HotRounds && kind != ShownKind.Caught;
+        public static bool Travels(ShownKind kind) => 
+            kind == ShownKind.TimeTrail || kind == ShownKind.Soul || kind == ShownKind.Muzzle || kind == ShownKind.Cover || kind == ShownKind.Fence;
         public static bool Wide(ShownKind kind) =>
-            kind == ShownKind.TimeStop || kind == ShownKind.SlowField || kind == ShownKind.HasteField || kind == ShownKind.Smoke;
+            kind == ShownKind.TimeStop || kind == ShownKind.SlowField || kind == ShownKind.HasteField || kind == ShownKind.Smoke
+            || kind == ShownKind.TrapSprung || kind == ShownKind.HuntingField || kind == ShownKind.DriveHunt;
     }
 
     public sealed partial class World
@@ -69,7 +86,8 @@ namespace Game.Core
         readonly List<(ShownState Mark, long Start)> _passing = new List<(ShownState, long)>();
         int _passingSerial;
         const int PassingMost = 64;
-        public const float TrailSeconds = 0.6f, BeatSeconds = 0.35f, DodgeShownSeconds = 0.4f, SoulSeconds = 0.7f;
+        public const float TrailSeconds = 0.6f, BeatSeconds = 0.35f, DodgeShownSeconds = 0.4f, SoulSeconds = 0.7f,
+            MuzzleSeconds = 0.25f, SprungSeconds = 0.5f, JawsSeconds = 0.8f;
 
         void Pass(ShownKind kind, int subject, Vec2 at, Vec2 to = default, float radius = 0, int ticks = 0, byte value = 0)
         {
@@ -95,6 +113,18 @@ namespace Game.Core
             foreach (var sleep in _lullabies) Lasting(shown, ShownKind.Asleep, sleep.Key, sleep.Value.Ticks);
             foreach (var smoke in _smokes)
                 shown.Add(new ShownState(ShownKind.Smoke, 0, smoke.Owner, smoke.Centre, default, smoke.Radius, smoke.Ticks, smoke.Ticks, 0));
+            foreach (int id in _caught.Keys) Lasting(shown, ShownKind.Caught, id, _caught[id].Ticks);
+            foreach (var barrier in _barriers)
+                shown.Add(new ShownState(barrier.Fence ? ShownKind.Fence : ShownKind.Cover, 0, barrier.Owner, barrier.At, barrier.End, 0, barrier.Ticks, barrier.Span, BarrierLook(barrier)));
+            foreach (var keg in _kegs)
+                shown.Add(new ShownState(ShownKind.Keg, 0, keg.Owner, keg.At, default, 0, keg.Ticks, keg.Span, (byte)(keg.Small ? 1 : 0)));
+            foreach (var trap in _laid)
+                shown.Add(new ShownState(trap.Kind == TrapKind.Snare ? ShownKind.Snare : trap.Kind == TrapKind.Bear ? ShownKind.BearTrap : ShownKind.BlastTrap, 0,
+                    trap.Owner, trap.At, default, 0, trap.Ticks, trap.Span, (byte)(trap.Reach > StepReach ? 1 : 0)));
+            foreach (var decoy in _decoys)
+                shown.Add(new ShownState(ShownKind.Decoy, 0, decoy.Owner, decoy.At, default, 0, decoy.Ticks, decoy.Span, (byte)Math.Clamp(decoy.Health / decoy.Full * 100, 0, 100)));
+            foreach (var ground in _huntGrounds)
+                shown.Add(new ShownState(ground.Drive ? ShownKind.DriveHunt : ShownKind.HuntingField, 0, ground.Owner, ground.At, default, ground.Radius, ground.Ticks, ground.Span, 0));
             bool necromancers = false;
             foreach (var player in _players)
             {
@@ -105,6 +135,10 @@ namespace Game.Core
                 if (chrono.ForeseenTicks > 0 && chrono.Foreseen > 0) Lasting(shown, ShownKind.Foresight, player.Id, chrono.ForeseenTicks, (byte)chrono.Foreseen);
                 if (IsWarden(player)) Lasting(shown, ShownKind.WardSlots, player.Id, 1, (byte)MostWardsOf(player));
                 if (IsBard(player) && player.Bard.Songs.Count > 0) Lasting(shown, ShownKind.Song, player.Id, 1, (byte)player.Bard.Songs.Count);
+                var gun = player.Gunner;
+                if (gun.Aimed != null)
+                    shown.Add(new ShownState(ShownKind.Aiming, 0, player.Id, default, default, 0, gun.AimLeft, gun.AimSpan, (byte)(gun.Aimed.Rule == SkillRuleNames.DecisiveShot ? 1 : 0)));
+                if (gun.Hot > 0) Lasting(shown, ShownKind.HotRounds, player.Id, 1, (byte)gun.Hot);
                 if (IsRogue(player) && player.Rogue.StormTicks > 0)
                     shown.Add(new ShownState(ShownKind.Smoke, 0, player.Id, player.Rogue.StormAt, default, player.Rogue.StormRadius,
                         player.Rogue.StormTicks, player.Rogue.StormTicks, 1));
@@ -117,6 +151,13 @@ namespace Game.Core
 
         static void Lasting(List<ShownState> shown, ShownKind kind, int subject, int ticks, byte value = 0) =>
             shown.Add(new ShownState(kind, 0, subject, default, default, 0, ticks, ticks, value));
+
+        byte BarrierLook(Barrier barrier)
+        {
+            var owner = FindPlayer(barrier.Owner);
+            if (barrier.Fence) return (byte)(owner?.Forked(barrier.Skill, SkillForkRules.PoisonFence) == true ? 1 : 0);
+            return (byte)(Math.Clamp((int)(barrier.Health / barrier.Full * 100), 0, 100) + (owner?.Forked(barrier.Skill, SkillForkRules.IronCover) == true ? 128 : 0));
+        }
 
         // Which of the bone heaps a corpse is: from where it lies, so it does not change between snapshots.
         static byte CorpseLook(Vec2 at) => (byte)((int)(MathF.Floor(at.X * 4) * 7 + MathF.Floor(at.Y * 4) * 13) & 0x7f);

@@ -411,7 +411,7 @@ namespace Game.Core
             if (afflictions.Frozen || afflictions.Paralyzed || afflictions.Stunned) return true;
             int skip = Math.Max(afflictions.ChillTicks > 0 ? ChillSkip : 0, Math.Min(afflictions.FrostStacks, ChillSkip));
             // Slowed by time (World.Chrono.cs): the stronger of it and the cold.
-            skip = Math.Max(skip, TimeSkip(enemy.Id));
+            skip = Math.Max(skip, Math.Max(TimeSkip(enemy.Id), HobbleSkip(enemy.Id)));
             return Tick % ChillCycle < skip;
         }
 

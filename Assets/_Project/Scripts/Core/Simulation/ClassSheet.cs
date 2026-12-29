@@ -95,14 +95,14 @@ namespace Game.Core
         // The ranger's (Docs/ClassW1/ranger.md, World.Ranger.cs).
         // Marks the monster nearest the aim with every stack at once (사냥꾼의 표식).
         public const string HuntersMark = "hunters_mark";
-        // A trap at its caster's feet that strikes and binds what steps on it (덫).
-        public const string Trap = "trap";
+        // Arrows that turn after the caster's mark, or the nearest foe with none (추적 화살).
+        public const string ChaseArrows = "chase_arrows";
         // An arrow through everything, softer by PierceFalloff each (꿰뚫는 화살).
         public const string Piercing = "piercing";
         // A hawk that strikes every HawkSeconds, going for its owner's marks first (사냥 매).
         public const string Hawk = "hawk";
-        // A buff turned on and off: arrows reach further and strike harder after standing still (저격 자세).
-        public const string SniperStance = "sniper_stance";
+        // Faster on foot, and basic shots loosed on the move strike harder (달리며 쏘기).
+        public const string RunningShot = "running_shot";
         // The ultimate that rains arrows on the aim, twice as hard on marks (화살 폭풍).
         public const string ArrowStorm = "arrow_storm";
         // The ultimate that is one arrow through all, harder for each mark stack (천공의 일시).
@@ -137,7 +137,7 @@ namespace Game.Core
         public const string HeavensGrace = "heavens_grace";
 
         // Those used again while on to go off (World.UseSkill).
-        public static bool IsToggle(string rule) => rule == SniperStance || rule == FaithAura || IsSong(rule);
+        public static bool IsToggle(string rule) => rule == RapidStance || rule == FaithAura || IsSong(rule);
 
         // 버서커 (W1, Docs/ClassW1/berserker.md): every skill has a rule, so World.Berserker picks it up by name.
         // Cleaves the arc ahead, leeching more than the class's own (피의 베기).
@@ -401,12 +401,68 @@ namespace Game.Core
         // (ultimate) The whole team back to the best of ten seconds ago (회귀).
         public const string Regression = "regression";
 
+        // The gunner's (Docs/ClassW3/gunner.md, World.Gunner.cs): aim, stacked by standing still.
+        // Three shots one after another along the facing (속사).
+        public const string QuickShot = "quick_shot";
+        // A shot ahead that throws its shooter back, keeping the aim (반동 사격).
+        public const string RecoilLeap = "recoil_leap";
+        // A cone of shot that shoves (산탄).
+        public const string Buckshot = "buckshot";
+        // The magazine full, two points of aim, the next shots harder (즉시 장전).
+        public const string InstantReload = "instant_reload";
+        // A barrier that stops shots and monsters; by it the aim fills twice as fast (엄폐물 세우기).
+        public const string Cover = "cover";
+        // A moment's aim, then a shot through everything, harder for each point of aim (저격).
+        public const string Snipe = "snipe";
+        // Bursts and stuns monsters; a boss takes more for a while (섬광탄).
+        public const string FlashRound = "flash_round";
+        // A keg thrown to the aim: blows when its fuse is out, or harder at once when shot (화약통).
+        public const string PowderKeg = "powder_keg";
+        // (passive) More critical chance and harder criticals at range (직감).
+        public const string GunInstinct = "gun_instinct";
+        // Turned on and off: slower on foot, faster shots, faster still for each point of aim (연사 자세).
+        public const string RapidStance = "rapid_stance";
+        // A shot that leaps from foe to foe (도탄).
+        public const string Ricochet = "ricochet";
+        // (ultimate) Twenty-four shots over four seconds, for as long as its shooter stands (일제 사격).
+        public const string Barrage = "barrage";
+        // (ultimate) A long aim and one shot through everything (결정적 한 발).
+        public const string DecisiveShot = "decisive_shot";
+
+        // The hunter's (Docs/ClassW3/hunter.md, World.Hunter.cs): traps out of a bag that fills by itself.
+        // A snare that binds what steps on it (올가미).
+        public const string Snare = "snare";
+        // Jaws that bite hard and leave a wound (곰덫).
+        public const string BearTrap = "bear_trap";
+        // Three shots, harder on what is caught (사냥꾼의 사격).
+        public const string HuntersShot = "hunters_shot";
+        // A net that binds, then slows, those under it (그물 던지기).
+        public const string NetThrow = "net_throw";
+        // A fence of thorns monsters do not pass and are pricked by (가시 울타리).
+        public const string ThornFence = "thorn_fence";
+        // A decoy the monsters around go for (미끼).
+        public const string Decoy = "decoy";
+        // A roll that leaves a snare where it began (덫 놓고 구르기).
+        public const string HunterRoll = "hunter_roll";
+        // A trap that blows up (폭발 덫).
+        public const string BlastTrap = "blast_trap";
+        // (passive) Harder traps, a faster bag, the caught take more (덫꾼).
+        public const string Trapper = "trapper";
+        // Ranged damage and speed for a while (사냥 본능).
+        public const string HuntingInstinct = "hunting_instinct";
+        // Snares cast in a fan (덫 뿌리기).
+        public const string TrapVolley = "trap_volley";
+        // (ultimate) A wide field of traps (사냥터).
+        public const string HuntingField = "hunting_field";
+        // (ultimate) Monsters driven into one great trap that shuts on them (몰이).
+        public const string DriveHunt = "drive_hunt";
+
         public static bool IsSong(string rule) => rule == WarSong || rule == GuardSong || rule == GaleSong || rule == CalmSong;
 
         static readonly string[] All = { Ignite, Combust, Pillar, FlameShield, Phoenix, Freeze, Shatter, ChillAura, IceWall, DeepCold, Glacier,
             Blink, Overload, Orb, ChainBind, Rod, StaticField, Thunderfall, ThunderGod, ThunderStorm,
             Spirit, Beast, Phantom, Guardian, PhantomKing, Legion, SpiritBlast, Swap, Command, Wild,
-            HuntersMark, Trap, Piercing, Hawk, SniperStance, ArrowStorm, SkyPiercer,
+            HuntersMark, ChaseArrows, Piercing, Hawk, RunningShot, ArrowStorm, SkyPiercer,
             HolyBolt, Mend, Bless, HolyWard, Purify, HolySpring, HolyNova, Angel, FaithAura, LightChain, GreatHeal, Resurrection, HeavensGrace,
             BloodSlash, BerserkCry, LeapStrike, Bloodthirst, BerserkWhirl, IgnorePain, Crush, BerserkFrenzy, ChainPull, LastStand, Slaughter, BloodFrenzy, GroundRift,
             ShieldBash, BlockStance, KnightTaunt, ShieldCharge, GuardianOath, SpinSlash, CounterStrike, IronSkin, ShieldThrow, RallyingCry, EarthSlam, Bulwark, JudgementSword,
@@ -417,7 +473,14 @@ namespace Game.Core
             FlurryFist, Deflect, Beckon, AfterimageStep, Redirect, IronMountain, WhirlwindKick, CollapseFist, KiWave, FlowStance, KiBurst, HundredFists, ShadowlessStep,
             WardBolt, ProtectSign, RaiseBarrier, RecallWards, ReflectVeil, SealCircle, DrawingWard, Resonance, WardBurst, DualWard, GuardianCircle, Sanctuary, NetOfHeaven,
             WarSong, GuardSong, GaleSong, CalmSong, Discord, Lullaby, Encore, Echo, Ballad, Harmony, GrandChorus, Requiem,
-            TimeBolt, Haste, Rewind, SlowField, Afterimage, Stasis, TimeLeap, Premonition, Aging, Hourglass, HasteField, TimeStop, Regression };
+            TimeBolt, Haste, Rewind, SlowField, Afterimage, Stasis, TimeLeap, Premonition, Aging, Hourglass, HasteField, TimeStop, Regression,
+            QuickShot, RecoilLeap, Buckshot, InstantReload, Cover, Snipe, FlashRound, PowderKeg, GunInstinct, RapidStance, Ricochet, Barrage, DecisiveShot,
+            Snare, BearTrap, HuntersShot, NetThrow, ThornFence, Decoy, HunterRoll, BlastTrap, Trapper, HuntingInstinct, TrapVolley, HuntingField, DriveHunt };
+
+        // The gunner's and the hunter's novas, which take only what their rules read (World.Gunner.cs, World.Hunter.cs).
+        public static bool IsGunnerNova(string rule) => rule == Buckshot || rule == InstantReload || rule == Cover || rule == PowderKeg;
+        public static bool IsHunterNova(string rule) => rule == Snare || rule == BearTrap || rule == ThornFence || rule == Decoy || rule == BlastTrap
+            || rule == TrapVolley || rule == HuntingField || rule == DriveHunt;
 
         // The warden's novas, which take only what their rules read (World.Ward.cs).
         public static bool IsWardNova(string rule) => rule == ProtectSign || rule == RaiseBarrier || rule == RecallWards || rule == ReflectVeil
@@ -451,7 +514,8 @@ namespace Game.Core
             Piercing => SkillKind.Projectile,
             SkyPiercer => SkillKind.Projectile,
             Hawk => SkillKind.Summon,
-            SniperStance => SkillKind.Buff,
+            ChaseArrows => SkillKind.Projectile,
+            RunningShot => SkillKind.Buff,
             ArrowStorm => SkillKind.Zone,
             HolyBolt => SkillKind.Projectile,
             Mend => SkillKind.Heal,
@@ -515,6 +579,20 @@ namespace Game.Core
             TimeBolt => SkillKind.Projectile,
             Afterimage => SkillKind.Buff,
             Hourglass => SkillKind.Passive,
+            QuickShot => SkillKind.Projectile,
+            RecoilLeap => SkillKind.Projectile,
+            Snipe => SkillKind.Projectile,
+            FlashRound => SkillKind.Projectile,
+            Ricochet => SkillKind.Projectile,
+            Barrage => SkillKind.Projectile,
+            DecisiveShot => SkillKind.Projectile,
+            GunInstinct => SkillKind.Passive,
+            RapidStance => SkillKind.Buff,
+            HuntersShot => SkillKind.Projectile,
+            NetThrow => SkillKind.Projectile,
+            HunterRoll => SkillKind.Dash,
+            Trapper => SkillKind.Passive,
+            HuntingInstinct => SkillKind.Buff,
             _ => SkillKind.Nova,
         };
     }
@@ -1233,9 +1311,6 @@ namespace Game.Core
                 case SkillKind.Nova when skill.Rule == SkillRuleNames.LightChain:
                     Need(skill.Damage > 0 && skill.Radius > 0 && skill.Range > 0 && skill.Duration > 0 && skill.Count > 0, "damage, radius, range, duration, count");
                     break;
-                case SkillKind.Nova when skill.Rule == SkillRuleNames.Trap:
-                    Need(skill.Damage > 0 && skill.Radius > 0 && skill.Duration > 0, "damage, radius, duration");
-                    break;
                 case SkillKind.Nova when skill.Rule == SkillRuleNames.Swap:
                     Need(skill.Range > 0 && skill.Radius > 0, "range, radius");
                     break;
@@ -1297,6 +1372,12 @@ namespace Game.Core
                     Need(skill.Damage > 0 && skill.Range > 0 && skill.Duration > 0, "damage, range, duration");
                     break;
                 case SkillKind.Nova when skill.Rule == SkillRuleNames.Regression:
+                    break;
+                case SkillKind.Nova when SkillRuleNames.IsGunnerNova(skill.Rule):
+                    Need(skill.Rule == SkillRuleNames.InstantReload || skill.Damage > 0 || skill.Duration > 0, "damage나 duration");
+                    break;
+                case SkillKind.Nova when SkillRuleNames.IsHunterNova(skill.Rule):
+                    Need(skill.Damage > 0 && skill.Range > 0 && skill.Duration > 0, "damage, range, duration");
                     break;
                 case SkillKind.Nova when SkillRuleNames.IsWardNova(skill.Rule):
                     Need(skill.Range > 0 || skill.Radius > 0, "range나 radius");

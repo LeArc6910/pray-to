@@ -30,6 +30,8 @@ namespace Game.Client
                 case "warden": WardenNew(program, skill, c, t, o, ref life); break;
                 case "bard": BardNew(program, skill, c, t, o, ref life); break;
                 case "chronomancer": ChronomancerNew(program, skill, c, t, o, ref life); break;
+                case "gunner": GunnerNew(program, skill, c, t, o, ref life); break;
+                case "hunter": HunterNew(program, skill, c, t, o, ref life); break;
             }
             return life;
         }
@@ -63,5 +65,7 @@ namespace Game.Client
         static partial void WardenNew(FxProgram program, string skill, in FxContext c, float t, List<FxStamp> o, ref float life);
         static partial void BardNew(FxProgram program, string skill, in FxContext c, float t, List<FxStamp> o, ref float life);
         static partial void ChronomancerNew(FxProgram program, string skill, in FxContext c, float t, List<FxStamp> o, ref float life);
+        static partial void GunnerNew(FxProgram program, string skill, in FxContext c, float t, List<FxStamp> o, ref float life);
+        static partial void HunterNew(FxProgram program, string skill, in FxContext c, float t, List<FxStamp> o, ref float life);
     }
 }

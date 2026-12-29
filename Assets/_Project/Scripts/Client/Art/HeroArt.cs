@@ -684,7 +684,7 @@ namespace Game.Client
             return clip;
         }
 
-        static HeroWeapon FamilyOf(HeroStyle style) => style switch
+        internal static HeroWeapon FamilyOf(HeroStyle style) => style switch
         {
             HeroStyle.Dagger or HeroStyle.Greatsword or HeroStyle.Boomerang or HeroStyle.Gauntlet => HeroWeapon.Sword,
             HeroStyle.Crossbow or HeroStyle.Gun or HeroStyle.Cannon => HeroWeapon.Bow,

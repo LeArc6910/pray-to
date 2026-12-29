@@ -6,7 +6,7 @@
 //
 //   node DevTools/WebPlaytest/sweep.js [--wait [SHA]] [--only menu,basics,...] [--profile pc] [--url URL] [--out DIR]
 //
-// Sections: classfx bossmotion bosscard bosswords wordsclear sidequests endings apostlestory fxink menu gates gimmick bosscall bosscontrol title ultimate pyromancer cryomancer electromancer knightclass rogue samuraiclass necromancer druid monk wardenclass bardclass chronoclass summoner skillrows forks testground cornerbuttons hunt harvest zones towns time difficulty basics first firstphone hour bag combat hero roll weapons bossweapons arts bosses patterns tempo finishers finisherturns finishersongs reviewb review2 review3 review4 ground props forces order veineater samurai knight bosstalk warden antlion serpent titan voidlord wraith queen general spider bossplain clues talkbox arenas world farm life npc factory defense riftdef riftbuild riftmachines gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs starfall
+// Sections: classfx bossmotion bosscard bosswords wordsclear sidequests endings apostlestory fxink menu gates gimmick bosscall bosscontrol title ultimate pyromancer cryomancer electromancer knightclass rogue samuraiclass necromancer druid monk wardenclass bardclass chronoclass gunner hunter summoner skillrows forks testground cornerbuttons hunt harvest zones towns time difficulty basics first firstphone hour bag combat hero roll weapons bossweapons arts bosses patterns tempo finishers finisherturns finishersongs reviewb review2 review3 review4 ground props forces order veineater samurai knight bosstalk warden antlion serpent titan voidlord wraith queen general spider bossplain clues talkbox arenas world farm life npc factory defense riftdef riftbuild riftmachines gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs starfall
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -6364,8 +6364,8 @@ const SkillKinds = {
   counter_strike: 'nova', iron_skin: 'buff', shield_throw: 'nova', war_cry: 'buff', ground_slam: 'nova',
   fireball: 'shot', flame_brand: 'buff', fire_ring: 'nova', burning_ground: 'zone', ignite: 'nova', meteor: 'shot',
   flame_burst: 'shot', flame_shield: 'buff', fire_pillar: 'zone', combustion: 'nova', inferno: 'nova',
-  volley: 'shot', hunters_mark: 'nova', gale_step: 'dash', power_shot: 'shot', trap: 'nova', eagle_eye: 'buff',
-  explosive_arrow: 'shot', piercing_arrow: 'shot', hunting_hawk: 'summon', sniper_stance: 'buff', arrow_rain: 'zone',
+  volley: 'shot', hunters_mark: 'nova', gale_step: 'dash', power_shot: 'shot', chase_arrows: 'shot', eagle_eye: 'buff',
+  explosive_arrow: 'shot', piercing_arrow: 'shot', hunting_hawk: 'summon', running_shot: 'buff', arrow_rain: 'zone',
   spirits: 'summon', spirit_pact: 'buff', life_spring: 'heal', beast_call: 'summon', spirit_horde: 'summon', spirit_blast: 'nova',
   phantom_call: 'summon', swap: 'nova', guardian: 'summon', wild: 'buff', command: 'nova',
   chain_lightning: 'shot', static_charge: 'buff', lightning_leap: 'dash', thunderclap: 'nova', overload: 'nova', ball_lightning: 'shot',
@@ -7566,7 +7566,7 @@ async function blast(browser) {
   await phone.context.close();
 }
 
-// ---------------------------------------------------------------- 직업 열여섯의 새 이펙트 (2026-12-27, Docs/PlayerMotion.md)
+// ---------------------------------------------------------------- 직업들의 새 이펙트 (2026-12-27, Docs/PlayerMotion.md)
 // What the classes' effects cost and cover (reported, not lowered). Every active skill and both ultimates of every class
 // really cast among sturdy slimes, each one's most pieces at once and the time the game took to lay them out (fxmeter);
 // the same skills in a row with the effects on and off (feel skillfx off), for the frames' length against each other: the
@@ -7591,8 +7591,10 @@ const ClassFx = {
   warden: ['결계사', ['sanctuary', 6, 3.23], ['net_of_heaven', 7, 3.23], ['ward_burst', 3, 0.43]],
   bard: ['음유시인', ['grand_chorus', 0, 2.57], ['requiem', 7, 3.35], ['encore', 6, 0.6]],
   chronomancer: ['시간술사', ['time_stop', 12, 2.52], ['regression', 0, 0.75], ['haste_field', 4, 0.67]],
+  gunner: ['총사', ['barrage', 1, 2.96], ['decisive_shot', 1, 1.6], ['flash_round', 2, 0.3]],
+  hunter: ['사냥꾼', ['hunting_field', 5, 1.42], ['drive_hunt', 8, 1.58], ['trap_volley', 1, 0.6]],
 };
-const ClassFxPassives = ['frenzy', 'slaughter', 'evasion_mastery', 'lord_of_dead', 'dual_ward', 'harmony', 'hourglass'];
+const ClassFxPassives = ['frenzy', 'slaughter', 'evasion_mastery', 'lord_of_dead', 'dual_ward', 'harmony', 'hourglass', 'gun_instinct', 'trapper'];
 
 // How much of what the warnings change on the screen (b against a, without them) is still there under an effect (d with
 // them, c without): the change left over the change there was, over the ground the warnings mark. 100 is all of it.
@@ -7625,7 +7627,7 @@ async function classfx(browser) {
   const classes = Object.keys(ClassFx).filter(c => !only.length || only.includes(c));
   for (const name of profile ? [profile] : ['pc', 'phone']) {
     const pc = name === 'pc';
-    note(`\n## 직업 열여섯의 이펙트 (${name})\n`);
+    note(`\n## 직업 열여덟의 이펙트 (${name})\n`);
     const game = await open(browser, run, Profiles[name], url);
     await game.startSolo('playtest', false, classes[0]);
     await game.wait(1200);
@@ -7701,7 +7703,7 @@ async function classfx(browser) {
         const none = Object.entries(seen).filter(([, m]) => m.pieces === 0).map(([id]) => id);
         const count = Object.keys(seen).length;
         // Eleven skills a class but its passives (one, two for the berserker).
-        const actives = { berserker: 9, rogue: 10, necromancer: 10, warden: 10, bard: 10, chronomancer: 10 }[cls] || 11;
+        const actives = { berserker: 9, rogue: 10, necromancer: 10, warden: 10, bard: 10, chronomancer: 10, gunner: 10, hunter: 10 }[cls] || 11;
         check(count === actives && none.length === 0, `${name} ${title}: 배운 기술 ${count}/${actives}개가 모두 그려진다${none.length ? ` (안 그려진 것: ${none.join(', ')})` : ''}`);
         note(`  - 기술마다 조각 최대: ${Object.entries(seen).map(([id, m]) => `${id} ${m.pieces}`).join(', ')}`);
         const sum = list => list.reduce((all, m) => ({ frames: all.frames + m.frames, seconds: all.seconds + m.seconds, lay: all.lay + m.lay, worstLay: Math.max(all.worstLay, m.worstLay),
@@ -15912,7 +15914,8 @@ async function cryomancer(browser) {
 }
 
 // The ranger (W1, Docs/ClassW1/ranger.md, 2026-12-02): 사냥꾼의 표식 marks the slime nearest the aim five deep (a red
-// reticle on it, red dots under the mana), 덫 sets a trap underfoot, 연발 사격 adds to the mark, 저격 자세 goes on and off;
+// reticle on it, red dots under the mana), 추적 화살 looses arrows that turn after the marked one,
+// 연발 사격 adds to the mark, 달리며 쏘기 lasts a while (0.198.0 put these two in for 덫 and 저격 자세);
 // then the ultimate 화살 폭풍. PC by keys and the mouse, a small phone by its buttons.
 async function ranger(browser) {
   for (const name of ['pc', 'phone-small']) {
@@ -15927,7 +15930,7 @@ async function ranger(browser) {
       await game.startSolo('playtest', false, 'archer');
     }
     await game.wait(1000);
-    // Slots: 사냥꾼의 표식, 덫, 연발 사격, 저격 자세.
+    // Slots: 사냥꾼의 표식, 추적 화살, 연발 사격, 달리며 쏘기.
     await game.send('classes archer; xp 400000; teach 5; classes archer 1,4,0,9; goto wild; heal; mana 1000');
     await game.wait(600);
     await game.send('scene ranger; monsters hold');
@@ -15944,24 +15947,20 @@ async function ranger(browser) {
     check(!!s && s.mechanic === 'mark', `${name}: 사냥꾼의 표식이 다섯 겹 (${seen.markStacks}층, 화면 ${seen.markedClient}마리, 점 ${seen.mechanicClient})`);
     check(!!s && s.mechanicShown, `${name}: 마나 아래 표식 층 점`);
     await game.shot(`ranger-mark-${name}`, '사냥꾼의 표식: 슬라임 위 붉은 조준 고리, 마나 아래 붉은 점 다섯');
+    const shoots = game.until(t => t.projectiles >= 5, 2500);
     await press(1, 'KeyE');
-    s = await game.until(t => t.snares >= 1, 1500);
-    check(!!s, `${name}: 덫이 발밑에 놓인다 (${s ? s.snares : '안 옴'})`);
-    // Before it springs the trap is on screen too (a ground mark in the snapshot, 2026-12-02).
-    s = await game.until(t => t.snaresClient >= 1, 1500);
-    check(!!s, `${name}: 터지기 전의 덫이 화면에 보인다 (${s ? s.snaresClient : '안 옴'})`);
+    s = await shoots;
+    check(!!s, `${name}: 추적 화살 다섯 발이 나간다 (${s ? s.projectiles : '안 옴'})`);
+    await game.shot(`ranger-chase-${name}`, '추적 화살: 표식이 붙은 슬라임 쪽으로 휘는 화살 다섯');
     await game.send('mana 1000');
     await press(2, 'KeyR');
     await game.wait(300);
-    await game.shot(`ranger-volley-${name}`, '덫(발밑)과 연발 사격의 부채꼴 화살');
+    await game.shot(`ranger-volley-${name}`, '연발 사격의 부채꼴 화살');
+    const before = (await game.state()).buffsOn;
     await press(3, 'KeyF');
-    s = await game.until(t => t.toggleOn, 1500);
-    check(!!s, `${name}: 저격 자세가 켜진다`);
-    await game.shot(`ranger-stance-${name}`, '저격 자세를 켠 모습(휴대폰 칸에 "켬")');
-    await press(3, 'KeyF');
-    s = await game.until(t => !t.toggleOn, 1500);
-    check(!!s, `${name}: 다시 누르면 저격 자세가 꺼진다`);
-    await game.shot(`ranger-stance-off-${name}`, '저격 자세를 끈 모습: 회색 "해제" 글자, 스킬 효과 없음');
+    s = await game.until(t => t.buffsOn > before, 1500);
+    check(!!s, `${name}: 달리며 쏘기가 걸린다 (${s ? s.buffsOn : '안 옴'})`);
+    await game.shot(`ranger-running-${name}`, '달리며 쏘기: 몸 둘레 바람과 발밑 줄기');
 
     const reply = await game.send('learn arrow_storm');
     check(/ok learn arrow_storm 1/.test(reply || ''), `${name}: 화살 폭풍을 배운다 (${reply})`);
@@ -16665,6 +16664,199 @@ async function monk(browser) {
     }
     await game.context.close();
   }
+}
+
+// The gunner (W3, Docs/ClassW3/gunner.md, 2026-12-29): brass dots under the mana that fill while standing and go while
+// walking, every skill as the view shows it (엄폐물 and 화약통 standing, 저격 drawn out before it goes), and both ultimates.
+// Each weapon of theirs is worn in turn. PC by keys and the mouse, a small phone by its buttons.
+async function gunner(browser) {
+  for (const name of ['pc', 'phone-small']) {
+    const profile = Profiles[name];
+    note(`\n## 총사 ${name} (W3)\n`);
+    const { game, press, ultimate } = await rangedClass(browser, name, 'gunner');
+    // Slots: 속사, 엄폐물, 저격, 화약통.
+    await game.send('classes gunner 0,4,5,7; equip copper_gun; heal; mana 1000');
+    await game.wait(500);
+    await game.send('scene gunner; monsters hold; face 1 0');
+    let s = await game.until(t => t.aim >= 5 && t.mechanicClient >= 5, 5000);
+    const seen = s || (await game.state());
+    check(!!s && s.mechanic === 'aim', `${name}: 서 있으면 조준이 다섯 단까지 찬다 (${seen.aim}단, 화면 ${seen.mechanicClient})`);
+    check(!!seen.mechanicShown, `${name}: 마나 아래 조준 점`);
+    await game.shot(`gunner-aim-${name}`, '조준: 마나 아래 황동 점 다섯');
+    await press(1, 'KeyE');
+    s = await game.until(t => t.coversShown >= 1, 2000);
+    check(!!s, `${name}: 엄폐물이 앞에 선다 (화면 ${s ? s.coversShown : 0})`);
+    await press(0, 'KeyQ', 120);
+    s = await game.until(t => t.skillRoundsShown >= 1, 2000);
+    check(!!s, `${name}: 속사의 총알이 보인다 (${s ? s.skillRoundsShown : 0})`);
+    await game.shot(`gunner-cover-${name}`, '엄폐물 뒤에서 속사');
+    await game.send('mana 1000');
+    const aiming = game.until(t => t.aimingShown >= 1, 2000);
+    await press(2, 'KeyR', 0);
+    s = await aiming;
+    check(!!s, `${name}: 저격의 겨눔 선 (화면 ${s ? s.aimingShown : 0})`);
+    await game.shot(`gunner-snipe-${name}`, '저격: 겨누는 선, 이어서 관통탄');
+    await game.wait(700);
+    await press(3, 'KeyF');
+    s = await game.until(t => t.kegsShown >= 1, 2000);
+    check(!!s, `${name}: 화약통이 놓인다 (화면 ${s ? s.kegsShown : 0})`);
+    await game.shot(`gunner-keg-${name}`, '화약통: 심지가 타는 통');
+    await game.wait(2700);
+    await game.shot(`gunner-keg-blast-${name}`, '화약통이 터지는 때');
+    s = await game.until(t => t.kegsShown === 0, 3000);
+    check(!!s, `${name}: 화약통이 터지고 치워진다`);
+
+    // Walking takes the aim away.
+    if (!game.touch) {
+      await game.send('clear; heal');
+      await game.until(t => t.aim >= 5, 5000);
+      await game.page.keyboard.down('KeyA');
+      s = await game.until(t => t.aim === 0, 2500);
+      await game.page.keyboard.up('KeyA');
+      check(!!s, `${name}: 걸으면 조준이 금방 풀린다 (${s ? s.aim : (await game.state()).aim}단)`);
+    }
+
+    // The rest of the skills, with the crossbow and the cannon: 반동 사격, 산탄, 즉시 장전, 섬광탄; 연사 자세, 도탄.
+    await game.send('clear; goto wild; classes gunner 1,2,3,6; equip copper_cannon; heal; mana 1000; scene gunner; monsters hold; face 1 0');
+    await game.wait(600);
+    const from = await game.state();
+    await press(1, 'KeyE', 180);
+    await game.shot(`gunner-buckshot-${name}`, '산탄(대포): 앞 60도 부채꼴');
+    await press(3, 'KeyF', 250);
+    await game.shot(`gunner-flash-${name}`, '섬광탄: 흰 빛과 멍해진 슬라임');
+    await game.send('mana 1000');
+    await press(2, 'KeyR', 250);
+    s = await game.until(t => t.buffsOn >= 1, 1500);
+    check(!!s, `${name}: 즉시 장전이 걸린다`);
+    await game.shot(`gunner-reload-${name}`, '즉시 장전: 약실이 달아오른 모습');
+    await press(0, 'KeyQ', 200);
+    s = await game.state();
+    check(Math.hypot(s.x - from.x, s.y - from.y) > 1.5, `${name}: 반동 사격이 뒤로 물러난다 (${Math.hypot(s.x - from.x, s.y - from.y).toFixed(1)}칸)`);
+    await game.shot(`gunner-leap-${name}`, '반동 사격: 화염을 앞에 두고 뒤로');
+    await game.send('clear; goto wild; classes gunner 9,10; equip copper_crossbow; heal; mana 1000; scene gunner; monsters hold; face 1 0');
+    await game.wait(600);
+    await press(0, 'KeyQ', 300);
+    s = await game.until(t => t.toggleOn, 1500);
+    check(!!s, `${name}: 연사 자세가 켜진다`);
+    await press(1, 'KeyE', 200);
+    await game.shot(`gunner-ricochet-${name}`, '연사 자세를 켠 채 도탄(석궁)');
+    await press(0, 'KeyQ', 300);
+    s = await game.until(t => !t.toggleOn, 1500);
+    check(!!s, `${name}: 다시 누르면 연사 자세가 꺼진다`);
+
+    await ultimate('barrage', 1500, '일제 사격: 쏟아지는 총알', 'copper_gun');
+    await ultimate('decisive_shot', 1650, '결정적 한 발: 겨눈 뒤 한 줄을 꿰뚫는 탄', 'copper_gun');
+    await game.context.close();
+  }
+}
+
+// The hunter (W3, Docs/ClassW3/hunter.md, 2026-12-29): the bag's dots, the snare and the bear trap laid and then walked
+// over, the caught ones held and marked, the fence and the decoy standing, the volley of traps, and both ultimates.
+async function hunter(browser) {
+  for (const name of ['pc', 'phone-small']) {
+    const profile = Profiles[name];
+    note(`\n## 사냥꾼 ${name} (W3)\n`);
+    const { game, press, ultimate } = await rangedClass(browser, name, 'hunter');
+    // Slots: 올가미, 곰덫, 사냥꾼의 사격, 그물 던지기.
+    await game.send('classes hunter 0,1,2,3; equip copper_bow; heal; mana 1000; mechanic 5; face 1 0; monsters hold');
+    await game.wait(500);
+    let s = await game.state();
+    check(s.mechanic === 'trap_bag' && s.trapBag >= 4, `${name}: 덫 주머니가 차 있다 (${s.trapBag})`);
+    check(!!s.mechanicShown, `${name}: 마나 아래 덫 주머니 점`);
+    await press(0, 'KeyQ');
+    await press(1, 'KeyE');
+    s = await game.until(t => t.snares >= 2 && t.trapsShown >= 2, 2000) || (await game.state());
+    check(s.snares >= 2 && s.trapsShown >= 2, `${name}: 올가미와 곰덫이 놓이고 화면에 보인다 (${s.snares}, 화면 ${s.trapsShown}, 주머니 ${s.trapBag})`);
+    await game.shot(`hunter-traps-${name}`, '바닥의 올가미와 곰덫');
+    await game.send('scene hunter; monsters go');
+    s = await game.until(t => t.caught >= 1 && t.caughtShown >= 1, 6000);
+    check(!!s, `${name}: 덫에 걸린 몬스터가 표시된다 (${s ? `${s.caught}, 화면 ${s.caughtShown}` : '안 옴'})`);
+    await game.shot(`hunter-caught-${name}`, '덫에 걸린 슬라임: 발목의 줄과 머리 위 표시');
+    await game.send('monsters hold; heal; mana 1000');
+    await press(2, 'KeyR', 150);
+    await game.shot(`hunter-shot-${name}`, '사냥꾼의 사격');
+    await press(3, 'KeyF', 300);
+    s = await game.until(t => t.caughtShown >= 1, 1500);
+    check(!!s, `${name}: 그물에 걸린 몬스터 (화면 ${s ? s.caughtShown : 0})`);
+    await game.shot(`hunter-net-${name}`, '그물 던지기: 그물에 덮인 슬라임들');
+
+    // 가시 울타리, 미끼, 덫 놓고 구르기, 폭발 덫.
+    await game.send('clear; goto wild; classes hunter 4,5,6,7; equip copper_gun; heal; mana 1000; mechanic 5; scene hunter; monsters hold; face 1 0');
+    await game.wait(600);
+    await press(0, 'KeyQ');
+    s = await game.until(t => t.fencesShown >= 1, 2000);
+    check(!!s, `${name}: 가시 울타리가 선다 (화면 ${s ? s.fencesShown : 0})`);
+    await game.shot(`hunter-fence-${name}`, '가시 울타리: 앞 2칸에 4칸 길이');
+    await press(1, 'KeyE');
+    s = await game.until(t => t.decoysShown >= 1, 2000);
+    check(!!s, `${name}: 미끼가 선다 (화면 ${s ? s.decoysShown : 0})`);
+    await game.shot(`hunter-decoy-${name}`, '미끼: 허수아비와 몰리는 슬라임');
+    await game.send('mana 1000');
+    await press(3, 'KeyF');
+    await press(2, 'KeyR', 200);
+    s = await game.until(t => t.trapsShown >= 2, 2000);
+    check(!!s, `${name}: 폭발 덫과 구르며 놓은 덫 (화면 ${s ? s.trapsShown : 0})`);
+    await game.shot(`hunter-roll-${name}`, '덫 놓고 구르기와 폭발 덫');
+
+    // 사냥 본능, 덫 뿌리기.
+    await game.send('clear; goto wild; classes hunter 9,10; equip copper_cannon; heal; mana 1000; mechanic 5; monsters hold; face 1 0');
+    await game.wait(600);
+    await press(0, 'KeyQ', 300);
+    s = await game.until(t => t.buffsOn >= 1, 1500);
+    check(!!s, `${name}: 사냥 본능이 걸린다`);
+    await press(1, 'KeyE', 500);
+    s = await game.until(t => t.trapsShown >= 3, 2000);
+    check(!!s, `${name}: 덫 뿌리기로 덫 셋이 깔린다 (화면 ${s ? s.trapsShown : 0})`);
+    await game.shot(`hunter-volley-${name}`, '사냥 본능을 쓰고 덫 뿌리기');
+
+    await ultimate('hunting_field', 1200, '사냥터: 넓은 덫 지대', 'copper_bow',
+      async () => { const t = await game.until(u => u.huntGroundsShown >= 1, 1500); check(!!t, `${name}: 사냥터가 바닥에 남는다`); });
+    await ultimate('drive_hunt', 1500, '몰이: 가운데 턱으로 끌려온 적들', 'copper_bow');
+    await game.context.close();
+  }
+}
+
+// The two ranged classes' start (gunner, hunter): the game open and in the wild as the class with every skill, `press`
+// for a slot by its key or on a phone, and `ultimate` to learn, fire and photograph one.
+async function rangedClass(browser, name, cls) {
+  const profile = Profiles[name];
+  const game = await open(browser, run, profile, url);
+  if (game.touch) {
+    await game.startThroughMenu();
+    await game.until(s => s.playing, 25000);
+    await game.wait(800);
+  } else {
+    await game.startSolo('playtest', false, cls);
+  }
+  await game.wait(1000);
+  await game.send(`classes ${cls}; xp 400000; teach 5; goto wild; heal; mana 1000`);
+  await game.wait(600);
+  if (!game.touch) await game.page.mouse.move(profile.context.viewport.width * 0.75, profile.context.viewport.height / 2);
+  const press = async (slot, key, after = 300) => {
+    if (game.touch) await game.send(`skill ${slot}`);
+    else await game.page.keyboard.press(key);
+    await game.wait(after);
+  };
+  let last = null;
+  const ultimate = async (id, after, look, weapon, then) => {
+    if (last) await game.send(`unlearn ${last}`);
+    last = id;
+    const reply = await game.send(`learn ${id}`);
+    check(new RegExp(`ok learn ${id} 1`).test(reply || ''), `${name}: ${id}를 배운다 (${reply})`);
+    await game.until(t => t.ultimate === id, 3000);
+    await game.send(`clear; goto wild; equip ${weapon}; heal; mana 1000; ultimate ready; scene ${cls}; monsters hold; face 1 0`);
+    await game.wait(700);
+    const used = (await game.state()).ultimatesUsed;
+    if (game.touch) await game.press('필살기');
+    else await game.page.keyboard.press('KeyT');
+    const s = await game.until(t => t.ultimatesUsed > used, 3000);
+    check(!!s, `${name}: ${id}를 쓴다`);
+    await game.wait(after);
+    await game.shot(`${cls}-${id}-${name}`, look);
+    if (then) await then();
+    await game.wait(2500);
+  };
+  return { game, press, ultimate };
 }
 
 // The chronomancer (W2b, Docs/ClassW2/chronomancer.md, 2026-12-03): sand's amber bar under the mana, 감속장 slowing the
@@ -17881,7 +18073,7 @@ async function cornerbuttons(browser) {
   }
 }
 
-const Sections = { classfx, bossmotion, bosscard, bosswords, wordsclear, alertroom, endings, apostlestory, fxink, menu, twins, dial, echo, swarm, devourer, hydra, dragon, apostle, shadow, gates, gimmick, clues, cluesall, cluesasked, talkbox, sidequests, bosscall, bosscontrol, title, ultimate, pyromancer, cryomancer, electromancer, knightclass, rogue, samuraiclass, necromancer, druid, monk, wardenclass, bardclass, chronoclass, ranger, priest, berserker, summoner, forks, testground, cornerbuttons, hunt, harvest, zones, towns, time, difficulty, basics, first, firstphone, hour, bag, bagdrag, shopdrag, combat, hero, roll, weapons, bossweapons, arts, bosses, patterns, tempo, finishers, finisherturns, finishersongs, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, bossplain, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, riftmachines, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, lifeskills, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall, skillrows, hints };
+const Sections = { classfx, bossmotion, bosscard, bosswords, wordsclear, alertroom, endings, apostlestory, fxink, menu, twins, dial, echo, swarm, devourer, hydra, dragon, apostle, shadow, gates, gimmick, clues, cluesall, cluesasked, talkbox, sidequests, bosscall, bosscontrol, title, ultimate, pyromancer, cryomancer, electromancer, knightclass, rogue, samuraiclass, necromancer, druid, monk, wardenclass, bardclass, chronoclass, gunner, hunter, ranger, priest, berserker, summoner, forks, testground, cornerbuttons, hunt, harvest, zones, towns, time, difficulty, basics, first, firstphone, hour, bag, bagdrag, shopdrag, combat, hero, roll, weapons, bossweapons, arts, bosses, patterns, tempo, finishers, finisherturns, finishersongs, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, bossplain, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, riftmachines, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, lifeskills, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall, skillrows, hints };
 
 (async () => {
   fs.mkdirSync(out, { recursive: true });

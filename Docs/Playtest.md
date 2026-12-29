@@ -444,7 +444,9 @@ dotnet run --project DevTools/CoreSandbox -- --hour 60 1,2,3,4,5,6,7,8
 | `scene summoner` | 소환사(W1): 동쪽 4~6칸 튼튼한 슬라임 여섯(소환수가 떠도는 범위 밖). 상태의 `minions`(소환수 수)·`minionFar`(주인에게서 가장 먼 칸)·`minionsAtEnemy`(적 곁의 소환수)·`branches`(갈래 비트 1 정령·2 마수·4 환수) |
 | `scene cryo` | 빙결술사(W1): 동쪽 1.5~2칸 튼튼한 슬라임 넷(서리 고리 안). 상태의 `frostStacks`(가장 많은 냉기 층)·`frozen`(언 적 수)·`shatters`(깬 수)·`ice`(얼음벽 칸) |
 | `scene electro` | 전격술사(W1): 동쪽 2~7칸에 느슨한 줄로 튼튼한 슬라임 여섯(튀는 거리 안). 상태의 `shocked`(감전된 적 수)·`paralyzed`(마비된 적 수)·`storms`(피뢰침·장·낙뢰·필살기가 선 수) |
-| `scene ranger` | 레인저(W1): 동쪽 3~6칸 튼튼한 슬라임 넷. 상태의 `markStacks`(가장 많은 표식 층)·`markedClient`(클라이언트에 표식이 보이는 적 수)·`snares`(놓인 덫 수)·`snaresClient`/`springsClient`(클라이언트에 보이는 덫·샘 수)·`toggleOn`(자세·오라가 켜졌는지) |
+| `scene ranger` | 레인저(W1): 동쪽 3~6칸 튼튼한 슬라임 넷. 상태의 `markStacks`(가장 많은 표식 층)·`markedClient`(클라이언트에 표식이 보이는 적 수)·`springsClient`(클라이언트에 보이는 샘 수)·`toggleOn`(자세·오라가 켜졌는지) |
+| `scene gunner` | 총사(W3): 동쪽 3~7칸 튼튼한 슬라임 여섯(한 줄에 앞뒤로 선 것 둘). 상태의 `aim`(호스트의 조준 단, 총사가 아니면 −1)·`coversShown`/`kegsShown`(화면에 선 엄폐물·화약통)·`aimingShown`(겨눔 선)·`loosedShown`·`skillRoundsShown`(스킬이 쏜 탄). `sweep.js --only gunner` |
+| `scene hunter` | 사냥꾼(W3): 동쪽 4~6칸 튼튼한 슬라임 다섯이 걸어온다(`monsters go`). 상태의 `trapBag`(덫 주머니, 사냥꾼이 아니면 −1)·`snares`/`caught`(호스트의 덫·걸린 적 수)·`trapsShown`·`fencesShown`·`decoysShown`·`caughtShown`·`huntGroundsShown`·`sprungShown`(화면에 그려진 수). `sweep.js --only hunter` |
 | `scene priest` | 프리스트(W1): 동쪽 4칸 튼튼한 슬라임 셋. 상태의 `mechanic`이 `faith`, `holyFields`(신성 장판 수)·`holyShield`(보호막 양)·`springsClient`·`toggleOn` |
 | `scene berserker` | 버서커(W1): 바로 앞(동쪽 1.5칸) 튼튼한 슬라임 셋과 5칸 하나(사슬 끌기). 상태의 `mechanic`이 `rage`, `whirling`(회오리 도는 중)·`berserkPain`(고통 무시가 미룬 피해)·`buffsOn`(켜진 칸 수) |
 | `scene bosscontrol` | 보스 제어(W1 R4 뒤): 동쪽 4칸에 동굴 수호자(생명 50만, 둘레 6칸 경기장), 바로 앞 튼튼한 슬라임 셋. 상태의 `feared`(겁먹은 몬스터)·`bossesSlowed`·`bossesHeld`(느려진·전조가 밀린 보스)·`dauntedClient`(화면이 아는 겁먹음·느려짐)·`struckMinions`(맞을 수 있는 소환수)·`minionHealth`(그중 가장 낮은 생명 몫) |

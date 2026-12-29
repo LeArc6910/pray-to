@@ -127,22 +127,22 @@ int8,벼락,8,3,int5,Lightning:Damage+20%;AttackSpeed+3%,notable,,storm_caller|c
 int11,번개 숙련,10,4,int8,Lightning:SkillRank+1,notable,,storm_caller|cryomancer
 int43,번개 줄기,11,4,int11,Lightning:Damage+8%,,,storm_caller|cryomancer
 int_k6,천둥의 사슬,12,5,int43,CritChance+3;Cold:Damage-30%,keystone,paralyze_more:100;vs_paralyzed:25,storm_caller|cryomancer
-dex1,날렵함,1,2,start,AttackSpeed+4%,,,archer
-dex2,겨누기,2,3,dex1,Ranged:Damage+8%,,,archer
-dex4,명사수,2,4,dex2,Ranged:Damage+12%;CritChance+2,notable,,archer
-dex3,눈썰미,4,4,dex4,CritChance+2,,,archer
-dex8,급소 노리기,6,5,dex3,CritDamage+10;Ranged:Damage+4%,,,archer
-dex10,급소,7,6,dex8,CritChance+3;CritDamage+20,notable,,archer
-dex18,첫 화살,8,7,dex10,CritChance+2;Ranged:Damage+5%,,,archer
-dex30,노려보기,9,8,dex18,CritChance+2,,,archer
-dex_k3,사냥꾼의 눈,10,9,dex30,CritChance+8;Damage-10%,keystone,vs_marked:40,archer
-dex13,긴 시위,3,6,dex4,Ranged:Damage+8%,,,archer
-dex11,연사,4,7,dex13,Ranged:SkillRank+1,notable,,archer
-dex17,화살 세례,5,8,dex11,Ranged:AttackSpeed+8%;Ranged:Damage+6%,notable,,archer
-dex31,날 선 화살촉,7,8,dex17,Damage+5%,,,archer
-dex32,힘껏 당기기,8,9,dex31,Ranged:Damage+8%,,,archer
-dex33,꿰뚫기,8,10,dex32,Damage+6%,,,archer
-dex_k1,배수진,9,11,dex33,Damage*20%;MaxHealth-25%,keystone,,archer
+dex1,날렵함,1,2,start,AttackSpeed+4%,,,archer|gunner|hunter
+dex2,겨누기,2,3,dex1,Ranged:Damage+8%,,,archer|gunner|hunter
+dex4,명사수,2,4,dex2,Ranged:Damage+12%;CritChance+2,notable,,archer|gunner|hunter
+dex3,눈썰미,4,4,dex4,CritChance+2,,,archer|gunner|hunter
+dex8,급소 노리기,6,5,dex3,CritDamage+10;Ranged:Damage+4%,,,archer|gunner|hunter
+dex10,급소,7,6,dex8,CritChance+3;CritDamage+20,notable,,archer|gunner|hunter
+dex18,첫 화살,8,7,dex10,CritChance+2;Ranged:Damage+5%,,,archer|gunner|hunter
+dex30,노려보기,9,8,dex18,CritChance+2,,,archer|gunner|hunter
+dex_k3,사냥꾼의 눈,10,9,dex30,CritChance+8;Damage-10%,keystone,vs_marked:40,archer|gunner|hunter
+dex13,긴 시위,3,6,dex4,Ranged:Damage+8%,,,archer|gunner|hunter
+dex11,연사,4,7,dex13,Ranged:SkillRank+1,notable,,archer|gunner|hunter
+dex17,화살 세례,5,8,dex11,Ranged:AttackSpeed+8%;Ranged:Damage+6%,notable,,archer|gunner|hunter
+dex31,날 선 화살촉,7,8,dex17,Damage+5%,,,archer|gunner|hunter
+dex32,힘껏 당기기,8,9,dex31,Ranged:Damage+8%,,,archer|gunner|hunter
+dex33,꿰뚫기,8,10,dex32,Damage+6%,,,archer|gunner|hunter
+dex_k1,배수진,9,11,dex33,Damage*20%;MaxHealth-25%,keystone,,archer|gunner|hunter
 dex34,빠른 장전,5,9,dex17,Ranged:AttackSpeed+5%,,,
 dex35,손놀림,6,10,dex34,Ranged:AttackSpeed+4%;Ranged:Damage+3%,,,
 dex36,연속 사격,7,11,dex35,Ranged:AttackSpeed+6%,,,

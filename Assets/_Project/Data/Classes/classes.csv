@@ -15,3 +15,5 @@ monk,무도가,아슬아슬하게 피해 기를 모으고 그 기로 세게 치�
 warden,결계술사,결계를 세워 동료를 지키고 몬스터를 막는다. 결계 내구도를 넣어 세우고 깨지기 전에 거두면 돌아온다,MaxHealth+10%;Armor+10%,magic,tank,ward,
 bard,음유시인,노래로 주변 동료를 북돋우고 류트 음파로 싸운다. 박자에 맞춰 쓰면 세지고 이어 맞추면 더 세진다,ManaRegen+2;MoveSpeed+5%,magic,support,beat,
 chronomancer,시간술사,시간을 다뤄 동료의 재사용 대기시간을 줄이고 몇 초 전으로 되돌리며 적을 느리게 멈춘다. 시간 모래를 모아 큰 시간술에 쓴다,CooldownRecovery+5%;MaxMana+10,magic,support,sand,
+gunner,총사,자리를 지킬수록 조준이 쌓여 더 세게 쏜다. 엄폐물을 세우고 버티며 화력을 퍼붓는다,Ranged:Damage+15%;CritChance+4,ranged,damage,aim,
+hunter,사냥꾼,덫과 그물로 적을 묶고 다가오지 못하게 막는다. 덫에 걸린 적은 모두에게서 더 아프게 맞는다,Ranged:Damage+12%;MoveSpeed+5%,ranged,control,trap_bag,

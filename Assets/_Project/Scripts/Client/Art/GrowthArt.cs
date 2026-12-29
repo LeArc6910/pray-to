@@ -230,6 +230,8 @@ namespace Game.Client
             if (chosen == null) return Other;
             if (chosen.Id == "archer") return Rgba.Hex("#7CCB5A");
             if (chosen.Id == "warrior") return Rgba.Hex("#C8CCD8");
+            if (chosen.Id == "gunner") return Rgba.Hex("#F0B45A");
+            if (chosen.Id == "hunter") return Rgba.Hex("#C08A52");
             var first = chosen.Skills.FirstOrDefault();
             if (first == null) return Other;
             var tags = first.Tags;
@@ -240,14 +242,16 @@ namespace Game.Client
             return Other;
         }
 
-        // What a hero of the class holds on its card: a sword, a bow, or a staff for the spells.
-        public static HeroWeapon WeaponOf(ClassDefinition chosen) => chosen?.Id switch
+        // What a hero of the class holds on its card, by its weapon kind (weapon_kinds.csv): a sword for the ones who fight
+        // up close, a staff for the spells, and of the three who shoot a bow, a gun and a crossbow.
+        public static string WeaponOf(ClassDefinition chosen) => chosen?.Id switch
         {
-            "warrior" => HeroWeapon.Sword,
-            "archer" => HeroWeapon.Bow,
-            null => HeroWeapon.None,
-            _ => HeroWeapon.Staff,
+            "gunner" => "gun",
+            "hunter" => "crossbow",
+            _ => chosen?.Weapon switch { SkillTag.Magic => "staff", SkillTag.Ranged => "bow", _ => "sword" },
         };
+
+        public static HeroGear GearOf(ClassDefinition chosen) => chosen == null ? HeroGear.None : HeroGear.PlainKind(WeaponOf(chosen));
 
         // The hero standing, facing the viewer, with what they hold, cut to the box round them (24 by 22 pixels: the
         // figure and a weapon at either side) for a class's card or the character's sheet.

@@ -8,21 +8,24 @@ namespace Game.Core
     // Afflictions.MaxMark, MarkSeconds from the last), and with nothing marked the first ranged blow marks; the mark
     // never jumps to another monster but by 사냥꾼의 표식. Every stack makes every blow on it, anyone's, MarkShare
     // harder. Their own ranged blows strike harder from afar (FarShare a tile past FarFrom), and their skills lean on
-    // the mark: the stance, the eye's sight, the hawk, the storm and the sky-piercer. Only the host's simulation runs it.
+    // the mark: the chasing arrows, the eye's sight, the hawk, the storm and the sky-piercer. Only the host's simulation runs it.
     public sealed partial class World
     {
         public const float MarkSeconds = 8;
         public const float MarkShare = 0.04f;
         public const float FarFrom = 4;
         public const float FarShare = 0.03f;
-        // 저격 자세: standing still this long gives StanceMore; arrows fly StanceReach further; mana a second it costs.
+        // 조준: standing still this long before a shot aims it in full.
         public const float StillSeconds = 1;
-        public const float StanceMore = 0.4f;
-        public const float StanceReach = 0.4f;
-        public const float StanceDrain = 1;
-        // 사냥터: allies this near a ranger in the stance have ranged blows this much harder.
-        public const float HuntingReach = 4;
-        public const float HuntingMore = 0.2f;
+        // 달리며 쏘기: a basic attack shot on the move; 바람 화살 every third of them; 잔걸음 what it takes off 질풍 걸음.
+        public const float RunningMore = 0.3f;
+        public const int WindArrowEvery = 3;
+        public const float WindArrowDegrees = 8;
+        public const float QuickStepSeconds = 0.3f;
+        // 추적 화살: how fast it turns (radians a second), how far it looks for its quarry; 거두는 화살 at full marks.
+        public const float ChaseTurn = 9;
+        public const float ChaseReach = 14;
+        public const float ReapMore = 0.5f;
         // 바람 타기: the next basic attack within WindSeconds of the dash.
         public const float WindMore = 0.4f;
         public const float WindSeconds = 2;
@@ -48,34 +51,11 @@ namespace Game.Core
         // 갈래 화살: three at the first monster, each this share, the two new ones this far round.
         public const float SplitShare = 0.6f;
         const float SplitDegrees = 25;
-        // 덫: how many a ranger keeps, how near steps set one off, how long it binds.
-        public const int MaxTraps = 3;
-        public const float SnareReach = 1;
-        public const float TrapBindSeconds = 2;
         // 사냥 매: a strike this often; 급강하 this often, this many times as hard, stunning this long.
         public const float HawkSeconds = 0.7f;
         public const float DiveSeconds = 5;
         public const float DiveMore = 4;
         public const float DiveStunSeconds = 0.5f;
-
-        // A trap on the ground: whose, from which slot, its blow rolled when it was laid.
-        sealed class Snare
-        {
-            public int Id;
-            public int OwnerId;
-            public int Slot;
-            public SkillDefinition Skill;
-            public Vec2 Position;
-            public int TicksLeft;
-            public float Damage;
-            public bool Critical;
-        }
-
-        readonly List<Snare> _snares = new List<Snare>();
-
-        // The traps laid, for the tests and playtests.
-        public int SnareCount => _snares.Count;
-        public IEnumerable<Vec2> SnareSpots => _snares.Select(t => t.Position);
 
         static bool IsRanger(Player player) => player?.Mechanic?.Id == ClassMechanics.Mark;
 
@@ -88,22 +68,23 @@ namespace Game.Core
             return boss == null || boss.IsDead ? null : boss.Afflictions;
         }
 
-        // The stance the player has on, or null.
-        static SkillDefinition StanceOf(Player player)
+        // The skill of this rule the player has on, or null.
+        static SkillDefinition RuleOn(Player player, string rule)
         {
             for (int slot = 0; slot < player.Skills.Count; slot++)
-                if (player.HasBuff(slot) && player.Skills[slot].Rule == SkillRuleNames.SniperStance) return player.Skills[slot];
+                if (player.HasBuff(slot) && player.Skills[slot].Rule == rule) return player.Skills[slot];
             return null;
         }
 
-        // How much further the player's arrows fly (저격 자세).
-        static float RangeFactor(Player player) => StanceOf(player) != null ? 1 + StanceReach : 1;
+        // The skill a hit's cause names (its slot + 1), or null for a basic attack.
+        static SkillDefinition CauseSkill(Player player, int cause) =>
+            cause == ClassRules.UltimateSlot + 1 ? player.Ultimate : cause > 0 && cause <= player.Skills.Count ? player.Skills[cause - 1] : null;
 
         static bool MultiMarking(Player player) =>
             player.Skills.Any(s => s.Rule == SkillRuleNames.HuntersMark && player.Forked(s, SkillForkRules.MultiMark));
 
-        // How much more a blow on this target deals for the marks: its stacks for everyone, an ally's 사냥터, and for a
-        // ranger their distance, stance, eye and ultimates. 약점 노출 may turn it critical (another roll).
+        // How much more a blow on this target deals for the marks: its stacks for everyone, and for a ranger
+        // their distance, eye, chasing arrows and ultimates. 약점 노출 may turn it critical (another roll).
         float MarkDealt(Player player, Afflictions afflictions, Vec2 at, SkillTag tags, int cause, ref bool critical)
         {
             float factor = 1 + afflictions.MarkStacks * MarkShare;
@@ -113,20 +94,15 @@ namespace Game.Core
                 factor *= player.Stats.CritDamage / 100f;
             }
             bool ranged = (tags & SkillTag.Ranged) != 0;
-            if (ranged) factor *= 1 + HuntingGroundFor(player);
             if (!IsRanger(player)) return factor;
             if (ranged)
             {
                 float far = Vec2.Distance(player.Position, at) - FarFrom;
                 if (far > 0) factor *= 1 + far * FarShare;
-                var stance = StanceOf(player);
-                if (stance != null)
-                {
-                    if (player.StillTicks >= Ticks(StillSeconds)) factor *= 1 + StanceMore;
-                    else if (player.Forked(stance, SkillForkRules.WalkingAim)) factor *= 1 + StanceMore / 2;
-                }
                 if (afflictions.Marked && HasSight(player)) factor *= 1 + HawkSightMore;
             }
+            if (afflictions.MarkStacks >= Afflictions.MaxMark && CauseSkill(player, cause) is SkillDefinition chase
+                && player.Forked(chase, SkillForkRules.ReapChase)) factor *= 1 + ReapMore;
             if (cause == ClassRules.UltimateSlot + 1)
             {
                 var rule = player.Ultimate?.Rule;
@@ -141,19 +117,6 @@ namespace Game.Core
             for (int slot = 0; slot < player.Skills.Count; slot++)
                 if (player.HasBuff(slot) && player.Forked(player.Skills[slot], SkillForkRules.HawkSight)) return true;
             return false;
-        }
-
-        // 사냥터: another ranger in the stance so forked near the player.
-        float HuntingGroundFor(Player player)
-        {
-            foreach (var other in _players)
-            {
-                if (other == player || other.IsDead || !IsRanger(other)) continue;
-                var stance = StanceOf(other);
-                if (stance != null && other.Forked(stance, SkillForkRules.HuntingGround) && Vec2.Distance(other.Position, player.Position) <= HuntingReach)
-                    return HuntingMore;
-            }
-            return 0;
         }
 
         // After a ranger's ranged blow landed on something still standing: a stack on it if it is theirs to mark.
@@ -180,17 +143,12 @@ namespace Game.Core
             return true;
         }
 
-        // The ranger's nova skills: 사냥꾼의 표식 and 덫. False for any other.
+        // The ranger's nova skill: 사냥꾼의 표식. False for any other.
         bool RangerNova(Player player, SkillDefinition skill, int slot, Vec2 aim, float damage, bool critical)
         {
             if (skill.Rule == SkillRuleNames.HuntersMark)
             {
                 HuntersMark(player, skill, slot, aim);
-                return true;
-            }
-            if (skill.Rule == SkillRuleNames.Trap)
-            {
-                LayTrap(player, skill, slot, damage, critical);
                 return true;
             }
             return false;
@@ -221,69 +179,6 @@ namespace Game.Core
             }
         }
 
-        // 덫: at the feet, MaxTraps at most (the oldest goes), for the skill's duration.
-        void LayTrap(Player player, SkillDefinition skill, int slot, float damage, bool critical)
-        {
-            _snares.Add(new Snare
-            {
-                Id = _nextId++,
-                OwnerId = player.Id,
-                Slot = slot,
-                Skill = skill,
-                Position = player.Position,
-                TicksLeft = Math.Max(1, player.DurationFor(skill)),
-                Damage = damage,
-                Critical = critical,
-            });
-            var mine = _snares.Where(t => t.OwnerId == player.Id).ToList();
-            for (int i = 0; i < mine.Count - MaxTraps; i++) _snares.Remove(mine[i]);
-        }
-
-        // A trap something stepped on goes off: strikes its radius, binds the monsters (not bosses) unless it is a
-        // blast, and a mark trap marks them full.
-        void SpringTrap(Player owner, Snare trap)
-        {
-            var skill = trap.Skill;
-            float radius = owner.RadiusOf(skill);
-            var tags = owner.ContextFor(skill);
-            int cause = trap.Slot + 1;
-            bool bind = !owner.Forked(skill, SkillForkRules.BlastTrap);
-            bool mark = owner.Forked(skill, SkillForkRules.MarkTrap);
-            _events.Add(new SimEvent(SimEventType.Burst, owner.Id, amount: trap.Slot, position: trap.Position));
-            foreach (var enemy in _enemies.ToList())
-            {
-                if (enemy.IsDead || enemy.Away || Vec2.Distance(enemy.Position, trap.Position) > radius + enemy.Definition.Radius) continue;
-                if (mark) AddMark(owner, enemy.Id, enemy.Afflictions, Afflictions.MaxMark, Ticks(MarkSeconds));
-                HitEnemy(owner, enemy, trap.Damage, trap.Critical, trap.Position, tags, cause, knockback: !bind);
-                if (bind && !enemy.IsDead) enemy.Afflictions.StunTicks = Math.Max(enemy.Afflictions.StunTicks, Ticks(TrapBindSeconds));
-            }
-            foreach (var boss in _bosses)
-            {
-                if (boss.IsDead || Vec2.Distance(boss.Meet(trap.Position), trap.Position) > radius + boss.Definition.Radius) continue;
-                if (mark) AddMark(owner, boss.Id, boss.Afflictions, Afflictions.MaxMark, Ticks(MarkSeconds));
-                HitBoss(owner, boss, trap.Damage, trap.Critical, tags, cause);
-            }
-        }
-
-        void UpdateSnares()
-        {
-            for (int i = _snares.Count - 1; i >= 0; i--)
-            {
-                var trap = _snares[i];
-                var owner = FindPlayer(trap.OwnerId);
-                if (owner == null || --trap.TicksLeft <= 0)
-                {
-                    _snares.RemoveAt(i);
-                    continue;
-                }
-                bool stepped = _enemies.Any(e => !e.IsDead && !e.Away && Vec2.Distance(e.Position, trap.Position) <= SnareReach + e.Definition.Radius)
-                    || _bosses.Any(b => !b.IsDead && b.State != BossState.Dormant && Vec2.Distance(b.Meet(trap.Position), trap.Position) <= SnareReach + b.Definition.Radius);
-                if (!stepped) continue;
-                _snares.RemoveAt(i);
-                SpringTrap(owner, trap);
-            }
-        }
-
         // After 질풍 걸음: 물러나며 쏘기's arrows back toward where it began, 바람 타기's next attack.
         void AfterDash(Player player, SkillDefinition skill, int slot, Vec2 start)
         {
@@ -299,17 +194,51 @@ namespace Game.Core
                 float degrees = (i - (RetreatArrows - 1) / 2f) * VolleySpread;
                 var direction = Rotate(way, degrees * MathF.PI / 180f);
                 _projectiles.Add(new Projectile(_nextId++, player.Id, slot, player.Position + direction * PlayerRadius, direction * RetreatSpeed,
-                    SkillProjectileRadius, damage, Ticks(RetreatRange * RangeFactor(player) / RetreatSpeed), friendly: true,
+                    SkillProjectileRadius, damage, Ticks(RetreatRange / RetreatSpeed), friendly: true,
                     tags: player.ContextFor(skill) | SkillTag.Ranged, skill: skill, critical: critical));
             }
         }
 
-        // A basic attack's arrow as the ranger's skills change it: 바람 타기 spent on it.
-        static float ShotMore(Player player)
+        // A basic attack's arrow as the ranger's skills change it: 바람 타기 spent on it, 달리며 쏘기 on the move.
+        float ShotMore(Player player)
         {
-            if (player.WindTicks <= 0) return 1;
-            player.WindTicks = 0;
-            return 1 + WindMore;
+            float more = 1;
+            if (player.WindTicks > 0)
+            {
+                player.WindTicks = 0;
+                more *= 1 + WindMore;
+            }
+            var running = RuleOn(player, SkillRuleNames.RunningShot);
+            if (running == null || player.StillTicks > 0) return more;
+            more *= 1 + RunningMore;
+            if (player.Forked(running, SkillForkRules.QuickStep))
+                for (int slot = 0; slot < player.Skills.Count; slot++)
+                    if (player.Skills[slot].Kind == SkillKind.Dash && player.Skills[slot].Class == running.Class) player.ShortenCooldown(slot, Ticks(QuickStepSeconds));
+            return more;
+        }
+
+        // 바람 화살: whether this basic attack on the move is a third one and looses another arrow beside it.
+        bool WindArrowDue(Player player)
+        {
+            var running = RuleOn(player, SkillRuleNames.RunningShot);
+            if (running == null || player.StillTicks > 0 || !player.Forked(running, SkillForkRules.WindArrow)) return false;
+            if (++player.RunShots < WindArrowEvery) return false;
+            player.RunShots = 0;
+            return true;
+        }
+
+        // 추적 화살: the mark, or with none the nearest in reach; 나눠 쫓기 gives each arrow the next of the nearest.
+        int QuarryOf(Player player, SkillDefinition skill, int arrow)
+        {
+            var near = new List<(int Id, float Distance)>();
+            foreach (var enemy in _enemies)
+                if (!enemy.IsDead && !enemy.Away && Vec2.Distance(enemy.Position, player.Position) <= ChaseReach) near.Add((enemy.Id, Vec2.Distance(enemy.Position, player.Position)));
+            foreach (var boss in _bosses)
+                if (!boss.IsDead && boss.State != BossState.Dormant && Vec2.Distance(boss.Meet(player.Position), player.Position) <= ChaseReach + boss.Definition.Radius)
+                    near.Add((boss.Id, Vec2.Distance(boss.Meet(player.Position), player.Position)));
+            if (near.Count == 0) return 0;
+            var order = near.OrderBy(n => player.MarkTargets.Contains(n.Id) ? 0 : 1).ThenBy(n => n.Distance).ThenBy(n => n.Id).Select(n => n.Id).ToList();
+            return player.Forked(skill, SkillForkRules.SplitChase) ? order[arrow % order.Count] : order[0];
         }
 
         // 조준: up to twice as hard for standing still a second before the shot.
@@ -321,7 +250,7 @@ namespace Game.Core
         {
             var skill = projectile.Skill;
             if (skill == null) return SkillSupports.PierceFalloff;
-            if (skill.Rule == SkillRuleNames.SkyPiercer) return 1;
+            if (skill.Rule == SkillRuleNames.SkyPiercer || skill.Rule == SkillRuleNames.Snipe || skill.Rule == SkillRuleNames.DecisiveShot) return 1;
             if (owner.Forked(skill, SkillForkRules.Gathering)) return GatherMore;
             if (skill.Rule == SkillRuleNames.Piercing || owner.Forked(skill, SkillForkRules.PierceShot)) return PierceSoften;
             return SkillSupports.PierceFalloff;
@@ -372,8 +301,8 @@ namespace Game.Core
             return null;
         }
 
-        // Once a tick: how long each ranger has stood still, the stance's mana, the wind, the marks let go, the dots
-        // under the bars, the hawks' dives and the traps.
+        // Once a tick: how long each ranger has stood still, the wind, the marks let go, the dots under
+        // the bars and the hawks' dives.
         void UpdateRanger()
         {
             foreach (var player in _players)
@@ -383,20 +312,11 @@ namespace Game.Core
                 player.StillTicks = still ? Math.Min(player.StillTicks + 1, 10 * TicksPerSecond) : 0;
                 if (player.WindTicks > 0) player.WindTicks--;
                 if (player.MarkTargets.Count > 0) player.MarkTargets.RemoveAll(id => AfflictionsOf(id)?.Marked != true);
-                for (int slot = 0; slot < player.Skills.Count; slot++)
-                {
-                    if (!player.HasBuff(slot) || player.Skills[slot].Rule != SkillRuleNames.SniperStance) continue;
-                    player.Mana -= StanceDrain / TicksPerSecond;
-                    if (player.Mana > 0 && !player.IsDead) continue;
-                    player.Mana = Math.Max(0, player.Mana);
-                    player.EndBuff(slot);
-                }
                 if (player.Mechanic?.Id == ClassMechanics.Mark)
                     player.MechanicValue = player.MarkTargets.Count == 0 ? 0 : player.MarkTargets.Max(id => AfflictionsOf(id)?.MarkStacks ?? 0);
             }
             foreach (var minion in _minions)
                 if (minion.DiveTicks > 0) minion.DiveTicks--;
-            UpdateSnares();
         }
     }
 }

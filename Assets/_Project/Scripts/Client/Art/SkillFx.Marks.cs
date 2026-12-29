@@ -161,7 +161,7 @@ namespace Game.Client
                     return 0.75f;
                 }
             }
-            return 0;
+            return HuntMark(skill, c, t, o);
         }
 
         const FxRamp Ki = FxRamp.Gold, Pane = FxRamp.Cold, Song = FxRamp.Violet, Hours = FxRamp.Sand;

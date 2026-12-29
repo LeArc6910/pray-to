@@ -24,7 +24,9 @@ ground_rift,4800,8; berserk_whirl,zone,9; chain_pull,x1,1; blood_slash,x1,6; cru
 vital_stab,x1,3; rend,x1.8,5; assassinate,x1.5,4; shadow_clone,spirit,1; fan_of_knives,x5,5; shadow_execution,x1,1; smoke_storm,zone,13
 iaido,iai,4; triple_draw,iai3,4; waning_moon,x3,5; blossom_cut,x1.6,9; issen,x2.25,5; senbonzakura,zone,13; gale_slash,x1,5; foresight,x1,1; flying_swallow,x1,3
 flurry_fist,x3,4; redirect,x1,1; iron_mountain,x1,4; whirlwind_kick,x1,9; collapse_fist,x3,3; ki_wave,x1.5,5; ki_burst,x3,13; hundred_fists,x20,5; shadowless_step,x2,1
-volley,x5,5; trap,x1,5; power_shot,x1,1; explosive_arrow,x1,6; piercing_arrow,x1,3; hunting_hawk,hawk,1; arrow_storm,x2,13; sky_piercer,x1.3,5; arrow_rain,zone,11
+volley,x5,5; chase_arrows,x5,5; power_shot,x1,1; explosive_arrow,x1,6; piercing_arrow,x1,3; hunting_hawk,hawk,1; arrow_storm,x2,13; sky_piercer,x1.3,5; arrow_rain,zone,11
+quick_shot,x3,3; recoil_leap,x1,4; buckshot,x1,6; snipe,x1,5; flash_round,x1,7; powder_keg,x1,8; ricochet,x1,4; barrage,x24,6; decisive_shot,x1,5
+snare,x1,4; bear_trap,x1,1; hunters_shot,x3,3; net_throw,x1,7; thorn_fence,x8,5; decoy,0,1; blast_trap,x1,7; trap_volley,x2,6; hunting_field,x1,13; drive_hunt,x1,13
 fireball,x1,3; burning_ground,zone,6; meteor,x1,7; flame_burst,x3,3; fire_pillar,zone,5; combustion,x1,3; meteor_shower,4300,26; phoenix_descent,x2,5; flame_shield,zone8,4; ignite,x1,13; inferno,x1,13
 chain_lightning,x1,4; lightning_leap,x1,5; ball_lightning,x0.3,6; current_chain,x1,5; lightning_rod,0,1; thunderfall,zone2,16; thunder_god,x1,13; thunder_storm,x0.12,13; overload,x1,90
 ice_field,zone,7; deep_freeze,x1,13; shatter,0,0; frost_spirit,spirit,1; chill_aura,x10,9; snowstorm,zone,11; absolute_zero,x1,13; glacier,x1,7; frost_spear,x1,4; ice_bolt,x1,1
@@ -47,8 +49,12 @@ time_bolt,x1,1; aging,x1,1
             ["rogue"] = (1.25f * 1.14f, 1.15f),
             // 무심 +30%·유지율 0.26, 고요한 물 치명
             ["samurai"] = (1.08f * 1.08f, 1f),
-            // 표식 다섯 층(×1.2), 4칸 밖(×1.09), 저격 자세(×1.4)
-            ["archer"] = (1.2f * 1.09f * 1.4f, 1.15f),
+            // 표식 다섯 층(×1.2), 4칸 밖(×1.09)
+            ["archer"] = (1.2f * 1.09f, 1.15f),
+            // 조준 다섯 단(피해 +35%, 치명 확률 +12.5의 몫 ×1.08), 직감(×1.08). 서 있을 때의 값이다
+            ["gunner"] = (1.35f * 1.08f * 1.08f, 1.4f),
+            // 걸린 적 +18%(덫꾼), 유지율 0.9(×1.16), 사냥 본능 +20%·유지율 0.42(×1.08)
+            ["hunter"] = (1.16f * 1.08f, 1.1f),
             // 소환수 갈래 셋 공명(×1.2), 결속·야성(소환 몫에)
             ["summoner"] = (1.2f, 1f),
             // 저주 +20%, 유지율 0.93

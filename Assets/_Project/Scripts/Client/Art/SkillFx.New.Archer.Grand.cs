@@ -152,19 +152,31 @@ namespace Game.Client
                     Quake(o, t, loose, 0.15f);
                     break;
                 }
-                case "trap":
+                case "chase_arrows":
                 {
-                    // The snare seen as great as it bites: thrown down shut, forced open in two pulls, and set.
-                    float x = dx * 8, y = dy * 7 - 1;
-                    const float half = 0.12f, set = 0.3f;
-                    Night(o, FxRamp.Night, t, 0, 0.08f, 0.6f, 0.5f, 0.5f);
-                    Aura(o, ArcherLeaf, 224, x, y, 0.75f * U(t, 0, 0.08f) * (1 - U(t, 0.6f, 1.05f)), true, true);
-                    ArcherPiece(o, ArcherGold, SkillFxArt.ArcJaw + (t < half ? 2 : t < set ? 1 : 0), t < half ? 128 : t < set ? 160 : 192, x, y + (t < 0.05f ? 14 * (1 - t / 0.05f) : 0), 1, U(t, 0.72f, 1.1f), 0, true, ArcherFar);
-                    Surge(o, ArcherLeaf, t, half, 0.36f, 84, x, y);
-                    Surge(o, ArcherGold, t, set, 0.56f, 150, x, y);
-                    Tide(o, ArcherLeaf, t, set, 0.4f, 0.28f);
-                    Flare(o, ArcherGold, t, set, 0.24f, 144, x, y + 4, seed, 1, true);
-                    Roller(o, FxRamp.Dust, 8, t, set, 0.7f, 40, 112, 56, seed, x, y);
+                    // Five great swoops of light, bowed out to every side and all come round to the one point.
+                    const float loose = 0.05f;
+                    Night(o, FxRamp.Night, t, 0, 0.06f, 0.55f, 0.45f, 0.5f);
+                    Aura(o, ArcherGold, 224, hx + dx * 16, hy + dy * 16, 0.85f * (1 - U(t, 0.2f, 0.8f)), true);
+                    ArcherBow(o, t, loose, 0.34f, hx + dx * 8, hy + dy * 8, face, 144, 1, ArcherFar);
+                    for (int i = 0; i < 5; i++)
+                    {
+                        int side = i - 2, bow = side < 0 ? 1 : 0;
+                        float at = loose + 0.03f * Math.Abs(side), long_ = side == 0 ? 176 : 144 + 16 * Math.Abs(side), turn = face + 24 * side;
+                        if (!In(t, at, at + 0.72f)) continue;
+                        int grown = Math.Min(3, (int)((t - at) / 0.045f));
+                        ArcherPiece(o, side == 0 ? ArcherWind : Math.Abs(side) == 1 ? ArcherGold : ArcherLeaf, SkillFxArt.ArcSwoop + bow + 2 * grown, long_, hx + Cos(turn) * long_ * 0.52f, hy + Sin(turn) * long_ * 0.52f, 1, U(t, at + 0.3f, at + 0.72f), turn - 8 * side, Math.Abs(side) == 2);
+                    }
+                    ArcherThrow(o, ArcherGold, t, loose, 0.38f, hx + dx * 14, hy + dy * 14, face, 144, 60);
+                    float px = hx + dx * 128, py = hy + dy * 128;
+                    Flare(o, ArcherGold, t, 0.26f, 0.28f, 144, px, py, seed);
+                    Surge(o, ArcherWind, t, loose, 0.4f, 100);
+                    Surge(o, ArcherGold, t, 0.26f, 0.56f, 150, px * 0.6f, py * 0.6f);
+                    Tide(o, ArcherGold, t, loose, 0.26f, 0.22f);
+                    Tide(o, ArcherLeaf, t, 0.26f, 0.38f, 0.26f);
+                    Roller(o, FxRamp.Dust, 5, t, loose, 0.6f, 20, 70, 48, seed, -dx * 10, -dy * 10);
+                    ArcherPlumes(o, 4, t, 0.24f, 0.84f, dx * 60, Body + 30 + dy * 40, 180, 44, seed, 26);
+                    Quake(o, t, loose, 0.15f);
                     break;
                 }
                 case "eagle_eye":
@@ -262,29 +274,29 @@ namespace Game.Client
                     ArcherPlumes(o, 10, t, 0.36f, 1.25f, x, y + 70, 290, 90, seed, 32);
                     break;
                 }
-                case "sniper_stance":
+                case "running_shot":
                 {
-                    // The world goes quiet, the great bow comes slowly to the full, and the sight locks.
-                    const float locked = 0.34f, held = 0.78f;
-                    float sx = dx * 62, sy = Body + dy * 62;
-                    Night(o, FxRamp.Night, t, 0, 0.12f, 1.0f, 0.5f, 0.66f);
-                    Aura(o, ArcherGold, 288, sx, sy, 0.8f * U(t, 0.05f, locked) * (1 - U(t, 1.0f, 1.45f)), true);
-                    ArcherBow(o, t, held, 1.1f, hx + dx * 10, hy + dy * 10, face, 256, 1, ArcherFar);
-                    float close = U(t, 0, locked);
-                    ArcherPiece(o, t < locked ? ArcherLeaf : ArcherGold, SkillFxArt.ArcSight + (t < locked ? (int)(t * 20) & 7 : t < held ? 0 : 1), t < locked ? 224 - 64 * close : t < held ? 160 : 160 + 32 * Out(U(t, held, held + 0.1f)), sx, sy, 0.9f, U(t, 1.1f, 1.5f), 0, true, t < locked ? ArcherFar : 0);
-                    Surge(o, ArcherLeaf, t, 0, 0.4f, 80);
-                    Surge(o, ArcherGold, t, locked, 0.5f, 120, sx, sy - 4);
-                    Flare(o, ArcherGold, t, locked, 0.26f, 160, sx, sy, seed, 0.9f, true);
-                    Tide(o, ArcherGold, t, locked, 0.36f, 0.26f);
-                    // The string tried: a line down the whole of the sight's way, and the air after it.
-                    ArcherBeam(o, ArcherGold, t, held, 0.5f, hx + dx * 12, hy + dy * 12, face, 352, 1, false, 0.2f, seed);
-                    ArcherThrow(o, ArcherWind, t, held, 0.44f, hx + dx * 20, hy + dy * 20, face, 224, 90);
-                    Surge(o, ArcherGold, t, held, 0.6f, 176, sx, sy - 4);
-                    Flare(o, ArcherGold, t, held, 0.28f, 208, sx, sy, seed + 1, 0.9f, true);
-                    Tide(o, ArcherGold, t, held, 0.42f, 0.32f);
-                    Drift(o, ArcherLeaf, SkillFxArt.Motes, t, 0.1f, 1.5f, 288, 30, 0, Body);
-                    Quake(o, t, locked, 0.12f);
-                    Quake(o, t, held, 0.25f);
+                    // Wings open at the heels, as wide as a house, beat twice, and the wind they raise goes round and out.
+                    const float beat = 0.23f, last = 0.52f;
+                    float x = c.AwayX, y = c.AwayY, back = dx < 0 ? 0 : 180;
+                    Night(o, FxRamp.Night, t, 0, 0.07f, 1.0f, 0.42f, 0.56f);
+                    Aura(o, ArcherWind, 288, x, y + 4, 0.9f * (1 - U(t, 0.8f, 1.4f)), true, true);
+                    Aura(o, ArcherLeaf, 176, x, y + 14, 0.8f * U(t, 0, 0.06f) * (1 - U(t, 0.6f, 1.1f)), true);
+                    int open = t < 0.05f ? 0 : t < 0.12f ? 1 : t < beat ? 2 : t < beat + 0.1f ? 1 : t < last ? 2 : t < last + 0.06f ? 1 : t < last + 0.12f ? 0 : 2;
+                    if (t >= 0.02f) ArcherPiece(o, ArcherGold, SkillFxArt.ArcHeel + open, t < 0.08f ? 144 : 224, x, y + 24 + (open == 0 ? -4 : 0), 0.95f, U(t, last + 0.24f, 1.4f), 0, true, ArcherFar);
+                    for (int k = 0; k < 3; k++)
+                    {
+                        float at = k == 0 ? 0.03f : k == 1 ? beat : last;
+                        ArcherPiece(o, k == 1 ? ArcherLeaf : ArcherWind, SkillFxArt.ArcGale + ((int)((t - at) * 18) & 3), 128 + 48 * k + 90 * Out(U(t, at, at + 0.5f)), x, y, In(t, at, at + 0.6f) ? 1 : 0, U(t, at + 0.2f, at + 0.6f));
+                        Surge(o, k == 1 ? ArcherGold : ArcherWind, t, at, 0.44f + 0.08f * k, 90 + 46 * k, x, y);
+                        Tide(o, k == 1 ? ArcherLeaf : ArcherWind, t, at, 0.36f, 0.22f + 0.05f * k);
+                        Quake(o, t, at, 0.08f + 0.06f * k);
+                    }
+                    for (int k = -1; k <= 1; k++) ArcherBeam(o, k == 0 ? ArcherGold : ArcherWind, t, last, 0.52f, x - Cos(back) * 140, y + 4 + 26 * k, back, k == 0 ? 240 : 176, 0.6f, true, 0.14f, seed + k);
+                    Flare(o, ArcherGold, t, last, 0.28f, 144, x, y + 8, seed, 0.9f, true);
+                    Roller(o, FxRamp.Dust, 7, t, beat, 0.7f, 24, 104, 48, seed, x, y);
+                    ArcherPlumes(o, 7, t, 0.5f, 1.05f, x, y + 60, 240, 70, seed, 30);
+                    Drift(o, ArcherWind, SkillFxArt.Motes, t, 0.7f, 1.5f, 224, 34, x, y + Body);
                     break;
                 }
                 case "arrow_rain":
@@ -318,8 +330,8 @@ namespace Game.Client
         static float ArcherGrandLife(string skill) => skill switch
         {
             "volley" => 0.72f, "hunters_mark" => 0.74f, "gale_step" => 0.9f, "power_shot" => 0.9f,
-            "trap" => 1.14f, "eagle_eye" => 1.36f, "explosive_arrow" => 1.14f,
-            "piercing_arrow" => 1.42f, "hunting_hawk" => 1.64f, "sniper_stance" => 1.54f, "arrow_rain" => 1.66f,
+            "chase_arrows" => 1.12f, "eagle_eye" => 1.36f, "explosive_arrow" => 1.14f,
+            "piercing_arrow" => 1.42f, "hunting_hawk" => 1.64f, "running_shot" => 1.56f, "arrow_rain" => 1.66f,
             "arrow_storm" => 4.6f, "sky_piercer" => 3.7f, _ => 0,
         };
 
@@ -482,17 +494,12 @@ namespace Game.Client
                     Surge(o, ArcherGold, t, 0, 0.4f, 58);
                     ArcherThrow(o, ArcherWind, t, 0.02f, 0.36f, dx * 6, dy * 6, face, 80, 40);
                     break;
-                case "trap":
-                {
-                    const float shut = 0.07f;
-                    Aura(o, ArcherLeaf, 176, 0, 0, 0.8f * (1 - U(t, 0.4f, 0.9f)), true, true);
-                    ArcherPiece(o, ArcherGold, SkillFxArt.ArcJaw + (t < 0.04f ? 0 : t < shut ? 1 : 2), 144, 0, t < shut ? 0 : 6, 1, U(t, 0.6f, 1.0f), 0, true, ArcherFar);
-                    Flare(o, ArcherGold, t, shut, 0.26f, 128, 0, 4, seed);
-                    Surge(o, ArcherGold, t, shut, 0.5f, 100);
-                    Roller(o, FxRamp.Dust, 7, t, shut, 0.6f, 20, 76, 44, seed);
-                    Quake(o, t, shut, 0.2f);
+                case "chase_arrows":
+                    // The swoop's last turn, coming down on it from whichever side.
+                    ArcherPiece(o, ArcherGold, SkillFxArt.ArcSwoop + 6 + (seed & 1), 80, -dx * 34, -dy * 34, 0.95f, U(t, 0.06f, 0.34f), face, false);
+                    Flare(o, ArcherGold, t, 0, 0.22f, 80, 0, 0, seed);
+                    Surge(o, ArcherLeaf, t, 0, 0.36f, 46);
                     break;
-                }
                 case "explosive_arrow":
                     Aura(o, FxRamp.Fire, 176, 0, 4, 0.95f * (1 - U(t, 0.15f, 0.7f)), true);
                     Tide(o, FxRamp.Fire, t, 0, 0.42f, 0.32f);

@@ -265,10 +265,15 @@ namespace Game.Client
         }
 
         // A burst where a skill's projectile lands (the host says where).
-        void ShowBurstFx(SkillDefinition skill, Vector3 at, bool mine)
+        void ShowBurstFx(SkillDefinition skill, Vector3 at, float radius, bool mine)
         {
-            AddFx(FxProgram.Hit, skill.Id, at, new FxContext { Radius = skill.Radius * Sprites.PixelsPerUnit, Main = MainRamp(skill, SkillTag.None) }, mine, light: skill.Radius + 2.5f);
+            AddFx(FxProgram.Hit, skill.Id, at, new FxContext { Radius = radius * Sprites.PixelsPerUnit, Main = MainRamp(skill, SkillTag.None) }, mine, light: radius + 2.5f);
         }
+
+        // How far a skill's burst reaches: the sheet's radius, but for what bursts later at a size of its own (lesser: one of
+        // the small kegs a keg throws out).
+        static float BurstRadius(SkillDefinition skill, bool lesser) =>
+            skill.Id == "cover" ? World.PowderCoverRadius : skill.Id == "decoy" ? World.DecoyBlastRadius : skill.Id == "powder_keg" && lesser ? World.SmallKegRadius : skill.Radius;
 
         // A skill's blast put on the floor by hand, for the playtests' pictures (the command blast, E3 of
         // Docs/EffectsRework.md): the same effect a landed projectile of that skill gets, at this radius in tiles.

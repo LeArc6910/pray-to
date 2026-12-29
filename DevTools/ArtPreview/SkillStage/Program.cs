@@ -43,8 +43,11 @@ namespace Game.Client
             }
             var scenes = new List<string>(skills);
             if (words.Count > 1) scenes = words[1].Split(',').ToList();
-            else scenes.Add("walk");
+            else if (!options.ContainsKey("--measure")) scenes.Add("walk");
             Settings.Darkness = options.ContainsKey("--dark");
+            if (options.TryGetValue("--weapon", out string held)) Stage.Weapon = held;
+            if (options.TryGetValue("--fork", out string way)) Stage.Fork = int.Parse(way);
+            if (options.TryGetValue("--hold", out string stay)) Stage.Hold = float.Parse(stay, System.Globalization.CultureInfo.InvariantCulture);
             string folder = options.TryGetValue("--out", out string given) ? given : Path.Combine(Root(), "DevTools", "ArtPreview", "out", "skills", classId);
             Directory.CreateDirectory(folder);
             if (options.ContainsKey("--clips"))
@@ -167,6 +170,12 @@ namespace Game.Client
         readonly List<Enemy> _dummies = new List<Enemy>();
         readonly List<Vec2> _places = new List<Vec2>();
         readonly List<Rgba[]> _film = new List<Rgba[]>();
+        // What the hero holds in the film (--weapon); null for what the class has on its card.
+        public static string Weapon;
+        // Which of a skill's two forks is taken (--fork 1 or 2), and how many seconds the first use is filmed (--hold), for what
+        // comes of it late: a decoy going up as its time ends.
+        public static int Fork;
+        public static float Hold;
         Vec2 _start, _middle;
         bool _follows;
         float _tickClock;
@@ -198,7 +207,7 @@ namespace Game.Client
             World.SetUndying(_player.Id, true);
             TestKit.SetLevel(_player, data.Classes, data.Loot, 50, TestKit.Build.Points);
             var melee = data.Classes.Classes.First(c => c.Id == classId);
-            string weapon = classId == "archer" ? "bow" : melee.Weapon == SkillTag.Magic ? "staff" : "sword";
+            string weapon = Weapon ?? GrowthArt.WeaponOf(melee);
             foreach (var item in TestKit.BandSet(data.Loot, 3, weapon, Rarity.Common, TestKit.Roll.Middle, 0)) World.WearForTest(_player, item);
             _camera = new GameObject("Camera").AddComponent<Camera>();
             _camera.orthographic = true;
@@ -311,9 +320,10 @@ namespace Game.Client
             // hiding, which forgetting would end.
             if (next != null) World.RestoreSkills(_player, _data.Classes, new[] { (id, 5), (next, 5) });
             else if (id != UsedHidden) World.RestoreSkills(_player, _data.Classes, new[] { (id, 5) });
+            if (Fork > 0 && !World.ChooseFork(_player.Id, skill, Fork)) Console.WriteLine($"  {id}: no fork {Fork}");
             _player.Mana = 9999;
             // And what the class saves up for its skills. The other rules' values are a state, not a store.
-            if (_player.Mechanic is { Id: ClassMechanics.Rage or ClassMechanics.Souls or ClassMechanics.Ki or ClassMechanics.Sand } store) _player.MechanicValue = store.Max;
+            if (_player.Mechanic is { Id: ClassMechanics.Rage or ClassMechanics.Souls or ClassMechanics.Ki or ClassMechanics.Sand or ClassMechanics.Aim or ClassMechanics.TrapBag } store) _player.MechanicValue = store.Max;
             _player.UltimateCooldown = 0;
             foreach (var known in _player.Skills) _player.ClearCooldown(known);
             int slot = _player.Skills.ToList().IndexOf(skill);
@@ -367,6 +377,14 @@ namespace Game.Client
             }
         }
 
+        // Skills whose later part (a trap closing, a fuse burnt down, an aim let go) comes after the usual film would end.
+        static readonly Dictionary<string, float> LongFilms = new Dictionary<string, float>
+        {
+            ["snare"] = 2.4f, ["bear_trap"] = 2.4f, ["blast_trap"] = 2.4f, ["trap_volley"] = 2.4f, ["thorn_fence"] = 2.4f, ["cover"] = 2.4f, ["decoy"] = 3,
+            ["powder_keg"] = 5, ["snipe"] = 2.6f, ["barrage"] = 5.4f, ["decisive_shot"] = 5.2f, ["hunting_field"] = 5.5f, ["drive_hunt"] = 5.5f, ["running_shot"] = 2.2f,
+        };
+        static readonly HashSet<string> SetDown = new HashSet<string> { "snare", "bear_trap", "blast_trap", "powder_keg", "decoy", "hunting_field", "drive_hunt" };
+
         public List<Rgba[]> Film(string id)
         {
             var right = new Vec2(1, 0);
@@ -392,10 +410,12 @@ namespace Game.Client
                 return _film;
             }
             var skill = _data.Classes.Skills.First(s => s.Id == id);
-            float hold = skill.IsUltimate ? 4 : skill.Kind == SkillKind.Buff ? 2.2f : 1.7f;
+            float hold = LongFilms.TryGetValue(id, out float asked) ? asked : skill.IsUltimate ? 4 : skill.Kind == SkillKind.Buff ? 2.2f : 1.7f;
+            if (Hold > 0) hold = Hold;
             Hide(id, right);
             Play(0.5f, Vec2.Zero, right);
-            Use(id, right);
+            // What is set down goes under the nearest foe (a longer aim says how far), so the film has it closing.
+            Use(id, SetDown.Contains(id) ? right * 1.5f : right);
             if (id == "foresight")
             {
                 // The nearest foe's blow, which the stance turns aside and answers: half the skill is that answer.

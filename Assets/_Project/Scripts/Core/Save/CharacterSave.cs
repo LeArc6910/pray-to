@@ -185,9 +185,19 @@ namespace Game.Core
         static List<string> ReadIds(BinaryReader r)
         {
             var ids = new List<string>();
-            for (int count = r.ReadByte(); count > 0; count--) ids.Add(r.ReadString());
+            for (int count = r.ReadByte(); count > 0; count--) ids.Add(NowCalled(r.ReadString()));
             return ids;
         }
+
+        // The archer's skills another took the place of (Docs/ClassW3/README.md, 0.198.0): what was learned, its crystals and
+        // its slot go to the new one. The fork picked does not, as the new one's are others.
+        static readonly Dictionary<string, string> Replaced = new Dictionary<string, string> { ["trap"] = "chase_arrows", ["sniper_stance"] = "running_shot" };
+
+        static string NowCalled(string skill) => Replaced.TryGetValue(skill, out string now) ? now : skill;
+
+        static (string, int) NowRanked(string skill, int packed) =>
+            Replaced.TryGetValue(skill, out string now) ? (now, SkillForkPacking.Pack(SkillForkPacking.RankOf(packed), 0)) : (skill, packed);
+
         public IReadOnlyList<string> Warnings { get; }
 
         public static byte[] Write(Equipment equipment, Inventory bag, int experience = 0, IEnumerable<string> claimedGoals = null,
@@ -499,11 +509,11 @@ namespace Game.Core
                 var life = new List<int>();
                 for (int count = version >= 6 ? r.ReadByte() : 0; count > 0; count--) life.Add(r.ReadInt32());
                 var ranks = new List<(string, int)>();
-                for (int count = version >= 8 ? r.ReadUInt16() : 0; count > 0; count--) ranks.Add((r.ReadString(), r.ReadByte()));
+                for (int count = version >= 8 ? r.ReadUInt16() : 0; count > 0; count--) ranks.Add(NowRanked(r.ReadString(), r.ReadByte()));
                 var stories = new List<(string, int)>();
                 for (int count = version >= 9 ? r.ReadUInt16() : 0; count > 0; count--) stories.Add((r.ReadString(), r.ReadByte()));
                 var supports = new List<(string, string)>();
-                for (int count = version >= 10 ? r.ReadUInt16() : 0; count > 0; count--) supports.Add((r.ReadString(), r.ReadString()));
+                for (int count = version >= 10 ? r.ReadUInt16() : 0; count > 0; count--) supports.Add((NowCalled(r.ReadString()), r.ReadString()));
                 var records = new List<(string, string, int)>();
                 for (int count = version >= 11 ? r.ReadUInt16() : 0; count > 0; count--) records.Add((r.ReadString(), r.ReadString(), r.ReadInt32()));
                 var achievements = new List<string>();

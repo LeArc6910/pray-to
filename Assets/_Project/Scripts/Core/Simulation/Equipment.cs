@@ -248,7 +248,7 @@ namespace Game.Core
                 // A shield gives nothing of an attack's, as when it was the spare weapon: one from then may carry such affixes.
                 common.AddRange(item.Base.Slot == ItemSlot.Shield ? item.Modifiers().Where(m => !IsAttackStat(m.Stat)) : item.Modifiers());
                 // A piece made for one class gives that class more (class, class_bonus).
-                if (item.Base.ClassBonus.Count > 0 && picked.Any(c => c.Id == item.Base.ClassId)) common.AddRange(item.Base.ClassBonus);
+                if (item.Base.ClassBonus.Count > 0 && picked.Any(c => ItemText.IsFor(item.Base.ClassId, c.Id))) common.AddRange(item.Base.ClassBonus);
             }
             // Sets: what so many pieces worn together give, and the more a set's class gets. Both weapons count.
             foreach (var worn in equipment.Items.Where(i => i.Base.Set != null).GroupBy(i => i.Base.Set))
@@ -257,7 +257,7 @@ namespace Game.Core
                 {
                     common.AddRange(bonus.Modifiers);
                     effects.AddRange(bonus.Effects);
-                    if (bonus.ClassBonus.Count > 0 && picked.Any(c => c.Id == bonus.ClassId)) common.AddRange(bonus.ClassBonus);
+                    if (bonus.ClassBonus.Count > 0 && picked.Any(c => ItemText.IsFor(bonus.ClassId, c.Id))) common.AddRange(bonus.ClassBonus);
                 }
             }
             if (food != null) common.AddRange(food.Buff);
@@ -296,7 +296,7 @@ namespace Game.Core
             {
                 if (weapon == null) return Enumerable.Empty<Modifier>();
                 var all = weapon.Modifiers().AsEnumerable();
-                if (weapon.Base.ClassBonus.Count > 0 && picked.Any(c => c.Id == weapon.Base.ClassId)) all = all.Concat(weapon.Base.ClassBonus);
+                if (weapon.Base.ClassBonus.Count > 0 && picked.Any(c => ItemText.IsFor(weapon.Base.ClassId, c.Id))) all = all.Concat(weapon.Base.ClassBonus);
                 return attack ? all : all.Where(m => !IsAttackStat(m.Stat));
             }
         }

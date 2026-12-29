@@ -148,6 +148,11 @@ namespace Game.Client
                 bool icons = W2Preview.Write(w2, TileArt.Ground(TileArt.Index(GroundKind.Floor, 0, 0)), LoadClassesWithTree());
                 return W2Preview.WriteLife(w2, LoadLife()) && icons ? 0 : 1;
             }
+            if (args.Length == 2 && args[0] == "--only" && args[1] == "w3")
+            {
+                // --only w3: what the gunner and the hunter set down (out/w3/traps.png, W3Preview).
+                return W3Preview.Write(Path.Combine(FindFolder(Path.Combine("DevTools", "ArtPreview")), "out", "w3"), TileArt.Ground(TileArt.Index(GroundKind.Floor, 0, 0)));
+            }
             if (args.Length == 2 && args[0] == "--only" && args[1] == "shot")
             {
                 // --only shot: the enemies' shots by element, flying and ending (out/shot/, ShotPreview).

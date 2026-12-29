@@ -218,6 +218,8 @@ namespace Game.Client
         OfWarden,
         OfBard,
         OfChronomancer,
+        OfGunner,
+        OfHunter,
     }
 
     // An element's colours, dark to core.
@@ -268,6 +270,10 @@ namespace Game.Client
         // The black hydra's lake: deep green water with a pale lip, and the black water its three throats bring up.
         Lake,
         Blackwater,
+        // The W3 classes' (Docs/ClassW3): the gunner's burning powder, soot to a white-hot heart, browner and hotter than a
+        // mage's fire; the hunter's hide, rope and bone.
+        Powder,
+        Hide,
     }
 
     static partial class SkillFxArt
@@ -306,6 +312,8 @@ namespace Game.Client
             new[] { Rgba.Hex("#1E2C5E"), Rgba.Hex("#4468CC"), Rgba.Hex("#9CBCF6"), Rgba.Hex("#F0F6FF") },
             new[] { Rgba.Hex("#13505A"), Rgba.Hex("#1F8F8E"), Rgba.Hex("#6BDCC9"), Rgba.Hex("#F0FFFA") },
             new[] { Rgba.Hex("#0C2630"), Rgba.Hex("#1B4A54"), Rgba.Hex("#4FA79F"), Rgba.Hex("#C8F6E6") },
+            new[] { Rgba.Hex("#5A3A2C"), Rgba.Hex("#D8762E"), Rgba.Hex("#FFCF6A"), Rgba.Hex("#FFFBE6") },
+            new[] { Rgba.Hex("#4E3420"), Rgba.Hex("#96683A"), Rgba.Hex("#CFA66C"), Rgba.Hex("#F4E8CC") },
         };
 
         public static Rgba[] Ramp(FxRamp ramp) => Ramps[(int)ramp];

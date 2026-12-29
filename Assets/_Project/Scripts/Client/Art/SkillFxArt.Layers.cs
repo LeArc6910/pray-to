@@ -49,6 +49,9 @@ namespace Game.Client
             // Lake, Blackwater: down through green into a black that is never blue.
             new[] { Rgba.Hex("#13505A"), Rgba.Hex("#07262C") },
             new[] { Rgba.Hex("#10303A"), Rgba.Hex("#050E13") },
+            // Powder: soot under the fire. Hide: tanned leather down into bark.
+            new[] { Rgba.Hex("#8A4A2A"), Rgba.Hex("#3A2826") },
+            new[] { Rgba.Hex("#6A4A2C"), Rgba.Hex("#38261C") },
         };
 
         static readonly Rgba[][] Fives = new Rgba[Turns.Length][];

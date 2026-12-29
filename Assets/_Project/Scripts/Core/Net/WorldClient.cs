@@ -2013,6 +2013,14 @@ namespace Game.Core
         public SkillDefinition SkillNamed(int target) =>
             _classes != null && target > 0 && target <= _classes.Skills.Count ? _classes.Skills[target - 1] : null;
 
+        // The skill with this id in the sheet, or null.
+        public SkillDefinition SkillNamed(string id)
+        {
+            for (int i = 0; _classes != null && i < _classes.Skills.Count; i++)
+                if (_classes.Skills[i].Id == id) return _classes.Skills[i];
+            return null;
+        }
+
         // Every skill of the chosen classes, in the order ClassRules.AllSkillsFor gives (the order SkillOrder counts in).
         public IReadOnlyList<SkillDefinition> ClassSkills => ClassRules.AllSkillsFor(Classes);
 

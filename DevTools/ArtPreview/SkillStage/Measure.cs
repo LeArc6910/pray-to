@@ -22,7 +22,8 @@ namespace Game.Client
             int cast = Fps / 2, end = Math.Min(film.Count, cast + (int)((ultimate ? 4 : 1.7f) * Fps)), size = stage.Width * stage.Height;
             var still = film[cast - 1];
             float most = 0, sum = 0, bright = 0;
-            int wide = 0, last = cast;
+            int wide = 0, last = cast, full = cast;
+            float fullest = 0;
             for (int f = cast; f < end; f++)
             {
                 int changed = 0, lit = 0;
@@ -36,15 +37,17 @@ namespace Game.Client
                     if (light > 1500 && light > was + 300) lit++;
                 }
                 float share = 100f * changed / size;
+                // When it fills the screen the most: the web check holds it there (sweep.js ClassFx).
+                if (share + 100f * lit / size > fullest) { fullest = share + 100f * lit / size; full = f; }
                 most = Math.Max(most, share);
                 bright = Math.Max(bright, 100f * lit / size);
                 sum += share;
                 if (share >= 25) wide++;
                 if (share >= 3) last = f;
             }
-            if (!_told) Console.WriteLine($"{"",-18} 바뀐 넓이 최대 평균 | 밝은 넓이 최대 | 25% 넘긴 시간 | 끝난 때 | 조각 | 덧칠(화면 몇 장) | 그림 메모리");
+            if (!_told) Console.WriteLine($"{"",-18} 바뀐 넓이 최대 평균 | 밝은 넓이 최대 | 25% 넘긴 시간 | 가장 찰 때 | 끝난 때 | 조각 | 덧칠(화면 몇 장) | 그림 메모리");
             _told = true;
-            Console.WriteLine($"{id,-18} {most,5:0}% {sum / (end - cast),5:0.0}% | {bright,5:0.0}% | {(float)wide / Fps,5:0.00}초 | {(last - cast) / (float)Fps,5:0.00}초 | {stage.MostStamps,4} | {stage.MostCover,5:0.0} | {stage.Memory / 1048576f,5:0.0}MB");
+            Console.WriteLine($"{id,-18} {most,5:0}% {sum / (end - cast),5:0.0}% | {bright,5:0.0}% | {(float)wide / Fps,5:0.00}초 | {(full - cast) / (float)Fps,5:0.00}초 | {(last - cast) / (float)Fps,5:0.00}초 | {stage.MostStamps,4} | {stage.MostCover,5:0.0} | {stage.Memory / 1048576f,5:0.0}MB");
             var floor = Floor(level, ultimate);
             var wrong = new List<string>();
             if (most < floor.Changed) wrong.Add($"바뀐 넓이가 {floor.Changed:0}%에 못 미친다");

@@ -761,7 +761,7 @@ namespace Game.Client
                     var well = new Rect(r.x + 8, r.y + 6, 76, Mathf.Min(r.height - 12, 80));
                     UiSkin.Inset(well);
                     Fill(new Rect(well.x + 2, well.y + 2, well.width - 4, well.height - 4), new Color(color.r, color.g, color.b, 0.18f));
-                    var hero = Sprites.Centered($"classhero/{option.Id}", () => GrowthArt.Hero(HeroGear.Plain(GrowthArt.WeaponOf(option)), WorldView.SelfTunic));
+                    var hero = Sprites.Centered($"classhero/{option.Id}", () => GrowthArt.Hero(GrowthArt.GearOf(option), WorldView.SelfTunic));
                     Picture(well, hero, 3);
                 }
                 float x = r.x + 92;

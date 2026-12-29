@@ -231,6 +231,8 @@ namespace Game.Core
             UpdateElectromancy();
             UpdateCryomancy();
             UpdateRanger();
+            UpdateGunner();
+            UpdateHunter();
             UpdatePriest();
             UpdateBerserker();
             UpdateKnight();
@@ -261,6 +263,8 @@ namespace Game.Core
             SeparateEnemies();
             // A warden's walls keep monsters back (World.Ward.cs).
             KeepOffWards();
+            // A gunner's cover and a hunter's fence (World.Barriers.cs).
+            KeepOffBarriers();
             UpdateClock();
             UpdateRiftDefense();
             UpdateDefense();
@@ -330,7 +334,7 @@ namespace Game.Core
             UpdateArt(player);
             UpdateTrait(player);
             // No swing comes out in the middle of a roll, nor of a weapon art (World.WeaponArts.cs).
-            if (player.Attacking && player.AttackCooldown == 0 && !player.Rolling && !player.Held && player.Art?.Busy != true) Attack(player);
+            if (player.Attacking && player.AttackCooldown == 0 && !player.Rolling && !player.Held && player.Art?.Busy != true && !player.Gunner.Busy) Attack(player);
         }
 
         // A swing that hits nobody strikes the tile ahead. Rock (walls and ore veins) only gives way to a pickaxe in
@@ -339,7 +343,7 @@ namespace Game.Core
         void Attack(Player player)
         {
             var stats = player.Stats;
-            int interval = Math.Max(1, (int)MathF.Round(TicksPerSecond / Math.Max(0.1f, stats.AttacksPerSecond)));
+            int interval = Math.Max(1, (int)MathF.Round(TicksPerSecond / Math.Max(0.1f, stats.AttacksPerSecond * ShotPace(player))));
             var target = DigTarget(player);
             bool rock = target != null && IsRock(target.Value.Tile);
             bool shoot = stats.Attack.Shoots && (target == null || rock);
@@ -419,8 +423,11 @@ namespace Game.Core
             var shot = stats.Attack;
             bool critical = _random.Chance(stats.CritChance / 100f);
             float damage = stats.Damage * (critical ? stats.CritDamage / 100f : 1f) * (finisher ? FinisherDamagePercent / 100f : 1) * ShotMore(player);
+            // 즉시 장전's charged rounds (World.Gunner.cs).
+            var hot = TakeHotRound(player);
+            damage *= hot.More;
             var direction = player.Facing;
-            int flight = Ticks(shot.Range * RangeFactor(player) / shot.Speed);
+            int flight = Ticks(shot.Range / shot.Speed);
             var projectile = new Projectile(
                 _nextId++,
                 player.Id,
@@ -432,17 +439,22 @@ namespace Game.Core
                 // One that comes back has the way back too, and a little over.
                 shot.Returns ? flight * 3 : flight,
                 friendly: true,
-                tags: stats.AttackTags,
+                tags: stats.AttackTags | hot.Tags,
                 critical: critical,
                 more: finisher ? FinisherDamagePercent / 100f : 1)
             {
-                PiercesLeft = shot.Pierce,
+                PiercesLeft = shot.Pierce + hot.Pierces,
                 TurnTicks = shot.Returns ? Math.Max(1, flight) : 0,
                 Burst = shot.Burst * (finisher ? FinisherShotRadius : 1),
                 Push = shot.Push * (finisher && shot.Push > 1 ? FinisherPush : 1),
                 Look = shot.Look,
             };
             _projectiles.Add(projectile);
+            // 바람 화살: another beside it.
+            if (!WindArrowDue(player)) return;
+            var beside = Rotate(direction, WindArrowDegrees * MathF.PI / 180f);
+            _projectiles.Add(new Projectile(_nextId++, player.Id, -1, player.Position + beside * PlayerRadius, beside * shot.Speed, shot.Radius, damage, flight,
+                friendly: true, tags: stats.AttackTags, critical: critical) { PiercesLeft = shot.Pierce, Burst = shot.Burst, Look = shot.Look });
         }
 
         // Returns whether anything was hit. A finisher reaches further round and further out, hits harder and pushes
@@ -790,6 +802,8 @@ namespace Game.Core
             if (armor) amount = BerserkerTaken(player, amount);
             // 두꺼운 가죽 and the treant (World.Druid.cs).
             if (armor) amount = DruidTaken(player, source, amount);
+            // 엄폐물 beside them and 포탑 (World.Gunner.cs).
+            if (armor) amount = GunnerTaken(player, amount);
             BreakRecall(player);
             BreakDungeonCharge(player);
             EndFishing(player, FishingReeled);
@@ -825,6 +839,8 @@ namespace Game.Core
             ClearChrono(player);
             ClearNecromancer(player);
             ClearDruid(player);
+            ClearGunner(player);
+            ClearHunter(player);
             player.Afflictions.Clear();
             // With others in the world there is time for one of them to come (DownSeconds, World.Revive).
             player.RespawnTicks = Ticks(_players.Count > 1 ? Math.Max(DownSeconds, _config.RespawnSeconds) : _config.RespawnSeconds);

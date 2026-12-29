@@ -429,6 +429,7 @@ namespace CoreSandbox
                 Say("생명력 가득", build, whole);
             }
             Again("등 뒤", But(b => b.Behind = true));
+            Again("1초 걸러 움직임", But(b => b.Moving = true));
             Again("곁의 적이 2초마다 쓰러짐", But(b => b.Falls = 60));
             Again("힘의 제단", But(b => { b.Blessing = Might.Id; b.Shrine = Might; }), 0);
             foreach (var food in loot.Consumables.Where(c => c.Id is "spicy_fry" or "eel_skewer" or "abyss_feast" or "star_punch" or "grilled_corn" or "kimchi_stew"))

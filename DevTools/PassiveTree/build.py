@@ -7,7 +7,7 @@ nodes = {}   # id -> dict
 order = []
 pos = {}
 
-W, M, F, A, S = 'warrior', 'fire_mage', 'archer', 'summoner', 'storm_caller'
+W, M, F, A, S = 'warrior', 'fire_mage', 'archer|gunner|hunter', 'summoner', 'storm_caller'
 P = 'priest'
 
 # Branch angles on the screen (y grows down, so the angle turns clockwise): 지능 east, then round the clock.

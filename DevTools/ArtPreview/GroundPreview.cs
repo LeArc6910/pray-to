@@ -68,10 +68,7 @@ namespace Game.Client
             Put(GroundArt.Ground(HazardShape.Crack, true, 80, 16, 2, 1), 126, y + 34);
             Put(GroundArt.Ground(HazardShape.Water, false, 32, 32, 1, 0), 176, y + 44);
             y += 80;
-            // Marks a player lays (GroundArt.Marks): the ranger's trap, then a summoner's spring and a priest's, four
-            // frames each.
-            for (int f = 0; f < F; f++) Put(GroundArt.Snare(f), 8 + f * 30, y);
-            y += 28;
+            // Marks a player lays (GroundArt.Marks): a summoner's spring, then a priest's, four frames each.
             for (int f = 0; f < F; f++) Put(GroundArt.Spring(f, false), 6 + f * 38, y);
             y += 38;
             for (int f = 0; f < F; f++) Put(GroundArt.Spring(f, true), 6 + f * 38, y);

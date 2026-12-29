@@ -3551,3 +3551,12 @@ pray-to 저장소에서 보스 곡과 생물군계·장소 BGM, 모든 효과음
 - [ ] (사람) 총을 연사하고 장전할 때의 손맛과 소리(총성이 귀에 거슬리지 않는지, 장전 1.5초가 답답하지 않은지)
 - [ ] (사람) 대포의 무게감(반동, 폭발, 화면 울림이 과하지 않은지)과 지점 포격이 원하는 곳에 떨어지는지. 휴대폰에서도
 - 결과: (비어 있음)
+
+### 2026-12-30 총사와 사냥꾼 받기 (로컬 세션, 명령 한 줄 + 사람)
+
+- [ ] `git pull` 뒤 명령 한 줄(`DevTools/Local/setup.ps1 -Commit` 또는 `setup.sh --commit`). 새 `.cs`의 `.meta`를 커밋한다: `Assets/Tests/EditMode/`의 `GunnerTests`·`HunterTests`, `Scripts/Core/Simulation/`의 `World.Barriers`·`World.Gunner`·`World.Hunter`, `Scripts/Client/WorldView.Shown.Hunt`, `Scripts/Client/Art/`의 `SkillArt.W3`·`SoundArt.W3`·`TrapArt`·`SkillFx.Marks.Hunt`와 `HeroArt.Skills.*`·`SkillFx.New.*`·`SkillFx.New.*.Grand`·`SkillFxArt.New.*`(Gunner, Hunter). `bundleVersion`이 0.198.0으로 바뀌는 것은 맞는 변화다
+- [ ] 기대: EditMode·PlayMode 모두 통과(전직 화면 사진 `class-pick`에 총사·사냥꾼이 보인다), Console에 컴파일 오류 없음
+- [ ] (사람) 총사: 멈춰 서서 조준 다섯 단이 차는 맛과 움직여서 풀리는 빠르기가 답답하지 않은지, 필살기 둘의 무게감과 소리. 휴대폰에서 걸으며 쏘다 멈추는 조작도
+- [ ] (사람) 사냥꾼: 덫을 놓고 몬스터를 끌어들이는 맛, 가시 울타리로 막는 느낌, 덫 소리(찰칵, 폭발)가 귀에 거슬리지 않는지
+- [ ] (사람) 궁수: 새 스킬 추적 화살과 달리며 쏘기가 손에 맞는지
+- 결과: (비어 있음)

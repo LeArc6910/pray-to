@@ -654,11 +654,10 @@ namespace Game.Core
             }
         }
 
-        // The ground marks the screens draw (WorldHost.Snapshot's props): the ranger's traps, the summoner's and the
+        // The ground marks the screens draw (WorldHost.Snapshot's props): the summoner's and the
         // priest's springs, and the fields of light.
         public IEnumerable<(int Id, PropKind Kind, Vec2 At, float Radius, byte Mark)> GroundMarks()
         {
-            foreach (var snare in _snares) yield return (snare.Id, PropKind.Snare, snare.Position, SnareReach, (byte)0);
             foreach (var spring in _springs) yield return (spring.Id, PropKind.Spring, spring.Centre, SpringReach, (byte)0);
             foreach (var field in _holyFields) yield return (field.Id, PropKind.Spring, field.Centre, field.Radius, (byte)1);
         }

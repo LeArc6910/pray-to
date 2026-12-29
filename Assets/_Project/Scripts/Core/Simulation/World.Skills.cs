@@ -209,7 +209,7 @@ namespace Game.Core
             var player = FindPlayer(playerId);
             if (player == null || player.IsDead || player.Held || slot < 0 || slot >= player.Skills.Count || player.CooldownTicks(slot) > 0) return false;
             var skill = player.Skills[slot];
-            // One that is switched on and off (저격 자세, 신앙의 오라) used while on goes off: free, no cooldown, and
+            // One that is switched on and off (연사 자세, 신앙의 오라) used while on goes off: free, no cooldown, and
             // the event says so (Critical), so screens show it going off rather than going on again.
             if (SkillRuleNames.IsToggle(skill.Rule) && player.HasBuff(slot))
             {
@@ -233,6 +233,8 @@ namespace Game.Core
             if (!CanUseWarden(player, skill)) return false;
             // A chronomancer's skills that spend sand (World.Chrono.cs).
             if (!CanUseChrono(player, skill)) return false;
+            // A hunter's traps that are out of the bag (World.Hunter.cs).
+            if (!CanUseHunter(player, skill)) return false;
             if (player.Mana < player.ManaCost(skill)) return false;
             if (aim.IsFinite && aim.LengthSquared > 1e-6f) player.Facing = aim.Normalized;
 
@@ -256,6 +258,8 @@ namespace Game.Core
             if (!CanUseWarden(player, skill)) return false;
             // A chronomancer's skills that spend sand (World.Chrono.cs).
             if (!CanUseChrono(player, skill)) return false;
+            // A hunter's traps that are out of the bag (World.Hunter.cs).
+            if (!CanUseHunter(player, skill)) return false;
             if (player.Mana < player.ManaCost(skill)) return false;
             if (aim.IsFinite && aim.LengthSquared > 1e-6f) player.Facing = aim.Normalized;
 
@@ -289,6 +293,8 @@ namespace Game.Core
             if (PerformWarden(player, skill, slot, aim)) return;
             if (PerformBard(player, skill, slot, aim)) return;
             if (PerformChrono(player, skill, slot, aim)) return;
+            if (PerformGunner(player, skill, slot, aim)) return;
+            if (PerformHunter(player, skill, slot, aim)) return;
             switch (skill.Kind)
             {
                 case SkillKind.Nova:
@@ -448,11 +454,15 @@ namespace Game.Core
                     direction * skill.Speed,
                     radius,
                     damage,
-                    Ticks(skill.Range * RangeFactor(player) / skill.Speed),
+                    Ticks(skill.Range / skill.Speed),
                     friendly: true,
                     tags: player.ContextFor(skill),
                     skill: skill,
-                    critical: critical) { PiercesLeft = player.PiercesOf(skill) });
+                    critical: critical)
+                {
+                    PiercesLeft = player.PiercesOf(skill),
+                    Quarry = skill.Rule == SkillRuleNames.ChaseArrows ? QuarryOf(player, skill, i) : 0,
+                });
             }
         }
 
@@ -544,7 +554,7 @@ namespace Game.Core
                     direction: projectile.Velocity.Normalized, position: at, tags: projectile.Tags));
             float burst = projectile.Skill == null ? projectile.Burst : owner.RadiusOf(projectile.Skill);
             HitArea(owner, at, Math.Max(burst, projectile.Radius), projectile.Damage, projectile.Critical, projectile.Cause + 1,
-                projectile.Tags, pierced.Count > 0 ? pierced : null, projectile.Skill == null ? projectile.More : 0, struck: struck,
+                projectile.Tags, pierced.Count > 0 || projectile.Hops > 0 ? pierced : null, projectile.Skill == null ? projectile.More : 0, struck: struck,
                 push: projectile.Push, from: projectile.Push > 1 ? at - projectile.Velocity.Normalized * Math.Max(burst, projectile.Radius) : pushedFrom);
             if (basic) TraitHits(owner, at, projectile.Velocity.Normalized, true, projectile.More > 1, struck, projectile.Struck);
             if (projectile.Skill != null)
@@ -553,6 +563,7 @@ namespace Game.Core
                 LeaveZone(owner, projectile.Skill, projectile.Cause + 1, at, projectile.Damage, projectile.Critical, projectile.Tags);
                 HolyBoltEnded(owner, projectile, at);
                 WardBoltEnded(owner, projectile, at, touching);
+                GunnerShotEnded(owner, projectile, at, touching);
             }
             return true;
         }
@@ -606,6 +617,8 @@ namespace Game.Core
             if (!thorns) damage *= GearDealt(player, enemy.Health, enemy.MaxHealth, enemy.Afflictions);
             // The ranger's marks (World.Ranger.cs).
             if (!thorns) damage *= MarkDealt(player, enemy.Afflictions, enemy.Position, tags, cause, ref critical);
+            // The gunner's aim, and a hunter's shot at what a trap holds (World.Gunner.cs, World.Hunter.cs).
+            if (!thorns) damage *= GunnerDealt(player, tags, cause, ref critical) * HunterDealt(player, enemy.Id, cause);
             // The berserker's rage, 광폭화, 처형자, 처형 사슬 (World.Berserker.cs).
             if (!thorns) damage *= BerserkerDealt(player, enemy.Id, enemy.Health, enemy.MaxHealth, cause);
             // 죽음의 표식 for anyone; the rogue's hiding and stabs in the back (World.Rogue.cs).
@@ -618,6 +631,8 @@ namespace Game.Core
             damage *= Wake(enemy);
             // 끈적한 시간 and 시듦 (World.Chrono.cs).
             damage *= TimeTaken(enemy.Id);
+            // What a hunter's trap caught, for anyone (World.Hunter.cs).
+            damage *= CaughtFactor(enemy.Id);
             // 깨기: the first blow on a frozen monster, anyone's, strikes harder and breaks the ice (World.Cryomancy.cs).
             float shattered = enemy.Afflictions.Shatter(ShatterShare);
             if (shattered > 0)
@@ -664,6 +679,8 @@ namespace Game.Core
             if (enemy.IsDead && (tags & SkillTag.Lightning) != 0 && !chained) Chain(player, enemy.Id, enemy.Position, damage, critical, tags, cause);
             // The chronomancer's sand, 시간 화살's slow and 잔상 (World.Chrono.cs).
             if (!thorns) ChronoStruck(player, enemy, null, given, critical, tags, cause);
+            if (!thorns) GunnerStruck(player, enemy, null, cause);
+            if (!thorns) HunterStruck(player, enemy, null, amount, cause);
         }
 
         // A boss takes the hit less its armor, burns, and passes lightning on; an invulnerable one takes nothing.
@@ -680,12 +697,13 @@ namespace Game.Core
             float given = damage;
             if (!thorns) damage *= GearDealt(player, boss.Health, boss.MaxHealth, boss.Afflictions);
             if (!thorns) damage *= MarkDealt(player, boss.Afflictions, boss.Position, tags, cause, ref critical);
+            if (!thorns) damage *= GunnerDealt(player, tags, cause, ref critical) * HunterDealt(player, boss.Id, cause);
             if (!thorns) damage *= BerserkerDealt(player, boss.Id, boss.Health, boss.MaxHealth, cause);
             if (!thorns) damage *= SamuraiDealt(player, cause);
             if (!thorns) damage *= RogueDealt(player, boss.Id, boss.Position, boss.Facing, boss.Health, boss.MaxHealth, true, cause, ref critical);
             else if (_deathMarks.TryGetValue(boss.Id, out var marked)) damage *= 1 + marked.Share;
             damage *= CurseFactor(boss.Id);
-            damage *= TimeTaken(boss.Id);
+            damage *= TimeTaken(boss.Id) * CaughtFactor(boss.Id);
             int amount = Combat.Mitigate(damage, DiscordArmor(boss.Id, RoaredArmor(boss.Id, SunderedArmor(boss.Id, boss.Definition.Armor))));
             DamageBoss(boss, player.Id, amount, critical, cause, tags);
             // Struck in its noto stance, it answers (World.Counter); a thorn's sting is not a blow.
@@ -715,6 +733,8 @@ namespace Game.Core
             if (!thorns) ElectrifyBoss(player, boss, tags);
             AfflictBoss(player, boss, tags, amount, damage, critical, cause);
             if (!thorns) ChronoStruck(player, null, boss, given, critical, tags, cause);
+            if (!thorns) GunnerStruck(player, null, boss, cause);
+            if (!thorns) HunterStruck(player, null, boss, amount, cause);
         }
 
         // A skill with the drinking crystal heals its player a share of what it dealt (cause is its slot + 1).

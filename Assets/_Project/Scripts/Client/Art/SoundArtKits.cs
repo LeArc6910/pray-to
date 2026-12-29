@@ -464,15 +464,6 @@ namespace Game.Client
                     foreach (float at in new[] { 0.16f, 0.3f }) parts.Add(Tone(Wave.Sine, at, 0.13f, 130, 75, 0.6f, attack: 0.004f, decay: 5));
                     level = 0.55f;
                     break;
-                case "trap":
-                    // A spring wound back with a ratchet, and the catch dropping home.
-                    for (int k = 0; k < 4; k++) parts.Add(Noise(0.05f * k, 0.025f, 0.35f + 0.08f * k, 0.85f, attack: 0.001f, decay: 8, seed: 482 + k));
-                    parts.Add(Tone(Wave.Saw, 0, 0.22f, 180, 320, 0.15f, attack: 0.02f, decay: 1, vibrato: 0.1f, vibratoRate: 22));
-                    parts.Add(Noise(0.24f, 0.05f, 0.9f, 0.6f, attack: 0.001f, decay: 6, seed: 486));
-                    parts.Add(Tone(Wave.Triangle, 0.24f, 0.25f, 880, 820, 0.35f, decay: 5));
-                    parts.Add(Tone(Wave.Sine, 0.24f, 0.12f, 160, 90, 0.5f, decay: 4));
-                    level = 0.65f;
-                    break;
                 case "piercing_arrow":
                     // A tight, hard twang and the air split behind the shaft.
                     Twang(parts, 0, 0.7f, 487);
@@ -487,16 +478,6 @@ namespace Game.Client
                     parts.Add(Tone(Wave.Saw, 0.36f, 0.22f, 2300, 1500, 0.2f, attack: 0.02f, decay: 2, vibrato: 0.05f, vibratoRate: 32));
                     for (int k = 0; k < 3; k++) parts.Add(Noise(0.3f + 0.11f * k, 0.09f, 0.45f - 0.1f * k, 0.25f, attack: 0.03f, decay: 3, seed: 489 + k));
                     level = 0.6f;
-                    break;
-                case "sniper_stance":
-                    // A boot set down, the string drawn slow and creaking, and a breath held.
-                    parts.Add(Tone(Wave.Sine, 0, 0.12f, 110, 60, 0.7f, decay: 4));
-                    parts.Add(Noise(0, 0.08f, 0.4f, 0.2f, attack: 0.001f, decay: 5, seed: 492));
-                    parts.Add(Tone(Wave.Saw, 0.08f, 0.44f, 70, 135, 0.3f, attack: 0.08f, decay: 0.5f, vibrato: 0.2f, vibratoRate: 26));
-                    parts.Add(Swish(0.1f, 0.42f, 0.35f, 700, 1500, 1500, 494, q: 2, crest: 0.8f, flutter: 0.9f));
-                    parts.Add(Noise(0.52f, 0.03f, 0.4f, 0.9f, attack: 0.001f, decay: 8, seed: 493));
-                    parts.Add(Noise(0.5f, 0.3f, 0.12f, 0.3f, attack: 0.1f, decay: 3, seed: 495));
-                    level = 0.55f;
                     break;
                 case "arrow_storm":
                     // (ultimate) A gust of wind, the whole quiver loosed in a rattle of strings, and the air full of shafts going by.

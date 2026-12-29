@@ -62,7 +62,7 @@ namespace Game.Client
             var ramp = Ramp.Of(ColorOf(skill.Tags | skill.Grants));
             var image = Tile(ramp);
             var c = new Canvas(image, ramp);
-            if (!Pictures.TryGetValue(skill.Id, out var draw) && !W2bPictures.TryGetValue(skill.Id, out draw)) draw = ByKind(skill.Kind);
+            if (!Pictures.TryGetValue(skill.Id, out var draw) && !W2bPictures.TryGetValue(skill.Id, out draw) && !W3Pictures.TryGetValue(skill.Id, out draw)) draw = ByKind(skill.Kind);
             draw(c);
             return image;
         }
@@ -222,7 +222,7 @@ namespace Game.Client
         }
 
         // Whether the skill has a picture of its own rather than its kind's (ArtPreview checks the shipped ones do).
-        public static bool HasOwnPicture(SkillDefinition skill) => Pictures.ContainsKey(skill.Id) || W2bPictures.ContainsKey(skill.Id);
+        public static bool HasOwnPicture(SkillDefinition skill) => Pictures.ContainsKey(skill.Id) || W2bPictures.ContainsKey(skill.Id) || W3Pictures.ContainsKey(skill.Id);
 
         // The tile: rounded corners, a dark fill of the colour lighter toward the top, and a bright top edge.
         static PixelImage Tile(Ramp ramp)
@@ -1787,15 +1787,6 @@ namespace Game.Client
                 c.Disc(8, 8, 1, red);
                 c.Dot(8, 8, White);
             },
-            ["trap"] = c => c.Rows(2, 4, c.Ramp,
-                ".s..s..s..s.",
-                ".ss.ss.ss.ss",
-                "tsssssssssst",
-                "t..........t",
-                "t....yy....t",
-                ".t..yLLy..t.",
-                "..tt.yy.tt..",
-                "....tttt...."),
             ["piercing_arrow"] = c =>
             {
                 // One arrow gone through two things standing in a row.
@@ -1817,15 +1808,6 @@ namespace Game.Client
                 "..SSMMLLL...",
                 "....SSM.....",
                 ".....y.y...."),
-            ["sniper_stance"] = c =>
-            {
-                // A sight with its lines right across, and a steady point.
-                c.Ring(8, 8, 4, c.Ramp.Main);
-                c.Line(8, 1, 8, 14, c.Ramp.Shade);
-                c.Line(1, 8, 14, 8, c.Ramp.Shade);
-                c.Ring(8, 8, 4, c.Ramp.Light);
-                c.Disc(8, 8, 1, White);
-            },
             ["arrow_storm"] = c =>
             {
                 // Arrows driven down on the wind.

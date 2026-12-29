@@ -49,11 +49,13 @@ namespace Game.Client
             int standing = 0, smoke = 0, slowed = 0, afterimages = 0, foresight = 0, notes = 0, asleep = 0, corpses = 0;
             bool stopped = false;
             float now = Time.time;
+            HuntBegin();
             foreach (var mark in marks)
             {
                 if (mark.Serial != 0) _shownSerials.Add(mark.Serial);
                 var at = new Vector3(mark.At.X, mark.At.Y, 0);
                 bool mine = mark.Subject == _client.PlayerId;
+                if (HuntShown(mark, at, mine)) continue;
                 switch (mark.Kind)
                 {
                     case ShownKind.SlowField:
@@ -143,6 +145,7 @@ namespace Game.Client
                 }
             }
             for (int i = corpses; i < _corpseViews.Count; i++) _corpseViews[i].enabled = false;
+            HuntEnd();
             _shownStarted.IntersectWith(_shownSerials);
             if (_shownNext.Count > _shownSeen.Count)
             {
@@ -174,8 +177,9 @@ namespace Game.Client
         // A mark on the floor where the host says, again every MarkSeconds while it stands.
         void Again(ShownState mark, Vector3 at, string skill, FxRamp ramp, bool mine)
         {
-            string key = mark.Serial != 0 ? "s" + mark.Serial : $"{(int)mark.Kind}:{mark.Subject}:{Mathf.RoundToInt(mark.At.X * 4)}:{Mathf.RoundToInt(mark.At.Y * 4)}";
-            if (!Due(key, SkillFx.MarkSeconds) || !Feel.SkillFx) return;
+            // (A lasting one is known by where it is, give or take: WorldView.Shown.Hunt.cs, ThingOf.)
+            if (mark.Serial == 0) Since(mark, 0);
+            if (mark.Serial != 0 ? !Due("s" + mark.Serial, SkillFx.MarkSeconds) || !Feel.SkillFx : !Beat(mark, SkillFx.MarkSeconds)) return;
             var fx = AddFx(FxProgram.Cast, skill, at, new FxContext { Radius = mark.Radius * Sprites.PixelsPerUnit, Main = ramp }, mine);
             if (fx != null) fx.Floor = StandingFloor;
         }

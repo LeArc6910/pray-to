@@ -76,7 +76,7 @@ namespace Game.Core
         }
 
         // Uses each of the player's auto skills in the slots that is ready, not running already and paid for, while they
-        // are in a fight: the way they face, as a tap would. A buff switched on and off (저격 자세) is only switched on.
+        // are in a fight: the way they face, as a tap would. A buff switched on and off (연사 자세) is only switched on.
         void UseAutoSkills(Player player)
         {
             if (player.AutoSkills.Count == 0 || player.IsDead || player.Held) return;

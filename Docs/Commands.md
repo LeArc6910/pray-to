@@ -84,6 +84,7 @@ dotnet run --project DevTools/CoreSandbox -c Release --no-build -- --balance war
 dotnet run --project DevTools/CoreSandbox -c Release --no-build -- --balance all all 1 better.jsonl 5 --from balance.jsonl,other.jsonl
 # 위 결과 파일들을 근거리 가운데 값 1의 비율 표로(단계별 직업, 무기 종류, 성장 요소, 두 직업)
 dotnet run --project DevTools/CoreSandbox -c Release --no-build -- --balance-table balance.jsonl
+# 성장 요소 표의 "1초 걸러 움직임"은 1초씩 번갈아 걷고 설 때의 배율이다(제자리 화력인 총사를 잰다)
 # 같은 직업을 종이로(시트 계수·대기·장치). 셋째 칸이 0이면 종이만(몇 초), 60쯤이면 같은 빌드로 싸워 본 값과 견준다
 dotnet run --project DevTools/CoreSandbox -c Release --no-build -- --balance-theory all 최종 0
 # 고칠 안 시험: --edit 시트.아이디.칸=값(또는 *배)은 시트 파일을 고치지 않고 이번 실행에서만 바꿔 읽는다. 여러 번 쓸 수 있고 @직업은 그 직업의 줄 모두.
@@ -263,7 +264,7 @@ node DevTools/WebPlaytest/sweep.js --wait <커밋> --only pyromancer
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only cryomancer
 # 전격술사(W1): 연쇄 번개로 감전·전하 점, 전류 사슬로 마비, 과부하, 피뢰침, 뇌신 강림, 초기화 뒤 천둥 폭풍(PC, 휴대폰 작은 화면). Playtest 장면 `scene electro`
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only electromancer
-# 레인저(W1): 사냥꾼의 표식 다섯 겹과 붉은 고리·점, 덫, 연발 사격, 저격 자세, 화살 폭풍(PC, 휴대폰 작은 화면). Playtest 장면 `scene ranger`
+# 레인저(W1): 사냥꾼의 표식 다섯 겹과 붉은 고리·점, 추적 화살, 연발 사격, 달리며 쏘기, 화살 폭풍(PC, 휴대폰 작은 화면). Playtest 장면 `scene ranger`
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only ranger
 # 프리스트(W1): 치유와 신앙 점, 보호막, 치유의 샘(금빛 고리), 신앙의 오라 켜고 끄기, 천상의 은총(PC, 휴대폰 작은 화면). Playtest 장면 `scene priest`
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only priest
@@ -293,6 +294,10 @@ node DevTools/WebPlaytest/sweep.js --wait <커밋> --only wardenclass
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only bardclass
 # 시간술사(W2b, Docs/ClassW2/chronomancer.md): 모래 막대·감속장·정지·노화·가속·시간 정지·회귀
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only chronoclass
+# 총사(W3, Docs/ClassW3/gunner.md): 조준 점(서면 차고 걸으면 빠짐), 엄폐물·저격·화약통과 나머지 기술을 총·대포·석궁으로, 일제 사격·결정적 한 발. Playtest 장면 `scene gunner`
+node DevTools/WebPlaytest/sweep.js --wait <커밋> --only gunner
+# 사냥꾼(W3, Docs/ClassW3/hunter.md): 덫 주머니 점, 덫이 놓이고 걸리는 모습, 그물·울타리·미끼·구르기·덫 뿌리기, 사냥터·몰이. Playtest 장면 `scene hunter`
+node DevTools/WebPlaytest/sweep.js --wait <커밋> --only hunter
 dotnet test DevTools/Game.Core.Tests --filter KnightTests
 # 소환사(W1): 정령·마수·환수가 스스로 적을 찾아감, 공명 점 셋, 스킬창의 필살기 판, 환수왕(PC, 휴대폰 작은 화면). Playtest 장면 `scene summoner`
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only summoner
@@ -350,6 +355,12 @@ dotnet run -c Release --project DevTools/ArtPreview/SkillStage -- --moments
 dotnet run -c Release --project DevTools/ArtPreview/SkillStage -- warrior [bulwark] --measure
 dotnet run -c Release --project DevTools/ArtPreview/SkillStage -- --piece 'OfWarrior:Steel:256:0,1' --out pieces.png
 dotnet run -c Release --project DevTools/ArtPreview/SkillStage -- warrior bulwark --sheet --dark
+# 원거리 직업(archer·gunner·hunter)이 손에 든 무기를 바꿔 본다: bow crossbow gun cannon
+dotnet run -c Release --project DevTools/ArtPreview/SkillStage -- gunner snipe --weapon cannon
+# 갈림길을 고르고(--fork 1|2) 처음 쓴 뒤를 더 길게(--hold 초): 미끼가 끝나며 터지는 장면
+dotnet run -c Release --project DevTools/ArtPreview/SkillStage -- hunter decoy --fork 1 --hold 9 --sheet
+# 총사·사냥꾼이 땅에 놓는 것(엄폐물·화약통·덫·울타리·미끼)과 걸림 표시만
+dotnet run --project DevTools/ArtPreview -- --only w3
 # 일반 스킬 이펙트를 낮춘 판(가지 fx-tone/<직업>, Docs/PlayerMotion.md 11절). battle은 여러 기술이 겹친 실전, --loud는 낮추지 않은 판, --tone은 낮추는 세기
 dotnet run -c Release --project DevTools/ArtPreview/SkillStage -- druid battle [--loud | --tone 1.5] [--measure] [--out 폴더]
 # 비교 페이지용: 찍은 장면을 직업마다 한 영상으로 잇기, 페이지 문서 만들기(Docs/PlayerMotion.md 9절)

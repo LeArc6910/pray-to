@@ -268,7 +268,8 @@ namespace Game.Core
             if (enemy.TauntTicks <= 0) return false;
             enemy.TauntTicks--;
             var beast = _minions.FirstOrDefault(m => m.Id == enemy.TauntBy);
-            if (beast == null)
+            var decoy = beast == null ? DecoyOf(enemy.TauntBy) : null;
+            if (beast == null && decoy == null)
             {
                 var player = FindPlayer(enemy.TauntBy);
                 if (player != null && !player.IsDead)
@@ -281,7 +282,7 @@ namespace Game.Core
                 return false;
             }
             var definition = enemy.Definition;
-            var to = beast.Position - enemy.Position;
+            var to = (beast?.Position ?? decoy.At) - enemy.Position;
             if (to.LengthSquared > 1e-6f) enemy.Facing = to.Normalized;
             float gap = to.Length - definition.Radius - MinionRadius;
             int windup = Ticks(definition.Windup);
@@ -291,12 +292,13 @@ namespace Game.Core
                 enemy.TauntStrikeTicks = Math.Max(enemy.TauntStrikeTicks, windup);
                 return true;
             }
-            if (!beast.Struck) return true;
+            if (beast?.Struck == false) return true;
             if (enemy.TauntStrikeTicks == 0) enemy.TauntStrikeTicks = windup;
             if (--enemy.TauntStrikeTicks > 0) return true;
             enemy.TauntStrikeTicks = Ticks(Math.Max(definition.Windup + definition.Cooldown, TauntStrikeLeast));
             _events.Add(new SimEvent(SimEventType.Attack, enemy.Id, direction: enemy.Facing));
-            HurtMinion(beast, enemy);
+            if (beast != null) HurtMinion(beast, enemy);
+            else HurtDecoy(decoy, enemy);
             return true;
         }
 

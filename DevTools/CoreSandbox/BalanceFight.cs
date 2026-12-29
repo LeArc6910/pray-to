@@ -74,6 +74,8 @@ namespace CoreSandbox
         public bool Behind;
         // An ordinary monster (it freezes, it is stunned) in the boss's place.
         public bool Common;
+        // Every other second the player walks about (a step to and fro, never out of place), as a dodging one does.
+        public bool Moving;
         // What one switch turns off, to weigh one growth at a time.
         public bool NoForks, NoCrystals, NoUltimate, NoSkills, NoArt, NoBasic;
 
@@ -101,6 +103,10 @@ namespace CoreSandbox
     static class BalanceFight
     {
         public const float Near = 1.05f;
+        // The targets are kept just under whole life: a real one is whole for its first blow alone, and at whole life every
+        // blow of a fight would earn what "the first blow on a whole target" gives (three such bonuses, up to +90% each).
+        // Before 0.198.0 they stood at 1; the tables before that are of whole targets.
+        const float Whole = 0.99f;
         // How often a monster of a pack falls and another takes its place, for the souls and corpses it leaves.
         public const int PackFalls = 60;
         const string Header = "id,name,level,health,damage,armor,speed,radius,aggro,reach,windup,cooldown,weight\n";
@@ -219,7 +225,7 @@ namespace CoreSandbox
                     if (skill.IsFormSkill) ready[id] = tick + player.CooldownFor(skill);
                 }
                 if (short_) needing++;
-                player.Position = centre;
+                player.Position = centre + (build.Moving && tick / World.TicksPerSecond % 2 == 1 ? new Vec2(0, tick % 2 == 0 ? 0.06f : -0.06f) : Vec2.Zero);
                 world.Step();
                 foreach (var e in world.TakeEvents())
                 {
@@ -235,13 +241,13 @@ namespace CoreSandbox
                 for (int i = 0; i < dummies.Count; i++)
                 {
                     dummies[i].Position = places[i];
-                    dummies[i].Health = dummies[i].MaxHealth;
+                    dummies[i].Health = dummies[i].MaxHealth * Whole;
                     if (build.Behind) dummies[i].Facing = new Vec2(1, 0);
                 }
                 if (boss != null)
                 {
                     boss.Position = target;
-                    boss.Health = boss.MaxHealth;
+                    boss.Health = boss.MaxHealth * Whole;
                     if (build.Behind) boss.Facing = new Vec2(1, 0);
                 }
                 // The blow is the plan's worry only as a share of life, never as a death.

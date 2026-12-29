@@ -187,11 +187,10 @@ namespace Game.Client
 
         internal static Scene Make(SkillDefinition skill, Rgba slimeColor)
         {
-            var weapon = skill.Class.Id == "warrior" ? HeroWeapon.Sword : skill.Class.Id == "archer" ? HeroWeapon.Bow : HeroWeapon.Staff;
             var scene = new Scene
             {
                 Skill = skill,
-                Hero = HeroArt.Draw(Look.Side, HeroMove.Stand, 0, HeroGear.Plain(weapon), Rgba.Hex("#4D7FD9")),
+                Hero = HeroArt.Draw(Look.Side, HeroMove.Stand, 0, GrowthArt.GearOf(skill.Class), Rgba.Hex("#4D7FD9")),
                 Slime = CreatureArt.Monster("slime", slimeColor, 0),
             };
             float radius = skill.Radius > 0 ? (skill.Radius + World.PlayerRadius) * Tile : 0;

@@ -76,8 +76,7 @@ namespace Game.Client
                 Put(icon.Times(3), 122, 96);
             }
 
-            // The marks laid on the ground: the ranger's trap, a summoner's spring and a priest's, two frames each.
-            for (int f = 0; f < 2; f++) Put(GroundArt.Snare(f * 2), 4 + f * 26, 152);
+            // The marks laid on the ground: a summoner's spring and a priest's, two frames each.
             for (int f = 0; f < 2; f++) Put(GroundArt.Spring(f * 2, false), 60 + f * 36, 150);
             for (int f = 0; f < 2; f++) Put(GroundArt.Spring(f * 2, true), 60 + f * 36, 188);
             Put(slime, 30, 180);

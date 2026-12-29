@@ -38,8 +38,8 @@ namespace Game.Core.Tests
                     Assert.IsTrue(monster == World.RiftTrophy || monsters.Contains(monster), $"{material.Id} drops from '{monster}'");
             }
             var classes = new HashSet<string>(Classes.Shipped.Classes.Select(c => c.Id));
-            foreach (var b in Data.Bases.Where(b => b.ClassId.Length > 0)) Assert.IsTrue(classes.Contains(b.ClassId), b.Id);
-            foreach (var bonus in Data.Sets.SelectMany(s => s.AllBonuses).Where(b => b.ClassId.Length > 0)) Assert.IsTrue(classes.Contains(bonus.ClassId), bonus.ClassId);
+            foreach (var b in Data.Bases.Where(b => b.ClassId.Length > 0)) Assert.IsTrue(b.ClassId.Split('|').All(classes.Contains), b.Id);
+            foreach (var bonus in Data.Sets.SelectMany(s => s.AllBonuses).Where(b => b.ClassId.Length > 0)) Assert.IsTrue(bonus.ClassId.Split('|').All(classes.Contains), bonus.ClassId);
             var bosses = new HashSet<string>(Bosses.Shipped.Bosses.Select(b => b.Id));
             foreach (var b in Data.Bases.Where(b => b.IsLegendary && !b.IsEliteUnique && !World.IsRiftSource(b.Legendary))) Assert.IsTrue(bosses.Contains(b.Legendary), b.Id);
         }

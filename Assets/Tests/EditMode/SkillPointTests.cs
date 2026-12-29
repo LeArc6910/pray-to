@@ -541,6 +541,8 @@ namespace Game.Core.Tests
                         if (player.Mechanic?.Id == ClassMechanics.Souls) player.MechanicValue = ClassMechanics.SoulsMax;
                         // The chronomancer's may cost sand, spent faster here than it fills.
                         if (player.Mechanic?.Id == ClassMechanics.Sand) player.MechanicValue = ClassMechanics.SandMax;
+                        // And the hunter's traps come out of the bag.
+                        if (player.Mechanic?.Id == ClassMechanics.TrapBag) player.MechanicValue = ClassMechanics.TrapBagMax;
                         Assert.IsTrue(world.UseSkill(player.Id, slot, new Vec2(1, 0)), player.Skills[slot].Id);
                         Run(world, 2);
                     }

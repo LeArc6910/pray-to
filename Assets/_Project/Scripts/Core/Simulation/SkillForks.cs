@@ -277,10 +277,6 @@ namespace Game.Core
         public const string PierceShot = "pierce_shot";
         // Up to twice as hard for having stood still before it (a second for all). 조준.
         public const string Aimed = "aimed";
-        // Bursts wider and does not bind. 폭발 덫.
-        public const string BlastTrap = "blast_trap";
-        // Marks what steps on it with every stack. 표식 덫.
-        public const string MarkTrap = "mark_trap";
         // The buff's ranged damage twice over on the mark. 매의 시야.
         public const string HawkSight = "hawk_sight";
         // Harder, not softer, for each gone through. 모이는 힘.
@@ -289,10 +285,6 @@ namespace Game.Core
         public const string Split = "split";
         // Every World.DiveSeconds a dive on the mark, much harder, stunning. 급강하.
         public const string Dive = "dive";
-        // Half the stance's damage while moving. 걸으며 겨누기.
-        public const string WalkingAim = "walking_aim";
-        // Allies near have harder ranged blows while the stance is on. 사냥터.
-        public const string HuntingGround = "hunting_ground";
         // The rain is fire. 불화살 비.
         public const string FireRain = "fire_rain";
 
@@ -489,6 +481,44 @@ namespace Game.Core
         public const string FollowField = "follow_field";
         public const string ClearSong = "clear_song";
 
+        // The ranger's newer skills, the gunner's and the hunter's (Docs/ClassW3).
+        public const string SplitChase = "split_chase";
+        public const string ReapChase = "reap_chase";
+        public const string WindArrow = "wind_arrow";
+        public const string QuickStep = "quick_step";
+        public const string LastRound = "last_round";
+        public const string LeapReload = "leap_reload";
+        public const string BigRecoil = "big_recoil";
+        public const string ArmorBuck = "armor_buck";
+        public const string WideBuck = "wide_buck";
+        public const string FireRounds = "fire_rounds";
+        public const string PierceRounds = "pierce_rounds";
+        public const string IronCover = "iron_cover";
+        public const string PowderCover = "powder_cover";
+        public const string VitalSnipe = "vital_snipe";
+        public const string FastSnipe = "fast_snipe";
+        public const string BareFlash = "bare_flash";
+        public const string ChainKeg = "chain_keg";
+        public const string TurretStance = "turret_stance";
+        public const string WarmBarrel = "warm_barrel";
+        public const string GrowRicochet = "grow_ricochet";
+        public const string BackRicochet = "back_ricochet";
+        public const string ToughSnare = "tough_snare";
+        public const string DragSnare = "drag_snare";
+        public const string RustyTeeth = "rusty_teeth";
+        public const string BigTrap = "big_trap";
+        public const string HookShot = "hook_shot";
+        public const string HeavyNet = "heavy_net";
+        public const string ThornNet = "thorn_net";
+        public const string LongFence = "long_fence";
+        public const string PoisonFence = "poison_fence";
+        public const string BlastDecoy = "blast_decoy";
+        public const string TrapDecoy = "trap_decoy";
+        public const string DoubleSnare = "double_snare";
+        public const string ChainBlast = "chain_blast";
+        public const string TrapInstinct = "trap_instinct";
+        public const string MixedTraps = "mixed_traps";
+
         static readonly Dictionary<string, string> Texts = new Dictionary<string, string>
         {
             [Shards] = "터진 뒤 파편 셋",
@@ -560,14 +590,10 @@ namespace Game.Core
             [RideWind] = "2초 안의 다음 기본 공격 +40%",
             [PierceShot] = "셋을 꿰뚫고 하나마다 20% 약해진다",
             [Aimed] = "쏘기 전 멈춰 있던 만큼 더(1초에 2배)",
-            [BlastTrap] = "묶지 않고 주변 2칸이 터진다",
-            [MarkTrap] = "밟은 적에게 표식 5층",
             [HawkSight] = "표식된 적에게 원거리 피해 증가 2배",
             [Gathering] = "꿰뚫을 때마다 10% 세진다",
             [Split] = "처음 맞은 적에서 셋으로 갈라진다(각 60%)",
             [Dive] = "5초마다 표식된 적에게 급강하 400%, 0.5초 기절",
-            [WalkingAim] = "움직여도 피해 증가의 절반",
-            [HuntingGround] = "주변 4칸 동료의 원거리 피해 +20%",
             [FireRain] = "화염 태그",
             [PiercingLight] = "적·동료를 모두 꿰뚫는다",
             [LightOrb] = "터지며 주변 1.5칸 적, 동료 생명력 6%",
@@ -733,6 +759,42 @@ namespace Game.Core
             [WideAging] = "그 적 주변 3칸 적 모두",
             [Wither] = "노화 동안 받는 피해 +20%",
             [FollowField] = "장판이 나를 따라다닌다",
+            [SplitChase] = "화살이 표식 말고도 가까운 적들을 나눠 쫓는다",
+            [ReapChase] = "표식 5층인 적에게 피해 +50%",
+            [WindArrow] = "움직이며 쏜 세 번째 공격마다 화살 하나를 더 쏜다",
+            [QuickStep] = "움직이며 쏠 때마다 질풍 걸음 대기 -0.3초",
+            [LastRound] = "마지막 발의 피해가 2배",
+            [LeapReload] = "물러나며 탄창을 채우고 바로 쏠 수 있다",
+            [BigRecoil] = "맞은 몬스터를 멀리 밀치고 2초 느리게 한다",
+            [ArmorBuck] = "맞은 적의 방어를 깎는다",
+            [WideBuck] = "퍼지는 폭 90도",
+            [FireRounds] = "강화탄이 화염이 되고 적을 태운다",
+            [PierceRounds] = "강화탄이 둘을 더 꿰뚫는다",
+            [IronCover] = "내구도 2배",
+            [PowderCover] = "부서지거나 끝날 때 주변 2.5칸에 280% 폭발",
+            [VitalSnipe] = "치명타 확률 +30",
+            [FastSnipe] = "0.25초만 겨눈다",
+            [BareFlash] = "맞은 적은 누구든 4초 동안 받는 피해 +15%",
+            [ChainKeg] = "터지면서 작은 통 셋이 튀어 나가 35%씩 터진다",
+            [TurretStance] = "서 있는 동안 받는 피해 -20%",
+            [WarmBarrel] = "쏘는 동안 1초마다 공격 속도 +4%(최대 20%)",
+            [GrowRicochet] = "튕길 때마다 피해 +20%",
+            [BackRicochet] = "다음 적이 없으면 같은 적에게 되돌아온다(60%, 두 번까지)",
+            [ToughSnare] = "묶는 시간 +1.5초",
+            [DragSnare] = "주변 3칸 몬스터를 끌어와 함께 묶는다",
+            [RustyTeeth] = "출혈 2배",
+            [BigTrap] = "물리는 자리가 넓어진다",
+            [HookShot] = "걸린 적을 맞히면 덫 주머니 +1(한 번 쏠 때 하나)",
+            [HeavyNet] = "묶는 시간 +1초",
+            [ThornNet] = "그물에 걸린 적이 피를 흘린다",
+            [LongFence] = "울타리 길이 6.5칸",
+            [PoisonFence] = "가시에 찔린 적이 중독된다",
+            [BlastDecoy] = "사라질 때 주변 2.5칸이 터진다",
+            [TrapDecoy] = "미끼 양옆에 올가미를 둘 놓는다",
+            [DoubleSnare] = "올가미를 둘 남긴다",
+            [ChainBlast] = "3칸 안의 내 덫도 함께 터진다",
+            [TrapInstinct] = "쓰는 동안 덫이 두 배로 빨리 찬다",
+            [MixedTraps] = "가운데 것이 곰덫이 된다",
         };
 
         public static bool Known(string rule) => string.IsNullOrEmpty(rule) || Texts.ContainsKey(rule);

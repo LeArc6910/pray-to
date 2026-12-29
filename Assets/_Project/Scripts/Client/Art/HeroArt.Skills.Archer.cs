@@ -6,7 +6,7 @@ namespace Game.Client
     // The ranger's motions (Docs/PlayerMotion.md 4): the pull and the snap. The string is drawn to the end and held for a
     // breath, and the hand that lets it go flies back past the ear; afterwards that hand goes over the shoulder to the
     // quiver for the next arrow. The skills that are not shots are told apart by what the right hand does: it points,
-    // shades the eyes, goes to the floor, goes up for the hawk.
+    // shades the eyes, leads five arrows round by a thread, goes up for the hawk.
     static partial class HeroArt
     {
         // At ease: the bow hanging low from the left hand, its upper end ahead, the right arm loose, the weight on one leg.
@@ -118,12 +118,12 @@ namespace Game.Client
                 case "hunters_mark": clip = ArcherMark(rest); break;
                 case "gale_step": clip = ArcherGale(rest); break;
                 case "power_shot": clip = ArcherPower(rest); break;
-                case "trap": clip = ArcherTrap(rest); break;
+                case "chase_arrows": clip = ArcherChase(rest, style); break;
                 case "eagle_eye": clip = ArcherEagle(rest); break;
                 case "explosive_arrow": clip = ArcherExplosive(rest); break;
                 case "piercing_arrow": clip = ArcherPiercing(rest); break;
                 case "hunting_hawk": clip = ArcherHawk(rest); break;
-                case "sniper_stance": clip = ArcherSniper(rest); break;
+                case "running_shot": clip = ArcherRunning(rest, style); break;
                 case "arrow_rain": clip = ArcherRain(rest); break;
                 case "arrow_storm": clip = ArcherStorm(rest); break;
                 case "sky_piercer": clip = ArcherSky(rest); break;
@@ -247,22 +247,56 @@ namespace Game.Client
                 ArcherHome(rest));
         }
 
-        // Down on one knee, the jaws pressed open against the floor with the flat of the hand, a look up, and off again.
-        static Clip ArcherTrap(Pose rest)
+        // What shoots held out before them, whichever of the four it is: a string has the hand at the cheek, a gun and a
+        // cannon have it at the grip.
+        static Pose ArcherLevelled(Pose rest, HeroStyle style, float deep, float pitch, float yaw)
         {
-            var down = With(rest, (ref Pose p) =>
+            var drawn = ArcherDrawn(rest, deep, pitch, yaw);
+            if (style != HeroStyle.Gun && style != HeroStyle.Cannon) return drawn;
+            bool heavy = style == HeroStyle.Cannon;
+            return With(drawn, (ref Pose p) =>
             {
-                p.Lean = 4.4f; p.Drop = 5.6f; p.Nod = 1.6f; p.Twist = 26; p.HandR = V(1.6f, 6, 4); p.HandL = V(-6.5f, -2.5f, 6.5f);
-                p.Yaw = 115; p.Pitch = 14; p.FootR = V(3.2f, 2.8f, 0); p.FootL = V(-3, -4.8f, 0);
+                p.HandL = heavy ? V(-6.5f, 5, 9.5f) : V(-1, 7, 10.4f);
+                p.HandR = heavy ? V(-1.5f, 2, 9.5f) : V(1.8f, 2.8f, 9.8f);
+                p.Draw = 0; p.Twist = -20; p.Lean = 1 - deep; p.Arrow = heavy ? 1 : 0;
             });
-            var pressed = With(down, (ref Pose p) => { p.Drop = 7; p.HandR = V(1.4f, 7, 0.6f); p.Nod = 2.4f; p.Lean = 5; });
-            return ArcherBuild(down, ArcherPart(
-                St(0.03f, With(down, (ref Pose p) => p.HandR.U = 5.2f), Ease.Out, Beat.Swing, least: 1),
-                St(0.05f, pressed, Ease.In, Beat.Strike, least: 2),
-                St(0.12f, With(pressed, (ref Pose p) => { p.Drop = 6.8f; p.HandR.S = 2.2f; }), least: 2),
-                St(0.08f, With(pressed, (ref Pose p) => { p.Nod = -0.4f; p.HandR = V(2.4f, 5.5f, 3); p.Drop = 6.2f; p.Lean = 3.6f; }), Ease.Out, least: 3),
-                St(0.06f, With(pressed, (ref Pose p) => { p.Nod = -0.6f; p.HandR = V(2.6f, 5, 3.4f); p.Drop = 6; p.Lean = 3.4f; }), least: 1),
-                St(0.22f, ArcherEase(rest), Ease.Both, least: 6)));
+        }
+
+        // Five loosed at once from low and slanted across the body; then the empty hand goes round after them in a great
+        // bow, out and over and down, as if it had every one on a thread. With a gun it is the barrel that leads them.
+        static Clip ArcherChase(Pose rest, HeroStyle style)
+        {
+            bool held = style == HeroStyle.Gun || style == HeroStyle.Cannon;
+            var drawn = With(ArcherLevelled(rest, style, 0.9f, 10, held ? -22 : -14), (ref Pose p) => { p.Drop += 1.6f; p.Tip = held ? 0 : 38; });
+            var loosed = held ? With(drawn, (ref Pose p) => { p.HandL.F -= 2; p.HandR.F -= 2; p.Pitch += 14; p.Lean -= 2; p.Glow = 1; p.Arrow = 0; }) : ArcherLoosed(drawn, 8, 0.6f);
+            var wide = With(rest, (ref Pose p) =>
+            {
+                p.Twist = 26; p.Lean = 0.6f; p.Drop = 2.6f; p.Nod = -0.4f; p.Head = 14;
+                p.HandL = held ? V(-0.5f, 6.6f, 9.4f) : V(-6.4f, 1.4f, 7); p.HandR = held ? V(3.6f, 2.6f, 9) : V(8.4f, 3.4f, 10.5f);
+                p.Yaw = held ? 34 : 70; p.Pitch = held ? 12 : -16;
+                p.FootL = V(-3.4f, -2.4f, 0); p.FootR = V(3.4f, 3.2f, 0);
+            });
+            var over = With(wide, (ref Pose p) =>
+            {
+                p.Twist = -4; p.Drop = 0.4f; p.Lean = 1.4f; p.Head = 0; p.Nod = -0.8f;
+                p.HandR = held ? V(3.2f, 3, 11) : V(3.4f, 5.4f, 15.6f); p.Yaw = held ? 4 : 60; p.Pitch = held ? 30 : -22;
+                if (held) p.HandL = V(-1, 6.6f, 11.4f);
+            });
+            var home = With(over, (ref Pose p) =>
+            {
+                p.Twist = -34; p.Drop = 3; p.Lean = 3; p.Nod = 0.6f;
+                p.HandR = held ? V(1.6f, 3.4f, 8.4f) : V(-1.6f, 8.2f, 7); p.Yaw = held ? -18 : 66; p.Pitch = held ? -8 : -10;
+                if (held) p.HandL = V(-2, 7.4f, 8);
+            });
+            return ArcherBuild(drawn, ArcherPart(
+                St(0.04f, With(drawn, (ref Pose p) => { p.HandR.F -= held ? 0.4f : 1.2f; p.Drop += 0.6f; }), Ease.Out, Beat.Swing, least: 1),
+                St(0.03f, loosed, Ease.Out, Beat.Strike, least: 1),
+                St(0.1f, wide, Ease.Out, Beat.Swing, least: 4),
+                St(0.1f, With(wide, (ref Pose p) => { p.HandR.U += 1.2f; p.Twist = 30; }), least: 2),
+                St(0.1f, over, Ease.In, Beat.Swing, least: 4),
+                St(0.06f, home, Ease.In, Beat.Swing, least: 3),
+                St(0.12f, With(home, (ref Pose p) => { p.Drop = 2.6f; p.Lean = 2.6f; }), least: 2)),
+                ArcherHome(rest, !held));
         }
 
         // The hand flat over the brow, up on the toes, the head going slowly from one side to the other.
@@ -346,17 +380,48 @@ namespace Game.Client
                 ArcherHome(rest, false));
         }
 
-        // Down onto the knee and quite still behind a drawn bow: one slow breath out, a hand's breadth lower with it.
-        static Clip ArcherSniper(Pose rest)
+        // Off the ground and running on the wind: a skip off one foot with the knee up, once round in the air with what they
+        // hold flung wide, down on the other foot a stride further, and a last quick patter of the feet.
+        static Clip ArcherRunning(Pose rest, HeroStyle style)
         {
-            var sink = With(ArcherDrawn(rest, 0.4f, 0), (ref Pose p) => { p.Draw = 0.35f; p.Drop = 3; p.HandR = V(1.5f, 1.5f, 10); p.FootL = V(-2.8f, 4.5f, 0); p.FootR = V(3, -4, 0); });
-            var knelt = With(ArcherDrawn(rest, 0.4f, 0), (ref Pose p) => { p.Drop = 6.4f; p.Lean = 0.8f; p.Nod = 1.2f; p.Twist = -64; p.FootL = V(-2.8f, 5.4f, 0); p.FootR = V(3, -5.4f, 0); });
-            return ArcherBuild(sink, ArcherPart(
-                St(0.09f, knelt, Ease.In, Beat.Strike, least: 4),
-                St(0.42f, With(knelt, (ref Pose p) => { p.Drop = 7; p.HandR.F -= 0.8f; p.Nod = 1.6f; }), Ease.Both, least: 5),
-                St(0.12f, With(knelt, (ref Pose p) => { p.Drop = 7; p.HandR.F -= 0.8f; p.Nod = 1.6f; }), least: 1),
-                St(0.16f, With(sink, (ref Pose p) => { p.Draw = 0.1f; p.Pitch = -14; p.Arrow = 0.8f; }), Ease.Both, least: 5),
-                St(0.2f, ArcherEase(rest), Ease.Both, least: 5)));
+            bool held = style == HeroStyle.Gun || style == HeroStyle.Cannon;
+            var crouch = With(rest, (ref Pose p) =>
+            {
+                p.Drop = 3.6f; p.Lean = 3; p.Nod = 0.8f; p.Twist = -24; p.FootL = V(-2.6f, 4.4f, 0); p.FootR = V(3, -4.6f, 0.6f);
+                if (!held) { p.HandR = V(5.6f, -3.4f, 5.6f); p.HandL = V(-5.4f, 4.4f, 7); p.Yaw = 24; p.Pitch = -24; }
+            });
+            var skip = With(crouch, (ref Pose p) =>
+            {
+                p.Drop = -1; p.Hop = 4.4f; p.Lean = 2; p.Nod = -0.8f; p.Twist = 24; p.FootR = V(2.4f, 4.6f, 4.2f); p.FootL = V(-2.6f, -4.2f, 1);
+                if (!held) { p.HandR = V(6, 3.6f, 10.5f); p.HandL = V(-6.6f, -2.6f, 8); p.Yaw = 60; p.Pitch = -30; }
+                else { p.HandR.U += 2.5f; p.HandL.U += 3; p.Pitch += 24; }
+            });
+            var whirl = With(skip, (ref Pose p) =>
+            {
+                p.Pivot = 190; p.Hop = 6.4f; p.Lean = 0; p.Twist = 0; p.FootR = V(2.2f, 1.4f, 3.4f); p.FootL = V(-2, -2, 2.2f);
+                if (!held) { p.HandR = V(7.6f, 0.6f, 11); p.HandL = V(-7.8f, 0.6f, 10); }
+            });
+            var landed = With(crouch, (ref Pose p) =>
+            {
+                p.Pivot = 360; p.Drop = 4.4f; p.Lean = 3.8f; p.Twist = 20; p.FootR = V(3, 5, 0); p.FootL = V(-3, -5, 0.8f);
+                if (!held) { p.HandR = V(5, 4, 7.4f); p.HandL = V(-6.6f, -3.4f, 6.4f); p.Yaw = 80; p.Pitch = -20; }
+            });
+            Pose Patter(bool right, float drop) => With(landed, (ref Pose p) =>
+            {
+                p.Drop = drop; p.Hop = 0.8f; p.Lean = 2.6f; p.Twist = right ? 12 : -12;
+                p.FootR = right ? V(2.6f, 3.4f, 2) : V(2.6f, -3, 0); p.FootL = right ? V(-2.6f, -3, 0) : V(-2.6f, 3.4f, 2);
+                if (!held) { p.HandR.F = right ? -2 : 3; p.HandL = V(-6, 1.6f, 6.4f); p.Yaw = 50; p.Pitch = -26; }
+            });
+            var clip = ArcherBuild(crouch, ArcherPart(
+                St(0.05f, skip, Ease.Out, Beat.Strike, least: 3),
+                St(0.09f, whirl, Ease.Even, Beat.Swing, least: 4),
+                St(0.09f, landed, Ease.In, Beat.Swing, least: 4),
+                St(0.09f, With(landed, (ref Pose p) => { p.Drop = 5; p.Lean = 4; }), least: 1),
+                St(0.07f, Patter(false, 1.6f), Ease.Both, least: 3),
+                St(0.07f, Patter(true, 1.2f), Ease.Both, least: 3),
+                St(0.07f, Patter(false, 0.8f), Ease.Both, least: 3),
+                St(0.16f, With(ArcherEase(rest), (ref Pose p) => p.Pivot = 360), Ease.Both, least: 4)));
+            return clip;
         }
 
         // Bent right back and shot up over the brow; the head stays up with it, and the bow comes down as they do.

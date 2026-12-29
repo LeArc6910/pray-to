@@ -4,7 +4,7 @@ using NUnit.Framework;
 namespace Game.Core.Tests
 {
     // The ranger (W1, Docs/ClassW1/ranger.md): marks that a ranged blow stacks on one monster to five, 사냥꾼의 표식
-    // marking at once, traps, the stance that costs mana while on, and the dash that shoots back.
+    // marking at once, arrows that chase, shooting on the run (0.198.0, in place of 덫 and 저격 자세), and the dash that shoots back.
     public class RangerTests
     {
         static readonly ClassDefinition Ranger = Classes.Shipped.Find("archer");
@@ -65,7 +65,7 @@ namespace Game.Core.Tests
             Assert.AreEqual(11, skills.Count(s => !s.IsUltimate));
             foreach (var skill in skills.Where(s => !s.IsUltimate)) Assert.IsTrue(skill.HasFork, skill.Id);
             Assert.AreEqual(SkillKind.Summon, Classes.Skill("hunting_hawk").Kind);
-            Assert.AreEqual(SkillKind.Buff, Classes.Skill("sniper_stance").Kind);
+            Assert.AreEqual(SkillKind.Buff, Classes.Skill("running_shot").Kind);
             Assert.AreEqual(SkillKind.Projectile, Classes.Skill("sky_piercer").Kind);
         }
 
@@ -131,55 +131,51 @@ namespace Game.Core.Tests
         }
 
         [Test]
-        public void ATrapSpringsOnAMonsterBindsItAndOnlyThreeStay()
+        public void ChasingArrowsTurnTowardAMonsterAside()
         {
             var world = Room();
-            var player = RangerWith(world, "trap");
-            for (int i = 0; i < 4; i++) Use(world, player, "trap");
-            Assert.AreEqual(World.MaxTraps, world.SnareCount, "the oldest goes");
-
-            var dummy = Sturdy(world.SpawnEnemy(Dummy, player.Position + new Vec2(0.5f, 0)));
+            var player = RangerWith(world, "chase_arrows");
+            player.Facing = new Vec2(1, 0);
+            var dummy = Sturdy(world.SpawnEnemy(Dummy, player.Position + new Vec2(5, 3)));
+            Use(world, player, "chase_arrows", new Vec2(1, 0));
+            Assert.AreEqual(5, world.Projectiles.Count(p => p.Source == player.Id));
             float before = dummy.Health;
-            Run(world, 0.1f);
-            Assert.AreEqual(0, world.SnareCount, "all three under it went off");
-            Assert.Less(dummy.Health, before);
-            Assert.Greater(dummy.Afflictions.StunTicks, 0, "bound");
+            Run(world, 2);
+            Assert.Less(dummy.Health, before, "off the line, struck all the same");
         }
 
         [Test]
-        public void AMarkTrapMarksFull()
+        public void ReapingArrowsStrikeTheMarkedHarder()
         {
-            var world = Room();
-            var player = RangerWith(world, "trap");
-            Fork(player, "trap", 2);
-            Use(world, player, "trap");
-            var dummy = Sturdy(world.SpawnEnemy(Dummy, player.Position + new Vec2(0.5f, 0)));
-            Run(world, 0.1f);
-            Assert.AreEqual(Afflictions.MaxMark, dummy.Afflictions.MarkStacks);
+            float Dealt(bool fork)
+            {
+                var world = Room();
+                var player = RangerWith(world, "chase_arrows");
+                if (fork) Fork(player, "chase_arrows", 2);
+                player.Facing = new Vec2(1, 0);
+                var dummy = Sturdy(world.SpawnEnemy(Dummy, player.Position + new Vec2(4, 0)));
+                dummy.Afflictions.MarkStacks = Afflictions.MaxMark;
+                dummy.Afflictions.MarkTicks = World.Ticks(10);
+                Use(world, player, "chase_arrows", new Vec2(1, 0));
+                float before = dummy.Health;
+                Run(world, 2);
+                return before - dummy.Health;
+            }
+            Assert.Greater(Dealt(true), Dealt(false) * 1.15f);
         }
 
         [Test]
-        public void TheStanceCostsManaWhileOnAndGoesOffUsedAgain()
+        public void ShootingOnTheRunIsHarderOnTheMoveAndLastsItsSeconds()
         {
             var world = Room();
-            var player = RangerWith(world, "sniper_stance");
-            int slot = player.Skills.ToList().FindIndex(s => s.Id == "sniper_stance");
-            Use(world, player, "sniper_stance");
+            var player = RangerWith(world, "running_shot");
+            int slot = player.Skills.ToList().FindIndex(s => s.Id == "running_shot");
+            float pace = player.MoveSpeed;
+            Use(world, player, "running_shot");
             Assert.IsTrue(player.HasBuff(slot));
-            float mana = player.Mana;
-            for (int i = 0; i < World.TicksPerSecond * 2; i++) world.Step();
-            Assert.Less(player.Mana, mana, "it drains");
-            Use(world, player, "sniper_stance");
-            Assert.IsFalse(player.HasBuff(slot), "used again it goes off");
-
-            // Off it fills faster than on by the drain.
-            player.Mana = 0;
-            Run(world, 1);
-            float off = player.Mana;
-            Use(world, player, "sniper_stance");
-            player.Mana = 0.5f;
-            Run(world, 1);
-            Assert.Less(player.Mana - 0.5f, off, "it drains against the regeneration");
+            Assert.Greater(player.MoveSpeed, pace, "quicker on their feet");
+            Run(world, player.DurationFor(player.Skills[slot]) / (float)World.TicksPerSecond + 0.1f);
+            Assert.IsFalse(player.HasBuff(slot));
         }
 
         [Test]

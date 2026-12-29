@@ -234,6 +234,8 @@ namespace Game.Core
         internal int StillTicks { get; set; }
         internal Vec2 StillSpot { get; set; }
         internal int WindTicks { get; set; }
+        // 바람 화살: basic attacks on the move since the last extra arrow.
+        internal int RunShots { get; set; }
 
         // A priest's care (World.Priest): their faith's part healed toward the next point; the boons on them (축복, the
         // aura), the shield (보호막) and whose, what is taken less (대치유) and how long, the angel over them, the
@@ -265,6 +267,8 @@ namespace Game.Core
         internal WardenState Warden { get; } = new WardenState();
         internal BardState Bard { get; } = new BardState();
         internal ChronoState Chrono { get; } = new ChronoState();
+        internal GunnerState Gunner { get; } = new GunnerState();
+        internal HunterState Hunter { get; } = new HunterState();
         internal NecromancerState Necromancer { get; } = new NecromancerState();
         // The druid's form (DruidForms: 0 a person) and its timers (World.Druid.cs). Sent: PlayerFlags, and the
         // mechanic's value for a druid.
@@ -556,6 +560,8 @@ namespace Game.Core
         // 버서커: a cooldown set outright (최후의 저항 저절로, 연속 도약) and every cooldown cut short (학살).
         internal void SetCooldown(int slot, int ticks) => _cooldowns[slot] = Math.Max(0, ticks);
 
+        internal void ShortenCooldown(int slot, int ticks) => _cooldowns[slot] = Math.Max(0, _cooldowns[slot] - ticks);
+
         internal void ShortenCooldowns(int ticks)
         {
             for (int slot = 0; slot < _cooldowns.Length; slot++) _cooldowns[slot] = Math.Max(0, _cooldowns[slot] - ticks);
@@ -577,7 +583,7 @@ namespace Game.Core
             if (wasOn != HasBuff(slot)) RefreshStats();
         }
 
-        // A buff turned off before its time (저격 자세 used again).
+        // A buff turned off before its time (연사 자세 used again).
         internal void EndBuff(int slot)
         {
             if (!HasBuff(slot)) return;
@@ -1934,6 +1940,10 @@ namespace Game.Core
         internal bool Refracted { get; set; }
         // 갈래 화살: it has split (or is one of the split).
         internal bool Split { get; set; }
+        // 추적 화살: the monster it follows. 도탄: monsters it still leaps on to, and how many more times it may come back to one.
+        internal int Quarry { get; set; }
+        internal int Hops { get; set; }
+        internal int Backs { get; set; }
         // One of the apostle's feathers (EB10, N31): the ticks it stays stuck once its flight is over, and whether it is.
         internal int Sticks { get; set; }
         public bool Stuck { get; internal set; }

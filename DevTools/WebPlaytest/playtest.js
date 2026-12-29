@@ -420,8 +420,8 @@ async function playPc(browser, profile) {
   check((await state(game)).shatters >= 1, '서리 폭발이 언 적을 깬다');
   await game.context.close();
 
-  // The ranger (W1, Docs/ClassW1/ranger.md): Q 사냥꾼의 표식 marks full, E 덫 sets a trap. The whole check is
-  // sweep.js ranger.
+  // The ranger (W1, Docs/ClassW1/ranger.md): Q 사냥꾼의 표식 marks full, E 추적 화살 looses its
+  // arrows. The whole check is sweep.js ranger.
   game = await open(browser, profile);
   await startSolo(game);
   await send(game, 'goto wild; classes archer; xp 400000; teach 5; classes archer 1,4,2; heal; mana 1000; scene ranger; monsters hold');
@@ -432,10 +432,44 @@ async function playPc(browser, profile) {
   const marked = await state(game);
   check(marked.mechanic === 'mark' && marked.markStacks >= 5 && marked.markedClient >= 1, `사냥꾼의 표식이 표적을 다섯 겹 표시한다 (${marked.markStacks}, 화면 ${marked.markedClient}, 점 ${marked.mechanicClient})`);
   await shot(game, profile, 'ranger-mark', '궁수: 사냥꾼의 표식이 붙은 슬라임');
+  const unshot = await state(game);
   await game.page.keyboard.press('e');
-  await game.page.waitForTimeout(300);
-  const trapped = await state(game);
-  check(trapped.snares >= 1 && trapped.snaresClient >= 1, `덫이 발밑에 놓이고 화면에 보인다 (${trapped.snares}, 화면 ${trapped.snaresClient})`);
+  await game.page.waitForTimeout(400);
+  const chased = await state(game);
+  check(chased.mana < unshot.mana - 10, `추적 화살이 나간다 (마나 ${unshot.mana} → ${chased.mana})`);
+  await shot(game, profile, 'ranger-chase', '궁수: 추적 화살이 표식을 따라 휜다');
+  await game.context.close();
+
+  // The gunner (W3, Docs/ClassW3/gunner.md): standing still fills the aim, Q 속사 fires, E 엄폐물 stands before them. The
+  // whole check is sweep.js gunner.
+  game = await open(browser, profile);
+  await startSolo(game);
+  await send(game, 'goto wild; classes gunner; xp 400000; teach 5; classes gunner 0,4; equip copper_gun; heal; mana 1000; scene gunner; monsters hold; face 1 0');
+  await game.page.waitForTimeout(3200);
+  await game.page.mouse.move(1000, 360);
+  const aimed = await state(game);
+  check(aimed.mechanic === 'aim' && aimed.aim === 5, `총사: 서 있으면 조준이 다섯 단까지 찬다 (${aimed.aim})`);
+  await game.page.keyboard.press('e');
+  await game.page.waitForTimeout(500);
+  const covered = await state(game);
+  check(covered.coversShown >= 1, `총사: 엄폐물이 앞에 선다 (화면 ${covered.coversShown})`);
+  await game.page.keyboard.press('q');
+  await game.page.waitForTimeout(150);
+  await shot(game, profile, 'gunner', '총사: 엄폐물 뒤에서 속사, 마나 아래 황동 점 다섯');
+  await game.context.close();
+
+  // The hunter (W3, Docs/ClassW3/hunter.md): Q 올가미 lays a trap that catches what walks onto it. The whole check is
+  // sweep.js hunter.
+  game = await open(browser, profile);
+  await startSolo(game);
+  await send(game, 'goto wild; classes hunter; xp 400000; teach 5; classes hunter 0,1; equip copper_bow; heal; mana 1000; monsters hold; face 1 0');
+  await game.page.waitForTimeout(800);
+  await game.page.mouse.move(1000, 360);
+  await game.page.keyboard.press('q');
+  await game.page.waitForTimeout(400);
+  const laid = await state(game);
+  check(laid.mechanic === 'trap_bag' && laid.snares >= 1 && laid.trapsShown >= 1, `사냥꾼: 올가미가 놓이고 화면에 보인다 (${laid.snares}, 화면 ${laid.trapsShown}, 주머니 ${laid.trapBag})`);
+  await shot(game, profile, 'hunter', '사냥꾼: 바닥에 놓인 올가미, 마나 아래 가죽색 점');
   await game.context.close();
 
   // The priest (W1, Docs/ClassW1/priest.md): hurt, Q 치유 fills back and gathers faith, E 보호막 shields. The whole

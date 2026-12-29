@@ -15,7 +15,7 @@ namespace Game.Client
         {
             ("warrior", new[] { "shield_bash", "block_stance", "taunt", "charge", "guardian_oath", "whirlwind", "counter_strike", "iron_skin", "shield_throw", "war_cry", "ground_slam", "bulwark", "judgement_sword" }),
             ("fire_mage", new[] { "fireball", "flame_brand", "fire_ring", "burning_ground", "ignite", "meteor", "flame_burst", "flame_shield", "fire_pillar", "combustion", "inferno", "meteor_shower", "phoenix_descent" }),
-            ("archer", new[] { "volley", "hunters_mark", "gale_step", "power_shot", "trap", "eagle_eye", "explosive_arrow", "piercing_arrow", "hunting_hawk", "sniper_stance", "arrow_rain", "arrow_storm", "sky_piercer" }),
+            ("archer", new[] { "volley", "hunters_mark", "gale_step", "power_shot", "chase_arrows", "eagle_eye", "explosive_arrow", "piercing_arrow", "hunting_hawk", "running_shot", "arrow_rain", "arrow_storm", "sky_piercer" }),
             ("priest", new[] { "holy_bolt", "heal", "blessing", "holy_shield", "purify", "holy_spring", "holy_nova", "guardian_angel", "faith_aura", "light_chain", "great_heal", "resurrection", "heavens_grace" }),
             ("summoner", new[] { "spirits", "spirit_pact", "life_spring", "beast_call", "spirit_horde", "spirit_blast", "phantom_call", "swap", "guardian", "wild", "command", "phantom_king", "spirit_legion" }),
             ("storm_caller", new[] { "chain_lightning", "static_charge", "lightning_leap", "thunderclap", "overload", "ball_lightning", "storm_mantle", "current_chain", "lightning_rod", "static_field", "thunderfall", "thunder_god", "thunder_storm" }),
@@ -29,6 +29,8 @@ namespace Game.Client
             ("warden", new[] { "ward_bolt", "protect_sign", "raise_barrier", "recall_wards", "reflect_veil", "seal_circle", "drawing_ward", "resonance", "ward_burst", "dual_ward", "guardian_circle", "sanctuary", "net_of_heaven" }),
             ("bard", new[] { "sound_note", "war_song", "guard_song", "discord", "lullaby", "gale_song", "encore", "echo", "ballad", "harmony", "calm_song", "grand_chorus", "requiem" }),
             ("chronomancer", new[] { "time_bolt", "haste", "rewind", "slow_field", "afterimage", "stasis", "time_leap", "premonition", "aging", "hourglass", "haste_field", "time_stop", "regression" }),
+            ("gunner", new[] { "quick_shot", "recoil_leap", "buckshot", "instant_reload", "cover", "snipe", "flash_round", "powder_keg", "gun_instinct", "rapid_stance", "ricochet", "barrage", "decisive_shot" }),
+            ("hunter", new[] { "snare", "bear_trap", "hunters_shot", "net_throw", "thorn_fence", "decoy", "hunter_roll", "blast_trap", "trapper", "hunting_instinct", "trap_volley", "hunting_field", "drive_hunt" }),
         };
 
         // What a class has besides its skills. Only while it is at ease (the last blow a while ago), except Ease, which
@@ -36,7 +38,9 @@ namespace Game.Client
         public const string OwnStand = "stand", OwnWalk = "walk", OwnEase = "ease", OwnHurt = "hurt", OwnRoll = "roll";
         // And striking back out of a skill that waits to be struck at (AnswerOf), when the blow comes.
         public const string OwnAnswer = "answer";
-        public static readonly string[] OwnManners = { OwnStand, OwnWalk, OwnEase, OwnHurt, OwnRoll, OwnAnswer };
+        // And the shot itself of a skill that takes aim first, the lighter and the heavier (the gunner's 저격, 결정적 한 발).
+        public const string OwnLoose = "loose", OwnLooseBig = "loose_big";
+        public static readonly string[] OwnManners = { OwnStand, OwnWalk, OwnEase, OwnHurt, OwnRoll, OwnAnswer, OwnLoose, OwnLooseBig };
         static readonly string[] Waiting = { "foresight", "deflect", "redirect" };
 
         // The motion the caster answers with when a skill they were waiting in goes off; HeroMove.Stand for any other.
@@ -113,6 +117,8 @@ namespace Game.Client
                 case "warden": WardenClip(what, style, rest, ref clip); break;
                 case "bard": BardClip(what, style, rest, ref clip); break;
                 case "chronomancer": ChronomancerClip(what, style, rest, ref clip); break;
+                case "gunner": GunnerClip(what, style, rest, ref clip); break;
+                case "hunter": HunterClip(what, style, rest, ref clip); break;
             }
             return clip;
         }
@@ -141,6 +147,8 @@ namespace Game.Client
                 case "warden": WardenWear(gear, rig, pose, layers); break;
                 case "bard": BardWear(gear, rig, pose, layers); break;
                 case "chronomancer": ChronomancerWear(gear, rig, pose, layers); break;
+                case "gunner": GunnerWear(gear, rig, pose, layers); break;
+                case "hunter": HunterWear(gear, rig, pose, layers); break;
             }
         }
 
@@ -209,6 +217,8 @@ namespace Game.Client
         static partial void WardenClip(string what, HeroStyle style, Pose rest, ref Clip clip);
         static partial void BardClip(string what, HeroStyle style, Pose rest, ref Clip clip);
         static partial void ChronomancerClip(string what, HeroStyle style, Pose rest, ref Clip clip);
+        static partial void GunnerClip(string what, HeroStyle style, Pose rest, ref Clip clip);
+        static partial void HunterClip(string what, HeroStyle style, Pose rest, ref Clip clip);
         static partial void WarriorWear(HeroGear gear, in Rig rig, Pose pose, List<(float Depth, int Order, PixelImage Image)> layers);
         static partial void FireMageWear(HeroGear gear, in Rig rig, Pose pose, List<(float Depth, int Order, PixelImage Image)> layers);
         static partial void ArcherWear(HeroGear gear, in Rig rig, Pose pose, List<(float Depth, int Order, PixelImage Image)> layers);
@@ -225,5 +235,7 @@ namespace Game.Client
         static partial void WardenWear(HeroGear gear, in Rig rig, Pose pose, List<(float Depth, int Order, PixelImage Image)> layers);
         static partial void BardWear(HeroGear gear, in Rig rig, Pose pose, List<(float Depth, int Order, PixelImage Image)> layers);
         static partial void ChronomancerWear(HeroGear gear, in Rig rig, Pose pose, List<(float Depth, int Order, PixelImage Image)> layers);
+        static partial void GunnerWear(HeroGear gear, in Rig rig, Pose pose, List<(float Depth, int Order, PixelImage Image)> layers);
+        static partial void HunterWear(HeroGear gear, in Rig rig, Pose pose, List<(float Depth, int Order, PixelImage Image)> layers);
     }
 }

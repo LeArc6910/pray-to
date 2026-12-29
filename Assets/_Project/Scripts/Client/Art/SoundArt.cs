@@ -502,6 +502,8 @@ namespace Game.Client
         GunReload,
         CannonFire,
         ShellFall,
+        // A gunner's aimed shot let go: a crack that rolls away over the ground.
+        LongShot,
     }
 
     // A monster's kind of voice (2026-11-09): what it sounds like when it notices someone, attacks and is struck.
@@ -958,6 +960,16 @@ namespace Game.Client
                     parts.Add(Tone(Wave.Triangle, 0, 0.07f, 420, 110, 0.7f, decay: 5));
                     parts.Add(Tone(Wave.Sine, 0, 0.09f, 150, 60, 0.5f, decay: 4));
                     level = 0.55f;
+                    break;
+                case Sound.LongShot:
+                    parts.Add(Noise(0, 0.035f, 1, 0.8f, attack: 0.001f, decay: 6, seed: 74));
+                    parts.Add(Noise(0.01f, 0.24f, 0.7f, 0.22f, decay: 5, seed: 75));
+                    parts.Add(Tone(Wave.Triangle, 0, 0.1f, 520, 80, 0.8f, decay: 5));
+                    parts.Add(Tone(Wave.Sine, 0, 0.26f, 120, 38, 0.9f, decay: 3.5f));
+                    // Its echo off the far walls, twice.
+                    parts.Add(Noise(0.2f, 0.3f, 0.22f, 0.14f, attack: 0.03f, decay: 3, seed: 76));
+                    parts.Add(Noise(0.42f, 0.34f, 0.12f, 0.1f, attack: 0.05f, decay: 3, seed: 77));
+                    level = 0.75f;
                     break;
                 case Sound.GunReload:
                 {
@@ -1998,8 +2010,8 @@ namespace Game.Client
                     level = 0.8f;
                     break;
                 default:
-                    // The newer kits (SoundArt.W2b.cs, SoundArtKits.cs); null if it has none there either.
-                    return W2bSkill(id) ?? KitSkill(id);
+                    // The newer kits (SoundArt.W3.cs, SoundArt.W2b.cs, SoundArtKits.cs); null if it has none there either.
+                    return W3Skill(id) ?? W2bSkill(id) ?? KitSkill(id);
             }
             return Mix(parts, level);
         }

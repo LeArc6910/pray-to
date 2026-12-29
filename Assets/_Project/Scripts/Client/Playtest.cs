@@ -33,7 +33,9 @@ namespace Game.Client
     //   scene pyro                five tough slimes two to three tiles east, for the pyromancer's stacks and zones (W1)
     //   scene cryo                four tough slimes one and a half to two tiles east, for the cryomancer's frost (W1)
     //   scene electro             six tough slimes in a loose line two to seven tiles east, for the electromancer's jumps (W1)
-    //   scene ranger              four tough slimes three to six tiles east, for the ranger's marks and traps (W1)
+    //   scene ranger              four tough slimes three to six tiles east, for the ranger's marks (W1)
+    //   scene gunner              six tough slimes three to seven tiles east, one behind another, for the gunner's shots (W3)
+    //   scene hunter              five tough slimes four to six tiles east that walk at the player, over the hunter's traps (W3)
     //   scene berserker          four tough slimes, three right ahead and one five tiles east, for the berserker (W1)
     //   scene knight              three tough slimes right ahead and two four tiles east, for the knight (W1): they strike
     //                             back, so blocks, taunts and resolve can be seen (shield copper_shield for the shield's arc)
@@ -2380,6 +2382,18 @@ namespace Game.Client
                     foreach (var (dx, dy) in new[] { (2f, 0f), (2.5f, 0.8f), (2.5f, -0.8f), (3.2f, 0f) })
                         Spawn("slime", player.Position + new Vec2(dx, dy), 50000);
                     return;
+                // The gunner (Docs/ClassW3/gunner.md): tough slimes three to seven tiles east, two on one line for the shots
+                // that go through, the rest round them for buckshot and the keg (sweep.js gunner).
+                case "gunner":
+                    foreach (var (dx, dy) in new[] { (3f, 0f), (3.6f, 0.9f), (3.6f, -0.9f), (5f, 0f), (6f, 0.8f), (7f, 0f) })
+                        Spawn("slime", player.Position + new Vec2(dx, dy), 50000);
+                    return;
+                // The hunter (Docs/ClassW3/hunter.md): tough slimes four to six tiles east, far enough that a trap is down
+                // before they walk over it (sweep.js hunter).
+                case "hunter":
+                    foreach (var (dx, dy) in new[] { (4f, 0f), (4.6f, 0.8f), (4.6f, -0.8f), (5.5f, 0.3f), (6f, -0.4f) })
+                        Spawn("slime", player.Position + new Vec2(dx, dy), 50000);
+                    return;
                 // The summoner (Docs/ClassW1/summoner.md): six tough slimes four to six tiles east, past where the
                 // summons wander, for them to go after on their own (sweep.js summoner).
                 case "summoner":
@@ -3648,12 +3662,10 @@ namespace Game.Client
                 // the player's health share (it heals when the bird is home).
                 json.Field("burnStacksClient", root.LocalClient?.Others().Where(v => v.Kind == EntityKind.Monster || v.Kind == EntityKind.Boss).Select(v => v.BurnStacks).DefaultIfEmpty(0).Max() ?? 0);
                 // Lightning's marks as the screen has them (the sparks over a monster): how many shocked, how many paralysed.
-                // The ranger's (W1): the most mark stacks on any monster, how many the client shows marked, traps set.
+                // The ranger's (W1): the most mark stacks on any monster, how many the client shows marked.
                 json.Field("markStacks", world.Enemies.Where(e => !e.IsDead).Select(e => e.Afflictions.MarkStacks).DefaultIfEmpty(0).Max());
                 json.Field("markedClient", root.LocalClient?.Others().Count(v => (v.Kind == EntityKind.Monster || v.Kind == EntityKind.Boss) && v.Marked) ?? 0);
-                json.Field("snares", world.SnareCount);
-                // Marks on the ground as the client has them (World.GroundMarks): traps, and springs (holy or water).
-                json.Field("snaresClient", root.LocalClient?.Props().Count(p => p.Kind == PropKind.Snare) ?? 0);
+                // Marks on the ground as the client has them (World.GroundMarks): springs, holy or water.
                 json.Field("springsClient", root.LocalClient?.Props().Count(p => p.Kind == PropKind.Spring) ?? 0);
                 // The priest's (W1): holy ground standing, the shield on the player, and whether an aura or stance is on.
                 json.Field("holyFields", world.HolyFieldCount);
@@ -3728,6 +3740,23 @@ namespace Game.Client
                 json.Field("timeFields", world.TimeFields);
                 json.Field("timeSlowed", world.TimeSlowed);
                 json.Field("foreseen", player.Chrono.Foreseen);
+                // The gunner's (W3): the aim on the host, what of theirs stands as the view draws it, and the shots of skills seen.
+                json.Field("aim", player.Mechanic?.Id == ClassMechanics.Aim ? player.MechanicValue : -1);
+                json.Field("coversShown", root.View?.CoversShown ?? 0);
+                json.Field("kegsShown", root.View?.KegsShown ?? 0);
+                json.Field("aimingShown", root.View?.AimingShown ?? 0);
+                json.Field("loosedShown", root.View?.LoosedShown ?? 0);
+                json.Field("skillRoundsShown", root.View?.SkillRoundsShown ?? 0);
+                // The hunter's (W3): the bag, the traps laid and the monsters caught on the host, and as the view draws them.
+                json.Field("trapBag", player.Mechanic?.Id == ClassMechanics.TrapBag ? player.MechanicValue : -1);
+                json.Field("snares", world.SnareCount);
+                json.Field("caught", world.CaughtCount);
+                json.Field("trapsShown", root.View?.TrapsShown ?? 0);
+                json.Field("fencesShown", root.View?.FencesShown ?? 0);
+                json.Field("decoysShown", root.View?.DecoysShown ?? 0);
+                json.Field("caughtShown", root.View?.CaughtShown ?? 0);
+                json.Field("huntGroundsShown", root.View?.HuntGroundsShown ?? 0);
+                json.Field("sprungShown", root.View?.SprungShown ?? 0);
                 // The druid's (W2): the form on the host and in the client's snapshot, and the skills in the slots now.
                 json.Field("form", (int)player.Form);
                 json.Field("formSeen", root.LocalClient != null ? root.LocalClient.SelfForm : -1);

@@ -64,9 +64,8 @@ namespace Game.Core
         Lamp,
         Bell,
         Wedge,
-        // Not a boss's: marks a player laid on the ground (World.GroundMarks), drawn flat and walked over. The ranger's
-        // trap, and a spring (the summoner's, the priest's 치유의 샘 and 천상의 은총; mark 1 for the priest's light).
-        Snare,
+        // Not a boss's: marks a player laid on the ground (World.GroundMarks), drawn flat and walked over: a
+        // spring (the summoner's, the priest's 치유의 샘 and 천상의 은총; mark 1 for the priest's light).
         Spring,
         // The void devourer's own body (EB6, World.VoidDevourer.cs): its eyes, a fin (Order 1 left, 2 right), its tail,
         // and the scales over its throat while someone is inside it.

@@ -4,13 +4,14 @@ namespace Game.Client
 {
     // The ranger's great shapes (Docs/PlayerMotion.md 4): a bow that hangs in the sky and the arrow on its string, a hawk
     // with the wings of a house, its eye, a line as long as the screen and the ring of cloud it leaves, the air snapped off a
-    // string, a sight, a feather, a sky full of arrows, the jaws of a snare. Gold light, green leaf and pale wind: long
+    // string, a sight, a feather, a sky full of arrows, the bowed
+    // way of one that turns after its prey, wings at the heels and the wind that goes round them. Gold light, green leaf and pale wind: long
     // straight lines and feathers. Whatever points, points right as drawn; the effect turns it.
     static partial class SkillFxArt
     {
         // Frames: which shape and which of its kind (0 to 7), + how far worn away (0 whole to 3) * 8. Size is the picture's
         // width, except of a bow and a cloud ring, where it is the height (how far they reach across the way they face).
-        public const int ArcBow = 0, ArcHawk = 256, ArcArrow = 512, ArcLine = 768, ArcRing = 1024, ArcSnap = 1280, ArcSight = 1536, ArcFeather = 1792, ArcFlock = 2048, ArcJaw = 2304, ArcEye = 2560;
+        public const int ArcBow = 0, ArcHawk = 256, ArcArrow = 512, ArcLine = 768, ArcRing = 1024, ArcSnap = 1280, ArcSight = 1536, ArcFeather = 1792, ArcFlock = 2048, ArcSwoop = 2304, ArcEye = 2560, ArcHeel = 2816, ArcGale = 3072;
 
         // The hawk's poses: gliding, reared up with its talons out, stooping head down.
         public const int ArcGlides = 0, ArcRears = 1, ArcStoops = 2;
@@ -29,7 +30,9 @@ namespace Game.Client
                 : kind == ArcSight ? ArcherSight(r, size, one, worn)
                 : kind == ArcFeather ? ArcherFeather(r, size, one, worn)
                 : kind == ArcFlock ? ArcherFlock(r, size, one, worn)
-                : kind == ArcJaw ? ArcherJaw(r, size, one, worn)
+                : kind == ArcSwoop ? ArcherSwoop(r, size, one, worn)
+                : kind == ArcHeel ? ArcherHeel(r, size, one, worn)
+                : kind == ArcGale ? ArcherGale(r, size, one, worn)
                 : FigurePictures.Has(ArcEyeFile) ? ArcherPaintedEye(r, size, one, worn) : ArcherEye(r, size, one, worn);
         }
 
@@ -464,37 +467,102 @@ namespace Game.Client
             return image;
         }
 
-        // The jaws of a snare as wide as the picture, seen from the front: two rows of long teeth on hoops of briar.
-        // One: 0 laid open on the floor, 1 half shut, 2 shut.
-        static PixelImage ArcherJaw(Rgba[] r, int size, int one, int worn)
+        // ---- an arrow that turns ----
+
+        // A bowed way, 160 across and 80 high, thin where it began and thick at the arrow's head at its right end. One:
+        // 1 the other way up, + 2 for each part of the way it has come (0 to 3).
+        static PixelImage ArcherSwoop(Rgba[] r, int size, int one, int worn)
         {
-            var jaw = new FxSculpture(size / 200f);
+            bool under = (one & 1) != 0;
+            float come = 0.4f + 0.2f * (one >> 1);
             var leaf = Ramp5(FxRamp.Leaf);
-            const float M = 100, Base = 104;
-            float lift = one == 0 ? 0.0f : one == 1 ? 0.55f : 1f;
+            var pale = Ramp5(FxRamp.Wind);
+            var way = new FxSculpture(size / 160f);
+            (float X, float Y) At(float u)
+            {
+                float x = 6 + 142 * u, y = 62 - 52 * (float)Math.Sin(Math.Pow(u, 0.8) * Math.PI * 0.94);
+                return (x, under ? 80 - y : y);
+            }
+            const int Steps = 26;
+            float px = 0, py = 0;
+            for (int i = 0; i <= Steps; i++)
+            {
+                float u = come * i / Steps, near = i / (float)Steps;
+                var (x, y) = At(u);
+                if (i > 0)
+                {
+                    float ax = x - px, ay = y - py, n = Math.Max(0.1f, (float)Math.Sqrt(ax * ax + ay * ay));
+                    way.Limb(px, py, 0.6f + 3.2f * near, x, y, 0.6f + 3.2f * near, 6, 0.1f + 0.5f * near);
+                    // Two thinner threads beside it, coming in as it goes.
+                    float off = (1 - near) * 7 + 3.4f;
+                    if (i > 5 && i % 6 != 0) way.Of(i % 2 == 0 ? pale : leaf).Limb(px - ay / n * off, py + ax / n * off, 1, x - ay / n * off, y + ax / n * off, 1, 0, 0.35f)
+                        .Limb(px + ay / n * off * 0.7f, py - ax / n * off * 0.7f, 0.8f, x + ay / n * off * 0.7f, y - ax / n * off * 0.7f, 0.8f, 0, 0.2f).Of(null);
+                }
+                px = x;
+                py = y;
+            }
+            var (bx, by) = At(come - 0.03f);
+            float dx = px - bx, dy = py - by, d = (float)Math.Sqrt(dx * dx + dy * dy);
+            dx /= d;
+            dy /= d;
+            way.Plate(20, 1, px + dx * 11, py + dy * 11, px - dx * 7 - dy * 8, py - dy * 7 + dx * 8, px - dx * 2, py - dy * 2, px - dx * 7 + dy * 8, py - dy * 7 - dx * 8);
+            return way.Draw(r, size, size / 2, 0.8f, 1, worn * 0.27f);
+        }
+
+        // ---- wings at the heels ----
+
+        // A pair of wings growing from low and near together, as at two ankles, 224 across and 112 high: thrown up shut,
+        // half open, spread along the ground.
+        static PixelImage ArcherHeel(Rgba[] r, int size, int one, int worn)
+        {
+            const float M = 112, Foot = 100;
+            var pale = Ramp5(FxRamp.Wind);
+            var leaf = Ramp5(FxRamp.Leaf);
+            var wing = new FxSculpture(size / 224f);
+            // How far each wing leans from upright, and how wide its fan is.
+            float lean = one == 0 ? 14 : one == 1 ? 34 : 50, fan = one == 0 ? 26 : one == 1 ? 52 : 74;
             for (int row = 0; row < 2; row++)
             {
-                // Each hoop is half an oval hinged at the sides; the far one behind.
-                float z = row == 0 ? -20 : 20, px = 0, py = 0;
-                const int Steps = 14;
-                for (int i = 0; i <= Steps; i++)
+                int count = row == 0 ? 9 : 6;
+                for (int i = 0; i < count; i++)
                 {
-                    double a = Math.PI * i / Steps;
-                    // Shutting, the far hoop swings up over the near one, its teeth turned down between the other's.
-                    bool far = row == 0;
-                    float c = (float)Math.Cos(a), s = (float)Math.Sin(a), x = M - c * 88, y = Base + s * (far ? -30 - (one == 1 ? 56 : one == 2 ? 34 : 0) : 26 - 6 * lift);
-                    if (i > 0) jaw.Of(leaf).Limb(px, py, 5.4f, x, y, 5.4f, z, i % 2 == 0 ? 0.08f : -0.1f).Of(null);
-                    if (i > 0 && i < Steps)
-                    {
-                        float tall = 15 + (15 + 14 * lift) * s, tx = x - c * 3, way = far && one > 0 ? 1 : -1, mid = way * tall * 0.5f, shift = far && one == 2 ? 6 : 0;
-                        jaw.Limb(x + shift, y, 4.8f, (x + tx) / 2 + shift, y + mid, 3.4f, z + 8, 0.2f).Limb((x + tx) / 2 + shift, y + mid, 3.4f, tx + shift, y + 2 * mid, 0.6f, z + 8, 0.45f);
-                    }
-                    px = x;
-                    py = y;
+                    float u = i / (count - 1f), a = (90 + lean - fan * 0.42f + fan * u) * 0.0174533f, reach = (row == 0 ? 104 - 46 * u : 60 - 24 * u) * (one == 0 ? 0.92f : 1);
+                    float x0 = M - 13 - 5 * u, y0 = Foot - 8 + 6 * u, cx = (float)Math.Cos(a), cy = -(float)Math.Sin(a);
+                    // Each feather bends down at its end.
+                    float mx = x0 + cx * reach * 0.6f, my = y0 + cy * reach * 0.6f, tx = x0 + cx * reach, ty = Math.Min(Foot + 9, y0 + cy * reach + 7 * u + 3);
+                    if (row == 1) wing.Of(leaf); else wing.Of(i % 3 == 2 ? null : pale);
+                    float wide = row == 0 ? 5.6f : 5, z = row * 16 - i;
+                    wing.Pair(M, x0, y0, wide * 0.5f, mx, my, wide, z, row == 0 ? 0.1f : 0).Pair(M, mx, my, wide, tx, ty, wide * 0.3f, z, row == 0 ? 0.28f : 0.14f);
+                    wing.Of(null);
                 }
             }
-            jaw.Pair(M, 12, Base, 8.5f, 12, Base - 2, 7, 26, 0.2f);
-            return jaw.Draw(r, size, size * 7 / 10, 1.1f, 1, worn * 0.27f);
+            // The gold at the ankle each springs from.
+            wing.Pair(M, M - 7, Foot + 2, 5, M - 20, Foot - 5, 6.5f, 30, 0.4f).Pair(M, M - 7, Foot + 6, 3, M - 14, Foot + 3, 3.4f, 34, 0.7f);
+            return wing.Draw(r, size, size / 2, 1.1f, 1, worn * 0.27f);
+        }
+
+        // ---- the wind that goes round ----
+
+        // A whirl lying on the ground, its height half its width: three arms of combed lines winding out. One: 0 to 3 its turn.
+        static PixelImage ArcherGale(Rgba[] r, int size, int one, int worn)
+        {
+            int high = size / 2;
+            var image = new PixelImage(size, high);
+            for (int y = 0; y < high; y++)
+                for (int x = 0; x < size; x++)
+                {
+                    float px = (x + 0.5f - size / 2f) / (size / 2f), py = (y + 0.5f - high / 2f) / (high / 2f), d = (float)Math.Sqrt(px * px + py * py);
+                    if (d > 0.99f || d < 0.24f) continue;
+                    // An arm's place at this distance, and the lines it is combed into.
+                    double a = Math.Atan2(py, px) + d * 3.6 - one * Math.PI / 6;
+                    float arm = (float)(a / (2 * Math.PI) * 3);
+                    arm -= (float)Math.Floor(arm);
+                    float strong = Clamp01(1 - arm * 1.55f) * Clamp01((0.99f - d) * 5) * Clamp01((d - 0.24f) * 6), line = 0.5f + 0.5f * (float)Math.Sin(d * size * 0.42f + arm * 5);
+                    float level = strong * (0.45f + 0.75f * line) - 0.3f - worn * 0.13f - 0.22f * worn * 0.5f * Noise(x / 3, y / 2, 51);
+                    if (level <= 0.02f) continue;
+                    image[x, y] = level > 0.52f ? r[3] : level > 0.34f ? r[2] : level > 0.16f ? r[1] : A(r[1], 150);
+                }
+            return image;
         }
     }
 }

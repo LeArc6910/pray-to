@@ -20,7 +20,8 @@ namespace Game.Client
         static readonly string[] Blows = { "Cut", "Blade", "Slash", "Swing", "Heavy", "Crit", "Clang", "Thrust", "Lash", "Parry", "Sheathe", "Draw" };
         static readonly HashSet<Sound> AlsoBlows = new HashSet<Sound> { Sound.SamuraiClick, Sound.SamuraiSlide, Sound.SamuraiOpen, Sound.GunShot, Sound.CannonFire };
 
-        // Skills that ring because that is what they are: a song, a blessing, a ward, time, a soul's small bell.
+        // Skills that ring because that is what they are: a song, a blessing, a ward, time, a soul's small bell, the
+        // bells on a decoy, ears after a flash.
         public static readonly HashSet<string> RingingSkills = new HashSet<string>
         {
             "guardian_oath", "iron_skin", "phoenix_descent", "eagle_eye", "heal", "blessing", "holy_shield",
@@ -28,7 +29,7 @@ namespace Game.Client
             "spirits", "life_spring", "spirit_horde", "command", "spirit_legion", "lightning_rod", "ice_armor",
             "frost_spirit", "chill_aura", "soul_drink", "skeleton_mage", "pack_howl", "protect_sign", "raise_barrier",
             "reflect_veil", "resonance", "net_of_heaven", "lullaby", "harmony", "afterimage", "stasis",
-            "premonition", "hourglass", "time_stop", "regression",
+            "premonition", "hourglass", "time_stop", "regression", "decoy", "flash_round",
         };
 
         public static bool IsBlow(Sound sound) => AlsoBlows.Contains(sound) || Blows.Any(sound.ToString().Contains);

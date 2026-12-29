@@ -27,7 +27,12 @@ namespace Game.Client
             foreach (var (owner, skills) in numbered)
             {
                 var info = data.Classes.Classes.First(c => c.Id == owner);
-                var style = owner == "archer" ? HeroStyle.Bow : info.Weapon == Core.SkillTag.Magic ? HeroStyle.Staff : HeroStyle.Sword;
+                var style = GrowthArt.GearOf(info).Style;
+                // Those who shoot carry any of the four: a motion there is none of for one of them would be the shared one.
+                if (info.Weapon == Core.SkillTag.Ranged && owner != "archer")
+                    foreach (string id in skills)
+                        foreach (var held in new[] { HeroStyle.Bow, HeroStyle.Crossbow, HeroStyle.Gun, HeroStyle.Cannon })
+                            if (data.Classes.Skills.Any(s => s.Id == id && !s.IsPassive) && HeroArt.OwnMove(owner, id, held) == HeroMove.Stand) wrong.Add($"{id}: {held}을 들었을 때의 동작이 없다");
                 int moves = 0, effects = 0;
                 var lines = new List<string>();
                 foreach (string id in skills)
@@ -45,7 +50,7 @@ namespace Game.Client
                     }
                     int most = 0;
                     float life = -1;
-                    foreach (var program in new[] { FxProgram.Cast, FxProgram.Hit, FxProgram.Loop })
+                    foreach (var program in new[] { FxProgram.Cast, FxProgram.Hit, FxProgram.Loop, FxProgram.Later })
                     {
                         var (stamps, seconds) = Measure(program, id);
                         if (seconds < 0) continue;
@@ -150,7 +155,14 @@ namespace Game.Client
                 if (only != null && !only.Contains(what)) continue;
                 foreach (var kind in new[] { HeroWeapon.Sword, HeroWeapon.Staff, HeroWeapon.Bow, HeroWeapon.None })
                 {
-                    var gear = new HeroGear(HeroGear.Plain(kind), owner);
+                    // (--weapon: only that one, for a class that holds any of the ranged ones.)
+                    var held = HeroGear.Plain(kind);
+                    if (Stage.Weapon != null)
+                    {
+                        held = HeroGear.PlainKind(Stage.Weapon);
+                        if (HeroArt.FamilyOf(held.Style) != kind) continue;
+                    }
+                    var gear = new HeroGear(held, owner);
                     var move = HeroArt.OwnMove(owner, what, gear.Style);
                     if (move == HeroMove.Stand) continue;
                     int frames = HeroArt.FramesOf(move, gear.Style);

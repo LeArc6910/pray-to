@@ -17,7 +17,8 @@ namespace Game.Core
         };
 
         // The Korean names of the class ids gear names (classes.csv), so the text needs no sheet.
-        public static string ClassName(string id) => id switch
+        // More than one class may share a bonus ("archer|gunner|hunter", Docs/Gear.md).
+        public static string ClassName(string id) => id != null && id.Contains('|') ? string.Join("·", id.Split('|').Select(ClassName)) : id switch
         {
             "warrior" => "기사",
             "fire_mage" => "화염 마법사",
@@ -25,12 +26,17 @@ namespace Game.Core
             "summoner" => "소환사",
             "storm_caller" => "전격술사",
             "cryomancer" => "빙결술사",
+            "gunner" => "총사",
+            "hunter" => "사냥꾼",
             _ => id,
         };
 
+        // Whether a bonus for the class (or classes, by |) is this class's.
+        public static bool IsFor(string classIds, string classId) => classIds == classId || classIds.Length > classId.Length && classIds.Split('|').Contains(classId);
+
         public static string ClassLine(string classId, IEnumerable<Modifier> bonus, IReadOnlyCollection<string> classes)
         {
-            string mark = classes == null ? "" : classes.Contains(classId) ? " (적용)" : " (다른 클래스)";
+            string mark = classes == null ? "" : classes.Any(c => IsFor(classId, c)) ? " (적용)" : " (다른 클래스)";
             return $"{ClassName(classId)} 보너스: {string.Join(", ", bonus.Select(StatText.Describe))}{mark}";
         }
 

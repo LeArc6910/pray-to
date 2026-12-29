@@ -3035,6 +3035,21 @@ namespace Game.Client
                 lit = high ? new Color(1f, 0.72f, 0.28f, previous.a) : new Color(0.9f, 0.56f, 0.22f, previous.a);
                 dark = new Color(0.2f, 0.13f, 0.07f, 0.85f * previous.a);
             }
+            // The gunner's aim: five brass dots, white-hot and shimmering at five. They go out fast on the move (Docs/ClassW3/gunner.md).
+            if (mechanic.Id == ClassMechanics.Aim)
+            {
+                bool full = value >= mechanic.Max;
+                float glow = full ? 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 7f) : 0;
+                lit = Color.Lerp(new Color(1f, 0.74f, 0.32f, previous.a), new Color(1f, 0.97f, 0.82f, previous.a), glow);
+                dark = new Color(0.2f, 0.14f, 0.07f, 0.85f * previous.a);
+            }
+            // The hunter's trap bag: a dot of tanned hide for each trap in it; the last one goes red, and the empty bag's
+            // dots are dark red (nothing left to set down; Docs/ClassW3/hunter.md).
+            if (mechanic.Id == ClassMechanics.TrapBag)
+            {
+                lit = value > 1 ? new Color(0.86f, 0.62f, 0.38f, previous.a) : new Color(0.98f, 0.45f, 0.26f, previous.a);
+                dark = value > 0 ? new Color(0.17f, 0.12f, 0.08f, 0.85f * previous.a) : new Color(0.32f, 0.1f, 0.07f, 0.85f * previous.a);
+            }
             // The samurai's sheath: cherry-pink dots, shimmering while full (the next draw is sure to crit).
             if (mechanic.Id == ClassMechanics.Iai)
             {

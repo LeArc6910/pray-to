@@ -347,20 +347,5 @@ namespace Game.Core.Tests
             Assert.Less(dummy.Health, 1e6f);
             Assert.IsTrue(dummy.Afflictions.Paralyzed);
         }
-
-        [Test]
-        public void ARangersTrapLiesOnTheGroundForTheScreens()
-        {
-            var world = Room();
-            var ranger = world.AddPlayer("r", Gear.Wearing("copper_bow"), Classes.Shipped.Find("archer"));
-            ranger.Experience = Leveling.TotalFor(45);
-            World.TeachAll(ranger, SkillRules.MaxRank);
-            var natural = ClassRules.AllSkillsFor(ranger.Classes);
-            var order = new[] { natural.FindIndex(s => s.Id == "trap") }.ToList();
-            order.AddRange(Enumerable.Range(0, natural.Count).Where(i => !order.Contains(i)).Take(ClassRules.SkillSlots - 1));
-            ranger.ChangeKit(ranger.Classes, order);
-            Use(world, ranger, "trap");
-            Assert.AreEqual(1, world.GroundMarks().Count(m => m.Kind == PropKind.Snare));
-        }
     }
 }
