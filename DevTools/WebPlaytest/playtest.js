@@ -78,7 +78,17 @@ async function send(game, commands) {
   const mark = game.logs.length;
   await game.page.evaluate(text => window.unityInstance.SendMessage('Game', 'Playtest', text), commands);
   await game.page.waitForTimeout(300);
-  const lines = game.logs.slice(mark).filter(l => l.startsWith('[playtest]')).map(l => l.slice(11));
+  // An answer too long for one console line comes in pieces: "[playtest]+" lines join onto the one before (lib.js).
+  const lines = [];
+  for (let count = -1; count !== game.logs.length; ) {
+    count = game.logs.length;
+    await game.page.waitForTimeout(40);
+  }
+  for (const l of game.logs.slice(mark)) {
+    const text = l.replace(/\r?\n$/, '');
+    if (text.startsWith('[playtest] ')) lines.push(text.slice(11));
+    else if (text.startsWith('[playtest]+') && lines.length > 0) lines[lines.length - 1] += text.slice(11);
+  }
   for (const line of lines) if (line.startsWith('error')) errors.push(`playtest ${line}`);
   return lines;
 }
@@ -169,6 +179,9 @@ async function playPc(browser, profile) {
   check(drunk.mana >= 50, `마나 물약이 마나를 채운다 (5 → ${drunk.mana})`);
 
   // The combo: held mouse button against slimes, pictures through the three steps.
+  // Out of the village, where no monster may stand; back after the weapons.
+  await send(game, 'goto wild');
+  await game.page.waitForTimeout(800);
   await send(game, 'spawn slime 1.2 0 5000; spawn slime 1.2 0.5 5000; spawn slime 1.2 -0.5 5000');
   await game.page.mouse.move(1000, 360);
   await game.page.mouse.down();
@@ -203,7 +216,7 @@ async function playPc(browser, profile) {
   }
   await shot(game, profile, 'trait', '수호자의 돌칼: 연타 끝의 충격파');
   check(!!trait, '보스 무기(수호자의 돌칼)의 연타 끝에 충격파가 나간다');
-  await send(game, 'attack off; clear; heal; equip copper_sword');
+  await send(game, 'attack off; clear; goto spawn; heal; equip copper_sword');
 
   // The bot by the game's state (bot.js, Client/PlaytestBot.cs, 2026-11-11): the game's path finding says where to go
   // next, and the real keys walk there; the nearest monster, wherever it is, and then rock dug for stone.
