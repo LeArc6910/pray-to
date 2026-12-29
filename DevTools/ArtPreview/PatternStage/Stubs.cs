@@ -49,6 +49,11 @@ namespace Game.Client
         public static Rect WordsRoom => new Rect(4, 4, Width - 8, Height - 8);
     }
 
+    static class SkillBar
+    {
+        public static void DrawRounds(WorldClient client, Rect area) { }
+    }
+
     static class Controls
     {
         public static bool UsingTouch => false;

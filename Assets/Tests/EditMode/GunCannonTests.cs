@@ -246,5 +246,41 @@ namespace Game.Core.Tests
             Assert.AreEqual(4, sent.Rounds);
             Assert.AreEqual(45, sent.ReloadTicks);
         }
+
+        // What the screen shows of the magazine is what is in it, shot by shot; not full until the last one is gone.
+        [Test]
+        public void ThePlayerSeesTheRoundsGoOneByOne()
+        {
+            var host = new WorldHost(7, Monsters.Shipped, Gear.Data, new HostConfig { StarterGear = new[] { "iron_gun" } }, new WorldConfig { EnemyTarget = 0 },
+                Bosses.Shipped, Classes.Shipped, Tiles.Shipped);
+            var client = new WorldClient("key", "a", Monsters.Shipped, Bosses.Shipped, Gear.Data, Classes.Shipped, new string[0], Tiles.Shipped);
+            void Deliver()
+            {
+                foreach (var message in host.TakeOutgoing()) client.Receive(message.Data);
+            }
+            host.Receive(1, client.JoinMessage());
+            Deliver();
+            var seen = new List<int>();
+            void Tick(int ticks)
+            {
+                for (int i = 0; i < ticks; i++)
+                {
+                    host.Tick();
+                    Deliver();
+                    client.AdvanceRenderClock(World.TickSeconds);
+                    if (seen.Count == 0 || seen[seen.Count - 1] != client.LoadedRounds) seen.Add(client.LoadedRounds);
+                }
+            }
+            Tick(2);
+            Assert.AreEqual(6, client.Magazine);
+            host.World.SetAttacking(client.PlayerId, true);
+            Tick(World.TicksPerSecond * 3);
+            CollectionAssert.AreEqual(new[] { 6, 5, 4, 3, 2, 1, 0 }, seen.Take(7));
+            Assert.GreaterOrEqual(seen[7], 5, "loaded again");
+            host.World.SetAttacking(client.PlayerId, false);
+            Tick(World.TicksPerSecond * 2);
+            Assert.AreEqual(6, client.LoadedRounds, "a rest fills it");
+            Assert.IsFalse(client.Reloading);
+        }
     }
 }

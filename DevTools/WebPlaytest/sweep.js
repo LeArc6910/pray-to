@@ -11510,15 +11510,17 @@ async function weapons(browser) {
     {
       await clearRoom(game, 4, 4);
       await game.send('monsters hold; heal; hero iron_gun 1 0');
-      const low = await game.until(t => t.magazine === 6 && t.rounds > 0 && t.rounds <= 3, 6000);
+      const low = await game.until(t => t.magazine === 6 && t.roundsShown > 0 && t.roundsShown <= 3, 6000);
       await game.shot(`weapons-rounds-${name}`, '총: 발밑과 무기 칸의 남은 탄');
       check(!!low, `${name}: 총은 쏠 때마다 탄이 준다 (${low ? `${low.rounds}/${low.magazine}, 화면 ${low.roundsShown}` : '줄지 않음'})`);
       const loading = await game.until(t => t.reloading && t.roundsShown === 0, 6000);
       await game.wait(500);
       await game.shot(`weapons-reload-${name}`, '총: 여섯 발을 다 쏘고 장전하는 중');
-      const again = await game.until(t => !t.reloading && t.rounds >= 5, 6000);
-      check(!!loading && !!again && again.reloads > 0, `${name}: 여섯 발 뒤 장전하고 다시 찬다 (장전 모습 ${again ? again.reloads : 0}번)`);
-      await game.send('attack off; clear');
+      // Still, so that the full magazine stays to be seen: while it fires, five or six rounds last a third of a second.
+      await game.send('attack off');
+      const again = await game.until(t => !t.reloading && t.rounds === 6 && t.roundsShown === 6, 6000);
+      check(!!loading && !!again && again.reloads > 0, `${name}: 여섯 발 뒤 장전하고 다시 찬다 (${loading ? '비었다' : '비지 않음'}, ${again ? `다시 ${again.roundsShown}발, 장전 모습 ${again.reloads}번` : '다시 차지 않음'})`);
+      await game.send('clear; monsters go');
       await game.wait(400);
     }
 

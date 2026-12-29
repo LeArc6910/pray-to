@@ -1927,8 +1927,9 @@ namespace Game.Core
         // loading has come (0 to 1; 1 when it is not loading).
         public int Magazine => Stats?.Kind?.Magazine ?? 0;
         public int Rounds { get; private set; }
-        // The rounds in it now: a magazine left alone for the loading time is full again (World.LoadedOf).
-        public int LoadedRounds => Reloading ? Math.Min(Rounds, Magazine) : Magazine;
+        // The rounds in it now, as the host last said (it fills a magazine left alone for the loading time, World.LoadedOf):
+        // an emptied one is full the moment its loading is over here, without waiting for the host to say so.
+        public int LoadedRounds => Rounds <= 0 && !Reloading ? Magazine : Math.Min(Rounds, Magazine);
         public bool Reloading => Magazine > 0 && ReloadLeft > 0;
         public float ReloadLeft => (float)Math.Max(0, (_reloadTicks - (HostTick - _skillsTick)) / World.TicksPerSecond);
         public float ReloadShare => !Reloading ? 1 : 1 - Math.Min(1, ReloadLeft / Math.Max(0.05f, Stats.ReloadSeconds));

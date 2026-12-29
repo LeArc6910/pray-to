@@ -240,7 +240,7 @@ namespace Game.Client
             foreach (var weapon in new[] { HeroWeapon.None, HeroWeapon.Sword, HeroWeapon.Bow, HeroWeapon.Staff, HeroWeapon.Pick })
             {
                 var gear = HeroGear.Plain(weapon);
-                foreach (HeroMove move in Enum.GetValues(typeof(HeroMove)))
+                foreach (HeroMove move in Enum.GetValues(typeof(HeroMove)).Cast<HeroMove>().Where(m => HeroArt.Has(m, (HeroStyle)weapon)))
                     foreach (var view in views)
                         for (int frame = 0; frame < HeroArt.FramesOf(move, weapon); frame++)
                         {
