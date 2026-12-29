@@ -359,12 +359,14 @@ namespace Game.Client
             return (false, null);
         }
 
-        // Whether the item goes in the worn slot (null: the spare), and, if it does, why it cannot yet (its level).
+        // Whether the item goes in the worn slot (null: the spare), and, if it does, why it cannot yet (its level, or a
+        // shield with no knight).
         bool Fits(Item item, ItemSlot? slot, out string why)
         {
             why = null;
             if (item.Base.Slot != (slot ?? ItemSlot.Weapon)) return false;
-            if (item.Base.RequiredLevel > _client.Level) why = $"Lv{item.Base.RequiredLevel}부터 낄 수 있다";
+            if (slot == ItemSlot.Shield && !Knight) why = "방패는 기사만 낄 수 있다";
+            else if (item.Base.RequiredLevel > _client.Level) why = $"Lv{item.Base.RequiredLevel}부터 낄 수 있다";
             return true;
         }
 

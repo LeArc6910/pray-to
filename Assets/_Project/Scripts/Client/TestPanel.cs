@@ -288,8 +288,8 @@ namespace Game.Client
             Heading("한 벌씩");
             var pieces = loot.Bases.Where(b => !b.IsLegendary && b.Weight > 0 && b.Level == BandBaseLevel(_band) && !b.Id.EndsWith("_pickaxe", StringComparison.Ordinal)).ToList();
             Grid("한 벌씩", width, 104, pieces.Select(b => Cell(b.Name, player.Equipment[b.Slot]?.Base == b, () => Run(root, $"test piece {b.Id} {options}"))));
-            // The second weapon (Docs/Weapons.md, 무기 두 벌): the band's eleven into the spare slot, and the swap.
-            Heading("보조 무기 (무기 종류 11, 바꾸기 X)");
+            // The second weapon (Docs/Weapons.md, 무기 두 벌): one of each kind the band has into the spare slot, and the swap.
+            Heading($"보조 무기 (무기 종류 {TestKit.Weapons.Length}, 바꾸기 X)");
             string tierName = DamageBands.TierNames[_band - 1];
             var spares = TestKit.Weapons.Select(w => loot.Bases.FirstOrDefault(b => b.Id == $"{tierName}_{w}")).Where(b => b != null).ToList();
             Grid("보조 무기", width, 104, spares.Select(b => Cell(b.Name, player.Equipment.Spare?.Base == b, () => Run(root, $"test spare {b.Id} {_roll} {_upgrade}"))));

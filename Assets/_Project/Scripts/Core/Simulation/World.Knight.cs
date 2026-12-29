@@ -76,10 +76,9 @@ namespace Game.Core
     // The knight (Docs/ClassW1/knight.md): resolve (ClassMechanics.Resolve, 0 to 10, 12 with 철벽) is 1 a blow taken (once
     // each ResolveHurtSeconds), 2 a block, 1 a shield bash landing; each point is ResolveLess less damage taken, and it
     // falls 1 a second after ResolveIdleSeconds out of a fight. The ultimates spend all of it, 결의의 함성 and 대지 강타
-    // some. A shield (weapon kind "shield") in either weapon slot makes the block wider and stronger, held or not.
+    // some. A shield in the shield slot makes the block wider and stronger.
     public sealed partial class World
     {
-        public const string ShieldKind = "shield";
         public const float ResolveIdleSeconds = 5;
         public const float ResolveFallSeconds = 1;
         public const float ResolveHurtSeconds = 0.5f;
@@ -174,11 +173,8 @@ namespace Game.Core
         public static int ResolveCapOf(Player player) =>
             Math.Min(ClassMechanics.ResolveCap, ClassMechanics.ResolveMax + Math.Max(0, player?.Stats.Effects.ResolveMore ?? 0));
 
-        // Whether a shield is in either weapon slot (held or carried).
-        public static bool HasShield(Player player) =>
-            IsShield(player?.Equipment[ItemSlot.Weapon]) || IsShield(player?.Equipment.Spare);
-
-        static bool IsShield(Item item) => item?.Base.Kind?.Id == ShieldKind;
+        // Whether a shield is on (only a knight's can be: EquipItem, Player.StowShield).
+        public static bool HasShield(Player player) => player?.Equipment[ItemSlot.Shield] != null;
 
         void AddResolve(Player player, int points)
         {

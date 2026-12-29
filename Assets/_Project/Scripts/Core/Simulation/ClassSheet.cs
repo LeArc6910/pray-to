@@ -864,6 +864,11 @@ namespace Game.Core
         // How many classes a player may mix unless the host says otherwise (HostConfig.MaxClasses). Two since the
         // class overhaul (Docs/ClassOverhaul.md, 2026-11-29; three before).
         public const int DefaultMaxClasses = 2;
+
+        // The class that wears a shield (ItemSlot.Shield, 2026-12-29): the knight, picked first or second.
+        public const string ShieldClass = "warrior";
+
+        public static bool CarriesShield(IEnumerable<ClassDefinition> classes) => classes != null && classes.Any(c => c?.Id == ShieldClass);
         // Eight slots in two rows of four, A and B (2026-12-03, Docs/Classes.md 스킬 칸): the screen shows one row at a
         // time (Shift on a PC, the [A→B] button on a phone), the host keeps all eight.
         public const int SkillSlots = 8;

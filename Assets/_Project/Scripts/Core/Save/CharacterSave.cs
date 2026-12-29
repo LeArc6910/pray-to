@@ -43,7 +43,9 @@ namespace Game.Core
         // 29: of those only what was heard and the time in the arena (hint_rules.csv looks at nothing else).
         // 30: what it has asked the people of the story (Player.Asked, asks.csv), by id, last; none for a save from before.
         // 31: where it is in each side quest (Player.Quests, quests.csv), by id, last; none for a save from before.
-        public const int FormatVersion = 31;
+        // 32: nothing new is written, but a shield is worn in its own slot now (ItemSlot.Shield, 2026-12-29); one held or
+        // spare in a save from before goes there, and to the bag when its wearer is no knight (Player.StowShield).
+        public const int FormatVersion = 32;
         public const int QuestVersion = 31;
         public const int AskedVersion = 30;
         public const int ClueTimeVersion = 29;
@@ -448,7 +450,7 @@ namespace Game.Core
                     if (equipment[item.Base.Slot] == null) equipment.Equip(item);
                     // A second weapon is the spare (Docs/Weapons.md); a save from before had one at most.
                     else if (item.Base.Slot == ItemSlot.Weapon && equipment.Spare == null) equipment.EquipSpare(item);
-                    else if (!bag.TryAdd(item)) warnings.Add($"가방이 가득 차서 {item.Base.Name}을(를) 버렸습니다.");
+                    else bag.Restore(item);
                 }
                 int carried = r.ReadUInt16();
                 // As written, with a null for one that could not be read, so the layout's places still match.
@@ -456,11 +458,7 @@ namespace Game.Core
                 for (int i = 0; i < carried; i++)
                 {
                     var item = loot == null ? SavedItems.Skip(r) : SavedItems.Read(r, loot, warnings);
-                    if (item != null && !bag.TryAdd(item))
-                    {
-                        warnings.Add($"가방이 가득 차서 {item.Base.Name}을(를) 버렸습니다.");
-                        item = null;
-                    }
+                    bag.Restore(item);
                     carriedItems.Add(item);
                 }
                 foreach (var (id, count) in SavedItems.ReadCounts(r))
@@ -672,6 +670,9 @@ namespace Game.Core
                 return null;
             }
             // Implicits by position: a base that gained one gets its lowest roll for it.
+            // A shield of before 2026-12-29 was a weapon with its damage first; what it guards came after it.
+            if (itemBase.Slot == ItemSlot.Shield && implicitValues.Count > itemBase.Implicits.Count)
+                implicitValues.RemoveRange(0, implicitValues.Count - itemBase.Implicits.Count);
             var implicits = itemBase.Implicits
                 .Select((range, i) => new Modifier(range.Stat, range.Kind, i < implicitValues.Count ? implicitValues[i] : range.Min, range.Tags))
                 .ToList();

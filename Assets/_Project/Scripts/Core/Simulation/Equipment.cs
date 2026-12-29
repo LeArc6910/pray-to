@@ -232,7 +232,8 @@ namespace Game.Core
             {
                 effects.AddRange(item.Base.Effects);
                 if (item == held || item == spare) continue;
-                common.AddRange(item.Modifiers());
+                // A shield gives nothing of an attack's, as when it was the spare weapon: one from then may carry such affixes.
+                common.AddRange(item.Base.Slot == ItemSlot.Shield ? item.Modifiers().Where(m => !IsAttackStat(m.Stat)) : item.Modifiers());
                 // A piece made for one class gives that class more (class, class_bonus).
                 if (item.Base.ClassBonus.Count > 0 && picked.Any(c => c.Id == item.Base.ClassId)) common.AddRange(item.Base.ClassBonus);
             }

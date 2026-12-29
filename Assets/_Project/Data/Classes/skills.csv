@@ -1,7 +1,7 @@
 id,name,class,kind,tags,damage,cooldown,mana,radius,speed,range,duration,count,modifiers,grants,description,level,slot,ultimate,fork_a,fork_b,guard,defensive,min_cooldown,rule,stacks,area,pierce,health,rage,form
 # 같은 클래스의 스킬은 적힌 순서다. 첫 줄이 기본 스킬(1레벨, 공짜). level은 배울 수 있는 캐릭터 레벨. slot은 1~11(비우면 적힌 순서), ultimate=yes는 필살기(slot 12, 둘 중 하나만 배운다, 1~3단계). fork_a·fork_b는 5단계 갈림길(능력치). 열은 Docs/Classes.md guard는 필살기의 잠깐 무적(초, 0~3, 필살기에만).
 shield_bash,방패 밀치기,warrior,nova,melee,230,4.5,9,1.4,,,,,,,앞 90°의 적을 치고 2칸 밀친다. 맞히면 결의 +1,1,,,name=방패 강타;rule=shield_slam;damage=40,name=넓은 밀치기;rule=wide_bash;radius=2,,,,shield_bash,,,,,
-block_stance,막기 자세,warrior,buff,,,6,8,,,,0.6,,,,0.6초 동안 앞 120°에서 오는 피해를 60% 막는다(방패면 180°·80%). 막으면 결의 +2,3,,,name=되받아치기;rule=riposte,name=버티기;rule=hold_block;cooldown=4,,yes,,block_stance,,,,,
+block_stance,막기 자세,warrior,buff,,,6,8,,,,0.6,,,,0.6초 동안 앞 120°에서 오는 피해를 60% 막는다(방패를 끼면 180°·80%). 막으면 결의 +2,3,,,name=되받아치기;rule=riposte,name=버티기;rule=hold_block;cooldown=4,,yes,,block_stance,,,,,
 taunt,도발,warrior,nova,,0,18,15,4,,,3,,,,주변 4칸의 적이 3초 동안 나를 노린다(보스는 1.5초). 도발된 적이 나를 칠 때마다 결의 +1,5,,,name=도전장;rule=challenge,name=함성 도발;rule=roaring_taunt;radius=6,,,,taunt,,,,,
 charge,방패 돌진,warrior,dash,melee,140,12,22,0.9,,4,,,,,방패를 앞세워 4칸 달려 처음 부딪힌 적을 1초 기절시킨다(보스는 피해만). 길의 적도 친다,8,,,name=돌파;rule=breakthrough,name=지키러 가기;rule=rush_to_ally,,,,shield_charge,,,,,
 guardian_oath,수호의 맹세,warrior,buff,,,30,30,,,8,8,,,,조준한 방향 동료 하나와 8초 이어져 그 동료가 받는 피해의 30%를 대신 받는다. 혼자면 결의 +3과 받는 피해 -10%,11,,,name=굳은 맹세;rule=firm_oath,name=맹세의 사슬;rule=oath_chain,,,,guardian_oath,,,,,

@@ -12,6 +12,9 @@ namespace Game.Core
         Boots,
         Ring,
         Amulet,
+        // A knight's own (ClassRules.CarriesShield, Docs/Weapons.md 방패 칸, 2026-12-29); last, so the numbers of the
+        // others in messages stay.
+        Shield,
     }
 
     // Runes give different stats depending on which of these they sit in.

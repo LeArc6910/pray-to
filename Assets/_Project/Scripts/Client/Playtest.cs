@@ -36,7 +36,7 @@ namespace Game.Client
     //   scene ranger              four tough slimes three to six tiles east, for the ranger's marks and traps (W1)
     //   scene berserker          four tough slimes, three right ahead and one five tiles east, for the berserker (W1)
     //   scene knight              three tough slimes right ahead and two four tiles east, for the knight (W1): they strike
-    //                             back, so blocks, taunts and resolve can be seen (spare copper_shield for the shield's arc)
+    //                             back, so blocks, taunts and resolve can be seen (shield copper_shield for the shield's arc)
     //   scene summoner           six tough slimes four to six tiles east, for the summons to go after on their own
     //   scene elite               a mushroom soldiers' leader with fire and guard and three slime minions east of the player,
     //                             and three fierce champion beetles west of it (World.MakeEliteHere), all held still
@@ -557,6 +557,20 @@ namespace Game.Client
                     // The second weapon (Docs/Weapons.md, 무기 두 벌): a base into the spare slot, or "none" to take it off.
                     if (words[1] == "none") player.UnequipSpare();
                     else player.EquipSpare(Plain(loot, words[1], Rarity.Rare, 0));
+                    return null;
+                case "shield":
+                    // The knight's slot (Docs/Weapons.md, 방패 칸): a shield worn, or put in the bag for the player to wear
+                    // ("bag"), or "none" to take it off. On nobody but a knight, as in the game.
+                    bool toBag = words.Length > 2 && words[2] == "bag";
+                    if (words[1] == "none")
+                    {
+                        player.Unequip(ItemSlot.Shield);
+                        return null;
+                    }
+                    if (!toBag && !ClassRules.CarriesShield(player.Classes)) return "error shield: no knight";
+                    if (toBag && player.Inventory.IsFull) return "error shield: the bag is full";
+                    world.WearForTest(player, Plain(loot, words[1], Rarity.Rare, 0));
+                    if (toBag) player.Unequip(ItemSlot.Shield);
                     return null;
                 case "swap":
                     // As the X key or the swap button does: through the client to the host.
@@ -3633,10 +3647,11 @@ namespace Game.Client
                 // The berserker's (W1): whirling, the harm 고통 무시 put off, and how many slots' buffs are on.
                 json.Field("whirling", player.Berserk.WhirlTicks > 0);
                 json.Field("berserkPain", player.Berserk.Pain);
-                // The knight's (W1): the stance up, a shield in either weapon slot, the monsters and bosses drawn to the
+                // The knight's (W1): the stance up, a shield in its slot (and which, as the client draws it on the arm), the monsters and bosses drawn to the
                 // player by 도발, and the allies an oath links.
                 json.Field("blocking", player.Knight.BlockTicks > 0);
                 json.Field("shieldHeld", World.HasShield(player));
+                json.Field("shield", player.Equipment[ItemSlot.Shield]?.Base.Id);
                 json.Field("tauntedByMe", world.Enemies.Count(e => !e.IsDead && e.TauntTicks > 0 && e.TauntBy == player.Id)
                     + world.Bosses.Count(b => !b.IsDead && b.TauntTicks > 0 && b.TauntBy == player.Id));
                 json.Field("oathLinks", player.Knight.OathTicks > 0 ? player.Knight.OathAllies.Count : 0);

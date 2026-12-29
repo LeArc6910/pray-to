@@ -252,12 +252,12 @@ namespace Game.Client
             }
 
             float cell = Controls.UsingTouch ? 48 : 44;
-            // The hero among the six worn slots; on a low screen the six in a row, so the grid stays in sight.
+            // The hero among the worn slots; on a low screen the slots in a row, so the grid stays in sight.
             if (_compactDoll)
             {
                 GUILayout.Label(Fit("착용", _textWidth));
-                var slots = (ItemSlot[])Enum.GetValues(typeof(ItemSlot));
-                // The six and the spare weapon last (Docs/Weapons.md).
+                var slots = ((ItemSlot[])Enum.GetValues(typeof(ItemSlot))).Where(s => s != ItemSlot.Shield || ShowsShield).ToArray();
+                // The worn, a knight's shield too, and the spare weapon last (Docs/Weapons.md).
                 var worn = Grid(slots.Length + 1, cell);
                 for (int i = 0; i <= slots.Length; i++)
                 {
@@ -459,7 +459,9 @@ namespace Game.Client
             {
                 // Too high a level to wear yet: the button says which level instead.
                 bool wearable = item.Base.RequiredLevel <= _client.Level;
-                Add(card, wearable ? "장착" : $"Lv{item.Base.RequiredLevel}", () => Send(_client.EquipCommand(item.Id), Sound.Place), Ui.Look.Primary, wearable);
+                // A shield is a knight's alone.
+                bool others = item.Base.Slot == ItemSlot.Shield && !Knight;
+                Add(card, others ? "기사만" : wearable ? "장착" : $"Lv{item.Base.RequiredLevel}", () => Send(_client.EquipCommand(item.Id), Sound.Place), Ui.Look.Primary, wearable && !others);
                 if (item.Base.Slot == ItemSlot.Weapon && wearable) Add(card, "보조로", () => Send(_client.EquipSpareCommand(item.Id), Sound.Place));
                 Add(card, "버리기", () => Send(_client.DiscardCommand(item.Id), Sound.Click), Ui.Look.Danger);
             }

@@ -75,7 +75,7 @@ orichalcum_ring,오리하르콘 반지,ring,60,,MaxHealth+221~263,1,60
 orichalcum_amulet,오리하르콘 목걸이,amulet,60,,Damage+37~43%,1,60
 orichalcum_pickaxe,오리하르콘 곡괭이,weapon,60,melee,Damage+80~91;MiningSpeed+360%,1,0,pickaxe
 
-# 무기 종류(2026-11-27, Docs/Weapons.md): 구간마다 광석 무기 11종(방패까지, 2026-12-29부터 모든 구간). 방패는 피해가 검의 절반쯤이고 방어도가 같은 구간 투구. 같은 구간의 초당 피해가 비슷하게 피해를 적었다(검 × 단검 0.6, 건틀릿 0.5, 대검 1.7, 창 1.15, 망치 1.9 / 활 × 석궁 2.2, 부메랑 0.85 / 지팡이 × 완드 0.49, 오브 1.2)
+# 무기 종류(2026-11-27, Docs/Weapons.md): 구간마다 광석 무기 10종. 방패는 무기가 아니라 기사만 끼는 방패 칸의 방어구다(2026-12-29, 방어도가 같은 구간 투구). 같은 구간의 초당 피해가 비슷하게 피해를 적었다(검 × 단검 0.6, 건틀릿 0.5, 대검 1.7, 창 1.15, 망치 1.9 / 활 × 석궁 2.2, 부메랑 0.85 / 지팡이 × 완드 0.49, 오브 1.2)
 copper_dagger,구리 단검,weapon,1,melee,Damage+2~4;CritChance+8,3,27,,,,,,,,,,dagger
 copper_gauntlet,구리 권갑,weapon,1,melee,Damage+2~3,3,27,,,,,,,,,,gauntlet
 copper_lute,구리 류트,weapon,1,magic,Damage+3~4;Magic:Damage+30%;AttackSpeed-15%,3,27,,,,,,,,,,lute
@@ -86,7 +86,7 @@ copper_crossbow,구리 석궁,weapon,1,ranged,Damage+7~11,3,27,,,,,,,,,,crossbow
 copper_boomerang,구리 부메랑,weapon,1,ranged,Damage+3~4,3,27,,,,,,,,,,throwing
 copper_wand,구리 완드,weapon,1,magic,Damage+1~3;Magic:Damage+30%,3,27,,,,,,,,,,wand
 copper_orb,구리 수정구,weapon,1,magic,Damage+4~6;Magic:Damage+30%,3,27,,,,,,,,,,orb
-copper_shield,구리 방패,weapon,1,melee,Damage+2~3;Armor+3~5,3,20,,,,,,,,,,shield
+copper_shield,구리 방패,shield,1,,Armor+3~5,3,20
 iron_dagger,철 단검,weapon,10,melee,Damage+5~7;CritChance+8,3,27,,,,,,,,,,dagger
 iron_gauntlet,철 권갑,weapon,10,melee,Damage+5~6,3,27,,,,,,,,,,gauntlet
 iron_lute,철 류트,weapon,10,magic,Damage+6~8;Magic:Damage+35%;AttackSpeed-15%,3,27,,,,,,,,,,lute
@@ -97,7 +97,7 @@ iron_crossbow,철 석궁,weapon,10,ranged,Damage+15~22,3,27,,,,,,,,,,crossbow
 iron_boomerang,철 부메랑,weapon,10,ranged,Damage+6~8,3,27,,,,,,,,,,throwing
 iron_wand,철 완드,weapon,10,magic,Damage+3~5;Magic:Damage+35%,3,27,,,,,,,,,,wand
 iron_orb,철 수정구,weapon,10,magic,Damage+8~12;Magic:Damage+35%,3,27,,,,,,,,,,orb
-iron_shield,철 방패,weapon,10,melee,Damage+4~6;Armor+7~10,3,20,,,,,,,,,,shield
+iron_shield,철 방패,shield,10,,Armor+7~10,3,20
 mithril_dagger,미스릴 단검,weapon,20,melee,Damage+13~16;CritChance+8,3,27,,,,,,,,,,dagger
 mithril_gauntlet,미스릴 권갑,weapon,20,melee,Damage+11~13,3,27,,,,,,,,,,gauntlet
 mithril_lute,미스릴 류트,weapon,20,magic,Damage+14~18;Magic:Damage+40%;AttackSpeed-15%,3,27,,,,,,,,,,lute
@@ -108,7 +108,7 @@ mithril_crossbow,미스릴 석궁,weapon,20,ranged,Damage+37~48,3,27,,,,,,,,,,cr
 mithril_boomerang,미스릴 부메랑,weapon,20,ranged,Damage+14~19,3,27,,,,,,,,,,throwing
 mithril_wand,미스릴 완드,weapon,20,magic,Damage+8~11;Magic:Damage+40%,3,27,,,,,,,,,,wand
 mithril_orb,미스릴 수정구,weapon,20,magic,Damage+20~26;Magic:Damage+40%,3,27,,,,,,,,,,orb
-mithril_shield,미스릴 방패,weapon,20,melee,Damage+10~13;Armor+15~19,3,20,,,,,,,,,,shield
+mithril_shield,미스릴 방패,shield,20,,Armor+15~19,3,20
 obsidian_dagger,흑요석 단검,weapon,30,melee,Damage+26~31;CritChance+8,3,27,,,,,,,,,,dagger
 obsidian_gauntlet,흑요석 권갑,weapon,30,melee,Damage+22~26,3,27,,,,,,,,,,gauntlet
 obsidian_lute,흑요석 류트,weapon,30,magic,Damage+29~35;Magic:Damage+45%;AttackSpeed-15%,3,27,,,,,,,,,,lute
@@ -119,7 +119,7 @@ obsidian_crossbow,흑요석 석궁,weapon,30,ranged,Damage+79~95,3,27,,,,,,,,,,c
 obsidian_boomerang,흑요석 부메랑,weapon,30,ranged,Damage+31~37,3,27,,,,,,,,,,throwing
 obsidian_wand,흑요석 완드,weapon,30,magic,Damage+17~21;Magic:Damage+45%,3,27,,,,,,,,,,wand
 obsidian_orb,흑요석 수정구,weapon,30,magic,Damage+43~52;Magic:Damage+45%,3,27,,,,,,,,,,orb
-obsidian_shield,흑요석 방패,weapon,30,melee,Damage+22~26;Armor+30~36,3,20,,,,,,,,,,shield
+obsidian_shield,흑요석 방패,shield,30,,Armor+30~36,3,20
 void_dagger,공허 단검,weapon,40,melee,Damage+53~61;CritChance+8,3,27,,,,,,,,,,dagger
 void_gauntlet,공허 권갑,weapon,40,melee,Damage+44~51,3,27,,,,,,,,,,gauntlet
 void_lute,공허 류트,weapon,40,magic,Damage+58~68;Magic:Damage+50%;AttackSpeed-15%,3,27,,,,,,,,,,lute
@@ -130,7 +130,7 @@ void_crossbow,공허 석궁,weapon,40,ranged,Damage+158~185,3,27,,,,,,,,,,crossb
 void_boomerang,공허 부메랑,weapon,40,ranged,Damage+61~71,3,27,,,,,,,,,,throwing
 void_wand,공허 완드,weapon,40,magic,Damage+35~41;Magic:Damage+50%,3,27,,,,,,,,,,wand
 void_orb,공허 수정구,weapon,40,magic,Damage+86~101;Magic:Damage+50%,3,27,,,,,,,,,,orb
-void_shield,공허 방패,weapon,40,melee,Damage+44~51;Armor+56~66,3,20,,,,,,,,,,shield
+void_shield,공허 방패,shield,40,,Armor+56~66,3,20
 stardust_dagger,스타더스트 단검,weapon,50,melee,Damage+103~119;CritChance+8,3,27,,,,,,,,,,dagger
 stardust_gauntlet,스타더스트 권갑,weapon,50,melee,Damage+86~100,3,27,,,,,,,,,,gauntlet
 stardust_lute,스타더스트 류트,weapon,50,magic,Damage+113~132;Magic:Damage+55%;AttackSpeed-15%,3,27,,,,,,,,,,lute
@@ -141,7 +141,7 @@ stardust_crossbow,스타더스트 석궁,weapon,50,ranged,Damage+308~361,3,27,,,
 stardust_boomerang,스타더스트 부메랑,weapon,50,ranged,Damage+119~138,3,27,,,,,,,,,,throwing
 stardust_wand,스타더스트 완드,weapon,50,magic,Damage+68~80;Magic:Damage+55%,3,27,,,,,,,,,,wand
 stardust_orb,스타더스트 수정구,weapon,50,magic,Damage+168~197;Magic:Damage+55%,3,27,,,,,,,,,,orb
-stardust_shield,스타더스트 방패,weapon,50,melee,Damage+86~100;Armor+103~121,3,20,,,,,,,,,,shield
+stardust_shield,스타더스트 방패,shield,50,,Armor+103~121,3,20
 orichalcum_dagger,오리하르콘 단검,weapon,60,melee,Damage+155~179;CritChance+8,3,27,,,,,,,,,,dagger
 orichalcum_gauntlet,오리하르콘 권갑,weapon,60,melee,Damage+129~150,3,27,,,,,,,,,,gauntlet
 orichalcum_lute,오리하르콘 류트,weapon,60,magic,Damage+170~198;Magic:Damage+60%;AttackSpeed-15%,3,27,,,,,,,,,,lute
@@ -152,7 +152,7 @@ orichalcum_crossbow,오리하르콘 석궁,weapon,60,ranged,Damage+462~542,3,27,
 orichalcum_boomerang,오리하르콘 부메랑,weapon,60,ranged,Damage+179~207,3,27,,,,,,,,,,throwing
 orichalcum_wand,오리하르콘 완드,weapon,60,magic,Damage+102~120;Magic:Damage+60%,3,27,,,,,,,,,,wand
 orichalcum_orb,오리하르콘 수정구,weapon,60,magic,Damage+252~296;Magic:Damage+60%,3,27,,,,,,,,,,orb
-orichalcum_shield,오리하르콘 방패,weapon,60,melee,Damage+129~150;Armor+155~182,3,20,,,,,,,,,,shield
+orichalcum_shield,오리하르콘 방패,shield,60,,Armor+155~182,3,20
 
 # 전설: 보스만 떨어뜨린다(legendary, chance%). 정해진 능력치, 소켓은 모두 열려 있다
 warden_maul,수호자의 바위망치,weapon,10,melee,Damage+28~34;Armor+8~10;AttackSpeed-10%,2,0,,cave_warden,25,,warden,,,,,hammer

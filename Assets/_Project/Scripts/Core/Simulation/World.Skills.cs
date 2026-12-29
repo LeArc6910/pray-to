@@ -20,6 +20,8 @@ namespace Game.Core
         public Player AddPlayer(string name, Equipment equipment, Inventory bag, params ClassDefinition[] classes)
         {
             var player = new Player(_nextId++, name, Spawn, equipment ?? new Equipment(), classes.ToList(), bag);
+            // A save from when anyone could hold a shield, or one played as another class now.
+            player.StowShield();
             foreach (var item in player.Equipment.Items.Concat(player.Inventory.Items)) Register(item);
             _players.Add(player);
             return player;
@@ -28,7 +30,8 @@ namespace Game.Core
         // Takes classes into the slots the level has opened (ClassRules.SlotsAt) and reorders skills, anywhere and free;
         // giving a class up (for another, or for none) is a change, only beside a workbench and for
         // ClassRules.ChangeCoins. False when it cannot: dead, more classes than the slots, a change away from a
-        // workbench, or the coins short. A character from before the slots keeps the classes it had. See
+        // workbench, the coins short, or a knight no more with a shield on and no room in the bag for it (it comes off
+        // into the bag otherwise). A character from before the slots keeps the classes it had. See
         // Docs/Classes.md (클래스 고르기, 게임 중에 바꾸기).
         public bool ChangeClasses(int playerId, IReadOnlyList<ClassDefinition> classes, IReadOnlyList<int> order)
         {
@@ -37,6 +40,7 @@ namespace Game.Core
             // Never past two since the class overhaul (Docs/ClassOverhaul.md), however many an old character had.
             if (classes.Count > Math.Min(ClassRules.DefaultMaxClasses, Math.Max(ClassRules.SlotsAt(player.Level), player.Classes.Count))) return false;
             bool givesUp = player.Classes.Any(c => !classes.Contains(c));
+            if (player.Equipment[ItemSlot.Shield] != null && !ClassRules.CarriesShield(classes) && player.Inventory.IsFull) return false;
             if (givesUp)
             {
                 if (!Map.Near(player.Position, TileType.Workbench, StationReach)) return false;

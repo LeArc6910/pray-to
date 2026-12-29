@@ -29,7 +29,7 @@ namespace Game.Core
             Defense,
         }
 
-        // The ore weapons of a band, by their ids' ends (Docs/Weapons.md: eleven kinds).
+        // The ore weapons of a band, by their ids' ends (Docs/Weapons.md; a shield is no weapon).
         public static readonly string[] Weapons = { "sword", "dagger", "gauntlet", "greatsword", "spear", "hammer", "bow", "crossbow", "boomerang", "staff", "lute", "wand", "orb" };
         static readonly string[] Pieces = { "helmet", "armor", "boots", "ring", "amulet" };
 
@@ -97,10 +97,10 @@ namespace Game.Core
         }
 
         // Puts the rune into the first open socket of what the player wears (the weapon first, then the chest, helmet,
-        // boots, ring and amulet). The item it went into, or null when every socket is full.
+        // boots, shield, ring and amulet). The item it went into, or null when every socket is full.
         public static Item InsertRune(Player player, RuneDefinition rune, IReadOnlyList<Runeword> runewords)
         {
-            foreach (var slot in new[] { ItemSlot.Weapon, ItemSlot.Chest, ItemSlot.Helmet, ItemSlot.Boots, ItemSlot.Ring, ItemSlot.Amulet })
+            foreach (var slot in new[] { ItemSlot.Weapon, ItemSlot.Chest, ItemSlot.Helmet, ItemSlot.Boots, ItemSlot.Shield, ItemSlot.Ring, ItemSlot.Amulet })
             {
                 var item = player.Equipment[slot];
                 if (item == null) continue;

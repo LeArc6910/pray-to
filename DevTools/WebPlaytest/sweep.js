@@ -5048,7 +5048,9 @@ async function world(browser) {
   for (const [biome, name] of [['Mushroom', '버섯 숲'], ['Ice', '얼음 동굴'], ['Crystal', '수정 동굴'], ['Lava', '용암 지대'], ['Abyss', '공허의 심연'], ['Lake', '지하 호수'], ['Sand', '모래 동굴']]) {
     await game.send(`heal; goto biome ${biome}`);
     const banner = await game.until(t => has(t.banner, name), 4000, game.texts);
-    check(!!banner, `${name}에 들어서면 "${name}" 배너`);
+    // Inside a place of the story its own card names it and the biome's banner stays away (GameRoot.UpdateBiome).
+    const place = banner ? '' : (await game.state()).place;
+    check(!!banner || !!place, `${name}에 들어서면 "${name}" 배너${place ? ` (이야기 장소 ${place} 안이라 배너 대신 이름 카드)` : ''}`);
     check((await game.texts()).hud.join(' ').includes(name), `${name}: HUD에 이름`);
     await game.send('speed 6');
     await game.wait(4000);
@@ -15985,10 +15987,11 @@ async function berserker(browser) {
 
 // The knight (W1, Docs/ClassW1/knight.md, 2026-12-02; class id warrior, zone "knightclass" since "knight" is the black
 // knight's): 방패 밀치기 pushes and fills resolve (gold dots under the mana), 막기 자세 raises the guard, 도발 draws the
-// slimes, then they strike and the blocks fill resolve; a shield in the spare slot (180°·80%); 회전베기; 방패 던지기's
+// slimes, then they strike and the blocks fill resolve; a shield in the knight's own slot (180°·80%); 회전베기; 방패 던지기's
 // shield in the air; then the ultimate 성벽 spends all the resolve on shields. PC by keys and the mouse, a small phone by its buttons.
+// Then the slot itself (shieldSlot, 2026-12-29), on a small window and a phone on its side too.
 async function knightclass(browser) {
-  for (const name of ['pc', 'phone-small']) {
+  for (const name of ['pc', 'phone-small', 'pc-small', 'phone-wide']) {
     const profile = Profiles[name];
     note(`\n## 기사 ${name} (W1)\n`);
     const game = await open(browser, run, profile, url);
@@ -16003,6 +16006,11 @@ async function knightclass(browser) {
     // Slots: 방패 밀치기, 막기 자세, 도발, 회전베기.
     await game.send('classes warrior; xp 400000; teach 5; classes warrior 0,1,2,5; goto wild; heal; mana 1000');
     await game.wait(600);
+    if (name === 'pc-small' || name === 'phone-wide') {
+      await shieldSlot(game, name);
+      await game.context.close();
+      continue;
+    }
     // Facing the slimes (east): a phone has no mouse to aim 방패 밀치기 with.
     await game.send('scene knight; monsters hold; face 1 0');
     await game.wait(600);
@@ -16022,9 +16030,9 @@ async function knightclass(browser) {
     s = await game.until(t => t.tauntedByMe >= 3, 1500);
     check(!!s, `${name}: 도발이 둘레의 슬라임을 끈다 (${s ? s.tauntedByMe : (await game.state()).tauntedByMe})`);
     await game.shot(`knightclass-taunt-${name}`, '도발: 둘레 4칸의 슬라임이 나를 노린다');
-    await game.send('spare copper_shield');
-    s = await game.until(t => t.shieldHeld, 1500);
-    check(!!s, `${name}: 보조 칸의 구리 방패를 든다`);
+    await game.send('shield copper_shield');
+    s = await game.until(t => t.shieldHeld && t.shield === 'copper_shield', 1500);
+    check(!!s, `${name}: 방패 칸의 구리 방패를 든다`);
     const before = await game.state();
     await game.send('monsters go');
     await press(1, 'KeyE');
@@ -16062,8 +16070,67 @@ async function knightclass(browser) {
     check(!!s, `${name}: 성벽이 결의를 모두 쓴다`);
     await game.wait(400);
     await game.shot(`knightclass-bulwark-${name}`, '성벽: 나와 둘레 동료에게 큰 보호막');
+    await shieldSlot(game, name);
     await game.context.close();
   }
+}
+
+// The knight's shield slot (Docs/Weapons.md, 방패 칸, 2026-12-29), pressed for real: a shield from the bag worn with
+// [장착] while both weapon slots keep their weapons, the slot in the bag and on [캐릭터], the shields of two metals on the
+// arm, then the knight given up at a workbench: the shield goes to the bag and its [장착] reads "기사만", dead.
+async function shieldSlot(game, name) {
+  await game.send('clear; monsters hold; heal; shield none; equip iron_sword; spare copper_staff; shield copper_shield bag; bag on');
+  await game.wait(1000);
+  let s = await game.state();
+  check(!s.shield && s.weapon === 'iron_sword' && s.spare === 'copper_staff', `${name}: 방패 칸은 비고 손에 검, 보조에 지팡이 (${s.shield || '빔'}, ${s.weapon}, ${s.spare})`);
+  await game.shot(`knightclass-slot-empty-${name}`, '가방: 기사의 빈 방패 칸과 소지품의 구리 방패');
+  await pick(game, /구리 방패/);
+  await game.wait(300);
+  await game.shot(`knightclass-slot-card-${name}`, '구리 방패의 카드: 방어력, 기사만 끼는 방패의 설명, [장착]');
+  check(await game.press('장착', '구리 방패'), `${name}: 구리 방패의 [장착]을 누른다`);
+  s = await game.until(t => t.shield === 'copper_shield', 3000);
+  check(!!s && s.weapon === 'iron_sword' && s.spare === 'copper_staff', `${name}: 방패를 껴도 두 무기는 그대로 (${s ? `${s.shield}, ${s.weapon}, ${s.spare}` : '안 껴짐'})`);
+  const worn = (await game.find(/구리 방패/, '착용'))[0];
+  check(!!worn && worn.rect[0] >= 0 && worn.rect[1] >= 0 && worn.rect[0] + worn.rect[2] <= worn.screen.width + 0.5 && worn.rect[1] + worn.rect[3] <= worn.screen.height + 0.5,
+    `${name}: 착용 줄의 방패 칸이 화면 안에 있다`);
+  await game.shot(`knightclass-slot-bag-${name}`, '가방: 방패 칸에 낀 구리 방패, 무기 두 칸은 무기');
+  await game.send('bag off');
+  await game.wait(300);
+  await openScreen(game, '캐릭터');
+  await game.wait(800);
+  await game.shot(`knightclass-slot-character-${name}`, '[캐릭터]: 방패 칸과 방패를 든 주인공');
+  await game.send('bag off');
+  await game.wait(300);
+  for (const [metal, title] of [['copper', '구리'], ['orichalcum', '오리하르콘']]) {
+    await game.send(`shield ${metal}_shield; face 1 0`);
+    await game.wait(500);
+    await game.shot(`knightclass-slot-arm-${metal}-${name}`, `팔에 낀 ${title} 방패`);
+  }
+
+  // Giving the knight up: the shield to the bag.
+  await game.send('build Workbench -1 0; face -1 0; give coin 20000');
+  await game.wait(600);
+  await bagTab(game, '스킬');
+  check(await game.press(/^\[\d\] 기사$/), `${name}: [스킬]에서 기사를 뺀다`);
+  await game.press('[ ] 궁수');
+  await game.wait(300);
+  const change = (await game.find(/^이대로 바꾸기/))[0];
+  check(!!change && change.enabled, `${name}: [이대로 바꾸기]가 눌린다 (${change ? change.label : '없음'})`);
+  await game.shot(`knightclass-slot-change-${name}`, '직업 바꾸기: "기사를 그만두면 방패는 가방으로 간다"');
+  await game.press(/^이대로 바꾸기/);
+  s = await game.until(t => !t.shield, 3000);
+  const kept = items(await game.inventory(), 'orichalcum_shield');
+  check(!!s && kept === 1 && s.weapon === 'iron_sword', `${name}: 기사를 그만두면 방패가 가방으로 간다 (가방의 오리하르콘 방패 ${kept}개)`);
+  await game.send('bag off');
+  await game.wait(300);
+  await game.send('bag on');
+  await game.wait(800);
+  await pick(game, /구리 방패/);
+  await game.wait(300);
+  const others = (await game.find('기사만', '구리 방패'))[0];
+  check(!!others && !others.enabled, `${name}: 기사가 아니면 방패의 단추가 "기사만"이고 눌리지 않는다`);
+  await game.shot(`knightclass-slot-others-${name}`, '기사가 아닌 직업의 가방: 방패 칸이 없고 방패의 단추는 "기사만"');
+  await game.send('bag off');
 }
 
 // The rogue (W2, Docs/ClassW2/rogue.md, 2026-12-02): 은신 hides (the body see-through violet on the screen, a violet

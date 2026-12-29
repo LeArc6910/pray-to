@@ -520,7 +520,7 @@ namespace Game.Core
         static SkillTag ParseTags(string cell) =>
             SplitList(cell).Aggregate(SkillTag.None, (tags, part) => tags | SheetValues.ParseEnum<SkillTag>(part, "태그"));
 
-        // Slot names joined with '|'. "armor" means helmet|chest|boots and "jewelry" means ring|amulet.
+        // Slot names joined with '|'. "armor" means helmet|chest|boots|shield and "jewelry" means ring|amulet.
         static List<ItemSlot> ParseSlots(string cell)
         {
             var slots = new List<ItemSlot>();
@@ -529,7 +529,7 @@ namespace Game.Core
                 switch (part.ToLowerInvariant())
                 {
                     case "armor":
-                        slots.AddRange(new[] { ItemSlot.Helmet, ItemSlot.Chest, ItemSlot.Boots });
+                        slots.AddRange(new[] { ItemSlot.Helmet, ItemSlot.Chest, ItemSlot.Boots, ItemSlot.Shield });
                         break;
                     case "jewelry":
                         slots.AddRange(new[] { ItemSlot.Ring, ItemSlot.Amulet });

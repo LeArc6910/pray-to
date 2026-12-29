@@ -856,7 +856,11 @@ namespace Game.Client
             int changeCost = givesUp ? changeCoins : 0;
             var gold = _client.Loot.FindMaterial(World.Coin);
             bool affordable = changeCost == 0 || gold != null && _client.Bag.CountOf(gold) >= changeCost;
-            GUI.enabled = near && differs && affordable;
+            // Giving the knight up puts the shield in the bag, so a full one has no room for it (World.ChangeClasses).
+            bool dropsShield = Knight && _client.Equipment[ItemSlot.Shield] != null && !_pickedClasses.Contains(ClassRules.ShieldClass);
+            if (near && dropsShield)
+                Write(Room(18), _client.Bag.IsFull ? "가방이 가득 차 방패를 벗을 수 없다. 한 칸을 비운다" : "기사를 그만두면 방패는 가방으로 간다", UiSkin.Gold);
+            GUI.enabled = near && differs && affordable && !(dropsShield && _client.Bag.IsFull);
             var change = Room(button);
             if (Ui.Button(new Rect(change.x, change.y, Mathf.Min(change.width, 220), change.height), changeCost > 0 ? $"이대로 바꾸기 (금화 {changeCost})" : "이대로 바꾸기"))
             {

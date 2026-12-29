@@ -261,7 +261,7 @@ node DevTools/WebPlaytest/sweep.js --wait <커밋> --only priest
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only berserker
 # 보스 제어(W1 R4 뒤): 광기의 함성에 겁먹은 슬라임(보라 깜박임), 절대영도로 느려진 동굴 수호자(파랑), 울부짖음에 끌려가 마수를 치는 슬라임(PC, 휴대폰 작은 화면). Playtest 장면 `scene bosscontrol`
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only bosscontrol
-# 기사(W1, 클래스 id warrior): 방패 밀치기로 결의 채우기, 도발(둘레 셋), 보조 칸 방패, 막기 자세, 회전베기, 결의 10의 금빛 테두리, 성벽(PC, 휴대폰 작은 화면). Playtest 장면 `scene knight`. 구역 이름 `knight`는 흑기사 보스가 쓴다
+# 기사(W1, 클래스 id warrior): 방패 밀치기로 결의 채우기, 도발(둘레 셋), 방패 칸의 방패, 막기 자세, 회전베기, 결의 10의 금빛 테두리, 성벽(PC, 휴대폰 작은 화면). 방패 칸(가방에서 [장착], 두 무기는 그대로, 캐릭터 창, 기사를 그만두면 가방으로, "기사만" 단추)은 작은 PC 창과 휴대폰 가로에서도. Playtest 장면 `scene knight`. 구역 이름 `knight`는 흑기사 보스가 쓴다
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only knightclass
 # 도적(W2, Docs/ClassW2/rogue.md): 은신(반투명 보라·보라 막대)·숨은 동안 못 알아챔·급소 찌르기로 풀림·연막탄·그림자 걸음·암습·그림자 처형
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only rogue

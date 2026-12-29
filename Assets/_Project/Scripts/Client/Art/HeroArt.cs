@@ -65,6 +65,17 @@ namespace Game.Client
         Roll,
     }
 
+    // A worn shield's colours, from the lit edge to the back.
+    sealed class ShieldMetal
+    {
+        public ShieldMetal(Rgba light, Rgba main, Rgba shade, Rgba dark) => (Light, Main, Shade, Dark) = (light, main, shade, dark);
+
+        public Rgba Light { get; }
+        public Rgba Main { get; }
+        public Rgba Shade { get; }
+        public Rgba Dark { get; }
+    }
+
     // The weapon as the hero's picture needs it: its kind and the colours of its icon (ItemArt.Held).
     readonly struct HeroGear
     {
@@ -79,11 +90,25 @@ namespace Game.Client
             Shade = shade;
             Gem = gem;
             GemDark = gemDark;
+            Shield = null;
         }
 
         // The same held by one of a class that wears something of its own (HeroArt.Wears: a scabbard).
-        public HeroGear(HeroGear held, string classId) : this(held.Kind, held.Key + "/" + classId, held.Light, held.Main, held.Shade, held.Gem, held.GemDark, held.Shape) => Class = classId;
+        public HeroGear(HeroGear held, string classId) : this(held.Kind, held.Key + "/" + classId, held.Light, held.Main, held.Shade, held.Gem, held.GemDark, held.Shape)
+        {
+            Class = classId;
+            Shield = held.Shield;
+        }
 
+        // The same with a shield on the arm (the knight's slot, Docs/Weapons.md 방패 칸), in that shield's own metal.
+        public HeroGear(HeroGear held, string shieldId, ShieldMetal metal) : this(held.Kind, held.Key + "+" + shieldId, held.Light, held.Main, held.Shade, held.Gem, held.GemDark, held.Shape)
+        {
+            Class = held.Class;
+            Shield = metal;
+        }
+
+        // The metal of the shield worn; null for none (a knight then carries the plain one of the class, HeroArt.WarriorWear).
+        public ShieldMetal Shield { get; }
         // Whose things are drawn with it; null for nobody's.
         public string Class { get; }
         public HeroWeapon Kind { get; }
@@ -2323,19 +2348,6 @@ namespace Game.Client
                     }
                     var grip = At(-1.5f, 1.2f);
                     Dot(image, grip.X, grip.Y, GripRed);
-                    return true;
-                }
-                case "shield":
-                {
-                    // A round shield held by its grip behind the boss: a dark rim, the tier's metal lit on the side
-                    // away from the hand's turn, a gold boss. Round, so it reads the same at every angle of the arm.
-                    var c = At(2.2f);
-                    Line(image, c.X, c.Y, c.X, c.Y, 4.6f, gear.Shade);
-                    Line(image, c.X, c.Y, c.X, c.Y, 3.7f, gear.Main);
-                    Line(image, c.X - 1.1f, c.Y - 1.1f, c.X - 1.1f, c.Y - 1.1f, 1.9f, gear.Light);
-                    Line(image, c.X, c.Y, c.X, c.Y, 1.3f, Gold);
-                    Dot(image, c.X - 0.5f, c.Y - 0.5f, White);
-                    Dot(image, c.X + 0.6f, c.Y + 0.6f, GoldDark);
                     return true;
                 }
                 case "throwing":

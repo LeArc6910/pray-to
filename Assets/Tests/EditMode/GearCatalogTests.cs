@@ -100,8 +100,8 @@ namespace Game.Core.Tests
             }
         }
 
-        // Every step has its shield and its pickaxe, each better than the step before: the shield strikes for half the
-        // step's sword and guards as its helmet does.
+        // Every step has its shield and its pickaxe, each better than the step before; the shield guards as the step's
+        // helmet does.
         [Test]
         public void EveryStepHasAShieldAndAPickaxe()
         {
@@ -116,7 +116,6 @@ namespace Game.Core.Tests
                 if (metal != "copper" && metal != "iron")
                 {
                     Assert.AreEqual(At(metal + "_helmet", "Armor"), At(metal + "_shield", "Armor"), 1.01f, metal);
-                    Assert.AreEqual(At(metal + "_sword", "Damage") / 2, At(metal + "_shield", "Damage"), 1.01f, metal);
                 }
                 (guard, mining) = (At(metal + "_shield", "Armor"), At(metal + "_pickaxe", "Damage"));
             }

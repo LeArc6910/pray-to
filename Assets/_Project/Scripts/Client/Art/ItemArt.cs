@@ -643,6 +643,15 @@ namespace Game.Client
             return new HeroGear(kind, item.Id, metal.Light, metal.Main, metal.Shade, stone, stoneDark, HeroGear.ShapeOf(id));
         }
 
+        // The weapon with the shield worn beside it (the knight's slot), in the shield's metal.
+        public static HeroGear Held(ItemBase item, ItemBase shield)
+        {
+            var held = Held(item);
+            if (shield == null) return held;
+            var metal = Metal(shield.Level);
+            return new HeroGear(held, shield.Id, new ShieldMetal(metal.Light, metal.Main, metal.Shade, metal.Dark));
+        }
+
         public static PixelImage Gear(ItemBase item)
         {
             var (metal, stone, stoneDark) = GearColors(item);
@@ -714,6 +723,7 @@ namespace Game.Client
                 ItemSlot.Helmet => Helmet,
                 ItemSlot.Chest => Armor,
                 ItemSlot.Boots => Boots,
+                ItemSlot.Shield => ShieldRows,
                 ItemSlot.Ring => Ring,
                 _ => Amulet,
             };
@@ -728,7 +738,6 @@ namespace Game.Client
             "greatsword" => Greatsword,
             "spear" => Spear,
             "hammer" => Hammer,
-            "shield" => ShieldRows,
             "crossbow" => Crossbow,
             "throwing" => Boomerang,
             "wand" => Wand,

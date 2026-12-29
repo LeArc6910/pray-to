@@ -326,6 +326,7 @@ namespace Game.Core
                 buffs[slot] = old >= 0 ? _buffTicks[old] : 0;
             }
             Classes = classes;
+            StowShield();
             Skills = skills;
             var natural = ClassRules.AllSkillsFor(classes);
             SkillOrder = skills.Select(s => natural.IndexOf(s)).ToList();
@@ -335,6 +336,18 @@ namespace Game.Core
             _autoSkills.RemoveWhere(s => !natural.Contains(s) || !Knows(s) || !ClassRules.CanAuto(s));
             KitVersion++;
             RefreshStats();
+        }
+
+        // A shield comes off into the bag, full or not, when its wearer is no knight (any more).
+        internal bool StowShield()
+        {
+            var shield = Equipment[ItemSlot.Shield];
+            if (shield == null || ClassRules.CarriesShield(Classes)) return false;
+            Equipment.Unequip(ItemSlot.Shield);
+            Inventory.Restore(shield);
+            RefreshStats();
+            InventoryVersion++;
+            return true;
         }
 
         // A druid's form's slots (World.Druid.cs): the skills going out keep their cooldowns aside, running; those

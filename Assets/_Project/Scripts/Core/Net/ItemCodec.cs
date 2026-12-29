@@ -148,10 +148,8 @@ namespace Game.Core
         {
             var bag = new Inventory();
             int count = r.ReadByte();
-            for (int i = 0; i < count; i++)
-            {
-                if (!bag.TryAdd(Read(r, loot))) throw new InvalidDataException("More items than a bag holds.");
-            }
+            // A bag may be over its size for a while (Inventory.Restore).
+            for (int i = 0; i < count; i++) bag.Restore(Read(r, loot));
             foreach (var (rune, amount) in ReadStacks(r, loot.Runes)) bag.AddRune(rune, amount);
             foreach (var (consumable, amount) in ReadStacks(r, loot.Consumables)) bag.AddConsumable(consumable, amount);
             foreach (var (material, amount) in ReadStacks(r, loot.Materials)) bag.AddMaterial(material, amount);

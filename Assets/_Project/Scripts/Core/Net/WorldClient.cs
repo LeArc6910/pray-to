@@ -36,7 +36,8 @@ namespace Game.Core
             int elite = 0,
             uint look = 0,
             int aim = 0,
-            byte flags = 0)
+            byte flags = 0,
+            ItemBase shield = null)
         {
             Raging = kind == EntityKind.Boss && (flags & BossFlags.Raging) != 0;
             BurnStacks = kind == EntityKind.Monster || kind == EntityKind.Boss ? BossFlags.StacksOf(flags) : 0;
@@ -58,6 +59,7 @@ namespace Game.Core
             FromBoss = kind == EntityKind.Monster && (elite & World.EliteFromBossBit) != 0;
             Affixes = kind == EntityKind.Monster ? (RiftAffix)(elite & 0xFF) : RiftAffix.None;
             Weapon = weapon;
+            Shield = shield;
             Skill = skill;
             Id = id;
             Kind = kind;
@@ -184,6 +186,8 @@ namespace Game.Core
         public Rarity DropRarity => (Rarity)State;
         // For a player: the weapon in their hands, or null.
         public ItemBase Weapon { get; }
+        // For a player: the shield on their arm, or null.
+        public ItemBase Shield { get; }
         // For a summoned spirit: the skill that called it. Its Health share is how much of its time is left.
         public SkillDefinition Skill { get; }
         public bool IsDead => Health <= 0;
@@ -1869,7 +1873,8 @@ namespace Game.Core
                     entity.Elite,
                     entity.IsPlayer ? LookOf(entity.Id).Packed : 0,
                     shown.Aim,
-                    entity.Flags));
+                    entity.Flags,
+                    entity.IsPlayer && entity.Elite > 0 ? _loot.Bases[entity.Elite - 1] : null));
             }
             return views;
         }

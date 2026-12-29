@@ -36,7 +36,7 @@ namespace Game.Client
             WriteWeapons(output, loot);
         }
 
-        // out/weapons.png (Docs/Weapons.md): a row a band of the eleven ore weapons, sword to orb, with the metal's shield,
+        // out/weapons.png (Docs/Weapons.md): a row a band of the ore weapons, sword to orb, with the metal's shield,
         // pickaxe, ore, bar and vein, and a last row of the set, elite and boss weapons by kind.
         static void WriteWeapons(string output, LootData loot)
         {

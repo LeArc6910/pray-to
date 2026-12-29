@@ -88,6 +88,7 @@ namespace Game.Client
                     var itemBase = loot.FindBase(words[2]) ?? throw new ArgumentException($"no item base '{words[2]}'");
                     var rarity = words.Length > 3 ? (Rarity)Enum.Parse(typeof(Rarity), words[3], ignoreCase: true) : Rarity.Common;
                     var roll = words.Length > 4 ? (TestKit.Roll)Enum.Parse(typeof(TestKit.Roll), words[4], ignoreCase: true) : TestKit.Roll.Middle;
+                    if (itemBase.Slot == ItemSlot.Shield && !ClassRules.CarriesShield(player.Classes)) return Done("piece none", "방패는 기사만 낀다: 클래스에서 기사를 고른다");
                     var item = TestKit.Make(loot, itemBase, rarity, roll, words.Length > 5 ? Int(words[5]) : 0);
                     world.WearForTest(player, item);
                     return Done("piece", $"{ItemText.Name(item)}({ItemText.RarityName(item.Rarity)}) · {Stats(player)}");

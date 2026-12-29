@@ -40,7 +40,7 @@ namespace Game.Core.Tests
         public void EveryWeaponHasAKindAndEveryStepHasAllElevenFromOre()
         {
             CollectionAssert.IsEmpty(Gear.Data.Errors);
-            Assert.AreEqual(15, Gear.Data.WeaponKinds.Count, "thirteen to fight with, the knight's shield and the pickaxe");
+            Assert.AreEqual(14, Gear.Data.WeaponKinds.Count, "thirteen to fight with and the pickaxe; a shield is no weapon (ShieldSlotTests)");
             foreach (var weapon in Gear.Data.Bases.Where(b => b.Slot == ItemSlot.Weapon))
                 Assert.IsTrue(Gear.Data.WeaponKinds.Contains(weapon.Kind), weapon.Id);
             foreach (string tier in Tiers)

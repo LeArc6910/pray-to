@@ -44,6 +44,7 @@ namespace Game.Client
             // in hand, which is part of the body's own picture (HeroArt), with its kind and colours.
             public SpriteRenderer Weapon;
             public ItemBase Held;
+            public ItemBase HeldShield;
             public HeroGear Gear = HeroGear.None;
             public string GearShown;
             public SpriteRenderer Swing;
@@ -704,7 +705,7 @@ namespace Game.Client
                     World.RollSlow((_client.SelfStatus & StatusBits.Chilled) != 0, (_client.SelfStatus & StatusBits.Snared) != 0));
             }
             Place(_self, selfPosition, _client.Facing, _client.Health, _client.MaxHealth, selfTint, selfGlow, deltaTime,
-                weapon: _client.Equipment[ItemSlot.Weapon]?.Base);
+                weapon: _client.Equipment[ItemSlot.Weapon]?.Base, shield: _client.Equipment[ItemSlot.Shield]?.Base);
             _self.Name = _client.Name;
             _self.Style = _client.Look;
             _self.ClassId = _client.Classes.Count > 0 ? _client.Classes[0].Id : null;
@@ -1326,7 +1327,7 @@ namespace Game.Client
                 if (minionBar) body.MinionShare = view.MinionHealth;
                 Place(body, view.Position, view.Facing, minionBar ? view.MinionHealth : view.Health, minionBar ? 1 : view.MaxHealth, tint, glow, deltaTime, pulse,
                     showHealth: view.Kind != EntityKind.Boss && (view.Kind != EntityKind.Minion || minionBar),
-                    weapon: view.Weapon);
+                    weapon: view.Weapon, shield: view.Shield);
                 if (view.Kind == EntityKind.Boss) BossExtras(body, view);
                 if (view.Kind == EntityKind.Monster) MonsterExtras(body, view);
                 if (view.IsPlayer)
@@ -3824,7 +3825,7 @@ namespace Game.Client
         static Color HiddenLook(Color tint) => new Color(tint.r * 0.7f, tint.g * 0.5f, tint.b, 0.4f);
 
         void Place(Body body, Vec2 position, Vec2 facing, float health, float maxHealth, Color tint, Color glow, float deltaTime, float pulse = 0, bool showHealth = true,
-            ItemBase weapon = null)
+            ItemBase weapon = null, ItemBase shield = null)
         {
             body.LastPosition = body.Position;
             body.Faced = facing;
@@ -3834,10 +3835,11 @@ namespace Game.Client
             int order = FootOrder(position.Y - body.Feet);
 
             bool dead = health <= 0;
-            if (body.Kind == BodyKind.Player && (weapon != body.Held || body.Gear.Kind == HeroWeapon.None && weapon != null))
+            if (body.Kind == BodyKind.Player && (weapon != body.Held || shield != body.HeldShield || body.Gear.Kind == HeroWeapon.None && weapon != null))
             {
                 body.Held = weapon;
-                body.Gear = ItemArt.Held(weapon);
+                body.HeldShield = shield;
+                body.Gear = ItemArt.Held(weapon, shield);
             }
             Animate(body, facing, deltaTime, dead);
             float scale = 1 + pulse * Mathf.Sin(Time.time * 30);

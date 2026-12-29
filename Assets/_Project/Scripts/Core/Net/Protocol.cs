@@ -56,7 +56,7 @@ namespace Game.Core
         // Host and client must run the same rules and sheets, so a different version is refused (Docs/CrossPlay.md 버전 정책:
         // every change to the rules, the sheets or a message goes up; PC, phone and web of the same version play together).
         // The file VERSION, the game's own version, starts with the same two numbers (Docs/Updates.md; VersionTests).
-        public const string Version = "0.192.0";
+        public const string Version = "0.193.0";
 
         // Why a joiner of another version is refused, and who has to update: the older side.
         public static string VersionRefusal(string theirs)
@@ -1355,6 +1355,9 @@ namespace Game.Core
         public int Id { get; }
         public EntityKind Kind { get; }
         public int Type { get; }
+        // Whether the type goes as two bytes.
+        public bool WideType => IsWide(Kind);
+        public static bool IsWide(EntityKind kind) => kind == EntityKind.Player || kind == EntityKind.Drop;
         public bool IsPlayer => Kind == EntityKind.Player;
         public Vec2 Position { get; }
         public Vec2 Facing { get; }
@@ -1363,7 +1366,8 @@ namespace Game.Core
         public byte State { get; }
         // A boss's current phase.
         public int Phase { get; }
-        // A monster's elite marks (World.EliteField): its EliteRank above its affixes' eight bits; 0 for any other.
+        // A monster's elite marks (World.EliteField): its EliteRank above its affixes' eight bits; a player's shield, as
+        // the type is their weapon; 0 for any other.
         public int Elite { get; }
         public bool IsDead => Health <= 0;
 
@@ -1836,7 +1840,9 @@ namespace Game.Core
             {
                 w.Write(entity.Id);
                 w.Write((byte)entity.Kind);
-                w.Write((byte)entity.Type);
+                // Only the gear outnumbers a byte (item_bases.csv): what a player holds and what lies on the ground.
+                if (entity.WideType) w.Write((ushort)entity.Type);
+                else w.Write((byte)entity.Type);
                 w.WriteNear(entity.Position, Self.Position);
                 w.Write(Protocol.PackDirection(entity.Facing));
                 w.Write(Protocol.Health(entity.Health));
@@ -2012,10 +2018,12 @@ namespace Game.Core
             var entities = new List<EntityState>(entityCount);
             for (int i = 0; i < entityCount; i++)
             {
+                int entityId = r.ReadInt32();
+                var kind = (EntityKind)r.ReadByte();
                 entities.Add(new EntityState(
-                    r.ReadInt32(),
-                    (EntityKind)r.ReadByte(),
-                    r.ReadByte(),
+                    entityId,
+                    kind,
+                    EntityState.IsWide(kind) ? r.ReadUInt16() : r.ReadByte(),
                     r.ReadNear(position),
                     Protocol.UnpackDirection(r.ReadByte()),
                     Protocol.ReadHealth(r.ReadUInt16()),

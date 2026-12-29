@@ -642,6 +642,31 @@ namespace Game.Core.Tests
             Assert.IsNull(alice.Others().Single(e => e.IsPlayer).Weapon, "empty-handed");
         }
 
+        // The gear sheet has more rows than a byte counts, so what is held and what lies about go as two.
+        [Test]
+        public void OthersSeeTheShieldAndGearPastAByte()
+        {
+            var session = new Session();
+            var alice = session.Join(1, "앨리스");
+            var bob = session.Join(2, "밥", Protocol.Version, "warrior");
+            session.Tick(4);
+            Assert.IsNull(alice.Others().Single(e => e.IsPlayer).Shield);
+
+            var last = Gear.Data.Bases[Gear.Data.Bases.Count - 1];
+            Assert.Greater(Gear.Data.Bases.Count, 256);
+            var spear = Gear.Data.Bases.Last(b => b.Slot == ItemSlot.Weapon);
+            var player = session.Host.World.FindPlayer(bob.PlayerId);
+            session.Host.World.WearForTest(player, Gear.Plain("iron_shield"));
+            session.Host.World.WearForTest(player, Gear.Plain(spear.Id));
+            session.Host.World.DropItem(Gear.Plain(last.Id), alice.Position + new Vec2(3, 0));
+            session.Tick(10);
+            var seen = alice.Others().Single(e => e.IsPlayer);
+            Assert.AreEqual("iron_shield", seen.Shield?.Id);
+            Assert.AreEqual(spear.Id, seen.Weapon?.Id);
+            Assert.AreEqual(last.Id, alice.Others().Single(e => e.Kind == EntityKind.Drop).DropBase.Id);
+            Assert.AreEqual("iron_shield", bob.Equipment[ItemSlot.Shield].Base.Id, "and the wearer has it in its slot");
+        }
+
         [Test]
         public void OthersSeeSummonedSpiritsUntilTheyLeave()
         {

@@ -47,6 +47,8 @@ namespace Game.Core
             return $"{kind.Name} · {branch}{pace}" + (kind.Description.Length > 0 ? $" — {kind.Description}" : "");
         }
 
+        public const string ShieldLine = "기사만 방패 칸에 낀다 · 막기 자세가 180° · 80%";
+
         public static string SlotName(ItemSlot slot) => slot switch
         {
             ItemSlot.Weapon => "무기",
@@ -55,6 +57,7 @@ namespace Game.Core
             ItemSlot.Boots => "장화",
             ItemSlot.Ring => "반지",
             ItemSlot.Amulet => "목걸이",
+            ItemSlot.Shield => "방패",
             _ => slot.ToString(),
         };
 
@@ -82,6 +85,12 @@ namespace Game.Core
         {
             var lines = new List<string> { $"[{GradeName(item)}] {Name(item)} (레벨 {item.Level})", $"  착용 레벨 {item.Base.RequiredLevel}" };
             if (item.Base.Slot == ItemSlot.Weapon) lines.Add("  " + KindLine(item.Base));
+            if (item.Base.Slot == ItemSlot.Shield)
+            {
+                lines.Add("  " + ShieldLine);
+                // One made while a shield was a weapon (before 2026-12-29) may carry an attack's affix.
+                if (item.Affixes.Any(a => PlayerStats.IsAttackStat(a.Modifier.Stat))) lines.Add("  공격 능력치는 방패 칸에서 듣지 않는다");
+            }
             lines.AddRange(item.Implicits.Select(m => "  " + StatText.Describe(m)));
 
             foreach (var affix in item.Affixes.OrderBy(a => a.Affix.Kind))

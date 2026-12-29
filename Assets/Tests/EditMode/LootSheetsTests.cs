@@ -55,7 +55,7 @@ namespace Game.Core.Tests
             var data = TestLoot.Parse(affixes: TestLoot.AffixesHeader + "tough,prefix,튼튼한,armor|jewelry,1,1,Armor+1\n");
 
             CollectionAssert.AreEquivalent(
-                new[] { ItemSlot.Helmet, ItemSlot.Chest, ItemSlot.Boots, ItemSlot.Ring, ItemSlot.Amulet },
+                new[] { ItemSlot.Helmet, ItemSlot.Chest, ItemSlot.Boots, ItemSlot.Shield, ItemSlot.Ring, ItemSlot.Amulet },
                 data.FindAffix("tough").Slots);
         }
 

@@ -121,6 +121,8 @@ namespace Game.Client
         // body or after it by how far from the viewer they are. The gear says whose it is (HeroGear.Class).
         static void Wear(HeroGear gear, in Rig rig, Pose pose, List<(float Depth, int Order, PixelImage Image)> layers)
         {
+            // A shield worn shows on whoever wears it: a knight picked second is drawn as the first class.
+            if (gear.Shield != null && gear.Class != "warrior") WarriorWear(gear, rig, pose, layers);
             switch (gear.Class)
             {
                 case "warrior": WarriorWear(gear, rig, pose, layers); break;

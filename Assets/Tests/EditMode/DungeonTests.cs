@@ -316,11 +316,12 @@ namespace Game.Core.Tests
             Near(hazards[0].Position, decoded.Hazards[0].Position, "hazard");
             Near(events[0].Position, decoded.Events[0].Position, "event");
 
-            // A near one costs four bytes as before; a far one ten.
+            // A near one costs four bytes as before; a far one ten. The far one here is a player, whose type (the weapon in
+            // hand) is a byte wider than a monster's (EntityState.IsWide).
             int near = new SnapshotMessage(9, self, entities.Take(1).ToList(), new List<ProjectileState>(), new List<HazardState>(), new List<SimEvent>()).Encode().Length;
             int none = new SnapshotMessage(9, self, new List<EntityState>(), new List<ProjectileState>(), new List<HazardState>(), new List<SimEvent>()).Encode().Length;
             int far = new SnapshotMessage(9, self, entities.Skip(1).Take(1).ToList(), new List<ProjectileState>(), new List<HazardState>(), new List<SimEvent>()).Encode().Length;
-            Assert.AreEqual(far - none - 6, near - none);
+            Assert.AreEqual(far - none - 6 - 1, near - none);
 
             var sent = new DungeonStatus(2, 7, 3, 0xFEDCBA9876543210UL, DungeonState.Done, 12, 4, DungeonFlags.KeyTaken | DungeonFlags.BossDown, 0b1011, 0b100, 123456789L, 312, 3);
             var got = DungeonsMessage.Decode(new DungeonsMessage(new[] { sent }).Encode()).Dungeons.Single();

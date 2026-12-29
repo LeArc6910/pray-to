@@ -4,17 +4,17 @@ using Game.Core;
 namespace Game.Client
 {
     // --only w1 (2026-12-02, Docs/ClassW1/README.md "그림·소리"): the W1 growth's small pictures on one sheet over the
-    // floor: the thrown shield turning, a knight with the shield in hand (three looks, standing and striking), the
+    // floor: the thrown shield turning, at the right the knight with the shield of their slot in its metal (three looks and a strike), the
     // afraid mark's and the slowed mark's frames over a slime, the ice giant's two steps beside the frost spirit, the
     // legion's icon at one and three times, and the trap and the two springs. out/w1/sheet.png.
     static class W1Preview
     {
         const int Scale = 5;
 
-        public static bool Write(string folder, PixelImage floor, SkillDefinition legion)
+        public static bool Write(string folder, PixelImage floor, SkillDefinition legion, LootData loot)
         {
             Directory.CreateDirectory(folder);
-            var sheet = new PixelImage(200, 226);
+            var sheet = new PixelImage(384, 226);
             for (int ty = 0; ty < sheet.Height; ty++)
                 for (int tx = 0; tx < sheet.Width; tx++)
                     sheet[tx, ty] = floor[tx % floor.Width, ty % floor.Height];
@@ -35,14 +35,21 @@ namespace Game.Client
             }
             Put(ItemArt.BoomerangShot, 76, 4);
 
-            // The knight with a shield in hand.
-            var gear = HeroGear.PlainKind("shield");
-            int x = 4;
-            foreach (var look in new[] { Look.Down, Look.Side, Look.Up })
+            // The knight with each metal's sword and shield (the shield's own slot, Docs/Weapons.md 방패 칸), standing the
+            // three ways and striking; under them the class's plain steel, and a bare hand with a shield.
+            var tunic = Rgba.Hex("#3F7FD8");
+            void Hero(HeroGear gear, Look look, HeroMove move, int frame, int x, int top) => Put(HeroArt.Figure(HeroArt.Draw(look, move, frame, new HeroGear(gear, "warrior"), tunic)), x, top);
+            ItemBase Of(string id) => loot.FindBase(id);
+            var shown = new[] { ItemArt.Held(Of("copper_sword"), Of("copper_shield")), ItemArt.Held(Of("mithril_sword"), Of("mithril_shield")), ItemArt.Held(Of("orichalcum_sword"), Of("orichalcum_shield")),
+                ItemArt.Held(Of("iron_sword")), ItemArt.Held(null, Of("void_shield")) };
+            for (int i = 0; i < shown.Length; i++)
             {
-                Put(HeroArt.Figure(HeroArt.Draw(look, HeroMove.Stand, 0, gear, Rgba.Hex("#3F7FD8"))), x, 22);
-                Put(HeroArt.Figure(HeroArt.Draw(look, HeroMove.Attack1, HeroArt.StrikeFrame(HeroMove.Attack1, gear.Kind), gear, Rgba.Hex("#3F7FD8"))), x + 30, 22);
-                x += 64;
+                int left = 200 + i * 36;
+                Hero(shown[i], Look.Down, HeroMove.Stand, 0, left, 4);
+                Hero(shown[i], Look.Side, HeroMove.Stand, 0, left, 40);
+                Hero(shown[i], Look.Up, HeroMove.Stand, 0, left, 76);
+                Hero(shown[i], Look.Side, HeroMove.Attack1, HeroArt.StrikeFrame(HeroMove.Attack1, shown[i].Kind), left, 112);
+                Put(GrowthArt.Hero(shown[i], tunic), left, 152);
             }
 
             // The afraid mark over a slime and the slowed mark, frame by frame.

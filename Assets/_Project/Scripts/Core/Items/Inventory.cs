@@ -60,6 +60,16 @@ namespace Game.Core
             return true;
         }
 
+        // Adds the item past Capacity when it must be: gear that came off by a rule of the game (a shield whose wearer
+        // is no knight any more) or out of a save is never lost. A bag over Capacity takes nothing more in till it is
+        // under it again.
+        public void Restore(Item item)
+        {
+            if (item == null) return;
+            _items.Add(item);
+            Place(item, -1);
+        }
+
         public Item Find(int id) => _items.FirstOrDefault(item => item.Id == id);
 
         // Moves what is in slot from to slot to: into it when it is empty, or trading places with what is there.

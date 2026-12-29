@@ -423,6 +423,7 @@ dotnet run --project DevTools/CoreSandbox -- --hour 60 1,2,3,4,5,6,7,8
 | `spawn <몬스터> <dx> <dy> [생명력]` | 곁에 몬스터를 둔다 |
 | `hero <무기 id\|none> [dx dy]` | 그 무기를 들고(none은 맨손) 그 방향에 튼튼한 슬라임 셋을 두고 공격을 누르고 있는다(주인공 무기별 모션, `sweep.js --only hero`) |
 | `spare <무기 id\|none>`, `swap` | 보조 무기 끼우기·빼기, 무기 바꾸기(X 키·단추와 같은 길). 상태 보고의 `weapon`·`spare`·`weaponKind`, 단추 목록의 `swap`. `sweep.js --only weapons` |
+| `shield <방패 id>`, `shield <방패 id> bag`, `shield none` | 기사의 방패 칸에 끼우기, 가방에 넣기, 벗기. 기사가 아니면 끼우기는 거절한다. 상태 보고의 `shield`(방패 칸의 id)·`shieldHeld`. `sweep.js --only knightclass` |
 | `art`, `art up`, `art ready` | 손에 든 무기의 기술(V·단추와 같은 길), 모은 것 떼기, 모든 종류의 대기 비우기. 상태의 `art`·`artTicks`·`artClientSeconds`·`artGoing`·`artsShown`·`lastArt`, 단추 목록의 `art`. `sweep.js --only arts` |
 | `roll`, `rollhit <양> <틱>`, `scene roll` | 구르기(키나 단추를 누른 것처럼. 걷는 쪽, 없으면 바라보는 쪽), 다음 구르기의 그 틱째에 들어오는 타격(무적 안팎 확인), 동쪽으로 구를 바닥 줄과 8칸 앞의 벽. 상태 보고의 `rolls`·`dodges`(호스트가 받은 구르기, 흘린 타격), `rolling`·`dodging`, `rollsShown`·`dodgesShown`(화면이 보인 것). `sweep.js --only roll` |
 | `skillrow a\|b`, `autoskill <id> on\|off`, `skillset save\|load <1-3>` | 스킬 칸 여덟(2026-12-03): 보이는 줄 바꾸기, 칸에 든 소환·강화 스킬의 자동 켜고 끄기, 세트 저장·불러오기(싸우는 중 불러오기는 `error skillset`). 상태 보고에 `skillRowB`, `skillKeys`, `autoSkills`, `clientAuto`, `skillSets`, `clientSkillSets`, `inCombat` |

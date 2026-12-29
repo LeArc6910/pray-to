@@ -327,8 +327,10 @@ namespace Game.Client
 
         static partial void WarriorWear(HeroGear gear, in Rig rig, Pose pose, List<(float Depth, int Order, PixelImage Image)> layers)
         {
-            // A shield for a weapon is shield enough, and gauntlets want both hands.
-            if (gear.Kind != HeroWeapon.Sword || gear.Shape == "gauntlet" || gear.Shape == "shield" || pose.Arrow > 0.5f) return;
+            // Gauntlets want both hands, as a bow, a staff and a pick do; a bare hand carries only a shield that is worn.
+            if (gear.Kind != HeroWeapon.Sword && (gear.Kind != HeroWeapon.None || gear.Shield == null) || gear.Shape == "gauntlet" || pose.Arrow > 0.5f) return;
+            // The metal of the one in the shield's slot, or the class's own steel.
+            Rgba steel = gear.Shield?.Main ?? WarriorSteel, steelLight = gear.Shield?.Light ?? WarriorSteelLight, steelDark = gear.Shield?.Shade ?? WarriorSteelDark, steelDeep = gear.Shield?.Dark ?? WarriorSteelDeep;
 
             // Which way the hips face, from the view the trunk is drawn in.
             float facing = 0;
@@ -366,12 +368,12 @@ namespace Game.Client
                     float edge = MathF.Max(0.5f, wide * WarriorKite[row]);
                     if (MathF.Abs(u) > edge) continue;
                     Rgba color;
-                    if (!front) color = row == 3 || row == 4 ? WarriorStrap : MathF.Abs(u) > edge - 1 || row == 0 ? WarriorSteelDark : WarriorSteelDeep;
+                    if (!front) color = row == 3 || row == 4 ? WarriorStrap : MathF.Abs(u) > edge - 1 || row == 0 ? steelDark : steelDeep;
                     else if (MathF.Abs(u - rib) <= 0.55f && row > 0) color = lit ? WarriorGoldLight : WarriorGold;
                     else if (row == 3) color = lit ? WarriorGoldLight : WarriorGold;
-                    else if (row == 0 || u < -edge + 1) color = lit ? White : WarriorSteelLight;
-                    else if (u > edge - 1) color = WarriorSteelDark;
-                    else color = lit ? WarriorSteelLight : WarriorSteel;
+                    else if (row == 0 || u < -edge + 1) color = lit ? White : steelLight;
+                    else if (u > edge - 1) color = steelDark;
+                    else color = lit ? steelLight : steel;
                     image[x, y] = color;
                 }
             // Its face toward the viewer, it covers the arm that holds it; from behind, the arm lies over it.

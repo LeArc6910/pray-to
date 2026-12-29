@@ -265,12 +265,14 @@ namespace Game.Core
             }
         }
 
-        // Moves an item from the bag into its slot; whatever was there takes its place in the bag.
+        // Moves an item from the bag into its slot; whatever was there takes its place in the bag. A shield only on a
+        // knight.
         public bool EquipItem(int playerId, int itemId)
         {
             var player = FindPlayer(playerId);
             var item = player?.Inventory.Find(itemId);
             if (item == null || player.IsDead || item.Base.RequiredLevel > player.Level) return false;
+            if (item.Base.Slot == ItemSlot.Shield && !ClassRules.CarriesShield(player.Classes)) return false;
             player.Inventory.Replace(item, player.Equipment[item.Base.Slot]);
             player.Equip(item);
             return true;

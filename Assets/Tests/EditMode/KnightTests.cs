@@ -120,7 +120,7 @@ namespace Game.Core.Tests
             Assert.AreEqual(13, skills.Count);
             Assert.AreEqual(2, skills.Count(s => s.IsUltimate));
             Assert.AreEqual("shield_bash", skills[0].Id);
-            Assert.IsNotNull(Gear.Data.FindBase("copper_shield")?.Kind, "a craftable shield");
+            Assert.AreEqual(ItemSlot.Shield, Gear.Data.FindBase("copper_shield")?.Slot, "a craftable shield");
         }
 
         [Test]
@@ -237,7 +237,7 @@ namespace Game.Core.Tests
         }
 
         [Test]
-        public void AShieldInEitherSlotBlocksWiderAndMore()
+        public void AShieldBlocksWiderAndMore()
         {
             var world = Room();
             var player = With(world, "block_stance");
@@ -247,7 +247,7 @@ namespace Game.Core.Tests
             Use(world, player, "block_stance");
             player.MechanicValue = 0;
             Assert.AreEqual(plain, Taken(world, player, side, 100), plain * 0.03f + 1, "no shield: the side is open");
-            player.EquipSpare(Gear.Plain("copper_shield"));
+            player.Equip(Gear.Plain("copper_shield"));
             Assert.IsTrue(World.HasShield(player));
             player.Knight.BlockTicks = 0;
             player.MechanicValue = 0;

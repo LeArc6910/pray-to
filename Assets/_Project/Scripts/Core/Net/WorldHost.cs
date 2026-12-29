@@ -934,11 +934,12 @@ namespace Game.Core
                 viewer.GatePassed,
                 World.NextGate(viewer),
                 viewer.SealedExperience);
-            // A player's type is the weapon in their hands (its base's index plus one), so others can draw it.
+            // A player's type is the weapon in their hands (its base's index plus one) and their elite field the shield on
+            // their arm, the same way, so others can draw them.
             var players = World.Players.Select(p => new EntityState(
-                p.Id, EntityKind.Player, HeldWeapon(p), p.Position, p.Facing, p.Health, p.Stats.MaxHealth, BuffBits(p),
+                p.Id, EntityKind.Player, Worn(p, ItemSlot.Weapon), p.Position, p.Facing, p.Health, p.Stats.MaxHealth, BuffBits(p),
                 Protocol.WithStatus((p.Sleeping ? PlayerPhase.Sleeping : 0) | Pets.IndexOf(p.Pet) << PlayerPhase.PetShift, p.Afflictions.Bits),
-                aim: (int)p.Afflictions.Brand, flags: PlayerFlags.Of(p)));
+                elite: Worn(p, ItemSlot.Shield), aim: (int)p.Afflictions.Brand, flags: PlayerFlags.Of(p)));
             var bosses = World.Bosses
                 .Where(b => !b.IsDead && (InView(b.Position, b.Definition.Radius) || World.FightsNow(b, viewer)))
                 .Select(b => new EntityState(
@@ -1201,10 +1202,11 @@ namespace Game.Core
             Send(connection, message.Encode(_loot), reliable: true);
         }
 
-        int HeldWeapon(Player player)
+        // The base worn in the slot by its index plus one, or 0.
+        int Worn(Player player, ItemSlot slot)
         {
-            var weapon = player.Equipment[ItemSlot.Weapon];
-            return weapon == null ? 0 : IndexOf(_loot.Bases, weapon.Base) + 1;
+            var item = player.Equipment[slot];
+            return item == null || _loot == null ? 0 : IndexOf(_loot.Bases, item.Base) + 1;
         }
 
         static byte BuffBits(Player player)

@@ -90,9 +90,13 @@ namespace Game.Client
             GUILayout.Label(Fit($"스킬 포인트 {_client.SkillPoints} · 특성 포인트 {_client.PassivePoints} · 배운 특성 {_client.Passives.Count}", _textWidth));
         }
 
+        // Only a knight has the shield's slot (ClassRules.CarriesShield); one still worn is shown whoever wears it.
+        bool Knight => ClassRules.CarriesShield(_client.Classes);
+        bool ShowsShield => Knight || _client.Equipment[ItemSlot.Shield] != null;
+
         // The hero large in the middle as dressed now, the slots at either side: weapon, ring and amulet at the left,
-        // helmet, chest and boots at the right (Core Keeper and Diablo lay a doll so). Pressing a worn piece picks it. The
-        // bag draws the same doll (U6), its slots on the row "착용".
+        // helmet, chest and boots at the right, a knight's shield under them (Core Keeper and Diablo lay a doll so).
+        // Pressing a worn piece picks it. The bag draws the same doll (U6), its slots on the row "착용".
         void DrawDoll(string row = "캐릭터")
         {
             float cell = Controls.UsingTouch ? 52 : 48;
@@ -109,7 +113,7 @@ namespace Game.Client
                 // A floor under the feet.
                 Fill(new Rect(stage.x + 12, stage.yMax - 22, stage.width - 24, 6), new Color(0, 0, 0, 0.35f));
                 var weapon = _client.Equipment[ItemSlot.Weapon];
-                var gear = ItemArt.Held(weapon?.Base);
+                var gear = ItemArt.Held(weapon?.Base, _client.Equipment[ItemSlot.Shield]?.Base);
                 var sprite = Sprites.Centered($"sheethero/{gear.Key}", () => GrowthArt.Hero(gear, WorldView.SelfTunic));
                 int scale = Mathf.Max(2, Mathf.FloorToInt(Mathf.Min((stage.width - 8) / GrowthArt.HeroWidth, (stage.height - 12) / GrowthArt.HeroHeight)));
                 Picture(new Rect(stage.x, stage.y + 2, stage.width, stage.height - 10), sprite, scale);
@@ -119,10 +123,12 @@ namespace Game.Client
             {
                 (ItemSlot.Weapon, left, 0), (null, left, 1), (ItemSlot.Ring, left, 2), (ItemSlot.Amulet, left, 3),
                 (ItemSlot.Helmet, stage.xMax + 8, 0), (ItemSlot.Chest, stage.xMax + 8, 1), (ItemSlot.Boots, stage.xMax + 8, 2),
+                (ItemSlot.Shield, stage.xMax + 8, 3),
             };
             Ui.Row(row);
             foreach (var (slot, columnX, line) in places)
             {
+                if (slot == ItemSlot.Shield && !ShowsShield) continue;
                 var area = new Rect(columnX, doll.y + 4 + line * (cell + CellGap), cell, cell);
                 var item = slot is ItemSlot worn ? _client.Equipment[worn] : _client.Equipment.Spare;
                 if (slot is ItemSlot place) Spot(DragKind.Worn, (int)place, item, area);

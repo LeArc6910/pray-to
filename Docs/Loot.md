@@ -49,7 +49,7 @@
 |---|---|
 | id | 영문, 숫자, `_`, `-` |
 | name | 화면에 보이는 이름 |
-| slot | `weapon`, `helmet`, `chest`, `boots`, `ring`, `amulet` |
+| slot | `weapon`, `helmet`, `chest`, `boots`, `ring`, `amulet`, `shield`(기사만 끼는 방패 칸) |
 | level | 단계. level이 같은 줄끼리 한 단계다 |
 | tags | 무기 공격의 태그. 예: `melee`, `ranged`, `magic` |
 | implicit | 고유 능력치. 범위를 쓸 수 있다 |
@@ -68,7 +68,7 @@
 | id | 접사 id |
 | kind | `prefix` 또는 `suffix` |
 | name | 이름. 고급 아이템은 "접미사 접두사 베이스" 순서로 이름이 붙는다 (신속의 날카로운 구리 검) |
-| slots | 붙을 수 있는 슬롯. `armor`는 helmet\|chest\|boots, `jewelry`는 ring\|amulet |
+| slots | 붙을 수 있는 슬롯. `armor`는 helmet\|chest\|boots\|shield, `jewelry`는 ring\|amulet |
 | level | 이 티어가 열리는 아이템 레벨 |
 | weight | 뽑힐 비율 |
 | modifier | 능력치 하나. 범위를 쓸 수 있다 |
