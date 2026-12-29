@@ -11020,10 +11020,21 @@ async function bosswords(browser) {
         const up = await game.until(t => (t.bossWords || '').endsWith(`|${words}`), 7000, game.texts);
         if (!up) return say(false, `${id} ${when}: "${words}"가 뜨지 않았다`);
         await game.wait(450);
-        const u = (await game.state()).ui, at = u.words;
-        await game.shot(`words-${screen}-${id}-${tag}`, `${up.bossWords} (${when}, ${screen})`);
-        if (!at || !(at[2] > 0)) return say(false, `${id} ${when}: 말의 자리를 알 수 없다`);
-        const under = await wordsUnder(game, u, at, ['보스의 말']);
+        // Slowed while they are read, and read again after: the place, the buttons and the picture of one moment (else the
+        // words had gone, or the player had fallen, between one and the next).
+        await game.send('timescale 0.1');
+        let u, at, under, held = false;
+        for (let i = 0; i < 4 && !held; i++) {
+          u = (await game.state()).ui;
+          at = u.words;
+          under = at && at[2] > 0 ? await wordsUnder(game, u, at, ['보스의 말']) : [];
+          await game.shot(`words-${screen}-${id}-${tag}`, `${up.bossWords} (${when}, ${screen})`);
+          const after = (await game.state()).ui.words;
+          if (!((await game.texts()).bossWords || '').endsWith(`|${words}`)) break;
+          held = !!at && String(after) === String(at);
+        }
+        await game.send('timescale 1');
+        if (!held || !(at[2] > 0)) return say(false, `${id} ${when}: 말이 떠 있는 동안 자리를 읽지 못했다 (${at})`);
         say(under.length === 0 && onScreen(at, whole) && u.wordsClear, `${id} ${when} "${words}": 아무것에도 가리지 않는다 (${at.map(Math.round)}${under.length ? `, 겹침 ${under.join(' / ')}` : ''})`);
         say(up.bossWordsFit !== false && u.wordsSize === 18, `${id} ${when}: 말이 다 들고 글자가 크다 (${u.wordsSize})`);
       };
@@ -11069,7 +11080,11 @@ async function wordsclear(browser) {
   for (const screen of profile ? [profile] : ['phone-wide-small', 'phone-wide']) {
     const add = (part, start, play) => wanted(part.split(' ')[0]) && jobs.push(async () => {
       const said = lines[`${screen} ${part}`] = [];
-      const say = (ok, text) => said.push([ok, `${screen} ${text}`]);
+      // Told at once too: the whole takes long, and a run cut short would leave the pictures without a verdict.
+      const say = (ok, text) => {
+        said.push([ok, `${screen} ${text}`]);
+        console.log(`    … ${ok ? 'O' : 'X'} ${screen} ${text}`);
+      };
       const game = await open(browser, run, Profiles[screen], url);
       try {
         await start(game);
@@ -11113,6 +11128,20 @@ async function wordsclear(browser) {
     add('thought', solo, async (game, say, clear) => {
       await game.send(`still; guidance rumor; ${strongest}; clear; bosses wake; skiptalk`);
       await game.wait(800);
+      // The hero wonders only about a boss whose errand is taken and whose clues are not all known yet.
+      await game.send('heal; clear; skiptalk; journey 6 taken; clue crystal_queen forget');
+      await game.wait(900);
+      for (const [person, label] of [['demon_watch', '가르'], ['demon_elder', '우르']]) {
+        await game.send(`clear; heal; goto person ${person}`);
+        await game.wait(1000);
+        await game.press(new RegExp(`${label}.*말하기`), undefined, { quiet: true });
+        for (let page = 0; page < 14; page++) {
+          await game.wait(300);
+          if (!(await game.press('다음', undefined, { quiet: true }))) break;
+        }
+        if (!(await game.press('알겠다', undefined, { quiet: true }))) await game.press('닫기', undefined, { quiet: true });
+        await game.wait(500);
+      }
       await game.send('heal; clear; goto arena crystal_queen');
       await game.wait(1500);
       let c = await game.ask('clue crystal_queen minutes 9.98');

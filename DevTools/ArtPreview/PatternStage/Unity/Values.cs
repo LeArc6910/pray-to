@@ -176,6 +176,8 @@ namespace UnityEngine
         public float yMin => y;
         public float xMax { get => x + width; set => width = value - x; }
         public float yMax { get => y + height; set => height = value - y; }
+        public Vector2 min => new Vector2(xMin, yMin);
+        public Vector2 max => new Vector2(xMax, yMax);
         public Vector2 center => new Vector2(x + width / 2, y + height / 2);
         public bool Contains(Vector2 p) => p.x >= x && p.x < xMax && p.y >= y && p.y < yMax;
         public bool Overlaps(Rect o) => o.xMax > x && o.x < xMax && o.yMax > y && o.y < yMax;

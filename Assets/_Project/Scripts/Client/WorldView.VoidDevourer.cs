@@ -1059,6 +1059,10 @@ namespace Game.Client
             if (!stands) BellyWords = Ui.NearestClear(wanted, covering, Ui.WordsRoom) ?? wanted;
             var words = BellyWords;
             float top = words.y;
+            // On a dark band as a boss's words are: the names of the boss and the players run behind it.
+            GUI.color = new Color(0.05f, 0.03f, 0.08f, 0.72f * _bellyIn);
+            GUI.DrawTexture(new Rect(words.x - 6, top - 4, words.width + 12, words.height + 8), Texture2D.whiteTexture);
+            GUI.color = before;
             Ui.Text(_bellyText, 20, bold: true);
             Shadowed(new Rect(words.x, top, words.width, 28), "삼켜졌다!", new Color(1, 0.62f, 0.55f, _bellyIn), _bellyText);
             Ui.Text(_bellyText, 14, bold: false);

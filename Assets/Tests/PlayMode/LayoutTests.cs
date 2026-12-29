@@ -349,6 +349,11 @@ namespace Game.Client.Tests
                 GameRoot.BossBarArea(title),
             };
             if (dungeon) hard.Add(Ui.UnderColumn(120));
+            if (skills == 0)
+            {
+                hard.Add(GameRoot.DeathCardArea());
+                return hard;
+            }
             hard.AddRange(Enumerable.Range(0, SkillBar.Shown(skills)).Append(skills).Select(slot => SkillBar.Area(slot, skills)));
             hard.AddRange(new[] { SkillBar.WeaponArea(skills), SkillBar.ArtArea(skills), SkillBar.RollArea(skills), SkillBar.UltimateArea(skills) });
             hard.AddRange(Enumerable.Range(0, Hotbar.Slots).Select(slot => Hotbar.Area(slot, skills)));
@@ -372,8 +377,9 @@ namespace Game.Client.Tests
                 Controls.ForceTouch(touch);
                 foreach (bool dungeon in new[] { false, true })
                 foreach (float title in new[] { 20f, 36f })
-                foreach (int skills in new[] { 2, 4, 8 })
+                foreach (int skills in new[] { 2, 4, 8, 0 })
                 {
+                    // 0: the player has fallen, and the death card is up in the place of the keys.
                     var hard = InAFight(height, touch, dungeon, skills, title);
                     var info = Ui.InfoArea(48);
                     foreach (string words in said)
@@ -391,9 +397,10 @@ namespace Game.Client.Tests
                             }
                             return (words, lines * letter * 1.35f + 6);
                         });
-                        string where = $"{name} {width}×{height}, 스킬 {skills}{(dungeon ? ", 던전" : "")}, 막대 {title}, {words}";
+                        string where = $"{name} {width}×{height}, {(skills > 0 ? $"스킬 {skills}" : "쓰러짐")}{(dungeon ? ", 던전" : "")}, 막대 {title}, {words}";
                         if (!place.Clear || !place.Fits) problems.Add($"{where}: 놓을 자리가 없다 {place.Band}");
-                        if (place.Size != 18) problems.Add($"{where}: 글자가 작다 {place.Size} {place.Band}");
+                        // Only the longest words, over the death card on the smallest phone held sideways, go in small letters.
+                        if (place.Size != 18 && !(skills == 0 && Ui.Short && words.Length > 40)) problems.Add($"{where}: 글자가 작다 {place.Size} {place.Band}");
                         if (!Inside(place.Band, width, height)) problems.Add($"{where}: 화면 밖 {place.Band}");
                         foreach (var other in hard)
                             if (Overlap(place.Band, other)) problems.Add($"{where}: 가린다 {place.Band} / {other}");

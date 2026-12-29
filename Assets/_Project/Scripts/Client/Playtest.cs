@@ -3226,7 +3226,7 @@ namespace Game.Client
             {
                 list.Item(new Json('{').Field("label", drawn.Label).Field("row", drawn.Row.Replace('\n', ' ')).Field("rect", Rect(drawn.Rect)).Field("enabled", drawn.Enabled).Field("shown", drawn.Shown).Field("pane", Rect(drawn.Pane)).Raw('}'));
             }
-            if (root.Playing && !root.BagOpen && !root.MapOpen && !root.Talking)
+            if (root.Playing && !root.Fallen && !root.BagOpen && !root.MapOpen && !root.Talking)
             {
                 int skills = root.SkillCount;
                 // The row shown of the eight slots (2026-12-03): "skill <slot>" for its four, at the bar's four places.

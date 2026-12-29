@@ -1660,6 +1660,8 @@ namespace Game.Client
         internal void StartHost() => StartHosting(Mode.Host);
 
         internal bool Playing => _client != null && _client.Status == ClientStatus.Playing;
+        // Down and not yet up again: the skill keys and quick slots are not drawn then.
+        internal bool Fallen => Playing && _client.IsDead;
 
         internal bool IsSolo => _mode == Mode.Solo;
 
@@ -2365,13 +2367,15 @@ namespace Game.Client
             if (BossShown && FinisherCard is "big" or "shrink" && FinisherShown.Overlaps(bannerRoom)) bannerRoom = default;
             // Nor over a boss's entrance card (2026-12-29): the place's name and warning come once it has gone.
             if (_view != null && _view.EntranceCardRect.width > 0) bannerRoom = default;
-            // Nor over what a boss is saying.
-            if (_view != null && _view.WordsUp.Overlaps(bannerRoom)) bannerRoom = default;
+            // Nor over what a boss is saying, or any other words written large in the world.
+            if (OnWords(bannerRoom)) bannerRoom = default;
             var bar = BossShown ? BossBarShown : default;
             if (bar.width > 0) bar.height += 32; // The finisher's name under it (UnderBossBar).
             var (leftColumn, rightColumn) = Columns();
             var at = PlayerOnScreen.position;
-            _view?.DrawBanner(bannerRoom, new[] { leftColumn, rightColumn, bar, new Rect(at.x - 16, at.y - 26, 32, 40) });
+            var keepOff = new List<Rect> { leftColumn, rightColumn, bar, new Rect(at.x - 16, at.y - 26, 32, 40) };
+            keepOff.AddRange(MustRead().Where(words => words.width > 0));
+            _view?.DrawBanner(bannerRoom, keepOff);
             // The "획득: …" lines under every window (Docs/UiRework.md 4-7 그리는 순서): drawn after the bag, they ran
             // over it on a phone (phone-bag-gear).
             DrawAcquired(dead);
@@ -2522,6 +2526,9 @@ namespace Game.Client
             if (BossShown) list.Add(BossBarShown);
             if (window.width > 0) list.Add(window);
             if (dead) list.Add(DeathCardArea());
+            // While fallen the card's button is the one to press: the others of the last pass are gone as it comes up, and words
+            // kept clear of them too were squeezed into small letters.
+            if (dead) return list;
             // The skill keys are pressed on a touch screen only, so only there among what is pressed.
             if (_keysShown && !Controls.UsingTouch) list.Add(SkillBar.Bounds(_client.Skills.Count));
             // Not what lies over the whole screen: it has only just shut.
@@ -2699,6 +2706,14 @@ namespace Game.Client
             if (Ui.WorldButton(Ui.FromScreen(point), text, Mathf.Min(Ui.Width - 16, 40 + 12 * text.Length))) DoDoorWork();
         }
 
+        // Words that are up for a moment and must be read (none is an empty rect): a boss's entrance card and what it says,
+        // the name of its finisher, of the player's own, and what to do in a boss's belly (2026-12-29). The banner, the
+        // lines at the top right and the "획득" lines wait until they are gone.
+        Rect[] MustRead() => _view == null ? new[] { UltimateCutscene.NameAt }
+            : new[] { UltimateCutscene.NameAt, _view.EntranceCardRect, _view.WordsUp, _view.UltimateNameAt, _view.BellyWords };
+
+        bool OnWords(Rect at) => at.width > 0 && MustRead().Any(words => words.width > 0 && words.Overlaps(at));
+
         // The "획득: …" lines in the bottom left, or above the skill buttons where they reach that far, newest at the
         // bottom. Each line is as tall as the font needs and a long one wraps between words, so none is cut off. They
         // stop under the goal list rather than run into it (a phone held sideways, phone-wide-small-hud-field), and a
@@ -2725,7 +2740,7 @@ namespace Game.Client
                 var line = new Rect(14, y, width, height);
                 if (bag is Rect window && line.Overlaps(window)) continue;
                 // Nor over a banner, a boss's words or the fallen card (U7: the lines, banners and cards never on one another).
-                if (line.Overlaps(WorldView.BannerShown) || _view != null && line.Overlaps(_view.EntranceCardRect) || _view != null && line.Overlaps(_view.WordsUp) || dead && line.Overlaps(DeathCardArea())) continue;
+                if (line.Overlaps(WorldView.BannerShown) || OnWords(line) || dead && line.Overlaps(DeathCardArea())) continue;
                 // Each on the HUD's panel (3a), fading with its line.
                 float fade = Mathf.Clamp01((AcquiredSeconds - age) / 1f);
                 var plate = GUI.color;
@@ -3291,8 +3306,6 @@ namespace Game.Client
             // the two are read through each other (EB1, 2026-12-23).
             bool under = false;
             Rect drawn = default, taken = default;
-            var card = _view != null ? _view.EntranceCardRect : default;
-            var said = _view != null ? _view.WordsUp : default;
             for (int i = 0; i < lines.Count; i++)
             {
                 // Broken between words: the label itself would cut a long place's "권장 레벨 60" inside one.
@@ -3311,7 +3324,7 @@ namespace Game.Client
                     letters = new Rect(area.xMax - wide, y, wide, height);
                 }
                 taken = taken.width > 0 ? Rect.MinMaxRect(Mathf.Min(taken.x, letters.x), taken.y, letters.xMax, letters.yMax) : letters;
-                under |= letters.Overlaps(WorldView.BannerShown) || card.width > 0 && letters.Overlaps(card) || said.width > 0 && letters.Overlaps(said);
+                under |= letters.Overlaps(WorldView.BannerShown) || OnWords(letters);
                 if (under)
                 {
                     y += height;
