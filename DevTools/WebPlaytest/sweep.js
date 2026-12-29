@@ -11273,7 +11273,7 @@ async function wordsclear(browser) {
 const KindsOwn = [
   ['dagger', '단검', 'Dagger', 0.3125], ['greatsword', '대검', 'Greatsword', 0.833], ['spear', '창', 'Spear', 0.588],
   ['hammer', '망치', 'Hammer', 1.0], ['crossbow', '석궁', 'Crossbow', 1.111], ['boomerang', '부메랑', 'Boomerang', 0.833],
-  ['wand', '완드', 'Wand', 0.286], ['orb', '수정구', 'Orb', 0.735], ['gun', '총', 'Gun', 0.2], ['cannon', '대포', 'Cannon', 1.0],
+  ['wand', '완드', 'Wand', 0.286], ['orb', '수정구', 'Orb', 0.735], ['gun', '총', 'Gun', 0.2, 0.45], ['cannon', '대포', 'Cannon', 1.0],
 ];
 
 // The hero's attacks by weapon (2026-11-19, HeroArt): with each weapon the attack is held at three sturdy slimes and
@@ -11330,11 +11330,12 @@ async function hero(browser) {
         check(sounds >= 2 && (!swings || arcs >= 2), `${profile} ${name}: 공격 소리 ${sounds}번${swings ? `, 베는 호 ${arcs}번` : ''}`);
       }
       if (own) {
-        // Its own motion, done within its time between blows (weapon_kinds.csv speed: 0.5 s at 1).
+        // Its own motion, done within its time between blows (weapon_kinds.csv speed: 0.5 s at 1). A gun's next round
+        // cuts in on the last one's and goes on from it (Docs/Weapons.md), so its length has a limit of its own.
         const kind = KindsOwn.find(([k]) => `iron_${k}` === weapon);
         const state = await game.state();
-        check(state.heldStyle === kind[2] && state.strikeLength > 0 && state.strikeLength <= kind[3] * 1.05,
-          `${profile} ${name}: 제 동작(${state.heldStyle}), 한 번 ${state.strikeLength}초 ≤ 공격 간격 ${kind[3]}초`);
+        check(state.heldStyle === kind[2] && state.strikeLength > 0 && state.strikeLength <= (kind[4] || kind[3] * 1.05),
+          `${profile} ${name}: 제 동작(${state.heldStyle}), 한 번 ${state.strikeLength}초 ≤ ${kind[4] ? `${kind[4]}초(${kind[3]}초마다 다음 발이 이어받는다)` : `공격 간격 ${kind[3]}초`}`);
       }
       // The same weapon the other three ways (only on the PC: the phone's pictures are for size and fit).
       if (profile === 'pc' && !own) {
