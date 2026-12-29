@@ -725,3 +725,9 @@ number,batch,key,kind,when,now,now_seconds,seconds,loop,models,folder,prompt
 814,S17,skill_haste_field,기술: 시간술사,"시간술사 기술 ""가속장""",합성,0.50,0.5,no,ABCD,sfx/skill_haste_field,a field of rapid light clock ticks with an airy shimmer
 815,S17,skill_time_stop,기술: 시간술사,"시간술사 기술 ""시간 정지""",합성,1.22,1.8,no,ABCD,sfx/skill_time_stop,"one loud clock tick, then the whole world freezing into silence"
 816,S17,skill_regression,기술: 시간술사,"시간술사 기술 ""회귀""",합성,0.81,1.5,no,ABCD,sfx/skill_regression,"time flowing back, reversed bells and a deep clock unwinding to the start"
+817,S18,GunShot,원거리 무기 확장,총의 기본 공격 한 발(6발 연사 중 하나),합성,0.09,0.15,no,ABCD,sfx/GunShot,"a single sharp small firearm shot, dry crack, no long echo, close and punchy"
+818,S18,GunReload,원거리 무기 확장,총이 탄을 다 쏘고 장전함,합성,0.45,0.5,no,ABCD,sfx/GunReload,"a small firearm reloading, metal slide racking and a magazine clicking into place"
+819,S18,GunVolley,원거리 무기 확장,"총 기술 ""난사"" (남은 탄을 한꺼번에 쏟아붓는 연사)",합성,0.55,0.6,no,ABCD,sfx/GunVolley,"a rapid burst of several gunshots fired almost on top of each other, fast dry crackle, no echo"
+820,S18,CannonFire,원거리 무기 확장,대포가 느린 포탄을 쏨,합성,0.35,0.4,no,ABCD,sfx/CannonFire,"a heavy cannon firing, low deep thump and a whooshing shell launch"
+821,S18,CannonImpact,원거리 무기 확장,포탄이 떨어져 터지며 적을 밀쳐냄,합성,0.50,0.6,no,ABCD,sfx/CannonImpact,"a cannon shell exploding on the ground, deep boom with a short blast push"
+822,S18,CrossbowShot,원거리 무기 확장,석궁의 느리고 센 관통 사격 한 발,합성,0.20,0.3,no,ABCD,sfx/CrossbowShot,"a heavy crossbow bolt released, a thicker lower twang than a bow with a deep thud"
