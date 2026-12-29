@@ -569,9 +569,15 @@ namespace Game.Client
                     }
                     if (!toBag && !ClassRules.CarriesShield(player.Classes)) return "error shield: no knight";
                     if (toBag && player.Inventory.IsFull) return "error shield: the bag is full";
+                    // Into the bag as [벗기] puts one there (World.UnequipItem; Player.Unequip alone would drop it), and
+                    // the shield worn before stays on.
+                    var wornShield = player.Equipment[ItemSlot.Shield];
                     world.WearForTest(player, Plain(loot, words[1], Rarity.Rare, 0));
-                    if (toBag) player.Unequip(ItemSlot.Shield);
-                    return null;
+                    if (!toBag) return null;
+                    bool bagged = world.UnequipItem(player.Id, ItemSlot.Shield);
+                    if (!bagged) player.Unequip(ItemSlot.Shield);
+                    if (wornShield != null) player.Equip(wornShield);
+                    return bagged ? null : "error shield: not put in the bag";
                 case "swap":
                     // As the X key or the swap button does: through the client to the host.
                     return root.SwapWeapons() ? null : "error swap: nothing to swap";
@@ -3544,6 +3550,8 @@ namespace Game.Client
                 var (ax, ay) = World.TileAhead(player.Position, player.Facing);
                 json.Field("ahead", world.Map[ax, ay].ToString());
                 json.Field("biome", world.Biomes.At(player.Position).ToString());
+                // The biome the area banner goes by: in a boss arena its middle's (GameRoot.UpdateBiome).
+                json.Field("areaBiome", root.AreaBiome);
                 // The floor underfoot (ice slides, quicksand slows: PlayerMotor), the speed the client carries, and the
                 // room the player is nearest the middle of with what it is for (the generator's version 2).
                 json.Field("underfoot", world.Map[TileMap.Cell(player.Position.X), TileMap.Cell(player.Position.Y)].ToString());

@@ -32,6 +32,9 @@ namespace Game.Client
             return at;
         }
 
+        // The biome's name the area banner would give here, for the playtest report.
+        internal string AreaBiome => _client == null ? "" : BiomeMap.Name(_client.Biomes.At(AreaSpot(_client.Position)));
+
         int AreaKey(Vec2 at, Biome biome) => (int)biome * 10000 + ZoneHere(at) * 10 + (HuntingGroundAt(at) != null ? 1 : 0);
 
         (int Low, int High) RangeHere(Vec2 at) =>

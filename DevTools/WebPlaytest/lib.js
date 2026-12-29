@@ -197,7 +197,8 @@ function helpers(game) {
 
   // A real press where the button is drawn: a click on PC, a tap on a touch screen. A button scrolled out of its
   // list is first scrolled to with the mouse wheel (the game's own wheel step). False when there is none to press.
-  h.press = async (label, row, { quiet } = {}) => {
+  // With look, only scrolled to and left unpressed, disabled or not (for a picture of what is around it).
+  h.press = async (label, row, { quiet, look } = {}) => {
     // The bag scrolls about a row (30 points) a wheel step, so a row far down a long list takes many steps.
     let missing = 0;
     let scrolled = false;
@@ -208,7 +209,8 @@ function helpers(game) {
         await page.waitForTimeout(400);
         continue;
       }
-      const shown = all.find(b => b.shown && b.enabled);
+      const shown = all.find(b => b.shown && (b.enabled || look));
+      if (shown && look) return true;
       if (shown && scrolled) {
         // Just scrolled to: pressed only once it stands still where it was drawn (a wheel step the game had not taken
         // yet would move it from under the pointer, and the press would land on the row next to it).
@@ -235,7 +237,13 @@ function helpers(game) {
       const middle = pane ? box.top + (pane[1] + pane[3] / 2) * sy : box.top + box.height / 2;
       const x = pane ? box.left + Math.min(Math.max(hidden.cx, (pane[0] + 2) * sx + box.left), (pane[0] + pane[2] - 2) * sx + box.left) : hidden.cx;
       await page.mouse.move(x, middle);
-      await page.mouse.wheel(0, hidden.cy > middle ? 200 : -200);
+      // Far off, several steps at once, half the way at most (a phone's skill list has the class buttons 4000 pixels
+      // down, past what 80 single steps reach: the knightclass failure, 2026-12-29).
+      const steps = Math.max(1, Math.min(10, Math.floor(Math.abs(hidden.cy - middle) / 120)));
+      for (let step = 0; step < steps; step++) {
+        await page.mouse.wheel(0, hidden.cy > middle ? 200 : -200);
+        if (step < steps - 1) await h.frames(2);
+      }
       scrolled = true;
       await h.frames();
       await page.waitForTimeout(150);

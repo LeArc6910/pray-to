@@ -5049,8 +5049,11 @@ async function world(browser) {
     await game.send(`heal; goto biome ${biome}`);
     const banner = await game.until(t => has(t.banner, name), 4000, game.texts);
     // Inside a place of the story its own card names it and the biome's banner stays away (GameRoot.UpdateBiome).
-    const place = banner ? '' : (await game.state()).place;
-    check(!!banner || !!place, `${name}에 들어서면 "${name}" 배너${place ? ` (이야기 장소 ${place} 안이라 배너 대신 이름 카드)` : ''}`);
+    // In a boss arena the area is its middle's, which may lie in the next biome (AreaSpot).
+    const here = banner ? null : await game.state();
+    const place = here ? here.place : '';
+    const middle = here && here.areaBiome !== name ? here.areaBiome : '';
+    check(!!banner || !!place || !!middle, `${name}에 들어서면 "${name}" 배너${place ? ` (이야기 장소 ${place} 안이라 배너 대신 이름 카드)` : middle ? ` (가운데가 ${middle}인 아레나 안이라 그 이름으로 알린다)` : ''}`);
     check((await game.texts()).hud.join(' ').includes(name), `${name}: HUD에 이름`);
     await game.send('speed 6');
     await game.wait(4000);
@@ -16116,6 +16119,8 @@ async function shieldSlot(game, name) {
   await game.wait(300);
   const change = (await game.find(/^이대로 바꾸기/))[0];
   check(!!change && change.enabled, `${name}: [이대로 바꾸기]가 눌린다 (${change ? change.label : '없음'})`);
+  await game.press(/^이대로 바꾸기/, undefined, { look: true });
+  await game.wait(300);
   await game.shot(`knightclass-slot-change-${name}`, '직업 바꾸기: "기사를 그만두면 방패는 가방으로 간다"');
   await game.press(/^이대로 바꾸기/);
   s = await game.until(t => !t.shield, 3000);
