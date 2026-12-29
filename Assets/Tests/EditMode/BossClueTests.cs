@@ -107,7 +107,7 @@ namespace Game.Core.Tests
             string hintSheet = Sheet(BossHintSheet.File);
             Wrong(hintSheet.Replace("crown_wraith,2,fisher_ida", "crown_wraith,2,nobody"), rules, "nobody");
             Wrong(hintSheet.Replace("crown_wraith,2,", "no_boss,2,"), rules, "no_boss");
-            Wrong(hintSheet.Replace("[놀람] 아직 못 불러냈어", "[졸림] 아직 못 불러냈어"), rules, "표정");
+            Wrong(hintSheet.Replace("[장난] 아직 못 불러냈어", "[졸림] 아직 못 불러냈어"), rules, "표정");
             Wrong(string.Join("\n", hintSheet.Split('\n').Where(l => !l.StartsWith("crown_wraith,see"))), rules, "see");
             Wrong(hintSheet.Replace("…이다한테 좀 더 물어봐야겠어", ""), rules, "혼잣말");
             Wrong(hintSheet, rules.Split('\n')[0] + "\n*,2,1,,\n", "3단계");

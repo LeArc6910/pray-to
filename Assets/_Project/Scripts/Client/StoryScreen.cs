@@ -557,8 +557,8 @@ namespace Game.Client
         {
             if (string.IsNullOrEmpty(text)) return Expression.Neutral;
             foreach (string word in AngryWords) if (text.Contains(word)) return Expression.Angry;
-            foreach (string word in SadWords) if (text.Contains(word)) return Expression.Sad;
-            foreach (string word in GladWords) if (text.Contains(word)) return Expression.Happy;
+            foreach (string word in SadWords) if (text.Contains(word)) return Expression.Pity;
+            foreach (string word in GladWords) if (text.Contains(word)) return Expression.Smile;
             if (text.Contains("!")) return Expression.Surprised;
             if (asking || text.Contains("?") || text.TrimStart().StartsWith("...") || text.TrimStart().StartsWith("…")) return Expression.Thinking;
             return Expression.Neutral;

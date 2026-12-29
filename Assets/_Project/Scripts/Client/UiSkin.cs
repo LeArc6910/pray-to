@@ -722,7 +722,7 @@ namespace Game.Client
         public static void Portrait(Rect slot, string personId, string look, Rgba color, Expression face, float pointsPerPixel, Color backing, int rows = 0)
         {
             if (Event.current.type != EventType.Repaint) return;
-            var picture = PortraitPictures.Of(personId, face);
+            var picture = PortraitPictures.Of(PortraitPictures.PersonOf(personId, look), face);
             if (picture == null)
             {
                 Portrait(slot, PortraitArt.Of(personId, look, color, face), pointsPerPixel, backing, rows);

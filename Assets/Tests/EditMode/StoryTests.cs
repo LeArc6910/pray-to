@@ -605,7 +605,9 @@ namespace Game.Core.Tests
             Assert.AreEqual((4, "미안해."), StoryMood.Split("[슬픔] 미안해."));
             Assert.AreEqual((StoryMood.None, "그냥 말."), StoryMood.Split("그냥 말."));
             Assert.AreEqual((StoryMood.None, "[메모] 말"), StoryMood.Split("[메모] 말"), "not a mood: the words as they are");
-            Assert.AreEqual(6, StoryMood.Names.Length, "one for each of the portraits' expressions");
+            Assert.AreEqual((9, "그랬겠구먼."), StoryMood.Split("[안타까움] 그랬겠구먼."));
+            Assert.AreEqual(16, StoryMood.Names.Length, "one for each of the portraits' expressions");
+            Assert.AreEqual(16, StoryMood.Names.Distinct().Count());
             // In the sheets: after the condition and the speaker, and a bad one is reported.
             const string people = "id,name,place,lines\nchief,촌장,dawn_village,[기쁨] 안녕.\nmina,미나,dawn_village,응.\n";
             var story = Tales.Parse(Tales.PlacesCsv, people, "step,title,who,lines,goal\n1,a,chief,[기쁨] 왔구먼.|@mina [놀람] 정말?,\n");

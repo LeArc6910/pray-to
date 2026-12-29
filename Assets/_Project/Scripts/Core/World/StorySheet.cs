@@ -412,10 +412,15 @@ namespace Game.Core
     // feels in the talk"): a line may open with a mood in brackets, "[슬픔] ...", after its condition and speaker
     // ("?9=1 @lu [기쁨] ..."). The talk box shows that face and not the bracket; a line without one has its face
     // guessed from its words as before (StoryScreen.ExpressionOf). The moods are in the order of the portraits'
-    // expressions (PortraitArt Expression): 보통, 기쁨, 놀람, 화남, 슬픔, 생각.
+    // expressions (PortraitArt Expression). 기쁨 is a broad laugh and 눈물 the rare tears; most lines are one of the
+    // calmer ones (Docs/NpcPortraits.md). Someone not painted with a face shows the nearest they have.
     public static class StoryMood
     {
-        public static readonly string[] Names = { "보통", "기쁨", "놀람", "화남", "슬픔", "생각" };
+        public static readonly string[] Names =
+        {
+            "보통", "기쁨", "놀람", "화남", "슬픔", "생각",
+            "미소", "뿌듯함", "회상", "안타까움", "씁쓸함", "난처함", "결연함", "장난", "불안", "눈물",
+        };
         public const int None = -1;
 
         // The mood the line opens with (its index in Names, or None) and the words without it.

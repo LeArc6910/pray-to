@@ -13059,7 +13059,7 @@ async function encounter(browser) {
     // and the bracket is not shown.
     s = await game.state();
     check(s.portrait === 'chief:Sad', `"집을 잃었다" 줄에서 촌장은 슬픈 얼굴 (${s.portrait})`);
-    check(!/\[(보통|기쁨|놀람|화남|슬픔|생각)\]/.test(await game.allText()), '표정 표시([슬픔])는 대사에 보이지 않는다');
+    check(!/\[(보통|기쁨|놀람|화남|슬픔|생각|미소|뿌듯함|회상|안타까움|씁쓸함|난처함|결연함|장난|불안|눈물)\]/.test(await game.allText()), '표정 표시([슬픔])는 대사에 보이지 않는다');
     await game.shot('encounter-talk-sad', '촌장의 슬픈 얼굴(표정 표시대로)');
     await game.press('대화 넘기기');
     lines.push((await game.state()).talkLine);

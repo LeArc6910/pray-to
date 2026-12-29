@@ -3,8 +3,14 @@ using System.Collections.Generic;
 
 namespace Game.Client
 {
-    // What a face in a portrait shows (Docs/UiRework.md 4-2).
-    enum Expression { Neutral, Happy, Surprised, Angry, Sad, Thinking }
+    // What a face in a portrait shows (Docs/UiRework.md 4-2), in the order of StoryMood.Names. The first six are drawn
+    // here; the calmer ones after them (Docs/NpcPortraits.md, the owner's wish on 2026-12-27: a talk is seldom plain
+    // sadness or joy) are painted only (PortraitPictures), and drawn as the nearest of the six.
+    enum Expression
+    {
+        Neutral, Happy, Surprised, Angry, Sad, Thinking,
+        Smile, Proud, Nostalgic, Pity, Wistful, Awkward, Resolute, Playful, Anxious, Tears,
+    }
 
     // The speaker's portrait in the talk box (Docs/UiRework.md 4-2, the person's choice on 2026-11-22: drawn anew,
     // with a few expressions): head and shoulders of every person of the story (characters.csv) and every keeper of
@@ -53,10 +59,22 @@ namespace Game.Client
         {
             personId ??= "";
             look = LookOf(personId, look);
+            expression = DrawnAs(expression);
             var key = (personId, look, color.R << 16 | color.G << 8 | color.B, expression);
             if (!Drawn.TryGetValue(key, out var image)) Drawn[key] = image = Draw(personId, look, color, expression);
             return image;
         }
+
+        // The one of the six drawn faces nearest to a painted one.
+        static Expression DrawnAs(Expression e) => e switch
+        {
+            Expression.Smile or Expression.Proud or Expression.Playful => Expression.Happy,
+            Expression.Awkward => Expression.Thinking,
+            Expression.Anxious => Expression.Surprised,
+            Expression.Tears => Expression.Sad,
+            Expression.Nostalgic or Expression.Pity or Expression.Wistful or Expression.Resolute => Expression.Neutral,
+            _ => e,
+        };
 
         // The stall keepers with a drawing of their own are themselves whatever look is asked; the rest stand in a
         // look of the story's people (PeopleArt.Person).
