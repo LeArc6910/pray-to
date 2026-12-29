@@ -6,6 +6,9 @@
 # 끊기면 같은 명령을 다시 친다. 이미 만든 파일(모델+후보)은 건너뛴다.
 import csv, json, os, subprocess, sys, time
 
+os.environ.setdefault("TORCHDYNAMO_DISABLE", "1")
+os.environ.setdefault("TORCH_COMPILE_DISABLE", "1")
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 OUT = os.path.join(ROOT, "audio-compare")
@@ -59,6 +62,230 @@ def drop_lock():
             os.remove(LOCK)
     except (OSError, ValueError, AttributeError):
         pass
+
+
+# ---- ComfyUI (A/B/D 효과음, A/B/C 음악. 지금 켜져 있는 PC 그래픽카드를 MOSS와 공유, 같은 잠금 파일을 쓴다)
+
+PORT = 8201
+HOST = f"http://127.0.0.1:{PORT}"
+MODELS_DIR = os.environ.get("COMFY_MODELS_DIR", "F:/Comfy-Desktop/ComfyUI-Shared/models")
+
+DOWNLOADS = {
+    "checkpoints/stable_audio_3_medium.safetensors": "https://huggingface.co/Comfy-Org/stable-audio-3/resolve/main/checkpoints/stable_audio_3_medium.safetensors",
+    "checkpoints/stable_audio_3_small_sfx.safetensors": "https://huggingface.co/Comfy-Org/stable-audio-3/resolve/main/checkpoints/stable_audio_3_small_sfx.safetensors",
+    "text_encoders/t5gemma_b_b_ul2.safetensors": "https://huggingface.co/Comfy-Org/stable-audio-3/resolve/main/text_encoders/t5gemma_b_b_ul2.safetensors",
+    "diffusion_models/acestep_v1.5_xl_turbo_bf16.safetensors": "https://huggingface.co/Comfy-Org/ace_step_1.5_ComfyUI_files/resolve/main/split_files/diffusion_models/acestep_v1.5_xl_turbo_bf16.safetensors",
+    "vae/ace_1.5_vae.safetensors": "https://huggingface.co/Comfy-Org/ace_step_1.5_ComfyUI_files/resolve/main/split_files/vae/ace_1.5_vae.safetensors",
+    "text_encoders/qwen_0.6b_ace15.safetensors": "https://huggingface.co/Comfy-Org/ace_step_1.5_ComfyUI_files/resolve/main/split_files/text_encoders/qwen_0.6b_ace15.safetensors",
+    "text_encoders/qwen_4b_ace15.safetensors": "https://huggingface.co/Comfy-Org/ace_step_1.5_ComfyUI_files/resolve/main/split_files/text_encoders/qwen_4b_ace15.safetensors",
+    "text_encoders/t5-base.safetensors": "https://huggingface.co/ComfyUI-Wiki/t5-base/resolve/main/t5-base.safetensors",
+}
+
+
+def ensure_model(rel):
+    dst = os.path.join(MODELS_DIR, rel.replace("/", os.sep))
+    if os.path.exists(dst) and os.path.getsize(dst) > 10_000_000:
+        return
+    url = DOWNLOADS[rel]
+    os.makedirs(os.path.dirname(dst), exist_ok=True)
+    say(f"내려받는다: {rel} <- {url}")
+    tmp = dst + ".part"
+    t = time.time()
+    subprocess.run(["curl", "-L", "--fail", "-o", tmp, url], check=True)
+    os.replace(tmp, dst)
+    say(f"다 받았다: {rel} ({os.path.getsize(dst)/1e9:.2f} GB, {time.time()-t:.0f}s)")
+
+
+def alive(pid):
+    found = subprocess.run(["tasklist", "/FI", f"PID eq {pid}", "/NH"], capture_output=True, text=True, errors="replace").stdout
+    return str(pid) in found and "python" in found.lower()
+
+
+def answers(url):
+    import urllib.request
+    try:
+        with urllib.request.urlopen(url + "/system_stats", timeout=5) as r:
+            return r.status == 200
+    except OSError:
+        return False
+
+
+def kill(pid):
+    subprocess.run(["taskkill", "/PID", str(pid), "/T", "/F"], capture_output=True)
+
+
+def write_lock(mode, **more):
+    with open(LOCK, mode, encoding="utf-8") as f:
+        json.dump({"owner": OWNER, "pid": os.getpid(), "since": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+                   "note": "MOSS-SoundEffect v2 / ACE-Step audio_all.py", **more}, f)
+
+
+def start_comfy():
+    home = os.environ.get("COMFY_DIR", "F:/Comfy-Desktop/ComfyUI-Installs/AI용/ComfyUI")
+    if not os.path.exists(os.path.join(home, "main.py")):
+        stop(f"ComfyUI가 없다: {home}")
+    if answers(HOST):
+        say("이미 떠 있는 ComfyUI를 쓴다.")
+        return None
+    models = os.environ.get("COMFY_MODELS")
+    if not models:
+        import glob
+        folder = os.path.join(os.environ.get("APPDATA", ""), "Comfy Desktop", "instance-model-paths")
+        known = os.path.join(folder, "inst-1786870746066.yaml")
+        models = known if os.path.exists(known) else next(iter(sorted(glob.glob(os.path.join(folder, "inst-*.yaml")))), "")
+    args = [sys.executable, "main.py", "--port", str(PORT), "--listen", "127.0.0.1"]
+    if models:
+        args += ["--extra-model-paths-config", models]
+    raw = os.path.join(OUT, "raw")
+    for name in ("comfy_out", "comfy_in"):
+        os.makedirs(os.path.join(raw, name), exist_ok=True)
+    args += ["--output-directory", os.path.join(raw, "comfy_out"), "--input-directory", os.path.join(raw, "comfy_in")]
+    log = open(os.path.join(raw, "comfy.log"), "w", encoding="utf-8")
+    process = subprocess.Popen(args, cwd=home, stdout=log, stderr=subprocess.STDOUT, env={**os.environ, "PYTHONIOENCODING": "utf-8"})
+    write_lock("w", comfy=process.pid, port=PORT)
+    say(f"ComfyUI를 켠다(포트 {PORT})")
+    for _ in range(600):
+        if answers(HOST):
+            return process
+        if process.poll() is not None:
+            break
+        time.sleep(1)
+    with open(log.name, encoding="utf-8", errors="replace") as f:
+        print("".join(f.readlines()[-30:]))
+    stop("ComfyUI가 켜지지 않았다. 위 기록을 결과 보고에 붙인다.")
+
+
+def stop_comfy(process):
+    if process is None:
+        return
+    kill(process.pid)
+    say("ComfyUI를 껐다")
+
+
+_comfy_proc = "not started"
+
+
+def ensure_comfy():
+    global _comfy_proc
+    if _comfy_proc == "not started":
+        _comfy_proc = start_comfy()
+    return _comfy_proc
+
+
+def call(path, data=None):
+    import urllib.request
+    req = urllib.request.Request(HOST + path, data=json.dumps(data).encode() if data is not None else None,
+                                  headers={"Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=600) as r:
+            return json.loads(r.read())
+    except urllib.error.HTTPError as e:
+        print(e.read().decode()[:4000])
+        raise
+
+
+def run_audio(graph, dst_flac):
+    import urllib.request, urllib.parse, uuid
+    pid = call("/prompt", {"prompt": graph, "client_id": str(uuid.uuid4())})["prompt_id"]
+    while True:
+        h = call("/history/" + pid)
+        if pid in h:
+            st = h[pid].get("status", {})
+            if st.get("status_str") == "error":
+                print(json.dumps(st, ensure_ascii=False)[:3000])
+                raise RuntimeError("comfyui error")
+            if st.get("completed"):
+                break
+        time.sleep(1)
+    for node in h[pid]["outputs"].values():
+        for item in node.get("audio", []):
+            q = urllib.parse.urlencode({"filename": item["filename"], "subfolder": item["subfolder"], "type": item["type"]})
+            with urllib.request.urlopen(HOST + "/view?" + q) as r:
+                os.makedirs(os.path.dirname(dst_flac), exist_ok=True)
+                open(dst_flac, "wb").write(r.read())
+                return dst_flac
+    raise RuntimeError("no audio output found")
+
+
+def g_checkpoint_audio(ckpt, clip_name, clip_type, prompt, negative, seconds, seed, steps, cfg, sampler, scheduler, prefix):
+    return {
+        "1": {"class_type": "CheckpointLoaderSimple", "inputs": {"ckpt_name": ckpt}},
+        "2": {"class_type": "CLIPLoader", "inputs": {"clip_name": clip_name, "type": clip_type, "device": "default"}},
+        "3": {"class_type": "CLIPTextEncode", "inputs": {"clip": ["2", 0], "text": prompt}},
+        "4": {"class_type": "CLIPTextEncode", "inputs": {"clip": ["2", 0], "text": negative}},
+        "5": {"class_type": "EmptyLatentAudio", "inputs": {"seconds": seconds, "batch_size": 1}},
+        "6": {"class_type": "KSampler", "inputs": {"model": ["1", 0], "positive": ["3", 0], "negative": ["4", 0], "latent_image": ["5", 0],
+                                                    "seed": seed, "steps": steps, "cfg": cfg, "sampler_name": sampler, "scheduler": scheduler, "denoise": 1.0}},
+        "7": {"class_type": "VAEDecodeAudio", "inputs": {"samples": ["6", 0], "vae": ["1", 2]}},
+        "8": {"class_type": "SaveAudio", "inputs": {"audio": ["7", 0], "filename_prefix": prefix}},
+    }
+
+
+MIN_SECONDS = 1.2  # EmptyLatentAudio가 1.0초 아래를 안 받는다. 짧은 효과음은 길게 만들고 뒤를 잘라낸다(process_sfx).
+
+
+def stable_audio_open(prompt, seconds, seed, prefix):
+    # Model A(효과음, 지금 쓰는 모델): Stable Audio Open 1.0.
+    ensure_model("text_encoders/t5-base.safetensors")
+    return g_checkpoint_audio("stable-audio-open-1.0.safetensors", "t5-base.safetensors", "stable_audio",
+                               prompt, "", max(seconds, MIN_SECONDS), seed, 50, 4.98, "dpmpp_3m_sde_gpu", "exponential", prefix)
+
+
+def stable_audio_3(ckpt, prompt, seconds, seed, prefix):
+    # Model B/D: Stable Audio 3 Medium / Small SFX. 공식 리프롬프트(Qwen)는 건너뛰고 넷에 같은 영어 프롬프트를
+    # 그대로 쓰기 위해 Stable Audio Open과 같은 모양의 그래프에 체크포인트·샘플러만 공식 기본값(8스텝 lcm)으로 바꿨다.
+    ensure_model(f"checkpoints/{ckpt}")
+    ensure_model("text_encoders/t5gemma_b_b_ul2.safetensors")
+    return g_checkpoint_audio(ckpt, "t5gemma_b_b_ul2.safetensors", "stable_audio",
+                               prompt, "", max(seconds, MIN_SECONDS), seed, 8, 1.0, "lcm", "simple", prefix)
+
+
+def ace_step_1_5(ckpt, tags, seed, bpm, duration, keyscale, prefix):
+    # Model A(음악, 지금 쓰는 모델): ACE-Step 1.5 turbo(all-in-one 체크포인트).
+    return {
+        "1": {"class_type": "CheckpointLoaderSimple", "inputs": {"ckpt_name": ckpt}},
+        "2": {"class_type": "TextEncodeAceStepAudio1.5", "inputs": {"clip": ["1", 1], "tags": tags, "lyrics": "",
+              "seed": seed, "bpm": bpm, "duration": duration, "timesignature": "4", "language": "en", "keyscale": keyscale,
+              "generate_audio_codes": True, "cfg_scale": 2.0, "temperature": 0.85, "top_p": 0.9, "top_k": 0, "min_p": 0.0}},
+        "3": {"class_type": "ConditioningZeroOut", "inputs": {"conditioning": ["2", 0]}},
+        "4": {"class_type": "ModelSamplingAuraFlow", "inputs": {"model": ["1", 0], "shift": 3.0}},
+        "5": {"class_type": "EmptyAceStep1.5LatentAudio", "inputs": {"seconds": duration, "batch_size": 1}},
+        "6": {"class_type": "KSampler", "inputs": {"model": ["4", 0], "positive": ["2", 0], "negative": ["3", 0], "latent_image": ["5", 0],
+                                                    "seed": seed, "steps": 8, "cfg": 1.0, "sampler_name": "euler", "scheduler": "simple", "denoise": 1.0}},
+        "7": {"class_type": "VAEDecodeAudio", "inputs": {"samples": ["6", 0], "vae": ["1", 2]}},
+        "8": {"class_type": "SaveAudio", "inputs": {"audio": ["7", 0], "filename_prefix": prefix}},
+    }
+
+
+def ace_step_1_5_xl(tags, seed, bpm, duration, keyscale, prefix):
+    # Model C(음악, ACE Music V1 Flash 대체): ACE-Step 1.5 XL turbo(분할 파일, MIT).
+    for rel in ("diffusion_models/acestep_v1.5_xl_turbo_bf16.safetensors", "vae/ace_1.5_vae.safetensors",
+                "text_encoders/qwen_0.6b_ace15.safetensors", "text_encoders/qwen_4b_ace15.safetensors"):
+        ensure_model(rel)
+    return {
+        "1": {"class_type": "UNETLoader", "inputs": {"unet_name": "acestep_v1.5_xl_turbo_bf16.safetensors", "weight_dtype": "default"}},
+        "2": {"class_type": "VAELoader", "inputs": {"vae_name": "ace_1.5_vae.safetensors"}},
+        "3": {"class_type": "DualCLIPLoader", "inputs": {"clip_name1": "qwen_0.6b_ace15.safetensors", "clip_name2": "qwen_4b_ace15.safetensors", "type": "ace", "device": "default"}},
+        "4": {"class_type": "TextEncodeAceStepAudio1.5", "inputs": {"clip": ["3", 0], "tags": tags, "lyrics": "",
+              "seed": seed, "bpm": bpm, "duration": duration, "timesignature": "4", "language": "en", "keyscale": keyscale,
+              "generate_audio_codes": True, "cfg_scale": 2.0, "temperature": 0.85, "top_p": 0.9, "top_k": 0, "min_p": 0.0}},
+        "5": {"class_type": "ConditioningZeroOut", "inputs": {"conditioning": ["4", 0]}},
+        "6": {"class_type": "ModelSamplingAuraFlow", "inputs": {"model": ["1", 0], "shift": 3.0}},
+        "7": {"class_type": "EmptyAceStep1.5LatentAudio", "inputs": {"seconds": duration, "batch_size": 1}},
+        "8": {"class_type": "KSampler", "inputs": {"model": ["6", 0], "positive": ["4", 0], "negative": ["5", 0], "latent_image": ["7", 0],
+                                                    "seed": seed, "steps": 8, "cfg": 1.0, "sampler_name": "euler", "scheduler": "simple", "denoise": 1.0}},
+        "9": {"class_type": "VAEDecodeAudio", "inputs": {"samples": ["8", 0], "vae": ["2", 0]}},
+        "10": {"class_type": "SaveAudio", "inputs": {"audio": ["9", 0], "filename_prefix": prefix}},
+    }
+
+
+def process_music(src_flac, dst_ogg):
+    # 루프 BGM은 길이를 그대로 지켜야 해서(이음매가 끊기면 안 됨) process_sfx의 트림·길이 자르기는 쓰지 않는다.
+    os.makedirs(os.path.dirname(dst_ogg), exist_ok=True)
+    tmp_wav = dst_ogg + ".qc.wav"
+    ff("-i", src_flac, "-af", "loudnorm=I=-16:TP=-1.5:LRA=11", "-ac", "1", "-ar", "44100", "-sample_fmt", "s16", tmp_wav)
+    ff("-i", tmp_wav, "-c:a", "libvorbis", "-q:a", "5", dst_ogg)
+    return tmp_wav
 
 
 def ff(*args):
@@ -218,6 +445,8 @@ def moss_pipe():
     global _moss_pipe
     if _moss_pipe is None:
         import torch
+        import torch._dynamo
+        torch._dynamo.config.disable = True
         from moss_soundeffect_v2 import MossSoundEffectPipeline
         say("MOSS-SoundEffect v2 파이프라인을 읽는 중 (처음은 몇 분 걸릴 수 있다)...")
         _moss_pipe = MossSoundEffectPipeline.from_pretrained(MOSS_DIR, torch_dtype=torch.bfloat16, device="cuda")
@@ -299,11 +528,11 @@ def run_sfx_batch(batch):
         notes = []
         made_any = False
         for model in models:
-            if model != "C":
-                say(f"{folder_name}: 모델 {model}은 이 스크립트에서 아직 안 만든다(건너뜀)")
+            if model not in ("A", "B", "C", "D"):
+                say(f"{folder_name}: 모델 {model}은 모른다(건너뜀)")
                 continue
             for cand in range(1, 5):
-                dst = os.path.join(folder, f"C_{cand}.wav")
+                dst = os.path.join(folder, f"{model}_{cand}.wav")
                 if os.path.exists(dst):
                     continue
                 seed = 1000 + num * 10 + cand
@@ -314,44 +543,143 @@ def run_sfx_batch(batch):
                 for retry in range(0, 3):
                     use_seed = seed + (100000 * retry if retry else 0)
                     t = time.time()
-                    audio = moss_generate(prompt, seconds, use_seed)
-                    raw = dst + ".raw.wav"
-                    moss_save(audio, raw)
+                    if model == "C":
+                        audio = moss_generate(prompt, seconds, use_seed)
+                        raw = dst + ".raw.wav"
+                        moss_save(audio, raw)
+                    else:
+                        ensure_comfy()
+                        prefix = f"compare/sfx_{num}_{model}_{cand}"
+                        raw = os.path.join(OUT, "raw", f"sfx_{num}_{model}_{cand}.flac")
+                        if model == "A":
+                            graph = stable_audio_open(prompt, seconds, use_seed, prefix)
+                        elif model == "B":
+                            graph = stable_audio_3("stable_audio_3_medium.safetensors", prompt, seconds, use_seed, prefix)
+                        else:
+                            graph = stable_audio_3("stable_audio_3_small_sfx.safetensors", prompt, seconds, use_seed, prefix)
+                        run_audio(graph, raw)
                     process_sfx(raw, dst, seconds)
                     os.remove(raw)
                     problems = qc_sfx(dst, seconds)
                     dt = time.time() - t
                     if not problems:
                         ok = True
-                        say(f"{folder_name} C_{cand} 만듦 (seed {use_seed}, {dt:.1f}s)")
-                        notes.append(f"- `C_{cand}.wav`: seed {use_seed}, {dt:.1f}초 만에 생성")
+                        say(f"{folder_name} {model}_{cand} 만듦 (seed {use_seed}, {dt:.1f}s)")
+                        notes.append(f"- `{model}_{cand}.wav`: seed {use_seed}, {dt:.1f}초 만에 생성")
                         break
-                    say(f"{folder_name} C_{cand} 점검 걸림({', '.join(problems)}), 다시 뽑는다 (시도 {retry+1}/3)")
+                    say(f"{folder_name} {model}_{cand} 점검 걸림({', '.join(problems)}), 다시 뽑는다 (시도 {retry+1}/3)")
                     os.remove(dst)
                 if not ok:
-                    say(f"{folder_name} C_{cand}: 3번 다시 뽑아도 점검에 걸려 마지막 것을 올린다")
-                    notes.append(f"- `C_{cand}.wav`: seed {use_seed}, {dt:.1f}초 만에 생성 (점검에 걸림: {', '.join(problems)})")
+                    say(f"{folder_name} {model}_{cand}: 3번 다시 뽑아도 점검에 걸려 마지막 것을 올린다")
+                    notes.append(f"- `{model}_{cand}.wav`: seed {use_seed}, {dt:.1f}초 만에 생성 (점검에 걸림: {', '.join(problems)})")
                 made_any = True
         if made_any:
             with open(os.path.join(OUT, "README.md"), "a", encoding="utf-8") as f:
-                f.write(f"\n### {folder_name} C 후보\n\n" + "\n".join(notes) + "\n")
-            commit_push(f"Add MOSS (model C) candidates for {folder_name}")
+                f.write(f"\n### {folder_name} {batch} 후보\n\n" + "\n".join(notes) + "\n")
+            commit_push(f"Add sfx candidates for {folder_name} ({batch})")
+
+
+MUSIC_README_HEAD = (
+    "# 보스 곡·BGM 모델 비교 (2026-12-28 LOCAL_TASKS.md)\n\n"
+    "게임의 음악 파일은 바꾸지 않았다. 이 폴더(audio-compare/music)만 `audio/local-compare` 가지에 올라간다.\n\n"
+    "모델 A=ACE-Step 1.5 turbo, B=Stable Audio 3 Medium, C=ACE-Step 1.5 XL turbo(MIT). "
+    "효과음 쪽 모델 C(MOSS-SoundEffect v2.0)와는 다른 모델이니 헷갈리지 않는다.\n\n"
+)
+
+
+def ensure_music_readme():
+    path = os.path.join(OUT, "music", "README.md")
+    if not os.path.exists(path):
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        open(path, "w", encoding="utf-8").write(MUSIC_README_HEAD)
+
+
+def run_music_batch(batch):
+    try:
+        n = int(batch[1:])
+    except ValueError:
+        stop(f"음악 batch 이름을 모르겠다: {batch}")
+    source = "music.csv" if n <= 7 else "field_music.csv"
+    rows = [r for r in read_csv(source) if r["batch"] == batch]
+    if not rows:
+        stop(f"{source}에 batch={batch}인 행이 없다")
+    ensure_music_readme()
+    for row in rows:
+        num = int(row["number"])
+        folder_name = row["folder"]
+        prompt = row["prompt"]
+        bpm = row["bpm"].strip()
+        key = row["key"].strip()
+        seconds = float(row["loop_seconds"])
+        folder = os.path.join(OUT, "music", folder_name)
+        os.makedirs(folder, exist_ok=True)
+        notes = [f"### {folder_name}", "", f"- 프롬프트: `{prompt}`", f"- bpm {bpm or '(없음, 자유 작곡)'}, 조성 {key or '(없음)'}, 길이 {seconds:.1f}초", ""]
+        made_any = False
+        for model in ("A", "B", "C"):
+            if model in ("A", "C") and (not bpm or not key):
+                say(f"{folder_name}: bpm·key가 없어 모델 {model}(ACE-Step)은 건너뜀(자유 작곡 트랙)")
+                continue
+            for cand in range(1, 4):
+                dst = os.path.join(folder, f"{model}_{cand}.ogg")
+                if os.path.exists(dst):
+                    continue
+                seed = 20000 + n * 1000 + num * 10 + cand
+                use_seed = seed
+                ok = False
+                problems = []
+                dt = 0.0
+                for retry in range(0, 3):
+                    use_seed = seed + (100000 * retry if retry else 0)
+                    t = time.time()
+                    ensure_comfy()
+                    prefix = f"compare/music_{batch}_{num}_{model}_{cand}"
+                    flac = os.path.join(OUT, "raw", f"music_{batch}_{num}_{model}_{cand}.flac")
+                    if model == "A":
+                        graph = ace_step_1_5("ace_step_1.5_turbo_aio.safetensors", prompt, use_seed, int(float(bpm)), seconds, key, prefix)
+                    elif model == "B":
+                        graph = stable_audio_3("stable_audio_3_medium.safetensors", prompt, seconds, use_seed, prefix)
+                    else:
+                        graph = ace_step_1_5_xl(prompt, use_seed, int(float(bpm)), seconds, key, prefix)
+                    run_audio(graph, flac)
+                    qc_wav = process_music(flac, dst)
+                    os.remove(flac)
+                    problems = qc_sfx(qc_wav, seconds, is_music=True)
+                    os.remove(qc_wav)
+                    dt = time.time() - t
+                    if not problems:
+                        ok = True
+                        say(f"music {folder_name} {model}_{cand} 만듦 (seed {use_seed}, {dt:.1f}s)")
+                        notes.append(f"- `{model}_{cand}.ogg`: seed {use_seed}, {dt:.1f}초 만에 생성")
+                        break
+                    say(f"music {folder_name} {model}_{cand} 점검 걸림({', '.join(problems)}), 다시 뽑는다 (시도 {retry+1}/3)")
+                    os.remove(dst)
+                if not ok:
+                    say(f"music {folder_name} {model}_{cand}: 3번 다시 뽑아도 점검에 걸려 마지막 것을 올린다")
+                    notes.append(f"- `{model}_{cand}.ogg`: seed {use_seed}, {dt:.1f}초 만에 생성 (점검에 걸림: {', '.join(problems)})")
+                made_any = True
+        if made_any:
+            with open(os.path.join(OUT, "music", "README.md"), "a", encoding="utf-8") as f:
+                f.write("\n".join(notes) + "\n")
+            commit_push(f"Add music candidates for {folder_name} ({batch})")
 
 
 def main():
     args = sys.argv[1:]
     if len(args) < 2:
-        stop("사용법: python audio_all.py sfx <batch>")
+        stop("사용법: python audio_all.py sfx <batch> | python audio_all.py music <batch>")
     kind, batch = args[0], args[1]
     os.makedirs(os.path.join(OUT, "raw"), exist_ok=True)
     take_lock(int(os.environ.get("WAIT_MINUTES", "720")))
     try:
         if kind == "sfx":
             run_sfx_batch(batch)
+        elif kind == "music":
+            run_music_batch(batch)
         else:
-            stop(f"이 스크립트는 아직 kind={kind}를 모른다 (sfx만 됨)")
+            stop(f"이 스크립트는 kind={kind}를 모른다 (sfx, music만 됨)")
         say("끝. audio/local-compare 가지에 올렸다.")
     finally:
+        stop_comfy(_comfy_proc if _comfy_proc != "not started" else None)
         drop_lock()
 
 
