@@ -53,7 +53,7 @@ DevTools/ArtPreview/out/
 # Pictures the local image models made (DevTools/ArtImport/LocalAi)
 DevTools/ArtImport/LocalAi/out/
 DevTools/ArtImport/LocalAi/figures/raw/
-DevTools/ArtImport/LocalAi/__pycache__/
+__pycache__/
 # Every try of the bosses' videos (boss_video.py); the chosen ones are in pick/
 DevTools/ArtImport/LocalAi/*_video/tries/
 DevTools/ArtImport/LocalAi/*_video/source/
