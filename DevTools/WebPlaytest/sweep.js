@@ -11105,7 +11105,20 @@ async function wordsclear(browser) {
           }
           say(under.length === 0 && onScreen(at, whole), `${what}: 아무것에도 가리지 않는다 (${at.map(Math.round)}${under.length ? `, 겹침 ${under.join(' / ')}` : ''})`);
         };
-        await play(game, say, clear);
+        // The small names over the players and bosses: none while a big name is up, back once it has gone (2026-12-29).
+        const up = t => t.nameWritten || t.ui.cutName[2] > 0;
+        const tagless = async what => {
+          let t = await game.state();
+          // The names are told as last drawn, a frame after the big name is counted as up.
+          for (let i = 0; i < 3 && up(t) && t.ui.nameTags.length; i++) t = await game.state();
+          say(up(t) && t.ui.nameTags.length === 0, `${what}: 뜬 동안 작은 이름표가 없다 (${up(t) ? t.ui.nameTags.join(', ') || '없음' : '이름이 이미 사라졌다'})`);
+        };
+        const tagged = async (what, boss) => {
+          await game.send('timescale 1');
+          const t = await game.until(x => !up(x) && x.ui.nameTags.length > (boss ? 1 : 0), 6000, game.state);
+          say(!!t, `${what}: 사라진 뒤 이름표가 다시 보인다 (${(t || await game.state()).ui.nameTags.join(', ') || '없음'})`);
+        };
+        await play(game, say, clear, tagless, tagged);
       } catch (e) {
         say(false, `${part} 중단: ${e.message.split('\n')[0]}`);
       }
@@ -11113,14 +11126,16 @@ async function wordsclear(browser) {
     });
     const solo = game => game.startSolo();
     const strongest = 'xp 2000000; equip void_sword void_helmet void_armor void_boots; heal';
-    add('cut', solo, async (game, say, clear) => {
+    add('cut', solo, async (game, say, clear, tagless, tagged) => {
       await game.send('goto place dawn_village; scene ultimate');
       await game.wait(1200);
       await game.send('timescale 0.2; ultimate');
       const s = await game.until(t => t.ui.cutName[2] > 0, 6000, game.state);
+      if (s) await tagless('내 필살기의 이름');
       await game.shot(`clear-cut-${screen}`, '내 필살기의 이름');
       await clear('내 필살기의 이름', s ? s.ui : (await game.state()).ui, s && s.ui.cutName, undefined, u => u.cutName);
-      await game.send('timescale 1');
+      await tagged('내 필살기의 이름');
+      await game.shot(`clear-cut-after-${screen}`, '내 필살기의 이름이 사라진 뒤');
     });
     add('town', solo, async (game, say, clear) => {
       await game.send('guidance rumor; skiptalk');
@@ -11171,7 +11186,7 @@ async function wordsclear(browser) {
       if (c.think) await clear('혼잣말', s.ui, s.ui.thoughtAt);
     });
     // The finishers in two halves, side by side.
-    for (const half of [0, 1]) add(`names ${half + 1}`, solo, async (game, say, clear) => {
+    for (const half of [0, 1]) add(`names ${half + 1}`, solo, async (game, say, clear, tagless, tagged) => {
       await game.send(strongest);
       const bosses = [...new Set(strong.map(c => c[0]))].filter((_, i) => i % 2 === half);
       for (const id of bosses) {
@@ -11195,9 +11210,14 @@ async function wordsclear(browser) {
             await game.send(`heal 100000; timescale 0.125; boss ${id} use ${attack} named`);
             s = await game.until(t => t.nameWritten && t.ui.ultimateName[2] > 0, 4000, game.state);
           }
+          if (s) await tagless(`${id} ${name}`);
           await game.shot(`clear-name-${screen}-${id}-${attack}`, `${name}: 쓰인 이름`);
           if (!s) say(false, `${id} ${name}: 이름 글자가 뜨지 않았다 (${(await game.state()).finisherCard || '카드도 없음'})`);
           else await clear(`${id} ${name}`, s.ui, s.ui.ultimateName, undefined, u => u.ultimateName);
+          if (s) {
+            await tagged(`${id} ${name}`, true);
+            await game.shot(`clear-name-after-${screen}-${id}-${attack}`, `${name}: 이름이 사라진 뒤`);
+          }
           await game.send(`timescale 1; heal 100000; boss ${id} sleep`);
           await game.wait(300);
           await game.send(`heal 100000; clear; goto boss ${id}`);

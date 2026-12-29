@@ -893,6 +893,33 @@ namespace Game.Client
             return false;
         }
 
+        // Set before DrawGui: the name of one's own ultimate, or a finisher's big card, is up in the middle of the screen.
+        internal bool BigNameUp { get; set; }
+        // The small names drawn over the bodies in the last repaint, for the playtests.
+        internal readonly List<string> NameTags = new List<string>();
+
+        // The small names over the players and the bosses. While an ultimate's name stands large over the view, a boss's or
+        // one's own, they wait: they were read through its letters (the person's word, 2026-12-29).
+        void DrawNameTags()
+        {
+            bool repaint = Event.current.type == EventType.Repaint;
+            if (repaint) NameTags.Clear();
+            if (NameShown || BigNameUp) return;
+            void Tag(Vector3 at, float top, string name)
+            {
+                if (string.IsNullOrEmpty(name)) return;
+                Label(at + new Vector3(0, top + 0.4f, 0), name, Color.white);
+                if (repaint) NameTags.Add(name);
+            }
+            Tag(_self.Position, _self.Top, _self.Name);
+            foreach (var body in _others.Values)
+            {
+                // While a boss's name card is up its small name waits: it would show through the card's words.
+                if (_entrance != null && body.Kind == BodyKind.Boss) continue;
+                Tag(body.Shown, body.Top, body.Name);
+            }
+        }
+
         // Names, damage numbers and banners. Call from OnGUI.
         public void DrawGui()
         {
@@ -938,13 +965,7 @@ namespace Game.Client
             Ui.Text(_labelStyle, 15, bold: true);
             Ui.Text(_bannerStyle, 34, bold: true);
 
-            Label(_self.Position + new Vector3(0, _self.Top + 0.4f, 0), _self.Name, Color.white);
-            foreach (var body in _others.Values)
-            {
-                // While a boss's name card is up its small name waits: it would show through the card's words.
-                if (_entrance != null && body.Kind == BodyKind.Boss) continue;
-                if (!string.IsNullOrEmpty(body.Name)) Label(body.Shown + new Vector3(0, body.Top + 0.4f, 0), body.Name, Color.white);
-            }
+            DrawNameTags();
             DrawEliteTags();
             // Whoever is lying in bed, with a slow "Zz" rising over them.
             foreach (var body in _others.Values.Append(_self))

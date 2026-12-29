@@ -607,13 +607,16 @@ namespace Game.Client.Tests
             yield return Start();
             Playtest.Run(_root, "scene ultimate; attack off");
             yield return new WaitForSecondsRealtime(SceneSeconds);
+            Assert.IsNotEmpty(_root.View.NameTags, "The player's small name is over the head.");
             yield return Screens.Take("ultimate-ready");
             Assert.IsTrue(_root.UseUltimate(new Vec2(1, 0)));
             yield return new WaitForSecondsRealtime(0.3f);
             Assert.IsTrue(UltimateCutscene.Playing);
+            Assert.IsEmpty(_root.View.NameTags, "The small names wait while the ultimate's name is up.");
             yield return Screens.Take("ultimate-cutin");
             yield return new WaitForSecondsRealtime(1.2f);
             Assert.IsFalse(UltimateCutscene.Playing);
+            Assert.IsNotEmpty(_root.View.NameTags, "And are back once it has gone.");
             Assert.Greater(Player.UltimateCooldown, 0);
             yield return Screens.Take("ultimate-cooling");
             Controls.ForceTouch(true);

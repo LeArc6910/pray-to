@@ -69,7 +69,9 @@ namespace Game.Client
         }
 
         // Where the name stands, for the playtests too: its letters and the line over them.
-        internal static Rect NameAt => Playing && Settings.MyFx > 0 ? _at : default;
+        internal static Rect NameAt => NameUp ? _at : default;
+        // Whether it is drawn at all: not with one's own effects off (Settings.MyFx).
+        internal static bool NameUp => Playing && Settings.MyFx > 0;
         static Rect _at;
         static int _size;
 
@@ -79,7 +81,7 @@ namespace Game.Client
         public static void Draw(IReadOnlyList<Rect> inTheWay)
         {
             // One's own effects thinned (Settings.MyFx) thin this too: it covers the middle of the screen.
-            if (!Playing || Settings.MyFx <= 0) return;
+            if (!NameUp) return;
             float age = Time.time - _since;
             var tint = ToColor(GrowthArt.ClassColor(_skill.Class));
             float come = Settings.ReduceMotion ? 1 : Mathf.Clamp01(age / InSeconds);

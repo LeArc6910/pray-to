@@ -2341,6 +2341,8 @@ namespace Game.Client
             _bossSpeaks = _view?.BossSpeaks ?? false;
             var inTheWay = InTheWay(side, side ? window : cover, dead);
             if (_view != null) (_view.InTheWay, _view.MayGiveWay) = (inTheWay, MayGiveWay(side));
+            // The small names over the bodies wait while an ultimate's name is large in the middle of the screen.
+            if (_view != null) _view.BigNameUp = UltimateCutscene.NameUp || BossShown && FinisherCard is "big" or "shrink";
             _keysShown = false;
             _view?.DrawGui();
             // One's own ultimate's cut-in, over the world and under the HUD.
