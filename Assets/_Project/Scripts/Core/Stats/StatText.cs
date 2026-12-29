@@ -100,8 +100,8 @@ namespace Game.Core
         {
             var parts = new List<string>();
             int damage = (int)Math.Round(skill.Damage * SkillRules.DamageScale(rank) * SkillSupports.DamageFactor(skill, supports));
-            string HitOf(int share) => stats == null ? $"{share}%" : $"{Points(stats.ForSkill(skill).DamageFor(stats.ContextFor(skill) | SkillSupports.Tags(supports)) * share / 100f)} ({share}%)";
-            string Hit(string percent) => stats == null ? percent : $"{Points(stats.ForSkill(skill).DamageFor(stats.ContextFor(skill) | SkillSupports.Tags(supports)) * damage / 100f)} ({percent})";
+            string HitOf(int share) => stats == null ? $"{share}%" : $"{Points(stats.ForSkill(skill).SkillDamageFor(stats.ContextFor(skill) | SkillSupports.Tags(supports)) * share / 100f)} ({share}%)";
+            string Hit(string percent) => stats == null ? percent : $"{Points(stats.ForSkill(skill).SkillDamageFor(stats.ContextFor(skill) | SkillSupports.Tags(supports)) * damage / 100f)} ({percent})";
             string duration = Number(SkillRules.DurationTicks(skill, rank, stats?.SkillDurationFor(skill.Tags) ?? 0) * SkillSupports.DurationFactor(supports) / World.TicksPerSecond);
             float radius = SkillSupports.Radius(skill, supports);
             int count = SkillSupports.Count(skill, supports);

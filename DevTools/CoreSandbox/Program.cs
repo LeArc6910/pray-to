@@ -505,9 +505,6 @@ namespace CoreSandbox
         // --edit skills.time_bolt.damage=90: a cell of a class or loot sheet read as something else for this run only.
         // skills.@berserker.damage=*0.8 is every row with that word in a cell of its own, and *0.8 is times what is there.
         static readonly List<(string Sheet, string Id, string Column, string Value)> Edits = new List<(string, string, string, string)>();
-        // --even-hits: every kind of weapon hits as often as a sword and as hard as keeps its damage a second, which is
-        // what skills would draw on if they went by damage a second and not by one hit.
-        static bool _evenHits;
 
         static string[] TakeEdits(string[] args)
         {
@@ -518,14 +515,13 @@ namespace CoreSandbox
                 Edits.Add((where[0] + ".csv", where[1], where[2], change[1]));
                 args = args.Where((_, i) => i != at && i != at + 1).ToArray();
             }
-            _evenHits = args.Contains("--even-hits");
             // --from a.jsonl,b.jsonl: --balance goes on from what those runs found.
             if (Array.IndexOf(args, "--from") is int from && from >= 0)
             {
                 BalanceSim.Remember(args[from + 1].Split(','));
                 args = args.Where((_, i) => i != from && i != from + 1).ToArray();
             }
-            return args.Where(a => a != "--even-hits").ToArray();
+            return args;
         }
 
         static List<string> Cells(string line)
@@ -545,7 +541,7 @@ namespace CoreSandbox
         {
             string text = File.ReadAllText(path), file = Path.GetFileName(path);
             var edits = Edits.Where(e => e.Sheet == file).ToList();
-            if (edits.Count == 0 && !_evenHits) return text;
+            if (edits.Count == 0) return text;
             var lines = text.Split('\n');
             int head = Array.FindIndex(lines, l => l.StartsWith("id,", StringComparison.Ordinal));
             if (head < 0) return text;
@@ -565,23 +561,6 @@ namespace CoreSandbox
                     lines[i] = string.Join(",", cells);
                 }
                 if (changed == 0) throw new ArgumentException($"--edit: {edit.Sheet}에 {edit.Id}.{edit.Column}이 없다");
-            }
-            if (_evenHits && (file == WeaponKind.File || file == LootSheets.BasesFile))
-            {
-                var speeds = WeaponKind.Parse(File.ReadAllText(Path.Combine(Path.GetDirectoryName(path), WeaponKind.File)), new List<string>()).ToDictionary(k => k.Id, k => k.Speed);
-                int kind = columns.IndexOf("kind"), speed = columns.IndexOf("speed"), hit = columns.IndexOf("implicit");
-                for (int i = head + 1; i < lines.Length; i++)
-                {
-                    var cells = Cells(lines[i]);
-                    if (file == WeaponKind.File && cells.Count > speed && !lines[i].StartsWith("#", StringComparison.Ordinal)) cells[speed] = "1";
-                    else if (file == LootSheets.BasesFile && cells.Count > kind && speeds.TryGetValue(cells[kind], out float rate) && rate != 1)
-                    {
-                        cells[hit] = System.Text.RegularExpressions.Regex.Replace(cells[hit], @"(Damage\+)(\d+)~(\d+)(?=;|$)",
-                            m => $"{m.Groups[1].Value}{MathF.Round(int.Parse(m.Groups[2].Value) * rate)}~{MathF.Round(int.Parse(m.Groups[3].Value) * rate)}");
-                    }
-                    else continue;
-                    lines[i] = string.Join(",", cells);
-                }
             }
             return string.Join("\n", lines);
         }

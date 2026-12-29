@@ -186,7 +186,7 @@ namespace Game.Core
         // rage enough. 연속 도약's second leap and 피의 광란 make it free of health.
         static bool CanPayBerserker(Player player, SkillDefinition skill, int slot)
         {
-            if (skill.RageCost > player.MechanicValue && skill.RageCost > 0) return false;
+            if (skill.RageCost > PointsOf(player, ClassMechanics.Rage, skill.RageCost)) return false;
             if (skill.HealthCost <= 0) return true;
             if (slot == player.Berserk.LeapSlot && player.Berserk.LeapTicks > 0) return true;
             return player.Health > HealthCostOf(player, skill);
@@ -194,7 +194,7 @@ namespace Game.Core
 
         static void PayBerserker(Player player, SkillDefinition skill, int slot)
         {
-            if (skill.RageCost > 0) player.MechanicValue = Math.Max(0, player.MechanicValue - skill.RageCost);
+            if (skill.RageCost > 0) SpendPoints(player, ClassMechanics.Rage, skill.RageCost);
             if (skill.HealthCost <= 0) return;
             if (slot == player.Berserk.LeapSlot && player.Berserk.LeapTicks > 0) return;
             float cost = HealthCostOf(player, skill);

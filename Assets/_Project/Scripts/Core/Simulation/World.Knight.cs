@@ -184,12 +184,8 @@ namespace Game.Core
         }
 
         // Spends up to most resolve; what was spent.
-        static int SpendResolve(Player player, int most)
-        {
-            int spent = Math.Min(most, player.MechanicValue);
-            player.MechanicValue -= spent;
-            return spent;
-        }
+        static int SpendResolve(Player player, int most) =>
+            SpendPoints(player, ClassMechanics.Resolve, Math.Min(most, PointsOf(player, ClassMechanics.Resolve)));
 
         // A knight's blow lands: the fight goes on.
         static void KnightStruck(Player player)
@@ -435,7 +431,7 @@ namespace Game.Core
                 Bless(player, SkillForkRules.CycloneSpin, CycloneSlow, state.CycloneTicks, 1);
                 return;
             }
-            if (player.Forked(skill, SkillForkRules.ResolveCleave) && player.MechanicValue >= CleaveResolve)
+            if (player.Forked(skill, SkillForkRules.ResolveCleave) && PointsOf(player, ClassMechanics.Resolve) >= CleaveResolve)
             {
                 SpendResolve(player, CleaveResolve);
                 damage *= CleaveFactor;
@@ -620,7 +616,7 @@ namespace Game.Core
         void RallyingCry(Player player, SkillDefinition skill, int slot)
         {
             float boost = 1;
-            if (player.MechanicValue >= RallyResolve)
+            if (PointsOf(player, ClassMechanics.Resolve) >= RallyResolve)
             {
                 SpendResolve(player, RallyResolve);
                 boost = RallyBoost;
@@ -690,7 +686,7 @@ namespace Game.Core
 
         void Bulwark(Player player, SkillDefinition skill, int slot)
         {
-            int resolve = SpendResolve(player, player.MechanicValue);
+            int resolve = SpendResolve(player, int.MaxValue);
             float share = Math.Min(BulwarkMost, BulwarkBase + BulwarkPerResolve * resolve);
             int ticks = player.DurationFor(skill);
             foreach (var ally in AlliesAround(player, player.Position, player.RadiusOf(skill)))
@@ -701,7 +697,7 @@ namespace Game.Core
         void JudgementSword(Player player, SkillDefinition skill, int slot)
         {
             float damage = RollSkill(player, skill, out bool critical);
-            int resolve = SpendResolve(player, player.MechanicValue);
+            int resolve = SpendResolve(player, int.MaxValue);
             damage *= Math.Min(JudgementMost, 1 + JudgementPerResolve * resolve);
             var centre = player.Position + player.Facing * skill.Range;
             float radius = player.RadiusOf(skill);
@@ -786,7 +782,7 @@ namespace Game.Core
             var stats = player.Stats.ForSkill(skill);
             var context = player.ContextFor(skill) | SkillTag.Melee;
             bool critical = _random.Chance(stats.CritChanceFor(context) / 100f);
-            float damage = stats.DamageFor(context) * RiposteDamage / 100f * SkillRules.DamageScale(player.PowerOf(skill))
+            float damage = stats.SkillDamageFor(context) * RiposteDamage / 100f * SkillRules.DamageScale(player.PowerOf(skill))
                 * (critical ? stats.CritDamageFor(context) / 100f : 1f);
             StrikeArc(player, RiposteReach, BlockArc, damage, critical, state.BlockSlot + 1, context);
         }
@@ -799,7 +795,7 @@ namespace Game.Core
                 if (knight == player || knight.IsDead || knight.Knight.OathTicks <= 0 || !knight.Knight.OathAllies.Contains(player.Id)) continue;
                 float share = amount * knight.Knight.OathShare;
                 if (share < 1) return amount;
-                HurtPlayer(knight, source, share * (1 - ResolveLess * knight.MechanicValue), armor: false, dodge: false);
+                HurtPlayer(knight, source, share * (1 - ResolveLess * PointsOf(knight, ClassMechanics.Resolve)), armor: false, dodge: false);
                 AddResolve(knight, 1);
                 return Math.Max(0, amount - (int)MathF.Round(share));
             }

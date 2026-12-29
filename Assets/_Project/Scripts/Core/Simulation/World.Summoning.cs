@@ -671,7 +671,7 @@ namespace Game.Core
             var context = player.ContextFor(skill);
             var stats = player.Stats.ForSkill(skill);
             critical = _random.Chance(stats.CritChanceFor(context) / 100f);
-            return stats.DamageFor(context) * share / 100f * SkillRules.DamageScale(player.PowerOf(skill))
+            return stats.SkillDamageFor(context) * share / 100f * SkillRules.DamageScale(player.PowerOf(skill))
                 * (critical ? stats.CritDamageFor(context) / 100f : 1f);
         }
 

@@ -135,7 +135,7 @@ namespace Game.Core
         }
 
         bool CanUseChrono(Player player, SkillDefinition skill) =>
-            skill.Class?.Id != ChronomancerId || player.MechanicValue >= SandCost(player, skill.Rule);
+            skill.Class?.Id != ChronomancerId || !IsChrono(player) || player.MechanicValue >= SandCost(player, skill.Rule);
 
         // How many ticks of ChillCycle the monster skips from time (0 for none).
         int TimeSkip(int id) => _timeSlows.TryGetValue(id, out var slow) ? slow.Skip : 0;
@@ -177,7 +177,7 @@ namespace Game.Core
                 case SkillRuleNames.Regression: Regression(player, skill); break;
                 default: return false;
             }
-            player.MechanicValue = Math.Max(0, player.MechanicValue - sand);
+            SpendPoints(player, ClassMechanics.Sand, sand);
             return true;
         }
 

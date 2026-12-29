@@ -224,22 +224,52 @@ namespace Game.Core.Tests
             Assert.AreEqual(hit * 0.4f, after - dummy.Health, hit * 0.08f + 3, "40% over three seconds (each beat rounds)");
         }
 
+        // 암습 on the weak with 독 바르기 (번지는 독): what spreads is a share of the health the execution took, not of the
+        // blow that made sure of it, and it spreads from where the monster fell.
+        [Test]
+        public void AnExecutionSpreadsOnlyThePoisonOfTheHealthItTook()
+        {
+            var world = Room();
+            var player = With(world, "poison_coat", "assassinate");
+            Fork(player, "poison_coat", 2);
+            Assert.IsTrue(player.Forked(Classes.Skill("poison_coat"), SkillForkRules.SpreadingVenom));
+            var weak = Ahead(world, player);
+            weak.MaxHealth = 1000;
+            weak.Health = 300;
+            var other = Sturdy(world.SpawnEnemy(Dummy, player.Position + East * 3.2f));
+            Assert.IsTrue(Use(world, player, "poison_coat"));
+            Hide(player);
+            Assert.IsTrue(Use(world, player, "assassinate"));
+            Assert.IsTrue(weak.IsDead, "under 35%: dies outright");
+            float before = other.Health;
+            Run(world, 4);
+            Assert.That(before - other.Health, Is.InRange(1f, 300 * 0.4f + 5), "at most 40% of the 300 it had left");
+        }
+
         [Test]
         public void RendWoundsAndTheWoundsStack()
         {
             var world = Room();
             var player = With(world, "rend");
             var dummy = Ahead(world, player);
-            Assert.IsTrue(Use(world, player, "rend"));
+            // What a wound takes goes by the hit that opened it, and hits differ (criticals): each second's bleeding is
+            // looked at beside the last hit.
+            float Hit()
+            {
+                float before = dummy.Health;
+                Assert.IsTrue(Use(world, player, "rend"));
+                return before - dummy.Health;
+            }
+            float hit = Hit();
             float after = dummy.Health;
             Run(world, 1);
-            float once = after - dummy.Health;
+            float once = (after - dummy.Health) / hit;
             Assert.Greater(once, 0, "bleeds");
-            Assert.IsTrue(Use(world, player, "rend"));
-            Assert.IsTrue(Use(world, player, "rend"));
+            Hit();
+            hit = Hit();
             after = dummy.Health;
             Run(world, 1);
-            Assert.Greater(after - dummy.Health, once * 2.5f, "three wounds");
+            Assert.Greater((after - dummy.Health) / hit, once * 2.5f, "three wounds");
         }
 
         [Test]

@@ -81,10 +81,13 @@ namespace Game.Core
         readonly bool _armed;
         // 1, or OffBranchShare for the numbers a skill without its branch's weapon takes.
         readonly float _share;
+        // What the weapon in hand itself hits for (its base's flat damage and the upgrade's part of it).
+        readonly double _weaponHit;
         PlayerStats _weaker;
 
-        PlayerStats(StatSheet sheet, WeaponKind kind, SkillTag weaponTags, SkillTag grantedTags, bool armed, float share = 1)
+        PlayerStats(StatSheet sheet, WeaponKind kind, SkillTag weaponTags, SkillTag grantedTags, bool armed, double weaponHit, float share = 1)
         {
+            _weaponHit = weaponHit;
             _sheet = sheet;
             _armed = armed;
             _share = share;
@@ -170,6 +173,12 @@ namespace Game.Core
         // Damage, crit chance and crit damage for an attack or skill with these tags.
         public float DamageFor(SkillTag context) => (float)_sheet.Get(StatType.Damage, _armed ? 0 : 1, context) * _share;
 
+        // What a class's skill with these tags takes its percent of (Docs/Weapons.md, 스킬이 힘을 받는 규칙): as
+        // DamageFor, but the weapon's own hit counts by the second, times its kind's speed. Quick light weapons and slow
+        // heavy ones then give skills the same. Affixes and runes count as they are, and attack speed from gear does not.
+        public float SkillDamageFor(SkillTag context) =>
+            (float)_sheet.Get(StatType.Damage, (_armed ? 0 : 1) + _weaponHit * (Kind.Speed - 1), context) * _share;
+
         // The numbers a class's skill draws on (Docs/Weapons.md, 스킬이 힘을 받는 규칙): the worn weapon of the class's
         // branch (ClassDefinition.Weapon), the one in hand first; with neither, the stronger of the two at
         // OffBranchShare. A skill of no class, or a class of no branch, takes the weapon in hand.
@@ -179,9 +188,9 @@ namespace Game.Core
         {
             if (branch == SkillTag.None || Kind.Branch == branch) return this;
             if (Spare != null && Spare.Kind.Branch == branch) return Spare;
-            var stronger = Spare != null && Spare.DamageFor(context) > DamageFor(context) ? Spare : this;
+            var stronger = Spare != null && Spare.SkillDamageFor(context) > SkillDamageFor(context) ? Spare : this;
             return stronger._weaker ??= new PlayerStats(stronger._sheet, stronger.Kind, stronger.AttackTags & ~stronger.GrantedTags, stronger.GrantedTags,
-                stronger._armed, OffBranchShare) { Effects = stronger.Effects };
+                stronger._armed, stronger._weaponHit, OffBranchShare) { Effects = stronger.Effects };
         }
 
         // Whether a class of this branch has a weapon of it worn (else its skills draw at OffBranchShare).
@@ -273,8 +282,11 @@ namespace Game.Core
                 sheet.Add(common);
                 sheet.Add(WeaponStats(hand, attack: true));
                 sheet.Add(WeaponStats(other, attack: false));
-                return new PlayerStats(sheet, hand?.Base.Kind ?? WeaponKind.Fists, hand?.Base.Tags ?? SkillTag.Melee, granted, hand != null) { Effects = gear };
+                return new PlayerStats(sheet, hand?.Base.Kind ?? WeaponKind.Fists, hand?.Base.Tags ?? SkillTag.Melee, granted, hand != null, WeaponHit(hand)) { Effects = gear };
             }
+
+            static double WeaponHit(Item weapon) => weapon == null ? 0 : weapon.Implicits.Concat(weapon.UpgradeModifiers())
+                .Where(m => m.Stat == StatType.Damage && m.Kind == ModifierKind.Flat && m.Tags == SkillTag.None).Sum(m => (double)m.Value);
 
             IEnumerable<Modifier> WeaponStats(Item weapon, bool attack)
             {

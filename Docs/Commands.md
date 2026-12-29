@@ -86,8 +86,8 @@ dotnet run --project DevTools/CoreSandbox -c Release --no-build -- --balance all
 dotnet run --project DevTools/CoreSandbox -c Release --no-build -- --balance-table balance.jsonl
 # 같은 직업을 종이로(시트 계수·대기·장치). 셋째 칸이 0이면 종이만(몇 초), 60쯤이면 같은 빌드로 싸워 본 값과 견준다
 dotnet run --project DevTools/CoreSandbox -c Release --no-build -- --balance-theory all 최종 0
-# 고칠 안 시험: --edit 시트.아이디.칸=값(또는 *배)은 시트 파일을 고치지 않고 이번 실행에서만 바꿔 읽는다. 여러 번 쓸 수 있고 @직업은 그 직업의 줄 모두. --even-hits는 모든 무기의 빠르기를 1로, 한 방을 그만큼 바꿔 "스킬이 무기의 초당 피해를 따를 때"를 흉내 낸다
-dotnet run --project DevTools/CoreSandbox -c Release --no-build -- --balance chronomancer 최종 1 try.jsonl 1 --edit skills.time_bolt.damage=60 --edit "skills.@berserker.damage=*0.8" --even-hits
+# 고칠 안 시험: --edit 시트.아이디.칸=값(또는 *배)은 시트 파일을 고치지 않고 이번 실행에서만 바꿔 읽는다. 여러 번 쓸 수 있고 @직업은 그 직업의 줄 모두.
+dotnet run --project DevTools/CoreSandbox -c Release --no-build -- --balance chronomancer 최종 1 try.jsonl 1 --edit skills.time_bolt.damage=60 --edit "skills.@berserker.damage=*0.8"
 # 보스 패턴의 난이도를 네 요소(위험 범위·해야 하는 행동·속도·겹침)로 재서 쉬움/보통/어려움을 매긴다(점수표는 Docs/BossRework.md 2절). new = 엔드게임 일곱. --md는 문서에 붙일 표(시드를 꼭 적는다)
 dotnet run --project DevTools/CoreSandbox -- --patterns old_demon_king 1
 dotnet run --project DevTools/CoreSandbox -- --patterns new 1 --md

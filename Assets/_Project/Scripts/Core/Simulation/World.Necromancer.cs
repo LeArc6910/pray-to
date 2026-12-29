@@ -142,7 +142,7 @@ namespace Game.Core
 
         // A skill that needs souls is not used without them: nothing comes out and nothing is spent.
         bool CanUseNecromancer(Player player, SkillDefinition skill) =>
-            skill.Class?.Id != "necromancer" || player.MechanicValue >= SoulCost(player, skill);
+            skill.Class?.Id != "necromancer" || !IsNecromancer(player) || player.MechanicValue >= SoulCost(player, skill);
 
         List<int> NearCorpses(Player player, Vec2 spot, float reach)
         {
@@ -182,12 +182,12 @@ namespace Game.Core
                 case SkillRuleNames.BoneArmor:
                     if (slot < player.Skills.Count) player.StartBuff(slot);
                     float per = player.Forked(skill, SkillForkRules.SoulArmor) ? SoulArmorShare : ArmorSoulShare;
-                    GiveShield(player, player, player.Stats.MaxHealth * (ArmorShare + per * player.MechanicValue), player.DurationFor(skill), 0, slot);
+                    GiveShield(player, player, player.Stats.MaxHealth * (ArmorShare + per * PointsOf(player, ClassMechanics.Souls)), player.DurationFor(skill), 0, slot);
                     _events.Add(new SimEvent(SimEventType.Burst, player.Id, amount: slot, position: player.Position));
                     return true;
                 case SkillRuleNames.LifeDrain: LifeDrain(player, skill, slot); return true;
                 case SkillRuleNames.SkeletonMage:
-                    player.MechanicValue -= 2;
+                    SpendPoints(player, ClassMechanics.Souls, 2);
                     Summon(player, skill, slot, aim);
                     return true;
                 case SkillRuleNames.Plague: Plague(player, skill, slot); return true;
@@ -207,8 +207,7 @@ namespace Game.Core
 
         void SoulDrink(Player player, SkillDefinition skill, int slot)
         {
-            int souls = player.MechanicValue;
-            player.MechanicValue = 0;
+            int souls = SpendPoints(player, ClassMechanics.Souls, PointsOf(player, ClassMechanics.Souls, 1));
             float share = player.Forked(skill, SkillForkRules.RichSouls) ? RichSoulHealth : SoulHealth;
             float healed = HealPlayer(player, player.Stats.MaxHealth * share * souls);
             player.Mana = Math.Min(player.Stats.MaxMana, player.Mana + player.Stats.MaxMana * SoulMana * souls);
@@ -224,9 +223,11 @@ namespace Game.Core
         {
             int count = Math.Max(1, player.CountOf(skill));
             var spots = TakeCorpses(NearCorpses(player, player.Position, CorpseReach).Take(count));
-            while (spots.Count < count && player.MechanicValue > 0)
+            // A second class's holds no souls: the one it needs where no corpse lies.
+            int souls = PointsOf(player, ClassMechanics.Souls, spots.Count == 0 ? 1 : 0);
+            while (spots.Count < count && souls-- > 0)
             {
-                player.MechanicValue--;
+                SpendPoints(player, ClassMechanics.Souls, 1);
                 spots.Add(player.Position + WaitOffset(spots.Count, count));
             }
             var lord = KnownRule(player, SkillRuleNames.LordOfDead);
@@ -328,7 +329,7 @@ namespace Game.Core
             var blasts = TakeCorpses(NearCorpses(player, spot, CorpseReach).Take(count));
             if (blasts.Count == 0)
             {
-                player.MechanicValue--;
+                SpendPoints(player, ClassMechanics.Souls, 1);
                 blasts.Add(AimSpot(player, aim, CorpseBlastReach));
             }
             float damage = RollSkill(player, skill, out bool critical);
@@ -396,8 +397,8 @@ namespace Game.Core
         void ArmyOfDead(Player player, SkillDefinition skill, int slot)
         {
             var spots = TakeCorpses(NearCorpses(player, player.Position, ArmyReach).Take(ArmySkeletonMost));
-            int souls = Math.Min(player.MechanicValue, ArmySkeletonMost - spots.Count);
-            player.MechanicValue = 0;
+            int souls = Math.Min(PointsOf(player, ClassMechanics.Souls), ArmySkeletonMost - spots.Count);
+            SpendPoints(player, ClassMechanics.Souls, ClassMechanics.SoulsMax);
             int total = Math.Min(ArmySkeletonMost, Math.Max(ArmySkeletonLeast, spots.Count + souls));
             while (spots.Count < total) spots.Add(player.Position + WaitOffset(spots.Count, total) * 1.5f);
             DismissMinions(m => m.OwnerId == player.Id && m.Slot == slot);

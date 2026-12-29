@@ -93,7 +93,7 @@ namespace Game.Core
                 var context = player.ContextFor(skill);
                 var stats = player.Stats.ForSkill(skill);
                 bool critical = _random.Chance(stats.CritChanceFor(context) / 100f);
-                float damage = stats.DamageFor(context) * SkillForkRules.EndShare / 100f * SkillRules.DamageScale(player.PowerOf(skill))
+                float damage = stats.SkillDamageFor(context) * SkillForkRules.EndShare / 100f * SkillRules.DamageScale(player.PowerOf(skill))
                     * (critical ? stats.CritDamageFor(context) / 100f : 1f);
                 HitArea(player, player.Position, SkillForkRules.EndReach, damage, critical, slot + 1, context | SkillTag.Fire);
                 _events.Add(new SimEvent(SimEventType.Burst, player.Id, amount: slot, position: player.Position));

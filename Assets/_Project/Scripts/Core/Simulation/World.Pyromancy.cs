@@ -100,7 +100,7 @@ namespace Game.Core
             ShowStacks(player, afflictions.BurnStacks);
         }
 
-        float StackBiteOf(Player player) => player.Stats.DamageFor(SkillTag.Fire) * StackShare / TicksPerSecond;
+        float StackBiteOf(Player player) => player.Stats.SkillDamageFor(SkillTag.Fire) * StackShare / TicksPerSecond;
 
         // The pyromancer's bar shows the stacks of what they last struck.
         static void ShowStacks(Player player, int stacks)

@@ -1886,7 +1886,7 @@ namespace Game.Core
         // Mana enough, and for a berserker's skill health above its cost and rage enough (World.Berserker.cs; 피의 광란's
         // free skills are the host's to know, so they look short of health a while).
         public bool HasManaFor(int slot) => slot >= 0 && slot < Skills.Count && Mana >= ManaCost(Skills[slot])
-            && (Skills[slot].HealthCost <= 0 || Health > MaxHealth * Skills[slot].HealthCost / 100f) && MechanicValue >= Skills[slot].RageCost;
+            && (Skills[slot].HealthCost <= 0 || Health > MaxHealth * Skills[slot].HealthCost / 100f) && (Mechanic?.Id != ClassMechanics.Rage || MechanicValue >= Skills[slot].RageCost);
 
         public float BuffLeft(int slot) => SkillTimeLeft(_buffs, slot);
 

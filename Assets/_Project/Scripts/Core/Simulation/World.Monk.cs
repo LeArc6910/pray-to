@@ -109,12 +109,8 @@ namespace Game.Core
         }
 
         // Takes up to most points of ki; how many were taken.
-        static int SpendKi(Player player, int most)
-        {
-            int spent = Math.Min(most, player.MechanicValue);
-            player.MechanicValue -= spent;
-            return spent;
-        }
+        static int SpendKi(Player player, int most) =>
+            SpendPoints(player, ClassMechanics.Ki, Math.Min(most, PointsOf(player, ClassMechanics.Ki)));
 
         // What a monk's skill does (Perform calls it); false for one it leaves to the usual.
         bool PerformMonk(Player player, SkillDefinition skill, int slot, Vec2 aim)

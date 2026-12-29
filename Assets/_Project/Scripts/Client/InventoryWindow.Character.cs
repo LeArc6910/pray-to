@@ -160,7 +160,7 @@ namespace Game.Client
             // What each damaging skill would hit for now: the same tag rules as the host, so swapping gear or starting a
             // buff shows on every skill.
             foreach (var skill in _client.Skills.Where(s => s.Damage > 0))
-                attack.Add((GrowthArt.Rank, skill.Name, $"{stats.ForSkill(skill).DamageFor(stats.ContextFor(skill)) * skill.Damage / 100f * SkillRules.DamageScale(_client.PowerOf(skill)):0.#}"));
+                attack.Add((GrowthArt.Rank, skill.Name, $"{stats.ForSkill(skill).SkillDamageFor(stats.ContextFor(skill)) * skill.Damage / 100f * SkillRules.DamageScale(_client.PowerOf(skill)):0.#}"));
             var defence = new List<(string[], string, string)>
             {
                 (UiIcons.Heart, "생명력", $"{stats.MaxHealth:0}"),

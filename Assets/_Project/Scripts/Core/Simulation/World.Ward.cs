@@ -185,7 +185,7 @@ namespace Game.Core
 
         // A ward-raising skill fails with no ward at all, costing nothing (World.UseSkill).
         bool CanUseWarden(Player player, SkillDefinition skill) =>
-            skill.Class?.Id != "warden" || WardCost(skill.Rule) == 0 || player.MechanicValue > 0;
+            skill.Class?.Id != "warden" || WardCost(skill.Rule) == 0 || PointsOf(player, ClassMechanics.Ward, 1) > 0;
 
         static bool HasDualWard(Player player) =>
             player.Classes.Any(c => c.Skills.Any(s => s.Rule == SkillRuleNames.DualWard && player.Knows(s)));
@@ -197,9 +197,8 @@ namespace Game.Core
         // Puts up to cost of the ward in hand into a new ward, taking back the oldest past the most; null with none.
         Ward RaiseWard(Player player, SkillDefinition skill, int slot, WardKind kind, Vec2 at, float radius, int cost, int ticks, float healthShare = 1)
         {
-            int points = Math.Min(cost, player.MechanicValue);
+            int points = SpendPoints(player, ClassMechanics.Ward, cost);
             if (points <= 0) return null;
-            player.MechanicValue -= points;
             var mine = WardsOf(player).ToList();
             while (mine.Count >= MostWardsOf(player))
             {
@@ -222,7 +221,7 @@ namespace Game.Core
             _wards.Remove(ward);
             if (player == null || player.IsDead || !ward.Counts) return 0;
             int back = (int)MathF.Floor(WardLeft(ward) * share + 1e-4f);
-            player.MechanicValue = Math.Min(ClassMechanics.WardMax, player.MechanicValue + back);
+            if (IsWarden(player)) player.MechanicValue = Math.Min(ClassMechanics.WardMax, player.MechanicValue + back);
             return back;
         }
 
@@ -417,7 +416,7 @@ namespace Game.Core
             var skill = projectile.Skill;
             if (skill?.Rule != SkillRuleNames.WardBolt) return;
             float share = owner.Forked(skill, SkillForkRules.ThickBolt) ? ThickBoltShieldShare : BoltShieldShare;
-            float amount = owner.Stats.ForSkill(skill).DamageFor(owner.ContextFor(skill)) * share;
+            float amount = owner.Stats.ForSkill(skill).SkillDamageFor(owner.ContextFor(skill)) * share;
             foreach (var ally in _players)
                 if (!ally.IsDead && Vec2.Distance(ally.Position, at) <= BoltShieldReach + PlayerRadius)
                     GiveShield(owner, ally, amount, Ticks(BoltShieldSeconds), 0, -1);

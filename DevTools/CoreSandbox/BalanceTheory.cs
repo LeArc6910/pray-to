@@ -209,7 +209,7 @@ time_bolt,x1,1; aging,x1,1
                 // 결속(×1.4, 유지율)과 야성(빠르기 ×1.4, 유지율)은 소환수에만.
                 double pets = 1;
                 if (owner.Id == "summoner" && s.Kind == SkillKind.Summon && player.Knows(owner.Skills.First(x => x.Id == "wild"))) pets = 1 + 0.4 * Uptime(owner.Skills.First(x => x.Id == "wild"));
-                double hit = stats.ForSkill(s).DamageFor(tags) * percent / 100 * scale * Crit(tags) * through * pets;
+                double hit = stats.ForSkill(s).SkillDamageFor(tags) * percent / 100 * scale * Crit(tags) * through * pets;
                 int reached = cells.Length > 2 ? int.Parse(cells[2]) : s.Radius >= 3 ? 13 : s.Radius >= 2.2f ? 9 : s.Radius >= 1.5f ? 6 : 3;
                 row.Cast[s.Id] = hit / device;
                 used.Add((s, hit, hit * reached, wait, player.ManaCost(s)));

@@ -91,7 +91,7 @@ namespace Game.Core
         static bool IsSamurai(Player player) => player?.Mechanic?.Id == ClassMechanics.Iai;
 
         // The sheath now (5 under 무념).
-        static int SheathOf(Player player) => player.Samurai.NoMindTicks > 0 ? ClassMechanics.IaiMax : player.MechanicValue;
+        static int SheathOf(Player player) => player.Samurai.NoMindTicks > 0 ? ClassMechanics.IaiMax : PointsOf(player, ClassMechanics.Iai);
 
         void AddIai(Player player, int points)
         {
@@ -179,7 +179,7 @@ namespace Game.Core
                 _events.Add(new SimEvent(SimEventType.Burst, player.Id, amount: slot, position: player.Position + player.Facing * (length / 2)));
             }
             state.Drawing = false;
-            if (state.NoMindTicks <= 0) player.MechanicValue = 0;
+            if (state.NoMindTicks <= 0) SpendPoints(player, ClassMechanics.Iai, ClassMechanics.IaiMax);
             state.SureTicks = 0;
             state.Idle = 0;
             state.Fill = 0;

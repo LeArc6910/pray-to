@@ -50,7 +50,8 @@ namespace Game.Core.Tests
 
         static Enemy Sturdy(Enemy enemy)
         {
-            enemy.Health = 1e9f;
+            // Large, but small enough for a float to tell a hit of one.
+            enemy.Health = 1e6f;
             return enemy;
         }
 
@@ -110,7 +111,7 @@ namespace Game.Core.Tests
             Assert.IsTrue(world.Minions.All(m => Vec2.Distance(m.Position, target.Position) < 1.2f), "at the enemy");
             Assert.IsTrue(world.Minions.All(m => Vec2.Distance(m.Position, player.Position) > 3), "away from the player");
             Assert.IsTrue(world.Minions.All(m => m.TargetId == target.Id));
-            Assert.Less(target.Health, 1e9f);
+            Assert.Less(target.Health, 1e6f);
         }
 
         [Test]
@@ -147,7 +148,7 @@ namespace Game.Core.Tests
             world.Step();
             Run(world, 3);
             Assert.Less(Vec2.Distance(minion.Position, player.Position), World.ReturnedDistance + 1, "back by the player");
-            Assert.AreEqual(1e9f, far.Health, "the enemy past range is left");
+            Assert.AreEqual(1e6f, far.Health, "the enemy past range is left");
         }
 
         [Test]
@@ -206,7 +207,7 @@ namespace Game.Core.Tests
             var player = SummonerWith(world, "spirits", "spirit_blast");
             var near = Sturdy(world.SpawnEnemy(Dummy, player.Position + new Vec2(1.5f, 0)));
             Use(world, player, "spirit_blast");
-            Assert.Less(near.Health, 1e9f, "with none out, round the player");
+            Assert.Less(near.Health, 1e6f, "with none out, round the player");
 
             var world2 = Room();
             var p2 = SummonerWith(world2, "spirits", "spirit_blast");
@@ -215,7 +216,7 @@ namespace Game.Core.Tests
             var by = Sturdy(world2.SpawnEnemy(Dummy, p2.Position + new Vec2(-6, 0)));
             minion.Position = by.Position + new Vec2(0.8f, 0);
             Use(world2, p2, "spirit_blast");
-            Assert.Less(by.Health, 1e9f, "round the spirit");
+            Assert.Less(by.Health, 1e6f, "round the spirit");
             Assert.AreEqual(2, world2.Minions.Count, "they stay");
         }
 
@@ -288,7 +289,7 @@ namespace Game.Core.Tests
             Run(world, 0.1f);
             Use(world, player, "command", new Vec2(6, 0));
             Run(world, 1.5f);
-            Assert.Less(marked.Health, 1e9f);
+            Assert.Less(marked.Health, 1e6f);
         }
 
         [Test]
@@ -352,7 +353,7 @@ namespace Game.Core.Tests
             var near = Sturdy(world.SpawnEnemy(Dummy, player.Position + new Vec2(2, 0)));
             Assert.IsTrue(world.UseUltimate(player.Id, new Vec2(2, 0)));
             Assert.IsTrue(near.Afflictions.Stunned);
-            Assert.Less(near.Health, 1e9f);
+            Assert.Less(near.Health, 1e6f);
 
             var world2 = Room();
             var p2 = world2.AddPlayer("a", Gear.Wearing("mithril_sword"), Summoner);
@@ -366,8 +367,8 @@ namespace Game.Core.Tests
             Assert.IsTrue(world2.UseUltimate(p2.Id, new Vec2(1, 0)));
             Assert.AreEqual(World.LegionSpirits, world2.Minions.Count);
             Run(world2, 1);
-            Assert.Less(ahead.Health, 1e9f);
-            Assert.AreEqual(1e9f, behind.Health, "only the half in front");
+            Assert.Less(ahead.Health, 1e6f);
+            Assert.AreEqual(1e6f, behind.Health, "only the half in front");
         }
     }
 }

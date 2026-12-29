@@ -219,7 +219,9 @@ namespace Game.Core.Tests
         {
             float plain = FirstStrike("ki_burst");
             float full = FirstStrike("ki_burst", ClassMechanics.KiMax);
-            Assert.AreEqual(plain * (1 + ClassMechanics.KiMax * World.BurstShare), full, 1.5f);
+            // Each blow rounds to a whole number: the plain one's half point grows with the share.
+            float share = 1 + ClassMechanics.KiMax * World.BurstShare;
+            Assert.AreEqual(plain * share, full, 0.5f * share + 0.5f);
         }
 
         [Test]

@@ -186,6 +186,44 @@ namespace Game.Core.Tests
             Assert.IsFalse(PlayerStats.From(Gear.Wearing("copper_pickaxe"), classes).Wields(SkillTag.Melee));
         }
 
+        // Docs/BalanceCheck.md 11: a skill's damage counts the pace of the weapon's kind, so that a slow heavy weapon does
+        // not make every skill stronger than a quick light one of the same worth.
+        [Test]
+        public void ASkillHitsForTheWeaponsDamageASecondNotForItsOneBlow()
+        {
+            foreach (string tier in Tiers)
+                foreach (string[] kinds in new[] { new[] { "sword", "dagger", "greatsword", "spear", "hammer" }, new[] { "bow", "crossbow" }, new[] { "staff", "wand", "orb" } })
+                {
+                    float Skilled(string kind)
+                    {
+                        // At the middle roll, as the kinds are written (PerSecond).
+                        var damage = Gear.Data.FindBase($"{tier}_{kind}").Implicits.First(m => m.Stat == StatType.Damage && m.Kind == ModifierKind.Flat);
+                        return PlayerStats.From(Gear.Wearing($"{tier}_{kind}")).SkillDamageFor(SkillTag.None) * (damage.Min + damage.Max) / 2f / damage.Min;
+                    }
+                    foreach (string kind in kinds.Skip(1))
+                        Assert.That(Skilled(kind) / Skilled(kinds[0]), Is.InRange(0.8f, 1.15f), $"{tier} {kind}");
+                }
+            var hammer = PlayerStats.From(Gear.Wearing("iron_hammer"));
+            Assert.AreEqual(hammer.Damage * hammer.Kind.Speed, hammer.SkillDamageFor(SkillTag.None), 1e-3, "a skill");
+            Assert.AreEqual(hammer.Damage, hammer.DamageFor(SkillTag.None), 1e-3, "a basic attack strikes with the whole blow");
+            var sword = PlayerStats.From(Gear.Wearing("iron_sword"));
+            Assert.AreEqual(sword.DamageFor(SkillTag.None), sword.SkillDamageFor(SkillTag.None), 1e-3, "a kind of pace 1 is as it was");
+            var bare = PlayerStats.From(Gear.Wearing("copper_pickaxe"));
+            Assert.Greater(bare.SkillDamageFor(SkillTag.None), 0);
+        }
+
+        // Damage from gear other than the weapon, and shares of damage, are not of the weapon's pace.
+        [Test]
+        public void OnlyTheWeaponsOwnDamageGoesByItsPace()
+        {
+            var plain = PlayerStats.From(Gear.Wearing("iron_hammer"));
+            var equipment = Gear.Wearing("iron_hammer");
+            var ring = Gear.Data.FindBase("copper_ring");
+            equipment.Equip(new Item(ring, ring.Level, Rarity.Common, new List<Modifier> { new Modifier(StatType.Damage, ModifierKind.Flat, 10) }, new ItemAffix[0], 0));
+            var ringed = PlayerStats.From(equipment);
+            Assert.AreEqual(ringed.Damage - plain.Damage, ringed.SkillDamageFor(SkillTag.None) - plain.SkillDamageFor(SkillTag.None), 1e-3);
+        }
+
         [Test]
         public void TheArchersPaceIsForRangedAttacksOnly()
         {

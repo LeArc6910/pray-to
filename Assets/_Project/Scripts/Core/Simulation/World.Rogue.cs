@@ -210,7 +210,9 @@ namespace Game.Core
             _venoms.Add(new Venom
             {
                 Owner = player.Id, Target = targetId, Cause = cause, PerBeat = total / beats, BeatsLeft = beats,
-                Beat = Ticks(VenomBeatSeconds), Stacks = 1, Spreads = spreads, LastAt = TargetAt(targetId) ?? player.Position,
+                Beat = Ticks(VenomBeatSeconds), Stacks = 1, Spreads = spreads,
+                // The blow that poisons may also have felled it: it still spreads from where it fell.
+                LastAt = FindEnemy(targetId)?.Position ?? FindBoss(targetId)?.Position ?? player.Position,
             });
         }
 
@@ -464,9 +466,9 @@ namespace Game.Core
             {
                 if (enemy.IsDead || enemy.Away) continue;
                 if (!Combat.InArc(player.Position, player.Facing, enemy.Position, enemy.Definition.Radius, player.RadiusOf(skill), AssassinateArc)) continue;
-                // Under the line, a monster dies outright: the blow is made as large as its health.
-                float blow = enemy.Health <= enemy.MaxHealth * line ? Math.Max(damage, enemy.Health * 100) : damage;
-                HitEnemy(player, enemy, blow, critical, player.Position, player.ContextFor(skill), slot + 1, knockback: false);
+                // Under the line, a monster dies outright.
+                HitEnemy(player, enemy, damage, critical, player.Position, player.ContextFor(skill), slot + 1, knockback: false,
+                    execute: enemy.Health <= enemy.MaxHealth * line);
                 if (enemy.IsDead) killed = true;
             }
             foreach (var boss in _bosses)
@@ -535,8 +537,8 @@ namespace Game.Core
                 if (enemy != null && !enemy.IsDead && !enemy.Away)
                 {
                     StepBehind(player, enemy.Position, enemy.Facing, enemy.Definition.Radius);
-                    float blow = enemy.Health <= enemy.MaxHealth * ExecuteLine ? Math.Max(state.ExecDamage, enemy.Health * 100) : state.ExecDamage;
-                    HitEnemy(player, enemy, blow, state.ExecCritical, player.Position, tags, slot + 1, knockback: false);
+                    HitEnemy(player, enemy, state.ExecDamage, state.ExecCritical, player.Position, tags, slot + 1, knockback: false,
+                        execute: enemy.Health <= enemy.MaxHealth * ExecuteLine);
                     _events.Add(new SimEvent(SimEventType.Burst, player.Id, amount: slot, position: enemy.Position));
                     Struck(state);
                     return;

@@ -423,7 +423,7 @@ namespace Game.Core
             var stats = player.Stats.ForSkill(skill);
             var context = player.ContextFor(skill);
             critical = _random.Chance(stats.CritChanceFor(context) / 100f);
-            return stats.DamageFor(context) * skill.Damage / 100f * SkillRules.DamageScale(player.PowerOf(skill)) * SkillSupports.DamageFactor(skill, player.SupportsOf(skill))
+            return stats.SkillDamageFor(context) * skill.Damage / 100f * SkillRules.DamageScale(player.PowerOf(skill)) * SkillSupports.DamageFactor(skill, player.SupportsOf(skill))
                 * player.ForkDamage(skill) * HolyFactor(player, skill) * player.Bard.Boost * (critical ? stats.CritDamageFor(context) / 100f : 1f);
         }
 
@@ -560,7 +560,7 @@ namespace Game.Core
         // where the hit came from, unless a spirit struck it (spirits strike often and would keep it from ever
         // reaching anyone) or lightning jumped to it. Then the elements do their part (World.Elements.cs).
         void HitEnemy(Player player, Enemy enemy, float damage, bool critical, Vec2 from, SkillTag tags, int cause = 0, bool knockback = true,
-            bool chained = false, float push = 1, bool thorns = false)
+            bool chained = false, float push = 1, bool thorns = false, bool execute = false)
         {
             // One under the ground is out of reach; a guard turns most of a blow from its front (World.MonsterAttacks.cs).
             if (enemy.IsDead || enemy.Away) return;
@@ -589,6 +589,9 @@ namespace Game.Core
                 Shattered(player, enemy);
             }
             int amount = Combat.Mitigate(damage * ElementFactor(enemy.Definition, tags) * TakenShare(enemy, from), DiscordArmor(enemy.Id, RoaredArmor(enemy.Id, SunderedArmor(enemy.Id, enemy.Definition.Armor))));
+            // An execution takes just the health that is left, past armor and resistance: what grows with the damage dealt
+            // (poison, leeching, burning) goes by that.
+            if (execute) damage = amount = (int)MathF.Ceiling(enemy.Health);
             enemy.Health -= amount;
             enemy.LastTags = tags;
             if (knockback) enemy.Knockback = Knock(enemy, (enemy.Position - from).Normalized, KnockbackSpeed * push);

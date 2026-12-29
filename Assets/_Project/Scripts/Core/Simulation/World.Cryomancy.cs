@@ -371,7 +371,7 @@ namespace Game.Core
         float SpikeDamage(Player player, SkillDefinition skill)
         {
             var context = player.ContextFor(skill) | SkillTag.Cold;
-            return player.Stats.DamageFor(context) * SkillForkRules.SpikedShare / 100f * SkillRules.DamageScale(player.PowerOf(skill));
+            return player.Stats.SkillDamageFor(context) * SkillForkRules.SpikedShare / 100f * SkillRules.DamageScale(player.PowerOf(skill));
         }
     }
 }

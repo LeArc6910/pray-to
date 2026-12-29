@@ -145,6 +145,20 @@ namespace Game.Core
 
     public sealed partial class World
     {
+        // The points a class's skill works with (Docs/Classes.md, 고유 장치). Only the first class's rule is on, so a
+        // second class's skills never see or spend the points of the first's: what grows with points grows by none, and
+        // what costs points is used without them, as though holding just that cost (need).
+        static int PointsOf(Player player, string mechanic, int need = 0) =>
+            player.Mechanic?.Id == mechanic ? player.MechanicValue : need;
+
+        // Takes up to that many of the class's points; how many there were to take (all of it where the rule is off).
+        static int SpendPoints(Player player, string mechanic, int points)
+        {
+            int spent = Math.Min(points, PointsOf(player, mechanic, points));
+            if (player.Mechanic?.Id == mechanic) player.MechanicValue -= spent;
+            return spent;
+        }
+
         // Tells the player's rule something happened: it gains what the rule says, up to its most.
         static void FeedMechanic(Player player, MechanicHook hook)
         {

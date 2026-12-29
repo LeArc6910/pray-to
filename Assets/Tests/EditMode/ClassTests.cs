@@ -89,12 +89,12 @@ namespace Game.Core.Tests
         public void SkillsDescribeTheirNumbers()
         {
             Assert.AreEqual("피해 250% · 주변 1.8칸 · 마나 15 · 재사용 6초", SkillText.Numbers(Classes.Skill("whirlwind")));
-            Assert.AreEqual("피해 130% · 사거리 10칸 · 폭발 1.2칸 · 마나 8 · 재사용 2초", SkillText.Numbers(Classes.Skill("fireball")));
+            Assert.AreEqual("피해 30% · 사거리 10칸 · 폭발 1.2칸 · 마나 8 · 재사용 2초", SkillText.Numbers(Classes.Skill("fireball")));
             Assert.AreEqual(WarCryNumbers, SkillText.Numbers(Classes.Skill("war_cry")));
             Assert.AreEqual("8초 동안 모든 공격에 화염 태그 · 마나 22 · 재사용 24초", SkillText.Numbers(Classes.Skill("flame_brand")));
             Assert.AreEqual(KnightPassive, SkillText.Passive(Warrior));
-            Assert.AreEqual("피해 110% × 5발 · 사거리 9칸 · 마나 18 · 재사용 6초", SkillText.Numbers(Classes.Skill("volley")));
-            Assert.AreEqual("2마리 · 15초 · 한 번에 피해 65% · 7칸 안의 적 · 마나 38 · 재사용 27초", SkillText.Numbers(Classes.Skill("spirits")));
+            Assert.AreEqual("피해 45% × 5발 · 사거리 9칸 · 마나 18 · 재사용 6초", SkillText.Numbers(Classes.Skill("volley")));
+            Assert.AreEqual("2마리 · 15초 · 한 번에 피해 15% · 7칸 안의 적 · 마나 38 · 재사용 27초", SkillText.Numbers(Classes.Skill("spirits")));
         }
 
         [Test]
@@ -240,10 +240,10 @@ namespace Game.Core.Tests
             Assert.IsTrue(world.UseSkill(player.Id, Slot(player, "fireball"), new Vec2(1, 0)));
             var events = Run(world, World.TicksPerSecond);
 
-            // The staff's lowest roll is 3, raised by its own magic 30% and the fire mage's fire 15%: 3 × 145% × 130%
-            // = 5.7, or 8.5 on a crit (fireball 130%, W1). Everything in the burst takes the same roll (and the same burn after it).
+            // The staff's lowest roll is 3, raised by its own magic 30% and the fire mage's fire 15%: 3 × 145% × 30%
+            // = 1.3, or 2 on a crit (fireball 30%, Docs/BalanceCheck.md). Everything in the burst takes the same roll (and the same burn after it).
             int dealt = events.First(e => e.Type == SimEventType.Hit && e.Target == target.Id).Amount;
-            Assert.That(dealt, Is.EqualTo(6).Or.EqualTo(8));
+            Assert.That(dealt, Is.EqualTo(1).Or.EqualTo(2));
             Assert.AreEqual(target.Health, beside.Health);
             Assert.AreEqual(Dummy.Health, behind.Health);
             Assert.AreEqual(friend.Stats.MaxHealth, friend.Health);
@@ -379,8 +379,8 @@ namespace Game.Core.Tests
             var hits = events.Where(e => e.Type == SimEventType.Hit && e.Target == near.Id).ToList();
             Assert.IsNotEmpty(hits);
             Assert.IsTrue(hits.All(e => e.Source == player.Id && e.Cause == slot + 1));
-            // The sword's lowest roll is 4, raised by the summoner's summon 20%: 4 × 120% × 40% = 1.9, more on a crit.
-            Assert.IsTrue(hits.All(e => e.Amount >= 2), string.Join(", ", hits.Select(e => e.Amount)));
+            // The sword's lowest roll is 4, raised by the summoner's summon 20%: 4 × 120% × 15% = 0.7, which lands as 1, more on a crit.
+            Assert.IsTrue(hits.All(e => e.Amount >= 1 && e.Amount <= 2), string.Join(", ", hits.Select(e => e.Amount)));
             Assert.IsTrue(events.Any(e => e.Type == SimEventType.Attack && world.Minions.Any(m => m.Id == e.Source)));
             Assert.IsTrue(world.Minions.All(m => Vec2.Distance(m.Position, near.Position) < 1.2f), "close to what they strike");
         }
