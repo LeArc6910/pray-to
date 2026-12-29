@@ -3560,3 +3560,25 @@ pray-to 저장소에서 보스 곡과 생물군계·장소 BGM, 모든 효과음
 - [ ] (사람) 사냥꾼: 덫을 놓고 몬스터를 끌어들이는 맛, 가시 울타리로 막는 느낌, 덫 소리(찰칵, 폭발)가 귀에 거슬리지 않는지
 - [ ] (사람) 궁수: 새 스킬 추적 화살과 달리며 쏘기가 손에 맞는지
 - 결과: (비어 있음)
+
+### 2026-12-30 08:40 setup.ps1 (Unity 6000.6.3f1)
+
+- 프로젝트 설정: **실패** (종료 코드 198). Logs/setup.log에서 뽑은 줄:
+  - `[Licensing::Module] Error: Access token is unavailable; failed to update`
+  - `[Licensing::Client] Error: Code 404 while processing request (status: Found 0 entitlement groups and 0 free entitlements matching requested entitlement ids)`
+  - `[Licensing::Module] Error: 'com.unity.editor.headless' was not found.`
+  - `[ExitDontLaunchBugReporter] Exiting without the bug reporter. Application will exit with return code 198`
+- 라이선스 문제로 보인다. Unity Hub에 다시 로그인하고 Preferences > Licenses에서 Personal 라이선스를 확인한 뒤 다시 실행한다.
+- 패키지: com.unity.netcode.gameobjects 2.13.3, com.unity.transport 6.6.0, com.unity.render-pipelines.universal 17.6.0, com.unity.inputsystem 1.20.0, com.unity.multiplayer.playmode 3.0.0, com.unity.test-framework 1.8.0
+- Unity가 바꾼 스크립트 (커밋하지 않음): warning: in the working copy of 'Assets/_Project/Scripts/Core/Net/Protocol.cs', LF will be replaced by CRLF the next time Git touches it, Assets/_Project/Scripts/Core/Net/Protocol.cs
+
+### 2026-12-30 09:00 대화 초상화의 표정을 열여섯으로, 잔잔하게 (로컬 세션, 사람 허락으로 .cs까지)
+
+- 사람 요청: 감정이 과하다(특히 슬픔). 표정을 늘리고 평소에는 잔잔한 것을. 눈물은 눈을 감고. 루시엔과 등불지기의 아들도 초상화를. 노인이 아니면 입가·눈 밑 주름 없이
+- 한 것: 이야기 인물 15명의 표정 182장을 다시 그려 넣고(상점 주인 8명의 보통·생각·화남 24장은 그대로, 모두 206장) 쓰지 않는 옛 그림 33장을 지웠다. 표정 표시 16가지(`StoryMood.Names`, `Expression`), 대사 CSV의 표시를 새 표정으로, 없는 표정은 가까운 것(`PortraitPictures.Nearest`). 엔딩에서 왕이 된 루는 어린 루의 얼굴이 나왔는데 루시엔의 얼굴로 고쳤다. 버전 0.199.0
+- 빠진 것: 여왕·용사의 뿌듯함처럼 한 사람에게 네 줄 이하인 표정은 그리지 않았다(가까운 표정이 나온다)
+- 확인: Core 시험 3,704개 중 3,698 통과, 5 건너뜀, **1 실패** `SafeFilesTests.ASaveIsPlayedByOneGameAtATime`(잠금 파일이 하나 남는다. 이 변경이 건드리지 않은 코드이고, main에서도 이 컴퓨터에서 실패하는지는 재 보지 않았다). Unity·WebGL 컴파일 확인 오류 0
+- **Unity 안의 시험은 못 돌렸다**: 위 08:40 결과처럼 Unity 라이선스가 만료(마지막 갱신 2026-12-02)됐고 Hub 로그인이 풀려 있다
+- [ ] (사람) Unity Hub를 켜고 다시 로그인
+- [ ] 그 뒤 `DevTools/Local/setup.ps1 -Commit`: 새 초상화 113장의 `.meta`를 커밋하고 PlayMode `PortraitPictureTests` 여섯 개 통과 확인. `.meta`가 없어도 그림은 경로로 읽으므로 웹 데모와 게임에는 나온다
+- 만드는 순서·고른 것·배운 것: `Docs/NpcPortraits.md`
