@@ -76,6 +76,18 @@ dotnet build DevTools/CoreSandbox -c Release
 RIFT_SPARES=2 DevTools/CoreSandbox/rift-seeds.sh 50 7 10 "--players 4 --kit --guard 10 --better 3 --rebuild --gear void_sword,void_helmet,void_armor,void_boots --classes warrior,fire_mage" 42 43 44 45 46 47 48 49
 # 한 방이 최대 생명력에서 가져가는 몫: 모든 몬스터·정예·보스 공격을 맨몸 / 앞 단계 장비 / 제 단계 장비로, 목표와 견준 ✓·✗(Docs/Difficulty.md, 시험 DifficultyTests가 같은 표를 잡는다). 단계 하나만은 --hits iron처럼
 dotnet run --project DevTools/CoreSandbox -- --hits
+# 직업·무기·성장 요소의 밸런스(Docs/BalanceCheck.md): 직업마다 봇이 장비·접사·룬·특성·쓰는 순서를 스스로 찾아 한 대상·무리·순간 피해를 잰다. 칸: 직업(all, 쉼표로 여럿, pairs = 두 직업 120쌍)·단계(초반,중반,후반,최종 또는 all)·찾는 정성(0은 돌아가는지만, 보통 1)·결과 파일(덧붙인다)·찾기 씨앗. 한 단계 16직업이 4코어로 5분쯤. 찾기가 작은 언덕에 걸리므로 씨앗을 둘 이상 돌려 함께 표로 만든다
+dotnet build DevTools/CoreSandbox -c Release
+dotnet run --project DevTools/CoreSandbox -c Release --no-build -- --balance all 최종 1 balance.jsonl 1
+dotnet run --project DevTools/CoreSandbox -c Release --no-build -- --balance warrior,archer all 1 balance.jsonl 2
+# --from 파일,파일: 저장된 결과에서 이어 찾는다(같은 직업·단계 줄의 장비·특성·쓰는 순서를 다듬어 출발). 처음부터 찾은 씨앗 여럿을 모은 뒤 한두 번 이어 찾는 것이 가장 높은 값을 낸다. 고칠 안(--edit)을 잴 때도 이것으로 시작해야 찾기 운과 고친 몫이 섞이지 않는다
+dotnet run --project DevTools/CoreSandbox -c Release --no-build -- --balance all all 1 better.jsonl 5 --from balance.jsonl,other.jsonl
+# 위 결과 파일들을 근거리 가운데 값 1의 비율 표로(단계별 직업, 무기 종류, 성장 요소, 두 직업)
+dotnet run --project DevTools/CoreSandbox -c Release --no-build -- --balance-table balance.jsonl
+# 같은 직업을 종이로(시트 계수·대기·장치). 셋째 칸이 0이면 종이만(몇 초), 60쯤이면 같은 빌드로 싸워 본 값과 견준다
+dotnet run --project DevTools/CoreSandbox -c Release --no-build -- --balance-theory all 최종 0
+# 고칠 안 시험: --edit 시트.아이디.칸=값(또는 *배)은 시트 파일을 고치지 않고 이번 실행에서만 바꿔 읽는다. 여러 번 쓸 수 있고 @직업은 그 직업의 줄 모두. --even-hits는 모든 무기의 빠르기를 1로, 한 방을 그만큼 바꿔 "스킬이 무기의 초당 피해를 따를 때"를 흉내 낸다
+dotnet run --project DevTools/CoreSandbox -c Release --no-build -- --balance chronomancer 최종 1 try.jsonl 1 --edit skills.time_bolt.damage=60 --edit "skills.@berserker.damage=*0.8" --even-hits
 # 보스 패턴의 난이도를 네 요소(위험 범위·해야 하는 행동·속도·겹침)로 재서 쉬움/보통/어려움을 매긴다(점수표는 Docs/BossRework.md 2절). new = 엔드게임 일곱. --md는 문서에 붙일 표(시드를 꼭 적는다)
 dotnet run --project DevTools/CoreSandbox -- --patterns old_demon_king 1
 dotnet run --project DevTools/CoreSandbox -- --patterns new 1 --md

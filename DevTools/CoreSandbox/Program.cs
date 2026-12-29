@@ -54,6 +54,7 @@ namespace CoreSandbox
 
         static void Main(string[] args)
         {
+            args = TakeEdits(args);
             NoPacks = args.Contains("--no-packs");
             args = args.Where(a => a != "--no-packs").ToArray();
             Director = !args.Contains("--no-director");
@@ -280,6 +281,17 @@ namespace CoreSandbox
                 case "--skills":
                     SkillSim.Run(data, LoadClassData(), Number(1, 60), gear);
                     break;
+                case "--balance-theory":
+                    // The same classes on paper, next to a fight of the same plain build: [직업|all] [단계|all] [tries, 0 for paper only] [file].
+                    BalanceTheory.Run(data, LoadClassData(), args.Length > 1 ? args[1] : "all", args.Length > 2 ? args[2] : "all", Number(3, 60), args.Length > 4 ? args[4] : null);
+                    break;
+                case "--balance-table":
+                    BalanceTable.Print(data, LoadClassData(), args.Skip(1).ToArray());
+                    break;
+                case "--balance":
+                    BalanceSim.Might = PoiSheet.Parse(File.ReadAllText(Path.Combine(FindFolder(Path.Combine("Assets", "_Project", "Data", "World")), PoiSheet.File)), data).Pois.First(p => p.Id == "shrine_might");
+                    BalanceSim.Run(data, LoadClassData(), args.Length > 1 ? args[1] : "all", args.Length > 2 ? args[2] : "all", Number(3, 1), args.Length > 4 ? args[4] : "balance.jsonl", Number(5, 0));
+                    break;
                 case "--supports":
                     SkillSim.RunSupports(data, LoadClassData(), Number(1, 60), gear, rankFlag >= 0 ? SkillBot.Rank : SkillRules.MaxRank);
                     break;
@@ -490,10 +502,94 @@ namespace CoreSandbox
             return text + new string(' ', Math.Max(0, width - used));
         }
 
+        // --edit skills.time_bolt.damage=90: a cell of a class or loot sheet read as something else for this run only.
+        // skills.@berserker.damage=*0.8 is every row with that word in a cell of its own, and *0.8 is times what is there.
+        static readonly List<(string Sheet, string Id, string Column, string Value)> Edits = new List<(string, string, string, string)>();
+        // --even-hits: every kind of weapon hits as often as a sword and as hard as keeps its damage a second, which is
+        // what skills would draw on if they went by damage a second and not by one hit.
+        static bool _evenHits;
+
+        static string[] TakeEdits(string[] args)
+        {
+            for (int at; (at = Array.IndexOf(args, "--edit")) >= 0;)
+            {
+                string[] change = args[at + 1].Split('=', 2);
+                string[] where = change[0].Split('.');
+                Edits.Add((where[0] + ".csv", where[1], where[2], change[1]));
+                args = args.Where((_, i) => i != at && i != at + 1).ToArray();
+            }
+            _evenHits = args.Contains("--even-hits");
+            // --from a.jsonl,b.jsonl: --balance goes on from what those runs found.
+            if (Array.IndexOf(args, "--from") is int from && from >= 0)
+            {
+                BalanceSim.Remember(args[from + 1].Split(','));
+                args = args.Where((_, i) => i != from && i != from + 1).ToArray();
+            }
+            return args.Where(a => a != "--even-hits").ToArray();
+        }
+
+        static List<string> Cells(string line)
+        {
+            var cells = new List<string> { "" };
+            bool quoted = false;
+            foreach (char c in line.TrimEnd('\r'))
+            {
+                if (c == '"') quoted = !quoted;
+                if (c == ',' && !quoted) cells.Add("");
+                else cells[^1] += c;
+            }
+            return cells;
+        }
+
+        static string ReadEdited(string path)
+        {
+            string text = File.ReadAllText(path), file = Path.GetFileName(path);
+            var edits = Edits.Where(e => e.Sheet == file).ToList();
+            if (edits.Count == 0 && !_evenHits) return text;
+            var lines = text.Split('\n');
+            int head = Array.FindIndex(lines, l => l.StartsWith("id,", StringComparison.Ordinal));
+            if (head < 0) return text;
+            var columns = Cells(lines[head]);
+            foreach (var edit in edits)
+            {
+                int column = columns.IndexOf(edit.Column), changed = 0;
+                for (int i = head + 1; column >= 0 && i < lines.Length; i++)
+                {
+                    if (lines[i].StartsWith("#", StringComparison.Ordinal)) continue;
+                    var cells = Cells(lines[i]);
+                    if (edit.Id[0] == '@' ? !cells.Skip(1).Contains(edit.Id.Substring(1)) : cells[0] != edit.Id) continue;
+                    changed++;
+                    while (cells.Count <= column) cells.Add("");
+                    if (edit.Value[0] != '*') cells[column] = edit.Value;
+                    else if (float.TryParse(cells[column], out float was)) cells[column] = $"{MathF.Round(was * float.Parse(edit.Value.Substring(1)))}";
+                    lines[i] = string.Join(",", cells);
+                }
+                if (changed == 0) throw new ArgumentException($"--edit: {edit.Sheet}에 {edit.Id}.{edit.Column}이 없다");
+            }
+            if (_evenHits && (file == WeaponKind.File || file == LootSheets.BasesFile))
+            {
+                var speeds = WeaponKind.Parse(File.ReadAllText(Path.Combine(Path.GetDirectoryName(path), WeaponKind.File)), new List<string>()).ToDictionary(k => k.Id, k => k.Speed);
+                int kind = columns.IndexOf("kind"), speed = columns.IndexOf("speed"), hit = columns.IndexOf("implicit");
+                for (int i = head + 1; i < lines.Length; i++)
+                {
+                    var cells = Cells(lines[i]);
+                    if (file == WeaponKind.File && cells.Count > speed && !lines[i].StartsWith("#", StringComparison.Ordinal)) cells[speed] = "1";
+                    else if (file == LootSheets.BasesFile && cells.Count > kind && speeds.TryGetValue(cells[kind], out float rate) && rate != 1)
+                    {
+                        cells[hit] = System.Text.RegularExpressions.Regex.Replace(cells[hit], @"(Damage\+)(\d+)~(\d+)(?=;|$)",
+                            m => $"{m.Groups[1].Value}{MathF.Round(int.Parse(m.Groups[2].Value) * rate)}~{MathF.Round(int.Parse(m.Groups[3].Value) * rate)}");
+                    }
+                    else continue;
+                    lines[i] = string.Join(",", cells);
+                }
+            }
+            return string.Join("\n", lines);
+        }
+
         static LootData LoadLoot()
         {
             string folder = FindFolder(Path.Combine("Assets", "_Project", "Data", "Loot"));
-            string Read(string file) => File.ReadAllText(Path.Combine(folder, file));
+            string Read(string file) => ReadEdited(Path.Combine(folder, file));
             var data = LootSheets.Parse(
                 Read(LootSheets.BasesFile),
                 Read(LootSheets.AffixesFile),
@@ -593,11 +689,11 @@ namespace CoreSandbox
         {
             string folder = FindFolder(Path.Combine("Assets", "_Project", "Data", "Classes"));
             var data = ClassSheet.Parse(
-                File.ReadAllText(Path.Combine(folder, ClassSheet.ClassesFile)),
-                File.ReadAllText(Path.Combine(folder, ClassSheet.SkillsFile)),
-                File.ReadAllText(Path.Combine(folder, ClassSheet.PassivesFile)),
-                File.ReadAllText(Path.Combine(folder, LifeSkillSheet.SkillsFile)),
-                File.ReadAllText(Path.Combine(folder, LifeSkillSheet.PassivesFile)));
+                ReadEdited(Path.Combine(folder, ClassSheet.ClassesFile)),
+                ReadEdited(Path.Combine(folder, ClassSheet.SkillsFile)),
+                ReadEdited(Path.Combine(folder, ClassSheet.PassivesFile)),
+                ReadEdited(Path.Combine(folder, LifeSkillSheet.SkillsFile)),
+                ReadEdited(Path.Combine(folder, LifeSkillSheet.PassivesFile)));
             foreach (string error in data.Errors) Console.Error.WriteLine(error);
             if (!data.Success) Environment.Exit(1);
             return data;
