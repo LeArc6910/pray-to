@@ -2980,7 +2980,7 @@ namespace Game.Client
                     break;
                 case "set":
                     var generator = new LootGenerator(loot);
-                    foreach (var piece in generator.LegendariesOf(World.RiftLegendaries).Where(b => b.Set != null))
+                    foreach (var piece in generator.LegendariesOf(World.RiftLegendaries).Where(b => b.Set != null).GroupBy(b => b.Slot).Select(g => g.First()))
                         player.Equip(generator.RollLegendary(piece, new GameRandom(3)));
                     break;
                 default:
@@ -3594,6 +3594,10 @@ namespace Game.Client
                 json.Field("artGoing", player.Art?.Kind.ToString());
                 json.Field("artsShown", root.ArtsShown);
                 json.Field("lastArt", root.LastArt);
+                // The boss weapons' traits (Docs/WeaponTable.md): those the view has shown, the last one and its phase.
+                json.Field("weaponTrait", player.Equipment[ItemSlot.Weapon]?.Base.Trait?.Kind.ToString());
+                json.Field("traitsShown", root.TraitsShown);
+                json.Field("lastTrait", root.LastTrait);
                 // The ultimate slot (Docs/ClassW0.md W0b): the learned one, its cooldown on the host and as the client
                 // counts it, its guard, those used, and the cut-in on this screen (its beat and times played).
                 json.Field("ultimate", player.Ultimate?.Id);

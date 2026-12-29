@@ -120,12 +120,13 @@ namespace Game.Client
                     return Done("swap", $"손에: {player.Equipment[ItemSlot.Weapon]?.Base.Name ?? "맨손"} · 보조: {player.Equipment.Spare?.Base.Name ?? "없음"} · {Stats(player)}");
                 case "set":
                 {
-                    // Every piece of a set (sets.csv), at the roll and upgrade (Docs/Gear.md).
+                    // Every piece of a set (sets.csv), at the roll and upgrade (Docs/Gear.md), its weapon in the kind in hand.
                     var set = loot.Sets.FirstOrDefault(x => x.Id == words[2]) ?? throw new ArgumentException($"no set '{words[2]}'");
                     var roll = words.Length > 3 ? (TestKit.Roll)Enum.Parse(typeof(TestKit.Roll), words[3], ignoreCase: true) : TestKit.Roll.Middle;
                     int upgrade = words.Length > 4 ? Int(words[4]) : 0;
-                    foreach (var piece in loot.Bases.Where(b => b.Set == set)) world.WearForTest(player, TestKit.Make(loot, piece, Rarity.Common, roll, upgrade));
-                    return Done("set", $"{set.Name} 세트 {loot.Bases.Count(b => b.Set == set)}부위 · {Stats(player)}");
+                    var pieces = set.PiecesFor(loot, player.Equipment[ItemSlot.Weapon]?.Base.Kind);
+                    foreach (var piece in pieces) world.WearForTest(player, TestKit.Make(loot, piece, Rarity.Common, roll, upgrade));
+                    return Done("set", $"{set.Name} 세트 {pieces.Count}부위 · {Stats(player)}");
                 }
                 case "bare":
                     foreach (ItemSlot slot in Enum.GetValues(typeof(ItemSlot)))

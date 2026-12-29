@@ -507,10 +507,15 @@ namespace Game.Core
             // One that goes through hits what it touches and flies on, softer, while it has monsters left to pass; one
             // thrown to come back (TurnTicks) goes through everything, as hard, striking each once each way.
             bool returns = projectile.TurnTicks != 0;
+            // What a basic attack's shot strikes, for a boss weapon's trait (World.WeaponTraits.cs).
+            bool basic = projectile.Skill == null && projectile.Cause == -1;
+            var struck = basic ? new List<(object Target, float Damage, bool Critical)>() : null;
             if (touching && !ended && (projectile.PiercesLeft > 0 || returns))
             {
                 HitArea(owner, at, projectile.Radius, projectile.Damage, projectile.Critical, projectile.Cause + 1, projectile.Tags, pierced,
-                    projectile.Skill == null ? projectile.More : 0);
+                    projectile.Skill == null ? projectile.More : 0, struck: struck);
+                if (basic) TraitHits(owner, at, projectile.Velocity.Normalized, true, projectile.More > 1, struck, projectile.Struck);
+                if (struck?.Count > 0) projectile.Struck = true;
                 if (returns) return false;
                 projectile.PiercesLeft--;
                 projectile.Damage *= PierceFalloffOf(owner, projectile);
@@ -523,7 +528,8 @@ namespace Game.Core
             if (projectile.Skill?.Radius > 0) _events.Add(new SimEvent(SimEventType.Burst, owner.Id, amount: projectile.Cause, position: at));
             float burst = projectile.Skill == null ? projectile.Burst : owner.RadiusOf(projectile.Skill);
             HitArea(owner, at, Math.Max(burst, projectile.Radius), projectile.Damage, projectile.Critical, projectile.Cause + 1,
-                projectile.Tags, pierced.Count > 0 ? pierced : null, projectile.Skill == null ? projectile.More : 0);
+                projectile.Tags, pierced.Count > 0 ? pierced : null, projectile.Skill == null ? projectile.More : 0, struck: struck);
+            if (basic) TraitHits(owner, at, projectile.Velocity.Normalized, true, projectile.More > 1, struck, projectile.Struck);
             if (projectile.Skill != null)
             {
                 ThrowShards(owner, projectile, at);
@@ -537,20 +543,24 @@ namespace Game.Core
         // Every enemy and boss touching the circle takes the hit, but those in skip; hit ones join skip.
         // A basic attack's arrow or bolt (elements > 0, its finisher's more) also strikes with the weapon's elements.
         void HitArea(Player player, Vec2 centre, float radius, float damage, bool critical, int cause, SkillTag tags, HashSet<int> skip = null,
-            float elements = 0, bool knockback = true)
+            float elements = 0, bool knockback = true, List<(object Target, float Damage, bool Critical)> struck = null)
         {
             foreach (var enemy in _enemies.ToList())
             {
                 if (enemy.IsDead || Vec2.Distance(enemy.Position, centre) > radius + enemy.Definition.Radius) continue;
                 if (skip != null && !skip.Add(enemy.Id)) continue;
-                HitEnemy(player, enemy, damage, critical, centre, tags, cause, knockback);
+                float grown = struck == null ? damage : damage * TraitMore(player, enemy.Id);
+                HitEnemy(player, enemy, grown, critical, centre, tags, cause, knockback);
+                struck?.Add((enemy, grown, critical));
                 if (elements > 0) AddElements(player, enemy, null, critical, elements);
             }
             foreach (var boss in _bosses)
             {
                 if (boss.IsDead || Vec2.Distance(boss.Meet(centre), centre) > radius + boss.Definition.Radius) continue;
                 if (skip != null && !skip.Add(boss.Id)) continue;
-                HitBoss(player, boss, damage, critical, tags, cause);
+                float grown = struck == null ? damage : damage * TraitMore(player, boss.Id);
+                HitBoss(player, boss, grown, critical, tags, cause);
+                struck?.Add((boss, grown, critical));
                 if (elements > 0) AddElements(player, null, boss, critical, elements);
             }
             HitProps(centre, radius, damage);

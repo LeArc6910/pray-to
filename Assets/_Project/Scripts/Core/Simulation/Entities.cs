@@ -490,6 +490,8 @@ namespace Game.Core
         // each kind apart so a swap neither resets nor shares it; and the one going on, if any.
         internal Dictionary<string, long> ArtReady { get; } = new Dictionary<string, long>();
         public ActiveArt Art { get; internal set; }
+        // What the boss weapon in hand has gathered for its trait (World.WeaponTraits.cs).
+        internal TraitState Trait { get; set; }
         internal int RespawnTicks { get; set; }
         // How many times the player has fallen since joining (the playtest bot's numbers, BotMemory.Deaths).
         public int Falls { get; internal set; }
@@ -1047,6 +1049,9 @@ namespace Game.Core
         // A side quest's stage taken or done (World.Quests.cs): Source is the player, Target the quest (index), Amount
         // World.QuestTaken or the stage done + 1, with World.QuestOver for the last.
         Quest,
+        // A boss weapon's trait (World.WeaponTraits.cs): Source the player, Amount World.TraitAmount (the trait, the
+        // TraitPhase and its size), at Position toward Direction.
+        Trait,
     }
 
     public readonly struct SimEvent
@@ -1086,7 +1091,8 @@ namespace Game.Core
             || type == SimEventType.LifeLevel || type == SimEventType.Defense || type == SimEventType.TurretShot
             || type == SimEventType.AnimalsPetted || type == SimEventType.Trampled || type == SimEventType.MovedIn
             || type == SimEventType.MonsterFx || type == SimEventType.PoiOpened || type == SimEventType.Blessed
-            || type == SimEventType.Ambush || type == SimEventType.Trap || type == SimEventType.Dungeon || type == SimEventType.Art;
+            || type == SimEventType.Ambush || type == SimEventType.Trap || type == SimEventType.Dungeon || type == SimEventType.Art
+            || type == SimEventType.Trait;
     }
 
     public enum BossState : byte
@@ -1932,6 +1938,8 @@ namespace Game.Core
         internal HashSet<int> Pierced { get; } = new HashSet<int>();
         // A basic attack's: how wide it bursts where it stops (an orb's, Docs/Weapons.md); 0 for only what it touches.
         public float Burst { get; internal set; }
+        // It struck something already, so a boss weapon's trait that comes once an attack is spent (World.WeaponTraits.cs).
+        internal bool Struck { get; set; }
         // A basic attack's look on the screen (BasicAttack.Look).
         public ShotLook Look { get; internal set; }
         public bool Friendly { get; }

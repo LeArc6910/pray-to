@@ -22,6 +22,9 @@ namespace Game.Core.Tests
 
         static ItemBase Ore(int band, string piece) => Data.FindBase($"{Bands[band - 1]}_{piece}");
 
+        // A weapon of the thirteen kinds with no element (Docs/WeaponTable.md).
+        static bool InTable(ItemBase b) => b.Slot == ItemSlot.Weapon && !b.IsPickaxe && !b.IsElemental;
+
         static int BandOf(ItemBase b) => DamageBands.BandOfLevel(b.Level);
 
         [Test]
@@ -38,7 +41,7 @@ namespace Game.Core.Tests
             foreach (var b in Data.Bases.Where(b => b.ClassId.Length > 0)) Assert.IsTrue(classes.Contains(b.ClassId), b.Id);
             foreach (var bonus in Data.Sets.SelectMany(s => s.AllBonuses).Where(b => b.ClassId.Length > 0)) Assert.IsTrue(classes.Contains(bonus.ClassId), bonus.ClassId);
             var bosses = new HashSet<string>(Bosses.Shipped.Bosses.Select(b => b.Id));
-            foreach (var b in Data.Bases.Where(b => b.IsLegendary && !b.IsEliteUnique && b.Legendary != World.RiftLegendaries && b.Legendary != World.RiftStarLegendaries)) Assert.IsTrue(bosses.Contains(b.Legendary), b.Id);
+            foreach (var b in Data.Bases.Where(b => b.IsLegendary && !b.IsEliteUnique && !World.IsRiftSource(b.Legendary))) Assert.IsTrue(bosses.Contains(b.Legendary), b.Id);
         }
 
         [Test]
@@ -57,17 +60,25 @@ namespace Game.Core.Tests
                     Assert.IsTrue(set.AllBonuses.Any(b => b.Effects.Count > 0), set.Id + " has an effect");
                     foreach (var piece in pieces) Assert.IsTrue(Data.Recipes.Any(r => r.Item == piece), piece.Id + " has a recipe");
                 }
-                Assert.AreEqual(4, Data.Bases.Count(b => b.IsEliteUnique && BandOf(b) == band), $"band {band} elites");
+                // The weapons of the thirteen kinds are counted in WeaponTableTests.
+                Assert.GreaterOrEqual(Data.Bases.Count(b => b.IsEliteUnique && BandOf(b) == band && !InTable(b)), 1, $"band {band} elites");
             }
             Assert.IsTrue(Data.Bases.Where(b => b.IsEliteUnique).All(b => b.Effects.Count > 0));
             foreach (var boss in Bosses.Shipped.Fights)
             {
-                var pieces = Data.Bases.Where(b => b.Legendary == boss.Id).ToList();
+                // One of its weapons stands for them all (WeaponTableTests); the last bosses' may belong to no set.
+                var weapons = Data.Bases.Where(b => b.Legendary == boss.Id && InTable(b)).ToList();
+                Assert.IsNotEmpty(weapons, boss.Id);
+                Assert.AreEqual(1, weapons.Select(b => b.Set).Distinct().Count(), boss.Id);
+                var others = Data.Bases.Where(b => b.Legendary == boss.Id && b.Slot != ItemSlot.Weapon).ToList();
+                var pieces = others.Concat(weapons.Take(1)).Where(b => b.Set != null).ToList();
                 // The endgame bosses (Docs/EndgameBosses.md) bring a legendary of no set besides, with an effect of its own.
-                Assert.IsTrue(pieces.Where(p => p.Set == null).All(p => p.Effects.Count > 0), boss.Id);
-                Assert.AreEqual(boss.Level > 45 || boss.Id == "plague_marshal" ? 1 : 0, pieces.RemoveAll(p => p.Set == null), boss.Id);
+                var lone = others.Concat(weapons.Take(1)).Where(b => b.Set == null).ToList();
+                Assert.IsTrue(lone.All(p => p.Effects.Count > 0), boss.Id);
+                if (boss.Level > 45 || boss.Id == "plague_marshal") Assert.IsNotEmpty(lone, boss.Id);
+                else Assert.IsEmpty(lone, boss.Id);
                 Assert.AreEqual(3, pieces.Count, boss.Id);
-                Assert.IsTrue(pieces.All(p => p.Set != null && p.Set == pieces[0].Set), boss.Id + " pieces form one set");
+                Assert.IsTrue(pieces.All(p => p.Set == pieces[0].Set), boss.Id + " pieces form one set");
                 Assert.IsTrue(pieces[0].Set.AllBonuses.Any(b => b.Effects.Count > 0), boss.Id);
             }
         }
@@ -95,6 +106,12 @@ namespace Game.Core.Tests
                     if (main.Count == 0 || oreMain.Count == 0) continue;
                     float upgraded = oreMain.Sum(m => (m.Min + m.Max) / 2f) * (1 + Item.MaxUpgrade * Item.UpgradePercent / 100f);
                     float mine = main.Where(m => oreMain.Any(o => o.Stat == m.Stat)).Sum(m => (m.Min + m.Max) / 2f);
+                    // What its trait gives is taken off its damage (Docs/WeaponTable.md 4절): the least is the lone boss's of the first bands.
+                    if (b.Trait != null)
+                    {
+                        Assert.That(mine / upgraded, Is.InRange(0.8f, 1.15f), $"{b.Id} against {next.Id} +5");
+                        continue;
+                    }
                     Assert.That(mine / upgraded, Is.InRange(0.97f, 1.15f), $"{b.Id} against {next.Id} +5");
                 }
             }

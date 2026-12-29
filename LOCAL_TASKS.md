@@ -3535,3 +3535,10 @@ pray-to 저장소에서 보스 곡과 생물군계·장소 BGM, 모든 효과음
 - [ ] 기대: EditMode 모두 통과, Console에 컴파일 오류 없음
 - [ ] (사람) 새 캐릭터(소환사·화염술사)로 초반 10분을 해 본다. 첫 스킬의 한 방이 크게 낮아졌다(정령 65→15%, 화염구 130→30%). 손맛이 나쁘면 적는다
 - 결과: (비어 있음)
+
+### 2026-12-30 무기 추가 받기 (로컬 세션, 명령 한 줄 + 사람)
+
+- [ ] `git pull` 뒤 명령 한 줄(`DevTools/Local/setup.ps1` 또는 `setup.sh`). 새 `.cs` 여섯(`World.WeaponTraits.cs`, `ItemArt.WeaponTable.cs`, `SkillFx.Traits.cs`, `InventoryWindow.SetWeapons.cs`, `WorldView.Traits.cs`, `Assets/Tests/EditMode/WeaponTableTests.cs`)의 `.meta`를 커밋한다. `bundleVersion`이 0.195.0으로 바뀌는 것은 맞는 변화다
+- [ ] 기대: EditMode·PlayMode 모두 통과, Console에 컴파일 오류 없음
+- [ ] (사람) 보스 무기 몇 자루(동굴 수호자, 시구레, 붉은 용)를 들고 평타의 특성이 손에 잘 느껴지는지, 이펙트가 화면을 가리지 않는지 본다
+- 결과: (비어 있음)

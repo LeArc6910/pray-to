@@ -89,7 +89,7 @@ namespace Game.Client
         const float RollTime = 0.3f;
 
         // A skill without an effect of its own (a new one in the sheet) keeps the plain look of its kind (WorldView).
-        public static bool Knows(string skill) => HeroArt.ClassOfSkill(skill) != null || IsArt(skill) || IsMark(skill) || IsRoll(skill);
+        public static bool Knows(string skill) => HeroArt.ClassOfSkill(skill) != null || IsArt(skill) || IsTrait(skill) || IsMark(skill) || IsRoll(skill);
 
         static bool IsRoll(string skill) => skill == Roll || skill == RollSlide || skill == RollBlink;
 

@@ -403,15 +403,28 @@ namespace Game.Core
         }
 
         // The uniques of the elite's band (item_bases.csv legendary "elite", Docs/Gear.md): a leader its chance of one
-        // of them, a champion half that. Rolled only where a band has some, so older sheets keep their random sequence.
+        // of them, a champion half that, and besides it half that chance of one of the band's weapons of the thirteen kinds
+        // (Docs/WeaponTable.md 3절). Rolled only where a band has some, so older sheets keep their random sequence.
         void DropEliteUnique(Enemy enemy)
         {
-            var uniques = _lootGenerator.DropsOf(ItemBase.EliteSource).Where(b => DamageBands.BandOfLevel(b.Level) == enemy.Band).ToList();
-            if (uniques.Count == 0) return;
-            var pick = uniques[_random.Next(uniques.Count)];
-            float chance = pick.LegendaryChance / 100f * (enemy.Elite == EliteRank.Leader ? 1 : ChampionUniqueShare);
-            if (_random.Chance(chance)) DropItem(_lootGenerator.RollLegendary(pick, _random), Scatter(enemy.Position));
+            var others = _lootGenerator.OthersOf(ItemBase.EliteSource).Where(b => DamageBands.BandOfLevel(b.Level) == enemy.Band).ToList();
+            var weapons = _lootGenerator.WeaponsOf(ItemBase.EliteSource).Where(b => DamageBands.BandOfLevel(b.Level) == enemy.Band).ToList();
+            float rank = enemy.Elite == EliteRank.Leader ? 1 : ChampionUniqueShare;
+            // As likely, each, as when a band had four uniques in all.
+            Roll(others, Math.Min(1, others.Count / (float)BandUniques));
+            Roll(weapons, EliteWeaponShare);
+
+            void Roll(List<ItemBase> of, float share)
+            {
+                if (of.Count == 0) return;
+                var pick = of[_random.Next(of.Count)];
+                if (_random.Chance(pick.LegendaryChance / 100f * rank * share)) DropItem(_lootGenerator.RollLegendary(pick, _random), Scatter(enemy.Position));
+            }
         }
+
+        const int BandUniques = 4;
+        // The chance of a unique weapon against a unique's.
+        public const float EliteWeaponShare = 0.5f;
 
         // A champion's chance of a unique against a leader's.
         public const float ChampionUniqueShare = 0.5f;

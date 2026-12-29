@@ -308,14 +308,28 @@ namespace Game.Client
             });
             // The band's hunting sets and the boss sets worn in it, all their pieces at once (Docs/Gear.md).
             Heading("세트 (사냥·보스, 한 번에 모두)");
+            // A set's weapon comes in every kind (Docs/WeaponTable.md): the kind in hand is the one put on.
+            var held = player.Equipment[ItemSlot.Weapon]?.Base.Kind;
             var sets = loot.Sets.Where(set => loot.Bases.Any(b => b.Set == set && GearBand(b) == _band)).ToList();
-            Grid("세트", width, 150, sets.Select(set => Cell(set.Name, loot.Bases.Where(b => b.Set == set).All(b => player.Equipment[b.Slot]?.Base == b),
+            Grid("세트", width, 150, sets.Select(set => Cell(set.Name, set.PiecesFor(loot, held).All(b => player.Equipment[b.Slot]?.Base == b),
                 () => Run(root, $"test set {set.Id} {_roll} {_upgrade}"))));
-            Heading("정예 고유");
-            Grid("정예 고유", width, 150, loot.Bases.Where(b => b.IsEliteUnique && GearBand(b) == _band).Select(b => Cell(b.Name, player.Equipment[b.Slot]?.Base == b,
-                () => Run(root, $"test piece {b.Id} Legendary {_roll} {_upgrade}"))));
-            Heading("전설 (보스·균열)");
-            Grid("전설", width, 150, loot.Bases.Where(b => b.IsLegendary && !b.IsEliteUnique).OrderBy(b => b.Level).Select(b => Cell(b.Name, player.Equipment[b.Slot]?.Base == b, () => Run(root, $"test piece {b.Id} Legendary {_roll} {_upgrade}"))));
+            // The weapons of the band by where they come from, one row of kinds each; the other pieces after them.
+            (string, bool, Action) Piece(ItemBase b) => Cell(b.Name, player.Equipment[b.Slot]?.Base == b,
+                () => Run(root, $"test piece {b.Id} {(b.IsLegendary ? "Legendary" : "Common")} {_roll} {_upgrade}"));
+            var here = loot.Bases.Where(b => GearBand(b) == _band).ToList();
+            var arms = here.Where(b => b.Slot == ItemSlot.Weapon).ToList();
+            Heading("보스 무기 (평타 특성)");
+            Grid("보스 무기", width, 150, arms.Where(b => b.Trait != null || b.IsLegendary && !b.IsEliteUnique && !World.IsRiftSource(b.Legendary)).Select(Piece));
+            Heading("사냥 세트 무기");
+            Grid("세트 무기", width, 150, arms.Where(b => b.Set != null && !b.IsLegendary).Select(Piece));
+            Heading("정예 고유 무기");
+            Grid("정예 무기", width, 150, arms.Where(b => b.IsEliteUnique).Select(Piece));
+            Heading("균열 전설 무기");
+            Grid("균열 무기", width, 150, arms.Where(b => World.IsRiftSource(b.Legendary)).Select(Piece));
+            Heading("정예 고유 (무기 말고)");
+            Grid("정예 고유", width, 150, here.Where(b => b.IsEliteUnique && b.Slot != ItemSlot.Weapon).Select(Piece));
+            Heading("전설 (보스·균열, 무기 말고)");
+            Grid("전설", width, 150, loot.Bases.Where(b => b.IsLegendary && !b.IsEliteUnique && b.Slot != ItemSlot.Weapon).OrderBy(b => b.Level).Select(Piece));
 
             Heading("룬 (입은 것의 빈 홈에)");
             Grid("룬", width, 76, loot.Runes.OrderBy(r => r.Level).Select(r => Cell(r.Name, false, () => Run(root, $"test rune {r.Id}"))));

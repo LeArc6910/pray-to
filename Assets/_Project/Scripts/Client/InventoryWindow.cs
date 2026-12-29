@@ -882,14 +882,17 @@ namespace Game.Client
                 GUILayout.Label(Fit($"조립기: {assembler.Value.Recipe?.Name ?? "정하지 않음"} (아래의 [조립기에]로 정한다)", _textWidth - 64));
                 if (assembler.Value.Recipe != null && Ui.LayoutButton("멈추기", GUILayout.Width(56))) Send(_client.SetRecipeCommand(null), Sound.Click);
                 GUILayout.EndHorizontal();
-                foreach (var recipe in recipes.Where(r => !r.Hidden && !_client.MadeByMachine(r) && World.Assembles(r)))
+                foreach (var (recipe, kinds) in OnePerSet(recipes.Where(r => !r.Hidden && !_client.MadeByMachine(r) && World.Assembles(r))))
                 {
+                    float words = _recipeWidth + 44 - (kinds != null ? 52 : 0);
                     string makes = string.Join(" · ", recipe.Ingredients.Select(i => $"{i.Material.Name} {i.Count}"));
                     GUILayout.BeginHorizontal();
                     Icon(RecipeIcon(recipe));
-                    TipLabel(new GUIContent(Fit($"{RecipeName(recipe)}\n{makes}", _recipeWidth + 44), RecipeTooltip(recipe)), GUILayout.Width(_recipeWidth + 44));
+                    TipLabel(new GUIContent(Fit($"{RecipeName(recipe)}\n{makes}", words), RecipeTooltip(recipe)), GUILayout.Width(words));
+                    if (kinds != null && Ui.LayoutButton("종류", GUILayout.Width(48))) ToggleKinds(recipe);
                     if (Ui.LayoutButton("조립기에", GUILayout.Width(72))) Send(_client.SetRecipeCommand(recipe), Sound.Click);
                     GUILayout.EndHorizontal();
+                    KindCells(recipe, kinds);
                 }
                 GUILayout.Space(6);
             }
@@ -966,7 +969,7 @@ namespace Game.Client
 
         static string RecipeTooltip(Recipe recipe)
         {
-            if (recipe.Item != null) return string.Join("\n", recipe.Item.Implicits.Select(StatText.Describe));
+            if (recipe.Item != null) return GearTooltip(recipe.Item);
             return recipe.Consumable?.Description ?? recipe.Material.Description;
         }
 

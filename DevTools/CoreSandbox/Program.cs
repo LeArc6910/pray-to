@@ -339,6 +339,12 @@ namespace CoreSandbox
                         args.Length > 2 && !args[2].StartsWith("--") ? args[2] : "1,2,3", WorldGenerator.GameSize,
                         generator > 0 ? generator : WorldGenerator.NewWorldVersion, gates: !args.Contains("--no-gates"));
                     break;
+                // --traits compare: the boss weapons beside those from hunting sets, elites and rifts, band by band.
+                // --traits [--write] (Docs/WeaponTable.md 4절): what each boss weapon's trait adds; --write puts it down for make_weapons.py.
+                case "--traits":
+                    if (args.Contains("compare")) TraitGauge.Compare(LoadSheets(data).Loot);
+                    else TraitGauge.Run(LoadSheets(data).Loot, args.Contains("--write"));
+                    break;
                 case "--hour":
                     HourSim.Run(LoadSheets(data), Number(1, 60), args.Length > 2 ? args[2] : "1,2,3", args.Length > 3 ? int.Parse(args[3]) : WorldGenerator.GameSize,
                         generator > 0 ? generator : WorldGenerator.NewWorldVersion);

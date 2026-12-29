@@ -54,6 +54,50 @@ namespace Game.Core
         BlockReflect,
         // The knight's resolve holds A more at most (철벽).
         ResolveMore,
+        // The boss weapons' traits (Docs/WeaponTable.md 4절, World.WeaponTraits.cs): how the basic attack changes, one for
+        // each boss. Kept last and together (GearEffect.FirstTrait).
+        // The cave warden: a finisher sends a shockwave B tiles straight on for A% of a hit.
+        TraitWave,
+        // The antlion: a finisher digs a pit of radius B that draws monsters in, A% over its time.
+        TraitSandpit,
+        // The crystal queen: a hit plants a seed, the next bursts it for A% within B.
+        TraitSeed,
+        // Morg, the mad general: every fifth hit bursts for A% within B.
+        TraitPlague,
+        // The tide serpent: a finisher sends a wave B tiles out and back, A% each way.
+        TraitTide,
+        // The crown wraith: a finisher draws a soul that flies to another within B for A%.
+        TraitSoul,
+        // The lava titan: heat gathers with rest or time; the hit that spends it leaves a pool of radius B, A% over C seconds.
+        TraitLava,
+        // The vein eater: each hit in a row on one target deals A% more, up to B times.
+        TraitGnaw,
+        // The shrine samurai: a hit on one winding up a blow draws the blade for A%, once in B seconds.
+        TraitIai,
+        // The void lord: a critical hit is struck again by its echo for A% of it.
+        TraitEcho,
+        // The black knight: the first hit after being struck slams everything within B for A%.
+        TraitGrudge,
+        // Arane, the silk mother: a hit is tied to another within B, which takes A% of it; alone, the thread tightens on the one.
+        TraitThread,
+        // The royal colossus: hits dealt standing still quake for A% within B.
+        TraitStand,
+        // The plague marshal: a rat clings for B seconds and bites for A% each half second, jumping on when its prey falls.
+        TraitRats,
+        // The gate twins: every second attack the other twin strikes from the far side for A%.
+        TraitTwin,
+        // Kyle: the first hit after walking B tiles is a wide cut of dawn for A%.
+        TraitDawn,
+        // The old demon king: what basic attacks deal in B seconds falls again as A% of it.
+        TraitSentence,
+        // The void devourer: hits fill a breath, let out B tiles long in four beats of A%.
+        TraitBreath,
+        // The fallen apostle: hits leave feathers, a finisher calls them home, each A% to what is in the way.
+        TraitFeather,
+        // The red dragon: a finisher calls a star down a moment later for A% within B.
+        TraitStar,
+        // The black hydra: the first attack after a roll splits three ways, A% each.
+        TraitHeads,
     }
 
     public readonly struct GearEffect
@@ -70,6 +114,9 @@ namespace Game.Core
         public float A { get; }
         public float B { get; }
         public float C { get; }
+
+        public const GearEffectKind FirstTrait = GearEffectKind.TraitWave;
+        public bool IsTrait => Kind >= FirstTrait;
 
         static readonly (string Name, GearEffectKind Kind, int Numbers)[] Names =
         {
@@ -95,6 +142,27 @@ namespace Game.Core
             ("pair_resonance", GearEffectKind.PairResonance, 1),
             ("vs_marked", GearEffectKind.VsMarked, 1),
             ("berserk_blood", GearEffectKind.BerserkBlood, 2),
+            ("trait_wave", GearEffectKind.TraitWave, 2),
+            ("trait_sandpit", GearEffectKind.TraitSandpit, 2),
+            ("trait_seed", GearEffectKind.TraitSeed, 2),
+            ("trait_plague", GearEffectKind.TraitPlague, 2),
+            ("trait_tide", GearEffectKind.TraitTide, 2),
+            ("trait_soul", GearEffectKind.TraitSoul, 2),
+            ("trait_lava", GearEffectKind.TraitLava, 3),
+            ("trait_gnaw", GearEffectKind.TraitGnaw, 2),
+            ("trait_iai", GearEffectKind.TraitIai, 2),
+            ("trait_echo", GearEffectKind.TraitEcho, 1),
+            ("trait_grudge", GearEffectKind.TraitGrudge, 2),
+            ("trait_thread", GearEffectKind.TraitThread, 2),
+            ("trait_stand", GearEffectKind.TraitStand, 2),
+            ("trait_rats", GearEffectKind.TraitRats, 2),
+            ("trait_twin", GearEffectKind.TraitTwin, 1),
+            ("trait_dawn", GearEffectKind.TraitDawn, 2),
+            ("trait_sentence", GearEffectKind.TraitSentence, 2),
+            ("trait_breath", GearEffectKind.TraitBreath, 2),
+            ("trait_feather", GearEffectKind.TraitFeather, 1),
+            ("trait_star", GearEffectKind.TraitStar, 2),
+            ("trait_heads", GearEffectKind.TraitHeads, 1),
         };
 
         public static GearEffect Parse(string text)
@@ -139,6 +207,27 @@ namespace Game.Core
             GearEffectKind.BlockLonger => $"(기사) 막기 자세 {N(A)}초 더",
             GearEffectKind.BlockReflect => $"(기사) 막은 피해의 {N(A)}%를 그 적에게 되돌림",
             GearEffectKind.ResolveMore => $"(기사) 결의 최대 +{N(A)}",
+            GearEffectKind.TraitWave => $"연타의 끝타가 앞으로 {N(B)}칸 뻗는 충격파를 냄(피해 {N(A)}%)",
+            GearEffectKind.TraitSandpit => $"연타의 끝타가 맞은 자리에 모래 구덩이를 파 적을 끌어당김(피해 {N(A)}%)",
+            GearEffectKind.TraitSeed => $"맞은 적에게 수정 씨앗을 심고 다음 타격에 터뜨림(피해 {N(A)}%)",
+            GearEffectKind.TraitPlague => $"다섯 번 맞힐 때마다 역병이 터짐(피해 {N(A)}%)",
+            GearEffectKind.TraitTide => $"연타의 끝타가 {N(B)}칸 나갔다 돌아오는 파도를 냄(오갈 때마다 피해 {N(A)}%)",
+            GearEffectKind.TraitSoul => $"연타의 끝타가 맞은 적에게서 가까운 다른 적을 쫓는 혼을 뽑아냄(피해 {N(A)}%)",
+            GearEffectKind.TraitLava => $"잠깐 쉬거나 4초 싸우며 열을 모은 뒤 첫 타격이 용암 웅덩이를 남김({N(C)}초 동안 피해 {N(A)}%)",
+            GearEffectKind.TraitGnaw => $"한 적을 이어 때릴수록 피해 {N(A)}%씩 더(최대 {N(A * B)}%)",
+            GearEffectKind.TraitIai => $"공격하려는 적을 때리면 발도로 한 번 더 벰(피해 {N(A)}%, {N(B)}초마다)",
+            GearEffectKind.TraitEcho => $"치명타 뒤에 공허의 잔상이 같은 자리를 한 번 더 때림(피해 {N(A)}%)",
+            GearEffectKind.TraitGrudge => $"맞은 뒤 첫 타격이 둘레를 내려찍음(피해 {N(A)}%)",
+            GearEffectKind.TraitThread => $"맞은 적을 가까운 다른 적과 실로 이어 피해 {N(A)}%를 나눔(혼자면 실이 조여듦)",
+            GearEffectKind.TraitStand => $"멈춰 서서 때리면 땅이 울림(피해 {N(A)}%)",
+            GearEffectKind.TraitRats => $"맞은 적에게 쥐가 달라붙어 {N(B)}초 동안 0.5초마다 물음(피해 {N(A)}%). 적이 쓰러지면 옮겨 붙음",
+            GearEffectKind.TraitTwin => $"두 번째 공격마다 쌍둥이 그림자가 반대쪽에서 함께 때림(피해 {N(A)}%)",
+            GearEffectKind.TraitDawn => $"{N(B)}칸 걸은 뒤 첫 타격이 새벽빛으로 넓게 벰(피해 {N(A)}%)",
+            GearEffectKind.TraitSentence => $"맞은 적에게 선고를 내려 {N(B)}초 동안 기본 공격으로 준 피해의 {N(A)}%를 한꺼번에 다시 입힘",
+            GearEffectKind.TraitBreath => $"때릴수록 숨이 차오르고 가득 차면 {N(B)}칸 숨결을 네 번 뿜음(한 번에 피해 {N(A)}%)",
+            GearEffectKind.TraitFeather => $"타격마다 깃털을 남기고 연타의 끝타에 모두 불러들임(깃털마다 피해 {N(A)}%)",
+            GearEffectKind.TraitStar => $"연타의 끝타가 맞은 자리에 잠시 뒤 별이 떨어짐(피해 {N(A)}%)",
+            GearEffectKind.TraitHeads => $"구른 뒤 첫 공격이 세 갈래로 갈라져 물어뜯음(갈래마다 피해 {N(A)}%)",
             _ => Kind.ToString(),
         };
     }

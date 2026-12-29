@@ -109,7 +109,7 @@ namespace CoreSandbox
                     Drunk++;
                     break;
                 case SimEventType.Hit:
-                    string by = e.Cause == 0 ? "기본 공격" : e.Cause == World.ArtCause ? "무기 기술" : e.Cause <= Player.Skills.Count ? Player.Skills[e.Cause - 1].Name : "기타";
+                    string by = e.Cause == 0 ? "기본 공격" : e.Cause == World.ArtCause ? "무기 기술" : e.Cause == World.TraitCause ? "보스 무기 특성" : e.Cause <= Player.Skills.Count ? Player.Skills[e.Cause - 1].Name : "기타";
                     _dealt[by] = _dealt.GetValueOrDefault(by) + e.Amount;
                     break;
             }

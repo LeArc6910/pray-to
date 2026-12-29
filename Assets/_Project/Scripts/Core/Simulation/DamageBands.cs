@@ -443,15 +443,15 @@ namespace Game.Core
         public static Equipment WearingBetter(LootData loot, int band, int step)
         {
             var set = loot.Sets.Where(s => loot.Bases.Any(b => b.Set == s && !b.IsLegendary && BandOfGear(b) == band))
-                .OrderByDescending(s => loot.Bases.Where(b => b.Set == s).Sum(Guard)).FirstOrDefault();
+                .OrderByDescending(s => s.PiecesFor(loot, null).Sum(Guard)).FirstOrDefault();
             if (set == null) return null;
             var equipment = new Equipment();
-            foreach (var piece in loot.Bases.Where(b => b.Set == set)) equipment.Equip(Middle(piece));
+            foreach (var piece in set.PiecesFor(loot, null)) equipment.Equip(Middle(piece));
             var swaps = new List<ItemBase>();
             if (step >= 2) swaps.AddRange(loot.Bases.Where(b => b.IsEliteUnique && BandOfGear(b) == band));
             if (step >= 3)
             {
-                var boss = loot.Bases.Where(b => b.IsLegendary && !b.IsEliteUnique && b.Legendary != World.RiftLegendaries && b.Legendary != World.RiftStarLegendaries && BandOfGear(b) == band).ToList();
+                var boss = loot.Bases.Where(b => b.IsLegendary && !b.IsEliteUnique && !World.IsRiftSource(b.Legendary) && BandOfGear(b) == band).ToList();
                 if (boss.Count == 0) return null;
                 swaps.AddRange(boss);
             }

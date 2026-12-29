@@ -104,6 +104,13 @@ namespace Game.Core
         // the void's, at 55 and 60 the stardust's (Docs/RiftDefense.md 6절), each its chance and 3% a stage.
         public const string RiftLegendaries = "rift";
         public const string RiftStarLegendaries = "rift_star";
+        // The rifts below level 45 have weapons of their own, one of each kind for each band from level 5 (Docs/WeaponTable.md).
+        static readonly (int Level, string Source)[] RiftSources =
+        {
+            (55, RiftStarLegendaries), (45, RiftLegendaries), (35, "rift_twisted"), (25, "rift_deep"), (15, "rift_split"), (0, "rift_first"),
+        };
+        public static string RiftSourceAt(int level) => RiftSources.First(s => level >= s.Level).Source;
+        public static bool IsRiftSource(string source) => RiftSources.Any(s => s.Source == source);
         public const int RiftLegendaryPerStage = 3;
         // The shard that pays for a run (bosses drop them, 5절), and the old key a held one turns into five of.
         public const string RiftShard = "rift_shard";
@@ -614,10 +621,14 @@ namespace Game.Core
                 }
                 if (won)
                 {
-                    string source = run.Level >= 55 ? RiftStarLegendaries : run.Level >= 45 ? RiftLegendaries : null;
-                    foreach (var legendary in source == null ? new List<ItemBase>() : _lootGenerator.DropsOf(source).ToList())
+                    string source = RiftSourceAt(run.Level);
+                    foreach (var legendary in _lootGenerator.OthersOf(source))
                         if (_random.Next(100) < legendary.LegendaryChance + RiftLegendaryPerStage * run.Stage)
                             Put(_lootGenerator.RollLegendary(legendary, _random));
+                    // One roll for its weapons, then one of them (Docs/WeaponTable.md 3절).
+                    var weapons = _lootGenerator.WeaponsOf(source);
+                    if (weapons.Count > 0 && _random.Next(100) < weapons.Max(w => w.LegendaryChance) + RiftLegendaryPerStage * run.Stage)
+                        Put(_lootGenerator.RollLegendary(LootGenerator.PickWeapon(weapons, null, _random), _random));
                 }
             }
             if (won)

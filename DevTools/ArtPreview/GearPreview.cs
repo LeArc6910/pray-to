@@ -34,13 +34,37 @@ namespace Game.Client
             Png.Save(big, path);
             Console.WriteLine($"{path}: 세트·고유 {rows.Count}줄, 사냥 재료 {trophies.Count}개");
             WriteWeapons(output, loot);
+            WriteTable(output, loot);
+        }
+
+        // out/weapon_table.png (Docs/WeaponTable.md): a column a kind, a row a source: the hunting sets, the elites, the
+        // rift and the bosses, band after band. A boss that shares its band has gaps.
+        static void WriteTable(string output, LootData loot)
+        {
+            string[] kinds = TestKit.Weapons.Select(k => k == "boomerang" ? "throwing" : k).ToArray();
+            var weapons = loot.Bases.Where(b => b.Slot == ItemSlot.Weapon && b.Weight == 0 && !b.IsPickaxe && !b.IsElemental && b.Kind != null).ToList();
+            var rows = weapons.GroupBy(b => (Band: DamageBands.BandOfLevel(b.Level), Order: b.IsEliteUnique ? 1 : !b.IsLegendary ? 0 : World.IsRiftSource(b.Legendary) ? 2 : 3,
+                Source: b.IsLegendary ? b.Legendary : b.SetId)).OrderBy(g => g.Key).ToList();
+            var sheet = new PixelImage((kinds.Length * 2 + 1) * Cell + 4, (rows.Count + 1) / 2 * Cell + 4);
+            for (int y = 0; y < sheet.Height; y++)
+                for (int x = 0; x < sheet.Width; x++) sheet[x, y] = Rgba.Hex("#2A2430");
+            for (int r = 0; r < rows.Count; r++)
+                foreach (var weapon in rows[r])
+                    Put(sheet, ItemArt.Gear(weapon), Array.IndexOf(kinds, weapon.Kind.Id) + (r >= (rows.Count + 1) / 2 ? kinds.Length + 1 : 0), r % ((rows.Count + 1) / 2));
+            const int Large = 3;
+            var big = new PixelImage(sheet.Width * Large, sheet.Height * Large);
+            for (int y = 0; y < big.Height; y++)
+                for (int x = 0; x < big.Width; x++) big[x, y] = sheet[x / Large, y / Large];
+            string path = Path.Combine(output, "weapon_table.png");
+            Png.Save(big, path);
+            Console.WriteLine($"{path}: 무기 표 {rows.Count}줄 {string.Join(" ", rows.Select(r => r.Key.Source))}");
         }
 
         // out/weapons.png (Docs/Weapons.md): a row a band of the ore weapons, sword to orb, with the metal's shield,
         // pickaxe, ore, bar and vein, and a last row of the set, elite and boss weapons by kind.
         static void WriteWeapons(string output, LootData loot)
         {
-            string[] kinds = TestKit.Weapons;
+            string[] kinds = TestKit.Weapons.Select(k => k == "boomerang" ? "throwing" : k).ToArray();
             var rows = DamageBands.TierNames.Select(t => kinds.Select(k => loot.Bases.FirstOrDefault(b => b.Id == $"{t}_{k}")).Where(b => b != null).ToList()).ToList();
             rows.Add(loot.Bases.Where(b => b.Slot == ItemSlot.Weapon && b.Weight == 0 && !b.IsPickaxe && b.Kind.Id is not ("sword" or "bow" or "staff")).ToList());
             int columns = Math.Max(kinds.Length + 5, rows.Max(r => r.Count));

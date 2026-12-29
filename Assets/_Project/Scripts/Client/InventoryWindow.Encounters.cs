@@ -631,10 +631,10 @@ namespace Game.Client
             var enabled = GUI.enabled;
             var assembler = _client.MachineAhead() is MachineView m && World.IsAssembler(m.Kind) ? m : (MachineView?)null;
             bool any = false;
-            foreach (var recipe in _client.Recipes.Where(r => !r.Hidden && !_client.MadeByMachine(r) && where(r)))
+            foreach (var (recipe, kinds) in OnePerSet(_client.Recipes.Where(r => !r.Hidden && !_client.MadeByMachine(r) && where(r)
+                && (!_craftableOnly || _client.CraftableTimes(r) > 0))))
             {
                 int times = _client.CraftableTimes(recipe);
-                if (_craftableOnly && times == 0) continue;
                 any = true;
                 string needs = string.Join(" · ", recipe.Ingredients.Select(i => $"{i.Material.Name} {_client.Available(i.Material)}/{i.Count}"));
                 float seconds = _client.CraftSeconds(recipe);
@@ -645,7 +645,7 @@ namespace Game.Client
                 var icon = recipe.Item != null ? Sprites.Icon(recipe.Item) : recipe.Consumable != null ? Sprites.Icon(recipe.Consumable) : Sprites.Icon(recipe.Material);
                 var edge = recipe.Item != null ? Palette.Of(Rarity.Common) : recipe.Consumable != null ? Palette.Potion : Palette.Material;
                 bool toAssembler = assembler != null && World.Assembles(recipe);
-                var room = Card(icon, edge, name, needs, $"{name}\n{needs}", -1, toAssembler ? 188 : 112,
+                var room = Card(icon, edge, name, needs, $"{name}\n{needs}", -1, (toAssembler ? 188 : 112) + (kinds != null ? 52 : 0),
                     times > 0 ? new Color(0.55f, 0.9f, 0.5f) : (Color?)null, RecipeTooltip(recipe), dim: times == 0);
                 float x = 0;
                 var pressed = seconds > 0 ? Sound.Click : Sound.Craft;
@@ -655,7 +655,9 @@ namespace Game.Client
                 int bulk = Mathf.Clamp(times, 2, BulkCraft);
                 if (CardButton(room, ref x, 40, $"×{bulk}")) Send(_client.CraftCommand(recipe, bulk), pressed);
                 GUI.enabled = enabled;
+                if (kinds != null && CardButton(room, ref x, 48, "종류")) ToggleKinds(recipe);
                 if (toAssembler && CardButton(room, ref x, 72, "조립기에")) Send(_client.SetRecipeCommand(recipe), Sound.Click);
+                KindCells(recipe, kinds);
             }
             if (!any) GUILayout.Label(Fit(_craftableOnly ? "지금 가진 재료로 여기서 만들 수 있는 것이 없다" : "여기서 만들 것이 없다", _textWidth));
         }

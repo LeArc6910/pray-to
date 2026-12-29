@@ -28,7 +28,7 @@ namespace Game.Core
             _ => id,
         };
 
-        static string ClassLine(string classId, IEnumerable<Modifier> bonus, IReadOnlyCollection<string> classes)
+        public static string ClassLine(string classId, IEnumerable<Modifier> bonus, IReadOnlyCollection<string> classes)
         {
             string mark = classes == null ? "" : classes.Contains(classId) ? " (적용)" : " (다른 클래스)";
             return $"{ClassName(classId)} 보너스: {string.Join(", ", bonus.Select(StatText.Describe))}{mark}";

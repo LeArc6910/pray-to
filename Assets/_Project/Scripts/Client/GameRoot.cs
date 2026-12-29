@@ -106,6 +106,9 @@ namespace Game.Client
         // The weapon arts shown (WorldView.ShowArt) and the client's count of the cooldown, for the playtests.
         internal int ArtsShown => _view?.ArtsShown ?? 0;
         internal string LastArt => _view == null || _view.ArtsShown == 0 ? null : $"{_view.LastArt} {_view.LastArtPhase}";
+        // The boss weapons' traits shown (WorldView.ShowTrait), for the playtests.
+        internal int TraitsShown => _view?.TraitsShown ?? 0;
+        internal string LastTrait => _view == null || _view.TraitsShown == 0 ? null : $"{_view.LastTrait} {_view.LastTraitPhase}";
         internal float ArtCooldownLeft => _client?.ArtCooldownLeft ?? 0;
         internal float UltimateCooldownLeft => _client?.UltimateCooldownLeft ?? 0;
         internal int MechanicValue => _client?.MechanicValue ?? 0;

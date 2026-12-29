@@ -675,7 +675,7 @@ namespace Game.Client.Tests
             yield return new WaitForSecondsRealtime(1);
             Assert.IsTrue(World.UseConsumable(Player.Id, potion), "The mana potion was refused.");
             var generator = new LootGenerator(_root.LootSheet);
-            foreach (var piece in generator.LegendariesOf(World.RiftLegendaries).Where(b => b.Set != null))
+            foreach (var piece in generator.LegendariesOf(World.RiftLegendaries).Where(b => b.Set != null).GroupBy(b => b.Slot).Select(g => g.First()))
             {
                 Player.Equip(generator.RollLegendary(piece, new GameRandom(3)));
             }

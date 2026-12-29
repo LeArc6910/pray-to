@@ -63,6 +63,7 @@ namespace Game.Client
                 case SimEventType.Rolled:
                 case SimEventType.Dodged:
                 case SimEventType.Art:
+                case SimEventType.Trait:
                 case SimEventType.PassiveCue:
                 case SimEventType.UltimateUsed:
                     return ByOf(e.Source);

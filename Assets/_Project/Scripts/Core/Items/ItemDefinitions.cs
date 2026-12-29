@@ -106,8 +106,14 @@ namespace Game.Core
             get => Slot != ItemSlot.Weapon ? null : _kind ?? WeaponKind.DefaultFor(this);
             internal set => _kind = value;
         }
-        // A weapon of a kind no class uses now (WeaponKind.Hidden): it does not drop, is not made and is not sold.
-        public bool IsHidden => Kind?.Hidden == true;
+        // An ordinary weapon of a kind no class uses now (WeaponKind.Hidden): it does not drop, is not made and is not
+        // sold. A set's, a boss's, an elite's or a rift's of the same kind is had like any other (Docs/WeaponTable.md),
+        // but for the old elemental ones, which wait for the elements' rework.
+        public bool IsHidden => Kind?.Hidden == true && (IsElemental || !IsLegendary && SetId.Length == 0);
+        // A weapon of fire, cold or lightning: by its tags or by what it adds.
+        public bool IsElemental => Slot == ItemSlot.Weapon && ((Tags & AnyElement) != 0 || Implicits.Any(m => (m.Tags & AnyElement) != 0
+            || m.Stat == StatType.FireDamage || m.Stat == StatType.ColdDamage || m.Stat == StatType.LightningDamage));
+        const SkillTag AnyElement = SkillTag.Fire | SkillTag.Cold | SkillTag.Lightning;
         // The boss that drops this as a legendary, or empty for an ordinary base; and the chance (%) each fighter
         // gets one when it falls.
         public string Legendary { get; }
@@ -119,7 +125,16 @@ namespace Game.Core
         // Dropped by the elites of its band rather than a boss (legendary "elite", Docs/Gear.md): named "고유".
         public bool IsEliteUnique => Legendary == EliteSource;
         // What it does besides its stats (effects), and what it adds for one class (class, class_bonus).
-        public IReadOnlyList<GearEffect> Effects { get; internal set; } = Array.Empty<GearEffect>();
+        public IReadOnlyList<GearEffect> Effects
+        {
+            get => _effects;
+            internal set
+            {
+                _effects = value;
+                Trait = value.Where(e => e.IsTrait).Select(e => (GearEffect?)e).FirstOrDefault();
+            }
+        }
+        IReadOnlyList<GearEffect> _effects = Array.Empty<GearEffect>();
         public string ClassId { get; internal set; } = "";
         public IReadOnlyList<Modifier> ClassBonus { get; internal set; } = Array.Empty<Modifier>();
         // The colour its art is drawn in ("#RRGGBB", tint), or empty for its tier's.
@@ -130,6 +145,8 @@ namespace Game.Core
 
         public const string Pickaxe = "pickaxe";
         public const string EliteSource = "elite";
+        // A boss weapon's way with the basic attack (World.WeaponTraits.cs), or none.
+        public GearEffect? Trait { get; private set; }
     }
 
     public sealed class Affix
@@ -277,6 +294,13 @@ namespace Game.Core
         public string Name { get; }
         internal List<GearSetBonus> Bonuses { get; } = new List<GearSetBonus>();
         public IReadOnlyList<GearSetBonus> AllBonuses => Bonuses;
+
+        // One piece for each place: a set comes with a weapon of every kind (Docs/WeaponTable.md), so that of the kind, or
+        // the set's own first one.
+        public List<ItemBase> PiecesFor(LootData loot, WeaponKind kind) => loot.Bases.Where(b => b.Set == this).GroupBy(b => b.Slot)
+            .Select(slot => slot.FirstOrDefault(b => kind != null && b.Slot == ItemSlot.Weapon && b.Kind.Id == kind.Id) ?? slot.First()).ToList();
+        // Its weapons, one of each kind.
+        public List<ItemBase> WeaponsIn(LootData loot) => loot.Bases.Where(b => b.Set == this && b.Slot == ItemSlot.Weapon).ToList();
 
         // What wearing so many pieces gives.
         public IEnumerable<Modifier> BonusFor(int worn) => Bonuses.Where(b => b.Pieces <= worn).SelectMany(b => b.Modifiers);

@@ -193,6 +193,18 @@ async function playPc(browser, profile) {
   await game.page.keyboard.press('KeyX');
   await game.page.waitForTimeout(500);
 
+  // A boss's weapon changes the basic attack in that boss's own way (Docs/WeaponTable.md; all of them: sweep.js bossweapons).
+  await send(game, 'equip cave_warden_sword; heal; scene cryo; attack on 1 0');
+  let trait = null;
+  for (let i = 0; i < 20 && !trait; i++) {
+    await game.page.waitForTimeout(250);
+    const now = await state(game);
+    if (now.lastTrait === 'TraitWave' && now.traitsShown > 0) trait = now;
+  }
+  await shot(game, profile, 'trait', '수호자의 돌칼: 연타 끝의 충격파');
+  check(!!trait, '보스 무기(수호자의 돌칼)의 연타 끝에 충격파가 나간다');
+  await send(game, 'attack off; clear; heal; equip copper_sword');
+
   // The bot by the game's state (bot.js, Client/PlaytestBot.cs, 2026-11-11): the game's path finding says where to go
   // next, and the real keys walk there; the nearest monster, wherever it is, and then rock dug for stone.
   await huntAndDig(game, profile);

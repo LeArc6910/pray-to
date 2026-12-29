@@ -8,7 +8,7 @@ namespace Game.Client
     // Icons for what lies on the ground or rides a conveyor (gear, runes, consumables, materials), crops as they
     // grow, projectiles and the moving parts of machines. Gear is drawn by slot and weapon kind in the colour of
     // its tier, so a new item in item_bases.csv gets an icon without a drawing of its own.
-    static class ItemArt
+    static partial class ItemArt
     {
         public const int BeltFrames = 4;
 
@@ -573,6 +573,8 @@ namespace Game.Client
             var metal = item.IsLegendary ? Ramp.Of(Rgba.Hex("#E8B23A").Mix(LegendaryStones(item.Legendary).Light, 0.3f)) : Metal(item.Level);
             // A set or unique piece is drawn in its sheet's colour (item_bases.csv tint, Docs/Gear.md).
             if (item.Tint.Length > 0) metal = Ramp.Of(item.Tint);
+            // A boss's weapons are its own all through: its colour over the gold.
+            else if (item.Trait != null) metal = Ramp.Of(Rgba.Hex("#C8B48C").Mix(LegendaryStones(item.Legendary).Light, 0.4f).Mix(LegendaryStones(item.Legendary).Dark, 0.35f));
             // The mother's fang is bone in the hand too, not gold.
             if (item.Id == "mother_fang_spear") metal = Ramp.Of("#D8D6BC");
             var stones = item.Slot == ItemSlot.Weapon ? (Rgba.Hex("#C88CFF"), Rgba.Hex("#7E46D0")) : (Rgba.Hex("#E8485A"), Rgba.Hex("#9A2234"));
@@ -717,6 +719,9 @@ namespace Game.Client
                 if (item.Id == "crown_scepter") (colors['g'], colors['G'], colors['w']) = (Rgba.Hex("#FF8A3A"), Rgba.Hex("#A83246"), Rgba.Hex("#FFE8A0"));
                 return PixelImage.FromRows(colors, item.Id == "crown_scepter" ? AshScepter : item.Slot == ItemSlot.Helmet ? HornCrown : item.Slot == ItemSlot.Chest ? FurCloak : WedgeRing).Outlined(Outline);
             }
+            // The table's weapons wear their source's crest (ItemArt.WeaponTable.cs).
+            string crest = CrestOf(item);
+            if (crest != null) return PixelImage.FromRows(colors, Crested(WeaponRows(item), item, crest)).Outlined(Outline);
             string[] rows = item.Slot switch
             {
                 ItemSlot.Weapon => item.IsPickaxe ? PickaxeRows : WeaponRows(item),
@@ -761,6 +766,12 @@ namespace Game.Client
             "antlion" => (Rgba.Hex("#E8C060"), Rgba.Hex("#9A7020")),
             "tide_serpent" => (Rgba.Hex("#5AD2E6"), Rgba.Hex("#1E6A8A")),
             "rift" => (Rgba.Hex("#F0E8FF"), Rgba.Hex("#8C6CE0")),
+            // The rift's steps before and after it (Docs/WeaponTable.md): paler shallow, redder where it twists, gold at the stars.
+            "rift_first" => (Rgba.Hex("#D8FFF0"), Rgba.Hex("#5AA890")),
+            "rift_split" => (Rgba.Hex("#D8F4FF"), Rgba.Hex("#4A8CB8")),
+            "rift_deep" => (Rgba.Hex("#C8CCFF"), Rgba.Hex("#4A50B8")),
+            "rift_twisted" => (Rgba.Hex("#F0B8FF"), Rgba.Hex("#8A3AB0")),
+            "rift_star" => (Rgba.Hex("#FFF4C0"), Rgba.Hex("#C8963A")),
             // The dungeons' bosses (2026-11-27: their set pieces were all the default's gold, one slot's alike): ore
             // green, blossom, black iron, web and venom.
             "vein_eater" => (Rgba.Hex("#6AE8B0"), Rgba.Hex("#1E8A66")),

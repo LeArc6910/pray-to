@@ -12,6 +12,7 @@ namespace Game.Client
         {
             // The weapon arts' (SkillFx.Arts.cs) and the marks' (SkillFx.Marks.cs).
             if (IsArt(skill)) return ArtCast(skill, c, t, o);
+            if (IsTrait(skill)) return TraitCast(skill, c, t, o);
             if (skill != null && IsMark(skill)) return Mark(skill, c, t, o);
             float face = c.Dir * Deg, dx = (float)Math.Cos(c.Dir), dy = (float)Math.Sin(c.Dir);
             int seed = c.Seed;

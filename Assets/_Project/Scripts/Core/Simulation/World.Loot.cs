@@ -214,11 +214,14 @@ namespace Game.Core
                 {
                     DropMaterial(bossMaterial, Scatter(boss.Position, 2));
                 }
-                // Its legendaries, each with its own chance.
-                foreach (var legendary in _lootGenerator.DropsOf(definition.Id).ToList())
+                // Its legendaries, each with its own chance, and one of its weapons by one chance for them all.
+                foreach (var legendary in _lootGenerator.OthersOf(definition.Id))
                 {
                     if (_random.Next(100) < legendary.LegendaryChance + luck) DropItem(_lootGenerator.RollLegendary(legendary, _random), Scatter(boss.Position, 2));
                 }
+                var weapons = _lootGenerator.WeaponsOf(definition.Id);
+                if (weapons.Count > 0 && _random.Next(100) < weapons[0].LegendaryChance + luck)
+                    DropItem(_lootGenerator.RollLegendary(LootGenerator.PickWeapon(weapons, owner?.Stats.Kind, _random), _random), Scatter(boss.Position, 2));
                 // Rift shards for each fighter, the rift defense's way in (Docs/RiftDefense.md 5절).
                 if (owner != null && Loot.Materials.FirstOrDefault(m => m.Id == RiftShard) is MaterialDefinition shard)
                     for (int i = 0; i < ShardsForFighter(definition.Level); i++) DropMaterial(shard, Scatter(boss.Position, 2));
@@ -331,6 +334,7 @@ namespace Game.Core
             if (player.Equipment[ItemSlot.Weapon] == null && player.Equipment.Spare == null) return false;
             // A guard, charge or aim of the weapon put away is cut off; an orb's well goes on (World.WeaponArts.cs).
             CancelArt(player);
+            ClearTrait(player);
             player.Equipment.SwapWeapons();
             player.RefreshStats();
             player.InventoryVersion++;

@@ -198,6 +198,7 @@ namespace Game.Core
                 RecordHoldings(player);
                 PetBites(player);
             }
+            UpdateTraitBlows();
             // A spore cloud stays where its monster fell or went off (a puffball's blast, World.BiomeMonsters.cs).
             foreach (var dead in _enemies.Where(e => e.IsDead)) _hazards.RemoveAll(h => h.Source == dead.Id && h.Shape != HazardShape.Balm);
             CheckStarfall();
@@ -327,6 +328,7 @@ namespace Game.Core
             UpdateRoll(player);
             if (player.AttackCooldown > 0) player.AttackCooldown--;
             UpdateArt(player);
+            UpdateTrait(player);
             // No swing comes out in the middle of a roll, nor of a weapon art (World.WeaponArts.cs).
             if (player.Attacking && player.AttackCooldown == 0 && !player.Rolling && !player.Held && player.Art?.Busy != true) Attack(player);
         }
@@ -347,6 +349,8 @@ namespace Game.Core
             int step = going ? (player.ComboStep + 1) % ComboSteps : 0;
             bool finisher = step == ComboSteps - 1;
             int at = _events.Count;
+            // Digging sets no trait off (World.WeaponTraits.cs).
+            bool hands = true;
             if (shoot) Shoot(player, finisher);
             else if (stats.Attack.Shoots || !Swing(player, finisher))
             {
@@ -355,6 +359,7 @@ namespace Game.Core
                     // Digging is no combo: it starts again at the first step, at the usual pace.
                     step = 0;
                     finisher = false;
+                    hands = false;
                     if (!rock || HoldsPickaxe(player)) Dig(player);
                     else _events.Add(new SimEvent(SimEventType.Dug, player.Id, amount: -1, position: TileMap.Center(target.Value.X, target.Value.Y)));
                 }
@@ -364,6 +369,7 @@ namespace Game.Core
             player.AttackRecovery = finisher ? interval * FinisherRecoveryPercent / 100 : interval;
             player.AttackCooldown = player.AttackRecovery;
             ChargeSwing(player);
+            if (hands) TraitAttack(player, finisher, shoot);
             _events.Insert(at, new SimEvent(SimEventType.Attack, player.Id, amount: (int)kind + ComboStride * step, direction: player.Facing));
             if (_shades.Count > 0) NoteSwing(player, shoot);
         }
@@ -419,6 +425,7 @@ namespace Game.Core
             float arc = finisher ? Math.Min(360, swing.Arc + FinisherArcDegrees - MeleeArcDegrees) : swing.Arc;
             float more = finisher ? FinisherDamagePercent / 100f : 1;
             float push = swing.Push * (finisher ? FinisherPush : 1);
+            var struck = new List<(object Target, float Damage, bool Critical)>();
 
             foreach (var enemy in _enemies)
             {
@@ -428,8 +435,9 @@ namespace Game.Core
                 // the swing goes to the wall instead.
                 if (!ClearLine(player.Position, enemy.Position, ThinLine)) continue;
 
-                float damage = RollDamage(stats, out bool critical) * more;
+                float damage = RollDamage(stats, out bool critical) * more * TraitMore(player, enemy.Id);
                 HitEnemy(player, enemy, damage, critical, player.Position, stats.AttackTags, push: push);
+                struck.Add((enemy, damage, critical));
                 AddElements(player, enemy, null, critical, more);
                 // A hammer's finisher dazes (Docs/Weapons.md).
                 if (finisher && swing.Stun > 0) Daze(enemy, swing.Stun);
@@ -443,9 +451,14 @@ namespace Game.Core
                 if (!ClearLine(player.Position, boss.Position, ThinLine)) continue;
                 hit = true;
                 if (boss.Invulnerable) continue;
-                HitBoss(player, boss, RollDamage(stats, out bool critical) * more, critical, stats.AttackTags);
+                float damage = RollDamage(stats, out bool critical) * more * TraitMore(player, boss.Id);
+                HitBoss(player, boss, damage, critical, stats.AttackTags);
+                struck.Add((boss, damage, critical));
                 AddElements(player, null, boss, critical, more);
             }
+            // A boss weapon's trait (World.WeaponTraits.cs), the nearest struck first.
+            if (struck.Count > 1) struck.Sort((a, b) => Vec2.Distance(PlaceOf(a.Target), player.Position).CompareTo(Vec2.Distance(PlaceOf(b.Target), player.Position)));
+            TraitHits(player, player.Position, player.Facing, false, finisher, struck);
             // A boss's vein in the swing breaks a little (R2b).
             if (SwingProps(player, reach, arc, () => RollDamage(stats, out _) * more)) hit = true;
             // A boss's thread in the swing is cut once (R3).
@@ -730,6 +743,7 @@ namespace Game.Core
                 amount = DamageBands.Spared(amount, DamageBands.Taken(onEasy, player.Stats.Armor, BandOf(source, player), HitKindOf(source, cause)), player.Stats.MaxHealth);
             // Gear's ward, low-health guard and thorns (World.GearEffects.cs); nothing for a hit that is no attack.
             if (armor) amount = GearTaken(player, source, amount);
+            if (armor && source != 0) TraitHurt(player);
             // 화염 방패 lessens the blow and burns the striker (World.Pyromancy.cs).
             if (armor) amount = ShieldTaken(player, source, amount);
             // A guardian spirit and a swap's ward (World.Summoning.cs).
@@ -764,6 +778,7 @@ namespace Game.Core
             player.Health = 0;
             EndRoll(player);
             player.Art = null;
+            ClearTrait(player);
             player.Attacking = false;
             player.HealTicks = 0;
             player.ClearBuffs();

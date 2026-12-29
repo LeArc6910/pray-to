@@ -88,6 +88,12 @@ dotnet run --project DevTools/CoreSandbox -c Release --no-build -- --balance-tab
 dotnet run --project DevTools/CoreSandbox -c Release --no-build -- --balance-theory all 최종 0
 # 고칠 안 시험: --edit 시트.아이디.칸=값(또는 *배)은 시트 파일을 고치지 않고 이번 실행에서만 바꿔 읽는다. 여러 번 쓸 수 있고 @직업은 그 직업의 줄 모두.
 dotnet run --project DevTools/CoreSandbox -c Release --no-build -- --balance chronomancer 최종 1 try.jsonl 1 --edit skills.time_bolt.damage=60 --edit "skills.@berserker.damage=*0.8"
+# 보스 무기 특성의 몫 재기(Docs/WeaponTable.md 4절). --write면 DevTools/WeaponTable/trait_gain.csv를 다시 쓴다
+dotnet run --project DevTools/CoreSandbox -c Release -- --traits
+# 얻는 곳끼리(사냥·정예·균열·보스) 같은 종류의 피해를 견준다(12초, 5절)
+dotnet run --project DevTools/CoreSandbox -c Release -- --traits compare
+# 무기 표 다시 쓰기: item_bases.csv와 recipes.csv의 "weapon table" 사이. 이름·색·기능·배수는 이 파일의 표에서 고친다
+python3 DevTools/WeaponTable/make_weapons.py
 # 보스 패턴의 난이도를 네 요소(위험 범위·해야 하는 행동·속도·겹침)로 재서 쉬움/보통/어려움을 매긴다(점수표는 Docs/BossRework.md 2절). new = 엔드게임 일곱. --md는 문서에 붙일 표(시드를 꼭 적는다)
 dotnet run --project DevTools/CoreSandbox -- --patterns old_demon_king 1
 dotnet run --project DevTools/CoreSandbox -- --patterns new 1 --md
@@ -184,7 +190,7 @@ dotnet run --project DevTools/ArtPreview -- --only finisher
 dotnet run --project DevTools/ArtPreview -- --only hitfx
 # 게임의 UI 스킨만(out/ui/: skin.png 조각 전부, windows.png 지금 화면에 입힌 모습, pixels.png 정수 배 틀, encounters.png·encounters_phone.png 상점·상자·작업대·모루·대화 창, growth.png·growth_phone.png 스킬·특성 트리·캐릭터 창, records.png·records_phone.png 일지·지도, bag_hud.png·bag_hud_phone.png 가방·HUD·쓰러짐 카드·메뉴. Docs/UiRework.md U1~U7)
 dotnet run --project DevTools/ArtPreview -- --only ui
-# 사냥 세트·정예 고유·보스 세트 아이콘과 사냥 재료(out/gear.png, Docs/Gear.md)
+# 사냥 세트·정예 고유·보스 세트 아이콘과 사냥 재료(out/gear.png, Docs/Gear.md), 무기 표 전부(out/weapon_table.png, Docs/WeaponTable.md)
 dotnet run --project DevTools/ArtPreview -- --only gear
 # 생물군계 개편 시안(out/biomemock/: 이어지는 울타리 fences.png, 입체 규칙 depth.png, 생물군계마다 biome_<id>.png, 색 비교 compare_palettes.png, 크기 sizes.png, 한눈 비교 overview.png. Docs/BiomeRework.md)
 dotnet run --project DevTools/ArtPreview -- --only biomemock
@@ -208,6 +214,8 @@ dotnet run --project DevTools/ArtPreview -- --only title
 dotnet run --project DevTools/ArtPreview -- --only weapons
 # 무기 점검: 무기마다 연타 1~3단의 호·탄 그림, 휘두르기·맞힘 소리, 손에 든 그림, 종류의 동작·느낌(out/weapon_audit.md, 빠지면 실패). Docs/WeaponAudit.md
 dotnet run --project DevTools/ArtPreview -- --only weaponaudit
+# 보스 무기 특성 21개의 이펙트(out/weapon_traits.png). Docs/WeaponTable.md 4절
+dotnet run --project DevTools/ArtPreview -- --only weapontraits
 # 필살기 이름 글자: 지금 시트의 필살기 이름마다 세 글씨체로 한 줄·두 줄(out/letters.png). 뒤에 이름을 적으면 그 이름만
 dotnet run --project DevTools/ArtPreview -- --only letters '연화 삼섬' '오의 천섬'
 # 무기 고유 기술: 종류마다 실제 이펙트 프로그램 네 순간(out/weapon_arts.png). Docs/Weapons.md 묶음 C
@@ -243,6 +251,8 @@ node DevTools/WebPlaytest/sweep.js --wait <커밋> --only ultimate
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only fxink
 # 월드 난이도(Docs/Difficulty.md 난이도 고르기): 새 월드 만들기의 난이도 단추 셋(쉬움 처음 켜짐, 어려움·보통을 누르면 배수 설명이 바뀜), 만든 월드가 어려움, 호스트·클라이언트 난이도, 게임 안 [설정]의 "난이도: 어려움 — …"을 PC·휴대폰·작은 가로 휴대폰에서. 사진 difficulty-make·list·settings-*
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only difficulty
+# 보스 무기 특성 21개와 작업대의 [종류] 고르기(Docs/WeaponTable.md, PC·휴대폰)
+node DevTools/WebPlaytest/sweep.js --wait <커밋> --only bossweapons
 # 생활 스킬 아홉(2026-12-02, Docs/LifeSkills.md): [생활]의 아홉 줄과 [자세히], 패시브, 20레벨 알림(PC, 휴대폰 세로·가로 작은 화면). Playtest 명령 `lifexp <스킬> <경험치>`(알림 없이), `lifegain <스킬> <경험치>`(그 일을 한 것처럼), JSON `lifeLevels`·`lifeSpeed`
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only lifeskills
 # 별이 떨어진 곳(LC2): 알림, 광맥, 별 몬스터 무리. Playtest 장면 `scene starfall`, `goto starfall [n]`, JSON `starfall`

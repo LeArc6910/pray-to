@@ -137,7 +137,7 @@ namespace Game.Core.Tests
                 "void gear takes the lord's essence");
             Assert.AreEqual(18, Gear.Data.Recipes.Count(r => r.Item?.Level == 40 && r.Item.Set == null),
                 "the ore pieces, thirteen weapons among them, the shield and the pickaxe (the hunting sets come besides, Docs/Gear.md, Docs/Weapons.md)");
-            Assert.AreEqual(3, new LootGenerator(Gear.Data).LegendariesOf("void_lord").Count());
+            Assert.AreEqual(3, new LootGenerator(Gear.Data).LegendariesOf("void_lord").Select(b => b.Slot).Distinct().Count());
             foreach (string id in new[] { "void_wisp", "abyss_stalker" }) Assert.AreEqual(Biome.Abyss, Monsters.Shipped.Find(id).Biome, id);
             Assert.AreEqual("공허의 심연", BiomeMap.Name(Biome.Abyss));
         }

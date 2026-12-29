@@ -227,6 +227,7 @@ namespace CoreSandbox
                     result.Pack += e.Amount;
                     if (e.Target == mainId) result.Main += e.Amount;
                     string by = e.Source != player.Id ? "@summon" : e.Cause == 0 ? e.Tags == SkillTag.None ? "@burn" : "@basic" : e.Cause == World.ArtCause ? BalancePlan.ArtId
+                        : e.Cause == World.TraitCause ? "@trait"
                         : e.Cause == ClassRules.UltimateSlot + 1 ? player.Ultimate?.Id ?? "@other"
                         : last.GetValueOrDefault(e.Cause) ?? "@other";
                     result.By[by] = result.By.GetValueOrDefault(by) + e.Amount;
