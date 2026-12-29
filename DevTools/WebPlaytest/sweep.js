@@ -11092,9 +11092,17 @@ async function wordsclear(browser) {
         await start(game);
         await game.wait(1000);
         const whole = (await game.buttons())[0].screen;
-        const clear = async (what, u, at, less) => {
+        const clear = async (what, u, at, less, again) => {
           if (!at || !(at[2] > 0)) return say(false, `${what}: 자리를 알 수 없다`);
-          const under = await wordsUnder(game, u, at, less);
+          let under = await wordsUnder(game, u, at, less);
+          // What came up in this very pass is kept off from the next one on: read again. What stays under stays a failure.
+          for (let i = 0; i < 3 && under.length && again; i++) {
+            await game.wait(100);
+            const now = (await game.state()).ui, there = again(now);
+            if (!there || !(there[2] > 0)) break;
+            at = there;
+            under = await wordsUnder(game, now, at, less);
+          }
           say(under.length === 0 && onScreen(at, whole), `${what}: 아무것에도 가리지 않는다 (${at.map(Math.round)}${under.length ? `, 겹침 ${under.join(' / ')}` : ''})`);
         };
         await play(game, say, clear);
@@ -11111,7 +11119,7 @@ async function wordsclear(browser) {
       await game.send('timescale 0.2; ultimate');
       const s = await game.until(t => t.ui.cutName[2] > 0, 6000, game.state);
       await game.shot(`clear-cut-${screen}`, '내 필살기의 이름');
-      await clear('내 필살기의 이름', s ? s.ui : (await game.state()).ui, s && s.ui.cutName);
+      await clear('내 필살기의 이름', s ? s.ui : (await game.state()).ui, s && s.ui.cutName, undefined, u => u.cutName);
       await game.send('timescale 1');
     });
     add('town', solo, async (game, say, clear) => {
@@ -11177,15 +11185,19 @@ async function wordsclear(browser) {
             // Asleep again, or the player outside its arena: woken and waited for anew.
             if (i > 0) {
               run.errors.length = errors;
-              await game.send(`timescale 1; heal 100000; clear; bosses wake; goto boss ${id}; boss ${id} enter`);
-              await game.until(t => t.bossState === 'Approach', 9000, game.state);
+              await game.send(`timescale 1; heal 100000; boss ${id} sleep`);
+              await game.wait(300);
+              await game.send(`heal 100000; clear; bosses wake; goto boss ${id}`);
+              await game.until(t => t.bossState && t.bossState !== 'Dormant' && t.bossState !== 'Enter', 9000, game.state);
             }
+            // Once its entrance card has gone: in a fight the first finisher comes seconds after that.
+            await game.until(t => !(t.ui.entranceCard[2] > 0), 6000, game.state);
             await game.send(`heal 100000; timescale 0.125; boss ${id} use ${attack} named`);
             s = await game.until(t => t.nameWritten && t.ui.ultimateName[2] > 0, 4000, game.state);
           }
           await game.shot(`clear-name-${screen}-${id}-${attack}`, `${name}: 쓰인 이름`);
           if (!s) say(false, `${id} ${name}: 이름 글자가 뜨지 않았다 (${(await game.state()).finisherCard || '카드도 없음'})`);
-          else await clear(`${id} ${name}`, s.ui, s.ui.ultimateName);
+          else await clear(`${id} ${name}`, s.ui, s.ui.ultimateName, undefined, u => u.ultimateName);
           await game.send(`timescale 1; heal 100000; boss ${id} sleep`);
           await game.wait(300);
           await game.send(`heal 100000; clear; goto boss ${id}`);

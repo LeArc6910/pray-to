@@ -129,13 +129,14 @@ namespace Game.Client
             var left = new int[letters];
             var right = new int[letters];
             var top = new int[letters];
+            var bottom = new int[letters];
             for (int k = 0; k < letters; k++) (left[k], right[k], top[k]) = (w, -1, h);
             for (int y = 0; y < h; y++)
                 for (int x = 0; x < w; x++)
                 {
                     if (!words[x, y]) continue;
                     int k = LetterAt(x, y);
-                    (left[k], right[k], top[k]) = (Math.Min(left[k], x), Math.Max(right[k], x), Math.Min(top[k], y));
+                    (left[k], right[k], top[k], bottom[k]) = (Math.Min(left[k], x), Math.Max(right[k], x), Math.Min(top[k], y), y);
                 }
             var dx = new int[letters];
             var dy = new int[letters];
@@ -144,7 +145,8 @@ namespace Game.Client
             {
                 float uneven = last ? 0 : PixelNoise.Value(k, 7, 351) - 0.5f, still = 1 - frame / (NameFrames - 1f);
                 float down = Math.Min(1.12f, Fallen[Math.Clamp(frame, 0, NameFrames - 1)] + 0.5f * uneven * still);
-                dy[k] = drop - (int)MathF.Round((1 - down) * (top[k] + drop + 30));
+                // It bounces no lower than the picture is tall, its dark edge (4) included: the feet of a second line were cut off.
+                dy[k] = Math.Min(drop - (int)MathF.Round((1 - down) * (top[k] + drop + 30)), Math.Max(drop, h - 5 - bottom[k]));
                 dx[k] = last ? 0 : (int)MathF.Round(5 * still * MathF.Sin(frame * 1.9f + k * 2.1f));
             }
             // What they hang by, out of the top of the picture; a line under another hangs by the letters over it too.
