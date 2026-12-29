@@ -11386,7 +11386,7 @@ async function bossweapons(browser) {
     // Every trait on the PC; on the phone a swung one, a shot one and one that needs the dodge.
     for (const [trait, row] of name === 'pc' ? first : [...first].filter(([t]) => ['wave', 'star', 'heads'].includes(t))) {
       // Whoever holds a grudge must be struck first: slimes that strike back. The gnawing grows on one target: one slime.
-      await game.send(`attack off; clear; heal; equip ${row[0]}; ${trait === 'gnaw' ? 'spawn slime 1.8 0 50000' : `scene ${trait === 'grudge' ? 'knight' : 'cryo'}`}; face 1 0`);
+      await game.send(`attack off; clear; goto wild; heal; equip ${row[0]}; ${trait === 'gnaw' ? 'spawn slime 1.8 0 50000' : `scene ${trait === 'grudge' ? 'knight' : 'cryo'}`}; face 1 0`);
       await game.wait(300);
       const before = (await game.state()).traitsShown;
       const want = `Trait${trait}`.toLowerCase();
@@ -11403,6 +11403,9 @@ async function bossweapons(browser) {
           }
         }
         if (i % 5 === 0) await game.send('heal');
+        // At the nearest slime: they gather round, and a vein or a wall east takes the blow instead of them.
+        const [fx, fy] = String((await game.state()).foe || '1,0').split(',');
+        await game.send(`attack on ${fx} ${fy}`);
         shown = await game.until(s => s.traitsShown > before && String(s.lastTrait).split(' ')[0].toLowerCase() === want, 250, game.state);
       }
       if (shown) await game.shot(`trait-${trait}-${name}`, `${row[1]}: 평타의 특성 ${trait}`);

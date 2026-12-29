@@ -187,8 +187,11 @@ async function playPc(browser, profile) {
   await game.page.mouse.down();
   for (let i = 1; i <= 4; i++) {
     await game.page.waitForTimeout(260);
+    // A level 1 hero falls to these slimes in a few blows.
+    await send(game, 'heal');
     await shot(game, profile, `combo-${i}`, `공격을 누르고 있는 중 ${i}`);
   }
+  await send(game, 'heal');
   await game.page.waitForTimeout(1500);
   await game.page.mouse.up();
   const hit = await state(game);
@@ -365,11 +368,12 @@ async function playPc(browser, profile) {
   await shot(game, profile, 'greatstar', '큰 별이 떨어진 곳');
   await game.context.close();
 
+  // The class scenes stand out of the village, where no monster may be (goto wild).
   // The pyromancer (W1, Docs/ClassW1/pyromancer.md): E 지옥불 stacks burn, R 점화 sets them off, F 불타는 땅 where the
   // mouse aims. The whole check is sweep.js pyromancer.
   game = await open(browser, profile);
   await startSolo(game);
-  await send(game, 'classes fire_mage; xp 400000; teach; classes fire_mage 2,10,4,3; heal; scene pyro; monsters hold');
+  await send(game, 'goto wild; classes fire_mage; xp 400000; teach; classes fire_mage 2,10,4,3; heal; scene pyro; monsters hold');
   await game.page.waitForTimeout(800);
   await game.page.mouse.move(1000, 360);
   await game.page.keyboard.press('e');
@@ -400,7 +404,7 @@ async function playPc(browser, profile) {
   // The whole check is sweep.js cryomancer.
   game = await open(browser, profile);
   await startSolo(game);
-  await send(game, 'classes cryomancer; xp 400000; teach 5; fork deep_freeze 1; classes cryomancer 1,4,6,7; heal; scene cryo; monsters hold');
+  await send(game, 'goto wild; classes cryomancer; xp 400000; teach 5; fork deep_freeze 1; classes cryomancer 1,4,6,7; heal; scene cryo; monsters hold');
   await game.page.waitForTimeout(800);
   await game.page.mouse.move(1000, 360);
   await game.page.keyboard.press('q');
@@ -420,7 +424,7 @@ async function playPc(browser, profile) {
   // sweep.js ranger.
   game = await open(browser, profile);
   await startSolo(game);
-  await send(game, 'classes archer; xp 400000; teach 5; classes archer 1,4,2; heal; mana 1000; scene ranger; monsters hold');
+  await send(game, 'goto wild; classes archer; xp 400000; teach 5; classes archer 1,4,2; heal; mana 1000; scene ranger; monsters hold');
   await game.page.waitForTimeout(800);
   await game.page.mouse.move(1000, 360);
   await game.page.keyboard.press('q');
@@ -438,7 +442,7 @@ async function playPc(browser, profile) {
   // check is sweep.js priest.
   game = await open(browser, profile);
   await startSolo(game);
-  await send(game, 'classes priest; xp 400000; teach 5; classes priest 1,3,5,8; mana 1000; scene priest; monsters hold; heal 20');
+  await send(game, 'goto wild; classes priest; xp 400000; teach 5; classes priest 1,3,5,8; mana 1000; scene priest; monsters hold; heal 20');
   await game.page.waitForTimeout(800);
   await game.page.mouse.move(1000, 360);
   await game.page.keyboard.press('q');
@@ -455,7 +459,7 @@ async function playPc(browser, profile) {
   // sweep.js berserker.
   game = await open(browser, profile);
   await startSolo(game);
-  await send(game, 'classes berserker; xp 400000; teach 5; classes berserker 0,2,4,8; heal; scene berserker; monsters hold');
+  await send(game, 'goto wild; classes berserker; xp 400000; teach 5; classes berserker 0,2,4,8; heal; scene berserker; monsters hold');
   await game.page.waitForTimeout(800);
   await game.page.mouse.move(1000, 360);
   await game.page.keyboard.press('q');
@@ -469,7 +473,7 @@ async function playPc(browser, profile) {
   // R 도발 draws the slimes. The whole check is sweep.js knightclass.
   game = await open(browser, profile);
   await startSolo(game);
-  await send(game, 'classes warrior; xp 400000; teach 5; classes warrior 0,1,2,5; heal; mana 1000; scene knight; monsters hold');
+  await send(game, 'goto wild; classes warrior; xp 400000; teach 5; classes warrior 0,1,2,5; heal; mana 1000; scene knight; monsters hold');
   await game.page.waitForTimeout(800);
   await game.page.mouse.move(1000, 360);
   await game.page.keyboard.press('q');
@@ -487,7 +491,7 @@ async function playPc(browser, profile) {
   // slimes do not notice; Q 급소 찌르기 from hiding strikes and the hiding ends. The whole check is sweep.js rogue.
   game = await open(browser, profile);
   await startSolo(game);
-  await send(game, 'classes rogue; xp 400000; teach 5; classes rogue 0,1,4,6; heal; mana 1000; scene rogue; monsters hold; face 1 0');
+  await send(game, 'goto wild; classes rogue; xp 400000; teach 5; classes rogue 0,1,4,6; heal; mana 1000; scene rogue; monsters hold; face 1 0');
   await game.page.waitForTimeout(800);
   await game.page.mouse.move(1000, 360);
   await game.page.keyboard.press('e');
@@ -504,7 +508,7 @@ async function playPc(browser, profile) {
   // paralyses. The whole check is sweep.js electromancer.
   game = await open(browser, profile);
   await startSolo(game);
-  await send(game, 'classes storm_caller; xp 400000; teach 5; classes storm_caller 0,7,4,8; heal; mana 1000; scene electro; monsters hold');
+  await send(game, 'goto wild; classes storm_caller; xp 400000; teach 5; classes storm_caller 0,7,4,8; heal; mana 1000; scene electro; monsters hold');
   await game.page.waitForTimeout(800);
   await game.page.mouse.move(1000, 360);
   await game.page.keyboard.press('q');
@@ -521,7 +525,7 @@ async function playPc(browser, profile) {
   // owner. The whole check is sweep.js summoner.
   game = await open(browser, profile);
   await startSolo(game);
-  await send(game, 'classes summoner; xp 400000; teach 5; classes summoner 0,3,6,5; heal; mana 1000; scene summoner; monsters hold');
+  await send(game, 'goto wild; classes summoner; xp 400000; teach 5; classes summoner 0,3,6,5; heal; mana 1000; scene summoner; monsters hold');
   await game.page.waitForTimeout(800);
   await game.page.mouse.move(1000, 360);
   for (const key of ['q', 'e', 'r']) {
@@ -611,13 +615,13 @@ async function playPhone(browser, profile) {
   check(start.touch, '터치를 하면 터치 화면(스틱·단추)이 된다');
   await shot(game, profile, 'solo', '터치 화면 첫 화면');
 
-  // The move stick: a finger dragged on the left half.
-  await drag(game, width * 0.2, height * 0.75, 60, 0);
+  // The move stick: a finger dragged on the left half, under the row of slots (upright they cross the screen).
+  await drag(game, width * 0.2, height * 0.85, 60, 0);
   const moved = await state(game);
   check(moved.x > start.x + 0.5, `왼쪽 스틱을 끌면 걷는다 (x ${start.x} → ${moved.x})`);
 
-  // The first skill button, bottom right: two columns of 62-point buttons 12 points from the edges.
-  const rows = 2;
+  // The first skill button, bottom right: two columns of 62-point buttons 12 points from the edges, one row.
+  const rows = 1;
   const left = width - 12 - 2 * 62 - 6;
   const top = height - 12 - 62 - (rows - 1) * 68;
   await game.page.touchscreen.tap(left + 31, top + 31);
