@@ -1,15 +1,18 @@
 # A painted talk portrait into the game (Docs/NpcPortraits.md, 2026-11-29): the six faces of one person (1024 pictures
 # from comfy.py t2i and edit, named <id>_<expression>.png) get their flat background cleared and are cut to the drawn
 # portrait's shape (PortraitArt 42 by 52) at 6 times its size, 252 by 312, all six by the neutral face's box so the
-# head never jumps when the face changes. The head is near the top and the bust runs off the bottom.
-#   python -I portrait.py <in_dir> <out_dir> <id> [<id> ...]
+# head never jumps when the face changes. The head is near the top and the bust runs off the bottom. The calmer faces of
+# 2026-12-29 have a new neutral face too, drawn from the first one, so the body and the box are still the first's: PLAIN
+# names its folder.
+#   [PLAIN=out/an_faces] python -I portrait.py <in_dir> <out_dir> <id> [<id> ...]
 import json, os, sys
 import numpy as np
 from PIL import Image, ImageFilter
 from scipy import ndimage
 
 W, H = 42 * 6, 52 * 6
-FACES = ["neutral", "happy", "surprised", "angry", "sad", "thinking"]
+FACES = ["neutral", "happy", "surprised", "angry", "sad", "thinking",
+         "smile", "proud", "nostalgic", "pity", "wistful", "awkward", "resolute", "playful", "anxious", "tears"]
 TOL = int(os.environ.get("TOL", "26"))       # how far from the background's colour still counts as background
 HOLES = int(os.environ.get("HOLES", "4000"))  # flat background shut in by the body (under an arm) of at least so many pixels
 NECK = float(os.environ.get("NECK", "0.62"))  # a change must reach above this share of the body's height to be the face's
@@ -37,7 +40,9 @@ def only_the_face(edit, plain, mask):
     return (edit * soft[..., None] + plain * (1 - soft[..., None])).round().astype(np.int16)
 
 
-def cut(im):
+def cut(im, pid=None):
+    small = CROPS.get(pid, {}).get("holes")
+    holes = small or HOLES
     border = np.concatenate([im[:8].reshape(-1, 3), im[-8:].reshape(-1, 3), im[:, :8].reshape(-1, 3), im[:, -8:].reshape(-1, 3)])
     bg = np.median(border, axis=0)
     near = np.abs(im - bg).max(axis=2) < TOL
@@ -47,9 +52,12 @@ def cut(im):
     gone = np.zeros(near.shape, bool)
     sizes = ndimage.sum(near, labels, range(n + 1))
     for k in range(1, n + 1):
-        part = labels == k if (k in edge or sizes[k] >= HOLES) else None
+        part = labels == k if (k in edge or sizes[k] >= holes) else None
         # A shut-in hole must be the background itself (flat), not a pale beard or shirt of a like colour.
-        if part is not None and (k in edge or flat[part].mean() > 0.995):
+        if part is not None and (k in edge or flat[part].mean() > (0.3 if small else 0.995)):
+            if small and k not in edge:
+                # A small gap (between a lock of hair and the shoulder) goes with the white rim the picture has there.
+                part = ndimage.binary_dilation(part, iterations=14, mask=part | (im.min(axis=2) > 200))
             gone |= part
     # Specks of the background's noise go, so they do not widen the box (a sweat drop or a tear beside the head stays).
     body, m = ndimage.label(~gone)
@@ -64,7 +72,7 @@ def cut(im):
     return Image.fromarray(rgba, "RGBA"), ~gone
 
 
-CROPS = {}   # per person: {"box": height, "top": y, "cx": x} where the picture's own framing needs it (portrait_crops.json)
+CROPS = {}   # per person: {"box": height, "top": y, "cx": x, "holes": the least shut-in background to clear} where the picture's own framing needs it (portrait_crops.json)
 
 
 def box_of(mask, pid=None):
@@ -93,15 +101,19 @@ def main():
     if os.path.exists(crops):
         CROPS.update(json.load(open(crops, encoding="utf-8")))
     for pid in ids:
-        plain = load(os.path.join(src, f"{pid}_neutral.png"))
-        _, mask = cut(plain)
+        first = os.environ.get("PLAIN", src)
+        plain = load(os.path.join(first, f"{pid}_neutral.png"))
+        _, mask = cut(plain, pid)
         box = box_of(mask, pid)
         for face in FACES:
             path = os.path.join(src, f"{pid}_{face}.png")
             if not os.path.exists(path):
-                print("missing", path)
                 continue
-            im, _ = cut(plain if face == "neutral" else only_the_face(load(path), plain, mask))
+            whole = plain if face == "neutral" and first == src else only_the_face(load(path), plain, mask)
+            im, _ = cut(whole, pid)
+            # A gap cleared in the plain picture stays cleared, though an edit left its white a little uneven.
+            pale = (whole.min(axis=2) > 190) & ndimage.binary_erosion(~mask, iterations=2)
+            im.putalpha(Image.fromarray(np.where(pale, 0, np.asarray(im)[..., 3]).astype(np.uint8)))
             # Premultiplied while shrinking, so the cleared background's colour does not bleed into the edge.
             pic = im.crop(box).convert("RGBa").resize((W, H), Image.LANCZOS).convert("RGBA")
             pic.save(os.path.join(out, f"{pid}_{face}.png"), optimize=True)

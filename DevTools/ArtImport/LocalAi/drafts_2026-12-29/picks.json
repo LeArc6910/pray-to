@@ -1,0 +1,17 @@
+{
+ "queen": {"neutral": "base", "smile": 5, "nostalgic": 5, "surprised": 5, "pity": 5, "sad": 5, "resolute": 5, "wistful": 8, "thinking": 7, "awkward": 7, "angry": "first"},
+ "captain": {"neutral": "base", "smile": 5, "nostalgic": 5, "surprised": 5, "pity": 5, "wistful": 5, "sad": 5, "resolute": 5, "awkward": 5, "angry": "first", "thinking": 7, "anxious": 7},
+ "demon_elder": {"neutral": "base", "smile": 6, "nostalgic": 5, "surprised": 5, "pity": 6, "wistful": 6, "sad": 5, "thinking": 6, "resolute": 5, "proud": 6, "tears": 6, "awkward": 6, "angry": 7, "anxious": 8},
+ "temple_keeper": {"neutral": "base", "nostalgic": 6, "surprised": 6, "pity": 6, "wistful": 6, "sad": 6, "thinking": 6, "proud": 6, "awkward": 5, "anxious": 6, "smile": 8, "angry": 7},
+ "harbor_master": {"neutral": "base", "smile": 6, "nostalgic": 6, "surprised": 6, "pity": 6, "sad": 6, "proud": 6, "awkward": 6, "thinking": 8, "wistful": 7, "angry": "first", "anxious": 8},
+ "foreman": {"neutral": "base", "smile": 5, "nostalgic": 5, "surprised": 5, "pity": 5, "wistful": 5, "sad": 5, "thinking": 5, "proud": 5, "resolute": 5, "awkward": 7, "angry": 7},
+ "lu": {"neutral": "base", "smile": 5, "nostalgic": 5, "surprised": 5, "pity": 5, "sad": 5, "resolute": 5, "anxious": 5, "playful": 6, "awkward": 6, "tears": 5, "wistful": 7, "angry": "first", "happy": "first", "thinking": 8},
+ "mina": {"neutral": "base", "smile": 5, "nostalgic": 5, "surprised": 5, "pity": 5, "sad": 5, "thinking": 5, "playful": 5, "anxious": 5, "wistful": 8, "proud": 7, "angry": "first", "happy": "first"},
+ "fisher_ida": {"neutral": "base", "smile": 6, "nostalgic": 6, "surprised": 6, "pity": 6, "sad": 6, "proud": 6, "playful": 6, "awkward": 8, "wistful": 7, "thinking": 7, "anxious": 8, "angry": 7, "happy": 7},
+ "miner": {"neutral": "base", "smile": 6, "nostalgic": 6, "surprised": 6, "pity": 6, "proud": 6, "playful": 6, "awkward": 6, "anxious": 6, "wistful": 8, "sad": 7, "angry": 7, "happy": 8, "thinking": 8},
+ "lucien": {"neutral": "base", "smile": 6, "nostalgic": 6, "surprised": 6, "pity": 6, "sad": 6, "resolute": 5, "proud": 6, "wistful": 7, "awkward": 7},
+ "lamp_son": {"neutral": "base", "smile": 6, "nostalgic": 6, "sad": 6, "wistful": 5, "resolute": 7},
+ "demon_watch": {"neutral": "base", "smile": 8, "nostalgic": 8, "surprised": 7, "pity": 8, "wistful": 8, "sad": 8, "resolute": 8, "awkward": 7, "proud": 8, "angry": "first", "thinking": 8, "anxious": 8},
+ "chief": {"neutral": "base", "nostalgic": 7, "surprised": 7, "pity": 7, "wistful": 7, "sad": 7, "proud": 7, "awkward": 7, "angry": "first", "thinking": 7, "anxious": 7, "smile": 17},
+ "hero": {"angry": "first", "thinking": "first"}
+}

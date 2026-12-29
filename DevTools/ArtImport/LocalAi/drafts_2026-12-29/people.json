@@ -1,0 +1,17 @@
+{
+ "all": ["neutral", "smile", "nostalgic", "surprised", "pity", "wistful", "sad"],
+ "queen": ["restrained", "thinking", "resolute", "awkward"],
+ "captain": ["restrained", "resolute", "awkward", "anxious", "thinking"],
+ "demon_elder": ["restrained", "thinking", "resolute", "proud", "tears", "awkward", "anxious", "angry"],
+ "demon_watch": ["restrained", "resolute", "awkward", "proud", "anxious", "thinking"],
+ "chief": ["medium", "proud", "awkward", "anxious", "thinking"],
+ "temple_keeper": ["medium", "thinking", "proud", "awkward", "anxious", "angry"],
+ "harbor_master": ["medium", "thinking", "proud", "awkward", "anxious"],
+ "foreman": ["medium", "thinking", "proud", "awkward", "resolute", "angry"],
+ "lu": ["lively", "resolute", "anxious", "playful", "awkward", "tears", "thinking"],
+ "mina": ["lively", "thinking", "proud", "playful", "anxious"],
+ "fisher_ida": ["lively", "thinking", "proud", "playful", "anxious", "awkward", "happy", "angry"],
+ "miner": ["lively", "proud", "playful", "awkward", "anxious", "thinking", "happy", "angry"],
+ "lucien": ["restrained", "resolute", "proud", "awkward"],
+ "lamp_son": ["medium", "-surprised", "-pity", "resolute"]
+}

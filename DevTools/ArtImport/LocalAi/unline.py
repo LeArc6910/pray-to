@@ -3,7 +3,7 @@
 # the 1024 picture, beside the mouth, never over it) the line art darker than the skin there is painted over from the
 # skin around it (OpenCV inpainting). A box ending in "soft" takes instead the shading under an eye (the owner's wish:
 # it ages a face), skin only a little darker; "small" only the small strokes standing alone (wrinkles), sparing the
-# eyes, nose and mouth, and "eye" both, sparing the eyes. The boxes are picked by eye for each picture (unline.json).
+# eyes, nose and mouth, "eye" both, sparing the eyes, and "all" everything in it (a pale tear not asked for). The boxes are picked by eye for each picture (unline.json).
 #   python -I unline.py <in.png> <out.png> x0,y0,x1,y1 [x0,y0,x1,y1 ...]
 #   python -I unline.py --list <unline.json> <faces_dir>      (each "<id>_<face>": [[x0,y0,x1,y1], ...], in place)
 import json, os, sys
@@ -72,6 +72,8 @@ def clean(im, boxes):
             near = np.minimum(np.abs(h - skin_hue), 180 - np.abs(h - skin_hue)) <= SOFT_HUE
             shade = (part < skin - 5) & (part > skin - SOFT) & near
             paint(flat, shaded, im, box, shade, part >= skin - 3)
+        elif len(box) > 4 and box[4] == "all":
+            mask[y0:y1, x0:x1] = 255
         elif len(box) > 4 and box[4] in ("small", "eye"):
             # Wrinkles drawn as small strokes of their own (crow's feet, lines under an eye or beside a smile, the dots
             # of lower lashes); the eyes, nose, mouth and face lines are long connected strokes and stay, even inside

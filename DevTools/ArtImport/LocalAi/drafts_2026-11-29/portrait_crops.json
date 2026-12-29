@@ -8,10 +8,29 @@
   "box": 820
  },
  "fisher_ida": {
-  "box": 860
+  "box": 860,
+  "holes": 20
  },
  "blacksmith": {
   "box": 640,
   "cx": 505
+ },
+ "queen": {
+  "holes": 60
+ },
+ "lu": {
+  "holes": 60
+ },
+ "temple_keeper": {
+  "holes": 60
+ },
+ "demon_elder": {
+  "holes": 60
+ },
+ "harbor_master": {
+  "holes": 60
+ },
+ "lamp_son": {
+  "holes": 60
  }
 }

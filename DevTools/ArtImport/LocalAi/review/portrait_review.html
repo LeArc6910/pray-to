@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NPC 초상화 고르기</title>
+<style>
+  :root { --size: 150px; --ink: #1d1b19; --muted: #6b665f; --line: #d9d4cc; --pick: #d43c2c; --chosen: #1f8a4c; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Malgun Gothic", system-ui, sans-serif; color: var(--ink); background: #f4f1ec; }
+  header { position: sticky; top: 0; z-index: 5; background: #fbfaf7; border-bottom: 1px solid var(--line); padding: 10px 16px;
+           display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; }
+  h1 { font-size: 17px; margin: 0; }
+  header .hint { color: var(--muted); font-size: 13px; }
+  header label { font-size: 13px; display: flex; align-items: center; gap: 6px; }
+  #status { font-size: 13px; color: var(--muted); margin-left: auto; }
+  #count { font-weight: 700; color: var(--pick); }
+  main { padding: 12px 16px 60px; }
+  h2 { font-size: 15px; margin: 22px 0 8px; }
+  .person { display: grid; grid-template-columns: 110px repeat(6, var(--size)); gap: 8px; align-items: start; padding: 8px 0;
+            border-bottom: 1px solid var(--line); }
+  .person .name { font-size: 13px; font-weight: 700; padding-top: 6px; }
+  .person .name small { display: block; font-weight: 400; color: var(--muted); font-size: 11px; margin-top: 2px; }
+  .cell { display: flex; flex-direction: column; gap: 4px; }
+  .face { position: relative; width: var(--size); aspect-ratio: 252 / 312; border-radius: 6px; overflow: hidden; cursor: pointer;
+          outline: 3px solid transparent; outline-offset: -3px; transition: outline-color .1s; }
+  .face img { width: 100%; height: 100%; display: block; image-rendering: auto; }
+  .face .tag { position: absolute; left: 4px; top: 4px; font-size: 11px; background: rgba(0,0,0,.55); color: #fff; padding: 1px 5px; border-radius: 3px; }
+  .face.picked { outline-color: var(--pick); }
+  .face.picked::after { content: "다시"; position: absolute; right: 4px; top: 4px; font-size: 11px; font-weight: 700; color: #fff;
+                        background: var(--pick); padding: 1px 6px; border-radius: 3px; }
+  .note { width: var(--size); font: inherit; font-size: 12px; padding: 3px 5px; border: 1px solid var(--line); border-radius: 4px; }
+  .only .person:not(.has-pick) { display: none; }
+  .cands { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 0 14px; border-bottom: 1px solid var(--line); }
+  .cands .title { width: 100%; font-size: 13px; font-weight: 700; }
+  .cands .title small { font-weight: 400; color: var(--muted); }
+  .cand.chosen { outline-color: var(--chosen); }
+  .cand.chosen::after { content: "이걸로"; position: absolute; right: 4px; top: 4px; font-size: 11px; font-weight: 700; color: #fff;
+                        background: var(--chosen); padding: 1px 6px; border-radius: 3px; }
+  .empty { color: var(--muted); font-size: 13px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>NPC 대화 초상화 고르기</h1>
+  <span class="hint">어색한 초상화를 누르면 "다시"로 표시됩니다. 무엇이 어색한지 적어 주면 후보를 만들 때 참고해요.</span>
+  <label>크기 <input id="size" type="range" min="100" max="252" value="150"></label>
+  <label><input id="only" type="checkbox"> 고른 사람만</label>
+  <span id="status">고른 것 <span id="count">0</span>개</span>
+</header>
+<main id="main">
+  <section id="candSection" hidden>
+    <h2>후보 고르기 <span class="empty">— 사람마다 하나를 누르면 그걸로 바꿔요. "지금 그대로"도 고를 수 있어요.</span></h2>
+    <div id="cands"></div>
+  </section>
+  <h2>지금 게임에 들어간 초상화 (21명 × 6)</h2>
+  <div id="grid"></div>
+</main>
+<script>
+let S = null, saveTimer = null;
+const $ = (id) => document.getElementById(id);
+
+function status(text) { $("status").innerHTML = `고른 것 <span id="count">${Object.keys(S.picks).length}</span>개 · ${text}`; }
+
+function save(kind) {
+  clearTimeout(saveTimer);
+  status("저장 중…");
+  saveTimer = setTimeout(async () => {
+    const body = kind === "choices" ? S.choices : S.picks;
+    const r = await fetch(`/api/${kind}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    status(r.ok ? "저장됨" : "저장 실패");
+  }, 300);
+}
+
+function faceBox(src, label, color, extraClass) {
+  const box = document.createElement("div");
+  box.className = "face " + (extraClass || "");
+  box.style.background = color;
+  box.innerHTML = `<img loading="lazy" src="${src}" alt=""><span class="tag">${label}</span>`;
+  return box;
+}
+
+function drawGrid() {
+  const grid = $("grid"); grid.innerHTML = "";
+  for (const p of S.people) {
+    const row = document.createElement("div");
+    row.className = "person";
+    row.innerHTML = `<div class="name">${p.name}<small>${p.id}</small></div>`;
+    let any = false;
+    for (const f of S.faces) {
+      const key = `${p.id}_${f.id}`;
+      const cell = document.createElement("div"); cell.className = "cell";
+      const box = faceBox(`/final/${key}.png`, f.name, p.color, key in S.picks ? "picked" : "");
+      box.title = `${p.name} · ${f.name}`;
+      box.onclick = () => {
+        if (key in S.picks) delete S.picks[key]; else S.picks[key] = "";
+        save("picks"); drawGrid();
+      };
+      cell.appendChild(box);
+      if (key in S.picks) {
+        any = true;
+        const note = document.createElement("input");
+        note.className = "note"; note.placeholder = "어색한 점 (선택)"; note.value = S.picks[key];
+        note.oninput = () => { S.picks[key] = note.value; save("picks"); };
+        cell.appendChild(note);
+      }
+      row.appendChild(cell);
+    }
+    if (any) row.classList.add("has-pick");
+    grid.appendChild(row);
+  }
+  status("저장됨");
+}
+
+function drawCands() {
+  const keys = Object.keys(S.candidates);
+  $("candSection").hidden = keys.length === 0;
+  const holder = $("cands"); holder.innerHTML = "";
+  for (const key of keys) {
+    const [pid, ...rest] = key.split("_");
+    const face = S.faces.find((f) => key.endsWith("_" + f.id));
+    const person = S.people.find((p) => key.startsWith(p.id + "_") && key.slice(p.id.length + 1) === face.id);
+    const wrap = document.createElement("div"); wrap.className = "cands";
+    const note = S.picks[key] ? ` <small>— ${S.picks[key]}</small>` : "";
+    wrap.innerHTML = `<div class="title">${person.name} · ${face.name}${note}</div>`;
+    const choose = (value) => { S.choices[key] = value; save("choices"); drawCands(); };
+    const now = faceBox(`/final/${key}.png`, "지금 그대로", person.color, "cand" + (S.choices[key] === "current" ? " chosen" : ""));
+    now.onclick = () => choose("current");
+    wrap.appendChild(now);
+    S.candidates[key].forEach((file, i) => {
+      const box = faceBox(`/cand/${key}/${file}`, `${i + 1}`, person.color, "cand" + (S.choices[key] === file ? " chosen" : ""));
+      box.onclick = () => choose(file);
+      wrap.appendChild(box);
+    });
+    holder.appendChild(wrap);
+  }
+}
+
+$("size").oninput = (e) => document.documentElement.style.setProperty("--size", e.target.value + "px");
+$("only").onchange = (e) => $("main").classList.toggle("only", e.target.checked);
+
+fetch("/api/state").then((r) => r.json()).then((data) => { S = data; drawCands(); drawGrid(); });
+</script>
+</body>
+</html>

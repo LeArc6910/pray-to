@@ -1,0 +1,10 @@
+Change the facial expression to quietly displeased: eyebrows slightly lowered and drawn together, a calm steady glare, lips pressed together in a firm straight line. A restrained, subtle anger.
+Change the facial expression to mildly annoyed: eyebrows a little lowered, eyes narrowed slightly, mouth closed in a small frown.
+Change the facial expression to stern: eyebrows drawn together, a serious level gaze, mouth closed and flat.
+Change the facial expression to irritated: one eyebrow lowered, a sideways glare, lips pressed together.
+Change the facial expression to cold anger: a calm hard stare, eyebrows slightly lowered, mouth set in a thin line.
+Change the facial expression to sulky: eyebrows lowered a little, eyes looking up from under the brows, a small pout.
+Change the facial expression to frowning: eyebrows drawn together, eyes steady, the corners of the mouth turned down slightly.
+Change the facial expression to disapproving: eyebrows lowered, eyes half closed, lips pressed tight.
+Change the facial expression to quietly angry: eyebrows angled down, a firm gaze, mouth closed, the face calm and smooth.
+Change the facial expression to offended: eyebrows lowered and pulled in, a sharp look, mouth closed in a slight frown.
