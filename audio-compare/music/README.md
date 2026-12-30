@@ -450,3 +450,17 @@
 - `C_1.ogg`: seed 28041, 43.0초 만에 생성
 - `C_2.ogg`: seed 28042, 22.8초 만에 생성
 - `C_3.ogg`: seed 28043, 22.9초 만에 생성
+### fields/mushroom/battle
+
+- 프롬프트: `mushroom forest battle loop, dorian mode, driving distorted bass, urgent square wave lead, fast double-time arpeggio, playful but tense, same tempo and length as the calm theme for a seamless crossfade, instrumental, no vocals, seamless loop`
+- bpm 84, 조성 D minor, 길이 22.9초
+
+- `A_1.ogg`: seed 28051, 22.9초 만에 생성
+- `A_2.ogg`: seed 28052, 2.7초 만에 생성
+- `A_3.ogg`: seed 128053, 2.7초 만에 생성
+- `B_1.ogg`: seed 28051, 17.8초 만에 생성
+- `B_2.ogg`: seed 28052, 1.7초 만에 생성
+- `B_3.ogg`: seed 28053, 1.7초 만에 생성
+- `C_1.ogg`: seed 28051, 42.1초 만에 생성
+- `C_2.ogg`: seed 128052, 22.8초 만에 생성
+- `C_3.ogg`: seed 28053, 22.8초 만에 생성
