@@ -1010,3 +1010,17 @@
 - `C_1.ogg`: seed 30441, 41.8초 만에 생성
 - `C_2.ogg`: seed 30442, 22.8초 만에 생성
 - `C_3.ogg`: seed 30443, 20.8초 만에 생성
+### fields/mine/night
+
+- 프롬프트: `mine at night ambient loop, dorian mode, slow hushed tempo, no drums, soft pulse melody, quiet empty shaft at night, instrumental, no vocals, seamless loop`
+- bpm 85, 조성 G minor, 길이 22.6초
+
+- `A_1.ogg`: seed 30451, 23.1초 만에 생성
+- `A_2.ogg`: seed 30452, 2.7초 만에 생성
+- `A_3.ogg`: seed 30453, 2.7초 만에 생성
+- `B_1.ogg`: seed 30451, 17.8초 만에 생성
+- `B_2.ogg`: seed 30452, 1.7초 만에 생성
+- `B_3.ogg`: seed 30453, 1.7초 만에 생성
+- `C_1.ogg`: seed 30451, 43.0초 만에 생성
+- `C_2.ogg`: seed 30452, 22.8초 만에 생성
+- `C_3.ogg`: seed 30453, 21.8초 만에 생성
