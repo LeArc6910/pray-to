@@ -572,9 +572,13 @@ namespace Game.Client
         // flow: how far round what turns about him is. kept: how much of him the door he leans out of has (0 to 1).
         static PixelImage Render(BossView view, Pose p, int frame, float flow, int phase, float kept, out Joints joints)
         {
-            var data = ViewOf(view);
+            var woven = Traits != Trait.None ? WovenOf(view) : null;
+            var data = woven?.Data ?? ViewOf(view);
             var image = data.Image;
             var canvas = new PixelImage(Width, Height);
+            // Which dot of the picture lies where, for lighting it all at once.
+            var marks = woven != null ? new Mark[Width, Height] : null;
+            Mark at = default;
             joints = new Joints { Top = int.MaxValue, Left = int.MaxValue, Bottom = -1, Right = -1 };
             float ax = data.AheadX, ay = data.AheadY * 0.55f;
             int shake = p.Shake > 0 ? ((frame & 1) == 0 ? 1 : -1) * R(p.Shake) : 0;
@@ -594,7 +598,9 @@ namespace Game.Client
             void Put(float x, float y, Rgba c)
             {
                 int px = R(x) + Margin + shake, py = R(floor - (floor - (y + drop)) * stretch);
-                if (canvas.Inside(px, py)) canvas[px, py] = c;
+                if (!canvas.Inside(px, py)) return;
+                canvas[px, py] = c;
+                if (marks != null) marks[px, py] = at;
             }
             // Motes let go of the hem, laid after the body is measured (they drift free of it).
             var motes = new List<(int X, int Y, Rgba C)>();
@@ -603,7 +609,11 @@ namespace Game.Client
             {
                 int px = R(x) + Margin + shake, py = R(floor - (floor - (y + drop)) * stretch), to = R(floor - (floor - (below + drop)) * stretch);
                 for (int row = py; row < System.Math.Max(py + 1, to); row++)
-                    if (canvas.Inside(px, row)) canvas[px, row] = c;
+                    if (canvas.Inside(px, row))
+                    {
+                        canvas[px, row] = c;
+                        if (marks != null) marks[px, row] = at;
+                    }
             }
             void Along(float x, float y, float byX, float byY, Rgba c)
             {
@@ -614,8 +624,11 @@ namespace Game.Client
                     Put(x + byX * w, y + byY * w, c);
                 }
             }
-            bool Dissolved(int x, int y) => p.Fade > 0 && PixelNoise.Value(x, y, 91) < p.Fade;
-            bool Edge(int x, int y) => p.Fade > 0 && PixelNoise.Value(x, y, 91) < p.Fade + 0.14f;
+            // Coming apart in shreds that run down the cloth, or in single dots.
+            float Loose(int x, int y) => woven == null || !Is(Trait.Rough) ? PixelNoise.Value(x, y, 91)
+                : System.Math.Max(0, System.Math.Min(1, 0.5f + 1.3f * (0.68f * PixelNoise.Value((x + y / 7 % 2) / 2, (y + (int)(PixelNoise.Hash(x / 2, 0, 90) % 5)) / 5, 91) + 0.32f * PixelNoise.Value(x, y, 91) - 0.5f)));
+            bool Dissolved(int x, int y) => p.Fade > 0 && Loose(x, y) < p.Fade;
+            bool Edge(int x, int y) => p.Fade > 0 && Loose(x, y) < p.Fade + 0.14f;
 
             // An arm's pixel moved from its shoulder: the further out along it, the more it follows the hand.
             (float X, float Y) ArmShift(float x, float y, float sx, float sy, float length, float up, float ahead, float outward, float side)
@@ -665,6 +678,47 @@ namespace Game.Client
                     for (int oy = -R(r) - 1; oy <= R(r) + 1; oy++)
                         for (int ox = -R(r) - 1; ox <= R(r) + 1; ox++)
                             if (ox * ox + oy * oy <= r * r + 0.3f) Put(x + ox, y + oy, c);
+                }
+                if (woven != null && Is(Trait.Grain))
+                {
+                    var hand = new Hand();
+                    float way = Distance(fromX, fromY, hx, hy);
+                    for (float d = 0; d <= way; d += 0.5f)
+                    {
+                        float u = d / System.Math.Max(1, way);
+                        float x = fromX + (hx - fromX) * u, y = fromY + (hy - fromY) * u;
+                        // Out of nothing in shreds that run along it.
+                        if (u < 0.45f && PixelNoise.Value((int)(d / 3) - frame / 2, 0, 97) > 0.35f + u * 1.4f) continue;
+                        // Narrow at the joint before the palm.
+                        float r = (1.2f + 1.6f * u - (u > 0.72f && u < 0.9f ? 0.7f : 0)) * size;
+                        hand.Ball(x, y, r, 0, 0, 0, -0.35f * (1 - u));
+                        // A sinew along it.
+                        if (u > 0.35f && r > 1.6f) hand.Ball(x, y - r * 0.25f, 0.5f, 0, r, 0, 0.2f);
+                    }
+                    hand.Ball(hx, hy, 4.2f * size, 1, 0, 0, -0.1f);
+                    for (int finger = 0; finger < 4; finger++)
+                    {
+                        float fan = (finger - 1.5f) * (0.62f - 0.3f * p.Rake);
+                        double a = aim + fan;
+                        float x = hx + (float)System.Math.Cos(a) * 3.2f * size, y = hy + (float)System.Math.Sin(a) * 3.2f * size;
+                        // The bone of it goes on into the palm.
+                        for (float into = 0; into <= 3; into += 0.5f)
+                            hand.Ball(x - (float)System.Math.Cos(a) * into * size, y - (float)System.Math.Sin(a) * into * size, 0.8f * size, 1, 3.6f * size, 0, 0.1f - into * 0.12f);
+                        float reach = (finger == 0 ? 9.5f : finger == 3 ? 10.5f : 13) * size;
+                        for (float d = 0; d <= reach; d += 0.5f)
+                        {
+                            float u = d / reach;
+                            double bend = a - fan * 1.5f * u * u + (ax > 0.3f ? 1 : 0) * 0.9f * u * u;
+                            x += (float)System.Math.Cos(bend) * 0.5f;
+                            y += (float)System.Math.Sin(bend) * 0.5f;
+                            // Knuckles stand out, the bone between them is thin.
+                            float knuckle = System.Math.Max(0, 1 - System.Math.Abs(u - 0.08f) * 9) + System.Math.Max(0, 1 - System.Math.Abs(u - 0.42f) * 9);
+                            float r = (1.55f - 1.15f * u + 0.35f * knuckle) * size;
+                            hand.Ball(x, y, r, 2 + finger, (2.4f + (finger == 1 || finger == 2 ? 1.2f : 0)) * size, u > 0.66f ? System.Math.Min(1, 0.7f + (u - 0.66f) * 2) : 0, 0.3f * knuckle - 0.15f);
+                        }
+                    }
+                    hand.Draw(Put, tip, Is(Trait.Light));
+                    return;
                 }
                 // Outline first, then the dark of it, then the lit edges.
                 for (int pass = 0; pass < 3; pass++)
@@ -722,12 +776,23 @@ namespace Game.Client
                     // The empty arm hangs at the cape's edge: its place is the cape's wherever there is cape beside it.
                     if (part == Part.Off ? !left && !right : !left || !right) continue;
                     var lean = LeanAt(y);
+                    at = new Mark { X = (byte)x, Y = (byte)y, Near = NearBody, Under = true };
                     if (!Dissolved(x, y)) PutDown(x + lean.X, y + lean.Y, y + 1 + lean.Y, Underlay);
                 }
 
             // The body, then the hem below it, the arms over them, the head and crown on top.
             float hemRows = System.Math.Max(1, data.Bottom - data.HemTop);
             foreach (var layer in new[] { Part.Hem, Part.Body, Part.Off, Part.Arm, Part.Head, Part.Crown, Part.Eye })
+            {
+                if (layer == Part.Arm && woven != null && Is(Trait.Joined) && p.Fade < 0.3f)
+                    Sleeve(canvas, marks, u =>
+                    {
+                        float x = data.ShoulderX + (data.HandX - data.ShoulderX) * u, y = data.ShoulderY + (data.HandY - data.ShoulderY) * u + 1;
+                        var a = ArmShift(x, y, data.ShoulderX, data.ShoulderY, data.ArmLength, p.ArmUp, p.ArmAhead, p.ArmOut, data.ArmSide);
+                        var lean = LeanAt(y);
+                        return (x + a.X + lean.X + Margin + shake, floor - (floor - (y + a.Y + lean.Y + drop)) * stretch);
+                    }, flow);
+                byte near = layer == Part.Arm ? NearArm : layer == Part.Head || layer == Part.Crown || layer == Part.Eye ? NearHead : NearBody;
                 for (int y = 0; y < 64; y++)
                     for (int x = 0; x < 64; x++)
                     {
@@ -735,7 +800,12 @@ namespace Game.Client
                         if (part != layer) continue;
                         if (Dissolved(x, y)) continue;
                         var c = image[x, y];
-                        if (Edge(x, y)) c = VoidLight;
+                        at = new Mark { X = (byte)x, Y = (byte)y, Near = near };
+                        if (Edge(x, y))
+                        {
+                            c = VoidLight;
+                            at = default;
+                        }
                         var lean = LeanAt(y);
                         float px = x + lean.X, py = y + lean.Y;
                         // How far a spread hem's pixel is pushed out from its neighbour toward the middle (filled).
@@ -751,7 +821,14 @@ namespace Game.Client
                                 spreadFill = (x > data.MiddleX ? -1 : 1) * p.Spread * v;
                                 int fromBottom = data.Bottom - y;
                                 float band = 1.5f + fray * 6;
-                                if (fromBottom < band && PixelNoise.Value(x, y, 92) < (1 - fromBottom / band) * 0.85f)
+                                // Shorter by whole strips, each by its own length, and only some of it still drifting below.
+                                bool strips = woven != null && Is(Trait.Rough);
+                                if (strips && woven.Ends[x] - y < fray * 7 * PixelNoise.Value(x / 2, data.Top, 92) - 0.8f)
+                                {
+                                    if (PixelNoise.Value(x, y, 93) > 0.3f) continue;
+                                    fromBottom = -1;
+                                }
+                                if (fromBottom < 0 || !strips && fromBottom < band && PixelNoise.Value(x, y, 92) < (1 - fromBottom / band) * 0.85f)
                                 {
                                     // A mote let go, drifting down and away.
                                     float drift = (frame + x * 3) % 4;
@@ -798,6 +875,9 @@ namespace Game.Client
                             if (System.Math.Abs(spreadFill) > 0.25f) PutDown(px + spreadFill * 1.5f, py, y + 1 + LeanAt(y + 1).Y, c);
                         }
                     }
+            }
+            if (woven != null) Light(canvas, marks, woven, phase);
+            at = default;
 
             // Burning eyes light the helm about them.
             if (glow > 0.7f)
