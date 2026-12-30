@@ -42,7 +42,7 @@ namespace Game.Client
         static readonly Rgba[] Mouth = Palette("20060c", "3f0b14", "6a121e", "951d2a", "bb3038", "d95452", "ef8a7c");
         static readonly Rgba[] Water = Palette("0b2a30", "13505a", "1f7f86", "38b1ac", "6bdcc9", "aef5e0", "f0fffa");
         static readonly Rgba[] Flesh = Palette("1a070b", "34101a", "5a1a26", "7e2a35", "9f454a", "bd6c67", "d99a8d");
-        static readonly Rgba Edge = Rgba.Hex("020406"), EyeInk = Rgba.Hex("ffe21a"), EyeRim = Rgba.Hex("c98a00"), Pupil = Rgba.Hex("0a0a06");
+        static readonly Rgba Edge = Rgba.Hex("020406"), EyeInk = Rgba.Hex("ffe21a"), EyeRim = Rgba.Hex("c98a00"), EyeLit = Rgba.Hex("fff6a0"), Pupil = Rgba.Hex("0a0a06");
 
         static Rgba[] Palette(params string[] hexes)
         {
@@ -54,7 +54,7 @@ namespace Game.Client
         // Neck, Trunk and Thigh are its hide with the marks each carries; Hide has none.
         enum Coat : byte { Hide, Neck, Trunk, Tail, Thigh, Skull, Horn, Nail, Mouth, Tooth, Eye, Pupil, Flesh, Water }
 
-        sealed class Canvas : BoneCanvas<Coat>
+        sealed partial class Canvas : FleshCanvas<Coat>
         {
             public HydraLook Look;
             public Canvas(int width, int height, int floor) : base(width, height, floor, Edge) { }
@@ -159,7 +159,7 @@ namespace Game.Client
             into = into ?? new PixelImage(Width, Height);
             into.Wipe();
             Easel.Begin(yaw, look);
-            Build(Easel, pose);
+            if (Fresh) Embody(Easel, pose); else Build(Easel, pose);
             Easel.End(into, white);
             return into;
         }
@@ -194,7 +194,8 @@ namespace Game.Client
             pose[HydraJoint.Jaw, head] = jaw;
             pose[HydraJoint.Bow, head] = RiserRest[head, 3] * up;
             RiserEasel.Begin(yaw, look);
-            Neck(RiserEasel, pose, head, new Bone3(-0.5f, 0, -1.9f - down * 0.4f), new Bone3(-0.25f, 0, 1), default);
+            var rises = new Bone3(-0.5f, 0, -1.9f - down * 0.4f);
+            if (Fresh) Throat(RiserEasel, pose, head, rises, new Bone3(-0.25f, 0, 1), default); else Neck(RiserEasel, pose, head, rises, new Bone3(-0.25f, 0, 1), default);
             RiserEasel.End(into, false);
             return into;
         }
