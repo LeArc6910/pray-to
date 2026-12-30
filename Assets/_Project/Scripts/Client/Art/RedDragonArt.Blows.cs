@@ -32,15 +32,15 @@ namespace Game.Client
                     // Its weight goes over to the other foot and that shoulder comes up; the paw is drawn in under its breast and back, and
                     // the other wing and its tail go out against it.
                     var shift = Foot(One(Of((Roll, -7 * s), (Aside, -0.25f * s), (Ahead, -0.35f), (Bend, -7 * s), (HeadUp, 4.6f), (HeadAhead, 4.6f), (HeadSide, -0.7f * s), (HeadYaw, aim * 0.6f + 8 * s), (HeadPitch, -14), (TailRoot, 16 * s)), other, 56, 14, 0.9f, 36, 40, 0.6f), foot, -0.35f, -0.35f, 0.8f);
-                    var raised = Foot(One(Of((Roll, -14 * s), (Pitch, 6), (Aside, -0.4f * s), (Ahead, -0.5f), (Bend, -14 * s), (HeadUp, 5.0f), (HeadAhead, 4.2f), (HeadSide, -1.2f * s), (HeadPitch, -20), (HeadYaw, aim + 16 * s), (Jaw, 14), (TailRoot, 34 * s), (TailOn, 40 * s)), other, 70, 4, 1, 30, 46, 0.55f), foot, 0.2f, 0.7f, 3.3f);
+                    var raised = Foot(One(Of((Roll, -14 * s), (Pitch, 6), (Aside, -0.4f * s), (Ahead, -0.5f), (Bend, -14 * s), (HeadUp, 5.0f), (HeadAhead, 4.2f), (HeadSide, -1.2f * s), (HeadPitch, -20), (HeadYaw, aim + 16 * s), (Jaw, 14), (TailRoot, 34 * s), (TailOn, 40 * s)), other, 70, 4, 1, 30, 46, 0.55f), foot, 0.2f, rakes ? 0.42f : 1.12f, rakes ? 3.3f : 2.35f);
                     var held = raised.Copy();
-                    held[FootA0 + foot * 3] = 0.3f;
-                    held[FootU0 + foot * 3] = 3.8f;
-                    held[FootS0 + foot * 3] = 0.9f;
+                    held[FootA0 + foot * 3] = rakes ? 0.55f : -0.15f;
+                    held[FootU0 + foot * 3] = rakes ? 3.8f : 2.45f;
+                    held[FootS0 + foot * 3] = rakes ? 0.45f : 1.55f;
                     held[Roll] = -16 * s;
                     held[Pitch] = 7.5f;
                     // Out and round, open, before it: the first right across it; the second further ahead, to be dragged back.
-                    var swung = Foot(One(Of((Roll, 2 * s), (Pitch, -1), (Ahead, 0.1f), (Bend, 4 * s), (HeadUp, 4.6f), (HeadAhead, 4.6f), (HeadSide, -1.0f * s), (HeadPitch, -16), (HeadYaw, aim + 10 * s), (Jaw, 26), (TailRoot, 6 * s), (TailOn, 30 * s)), other, 52, 14, 1, 44, 30, 0.8f), foot, rakes ? 2.2f : 1.7f, rakes ? 0.5f : 0.9f, 2.1f);
+                    var swung = Foot(One(Of((Roll, 2 * s), (Pitch, -1), (Ahead, 0.1f), (Bend, 4 * s), (HeadUp, 4.6f), (HeadAhead, 4.6f), (HeadSide, -1.0f * s), (HeadPitch, -16), (HeadYaw, aim + 10 * s), (Jaw, 26), (TailRoot, 6 * s), (TailOn, 30 * s)), other, 52, 14, 1, 44, 30, 0.8f), foot, rakes ? 2.2f : 1.7f, rakes ? 0.32f : 1.1f, rakes ? 2.3f : 1.15f);
                     var struck = Foot(One(Of((Roll, 11 * s), (Pitch, -6), (Ahead, 0.4f), (Aside, 0.2f * s), (Bend, 11 * s), (HeadUp, 4.0f), (HeadAhead, 5.0f), (HeadSide, -0.9f * s), (HeadPitch, -20), (HeadYaw, aim * 0.6f + 6 * s), (Jaw, 34), (TailRoot, -26 * s), (TailOn, -14 * s), (TailLift, 8)), other, 30, 30, 0.9f, 14, 30, 0.95f), foot, rakes ? 2.3f : 1.9f, rakes ? 0.1f : -0.1f, 0);
                     var through = struck.Copy();
                     through[FootA0 + foot * 3] = rakes ? 1.3f : 1.6f;
@@ -51,7 +51,7 @@ namespace Game.Client
                     Put(at - lead * 0.74f, shift, Sway.Both);
                     Put(at - lead * 0.4f, raised, Sway.Both);
                     Put(at - 0.14f, held, Sway.Both);
-                    Put(at - 0.055f, swung, Sway.In);
+                    Put(at - 0.065f, swung, Sway.Both);
                     Put(at, struck, Sway.Both);
                     Put(at + 0.06f, struck, Sway.Both);
                     Put(at + 0.16f, through, Sway.Out);
@@ -61,14 +61,16 @@ namespace Game.Client
                 }
                 case "both_paw":
                 {
-                    // The last, and all of its weight: both paws off the ground under a breast raised high, and down with that on top of them.
+                    // The last, and all of its weight: brace low and spring forward, both paws landing under its breast.
                     var low = Wings(Of((Pitch, -5), (Ahead, -0.6f), (Up, -0.5f), (HeadUp, 3.2f), (HeadAhead, 4.7f), (HeadPitch, -14), (HeadYaw, aim), (TailLift, 8), (Breath, 1.4f)), 26, 50, 0.5f);
-                    var up = Wings(Of((Pitch, 16), (Ahead, -0.2f), (HeadUp, 6.4f), (HeadAhead, 4.1f), (HeadPitch, -6), (HeadYaw, aim), (Jaw, 24), (Breath, 2), (TailLift, -4)), 76, 10, 1);
-                    Foot(up, 0, 0.3f, -0.1f, 2.3f);
-                    Foot(up, 1, 0.3f, -0.1f, 2.3f);
+                    var up = Wings(Of((Pitch, 8), (Ahead, -0.36f), (HeadUp, 5.6f), (HeadAhead, 4.1f), (HeadPitch, -6), (HeadYaw, aim), (Jaw, 24), (Breath, 2), (TailLift, -4)), 76, 10, 1);
+                    Foot(up, 0, -0.1f, 0.18f, 0);
+                    Foot(up, 1, -0.1f, 0.18f, 0);
                     var top = up.Copy();
-                    top[Pitch] = 17.5f;
-                    top[FootU0] = top[FootU1] = 2.6f;
+                    top[Pitch] = 9;
+                    top[Ahead] = 0.1f;
+                    top[FootA0] = top[FootA1] = 0.85f;
+                    top[FootU0] = top[FootU1] = 1.25f;
                     var down = Wings(Of((Pitch, -13), (Ahead, 0.8f), (Up, -0.45f), (HeadUp, 2.6f), (HeadAhead, 5.9f), (HeadPitch, -14), (HeadYaw, aim * 0.4f), (Jaw, 42), (TailLift, 26), (Breath, -0.8f)), -8, 30, 1);
                     Foot(down, 0, 1.5f, 0.5f, 0);
                     Foot(down, 1, 1.5f, 0.5f, 0);
@@ -78,9 +80,9 @@ namespace Game.Client
                     springs[HeadUp] = 3.4f;
                     Put(at - lead * 0.68f, low, Sway.Both);
                     Put(at - 0.24f, up, Sway.Both);
-                    Put(at - 0.14f, top, Sway.Both);
+                    Put(at - 0.1f, top, Sway.Both);
                     Put(at, down, Sway.In);
-                    Put(at + 0.14f, down, Sway.Both);
+                    Put(at + 0.14f, With(down, (Up, -0.76f), (HeadUp, 2.15f)), Sway.Out);
                     Put(at + 0.32f, springs, Sway.Both);
                     Put(at + 0.6f, Blend(down, DragonPose.Guard(), 0.35f), Sway.Both, true);
                     Put(at + 1.25f, DragonPose.Guard(), Sway.Both, true);
@@ -97,11 +99,13 @@ namespace Game.Client
                     var wound = wind.Copy();
                     wound[TailRoot] = 78 * s;
                     wound[TailOn] = 80 * s;
-                    wound[TailCurl] = 104 * s;
+                    wound[TailCurl] = 68 * s;
                     wound[Bend] = 26 * s;
                     wound[Roll] = 8 * s;
                     wound[Up] = -0.3f;
-                    wound[HeadYaw] = 66 * s;
+                    wound[HeadYaw] = 38 * s;
+                    wound[HeadSide] = 0.35f * s;
+                    wound[Aside] = -0.36f * s;
                     wound[HeadUp] = 3.7f;
                     var through = Wings(Of((Bend, -12 * s), (Roll, -3 * s), (TailRoot, 0), (TailOn, 58 * s), (TailCurl, 84 * s), (TailLift, 5), (HeadYaw, 24 * s), (HeadSide, 0.3f * s), (Jaw, 28)), 40, 40, 0.85f);
                     var past = One(Of((Bend, -24 * s), (Roll, -8 * s), (TailRoot, -74 * s), (TailOn, -44 * s), (TailCurl, 14 * s), (TailLift, 4), (HeadYaw, -46 * s), (HeadSide, -1.1f * s), (HeadUp, 5.0f), (Jaw, 22)), s > 0 ? 0 : 1, 56, 20, 0.95f, 24, 46, 0.7f);
@@ -116,7 +120,7 @@ namespace Game.Client
                     back[Bend] = -14 * s;
                     Put(at - lead * 0.52f, wind, Sway.Both);
                     Put(at - 0.18f, wound, Sway.Both);
-                    Put(at - 0.02f, through, Sway.In);
+                    Put(at - 0.02f, through, Sway.Both);
                     Put(at + 0.1f, past, Sway.Out);
                     Put(at + 0.22f, whipped, Sway.Out);
                     Put(at + 0.42f, back, Sway.Both, true);
@@ -167,6 +171,9 @@ namespace Game.Client
                     }
                     var sweep = Wings(Of((HeadAhead, 5.9f), (HeadUp, 4.0f), (HeadPitch, 16), (HeadYaw, aim), (HeadSide, 3.0f * MathF.Sin(aim * MathF.PI / 180)), (HeadRoll, aim * 0.12f), (Bend, aim * 0.12f), (Pitch, -4), (Ahead, -0.15f - 0.05f * run), (Jaw, 40), (Breath, 1.7f - run * 0.35f), (TailRoot, -aim * 0.45f), (TailOn, 20 - aim * 0.3f)), 44, 36, 0.92f);
                     Put(at, sweep, run == 0 ? Sway.In : Sway.Both);
+                    // The muzzle stays on aim while the breast absorbs the pressure.
+                    var recoil = With(sweep, (Ahead, sweep[Ahead] - 0.35f), (HeadAhead, 6.25f), (Up, -0.16f), (HeadUp, 4.16f), (TailLift, 10));
+                    Put(at + 0.12f, recoil, Sway.Out, run != 0);
                     Put(at + 0.2f, sweep, Sway.Both, true);
                     // It has none left: its head comes down with its own weight, and its breast is flat.
                     var spent = Wings(Of((HeadAhead, 5.3f), (HeadUp, 3.1f), (HeadPitch, -18), (HeadYaw, aim * 0.5f), (HeadSide, 0.9f * MathF.Sin(aim * MathF.PI / 180)), (Jaw, 16), (Breath, -1.4f), (Pitch, -4), (Up, -0.2f)), 28, 36, 0.75f);
@@ -247,7 +254,10 @@ namespace Game.Client
                     Put(at - 0.12f, draw, Sway.Both);
                     Put(at, beats, Sway.In);
                     Put(at + 0.08f, beats, Sway.Both);
-                    Put(at + 0.28f, Blend(beats, draw, 0.65f), Sway.Out, true);
+                    // A smaller second pulse stays in the rib cage.
+                    Put(at + 0.17f, With(beats, (Breath, -0.4f * k), (Up, -0.14f * k)), Sway.Both);
+                    Put(at + 0.26f, With(Blend(beats, draw, 0.35f), (Breath, 1.85f * k)), Sway.Out);
+                    Put(at + 0.38f, Blend(beats, draw, 0.65f), Sway.Both, true);
                     Put(at + 0.75f, DragonPose.Guard(), Sway.Both, true);
                     break;
                 }
@@ -268,6 +278,10 @@ namespace Game.Client
                     Put(at, hauled, Sway.In);
                     var strains = hauled.Copy();
                     strains[Ahead] -= 0.12f;
+                    strains[FootU0 + foot * 3] = 0;
+                    strains[FootA0 + foot * 3] = -0.24f;
+                    strains[Aside] = -0.22f * s;
+                    strains[WingBack0 + foot * 3] += 12 + 3 * n;
                     strains[Pitch] += 1;
                     Put(at + 0.14f, strains, Sway.Out);
                     Put(at + 0.85f, DragonPose.Guard(), Sway.Both, true);
@@ -277,8 +291,8 @@ namespace Game.Client
                 {
                     // The last and the longest, both paws in it; and it lets all of that go at once, thrown forward by what it was hauling at.
                     var hauled = Wings(Of((HeadAhead, 3.4f), (HeadUp, 4.3f), (HeadPitch, -30), (Jaw, 14), (Breath, 3.8f), (Ahead, -1.3f), (Pitch, 13), (Up, -0.6f), (TailLift, -6)), 20, 44, 0.75f);
-                    Foot(hauled, 0, -0.1f, -0.35f, 0.2f);
-                    Foot(hauled, 1, -0.1f, -0.35f, 0.2f);
+                    Foot(hauled, 0, -0.1f, -0.35f, 0);
+                    Foot(hauled, 1, -0.1f, -0.35f, 0);
                     var lets = Wings(Of((HeadAhead, 6.4f), (HeadUp, 4.2f), (HeadPitch, 4), (Jaw, 50), (Breath, -1), (Pitch, -8), (Ahead, 0.8f), (TailLift, 18)), 34, 6, 1);
                     Foot(lets, 0, 1.0f, 0.35f, 0);
                     Foot(lets, 1, 1.0f, 0.35f, 0);
@@ -307,7 +321,7 @@ namespace Game.Client
                     stoop[TailCurl] = 4;
                     stoop[Roll] = -10 * s * deep;
                     for (int foot = 0; foot < 2; foot++) Foot(stoop, foot, 0.2f, -0.3f, 0.3f);
-                    var brakes = Flown(-8, 5.4f, 3.4f, -20, 40, 4, 30);
+                    var brakes = Flown(-13, 5.8f, 2.8f, -24, 52, 4, 34);
                     for (int foot = 0; foot < 4; foot++) Foot(brakes, foot, foot < 2 ? 0.9f : 0.3f, 0.3f, -0.3f);
                     var land = Wings(Of((Up, -0.85f - 0.25f * deep), (Pitch, -8 - 2 * deep), (Roll, 5 * s * deep), (HeadUp, 2.2f), (HeadAhead, 5.9f), (HeadPitch, -6), (Jaw, 36), (TailLift, 26 + 6 * deep)), 24, 2, 1);
                     Foot(land, 0, 0.6f, 0.5f, 0);
@@ -323,7 +337,7 @@ namespace Game.Client
                     Put(leaves + air * 0.48f, hangs, Sway.Both);
                     Put(leaves + air * 0.62f, tips, Sway.Both);
                     Put(at - MathF.Max(0.13f, air * 0.13f), stoop, Sway.Both);
-                    Put(at - 0.04f, brakes, Sway.In);
+                    Put(at - 0.055f, brakes, Sway.Both);
                     Put(at, land, Sway.Both);
                     Put(at + 0.1f, sunk, Sway.Out);
                     Put(at + 0.2f, sunk, Sway.Both);
@@ -371,11 +385,11 @@ namespace Game.Client
                 }
                 case "fall_mid":
                 {
-                    // It calls the great one down: its chin straight up to it and its forefeet off the ground, held; and brings it down with them.
+                    // It calls the great one down: chin high, braced on both forefeet until the stone drops.
                     var gathers = Wings(Of((HeadAhead, 5.0f), (HeadUp, 3.6f), (HeadPitch, -10), (Up, -0.6f), (Pitch, -3), (Breath, 1.6f)), 24, 44, 0.6f);
                     var call = Wings(Of((HeadAhead, 3.9f), (HeadUp, 7.0f), (HeadPitch, 56), (Jaw, 36), (Pitch, 15), (Ahead, -0.3f), (Breath, 1.8f), (TailLift, -6)), 74, 4, 1);
-                    Foot(call, 0, 0.3f, 0.2f, 1.6f);
-                    Foot(call, 1, 0.3f, 0.2f, 1.6f);
+                    Foot(call, 0, 0.3f, 0.35f, 0);
+                    Foot(call, 1, 0.3f, 0.35f, 0);
                     var down = Wings(Of((HeadAhead, 6.0f), (HeadUp, 1.9f), (HeadPitch, -20), (Pitch, -10), (Ahead, 0.3f), (Up, -0.2f), (Jaw, 38), (TailLift, 4)), 10, 34, 1);
                     Foot(down, 0, 1.0f, 0.45f, 0);
                     Foot(down, 1, 1.0f, 0.45f, 0);
@@ -399,13 +413,13 @@ namespace Game.Client
                     // its tail bent off to the other side; when it gives, it jumps forward.
                     float s = run % 2 == 0 ? 1 : -1;
                     var reach = Foot(Wings(Of((HeadAhead, 6.5f), (HeadUp, 4.2f), (HeadYaw, 14 * s), (HeadSide, 0.8f * s), (HeadPitch, -2), (Jaw, 34), (Ahead, 0.55f), (Pitch, -3), (Roll, -4 * s), (TailRoot, 10 * s)), 48, 40, 0.75f), s > 0 ? 0 : 1, 1.3f, 0.1f, 0.5f);
-                    var hauls = Wings(Of((HeadAhead, 5.9f), (HeadUp, 3.4f - 0.2f * run), (HeadYaw, -6 * s), (HeadSide, 0.3f * s), (HeadPitch, -10), (HeadRoll, 12 * s), (Jaw, 5), (Ahead, -1.0f - 0.25f * run), (Pitch, 3 + 2 * run), (Up, -0.45f - 0.15f * run), (Roll, 5 * s), (Bend, 8 * s), (TailRoot, -34 * s), (TailOn, -30 * s), (TailLift, -3)), 26 - 5 * run, 56, 0.6f);
+                    var hauls = Wings(Of((HeadAhead, 6.8f), (HeadUp, 3.4f - 0.2f * run), (HeadYaw, -6 * s), (HeadSide, 0.3f * s), (HeadPitch, -10), (HeadRoll, 12 * s), (Jaw, 5), (Ahead, -1.0f - 0.25f * run), (Pitch, 3 + 2 * run), (Up, -0.45f - 0.15f * run), (Roll, 5 * s), (Bend, 8 * s), (TailRoot, -34 * s), (TailOn, -30 * s), (TailLift, -3)), 26 - 5 * run, 56, 0.6f);
                     Foot(hauls, 0, 1.1f, 0.2f, 0);
                     Foot(hauls, 1, 1.1f, 0.2f, 0);
                     Put(at - 0.34f, reach, Sway.Both);
                     Put(at - 0.2f, reach, Sway.Both);
                     Put(at, hauls, Sway.In);
-                    Put(at + 0.16f, With(hauls, (Ahead, -1.15f - 0.25f * run), (Up, -0.55f - 0.15f * run)), Sway.Out);
+                    Put(at + 0.16f, With(hauls, (HeadAhead, 6.95f), (Ahead, -1.15f - 0.25f * run), (Up, -0.55f - 0.15f * run)), Sway.Out);
                     Put(at + 0.34f, With(Blend(hauls, DragonPose.Guard(), 0.5f), (Ahead, 0.5f), (HeadUp, 5.2f)), Sway.In, true);
                     Put(at + 0.9f, DragonPose.Guard(), Sway.Both, true);
                     break;
@@ -477,7 +491,7 @@ namespace Game.Client
                 {
                     // It stands up in the air with its wings as far out as they go, and comes down behind them, wide open: the whole sky with it.
                     var rears = Flown(30, 4.3f, 5.9f, -30, 64, -6, -18);
-                    var stoop = Flown(-12, 5.6f, 3.0f, -46, 66, 4, 34);
+                    var stoop = Flown(6, 5.0f, 4.1f, -28, 26, 2, 14);
                     for (int foot = 0; foot < 4; foot++) Foot(stoop, foot, foot < 2 ? 0.9f : 0.3f, 0.4f, -0.45f);
                     var land = Wings(Of((Up, -1.0f), (Pitch, -10), (HeadUp, 2.0f), (HeadAhead, 6.0f), (HeadPitch, -4), (Jaw, 44), (TailLift, 34), (Breath, -1)), -14, 6, 1);
                     for (int foot = 0; foot < 4; foot++) Foot(land, foot, foot < 2 ? 0.7f : 0, 0.55f, 0);
@@ -488,6 +502,7 @@ namespace Game.Client
                     Put(at - 0.66f, rears, Sway.Both);
                     Put(at - 0.42f, With(rears, (Pitch, 32)), Sway.Both);
                     Put(at - 0.2f, stoop, Sway.Both);
+                    Put(at - 0.065f, Wings(With(stoop, (Pitch, -2), (HeadUp, 3.4f), (TailLift, 22)), 4, 0, 1), Sway.Both);
                     Put(at, land, Sway.In);
                     Put(at + 0.1f, sunk, Sway.Out);
                     Put(at + 0.24f, sunk, Sway.Both);
@@ -503,8 +518,8 @@ namespace Game.Client
                 {
                     // Up on its haunches and down on both paws: what still hangs in the sky is shaken loose.
                     var up = Wings(Of((Pitch, 17), (Ahead, -0.35f), (HeadUp, 6.2f), (HeadAhead, 4.1f), (HeadPitch, 24), (Jaw, 34), (Breath, 2.2f)), 74, 8, 1);
-                    Foot(up, 0, 0.3f, 0.2f, 1.7f);
-                    Foot(up, 1, 0.3f, 0.2f, 1.7f);
+                    Foot(up, 0, 0.3f, 0.3f, 0);
+                    Foot(up, 1, 0.3f, 0.3f, 0);
                     var down = Wings(Of((Pitch, -13), (Ahead, 0.4f), (Up, -0.35f), (HeadUp, 2.2f), (HeadAhead, 6.0f), (HeadPitch, -8), (Jaw, 46), (TailLift, 22), (Breath, -1)), -6, 32, 1);
                     Foot(down, 0, 1.0f, 0.5f, 0);
                     Foot(down, 1, 1.0f, 0.5f, 0);
@@ -724,7 +739,9 @@ namespace Game.Client
                     Put(at - 0.26f, tight, Sway.Both);
                     Put(at - 0.12f, tight, Sway.Both);
                     Put(at, open, Sway.In);
-                    Put(at + 0.3f, open, Sway.Both);
+                    // The wings spread out of the high V while the chest is still raised.
+                    Put(at + 0.12f, open, Sway.Both);
+                    Put(at + 0.3f, Wings(With(open, (HeadPitch, 34), (TailLift, 32)), 18, -6, 1), Sway.Both);
                     Put(at + 0.55f, folds, Sway.Both);
                     Put(at + 1.05f, spent, Sway.Both, true);
                     Put(at + 1.5f, With(spent, (Up, -0.4f), (Breath, 0.6f)), Sway.Both, true);
