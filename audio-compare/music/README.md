@@ -856,3 +856,17 @@
 - `C_1.ogg`: seed 130331, 24.1초 만에 생성
 - `C_2.ogg`: seed 30332, 24.2초 만에 생성
 - `C_3.ogg`: seed 130333, 24.1초 만에 생성
+### fields/nest/calm
+
+- 프롬프트: `uneasy demon nest theme ambient loop, harmonic minor scale, dark pulse melody, low sawtooth drone, slow hand drum tom, ominous and low, instrumental, no vocals, seamless loop`
+- bpm 70, 조성 F# minor, 길이 27.4초
+
+- `A_1.ogg`: seed 130341, 2.7초 만에 생성
+- `A_2.ogg`: seed 30342, 2.8초 만에 생성
+- `A_3.ogg`: seed 30343, 2.8초 만에 생성
+- `B_1.ogg`: seed 30341, 17.9초 만에 생성
+- `B_2.ogg`: seed 30342, 1.8초 만에 생성
+- `B_3.ogg`: seed 30343, 1.8초 만에 생성
+- `C_1.ogg`: seed 30341, 43.0초 만에 생성
+- `C_2.ogg`: seed 130342, 23.0초 만에 생성
+- `C_3.ogg`: seed 30343, 22.9초 만에 생성
