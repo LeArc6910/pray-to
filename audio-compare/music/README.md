@@ -1066,3 +1066,17 @@
 - `C_1.ogg`: seed 131481, 23.2초 만에 생성
 - `C_2.ogg`: seed 31482, 24.0초 만에 생성
 - `C_3.ogg`: seed 231483, 24.0초 만에 생성 (점검에 걸림: 중간 빈 곳)
+### endings/iron
+
+- 프롬프트: `cold iron peace ending theme, natural minor key, square wave lead, relentless snare that never lets up, grim and marching, instrumental, no vocals, loop`
+- bpm 80, 조성 G minor, 길이 24.0초
+
+- `A_1.ogg`: seed 31491, 23.0초 만에 생성
+- `A_2.ogg`: seed 31492, 2.7초 만에 생성
+- `A_3.ogg`: seed 131493, 2.7초 만에 생성
+- `B_1.ogg`: seed 31491, 17.8초 만에 생성
+- `B_2.ogg`: seed 31492, 1.7초 만에 생성
+- `B_3.ogg`: seed 31493, 1.7초 만에 생성
+- `C_1.ogg`: seed 231491, 22.8초 만에 생성
+- `C_2.ogg`: seed 31492, 22.8초 만에 생성
+- `C_3.ogg`: seed 31493, 22.9초 만에 생성
