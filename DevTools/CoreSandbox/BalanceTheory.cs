@@ -125,7 +125,7 @@ time_bolt,x1,1; aging,x1,1
             foreach (string weapon in BalanceGear.Weapons.Where(w => BalanceGear.BranchOf(w) == owner.Weapon))
             {
                 var build = new BalanceBuild { Classes = new[] { owner }, Level = stage.Level, NoCrystals = true, NoForks = true, NoArt = true };
-                build.Rank = TestKit.BuiltRank(ClassRules.AllSkillsFor(build.Classes).Where(s => s.Level <= stage.Level).ToList(), stage.Level);
+                build.Rank = BalanceSim.Rank(build.Classes, stage.Level);
                 build.Items = BalanceGear.Make(loot, stage, BalanceGear.Plain(loot, stage, weapon));
                 build.Passives = BalanceSim.Spend(classes, build, new List<PassiveNode>());
                 var row = Reckon(loot, table, build, stage);

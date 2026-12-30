@@ -141,7 +141,7 @@ namespace CoreSandbox
         {
             bool pair = owners.Length > 1;
             var build = new BalanceBuild { Classes = owners, Level = stage.Level };
-            build.Rank = TestKit.BuiltRank(ClassRules.AllSkillsFor(owners).Where(s => s.Level <= stage.Level).ToList(), stage.Level);
+            build.Rank = Rank(owners, stage.Level);
             var weapons = BalanceGear.Weapons.Where(w => owners.Any(o => o.Weapon == BalanceGear.BranchOf(w))).ToList();
             var pieces = BalanceGear.Plain(loot, stage, weapons[0]);
             build.Items = BalanceGear.Make(loot, stage, pieces);
@@ -282,6 +282,11 @@ namespace CoreSandbox
             foreach (int way in new[] { 0, 2 }) plans.Add(Fit(Joined(Plan(part(a)), Plan(part(b)), way), best));
             return Finish(loot, classes, best, stage, pieces, plan, row, effort, plans);
         }
+
+        // The rank the skills in use reach. Two classes have twice the skills to learn but the same eight slots, so a pair
+        // learns what it uses and no more: it gets the rank one class gets, not the points spread over both.
+        internal static int Rank(IReadOnlyList<ClassDefinition> owners, int level) =>
+            owners.Max(o => TestKit.BuiltRank(ClassRules.AllSkillsFor(new[] { o }).Where(s => s.Level <= level).ToList(), level));
 
         // way 0: the second's skills are off, 1: after the first's, 2: one of each in turn.
         static BalancePlan Joined(BalancePlan first, BalancePlan second, int way)
