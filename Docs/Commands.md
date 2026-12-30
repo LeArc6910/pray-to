@@ -367,6 +367,9 @@ dotnet run -c Release --project DevTools/ArtPreview/SkillStage -- warrior bulwar
 dotnet run -c Release --project DevTools/ArtPreview/SkillStage -- gunner snipe --weapon cannon
 # 갈림길을 고르고(--fork 1|2) 처음 쓴 뒤를 더 길게(--hold 초): 미끼가 끝나며 터지는 장면
 dotnet run -c Release --project DevTools/ArtPreview/SkillStage -- hunter decoy --fork 1 --hold 9 --sheet
+# 고유 장치(aim·trap_bag·ammo·mixing), 새 원거리 직업의 패시브(gun_instinct·trapper·gunnery·concentration), 무기의 평타(strike)와 무기 스킬(art)
+dotnet run -c Release --project DevTools/ArtPreview/SkillStage -- gunner aim,gun_instinct
+dotnet run -c Release --project DevTools/ArtPreview/SkillStage -- archer strike,art --weapon gun
 # 총사·사냥꾼이 땅에 놓는 것(엄폐물·화약통·덫·울타리·미끼)과 걸림 표시만
 dotnet run --project DevTools/ArtPreview -- --only w3
 # 일반 스킬 이펙트를 낮춘 판(가지 fx-tone/<직업>, Docs/PlayerMotion.md 11절). battle은 여러 기술이 겹친 실전, --loud는 낮추지 않은 판, --tone은 낮추는 세기

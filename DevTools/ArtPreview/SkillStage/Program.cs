@@ -300,6 +300,7 @@ namespace Game.Client
                 _camera.transform.position = kept;
                 var pixels = new Rgba[Width * Height];
                 for (int p = 0; p < pixels.Length; p++) pixels[p] = new Rgba(drawn[p].r, drawn[p].g, drawn[p].b, 255);
+                Points(pixels);
                 _film.Add(pixels);
                 Weigh();
             }
@@ -446,6 +447,7 @@ namespace Game.Client
                 Play(1, Vec2.Zero, right);
                 return _film;
             }
+            if (Extras.Contains(id)) return Extra(id);
             var skill = _data.Classes.Skills.First(s => s.Id == id);
             float hold = LongFilms.TryGetValue(id, out float asked) ? asked : skill.IsUltimate ? 4 : skill.Kind == SkillKind.Buff ? 2.2f : 1.7f;
             if (Hold > 0) hold = Hold;
@@ -461,7 +463,14 @@ namespace Game.Client
                 Parries.Invoke(World, new object[] { _player, _dummies[0].Id });
                 hold -= 0.42f;
             }
-            Play(hold, Vec2.Zero, right);
+            // What betters the basic attack is seen in the shots after it; one made for running, on the run.
+            if (id == "running_shot") Run(right);
+            else if (Strikes.Contains(id))
+            {
+                Play(0.6f, Vec2.Zero, right);
+                Play(2.4f, Vec2.Zero, right, strike: true);
+            }
+            else Play(hold, Vec2.Zero, right);
             if (id == "wolf_form" || id == "bear_form")
             {
                 Beast(id, right, down);
