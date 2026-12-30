@@ -828,6 +828,8 @@ namespace Game.Client
         static PixelImage Compose(BossView view, VPose pose)
         {
             var image = ViewOf(view);
+            // The colours laid on the canvas; which part and what stuff a pixel is stays with the picture above.
+            var look = Detailed ? HideOf(view) : image;
             var parts = PartsOf(view);
             var moves = MovesOf(view, pose);
             int w = image.Width, h = image.Height;
@@ -840,7 +842,7 @@ namespace Game.Client
                 {
                     var c = image[x, y];
                     if (c.A == 0) continue;
-                    if (parts[x, y] == Part.Body) canvas[x + Margin, y + Headroom] = c;
+                    if (parts[x, y] == Part.Body) canvas[x + Margin, y + Headroom] = look[x, y];
                     else
                     {
                         // The nearest body on each side of the gap; between them, the nearer one's colour in shade.
@@ -850,7 +852,7 @@ namespace Game.Client
                         if (left >= 0 && right >= 0)
                         {
                             // The body's own texture mirrored in from the nearer side (2026-11-27, not a flat shade).
-                            canvas[x + Margin, y + Headroom] = image.MirrorInto(x, y, x - left <= right - x ? left : right, Body);
+                            canvas[x + Margin, y + Headroom] = look.MirrorInto(x, y, x - left <= right - x ? left : right, Body);
                         }
                     }
                 }
@@ -859,14 +861,14 @@ namespace Game.Client
             {
                 for (int y = 0; y < h; y++)
                     for (int x = 0; x < w; x++)
-                        if (parts[x, y] == part) canvas[x + Margin + dx, y + Headroom + dy] = image[x, y];
+                        if (parts[x, y] == part) canvas[x + Margin + dx, y + Headroom + dy] = look[x, y];
             }
             // An arm moved far is joined back to the body by its forearm: its shape laid dark along the way.
             void Reach(Part part, int dx, int dy)
             {
                 // Raised high (the claw's wind-up), the copies would thin to streaks: a whole forearm instead, from the
                 // shoulder to the drill.
-                if (System.Math.Abs(dx) + System.Math.Abs(dy) > 9)
+                if (System.Math.Abs(dx) + System.Math.Abs(dy) > (Detailed ? 3 : 9))
                 {
                     int top = h, left = w, right = -1;
                     for (int y = 0; y < h && top == h; y++)
@@ -882,6 +884,11 @@ namespace Game.Client
                     float mid = (left + right) / 2f, half = System.Math.Max(2, System.Math.Min(3.2f, (right - left) / 2f));
                     // From the shoulder (above where the drill hangs, toward the body) to the top of the drill where it is now.
                     float fromX = mid + (mid < w / 2f ? 2 : -2), fromY = top - 5, toX = mid + dx, toY = top + 2 + dy;
+                    if (Detailed)
+                    {
+                        Forearm(canvas, fromX + Margin, fromY + Headroom, toX + Margin, toY + Headroom, half);
+                        return;
+                    }
                     int length = (int)System.Math.Max(2, System.Math.Max(System.Math.Abs(toX - fromX), System.Math.Abs(toY - fromY)) * 2);
                     for (int pass = 0; pass < 2; pass++)
                         for (int i = 0; i <= length; i++)
@@ -1002,7 +1009,7 @@ namespace Game.Client
                     if (IsOre(c))
                     {
                         // What he has eaten shows on his back (VeinEaterArt.Beats.cs); the heat of a wind-up lights it.
-                        if (ore != VeinOre.None) c = OreShade(c, ore, sx, sy, frame).Mix(ore == VeinOre.Crystal ? CrystalShades[3] : Hot, rage ? 0.35f : p.Heat);
+                        if (ore != VeinOre.None) c = (Detailed ? OreLit(c, ore, sx, sy, frame) : OreShade(c, ore, sx, sy, frame)).Mix(ore == VeinOre.Crystal ? CrystalShades[3] : Hot, rage ? 0.35f : p.Heat);
                         else if (rage) c = c.Mix(Rage, 0.7f);
                         else if (phase >= 3) c = c.Mix(Hot, 0.55f);
                         else if (p.Heat > 0) c = c.Mix(Hot, p.Heat);
@@ -1037,6 +1044,11 @@ namespace Game.Client
         // A rock held up for a throw.
         static void Boulder(PixelImage image, int cx, int cy, int r)
         {
+            if (Detailed)
+            {
+                Broken(image, cx, cy, r);
+                return;
+            }
             for (int y = -r - 1; y <= r + 1; y++)
             {
                 for (int x = -r - 1; x <= r + 1; x++)
