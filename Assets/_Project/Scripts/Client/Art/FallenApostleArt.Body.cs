@@ -514,12 +514,10 @@ namespace Game.Client
             return rig;
         }
 
-        static PixelImage Render(BossView view, ApostlePose pose, int frame, out Joints joints)
+        // The look before the trial (Traits, FallenApostleArt.Cloth.cs): each part painted by itself, a line where they meet.
+        static Sheet Pieced(BossView view, in Rig rig, in Pose p, float stirs, float shift)
         {
-            var p = PoseOf(pose, frame);
-            float stirs = Stirs(pose, frame);
-            var rig = RigOf(p);
-            var s = new Sheet(view) { ShiftX = p.Shake > 0.3f ? ((frame & 1) == 0 ? 1 : -1) * p.Shake : 0 };
+            var s = new Sheet(view) { ShiftX = shift };
             Leg(s, rig.Hip + new V3(0, 2.2f, -1), new V3(p.RightF, p.RightR, p.RightU), true, 0);
             Leg(s, rig.Hip + new V3(0, -2.2f, -1), new V3(p.LeftF, p.LeftR, p.LeftU), false, p.Knee);
             Gown(s, rig, p, stirs);
@@ -529,8 +527,17 @@ namespace Game.Client
             Sword(s, rig, p);
             WingOf(s, rig, p.Right, true, stirs, p.White);
             WingOf(s, rig, p.Left, false, stirs, p.White);
-
             Seams(s);
+            return s;
+        }
+
+        static PixelImage Render(BossView view, ApostlePose pose, int frame, out Joints joints)
+        {
+            var p = PoseOf(pose, frame);
+            float stirs = Stirs(pose, frame);
+            var rig = RigOf(p);
+            float shift = p.Shake > 0.3f ? ((frame & 1) == 0 ? 1 : -1) * p.Shake : 0;
+            var s = Traits == Trait.None ? Pieced(view, rig, p, stirs, shift) : Woven(view, rig, p, stirs, shift);
             var image = Lined(s);
             Ring(image, s, rig.Head, p, stirs);
             var tint = p.White > 0.5f ? Rgba.White : Violet;
