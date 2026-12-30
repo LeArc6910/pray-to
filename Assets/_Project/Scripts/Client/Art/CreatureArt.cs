@@ -1073,6 +1073,8 @@ namespace Game.Client
         // them about their middle, standing on the same feet (Reshaped).
         public static PixelImage Monster(string id, Rgba color, int frame, MonsterView view = MonsterView.Side, MonsterPose pose = MonsterPose.Idle)
         {
+            // Redrawn as one lit body in its own colours, its pose's squash and its line already on it (the look trial).
+            if (id == "frost_mammoth" && FrostMammothArt.On) return FrostMammothArt.Draw(frame, view, pose);
             var ramp = Ramp.Of(color);
             var colors = RampColors(ramp);
             // The star monsters (LC2) take the extra colours of the shape they borrow (below) until drawn.
