@@ -65,11 +65,13 @@ namespace Game.Client
         public static string RiftBanner(SimEvent e, int me) => null;
         public static Rect BannerRoom => Ui.FullScreen;
         public static float Banner => 0;
+        public static string FinisherCard => "";
     }
 
     static class UltimateCutscene
     {
         public static void Play(SkillDefinition skill) { }
+        public static bool NameUp => false;
     }
 
     static class Hints

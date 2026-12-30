@@ -27,6 +27,7 @@
   - `SideQuestsPutOffAreTurnedThrough`: 시험이 대화를 넘기는 방법이 틀렸다. 에일라가 두 줄짜리 보스 귀띔을 먼저 말하는데, 두 줄 대화에는 [건너뛰기]가 없어(정한 대로) 첫 줄에 머물렀다. 건너뛰기가 없으면 한 줄씩 넘기는 `ReadToTheErrands`를 만들어 이 시험과 `ASideQuestIsTakenAndSeenThrough`가 쓴다(`GameRoot.PressNext`)
   - `TheEndingsPlay`, `TheUltimateDraws`: 배치 모드 특성. 엔딩의 장면 이름과 작은 이름표 목록이 화면을 그릴 때만 채워졌는데 배치 모드는 그리지 않는다. 장면은 매 프레임 정하고(`StoryScreen.TurnScene`), 이름표는 물을 때 셈한다(`WorldView.SmallNames`, 그리기도 같은 목록을 쓴다). 두 시험의 글은 그대로다
   - 같은 까닭: `TheEncounterWindowsDraw`도 초상화 표시(`PortraitShown`)가 그릴 때만 정해져 배치 모드에서 실패한다. 적어만 두고 고치지 않았다. 그 밖의 실패 24개의 원인은 보지 않았다
+  - **이어서 고침**: 첫 커밋(8e1158a6)에서 서버의 "Check the class motions and effects" 단계가 깨졌다. 그림 무대가 `WorldView.cs`를 대역 코드와 함께 빌드하는데 대역에 `UltimateCutscene.NameUp`·`GameRoot.FinisherCard`가 없었다. `DevTools/ArtPreview/PatternStage/Stubs.cs`에 더했다(무대에는 둘 다 늘 없음). `SkillStage --check`·`--moments`와 `InitOrder`를 클라우드에서 돌려 통과. 웹 점검 `endings`(휴대폰 가로) 46/46
   - **확인**: Core 테스트 3760개 가운데 3755개 통과, 5개 건너뜀(원래 건너뛰는 것), 실패 0. Unity 쪽·WebGL 컴파일 오류 0. PlayMode는 클라우드에서 돌릴 수 없어 **네 시험이 통과하는지는 아직 확인되지 않았다**
 - **요청 대조**: "화면 시험 고치기" 넷 모두 원인을 찾아 고침(코드·시험·문서). 저장·안내 목표·Playtest 장면은 해당 없음. 빠진 것: 에디터 안 확인(로컬)
 - **로컬에서 할 일**: `LOCAL_TASKS.md` "2026-12-30 고친 화면 시험 넷 다시 돌리기"(명령 한 줄)
