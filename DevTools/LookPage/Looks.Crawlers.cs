@@ -12,6 +12,7 @@ namespace Game.Client
         static void CometStalker(Shots shots) => Crawler(shots, "comet_stalker", "#F0A060");
         static void ScorpionQueen(Shots shots) => Crawler(shots, "scorpion_queen", "#B4542C");
         static void GreatCrab(Shots shots) => Crawler(shots, "great_crab", "#3E8AA0");
+        static void CrystalMimic(Shots shots) => Crawler(shots, "crystal_mimic", "#7C86A8", true);
 
         static void Crawler(Shots shots, string id, string color, bool sleeps = false)
         {
