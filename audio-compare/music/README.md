@@ -674,3 +674,17 @@
 - `C_1.ogg`: seed 29201, 43.1초 만에 생성
 - `C_2.ogg`: seed 29202, 22.9초 만에 생성
 - `C_3.ogg`: seed 29203, 22.9초 만에 생성
+### fields/lake/night
+
+- 프롬프트: `lake at night ambient loop, dorian mode, slow hushed tempo, no drums, soft sine melody, gentle ripples, still water at night, instrumental, no vocals, seamless loop`
+- bpm 61.2, 조성 C minor, 길이 31.4초
+
+- `A_1.ogg`: seed 29211, 23.1초 만에 생성
+- `A_2.ogg`: seed 29212, 2.9초 만에 생성
+- `A_3.ogg`: seed 29213, 2.9초 만에 생성
+- `B_1.ogg`: seed 29211, 18.0초 만에 생성
+- `B_2.ogg`: seed 29212, 1.9초 만에 생성
+- `B_3.ogg`: seed 29213, 1.9초 만에 생성
+- `C_1.ogg`: seed 29211, 43.2초 만에 생성
+- `C_2.ogg`: seed 229212, 24.0초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `C_3.ogg`: seed 129213, 23.1초 만에 생성
