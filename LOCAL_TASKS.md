@@ -3636,7 +3636,7 @@ pray-to 저장소에서 보스 곡과 생물군계·장소 BGM, 모든 효과음
 
 읽는 법(2026-12-30 16:14 실행, 0.202.0):
 
-- 초상화: 새 그림 113장의 `.meta`가 모두 생겼고 PlayMode `PortraitPictureTests` 여섯 개가 통과했다. 밀려 있던 다른 `.meta` 635개와 `GameSheets.asset`(시트 여덟 개 연결), `ProjectSettings`(버전 0.202.0, Android 목표 SDK 36)도 함께 올린다
+- 초상화: 새 그림 113장의 `.meta`가 모두 생겼고 PlayMode `PortraitPictureTests` 여섯 개가 통과했다. 밀려 있던 다른 `.meta` 635개와 `GameSheets.asset`(시트 아홉 개를 새로 연결하고 없어진 `lifeClasses`를 뺌), `ProjectSettings`(버전 0.202.0, Android 목표 SDK 36)도 함께 올린다
 - PlayMode 실패 29개 가운데 25개는 앞선 기록에도 실패가 있던 시험이다. `TheEncounterWindowsDraw`(초상화가 대화 상자에 없다)도 배치 모드 기록마다 실패했다(대화 상자는 화면을 그릴 때만 채워진다)
 - 처음 실패로 적힌 PlayMode 넷(클라우드가 볼 것): `TheTalkIsSkippedAndAskedMoreOf`(물음을 2개로 기대하지만 항구지기의 물음이 3개로 늘었다), `SideQuestsPutOffAreTurnedThrough`, `TheEndingsPlay`("55:gate"를 기대하지만 "55:"), `TheUltimateDraws`. 뒤의 셋은 원인을 찾지 않았다. 앞의 셋은 지난 기록(11-30) 뒤에 생긴 시험이다. 초상화 커밋 `c8ff5f9d`는 시트 다섯 개에서 표정 표시만 바꿨고 나머지 글자는 같다
 - EditMode 실패 다섯(클라우드가 볼 것): 같은 코드가 서버의 `dotnet test`에서는 통과한다. `AFloodsBoltInWaterBurstsWiderAndRunsFurther`는 11-30에도 실패했고, `CrystalQueenTests`의 `shard_hail` 셋과 `GateTwinsTests.NoBlowOfTheirsTakesAFullBarHoweverHardTheWorld`(95를 기대, 94)는 Unity에서 처음 적혔다. 원인은 찾지 않았다
