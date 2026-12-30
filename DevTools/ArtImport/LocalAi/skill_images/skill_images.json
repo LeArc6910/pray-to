@@ -1,0 +1,226 @@
+{
+  "style": "Pixel art style. 16-bit pixel art sprite, crafted by hand: {subject}. {look}. {view}. {palette}. Bold dark outline, detailed pixel shading with clear light and shadow, organic uneven shapes, strong readable silhouette. Nothing else in the picture, no text, no watermark, no ground, no shadow on the background, no wide area of pure red. {background}",
+  "backgrounds": {
+    "green": "The background is one plain flat solid bright green colour with no texture",
+    "magenta": "The background is one plain flat solid bright magenta colour with no texture"
+  },
+  "note_existing": "These three reuse the exact subject/view/palette/looks already written and already chosen for the local image model's work (Docs/FigureArt.md, branch art/local-figures, DevTools/ArtImport/LocalAi/figures/figures.json). Generating the same description lets the two results be compared side by side on the same figure.",
+  "entries": [
+    {
+      "id": "warrior_knight",
+      "job": "전사",
+      "skill": "(기존 형상) 기사",
+      "category": "큰 인물 형상 + 방패",
+      "existing_local_ai_path": "art/local-figures:DevTools/ArtImport/LocalAi/figures/made/warrior_knight/ (이미 고른 그림, main에 들어가 있음)",
+      "game_size": [192, 164],
+      "bg": "green",
+      "subject": "a giant phantom knight in full plate armour, a great helm with a gold cross on the face, a plume and a heavy cape",
+      "view": "Seen from straight ahead, from the waist up, centered, the body cut off flat by the bottom edge of the picture, empty space at the left, right and top",
+      "palette": "Steel greys and white with gold trim, an orange-brown cape and plume",
+      "looks": [
+        "Both hands resting on the pommel of a big sword standing point down in front",
+        "A shield on one arm, the other arm raising a big sword high",
+        "One arm pointing a big sword straight out to the side",
+        "Shield held in front, sword low"
+      ]
+    },
+    {
+      "id": "druid_bear",
+      "job": "드루이드",
+      "skill": "(기존 형상) 곰",
+      "category": "큰 짐승 형상",
+      "existing_local_ai_path": "art/local-figures:DevTools/ArtImport/LocalAi/figures/made/druid_bear/ (이미 고른 그림, main에 들어가 있음)",
+      "game_size": [164, 131],
+      "bg": "magenta",
+      "subject": "a giant forest bear spirit with shaggy fur of leaves and moss, bark claws and a heavy head",
+      "view": "Seen from straight ahead, from the chest up, centered, the body cut off flat by the bottom edge of the picture, empty space at the left, right and top",
+      "palette": "Leaf greens from dark to pale with brown bark and small orange-gold accents",
+      "looks": [
+        "Both arms raised with claws spread, roaring",
+        "Both arms raised, mouth shut, glaring",
+        "One arm swinging down, the other low",
+        "Arms wide open to both sides, roaring"
+      ]
+    },
+    {
+      "id": "necro_ranks",
+      "job": "네크로맨서",
+      "skill": "(기존 형상) 해골 병사 줄",
+      "category": "소환물 + 큰 인물 형상 + 방패",
+      "existing_local_ai_path": "art/local-figures:DevTools/ArtImport/LocalAi/figures/made/necro_ranks/ (이미 고른 그림, main에 들어가 있음)",
+      "game_size": [128, 64],
+      "bg": "magenta",
+      "subject": "a row of exactly five skeleton soldiers standing shoulder to shoulder in one line, each holding an upright spear, one with a round shield, each a little different",
+      "view": "Seen from straight ahead, from the waist up, the row cut off flat by the bottom edge of the picture, empty space at the left, right and top",
+      "palette": "Dark deep teal cloth and ivory bone, with pale mint light in the eyes",
+      "looks": [
+        "Standing at attention, spears upright",
+        "Spears slightly leaning, ragged helmets",
+        "Jaws open, shouting, spears upright",
+        "Rising out of the ground, uneven heights"
+      ]
+    },
+    {
+      "id": "gunner_rapid",
+      "job": "총사",
+      "skill": "속사 (rapid fire)",
+      "category": "총 + 작은 탄",
+      "existing_local_ai_path": null,
+      "game_size": [24, 14],
+      "bg": "magenta",
+      "subject": "a sturdy gunmetal-steel repeating rifle with a worn wooden foregrip and stock and a short brass-rimmed muzzle",
+      "view": "Seen from the side, held level, pointing to the right, centered, empty space on all sides",
+      "palette": "Gunmetal steel greys, a dark worn-wood stock, small warm brass highlights at the muzzle rim and on spent cartridges",
+      "looks": [
+        "At rest, muzzle closed, no shot",
+        "Firing, a small bright muzzle flash and one spent cartridge just ejected",
+        "Firing again, two small spent cartridges in the air",
+        "Barrel faintly glowing warm from rapid fire, a few spent cartridges scattered below"
+      ]
+    },
+    {
+      "id": "gunner_shotgun",
+      "job": "총사",
+      "skill": "산탄 (shotgun blast)",
+      "category": "총",
+      "existing_local_ai_path": null,
+      "game_size": [26, 16],
+      "bg": "magenta",
+      "subject": "a wide double-barrelled gunmetal-steel shotgun firing a spreading fan of small lead pellets",
+      "view": "Seen from a three-quarter angle, pointing to the upper right, centered",
+      "palette": "Gunmetal steel greys, a dark worn-wood stock, the pellets small dull dark grey dots",
+      "looks": [
+        "At rest, no shot",
+        "Firing, a tight bright muzzle flash and a narrow cone of pellets just leaving the barrel",
+        "The pellets spread into a wide fan mid-flight",
+        "The pellets further apart, a stray pellet trailing behind the rest"
+      ]
+    },
+    {
+      "id": "hunter_beartrap",
+      "job": "사냥꾼",
+      "skill": "곰덫 (bear trap)",
+      "category": "덫",
+      "existing_local_ai_path": null,
+      "game_size": [20, 14],
+      "bg": "magenta",
+      "subject": "an iron bear trap with two rows of toothed jaws and a short rusted chain coiled beside it",
+      "view": "Seen from directly above, centered, empty space on all sides",
+      "palette": "Dark worn iron with rust-orange streaks, a dull pale steel edge on the teeth",
+      "looks": [
+        "Jaws open wide, baited and waiting",
+        "Jaws caught mid-snap, closing fast",
+        "Jaws fully shut, a jagged bite line down the middle",
+        "Jaws open, a faint cold glint of light along the teeth"
+      ]
+    },
+    {
+      "id": "hunter_shot",
+      "job": "사냥꾼",
+      "skill": "사냥꾼의 사격 (hunter's shot)",
+      "category": "석궁·활 + 작은 화살",
+      "existing_local_ai_path": null,
+      "game_size": [22, 12],
+      "bg": "magenta",
+      "subject": "a worn wooden hunting crossbow with a taut string and a single barbed bolt nocked, pale fletching on the bolt",
+      "view": "Seen from the side, aimed to the right, centered",
+      "palette": "Warm worn timber with dark iron fittings on the crossbow, pale fletching and a dark iron bolt head",
+      "looks": [
+        "Bolt nocked, string drawn back taut",
+        "Bolt just loosed, string snapped forward, a short wind-trail behind the bolt",
+        "The bolt mid-flight, further from the crossbow, trailing a thin wind streak",
+        "The bolt striking and splintering against something just off-frame"
+      ]
+    },
+    {
+      "id": "artillery_turret",
+      "job": "아틸러리",
+      "skill": "기본 포탑 (basic turret)",
+      "category": "포탑",
+      "existing_local_ai_path": null,
+      "game_size": [54, 48],
+      "bg": "green",
+      "subject": "a squat automated iron gun turret standing on three tripod feet, a thick barrel on a swiveling mount, rivets and plating covering its body",
+      "view": "Seen from a three-quarter angle, standing on its own tripod feet, barrel pointing to the right, centered",
+      "palette": "Heavy iron greys with warm brass rivets and a dark gun bore",
+      "looks": [
+        "Folded and resting, barrel level, idle",
+        "Barrel lifted, firing, a small bright muzzle flash",
+        "Barrel recoiled back from the shot",
+        "Barrel level again, a thin wisp of smoke drifting from the bore"
+      ]
+    },
+    {
+      "id": "artillery_cannon",
+      "job": "아틸러리",
+      "skill": "포탄 사격 (cannon shot)",
+      "category": "대포 + 작은 탄(포탄)",
+      "existing_local_ai_path": null,
+      "game_size": [28, 16],
+      "bg": "magenta",
+      "subject": "a short bronze hand-cannon with a flared brass muzzle, firing a single round black iron cannonball",
+      "view": "Seen from the side, pointing to the upper right, centered",
+      "palette": "Dark bronze and brass barrel, the cannonball a sooty black with a small ember-orange fuse glow",
+      "looks": [
+        "Loaded and aimed, no shot yet",
+        "Firing, a bright muzzle flash, the cannonball just leaving the muzzle",
+        "The cannonball mid-flight, trailing a short grey smoke tail",
+        "The cannonball bursting into dark fragments and a small puff of smoke"
+      ]
+    },
+    {
+      "id": "artillery_siege",
+      "job": "아틸러리",
+      "skill": "거대 공성포 (필살기, giant siege cannon)",
+      "category": "대포 (큰 설치물)",
+      "existing_local_ai_path": null,
+      "game_size": [104, 96],
+      "bg": "green",
+      "subject": "a massive iron siege cannon on a heavy fortified carriage with wide reinforced wheels, far larger and more ornate than an ordinary cannon",
+      "view": "Seen from a three-quarter angle, from the front, the carriage cut off flat by the bottom edge of the picture, pointing to the upper right, centered",
+      "palette": "Dark iron and bronze with brass rivets and bands, a glowing ember-orange bore, thick grey-white smoke",
+      "looks": [
+        "Resting, barrel level, cold",
+        "Barrel raised and aimed, the bore glowing warm, primed to fire",
+        "Firing, a huge bright muzzle flash and a faint shockwave ring",
+        "Just fired, barrel recoiled back, a thick plume of smoke rolling off it"
+      ]
+    },
+    {
+      "id": "alchemist_acid",
+      "job": "연금술사",
+      "skill": "산성 병 (acid flask)",
+      "category": "병",
+      "existing_local_ai_path": null,
+      "game_size": [12, 18],
+      "bg": "magenta",
+      "subject": "a thrown glass flask shaped like a cone on a broad foot, a cork stopper, bright acid green-yellow liquid sloshing inside",
+      "view": "Seen from the side, tumbling in flight toward the upper right, centered",
+      "palette": "Pale see-through glass, vivid acid green-yellow liquid, a warm cork stopper",
+      "looks": [
+        "Whole, tumbling end over end in flight",
+        "Cracking, a thin fracture line across the glass",
+        "Shattering, glass shards flying apart and liquid splashing out",
+        "The splash spreading out below into a glowing green puddle"
+      ]
+    },
+    {
+      "id": "alchemist_vial",
+      "job": "연금술사",
+      "skill": "튕기는 약병 (bouncing vial)",
+      "category": "병 + 작은 탄",
+      "existing_local_ai_path": null,
+      "game_size": [10, 14],
+      "bg": "magenta",
+      "subject": "a small round glass vial of shimmering elixir with a slim neck and a cork stopper",
+      "view": "Seen from the side, mid-bounce, a few small motion lines trailing behind it, centered",
+      "palette": "Clear glass, a warm golden-pink elixir inside, a faint glowing trail",
+      "looks": [
+        "Just thrown, rising, no trail yet",
+        "Mid-bounce, arcing upward, a short sparkling trail behind it",
+        "Landing bounce, a small flash of light where it touches down",
+        "Rolling to a stop, glowing softly"
+      ]
+    }
+  ]
+}
