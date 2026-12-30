@@ -268,3 +268,17 @@
 - `C_1.ogg`: seed 224121, 28.0초 만에 생성 (점검에 걸림: 중간 빈 곳)
 - `C_2.ogg`: seed 224122, 27.9초 만에 생성 (점검에 걸림: 중간 빈 곳)
 - `C_3.ogg`: seed 24123, 27.2초 만에 생성
+### bosses/hero_kyle
+
+- 프롬프트: `tragic fallen hero duel, slow solo cello playing a sad folk melody, soft heartbeat kick drum, warm string quartet, distant acoustic guitar, sorrowful, intimate and noble, instrumental, no vocals`
+- bpm 76, 조성 C minor, 길이 75.8초
+
+- `A_1.ogg`: seed 225131, 5.8초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `A_2.ogg`: seed 125132, 5.8초 만에 생성
+- `A_3.ogg`: seed 225133, 5.8초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `B_1.ogg`: seed 225131, 3.9초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `B_2.ogg`: seed 225132, 3.9초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `B_3.ogg`: seed 225133, 4.0초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `C_1.ogg`: seed 125131, 29.0초 만에 생성
+- `C_2.ogg`: seed 225132, 28.0초 만에 생성
+- `C_3.ogg`: seed 25133, 28.0초 만에 생성
