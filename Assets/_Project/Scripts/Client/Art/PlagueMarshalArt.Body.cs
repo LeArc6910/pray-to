@@ -68,6 +68,11 @@ namespace Game.Client
             public readonly PixelImage Image = new PixelImage(Width, Height);
             public readonly float[] Near = new float[Width * Height];
             public readonly byte[] Part = new byte[Width * Height];
+            // Where on its part's skin the pixel being laid lies, kept for the finishing pass (PlagueMarshalArt.Detail.cs).
+            public readonly float[] U = new float[Width * Height], V = new float[Width * Height];
+            public float Along, Across;
+            // How far his trunk and legs are held back, so that a cape seen from behind lies over them.
+            public float Under;
             readonly float _ax, _ay;
             // The whole of it swaying, a wave going up through the body.
             public float ShiftX, Wave, Beat;
@@ -90,12 +95,15 @@ namespace Game.Client
 
             public void Put(int x, int y, float z, Rgba color, byte part)
             {
+                if (Under > 0 && part <= BodyPart) z -= Under;
                 if (part != SpearPart && Wave > 0) x += (int)Math.Floor(Sin(y * 0.21f + Beat) * Wave * Clamp01((GroundRow - y) / 30f) + 0.5f);
                 if (x < 0 || y < 0 || x >= Width || y >= Height) return;
                 int i = y * Width + x;
                 if (z <= Near[i]) return;
                 Near[i] = z;
                 Part[i] = part;
+                U[i] = Along;
+                V[i] = Across;
                 Image[x, y] = color;
             }
         }
@@ -117,7 +125,8 @@ namespace Game.Client
                     if (d2 > 1) continue;
                     float bulge = (float)Math.Sqrt(1 - d2);
                     float l = 0.34f + 0.3f * bulge + (-ox * 0.5f - oy * 0.66f) / rad * 0.44f;
-                    s.Put(x, y, z0 + (z1 - z0) * t + bulge * rad + lift, color(t, (px * dy - py * dx) / len / rad, l), part);
+                    (s.Along, s.Across) = (t, (px * dy - py * dx) / len / rad);
+                    s.Put(x, y, z0 + (z1 - z0) * t + bulge * rad + lift, color(t, s.Across, l), part);
                 }
         }
 
@@ -147,6 +156,7 @@ namespace Game.Client
         // Plate: bright along the top edge of each band, dark in the seam under it, a rivet here and there, rot in it.
         static Rgba PlateAt(float t, float across, float l, float bands, float rot, int salt)
         {
+            if (Is(Trait.Grain)) return Worked(t, across, l, bands, rot, salt);
             float at = t * bands, part = at - (float)Math.Floor(at);
             float n = PixelNoise.Value((int)(t * 26), (int)(across * 5 + 9), salt);
             if (rot > 0 && PixelNoise.Value((int)(t * 9), (int)(across * 2.4f + 9), salt + 7) < rot) return Tone(Rot, l - 0.02f + n * 0.12f);
@@ -160,8 +170,10 @@ namespace Game.Client
         {
             var ankle = foot + new V3(0, 0, 3.5f);
             var knee = Bend(hip, ankle, 16, 14.5f, new V3(1, right ? 0.3f : -0.3f, 0.1f));
+            if (Is(Trait.Stance)) knee = Eased(hip, knee, ankle);
+            float closer = Is(Trait.Stance) ? 0.8f : 0;
             Limb(s, hip, knee, 6.2f, 4.6f, part, (t, c, l) => t < 0.2f ? FurAt(c * 3, t * 8, l - 0.1f, salt) : PlateAt(t, c, l - 0.06f, 3.2f, rot, 11));
-            Limb(s, Mix(hip, knee, 0.93f) + new V3(1.6f, 0, 0.6f), Mix(knee, ankle, 0.08f) + new V3(1.8f, 0, 0), 4.3f, 3.9f, part, (t, c, l) => Tone(Brass, l + (Math.Abs(c) < 0.14f ? 0.24f : 0.04f)), 0.8f);
+            Limb(s, Mix(hip, knee, 0.93f) + new V3(1.6f - closer, 0, 0.6f), Mix(knee, ankle, 0.08f) + new V3(1.8f - closer, 0, 0), 4.3f, 3.9f, part, (t, c, l) => Tone(Brass, l + (Math.Abs(c) < 0.14f ? 0.24f : 0.04f)), 0.8f);
             Limb(s, Mix(knee, ankle, 0.16f), ankle, 4.5f, 3.1f, part, (t, c, l) => Math.Abs(c + 0.1f) < 0.16f ? Tone(Brass, l + 0.26f) : PlateAt(t, c, l, 2, rot, 13));
             Limb(s, ankle + new V3(-1, 0, -1.4f), ankle + new V3(5.6f, right ? 1.6f : -1.6f, -1.8f), 2.9f, 2.1f, part, (t, c, l) => t > 0.2f && t < 0.34f || t > 0.6f && t < 0.72f ? Brass[0] : Tone(Brass, l - 0.04f), 0.3f);
         }
@@ -202,6 +214,7 @@ namespace Game.Client
                     var (x, y, z) = s.At(centre + off);
                     float face = -s.XOf(off) / a;
                     float l = 0.48f + face * 0.3f + (h - 8) * 0.009f;
+                    (s.Along, s.Across) = (around, h);
                     s.Put((int)Math.Floor(x), (int)Math.Floor(y), z, TrunkColor(around, h, l, rot, frame), BodyPart);
                 }
             }
@@ -216,6 +229,8 @@ namespace Game.Client
         static Rgba TrunkColor(float around, float h, float l, float rot, int frame)
         {
             float w = Math.Abs(around), n = PixelNoise.Value((int)(around * 7 + 40), (int)(h * 1.1f + 30), 23);
+            // The speckle is gone from worked plate; what is laid on it instead is in PlagueMarshalArt.Detail.cs.
+            if (Is(Trait.Grain) && h >= 8.6f && w < 1.9f) { n = 0.5f; l += Breast(around, h); }
             if (h < 0)
             {
                 // A rust-edged front cloth between banded plates.
@@ -238,6 +253,7 @@ namespace Game.Client
                 if (Math.Abs(h - 12.6f) < 0.5f || Math.Abs(h - 22) < 0.5f) return Brass[0];
                 if (Math.Abs(h - 11.7f) < 0.45f && ((int)(around * 8 + 30) & 1) == 0) return Tone(Brass, l + 0.4f);
                 if (w > 1.05f && w < 1.16f) return Tone(Brass, 0.15f);
+                if (Is(Trait.Grain)) return Stained(around, h, l);
                 return n < 0.07f ? Tone(Rust, l) : Tone(Brass, l + 0.05f + (n - 0.5f) * 0.12f);
             }
             return Tone(Cloth, l - 0.1f);
@@ -258,10 +274,12 @@ namespace Game.Client
                         float dx = (x + 0.5f - cx) / wide, dy = (y + 0.5f - cy) / high;
                         // The rim sags in the middle; under it the dome is cut away.
                         float rim = 0.52f - dx * dx * 0.34f;
-                        if (dx * dx + dy * dy > 1 || dy > rim + 0.02f) continue;
+                        if (dx * dx + dy * dy > (Is(Trait.Rough) ? Beaten(dx, dy, ring, right) : 1) || dy > rim + 0.02f) continue;
                         float l = 0.62f - dx * 0.24f - dy * 0.34f, from = (rim - dy) * high;
                         Rgba color = from < 1 ? Tone(Brass, l - 0.34f) : from < 2 ? Tone(Brass, ((int)(x + 40) % 3 == 0 ? 0.95f : l + 0.2f)) : from < 2.9f && ring == 0 ? Tone(Brass, l - 0.3f)
                             : rot > 0 && dy > -0.5f && PixelNoise.Value((int)(dx * 3 + 9), (int)(dy * 3 + 9), 47 + (right ? 1 : 0)) < rot * 0.7f ? Tone(Rot, l - 0.16f) : Tone(Brass, l + (PixelNoise.Value(x, y, 48) - 0.5f) * 0.12f);
+                        if (Is(Trait.Grain)) color = PadAt(color, dx, dy, l, from, ring, right);
+                        (s.Along, s.Across) = (ring + dx * 0.4f, dy);
                         s.Put(x, y, cz + (float)Math.Sqrt(1 - dx * dx - Math.Min(1 - dx * dx, dy * dy)) * wide * 0.6f + near, color, part);
                     }
             }
@@ -301,6 +319,7 @@ namespace Game.Client
             {
                 float a = i / (float)Across * 2 - 1;
                 float hem = 0.86f + 0.14f * PixelNoise.Value(i / 5, 3, 71) - (i % 5 == 0 ? 0.05f : 0);
+                if (Is(Trait.Rough)) hem = Frayed(hem, i);
                 for (int j = 0; j < Down; j++)
                 {
                     float v = j / (float)Down;
@@ -317,6 +336,7 @@ namespace Game.Client
                     if (outside && v > 0.1f && fine > 0.93f && fold > -0.2f && PixelNoise.Value(i / 3, j / 13, 79) > 0.3f) l = 0.95f;
                     var color = outside ? Tone(Cloth, l) : Tone(Cloth, l - 0.3f);
                     if (outside && v > hem - 0.1f && PixelNoise.Value(i / 3, j / 3, 83) > 0.72f) color = Tone(Rot, 0.3f);
+                    (s.Along, s.Across) = (a, v);
                     s.Put((int)Math.Floor(x), (int)Math.Floor(y), z - 0.6f, color, CapePart);
                 }
             }
@@ -345,7 +365,8 @@ namespace Game.Client
                 for (float ang = 0; ang < 6.2832f; ang += 0.055f)
                 {
                     float f = Cos(ang) * Cos(pitch), r = Sin(ang) * Cos(pitch), u = Sin(pitch);
-                    var off = ahead * (f * R * 1.06f) + side * (r * R * 0.94f) + new V3(0, 0, u * R * 1.1f);
+                    float ridge = Is(Trait.Rough) ? Ridge(r, u, ang) : 1;
+                    var off = ahead * (f * R * 1.06f * ridge) + side * (r * R * 0.94f) + new V3(0, 0, u * R * 1.1f * ridge);
                     float z0 = s.DeepOf(off) + off.U * 0.5f;
                     if (z0 < -1.5f) continue;
                     var (x, y, z) = s.At(head + off);
@@ -359,6 +380,7 @@ namespace Game.Client
                     else if (u < 0.14f && u > -0.34f && w > 0.2f && w < 1f) color = Ink;
                     else if (w > 1.5f && w < 1.64f) color = Tone(Brass, l - 0.32f);
                     else color = rot > 0.1f && PixelNoise.Value((int)(around * 3 + 9), (int)(u * 4 + 9), 53) < rot ? Tone(Rot, l) : Tone(Brass, l + 0.04f);
+                    (s.Along, s.Across) = (around, u);
                     s.Put((int)Math.Floor(x), (int)Math.Floor(y), z, color, HeadPart);
                 }
             if (phase >= 3)
@@ -374,8 +396,8 @@ namespace Game.Client
             // Eyes.
             var eye = glow < -0.5f ? Brass[1] : phase >= 3 ? Rot[4] : phase == 2 ? new Rgba(240, 246, 170) : new Rgba(248, 246, 236);
             for (int e = -1; e <= 1; e += 2)
-                for (int k = 0; k < 4; k++)
-                    Dot(s, head + ahead * (6.8f - k * 0.9f) + side * (e * (2.4f + k * 1)) + new V3(0, 0, -0.2f + k * 0.5f), eye, EyePart, 2.6f);
+                for (int k = 0; k < (Is(Trait.Face) ? 3 : 4); k++)
+                    Dot(s, head + ahead * (6.8f - k * 0.9f) + side * (e * (2.4f + k * 1)) + new V3(0, 0, -0.2f + k * 0.5f), Is(Trait.Face) && k != 1 ? eye.Mix(Ink, 0.5f) : eye, EyePart, 2.6f);
 
             // The beak.
             var root = head + ahead * 5 + new V3(0, 0, -2.2f);
@@ -522,6 +544,7 @@ namespace Game.Client
             var footL = new V3(p[J.LeftF], p[J.LeftR], p[J.LeftU]);
             if (knee > 0) footR.F -= 4 * knee;
 
+            if (Is(Trait.Rough) && s.DeepOf(new V3(-1, 0, 0)) > 0.3f) s.Under = 14;
             Leg(s, HipAt(5), footR, true, LegFar, rot, salt);
             Leg(s, HipAt(-5), footL, false, LegNear, rot, salt + 1);
             Trunk(s, b.Hip, b.Chest, b.Twist, rot, frame);
@@ -534,7 +557,13 @@ namespace Game.Client
             Head(s, b.Head, b.Ahead, p[J.Jaw], p[J.Glow], phase, rot);
             Spear(s, b.HandL, b.Dir, p[J.Glow], p[J.Trail], p[J.Flag], beat);
 
-            var image = Inked(s);
+            PixelImage image;
+            if (Is(Trait.Light))
+            {
+                Finish(s);
+                image = Is(Trait.Rough) ? BodyFinish.Rimmed(s.Image, Ink) : s.Image.Outlined(Ink);
+            }
+            else image = Inked(s);
             if (p[J.Trail] > 0.5f && pose != MarshalPose.Gather && pose != MarshalPose.Build) Smear(image, s, b, pose);
             if (walks > 0.2f) Unravel(image, s, frame, walks);
             if (pose == MarshalPose.Tic) Climber(image, s, b, frame);
