@@ -17,6 +17,8 @@ namespace Game.Client
         static readonly Rgba[] Flesh = Palette("11040f", "1d0716", "2f0b1c", "45101f", "601820", "802522", "a83a29", "d9643c", "ffa56c");
         static readonly Rgba[] Plates = Palette("22061a", "4a0c17", "861f12", "c23f0e", "ea640f", "ff8c1c", "ffb23a", "ffd666", "fff0ac");
         static readonly Rgba[] PlatesDim = Palette("180613", "2b0a17", "471119", "66191a", "85261a", "a53a1c", "c25626", "d97a3c", "f0a565");
+        // Those under its trunk, without fire: a shade below its throat's.
+        static readonly Rgba[] PlatesLow = Palette("1e0618", "3c0b18", "6c1912", "983212", "bd4c16", "d96a20", "e88a32", "f0a854", "f8cc88");
         static readonly Rgba[] Sail = Palette("14050f", "200713", "310b16", "460f17", "5e1517", "7b1f18", "9c301a", "c4481a", "ea701c");
         // Its eye: an ember, dark red at the corners.
         static readonly Rgba[] Iris = Palette("b01c0c", "e83a10", "ff7a24");
@@ -28,12 +30,12 @@ namespace Game.Client
         // What lies at a dot.
         struct Dot
         {
-            public float X, Y, Z, V, U, Along, Tone, Far, Joint;
+            public float X, Y, Z, V, U, Along, Tone, Far, Joint, Under;
             public Coat Coat;
             public Scaled Scaled;
             public sbyte Part;
             public byte Mass, Columns;
-            public bool Belly, Lean;
+            public bool Belly, Lean, Plated;
         }
 
         sealed partial class Canvas
@@ -87,7 +89,7 @@ namespace Game.Client
                 var depths = Depth;
                 var dots = _dots;
                 float wide2 = wide * wide, turn = wb - wa, down = q.Z - p.Z;
-                bool swells = ws != 0;
+                bool swells = ws != 0, plated = belly > -1.9f;
                 for (int y = y0; y <= y1; y++)
                 {
                     float py = y + 0.5f - p.Y;
@@ -149,6 +151,8 @@ namespace Game.Client
                         else depths[i] = depth;
                         ref Dot dot = ref dots[i];
                         float v = nx * seenBack.X + ny * seenBack.Y + nz * seenBack.Z, u = nx * seenSide.X + ny * seenSide.Y + nz * seenSide.Z;
+                        // The root of its neck is a wide round: its plates go down it no quicker than down the breast beside it.
+                        float along = from + (to - from) * (plated && on < 0 && from > 7 && to < from ? on * 0.35f : on), under = v - belly;
                         if (share < 1)
                         {
                             float kept = 1 - share;
@@ -158,8 +162,21 @@ namespace Game.Client
                             joint = MathF.Max(joint, dot.Joint * kept);
                             dot.Far = Far * share + dot.Far * kept;
                             dot.Joint = joint;
-                            // The plates of its breast are not covered by what only flows over them.
-                            if (share < 0.5f || over || dot.Belly && v >= belly && share < 0.8f) continue;
+                            if (plated && dot.Plated)
+                            {
+                                // Neck and trunk wear one row of plates: where they meet, each is counted a little from both.
+                                v = v * share + dot.V * kept;
+                                u = (MathF.Abs(u) * share + MathF.Abs(dot.U) * kept) * ((share < 0.5f ? dot.U : u) < 0 ? -1 : 1);
+                                along = along * share + dot.Along * kept;
+                                under = under * share + dot.Under * kept;
+                                if (share < 0.5f || over)
+                                {
+                                    dot.V = v; dot.U = u; dot.Along = along; dot.Under = under;
+                                    dot.Belly = Bellied(under, along, u, to);
+                                    continue;
+                                }
+                            }
+                            if (share < 0.5f || over) continue;
                         }
                         else
                         {
@@ -168,15 +185,10 @@ namespace Game.Client
                             dot.Joint = 0;
                         }
                         dot.V = v; dot.U = u;
-                        dot.Along = from + (to - from) * on;
-                        dot.Belly = v < belly;
-                        if (dot.Belly && dot.Along > 7.4f)
-                        {
-                            // Each plate of its belly ends round against its flank.
-                            float plate = dot.Along * 1.2f + 0.42f * u * u;
-                            plate = (plate - MathF.Floor(plate)) * 2 - 1.1f;
-                            dot.Belly = v < belly - 0.1f * plate * plate - (to < 12.5f ? 1.2f * MathF.Max(0, dot.Along - 11.2f) : 0);
-                        }
+                        dot.Along = along;
+                        dot.Under = under;
+                        dot.Plated = plated;
+                        dot.Belly = plated && Bellied(under, along, u, to);
                         dot.Coat = coat;
                         dot.Part = (sbyte)part;
                         dot.Mass = mass;
@@ -186,6 +198,33 @@ namespace Game.Client
                         dot.Tone = Glint;
                     }
                 }
+            }
+
+            // Which plate a dot lies on, and how far down it: they are as close on its breast as on its neck, and hang at
+            // their middle.
+            static float Row(float along, float u)
+            {
+                float breast = (along - 7.3f) * 0.8f;
+                return along * 1.2f + 0.42f * u * u + (breast < 0 ? 0 : breast > 1 ? 2 : breast * 2);
+            }
+
+            // Whether the dot beside one is on the plate over it.
+            bool Begins(int beside, float row)
+            {
+                ref Dot dot = ref _dots[beside];
+                return Depth[beside] > -1e8f && dot.Plated && dot.Belly && MathF.Floor(Row(dot.Along, dot.U)) == MathF.Floor(row) - 1;
+            }
+
+            // Whether a dot that lies so far round from its flank is one of its plates.
+            static bool Bellied(float under, float along, float u, float to)
+            {
+                // Its breast is the widest of it: the plates there do not reach so far round.
+                under += 0.08f * MathF.Max(0, 1 - MathF.Abs(along - 8));
+                if (under >= 0 || along <= 7.4f) return under < 0;
+                // Each plate of its belly ends round against its flank.
+                float plate = Row(along, u);
+                plate = (plate - MathF.Floor(plate)) * 2 - 1.1f;
+                return under < -0.1f * plate * plate - (to < 12.5f ? 1.2f * MathF.Max(0, along - 11.2f) : 0);
             }
 
             public override void Plate(Bone3 a, Bone3 b, Bone3 tip, Coat coat, int part, float near)
@@ -444,21 +483,27 @@ namespace Game.Client
                     }
                 }
                 if (lit) dark -= dot.Tone + (rim && dark < 0.2f ? 0.15f : 0);
-                return Hided(ref dot, light, dark, x, y);
+                return Hided(ref dot, light, dark, x, y, i);
             }
 
             // Its hide and the plates of its breast.
-            Rgba Hided(ref Dot dot, float light, float dark, int x, int y)
+            Rgba Hided(ref Dot dot, float light, float dark, int x, int y, int i)
             {
                 bool lit = Is(Trait.Light), cut = Is(Trait.Scales);
                 if (!lit && !cut) return Paint(dot.Coat, dot.Part, light, dot.V, dot.U, dot.Along, dot.Belly, x, y, dot.Lean ? 4 : 14);
                 float up = dot.Y * UpR + dot.Z * UpF;
-                if (dot.Belly) return Plated(ref dot, light, dark, up, x, y);
+                if (dot.Belly) return Plated(ref dot, light, dark, up, x, y, i);
                 // Its back toward the light and its belly away from it, whatever the light on each limb by itself.
                 float tone = lit
                     ? 0.165f + 0.47f * MathF.Max(-0.15f, light) + 0.09f * up + 0.06f * dot.V - dark * 1.1f
                     : Math.Min(0.99f, (light - (dot.V < -0.2f ? 0.14f : 0)) * 0.76f + 0.13f);
                 if (dot.Coat == Coat.Dark) tone -= 0.1f;
+                if (lit && cut && dot.Mass != 0)
+                {
+                    // A crease where one muscle goes under the next, and on the crown of each a small hard gleam.
+                    if (dot.Joint > 0.45f) tone -= MathF.Min(0.12f, (dot.Joint - 0.45f) * 0.4f);
+                    if (light > 0.84f && dark < 0.12f) tone += MathF.Min(0.1f, (light - 0.84f) * 1.2f);
+                }
                 int part = dot.Part;
                 bool open = part >= 0 && (Look.Has(part) || Look.Bare(part)) && Look.Lit != part;
                 if (cut)
@@ -527,23 +572,25 @@ namespace Game.Client
                 float shown = great ? dot.V + 0.2f : kind == Scaled.Row ? dot.V - 0.12f : dot.V * 0.5f + patch - 0.5f;
                 float keep = MathF.Min(1, (shown + (chance - 0.5f) * 0.4f) * 6);
                 if (keep <= 0) return 0;
-                keep *= MathF.Max(0, 1 - dot.Joint * 0.6f) * (tone > 0.4f ? 1 : tone > 0.26f ? 0.8f : tone > 0.16f ? 0.45f : 0);
-                if (seam) return (great ? -0.27f : -0.18f) * keep;
+                keep *= MathF.Max(0, 1 - dot.Joint * 0.3f) * (tone > 0.4f ? 1 : tone > 0.26f ? 0.8f : tone > 0.16f ? 0.45f : 0);
+                if (seam) return (great ? -0.3f : -0.2f) * keep;
                 if (rest > (kind == Scaled.Small ? 0.55f : 0.42f)) return (chance - 0.5f) * 0.07f * keep;
                 // The tip of each stands up to the light; in a few clusters it catches it whole.
-                return (tone > 0.38f && patch > (great ? 0.45f : 0.55f) ? 0.27f : 0.12f) * keep;
+                return (tone > 0.36f && patch > (great ? 0.35f : 0.5f) ? 0.3f : 0.14f) * keep;
             }
 
             // The plates of its throat and breast, each broad and bright, hanging a little at its middle, dark where the next begins.
-            Rgba Plated(ref Dot dot, float light, float dark, float up, int x, int y)
+            Rgba Plated(ref Dot dot, float light, float dark, float up, int x, int y, int i)
             {
                 bool cut = Is(Trait.Scales), lit = Is(Trait.Light);
-                float long_ = cut ? dot.Along * 1.2f + 0.42f * dot.U * dot.U : dot.Along * 1.75f, band = long_ - MathF.Floor(long_);
+                float long_ = cut ? Row(dot.Along, dot.U) : dot.Along * 1.75f, band = long_ - MathF.Floor(long_);
+                // Seen from before it the plates lie so close that the dark between two would fall between the dots.
+                if (cut && band >= 0.17f && (Begins(i - RedDragonArt.Width, long_) || Begins(i - 1, long_) && Begins(i + RedDragonArt.Width - 1, long_) || Begins(i + 1, long_) && Begins(i + RedDragonArt.Width + 1, long_))) band = 0;
                 bool burns = Look.Fire > 0 && dot.Along > 7.2f - 7.4f * Look.Fire || Look.Bare(9);
                 // Under its body it glows no more.
                 float under = (dot.Along - 7.5f) * 0.8f;
                 under = under < 0 ? 0 : under > 1 ? 1 : under;
-                float side = MathF.Abs(dot.U), tone = 0.5f + (lit ? 0.24f : 0.4f) * light - dark * 0.8f;
+                float side = MathF.Abs(dot.U), tone = 0.5f + (lit ? 0.24f : 0.4f) * light - dark * (lit && cut ? 0.5f : 0.8f);
                 if (cut)
                 {
                     if (band < 0.17f) tone -= burns ? 0.55f : 0.55f - 0.3f * under;
@@ -554,7 +601,9 @@ namespace Game.Client
                 }
                 else tone += band < 0.2f ? -0.4f : band > 0.72f ? 0.1f : 0;
                 // Dark at its sides, where it goes under the hide.
-                if (side > 0.9f) tone -= 0.2f;
+                if (cut) tone -= 0.2f * MathF.Max(0, side - 0.5f);
+                else if (side > 0.9f) tone -= 0.2f;
+                if (cut && dot.Under > -0.09f) tone -= 0.16f;
                 // The ground it stands over throws some of its own fire back up at it.
                 if (lit) tone += dot.Along > 12.5f ? under * -0.14f : under * (0.3f * MathF.Max(0, 0.35f - dot.Y) - 0.1f);
                 // Its fire is brightest up its throat: the belly only smoulders, or it would be one flat band.
@@ -564,7 +613,7 @@ namespace Game.Client
                 if (burns && cut && under > 0.5f && band < 0.17f) color = PlatesDim[Math.Min(step, 2)];
                 else if (burns) color = Hot[Math.Min(6, step * 7 / 9 + 1)];
                 else if (!lit) color = Belly[step * 7 / 9];
-                else color = under > 0.5f ? PlatesDim[step] : Plates[step];
+                else color = under > 0.5f ? PlatesLow[step] : Plates[step];
                 return Marked(color, 9, step * 6 / 8, x, y, dot.U * 3, dot.Along);
             }
         }

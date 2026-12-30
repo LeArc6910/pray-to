@@ -30,7 +30,7 @@ namespace Game.Client
             on.Mass = 1; on.Far = 0; on.Melt = 14; on.Scales = Scaled.Great;
             on.Muscle(At(1.55f, 0, 2.42f), At(0.2f, 0, 2.38f), 1.2f + breath, 1.0f + breath * 0.8f, 0.04f, 0.4f, Coat.Hide, 6, back, 8.6f, 9.9f, 0.06f - laid);
             on.Muscle(At(0.2f, 0, 2.38f), haunch, 1.0f + breath * 0.8f, 0.9f, -0.1f, 0.55f, Coat.Hide, 7, back, 9.9f, 12.4f, 0.06f - laid);
-            on.Muscle(At(2.1f, 0, 2.2f), At(0.7f, 0, 1.95f), 0.86f + breath, 0.72f + breath, 0.05f, 0.4f, Coat.Hide, 6, back, 7.4f, 9.6f, 0.06f - laid);
+            on.Muscle(At(2.1f, 0, 2.2f), At(0.7f, 0, 1.95f), 0.86f + breath, 0.72f + breath, 0.05f, 0.4f, Coat.Hide, 6, back, 8.2f, 9.5f, 0.06f - laid);
 
             // The neck, thick where it leaves the breast and thin only behind its jaw.
             float headPitch = pose[Joint.HeadPitch] * Deg, headYaw = pose[Joint.HeadYaw] * Deg, headRoll = pose[Joint.HeadRoll] * Deg;
