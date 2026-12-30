@@ -184,3 +184,17 @@
 - `C_1.ogg`: seed 22061, 48.1초 만에 생성
 - `C_2.ogg`: seed 222062, 28.1초 만에 생성
 - `C_3.ogg`: seed 22063, 28.1초 만에 생성
+### bosses/mad_general
+
+- 프롬프트: `mad warlord boss battle, military snare and war drums, burning distorted sawtooth synth lead, low trombones, marching army on fire, phrygian mode, furious and unhinged, instrumental, no vocals`
+- bpm 116, 조성 G minor, 길이 74.5초
+
+- `A_1.ogg`: seed 223071, 5.9초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `A_2.ogg`: seed 223072, 5.9초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `A_3.ogg`: seed 123073, 5.9초 만에 생성
+- `B_1.ogg`: seed 223071, 3.8초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `B_2.ogg`: seed 123072, 3.9초 만에 생성
+- `B_3.ogg`: seed 223073, 3.8초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `C_1.ogg`: seed 123071, 29.1초 만에 생성
+- `C_2.ogg`: seed 223072, 28.0초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `C_3.ogg`: seed 223073, 28.0초 만에 생성 (점검에 걸림: 중간 빈 곳)
