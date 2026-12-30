@@ -123,7 +123,7 @@
 
 ## 9. 그림·소리
 
-- 뼈대 하나를 여덟 방향으로 돌려 그린다(`BoneCanvas`, 용과 같이 쓰는 틀). 몸 `BlackHydraArt.cs`, 뼈대 `BlackHydraArt.Rig.cs`, 동작 `BlackHydraArt.Motion.cs`
+- 뼈대 하나를 여덟 방향으로 돌려 그린다(`BoneCanvas`, 용과 같이 쓰는 틀). 몸 `BlackHydraArt.cs`, 뼈대 `BlackHydraArt.Rig.cs`, 동작 `BlackHydraArt.Motion.cs`(공격 `.Blows.cs`, 목의 시차와 버릇 `.Alive.cs`), 상태를 동작으로 잇기 `.Gait.cs`(게임과 미리보기가 함께 쓴다). 2026-12-30에 모션을 다시 고쳤다(`Docs/BossMotion.md` "검은 히드라 다시 고침")
 - 머리 셋은 쉴 때도 저마다 다르게 움직인다. 곡은 전투 하나(`MusicArt.BlackHydra.cs`), 소리는 `BlackHydraSound.cs`
 - 보기: `dotnet run --project DevTools/ArtPreview -- --only black_hydra [종류]`(`Docs/Commands.md`)
 

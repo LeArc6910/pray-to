@@ -16,7 +16,7 @@ namespace Game.Client
         static readonly Color HydraGreen = new Color(0.55f, 0.92f, 0.78f), HydraWater = new Color(0.42f, 0.86f, 0.79f), HydraDeep = new Color(0.16f, 0.42f, 0.44f), HydraEye = new Color(1, 0.86f, 0.36f);
         static readonly Color HydraShade = new Color(0.01f, 0.03f, 0.04f, 0.46f);
         internal static readonly string[] HydraHeadNames = { "사나운 머리", "교활한 머리", "조는 머리" };
-        const float HydraRoarSeconds = 1.8f, HydraFallSeconds = 5, HydraFades = 0.6f, HydraGrows = 1.1f;
+        const float HydraRoarSeconds = HydraGait.Roars, HydraFallSeconds = HydraGait.Falls, HydraFades = 0.6f;
         // From its last blow until the lake begins to clear, and how long that takes.
         const float HydraClearsAt = 3.4f, HydraClears = 4.2f;
 
@@ -79,7 +79,8 @@ namespace Game.Client
 
             public Sprite Skin => _skin.Sprite;
             public Sprite White => _white.Sprite;
-            public readonly HydraMotion Motion = new HydraMotion();
+            public readonly HydraGait Gait = new HydraGait();
+            public HydraMotion Motion => Gait.Motion;
             public readonly HydraNeck[] Necks = { new HydraNeck(), new HydraNeck(), new HydraNeck() };
             public SpriteRenderer Shade;
             // Which way its body lies (radians, on the flat ground and not on the screen), and whether that is known yet.
@@ -90,8 +91,6 @@ namespace Game.Client
             public readonly float[] Struck = { -10, -10, -10 };
             public readonly Vector3[] At = new Vector3[World.HydraHeads];
             public int Cut, Low;
-            // What its picture has been told is cut.
-            public int Told;
             public bool Sunk;
             // How deep it was the frame before, and when the water next breaks over it.
             public float Was, FrothsAt, BoilsTill;
@@ -101,7 +100,7 @@ namespace Game.Client
             public readonly Vector3[] Mouth = new Vector3[World.HydraHeads], Along = new Vector3[World.HydraHeads], Stump = new Vector3[World.HydraHeads], Feet = new Vector3[4];
             public Vector3 Chest, Tail;
             public (float Since, BossState State) Cued;
-            public float GrowsTill = -1, SpeaksAt, SeenAt;
+            public float SpeaksAt, SeenAt;
             public int Drawn;
 
             public Vector3 HeadOnScreen(int head) => Mouth[head] - Along[head] * 0.6f;
@@ -240,36 +239,12 @@ namespace Game.Client
             float since = Time.time - body.BossSince;
             ReadHydraParts(body, hydra, facing);
             var motion = hydra.Motion;
-            switch (body.BossState)
-            {
-                case BossState.Dormant:
-                    motion.Begin(HydraMotion.Whole.Asleep, 1);
-                    body.EnterFrame = -1;
-                    break;
-                case BossState.Enter:
-                    // Met again, it is out of the water by the time it is looked at.
-                    motion.Begin(body.EntersAgain ? HydraMotion.Whole.Roar : HydraMotion.Whole.Enter, body.EnterSeconds);
-                    body.EnterFrame = Mathf.FloorToInt((body.EntersAgain ? 0.8f + 0.2f * Mathf.Clamp01(since / body.EnterSeconds) : Mathf.Clamp01(since / body.EnterSeconds)) * 100);
-                    break;
-                case BossState.Roar: motion.Begin(HydraMotion.Whole.Roar, HydraRoarSeconds); break;
-                case BossState.Stun: motion.Begin(HydraMotion.Whole.Stun, HydraCutLately ? World.HydraReel : World.StunSeconds); break;
-                // It bends over what grows out of it, if it has nothing else to do.
-                case BossState.Approach when Time.time < hydra.GrowsTill: motion.Begin(HydraMotion.Whole.Regrow, HydraGrows); break;
-                default: motion.Begin(HydraMotion.Whole.None, 1); break;
-            }
+            hydra.Gait.Takes(body.BossState, body.EntersAgain, body.EnterSeconds, HydraCutLately);
+            if (body.BossState == BossState.Dormant) body.EnterFrame = -1;
+            // Met again, it is out of the water by the time it is looked at.
+            if (body.BossState == BossState.Enter) body.EnterFrame = Mathf.FloorToInt((body.EntersAgain ? 0.8f + 0.2f * Mathf.Clamp01(since / body.EnterSeconds) : Mathf.Clamp01(since / body.EnterSeconds)) * 100);
             bool landed = motion.Doing == HydraMotion.Whole.None && TrackHydraStrokes(body, hydra);
-            for (int i = 0; i < World.HydraHeads; i++)
-                if ((hydra.Cut >> i & 1) != 0 && (hydra.Told >> i & 1) == 0)
-                {
-                    motion.Cut(i);
-                    hydra.Told |= 1 << i;
-                }
-            if ((hydra.Told & ~hydra.Cut) != 0 && hydra.Met)
-            {
-                motion.Grow(HydraGrows);
-                hydra.Told = hydra.Cut;
-                hydra.GrowsTill = Time.time + HydraGrows;
-            }
+            hydra.Gait.Necks(hydra.Cut, hydra.Met);
             int lit = 0;
             for (int i = 0; i < World.HydraHeads; i++) if (Time.time - hydra.Struck[i] < 0.1f) lit |= 1 << i;
             motion.Heads(lit, body.BossState == BossState.Dormant ? 0.15f : Mathf.Clamp01(0.3f + 0.35f * HydraPhase(body)));
@@ -478,15 +453,15 @@ namespace Game.Client
             switch (view.BossState)
             {
                 case BossState.Roar:
-                    // The fierce one first, the drowsy one last (HydraMotion.Roars).
+                    // The sly one first, the drowsy one last (HydraMotion.Roars).
                     for (int i = 0; i < World.HydraHeads; i++)
                     {
                         int head = i;
                         if ((hydra.Cut >> head & 1) != 0) continue;
-                        Later(HydraRoarSeconds * (0.27f + (head == 0 ? 0 : head == 1 ? 0.05f : 0.12f)), () =>
+                        Later(HydraRoarSeconds * HydraMotion.RoarsAt(head), () =>
                         {
                             var mouth = body.Position + hydra.Mouth[head];
-                            Shockwave(mouth, 4.5f, HydraWater, bold: head == 0);
+                            Shockwave(mouth, 4.5f, HydraWater, bold: head == 1);
                             Chips(mouth, hydra.Along[head], FxRamp.Lake, 8, 34, 60);
                         });
                     }
@@ -603,7 +578,7 @@ namespace Game.Client
                 float near = float.MaxValue;
                 for (int i = 0; i < World.HydraHeads; i++)
                 {
-                    float far = Vector3.Distance(pair.Key.Position + hydra.Stump[i], at) + ((hydra.Told >> i & 1) == 0 ? 100 : 0);
+                    float far = Vector3.Distance(pair.Key.Position + hydra.Stump[i], at) + ((hydra.Gait.Cut >> i & 1) == 0 ? 100 : 0);
                     if (far < near) (near, head) = (far, i);
                 }
                 _floating.Add(new Floating { Position = pair.Key.Position + hydra.Stump[head] + new Vector3((head - 1) * -1.2f, 1.6f + 0.7f * (head % 2), 0), Text = HydraHeadNames[head] + " 되살아남!", Color = HydraGreen, Big = true });

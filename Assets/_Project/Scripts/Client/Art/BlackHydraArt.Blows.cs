@@ -36,6 +36,33 @@ namespace Game.Client
             return -1;
         }
 
+        // So much of the way from now to when it lands: what is only getting ready starts as soon as it is told.
+        float Soon(float land, float share) => Clock + (land - Clock) * share;
+
+        // How it carries itself through all of a pattern, whatever each head is about: aiming, watching the sky, quarrelling.
+        enum Mood { None, Aim, Sky, Quarrel }
+        Mood _mood;
+        float _moodTill = -99;
+
+        static Mood MoodOf(string beat)
+        {
+            switch (beat)
+            {
+                case "jet_l": case "jet_r": case "jet_mid": case "splash": return Mood.Aim;
+                case "drop": case "channel": case "fill": case "fill2": case "flood": case "geyser": return Mood.Sky;
+                case "fierce_q": case "sly_q": case "drowsy_q": case "yank": case "spit": return Mood.Quarrel;
+                default: return Mood.None;
+            }
+        }
+
+        // What is thrown by a blow when it lands, a head aside and up: the ones beside it are shoved.
+        readonly List<(float At, int Head, float Ahead, float Side, float Up)> _shoves = new List<(float, int, float, float, float)>();
+        void Shove(float at, int head, float ahead, float side, float up) => _shoves.Add((at, head, ahead, side, up));
+
+        // What it lets go of kicks its trunk back the other way.
+        readonly List<(float At, float Ahead, float Side)> _kicks = new List<(float, float, float)>();
+        void Shoot(float at, float back, float way) => _kicks.Add((at, back * MathF.Cos(way * Rad), back * MathF.Sin(way * Rad)));
+
         static float Around(float degrees) => degrees - 360 * MathF.Round(degrees / 360);
 
         // The head whose third of the ground round it that way is in: ahead the sly one's, left the fierce one's, right the drowsy one's.
@@ -57,6 +84,9 @@ namespace Game.Client
                 _blows++;
             }
             (_beat, _run, _landsAt) = (beat, run, land);
+            var mood = MoodOf(beat);
+            _moodTill = mood == _mood ? MathF.Max(_moodTill, land + 0.7f) : land + 0.7f;
+            _mood = mood;
             _toldBody.Clear();
             foreach (var told in _told) told.Clear();
             bool diving = _under >= 0;
@@ -64,9 +94,9 @@ namespace Game.Client
             if (diving) _under = Clock;
             switch (beat)
             {
-                case "fierce": case "fierce2": case "fierce_q": Bites(Fierce, land, way, far, at.Z, beat == "fierce_q"); break;
-                case "sly": case "sly_q": Bites(Sly, land, way, far, at.Z, false); break;
-                case "drowsy": case "drowsy_q": Bites(Drowsy, land, way, far, at.Z, false, beat == "drowsy_q"); break;
+                case "fierce": case "fierce2": case "fierce_q": Bites(Fierce, land, way, far, at.Z, run, beat == "fierce_q"); break;
+                case "sly": case "sly_q": Bites(Sly, land, way, far, at.Z, run, false); break;
+                case "drowsy": case "drowsy_q": Bites(Drowsy, land, way, far, at.Z, run, false, beat == "drowsy_q"); break;
                 case "necks": Lashes(land, aimed, way); break;
                 case "snap": if (_nth == 0) Snaps(land, way); break;
                 case "jet_l": Spits(Fierce, land, aimed ? way : 52 - 21 * run, 8, run); break;
@@ -78,7 +108,7 @@ namespace Game.Client
                 case "fill": case "fill2": if (_nth == 0) Stamps(land, beat == "fill2"); break;
                 case "flood": if (_nth == 0) Floods(land); break;
                 case "geyser": if (_nth == 0) Slaps(land); break;
-                case "left": case "left2": if (_nth == 0) Sweeps(Fierce, land, aimed ? way : 68); break;
+                case "left": case "left2": if (_nth == 0) Sweeps(Fierce, land, aimed ? way : 68, beat == "left2"); break;
                 case "right": if (_nth == 0) Sweeps(Drowsy, land, aimed ? way : -68); break;
                 case "rim": if (_nth == 0) Rims(land); break;
                 case "coil": if (_nth == 0) Coils(land); break;
@@ -90,9 +120,9 @@ namespace Game.Client
                 case "whip": if (_nth == 0) Whips(land); break;
                 case "yank": Yanks(land, aimed ? way : 120 * _nth); break;
                 // 검은 물기둥: it goes down, and what comes up out of the lake is told to each head as it does (Grows).
-                case "stem": if (_nth == 0) Dives(); return;
+                case "stem": if (_nth == 0) Sinks(); return;
                 case "twin": case "four": case "eight": case "split": case "pour": break;
-                case "fall": if (_nth == 0) Rises(land); break;
+                case "fall": if (_nth == 0) Rises(land, true); break;
                 // 어미의 해일
                 case "neck": LiesDown(Standing(_nth), land, way); break;
                 case "drag": Drags(Standing(_nth), land, way); break;
@@ -111,7 +141,7 @@ namespace Game.Client
 
         // ---- Bites ----
 
-        void Bites(int head, float land, float way, float far, float high, bool quick, bool lets = false)
+        void Bites(int head, float land, float way, float far, float high, int run, bool quick, bool lets = false)
         {
             if (_gone[head]) return;
             // The spot is between its eyes and its nose, not under its neck.
@@ -139,8 +169,29 @@ namespace Game.Client
                     held = P(way * 0.8f - 6, 3.0f, 8.9f, 34, 54, turn: way * 0.2f + 6);
                     break;
             }
-            K(head, quick ? land - 0.4f : cocked - 0.12f, back);
-            K(head, goes, held);
+            // Half way back as soon as it knows, all the way and still there for a moment, and then it goes.
+            if (!_beat.EndsWith("_q", StringComparison.Ordinal)) K(head, Soon(land, 0.36f), Mix(Rests[head], back, 0.55f));
+            if (_beat.EndsWith("_q", StringComparison.Ordinal) && run == 0 && !(head == Fierce && _gone[Sly]))
+            {
+                // Who began it: the fierce one bares its teeth at the middle one, which looks round late and down its nose; and
+                // at last the drowsy one shoulders in between.
+                var first = Rests[head];
+                if (head == Fierce)
+                {
+                    K(head, Soon(land, 0.24f), With(first, (Ahead, first[Ahead] - 0.7f), (Side, first[Side] - 0.5f), (Up, first[Up] + 1.5f), (Yaw, -92), (Pitch, 16), (Jaw, 44), (Roll, 14)), Ease.Out);
+                    Shove(Soon(land, 0.2f), Sly, -1, -6, 5);
+                }
+                else if (head == Sly) K(head, Soon(land, 0.3f), With(first, (Side, first[Side] - 0.9f), (Up, first[Up] + 0.9f), (Yaw, 84), (Pitch, -26), (Jaw, 22), (Roll, -10)));
+                else
+                {
+                    K(head, Soon(land, 0.4f), With(first, (Ahead, first[Ahead] - 0.2f), (Side, first[Side] + 1.7f), (Up, first[Up] + 1.7f), (Yaw, 78), (Pitch, 6), (Jaw, 40), (Roll, -16)), Ease.In);
+                    Shove(Soon(land, 0.36f), Sly, -2, 13, 4);
+                    Shove(Soon(land, 0.44f), Fierce, -1, 7, 2);
+                }
+            }
+            K(head, quick ? land - 0.4f : cocked - 0.1f, back);
+            K(head, goes - 0.07f, held);
+            K(head, goes, With(held, (Ahead, held[Ahead] - 0.12f * MathF.Cos(way * Rad)), (Side, held[Side] - 0.12f * MathF.Sin(way * Rad)), (Up, held[Up] + 0.1f)));
             K(head, land - 0.05f, With(Mix(held, wide, 0.68f), (Jaw, 54)), Ease.In, spot: false);
             K(head, land, there, Ease.Line, spot: true);
             K(head, land + 0.12f, With(there, (Jaw, 3), (Up, low - 0.12f)), spot: true);
@@ -155,13 +206,25 @@ namespace Game.Client
             // Quarrelling it lets go of that at once: the others are already pulling (Yanks lands half a second after).
             else K(head, land + 0.45f, With(there, (Jaw, 20), (Roll, 12), (Pitch, -8)), Ease.Out, after: lets, spot: true);
             K(head, land + 0.64f, With(there, (Jaw, 16), (Up, low + 0.1f)), after: true, spot: true);
-            Back(head, land + 1.15f);
+            // Drawn back low along the ground first, then up: the neck comes home in an S.
+            K(head, land + 0.86f, P(way * 0.8f, MathF.Max(3.6f, to * 0.62f), 2.5f + 0.4f * head, 4, 9, roll: side * 8, turn: way * 0.2f), after: true, laid: false);
+            Back(head, land + 1.3f);
+            for (int i = 0; i < 3; i++)
+                if (i != head)
+                {
+                    // Pulled about by it when it goes, thrown back when it stops.
+                    float close = (MathF.Abs(i - head) == 1 ? 1 : 0.6f) * (_mood == Mood.Quarrel ? 1.9f : 1);
+                    Shove(land - 0.06f, i, -3.5f * close, MathF.Sign(i - head) * -4.5f * close, 3 * close);
+                    Shove(land + 0.12f + 0.05f * i, i, 3 * close, 0, -5 * close);
+                }
 
             float s = MathF.Sin(way * Rad), c = MathF.Cos(way * Rad), reach = MathF.Max(0, to - 5) / 4.4f;
             K(cocked, B((HydraJoint.Ahead, -0.3f * c), (HydraJoint.Aside, -0.2f * s), (HydraJoint.Up, -0.2f), (HydraJoint.Pitch, 3 * c), (HydraJoint.Breath, 1.5f), (HydraJoint.TailRoot, -14 * s)));
-            K(land, B((HydraJoint.Ahead, (0.25f + 0.55f * reach) * c), (HydraJoint.Aside, (0.2f + 0.4f * reach) * s), (HydraJoint.Up, -0.3f), (HydraJoint.Pitch, -5 * c), (HydraJoint.Roll, -4 * s), (HydraJoint.Bend, 14 * s), (HydraJoint.TailLift, 12), (HydraJoint.TailRoot, 16 * s)), Ease.In);
+            // The head is there first, and the trunk comes after it.
+            K(land + 0.07f, B((HydraJoint.Ahead, (0.3f + 0.55f * reach) * c), (HydraJoint.Aside, (0.2f + 0.4f * reach) * s), (HydraJoint.Up, -0.3f), (HydraJoint.Pitch, -5 * c), (HydraJoint.Roll, -4 * s), (HydraJoint.Bend, 14 * s), (HydraJoint.TailLift, 12), (HydraJoint.TailRoot, 16 * s)), Ease.In);
             K(land + 0.6f, B((HydraJoint.Ahead, (0.2f + 0.4f * reach) * c), (HydraJoint.Aside, (0.15f + 0.3f * reach) * s), (HydraJoint.Up, -0.25f), (HydraJoint.Pitch, -3 * c), (HydraJoint.Bend, 10 * s)), after: true);
-            K(land + 1.2f, BodyRest, after: true);
+            K(land + 0.95f, B((HydraJoint.Ahead, -0.18f * c), (HydraJoint.Up, 0.08f), (HydraJoint.Pitch, 2 * c), (HydraJoint.Bend, -4 * s)), after: true);
+            K(land + 1.35f, BodyRest, after: true);
             _shocks.Add((land, head == Drowsy ? 2.4f : 1.4f));
         }
 
@@ -172,6 +235,7 @@ namespace Game.Client
             if (head < 0) return;
             float side = 1 - head;
             if (!aimed) way = side * 34;
+            K(head, Soon(land, 0.35f), P(way * 0.7f, 4.2f, 6.6f + 0.5f * head, 6, 10, roll: side * 8));
             K(head, land - 0.34f, P(way, 3.6f, 8.6f + 0.3f * head, 20, 6, roll: side * 14));
             K(head, land - 0.18f, P(way, 2.4f, 9.2f + 0.3f * head, 34, 14, roll: side * -10));
             K(head, land, P(way, 8.6f, 1.0f, -4, 24, pin: 1), Ease.In);
@@ -181,7 +245,8 @@ namespace Game.Client
             if (_nth > 0) return;
             K(land - 0.22f, B((HydraJoint.Up, 0.05f), (HydraJoint.Pitch, 9), (HydraJoint.Ahead, -0.35f), (HydraJoint.TailLift, -6)));
             K(land, B((HydraJoint.Up, -0.5f), (HydraJoint.Pitch, -7), (HydraJoint.Ahead, 0.4f), (HydraJoint.TailLift, 24)), Ease.In);
-            K(land + 0.7f, BodyRest, after: true);
+            K(land + 0.3f, B((HydraJoint.Up, 0.1f), (HydraJoint.Pitch, 2)), Ease.Out, true);
+            K(land + 0.8f, BodyRest, after: true);
             _shocks.Add((land, 3));
         }
 
@@ -191,12 +256,14 @@ namespace Game.Client
             for (int i = 0; i < 3; i++)
             {
                 float side = 1 - i, off = way + side * 52, when = land + (i == Fierce ? -0.05f : i == Sly ? 0 : 0.05f);
+                K(i, Soon(land, 0.3f) + 0.07f * i, P(way + side * 34, 3.6f, i == Sly ? 6.8f : 5.0f, -8, 12, turn: side * -20));
                 K(i, land - 0.36f, P(way + side * 22, 2.9f, i == Sly ? 7.4f : 5.6f, -14, 6, turn: side * -14));
                 K(i, land - 0.19f, P(way + side * 16, 2.2f, i == Sly ? 7.8f : 5.8f, -20, 42, turn: side * -8));
                 K(i, when - 0.05f, P(way + side * 42, 5.0f, 3.0f, -14, 56), Ease.In);
                 K(i, when, P(off, i == Sly ? 7.4f : 6.8f, 1.7f, -10, 2), Ease.Line);
-                K(i, when + 0.2f, P(off - side * 8, i == Sly ? 7.0f : 6.4f, 2.0f, -4, 10, roll: side * 14), after: true);
-                Back(i, land + 0.7f);
+                K(i, when + 0.12f, P(off, i == Sly ? 7.3f : 6.7f, 1.75f, -8, 2), after: true);
+                K(i, when + 0.34f, P(off - side * 8, i == Sly ? 6.4f : 5.8f, 2.6f, 2, 14, roll: side * 14), after: true);
+                Back(i, land + 0.8f);
             }
             K(land - 0.2f, B((HydraJoint.Ahead, -0.6f), (HydraJoint.Up, -0.45f), (HydraJoint.Pitch, 3), (HydraJoint.Breath, 2)));
             K(land, B((HydraJoint.Ahead, 0.7f), (HydraJoint.Up, -0.2f), (HydraJoint.Pitch, -3), (HydraJoint.TailLift, 20)), Ease.In);
@@ -209,23 +276,42 @@ namespace Game.Client
         void Spits(int head, float land, float way, float far, int run)
         {
             if (_gone[head]) return;
-            float side = 1 - head, down = -MathF.Max(10, MathF.Min(38, MathF.Atan2(3.4f, MathF.Max(1.5f, far - 4)) / Rad));
-            float reach = head == Sly ? 4.6f : 5.0f, up = head == Sly ? 5.2f : 3.9f;
-            var spit = P(way, reach, up, down, 46, 1);
+            // The three stand apart, each on its own side, and all of them look down their noses at the one place.
+            float side = 1 - head, c = MathF.Cos(way * Rad), n = MathF.Sin(way * Rad), apart = side * 1.7f;
+            float down = -MathF.Max(10, MathF.Min(38, MathF.Atan2(3.4f, MathF.Max(1.5f, far - 4)) / Rad));
+            float reach = head == Sly ? 4.4f : 4.9f, up = head == Sly ? 6.4f : head == Fierce ? 3.7f : 4.5f;
+            float[] Aims(float to, float high, float pitch, float jaw, float water, float roll = 0)
+            {
+                float x = c * to - n * apart, y = n * to + c * apart;
+                return H(x, y, high, pitch, MathF.Atan2(n * far - y, c * far - x) / Rad, jaw, water, roll);
+            }
+            var spit = Aims(reach, up, down, 48, 1);
+            float when = 0.06f * (head == Sly ? 0 : head == Fierce ? 1 : 2);
             if (run == 0)
             {
-                K(head, land - 0.5f, P(way * 0.8f, 3.2f, up + 1.2f, -26, 3, 0.55f, turn: way * 0.2f));
-                K(head, land - 0.14f, P(way * 0.8f, 2.4f, up + 1.8f, -34, 8, 0.95f, turn: way * 0.2f));
-                K(land - 0.3f, B((HydraJoint.Up, -0.3f), (HydraJoint.Ahead, -0.3f), (HydraJoint.Pitch, 4), (HydraJoint.Breath, 3), (HydraJoint.TailOn, 60)));
-                K(land, B((HydraJoint.Up, -0.4f), (HydraJoint.Ahead, 0.15f), (HydraJoint.Pitch, 1), (HydraJoint.TailLift, 8)), Ease.In);
+                // Drawn right down into itself, chin on its throat, its eyes on where it is to go; there it shakes.
+                K(head, Soon(land, 0.3f) + when, Aims(3.3f, up + 0.6f, -12, 6, 0.3f));
+                K(head, land - 0.4f + when * 0.5f, Aims(2.1f, up + 0.5f, -36, 3, 0.75f, side * 9));
+                K(head, land - 0.1f, Aims(1.6f, up + 0.75f, -40, 7, 1, side * 12));
+                K(land - 0.4f, B((HydraJoint.Up, -0.5f), (HydraJoint.Ahead, -0.25f), (HydraJoint.Pitch, 3), (HydraJoint.Breath, 3), (HydraJoint.TailOn, 60)));
+                K(land - 0.08f, B((HydraJoint.Up, -0.62f), (HydraJoint.Ahead, -0.35f), (HydraJoint.Pitch, 4), (HydraJoint.Breath, 4), (HydraJoint.TailOn, 66)));
+                K(land, B((HydraJoint.Up, -0.45f), (HydraJoint.Ahead, 0.2f), (HydraJoint.Pitch, 1), (HydraJoint.TailLift, 8)), Ease.In);
+                // Braced against it with its hind legs.
+                K(land + 0.16f, B((HydraJoint.Up, -0.55f), (HydraJoint.Ahead, -0.45f), (HydraJoint.Pitch, 5), (HydraJoint.TailLift, -4)), Ease.Out);
             }
-            else K(head, land - 0.12f, P(way, reach - 0.7f, up + 0.35f, down - 6, 26, 0.85f));
+            else K(head, land - 0.12f, Aims(reach - 0.9f, up + 0.4f, down - 6, 26, 0.85f));
             K(head, land - 0.02f, spit, Ease.In);
-            K(head, land + 0.12f, With(spit, (Jaw, 40)));
-            K(head, land + 0.34f, P(way, reach - 0.3f, up + 0.2f, down + 6, 22, 0.25f), after: true);
-            Back(head, land + 0.9f);
-            K(land + 0.35f, B((HydraJoint.Up, -0.3f)), after: true);
-            K(land + 0.9f, BodyRest, after: true);
+            // It kicks: the head is driven back on its neck, and leans into it again.
+            K(head, land + 0.07f, Aims(reach - 0.75f, up + 0.35f, down + 7, 54, 1), Ease.Out);
+            K(head, land + 0.18f, Aims(reach - 0.3f, up + 0.1f, down + 2, 42, 0.9f));
+            K(head, land + 0.36f, Aims(reach - 0.5f, up + 0.2f, down + 6, 22, 0.25f), after: true);
+            // Empty, it falls forward over where the push was, and is drawn up again.
+            K(head, land + 0.58f, Aims(reach + 0.7f, up - 1.0f, down - 6, 12, 0), after: true);
+            Back(head, land + 1.05f);
+            Shoot(land, 2.6f, way);
+            K(land + 0.38f, B((HydraJoint.Up, -0.4f), (HydraJoint.Ahead, -0.2f)), after: true);
+            K(land + 0.62f, B((HydraJoint.Up, -0.25f), (HydraJoint.Ahead, 0.25f), (HydraJoint.Pitch, -3)), after: true);
+            K(land + 1.1f, BodyRest, after: true);
         }
 
         // All of them at one spot. When they quarrel over it, each shoves to be the nearest.
@@ -234,39 +320,49 @@ namespace Game.Client
             float x = MathF.Cos(way * Rad) * far, y = MathF.Sin(way * Rad) * far;
             for (int i = 0; i < 3; i++)
             {
-                float side = 1 - i, up = i == Sly ? 6.6f : 4.2f, a = MathF.Cos(way * Rad) * 4.4f - MathF.Sin(way * Rad) * side * 2.3f, s = MathF.Sin(way * Rad) * 4.4f + MathF.Cos(way * Rad) * side * 2.3f;
+                float side = 1 - i, up = i == Sly ? 8.0f : i == Fierce ? 3.7f : 4.4f, a = MathF.Cos(way * Rad) * (i == Sly ? 3.9f : 4.7f) - MathF.Sin(way * Rad) * side * 2.3f, s = MathF.Sin(way * Rad) * 4.4f + MathF.Cos(way * Rad) * side * 2.3f;
                 float yaw = MathF.Atan2(y - s, x - a) / Rad, off = MathF.Max(1.5f, MathF.Sqrt((x - a) * (x - a) + (y - s) * (y - s))), down = -MathF.Min(50, MathF.Atan2(up - 0.5f, off) / Rad);
                 float late = 0.05f * i;
-                K(i, land - 0.52f + late, H(a * 0.65f, s * 0.8f, up + 0.9f, -30, yaw, 2, 0.5f, roll: cross ? side * -20 : 0));
+                if (!cross) K(i, Soon(land, 0.22f) + late, H(a * 0.8f, s * 0.95f, up + 0.3f, -16, yaw, 8, 0.3f));
+                K(i, land - 0.52f + late, H(a * 0.65f, s * 0.8f, up + (i == Sly ? 0.7f : 0.2f), -30, yaw, 2, 0.5f, roll: cross ? side * -20 : 0));
                 if (cross) K(i, land - 0.34f + late, H(a * 0.6f, s * 0.8f - side * 1.1f, up + 1.0f, -14, yaw - side * 50, 30, 0.7f));
-                K(i, land - 0.16f, H(a * 0.5f, s * 0.8f, up + 1.5f, -36, yaw, 8, 1));
+                K(i, land - 0.16f, H(a * 0.5f, s * 0.8f, up + (i == Sly ? 1.2f : 0.5f), -36, yaw, 8, 1));
                 K(i, land - 0.02f, H(a, s, up, down, yaw, 50, 1), Ease.In);
-                K(i, land + 0.3f + late, H(a, s, up - 0.1f, down + 3, yaw, 42, 0.9f), after: true);
+                K(i, land + 0.08f, H(a * 0.8f, s * 0.95f, up + 0.4f, down + 8, yaw, 56, 1), Ease.Out);
+                K(i, land + 0.3f + late, H(a * 0.94f, s, up, down + 3, yaw, 42, 0.9f), after: true);
                 K(i, land + 0.5f + late, H(a * 0.9f, s, up, down + 10, yaw, 16, 0), after: true);
                 Back(i, land + 1.0f);
             }
             K(land - 0.2f, B((HydraJoint.Up, -0.5f), (HydraJoint.Ahead, -0.5f), (HydraJoint.Pitch, 7), (HydraJoint.Breath, 4)));
             K(land, B((HydraJoint.Up, -0.2f), (HydraJoint.Ahead, 0.35f), (HydraJoint.Pitch, -2), (HydraJoint.TailLift, 14)), Ease.In);
-            K(land + 0.35f, B((HydraJoint.Up, -0.3f), (HydraJoint.Ahead, 0.2f)), after: true);
-            K(land + 1.0f, BodyRest, after: true);
+            K(land + 0.15f, B((HydraJoint.Up, -0.45f), (HydraJoint.Ahead, -0.5f), (HydraJoint.Pitch, 5)), Ease.Out, true);
+            K(land + 0.4f, B((HydraJoint.Up, -0.4f), (HydraJoint.Ahead, -0.3f), (HydraJoint.Pitch, 3)), after: true);
+            K(land + 0.65f, B((HydraJoint.Up, -0.2f), (HydraJoint.Ahead, 0.2f), (HydraJoint.Pitch, -3)), after: true);
+            K(land + 1.1f, BodyRest, after: true);
+            Shoot(land, 4, way);
         }
 
-        // Rain: one after another they put back their heads and spout at the sky; when it comes down they are watching.
+        // Rain: the middle one looks up first, then the one beside it, then the other; close to the ground, their necks
+        // straight up, they spout at the sky one after another and let their heads fall apart.
         void Calls(float land)
         {
             for (int i = 0; i < 3; i++)
             {
-                float side = 1 - i, goes = land - 0.6f + 0.08f * i;
-                K(i, goes - 0.22f, H(3.4f, side * 2.4f, i == Sly ? 6.2f : 4.2f, -26, side * 16, 3, 0.8f));
-                K(i, goes, H(i == Sly ? 2.7f : 3.6f, side * 3.0f, i == Sly ? 9.4f : 7.0f, 56, side * 24, 54, 1), Ease.In);
-                K(i, goes + 0.3f, H(i == Sly ? 2.8f : 3.7f, side * 3.1f, i == Sly ? 9.2f : 6.8f, 52, side * 26, 50, 0.9f));
-                K(i, land + 0.05f, H(i == Sly ? 3.2f : 4.4f, side * 3.2f, i == Sly ? 8.4f : 5.8f, 6, side * 60 + (i == Sly ? -20 : 0), 16, 0));
-                Back(i, land + 0.7f);
+                int nth = i == Sly ? 0 : i == Fierce ? 1 : 2;
+                float side = 1 - i, goes = land - 0.6f + 0.08f * i, first = MathF.Max(Clock + 0.02f, goes - 0.38f + 0.07f * nth);
+                K(i, first, H(3.0f, side * 2.1f, i == Sly ? 7.4f : 5.0f, i == Sly ? 44 : 20, side * 10, 8, 0.6f), laid: false);
+                K(i, goes - 0.06f, H(2.4f, side * 1.5f, i == Sly ? 7.0f : 5.2f, 50, side * 6, 5, 1), laid: false);
+                K(i, goes + 0.1f, H(i == Sly ? 2.2f : 2.7f, side * 1.9f, i == Sly ? 10.0f : 8.2f, 72, side * 10, 56, 1), Ease.Out, laid: false);
+                K(i, goes + 0.3f, H(i == Sly ? 2.3f : 2.8f, side * 2.3f, i == Sly ? 9.7f : 7.9f, 66, side * 14, 52, 0.9f), laid: false);
+                K(i, land + 0.02f + 0.1f * nth, H(i == Sly ? 2.9f : 3.9f, side * 3.6f, i == Sly ? 8.9f : 6.6f, 44, side * 40, 20, 0), after: true, laid: false);
+                K(i, land + 0.36f + 0.13f * nth, With(Rests[i], (Up, Rests[i][Up] - 0.9f), (Pitch, -6)), after: true, laid: false);
+                Back(i, land + 0.75f + 0.06f * nth);
             }
-            K(land - 0.72f, B((HydraJoint.Up, -0.5f), (HydraJoint.Pitch, -3), (HydraJoint.Breath, 4)));
-            K(land - 0.45f, B((HydraJoint.Up, 0.05f), (HydraJoint.Pitch, 9), (HydraJoint.Breath, 1), (HydraJoint.TailLift, 14)), Ease.In);
-            K(land, B((HydraJoint.Pitch, 3)));
-            K(land + 0.6f, BodyRest, after: true);
+            K(land - 0.72f, B((HydraJoint.Up, -0.75f), (HydraJoint.Pitch, 2), (HydraJoint.Breath, 4)));
+            K(land - 0.45f, B((HydraJoint.Up, -0.5f), (HydraJoint.Pitch, 11), (HydraJoint.Breath, 1), (HydraJoint.TailLift, 14)), Ease.In);
+            K(land - 0.1f, B((HydraJoint.Up, -0.6f), (HydraJoint.Pitch, 9)));
+            K(land + 0.25f, B((HydraJoint.Up, -0.75f), (HydraJoint.Pitch, 2)), after: true);
+            K(land + 0.8f, BodyRest, after: true);
         }
 
         // A head bent to the ground lets its water run out along it.
@@ -277,7 +373,8 @@ namespace Game.Client
             if (head < 0) return;
             if (!aimed) way = (1 - head) * 70;
             far = MathF.Min(6.4f, far);
-            K(head, land - 0.4f, P(way * 0.8f, 3.4f, 6.4f, -30, 2, 0.8f, turn: way * 0.2f));
+            K(head, Soon(land, 0.3f), P(way * 0.6f, 3.4f, 7.0f, 34, 8, 0.4f, turn: way * 0.1f));
+            K(head, land - 0.38f, P(way * 0.8f, 3.4f, 6.8f, -22, 2, 0.8f, turn: way * 0.2f));
             K(head, land - 0.2f, P(way * 0.9f, 3.2f, 6.8f, -34, 6, 1, turn: way * 0.1f));
             K(head, land, P(way, far, 2.3f, -30, 46, 1), Ease.In);
             K(head, land + 0.3f, P(way, far + 0.6f, 2.2f, -24, 44, 1, turn: 12), after: true);
@@ -295,18 +392,20 @@ namespace Game.Client
         {
             float s = hard ? 1.25f : 1;
             var up = Feet(Feet(B((HydraJoint.Up, 0.35f * s), (HydraJoint.Pitch, 19 * s), (HydraJoint.Ahead, -0.5f), (HydraJoint.TailLift, -8), (HydraJoint.TailOn, 60)), 0, -0.1f, 0.1f, 1.6f * s), 1, -0.1f, -0.1f, 1.3f * s);
-            K(land - 0.5f, B((HydraJoint.Up, -0.5f), (HydraJoint.Pitch, -3)));
-            K(land - 0.2f, up, Ease.Out);
+            K(land - 0.5f, B((HydraJoint.Up, -0.7f), (HydraJoint.Pitch, -4)));
+            K(land - 0.26f, up, Ease.Out);
+            K(land - 0.17f, With(up, ((int)HydraJoint.Pitch, 21 * s)));
             K(land, B((HydraJoint.Up, -0.55f), (HydraJoint.Pitch, -7), (HydraJoint.Ahead, 0.3f), (HydraJoint.TailLift, 24)), Ease.In);
             K(land + 0.2f, B((HydraJoint.Up, -0.15f), (HydraJoint.Pitch, 1)), Ease.Out, after: true);
             K(land + 0.7f, BodyRest, after: true);
             for (int i = 0; i < 3; i++)
             {
                 float side = 1 - i;
-                K(i, land - 0.2f + 0.03f * i, H(2.6f, side * 2.8f, i == Sly ? 8.6f : 6.6f, 8, side * 22, 12), laid: false);
+                K(i, land - 0.52f + 0.06f * i, H(3.6f, side * 2.4f, i == Sly ? 6.6f : 4.4f, 24, side * 14, 6), laid: false);
+                K(i, land - 0.24f + 0.05f * i, H(2.4f, side * 2.6f, i == Sly ? 9.0f : 7.2f, 38, side * 18, 12), laid: false);
                 // The necks come down after the feet do, whipped by it.
-                K(i, land + 0.05f + 0.03f * i, H(i == Sly ? 5.4f : 5.9f, side * 3.3f, i == Sly ? 5.8f : 3.4f, -20, side * 22, 44), Ease.In, laid: false);
-                K(i, land + 0.25f + 0.03f * i, With(Rests[i], (Up, Rests[i][Up] + 0.7f), (Pitch, 8)), Ease.Out, true, false);
+                K(i, land + 0.04f + 0.05f * i, H(i == Sly ? 5.4f : 5.9f, side * 3.3f, i == Sly ? 5.8f : 3.4f, -20, side * 22, 44), Ease.In, laid: false);
+                K(i, land + 0.26f + 0.06f * i, With(Rests[i], (Up, Rests[i][Up] + 0.9f), (Pitch, 8)), Ease.Out, true, false);
                 Back(i, land + 0.7f);
             }
             _shocks.Add((land, 4 * s));
@@ -318,6 +417,7 @@ namespace Game.Client
             for (int i = 0; i < 3; i++)
             {
                 float side = 1 - i, way = side * 72, late = 0.04f * i;
+                K(i, Soon(land, 0.2f) + late, P(way * 0.45f, 3.2f, i == Sly ? 8.4f : 6.6f, 38, 8, 0.4f), laid: false);
                 K(i, land - 0.4f + late, P(way * 0.5f, 2.9f, i == Sly ? 7.6f : 6.0f, -34, 2, 0.8f));
                 K(i, land - 0.18f + late, P(way * 0.5f, 2.4f, i == Sly ? 8.2f : 6.6f, -38, 6, 1));
                 K(i, land, P(way - 26, 5.6f, 2.6f, -28, 50, 1), Ease.In);
@@ -334,6 +434,7 @@ namespace Game.Client
         // Its tail goes up and comes down flat; its heads are drawn in for it and look back.
         void Slaps(float land)
         {
+            K(land - 0.48f, B((HydraJoint.Up, -0.45f), (HydraJoint.Pitch, 3), (HydraJoint.TailLift, -8), (HydraJoint.TailOn, 14)));
             K(land - 0.2f, B((HydraJoint.Up, -0.15f), (HydraJoint.Pitch, -8), (HydraJoint.TailLift, 74), (HydraJoint.TailOn, 0), (HydraJoint.TailCurl, 10), (HydraJoint.Ahead, 0.3f)), Ease.Out);
             K(land, B((HydraJoint.Up, -0.4f), (HydraJoint.Pitch, 5), (HydraJoint.TailLift, -4), (HydraJoint.TailOn, 0), (HydraJoint.TailCurl, 0)), Ease.In);
             K(land + 0.12f, B((HydraJoint.Up, -0.2f), (HydraJoint.TailLift, 12), (HydraJoint.TailOn, 10)), Ease.Out, true);
@@ -341,8 +442,8 @@ namespace Game.Client
             for (int i = 0; i < 3; i++)
             {
                 float side = 1 - i;
-                K(i, land - 0.22f + 0.04f * i, H(3.6f, side * 3.4f, i == Sly ? 7.2f : 4.2f, -10, i == Sly ? 70 : side * 96, 6), laid: false);
-                K(i, land + 0.06f + 0.02f * i, H(3.4f, side * 3.6f, i == Sly ? 7.8f : 5.0f, 12, i == Sly ? 78 : side * 104, 40), Ease.Over, laid: false);
+                K(i, land - 0.3f + 0.07f * i, H(3.6f, side * 3.4f, i == Sly ? 7.2f : 4.2f, -10, i == Sly ? 70 : side * 96, 6), laid: false);
+                K(i, land + 0.05f + 0.05f * i, H(3.4f, side * 3.6f, i == Sly ? 7.8f : 5.0f, 12, i == Sly ? 78 : side * 104, 40), Ease.Over, laid: false);
                 Back(i, land + 0.6f);
             }
             _shocks.Add((land, 3));
@@ -351,36 +452,49 @@ namespace Game.Client
         // ---- Swings ----
 
         // A neck swung low across its side of the ground, from behind it to before it. The other two get out of the way.
-        void Sweeps(int head, float land, float way)
+        // The first goes low and wide, the second (high) comes down from above and hits the harder.
+        void Sweeps(int head, float land, float way, bool high = false)
         {
-            float side = MathF.Sign(Around(way)) >= 0 ? 1 : -1;
+            float side = MathF.Sign(Around(way)) >= 0 ? 1 : -1, up = high ? 2.6f : 0, hard = high ? 1.35f : 1;
             if (_gone[head]) head = Standing(0);
             if (head < 0) return;
-            float from = way + side * 64, to = way - side * 70;
-            K(head, land - 0.36f, P(from, 4.6f, 4.4f, -6, 6, roll: side * -16));
-            K(head, land - 0.2f, P(from + side * 6, 5.0f, 2.8f, -8, 20, roll: side * -24));
-            K(head, land - 0.09f, P(way + side * 34, 7.0f, 1.5f, -6, 34, roll: side * -20, turn: side * -30), Ease.In);
+            float from = way + side * 64, to = way - side * 74;
+            K(head, Soon(land, 0.35f), P(way + side * 36, 4.0f, 5.0f + up, 2, 8, roll: side * -10));
+            K(head, land - 0.32f, P(from, 4.4f, 4.4f + up * 1.2f, -6, 6, roll: side * -16));
+            K(head, land - 0.19f, P(from + side * 9, 4.8f, 2.8f + up * 1.5f, -8, 20, roll: side * -26));
+            K(head, land - 0.09f, P(way + side * 34, 7.0f, 1.5f + up * 0.6f, -6, 34, roll: side * -20, turn: side * -30), Ease.In);
             K(head, land, P(way, 7.8f, 1.2f, -4, 40, roll: side * -16, turn: side * -36), Ease.Line);
-            K(head, land + 0.09f, P(way - side * 38, 7.4f, 1.3f, -4, 40, roll: side * -10, turn: side * -36), Ease.Line);
-            K(head, land + 0.22f, P(to, 6.2f, 2.2f, 0, 26, turn: side * -30), Ease.Out, true);
-            Back(head, land + 0.8f);
+            K(head, land + 0.09f, P(way - side * 38, 7.6f, 1.3f, -4, 40, roll: side * -10, turn: side * -36), Ease.Line);
+            K(head, land + 0.22f, P(to, 6.8f, 1.9f + up * 0.4f, 0, 28, roll: side * 6, turn: side * -30), Ease.Out, true);
+            // The end of the neck is the last thing to stop: past where it was to stop, and back.
+            K(head, land + 0.38f, P(to - side * 17 * hard, 5.8f, 3.0f + up * 0.7f, 6, 16, roll: side * 14, turn: side * -14), Ease.Out, true);
+            K(head, land + 0.58f, P(to + side * 6, 5.2f, 3.6f + up * 0.4f, 0, 10, roll: side * 4), after: true, laid: false);
+            Back(head, land + 1.05f);
             for (int i = 0; i < 3; i++)
             {
                 if (i == head) continue;
+                // The one beside it ducks back out of its way and is drawn along after it; the far one only turns, and late.
                 bool near = MathF.Abs(i - head) == 1;
-                K(i, land - 0.1f, With(Rests[i], (Up, Rests[i][Up] + (near ? 1.6f : 1.0f)), (Ahead, Rests[i][Ahead] - 1.2f), (Yaw, side * 40), (Pitch, -18), (Jaw, 8)), after: true, laid: false);
-                K(i, land + 0.2f, With(Rests[i], (Up, Rests[i][Up] + 1.0f), (Yaw, side * -30), (Pitch, -20), (Jaw, 26)), after: true, laid: false);
-                Back(i, land + 0.8f);
+                float late = near ? 0 : 0.08f, part = near ? 1 : 0.55f;
+                K(i, land - 0.14f + late, With(Rests[i], (Up, Rests[i][Up] + 1.7f * part), (Ahead, Rests[i][Ahead] - 1.4f * part), (Side, Rests[i][Side] - side * 0.7f * part), (Yaw, side * 46 * part), (Pitch, -18), (Jaw, 8)), after: true, laid: false);
+                K(i, land + 0.24f + late, With(Rests[i], (Up, Rests[i][Up] + 0.9f * part), (Side, Rests[i][Side] - side * 1.5f * part), (Yaw, side * -44 * part), (Pitch, -20), (Jaw, 26)), after: true, laid: false);
+                K(i, land + 0.5f + late, With(Rests[i], (Side, Rests[i][Side] + side * 0.4f * part), (Yaw, side * -10 * part), (Pitch, -8)), after: true, laid: false);
+                Back(i, land + 0.9f);
             }
-            K(land - 0.2f, B((HydraJoint.Bend, 18 * side), (HydraJoint.Roll, 6 * side), (HydraJoint.Up, -0.3f), (HydraJoint.TailRoot, 24 * side), (HydraJoint.Ahead, -0.3f)));
-            K(land, B((HydraJoint.Bend, 0), (HydraJoint.Roll, -8 * side), (HydraJoint.Up, -0.45f), (HydraJoint.Aside, 0.35f * side), (HydraJoint.TailRoot, -20 * side)), Ease.In);
-            K(land + 0.2f, B((HydraJoint.Bend, -16 * side), (HydraJoint.Up, -0.3f), (HydraJoint.TailRoot, -34 * side)), Ease.Out, true);
-            K(land + 0.85f, BodyRest, after: true);
+            K(Soon(land, 0.4f), B((HydraJoint.Bend, 9 * side), (HydraJoint.Up, high ? 0.05f : -0.35f), (HydraJoint.Pitch, high ? 6 : -1), (HydraJoint.TailRoot, 10 * side)));
+            K(land - 0.18f, B((HydraJoint.Bend, 20 * side * hard), (HydraJoint.Roll, 6 * side), (HydraJoint.Up, high ? 0.15f : -0.35f), (HydraJoint.Pitch, high ? 10 : 0), (HydraJoint.TailRoot, 24 * side), (HydraJoint.Ahead, -0.3f)));
+            K(land, B((HydraJoint.Bend, 0), (HydraJoint.Roll, -8 * side * hard), (HydraJoint.Up, -0.45f * hard), (HydraJoint.Pitch, high ? -5 : 0), (HydraJoint.Aside, 0.35f * side), (HydraJoint.TailRoot, -20 * side)), Ease.In);
+            K(land + 0.18f, B((HydraJoint.Bend, -17 * side * hard), (HydraJoint.Up, -0.3f), (HydraJoint.TailRoot, -34 * side)), Ease.Out, true);
+            // Its feet are down and it stops; what is thrown on past it twists it back.
+            K(land + 0.44f, B((HydraJoint.Bend, 9 * side * hard), (HydraJoint.Roll, 4 * side), (HydraJoint.Up, -0.2f), (HydraJoint.TailRoot, 16 * side)), after: true);
+            K(land + 0.95f, BodyRest, after: true);
+            if (high) _shocks.Add((land, 2));
         }
 
         // All round the edge: its tail lashes from one side to the other while the necks lean away over it.
         void Rims(float land)
         {
+            K(Soon(land, 0.35f), B((HydraJoint.TailRoot, 24), (HydraJoint.TailOn, 36), (HydraJoint.Bend, 6), (HydraJoint.Up, -0.2f)));
             K(land - 0.22f, B((HydraJoint.TailRoot, 58), (HydraJoint.TailOn, 90), (HydraJoint.TailLift, 14), (HydraJoint.Bend, 14), (HydraJoint.Up, -0.4f)));
             K(land, B((HydraJoint.TailRoot, -10), (HydraJoint.TailOn, 10), (HydraJoint.TailLift, 4), (HydraJoint.TailCurl, -20), (HydraJoint.Bend, -4), (HydraJoint.Up, -0.3f), (HydraJoint.Roll, 6)), Ease.In);
             K(land + 0.16f, B((HydraJoint.TailRoot, -62), (HydraJoint.TailOn, -80), (HydraJoint.TailCurl, -40), (HydraJoint.Bend, -14)), Ease.Out, true);
@@ -388,8 +502,8 @@ namespace Game.Client
             for (int i = 0; i < 3; i++)
             {
                 float side = 1 - i;
-                K(i, land - 0.18f + 0.03f * i, P(side * 40 - 34, 4.4f, i == Sly ? 7.8f : 5.4f, -12, 10), laid: false);
-                K(i, land + 0.06f + 0.03f * i, P(side * 40 + 28, 6.4f, i == Sly ? 5.4f : 3.6f, -14, 46), Ease.In, laid: false);
+                K(i, land - 0.22f + 0.06f * i, P(side * 40 - 34, 4.4f, i == Sly ? 7.8f : 5.4f, -12, 10), laid: false);
+                K(i, land + 0.05f + 0.06f * i, P(side * 40 + 28, 6.4f, i == Sly ? 5.4f : 3.6f, -14, 46), Ease.In, laid: false);
                 Back(i, land + 0.8f);
             }
         }
@@ -399,13 +513,16 @@ namespace Game.Client
         {
             for (int i = 0; i < 3; i++)
             {
-                float side = i == Sly ? (_run % 2 == 0 ? 1 : -1) : 1 - i, late = 0.03f * i;
+                float side = i == Sly ? (_run % 2 == 0 ? 1 : -1) : 1 - i, late = 0.05f * i;
                 float way = i == Sly ? 0 : side * 128;
-                K(i, land - 0.4f + late, P(i == Sly ? 20 : side * 60, 6.0f, i == Sly ? 6.4f : 4.6f, 4, 30));
+                K(i, Soon(land, 0.3f), P(i == Sly ? 14 : side * 46, 4.6f, i == Sly ? 8.0f : 6.0f, 14, 14, roll: side * -10));
+                K(i, land - 0.42f + late, P(i == Sly ? 20 : side * 60, 6.0f, i == Sly ? 6.4f : 4.6f, 4, 30));
                 K(i, land - 0.16f, P(i == Sly ? 30 : side * 88, 6.6f, 3.0f, -4, 44, turn: side * 20), Ease.Both);
                 K(i, land, P(way, i == Sly ? 4.6f : 4.4f, i == Sly ? 2.6f : 1.5f, -8, 4, roll: side * 16, turn: side * 46), Ease.In);
-                K(i, land + 0.2f, P(way + side * 10, 4.2f, i == Sly ? 2.8f : 1.7f, -8, 8, roll: side * 10, turn: side * 52), after: true);
-                Back(i, land + 0.85f);
+                // Tight, and a little tighter yet.
+                K(i, land + 0.12f, P(way + side * 4, 4.6f, i == Sly ? 3.0f : 1.9f, -6, 10, roll: side * 14, turn: side * 46), after: true);
+                K(i, land + 0.28f + late, P(way + side * 12, 3.9f, i == Sly ? 2.6f : 1.6f, -8, 8, roll: side * 10, turn: side * 54), after: true);
+                Back(i, land + 0.85f + late);
             }
             K(land - 0.18f, B((HydraJoint.Up, 0.1f), (HydraJoint.Pitch, 6), (HydraJoint.TailRoot, 40), (HydraJoint.TailOn, 20)));
             K(land, B((HydraJoint.Up, -0.7f), (HydraJoint.Pitch, 0), (HydraJoint.TailRoot, 40), (HydraJoint.TailOn, 170), (HydraJoint.TailCurl, 60), (HydraJoint.Breath, -1)), Ease.In);
@@ -442,15 +559,50 @@ namespace Game.Client
             if (_beat != "hole") for (int i = 0; i < 3; i++) _holes[i] = -99;
             for (int i = 0; i < 3; i++)
             {
-                float side = 1 - i, late = 0.05f * i;
-                K(i, Clock + 0.22f, H(3.0f, side * 2.2f, i == Sly ? 8.4f : 6.2f, 26, side * 14, 34), Ease.Out, laid: false);
-                K(i, Clock + 0.46f + late, H(5.6f, side * 1.9f, i == Sly ? 3.6f : 2.2f, -50, side * 6, 4), Ease.In, laid: false);
-                K(i, Clock + 0.85f, H(4.6f, side * 1.6f, 2.0f, -60, side * 4, 0), laid: false);
+                // Thrown at the water one after another, each from a height of its own: the fierce one at once and flat, the
+                // sly one over the top of it, the drowsy one last and like a stone.
+                float side = 1 - i, late = i == Fierce ? 0 : i == Sly ? 0.09f : 0.17f;
+                K(i, Clock + 0.17f + late * 0.6f, i == Fierce ? H(1.9f, 2.6f, 5.0f, 14, 18, 40) : i == Sly ? H(1.6f, -0.3f, 9.2f, 34, -4, 26) : H(2.2f, -2.9f, 7.4f, 26, -20, 48), Ease.Out, laid: false);
+                K(i, Clock + 0.3f + late, H(i == Fierce ? 6.8f : 5.8f, side * 2.3f, i == Fierce ? 3.4f : i == Sly ? 7.2f : 5.2f, i == Fierce ? -18 : -32, side * 8, 22), Ease.In, laid: false);
+                K(i, Clock + 0.42f + late, H(i == Fierce ? 8.8f : i == Sly ? 7.9f : 7.0f, side * 2.0f, i == Fierce ? 0.9f : 1.6f, i == Fierce ? -34 : -58, side * 5, 4), Ease.Line, laid: false);
+                K(i, Clock + 0.64f + late, H(i == Fierce ? 8.2f : 7.0f, side * 1.7f, -0.8f, -62, side * 4, 0), Ease.Out, laid: false);
             }
-            K(Clock + 0.2f, B((HydraJoint.Up, 0.1f), (HydraJoint.Pitch, 12), (HydraJoint.Ahead, -0.4f), (HydraJoint.TailLift, -6)), Ease.Out);
-            K(Clock + 0.36f, B((HydraJoint.Up, -0.3f), (HydraJoint.Pitch, -6), (HydraJoint.Ahead, 0.4f), (HydraJoint.TailLift, 20)), Ease.In);
-            K(Clock + 0.37f, Sunken(B((HydraJoint.Up, -0.35f), (HydraJoint.Pitch, -7), (HydraJoint.Ahead, 0.4f), (HydraJoint.TailLift, 24))));
-            K(Clock + 0.95f, Sunken(B((HydraJoint.Up, Deep), (HydraJoint.Pitch, -16), (HydraJoint.Ahead, 0.4f), (HydraJoint.TailLift, 60))), Ease.In);
+            K(Clock + 0.18f, B((HydraJoint.Up, 0), (HydraJoint.Pitch, 13), (HydraJoint.Ahead, -0.7f), (HydraJoint.TailLift, -8)), Ease.Out);
+            K(Clock + 0.36f, B((HydraJoint.Up, -0.2f), (HydraJoint.Pitch, -7), (HydraJoint.Ahead, 0.8f), (HydraJoint.TailLift, 16)), Ease.In);
+            K(Clock + 0.37f, Sunken(B((HydraJoint.Up, -0.24f), (HydraJoint.Pitch, -8), (HydraJoint.Ahead, 0.82f), (HydraJoint.TailLift, 18))));
+            // Its breast goes in after its heads, its haunches after that, and its tail stands up out of the lake last of all.
+            K(Clock + 0.62f, Sunken(B((HydraJoint.Up, -2.6f), (HydraJoint.Pitch, -24), (HydraJoint.Ahead, 1.3f), (HydraJoint.TailLift, 50))), Ease.In);
+            K(Clock + 0.95f, Sunken(B((HydraJoint.Up, Deep), (HydraJoint.Pitch, -20), (HydraJoint.Ahead, 1.3f), (HydraJoint.TailLift, 74))), Ease.In);
+            K(Clock + 1.12f, Sunken(B((HydraJoint.Up, Deep), (HydraJoint.Pitch, -6), (HydraJoint.Ahead, 1.3f), (HydraJoint.TailLift, 12))), Ease.In);
+            GoesUnder();
+        }
+
+        // Before the pillars it does not dive: its three necks go up as straight as pillars themselves, the middle one first,
+        // and it goes down where it stands with its heads the last of it to be seen.
+        void Sinks()
+        {
+            _under = Clock;
+            _rises = -99;
+            for (int i = 0; i < 3; i++) _holes[i] = -99;
+            for (int i = 0; i < 3; i++)
+            {
+                float side = 1 - i, late = i == Sly ? 0 : i == Fierce ? 0.05f : 0.1f, up = i == Sly ? 10.6f : i == Fierce ? 8.6f : 8.2f;
+                K(i, Clock + 0.24f + late, H(2.2f, side * 1.7f, up, 56, side * 8, 40, 0.6f), Ease.Out, laid: false);
+                K(i, Clock + 0.4f, H(2.0f, side * 1.5f, up + 0.3f, 66, side * 5, 20, 0.6f), laid: false);
+                K(i, Clock + 0.72f + late, H(2.0f, side * 1.3f, up - 0.4f, 72, side * 3, 6), laid: false);
+                K(i, Clock + 0.95f, H(2.0f, side * 1.2f, i == Sly ? 5.2f : 4.6f, 76, 0, 0), Ease.In, laid: false);
+                K(i, Clock + 1.1f, H(2.6f, side * 1.2f, 2.6f, 20, 0, 0), laid: false);
+            }
+            K(Clock + 0.22f, B((HydraJoint.Up, 0.3f), (HydraJoint.Pitch, 5), (HydraJoint.Breath, 3), (HydraJoint.TailOn, 60)), Ease.Out);
+            K(Clock + 0.36f, B((HydraJoint.Up, 0.2f), (HydraJoint.Pitch, 4), (HydraJoint.Breath, 3), (HydraJoint.TailOn, 90)));
+            K(Clock + 0.37f, Sunken(B((HydraJoint.Up, 0.18f), (HydraJoint.Pitch, 4), (HydraJoint.Breath, 3), (HydraJoint.TailOn, 90))));
+            K(Clock + 0.95f, Sunken(B((HydraJoint.Up, Deep), (HydraJoint.Pitch, 2), (HydraJoint.TailOn, 140), (HydraJoint.TailCurl, 60))), Ease.In);
+            K(Clock + 1.12f, Sunken(B((HydraJoint.Up, Deep), (HydraJoint.TailOn, 40))));
+            GoesUnder();
+        }
+
+        void GoesUnder()
+        {
             _body.Weave(Clock + 0.001f, _blows, _toldBody);
             for (int i = 0; i < 3; i++) if (!_gone[i]) _heads[i].Weave(Clock + 0.001f, _blows, _told[i]);
             for (int i = 0; i < 3; i++) Hold(_heads[i]);
@@ -475,7 +627,7 @@ namespace Game.Client
         }
 
         // The body bursts out from under, higher than it stands, and comes down on its feet.
-        void Rises(float land)
+        void Rises(float land, bool high = false)
         {
             _under = -9;
             _rises = land;
@@ -484,31 +636,38 @@ namespace Game.Client
             _body.Keys.Clear();
             var deep = Sunken(B((HydraJoint.Up, Deep), (HydraJoint.Pitch, 12)));
             K(Clock, deep);
-            K(MathF.Max(Clock + 0.01f, land - 0.2f), deep);
-            K(land - 0.02f, Sunken(B((HydraJoint.Up, -0.2f), (HydraJoint.Pitch, 20), (HydraJoint.TailLift, -10))), Ease.In);
+            // Three snouts break the water first, one before the others; then all that is under them at once.
+            float shows = MathF.Max(Clock + 0.01f, land - (high ? 0.46f : 0.38f));
+            K(shows, deep);
+            K(MathF.Max(shows + 0.01f, land - 0.14f), Sunken(B((HydraJoint.Up, -4.3f), (HydraJoint.Pitch, 16), (HydraJoint.TailLift, -20))));
+            K(land - 0.02f, Sunken(B((HydraJoint.Up, -0.3f), (HydraJoint.Pitch, 20), (HydraJoint.TailLift, -26))), Ease.In);
             K(land, Splayed(0.2f, 18), Ease.Line);
-            K(land + 0.14f, Splayed(1.1f, 8), Ease.Out);
-            K(land + 0.32f, B((HydraJoint.Up, -0.8f), (HydraJoint.Pitch, -6), (HydraJoint.TailLift, 26)), Ease.In);
-            K(land + 0.5f, B((HydraJoint.Up, -0.1f), (HydraJoint.Roll, 6), (HydraJoint.TailRoot, 20)), Ease.Out, true);
-            K(land + 0.62f, B((HydraJoint.Roll, -6), (HydraJoint.TailRoot, -20)), after: true);
-            K(land + 1.0f, BodyRest, after: true);
+            // Heads, necks, back, and its tail hanging out of the water after it; then all its weight, and up again a little.
+            float up = high ? 1.9f : 1.2f, on = high ? 0.1f : 0;
+            K(land + 0.15f, With(Splayed(up, 13), ((int)HydraJoint.TailLift, -22)), Ease.Out);
+            K(land + 0.22f + on, With(Splayed(up * 0.92f, 4), ((int)HydraJoint.TailLift, -6)));
+            K(land + 0.38f + on, B((HydraJoint.Up, high ? -1.05f : -0.85f), (HydraJoint.Pitch, -7), (HydraJoint.TailLift, 34)), Ease.In);
+            K(land + 0.56f + on, B((HydraJoint.Up, 0.12f), (HydraJoint.Pitch, 2), (HydraJoint.Roll, 6), (HydraJoint.TailRoot, 20), (HydraJoint.TailLift, 8)), Ease.Out, true);
+            K(land + 0.74f + on, B((HydraJoint.Up, -0.3f), (HydraJoint.Roll, -6), (HydraJoint.TailRoot, -20)), after: true);
+            K(land + 1.15f + on, BodyRest, after: true);
             _body.Keys.AddRange(_toldBody);
             _toldBody.Clear();
             for (int i = 0; i < 3; i++)
             {
                 _told[i].Clear();
                 if (_gone[i]) continue;
-                float side = 1 - i, late = 0.03f * i;
+                float side = 1 - i, late = high ? (i == Sly ? 0 : i == Fierce ? 0.07f : 0.13f) : 0.05f * i, tall = high ? 1.3f : 0;
                 _heads[i].Keys.Clear();
                 var folded = H(3.0f, side * 1.2f, 4.4f, 50, side * 6, 0);
                 K(i, Clock, folded, laid: false);
-                K(i, MathF.Max(Clock + 0.01f, land - 0.2f), folded, laid: false);
-                K(i, land + 0.05f + late, H(3.4f, side * 2.6f, i == Sly ? 8.8f : 6.6f, 46, side * 18, 54), Ease.In, laid: false);
-                K(i, land + 0.2f + late, H(3.8f, side * 3.4f, i == Sly ? 8.4f : 6.0f, 18, side * 26, 46), laid: false);
-                K(i, land + 0.36f + late, H(5.4f, side * 3.4f, i == Sly ? 5.6f : 3.2f, -22, side * 24, 20), Ease.In, true, false);
-                K(i, land + 0.5f + late, With(Rests[i], (Up, Rests[i][Up] + 0.4f), (Roll, 24 * (i == Sly ? -1 : 1))), after: true, laid: false);
-                K(i, land + 0.64f + late, With(Rests[i], (Roll, -20 * (i == Sly ? -1 : 1))), after: true, laid: false);
-                Back(i, land + 1.0f);
+                K(i, shows, With(folded, (Up, 5.6f), (Pitch, 62)), laid: false);
+                K(i, MathF.Max(shows + 0.01f, land - 0.14f), H(2.7f, side * 1.4f, (i == Sly ? 6.8f : i == Fierce ? 5.9f : 5.2f) + tall * 0.4f, 70, side * 8, 12), laid: false);
+                K(i, land + 0.05f + late, H(3.4f, side * 2.6f, (i == Sly ? 8.8f : 6.6f) + tall, 46, side * 18, 54), Ease.In, laid: false);
+                K(i, land + 0.24f + late, H(3.8f, side * 3.4f, (i == Sly ? 8.4f : 6.0f) + tall, 18, side * 26, 46), laid: false);
+                K(i, land + 0.42f + on + late, H(5.6f, side * 3.6f, i == Sly ? 5.0f : 2.7f, -24, side * 26, 18), Ease.In, true, false);
+                K(i, land + 0.6f + on + late, With(Rests[i], (Up, Rests[i][Up] + 0.7f), (Roll, 24 * (i == Sly ? -1 : 1))), after: true, laid: false);
+                K(i, land + 0.76f + on + late, With(Rests[i], (Up, Rests[i][Up] - 0.3f), (Roll, -20 * (i == Sly ? -1 : 1))), after: true, laid: false);
+                Back(i, land + 1.12f + on);
                 _heads[i].Keys.AddRange(_told[i]);
                 _told[i].Clear();
             }
@@ -588,22 +747,29 @@ namespace Game.Client
                 H(c * far - s * (1 - i) * apart, s * far + c * (1 - i) * apart, up, pitch, way + (1 - i) * 8, jaw, 0, (1 - i) * 14, 0, pin);
             for (int i = 0; i < 3; i++)
             {
-                // The sly one winds first and pulls the other two along.
-                float late = i == Sly ? 0 : i == Fierce ? 0.05f : 0.1f;
-                K(i, land - 0.55f + late, Wound(i, 4.2f, 1.2f, 6.4f + 0.7f * i, -8, 20));
-                K(i, land - 0.2f, Wound(i, 2.6f, 0.95f, 8.8f + 0.5f * (i == Sly ? 1 : 0), 14, 8));
-                K(i, land, Wound(i, 7.4f, 1.2f, 0.95f, -10, 40, 1), Ease.In);
-                K(i, land + 0.1f, Wound(i, 7.3f, 1.2f, 1.5f, -4, 26, 1), Ease.Out);
+                // The sly one winds first and pulls the other two along. Long and tall they are wound, not in a knot.
+                float late = i == Sly ? 0 : i == Fierce ? 0.07f : 0.14f;
+                K(i, Soon(land, 0.22f) + late, Wound(i, 4.4f, 1.5f, i == Sly ? 7.4f : 5.6f, 4, 16));
+                K(i, land - 0.48f + late, Wound(i, 3.7f, 1.25f, i == Sly ? 8.8f : 7.6f, 4, 12));
+                K(i, land - 0.26f + late * 0.4f, Wound(i, 3.0f, 1.1f, i == Sly ? 10.0f : 9.3f, 16, 8));
+                // Wound right up, for a moment.
+                K(i, land - 0.15f, Wound(i, 2.7f, 1.05f, i == Sly ? 10.3f : 9.6f, 22, 12));
+                K(i, land - 0.05f, Wound(i, 6.4f, 1.15f, 4.4f, -6, 40), Ease.In);
+                K(i, land, Wound(i, 7.4f, 1.2f, 0.95f, -10, 40, 1), Ease.Line);
+                K(i, land + 0.1f, Wound(i, 7.2f, 1.25f, 1.6f, -4, 26, 1), Ease.Out);
                 K(i, land + 0.2f, Wound(i, 7.3f, 1.2f, 0.95f, -10, 14, 1), Ease.In, true);
                 K(i, land + 0.6f, Wound(i, 7.3f, 1.2f + 0.15f * i, 1.0f, -8, 18, 1), after: true);
-                Back(i, land + 1.2f);
+                K(i, land + 0.95f + late, Wound(i, 5.6f, 1.9f, i == Sly ? 5.2f : 3.6f, 0, 12), after: true);
+                Back(i, land + 1.35f);
             }
             int twist = (int)HydraJoint.Twist;
-            K(land - 0.5f, With(B((HydraJoint.Up, -0.4f), (HydraJoint.Ahead, -0.3f), (HydraJoint.Breath, 2)), (twist, 0.45f)));
-            K(land - 0.2f, With(B((HydraJoint.Up, 0.1f), (HydraJoint.Pitch, 12), (HydraJoint.Ahead, -0.5f), (HydraJoint.TailLift, -6)), (twist, 1)));
-            K(land, With(B((HydraJoint.Up, -0.6f), (HydraJoint.Pitch, -8), (HydraJoint.Ahead, 0.6f * c), (HydraJoint.Aside, 0.5f * s), (HydraJoint.TailLift, 26)), (twist, 1)), Ease.In);
-            K(land + 0.6f, With(B((HydraJoint.Up, -0.5f), (HydraJoint.Pitch, -5), (HydraJoint.Ahead, 0.5f * c), (HydraJoint.Aside, 0.4f * s)), (twist, 0.9f)), after: true);
-            K(land + 1.1f, BodyRest, after: true);
+            K(Soon(land, 0.2f), With(B((HydraJoint.Up, -0.3f), (HydraJoint.Ahead, -0.2f), (HydraJoint.Breath, 2)), (twist, 0.08f)));
+            K(land - 0.5f, With(B((HydraJoint.Up, -0.45f), (HydraJoint.Ahead, -0.3f), (HydraJoint.Breath, 3)), (twist, 0.55f)));
+            K(land - 0.26f, With(B((HydraJoint.Up, 0.05f), (HydraJoint.Pitch, 11), (HydraJoint.Ahead, -0.45f), (HydraJoint.TailLift, -6)), (twist, 1)));
+            K(land - 0.14f, With(B((HydraJoint.Up, 0.12f), (HydraJoint.Pitch, 13), (HydraJoint.Ahead, -0.55f), (HydraJoint.TailLift, -8)), (twist, 1)));
+            K(land + 0.02f, With(B((HydraJoint.Up, -0.6f), (HydraJoint.Pitch, -8), (HydraJoint.Ahead, 0.6f * c), (HydraJoint.Aside, 0.5f * s), (HydraJoint.TailLift, 26)), (twist, 1)), Ease.In);
+            K(land + 0.6f, With(B((HydraJoint.Up, -0.5f), (HydraJoint.Pitch, -5), (HydraJoint.Ahead, 0.5f * c), (HydraJoint.Aside, 0.4f * s)), (twist, 0.95f)), after: true);
+            K(land + 1.25f, BodyRest, after: true);
             _shocks.Add((land, 4.5f));
         }
 
@@ -614,15 +780,21 @@ namespace Game.Client
             {
                 float side = 1 - i, way = i == Sly ? (_gone[Fierce] ? 80 : _gone[Drowsy] ? -80 : 0) : side * 88;
                 bool out_ = i != Sly || way != 0;
-                K(i, land - 0.22f, H(4.6f, side * 0.9f, i == Sly ? 5.2f : 4.0f, -16, side * -10, 4, roll: side * 30), laid: false);
-                K(i, land, out_ ? P(way, 7.6f, 1.8f, -4, 48, roll: side * -26) : H(3.0f, 0, 9.0f, 40, 0, 54), Ease.In, laid: false);
-                K(i, land + 0.14f, out_ ? P(way * 1.18f, 6.8f, 2.8f, 6, 40, roll: side * -10) : H(2.8f, 0, 9.0f, 30, 14, 40), Ease.Out, true, false);
-                Back(i, land + 0.75f);
+                // Drawn in tight first, still wound; then the outer two go, and the middle one shoots up out of what is left.
+                K(i, Soon(land, 0.45f), H(5.6f, side * 1.1f, i == Sly ? 4.6f : 3.4f, -10, side * -4, 6, roll: side * 22), laid: false);
+                K(i, land - 0.2f, H(4.2f, side * 1.0f, i == Sly ? 5.8f : 4.6f, -16, side * -10, 4, roll: side * 30), laid: false);
+                K(i, land - 0.1f, H(4.4f, side * 1.5f, i == Sly ? 6.0f : 4.4f, -14, side * 10, 16, roll: side * 14), laid: false);
+                K(i, land, out_ ? P(way, 7.6f, 1.8f, -4, 48, roll: side * -26) : H(3.2f, 0, 7.8f, 26, 0, 50), Ease.In, laid: false);
+                K(i, land + (out_ ? 0.15f : 0.1f), out_ ? P(way * 1.2f, 6.9f, 2.6f, 6, 40, roll: side * -10) : H(2.6f, 0, 9.6f, 44, 0, 54), Ease.Out, true, false);
+                K(i, land + 0.36f, out_ ? P(way * 1.02f, 5.4f, 4.2f, 2, 18, roll: side * 6) : H(3.4f, 0, 8.2f, 6, 10, 20), after: true, laid: false);
+                Back(i, land + 0.85f);
             }
             int twist = (int)HydraJoint.Twist;
-            K(land - 0.2f, With(B((HydraJoint.Up, -0.6f), (HydraJoint.Ahead, -0.2f), (HydraJoint.Breath, -1)), (twist, 0.9f)));
-            K(land, With(B((HydraJoint.Up, -0.1f), (HydraJoint.Pitch, 6), (HydraJoint.Breath, 3), (HydraJoint.TailLift, 14)), (twist, 0.05f)), Ease.In);
-            K(land + 0.8f, BodyRest, after: true);
+            K(land - 0.2f, With(B((HydraJoint.Up, -0.65f), (HydraJoint.Ahead, -0.25f), (HydraJoint.Breath, -1)), (twist, 0.95f)));
+            K(land - 0.02f, With(B((HydraJoint.Up, -0.1f), (HydraJoint.Pitch, 6), (HydraJoint.Breath, 3), (HydraJoint.TailLift, 14)), (twist, 0.12f)), Ease.In);
+            K(land + 0.08f, B((HydraJoint.Up, 0.1f), (HydraJoint.Pitch, 7), (HydraJoint.Breath, 3), (HydraJoint.TailLift, 14)));
+            K(land + 0.34f, B((HydraJoint.Up, -0.3f), (HydraJoint.Pitch, -2)), after: true);
+            K(land + 0.9f, BodyRest, after: true);
         }
 
         // Round it all goes, three necks and a tail, like the lashes of one whip.
@@ -630,13 +802,15 @@ namespace Game.Client
         {
             for (int i = 0; i < 3; i++)
             {
-                float side = 1 - i, way = side * 74;
+                float side = 1 - i, way = side * 74, late = 0.05f * i;
+                K(i, Soon(land, 0.3f) + late, P(way - 30, 4.2f, i == Sly ? 7.6f : 5.8f, 4, 8, roll: 8));
                 K(i, land - 0.36f, P(way - 54, 4.2f, i == Sly ? 7.0f : 5.4f, 0, 10, roll: 16));
                 K(i, land - 0.2f, P(way - 66, 4.4f, i == Sly ? 6.0f : 4.4f, -6, 20, roll: 24));
                 K(i, land, P(way, 8.4f, 1.9f, -4, 46, roll: 20, turn: 34), Ease.In);
                 K(i, land + 0.12f, P(way + 44, 7.8f, 2.2f, 0, 44, roll: 14, turn: 34), Ease.Line, true);
-                K(i, land + 0.26f, P(way + 62, 6.4f, 3.8f, 6, 22, turn: 10), Ease.Out, true);
-                Back(i, land + 0.95f);
+                K(i, land + 0.28f + late, P(way + 72, 6.6f, 3.4f, 6, 24, roll: -6, turn: 10), Ease.Out, true);
+                K(i, land + 0.5f + late, P(way + 50, 5.2f, i == Sly ? 6.0f : 4.6f, 0, 12), after: true, laid: false);
+                Back(i, land + 1.0f + late);
             }
             K(land - 0.2f, B((HydraJoint.Bend, -20), (HydraJoint.TailRoot, -50), (HydraJoint.TailOn, -70), (HydraJoint.Up, -0.4f), (HydraJoint.Roll, -5)));
             K(land, B((HydraJoint.Bend, 6), (HydraJoint.TailRoot, 10), (HydraJoint.TailOn, -10), (HydraJoint.Up, -0.2f), (HydraJoint.Roll, 6)), Ease.In);
@@ -652,12 +826,17 @@ namespace Game.Client
             if (head < 0) return;
             way = Around(way);
             float side = MathF.Abs(way) < 60 ? 0 : MathF.Sign(way);
+            // First each looks at the one that has hold of the other end of it.
+            K(head, Soon(land, 0.28f), With(Rests[head], (Up, Rests[head][Up] + 1.1f), (Ahead, Rests[head][Ahead] - 0.5f), (Yaw, head == Fierce ? -80 : head == Sly ? (_nth == 0 ? 70 : -70) : 82), (Jaw, 34), (Pitch, -6)));
+            for (int i = 0; i < 3; i++) if (i != head) Shove(land - 0.02f, i, 0, side * -3.5f, 1.5f);
             K(head, land - 0.42f, P(way * 0.45f, 3.6f, side == 0 ? 6.4f : 4.6f, 0, 34, turn: side == 0 ? 60 : side * -120));
             K(head, land - 0.18f, P(way * 0.4f, 2.7f, side == 0 ? 7.2f : 5.4f, -10, 6, roll: side * 18, turn: side * 20));
             K(head, land, P(way, 8.4f, 1.9f, 4, 50), Ease.In);
             K(head, land + 0.14f, P(way + 8, 8.0f, 2.3f, 8, 36), after: true);
             K(head, land + 0.26f, P(way - 6, 8.2f, 2.0f, 2, 44), after: true);
-            Back(head, land + 0.85f);
+            // Let go of, it flies back.
+            K(head, land + 0.44f, P(way * 0.7f, 3.8f, side == 0 ? 7.6f : 5.8f, 8, 24, roll: side * -10), Ease.Out, true, false);
+            Back(head, land + 0.95f);
             if (_nth > 0) return;
             K(land - 0.2f, B((HydraJoint.Up, -0.4f), (HydraJoint.Breath, -1), (HydraJoint.Roll, 6)));
             K(land, B((HydraJoint.Up, 0.05f), (HydraJoint.Roll, -8), (HydraJoint.Bend, 10), (HydraJoint.Breath, 2)), Ease.In);
@@ -677,13 +856,24 @@ namespace Game.Client
             if (head < 0) return;
             Held(head, land - 0.62f);
             float up = head == Sly ? 1.4f : 0, turn = Around(way * 0.5f);
-            K(head, land - 0.42f, P(turn, 2.6f, 7.8f + up, 26, 18, turn: turn), Ease.Out, laid: false);
-            K(head, land - 0.2f, P(turn, 1.9f, 8.6f + up, 44, 34, turn: turn), laid: false);
-            K(head, land, P(way, LiesFar, LiesUp, -6, 40, pin: 1), Ease.In);
-            K(head, land + 0.16f, P(way, LiesFar, LiesUp + 0.25f, -2, 12, pin: 1));
+            // The roots of the necks spread first, then they bow, then the heads go up, the middle one before the others.
+            float late = head == Sly ? 0 : head == Fierce ? 0.06f : 0.11f, side = 1 - head, held = Clock < _liesTill[head] ? land - 0.6f : Clock;
+            if (land - held > 0.8f)
+            {
+                K(head, held + (land - held) * 0.28f, P(turn + side * 14, 3.0f, 4.6f + up, -14, 4, roll: side * 10, turn: turn), laid: false);
+                K(head, land - 0.62f + late, P(turn + side * 10, 3.4f, 6.4f + up, 6, 8, turn: turn), laid: false);
+            }
+            K(head, land - 0.4f + late, P(turn, 2.6f, 7.9f + up, 26, 18, turn: turn), Ease.Out, laid: false);
+            K(head, land - 0.17f, P(turn, 1.7f, 8.8f + up, 46, 36, turn: turn), laid: false);
+            K(head, land - 0.06f, P(way * 0.85f, 6.6f, 5.2f, 10, 46, turn: way * 0.1f), Ease.In);
+            K(head, land, P(way, LiesFar, LiesUp, -6, 40, pin: 1), Ease.Line);
+            // As far as it goes, and back by a little.
+            K(head, land + 0.09f, P(way, LiesFar - 0.45f, LiesUp + 0.65f, 0, 22, pin: 1), Ease.Out);
+            K(head, land + 0.2f, P(way, LiesFar, LiesUp + 0.05f, -4, 12, pin: 1), Ease.In);
             Settles(head, land, way);
             _shocks.Add((land, 1.6f));
             if (_nth > 0) return;
+            if (land - Clock > 0.9f) K(Soon(land, 0.35f), B((HydraJoint.Up, -0.7f), (HydraJoint.Pitch, -2), (HydraJoint.Breath, 4)));
             K(land - 0.3f, B((HydraJoint.Up, 0.2f), (HydraJoint.Pitch, 9), (HydraJoint.Breath, 3), (HydraJoint.TailLift, -6)), Ease.Out);
             K(land, B((HydraJoint.Up, -0.8f), (HydraJoint.Pitch, -3), (HydraJoint.TailLift, 24)), Ease.In);
             K(land + 0.5f, B((HydraJoint.Up, -0.5f)), after: true);
@@ -711,10 +901,13 @@ namespace Game.Client
         {
             if (head < 0) return;
             float from = Clock < _liesTill[head] ? Around(_lies[head] - _heading) : way, by = Around(way - from);
-            Held(head, land - 0.3f);
-            K(head, land - 0.14f, P(from - 0.2f * by, LiesFar - 0.6f, LiesUp + 0.5f, -10, 4, turn: -by, pin: 1), Ease.Out);
-            K(head, land + 0.1f, P(from + 2 * by, LiesFar, LiesUp, -8, 34, turn: 0.6f * by, pin: 1), Ease.In);
-            K(head, land + 0.24f, P(from + 2 * by, LiesFar, LiesUp + 0.15f, -4, 10, pin: 1));
+            // They go one after another; the last of them has it all to do at once.
+            float late = 0.05f * _nth;
+            Held(head, land - 0.34f + late);
+            K(head, land - 0.14f + late, P(from - 0.24f * by, LiesFar - 0.6f, LiesUp + 0.5f, -10, 4, turn: -by, pin: 1), Ease.Out);
+            K(head, land + 0.1f + late, P(from + 2 * by, LiesFar, LiesUp, -8, 34, turn: 0.6f * by, pin: 1), Ease.In);
+            K(head, land + 0.2f + late, P(from + 2.14f * by, LiesFar - 0.2f, LiesUp + 0.35f, -6, 20, turn: 0.2f * by, pin: 1), Ease.Out);
+            K(head, land + 0.38f + late, P(from + 2 * by, LiesFar, LiesUp + 0.1f, -4, 10, pin: 1));
             Settles(head, land, from + 2 * by);
             if (_nth > 0) return;
             float side = MathF.Sign(by);
@@ -733,8 +926,9 @@ namespace Game.Client
                 if (i == lone || _gone[i]) continue;
                 float side = 1 - i;
                 Held(i, land - 0.75f);
-                K(i, land - 0.3f, H(2.6f, side * 2.8f, i == Sly ? 9.4f : 7.8f, 20, side * 22, 8, 0.3f), Ease.Out, laid: false);
-                K(i, land + 1.5f, H(2.0f, side * 2.9f, i == Sly ? 9.8f : 8.3f, 40, side * 26, 40, 1), laid: false);
+                K(i, land - 0.3f + 0.1f * i, H(2.6f, side * 2.8f, i == Sly ? 9.4f : 7.8f, 20, side * 22, 8, 0.3f), Ease.Out, laid: false);
+                K(i, land + 0.6f + 0.1f * i, H(2.4f, side * 2.9f, i == Sly ? 9.0f : 7.4f, 28, side * 24, 14, 0.6f), laid: false);
+                K(i, land + 1.4f, H(2.0f, side * 2.9f, i == Sly ? 9.8f : 8.3f, 40, side * 26, 40, 1), laid: false);
             }
         }
 
@@ -764,22 +958,31 @@ namespace Game.Client
         void Ends(float land)
         {
             var up = Feet(Feet(B((HydraJoint.Up, 0.5f), (HydraJoint.Pitch, 25), (HydraJoint.Ahead, -0.7f), (HydraJoint.TailLift, -10), (HydraJoint.TailOn, 50), (HydraJoint.Breath, 4)), 0, -0.2f, 0.15f, 2.0f), 1, -0.2f, -0.15f, 1.7f);
-            K(land - 0.7f, B((HydraJoint.Up, -0.7f), (HydraJoint.Pitch, -3), (HydraJoint.Breath, 3)));
+            K(Soon(land, 0.45f), B((HydraJoint.Up, -0.6f), (HydraJoint.Breath, 3)));
+            // Lower than ever, all of it drawn in; then up.
+            K(land - 0.62f, B((HydraJoint.Up, -1.0f), (HydraJoint.Pitch, -5), (HydraJoint.Breath, 5), (HydraJoint.TailOn, 70)));
             K(land - 0.36f, up, Ease.Out);
             K(land - 0.18f, With(up, ((int)HydraJoint.Pitch, 28)));
             K(land, B((HydraJoint.Up, -0.8f), (HydraJoint.Pitch, -8), (HydraJoint.Ahead, 0.4f), (HydraJoint.TailLift, 30)), Ease.In);
-            K(land + 0.5f, B((HydraJoint.Up, -0.6f), (HydraJoint.Pitch, -3)), after: true);
-            K(land + 1.2f, BodyRest, after: true);
+            K(land + 0.14f, B((HydraJoint.Up, -0.7f), (HydraJoint.Pitch, -6), (HydraJoint.Ahead, 0.4f), (HydraJoint.TailLift, 22)));
+            // It has nothing left.
+            K(land + 0.7f, B((HydraJoint.Up, -0.85f), (HydraJoint.Pitch, -5), (HydraJoint.Roll, 3)), after: true);
+            K(land + 1.2f, B((HydraJoint.Up, -0.5f), (HydraJoint.Pitch, -2)), after: true);
+            K(land + 1.8f, BodyRest, after: true);
             int lone = Standing(0);
             for (int i = 0; i < 3; i++)
             {
                 if (i == lone) continue;
                 float side = 1 - i, late = 0.05f * i, way = side * 74;
-                K(i, land - 0.3f + late * 0.6f, H(1.7f, side * 2.8f, i == Sly ? 9.6f : 8.0f, 40, side * 24, 46, 1), laid: false);
+                K(i, land - 0.58f, H(2.9f, side * 2.3f, i == Sly ? 7.0f : 5.4f, -18, side * 14, 6, 0.8f), laid: false);
+                K(i, land - 0.32f + late * 0.6f, H(1.7f, side * 2.8f, i == Sly ? 9.6f : 8.0f, 40, side * 24, 46, 1), laid: false);
                 K(i, land - 0.17f, H(1.4f, side * 2.9f, i == Sly ? 9.9f : 8.3f, 48, side * 26, 54, 1), laid: false);
                 K(i, land, P(way, 7.0f, i == Sly ? 2.4f : 1.9f, -18, 54, 1), Ease.In, laid: false);
-                K(i, land + 0.45f + late, P(way + side * 8, 6.8f, i == Sly ? 2.6f : 2.0f, -12, 46, 0.8f), after: true, laid: false);
-                Back(i, land + 1.25f);
+                K(i, land + 0.14f, P(way + side * 3, 7.2f, i == Sly ? 2.3f : 1.8f, -16, 54, 1), laid: false);
+                K(i, land + 0.45f + late, P(way + side * 8, 6.8f, i == Sly ? 2.6f : 2.0f, -12, 40, 0.6f), after: true, laid: false);
+                K(i, land + 1.0f + late, With(Rests[i], (Up, Rests[i][Up] - 2.6f), (Ahead, Rests[i][Ahead] + 0.6f), (Pitch, -20), (Jaw, 22), (Roll, side * 8)), after: true, laid: false);
+                // The middle one is the last to find itself.
+                Back(i, land + (i == Sly ? 2.0f : 1.6f));
             }
             _shocks.Add((land, 5));
         }

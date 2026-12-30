@@ -157,7 +157,7 @@
 
 ```
 dotnet build -c Release DevTools/ArtPreview/PatternStage
-# 동작 하나씩: enter(등장) idle(대기) walk hurt(맞음) stun(기절) roar(포효) fall(쓰러짐)과 공격 id. 가로, 휴대폰 세로
+# 동작 하나씩: enter(등장) idle(대기) walk hurt(맞음) stun(기절. 히드라는 목이 잘리고 다시 자람) reel(기절만) turn(뒤로 돌고 옆으로) sleep(히드라의 잠) roar(포효) fall(쓰러짐)과 공격 id. 가로, 휴대폰 세로
 dotnet run -c Release --no-build --project DevTools/ArtPreview/PatternStage -- <보스> --clip enter,walk,<공격>,stun,fall --out <폴더>
 dotnet run -c Release --no-build --project DevTools/ArtPreview/PatternStage -- <보스> --clip <공격> --portrait --out <폴더>
 # 싸움을 통째로 48초. 1절의 숫자를 재는 자료(motion_*.csv)와 영상
@@ -415,6 +415,21 @@ python3 $P doc <보스> --notes 메모.json --movies <영상> --assets 목록.js
 **검토가 못 본 것**: 별비 7.5~8.5초에 공중에서 땅에 선 자세가 나왔다. 고쳤다.
 
 확인하는 법: `--only red_dragon clips`로 전과 후를 뽑아 장 수와 `<이름>.csv`의 박자를 견준다. 틈은 `--only gaps`(용 0/50), 판정은 `PatternStage`(단계 3의 13개 장면의 장 수·상태·자리가 모두 같았다).
+
+### 검은 히드라 다시 고침 (2026-12-30, 사람 요청)
+
+`black_hydra`의 모션 19개를 외부 검토(`Docs/MotionReviewBlackHydra.md`)에 맞춰 고쳤다. 판정·타이밍·Core는 그대로다. 지적마다 무엇이 맞고 무엇이 헛지적이었는지와 고친 것은 그 문서 맨 위의 표에 있다. 각도와 시간의 값은 `BlackHydraArt.Motion.cs`(기본 동작)와 `BlackHydraArt.Blows.cs`(공격)가 원본이다.
+
+1. **미리보기 = 게임**: 상태를 동작으로 잇는 일을 `HydraGait`(`BlackHydraArt.Gait.cs`)로 빼서 게임과 미리보기가 같은 코드를 쓴다. 옛 미리보기는 검은 물기둥의 2·3단계 박자를 겹쳐 틀고 머리가 다시 자라는 것을 부르지 않았다. 그래서 검토의 검은 물기둥 시각은 게임과 맞지 않는다
+2. **목은 줄**(`BlackHydraArt.Alive.cs`): 머리가 먼저 가고 목 가운데가 끌려와 지나쳤다가 돌아온다. 옆으로 옮길 때는 뿌리를 중심으로 원을 그려 가슴을 뚫거나 짧아지지 않는다
+3. **세 머리의 성격**: 왼쪽(사나운)은 먼저, 가운데(교활한)는 먼저 보고 정하고, 오른쪽(졸린)은 늦고 크게. 할 일이 없는 머리도 그 공격의 분위기(겨눔, 하늘 보기, 다툼)를 함께한다
+4. **극점과 반동**: 치거나 뿜은 뒤 짧게 버티고 몸통이 반대로 밀린다. 옆 머리도 떠밀린다. 꼬리는 몸통과 반대로 늦게 균형을 잡는다
+5. **짝 구별**: 물줄기는 턱을 당겨 낮게, 검은 비는 하늘로 곧게. 세 구멍은 앞으로 뛰어들고 검은 물기둥은 선 채로 가라앉는다. 잘림은 반대쪽으로 젖혀지고, 기절은 하나씩 처지고, 쓰러짐은 다리부터 한쪽으로 넘어간다. 휩쓸기는 1차가 낮고 넓게, 2차가 위에서
+6. **끊겨도 튀지 않게**: 공격 도중에 기절·포효·재생·죽음이 오면 첫 자세까지의 거리를 재서, 정한 빠르기로 갈 수 있는 만큼만 간다(`HydraMotion.Carries`). 한 장에 가장 크게 움직인 거리가 4.4칸에서 2.5칸으로 줄었다. 서 있다가 시작하면 달라지지 않는다
+
+확인하는 법: `PatternStage`로 전과 후를 `--clip`으로 찍어 기록 csv를 견준다(열아홉 장면 모두 장 수, 상태가 바뀐 때, 위치가 같았다). 물기가 자리에서 벗어난 거리는 `--only black_hydra`가 적는다(0.16칸). 네 방향은 `--face`로 찍어 본다.
+
+알아 둘 것: 게임 화면에서 솟는 목(세 구멍, 검은 물기둥)은 몸과 따로 그린다(`WorldView.BlackHydra*.cs`). 포효의 이펙트 시각(`WorldView.HydraCue`)은 머리가 펼쳐지는 순서에 맞춰 함께 옮겼으므로 포효를 고치면 둘을 같이 고친다.
 
 ## 6. 규칙을 바꿔야 자연스러워지는 것 (바꾸지 않았다)
 

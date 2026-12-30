@@ -13,7 +13,8 @@ using UnityEngine;
 //
 //   ... -- <boss id> --clip <what>[,<what>...] [--face side|front|frontside|back|backside|left] [--phase n] [--portrait] [--dump folder | --frames folder] --out folder
 //
-// <what> is the id of an attack, or enter, idle, walk, roar, hurt, stun or fall (last). Each is a film of the game's picture
+// <what> is the id of an attack, or enter or sleep (first), idle, walk, turn, roar, hurt, stun, reel (stunned with nothing
+// cut off it) or fall (last). Each is a film of the game's picture
 // (clip_<what>.mp4), one of the body alone (body_<what>.mp4) and a list of the pictures shown (clip_<what>.csv).
 namespace Game.Client
 {
@@ -32,15 +33,18 @@ namespace Game.Client
             var way = Faces[face];
             var body = Bodies.First(b => b.Definition.Id == id);
             var attack = body.Definition.Attacks.FirstOrDefault(a => a.Id == what);
-            if (attack == null && what != "enter" && what != "idle" && what != "hurt" && what != "walk" && what != "roar" && what != "stun" && what != "fall") return false;
-            if (what == "enter" && _boss.State != BossState.Dormant) return false;
-            if (what != "enter") Prepare(id, attack, what == "roar" ? Math.Max(1, phase - 1) : phase, 0);
+            if (attack == null && what != "enter" && what != "idle" && what != "hurt" && what != "walk" && what != "roar" && what != "stun" && what != "fall" && what != "sleep" && what != "turn" && what != "reel") return false;
+            if ((what == "enter" || what == "sleep") && _boss.State != BossState.Dormant) return false;
+            bool unwoken = what == "enter" || what == "sleep";
+            if (!unwoken) Prepare(id, attack, what == "roar" ? Math.Max(1, phase - 1) : phase, 0);
             float reach = attack == null ? 4.5f : Math.Clamp(attack.Shape == AttackShape.Cone ? attack.Radius * 0.7f : 5, body.Definition.Radius + 1.2f, 5);
+            // Far enough not to wake it.
+            if (what == "sleep") reach = body.Arena.Reach(way) - 1;
             Vec2 Before() => body.Position + way * reach;
             if (what == "walk") body.Position = body.Start - way * 3;
             Put(Before());
             // Not still turned the way its last clip ended.
-            if (what != "enter") body.Facing = way;
+            if (!unwoken) body.Facing = way;
             _width = ReelTiles.Wide * PixelsPerTile;
             _height = ReelTiles.High * PixelsPerTile;
             _camera.aspect = _width / (float)_height;
@@ -49,7 +53,7 @@ namespace Game.Client
             // The whale, the dragon and the hydra are as long as the screen is wide: a wider picture of it, drawn as large as the others'.
             bool wide = id == "red_dragon" || id == "black_hydra", whale = id == "void_devourer";
             BareSide = whale ? 400 : wide ? 352 : 112;
-            BareLow = BareFeet ?? (whale ? 170 : wide ? 70 : BareSide / 3);
+            BareLow = BareFeet ?? (whale ? 170 : wide ? 92 : BareSide / 3);
             using var bare = new Movie(Path.Combine(folder, $"body_{name}.mp4"), BareSide, BareSide, FramesPerSecond, wide || whale ? 2 : 3);
             var log = new StringBuilder("t,state,key,flip,x,y\n");
             int filmed = 0, quiet = 0;
@@ -80,13 +84,13 @@ namespace Game.Client
                 filmed++;
             }
 
-            for (int t = 0; what != "enter" && t < World.Ticks(1.2f); t++)
+            for (int t = 0; !unwoken && t < World.Ticks(1.2f); t++)
             {
                 Stand();
                 Idle();
             }
             int Frames(float seconds) => (int)(seconds * FramesPerSecond);
-            for (int i = 0; i < Frames(ClipLead); i++) Shoot(Vec2.Zero, what == "enter");
+            for (int i = 0; i < Frames(ClipLead); i++) Shoot(Vec2.Zero, unwoken);
             switch (what)
             {
                 case "enter":
@@ -100,8 +104,24 @@ namespace Game.Client
                     foreach (var b in Bodies) BringTo(b, line - 0.02f);
                     for (int i = 0; i < Frames(ClipMost) && (i < Frames(0.8f) || body.State == BossState.Roar || body.State == BossState.Interlude); i++) Shoot(Vec2.Zero, true);
                     break;
+                case "sleep":
+                    for (int i = 0; i < Frames(6); i++) Shoot(Vec2.Zero, true);
+                    break;
+                case "turn":
+                    // Whoever it watches is behind it all at once, then to one side: more than half round, and a quarter back.
+                    foreach (float by in new[] { -170f, -80f })
+                    {
+                        var to = Vec2.FromAngle(way.Angle + by * MathF.PI / 180);
+                        Put(body.Position + to * reach);
+                        for (int i = 0; i < Frames(by < -100 ? 2.8f : 1.8f); i++)
+                        {
+                            body.Facing = to;
+                            Shoot(Vec2.Zero, false);
+                        }
+                    }
+                    break;
                 case "idle":
-                    for (int i = 0; i < Frames(4); i++) Shoot(Vec2.Zero, false);
+                    for (int i = 0; i < Frames(7); i++) Shoot(Vec2.Zero, false);
                     break;
                 case "hurt":
                     // Small blows while it stands: only the flinch, no phase and no broken part.
@@ -123,6 +143,7 @@ namespace Game.Client
                     for (int i = 0; i < Frames(2.6f); i++) Shoot(Vec2.Zero, false);
                     break;
                 case "stun":
+                case "reel":
                     body.State = BossState.Stun;
                     body.StateTicks = World.Ticks(2.4f);
                     for (int i = 0; i < Frames(ClipMost) && (i < 5 || body.State == BossState.Stun); i++) Shoot(Vec2.Zero, true);
@@ -159,7 +180,7 @@ namespace Game.Client
                     }
                     break;
             }
-            if (what != "fall") for (int i = 0; i < Frames(ClipTail); i++) Shoot(Vec2.Zero, false);
+            if (what != "fall" && what != "sleep") for (int i = 0; i < Frames(ClipTail); i++) Shoot(Vec2.Zero, false);
             Follow = held;
             Live?.End();
             File.WriteAllText(Path.Combine(folder, $"clip_{name}.csv"), log.ToString());

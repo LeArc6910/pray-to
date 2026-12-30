@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using Game.Core;
 
 namespace Game.Client
 {
@@ -49,8 +50,9 @@ namespace Game.Client
         };
 
         // One thing it does, start to end: strip_<name>_a.png and _b.png (each blow as it is drawn back, as it lands and a little after,
-        // from four sides; or pictures a little apart) and <name>.gif at the pace of the game, from before and from behind. The blows
-        // come from the sheet, told as the game tells them; a bite's spot is marked on the ground, and how far its head is from it is said.
+        // from four sides; or pictures a little apart) and <name>.gif at the pace of the game, from before and from behind. What it
+        // does goes through HydraGait as in the game, for as long as there; the blows come from the sheet, those of its second
+        // phase (of its third for the last of them), told as the game tells them; a bite's spot is marked on the ground, and how far its head is from it is said.
         static void HydraFilm(string folder, string name)
         {
             const float step = 1f / 60, shown = 1f / 15;
@@ -59,7 +61,7 @@ namespace Game.Client
             foreach (string line in File.ReadLines(FindSheet("Assets/_Project/Data/Bosses/boss_beats.csv")))
             {
                 var at = line.Split(',');
-                if (at.Length < 20 || at[0] != "black_hydra" || at[1] != name) continue;
+                if (at.Length < 20 || at[0] != "black_hydra" || at[1] != name || at[2].Length > 0 && !at[2].Contains(name == "mother_tide" ? "3" : "2")) continue;
                 float Number(int i, float or) => at[i].Length == 0 ? or : float.Parse(at[i], CultureInfo.InvariantCulture);
                 for (int run = 0; run < (int)Number(16, 1); run++)
                 {
@@ -71,17 +73,22 @@ namespace Game.Client
             }
             marks.Sort((a, b) => a.Told != b.Told ? a.Told.CompareTo(b.Told) : a.Nth.CompareTo(b.Nth));
             bool blows = marks.Count > 0;
-            var moves = new HydraMotion();
+            var gait = new HydraGait();
+            var moves = gait.Motion;
+            // The state it is in from when on, for what is no blow.
+            var state = BossState.Approach;
+            float from = 0.2f, lasts = 0;
+            const float enters = 4.8f;
             switch (name)
             {
                 case "idle": length = 16; break;
-                case "sleep": moves.Begin(HydraMotion.Whole.Asleep, 1); length = 6; break;
-                case "enter": moves.Begin(HydraMotion.Whole.Asleep, 1); moves.Begin(HydraMotion.Whole.Enter, 6); length = 6.8f; break;
-                case "roar": moves.Begin(HydraMotion.Whole.Roar, 1.8f); length = 2.6f; break;
-                case "stun": moves.Begin(HydraMotion.Whole.Stun, 5); length = 5.8f; break;
-                case "cut": length = 5; break;
-                case "regrow": moves.Cut(0); moves.Cut(1); length = 4; break;
-                case "fall": moves.Begin(HydraMotion.Whole.Fall, 5); length = 5.2f; break;
+                case "sleep": (state, from, lasts) = (BossState.Dormant, 0, 99); length = 9.6f; break;
+                case "enter": (state, lasts) = (BossState.Enter, enters); length = 6; break;
+                case "roar": (state, lasts) = (BossState.Roar, HydraGait.Roars); length = 2.8f; break;
+                case "stun": (state, lasts) = (BossState.Stun, World.StunSeconds); length = 3; break;
+                case "cut": (state, from, lasts) = (BossState.Stun, 0.6f, World.HydraReel); length = 4; break;
+                case "regrow": length = 3.4f; break;
+                case "fall": length = HydraGait.Falls + 0.2f; break;
                 case "walk": walked = 2.4f; length = 3.4f; break;
                 case "turn": turned = 80; length = 3.2f; break;
                 case "hydra_bite": turned = 22; break;
@@ -111,6 +118,8 @@ namespace Game.Client
             float worst = 0, fastest = 0, fastestAt = 0;
             int fastestHead = 0;
             var were = new Bone3[3];
+            var up = new List<(int Head, float Lands, float Stays)>();
+            var lent = new[] { -99f, -99, -99 };
             var watch = new System.Diagnostics.Stopwatch();
             Bone3 Ahead(float way, float far) => new Bone3(MathF.Cos(way * MathF.PI / 180) * far, MathF.Sin(way * MathF.PI / 180) * far, 0);
             for (float t = 0; t < length; t += step)
@@ -130,10 +139,24 @@ namespace Game.Client
                     float a = heading * MathF.PI / 180;
                     spots.Add((mark, x + at.X * MathF.Cos(a) - at.Y * MathF.Sin(a), y + at.X * MathF.Sin(a) + at.Y * MathF.Cos(a)));
                     moves.Tell(mark.Beat, mark.Run, mark.Lands - t, at);
+                    if (name != "black_pillar" || !HydraBites(mark.Beat) && mark.Beat != "stem" && mark.Beat != "twin" && mark.Beat != "four" && mark.Beat != "split") continue;
+                    // WorldView.HydraSprouts: a head that bites comes up there itself, any other lends its neck if it is free.
+                    int one = !HydraBites(mark.Beat) ? Array.FindIndex(lent, l => l < t + 0.05f) : mark.Beat[0] == 'f' ? 0 : mark.Beat[0] == 's' ? 1 : 2;
+                    if (one < 0) continue;
+                    lent[one] = mark.Lands;
+                    up.Add((one, mark.Lands, HydraBites(mark.Beat) ? 0.75f : 0.6f));
                 }
-                if (name == "cut" && t < 0.6f && t + step >= 0.6f) { moves.Cut(1); moves.Begin(HydraMotion.Whole.Stun, 2); }
-                if (name == "regrow" && t < 0.6f && t + step >= 0.6f) { moves.Begin(HydraMotion.Whole.Regrow, 1.6f); moves.Grow(1.4f); }
-                if (moves.Doing != HydraMotion.Whole.None && moves.Doing != HydraMotion.Whole.Asleep && moves.Doing != HydraMotion.Whole.Fall && moves.WholeShare >= 1) moves.Begin(HydraMotion.Whole.None, 1);
+                // As WorldView.AnimateHydra: the state, the blows, the necks.
+                if (name == "fall") moves.Begin(HydraMotion.Whole.Fall, HydraGait.Falls);
+                else gait.Takes(name == "enter" && t < from ? BossState.Dormant : t >= from && t < from + lasts ? state : blows ? BossState.Telegraph : BossState.Approach, false, enters, name == "cut");
+                gait.Necks(name == "cut" && t >= from ? 2 : name == "regrow" && t < 1.4f ? 3 : 0, true);
+                for (int i = 0; i < up.Count; i++)
+                {
+                    // WorldView.GrowHydraNecks.
+                    if (up[i].Lands - t > 0.25f) continue;
+                    moves.Grows(up[i].Head, MathF.Max(0, up[i].Lands - t), up[i].Stays);
+                    up.RemoveAt(i--);
+                }
                 bool goes = walked > 0 && t > 0.5f && t < 2.8f, turns = turned > 0 && (name != "turn" || t > 0.4f && t < 2.2f);
                 float on = goes ? walked * step : 0, round = turns ? turned * step : 0;
                 heading += round;
@@ -188,9 +211,10 @@ namespace Game.Client
                     still++;
                     for (int v = 0; v < 2; v++) foreach (float side in views[v]) sheets[v].Add(Shot(side));
                 }
+                // In the pillar those that bite come up there as necks of their own (Grows): the heads on the body are under water.
                 foreach (var spot in spots)
                 {
-                    if (!HydraBites(spot.Mark.Beat) || t < spot.Mark.Lands - 0.001f || t - step >= spot.Mark.Lands - 0.001f) continue;
+                    if (name == "black_pillar" || !HydraBites(spot.Mark.Beat) || t < spot.Mark.Lands - 0.001f || t - step >= spot.Mark.Lands - 0.001f) continue;
                     int head = spot.Mark.Beat[0] == 'f' ? 0 : spot.Mark.Beat[0] == 's' ? 1 : 2;
                     BlackHydraArt.Draw(moves.Pose, heading * MathF.PI / 180, moves.Look);
                     var skull = Bone3.Lerp(BlackHydraArt.Last.Head[head], BlackHydraArt.Last.Mouth[head], 0.5f);

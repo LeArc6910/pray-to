@@ -18,6 +18,8 @@ namespace Game.Client
         // The tail: swung to its left at the root and on toward its tip, lifted, and its tip curled.
         TailRoot, TailOn, TailLift, TailCurl,
         FootA0, FootS0, FootU0, FootA1, FootS1, FootU1, FootA2, FootS2, FootU2, FootA3, FootS3, FootU3,
+        // How far the middle of each neck hangs behind where its two ends would have it.
+        TrailA0, TrailS0, TrailU0, TrailA1, TrailS1, TrailU1, TrailA2, TrailS2, TrailU2,
         Count,
     }
 
@@ -28,6 +30,14 @@ namespace Game.Client
         public float this[HydraJoint joint] { get => _at[(int)joint]; set => _at[(int)joint] = value; }
         // A head's own joint, named by the first head's.
         public float this[HydraJoint joint, int head] { get => _at[(int)joint + head * HeadJoints]; set => _at[(int)joint + head * HeadJoints] = value; }
+
+        // The middle of a neck, dragged after its head.
+        public Bone3 Trail(int head) => new Bone3(_at[(int)HydraJoint.TrailA0 + head * 3], _at[(int)HydraJoint.TrailS0 + head * 3], _at[(int)HydraJoint.TrailU0 + head * 3]);
+        public void Trail(int head, Bone3 by)
+        {
+            int at = (int)HydraJoint.TrailA0 + head * 3;
+            (_at[at], _at[at + 1], _at[at + 2]) = (by.X, by.Y, by.Z);
+        }
 
         public HydraPose Copy() => new HydraPose { _at = (float[])_at.Clone() };
 
@@ -147,9 +157,9 @@ namespace Game.Client
             float grown = Math.Clamp(on.Look.Grown(head), 0, 1);
             bool gone = on.Look.Has(head);
             float reach = MathF.Max(1.5f, (skull - nape).Length), bow = pose[HydraJoint.Bow, head], twist = pose[HydraJoint.Twist];
-            var headBack = HeadWay(-1, 0, 0);
-            var c1 = nape + out_.Unit * (reach * 0.55f) + new Bone3(0, bow, 0);
-            var c2 = skull + headBack * (reach * 0.3f) + new Bone3(0, bow, reach * -0.06f);
+            Bone3 headBack = HeadWay(-1, 0, 0), trail = pose.Trail(head);
+            var c1 = nape + out_.Unit * (reach * 0.55f) + new Bone3(0, bow, 0) + trail * 0.75f;
+            var c2 = skull + headBack * (reach * 0.3f) + new Bone3(0, bow, reach * -0.06f) + trail;
             var end = skull + headBack * 0.3f;
             Bone3 Along(float t)
             {
@@ -158,7 +168,10 @@ namespace Game.Client
                 if (twist > 0.01f)
                 {
                     // Wound about the line from the breast to where the three heads are.
-                    float a = t * 11 * twist + head * 2.0944f, ring = 0.62f * twist * MathF.Sin(MathF.PI * MathF.Min(1, t * 1.05f));
+                    // It takes them from the root on, and lets go of them from the heads back.
+                    float wound = MathF.Max(0, MathF.Min(1, twist * 1.8f - t * 0.8f));
+                    wound *= wound * (3 - 2 * wound);
+                    float a = t * 11 * twist + head * 2.0944f, ring = 0.74f * wound * MathF.Sin(MathF.PI * MathF.Min(1, t * 1.05f));
                     at = at + new Bone3(0, MathF.Cos(a) * ring, MathF.Sin(a) * ring);
                 }
                 return at;
@@ -168,12 +181,15 @@ namespace Game.Client
             float shown = gone ? 0.3f : grown;
             float flesh = gone ? 1 : 0.55f + 0.45f * grown;
             var was = Along(0);
+            var spine = new Bone3(-0.6f, 0, 0.8f);
             for (int i = 0; i < Rings; i++)
             {
                 float t0 = i / (float)Rings * shown, t1 = (i + 1f) / Rings * shown;
                 var next = Along(t1);
                 var way = (next - was).Unit;
-                var spine = Bone3.Cross(way, Bone3.Cross(new Bone3(-0.6f, 0, 0.8f), way)).Unit;
+                // Its back is up where that can be told, and else where it was a ring before: it never flips over.
+                Bone3 up = Bone3.Cross(way, Bone3.Cross(new Bone3(-0.6f, 0, 0.8f), way)), as_ = Bone3.Cross(way, Bone3.Cross(spine, way));
+                spine = (up + as_ * (1 - MathF.Min(1, up.Length))).Unit;
                 float r0 = (0.84f - 0.27f * MathF.Pow(t0, 0.7f)) * flesh, r1 = (0.84f - 0.27f * MathF.Pow(t1, 0.7f)) * flesh;
                 on.Limb(was, next, r0, r1, Coat.Neck, head, spine, NeckRun * t0, NeckRun * t1, -0.12f);
                 if (i > 0 && (!gone || i < 6) && i % 2 == 1) Spine(on, Bone3.Lerp(was, next, 0.1f), Bone3.Lerp(was, next, 0.95f), spine, (r0 + r1) / 2, 0.62f);
