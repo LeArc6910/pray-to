@@ -132,7 +132,10 @@ def start_comfy():
         folder = os.path.join(os.environ.get("APPDATA", ""), "Comfy Desktop", "instance-model-paths")
         known = os.path.join(folder, "inst-1786870746066.yaml")
         models = known if os.path.exists(known) else next(iter(sorted(glob.glob(os.path.join(folder, "inst-*.yaml")))), "")
-    args = [sys.executable, "main.py", "--port", str(PORT), "--listen", "127.0.0.1"]
+    comfy_python = os.environ.get("COMFY_PYTHON", os.path.join(home, ".venv", "Scripts", "python.exe"))
+    if not os.path.exists(comfy_python):
+        comfy_python = sys.executable
+    args = [comfy_python, "main.py", "--port", str(PORT), "--listen", "127.0.0.1"]
     if models:
         args += ["--extra-model-paths-config", models]
     raw = os.path.join(OUT, "raw")
@@ -597,7 +600,8 @@ def run_sfx_batch(batch):
                         notes.append(f"- `{model}_{cand}.wav`: seed {use_seed}, {dt:.1f}초 만에 생성")
                         break
                     say(f"{folder_name} {model}_{cand} 점검 걸림({', '.join(problems)}), 다시 뽑는다 (시도 {retry+1}/3)")
-                    os.remove(dst)
+                    if retry < 2:
+                        os.remove(dst)
                 if not ok:
                     say(f"{folder_name} {model}_{cand}: 3번 다시 뽑아도 점검에 걸려 마지막 것을 올린다")
                     notes.append(f"- `{model}_{cand}.wav`: seed {use_seed}, {dt:.1f}초 만에 생성 (점검에 걸림: {', '.join(problems)})")
@@ -681,7 +685,8 @@ def run_music_batch(batch):
                         notes.append(f"- `{model}_{cand}.ogg`: seed {use_seed}, {dt:.1f}초 만에 생성")
                         break
                     say(f"music {folder_name} {model}_{cand} 점검 걸림({', '.join(problems)}), 다시 뽑는다 (시도 {retry+1}/3)")
-                    os.remove(dst)
+                    if retry < 2:
+                        os.remove(dst)
                 if not ok:
                     say(f"music {folder_name} {model}_{cand}: 3번 다시 뽑아도 점검에 걸려 마지막 것을 올린다")
                     notes.append(f"- `{model}_{cand}.ogg`: seed {use_seed}, {dt:.1f}초 만에 생성 (점검에 걸림: {', '.join(problems)})")
