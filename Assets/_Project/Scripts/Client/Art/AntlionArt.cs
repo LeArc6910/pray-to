@@ -771,6 +771,7 @@ namespace Game.Client
                         if (canvas[x, y].A > 0 && (parts[x, y] == Part.Thorax || parts[x, y] == Part.Abdomen || parts[x, y] == Part.Head && data.AheadY > 0.3f)) low = y;
                 down = System.Math.Max(down, sandLine + 2 - low);
             }
+            if (Traits != Trait.None) Armoured(canvas, parts, view, data, p, phase, stretch, ground, Offset, Bend);
             var result = new PixelImage(Width, Height);
             joints.HeadY += down;
             float middle = data.MiddleX + Margin + shake;
