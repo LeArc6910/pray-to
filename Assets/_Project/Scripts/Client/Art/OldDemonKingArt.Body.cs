@@ -76,6 +76,9 @@ namespace Game.Client
             public readonly byte[] Part = new byte[Width * Height];
             readonly float _ax, _ay;
             public float ShiftX;
+            // Where on its part's skin the pixel being laid lies, kept for the finishing pass (OldDemonKingArt.Detail.cs).
+            public readonly float[] U = new float[Width * Height], V = new float[Width * Height];
+            public float Along, Across;
 
             public Sheet(BossView view)
             {
@@ -99,6 +102,8 @@ namespace Game.Client
                 if (z <= Near[i]) return;
                 Near[i] = z;
                 Part[i] = part;
+                U[i] = Along;
+                V[i] = Across;
                 Image[x, y] = color;
             }
 
@@ -112,7 +117,7 @@ namespace Game.Client
         const byte GownPart = 1, BodyPart = 2, CloakPart = 3, ArmRight = 4, ArmLeft = 5, HeadPart = 6, HornPart = 7, CrownPart = 8, CollarPart = 9, PlateRight = 10, PlateLeft = 11, HairPart = 12, FurPart = 13;
 
         // A limb from a to b, round, coloured by how far along it a pixel lies and how the light falls on it.
-        static void Limb(Sheet s, V3 a, V3 b, float ra, float rb, byte part, System.Func<float, float, Rgba> color, float lift = 0)
+        static void Limb(Sheet s, V3 a, V3 b, float ra, float rb, byte part, System.Func<float, float, Rgba> color, float lift = 0, float from = 0, float to = 1)
         {
             var (x0, y0, z0) = s.At(a);
             var (x1, y1, z1) = s.At(b);
@@ -128,6 +133,7 @@ namespace Game.Client
                     if (d2 > 1) continue;
                     float bulge = (float)System.Math.Sqrt(1 - d2);
                     float l = 0.36f + 0.34f * bulge + (-ox * 0.5f - oy * 0.62f) / rad * 0.42f;
+                    (s.Along, s.Across) = (from + (to - from) * t, len2 < 0.01f ? ox / rad : (oy * dx - ox * dy) / ((float)System.Math.Sqrt(len2) * rad));
                     s.Put(x, y, z0 + (z1 - z0) * t + bulge * rad + lift, color(t, l), part);
                 }
         }
@@ -153,10 +159,10 @@ namespace Game.Client
             var elbow = ElbowOf(shoulder, hand, outward);
             // A violet sleeve with a copper band, the long bracer in rings, the bare hand.
             Limb(s, shoulder, elbow, 3.4f, 2.9f, part, (t, l) => t > 0.8f ? Tone(Copper, l) : Tone(Gown, l - ((int)(t * 7) % 3 == 2 ? 0.2f : 0)));
-            Limb(s, elbow, hand, 2.8f, 2f, part, (t, l) => t > 0.9f ? Tone(Copper, l + 0.25f) : Tone(Copper, (int)(t * 9) % 3 == 0 ? l - 0.34f : l - 0.1f), 0.15f);
+            Limb(s, elbow, hand, 2.8f, 2f, part, (t, l) => t > 0.9f ? Tone(Copper, l + 0.25f) : Tone(Copper, (int)(t * 9) % 3 == 0 ? l - 0.34f : l - 0.1f), 0.15f, 2, 3);
             var dir = HandWay(elbow, hand, wrist);
             // Bent, it is seen to be a hand and not the end of the arm.
-            Limb(s, hand + dir * 0.6f, hand + dir * (2.4f + 1.2f * System.Math.Min(1, System.Math.Abs(wrist) / 50)), 1.9f, 1.5f, part, (t, l) => Tone(Skin, l + 0.04f), 0.6f);
+            Limb(s, hand + dir * 0.6f, hand + dir * (2.4f + 1.2f * System.Math.Min(1, System.Math.Abs(wrist) / 50)), 1.9f, 1.5f, part, (t, l) => Tone(Skin, l + 0.04f), 0.6f, 4, 5);
         }
 
         static V3 ElbowOf(V3 shoulder, V3 hand, float outward) => Bend(shoulder, hand, UpperArm, LowerArm, new V3(-0.5f, outward * 0.8f, -0.7f));
@@ -190,10 +196,16 @@ namespace Game.Client
                 var a = at + outward * (-0.12f + wide * 0.09f) + new V3(0, 0, 2.6f - down);
                 var b = at + outward * (0.42f + wide * 0.11f) + new V3(0, 0, 1.1f - down);
                 int lame = k;
+                if (Is(Trait.Grain))
+                {
+                    // Each lame clear of the one below it, so that their edges are three clean lines.
+                    Limb(s, a, b, 4.3f, 3.7f, part, (t, l) => Tone(Copper, l - 0.06f - lame * 0.05f), 3.4f - k * 1.5f, k * 2, k * 2 + 1);
+                    continue;
+                }
                 Limb(s, a, b, 4.3f, 3.7f, part, (t, l) => l > 0.86f ? Copper[3] : t > 0.86f ? Tone(Copper, l + 0.14f) : Tone(Copper, l - 0.1f - lame * 0.05f), 1.6f - k * 0.7f);
             }
             var tip = at + outward * 0.68f + new V3(0, 0, 2f);
-            Limb(s, tip, tip + outward * 0.5f + new V3(0, 0, 5f), 2.2f, 0.5f, part, (t, l) => Tone(Copper, l + 0.2f * t), 1.4f);
+            Limb(s, tip, tip + outward * 0.5f + new V3(0, 0, 5f), 2.2f, 0.5f, part, (t, l) => Tone(Copper, l + 0.2f * t), 1.4f, 6, 7);
         }
 
         // The gown from his waist to the floor, wider as it falls, drawn back by the way he goes: a dark front with a
@@ -201,6 +213,8 @@ namespace Game.Client
         static void Skirt(Sheet s, V3 hip, float twist, float stream, float frame)
         {
             float high = System.Math.Max(4, hip.U);
+            // Seen from behind, the gown stays under the cloak however he bends.
+            float under = Is(Trait.Rough) && s.DeepOf(new V3(-1, 0, 0)) > 0.3f ? -6 : 0;
             for (float h = 0.6f; h <= high + 0.5f; h += 0.42f)
             {
                 float v = 1 - System.Math.Min(1, h / high), wide = System.Math.Min(1.35f, 0.75f + 0.25f * HipHigh / high);
@@ -217,7 +231,8 @@ namespace Game.Client
                     // The hem lifts and falls a little, like smoke at the edge.
                     if (h < 1.2f + 1.3f * PixelNoise.Value(Round(ang * 6) + 40, (int)frame / 2 & 3, 17)) continue;
                     float face = -s.XOf(off) / a, l = 0.5f + face * 0.26f + fold * 0.2f - v * 0.04f;
-                    s.Put(centre + off, 0, SkirtColor(ang, v, l), GownPart);
+                    (s.Along, s.Across) = (ang, v);
+                    s.Put(centre + off, under, SkirtColor(ang, v, l), GownPart);
                 }
             }
         }
@@ -259,6 +274,7 @@ namespace Game.Client
                     var off = new V3(ahead * c - side * n, ahead * n + side * c, 0);
                     if (s.DeepOf(off) < -0.6f) continue;
                     float l = 0.52f - s.XOf(off) / a * 0.3f + (h - 8) * 0.012f;
+                    (s.Along, s.Across) = (ang, h);
                     s.Put(centre + off, 0, TrunkColor(ang, h, l), BodyPart);
                 }
             }
@@ -289,12 +305,14 @@ namespace Game.Client
             for (float ang = 0.5f; ang < 5.78f; ang += 0.045f)
             {
                 float tuft = PixelNoise.Value(Round(ang * 9), 2, 53);
+                if (Is(Trait.Rough)) tuft = Tuft(ang, tuft);
                 for (float h = -2.2f - tuft * 2; h < 2.4f; h += 0.5f)
                 {
                     float a = 7.6f + 1.6f * (1 - h * h * 0.12f), b = 5.6f + 1.4f * (1 - h * h * 0.12f);
                     float ahead = (float)System.Math.Cos(ang) * b, side = (float)System.Math.Sin(ang) * a;
                     var off = new V3(ahead * c - side * n, ahead * n + side * c, h + 1.4f);
                     float l = 0.32f + 0.2f * h * 0.4f + 0.4f * (PixelNoise.Value(Round(ang * 12), Round(h * 1.2f), 54) - 0.4f);
+                    (s.Along, s.Across) = (ang, h);
                     s.Put(chest + off, 1.2f, Tone(Fur, l), FurPart);
                 }
             }
@@ -316,6 +334,7 @@ namespace Game.Client
                     bool outside = s.DeepOf(new V3(ahead * c - side * n, ahead * n + side * c, 0)) > 0;
                     float l = 0.55f - s.XOf(off) * 0.03f + (outside ? 0 : -0.05f);
                     var color = h > top - 1.1f || ang < 1.18f || ang > 5.1f ? Tone(Copper, l + 0.12f) : outside ? Tone(CloakOut, l) : Tone(CloakIn, l - h * 0.02f);
+                    (s.Along, s.Across) = (ang, h / top);
                     s.Put(chest + off, outside ? 0.6f : 0, color, CollarPart);
                 }
             }
@@ -360,6 +379,7 @@ namespace Game.Client
             {
                 float a = i / (float)Across * 2 - 1;
                 float hem = 0.93f + 0.05f * (float)System.Math.Sin(a * 10 + 1) + 0.02f * PixelNoise.Value(i / 3, 3, 71);
+                if (Is(Trait.Rough)) hem -= 0.035f * PixelNoise.Value(i / 6, 4, 73);
                 for (int j = 0; j < Down; j++)
                 {
                     float v = j / (float)Down;
@@ -373,6 +393,7 @@ namespace Game.Client
                     float l = 0.52f + fold * (0.1f + 0.22f * v) - across * 0.12f - v * 0.04f;
                     var color = outside ? Tone(CloakOut, l) : Tone(CloakIn, l - 0.16f);
                     if (System.Math.Abs(a) > 0.955f || v > hem - 0.028f) color = Tone(Copper, l - 0.02f);
+                    (s.Along, s.Across) = (a, v);
                     s.Put((int)System.Math.Floor(x), (int)System.Math.Floor(y), z - 0.6f, color, CloakPart);
                 }
             }
@@ -473,7 +494,7 @@ namespace Game.Client
         static void Head(Sheet s, BossView view, V3 at, in Pose p)
         {
             int side = System.Math.Max(0, System.Math.Min(4, (int)view - Round(p.Turn)));
-            var rows = Heads[side];
+            var rows = Is(Trait.Face) ? Faces[side] : Heads[side];
             var (cx, cy, cz) = s.At(at);
             int left = (int)System.Math.Floor(cx) - (side == 2 || side == 1 ? 5 : 6), top = Round(cy) - 7;
             bool shut = p.Eye < -0.3f;
@@ -489,11 +510,13 @@ namespace Game.Client
                         '3' => x < 5 && y < 5 ? Hair[3] : Hair[2],
                         'q' => Skin[1],
                         'b' => new Rgba(66, 58, 92),
-                        'G' => shut ? Skin[0] : p.Eye > 0.35f ? new Rgba(255, 246, 170) : Gold,
+                        'e' => shut ? Skin[1] : new Rgba(66, 34, 48),
+                        'G' => shut ? Skin[0] : p.Eye > 0.35f ? new Rgba(255, 246, 170) : Is(Trait.Face) ? new Rgba(232, 172, 62) : Gold,
                         'g' => shut ? Skin[0] : new Rgba(96, 40, 20),
                         'm' => new Rgba(150, 78, 86),
                         _ => Skin[2],
                     };
+                    (s.Along, s.Across) = (x, y);
                     s.Put(left + x, top + y, cz + 4.6f - (y > 10 ? 1 : 0), color, HeadPart);
                 }
         }
@@ -507,6 +530,7 @@ namespace Game.Client
             {
                 float back = (float)System.Math.Cos(a * 1.15f), side = (float)System.Math.Sin(a * 1.15f);
                 float end = 1 - 0.18f * PixelNoise.Value(Round(a * 9) + 20, 4, 61) - 0.18f * a * a;
+                if (Is(Trait.Rough)) end -= 0.13f * System.Math.Abs((float)System.Math.Sin(a * 11.5f + 0.7f)) - 0.05f;
                 for (float v = 0; v <= end; v += 0.012f)
                 {
                     float over = Clamp01(v / 0.36f), deep = 5 + 5.4f * (float)System.Math.Sin(System.Math.Min(1, over) * 1.5708f), wide = 5.6f + 4.2f * over - 2.4f * System.Math.Max(0, v - 0.5f);
@@ -514,6 +538,7 @@ namespace Game.Client
                     float ox = -back * deep - System.Math.Max(0, stream) * 0.5f * v * v, oy = side * wide + sway;
                     var at = Mix(head, new V3(chest.F, chest.R, head.U), Clamp01(v * 2)) + new V3(ox * c - oy * n, ox * n + oy * c, 4 - v * Long + System.Math.Max(0, stream) * 0.35f * v * v);
                     float strand = (float)System.Math.Sin(a * 17 + v * 1.4f);
+                    (s.Along, s.Across) = (a, v);
                     s.Put(at, 0.9f, Tone(Hair, 0.58f + 0.26f * strand - s.XOf(at - head) * 0.018f - v * 0.14f), HairPart);
                 }
             }
@@ -548,6 +573,7 @@ namespace Game.Client
                     var off = new V3(ahead * c - side * n, ahead * n + side * c, 7.6f + h);
                     float deep = s.DeepOf(off), l = 0.62f - s.XOf(off) * 0.05f + (deep < 0 ? -0.35f : 0);
                     var color = deep > 0 && w < 0.2f && h > 0.6f && h < 2.4f ? new Rgba(255, 82, 60) : h < 0.5f || h > 1.7f && h < 2.1f ? Tone(Copper, l + 0.25f) : Tone(Copper, l);
+                    (s.Along, s.Across) = (ang, h);
                     s.Put(head + off, 4.2f, color, CrownPart);
                 }
             }
@@ -587,7 +613,7 @@ namespace Game.Client
             {
                 float t = i / (float)Steps, u = (i + 1) / (float)Steps;
                 float ring = (i & 1) == 0 ? 0 : -0.24f;
-                Limb(s, At(t), At(u), 2.7f * (1 - t * 0.82f) + 0.25f, 2.7f * (1 - u * 0.82f) + 0.25f, HornPart, (k, l) => Tone(HornTone, l + ring + 0.1f + t * 0.12f), 2.2f);
+                Limb(s, At(t), At(u), 2.7f * (1 - t * 0.82f) + 0.25f, 2.7f * (1 - u * 0.82f) + 0.25f, HornPart, (k, l) => Tone(HornTone, l + ring + 0.1f + t * 0.12f), 2.2f, t, u);
             }
         }
 
@@ -683,8 +709,9 @@ namespace Game.Client
             Horn(s, rig.Head, headTurn, 1);
             Horn(s, rig.Head, headTurn, -1);
 
-            Seams(s);
-            var image = s.Image.Outlined(Ink);
+            if (Is(Trait.Light)) Finish(s);
+            else Seams(s);
+            var image = Is(Trait.Rough) ? BodyFinish.Rimmed(s.Image, Ink, 0.34f) : s.Image.Outlined(Ink);
             // The fires: one over each palm, a small one on each horn's point.
             Flame(image, s, PalmOf(rig.Right, rig.HandR, 1, p.WristR), p.FireR, 4.6f, beat, 1, 6);
             Flame(image, s, PalmOf(rig.Left, rig.HandL, -1, p.WristL), p.FireL, 4.6f, beat, 4, 6);
