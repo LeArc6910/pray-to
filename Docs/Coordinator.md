@@ -30,7 +30,7 @@
 
 ## 진행 중·기다리는 일 (2026-12-29)
 
-- 붉은 용 모션 다른 판(2026-12-30 사람 요청): 로컬 세션의 외부 도구가 개선판(1a05fc15 이후 main) 위에서 시안("용 C")을 보고 더 좋게 만들어 가지 `motion/alt-red_dragon`에 만드는 중(main에 안 합침). 올라오면 하위 세션이 붉은 용 비교 페이지에 셋째 판으로 넣는다(페이지 주소는 세션 session_01SfAJxiysnprq2YXeCCdEx8의 artifacts에서 확인). 페이지에 넣는 일은 session_01SfAJxjFX8JLTioqHTDaSai(2026-12-30 15:47Z)가 가지를 기다려 한다. 용 모션 개선 세션은 끝나 닫음(1a05fc15).
+- 붉은 용 모션 다른 판(2026-12-30 사람 요청): 가지 `motion/alt-red_dragon`(c9e4d81)이 올라왔고, 비교 페이지를 "개선 전 · 지금 판 · 새 판" 셋으로 고쳤다(2026-12-31). main에는 안 합쳤다. **사람의 판정을 기다린다**: 모션마다 고르면 그 자세만 가지에서 옮긴다. 확인 결과와 모션별 차이는 `Docs/BossMotion.md` "가지 `motion/alt-red_dragon`의 다른 판". 페이지는 세션 session_01SfAJxjFX8JLTioqHTDaSai가 고쳤다.
 
 - 별 고래 모션 수정: 끝남(ac885e24), 사람의 비교 페이지 판정 대기.
 - 붉은 용·검은 히드라 모션 개선(2026-12-30 사람 요청) — 진행 중: session_01SfAJxiysnprq2YXeCCdEx8(용), session_01SfAJxk4AXx64a1LjF6S2JD(히드라).
