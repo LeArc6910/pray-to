@@ -16,7 +16,7 @@ namespace Game.Client
         static readonly Color DragonFire = new Color(1, 0.55f, 0.18f), DragonStar = new Color(1, 0.3f, 0.2f), DragonGold = new Color(1, 0.82f, 0.42f), DragonDark = new Color(0.42f, 0.06f, 0.05f);
         static readonly Color DragonShade = new Color(0.03f, 0.01f, 0.03f, 0.42f);
         static readonly string[] DragonPartNames = { "머리", "왼 앞발", "오른 앞발", "왼 날개", "오른 날개", "목의 가시", "등의 가시", "허리의 가시", "꼬리", "가슴" };
-        const float DragonRoarSeconds = 1.6f, DragonFallSeconds = 4f, DragonFades = 1.4f;
+        const float DragonFallSeconds = 4f, DragonFades = 1.4f;
 
         // ---- The page it is drawn on ----
 
@@ -56,7 +56,7 @@ namespace Game.Client
                 White = Sprites.OfPage(_whitePage);
             }
 
-            // Draws it as it is now, no oftener than the device can spare: sixteen times a second, or six on a slow one;
+            // Draws it as it is now, no oftener than the device can spare: thirty times a second while a blow lands, sixteen otherwise, or six on a slow one;
             // at once where a blow lands.
             public void Draw(bool now)
             {
@@ -85,7 +85,7 @@ namespace Game.Client
                 Tail = OnScreen(joints.TailTip);
                 for (int i = 0; i < 4; i++) Feet[i] = OnScreen(joints.Feet[i]);
                 _drawnAt = Time.unscaledTime;
-                _apart = Mathf.Clamp((Time.realtimeSinceStartup - began) * 7, 1 / 16f, 1 / 6f);
+                _apart = Motion.Apart(Time.realtimeSinceStartup - began);
                 Drawn++;
             }
 
@@ -167,21 +167,11 @@ namespace Game.Client
             float delta = Time.deltaTime, since = Time.time - body.BossSince;
             ReadDragonParts(body, dragon, facing);
             var motion = dragon.Motion;
-            switch (body.BossState)
-            {
-                case BossState.Dormant:
-                    motion.Begin(DragonMotion.Whole.Asleep, 1);
-                    body.EnterFrame = -1;
-                    break;
-                case BossState.Enter:
-                    // Met again, it is on its feet by the time it is looked at.
-                    motion.Begin(body.EntersAgain ? DragonMotion.Whole.Roar : DragonMotion.Whole.Enter, body.EnterSeconds);
-                    body.EnterFrame = Mathf.FloorToInt((body.EntersAgain ? 0.62f + 0.38f * Mathf.Clamp01(since / body.EnterSeconds) : Mathf.Clamp01(since / body.EnterSeconds)) * 100);
-                    break;
-                case BossState.Roar: motion.Begin(DragonMotion.Whole.Roar, DragonRoarSeconds); break;
-                case BossState.Stun: motion.Begin(DragonMotion.Whole.Stun, Time.time - dragon.StunTold < 0.6f ? dragon.StunFor : World.StunSeconds); break;
-                default: motion.Begin(DragonMotion.Whole.None, 1); break;
-            }
+            motion.Do(body.BossState, body.EntersAgain, body.EnterSeconds, Time.time - dragon.StunTold < 0.6f ? dragon.StunFor : World.StunSeconds);
+            if (body.BossState == BossState.Dormant) body.EnterFrame = -1;
+            // Met again, it is on its feet by the time it is looked at.
+            if (body.BossState == BossState.Enter)
+                body.EnterFrame = Mathf.FloorToInt((body.EntersAgain ? 0.62f + 0.38f * Mathf.Clamp01(since / body.EnterSeconds) : Mathf.Clamp01(since / body.EnterSeconds)) * 100);
             bool landed = motion.Doing == DragonMotion.Whole.None && TrackDragonStrokes(body, dragon);
             // It looks at whoever stands nearest before it, where nothing else has its eyes.
             var toward = At3(_client.Position) - body.Position;
@@ -299,7 +289,7 @@ namespace Game.Client
             switch (view.BossState)
             {
                 case BossState.Roar:
-                    Later(DragonRoarSeconds * 0.26f, () =>
+                    Later(DragonMotion.RoarSeconds * 0.26f, () =>
                     {
                         Hear(Sound.DragonRoar, mouth, 1);
                         Shockwave(body.Position + dragon.Mouth, 8, DragonFire, bold: true);

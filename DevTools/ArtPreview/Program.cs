@@ -68,7 +68,7 @@ namespace Game.Client
             }
             if (args.Length >= 2 && args[0] == "--only" && args[1] == "red_dragon")
             {
-                // --only red_dragon [look]: the red dragon of the fallen star, its motions, effects and sounds (out/anim/red_dragon/, RedDragonMotions).
+                // --only red_dragon [look|clips|enter|dragon_claw …]: the red dragon of the fallen star, its motions, effects and sounds (out/anim/red_dragon/, RedDragonMotions).
                 return Motions.RedDragon(Path.Combine(FindFolder(Path.Combine("DevTools", "ArtPreview")), "out", "anim", "red_dragon"), args.Length > 2 ? args[2] : null) ? 0 : 1;
             }
             if (args.Length == 2 && args[0] == "--only" && args[1] == "endings")
