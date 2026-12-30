@@ -1092,6 +1092,7 @@ namespace Game.Client
         // The picture with each part at its place, on a canvas with room round it; and where the two fists are.
         static PixelImage Compose(BossView view, Pose pose, out (float X, float Y) fistA, out (float X, float Y) fistB)
         {
+            if (Traits != Trait.None) return ComposeRock(view, pose, out fistA, out fistB);
             var image = ViewOf(view);
             var parts = PartsOf(view);
             var (armA, armB, legA, legB) = BoxesOf(view);
@@ -1360,6 +1361,7 @@ namespace Game.Client
                     var c = body[x * w / wide, sy];
                     if (c.A == 0) continue;
                     if (IsAmber(c)) c = Glowing(c, sy - Headroom < 23 ? p.Eyes : p.Glow, phase);
+                    else if (Is(Trait.Light) && core is var (warmX, warmY, warm, _)) c = Warmed(c, x * w / wide - Margin - warmX, sy - Headroom - warmY, warm, p.Glow, phase);
                     if (p.Bare > 0)
                     {
                         int bx = x * w / wide;
