@@ -74,3 +74,17 @@
 - `C_1.ogg`: seed 2041, 49.9초 만에 생성
 - `C_2.ogg`: seed 2042, 29.8초 만에 생성
 - `C_3.ogg`: seed 2043, 29.7초 만에 생성
+### bosses/cave_warden
+
+- 프롬프트: `stone golem boss battle, pounding tom drums and huge kick, low grinding cello ostinato, deep brass stabs, stone percussion, dark cavern, heavy and relentless, instrumental, no vocals`
+- bpm 120, 조성 A minor, 길이 72.0초
+
+- `A_1.ogg`: seed 221011, 5.8초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `A_2.ogg`: seed 221012, 5.8초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `A_3.ogg`: seed 221013, 5.8초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `B_1.ogg`: seed 221011, 3.7초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `B_2.ogg`: seed 121012, 3.8초 만에 생성
+- `B_3.ogg`: seed 221013, 3.8초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `C_1.ogg`: seed 21011, 48.1초 만에 생성
+- `C_2.ogg`: seed 221012, 31.2초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `C_3.ogg`: seed 21013, 30.0초 만에 생성
