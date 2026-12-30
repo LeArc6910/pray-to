@@ -821,7 +821,10 @@ namespace Game.Client
         static PixelImage Render(BossView view, SPose p, int phase, int aim, out Joints joints)
         {
             var rig = Rigs[view];
-            var art = ViewOf(view);
+            // The picture's own pixels say what is a hand; what is drawn is the picture finished (SamuraiArt.Plate.cs).
+            var raw = ViewOf(view);
+            bool plated = Traits != PlateWork.Trait.None;
+            var art = plated ? FinishedView(view) : raw;
             float way = (rig.Yaw + 45 * aim) * Rad;
             float cos = (float)System.Math.Cos(way), sin = (float)System.Math.Sin(way);
             // So far ahead along the aim, to its left and up, as a step on the screen (x right, y down); and how far
@@ -854,7 +857,6 @@ namespace Game.Client
             // whether it holds the sword.
             bool armed = p.Grip > 0.05f, held = p.Grip >= 0.9f;
             var painted = new Rgba(56, 21, 33);
-            bool Skinned(Rgba c) => c.R > 100 && c.G > 80;
 
             // The legs: each from the hip to where its foot stands, the far one first.
             // Seen along its aim (from the front or behind) a wide base shows as the feet apart to either side.
@@ -880,7 +882,7 @@ namespace Game.Client
                     {
                         var c = art[x, source];
                         if (c.A == 0) continue;
-                        if (armed && In(rig.Hand, x, source) && Skinned(c)) c = painted;
+                        if (armed && OfHand(rig, raw, art, x, source)) c = painted;
                         body[ox + x + dx, y] = far ? Tone(c).Scale(0.7f) : Tone(c);
                         drawn.Add((ox + x + dx, y));
                     }
@@ -902,6 +904,7 @@ namespace Game.Client
             // The trunk, then the head, then the hat: each may come down over the one below.
             for (int part = 0; part < 3; part++)
             {
+                var laid = plated ? new bool[Width, Height] : null;
                 int top = part == 0 ? rig.Neck : part == 1 ? rig.Brim : 0, bottom = part == 0 ? art.Height : part == 1 ? rig.Neck : rig.Brim;
                 for (int y = bottom - 1; y >= top; y--)
                 {
@@ -912,7 +915,7 @@ namespace Game.Client
                         // The picture's own hilt goes with the hand that has taken it, and its own right hand is
                         // painted into the armour while the arm drawn here does its work.
                         if (held && In(rig.Hilt, x, y)) c = x == rig.Hilt.X0 && y > rig.Hilt.Y0 ? Ink : Rgba.Clear;
-                        else if (armed && In(rig.Hand, x, y) && Skinned(c)) c = painted;
+                        else if (armed && OfHand(rig, raw, art, x, y)) c = painted;
                         if (c.A == 0) continue;
                         var at = Place(x, y);
                         if (saya > 0 && In(rig.Tail, x, y))
@@ -923,8 +926,11 @@ namespace Game.Client
                             at.X += saya * tailWay;
                         }
                         body[at.X, at.Y] = Tone(c);
+                        if (laid != null && body.Inside(at.X, at.Y)) laid[at.X, at.Y] = true;
                     }
                 }
+                // The hem's shadow on the legs, the hat's on the shoulders.
+                if (laid != null) PlateWork.Cast(body, laid, CastShade, part == 0 ? 0.5f : 0.42f);
             }
             joints = new Joints { Top = int.MaxValue, Bottom = -1 };
             for (int y = 0; y < Height; y++)
@@ -1029,7 +1035,8 @@ namespace Game.Client
         }
 
         // A line of pixels so many wide (stacked across the way it mostly runs), collected for an outline.
-        static void Stroke(PixelImage image, List<(int X, int Y)> drawn, float x0, float y0, float x1, float y1, int width, Rgba colour, Rgba light, Rgba shade)
+        static void Stroke(PixelImage image, List<(int X, int Y)> drawn, float x0, float y0, float x1, float y1, int width, Rgba colour, Rgba light, Rgba shade,
+            System.Func<int, int, Rgba> worked = null)
         {
             float dx = x1 - x0, dy = y1 - y0;
             int steps = System.Math.Max(1, R(System.Math.Max(System.Math.Abs(dx), System.Math.Abs(dy))));
@@ -1040,7 +1047,7 @@ namespace Game.Client
                 for (int k = 0; k < width; k++)
                 {
                     int px = flat ? x : x + k - width / 2, py = flat ? y + k - width / 2 : y;
-                    image[px, py] = k == 0 && width > 1 ? light : k == width - 1 && width > 2 ? shade : colour;
+                    image[px, py] = worked != null ? worked(i, k) : k == 0 && width > 1 ? light : k == width - 1 && width > 2 ? shade : colour;
                     drawn.Add((px, py));
                 }
             }
@@ -1054,7 +1061,7 @@ namespace Game.Client
                 for (int oy = -1; oy <= 1; oy++)
                     for (int ox = -1; ox <= 1; ox++)
                         if (image.Inside(x + ox, y + oy) && image[x + ox, y + oy].A == 0 && (body == null || !body.IsSet(x + ox, y + oy) || ox == 0 && oy == 1))
-                            image[x + ox, y + oy] = Ink;
+                            image[x + ox, y + oy] = body == null || Traits == PlateWork.Trait.None || body[x + ox, y + oy].A < 255 ? Ink : body[x + ox, y + oy].Mix(CastShade, 0.72f);
         }
 
         // The sword arm from the shoulder to the hand: a crimson sleeve over the upper arm, the elbow bent down and
@@ -1070,8 +1077,9 @@ namespace Game.Client
             if (nx * bend.X + ny * bend.Y < 0) (nx, ny) = (-nx, -ny);
             float ex = sx + dx / 2 + nx * off, ey = sy + dy / 2 + ny * off;
             var drawn = new List<(int X, int Y)>();
-            Stroke(image, drawn, ex, ey, hx, hy, 2, Bracer, Sleeve, Bracer);
-            Stroke(image, drawn, sx, sy, ex, ey, 3, Sleeve, SleeveLight, SleeveShade);
+            bool plated = Traits != PlateWork.Trait.None;
+            Stroke(image, drawn, ex, ey, hx, hy, 2, Bracer, Sleeve, Bracer, plated ? BracerAt : (System.Func<int, int, Rgba>)null);
+            Stroke(image, drawn, sx, sy, ex, ey, 3, Sleeve, SleeveLight, SleeveShade, plated ? SleeveAt : (System.Func<int, int, Rgba>)null);
             if (bare)
             {
                 foreach (var (x, y) in new[] { (hx, hy), (hx + 1, hy), (hx, hy + 1), (hx + 1, hy + 1) })
@@ -1106,7 +1114,10 @@ namespace Game.Client
                 else if (i == 0) Dot(i, x, y, Guard);
                 else
                 {
-                    Dot(i, x, y, i >= n - 1 ? Edge : i % 4 == 1 ? SteelShade : Steel);
+                    // Finished, the back of the blade darkens toward the guard with one run of light along it.
+                    Dot(i, x, y, i >= n - 1 ? Edge
+                        : Traits == PlateWork.Trait.None ? i % 4 == 1 ? SteelShade : Steel
+                        : i == n * 3 / 5 || i == n * 3 / 5 + 1 ? Edge.Mix(Steel, 0.4f) : SteelShade.Scale(0.8f).Mix(Steel, System.Math.Min(1, i / (n * 0.8f))));
                     if (i < n - 1) Dot(i, x + ex, y + ey, Edge);
                 }
             }
