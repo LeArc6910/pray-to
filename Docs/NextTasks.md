@@ -35,7 +35,7 @@ E1~E7과 F1(14절)·F2(15절)·F3(16절: 파고들기·도약 바위의 조준�
 
 - `FeatureTests.RumoursAndSlowRest` "The goal list says only which way:" — 메시지 뒤 `HudLines`가 비어 있다. `_hudLines`는 HUD가 그려질 때마다 "Lv …"부터 채우므로 HUD가 아예 안 그려졌을 수 있다(`RestoreJourney(…, 4, …)` 뒤 장 카드나 대화 상자가 덮는지, `DrawHud(compact)`의 `compact`/`side`). 원인 미확인
 - `FeatureTests.TheBagAndHudDraw` "The food's buff has no icon." — `BuffNames`는 `Buffs()`가 그릴 때(`playing && !compact && !squeezed`)만 채워진다. 어느 화면 크기(`tag`)에서인지, `UseConsumable(mushroom_soup)`가 거절됐는지(`_client.Food`) 볼 것. 원인 미확인
-- `FeatureTests.TheEncounterWindowsDraw` "Her portrait is in the talk box." — `TalkMerchant`는 첫 줄의 이름(`상인 도라`)으로 `SpeakerOf`를 찾아 `merchant:…`가 돼야 한다. 이야기 인물에 같은 이름은 없다. 실제 `_root.TalkPortrait`·`TalkText`를 메시지에 넣어 볼 것(시작 자리가 마을 안인 것도 의심). 원인 미확인
+- ~~`FeatureTests.TheEncounterWindowsDraw` "Her portrait is in the talk box."~~ — 고침(2026-12-30): 초상화 값이 그릴 때만 채워져 배치 모드에서 비어 있었다. 이제 물을 때 셈한다(`StoryScreen.PortraitShown`). 에디터 확인은 `LOCAL_TASKS.md`
 - `LayoutTests.TheBagAndHudFit` 667×375 "배너가 [메뉴] 판에 겹친다 (0,301,667,64) / (353,186,304,160)": `GameRoot.BannerRoom`이 양옆 기둥 사이 폭이 260보다 좁으면 가로지르는 것들 아래로 내리는데, 메뉴 판 아래(354)는 화면 밖이라 바닥(301)으로 잘려 메뉴 판에 겹친다. 고칠 방향: 아래로 못 내려가면 메뉴 판 옆(왼쪽) 자리를 쓰기. 휴대폰 가로에서 기둥 크기를 보고 정할 것(배치 고침, 화면 확인 필요)
 - `LayoutTests.TheFixedPartsKeepToTheSafeArea` 667×375 안전 영역 32 0 32 16, 스킬 1: "시간·장소 줄 / 구르기" 겹침. 오른쪽 기둥의 시간·장소 줄이 낮게 내려왔거나 구르기 단추가 올라왔다. 두 자리의 값을 보고 정할 것
 - `LayoutTests.TheGrowthScreensFit` 360×640 특성: "고른 점과 서랍이 하늘을 거의 다 덮는다 (84)"(기준 100). 휴대폰 세로의 특성 화면 서랍 높이

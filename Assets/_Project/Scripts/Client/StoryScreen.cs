@@ -77,8 +77,18 @@ namespace Game.Client
         // Whether the line on screen is still being typed out (for the playtests' report).
         public bool Typing { get; private set; }
 
-        // The portrait on screen: the person's id and the face of the line ("" without one), for the playtests.
-        public string PortraitShown { get; private set; } = "";
+        // The portrait of the line on screen: the person's id and the face of the line ("" without one), for the
+        // playtests. Worked out when asked, not kept by the drawing: an editor in batch mode never draws.
+        public string PortraitShown
+        {
+            get
+            {
+                if (_lines == null) return "";
+                var (name, said) = _lines[_line];
+                string id = SpeakerOf(name).Id;
+                return id.Length > 0 ? $"{id}:{FaceOf(said)}" : "";
+            }
+        }
 
         // Where the talk box was drawn in the last repaint (zero when none), for the playtests.
         public static Rect TalkShown { get; private set; }
@@ -131,7 +141,6 @@ namespace Game.Client
             _waypoints = false;
             TalkShown = PanelShown = default;
             Typing = false;
-            PortraitShown = "";
         }
 
         // The buttons over the person in reach and the waypoint in reach.
@@ -518,11 +527,7 @@ namespace Game.Client
             {
                 TalkShown = default;
                 PanelShown = default;
-                if (_lines == null)
-                {
-                    Typing = false;
-                    PortraitShown = "";
-                }
+                if (_lines == null) Typing = false;
             }
             if (_lines != null) DrawTalk();
             else if (_waypoints) DrawWaypoints();
@@ -562,6 +567,13 @@ namespace Game.Client
             if (text.Contains("!")) return Expression.Surprised;
             if (asking || text.Contains("?") || text.TrimStart().StartsWith("...") || text.TrimStart().StartsWith("…")) return Expression.Thinking;
             return Expression.Neutral;
+        }
+
+        // The face of the line on screen: the mood written before its words (StoryMood), else read from them.
+        Expression FaceOf(string said)
+        {
+            var (mood, text) = StoryMood.Split(said);
+            return mood != StoryMood.None ? (Expression)mood : ExpressionOf(text, _choices != null && _line >= _lines.Count - 1);
         }
 
         static readonly string[] AngryWords = { "감히", "용서 못", "용서하지", "괘씸", "이놈", "닥쳐", "화가 나", "가만두지" };
@@ -666,8 +678,8 @@ namespace Game.Client
             }
             var label = GUI.skin.label;
             var (name, said) = _lines[_line];
-            // A mood written before the words picks the face; the words are shown without it.
-            var (mood, text) = StoryMood.Split(said);
+            // A mood written before the words picks the face (FaceOf); the words are shown without it.
+            string text = StoryMood.Split(said).Text;
             var speaker = SpeakerOf(name);
             bool portrait = speaker.Id.Length > 0;
             bool last = _line >= _lines.Count - 1;
@@ -695,8 +707,7 @@ namespace Game.Client
                 UiMotion.EndWindow();
                 return;
             }
-            var face = mood != StoryMood.None ? (Expression)mood : ExpressionOf(text, asking);
-            PortraitShown = portrait ? $"{speaker.Id}:{face}" : "";
+            var face = FaceOf(said);
             if (portrait)
             {
                 var backing = speaker.Color ?? new Color(0.54f, 0.48f, 0.42f);

@@ -30,7 +30,7 @@
 
 ## 진행 중·기다리는 일 (2026-12-29)
 
-- **TheEncounterWindowsDraw 고치기(사람 요청, 2026-12-30)**: 하위 세션 session_01SfAJxi9AcyTnEfm3rgJLNZ.
+- **TheEncounterWindowsDraw 고치기(사람 요청, 2026-12-30)**: 하위 세션 session_01SfAJxi9AcyTnEfm3rgJLNZ. → 고침(초상화 값을 그리지 않아도 셈한다). Unity에서 통과 확인은 로컬 몫.
 - **화면 시험 고치기(사람 요청, 2026-12-30)**: 로컬에서 새로 실패한 PlayMode 넷(대화 건너뛰기, 미룬 부탁, 엔딩 재생, 궁극기 그리기)을 하위 세션 session_01SfAJxi6rD9hgfBDgx8torQ가 본다. → 끝(8e1158a6, e05ece33. Core tests 성공. Unity에서 네 시험 통과 확인은 로컬 몫, `TheEncounterWindowsDraw`는 범위 밖으로 남음).
 
 - **밸런스 재점검·비교 페이지 둘(사람 요청, 2026-12-30)**: 하위 세션 셋이 함께 한다. 밸런스 다시 점검(새 무기·직업 포함, 점검만, session_01SfAJxjXgEPqrBnuqcLd3y4), 신규 직업 모션·이펙트를 비교 페이지에 추가(session_01SfAJxjQyudhiYwdiacXvBi, 끝: 66개 추가, 0157f5a0 자동 검사 통과), 로컬에서 만든 효과음·BGM(`audio/local-compare`) 비교 페이지(session_01SfAJxkprsgVQcaicYh2g4C, 끝: cb0adadc까지 후보 1,392개를 비공개 페이지 넷에 넣음. 음악 72곡은 모두, 효과음은 732종 중 54종만 있어 새 생성분이 올라오면 더 넣고, 빈 파일 23개는 다시 만들어야 한다).

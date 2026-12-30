@@ -3569,13 +3569,13 @@ pray-to 저장소에서 보스 곡과 생물군계·장소 BGM, 모든 효과음
 - [ ] (사람) 연금술사: 병을 던져 장판을 까는 맛, 장판 두 개를 겹쳐 조합이 터지는 것이 알아보기 쉬운지, 병 깨지는 소리. 함께 하는 사람이 장판을 밟고 도움을 느끼는지
 - 결과: (비어 있음)
 
-### 2026-12-30 고친 화면 시험 넷 다시 돌리기 (로컬 세션, 명령 한 줄)
+### 2026-12-30 고친 화면 시험 다섯 다시 돌리기 (로컬 세션, 명령 한 줄)
 
 - [ ] 명령 한 줄을 다시 돌린다(`DevTools/Local/setup.ps1 -Commit` 또는 `setup.sh --commit`). 새 파일이 없어 `.meta`는 생기지 않는다
-  - 기대: PlayMode `TheTalkIsSkippedAndAskedMoreOf`, `SideQuestsPutOffAreTurnedThrough`, `TheEndingsPlay`, `TheUltimateDraws` 통과. EditMode `TalkFrameTests.AQuestionOfAStepPutInLaterIsOpenOncePassed` 통과
+  - 기대: PlayMode `TheTalkIsSkippedAndAskedMoreOf`, `SideQuestsPutOffAreTurnedThrough`, `TheEndingsPlay`, `TheUltimateDraws`, `TheEncounterWindowsDraw` 통과. EditMode `TalkFrameTests.AQuestionOfAStepPutInLaterIsOpenOncePassed` 통과
   - 같이 볼 것: 넘기는 방법이 바뀐 `ASideQuestIsTakenAndSeenThrough`가 여전히 통과하는지
   - 실패하면 메시지를 그대로 적는다(이번에 메시지를 더해 두어 어느 줄에서 멈췄는지, 어떤 말이 떠 있었는지 나온다)
-  - `TheEncounterWindowsDraw`는 이번에 고치지 않았다. 초상화 표시가 화면을 그릴 때만 정해져 배치 모드에서는 계속 실패한다
+  - `TheEncounterWindowsDraw`는 뒤이어 따로 고쳤다(초상화 값을 그리지 않아도 셈한다). 배치 모드에서는 지금까지 "Her portrait is in the talk box."에서 늘 멈췄으므로, 그 뒤의 상점 끌어 놓기와 미나 대화는 배치에서 처음 돈다. 거기서 실패하면 어느 메시지인지 적는다
 
 ### 2026-12-30 08:40 setup.ps1 (Unity 6000.6.3f1)
 

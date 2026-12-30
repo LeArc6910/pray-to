@@ -541,7 +541,7 @@ namespace Game.Client.Tests
                 yield return new WaitForSecondsRealtime(1);
                 Assert.IsTrue(_root.TalkNear(), "The child is in reach.");
                 yield return new WaitForSecondsRealtime(0.6f);
-                StringAssert.StartsWith("mina:", _root.TalkPortrait);
+                StringAssert.StartsWith("mina:", _root.TalkPortrait, $"Her portrait is in the talk box (\"{_root.TalkText}\").");
                 yield return Screens.Take("encounter-talk");
                 Controls.ForceTouch(true);
                 yield return new WaitForSecondsRealtime(0.4f);

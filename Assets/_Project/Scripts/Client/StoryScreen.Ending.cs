@@ -109,7 +109,6 @@ namespace Game.Client
                 _closingAt = Time.unscaledTime;
                 _lines = null;
                 Typing = false;
-                PortraitShown = "";
                 TalkShown = default;
                 return;
             }
