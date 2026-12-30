@@ -1094,3 +1094,11 @@
 - `C_1.ogg`: seed 31501, 43.1초 만에 생성
 - `C_2.ogg`: seed 31502, 22.9초 만에 생성
 - `C_3.ogg`: seed 31503, 23.0초 만에 생성
+### scenes/dungeon
+
+- 프롬프트: `underground dungeon ambient loop, tense and mysterious, slow pulsing dark bass, distant echoing bell, minor key, claustrophobic focus, instrumental, no vocals, seamless loop`
+- bpm (없음, 자유 작곡), 조성 (없음), 길이 30.0초
+
+- `B_1.ogg`: seed 31511, 31.7초 만에 생성
+- `B_2.ogg`: seed 31512, 1.8초 만에 생성
+- `B_3.ogg`: seed 31513, 1.8초 만에 생성
