@@ -744,3 +744,17 @@
 - `C_1.ogg`: seed 29251, 42.1초 만에 생성
 - `C_2.ogg`: seed 29252, 22.8초 만에 생성
 - `C_3.ogg`: seed 129253, 21.8초 만에 생성
+### fields/village/battle
+
+- 프롬프트: `village battle loop, major key, driving distorted bass, urgent square wave lead, fast arpeggio, folk tune turned urgent, same tempo and length as the calm theme for a seamless crossfade, instrumental, no vocals, seamless loop`
+- bpm 88, 조성 C major, 길이 21.8초
+
+- `A_1.ogg`: seed 29261, 22.8초 만에 생성
+- `A_2.ogg`: seed 29262, 2.7초 만에 생성
+- `A_3.ogg`: seed 29263, 2.7초 만에 생성
+- `B_1.ogg`: seed 29261, 17.8초 만에 생성
+- `B_2.ogg`: seed 29262, 1.7초 만에 생성
+- `B_3.ogg`: seed 29263, 1.7초 만에 생성
+- `C_1.ogg`: seed 29261, 43.9초 만에 생성
+- `C_2.ogg`: seed 29262, 22.8초 만에 생성
+- `C_3.ogg`: seed 29263, 21.9초 만에 생성
