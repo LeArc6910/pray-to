@@ -80,7 +80,7 @@ dotnet run --project DevTools/CoreSandbox -- --hits
 dotnet build DevTools/CoreSandbox -c Release
 dotnet run --project DevTools/CoreSandbox -c Release --no-build -- --balance all 최종 1 balance.jsonl 1
 dotnet run --project DevTools/CoreSandbox -c Release --no-build -- --balance warrior,archer all 1 balance.jsonl 2
-# --from 파일,파일: 저장된 결과에서 이어 찾는다(같은 직업·단계 줄의 장비·특성·쓰는 순서를 다듬어 출발). 처음부터 찾은 씨앗 여럿을 모은 뒤 한두 번 이어 찾는 것이 가장 높은 값을 낸다. 고칠 안(--edit)을 잴 때도 이것으로 시작해야 찾기 운과 고친 몫이 섞이지 않는다. 두 직업(pairs)은 그 파일에 있는 두 직업의 혼자 결과에서 이어 찾는다
+# --from 파일,파일: 저장된 결과에서 이어 찾는다(같은 직업·단계 줄의 장비·특성·쓰는 순서를 다듬어 출발). 처음부터 찾은 씨앗 여럿을 모은 뒤 한두 번 이어 찾는 것이 가장 높은 값을 낸다. 고칠 안(--edit)을 잴 때도 이것으로 시작해야 찾기 운과 고친 몫이 섞이지 않는다. 두 직업(pairs)은 그 파일에 있는 두 직업의 혼자 결과에서 이어 찾는다. pairs는 오래 걸려서(190쌍), 결과 파일에 이미 있는 짝은 건너뛰고 나머지만 잰다
 dotnet run --project DevTools/CoreSandbox -c Release --no-build -- --balance all all 1 better.jsonl 5 --from balance.jsonl,other.jsonl
 # 위 결과 파일들을 근거리 가운데 값 1의 비율 표로(단계별 직업, 무기 종류, 성장 요소, 두 직업)
 dotnet run --project DevTools/CoreSandbox -c Release --no-build -- --balance-table balance.jsonl

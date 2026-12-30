@@ -112,6 +112,13 @@ namespace CoreSandbox
                     foreach (var owner in classes.Classes.Where(c => only == "all" || only.Split(',').Contains(c.Id))) jobs.Add((new[] { owner }, stage));
                 }
             }
+            if (only == "pairs" && File.Exists(file))
+            {
+                // 190 pairs take long, so a run that was cut short goes on with the ones the file does not have. Either order of the two is the same pair.
+                static string Key(string stage, IEnumerable<string> ids) => stage + ":" + string.Join("+", ids.OrderBy(i => i, StringComparer.Ordinal));
+                var done = File.ReadLines(file).Where(l => l.Length > 0).Select(l => JsonSerializer.Deserialize<Row>(l, Json)).Select(r => Key(r.Stage, r.Classes.Split('+'))).ToHashSet();
+                jobs.RemoveAll(j => done.Contains(Key(j.Item2.Name, j.Item1.Select(o => o.Id))));
+            }
             var rows = new ConcurrentBag<Row>();
             Parallel.ForEach(jobs, new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount }, job =>
             {
