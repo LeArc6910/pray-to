@@ -954,3 +954,17 @@
 - `C_1.ogg`: seed 30401, 43.2초 만에 생성
 - `C_2.ogg`: seed 30402, 24.0초 만에 생성
 - `C_3.ogg`: seed 130403, 23.1초 만에 생성
+### fields/ruins/battle
+
+- 프롬프트: `temple ruins battle loop, lydian mode, driving distorted bass, urgent square wave lead, fast arpeggio under the wide echo, ancient dread turned urgent, same tempo and length as the calm theme for a seamless crossfade, instrumental, no vocals, seamless loop`
+- bpm 58, 조성 D major, 길이 33.1초
+
+- `A_1.ogg`: seed 230411, 3.0초 만에 생성
+- `A_2.ogg`: seed 130412, 3.0초 만에 생성
+- `A_3.ogg`: seed 130413, 2.9초 만에 생성
+- `B_1.ogg`: seed 30411, 18.0초 만에 생성
+- `B_2.ogg`: seed 30412, 2.0초 만에 생성
+- `B_3.ogg`: seed 30413, 1.9초 만에 생성
+- `C_1.ogg`: seed 30411, 43.2초 만에 생성
+- `C_2.ogg`: seed 30412, 24.0초 만에 생성
+- `C_3.ogg`: seed 30413, 24.1초 만에 생성
