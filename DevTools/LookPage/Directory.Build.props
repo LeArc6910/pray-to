@@ -1,0 +1,9 @@
+<Project>
+  <!-- One obj and bin for each checkout drawn from, so that two builds can run at once. -->
+  <PropertyGroup>
+    <Tag Condition="'$(Tag)'==''">now</Tag>
+    <BaseIntermediateOutputPath>$(MSBuildThisFileDirectory)obj/$(Tag)/</BaseIntermediateOutputPath>
+    <OutputPath>$(MSBuildThisFileDirectory)bin/$(Tag)/</OutputPath>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+  </PropertyGroup>
+</Project>

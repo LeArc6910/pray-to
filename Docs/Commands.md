@@ -44,6 +44,8 @@ dotnet run --project DevTools/CoreSandbox -- --boss 600 1 --boss-id red_dragon -
 # 검은 히드라(EB9). 공격은 네 방향, 나머지 동작은 두 방향에서 본 strip과 GIF를 out/anim/black_hydra/에 뽑고, 물기가 자리에서 벗어난 칸 수와 머리가 가장 빨리 움직인 때를 적는다. 종류를 하나만. 웹 점검 구역은 hydra
 dotnet run --project DevTools/ArtPreview -- --only black_hydra [look|riser|idle|sleep|enter|walk|turn|roar|stun|cut|regrow|fall|hydra_bite …]
 DevTools/CoreSandbox/boss-seeds.sh black_hydra 8
+# 외형 비교 그림: 지금 판과 새 판 저장소의 그림 코드로 같은 장면을 뽑아 비교 페이지 파일로 묶는다(Docs/BossLook.md 3절). 장면은 DevTools/LookPage/Looks.<이름>.cs
+DevTools/LookPage/run.sh apostle <지금 판 저장소> <새 판 저장소> <나갈 폴더>
 # 검은 날개의 사도(EB10, 레벨 60). 그림·모션 GIF는 out/anim/fallen_apostle/. 종류를 하나만: look, sheet, turn, lair, gif. 웹 점검 구역은 apostle
 dotnet run --project DevTools/CoreSandbox -- --boss 600 1 --boss-id fallen_apostle --arena form --gear stardust_sword,stardust_armor,stardust_helmet,stardust_boots,stardust_ring,stardust_amulet --classes warrior,fire_mage --reaction 0.5 --level 60 --build
 dotnet run --project DevTools/ArtPreview -- --only fallen_apostle sheet

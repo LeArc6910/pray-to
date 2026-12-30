@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Takes a creature's pictures out of two checkouts, now and reworked, for a page that shows them side by side
+       (Docs/BossLook.md). The game's drawing code comes from Repo, the shots from here, so both are taken alike. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <RootNamespace>Game.Client</RootNamespace>
+    <StartupObject>Game.Client.Looks</StartupObject>
+    <Repo Condition="'$(Repo)'==''">$(MSBuildThisFileDirectory)../..</Repo>
+    <Tag Condition="'$(Tag)'==''">now</Tag>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="*.cs" />
+    <Compile Include="$(Repo)/Assets/_Project/Scripts/Client/Art/**/*.cs" Exclude="$(Repo)/Assets/_Project/Scripts/Client/Art/PortraitPictures.cs" />
+    <Compile Include="$(Repo)/Assets/_Project/Scripts/Client/WeaponFeel.cs" />
+    <Compile Include="$(Repo)/Assets/_Project/Scripts/Core/**/*.cs" />
+    <Compile Include="$(Repo)/DevTools/ArtPreview/*.cs" />
+  </ItemGroup>
+</Project>

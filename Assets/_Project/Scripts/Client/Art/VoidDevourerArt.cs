@@ -118,7 +118,7 @@ namespace Game.Client
             public float L, R;
         }
 
-        enum Kind : byte { None, Back, Jaw, Fin, Fluke, Palate, Tongue }
+        enum Kind : byte { None, Back, Jaw, Fin, Fluke, Palate, Tongue, Web, Tooth, Stump }
 
         // Drawn into again and again: how near each pixel is, what of it shows there.
         static readonly float[] Near = new float[Size * Size];
@@ -254,6 +254,11 @@ namespace Game.Client
 
         public static void Draw(in WhalePose p, PixelImage image)
         {
+            if (Traits != Trait.None)
+            {
+                DrawFlesh(p, image);
+                return;
+            }
             Array.Fill(Near, float.MinValue);
             Array.Clear(What, 0, What.Length);
             float open = Math.Clamp(p.Mouth, 0, 1);
