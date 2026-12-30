@@ -814,3 +814,17 @@
 - `C_1.ogg`: seed 29301, 42.1초 만에 생성
 - `C_2.ogg`: seed 29302, 22.8초 만에 생성
 - `C_3.ogg`: seed 29303, 20.9초 만에 생성
+### fields/hut/calm
+
+- 프롬프트: `quiet lonely hut theme ambient loop, dorian mode, sine wave melody over a held bass, soft triangle pad, long echo, intimate and solitary, instrumental, no vocals, seamless loop`
+- bpm 64, 조성 A minor, 길이 30.0초
+
+- `A_1.ogg`: seed 130311, 2.8초 만에 생성
+- `A_2.ogg`: seed 30312, 2.8초 만에 생성
+- `A_3.ogg`: seed 130313, 2.9초 만에 생성
+- `B_1.ogg`: seed 30311, 18.0초 만에 생성
+- `B_2.ogg`: seed 30312, 1.9초 만에 생성
+- `B_3.ogg`: seed 30313, 1.8초 만에 생성
+- `C_1.ogg`: seed 30311, 43.5초 만에 생성
+- `C_2.ogg`: seed 30312, 25.0초 만에 생성
+- `C_3.ogg`: seed 30313, 24.0초 만에 생성
