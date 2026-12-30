@@ -800,3 +800,17 @@
 - `C_1.ogg`: seed 29291, 42.0초 만에 생성
 - `C_2.ogg`: seed 29292, 22.8초 만에 생성
 - `C_3.ogg`: seed 229293, 4.6초 만에 생성 (점검에 걸림: 중간 빈 곳)
+### fields/kingdom/night
+
+- 프롬프트: `royal kingdom at night ambient loop, major key, slow hushed tempo, no drums, soft square wave melody, quiet palace at night, instrumental, no vocals, seamless loop`
+- bpm 81.6, 조성 D major, 길이 23.5초
+
+- `A_1.ogg`: seed 29301, 22.8초 만에 생성
+- `A_2.ogg`: seed 29302, 2.7초 만에 생성
+- `A_3.ogg`: seed 29303, 2.7초 만에 생성
+- `B_1.ogg`: seed 29301, 17.9초 만에 생성
+- `B_2.ogg`: seed 29302, 1.7초 만에 생성
+- `B_3.ogg`: seed 229303, 1.7초 만에 생성
+- `C_1.ogg`: seed 29301, 42.1초 만에 생성
+- `C_2.ogg`: seed 29302, 22.8초 만에 생성
+- `C_3.ogg`: seed 29303, 20.9초 만에 생성
