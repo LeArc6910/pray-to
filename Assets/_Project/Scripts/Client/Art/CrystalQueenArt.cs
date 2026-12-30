@@ -1134,6 +1134,18 @@ namespace Game.Client
             int top = int.MaxValue, bottom = -1;
             bool faceHidden = view == BossView.Back || view == BossView.BackSide;
             float gemGlow = p.Gem + (phase >= 3 ? 0.35f : phase >= 2 ? 0.15f : 0);
+            if (Traits != Trait.None)
+            {
+                // The rows the body covers stay those of the picture, whatever is drawn over them.
+                var covered = new PixelImage(Width, Height);
+                Lay(covered, PartOf(view, 0), rig.AbMidX, rig.AbMidY, abX, abY, 1 + p.Swell, 0, ref top, ref bottom);
+                Lay(covered, PartOf(view, 1), rig.HdMidX, rig.HdMidY, hdX, hdY, 1, 0, ref top, ref bottom);
+                Lay(covered, crown, (crown.Width - 1) / 2f, crown.Height - 1, crX, crY, 1, 0, ref top, ref bottom);
+                Compose(image, view, rig, order, hips, knees, feet, p, phase, cos, sin, (chest.X, chest.Y, chest.Deep), (hdX, hdY), (abX, abY, abdomenNow.Deep), (mouthX, mouthY), (crX, crY),
+                    gemGlow, p.Crown + (phase >= 3 ? 0.3f : phase >= 2 ? 0.15f : 0));
+                if (gemGlow > 0.3f) Eggs(image, abX, abY, gemGlow, frame);
+                order.Clear();
+            }
             foreach (var (_, what) in order)
             {
                 if (what < 8)
@@ -1147,16 +1159,7 @@ namespace Game.Client
                     if (p.Spike > 0.02f) Spikes(image, abX, abY, 11 * (1 + p.Swell), 8 * (1 + p.Swell), p.Spike, behind: true);
                     Lay(image, PartOf(view, 0), rig.AbMidX, rig.AbMidY, abX, abY, 1 + p.Swell, gemGlow, ref top, ref bottom);
                     if (p.Spike > 0.02f) Spikes(image, abX, abY, 11 * (1 + p.Swell), 8 * (1 + p.Swell), p.Spike, behind: false);
-                    if (gemGlow > 0.3f)
-                    {
-                        // Eggs of light deep in the abdomen.
-                        int n = 3;
-                        for (int k = 0; k < n; k++)
-                        {
-                            float a = (k * 2.1f + frame * 0.35f) % 6.28f;
-                            Sparkle(image, abX + 6 * (float)System.Math.Cos(a), abY + 3 * (float)System.Math.Sin(a), gemGlow > 0.8f ? 2 : 1, Glint.WithAlpha((int)(120 + 120 * System.Math.Min(1, gemGlow))));
-                        }
-                    }
+                    if (gemGlow > 0.3f) Eggs(image, abX, abY, gemGlow, frame);
                     continue;
                 }
                 Lump(image, hdX, hdY + 1, 6.5f, 5);
@@ -1188,6 +1191,17 @@ namespace Game.Client
             return image;
         }
 
+        // Eggs of light deep in the abdomen.
+        static void Eggs(PixelImage image, float abX, float abY, float gemGlow, int frame)
+        {
+            int n = 3;
+            for (int k = 0; k < n; k++)
+            {
+                float a = (k * 2.1f + frame * 0.35f) % 6.28f;
+                Sparkle(image, abX + 6 * (float)System.Math.Cos(a), abY + 3 * (float)System.Math.Sin(a), gemGlow > 0.8f ? 2 : 1, Glint.WithAlpha((int)(120 + 120 * System.Math.Min(1, gemGlow))));
+            }
+        }
+
         // The cocoon: a cluster of crystal prisms over where it sleeps, pink and blue, cracks of white light across it.
         static void Cocoon(PixelImage image, float cx, float cy, float size, float crack, int frame)
         {
@@ -1196,7 +1210,8 @@ namespace Game.Client
                 (-14, 8, -0.5f, 18, 5, false), (14, 8, 0.5f, 18, 5, false), (-8, 6, -0.25f, 26, 6, true), (8, 6, 0.25f, 25, 6, true),
                 (0, 7, 0, 32, 7, false), (-19, 12, -0.7f, 11, 4, true), (19, 12, 0.7f, 11, 4, true), (-4, 12, -0.1f, 16, 5, true), (5, 12, 0.12f, 15, 5, false),
             };
-            foreach (var (dx, dy, lean, tall, wide, pink) in prisms)
+            if (Traits != Trait.None) Shelled(image, cx, cy, size, crack);
+            else foreach (var (dx, dy, lean, tall, wide, pink) in prisms)
             {
                 float bx = cx + dx * size, by = cy + dy, h = tall * size, half = wide * size;
                 // A prism: a slanted shaft with a pointed tip, lit on its left face.
