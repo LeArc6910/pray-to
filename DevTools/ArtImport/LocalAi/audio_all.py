@@ -554,7 +554,7 @@ def run_sfx_batch(batch):
         folder_name = row["folder"]
         prompt = row["prompt"]
         seconds = float(row["seconds"])
-        models = [m.strip() for m in row["models"].split(",") if m.strip()]
+        models = [c for c in row["models"].strip() if c in "ABCD"]  # sfx.csv는 "ABCD"처럼 붙여 적는다(쉼표 없음)
         folder = os.path.join(OUT, folder_name)
         os.makedirs(folder, exist_ok=True)
         notes = []
