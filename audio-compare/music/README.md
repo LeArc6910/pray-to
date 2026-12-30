@@ -618,3 +618,17 @@
 - `C_1.ogg`: seed 29161, 43.6초 만에 생성
 - `C_2.ogg`: seed 29162, 24.3초 만에 생성
 - `C_3.ogg`: seed 29163, 23.3초 만에 생성
+### fields/abyss/battle
+
+- 프롬프트: `abyss battle loop, phrygian mode, driving distorted bass, urgent square wave lead, fast arpeggio over the dark drone, vast but tense, same tempo and length as the calm theme for a seamless crossfade, instrumental, no vocals, seamless loop`
+- bpm 60, 조성 B minor, 길이 32.0초
+
+- `A_1.ogg`: seed 29171, 23.1초 만에 생성
+- `A_2.ogg`: seed 129172, 3.0초 만에 생성
+- `A_3.ogg`: seed 129173, 2.9초 만에 생성
+- `B_1.ogg`: seed 29171, 18.0초 만에 생성
+- `B_2.ogg`: seed 29172, 1.9초 만에 생성
+- `B_3.ogg`: seed 29173, 1.9초 만에 생성
+- `C_1.ogg`: seed 29171, 43.3초 만에 생성
+- `C_2.ogg`: seed 29172, 24.1초 만에 생성
+- `C_3.ogg`: seed 229173, 24.0초 만에 생성
