@@ -380,3 +380,17 @@
 - `C_1.ogg`: seed 27201, 48.3초 만에 생성
 - `C_2.ogg`: seed 27202, 29.2초 만에 생성
 - `C_3.ogg`: seed 227203, 28.3초 만에 생성
+### bosses/silk_mother
+
+- 프롬프트: `spider mother boss battle, creeping plucked string pulse, thin high harmonics and tiny bells, col legno ticking, low dissonant drone, sparse skittering drums, locrian mode, claustrophobic horror, instrumental, no vocals`
+- bpm 132, 조성 E minor, 길이 72.7초
+
+- `A_1.ogg`: seed 127211, 5.8초 만에 생성
+- `A_2.ogg`: seed 127212, 5.8초 만에 생성
+- `A_3.ogg`: seed 227213, 5.8초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `B_1.ogg`: seed 227211, 3.8초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `B_2.ogg`: seed 227212, 3.8초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `B_3.ogg`: seed 227213, 3.8초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `C_1.ogg`: seed 227211, 28.0초 만에 생성
+- `C_2.ogg`: seed 127212, 28.0초 만에 생성
+- `C_3.ogg`: seed 227213, 28.0초 만에 생성 (점검에 걸림: 중간 빈 곳)
