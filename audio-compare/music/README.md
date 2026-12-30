@@ -632,3 +632,17 @@
 - `C_1.ogg`: seed 29171, 43.3초 만에 생성
 - `C_2.ogg`: seed 29172, 24.1초 만에 생성
 - `C_3.ogg`: seed 229173, 24.0초 만에 생성
+### fields/abyss/night
+
+- 프롬프트: `abyss at night ambient loop, phrygian mode, very slow hushed tempo, no drums, faint sine melody over a barely audible drone, empty and still, instrumental, no vocals, seamless loop`
+- bpm 51, 조성 B minor, 길이 37.6초
+
+- `A_1.ogg`: seed 229181, 4.0초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `A_2.ogg`: seed 29182, 3.1초 만에 생성
+- `A_3.ogg`: seed 29183, 4.1초 만에 생성
+- `B_1.ogg`: seed 29181, 18.2초 만에 생성
+- `B_2.ogg`: seed 29182, 2.0초 만에 생성
+- `B_3.ogg`: seed 29183, 2.0초 만에 생성
+- `C_1.ogg`: seed 229181, 7.0초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `C_2.ogg`: seed 229182, 24.2초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `C_3.ogg`: seed 229183, 7.0초 만에 생성
