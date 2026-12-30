@@ -576,3 +576,17 @@
 - `C_1.ogg`: seed 28131, 41.9초 만에 생성
 - `C_2.ogg`: seed 28132, 22.8초 만에 생성
 - `C_3.ogg`: seed 28133, 21.8초 만에 생성
+### fields/lava/battle
+
+- 프롬프트: `lava zone battle loop, phrygian mode, even heavier distorted sawtooth bass, fast double-time arpeggio, urgent square wave lead, rolling toms, scorching and relentless, same tempo and length as the calm theme for a seamless crossfade, instrumental, no vocals, seamless loop`
+- bpm 92, 조성 E minor, 길이 20.9초
+
+- `A_1.ogg`: seed 28141, 22.8초 만에 생성
+- `A_2.ogg`: seed 28142, 2.6초 만에 생성
+- `A_3.ogg`: seed 28143, 2.7초 만에 생성
+- `B_1.ogg`: seed 28141, 17.7초 만에 생성
+- `B_2.ogg`: seed 28142, 1.7초 만에 생성
+- `B_3.ogg`: seed 28143, 1.6초 만에 생성
+- `C_1.ogg`: seed 128141, 22.8초 만에 생성
+- `C_2.ogg`: seed 28142, 21.7초 만에 생성
+- `C_3.ogg`: seed 128143, 21.8초 만에 생성
