@@ -338,3 +338,17 @@
 - `C_1.ogg`: seed 126171, 28.0초 만에 생성
 - `C_2.ogg`: seed 26172, 27.9초 만에 생성
 - `C_3.ogg`: seed 226173, 28.1초 만에 생성
+### bosses/black_hydra
+
+- 프롬프트: `three headed swamp hydra boss battle, three voice canon of bass clarinet, low synth and cello, three against four polyrhythm, wet tribal drums, murky and slithering, fast and disorienting, instrumental, no vocals`
+- bpm 144, 조성 C# minor, 길이 73.3초
+
+- `A_1.ogg`: seed 226181, 5.8초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `A_2.ogg`: seed 226182, 5.8초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `A_3.ogg`: seed 226183, 5.8초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `B_1.ogg`: seed 226181, 3.8초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `B_2.ogg`: seed 226182, 3.9초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `B_3.ogg`: seed 26183, 3.8초 만에 생성
+- `C_1.ogg`: seed 226181, 28.0초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `C_2.ogg`: seed 126182, 28.0초 만에 생성
+- `C_3.ogg`: seed 226183, 27.1초 만에 생성
