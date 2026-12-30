@@ -142,3 +142,17 @@
 - `A_1.ogg`: seed 221031, 5.7초 만에 생성 (점검에 걸림: 중간 빈 곳)
 - `A_2.ogg`: seed 221032, 5.8초 만에 생성 (점검에 걸림: 중간 빈 곳)
 - `A_3.ogg`: seed 221033, 5.7초 만에 생성 (점검에 걸림: 중간 빈 곳)
+### bosses/void_lord
+
+- 프롬프트: `void lord boss battle, vast dark choir pads, cold pure sine lead melody, reversed swells, deep sub pulses, sparse industrial drums, phrygian mode, cosmic horror and emptiness, instrumental, no vocals`
+- bpm 100, 조성 B minor, 길이 76.8초
+
+- `A_1.ogg`: seed 222041, 5.9초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `A_2.ogg`: seed 222042, 5.9초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `A_3.ogg`: seed 222043, 5.9초 만에 생성
+- `B_1.ogg`: seed 222041, 3.9초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `B_2.ogg`: seed 222042, 4.0초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `B_3.ogg`: seed 22043, 3.9초 만에 생성
+- `C_1.ogg`: seed 222041, 29.2초 만에 생성
+- `C_2.ogg`: seed 122042, 28.1초 만에 생성
+- `C_3.ogg`: seed 222043, 28.0초 만에 생성
