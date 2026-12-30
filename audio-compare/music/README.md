@@ -758,3 +758,17 @@
 - `C_1.ogg`: seed 29261, 43.9초 만에 생성
 - `C_2.ogg`: seed 29262, 22.8초 만에 생성
 - `C_3.ogg`: seed 29263, 21.9초 만에 생성
+### fields/village/night
+
+- 프롬프트: `village at night ambient loop, major key, slow hushed tempo, no drums, soft triangle melody, quiet sleeping village, instrumental, no vocals, seamless loop`
+- bpm 74.8, 조성 C major, 길이 25.7초
+
+- `A_1.ogg`: seed 29271, 22.9초 만에 생성
+- `A_2.ogg`: seed 229272, 2.7초 만에 생성
+- `A_3.ogg`: seed 229273, 2.7초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `B_1.ogg`: seed 29271, 17.9초 만에 생성
+- `B_2.ogg`: seed 29272, 1.8초 만에 생성
+- `B_3.ogg`: seed 29273, 1.8초 만에 생성
+- `C_1.ogg`: seed 29271, 43.0초 만에 생성
+- `C_2.ogg`: seed 29272, 22.9초 만에 생성
+- `C_3.ogg`: seed 29273, 21.9초 만에 생성
