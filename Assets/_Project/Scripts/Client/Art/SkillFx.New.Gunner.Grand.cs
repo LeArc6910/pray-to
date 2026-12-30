@@ -95,7 +95,7 @@ namespace Game.Client
         static float GunnerGrandLife(string skill) => skill switch
         {
             "quick_shot" => 0.85f, "recoil_leap" => 1f, "buckshot" => 0.95f, "instant_reload" => 1f, "cover" => 1.5f, "snipe" => 0.78f, "flash_round" => 0.95f,
-            "powder_keg" => 1.2f, "rapid_stance" => 1.75f, "ricochet" => 1.5f, "barrage" => 5f, "decisive_shot" => GunnerDraws + 0.04f, _ => 0,
+            "powder_keg" => 1.2f, "rapid_stance" => 1.75f, "ricochet" => 1.5f, "barrage" => 5f, "decisive_shot" => GunnerDraws + 0.04f, _ => -1,
         };
 
         // From the breath to the shot, in seconds: the great shot's aim (skills.csv), and how long the lesser takes.

@@ -15935,10 +15935,10 @@ async function ranger(browser) {
     await game.wait(600);
     await game.send('scene ranger; monsters hold');
     await game.wait(600);
-    const press = async (slot, key) => {
+    const press = async (slot, key, after = 300) => {
       if (game.touch) await game.send(`skill ${slot}`);
       else await game.page.keyboard.press(key);
-      await game.wait(300);
+      await game.wait(after);
     };
     if (!game.touch) await game.page.mouse.move(profile.context.viewport.width * 0.75, profile.context.viewport.height / 2);
     await press(0, 'KeyQ');
@@ -15947,12 +15947,21 @@ async function ranger(browser) {
     check(!!s && s.mechanic === 'mark', `${name}: 사냥꾼의 표식이 다섯 겹 (${seen.markStacks}층, 화면 ${seen.markedClient}마리, 점 ${seen.mechanicClient})`);
     check(!!s && s.mechanicShown, `${name}: 마나 아래 표식 층 점`);
     await game.shot(`ranger-mark-${name}`, '사냥꾼의 표식: 슬라임 위 붉은 조준 고리, 마나 아래 붉은 점 다섯');
-    const shoots = game.until(t => t.projectiles >= 5, 2500);
-    await press(1, 'KeyE');
-    s = await shoots;
-    check(!!s, `${name}: 추적 화살 다섯 발이 나간다 (${s ? s.projectiles : '안 옴'})`);
+    await press(1, 'KeyE', 60);
     await game.shot(`ranger-chase-${name}`, '추적 화살: 표식이 붙은 슬라임 쪽으로 휘는 화살 다섯');
-    await game.send('mana 1000');
+    // Counted with nothing near to hit: the first slime is three tiles off, which they cross between two looks.
+    await game.send('clear; classes archer 1,4,0,9; mana 1000');
+    await game.wait(500);
+    await press(1, 'KeyE', 0);
+    // Looked at closer than `until` does (every 0.4 s): they are gone within a second.
+    let flying = 0;
+    for (let i = 0; i < 12 && flying < 5; i++) {
+      flying = Math.max(flying, (await game.state()).projectiles);
+      await game.wait(40);
+    }
+    check(flying >= 5, `${name}: 추적 화살 다섯 발이 나간다 (${flying})`);
+    await game.send('scene ranger; monsters hold; mana 1000');
+    await game.wait(400);
     await press(2, 'KeyR');
     await game.wait(300);
     await game.shot(`ranger-volley-${name}`, '연발 사격의 부채꼴 화살');
@@ -16677,11 +16686,14 @@ async function gunner(browser) {
     // Slots: 속사, 엄폐물, 저격, 화약통.
     await game.send('classes gunner 0,4,5,7; equip copper_gun; heal; mana 1000');
     await game.wait(500);
-    await game.send('scene gunner; monsters hold; face 1 0');
+    const cues = (await game.state()).passiveCues;
+    await game.send('scene gunner; monsters hold; face 1 0; mechanic 3');
     let s = await game.until(t => t.aim >= 5 && t.mechanicClient >= 5, 5000);
     const seen = s || (await game.state());
     check(!!s && s.mechanic === 'aim', `${name}: 서 있으면 조준이 다섯 단까지 찬다 (${seen.aim}단, 화면 ${seen.mechanicClient})`);
     check(!!seen.mechanicShown, `${name}: 마나 아래 조준 점`);
+    s = await game.until(t => t.passiveCues > cues, 1500);
+    check(!!s, `${name}: 조준이 다 차면 직감이 보인다`);
     await game.shot(`gunner-aim-${name}`, '조준: 마나 아래 황동 점 다섯');
     await press(1, 'KeyE');
     s = await game.until(t => t.coversShown >= 1, 2000);
@@ -16726,14 +16738,14 @@ async function gunner(browser) {
     await game.shot(`gunner-flash-${name}`, '섬광탄: 흰 빛과 멍해진 슬라임');
     await game.send('mana 1000');
     await press(2, 'KeyR', 250);
-    s = await game.until(t => t.buffsOn >= 1, 1500);
-    check(!!s, `${name}: 즉시 장전이 걸린다`);
+    s = await game.until(t => t.hotShown >= 1, 1500);
+    check(!!s, `${name}: 즉시 장전이 걸린다 (달군 탄 ${s ? s.hotShown : 0})`);
     await game.shot(`gunner-reload-${name}`, '즉시 장전: 약실이 달아오른 모습');
     await press(0, 'KeyQ', 200);
     s = await game.state();
     check(Math.hypot(s.x - from.x, s.y - from.y) > 1.5, `${name}: 반동 사격이 뒤로 물러난다 (${Math.hypot(s.x - from.x, s.y - from.y).toFixed(1)}칸)`);
     await game.shot(`gunner-leap-${name}`, '반동 사격: 화염을 앞에 두고 뒤로');
-    await game.send('clear; goto wild; classes gunner 9,10; equip copper_crossbow; heal; mana 1000; scene gunner; monsters hold; face 1 0');
+    await game.send('clear; goto wild; classes gunner 9,10,0,1; equip copper_crossbow; heal; mana 1000; scene gunner; monsters hold; face 1 0');
     await game.wait(600);
     await press(0, 'KeyQ', 300);
     s = await game.until(t => t.toggleOn, 1500);
@@ -16791,15 +16803,18 @@ async function hunter(browser) {
     s = await game.until(t => t.decoysShown >= 1, 2000);
     check(!!s, `${name}: 미끼가 선다 (화면 ${s ? s.decoysShown : 0})`);
     await game.shot(`hunter-decoy-${name}`, '미끼: 허수아비와 몰리는 슬라임');
-    await game.send('mana 1000');
-    await press(3, 'KeyF');
+    // With nobody by to step on them (the roll goes to where the slimes stood).
+    await game.send('clear; mana 1000; mechanic 5');
+    await game.wait(500);
+    const lay = (await game.state()).trapsShown;
+    await press(3, 'KeyF', 500);
     await press(2, 'KeyR', 200);
-    s = await game.until(t => t.trapsShown >= 2, 2000);
+    s = await game.until(t => t.trapsShown >= lay + 2, 2000);
     check(!!s, `${name}: 폭발 덫과 구르며 놓은 덫 (화면 ${s ? s.trapsShown : 0})`);
     await game.shot(`hunter-roll-${name}`, '덫 놓고 구르기와 폭발 덫');
 
     // 사냥 본능, 덫 뿌리기.
-    await game.send('clear; goto wild; classes hunter 9,10; equip copper_cannon; heal; mana 1000; mechanic 5; monsters hold; face 1 0');
+    await game.send('clear; goto wild; classes hunter 9,10,0,1; equip copper_cannon; heal; mana 1000; mechanic 5; monsters hold; face 1 0');
     await game.wait(600);
     await press(0, 'KeyQ', 300);
     s = await game.until(t => t.buffsOn >= 1, 1500);
@@ -16808,6 +16823,10 @@ async function hunter(browser) {
     s = await game.until(t => t.trapsShown >= 3, 2000);
     check(!!s, `${name}: 덫 뿌리기로 덫 셋이 깔린다 (화면 ${s ? s.trapsShown : 0})`);
     await game.shot(`hunter-volley-${name}`, '사냥 본능을 쓰고 덫 뿌리기');
+    const cues = (await game.state()).passiveCues;
+    await game.send('mechanic 4');
+    s = await game.until(t => t.passiveCues > cues, 5000);
+    check(!!s, `${name}: 덫 주머니가 다 차면 덫꾼이 보인다`);
 
     await ultimate('hunting_field', 1200, '사냥터: 넓은 덫 지대', 'copper_bow',
       async () => { const t = await game.until(u => u.huntGroundsShown >= 1, 1500); check(!!t, `${name}: 사냥터가 바닥에 남는다`); });

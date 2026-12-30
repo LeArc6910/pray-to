@@ -1053,7 +1053,7 @@ namespace Game.Core
         // Amount CallBegun as its gathering starts, CallRefused with nothing in the bag that calls it.
         BossCall,
         // Source, a player, felt a passive of theirs take hold (World.CuePassive: 광폭화 past another tenth of health
-        // lost, 학살 on a kill): Target is its sheet index + 1, Direction where they face. Passives have no slot, so this
+        // lost, 학살 on a kill, 직감 as the aim fills, 덫꾼 as the bag does): Target is its sheet index + 1, Direction where they face. Passives have no slot, so this
         // is how a screen shows their look and plays their sound.
         PassiveCue,
         // A side quest's stage taken or done (World.Quests.cs): Source is the player, Target the quest (index), Amount

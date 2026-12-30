@@ -192,7 +192,7 @@ namespace Game.Core
                     state.Hot = HotRounds;
                     state.HotFork = player.Forked(skill, SkillForkRules.FireRounds) ? SkillForkRules.FireRounds
                         : player.Forked(skill, SkillForkRules.PierceRounds) ? SkillForkRules.PierceRounds : null;
-                    if (IsGunner(player)) player.MechanicValue = Math.Min(ClassMechanics.AimMax, player.MechanicValue + ReloadAim);
+                    if (IsGunner(player)) GainAim(player, ReloadAim);
                     return true;
                 case SkillRuleNames.Cover:
                     RaiseBarrier(player, skill, slot, false, player.Position + player.Facing * CoverAhead, CoverLength,
@@ -500,6 +500,15 @@ namespace Game.Core
                     if (--_hobbled[id] <= 0 || FindEnemy(id)?.IsDead != false) _hobbled.Remove(id);
         }
 
+        // Steps of 조준 gained; the last one is where 직감, known, shows.
+        void GainAim(Player player, int steps)
+        {
+            if (player.MechanicValue >= ClassMechanics.AimMax) return;
+            player.MechanicValue = Math.Min(ClassMechanics.AimMax, player.MechanicValue + steps);
+            if (player.MechanicValue == ClassMechanics.AimMax && KnownRule(player, SkillRuleNames.GunInstinct) is SkillDefinition instinct)
+                CuePassive(player, instinct);
+        }
+
         void UpdateAim(Player player, GunnerState state, bool still)
         {
             if (still)
@@ -507,7 +516,7 @@ namespace Game.Core
                 state.AimTicks = Math.Max(0, state.AimTicks) + (ByCover(player) ? 2 : 1);
                 if (state.AimTicks < Ticks(AimSeconds)) return;
                 state.AimTicks = 0;
-                player.MechanicValue = Math.Min(ClassMechanics.AimMax, player.MechanicValue + 1);
+                GainAim(player, 1);
                 return;
             }
             if (state.HoldTicks > 0) return;

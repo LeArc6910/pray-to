@@ -115,6 +115,10 @@ namespace Game.Client
                 case "thorn_fence":
                 {
                     float x = dx * 32, y = dy * 32;
+                    // The cord pulled out of the pouch between the hands, and at the last the dust and hair coming down along it.
+                    HunterBits(o, 4, t, 0, 0.3f, 3, 22, seed + 5, hx, hy, 9, 160, face);
+                    Puffs(o, HunterDust, 7, t, 0.55f, 1.1f, 10, 62, seed + 6, 7, 0.5f, x, y + 2, 5);
+                    Float(o, FxShape.Dot, HunterHide, 2, 2, 6, t, 0.6f, 1.1f, 52, 12, seed + 7, x, y + 10);
                     HunterPress(o, t, 0.06f, dx * 10, dy * 10, 18, seed);
                     FxLayers.Embers(o, HunterIron, 6, t, 0.06f, 14, seed, dx * 12, dy * 12 + 6, 360, 0, 0.2f);
                     // The line it runs along in the ground before it stands.

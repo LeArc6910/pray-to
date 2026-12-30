@@ -223,7 +223,7 @@ namespace Game.Client
             return exact;
         }
 
-        // A passive taking hold (SimEventType.PassiveCue: 광폭화, 학살): its own small look on the body and its sound,
+        // A passive taking hold (SimEventType.PassiveCue: 광폭화, 학살, 직감, 덫꾼): its own small look on the body and its sound,
         // no name floating up. Not more often than PassiveCueSeconds for one player's one passive (a whirl's kills).
         const float PassiveCueSeconds = 0.35f;
         readonly Dictionary<(int, int), float> _passiveCues = new Dictionary<(int, int), float>();

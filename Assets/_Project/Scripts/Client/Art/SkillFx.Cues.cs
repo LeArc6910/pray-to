@@ -158,6 +158,30 @@ namespace Game.Client
                     SandFall(o, 4, t, 0.05f, 0.7f, 4, seed, 0, Body + 12);
                     return 0.75f;
                 }
+                case "gun_instinct":
+                {
+                    // The eye's sights closing on one point ahead, a round's light in it, and the powder's spark going up.
+                    float x = dx * 18, y = Body + 4 + dy * 18, shut = Out(U(t, 0, 0.18f));
+                    if (In(t, 0, 0.5f))
+                        for (int i = 0; i < 4; i++)
+                        {
+                            float way = 45 + 90 * i + 40 * (1 - shut), far = 17 - 9 * shut;
+                            Put(o, FxShape.Streak, GunnerPowder, 7, 2, x + Cos(way) * far, y + Sin(way) * far, 1 - U(t, 0.34f, 0.5f), way);
+                        }
+                    if (In(t, 0.16f, 0.36f)) Put(o, FxShape.Glint, GunnerPowder, t < 0.24f ? 13 : 9, 1, x, y, 1 - U(t, 0.24f, 0.36f));
+                    Float(o, FxShape.Ember, GunnerPowder, 3, 0, 5, t, 0.18f, 0.72f, 7, 18, seed, x, y);
+                    if (In(t, 0.14f, 0.4f)) FxLayers.Light(o, GunnerPowder, 20, 0.5f * (1 - U(t, 0.2f, 0.4f)), x, y);
+                    return 0.62f;
+                }
+                case "trapper":
+                {
+                    // The bag shaken: bits of iron and rope jump out over the hip and drop back, a tooth among them glints.
+                    HunterBits(o, 5, t, 0, 0.5f, 2, 16, seed, 0, Body - 3, 12, 150, 90);
+                    HunterGleam(o, t, 0.12f, 0.3f, 0, Body - 2, 22, seed);
+                    Float(o, FxShape.Dot, HunterDust, 1, 2, 5, t, 0.2f, 0.72f, 9, 10, seed, 0, 2);
+                    HunterPress(o, t, 0.3f, 0, 0, 14, seed);
+                    return 0.72f;
+                }
             }
             return 0;
         }

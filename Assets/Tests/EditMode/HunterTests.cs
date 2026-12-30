@@ -116,6 +116,23 @@ namespace Game.Core.Tests
         }
 
         [Test]
+        public void TheTrapperShowsOnceAsTheBagFills()
+        {
+            var world = Room();
+            var hunter = With(world);
+            Teach(hunter, "trapper");
+            hunter.MechanicValue = ClassMechanics.TrapBagMax - 2;
+            int cues = 0;
+            for (int i = 0; i < World.Ticks(World.BagSeconds * 3); i++)
+            {
+                world.Step();
+                cues += world.TakeEvents().Count(e => e.Type == SimEventType.PassiveCue && e.Source == hunter.Id && e.Target == Classes.Skill("trapper").Index + 1);
+            }
+            Assert.AreEqual(ClassMechanics.TrapBagMax, hunter.MechanicValue);
+            Assert.AreEqual(1, cues);
+        }
+
+        [Test]
         public void ASnareBindsAndLeavesItTakingMoreAndOnlyFiveStay()
         {
             var world = Room();

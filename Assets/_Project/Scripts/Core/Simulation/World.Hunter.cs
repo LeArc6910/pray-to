@@ -291,6 +291,15 @@ namespace Game.Core
                 if (_laid.Remove(other)) SpringTrap(owner, other);
         }
 
+        // One more in the 덫 주머니; the last of them is where 덫꾼, known, shows.
+        void GainTrap(Player player)
+        {
+            if (player.MechanicValue >= ClassMechanics.TrapBagMax) return;
+            player.MechanicValue++;
+            if (player.MechanicValue == ClassMechanics.TrapBagMax && KnownRule(player, SkillRuleNames.Trapper) is SkillDefinition trapper)
+                CuePassive(player, trapper);
+        }
+
         // What a net does to what it falls on, and the traps a caught monster gives back (거두는 사격).
         void HunterStruck(Player player, Enemy enemy, Boss boss, int amount, int cause)
         {
@@ -301,7 +310,7 @@ namespace Game.Core
             {
                 if (player.Hunter.Hooked || !IsHunter(player) || !_caught.ContainsKey(id) || !player.Forked(skill, SkillForkRules.HookShot)) return;
                 player.Hunter.Hooked = true;
-                player.MechanicValue = Math.Min(ClassMechanics.TrapBagMax, player.MechanicValue + 1);
+                GainTrap(player);
                 return;
             }
             if (skill.Rule != SkillRuleNames.NetThrow || (enemy?.IsDead ?? boss.IsDead)) return;
@@ -369,7 +378,7 @@ namespace Game.Core
                 state.Bag += pace / Ticks(BagSeconds);
                 if (state.Bag < 1) continue;
                 state.Bag -= 1;
-                player.MechanicValue++;
+                GainTrap(player);
             }
             foreach (var trap in _laid.ToList())
             {

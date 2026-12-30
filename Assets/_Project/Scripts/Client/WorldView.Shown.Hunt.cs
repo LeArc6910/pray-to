@@ -42,6 +42,8 @@ namespace Game.Client
         public int CaughtShown { get; private set; }
         public int HuntGroundsShown { get; private set; }
         public int AimingShown { get; private set; }
+        // 즉시 장전's charged rounds drawn over the player's own head.
+        public int HotShown { get; private set; }
         public int SprungShown { get; private set; }
         public int LoosedShown { get; private set; }
         public int SkillRoundsShown { get; private set; }
@@ -50,7 +52,7 @@ namespace Game.Client
         {
             _setUsed = 0;
             foreach (var thing in _setThings) thing.Seen = false;
-            CoversShown = FencesShown = KegsShown = TrapsShown = DecoysShown = CaughtShown = HuntGroundsShown = AimingShown = 0;
+            CoversShown = FencesShown = KegsShown = TrapsShown = DecoysShown = CaughtShown = HuntGroundsShown = AimingShown = HotShown = 0;
         }
 
         void HuntEnd()
@@ -84,6 +86,7 @@ namespace Game.Client
                 case ShownKind.HotRounds:
                 {
                     var body = Find(mark.Subject);
+                    if (mine) HotShown = mark.Value;
                     if (body?.Root != null && Due("hot" + mark.Subject, SkillFx.MarkBeatSeconds) && Feel.SkillFx)
                         AddFx(FxProgram.Cast, SkillFx.MarkHot, body.Position - new Vector3(0, body.Feet, 0),
                             new FxContext { Main = FxRamp.Powder, Length = mark.Value, Lift = (body.Feet + body.Top) * Sprites.PixelsPerUnit + 2 }, mine, body);

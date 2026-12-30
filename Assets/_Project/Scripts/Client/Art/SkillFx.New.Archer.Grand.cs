@@ -174,8 +174,8 @@ namespace Game.Client
                     Surge(o, ArcherGold, t, 0.26f, 0.56f, 150, px * 0.6f, py * 0.6f);
                     Tide(o, ArcherGold, t, loose, 0.26f, 0.22f);
                     Tide(o, ArcherLeaf, t, 0.26f, 0.38f, 0.26f);
-                    Roller(o, FxRamp.Dust, 5, t, loose, 0.6f, 20, 70, 48, seed, -dx * 10, -dy * 10);
-                    ArcherPlumes(o, 4, t, 0.24f, 0.84f, dx * 60, Body + 30 + dy * 40, 180, 44, seed, 26);
+                    Roller(o, FxRamp.Dust, 4, t, loose, 0.6f, 20, 70, 48, seed, -dx * 10, -dy * 10);
+                    ArcherPlumes(o, 3, t, 0.24f, 0.84f, dx * 60, Body + 30 + dy * 40, 180, 44, seed, 26);
                     Quake(o, t, loose, 0.15f);
                     break;
                 }

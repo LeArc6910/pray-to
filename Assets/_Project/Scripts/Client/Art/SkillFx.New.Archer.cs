@@ -242,24 +242,24 @@ namespace Game.Client
                     {
                         // Each goes off wide and is turned back to the one way.
                         float at = loose + 0.02f * i, side = i - 2;
-                        for (int k = 0; k < 4; k++)
+                        for (int k = 0; k < 2; k++)
                         {
                             float u = U(t, at + 0.018f * k, at + 0.36f + 0.018f * k);
                             if (u <= 0 || u >= 1) continue;
                             float along = 10 + 96 * u, off = side * 34 * (float)Math.Sin(Math.Min(1, u * 1.15f) * Math.PI), way = face + Deg * (float)Math.Atan2(side * 34 * Math.PI * Math.Cos(u * Math.PI), 96);
-                            Put(o, k == 0 ? FxShape.Arrow : FxShape.Streak, k < 2 ? ArcherGold : ArcherWind, k == 0 ? 11 : 12 - 2 * k, k == 0 ? 0 : k == 1 ? 2 : 1, hx + dx * along - dy * off, hy + dy * along + dx * off, (1 - 0.18f * k) * (1 - U(u, 0.8f, 1)), way);
+                            Put(o, k == 0 ? FxShape.Arrow : FxShape.Streak, ArcherGold, k == 0 ? 11 : 14, k == 0 ? 0 : 2, hx + dx * along - dy * off, hy + dy * along + dx * off, (1 - 0.18f * k) * (1 - U(u, 0.8f, 1)), way);
                         }
                     }
                     if (In(t, 0.16f, 0.62f))
-                        for (int i = 0; i < 6; i++)
+                        for (int i = 0; i < 4; i++)
                         {
-                            float u = U(t, 0.16f + 0.03f * i, 0.44f + 0.03f * i), a = face + (i - 2.5f) * 24;
+                            float u = U(t, 0.16f + 0.03f * i, 0.44f + 0.03f * i), a = face + (i - 1.5f) * 36;
                             if (u > 0 && u < 1) Put(o, FxShape.Tether, ArcherWind, 14, (int)(t * 20) & 3, hx + Cos(a) * (18 + 22 * Out(u)), hy + Sin(a) * (18 + 22 * Out(u)), 1 - u, a);
                         }
                     ArcherArc(o, ArcherWind, t, loose + 0.02f, 0.3f, 22, 150, 0, Body, face + 180, false, 0.8f);
-                    Puffs(o, FxRamp.Dust, 5, t, loose, 0.55f, 4, 18, seed, 5, 0.45f, -dx * 6, -dy * 6, 3);
-                    ArcherLeaves(o, 9, t, loose, 0.95f, hx, hy, 12, 52, face, seed);
-                    ArcherQuills(o, 5, t, 0.12f, 1.0f, dx * 20, Body + 14 + dy * 20, 26, 22, seed, 8);
+                    Puffs(o, FxRamp.Dust, 2, t, loose, 0.55f, 4, 18, seed, 5, 0.45f, -dx * 6, -dy * 6, 3);
+                    ArcherLeaves(o, 4, t, loose, 0.95f, hx, hy, 12, 52, face, seed);
+                    ArcherQuills(o, 1, t, 0.12f, 1.0f, dx * 20, Body + 14 + dy * 20, 26, 22, seed, 8);
                     if (In(t, loose, 0.34f)) FxLayers.Light(o, ArcherGold, 34, 0.7f * (1 - U(t, loose, 0.34f)), hx, hy, 2);
                     return 1.12f;
                 }
@@ -513,18 +513,18 @@ namespace Game.Client
                 {
                     // It turns as it goes, so its tail lies in a bow behind it, to one side or the other.
                     float bend = (seed & 1) == 0 ? 1 : -1, wag = 26 + 12 * (float)Math.Sin(t * 11 + seed), px = -dx * 5, py = -dy * 5;
-                    for (int k = 0; k < 6; k++)
+                    for (int k = 0; k < 4; k++)
                     {
-                        const float link = 9;
+                        const float link = 13;
                         if (k * link > come) break;
-                        float way = face + bend * wag * (k + 0.5f) * 0.32f;
+                        float way = face + bend * wag * (k + 0.5f) * 0.46f;
                         px -= Cos(way) * link;
                         py -= Sin(way) * link;
-                        Put(o, FxShape.Streak, k < 2 ? ArcherGold : k < 4 ? ArcherLeaf : ArcherWind, 12, k < 2 ? 3 : k < 4 ? 2 : 1, px + Cos(way) * link / 2, py + Sin(way) * link / 2, 1 - 0.13f * k, way);
+                        Put(o, FxShape.Streak, k < 2 ? ArcherGold : k < 3 ? ArcherLeaf : ArcherWind, 17, k < 1 ? 3 : k < 3 ? 2 : 1, px + Cos(way) * link / 2, py + Sin(way) * link / 2, 1 - 0.2f * k, way);
                     }
                     Put(o, FxShape.Arrow, ArcherGold, 13, 0, 0, 0, 1, face);
                     Put(o, FxShape.Glint, ArcherGold, (int)(t * 20) % 3 == 0 ? 9 : 5, 0, dx * 6, dy * 6);
-                    ArcherShed(o, 2, t, speed, 0.36f, 0.13f, face, dx, dy, seed);
+                    ArcherShed(o, 1, t, speed, 0.36f, 0.13f, face, dx, dy, seed);
                     FxLayers.Light(o, ArcherGold, 14, 0.5f);
                     return 0;
                 }
@@ -649,10 +649,9 @@ namespace Game.Client
                     // It comes round on the prey from the side: a hook of light closing on it.
                     if (In(t, 0, 0.12f)) Put(o, FxShape.Glint, ArcherGold, t < 0.05f ? 15 : 9, 2, 0, 0, 1 - U(t, 0.05f, 0.12f));
                     ArcherArc(o, ArcherGold, t, 0, 0.26f, 14, 220, 0, 0, face + ((seed & 1) == 0 ? 90 : -90), (seed & 1) == 0);
-                    FxLayers.Shock(o, ArcherWind, t, 0.02f, 15, 0, 0, 0.24f);
-                    Fly(o, FxShape.Streak, ArcherGold, 7, 2, 5, t, 0, 0.24f, 4, 24, seed, aimed: true, cone: 130, toward: face + 180);
+                    Fly(o, FxShape.Streak, ArcherGold, 9, 2, 2, t, 0, 0.24f, 4, 24, seed, aimed: true, cone: 130, toward: face + 180);
                     ArcherStuck(o, t, 0, 0.56f, dx * 2, dy * 2, face, 12, seed);
-                    ArcherLeaves(o, 3, t, 0.02f, 0.6f, 0, 0, 5, 22, face, seed);
+                    ArcherLeaves(o, 1, t, 0.02f, 0.6f, 0, 0, 5, 22, face, seed);
                     return 0.64f;
                 case "explosive_arrow":
                 {

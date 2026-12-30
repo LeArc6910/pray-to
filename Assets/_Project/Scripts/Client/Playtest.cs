@@ -3745,6 +3745,7 @@ namespace Game.Client
                 json.Field("coversShown", root.View?.CoversShown ?? 0);
                 json.Field("kegsShown", root.View?.KegsShown ?? 0);
                 json.Field("aimingShown", root.View?.AimingShown ?? 0);
+                json.Field("hotShown", root.View?.HotShown ?? 0);
                 json.Field("loosedShown", root.View?.LoosedShown ?? 0);
                 json.Field("skillRoundsShown", root.View?.SkillRoundsShown ?? 0);
                 // The hunter's (W3): the bag, the traps laid and the monsters caught on the host, and as the view draws them.

@@ -131,6 +131,29 @@ namespace Game.Core.Tests
         }
 
         [Test]
+        public void InstinctShowsOnceAsTheAimFills()
+        {
+            var world = Room();
+            var gunner = With(world);
+            int Cues(float seconds)
+            {
+                int cues = 0;
+                for (int i = 0; i < World.Ticks(seconds); i++)
+                {
+                    world.Step();
+                    cues += world.TakeEvents().Count(e => e.Type == SimEventType.PassiveCue && e.Source == gunner.Id && e.Target == Classes.Skill("gun_instinct").Index + 1);
+                }
+                return cues;
+            }
+            Assert.AreEqual(0, Cues(World.AimSeconds * 6), "not known");
+            Assert.AreEqual(ClassMechanics.AimMax, gunner.MechanicValue);
+            Teach(gunner, "gun_instinct");
+            Assert.AreEqual(0, Cues(1), "already full");
+            Aim(gunner, 3);
+            Assert.AreEqual(1, Cues(World.AimSeconds * 4));
+        }
+
+        [Test]
         public void AFullAimStrikesHarder()
         {
             float Average(int aim)
