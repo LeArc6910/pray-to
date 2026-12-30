@@ -940,3 +940,17 @@
 - `C_1.ogg`: seed 30391, 43.1초 만에 생성
 - `C_2.ogg`: seed 30392, 23.0초 만에 생성
 - `C_3.ogg`: seed 30393, 23.0초 만에 생성
+### fields/ruins/calm
+
+- 프롬프트: `forgotten temple ruins theme ambient loop, lydian mode, very slow tempo, bell melody over a held sine bass, wide cavernous echo, ancient and solemn, instrumental, no vocals, seamless loop`
+- bpm 58, 조성 D major, 길이 33.1초
+
+- `A_1.ogg`: seed 30401, 23.1초 만에 생성
+- `A_2.ogg`: seed 230402, 2.9초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `A_3.ogg`: seed 230403, 2.9초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `B_1.ogg`: seed 30401, 18.0초 만에 생성
+- `B_2.ogg`: seed 30402, 1.9초 만에 생성
+- `B_3.ogg`: seed 30403, 1.9초 만에 생성
+- `C_1.ogg`: seed 30401, 43.2초 만에 생성
+- `C_2.ogg`: seed 30402, 24.0초 만에 생성
+- `C_3.ogg`: seed 130403, 23.1초 만에 생성
