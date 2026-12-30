@@ -982,3 +982,17 @@
 - `C_1.ogg`: seed 130421, 24.1초 만에 생성
 - `C_2.ogg`: seed 230422, 23.4초 만에 생성
 - `C_3.ogg`: seed 130423, 23.4초 만에 생성
+### fields/mine/calm
+
+- 프롬프트: `mining work song theme ambient loop, dorian mode, pulse wave melody, walking bass, hammer tek percussion on the beat, sturdy and rhythmic, instrumental, no vocals, seamless loop`
+- bpm 100, 조성 G minor, 길이 19.2초
+
+- `A_1.ogg`: seed 30431, 22.7초 만에 생성
+- `A_2.ogg`: seed 30432, 2.6초 만에 생성
+- `A_3.ogg`: seed 130433, 2.6초 만에 생성
+- `B_1.ogg`: seed 30431, 17.8초 만에 생성
+- `B_2.ogg`: seed 30432, 1.6초 만에 생성
+- `B_3.ogg`: seed 30433, 1.6초 만에 생성
+- `C_1.ogg`: seed 130431, 22.7초 만에 생성
+- `C_2.ogg`: seed 30432, 20.9초 만에 생성
+- `C_3.ogg`: seed 30433, 4.6초 만에 생성
