@@ -28,6 +28,8 @@ namespace Game.Core
         public const float FlaskFlight = 0.35f;
         public const float PoolBeat = 0.5f;
         public const float LingerSeconds = 3;
+        // An aim this near the player is a spot of its own (FlaskSpot).
+        public const float OwnFeet = 0.95f;
         public const float ConcentratedLinger = 5;
         public const float ConcentratedWide = 1.15f;
         public const float ConcentratedMix = 1.5f;
@@ -163,12 +165,22 @@ namespace Game.Core
         static SkillDefinition FlaskSkill(Player player, FlaskKind kind, SkillDefinition instead) =>
             ClassRules.AllSkillsFor(player.Classes).FirstOrDefault(s => PoolOf(s.Rule) == kind) ?? instead;
 
+        // Where a flask lands. Aimed right by the player it stays there, so one can throw at one's own feet; an aim one
+        // long is only a way (the phone's stick), and goes ahead as every other skill's does. Not aimed at all (a tap on
+        // a phone, or used by itself) a boon goes to the player's own feet and the rest ahead.
+        Vec2 FlaskSpot(Player player, Vec2 aim, float reach, bool boon)
+        {
+            if (!aim.IsFinite || aim.Length > OwnFeet || aim.Length < 0.01f && !boon) return GroundSpot(player, aim, reach);
+            var spot = player.Position + aim;
+            return Collision.Overlaps(Map, spot, 0.2f) || !ClearLine(player.Position, spot, ThinLine) ? player.Position : spot;
+        }
+
         // What an alchemist's skill does (Perform calls it); false for one of another class.
         bool PerformAlchemist(Player player, SkillDefinition skill, int slot, Vec2 aim)
         {
             if (PoolOf(skill.Rule) is FlaskKind kind)
             {
-                var at = GroundSpot(player, aim, skill.Range);
+                var at = FlaskSpot(player, aim, skill.Range, kind != FlaskKind.Acid && kind != FlaskKind.Grand);
                 if (kind != FlaskKind.Grand) player.Alchemist.Threw((int)kind);
                 Throw(player, at, (byte)kind, FlaskFlight, owner =>
                 {
@@ -181,7 +193,7 @@ namespace Game.Core
             {
                 case SkillRuleNames.BlastVial:
                 {
-                    var at = GroundSpot(player, aim, skill.Range);
+                    var at = FlaskSpot(player, aim, skill.Range, false);
                     Throw(player, at, 6, FlaskFlight, owner => BlastVial(owner, skill, slot, at));
                     return true;
                 }

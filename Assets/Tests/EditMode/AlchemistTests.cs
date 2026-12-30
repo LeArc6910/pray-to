@@ -261,6 +261,23 @@ namespace Game.Core.Tests
         }
 
         [Test]
+        public void AFlaskCanBeThrownAtOnesOwnFeet()
+        {
+            var world = Room();
+            var own = With(world, "healing_flask", "acid_flask");
+            Vec2 Lands(string id, Vec2 aim)
+            {
+                Assert.IsTrue(Use(world, own, id, aim));
+                Run(world, World.FlaskFlight + 0.1f);
+                return world.Pools.Last().At - own.Position;
+            }
+            Assert.AreEqual(0.4f, Lands("healing_flask", East * 0.4f).X, 0.05f, "at the mouse by the player");
+            Assert.AreEqual(3, Lands("healing_flask", East).X, 0.05f, "the phone's stick only says which way");
+            Assert.AreEqual(0, Lands("healing_flask", Vec2.Zero).X, 0.05f, "a tap on a phone, or used by itself");
+            Assert.AreEqual(3, Lands("acid_flask", Vec2.Zero).X, 0.05f, "acid is for others");
+        }
+
+        [Test]
         public void FirstAidHealsAndCleansesMoreInAPool()
         {
             var world = Room();
@@ -319,6 +336,29 @@ namespace Game.Core.Tests
             Assert.Greater(Hurt(a), 0);
             Assert.Greater(Hurt(b), 0);
             Assert.Greater(Share(friend), 0.35f);
+        }
+
+        [TestCase(0, 5)]
+        [TestCase(1, 8)]
+        public void ABouncingVialMakesEveryHop(int fork, int hops)
+        {
+            var world = Room();
+            var own = With(world, "bouncing_vial");
+            Friend(world, own.Position + new Vec2(3, 2));
+            Sturdy(world, own.Position + East * 4);
+            Sturdy(world, own.Position + new Vec2(6, 1));
+            if (fork > 0) Fork(own, "bouncing_vial", fork);
+            int slot = own.Skills.ToList().FindIndex(s => s.Id == "bouncing_vial");
+            world.TakeEvents();
+            Use(world, own, "bouncing_vial", East * 4);
+            world.TakeEvents();
+            int landed = 0;
+            for (int i = 0; i < World.Ticks(3); i++)
+            {
+                world.Step();
+                landed += world.TakeEvents().Count(e => e.Type == SimEventType.Burst && e.Source == own.Id && e.Amount == slot);
+            }
+            Assert.AreEqual(hops, landed);
         }
 
         [Test]

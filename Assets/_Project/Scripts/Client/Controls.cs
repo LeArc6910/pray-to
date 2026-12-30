@@ -392,7 +392,8 @@ namespace Game.Client
         // player faces.
         public static Vec2 SkillAim(Camera camera, Vec2 player)
         {
-            if (_aim.Held) return _aim.Direction;
+            // The stick only says which way: always one long, so that a half pull is not taken for a spot by the player's feet.
+            if (_aim.Held) return AimPulled ? _aim.Direction.Normalized : Vec2.Zero;
             var mouse = Time.unscaledTime - _lastTouch < MouseQuietSeconds ? null : Mouse.current;
             return mouse != null ? Toward(camera, mouse.position.ReadValue(), player) : Vec2.Zero;
         }

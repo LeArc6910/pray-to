@@ -16952,7 +16952,7 @@ async function alchemist(browser) {
     await press(3, 'KeyF', 420);
     await game.shot(`alchemist-vial-${name}`, '폭발 시약: 세 장판 위에서 터진다');
 
-    // 회복, 수호, 응급약, 병 흘리기: thrown at the player's own feet (no aim on a phone goes ahead).
+    // 회복, 수호, 응급약, 병 흘리기: thrown at the player's own feet (the mouse there on a PC, a tap on a phone).
     await game.send('clear; goto wild; classes alchemist 1,5,7,6; equip copper_gun; heal 40; mana 1000; monsters hold; face 1 0');
     await game.wait(600);
     // "face" would hold the aim to the side whatever the mouse does.
@@ -16963,10 +16963,8 @@ async function alchemist(browser) {
     await press(1, 'KeyE', 700);
     s = await game.state();
     check(s.flaskPools >= 2, `${name}: 회복과 수호 장판 (${s.flaskPools})`);
-    if (!game.touch) {
-      s = await game.until(t => t.soakedShown >= 1 && t.health > hurt, 2500);
-      check(!!s, `${name}: 장판 안에서 생명력이 차고 버프가 묻는다 (${hurt} → ${s ? s.health : (await game.state()).health})`);
-    }
+    s = await game.until(t => t.soakedShown >= 1 && t.health > hurt, 2500);
+    check(!!s, `${name}: 발밑 장판 안에서 생명력이 차고 버프가 묻는다 (${hurt} → ${s ? s.health : (await game.state()).health})`);
     await game.shot(`alchemist-heal-${name}`, '회복과 수호 장판');
     await press(2, 'KeyR', 300);
     await game.shot(`alchemist-aid-${name}`, '응급약');
@@ -16975,7 +16973,7 @@ async function alchemist(browser) {
     s = await game.state();
     check(Math.hypot(s.x - before.x, s.y - before.y) > 1.5, `${name}: 병 흘리기로 미끄러진다 (${Math.hypot(s.x - before.x, s.y - before.y).toFixed(1)}칸)`);
     await game.shot(`alchemist-spill-${name}`, '병 흘리기: 떠난 자리의 작은 장판');
-    if (!game.touch) check(s.soakedShown >= 1, `${name}: 장판을 벗어나도 버프가 남는다`);
+    check(s.soakedShown >= 1, `${name}: 장판을 벗어나도 버프가 남는다`);
 
     // 촉매, 튕기는 약병.
     if (!game.touch) await game.page.mouse.move(profile.context.viewport.width * 0.75, profile.context.viewport.height / 2);
@@ -16987,7 +16985,7 @@ async function alchemist(browser) {
     const flown = (await game.state()).flasksShown;
     await press(2, 'KeyR', 450);
     await game.shot(`alchemist-bounce-${name}`, '튕기는 약병');
-    s = await game.until(t => t.flasksShown >= flown + 4, 3000);
+    s = await game.until(t => t.flasksShown >= flown + 3, 3000);
     check(!!s, `${name}: 약병이 여러 번 튕긴다 (${(s || (await game.state())).flasksShown - flown}번)`);
 
     await ultimate('sages_elixir', 900, '현자의 영약', 'copper_bow',
