@@ -226,3 +226,17 @@
 - `C_1.ogg`: seed 23091, 48.4초 만에 생성
 - `C_2.ogg`: seed 223092, 28.1초 만에 생성 (점검에 걸림: 중간 빈 곳)
 - `C_3.ogg`: seed 123093, 28.1초 만에 생성
+### bosses/shrine_samurai
+
+- 프롬프트: `samurai duel boss battle, koto and shamisen plucks, shakuhachi flute, taiko drums, long dramatic pauses, japanese in scale, falling cherry blossoms, razor sharp tension, instrumental, no vocals`
+- bpm 104, 조성 A minor, 길이 73.8초
+
+- `A_1.ogg`: seed 224101, 5.8초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `A_2.ogg`: seed 224102, 5.9초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `A_3.ogg`: seed 224103, 5.9초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `B_1.ogg`: seed 224101, 3.8초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `B_2.ogg`: seed 224102, 3.8초 만에 생성
+- `B_3.ogg`: seed 24103, 3.8초 만에 생성
+- `C_1.ogg`: seed 124101, 29.0초 만에 생성
+- `C_2.ogg`: seed 124102, 28.0초 만에 생성
+- `C_3.ogg`: seed 124103, 28.0초 만에 생성
