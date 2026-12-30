@@ -842,3 +842,17 @@
 - `C_1.ogg`: seed 30321, 43.1초 만에 생성
 - `C_2.ogg`: seed 30322, 24.1초 만에 생성
 - `C_3.ogg`: seed 30323, 24.0초 만에 생성
+### fields/hut/night
+
+- 프롬프트: `hut at night ambient loop, dorian mode, very slow hushed tempo, no drums, faint sine melody, deep solitude, instrumental, no vocals, seamless loop`
+- bpm 54.4, 조성 A minor, 길이 35.3초
+
+- `A_1.ogg`: seed 230331, 3.0초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `A_2.ogg`: seed 30332, 3.0초 만에 생성
+- `A_3.ogg`: seed 30333, 3.1초 만에 생성
+- `B_1.ogg`: seed 30331, 18.1초 만에 생성
+- `B_2.ogg`: seed 30332, 2.0초 만에 생성
+- `B_3.ogg`: seed 30333, 1.9초 만에 생성
+- `C_1.ogg`: seed 130331, 24.1초 만에 생성
+- `C_2.ogg`: seed 30332, 24.2초 만에 생성
+- `C_3.ogg`: seed 130333, 24.1초 만에 생성
