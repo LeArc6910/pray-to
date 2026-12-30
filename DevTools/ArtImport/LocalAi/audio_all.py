@@ -643,17 +643,20 @@ def run_music_batch(batch):
         prompt = row["prompt"]
         bpm = row["bpm"].strip()
         key = row["key"].strip()
-        # 던전 전용 트랙은 bpm/key/loop_seconds가 모두 비어 있다(자유 작곡). 다른 생물군계 루프와
-        # 비슷한 길이로 기본 30초를 쓴다.
+        # 던전 전용 트랙은 bpm/key/loop_seconds가 모두 비어 있다(자유 작곡, Docs/AudioCompare.md 32줄).
+        # 요청한 모델 A·B·C 아홉 개를 전부 만들어야 해서(사람이 요청한 것을 임의로 줄이지 않는다) ACE-Step
+        # 쪽(A·C)에 넘길 bpm·key는 프롬프트의 "tense and mysterious, minor key"에 맞춰 기본값을 쓴다. 다른
+        # 생물군계 루프와 비슷한 길이로 기본 30초도 함께 쓴다.
+        if not bpm:
+            bpm = "90"
+        if not key:
+            key = "D minor"
         seconds = float(row["loop_seconds"]) if row["loop_seconds"].strip() else 30.0
         folder = os.path.join(OUT, "music", folder_name)
         os.makedirs(folder, exist_ok=True)
-        notes = [f"### {folder_name}", "", f"- 프롬프트: `{prompt}`", f"- bpm {bpm or '(없음, 자유 작곡)'}, 조성 {key or '(없음)'}, 길이 {seconds:.1f}초", ""]
+        notes = [f"### {folder_name}", "", f"- 프롬프트: `{prompt}`", f"- bpm {bpm}, 조성 {key}, 길이 {seconds:.1f}초", ""]
         made_any = False
         for model in ("A", "B", "C"):
-            if model in ("A", "C") and (not bpm or not key):
-                say(f"{folder_name}: bpm·key가 없어 모델 {model}(ACE-Step)은 건너뜀(자유 작곡 트랙)")
-                continue
             for cand in range(1, 4):
                 dst = os.path.join(folder, f"{model}_{cand}.ogg")
                 if os.path.exists(dst):
