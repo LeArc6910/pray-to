@@ -49,7 +49,7 @@ namespace Game.Core
         public const float GunneryMore = 0.35f;
         public const float GunnerySeconds = 5;
         public const float TurretReach = 4;
-        public const float TurretSpace = 0.8f;
+        public const float TurretSpace = 1.1f;
         public const float GunSeconds = 0.8f;
         public const float MortarSeconds = 2.4f;
         public const float ScatterSeconds = 1.1f;
@@ -377,9 +377,13 @@ namespace Game.Core
 
         void RaiseTurret(Player player, SkillDefinition skill, int slot, TurretKind kind, Vec2 at, int order = 0)
         {
-            // Not on top of another: a step aside.
-            if (kind != TurretKind.Battery && _turrets.Any(t => Vec2.Distance(t.At, at) < TurretSpace))
-                at = Collision.Move(Map, at, 0.2f, new Vec2(-player.Facing.Y, player.Facing.X) * (TurretSpace + 0.1f));
+            // Not on top of another, but for the one that makes room for this.
+            if (kind != TurretKind.Battery)
+            {
+                var standing = _turrets.Where(t => t.Owner == player.Id && t.Counts).ToList();
+                var leaving = kind != TurretKind.Siege && standing.Count >= MaxTurrets ? standing[0] : null;
+                at = BesideTurrets(player, at, _turrets.Where(t => t != leaving).ToList());
+            }
             int ticks = player.DurationFor(skill);
             var turret = new Turret
             {
@@ -393,6 +397,26 @@ namespace Game.Core
             if (!turret.Counts) return;
             var mine = _turrets.Where(t => t.Owner == player.Id && t.Counts).ToList();
             for (int i = 0; i < mine.Count - MaxTurrets; i++) TurretGone(mine[i]);
+        }
+
+        // A step aside from the turrets already there: to whichever side has room, for one of them is often a wall.
+        Vec2 BesideTurrets(Player player, Vec2 at, List<Turret> others)
+        {
+            float Gap(Vec2 spot) => others.Count == 0 ? float.MaxValue : others.Min(t => Vec2.Distance(t.At, spot));
+            var best = at;
+            float most = Gap(at);
+            if (most >= TurretSpace) return at;
+            var side = new Vec2(-player.Facing.Y, player.Facing.X);
+            foreach (var way in new[] { side, side * -1, player.Facing, player.Facing * -1 })
+            {
+                var spot = Collision.Move(Map, at, 0.2f, way * (TurretSpace + 0.1f));
+                float gap = Gap(spot);
+                if (gap >= TurretSpace) return spot;
+                if (gap <= most) continue;
+                best = spot;
+                most = gap;
+            }
+            return best;
         }
 
         void TurretGone(Turret turret)
@@ -411,6 +435,7 @@ namespace Game.Core
             {
                 var turret = mine[i];
                 var to = mine.Count == 1 ? spot : Collision.Move(Map, spot, 0.2f, side * ((i - (mine.Count - 1) * 0.5f) * 1.3f));
+                if (i > 0) to = BesideTurrets(player, to, mine.GetRange(0, i));
                 Pass(ShownKind.TurretMove, player.Id, turret.At, to, ticks: air, value: (byte)turret.Kind);
                 turret.At = to;
                 turret.AimAt = to + player.Facing;

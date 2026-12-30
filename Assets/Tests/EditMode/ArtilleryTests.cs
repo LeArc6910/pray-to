@@ -456,5 +456,34 @@ namespace Game.Core.Tests
             Run(world, 3);
             Assert.Greater(Hurt(dummy), 0);
         }
+
+        // 2026-12-30: with a wall on the side it stepped to, the second turret stood inside the first and the two looked like one.
+        [Test]
+        public void TurretsStandApartEvenAlongAWall([Values(1, 18)] int row, [Values(1, -1)] int way)
+        {
+            var world = Room(20);
+            var player = With(world, "gun_turret", "mortar_turret", "scatter_turret", "move_turrets");
+            player.Position = TileMap.Center(10, row);
+            player.Facing = new Vec2(way, 0);
+            var aim = player.Facing * 3;
+            foreach (string id in new[] { "gun_turret", "mortar_turret", "scatter_turret" })
+            {
+                Assert.IsTrue(Use(world, player, id, aim), id);
+                Run(world, 1);
+                Apart(world, id);
+            }
+            Assert.AreEqual(2, world.TurretsOf(player));
+            Assert.IsTrue(Use(world, player, "move_turrets", player.Facing * -3), "moved");
+            Run(world, 1);
+            Apart(world, "moved");
+        }
+
+        static void Apart(World world, string when)
+        {
+            var spots = world.TurretSpots.ToList();
+            for (int i = 0; i < spots.Count; i++)
+                for (int k = i + 1; k < spots.Count; k++)
+                    Assert.That(Vec2.Distance(spots[i], spots[k]), Is.GreaterThanOrEqualTo(World.TurretSpace), when);
+        }
     }
 }

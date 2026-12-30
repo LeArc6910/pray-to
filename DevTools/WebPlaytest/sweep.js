@@ -16847,16 +16847,19 @@ async function artillery(browser) {
     // Slots: 기본 포탑, 박격 포탑, 산탄 포탑, 포탄 사격.
     await game.send('classes artillery 0,2,4,1; equip copper_cannon; heal; mana 1000');
     await game.wait(500);
-    const cues = (await game.state()).passiveCues;
     await game.send('scene artillery; monsters hold; face 1 0; mechanic 6');
     await game.wait(300);
     let s = await game.state();
     check(s.mechanic === 'ammo' && s.ammo >= 5 && !!s.mechanicShown, `${name}: 마나 아래 탄약 점 (${s.ammo}발)`);
+    // Before any turret stands: they would fire the rounds away between two looks.
+    await press(3, 'KeyF', 200);
+    s = await game.until(t => t.ammo >= 9, 2500);
+    check(!!s, `${name}: 포탄 사격이 맞으면 탄약이 찬다 (6 → ${s ? s.ammo : (await game.state()).ammo}발)`);
+    await game.send('mana 1000; mechanic 6');
     await press(0, 'KeyQ', 350);
     await game.shot(`artillery-gun-${name}`, '기본 포탑이 서는 때');
     s = await game.until(t => t.turrets >= 1 && t.turretsShown >= 1 && t.turretShotsShown >= 1, 3000);
     check(!!s, `${name}: 기본 포탑이 서서 스스로 쏜다 (${s ? `${s.turrets}, 화면 ${s.turretsShown}, ${s.turretShotsShown}발` : '안 쏨'})`);
-    check((await game.state()).passiveCues > cues, `${name}: 포병 숙련이 보인다`);
     await press(1, 'KeyE', 300);
     s = await game.until(t => t.turrets === 2 && t.shellsShown >= 1, 5000);
     check(!!s, `${name}: 박격 포탑이 서고 포탄이 떨어진다 (${s ? `${s.turrets}, 포탄 ${s.shellsShown}` : '안 떨어짐'})`);
@@ -16869,8 +16872,6 @@ async function artillery(browser) {
     await game.send('mana 1000; mechanic 1');
     await press(3, 'KeyF', 200);
     await game.shot(`artillery-shell-${name}`, '포탄 사격');
-    s = await game.until(t => t.ammo >= 3, 2000);
-    check(!!s, `${name}: 포탄 사격이 맞으면 탄약이 찬다 (${s ? s.ammo : (await game.state()).ammo}발)`);
 
     // 포탑 옮기기, 집중 포화, 보급 상자, 방호막 over two turrets just set.
     await game.send('clear; goto wild; classes artillery 0,3,5,6; equip copper_gun; heal; mana 1000; mechanic 6; scene artillery; monsters hold; face 1 0');
@@ -16883,9 +16884,13 @@ async function artillery(browser) {
     await press(1, 'KeyE', 220);
     await game.shot(`artillery-move-${name}`, '포탑 옮기기: 날아가는 포탑');
     await game.wait(500);
+    const { passiveCues: cues, ammo: before } = await game.state();
     await press(3, 'KeyF', 400);
+    // The turret fires on while this looks, so not all ten are left.
     s = await game.until(t => t.cratesShown >= 1, 1500);
-    check(!!s && s.ammo >= 8, `${name}: 보급 상자가 놓이고 탄약이 찬다 (화면 ${s ? s.cratesShown : 0}, 탄약 ${s ? s.ammo : 0})`);
+    check(!!s && s.ammo >= before + 4, `${name}: 보급 상자가 놓이고 탄약이 찬다 (화면 ${s ? s.cratesShown : 0}, 탄약 ${s ? s.ammo : 0})`);
+    s = await game.until(t => t.passiveCues > cues, 1500);
+    check(!!s, `${name}: 탄약이 가득 차면 포병 숙련이 보인다`);
     await game.shot(`artillery-crate-${name}`, '보급 상자 곁의 포탑');
 
     // 방호막, 포탑 폭파, 포격 요청.
@@ -16924,21 +16929,22 @@ async function alchemist(browser) {
     // Slots: 산성 병, 힘의 병, 신속의 병, 폭발 시약.
     await game.send('classes alchemist 0,2,4,3; equip copper_bow; heal; mana 1000');
     await game.wait(500);
-    const cues = (await game.state()).passiveCues;
     await game.send('scene alchemist; monsters hold; face 1 0');
     await game.wait(300);
+    const cues = (await game.state()).passiveCues;
     let s = await game.state();
     check(s.mechanic === 'mixing' && !!s.mechanicShown, `${name}: 마나 아래 조합 점`);
     await press(0, 'KeyQ', 180);
     await game.shot(`alchemist-throw-${name}`, '산성 병이 날아가는 때');
     s = await game.until(t => t.flaskPools >= 1 && t.flaskPoolsShown >= 1, 2000);
     check(!!s && s.flasksShown >= 1, `${name}: 병이 날아가 산성 장판이 깔린다 (화면 ${s ? s.flaskPoolsShown : 0})`);
-    check((await game.state()).passiveCues > cues, `${name}: 농축이 보인다`);
     await game.wait(500);
     await game.shot(`alchemist-acid-${name}`, '산성 장판');
     await press(1, 'KeyE', 450);
     s = await game.until(t => t.mixing >= 1 && t.mixesShown >= 1, 2000);
     check(!!s, `${name}: 산과 힘이 겹쳐 조합된다 (점 ${s ? s.mixing : 0}, 터짐 ${s ? s.mixesShown : 0})`);
+    s = await game.until(t => t.passiveCues > cues, 1500);
+    check(!!s, `${name}: 조합이 생기면 농축이 보인다`);
     await game.shot(`alchemist-mix-${name}`, '조합: 겹친 자리가 터진다');
     await press(2, 'KeyR', 700);
     s = await game.until(t => t.mixing >= 3, 2000);
@@ -16949,6 +16955,8 @@ async function alchemist(browser) {
     // 회복, 수호, 응급약, 병 흘리기: thrown at the player's own feet (no aim on a phone goes ahead).
     await game.send('clear; goto wild; classes alchemist 1,5,7,6; equip copper_gun; heal 40; mana 1000; monsters hold; face 1 0');
     await game.wait(600);
+    // "face" would hold the aim to the side whatever the mouse does.
+    if (!game.touch) await game.send('face off');
     if (!game.touch) await game.page.mouse.move(profile.context.viewport.width * 0.52, profile.context.viewport.height * 0.5);
     const hurt = (await game.state()).health;
     await press(0, 'KeyQ', 700);
