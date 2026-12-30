@@ -1073,6 +1073,8 @@ namespace Game.Client
         // them about their middle, standing on the same feet (Reshaped).
         public static PixelImage Monster(string id, Rgba color, int frame, MonsterView view = MonsterView.Side, MonsterPose pose = MonsterPose.Idle)
         {
+            // The many-legged ones, their legs told apart (CrawlerArt.cs, 2026-12-31).
+            if (CrawlerArt.Draw(id, color, frame, view, pose) is PixelImage crawler) return crawler;
             var ramp = Ramp.Of(color);
             var colors = RampColors(ramp);
             // The star monsters (LC2) take the extra colours of the shape they borrow (below) until drawn.
