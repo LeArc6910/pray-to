@@ -366,3 +366,17 @@
 - `C_1.ogg`: seed 27191, 48.4초 만에 생성
 - `C_2.ogg`: seed 227192, 28.0초 만에 생성 (점검에 걸림: 중간 빈 곳)
 - `C_3.ogg`: seed 227193, 28.1초 만에 생성 (점검에 걸림: 중간 빈 곳)
+### bosses/black_knight
+
+- 프롬프트: `black iron knight boss battle, slow heavy doom march, warhammer drum hits with long rests, reed organ pad, low male brass, chains and armor percussion, stoic, grim and weighty, instrumental, no vocals`
+- bpm 84, 조성 D minor, 길이 80.0초
+
+- `A_1.ogg`: seed 227201, 6.0초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `A_2.ogg`: seed 227202, 5.9초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `A_3.ogg`: seed 227203, 6.0초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `B_1.ogg`: seed 227201, 4.0초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `B_2.ogg`: seed 227202, 4.1초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `B_3.ogg`: seed 227203, 3.9초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `C_1.ogg`: seed 27201, 48.3초 만에 생성
+- `C_2.ogg`: seed 27202, 29.2초 만에 생성
+- `C_3.ogg`: seed 227203, 28.3초 만에 생성
