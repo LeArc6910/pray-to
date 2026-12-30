@@ -168,6 +168,7 @@ namespace Game.Client
 
         static PixelImage Piece(string name)
         {
+            if (Detailed) return WornPiece(name);
             if (Pieces.TryGetValue(name, out var known)) return known;
             var image = PixelImage.FromRows(Palette, name switch { "Torso" => TorsoRows, "Head" => HeadRows, "PadL" => PadLRows, _ => PadRRows });
             // Verdigris where the wet has stood: a few patches along the lower edges, only on the lit bronze.
@@ -237,6 +238,7 @@ namespace Game.Client
         // every tick, and after two its rivets with it.
         static void Collar(PixelImage image, bool near, float gear)
         {
+            if (Detailed) { WornCollar(image, near, gear); return; }
             for (int y = Base - 24; y < Math.Min(Height, Base + 28); y++)
                 for (int x = 0; x < Width; x++)
                 {
@@ -288,6 +290,7 @@ namespace Game.Client
         // edge on, then flat). Darker than the body, so it stays behind it.
         static void Key(PixelImage image, int cx, int cy, float turns)
         {
+            if (Detailed) { WornKey(image, cx, cy, turns); return; }
             float wide = Math.Max(0.14f, Math.Abs((float)Math.Cos(turns * Math.PI * 2)));
             float half = 19 * wide;
             for (int side = -1; side <= 1; side += 2)
@@ -309,6 +312,7 @@ namespace Game.Client
         // The rusted crown of the old kingdom, riveted round the helm: its band bows down before the brow, five points up.
         static void Crown(PixelImage image, int cx, int y)
         {
+            if (Detailed) { WornCrown(image, cx, y); return; }
             for (int x = -10; x <= 10; x++)
             {
                 int curve = -(int)(x * x / 34f);
@@ -329,9 +333,10 @@ namespace Game.Client
         static void Eyes(PixelImage image, int x, int y, float light, int phase)
         {
             var glow = phase >= 3 ? Gold : Eye;
-            foreach (var (ex, ey, core) in new[] { (75, 26, false), (76, 26, true), (77, 26, true), (78, 26, true), (79, 25, false), (83, 26, false), (84, 26, true), (85, 26, true), (86, 25, false), (76, 27, false), (77, 27, false), (85, 27, false) })
+            if (Detailed) WornSlits(image, x, y, light, glow);
+            else foreach (var (ex, ey, core) in new[] { (75, 26, false), (76, 26, true), (77, 26, true), (78, 26, true), (79, 25, false), (83, 26, false), (84, 26, true), (85, 26, true), (86, 25, false), (76, 27, false), (77, 27, false), (85, 27, false) })
                 image[x + ex, y + ey] = Black.Mix(core && light > 0.7f ? glow.Mix(Rgba.White, 0.55f) : glow, Math.Min(1, light * (core ? 1.2f : 0.75f)));
-            if (light > 0.85f)
+            if (light > 0.85f && !Detailed)
                 foreach (var (ex, ey) in new[] { (73, 25), (74, 26), (80, 26), (82, 25), (87, 26), (77, 24), (85, 24) }) image.Blend(x + ex, y + ey, glow.WithAlpha(110));
             for (int mx = 73; mx <= 86; mx++)
                 for (int my = 31; my <= 34; my++)
@@ -356,7 +361,8 @@ namespace Game.Client
                     float a = (float)Math.Atan2(dy, dx);
                     float hour = (float)(a / (Math.PI * 2) * 12);
                     Rgba c;
-                    if (r > 0.94f) c = Black;
+                    if (Detailed) c = WornDial(r, a, dx, dy, p.Gear, heat, open);
+                    else if (r > 0.94f) c = Black;
                     else if (r > 0.64f)
                     {
                         float off = Math.Abs(hour - (float)Math.Round(hour));
@@ -477,6 +483,7 @@ namespace Game.Client
         // the body carries its shoulder plate over its root.
         public static PixelImage Arm(int hand, int turn, int lift, bool hot)
         {
+            if (Detailed) return WornArm(hand, turn, lift, hot);
             var image = new PixelImage(ArmSize, ArmSize);
             double a = turn * Math.PI * 2 / Turns, e = lift * Math.PI / 20;
             double sx = Math.Cos(a) * Math.Cos(e), sy = -(Math.Sin(a) * Math.Cos(e) * 0.86 + Math.Sin(e) * 0.95);
