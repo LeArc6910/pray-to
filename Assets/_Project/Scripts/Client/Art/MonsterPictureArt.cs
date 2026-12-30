@@ -85,7 +85,7 @@ namespace Game.Client
             "yeti" => Yeti,
             "great_worm" => GreatWorm,
             "temple_guardian" => Is(Trait.TempleGuardian) ? TempleGuardianDetail : TempleGuardian,
-            "geode_golem" => GeodeGolem,
+            "geode_golem" => Is(Trait.GeodeGolem) ? GeodeGolemDetail : GeodeGolem,
             "forge_keeper" => Is(Trait.ForgeKeeper) ? ForgeKeeperDetail : ForgeKeeper,
             "gate_warden" => Is(Trait.GateWarden) ? GateWardenDetail : GateWarden,
             "magma_hurler" => MagmaHurler,
