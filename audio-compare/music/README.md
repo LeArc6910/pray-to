@@ -156,3 +156,17 @@
 - `C_1.ogg`: seed 222041, 29.2초 만에 생성
 - `C_2.ogg`: seed 122042, 28.1초 만에 생성
 - `C_3.ogg`: seed 222043, 28.0초 만에 생성
+### bosses/tide_serpent
+
+- 프롬프트: `sea serpent boss battle, rolling triplet harp and marimba arpeggios like waves, surging strings, ocean drums, french horns, dorian mode, stormy sea adventure, fluid and swelling, instrumental, no vocals`
+- bpm 126, 조성 C minor, 길이 76.2초
+
+- `A_1.ogg`: seed 222051, 5.9초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `A_2.ogg`: seed 122052, 5.9초 만에 생성
+- `A_3.ogg`: seed 222053, 5.9초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `B_1.ogg`: seed 22051, 19.1초 만에 생성
+- `B_2.ogg`: seed 122052, 3.8초 만에 생성
+- `B_3.ogg`: seed 222053, 3.8초 만에 생성
+- `C_1.ogg`: seed 222051, 28.0초 만에 생성
+- `C_2.ogg`: seed 222052, 28.1초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `C_3.ogg`: seed 222053, 28.0초 만에 생성 (점검에 걸림: 중간 빈 곳)
