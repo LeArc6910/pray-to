@@ -716,3 +716,17 @@
 - `C_1.ogg`: seed 29231, 41.9초 만에 생성
 - `C_2.ogg`: seed 229232, 21.8초 만에 생성
 - `C_3.ogg`: seed 129233, 21.9초 만에 생성
+### fields/sand/night
+
+- 프롬프트: `desert sand cave at night ambient loop, hijaz scale, slow hushed tempo, no drums, soft plucked melody, quiet dunes at night, instrumental, no vocals, seamless loop`
+- bpm 81.6, 조성 A major, 길이 23.5초
+
+- `A_1.ogg`: seed 129241, 2.7초 만에 생성
+- `A_2.ogg`: seed 229242, 2.7초 만에 생성
+- `A_3.ogg`: seed 29243, 2.7초 만에 생성
+- `B_1.ogg`: seed 29241, 17.8초 만에 생성
+- `B_2.ogg`: seed 29242, 1.7초 만에 생성
+- `B_3.ogg`: seed 29243, 1.7초 만에 생성
+- `C_1.ogg`: seed 29241, 43.0초 만에 생성
+- `C_2.ogg`: seed 29242, 22.8초 만에 생성
+- `C_3.ogg`: seed 29243, 22.8초 만에 생성
