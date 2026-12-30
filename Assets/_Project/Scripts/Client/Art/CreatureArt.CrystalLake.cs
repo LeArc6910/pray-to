@@ -693,6 +693,8 @@ namespace Game.Client
                 return PixelImage.FromRows(colors, MimicCluster).Outlined(Ramp.Of(Rgba.Hex("#7C86A8")).Outline);
             }
             if (id != "geode_golem" && id != "moss_turtle") return null;
+            // The turtle redrawn has its own island of moss (MossTurtleArt); a picture of another size is mossed over as before.
+            if (id == "moss_turtle" && MossTurtleArt.On && image.Width == MossTurtleArt.Width + 2 && image.Height == MossTurtleArt.Height + 2) return MossTurtleArt.Asleep();
             var result = image.Copy();
             bool moss = id == "moss_turtle";
             for (int y = 0; y < result.Height; y++)
