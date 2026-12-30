@@ -212,3 +212,17 @@
 - `C_1.ogg`: seed 223081, 28.0초 만에 생성 (점검에 걸림: 중간 빈 곳)
 - `C_2.ogg`: seed 223082, 28.0초 만에 생성 (점검에 걸림: 중간 빈 곳)
 - `C_3.ogg`: seed 23083, 28.1초 만에 생성
+### bosses/vein_eater
+
+- 프롬프트: `mining monster boss battle, miners work song groove, walking upright bass, off beat anvil and pickaxe percussion, gritty blues guitar, foot stomps, dorian mode, swaggering and dirty, instrumental, no vocals`
+- bpm 122, 조성 F minor, 길이 78.7초
+
+- `A_1.ogg`: seed 223091, 5.9초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `A_2.ogg`: seed 223092, 6.0초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `A_3.ogg`: seed 223093, 6.0초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `B_1.ogg`: seed 23091, 19.0초 만에 생성
+- `B_2.ogg`: seed 23092, 4.0초 만에 생성
+- `B_3.ogg`: seed 23093, 3.9초 만에 생성
+- `C_1.ogg`: seed 23091, 48.4초 만에 생성
+- `C_2.ogg`: seed 223092, 28.1초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `C_3.ogg`: seed 123093, 28.1초 만에 생성
