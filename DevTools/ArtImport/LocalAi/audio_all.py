@@ -295,10 +295,22 @@ def ff(*args):
 
 
 def ffprobe_seconds(path):
-    out = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration",
-                           "-of", "default=noprint_wrappers=1:nokey=1", path],
-                          capture_output=True, text=True, errors="replace").stdout.strip()
-    return float(out) if out else 0.0
+    for entries in ("format=duration", "stream=duration"):
+        out = subprocess.run(["ffprobe", "-v", "error", "-show_entries", entries,
+                               "-of", "default=noprint_wrappers=1:nokey=1", path],
+                              capture_output=True, text=True, errors="replace").stdout.strip().splitlines()
+        out = out[0].strip() if out else ""
+        try:
+            return float(out)
+        except ValueError:
+            continue
+    # ffprobe가 길이를 못 읽을 만큼 짧게 잘린 wav. wave 모듈로 프레임 수에서 직접 셈한다.
+    try:
+        import wave
+        with wave.open(path, "rb") as w:
+            return w.getnframes() / float(w.getframerate() or 1)
+    except Exception:
+        return 0.0
 
 
 def volumedetect(path):
