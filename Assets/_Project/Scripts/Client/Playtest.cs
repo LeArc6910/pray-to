@@ -3538,7 +3538,7 @@ namespace Game.Client
                 // boss's do and how large, one's own ultimate's name, a boss's ultimate's, the towns' people's, being swallowed.
                 .Field("inTheWay", Rects(root.View?.InTheWay ?? Array.Empty<Rect>())).Field("wordsClear", root.View?.WordsClear ?? true).Field("wordsSize", root.View?.WordsSize ?? 0)
                 .Field("cutName", Rect(UltimateCutscene.NameAt)).Field("ultimateName", Rect(root.View?.UltimateNameAt ?? default))
-                // The small names over the players and bosses as last drawn: none while one of those two is up.
+                // The small names over the players and bosses now: none while one of those two is up.
                 .Field("nameTags", Strings(root.View?.NameTags ?? new List<string>()))
                 .Field("townSaysAt", Rects(root.View?.TownSaysAt ?? new List<Rect>())).Field("belly", Rect(root.View?.BellyWords ?? default))
                 .Field("thoughtAt", Rect(string.IsNullOrEmpty(root.ThoughtShown) ? default : root.ThoughtAt))

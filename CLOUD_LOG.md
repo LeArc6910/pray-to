@@ -13,6 +13,18 @@
 
 더 옛 기록은 `Docs/Archive/CloudLog-*.md`, 필요할 때 grep으로만 찾는다. (2026-12-01 정리: 최신 30개 항목만 남김. 보관 항목 중 로컬 확인이 비어 있던 것의 목록은 `Docs/Archive/CloudLog-Unchecked.md`)
 
+## 2026-12-30 화면 시험 고치기: 처음 실패로 적힌 PlayMode 넷
+
+- **바뀐 것**: 로컬 기록(2026-12-30 16:14)에서 처음 실패로 적힌 네 시험의 원인을 찾아 고쳤다. 게임 규칙·시트·통신은 그대로라 버전도 그대로다(0.202.0). 네 개 모두 게임이 틀린 것은 아니었다. 시험을 끄거나 건너뛰게 한 것은 없다
+  - `TheTalkIsSkippedAndAskedMoreOf`: 옛 기대. 나중에 끼운 34단계가 22와 23 사이라 23단계에 서면 항구지기의 "피난민은 얼마나 날랐어?"가 이미 열린 것이 맞다(셋). 개수 2를 박아 두지 않고 시트가 그 단계에 여는 물음과 글자까지 견준다. 이 순서를 지키는 Core 시험 `AQuestionOfAStepPutInLaterIsOpenOncePassed`를 더했다
+  - `SideQuestsPutOffAreTurnedThrough`: 시험이 대화를 넘기는 방법이 틀렸다. 에일라가 두 줄짜리 보스 귀띔을 먼저 말하는데, 두 줄 대화에는 [건너뛰기]가 없어(정한 대로) 첫 줄에 머물렀다. 건너뛰기가 없으면 한 줄씩 넘기는 `ReadToTheErrands`를 만들어 이 시험과 `ASideQuestIsTakenAndSeenThrough`가 쓴다(`GameRoot.PressNext`)
+  - `TheEndingsPlay`, `TheUltimateDraws`: 배치 모드 특성. 엔딩의 장면 이름과 작은 이름표 목록이 화면을 그릴 때만 채워졌는데 배치 모드는 그리지 않는다. 장면은 매 프레임 정하고(`StoryScreen.TurnScene`), 이름표는 물을 때 셈한다(`WorldView.SmallNames`, 그리기도 같은 목록을 쓴다). 두 시험의 글은 그대로다
+  - 같은 까닭: `TheEncounterWindowsDraw`도 초상화 표시(`PortraitShown`)가 그릴 때만 정해져 배치 모드에서 실패한다. 적어만 두고 고치지 않았다. 그 밖의 실패 24개의 원인은 보지 않았다
+  - **확인**: Core 테스트 3760개 가운데 3755개 통과, 5개 건너뜀(원래 건너뛰는 것), 실패 0. Unity 쪽·WebGL 컴파일 오류 0. PlayMode는 클라우드에서 돌릴 수 없어 **네 시험이 통과하는지는 아직 확인되지 않았다**
+- **요청 대조**: "화면 시험 고치기" 넷 모두 원인을 찾아 고침(코드·시험·문서). 저장·안내 목표·Playtest 장면은 해당 없음. 빠진 것: 에디터 안 확인(로컬)
+- **로컬에서 할 일**: `LOCAL_TASKS.md` "2026-12-30 고친 화면 시험 넷 다시 돌리기"(명령 한 줄)
+- **로컬 확인**: [ ]
+
 ## 2026-12-30 시험 무대가 고유 장치·패시브·무기 평타도 찍게 (비교 페이지용)
 
 - **바뀐 것**: 게임 코드는 그대로다. 찍는 도구(`DevTools/ArtPreview/SkillStage`)와 문서만

@@ -896,31 +896,29 @@ namespace Game.Client
             return false;
         }
 
-        // Set before DrawGui: the name of one's own ultimate, or a finisher's big card, is up in the middle of the screen.
-        internal bool BigNameUp { get; set; }
-        // The small names drawn over the bodies in the last repaint, for the playtests.
-        internal readonly List<string> NameTags = new List<string>();
+        // Whether the name of one's own ultimate, or a finisher's big card, is up in the middle of the screen.
+        bool BigNameUp => UltimateCutscene.NameUp || ActiveBoss != null && GameRoot.FinisherCard is "big" or "shrink";
+        // The small names over the bodies now, for the playtests: worked out and not kept from the last repaint, as an editor
+        // in batch mode draws nothing.
+        internal IEnumerable<string> NameTags => SmallNames().Select(tag => tag.Name);
 
         // The small names over the players and the bosses. While an ultimate's name stands large over the view, a boss's or
         // one's own, they wait: they were read through its letters (the person's word, 2026-12-29).
-        void DrawNameTags()
+        IEnumerable<(Vector3 At, string Name)> SmallNames()
         {
-            bool repaint = Event.current.type == EventType.Repaint;
-            if (repaint) NameTags.Clear();
-            if (NameShown || BigNameUp) return;
-            void Tag(Vector3 at, float top, string name)
-            {
-                if (string.IsNullOrEmpty(name)) return;
-                Label(at + new Vector3(0, top + 0.4f, 0), name, Color.white);
-                if (repaint) NameTags.Add(name);
-            }
-            Tag(_self.Position, _self.Top, _self.Name);
+            if (_self == null || NameShown || BigNameUp) yield break;
+            if (!string.IsNullOrEmpty(_self.Name)) yield return ((Vector3)_self.Position + new Vector3(0, _self.Top + 0.4f, 0), _self.Name);
             foreach (var body in _others.Values)
             {
                 // While a boss's name card is up its small name waits: it would show through the card's words.
-                if (_entrance != null && body.Kind == BodyKind.Boss) continue;
-                Tag(body.Shown, body.Top, body.Name);
+                if (_entrance != null && body.Kind == BodyKind.Boss || string.IsNullOrEmpty(body.Name)) continue;
+                yield return (body.Shown + new Vector3(0, body.Top + 0.4f, 0), body.Name);
             }
+        }
+
+        void DrawNameTags()
+        {
+            foreach (var (at, name) in SmallNames()) Label(at, name, Color.white);
         }
 
         // Names, damage numbers and banners. Call from OnGUI.

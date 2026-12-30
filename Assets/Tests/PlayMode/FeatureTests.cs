@@ -1746,7 +1746,10 @@ namespace Game.Client.Tests
             yield return Screens.Take("talk-skip");
             Assert.IsTrue(_root.PressSkip());
             yield return new WaitForSecondsRealtime(3);
-            Assert.AreEqual(2, _root.AsksShown.Split('|').Length, _root.AsksShown);
+            // Those the sheet opens to one at this step (TalkFrameTests), as many as it has by now.
+            var asks = _root.LocalClient.AsksOf(maren.Character, World.Story.Step(22)).Select(a => a.Question).ToList();
+            Assert.Greater(asks.Count, 1, "More than one thing to ask of her.");
+            Assert.AreEqual(string.Join(" | ", asks), _root.AsksShown);
             yield return Screens.Take("talk-asks");
             Assert.IsTrue(_root.PressAsk(1));
             yield return new WaitForSecondsRealtime(1);
@@ -1755,6 +1758,18 @@ namespace Game.Client.Tests
             Assert.IsTrue(_root.SkipTalk());
             PlaceSite.Still = false;
             World.MonstersHold = false;
+        }
+
+        // Reads the talk on to its last line, where the side quests are: skipping when it can be, else a line at a time (a
+        // talk of two lines has no [건너뛰기]).
+        IEnumerator ReadToTheErrands()
+        {
+            for (float t = 0; t < 12 && _root.ErrandsShown.Length == 0; t += 0.5f)
+            {
+                if (!_root.PressSkip()) _root.PressNext();
+                yield return new WaitForSecondsRealtime(0.5f);
+            }
+            Assert.IsNotEmpty(_root.ErrandsShown, "No side quests under the talk's last line: " + _root.TalkText);
         }
 
         // A side quest (2026-12-27, Docs/Story.md 곁이야기) on the tests' own sheet: taken under the talk, its spot looked at,
@@ -1775,8 +1790,7 @@ namespace Game.Client.Tests
             Beside("harbor_master");
             yield return new WaitForSecondsRealtime(1.5f);
             Assert.IsTrue(_root.TalkNear(), "The harbour master is in reach.");
-            _root.PressSkip();
-            for (float t = 0; t < 12 && _root.ErrandsShown.Length == 0; t += 0.5f) yield return new WaitForSecondsRealtime(0.5f);
+            yield return ReadToTheErrands();
             Assert.AreEqual(2, _root.ErrandsShown.Split('|').Length, _root.ErrandsShown);
             yield return new WaitForSecondsRealtime(2);
             yield return Screens.Take("quest-offers");
@@ -1824,8 +1838,7 @@ namespace Game.Client.Tests
             Player.Corrections++;
             yield return new WaitForSecondsRealtime(1.5f);
             Assert.IsTrue(_root.TalkNear(), "The temple's keeper is in reach.");
-            _root.PressSkip();
-            for (float t = 0; t < 12 && _root.ErrandsShown.Length == 0; t += 0.5f) yield return new WaitForSecondsRealtime(0.5f);
+            yield return ReadToTheErrands();
             var client = _root.LocalClient;
             var all = client.QuestsFrom(World.Story.Character("temple_keeper")).Select(q => q.Quest.Name).ToList();
             Assert.Greater(all.Count, 4);
@@ -1833,7 +1846,7 @@ namespace Game.Client.Tests
             string first = _root.ErrandsShown, seen = first;
             for (int page = 1; page < (all.Count + 2) / 3; page++)
             {
-                Assert.IsTrue(_root.PressMoreErrands());
+                Assert.IsTrue(_root.PressMoreErrands(), $"Page {page} of {all.Count} quests: {_root.ErrandsShown}");
                 seen += _root.ErrandsShown;
                 yield return null;
             }

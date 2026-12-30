@@ -115,6 +115,16 @@ namespace Game.Core.Tests
         }
 
         [Test]
+        public void AQuestionOfAStepPutInLaterIsOpenOncePassed()
+        {
+            // Step 34 stands between 22 and 23: told of the wraith, one has carried Maren's people across already.
+            var maren = Tales.Shipped.Character(Maren);
+            string[] Of(int step) => Tales.Shipped.AsksOf(maren, Past(step), null, Tales.Shipped.Step(step)).Select(a => a.Id).ToArray();
+            CollectionAssert.DoesNotContain(Of(Step23 - 1), "maren_ferry");
+            CollectionAssert.IsSubsetOf(new[] { "maren_ferry", "maren_sinking", "maren_wraith" }, Of(Step23));
+        }
+
+        [Test]
         public void AskingChangesNothingButThatItWasAsked()
         {
             var world = Host().World;

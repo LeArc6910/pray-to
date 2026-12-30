@@ -1460,6 +1460,8 @@ namespace Game.Client
         internal string TalkLine => _storyScreen?.LineShown ?? "";
         internal string AsksShown => _storyScreen?.AsksShown ?? "";
         internal bool PressSkip() => _storyScreen != null && _storyScreen.PressSkip();
+        // A tap on the talk: its next line.
+        internal void PressNext() => _storyScreen?.Advance();
         // Their side quests in the talk's list, the one being spoken of, and pressing one or looking at a spot (the same).
         internal string ErrandsShown => _storyScreen?.ErrandsShown ?? "";
         internal string QuestShown => _storyScreen?.QuestShown ?? "";
@@ -2345,8 +2347,6 @@ namespace Game.Client
             _bossSpeaks = _view?.BossSpeaks ?? false;
             var inTheWay = InTheWay(side, side ? window : cover, dead);
             if (_view != null) (_view.InTheWay, _view.MayGiveWay) = (inTheWay, MayGiveWay(side));
-            // The small names over the bodies wait while an ultimate's name is large in the middle of the screen.
-            if (_view != null) _view.BigNameUp = UltimateCutscene.NameUp || BossShown && FinisherCard is "big" or "shrink";
             _keysShown = false;
             _view?.DrawGui();
             // One's own ultimate's cut-in, over the world and under the HUD.

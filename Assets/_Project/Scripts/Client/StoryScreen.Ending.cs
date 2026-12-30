@@ -50,6 +50,24 @@ namespace Game.Client
         // Every frame: the story standing at an ending plays it, wherever the player is.
         public void UpdateEnding()
         {
+            BeginEnding();
+            TurnScene();
+        }
+
+        // The picture of the line up now, or the last one at the closing words. Each frame and before it is drawn, so what is
+        // on screen is known where nothing is drawn (an editor in batch mode) and a line turned while drawing has its own.
+        void TurnScene()
+        {
+            if (_ending == null) return;
+            string scene = _ending.SceneAt(_closing || _lines == null ? _ending.Lines.Count - 1 : _endingLines[_line]);
+            if (scene == _scene) return;
+            _sceneBefore = _scene;
+            _scene = scene;
+            _sceneAt = Time.unscaledTime;
+        }
+
+        void BeginEnding()
+        {
             var step = _client.CurrentStep;
             if (step == null || step.Index != _endingTold) _endingTold = -1;
             if (step == null || !step.IsEnding || _ending != null || _endingTold >= 0 || _client.IsDead) return;
@@ -127,13 +145,7 @@ namespace Game.Client
                 GUI.DrawTexture(full, Texture2D.whiteTexture);
                 GUI.color = before;
             }
-            string scene = _ending.SceneAt(_closing || _lines == null ? _ending.Lines.Count - 1 : _endingLines[_line]);
-            if (scene != _scene)
-            {
-                _sceneBefore = _scene;
-                _scene = scene;
-                _sceneAt = Time.unscaledTime;
-            }
+            TurnScene();
             float fade = UiMotion.Reduced ? 1 : Mathf.Clamp01((Time.unscaledTime - _sceneAt) / SceneFade);
             // The picture as large as goes in whole pixels: in the middle of a wide screen, the box over its foot; on a phone
             // held upright in the middle of what the box leaves.
