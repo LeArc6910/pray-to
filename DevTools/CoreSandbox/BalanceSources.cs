@@ -90,6 +90,9 @@ namespace CoreSandbox
             foreach (var b in loot.Bases.Where(b => b.Slot == ItemSlot.Weapon && !b.IsHidden && !b.IsPickaxe && !b.IsElemental && b.Kind.Id == kind
                 && Math.Max(b.Level, b.RequiredLevel) <= stage.Level && SourceOf(b) != "광석"))
             {
+                // A rift's weapon is worn five levels before the tier it hits like, so at 25 and 45 the newest one is a
+                // tier ahead of the ore weapon it is set against.
+                if (SourceOf(b) == "균열" && b.Level > ore.Level) continue;
                 Add(SourceOf(b), b.Id, Hold(b));
                 if (SourceOf(b) != "사냥 세트") continue;
                 var whole = Hold(b);
