@@ -1126,6 +1126,11 @@ namespace Game.Client
             // The big kinds redrawn from the local image models' pictures (MonsterPictureArt, 2026-11-29).
             var picture = MonsterPictureArt.Draw(id, frame, view, pose);
             var image = picture ?? PixelImage.FromRows(colors, frames[frame % frames.Length]);
+            PixelImage Reshaped(PixelImage from, int rows, int columns)
+            {
+                var folds = picture == null ? null : MonsterPictureArt.Folds(id, view, rows, columns);
+                return folds.HasValue ? MonsterPictureArt.Reshaped(from, rows > 0, folds.Value.Columns, folds.Value.Rows) : CreatureArt.Reshaped(from, rows, columns);
+            }
             image = pose switch
             {
                 // Crouched: two rows shorter and two wider (one each for the small ones). Striking: a row taller, a

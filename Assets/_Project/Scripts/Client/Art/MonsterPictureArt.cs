@@ -6,7 +6,7 @@ namespace Game.Client
     // (facing right) and its back, one palette, and which part of the body each pixel is (MonsterPictureArt.Rows).
     sealed class MonsterPicture
     {
-        public MonsterPicture(Dictionary<char, Rgba> palette, string[] side, string[] sideParts, string[] back, string[] backParts)
+        public MonsterPicture(Dictionary<char, Rgba> palette, string[] side, string[] sideParts, string[] back, string[] backParts, Rgba? outline = null)
         {
             Palette = palette;
             Side = side;
@@ -26,7 +26,13 @@ namespace Game.Client
                     }
                 }
             }
-            // The darkest colour outlines it.
+            // The darkest colour outlines it, unless it is told which.
+            if (outline.HasValue)
+            {
+                Outline = outline.Value;
+                Detailed = true;
+                return;
+            }
             float darkest = float.MaxValue;
             foreach (var colour in palette.Values)
             {
@@ -44,6 +50,12 @@ namespace Game.Client
         public string[] BackParts { get; }
         public Rgba Outline { get; }
         public int Headroom { get; }
+
+        // Worked over in detail (its outline is told, not found), and where it gives for a pose (MonsterPictureArt.Folds),
+        // found once for each number of rows and columns.
+        public bool Detailed { get; }
+        public List<(int[] Columns, int[] Rows)?> SideFolds { get; } = new List<(int[] Columns, int[] Rows)?>();
+        public List<(int[] Columns, int[] Rows)?> BackFolds { get; } = new List<(int[] Columns, int[] Rows)?>();
     }
 
     // The big monsters redrawn from the owner's picks among the local image models' drafts (2026-11-29,
@@ -57,6 +69,14 @@ namespace Game.Client
     //   (the hurler's glob, the smith's forge, the warden's portal) and goes out when the kind sleeps (Dormant).
     static partial class MonsterPictureArt
     {
+        // The dungeon bosses whose pictures were worked over (Docs/BossLook.md): lit as one body, their stuff and seams
+        // drawn. Each can be left out to see it as it was, pixel for pixel. The outline, the parts and the size are the same.
+        [System.Flags]
+        public enum Trait { None = 0, ForgeKeeper = 1, GateWarden = 2, MyceliumMother = 4, TempleGuardian = 8, GeodeGolem = 16, All = 31 }
+        public static Trait Traits = Trait.All;
+
+        static bool Is(Trait trait) => (Traits & trait) != 0;
+
         // The kind's picture, or null for one still drawn from letter grids.
         static MonsterPicture Of(string id) => id switch
         {
@@ -66,7 +86,7 @@ namespace Game.Client
             "great_worm" => GreatWorm,
             "temple_guardian" => TempleGuardian,
             "geode_golem" => GeodeGolem,
-            "forge_keeper" => ForgeKeeper,
+            "forge_keeper" => Is(Trait.ForgeKeeper) ? ForgeKeeperDetail : ForgeKeeper,
             "gate_warden" => GateWarden,
             "magma_hurler" => MagmaHurler,
             _ => null,
