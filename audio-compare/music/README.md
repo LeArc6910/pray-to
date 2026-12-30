@@ -548,3 +548,17 @@
 - `C_1.ogg`: seed 128111, 22.8초 만에 생성
 - `C_2.ogg`: seed 28112, 22.0초 만에 생성
 - `C_3.ogg`: seed 128113, 21.1초 만에 생성
+### fields/crystal/night
+
+- 프롬프트: `crystal cave at night ambient loop, harmonic minor scale, slow hushed tempo, no drums, soft bell melody, very quiet and sparse, instrumental, no vocals, seamless loop`
+- bpm 64.6, 조성 C# minor, 길이 29.7초
+
+- `A_1.ogg`: seed 128121, 2.8초 만에 생성
+- `A_2.ogg`: seed 228122, 3.0초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `A_3.ogg`: seed 28123, 2.8초 만에 생성
+- `B_1.ogg`: seed 28121, 19.0초 만에 생성
+- `B_2.ogg`: seed 28122, 1.8초 만에 생성
+- `B_3.ogg`: seed 28123, 1.8초 만에 생성
+- `C_1.ogg`: seed 128121, 23.2초 만에 생성
+- `C_2.ogg`: seed 28122, 22.9초 만에 생성
+- `C_3.ogg`: seed 28123, 22.9초 만에 생성
