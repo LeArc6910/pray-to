@@ -643,7 +643,9 @@ def run_music_batch(batch):
         prompt = row["prompt"]
         bpm = row["bpm"].strip()
         key = row["key"].strip()
-        seconds = float(row["loop_seconds"])
+        # 던전 전용 트랙은 bpm/key/loop_seconds가 모두 비어 있다(자유 작곡). 다른 생물군계 루프와
+        # 비슷한 길이로 기본 30초를 쓴다.
+        seconds = float(row["loop_seconds"]) if row["loop_seconds"].strip() else 30.0
         folder = os.path.join(OUT, "music", folder_name)
         os.makedirs(folder, exist_ok=True)
         notes = [f"### {folder_name}", "", f"- 프롬프트: `{prompt}`", f"- bpm {bpm or '(없음, 자유 작곡)'}, 조성 {key or '(없음)'}, 길이 {seconds:.1f}초", ""]
