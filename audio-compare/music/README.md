@@ -828,3 +828,17 @@
 - `C_1.ogg`: seed 30311, 43.5초 만에 생성
 - `C_2.ogg`: seed 30312, 25.0초 만에 생성
 - `C_3.ogg`: seed 30313, 24.0초 만에 생성
+### fields/hut/battle
+
+- 프롬프트: `hut battle loop, dorian mode, driving distorted bass, urgent square wave lead, fast arpeggio, lonely tension turned urgent, same tempo and length as the calm theme for a seamless crossfade, instrumental, no vocals, seamless loop`
+- bpm 64, 조성 A minor, 길이 30.0초
+
+- `A_1.ogg`: seed 30321, 23.0초 만에 생성
+- `A_2.ogg`: seed 30322, 2.8초 만에 생성
+- `A_3.ogg`: seed 230323, 2.8초 만에 생성
+- `B_1.ogg`: seed 30321, 18.0초 만에 생성
+- `B_2.ogg`: seed 30322, 1.8초 만에 생성
+- `B_3.ogg`: seed 30323, 1.8초 만에 생성
+- `C_1.ogg`: seed 30321, 43.1초 만에 생성
+- `C_2.ogg`: seed 30322, 24.1초 만에 생성
+- `C_3.ogg`: seed 30323, 24.0초 만에 생성
