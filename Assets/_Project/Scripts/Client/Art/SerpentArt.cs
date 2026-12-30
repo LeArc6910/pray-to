@@ -589,7 +589,7 @@ namespace Game.Client
         {
             if (p.Fin > 0.98f) return Swimming(view, p.Wave, 1, frame, phase, out joints);
             var data = ViewOf(view);
-            var image = data.Image;
+            var image = Detailed ? SkinOf(view) : data.Image;
             var canvas = new PixelImage(Width, Height);
             joints = new Joints { Top = int.MaxValue, Left = int.MaxValue, Bottom = -1, Right = -1 };
             // Ahead along the way it faces; seen end on, a thrust toward or away from the viewer is foreshortened.
@@ -678,6 +678,7 @@ namespace Game.Client
                             if (hook < 0) across = -across;
                             // The belly's plates show as bands across it; the edge under the outline is in shade.
                             var c = across > 0.4f ? (band ? data.TailDark : data.TailBelly) : across < -0.75f ? data.TailDark : across < -0.3f ? data.TailLight : data.TailMain;
+                            if (Detailed) c = TailAt(i + ox * ny - oy * nx, across, hook < 0 ? -nx : nx, hook < 0 ? -ny : ny, r, spine.Count - 1 - i);
                             Put(sx + ox, sy + oy, c);
                         }
                 }

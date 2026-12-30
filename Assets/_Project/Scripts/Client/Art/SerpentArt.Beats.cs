@@ -145,6 +145,7 @@ namespace Game.Client
                         float tooth = (((along + across * 0.8f) % 11) + 11) % 11 / 11, tall = 7 * (float)Math.Sin(Math.Max(0, way));
                         float rise = across - thick;
                         if (rise > 0 && rise < tall * tooth) image[x, y] = rise > tall * tooth - 1.2f ? Outline : tooth > 0.8f ? data.TailBelly.Mix(fin, 0.4f) : fin.Mix(data.TailMain, 0.35f);
+                        if (Detailed && rise > 0 && rise <= tall * tooth - 1.2f) image[x, y] = tooth > 0.8f ? Shade(Plates, 0.5f + 0.05f * rise) : WebAt(1 - tooth / 0.8f, rise / tall, phase);
                         continue;
                     }
                     if (Math.Abs(across) > thick - 1.3f)
@@ -165,6 +166,12 @@ namespace Game.Client
                         int row = (int)Math.Floor((across + 3) / 3.2f);
                         float scale = (((along + (row & 1) * 3) % 6) + 6) % 6;
                         tone = scale < 1.2f ? data.TailDark : across > 4 ? data.TailLight : scale > 4.4f ? data.TailMain.Mix(data.TailLight, 0.6f) : data.TailMain;
+                    }
+                    if (Detailed)
+                    {
+                        float side = across / thick, round = (float)Math.Sqrt(Math.Max(0, 1 - side * side));
+                        float light = 0.11f + 0.42f * round + side * (0.32f * (float)Math.Sin(way) - 0.22f * (float)Math.Cos(way));
+                        tone = across < -3 ? PlateAt(along, 0.36f + light * 0.95f, 5) : ScaleAt(along, across + 3, light + 0.04f, across > 1.5f ? 6 : 4);
                     }
                     // Wet and dark at the water.
                     if (y > line - 5) tone = tone.Mix(WaterDark, 0.45f);

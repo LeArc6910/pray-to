@@ -51,6 +51,7 @@ dotnet DevTools/LookPage/bin/<now|new>/LookPage.dll giantcheck <결과 파일>
 # 큰 보스의 새 칸을 다시 굽는다(numpy, Pillow). 그림 파일을 적으면 미리보기도 남긴다. grid.py는 옛 칸을 자와 함께 크게 보여 준다
 python3 DevTools/ArtImport/Giants/lava_titan.py [미리보기.png]
 python3 DevTools/ArtImport/Giants/vein_eater.py [미리보기.png]
+python3 DevTools/ArtImport/Giants/tide_serpent.py [미리보기.png]
 python3 DevTools/ArtImport/Giants/grid.py LavaTitanArt.Rows <그림.png>
 # 검은 날개의 사도(EB10, 레벨 60). 그림·모션 GIF는 out/anim/fallen_apostle/. 종류를 하나만: look, sheet, turn, lair, gif. 웹 점검 구역은 apostle
 dotnet run --project DevTools/CoreSandbox -- --boss 600 1 --boss-id fallen_apostle --arena form --gear stardust_sword,stardust_armor,stardust_helmet,stardust_boots,stardust_ring,stardust_amulet --classes warrior,fire_mage --reaction 0.5 --level 60 --build
