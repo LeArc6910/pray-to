@@ -66,7 +66,7 @@
 | 7 | 벚꽃 검귀, 미쳐 버린 장군, 흑철 기사, 검은 성 문지기 둘 | 새 판 나옴(가지 `look/armored`), 사람이 고르는 중 |
 | 8 | 용암 거인, 왕국 거신, 파도 뱀, 광맥 포식자 | 하는 중(가지 `look/giants`, 큰 몸) |
 | 9 | 어미 슬라임과 큰 슬라임·슬라임 왕·공허 분열체 | 새 판 나옴(가지 `look/slimes`), 사람이 고르는 중 |
-| 10 | 일반 몬스터의 심한 것 열넷 | 앞 일곱(다리 많은 것: 거미 둘, 전갈·게 무리와 `crystal_mimic`)은 하는 중(가지 `look/crawlers`), 뒤 일곱(늑대·쥐·`abyss_stalker`·`shadow_stalker`·`void_eye`·`tide_chief`)은 할 것(가지 `look/prowlers`). 까닭은 5절 |
+| 10 | 일반 몬스터의 심한 것 열넷 | 앞 일곱(다리 많은 것: 거미 둘, 전갈·게 무리와 `crystal_mimic`)은 새 판 나옴(가지 `look/crawlers`), 사람이 고르는 중, 뒤 일곱(늑대·쥐·`abyss_stalker`·`shadow_stalker`·`void_eye`·`tide_chief`)은 하는 중(가지 `look/prowlers`). 까닭은 5절 |
 
 비교 그림은 `DevTools/LookPage/run.sh <이름> <지금 판 저장소> <새 판 저장소> <나갈 폴더>`로 뽑는다. 뽑을 장면은 보스마다 `Looks.<이름>.cs`에 둔다.
 
