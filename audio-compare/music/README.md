@@ -996,3 +996,17 @@
 - `C_1.ogg`: seed 130431, 22.7초 만에 생성
 - `C_2.ogg`: seed 30432, 20.9초 만에 생성
 - `C_3.ogg`: seed 30433, 4.6초 만에 생성
+### fields/mine/battle
+
+- 프롬프트: `mine battle loop, dorian mode, driving distorted bass, urgent square wave lead, fast arpeggio, work song turned frantic, same tempo and length as the calm theme for a seamless crossfade, instrumental, no vocals, seamless loop`
+- bpm 100, 조성 G minor, 길이 19.2초
+
+- `A_1.ogg`: seed 30441, 22.8초 만에 생성
+- `A_2.ogg`: seed 130442, 2.6초 만에 생성
+- `A_3.ogg`: seed 30443, 2.6초 만에 생성
+- `B_1.ogg`: seed 30441, 17.7초 만에 생성
+- `B_2.ogg`: seed 30442, 1.6초 만에 생성
+- `B_3.ogg`: seed 30443, 1.6초 만에 생성
+- `C_1.ogg`: seed 30441, 41.8초 만에 생성
+- `C_2.ogg`: seed 30442, 22.8초 만에 생성
+- `C_3.ogg`: seed 30443, 20.8초 만에 생성
