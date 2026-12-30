@@ -35,7 +35,7 @@
 | 왕국 거신 `royal_colossus` | 적음 | 그림 + 코드, `ColossusArt*.cs` | 시계 바늘 팔만 조금 도형 느낌 |
 | 개미귀신 `antlion` | 적음 | 그림, `AntlionArt.cs` | 배의 줄무늬가 고른 편 |
 | 벚꽃 검귀 `shrine_samurai` | 적음 | 그림, `SamuraiArt.cs` | - |
-| 수정 거미 여왕 `crystal_queen` | 적음 | 그림, `CrystalQueenArt.cs` | - |
+| 수정 거미 여왕 `crystal_queen` | 적음 | 그림, `CrystalQueenArt.cs` | 몸이 반점으로 얼룩져 깎인 면이 안 읽히고, 다리가 같은 굵기의 흰 줄에 검은 테 |
 | 용암 거인 `lava_titan` | 적음 | 그림, `LavaTitanArt.cs` | - |
 | 공허의 군주 `void_lord` | 적음 | 그림, `VoidLordArt.cs` | - |
 | 파도 뱀 `tide_serpent` | 적음 | 그림, `SerpentArt.cs` | - |
@@ -61,7 +61,7 @@
 | 2 | 서리 매머드, 이끼등 거북 | 새 판 나옴(가지 `look/mammoth-turtle`), 사람이 고르는 중 |
 | 3 | 용사 카일, 옛 마왕, 역병 군단장 | 할 것(코드로 그린 사람 모양) |
 | 4 | 잿불 대장장이, 공허의 문지기, 균사 어미, 신전 수호 석상, 수정 골렘 | 하는 중(가지 `look/forge-gate-stone`) |
-| 5 | 실 잣는 어미, 수정 거미 여왕, 개미귀신 | 하는 중(가지 `look/silk-crystal-antlion`). 실 잣는 어미는 새 판 나옴: 몸을 코드로 다시 빚음(털 난 배, 마디마다 굵기가 다른 다리) |
+| 5 | 실 잣는 어미, 수정 거미 여왕, 개미귀신 | 하는 중(가지 `look/silk-crystal-antlion`). 실 잣는 어미는 새 판 나옴: 몸을 코드로 다시 빚음(털 난 배, 마디마다 굵기가 다른 다리). 수정 거미 여왕은 새 판 나옴: 느낌 그대로 깎인 면과 각기둥 다리 |
 | 6 | 동굴 수호자, 왕관의 망령, 공허의 군주 | 하는 중(가지 `look/warden-wraith-lord`, 그림을 부위로 움직임) |
 | 7 | 벚꽃 검귀, 미쳐 버린 장군, 흑철 기사, 검은 성 문지기 둘 | 할 것(갑옷 입은 사람) |
 | 8 | 용암 거인, 왕국 거신, 파도 뱀, 광맥 포식자 | 할 것(큰 몸) |
