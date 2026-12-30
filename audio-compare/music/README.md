@@ -730,3 +730,17 @@
 - `C_1.ogg`: seed 29241, 43.0초 만에 생성
 - `C_2.ogg`: seed 29242, 22.8초 만에 생성
 - `C_3.ogg`: seed 29243, 22.8초 만에 생성
+### fields/village/calm
+
+- 프롬프트: `warm village theme ambient loop, major key folk tune, triangle wave melody, plucked bass, light shaker percussion, hearth after the war feeling, cozy and hopeful, instrumental, no vocals, seamless loop`
+- bpm 88, 조성 C major, 길이 21.8초
+
+- `A_1.ogg`: seed 29251, 22.8초 만에 생성
+- `A_2.ogg`: seed 29252, 2.7초 만에 생성
+- `A_3.ogg`: seed 129253, 2.6초 만에 생성
+- `B_1.ogg`: seed 29251, 17.9초 만에 생성
+- `B_2.ogg`: seed 29252, 1.6초 만에 생성
+- `B_3.ogg`: seed 29253, 1.7초 만에 생성
+- `C_1.ogg`: seed 29251, 42.1초 만에 생성
+- `C_2.ogg`: seed 29252, 22.8초 만에 생성
+- `C_3.ogg`: seed 129253, 21.8초 만에 생성
