@@ -1024,3 +1024,17 @@
 - `C_1.ogg`: seed 30451, 43.0초 만에 생성
 - `C_2.ogg`: seed 30452, 22.8초 만에 생성
 - `C_3.ogg`: seed 30453, 21.8초 만에 생성
+### endings/dawn
+
+- 프롬프트: `hopeful dawn ending theme, major key, triangle wave melody, pulse arpeggio, soft pad swelling underneath, light percussion, uplifting and bright, the village's morning opened wide, instrumental, no vocals, loop`
+- bpm 84, 조성 C major, 길이 22.9초
+
+- `A_1.ogg`: seed 131461, 2.7초 만에 생성
+- `A_2.ogg`: seed 231462, 2.7초 만에 생성
+- `A_3.ogg`: seed 31463, 2.7초 만에 생성
+- `B_1.ogg`: seed 231461, 1.7초 만에 생성
+- `B_2.ogg`: seed 231462, 1.7초 만에 생성
+- `B_3.ogg`: seed 231463, 1.7초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `C_1.ogg`: seed 231461, 22.8초 만에 생성
+- `C_2.ogg`: seed 231462, 22.8초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `C_3.ogg`: seed 231463, 22.8초 만에 생성 (점검에 걸림: 중간 빈 곳)
