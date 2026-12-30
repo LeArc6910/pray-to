@@ -408,3 +408,17 @@
 - `C_1.ogg`: seed 28011, 43.1초 만에 생성
 - `C_2.ogg`: seed 128012, 23.0초 만에 생성
 - `C_3.ogg`: seed 28013, 23.0초 만에 생성
+### fields/cave/battle
+
+- 프롬프트: `cave battle loop, driving distorted sawtooth bass, urgent square wave lead melody, fast arpeggio, light percussion, natural minor scale, tense and quick, same tempo and length as the calm cave theme for a seamless crossfade, instrumental, no vocals, seamless loop`
+- bpm 70, 조성 A minor, 길이 27.4초
+
+- `A_1.ogg`: seed 28021, 23.1초 만에 생성
+- `A_2.ogg`: seed 28022, 2.8초 만에 생성
+- `A_3.ogg`: seed 28023, 2.8초 만에 생성
+- `B_1.ogg`: seed 28021, 17.9초 만에 생성
+- `B_2.ogg`: seed 28022, 1.8초 만에 생성
+- `B_3.ogg`: seed 28023, 1.8초 만에 생성
+- `C_1.ogg`: seed 28021, 43.1초 만에 생성
+- `C_2.ogg`: seed 28022, 24.0초 만에 생성
+- `C_3.ogg`: seed 28023, 23.0초 만에 생성
