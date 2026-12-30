@@ -310,3 +310,17 @@
 - `C_1.ogg`: seed 225151, 28.1초 만에 생성 (점검에 걸림: 중간 빈 곳)
 - `C_2.ogg`: seed 25152, 25.6초 만에 생성
 - `C_3.ogg`: seed 25153, 28.0초 만에 생성
+### bosses/fallen_apostle
+
+- 프롬프트: `fallen angel boss battle, slow dark hymn, low wordless choir pads, cathedral bells, solemn strings, almost no drums, harmonic minor, sacred, mournful and merciless, instrumental, no vocals`
+- bpm 88, 조성 D minor, 길이 76.4초
+
+- `A_1.ogg`: seed 226161, 5.9초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `A_2.ogg`: seed 126162, 5.9초 만에 생성
+- `A_3.ogg`: seed 226163, 5.8초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `B_1.ogg`: seed 226161, 3.8초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `B_2.ogg`: seed 126162, 3.8초 만에 생성
+- `B_3.ogg`: seed 226163, 3.8초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `C_1.ogg`: seed 226161, 28.1초 만에 생성
+- `C_2.ogg`: seed 226162, 28.0초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `C_3.ogg`: seed 226163, 28.1초 만에 생성 (점검에 걸림: 중간 빈 곳)
