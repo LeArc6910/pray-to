@@ -324,3 +324,17 @@
 - `C_1.ogg`: seed 226161, 28.1초 만에 생성
 - `C_2.ogg`: seed 226162, 28.0초 만에 생성 (점검에 걸림: 중간 빈 곳)
 - `C_3.ogg`: seed 226163, 28.1초 만에 생성 (점검에 걸림: 중간 빈 곳)
+### bosses/red_dragon
+
+- 프롬프트: `gigantic red dragon boss battle, epic full orchestra, two note war horn motif, thunderous drums, racing low strings, high star like bells, phrygian mode, blazing, legendary and overwhelming, instrumental, no vocals`
+- bpm 132, 조성 C minor, 길이 72.7초
+
+- `A_1.ogg`: seed 226171, 5.8초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `A_2.ogg`: seed 226172, 5.8초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `A_3.ogg`: seed 226173, 5.8초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `B_1.ogg`: seed 226171, 3.8초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `B_2.ogg`: seed 26172, 3.8초 만에 생성
+- `B_3.ogg`: seed 226173, 3.9초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `C_1.ogg`: seed 126171, 28.0초 만에 생성
+- `C_2.ogg`: seed 26172, 27.9초 만에 생성
+- `C_3.ogg`: seed 226173, 28.1초 만에 생성
