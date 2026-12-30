@@ -73,6 +73,9 @@ namespace Game.Client
             public readonly byte[] Part = new byte[Width * Height];
             readonly float _ax, _ay;
             public float ShiftX;
+            // Where on its part's skin the pixel being laid lies, kept for the finishing pass (HeroKyleArt.Detail.cs).
+            public readonly float[] U = new float[Width * Height], V = new float[Width * Height];
+            public float Along, Across;
 
             public Sheet(BossView view)
             {
@@ -96,6 +99,8 @@ namespace Game.Client
                 if (z <= Near[i]) return;
                 Near[i] = z;
                 Part[i] = part;
+                U[i] = Along;
+                V[i] = Across;
                 Image[x, y] = color;
             }
         }
@@ -119,6 +124,7 @@ namespace Game.Client
                     if (d2 > 1) continue;
                     float bulge = (float)System.Math.Sqrt(1 - d2);
                     float l = 0.36f + 0.34f * bulge + (-ox * 0.5f - oy * 0.62f) / rad * 0.42f;
+                    (s.Along, s.Across) = (t, len2 < 0.01f ? ox / rad : (oy * dx - ox * dy) / ((float)System.Math.Sqrt(len2) * rad));
                     s.Put(x, y, z0 + (z1 - z0) * t + bulge * rad + lift, color(t, l), part);
                 }
         }
@@ -142,6 +148,7 @@ namespace Game.Client
         {
             var ankle = foot + new V3(0, 0, 2.2f);
             var knee = Bend(hip, ankle, 9.4f, 8.6f, new V3(1, right ? 0.35f : -0.35f, 0.1f));
+            if (Is(Trait.Stance)) knee = Mix(knee, Mix(hip, ankle, 9.4f / 18), 0.42f * (1 - Clamp01(kneel * 2)));
             if (kneel > 0) knee = Mix(knee, new V3(hip.F - 1, hip.R, 2.6f), kneel);
             Limb(s, hip, knee, 3.3f, 2.6f, part, (t, l) => Tone(Trousers, l - (t < 0.25f ? 0.15f : 0)));
             // The knee pad, over the front of the joint.
@@ -185,6 +192,7 @@ namespace Game.Client
                     float around = ang > 3.1416f ? ang - 6.2832f : ang;
                     float face = -s.XOf(off) / a;
                     float l = 0.52f + face * 0.3f + (h - 6) * 0.012f;
+                    (s.Along, s.Across) = (around, h);
                     s.Put((int)System.Math.Floor(x), (int)System.Math.Floor(y), z, TrunkColor(around, h, l), BodyPart);
                 }
             }
@@ -250,6 +258,7 @@ namespace Game.Client
             {
                 float a = i / (float)Across * 2 - 1;
                 float hem = torn ? 0.84f + 0.16f * PixelNoise.Value(i / 6, 3, 71) : 0.985f + 0.015f * (float)System.Math.Sin(a * 9);
+                if (Is(Trait.Rough)) hem = Worn(hem, i, torn);
                 for (int j = 0; j < Down; j++)
                 {
                     float v = j / (float)Down;
@@ -264,6 +273,7 @@ namespace Game.Client
                     float l = 0.62f + fold * (0.12f + 0.2f * v) - across * 0.16f - v * 0.06f;
                     var color = outside ? Tone(CapeOut, v < 0.12f ? l + 0.12f : v < 0.18f ? 0.35f : l) : Tone(CapeIn, l - 0.1f);
                     if (v > hem - 0.05f && outside) color = CapeOut[l > 0.5f ? 1 : 0];
+                    (s.Along, s.Across) = (a, v);
                     s.Put((int)System.Math.Floor(x), (int)System.Math.Floor(y), z - 0.4f, color, CapePart);
                 }
             }
@@ -358,6 +368,11 @@ namespace Game.Client
         static void Head(Sheet s, BossView view, V3 at, in Pose p, int phase)
         {
             int side = System.Math.Max(0, System.Math.Min(4, (int)view - Round(p.Turn)));
+            if (Is(Trait.Face))
+            {
+                Face(s, side, at, p, phase);
+                return;
+            }
             var rows = Heads[side];
             var (cx, cy, cz) = s.At(at);
             int left = Round(cx) - 6, top = Round(cy) - 7;
@@ -423,6 +438,7 @@ namespace Game.Client
                     float w = point > 0 ? System.Math.Min(wide, (b - along) / (point * len) * wide + 0.35f) : wide;
                     if (System.Math.Abs(off) > w) continue;
                     float t = along / len;
+                    (s.Along, s.Across) = (t, off / System.Math.Max(0.5f, wide));
                     s.Put(x, y, z0 + dz * t + underX, color(t, off / System.Math.Max(0.5f, wide)), part);
                 }
         }
@@ -538,8 +554,10 @@ namespace Game.Client
             Scabbard(s, rig.Mouth, rig.SheathDir);
             Sword(s, rig.Sword, tint, p.Glow, frame, rig.Sheathed);
 
-            Seams(s);
-            var image = (p.Over > 1 ? Turned(s.Image, p.Over) : s.Image).Outlined(Ink);
+            if (Is(Trait.Light)) Finish(s);
+            else Seams(s);
+            var whole = p.Over > 1 ? Turned(s.Image, p.Over) : s.Image;
+            var image = Is(Trait.Rough) ? BodyFinish.Rimmed(whole, Ink) : whole.Outlined(Ink);
             if (p.Glow > 0.3f && !rig.Sheathed) Lit(image, s, tint, p.Glow);
             if (p.Trail > 0.05f) Smear(image, s, view, pose, frame, p, tint);
             if (p.Pulse > 0.05f) Halo(image, tint == KyleTint.Knight ? Bright(tint) : Plain(tint), 3, p.Pulse);
