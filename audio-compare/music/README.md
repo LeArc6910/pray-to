@@ -870,3 +870,17 @@
 - `C_1.ogg`: seed 30341, 43.0초 만에 생성
 - `C_2.ogg`: seed 130342, 23.0초 만에 생성
 - `C_3.ogg`: seed 30343, 22.9초 만에 생성
+### fields/nest/battle
+
+- 프롬프트: `demon nest battle loop, harmonic minor scale, driving distorted bass, urgent square wave lead, fast arpeggio over the low drone, menacing and tense, same tempo and length as the calm theme for a seamless crossfade, instrumental, no vocals, seamless loop`
+- bpm 70, 조성 F# minor, 길이 27.4초
+
+- `A_1.ogg`: seed 230351, 2.8초 만에 생성
+- `A_2.ogg`: seed 30352, 2.8초 만에 생성
+- `A_3.ogg`: seed 30353, 2.8초 만에 생성
+- `B_1.ogg`: seed 30351, 17.9초 만에 생성
+- `B_2.ogg`: seed 30352, 1.8초 만에 생성
+- `B_3.ogg`: seed 30353, 1.8초 만에 생성
+- `C_1.ogg`: seed 30351, 43.1초 만에 생성
+- `C_2.ogg`: seed 30352, 22.9초 만에 생성
+- `C_3.ogg`: seed 30353, 23.0초 만에 생성
