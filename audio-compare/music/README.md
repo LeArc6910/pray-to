@@ -702,3 +702,17 @@
 - `C_1.ogg`: seed 129221, 22.7초 만에 생성
 - `C_2.ogg`: seed 29222, 21.9초 만에 생성
 - `C_3.ogg`: seed 129223, 21.8초 만에 생성
+### fields/sand/battle
+
+- 프롬프트: `sand cave battle loop, hijaz scale, driving distorted bass, urgent square wave lead, fast arpeggio, frantic hand drum pattern, dusty and tense, same tempo and length as the calm theme for a seamless crossfade, instrumental, no vocals, seamless loop`
+- bpm 96, 조성 A major, 길이 20.0초
+
+- `A_1.ogg`: seed 29231, 22.8초 만에 생성
+- `A_2.ogg`: seed 129232, 2.6초 만에 생성
+- `A_3.ogg`: seed 29233, 2.6초 만에 생성
+- `B_1.ogg`: seed 29231, 17.7초 만에 생성
+- `B_2.ogg`: seed 29232, 1.6초 만에 생성
+- `B_3.ogg`: seed 29233, 1.6초 만에 생성
+- `C_1.ogg`: seed 29231, 41.9초 만에 생성
+- `C_2.ogg`: seed 229232, 21.8초 만에 생성
+- `C_3.ogg`: seed 129233, 21.9초 만에 생성
