@@ -1052,3 +1052,17 @@
 - `C_1.ogg`: seed 231471, 23.0초 만에 생성
 - `C_2.ogg`: seed 131472, 22.9초 만에 생성
 - `C_3.ogg`: seed 131473, 22.9초 만에 생성
+### endings/blade
+
+- 프롬프트: `bleak final blade ending theme, natural minor key, single lone sine melody, long wide echo, very sparse and tragic, almost nothing else, instrumental, no vocals, loop`
+- bpm 60, 조성 A minor, 길이 32.0초
+
+- `A_1.ogg`: seed 131481, 2.8초 만에 생성
+- `A_2.ogg`: seed 31482, 2.8초 만에 생성
+- `A_3.ogg`: seed 31483, 2.9초 만에 생성
+- `B_1.ogg`: seed 231481, 1.9초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `B_2.ogg`: seed 31482, 1.9초 만에 생성
+- `B_3.ogg`: seed 131483, 1.9초 만에 생성
+- `C_1.ogg`: seed 131481, 23.2초 만에 생성
+- `C_2.ogg`: seed 31482, 24.0초 만에 생성
+- `C_3.ogg`: seed 231483, 24.0초 만에 생성 (점검에 걸림: 중간 빈 곳)
