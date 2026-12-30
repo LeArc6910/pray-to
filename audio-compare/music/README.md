@@ -898,3 +898,17 @@
 - `C_1.ogg`: seed 230361, 24.0초 만에 생성
 - `C_2.ogg`: seed 230362, 24.0초 만에 생성 (점검에 걸림: 중간 빈 곳)
 - `C_3.ogg`: seed 230363, 24.0초 만에 생성
+### fields/harbor/calm
+
+- 프롬프트: `misty harbor theme ambient loop, mixolydian mode, lilting triangle melody, arpeggios rolling in triplets like water, slow rocking bass, soft sine pad, foggy seaside atmosphere, instrumental, no vocals, seamless loop`
+- bpm 80, 조성 B major, 길이 24.0초
+
+- `A_1.ogg`: seed 30371, 22.9초 만에 생성
+- `A_2.ogg`: seed 30372, 2.7초 만에 생성
+- `A_3.ogg`: seed 30373, 2.7초 만에 생성
+- `B_1.ogg`: seed 30371, 17.8초 만에 생성
+- `B_2.ogg`: seed 30372, 1.7초 만에 생성
+- `B_3.ogg`: seed 30373, 1.7초 만에 생성
+- `C_1.ogg`: seed 30371, 42.9초 만에 생성
+- `C_2.ogg`: seed 230372, 22.8초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `C_3.ogg`: seed 30373, 22.8초 만에 생성
