@@ -3648,3 +3648,33 @@ pray-to 저장소에서 보스 곡과 생물군계·장소 BGM, 모든 효과음
 - PlayMode 실패 29개 가운데 25개는 앞선 기록에도 실패가 있던 시험이다. `TheEncounterWindowsDraw`(초상화가 대화 상자에 없다)도 배치 모드 기록마다 실패했다(대화 상자는 화면을 그릴 때만 채워진다)
 - 처음 실패로 적힌 PlayMode 넷(클라우드가 볼 것): `TheTalkIsSkippedAndAskedMoreOf`(물음을 2개로 기대하지만 항구지기의 물음이 3개로 늘었다), `SideQuestsPutOffAreTurnedThrough`, `TheEndingsPlay`("55:gate"를 기대하지만 "55:"), `TheUltimateDraws`. 뒤의 셋은 원인을 찾지 않았다. 앞의 셋은 지난 기록(11-30) 뒤에 생긴 시험이다. 초상화 커밋 `c8ff5f9d`는 시트 다섯 개에서 표정 표시만 바꿨고 나머지 글자는 같다
 - EditMode 실패 다섯(클라우드가 볼 것): 같은 코드가 서버의 `dotnet test`에서는 통과한다. `AFloodsBoltInWaterBurstsWiderAndRunsFurther`는 11-30에도 실패했고, `CrystalQueenTests`의 `shard_hail` 셋과 `GateTwinsTests.NoBlowOfTheirsTakesAFullBarHoweverHardTheWorld`(95를 기대, 94)는 Unity에서 처음 적혔다. 원인은 찾지 않았다
+
+### 2026-12-30 외부 검토 도구(ChatGPT 구독 기반 CLI) 설정
+
+사용자의 ChatGPT 구독으로 외부 검토·비평 도구를 로그인해 쓸 수 있게 설정해 달라는 요청. API 키 방식은 쓰지 않았고, 토큰·인증 파일 내용은 읽거나 커밋하지 않았다.
+
+**설치**
+- `git pull`: 이 브랜치는 이미 `origin/main` 최신이라 받을 것이 없었다
+- 외부 검토 도구의 CLI를 `npm install -g @openai/codex`로 설치(버전 0.180.0). Node v26.13.1, npm 11.20.0으로 요구 버전(Node 18.18+)을 충족한다
+- 로그인: 설치 직후 확인해보니 **이미 이 컴퓨터에 ChatGPT 계정으로 로그인되어 있었다**(사람이 전에 로그인해둔 것으로 보인다). `<CLI 이름> doctor`로 확인: `stored auth mode: chatgpt`, `stored API key: false`, `stored ChatGPT tokens: true`. 그래서 로그인 단계에서 멈출 필요가 없었다
+- **주의**: 이 컴퓨터 환경 변수에 `OPENAI_API_KEY`가 설정되어 있다. 위 확인대로 이 도구는 그 값을 쓰지 않고 ChatGPT 토큰만 쓰고 있지만, 다른 프로그램이 그 키를 쓸 수 있으니 왜 설정되어 있는지는 사람이 확인하는 게 좋겠다(이 세션은 값을 읽거나 출력하지 않았다)
+- Claude Code 플러그인(`openai/codex-plugin-cc`) 설치: 처음에는 auto mode가 "감독 회피" 사유로 `claude plugin install`을 막았다. 사람에게 물어 승인받은 뒤 아래 두 명령으로 설치함(대화창에 `/plugin ...`을 직접 치지 않고, 같은 일을 하는 `claude plugin` CLI 명령으로 함):
+  ```
+  claude plugin marketplace add openai/codex-plugin-cc
+  claude plugin install codex@openai-codex
+  ```
+  `claude plugin list`로 확인: `codex@openai-codex`, 버전 1.0.6, 상태 enabled(scope: user)
+- **확인 안 된 것**: 플러그인이 제공하는 슬래시 명령(`/codex:review`, `/codex:setup` 등)과 `codex:codex-rescue` 서브에이전트는 새 Claude Code 세션에서만 나타난다(플러그인은 세션 시작 시 불러온다). 이 세션은 설치 전부터 돌고 있어서 그 명령들이 지금 이 세션에는 안 보인다. **로컬 세션이 새로 켤 다음 Claude Code 세션(또는 `/reload-plugins`)에서 `/codex:setup`을 한 번 쳐서 "Codex is ready"로 뜨는지 확인해 주면 좋겠다.**
+
+**시험**
+- A. 읽기 전용 검토: 플러그인의 `/codex:review`는 결국 `codex exec review`를 부르는 것이어서, 같은 효과를 CLI로 직접 시험했다. 실제 코드가 바뀐 커밋(`cce8e70a`, "Work out the talk's portrait without drawing it")을 대상으로 `codex exec review --commit cce8e70a --title "Talk portrait without drawing" -o <파일>`을 백그라운드로 돌림. 결과: "The computed portrait property removes the dependency on rendering in batch mode while preserving the existing speaker and expression selection logic. No actionable regressions were identified in the diff. Tests could not be run in the available environment." → **된다.** `.cs` 파일을 직접 고치지는 않았다(검토만, 읽기 전용)
+- B. 소리 생성: **안 된다.** 플러그인 README를 확인한 결과 소리·오디오 생성 기능이 전혀 없다("Audio/sound: none"). 이 CLI 자체도 코딩 에이전트이고 오디오 생성 기능이 없다. 다른 방법(API 키 등)으로 우회하지 않았고, 짧은 효과음 시험은 만들지 못했다
+
+**쓰는 법 (요약)**
+- 읽기 전용 검토를 돌릴 때: `codex exec review --commit <커밋 SHA>` (또는 `--uncommitted`, `--base <브랜치>`). `-o <파일>`로 마지막 결과만 파일로 받을 수 있다. 사람이 Claude Code 세션 안에서 쓰려면 플러그인의 `/codex:review`, `/codex:review --base main`, `/codex:review --background`
+- 로그인 상태 확인: `codex login status`, 자세히는 `codex doctor`
+- 소리 생성: 이 도구로는 못 한다
+
+**빠진 것(요청 대조)**
+- B의 "짧은 효과음 하나 만들어보기"는 기능이 없어 시험하지 못했다(위에 적음, 빠뜨린 게 아니라 안 되는 것으로 확인함)
+- 플러그인의 슬래시 명령이 실제로 뜨는지는 새 세션에서만 확인 가능해서, 이 세션에서는 CLI로 같은 기능만 확인했다(위에 적음)
