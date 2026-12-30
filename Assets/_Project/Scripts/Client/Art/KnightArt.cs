@@ -563,7 +563,7 @@ namespace Game.Client
         // neck was.
         public static PixelImage Helmet()
         {
-            var view = ViewOf(BossView.Front);
+            var view = Traits != PlateWork.Trait.None ? FinishedView(BossView.Front, false).Image : ViewOf(BossView.Front);
             var (left, top, rows) = BareHeadOf(BossView.Front);
             const int tall = 15;
             var helm = new PixelImage(tall, rows[0].Length);
@@ -1037,8 +1037,11 @@ namespace Game.Client
         // The picture with each part at its place, on a canvas with room round it; and where the two fists are.
         static PixelImage Compose(BossView view, Pose pose, bool bare, out (float X, float Y) hands)
         {
-            var image = ViewOf(view, bare);
-            var parts = PartsOf(view);
+            // The picture, or the picture finished (KnightArt.Plate.cs); the parts are told apart by the picture's own.
+            bool plated = Traits != PlateWork.Trait.None;
+            var finished = plated ? FinishedView(view, bare) : default;
+            var image = plated ? finished.Image : ViewOf(view, bare);
+            var parts = plated ? FinishedPartsOf(view) : PartsOf(view);
             var (armA, armB, _, _) = BoxesOf(view);
             int w = image.Width, h = image.Height;
             bool side = view != BossView.Front && view != BossView.Back;
@@ -1088,7 +1091,7 @@ namespace Game.Client
             {
                 for (int y = 0; y < h; y++)
                     for (int x = 0; x < w; x++)
-                        if (parts[x, y] == part) canvas[x + Margin + dx, y + Headroom + dy] = image[x, y];
+                        if (parts[x, y] == part && image[x, y].A > 0) canvas[x + Margin + dx, y + Headroom + dy] = image[x, y];
             }
             // An arm moved far is drawn anew: a plated arm from the shoulder (the top of its box, under the pauldron) to
             // the hand, and the gauntlet (the bottom of the box) closed round the haft there.
@@ -1115,20 +1118,39 @@ namespace Game.Client
                         // The side facing up (or, held upright, facing right) catches the light.
                         bool lit = System.Math.Abs(ux) > 0.3f ? ux * o < 0 : -uy * o > 0;
                         var c = edge > 2.7f ? Ink : System.Math.Abs(d - length * 0.45f) < 1.2f ? PlateDark : edge < 0.6f ? PlateDark : lit ? PlateLight : Plate;
+                        if (plated)
+                        {
+                            // By where the pixel itself lies in the arm, so its plates run clean.
+                            float px = x - sx, py = y - sy, along = px * ux + py * uy, across = py * ux - px * uy;
+                            c = edge > 2.7f ? Ink.Mix(IronRamp[2], 0.3f) : ArmAt(System.Math.Max(0, System.Math.Min(1, along / System.Math.Max(1, length))), length, System.Math.Max(-1, System.Math.Min(1, across / 3)), ux, uy);
+                        }
                         canvas[x, y] = c;
                     }
                 }
-                for (int y = System.Math.Max(box.Y0, box.Y1 - 9); y <= box.Y1; y++)
-                    for (int x = box.X0; x <= box.X1; x++)
-                        if (parts[x, y] == part) canvas[x + Margin + dx, y + Headroom + dy] = image[x, y];
+                int about = plated ? 1 : 0;
+                for (int y = System.Math.Max(box.Y0, box.Y1 - 9); y <= System.Math.Min(h - 1, box.Y1 + about); y++)
+                    for (int x = System.Math.Max(0, box.X0 - about); x <= System.Math.Min(w - 1, box.X1 + about); x++)
+                        if (parts[x, y] == part && image[x, y].A > 0) canvas[x + Margin + dx, y + Headroom + dy] = image[x, y];
             }
             Lay(Part.LegB, lb, lby);
+            // What lies over him throws its shadow on him (finished).
+            var before = plated ? canvas.Copy() : null;
+            void Shadow(bool moved, float strength)
+            {
+                if (!plated) return;
+                if (moved) PlateWork.Cast(canvas, PlateWork.Changed(before, canvas), CastShade, strength);
+                before = canvas.Copy();
+            }
             Lay(Part.LegA, la, lay);
+            Shadow(la != 0 || lay != 0, 0.4f);
             Arm(Part.ArmB, armB, bx, by);
+            Shadow(bx != 0 || by != 0, 0.45f);
             Arm(Part.ArmA, armA, ax, ay);
+            Shadow(ax != 0 || ay != 0, 0.45f);
             // A narrow gap left between a part and the body (2026-11-27: the floor showed through the breastplate as an
             // arm swung out from in front of it) closed in shade.
             canvas.CloseGaps(vacated, Shade);
+            if (plated) PlateWork.Edge(canvas, image, finished.Study, Margin, Headroom, Ink);
             return canvas;
         }
 
@@ -1158,12 +1180,13 @@ namespace Game.Client
                 dy /= seen;
             }
             float length = HaftLength * foreshorten;
+            bool plated = Traits != PlateWork.Trait.None;
             var haft = new List<(int X, int Y, Rgba C)>();
             for (int i = -7; i <= (int)length; i++)
             {
                 int x = (int)System.Math.Round(hx + dx * i), y = (int)System.Math.Round(hy - dy * i);
-                haft.Add((x, y, i % 9 == 0 ? Band : i % 2 == 0 ? HaftLight : Haft));
-                haft.Add((x + (int)System.Math.Round(dy), y + (int)System.Math.Round(dx), Haft));
+                haft.Add((x, y, plated ? HaftAt(i, false) : i % 9 == 0 ? Band : i % 2 == 0 ? HaftLight : Haft));
+                haft.Add((x + (int)System.Math.Round(dy), y + (int)System.Math.Round(dx), plated ? HaftAt(i, true) : Haft));
             }
             foreach (var (x, y, _) in haft)
                 for (int oy = -1; oy <= 1; oy++)
@@ -1187,7 +1210,12 @@ namespace Game.Client
                     if (au > halfAlong + 1 || av > halfAcross + 1) continue;
                     if (au > halfAlong || av > halfAcross)
                     {
-                        image[x, y] = Ink;
+                        image[x, y] = plated ? Ink.Mix(SteelRamp[1], ry < 0 ? 0.45f : 0.2f) : Ink;
+                        continue;
+                    }
+                    if (plated)
+                    {
+                        image[x, y] = HeadAt(u, v, rx, ry, ux, uy, halfAlong, halfAcross, hot);
                         continue;
                     }
                     var c = ry < -2.5f ? SteelLight : ry > 2.5f ? SteelDark : Steel;
@@ -1255,7 +1283,8 @@ namespace Game.Client
             return view == BossView.Back || view == BossView.BackSide ? ahead > -0.2f : ahead < -0.35f;
         }
 
-        static bool IsTabard(Rgba c) => c.B > c.R + 25 && c.B > 50;
+        // Finished, the cloth has its shadows too: known by how blue it is.
+        static bool IsTabard(Rgba c) => Traits != PlateWork.Trait.None ? c.B > c.R * 1.7f && c.B > 24 : c.B > c.R + 25 && c.B > 50;
 
         static readonly Rgba Blood = new Rgba(120, 20, 28);
 
