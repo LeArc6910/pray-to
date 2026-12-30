@@ -342,6 +342,8 @@ python3 DevTools/ArtImport/LocalAi/boss_video.py source|run|state <보스>
 python3 DevTools/ArtImport/LocalAi/boss_video.py accept|reject <보스> <동작> ["까닭"]
 # 로컬 영상 모델이 만든 장을 시구레의 게임 장 크기로 맞추고 숫자로 점검한다(LOCAL_TASKS.md 2026-12-26 시구레)
 python3 -I DevTools/ArtImport/LocalAi/wan_put.py DevTools/ArtImport/LocalAi/shrine_samurai_video/motions.json <동작> <번호> <px 폴더> --top <장> --strike <장>
+# 격자로 그린 보스의 그림을 다듬어 새 격자로 굽는다(Docs/BossLook.md 3절). --look은 옛 그림과 나란히 크게 그린 look_<보스>.png를 폴더에 남긴다
+python3 -I DevTools/ArtImport/Detail/make.py [forge_keeper ...] [--look <폴더>]
 # 비교 페이지에 올릴 영상과 자료(순서는 Docs/BossPersonality.md 4절). --wide는 모든 공격을 같은 넓은 화면으로, movies는 gif를 mp4로(ffmpeg), version은 판정과 영상 주소를 문서 하나로
 dotnet run -c Release --project DevTools/ArtPreview/PatternStage -- <보스> --wide --out /tmp/persona
 python3 DevTools/ArtPreview/PatternStage/compare.py movies /tmp/persona /tmp/persona-mp4
