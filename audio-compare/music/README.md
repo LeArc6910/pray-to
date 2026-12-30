@@ -688,3 +688,17 @@
 - `C_1.ogg`: seed 29211, 43.2초 만에 생성
 - `C_2.ogg`: seed 229212, 24.0초 만에 생성 (점검에 걸림: 중간 빈 곳)
 - `C_3.ogg`: seed 129213, 23.1초 만에 생성
+### fields/sand/calm
+
+- 프롬프트: `desert sand cave ambient loop, hijaz scale, swaying pulse melody over plucked bass, hand drum doum and tek pattern, dry and arid, short echo, instrumental, no vocals, seamless loop`
+- bpm 96, 조성 A major, 길이 20.0초
+
+- `A_1.ogg`: seed 229221, 2.6초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `A_2.ogg`: seed 229222, 2.6초 만에 생성
+- `A_3.ogg`: seed 229223, 2.6초 만에 생성
+- `B_1.ogg`: seed 29221, 17.7초 만에 생성
+- `B_2.ogg`: seed 29222, 1.6초 만에 생성
+- `B_3.ogg`: seed 29223, 1.6초 만에 생성
+- `C_1.ogg`: seed 129221, 22.7초 만에 생성
+- `C_2.ogg`: seed 29222, 21.9초 만에 생성
+- `C_3.ogg`: seed 129223, 21.8초 만에 생성
