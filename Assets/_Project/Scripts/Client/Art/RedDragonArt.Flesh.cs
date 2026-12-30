@@ -50,6 +50,8 @@ namespace Game.Client
             // how much they stand on the far side, and how deep they flow into what they grow out of (dots).
             public byte Mass = 1;
             public Scaled Scales = Scaled.Row;
+            // How far it is seen from before, its breast to the eye.
+            public float Before;
             public float Far, Melt = 11, Glint;
 
             bool New => Traits != Trait.None;
@@ -201,11 +203,12 @@ namespace Game.Client
             }
 
             // Which plate a dot lies on, and how far down it: they are as close on its breast as on its neck, and hang at
-            // their middle.
-            static float Row(float along, float u)
+            // their middle. Seen from before it, where its neck comes straight out, that hang is taken back: or they would lie
+            // about its snout in rings, like a collar.
+            float Row(float along, float u)
             {
                 float breast = (along - 7.3f) * 0.8f;
-                return along * 1.2f + 0.42f * u * u + (breast < 0 ? 0 : breast > 1 ? 2 : breast * 2);
+                return along * 1.2f + (0.42f - 1.7f * Before) * u * u + (breast < 0 ? 0 : breast > 1 ? 2 : breast * 2);
             }
 
             // Whether the dot beside one is on the plate over it.
@@ -215,11 +218,27 @@ namespace Game.Client
                 return Depth[beside] > -1e8f && dot.Plated && dot.Belly && MathF.Floor(Row(dot.Along, dot.U)) == MathF.Floor(row) - 1;
             }
 
+            // Whether so little of a plate is left at a dot, between a limb and the rim, that it would be only a bright thread.
+            bool Sliver(int i) => Run(i, RedDragonArt.Width) < 4 || Run(i, 1) < 4;
+
+            // How many dots of plate lie in one line through a dot, counted no further than is asked.
+            int Run(int i, int step)
+            {
+                int run = 1;
+                for (int k = 1; k < 4 && Plate(i - step * k); k++) run++;
+                for (int k = 1; run < 4 && Plate(i + step * k); k++) run++;
+                return run;
+            }
+
+            bool Plate(int i) => i >= 0 && i < Depth.Length && Depth[i] > -1e8f && _dots[i].Plated && _dots[i].Belly;
+
             // Whether a dot that lies so far round from its flank is one of its plates.
-            static bool Bellied(float under, float along, float u, float to)
+            bool Bellied(float under, float along, float u, float to)
             {
                 // Its breast is the widest of it: the plates there do not reach so far round.
                 under += 0.08f * MathF.Max(0, 1 - MathF.Abs(along - 8));
+                // Seen from before it they are a column down its middle, with its hide on both sides.
+                if (Before > 0 && along < 10) under = MathF.Max(under, (MathF.Abs(u) - 1 + 0.38f * Before) * 0.8f);
                 if (under >= 0 || along <= 7.4f) return under < 0;
                 // Each plate of its belly ends round against its flank.
                 float plate = Row(along, u);
@@ -492,7 +511,7 @@ namespace Game.Client
                 bool lit = Is(Trait.Light), cut = Is(Trait.Scales);
                 if (!lit && !cut) return Paint(dot.Coat, dot.Part, light, dot.V, dot.U, dot.Along, dot.Belly, x, y, dot.Lean ? 4 : 14);
                 float up = dot.Y * UpR + dot.Z * UpF;
-                if (dot.Belly) return Plated(ref dot, light, dark, up, x, y, i);
+                if (dot.Belly && !(cut && lit && Sliver(i))) return Plated(ref dot, light, dark, up, x, y, i);
                 // Its back toward the light and its belly away from it, whatever the light on each limb by itself.
                 float tone = lit
                     ? 0.165f + 0.47f * MathF.Max(-0.15f, light) + 0.09f * up + 0.06f * dot.V - dark * 1.1f
@@ -572,9 +591,11 @@ namespace Game.Client
                 float shown = great ? dot.V + 0.2f : kind == Scaled.Row ? dot.V - 0.12f : dot.V * 0.5f + patch - 0.5f;
                 float keep = MathF.Min(1, (shown + (chance - 0.5f) * 0.4f) * 6);
                 if (keep <= 0) return 0;
-                keep *= MathF.Max(0, 1 - dot.Joint * 0.3f) * (tone > 0.4f ? 1 : tone > 0.26f ? 0.8f : tone > 0.16f ? 0.45f : 0);
+                keep *= MathF.Max(0, 1 - dot.Joint * 0.3f) * (tone > 0.4f ? 1 : tone > 0.26f ? 0.85f : 0.7f);
                 if (seam) return (great ? -0.3f : -0.2f) * keep;
                 if (rest > (kind == Scaled.Small ? 0.55f : 0.42f)) return (chance - 0.5f) * 0.07f * keep;
+                // In the shade only the tips are left of them, dim but as sharp as in the light.
+                if (tone < 0.26f) return MathF.Min(0.42f, (patch > 0.45f ? 0.36f : 0.25f) - MathF.Min(tone, 0.12f)) * keep;
                 // The tip of each stands up to the light; in a few clusters it catches it whole.
                 return (tone > 0.36f && patch > (great ? 0.35f : 0.5f) ? 0.3f : 0.14f) * keep;
             }
@@ -586,7 +607,11 @@ namespace Game.Client
                 float long_ = cut ? Row(dot.Along, dot.U) : dot.Along * 1.75f, band = long_ - MathF.Floor(long_);
                 // Seen from before it the plates lie so close that the dark between two would fall between the dots.
                 if (cut && band >= 0.17f && (Begins(i - RedDragonArt.Width, long_) || Begins(i - 1, long_) && Begins(i + RedDragonArt.Width - 1, long_) || Begins(i + 1, long_) && Begins(i + RedDragonArt.Width + 1, long_))) band = 0;
-                bool burns = Look.Fire > 0 && dot.Along > 7.2f - 7.4f * Look.Fire || Look.Bare(9);
+                // And where they bend away under it the dark would be a broad patch: it is only ever a line under the plate above.
+                if (cut && Before > 0 && band < 0.17f && band > 0 && !Begins(i - RedDragonArt.Width * 2, long_) && !Begins(i - 2, long_) && !Begins(i + 2, long_)) band = 0.9f;
+                // The fire climbs plate by plate: the topmost it has reached only begins to glow.
+                float heat = !cut ? dot.Along - 7.2f + 7.4f * Look.Fire : MathF.Floor(long_) + 1 - Row(7.2f - 7.4f * Look.Fire, 0);
+                bool burns = Look.Fire > 0 && heat > 0 || Look.Bare(9);
                 // Under its body it glows no more.
                 float under = (dot.Along - 7.5f) * 0.8f;
                 under = under < 0 ? 0 : under > 1 ? 1 : under;
@@ -598,6 +623,7 @@ namespace Game.Client
                     else if (band < 0.5f) tone += 0.13f - 0.06f * under;
                     // A broad plate has a keel: one half of it a little toward the light.
                     if (under < 0.5f) tone += dot.X < 0.1f ? 0.04f : -0.05f;
+                    if (Before > 0.3f && dot.U >= 0 != _dots[i - 1].U >= 0 && _dots[i - 1].Belly) tone -= 0.2f;
                 }
                 else tone += band < 0.2f ? -0.4f : band > 0.72f ? 0.1f : 0;
                 // Dark at its sides, where it goes under the hide.

@@ -27,6 +27,7 @@ namespace Game.Client
             // Laid down on its breast, its plates are under it.
             float laid = Math.Clamp((At(2.05f, 0, 2.75f).Z - root.Z - pose[Joint.HeadUp]) * 1.1f + 0.1f, 0, 1) * 0.5f;
             // The trunk: deep at the breast, drawn in at the waist, broad again at its haunches.
+            on.Before = Math.Clamp(Bone3.Dot((At(1, 0, 0) - At(0, 0, 0)).Unit, on.Eye) * 1.6f - 0.35f, 0, 1);
             on.Mass = 1; on.Far = 0; on.Melt = 14; on.Scales = Scaled.Great;
             on.Muscle(At(1.55f, 0, 2.42f), At(0.2f, 0, 2.38f), 1.2f + breath, 1.0f + breath * 0.8f, 0.04f, 0.4f, Coat.Hide, 6, back, 8.6f, 9.9f, 0.06f - laid);
             on.Muscle(At(0.2f, 0, 2.38f), haunch, 1.0f + breath * 0.8f, 0.9f, -0.1f, 0.55f, Coat.Hide, 7, back, 9.9f, 12.4f, 0.06f - laid);
