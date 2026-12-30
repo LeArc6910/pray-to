@@ -1080,3 +1080,17 @@
 - `C_1.ogg`: seed 231491, 22.8초 만에 생성
 - `C_2.ogg`: seed 31492, 22.8초 만에 생성
 - `C_3.ogg`: seed 31493, 22.9초 만에 생성
+### scenes/title
+
+- 프롬프트: `main menu title theme, variation on a dark home cave melody, natural minor scale, inviting but mysterious, soft triangle melody, gentle pad, instrumental, no vocals, loop`
+- bpm 70, 조성 A minor, 길이 27.4초
+
+- `A_1.ogg`: seed 31501, 22.9초 만에 생성
+- `A_2.ogg`: seed 31502, 2.8초 만에 생성
+- `A_3.ogg`: seed 131503, 2.8초 만에 생성
+- `B_1.ogg`: seed 131501, 1.8초 만에 생성
+- `B_2.ogg`: seed 31502, 1.8초 만에 생성
+- `B_3.ogg`: seed 31503, 1.8초 만에 생성
+- `C_1.ogg`: seed 31501, 43.1초 만에 생성
+- `C_2.ogg`: seed 31502, 22.9초 만에 생성
+- `C_3.ogg`: seed 31503, 23.0초 만에 생성
