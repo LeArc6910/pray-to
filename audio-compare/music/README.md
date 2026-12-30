@@ -422,3 +422,17 @@
 - `C_1.ogg`: seed 28021, 43.1초 만에 생성
 - `C_2.ogg`: seed 28022, 24.0초 만에 생성
 - `C_3.ogg`: seed 28023, 23.0초 만에 생성
+### fields/cave/night
+
+- 프롬프트: `cave at night ambient loop, slow hushed tempo, no drums, soft sine melody, held pad, very quiet and sparse, natural minor scale, sleepy and still, instrumental, no vocals, seamless loop`
+- bpm 59.5, 조성 A minor, 길이 32.3초
+
+- `A_1.ogg`: seed 228031, 2.9초 만에 생성
+- `A_2.ogg`: seed 28032, 2.9초 만에 생성
+- `A_3.ogg`: seed 28033, 2.9초 만에 생성
+- `B_1.ogg`: seed 28031, 18.0초 만에 생성
+- `B_2.ogg`: seed 28032, 1.9초 만에 생성
+- `B_3.ogg`: seed 28033, 1.9초 만에 생성
+- `C_1.ogg`: seed 228031, 24.0초 만에 생성
+- `C_2.ogg`: seed 228032, 24.0초 만에 생성
+- `C_3.ogg`: seed 228033, 24.0초 만에 생성 (점검에 걸림: 중간 빈 곳)
