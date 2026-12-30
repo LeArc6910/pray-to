@@ -589,6 +589,8 @@ namespace Game.Client
         {
             // A mimic's crystals, the golem's stone, the turtle's moss (CreatureArt.CrystalLake.cs, B3b).
             if (CrystalLakeDormant(id, image) is PixelImage other) return other;
+            // The mammoth redrawn sleeps in its own ice (FrostMammothArt); a picture of another size is iced over as before.
+            if (id == "frost_mammoth" && FrostMammothArt.On && image.Width == FrostMammothArt.Width + 2 && image.Height == FrostMammothArt.Height + 2) return FrostMammothArt.Asleep();
             var result = image.Copy();
             bool ice = id == "frost_mammoth";
             for (int y = 0; y < result.Height; y++)
