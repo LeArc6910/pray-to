@@ -94,6 +94,8 @@ namespace Game.Client
             public PixelImage Image;
             public Part[,] Parts;
             public float[,] Hot;
+            // The body with its rock as one mass (LavaTitanArt.Rock): the same places, other colours.
+            public Skin Rock;
             public float Yaw;
             public float AX, AY, BX, BY, ALength, BLength;
             // Which way each arm hangs from its shoulder at rest (toward its farthest pixel, the hand).
@@ -242,6 +244,7 @@ namespace Game.Client
                 for (int x = 0; x < 64; x++)
                     if (data.Hot[x, y] > 0) reach = System.Math.Max(reach, Distance(x - data.CoreX, y - data.CoreY));
             data.CoreReach = reach;
+            data.Rock = Skin.Of(view, data);
             Views[view] = data;
             return data;
         }
@@ -680,7 +683,9 @@ namespace Game.Client
         static PixelImage Render(BossView view, Pose p, int odd, int frame, int phase, out Joints joints)
         {
             var data = ViewOf(view);
-            var image = data.Image;
+            var skin = Detailed ? data.Rock : null;
+            var image = skin?.Image ?? data.Image;
+            var burning = skin?.Hot ?? data.Hot;
             var canvas = new PixelImage(Width, Height);
             var depth = new float[Width, Height];
             var owner = new Part[Width, Height];
@@ -758,7 +763,7 @@ namespace Game.Client
             {
                 var c = image[x, y];
                 if (part == Part.Eye) return eye;
-                float h = data.Hot[x, y];
+                float h = burning[x, y];
                 float fromCore = Distance(x - data.CoreX, y - data.CoreY);
                 if (h > 0)
                 {
@@ -772,8 +777,12 @@ namespace Game.Client
                     heat += (PixelNoise.Value(x, y + frame * 7, 51) - 0.5f) * 0.14f;
                     if (part == Part.Trunk && fromCore < 10) heat += p.Core * (1 - fromCore / 10) * 0.6f * System.Math.Min(1, p.Kindle * 3);
                     if (heat < 0.5f) c = c.Mix(Crust.Mix(Ember, h * heat * 1.4f), (0.5f - heat) * 1.8f);
+                    // Its cooled rim only reddens as the middle goes white.
+                    else if (skin != null && h < 0.5f) c = c.Mix(h < 0.3f ? FlameBase : FlameMid, System.Math.Min(0.6f, (heat - 0.5f) * 0.9f));
                     else c = c.Mix(heat < 0.9f ? FlameTip : WhiteHot, System.Math.Min(0.6f, (heat - 0.5f) * 0.9f * (0.4f + 0.6f * h)));
                 }
+                else if (skin != null) c = skin.Lit(c, x, y, hot, p.Kindle, fromCore, data.CoreReach);
+                if (skin != null && reach > 0.6f && p.Fist > 0) return skin.Molten(c, x, y, h, reach, p.Fist * System.Math.Min(1, p.Kindle * 2), frame);
                 if (reach > 0.7f && p.Fist > 0)
                 {
                     // The hands burn molten: the rock reddens and cracks open bright in places.
@@ -846,7 +855,7 @@ namespace Game.Client
                         }
                     }
                     if (near < 0) continue;
-                    var c = data.Hot[near, y] > 0 ? Crust : image[near, y].Scale(0.8f);
+                    var c = skin != null ? skin.Under(near, x, y) : data.Hot[near, y] > 0 ? Crust : image[near, y].Scale(0.8f);
                     var (cx, cy, lz) = Stood(x, y, data.Parts[near, y] == Part.Head ? Part.Trunk : data.Parts[near, y]);
                     for (int k = 0; k < 4; k++) Put(cx + ((k & 1) == 0 ? -0.25f : 0.25f), cy + (k < 2 ? -0.25f : 0.25f), -1 + lz * 0.2f, c, Part.Trunk);
                 }

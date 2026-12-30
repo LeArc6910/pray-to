@@ -46,6 +46,11 @@ dotnet run --project DevTools/ArtPreview -- --only black_hydra [look|riser|idle|
 DevTools/CoreSandbox/boss-seeds.sh black_hydra 8
 # 외형 비교 그림: 지금 판과 새 판 저장소의 그림 코드로 같은 장면을 뽑아 비교 페이지 파일로 묶는다(Docs/BossLook.md 3절). 장면은 DevTools/LookPage/Looks.<이름>.cs
 DevTools/LookPage/run.sh apostle <지금 판 저장소> <새 판 저장소> <나갈 폴더>
+# 큰 보스 넷의 모든 그림을 한 줄에 하나씩 합으로 적고 한 장 그리는 시간을 잰다. LOOK_PLAIN=1이면 옛 그림(스위치 끔), 두 저장소의 결과를 cmp로 견준다
+dotnet DevTools/LookPage/bin/<now|new>/LookPage.dll giantcheck <결과 파일>
+# 큰 보스의 새 칸을 다시 굽는다(numpy, Pillow). 그림 파일을 적으면 미리보기도 남긴다. grid.py는 옛 칸을 자와 함께 크게 보여 준다
+python3 DevTools/ArtImport/Giants/lava_titan.py [미리보기.png]
+python3 DevTools/ArtImport/Giants/grid.py LavaTitanArt.Rows <그림.png>
 # 검은 날개의 사도(EB10, 레벨 60). 그림·모션 GIF는 out/anim/fallen_apostle/. 종류를 하나만: look, sheet, turn, lair, gif. 웹 점검 구역은 apostle
 dotnet run --project DevTools/CoreSandbox -- --boss 600 1 --boss-id fallen_apostle --arena form --gear stardust_sword,stardust_armor,stardust_helmet,stardust_boots,stardust_ring,stardust_amulet --classes warrior,fire_mage --reaction 0.5 --level 60 --build
 dotnet run --project DevTools/ArtPreview -- --only fallen_apostle sheet
