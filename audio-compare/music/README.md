@@ -646,3 +646,17 @@
 - `C_1.ogg`: seed 229181, 7.0초 만에 생성 (점검에 걸림: 중간 빈 곳)
 - `C_2.ogg`: seed 229182, 24.2초 만에 생성 (점검에 걸림: 중간 빈 곳)
 - `C_3.ogg`: seed 229183, 7.0초 만에 생성
+### fields/lake/calm
+
+- 프롬프트: `gently rocking lake ambient loop, dorian mode, warm sine melody, rippling triangle arpeggios, slow soft bass, calm water atmosphere, long echo, instrumental, no vocals, seamless loop`
+- bpm 72, 조성 C minor, 길이 26.7초
+
+- `A_1.ogg`: seed 229191, 2.8초 만에 생성
+- `A_2.ogg`: seed 229192, 2.7초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `A_3.ogg`: seed 129193, 2.7초 만에 생성
+- `B_1.ogg`: seed 29191, 17.9초 만에 생성
+- `B_2.ogg`: seed 29192, 1.8초 만에 생성
+- `B_3.ogg`: seed 29193, 1.8초 만에 생성
+- `C_1.ogg`: seed 229191, 22.9초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `C_2.ogg`: seed 229192, 22.9초 만에 생성
+- `C_3.ogg`: seed 29193, 22.9초 만에 생성
