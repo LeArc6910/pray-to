@@ -590,3 +590,17 @@
 - `C_1.ogg`: seed 128141, 22.8초 만에 생성
 - `C_2.ogg`: seed 28142, 21.7초 만에 생성
 - `C_3.ogg`: seed 128143, 21.8초 만에 생성
+### fields/lava/night
+
+- 프롬프트: `lava zone at night ambient loop, phrygian mode, slow hushed tempo, no drums, distant sawtooth drone, quiet residual heat, instrumental, no vocals, seamless loop`
+- bpm 78.2, 조성 E minor, 길이 24.6초
+
+- `A_1.ogg`: seed 28151, 22.9초 만에 생성
+- `A_2.ogg`: seed 28152, 2.7초 만에 생성
+- `A_3.ogg`: seed 28153, 2.7초 만에 생성
+- `B_1.ogg`: seed 28151, 17.8초 만에 생성
+- `B_2.ogg`: seed 28152, 1.7초 만에 생성
+- `B_3.ogg`: seed 28153, 1.7초 만에 생성
+- `C_1.ogg`: seed 28151, 42.3초 만에 생성
+- `C_2.ogg`: seed 28152, 22.9초 만에 생성
+- `C_3.ogg`: seed 128153, 4.7초 만에 생성
