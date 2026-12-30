@@ -63,4 +63,4 @@
 
 ## 4. 점검하다 찾은 것
 
-- 도감이 왕관의 망령을 옛 대역 그림으로 보여 준다. `InventoryWindow.Journal.cs`가 `CreatureArt.Boss`를 부르고, 거기 `crown_wraith` 줄이 `CrownWraithArt`로 바뀌지 않았다. 이번 일의 범위가 아니라 고치지 않았다
+- (고침, 2026-12-31) 도감이 왕관의 망령을 옛 대역 그림으로 보여 주던 것. `CreatureArt.Boss`의 `crown_wraith` 줄이 이제 싸울 때와 같은 `CrownWraithArt`를 그린다. 옛 대역 함수 `VoidLord`는 지웠다

@@ -13592,6 +13592,14 @@ async function records(browser) {
     }
     await shot('journal-bestiary', '일지 도감: 묶음 탭, 고른 것의 카드, 그림 칸과 실루엣');
     await fits('[일지] 도감');
+    // A boss felled shows as it stands in the fight: the crowned wraith's page once held an older picture (2026-12-31).
+    await game.ask('clue crown_wraith felled');
+    await game.press('보스', '도감 묶음');
+    await game.wait(500);
+    check(await game.press('왕관의 망령', '도감'), '도감 [보스]에서 쓰러뜨린 왕관의 망령을 누른다');
+    r = await records();
+    check(r.entry === 'crown_wraith', `왕관의 망령 카드가 뜬다 (${r.entry})`);
+    await shot('journal-wraith', '일지 도감: 왕관의 망령 카드(금 왕관, 청록 망토의 실제 그림)');
     check(await game.press('업적', '일지'), '목차의 [업적]');
     await game.wait(300);
     check(/업적 \d+\/\d+/.test(await game.allText()), '업적 쪽: 업적 수와 진행 막대 쪽지');

@@ -1232,9 +1232,22 @@ namespace Game.Client
                 BossPose.Roar => SerpentArt.RoarRise + frame % 4,
                 _ => frame,
             }, 1),
-            // The crown wraith under the harbour's lake (2026-11-11): the robed build drowned, sea-green and pale, a cold
-            // orb, the sunken crown on its hood.
-            "crown_wraith" => VoidLord(frame, view, pose, "#1E4A4E", "#7AD8C8", "#A8F0FF", "#E8FFFF", crown: true),
+            // The crown wraith under the harbour's lake: its own picture posed in code (CrownWraithPose in WorldView).
+            "crown_wraith" => CrownWraithArt.Draw(view, pose switch
+            {
+                BossPose.Windup => CrownWraithPose.Clutch,
+                BossPose.Strike => CrownWraithPose.Rake,
+                BossPose.Charge => CrownWraithPose.Rush,
+                BossPose.Roar => CrownWraithPose.Roar,
+                _ => CrownWraithPose.Idle,
+            }, pose switch
+            {
+                BossPose.Windup => CrownWraithArt.FramesOf(CrownWraithPose.Clutch) - 1,
+                BossPose.Strike => CrownWraithArt.StrikeFrame(CrownWraithPose.Rake),
+                BossPose.Charge => CrownWraithArt.StrikeFrame(CrownWraithPose.Rush),
+                BossPose.Roar => CrownWraithArt.RoarRise + frame % 4,
+                _ => frame,
+            }, 1),
             // The antlion of the sand cave (2026-11-27): its own picture posed in code (AntlionPose in WorldView).
             "antlion" => AntlionArt.Draw(view, pose switch
             {
@@ -1404,139 +1417,6 @@ namespace Game.Client
 
         // How far a view turns the face toward the right, in steps (0 front or back, 1 three-quarter, 2 side).
         static int Turn(BossView view) => view == BossView.Side ? 2 : view == BossView.FrontSide || view == BossView.BackSide ? 1 : 0;
-
-        // The void lord: a hooded shape in a long cloak that floats over the ground, two cold eyes in the dark of the
-        // hood, an orb of the void held before it and stars turning round its head. It lifts the orb overhead to wind
-        // up, thrusts it out to strike and flares its cloak to roar; side on, the cloak narrows and the orb is held
-        // out in front; from behind, the hood is closed and the orb hidden.
-        static PixelImage VoidLord(int frame, BossView view, BossPose pose, string cloakColor = "#3A2C5C", string trimColor = "#9A7CFF",
-            string orbColor = "#C8A8FF", string eyeColor = "#BFF4FF", bool horns = false, bool crown = false)
-        {
-            const int width = 46;
-            const int height = 46;
-            var image = new PixelImage(width, height);
-            var cloak = Ramp.Of(cloakColor);
-            var trim = Ramp.Of(trimColor);
-            var orb = Ramp.Of(orbColor);
-            var eye = Rgba.Hex(eyeColor);
-            int bob = (frame % 2 == 1 ? -1 : 0) + (pose == BossPose.Windup ? -2 : pose == BossPose.Strike ? 1 : 0);
-            bool behind = Behind(view);
-            int turn = Turn(view);
-            const int cx = 23;
-            int face = cx + turn * 2;
-            int flare = pose == BossPose.Roar ? 4 : pose == BossPose.Strike ? 2 : 0;
-            float narrow = turn == 2 ? 0.65f : turn == 1 ? 0.85f : 1;
-            void Set(int x, int y, Rgba c)
-            {
-                if (image.Inside(x, y)) image[x, y] = c;
-            }
-
-            // The cloak: wider toward the hem, frayed at the bottom, with a lit edge down each side; a charge drags it
-            // back away from the way it rushes.
-            for (int y = 13; y < 40; y++)
-            {
-                int half = (int)System.Math.Round((5 + (y - 13) * (9 + flare) / 27f) * narrow);
-                int drag = pose == BossPose.Charge ? -(y - 13) / 6 : 0;
-                bool frayed = y >= 37;
-                for (int x = cx - half; x <= cx + half; x++)
-                {
-                    if (frayed && (x + y) % 3 == 0) continue;
-                    var color = x <= cx - half + 1 ? cloak.Light : x >= cx + half - 1 ? cloak.Dark : (x + y) % 7 == 0 ? cloak.Shade : cloak.Main;
-                    Set(x + drag, y + bob, color);
-                }
-                if (!frayed)
-                {
-                    Set(cx - half + drag, y + bob, trim.Main);
-                    Set(cx + half + drag, y + bob, trim.Shade);
-                }
-            }
-            // The hood: dark inside facing the viewer, closed cloth from behind.
-            for (int y = 6; y < 16; y++)
-            {
-                int half = y < 9 ? y - 4 : 6;
-                for (int x = face - half; x <= face + half; x++) Set(x, y + bob, cloak.Main);
-            }
-            if (!behind)
-            {
-                int left = face - 3 + turn;
-                for (int y = 9; y < 15; y++)
-                {
-                    for (int x = left; x <= face + 3; x++) Set(x, y + bob, Rgba.Hex("#08060C"));
-                }
-                var bright = pose == BossPose.Roar || pose == BossPose.Windup ? Rgba.White : eye;
-                if (turn < 2) Set(face - 2 + turn, 11 + bob, bright);
-                Set(face + 2, 11 + bob, bright);
-                if (turn < 2) Set(face - 2 + turn, 12 + bob, trim.Main);
-                Set(face + 2, 12 + bob, trim.Main);
-            }
-            else
-            {
-                for (int y = 8; y < 15; y++) Set(face, y + bob, cloak.Shade);
-            }
-            // Horns of bone curving up out of the hood.
-            if (horns)
-            {
-                var bone = Ramp.Of("#E2DCCA");
-                for (int i = 0; i < 6; i++)
-                {
-                    Set(face - 5 - i / 2, 7 - i + bob, i < 3 ? bone.Main : bone.Light);
-                    Set(face - 4 - i / 2, 7 - i + bob, bone.Shade);
-                    Set(face + 5 + i / 2, 7 - i + bob, i < 3 ? bone.Shade : bone.Main);
-                    Set(face + 4 + i / 2, 7 - i + bob, bone.Dark);
-                }
-            }
-            // A sunken king's crown over the hood (2026-11-11, the crown wraith): a gold band with three points, green
-            // with the lake's tarnish in places.
-            if (crown)
-            {
-                var gold = Ramp.Of("#F0BE40");
-                var tarnish = Rgba.Hex("#5AA88A");
-                for (int x = face - 5; x <= face + 5; x++)
-                {
-                    Set(x, 6 + bob, (x - face) % 4 == 0 ? tarnish : gold.Main);
-                    Set(x, 7 + bob, gold.Shade);
-                }
-                foreach (int px in new[] { face - 4, face, face + 4 })
-                {
-                    Set(px, 5 + bob, gold.Light);
-                    Set(px, 4 + bob, gold.Main);
-                }
-                Set(face, 3 + bob, gold.Light);
-            }
-            // The orb with sleeves reaching to it: before the chest, overhead to wind up, thrust out and down to strike;
-            // side on it is held out ahead. From behind only the sleeves show.
-            int ox = cx + turn * 4 + (pose == BossPose.Strike ? turn * 2 : 0);
-            int oy = pose == BossPose.Windup ? 3 : pose == BossPose.Strike ? 27 : 24;
-            if (!behind)
-            {
-                int glow = pose == BossPose.Strike || pose == BossPose.Windup ? 14 : 10;
-                for (int dy = -4; dy <= 4; dy++)
-                {
-                    for (int dx = -4; dx <= 4; dx++)
-                    {
-                        int d = dx * dx + dy * dy;
-                        if (d > glow) continue;
-                        Set(ox + dx, oy + dy + bob, d <= 1 ? Rgba.White : d <= 4 ? orb.Light : d <= 8 ? orb.Main : orb.Shade);
-                    }
-                }
-            }
-            int sleeveY = pose == BossPose.Windup ? 8 : 21;
-            for (int i = 0; i < 5; i++)
-            {
-                int toward = pose == BossPose.Windup ? -i : i / 2;
-                Set(cx - (int)(9 * narrow) + i, sleeveY + toward + bob, cloak.Light);
-                Set(cx + (int)(9 * narrow) - i, sleeveY + toward + bob, cloak.Shade);
-            }
-            // Stars turning round the head, faster in a roar.
-            for (int i = 0; i < 6; i++)
-            {
-                double angle = (i + frame * (pose == BossPose.Roar ? 1.5 : 0.5)) / 6 * System.Math.PI * 2;
-                int sx = face + (int)System.Math.Round(System.Math.Cos(angle) * 13);
-                int sy = 11 + (int)System.Math.Round(System.Math.Sin(angle) * 4) + bob;
-                Set(sx, sy, i % 2 == 0 ? Rgba.White : trim.Light);
-            }
-            return image.Outlined(Rgba.Hex("#08060C"));
-        }
 
         // The cave warden (and in basalt the lava titan): a golem of stacked stone blocks with a glowing core. Its
         // arms go up over its head to wind up, smash down in front to strike, swing back in a charge and fling wide
