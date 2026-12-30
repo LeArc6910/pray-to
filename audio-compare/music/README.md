@@ -786,3 +786,17 @@
 - `C_1.ogg`: seed 129281, 22.7초 만에 생성
 - `C_2.ogg`: seed 29282, 20.7초 만에 생성
 - `C_3.ogg`: seed 29283, 4.6초 만에 생성
+### fields/kingdom/battle
+
+- 프롬프트: `kingdom battle loop, major key, driving distorted bass, urgent doubled square wave lead, fast marching percussion, grand but tense, same tempo and length as the calm theme for a seamless crossfade, instrumental, no vocals, seamless loop`
+- bpm 96, 조성 D major, 길이 20.0초
+
+- `A_1.ogg`: seed 29291, 22.8초 만에 생성
+- `A_2.ogg`: seed 229292, 2.6초 만에 생성
+- `A_3.ogg`: seed 229293, 2.6초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `B_1.ogg`: seed 29291, 17.7초 만에 생성
+- `B_2.ogg`: seed 29292, 1.6초 만에 생성
+- `B_3.ogg`: seed 29293, 1.6초 만에 생성
+- `C_1.ogg`: seed 29291, 42.0초 만에 생성
+- `C_2.ogg`: seed 29292, 22.8초 만에 생성
+- `C_3.ogg`: seed 229293, 4.6초 만에 생성 (점검에 걸림: 중간 빈 곳)
