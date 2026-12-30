@@ -3668,13 +3668,24 @@ pray-to 저장소에서 보스 곡과 생물군계·장소 BGM, 모든 효과음
 
 **시험**
 - A. 읽기 전용 검토: 플러그인의 `/codex:review`는 결국 `codex exec review`를 부르는 것이어서, 같은 효과를 CLI로 직접 시험했다. 실제 코드가 바뀐 커밋(`cce8e70a`, "Work out the talk's portrait without drawing it")을 대상으로 `codex exec review --commit cce8e70a --title "Talk portrait without drawing" -o <파일>`을 백그라운드로 돌림. 결과: "The computed portrait property removes the dependency on rendering in batch mode while preserving the existing speaker and expression selection logic. No actionable regressions were identified in the diff. Tests could not be run in the available environment." → **된다.** `.cs` 파일을 직접 고치지는 않았다(검토만, 읽기 전용)
-- B. 소리 생성: **안 된다.** 플러그인 README를 확인한 결과 소리·오디오 생성 기능이 전혀 없다("Audio/sound: none"). 이 CLI 자체도 코딩 에이전트이고 오디오 생성 기능이 없다. 다른 방법(API 키 등)으로 우회하지 않았고, 짧은 효과음 시험은 만들지 못했다
+- B. 소리 생성: **처음엔 안 됐다가, 2026-12-30 다시 확인하니 된다.** 처음 시험 때(이 CLI 버전 0.180.0, 플러그인 README 기준)는 소리·오디오 생성 기능이 전혀 안 보였다. 그런데 아래 "2026-12-30 재확인" 항목에서 CLI 자체의 under-development 기능 플래그를 켜니 실제로 동작했다. 자세한 내용은 그 항목 참고
 
 **쓰는 법 (요약)**
 - 읽기 전용 검토를 돌릴 때: `codex exec review --commit <커밋 SHA>` (또는 `--uncommitted`, `--base <브랜치>`). `-o <파일>`로 마지막 결과만 파일로 받을 수 있다. 사람이 Claude Code 세션 안에서 쓰려면 플러그인의 `/codex:review`, `/codex:review --base main`, `/codex:review --background`
 - 로그인 상태 확인: `codex login status`, 자세히는 `codex doctor`
-- 소리 생성: 이 도구로는 못 한다
+- 소리 생성: 아래 "2026-12-30 재확인" 항목 참고
 
 **빠진 것(요청 대조)**
-- B의 "짧은 효과음 하나 만들어보기"는 기능이 없어 시험하지 못했다(위에 적음, 빠뜨린 게 아니라 안 되는 것으로 확인함)
+- B의 "짧은 효과음 하나 만들어보기"는 처음 시험 때는 기능이 안 보여 시험하지 못했다(아래 재확인 항목에서 됨)
 - 플러그인의 슬래시 명령이 실제로 뜨는지는 새 세션에서만 확인 가능해서, 이 세션에서는 CLI로 같은 기능만 확인했다(위에 적음)
+
+### 2026-12-30 외부 검토 도구 소리 생성 재확인
+
+코디네이터가 "OpenAI가 2026-12-24에 ChatGPT·Codex용 소리 생성 기능을 새로 냈다"는 보도를 전해 와서 다시 확인했다.
+
+1. **버전 확인**: `npm install -g @openai/codex`로 다시 설치 시도 → 버전은 그대로 0.180.0. `npm view @openai/codex version`으로 npm에 올라온 최신판을 확인해도 0.180.0이라, **이 컴퓨터는 이미 최신판**이었다(업데이트가 막혀 있던 게 아니라 더 새 판이 npm에 없었다)
+2. **기능 다시 찾기**: `codex features list`에 `file_backed_tool_audio`(파일로 저장하는 오디오 도구)가 **under development, 기본 꺼짐**으로 있었다. `codex --enable file_backed_tool_audio`로 켜고 평범한 대화로 "짧은 칼 휘두르는 효과음(0.5초, WAV)을 만들어줘"라고 하니, 내부적으로 `codex_apps/sound.generate_audio`라는 MCP 앱(플러그인 캐시 `~/.codex/plugins/cache/openai-curated-remote/audiogen/1.0.25`에 들어 있는 "Sound" 스킬)이 돌아 소리를 만들었다. **API 키나 다른 우회 없이, CLI 자체가 지원하는 `--enable` 기능 플래그만 켠 것**이다(ChatGPT 로그인 그대로 씀)
+3. **시험 결과**: 실제로 생성됨. 첫 시도는 읽기 전용 샌드박스라 내려받기 승인이 막혀 파일 저장에 실패했고, `--approve-for-me`(자동 승인 + workspace-write)로 다시 돌리니 성공했다. 결과 파일은 이 세션의 임시 작업 폴더에만 만들었다(저장소에는 넣지 않음): 스테레오 48kHz, 24000프레임, **정확히 0.5초** WAV. 재생 확인은 파이썬 `wave` 모듈로 길이만 쟀고, 소리 자체는 못 들어봤다(사람 몫)
+4. **쓰는 법**: `codex --enable file_backed_tool_audio exec "<원하는 소리 설명>" --approve-for-me --skip-git-repo-check -C <저장할 폴더> --ephemeral`. `file_backed_tool_audio`는 아직 "개발 중" 표시가 있어 불안정할 수 있다(매번 켜는 메시지가 뜬다). 결과 메시지에 재생 링크(`sediment://...`)와 로컬 파일 경로가 같이 나온다
+5. **결론**: 보도대로 Codex CLI 쪽에도 이제 열려 있다. 처음 시험의 "안 된다"는 낡은 결론이었다. 다만 품질(칼 소리가 게임에 쓸 만한지)은 사람이 들어봐야 한다
+6. 이 과정에서 만든 시험 파일(`sword_swing.wav` 등)은 임시 폴더에만 두고 저장소에는 올리지 않았다. `.cs`나 게임 파일은 건드리지 않았다
