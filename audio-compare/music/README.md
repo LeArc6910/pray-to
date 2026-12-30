@@ -240,3 +240,17 @@
 - `C_1.ogg`: seed 124101, 29.0초 만에 생성
 - `C_2.ogg`: seed 124102, 28.0초 만에 생성
 - `C_3.ogg`: seed 124103, 28.0초 만에 생성
+### bosses/gate_twins
+
+- 프롬프트: `twin gatekeepers boss battle, call and response between icy bells and burning distorted bass, driving march drums, staccato strings, harmonic minor, fire versus ice, symmetrical and proud, instrumental, no vocals`
+- bpm 132, 조성 G minor, 길이 72.7초
+
+- `A_1.ogg`: seed 224111, 5.8초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `A_2.ogg`: seed 124112, 5.8초 만에 생성
+- `A_3.ogg`: seed 124113, 5.8초 만에 생성
+- `B_1.ogg`: seed 24111, 18.9초 만에 생성
+- `B_2.ogg`: seed 224112, 3.8초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `B_3.ogg`: seed 224113, 3.8초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `C_1.ogg`: seed 224111, 28.0초 만에 생성
+- `C_2.ogg`: seed 124112, 28.0초 만에 생성
+- `C_3.ogg`: seed 24113, 28.0초 만에 생성
