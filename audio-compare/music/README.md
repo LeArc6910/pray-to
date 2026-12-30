@@ -506,3 +506,17 @@
 - `C_1.ogg`: seed 28081, 43.1초 만에 생성
 - `C_2.ogg`: seed 228082, 23.0초 만에 생성
 - `C_3.ogg`: seed 28083, 23.0초 만에 생성
+### fields/ice/night
+
+- 프롬프트: `ice cave at night ambient loop, lydian mode, slow hushed tempo, no drums, soft glassy bell melody, very quiet, frozen stillness, instrumental, no vocals, seamless loop`
+- bpm 56.1, 조성 E major, 길이 34.2초
+
+- `A_1.ogg`: seed 28091, 23.3초 만에 생성
+- `A_2.ogg`: seed 28092, 2.9초 만에 생성
+- `A_3.ogg`: seed 28093, 2.9초 만에 생성
+- `B_1.ogg`: seed 28091, 18.2초 만에 생성
+- `B_2.ogg`: seed 28092, 1.9초 만에 생성
+- `B_3.ogg`: seed 28093, 1.9초 만에 생성
+- `C_1.ogg`: seed 128091, 24.1초 만에 생성
+- `C_2.ogg`: seed 28092, 23.3초 만에 생성
+- `C_3.ogg`: seed 28093, 23.2초 만에 생성
