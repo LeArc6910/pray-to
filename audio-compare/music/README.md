@@ -88,3 +88,17 @@
 - `C_1.ogg`: seed 21011, 48.1초 만에 생성
 - `C_2.ogg`: seed 221012, 31.2초 만에 생성 (점검에 걸림: 중간 빈 곳)
 - `C_3.ogg`: seed 21013, 30.0초 만에 생성
+### bosses/crystal_queen
+
+- 프롬프트: `crystal spider queen boss battle, glittering sixteenth note glass bells and celesta, harpsichord, tense pizzicato strings, crisp electronic drums, harmonic minor, elegant and venomous, instrumental, no vocals`
+- bpm 132, 조성 C# minor, 길이 72.7초
+
+- `A_1.ogg`: seed 221021, 5.8초 만에 생성
+- `A_2.ogg`: seed 221022, 5.8초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `A_3.ogg`: seed 221023, 5.8초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `B_1.ogg`: seed 21021, 18.8초 만에 생성
+- `B_2.ogg`: seed 21022, 3.8초 만에 생성
+- `B_3.ogg`: seed 121023, 3.8초 만에 생성
+- `C_1.ogg`: seed 121021, 30.0초 만에 생성
+- `C_2.ogg`: seed 121022, 29.1초 만에 생성
+- `C_3.ogg`: seed 21023, 28.0초 만에 생성
