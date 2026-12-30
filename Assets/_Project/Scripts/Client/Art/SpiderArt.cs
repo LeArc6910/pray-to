@@ -1211,6 +1211,15 @@ namespace Game.Client
             var mask = new bool[Width, Height];
             int top = int.MaxValue, bottom = -1;
             bool faceHidden = view == BossView.Back || view == BossView.BackSide;
+            if (Traits != Trait.None)
+            {
+                // Only for the rows its body covers, which other code reads.
+                var covered = new PixelImage(Width, Height);
+                Lay(covered, PartOf(view, true), rig.AbMidX, rig.AbMidY, abX, abY, 1 + p.Swell, ref top, ref bottom);
+                Lay(covered, PartOf(view, false), rig.ThMidX, rig.ThMidY, thX, thY, 1, ref top, ref bottom);
+                Compose(image, view, rig, body, p, phase, (thX, thY), (abX, abY), (mouthX, mouthY));
+                order.Clear();
+            }
             foreach (var (_, what) in order)
             {
                 if (what < 8)
@@ -1246,6 +1255,7 @@ namespace Game.Client
                         if (!image.Inside(x, y) || d > radius * radius) continue;
                         image[x, y] = d < radius * radius * 0.4f ? Rgba.White : Silk;
                     }
+                if (Traits != Trait.None) Loose(image, tipX, tipY, radius, p.Spin);
             }
 
             if (phase >= 2)
@@ -1254,7 +1264,7 @@ namespace Game.Client
                 float heat = phase >= 3 ? 0.6f : 0.25f;
                 for (int y = 0; y < Height; y++)
                     for (int x = 0; x < Width; x++)
-                        if (IsMarking(image[x, y])) image[x, y] = image[x, y].Mix(VenomBright, heat);
+                        if (IsMarking(image[x, y])) image[x, y] = image[x, y].Mix(VenomBright, Traits == Trait.None ? heat : Blaze(image[x, y], heat));
             }
             return image;
         }
