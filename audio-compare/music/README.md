@@ -604,3 +604,17 @@
 - `C_1.ogg`: seed 28151, 42.3초 만에 생성
 - `C_2.ogg`: seed 28152, 22.9초 만에 생성
 - `C_3.ogg`: seed 128153, 4.7초 만에 생성
+### fields/abyss/calm
+
+- 프롬프트: `cold abyss ambient loop, phrygian mode, high sine melody over a dark saw drone, slow and vast, distant and desolate, deep subterranean void, instrumental, no vocals, seamless loop`
+- bpm 60, 조성 B minor, 길이 32.0초
+
+- `A_1.ogg`: seed 29161, 38.3초 만에 생성
+- `A_2.ogg`: seed 29162, 2.9초 만에 생성
+- `A_3.ogg`: seed 29163, 2.9초 만에 생성
+- `B_1.ogg`: seed 29161, 18.0초 만에 생성
+- `B_2.ogg`: seed 29162, 1.9초 만에 생성
+- `B_3.ogg`: seed 29163, 1.9초 만에 생성
+- `C_1.ogg`: seed 29161, 43.6초 만에 생성
+- `C_2.ogg`: seed 29162, 24.3초 만에 생성
+- `C_3.ogg`: seed 29163, 23.3초 만에 생성
