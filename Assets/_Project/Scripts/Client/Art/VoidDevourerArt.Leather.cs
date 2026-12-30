@@ -454,7 +454,8 @@ namespace Game.Client
                 float strand = MathF.Sin(f.L * 21);
                 return Hurted(FleshTones[strand > 0.5f ? 4 : strand > -0.4f ? 2 : 1], p);
             }
-            float tone = (lit ? 0.62f - 0.5f * deep - 0.3f * hollow + 0.12f * f.Z : 0.6f - 0.5f * deep);
+            // Under the new light it sinks into the dark from the teeth back, so an open mouth is a hole and not a flat plate.
+            float tone = lit ? 0.6f - 0.62f * MathF.Sqrt(deep) - 0.45f * hollow + 0.14f * f.Z : 0.6f - 0.5f * deep;
             Rgba c;
             if (kind == Kind.Palate)
             {
@@ -473,6 +474,14 @@ namespace Game.Client
                 else if (side < 0.46f) tone -= 0.14f;
                 if (side > 0.88f) tone += 0.3f;
                 c = FleshTones[Step(tone, 7)];
+            }
+            if (lit)
+            {
+                c = c.Mix(MawDeep, 0.72f * Smooth(0.12f, 0.6f, deep));
+                // Its light wells up out of the gullet: the more of it, the nearer to the teeth it comes and the whiter its heart, in steps as pixels have it.
+                float from = 0.8f - 0.75f * p.Maw, near = MathF.Round(5 * Smooth(from, from + 0.42f, deep + 0.14f * (1 - MathF.Abs(across)))) / 5;
+                var hue = p.Red > 0.5f ? RedStar : MawLit;
+                return c.Mix(hue.Mix(Pale, 0.55f * p.Maw * MathF.Round(3 * Smooth(from + 0.4f, from + 0.85f, deep)) / 3), MathF.Min(1, 1.3f * p.Maw) * 0.85f * near);
             }
             return c.Mix(p.Red > 0.5f ? RedStar : MawLit, p.Maw * (0.2f + 0.55f * deep) * (kind == Kind.Palate ? 0.7f : 1));
         }
