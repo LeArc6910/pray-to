@@ -1038,3 +1038,17 @@
 - `C_1.ogg`: seed 231461, 22.8초 만에 생성
 - `C_2.ogg`: seed 231462, 22.8초 만에 생성 (점검에 걸림: 중간 빈 곳)
 - `C_3.ogg`: seed 231463, 22.8초 만에 생성 (점검에 걸림: 중간 빈 곳)
+### endings/king
+
+- 프롬프트: `solemn returning king ending theme, dorian mode, music box bell melody over held organ chords, slow watcher's drum, stately and quiet, instrumental, no vocals, loop`
+- bpm 72, 조성 A minor, 길이 26.7초
+
+- `A_1.ogg`: seed 231471, 2.8초 만에 생성
+- `A_2.ogg`: seed 31472, 2.7초 만에 생성
+- `A_3.ogg`: seed 231473, 2.8초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `B_1.ogg`: seed 31471, 17.9초 만에 생성
+- `B_2.ogg`: seed 31472, 1.8초 만에 생성
+- `B_3.ogg`: seed 31473, 1.8초 만에 생성
+- `C_1.ogg`: seed 231471, 23.0초 만에 생성
+- `C_2.ogg`: seed 131472, 22.9초 만에 생성
+- `C_3.ogg`: seed 131473, 22.9초 만에 생성
