@@ -8,6 +8,8 @@ namespace Game.Client
     {
         static void SilkSpiderling(Shots shots) => Crawler(shots, "silk_spiderling", "#4A3260");
         static void CrystalHatchling(Shots shots) => Crawler(shots, "crystal_hatchling", "#F0A8D0");
+        static void SandScorpion(Shots shots) => Crawler(shots, "sand_scorpion", "#D2A050");
+        static void CometStalker(Shots shots) => Crawler(shots, "comet_stalker", "#F0A060");
 
         static void Crawler(Shots shots, string id, string color, bool sleeps = false)
         {
