@@ -3,23 +3,27 @@ using System.Collections.Generic;
 
 namespace Game.Client
 {
-    // The great slimes (Docs/BossLook.md, 2026-12-31): a heap of jelly in place of one half circle. A body is a few lumps of different weight run together
+    // The great slimes (Docs/BossLook.md, 2026-12-31): the slime mother, the slime king, the big slime and the void
+    // splitter, each a heap of jelly in place of one half circle. A body is a few lumps of different weight run together
     // (Lump), sagging onto a hem of toes, lit as one from the upper left; what light goes in comes out again low on its
     // far side, and what it has swallowed is seen through it. Every pose is drawn at its own size (CreatureArt.Monster
     // made them by doubling or dropping rows, which tore whatever lay there), and that size is the one it always had.
     static partial class SlimeArt
     {
-        // Off, it is drawn as it was, dot for dot.
-        public static bool Mother = true;
+        // Off, each is drawn as it was, dot for dot.
+        public static bool Mother = true, Others = true;
 
-        // The picture of one of them, or null for another kind (or one that is off).
+        // The picture of one of the four, or null for another kind (or one that is off).
         public static PixelImage Draw(string id, Rgba color, int frame, MonsterView view, MonsterPose pose)
         {
-            if (id == "slime_mother" && !Mother) return null;
+            if (id == "slime_mother" ? !Mother : !Others) return null;
             frame &= 1;
             switch (id)
             {
                 case "slime_mother": return DrawMother(new Jelly(46, 32, 0, color, frame, view, pose));
+                case "slime_king": return DrawKing(new Jelly(44, 31, 3, color, frame, view, pose));
+                case "big_slime": return DrawBig(new Jelly(26, 19, 0, color, frame, view, pose));
+                case "void_splitter": return DrawSplitter(new Jelly(26, 22, 0, color, frame, view, pose, false));
                 default: return null;
             }
         }
