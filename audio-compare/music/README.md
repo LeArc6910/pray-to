@@ -772,3 +772,17 @@
 - `C_1.ogg`: seed 29271, 43.0초 만에 생성
 - `C_2.ogg`: seed 29272, 22.9초 만에 생성
 - `C_3.ogg`: seed 29273, 21.9초 만에 생성
+### fields/kingdom/calm
+
+- 프롬프트: `stately royal kingdom theme ambient loop, major key fanfare, square wave lead melody, marching snare, full triangle pad, grand and ceremonial, instrumental, no vocals, seamless loop`
+- bpm 96, 조성 D major, 길이 20.0초
+
+- `A_1.ogg`: seed 229281, 2.6초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `A_2.ogg`: seed 229282, 2.6초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `A_3.ogg`: seed 229283, 2.6초 만에 생성
+- `B_1.ogg`: seed 29281, 17.7초 만에 생성
+- `B_2.ogg`: seed 29282, 1.6초 만에 생성
+- `B_3.ogg`: seed 29283, 1.6초 만에 생성
+- `C_1.ogg`: seed 129281, 22.7초 만에 생성
+- `C_2.ogg`: seed 29282, 20.7초 만에 생성
+- `C_3.ogg`: seed 29283, 4.6초 만에 생성
