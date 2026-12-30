@@ -198,3 +198,17 @@
 - `C_1.ogg`: seed 123071, 29.1초 만에 생성
 - `C_2.ogg`: seed 223072, 28.0초 만에 생성 (점검에 걸림: 중간 빈 곳)
 - `C_3.ogg`: seed 223073, 28.0초 만에 생성 (점검에 걸림: 중간 빈 곳)
+### bosses/crown_wraith
+
+- 프롬프트: `ghost king boss battle, drowned ballroom waltz in 3/4 time, music box and tubular bells, icy synth pads, wet reverb strings, harmonic minor, eerie, graceful and haunted, instrumental, no vocals`
+- bpm 112, 조성 B minor, 길이 77.1초
+
+- `A_1.ogg`: seed 123081, 5.9초 만에 생성
+- `A_2.ogg`: seed 223082, 5.8초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `A_3.ogg`: seed 223083, 5.9초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `B_1.ogg`: seed 223081, 3.8초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `B_2.ogg`: seed 223082, 4.0초 만에 생성
+- `B_3.ogg`: seed 23083, 3.9초 만에 생성
+- `C_1.ogg`: seed 223081, 28.0초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `C_2.ogg`: seed 223082, 28.0초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `C_3.ogg`: seed 23083, 28.1초 만에 생성
