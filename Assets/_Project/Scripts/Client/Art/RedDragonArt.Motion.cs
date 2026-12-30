@@ -139,7 +139,7 @@ namespace Game.Client
             _keys.Clear();
             _blowsAt.Clear();
             _struck = High > 0.3f;
-            _leaves = _lands = _pressed = -9;
+            _leaves = _lands = _pressed = _bursts = -9;
             _hangs = false;
         }
 
@@ -220,7 +220,7 @@ namespace Game.Client
         {
             (0, Curled, Sway.Both),
             // It wakes: a breath goes into it where it lies and its wings draw in, then its head comes up, and looks.
-            (0.06f, With(Curled, (Joint.Breath, 1.8f)), Sway.Both),
+            (0.06f, With(Curled, (Joint.Breath, 1.8f), (Joint.TailCurl, 46), (Joint.WingUp1, 21)), Sway.Both),
             (0.13f, Wings(With(Curled, (Joint.Breath, -0.8f), (Joint.Up, -1.42f), (Joint.HeadUp, 0.9f)), 26, 62, 0.22f), Sway.Both),
             (0.23f, Wings(With(Curled, (Joint.HeadUp, 2.5f), (Joint.HeadYaw, 66), (Joint.HeadSide, 1.7f), (Joint.HeadAhead, 4.3f), (Joint.HeadPitch, 2), (Joint.Breath, 1.2f)), 20, 56, 0.3f), Sway.Both),
             (0.265f, Wings(With(Curled, (Joint.HeadUp, 2.6f), (Joint.HeadYaw, 60), (Joint.HeadSide, 1.6f), (Joint.HeadAhead, 4.4f), (Joint.HeadPitch, 4)), 22, 56, 0.3f), Sway.Both),
@@ -246,8 +246,8 @@ namespace Game.Client
             // Its breast fills first, its head down and back on it; its chin goes straight up, and stays.
             (0.10f, Wings(With(DragonPose.Guard(), (Joint.Up, -0.3f), (Joint.HeadAhead, 4.3f), (Joint.HeadUp, 4.4f), (Joint.HeadPitch, -24), (Joint.Breath, 2.2f), (Joint.Pitch, 2)), 30, 44, 0.6f), Sway.Both),
             (0.19f, Wings(With(DragonPose.Guard(), (Joint.Up, -0.55f), (Joint.HeadAhead, 4.0f), (Joint.HeadUp, 3.0f), (Joint.HeadPitch, -32), (Joint.Breath, 3.4f), (Joint.Pitch, -2)), 22, 52, 0.5f), Sway.Both),
-            (0.29f, Wings(With(DragonPose.Guard(), (Joint.Up, 0.1f), (Joint.HeadAhead, 4.0f), (Joint.HeadUp, 6.9f), (Joint.HeadPitch, 48), (Joint.Jaw, 50), (Joint.Pitch, 10), (Joint.Breath, -0.4f), (Joint.TailLift, 6)), 56, 10, 0.95f), Sway.In),
-            (0.38f, Wings(With(DragonPose.Guard(), (Joint.Up, 0.1f), (Joint.HeadAhead, 4.0f), (Joint.HeadUp, 7.0f), (Joint.HeadPitch, 50), (Joint.Jaw, 50), (Joint.Pitch, 10.5f), (Joint.Breath, -0.4f), (Joint.TailLift, 6)), 58, 10, 0.95f), Sway.Both),
+            (0.29f, Wings(With(DragonPose.Guard(), (Joint.Ahead, -0.42f), (Joint.Up, 0.1f), (Joint.HeadAhead, 4.0f), (Joint.HeadUp, 6.9f), (Joint.HeadPitch, 48), (Joint.Jaw, 50), (Joint.Pitch, 10), (Joint.Breath, -0.4f), (Joint.TailLift, 6)), 56, 10, 0.95f), Sway.In),
+            (0.38f, Wings(With(DragonPose.Guard(), (Joint.Ahead, -0.38f), (Joint.Up, 0.1f), (Joint.HeadAhead, 4.0f), (Joint.HeadUp, 7.0f), (Joint.HeadPitch, 50), (Joint.Jaw, 50), (Joint.Pitch, 10.5f), (Joint.Breath, -0.4f), (Joint.TailLift, 6)), 58, 10, 0.95f), Sway.Both),
             (0.70f, Wings(With(DragonPose.Guard(), (Joint.HeadAhead, 4.6f), (Joint.HeadUp, 6.4f), (Joint.HeadPitch, 34), (Joint.Jaw, 44), (Joint.Pitch, 7), (Joint.Breath, -0.9f), (Joint.TailLift, 9)), 48, 14, 0.9f), Sway.Both),
             // Empty: its head falls below its guard, and comes back up to it.
             (0.86f, Wings(With(DragonPose.Guard(), (Joint.Up, -0.2f), (Joint.HeadAhead, 5.2f), (Joint.HeadUp, 3.9f), (Joint.HeadPitch, -16), (Joint.Jaw, 12), (Joint.Pitch, -4), (Joint.Breath, -1)), 30, 34, 0.7f), Sway.Both),
@@ -283,10 +283,10 @@ namespace Game.Client
             (0.20f, Wings(With(DragonPose.Guard(), (Joint.HeadUp, 6.3f), (Joint.HeadAhead, 4.2f), (Joint.HeadPitch, 38), (Joint.Jaw, 46), (Joint.Pitch, 9), (Joint.Roll, -4), (Joint.Breath, 2.4f)), 64, 8, 1), Sway.Both),
             (0.28f, One(With(DragonPose.Guard(), (Joint.Up, -0.15f), (Joint.HeadUp, 5.6f), (Joint.HeadAhead, 4.4f), (Joint.HeadPitch, 26), (Joint.Jaw, 34), (Joint.HeadSide, 0.7f), (Joint.HeadRoll, 14), (Joint.Pitch, 3), (Joint.Roll, -12), (Joint.Aside, -0.3f)), 1, 4, 40, 0.7f, 58, 12, 1), Sway.Both),
             // Down, fast; it is pressed into the ground and stays there a moment.
-            (0.345f, One(With(Dead, (Joint.Up, -1.62f), (Joint.HeadUp, 4.6f), (Joint.HeadAhead, 4.9f), (Joint.HeadPitch, 14), (Joint.HeadRoll, 6), (Joint.HeadYaw, 10), (Joint.Pitch, -5), (Joint.Roll, -15), (Joint.TailLift, 12)), 1, -10, 40, 0.85f, 66, 6, 1), Sway.In),
-            (0.37f, One(With(Dead, (Joint.Up, -1.62f), (Joint.HeadUp, 3.4f), (Joint.HeadAhead, 5.3f), (Joint.HeadPitch, 6), (Joint.HeadRoll, -8), (Joint.HeadYaw, 18), (Joint.Pitch, -5), (Joint.Roll, -15), (Joint.TailLift, 12)), 1, -18, 40, 0.9f, 64, 8, 1), Sway.In),
+            (0.345f, One(With(Dead, (Joint.Breath, 1.3f), (Joint.TailCurl, 28), (Joint.Up, -1.62f), (Joint.HeadUp, 4.6f), (Joint.HeadAhead, 4.9f), (Joint.HeadPitch, 14), (Joint.HeadRoll, 6), (Joint.HeadYaw, 10), (Joint.Pitch, -5), (Joint.Roll, -15), (Joint.TailLift, 12)), 1, -10, 40, 0.85f, 66, 6, 1), Sway.In),
+            (0.37f, One(With(Dead, (Joint.Breath, 1.3f), (Joint.TailCurl, 28), (Joint.Up, -1.62f), (Joint.HeadUp, 3.4f), (Joint.HeadAhead, 5.3f), (Joint.HeadPitch, 6), (Joint.HeadRoll, -8), (Joint.HeadYaw, 18), (Joint.Pitch, -5), (Joint.Roll, -15), (Joint.TailLift, 12)), 1, -18, 40, 0.9f, 64, 8, 1), Sway.In),
             // Its neck and its head come down after it, once more a little off the ground; its tail, and its wings last of all.
-            (0.42f, One(With(Dead, (Joint.HeadUp, 0.6f), (Joint.Up, -1.36f), (Joint.TailLift, 4)), 1, -22, 40, 0.95f, 52, 16, 1), Sway.In),
+            (0.42f, One(With(Dead, (Joint.TailCurl, -24), (Joint.HeadUp, 0.6f), (Joint.Up, -1.36f), (Joint.TailLift, 4)), 1, -22, 40, 0.95f, 52, 16, 1), Sway.In),
             (0.455f, One(With(Dead, (Joint.HeadUp, 1.1f)), 1, -22, 40, 0.95f, 44, 20, 1), Sway.Out),
             (0.50f, One(With(Dead, (Joint.HeadUp, 0.68f)), 1, -22, 40, 0.95f, 36, 24, 1), Sway.In),
             (0.66f, One(Dead.Copy(), 1, -22, 40, 0.95f, -14, 36, 0.95f), Sway.In),
@@ -450,7 +450,7 @@ namespace Game.Client
 
         // ---- A step of time ----
 
-        float _headLag, _bendLag, _tailLag, _tipLag, _free = 1, _walk, _afoot = 1, _flap, _beats, _drop;
+        float _breathPhase, _headLag, _bendLag, _tailLag, _tipLag, _free = 1, _walk, _afoot = 1, _flap, _beats, _drop;
         // Struck out of the air, and not on the ground yet.
         bool _struck;
 
@@ -479,6 +479,9 @@ namespace Game.Client
             var shown = _shown;
             shown.Set(_body);
             Live(shown, seconds, walked, turned, on);
+            // Let the last spring motion settle completely, including subpixel tail drift.
+            if (_whole == Whole.Fall && WholeShare > 0.8f)
+                DragonPose.Mix(shown, Dead, Eased((WholeShare - 0.8f) / 0.1f, Sway.Both), shown);
             Burn(seconds, _now);
         }
 
@@ -550,7 +553,9 @@ namespace Game.Client
             _afoot = Near(_afoot, afoot ? 1 : 0, 10, seconds);
             float still = dead ? MathF.Max(0, 1 - (WholeShare - 0.3f) * 8) : 1;
             // Slow, in quicker than out; its trunk is lifted by it, and its neck and its wings go with that a little later.
-            float pace = lying ? 1.5f : 1.9f + 0.6f * _walk, rest = still * (0.35f + 0.65f * _free), t = _clock * pace;
+            // Integrate the rate so a change of gait cannot restart a long breath.
+            _breathPhase += seconds * (lying ? 1.5f : 1.9f + 0.6f * _walk);
+            float t = _breathPhase, rest = still * (0.35f + 0.65f * _free);
             float breath = MathF.Sin(t + 0.35f * MathF.Sin(t));
             pose[Joint.Breath] += breath * (lying ? 1.2f * still : 0.35f * still + 0.75f * rest);
             pose[Joint.Up] += MathF.Sin(t - 0.35f) * (lying ? 0.05f * still : 0.09f * rest);
@@ -563,7 +568,7 @@ namespace Game.Client
                 pose[Joint.WingOpen0 + s * 3] += MathF.Sin(t - 1.5f - 0.3f * s) * 0.03f * rest;
             }
             // Its tail is never quite still, at a pace that is not its breath's.
-            float sway = dead ? 0 : lying ? 0.25f : 0.35f + 0.65f * _free;
+            float sway = still * (lying ? 0.25f : 0.35f + 0.65f * _free);
             pose[Joint.TailRoot] += MathF.Sin(_clock * 1.1f) * 5 * sway + _tailLag;
             pose[Joint.TailOn] += MathF.Sin(_clock * 1.1f - 0.9f) * 12 * sway + _tailLag * 0.6f + _tipLag * 0.4f;
             pose[Joint.TailCurl] += (MathF.Sin(_clock * 1.1f - 1.8f) * 11 + MathF.Sin(_clock * 1.73f) * 6) * sway + _tipLag * 0.9f;
@@ -571,7 +576,7 @@ namespace Game.Client
             pose[Joint.HeadYaw] += gaze;
             pose[Joint.HeadSide] += 1.6f * MathF.Sin(gaze * MathF.PI / 180);
             Restless(pose, seconds, _free);
-            if (_whole == Whole.Stun && WholeShare > 0.3f && WholeShare < 0.6f) Twitch(pose);
+            if (_whole == Whole.Stun && WholeShare > 0.3f && WholeShare < 0.7f) Twitch(pose);
             Beat(pose, seconds, busy);
             Press(pose);
             Tremble(pose);
@@ -601,7 +606,9 @@ namespace Game.Client
             if (_whole == Whole.None) _gait += way / Stride;
             float weight = _stride * _afoot;
             if (weight < 0.02f) { Array.Clear(_off, 0, 4); return; }
-            float along = 0.25f + 0.75f * MathF.Max(_walk, walked >= way * 0.4f && way > 0 ? 1 : 0);
+            float along = 0.25f + 0.75f * _walk;
+            // Turn around the planted feet. Offset each paw against the arc of its shoulder.
+            float pivot = Math.Clamp(_spin / 90, -1, 1) * (1 - _walk);
             for (int foot = 0; foot < 4; foot++)
             {
                 float u = _gait + GaitOf[foot];
@@ -618,10 +625,19 @@ namespace Game.Client
                 if (_off[foot] && !air && weight > 0.3f) Stepped |= 1 << foot;
                 _off[foot] = air;
                 pose[Joint.FootA0 + foot * 3] += ahead * Stride * (1 - Swing) * weight * along;
+                float side = foot % 2 == 0 ? 1 : -1;
+                float arc = ahead * weight * pivot * side;
+                pose[Joint.FootA0 + foot * 3] -= arc * 0.65f;
+                pose[Joint.FootS0 + foot * 3] += arc * (foot < 2 ? 1.15f : -1.15f);
                 pose[Joint.FootU0 + foot * 3] += up * weight;
             }
             // Twice in a stride it is pushed on from behind; the shoulder over the foot it stands on is up.
             float roll = MathF.Sin((_gait + 0.1f) * MathF.PI * 2), push = _gait * MathF.PI * 4;
+            // The forefeet touch at gait .09 and .59. Load the shoulder just after contact.
+            float load = MathF.Max(0, MathF.Cos(push - 1.75f)) * goes;
+            pose[Joint.Up] -= 0.15f * load;
+            pose[Joint.Aside] -= 0.13f * roll * goes;
+            pose[Joint.HeadPitch] += 3 * load;
             pose[Joint.Roll] += roll * 3.8f * weight;
             pose[Joint.Bend] += MathF.Sin((_gait + 0.3f) * MathF.PI * 2) * 6 * weight;
             pose[Joint.Pitch] += MathF.Sin(push) * 1.6f * weight;
@@ -672,27 +688,35 @@ namespace Game.Client
         void Press(DragonPose pose)
         {
             if (_clock < _pressed || _clock > _bursts) return;
-            float u = (_clock - _pressed) / MathF.Max(0.1f, _bursts - _pressed);
+            float elapsed = _clock - _pressed;
+            float u = elapsed / MathF.Max(0.1f, _bursts - _pressed);
             float on = MathF.Min(1, (_clock - _pressed) * 4) * MathF.Min(1, MathF.Max(0, _bursts - _clock - 0.16f) * 12);
             // From one and a half a second to five of them.
             float turn = MathF.PI * 2 * (_clock - _pressed) * (1.5f + 1.75f * u), beat = MathF.Pow(0.5f + 0.5f * MathF.Sin(turn), 3);
             pose[Joint.Breath] += (beat * 2.4f - 0.6f) * on;
-            pose[Joint.Up] += beat * 0.12f * on;
+            pose[Joint.Up] += beat * (0.12f + 0.12f * u) * on;
             pose[Joint.HeadUp] += (0.5f + 0.5f * MathF.Sin(turn - 0.9f)) * 0.22f * on;
-            pose[Joint.TailCurl] += (22 * u + 7 * MathF.Sin(turn - 1.6f)) * MathF.Sign(pose[Joint.TailOn]) * on;
+            pose[Joint.TailCurl] += (22 * u + 7 * MathF.Sin(turn - 1.6f)) * Math.Clamp(pose[Joint.TailOn] / 24, -1, 1) * on;
             for (int s = 0; s < 2; s++)
             {
-                pose[Joint.WingOpen0 + s * 3] += beat * (0.06f + 0.1f * u) * on;
-                pose[Joint.WingUp0 + s * 3] += (beat * 5 + MathF.Sin(_clock * (30 + 14 * u) + s) * 1.6f * u) * on;
+                pose[Joint.WingOpen0 + s * 3] += beat * (0.08f + 0.14f * u) * on;
+                pose[Joint.WingUp0 + s * 3] += (beat * 5 + MathF.Sin(elapsed * (30 + 7 * u) + s) * 1.6f * u) * on;
             }
-            pose[Joint.HeadSide] += MathF.Sin(_clock * (32 + 16 * u)) * 0.06f * u * on;
-            pose[Joint.Aside] += MathF.Sin(_clock * (36 + 14 * u) + 1) * 0.05f * u * on;
+            pose[Joint.HeadSide] += MathF.Sin(elapsed * (32 + 8 * u)) * 0.06f * u * on;
+            pose[Joint.Aside] += MathF.Sin(elapsed * (36 + 7 * u) + 1) * 0.05f * u * on;
         }
 
         // Where it lies stunned something in it jerks, now one part of it and now another, never at even times.
         void Twitch(DragonPose pose)
         {
             float t = _clock - _started, a = Jerk(t, 1.9f, 0.4f), b = Jerk(t, 1.37f, 1.1f), c = Jerk(t, 2.3f, 0.9f);
+            float fade = Eased((0.7f - WholeShare) / 0.08f, Sway.Both);
+            float strain = Eased((WholeShare - 0.3f) / 0.3f, Sway.Both) * fade;
+            a *= fade;
+            b *= fade;
+            c *= fade;
+            pose[Joint.WingUp1] -= 12 * strain;
+            pose[Joint.HeadRoll] -= 9 * strain;
             pose[Joint.WingUp1] += 13 * a;
             pose[Joint.WingOpen1] += 0.08f * a;
             pose[Joint.HeadRoll] += 9 * b;
@@ -739,6 +763,10 @@ namespace Game.Client
                     pose[Joint.HeadUp] += 2.0f * up;
                     pose[Joint.HeadAhead] -= 1.0f * up;
                     pose[Joint.HeadPitch] += 34 * up;
+                    float scan = MathF.Sin((u - 0.5f) * 5) * up;
+                    pose[Joint.HeadYaw] += 18 * scan;
+                    pose[Joint.HeadSide] += 0.48f * scan;
+                    pose[Joint.HeadRoll] -= 9 * scan;
                     pose[Joint.Jaw] += 6 * up;
                     break;
                 default:

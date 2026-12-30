@@ -416,7 +416,9 @@ python3 $P doc <보스> --notes 메모.json --movies <영상> --assets 목록.js
 
 확인하는 법: `--only red_dragon clips`로 전과 후를 뽑아 장 수와 `<이름>.csv`의 박자를 견준다. 틈은 `--only gaps`(용 0/50), 판정은 `PatternStage`(단계 3의 13개 장면의 장 수·상태·자리가 모두 같았다).
 
-#### 가지 `motion/alt-red_dragon`의 다른 판 (2026-12-31 확인, main에 안 합침)
+#### 가지 `motion/alt-red_dragon`의 다른 판 (2026-12-31 채택, main에 들어감)
+
+**사용자 결정(2026-12-31)**: 이 판의 움직임을 17개 모션 모두 쓴다. `RedDragonArt.Blows.cs`와 `RedDragonArt.Motion.cs`가 이 판이다. 아래에서 "지금 판"은 그전에 게임에 있던 판을 말한다.
 
 외부 도구가 위 판(1a05fc15)을 더 고친 것(가지의 커밋 c9e4d81)이다. 고친 것의 목록은 그 가지의 이 문서에 있다. 비교 페이지에 개선 전·지금 판과 나란히 넣었고, 어느 쪽을 쓸지는 사람이 모션마다 고른다.
 
