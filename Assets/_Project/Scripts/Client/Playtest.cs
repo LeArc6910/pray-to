@@ -36,6 +36,8 @@ namespace Game.Client
     //   scene ranger              four tough slimes three to six tiles east, for the ranger's marks (W1)
     //   scene gunner              six tough slimes three to seven tiles east, one behind another, for the gunner's shots (W3)
     //   scene hunter              five tough slimes four to six tiles east that walk at the player, over the hunter's traps (W3)
+    //   scene artillery           six tough slimes three to seven tiles east in a loose bunch, for turrets set before them (W3)
+    //   scene alchemist           four tough slimes three to four tiles east, close enough for one pool to hold them (W3)
     //   scene berserker          four tough slimes, three right ahead and one five tiles east, for the berserker (W1)
     //   scene knight              three tough slimes right ahead and two four tiles east, for the knight (W1): they strike
     //                             back, so blocks, taunts and resolve can be seen (shield copper_shield for the shield's arc)
@@ -2394,6 +2396,18 @@ namespace Game.Client
                     foreach (var (dx, dy) in new[] { (4f, 0f), (4.6f, 0.8f), (4.6f, -0.8f), (5.5f, 0.3f), (6f, -0.4f) })
                         Spawn("slime", player.Position + new Vec2(dx, dy), 50000);
                     return;
+                // The artillerist (Docs/ClassW3/artillery.md): tough slimes three to seven tiles east, two of them near enough
+                // for the scatter turret and three in a bunch for the mortar (sweep.js artillery).
+                case "artillery":
+                    foreach (var (dx, dy) in new[] { (3.6f, 0.4f), (4.2f, -0.6f), (6f, 0f), (6.5f, 0.7f), (6.5f, -0.7f), (7.2f, 0.1f) })
+                        Spawn("slime", player.Position + new Vec2(dx, dy), 50000);
+                    return;
+                // The alchemist (Docs/ClassW3/alchemist.md): tough slimes three to four tiles east, inside one pool of two
+                // tiles thrown between them (sweep.js alchemist).
+                case "alchemist":
+                    foreach (var (dx, dy) in new[] { (3f, 0.3f), (3.6f, 0.9f), (3.6f, -0.8f), (4.3f, 0f) })
+                        Spawn("slime", player.Position + new Vec2(dx, dy), 50000);
+                    return;
                 // The summoner (Docs/ClassW1/summoner.md): six tough slimes four to six tiles east, past where the
                 // summons wander, for them to go after on their own (sweep.js summoner).
                 case "summoner":
@@ -3758,6 +3772,23 @@ namespace Game.Client
                 json.Field("caughtShown", root.View?.CaughtShown ?? 0);
                 json.Field("huntGroundsShown", root.View?.HuntGroundsShown ?? 0);
                 json.Field("sprungShown", root.View?.SprungShown ?? 0);
+                // The artillerist's (W3): the rounds and the turrets standing on the host, and as the view draws them.
+                json.Field("ammo", player.Mechanic?.Id == ClassMechanics.Ammo ? player.MechanicValue : -1);
+                json.Field("turrets", world.TurretsOf(player));
+                json.Field("turretsShown", root.View?.TurretsShown ?? 0);
+                json.Field("turretShotsShown", root.View?.TurretShotsShown ?? 0);
+                json.Field("shellsShown", root.View?.ShellsShown ?? 0);
+                json.Field("cratesShown", root.View?.CratesShown ?? 0);
+                json.Field("bunkersShown", root.View?.BunkersShown ?? 0);
+                json.Field("missionsShown", root.View?.MissionsShown ?? 0);
+                json.Field("focusedShown", root.View?.FocusedShown ?? 0);
+                // The alchemist's (W3): the kinds joined and the pools on the host, and as the view draws them.
+                json.Field("mixing", player.Mechanic?.Id == ClassMechanics.Mixing ? player.MechanicValue : -1);
+                json.Field("flaskPools", world.PoolCount);
+                json.Field("flaskPoolsShown", root.View?.FlaskPoolsShown ?? 0);
+                json.Field("flasksShown", root.View?.FlasksShown ?? 0);
+                json.Field("mixesShown", root.View?.MixesShown ?? 0);
+                json.Field("soakedShown", root.View?.SoakedShown ?? 0);
                 // The druid's (W2): the form on the host and in the client's snapshot, and the skills in the slots now.
                 json.Field("form", (int)player.Form);
                 json.Field("formSeen", root.LocalClient != null ? root.LocalClient.SelfForm : -1);

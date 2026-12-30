@@ -27,6 +27,8 @@ flurry_fist,x3,4; redirect,x1,1; iron_mountain,x1,4; whirlwind_kick,x1,9; collap
 volley,x5,5; chase_arrows,x5,5; power_shot,x1,1; explosive_arrow,x1,6; piercing_arrow,x1,3; hunting_hawk,hawk,1; arrow_storm,x2,13; sky_piercer,x1.3,5; arrow_rain,zone,11
 quick_shot,x3,3; recoil_leap,x1,4; buckshot,x1,6; snipe,x1,5; flash_round,x1,7; powder_keg,x1,8; ricochet,x1,4; barrage,x24,6; decisive_shot,x1,5
 snare,x1,4; bear_trap,x1,1; hunters_shot,x3,3; net_throw,x1,7; thorn_fence,x8,5; decoy,0,1; blast_trap,x1,7; trap_volley,x2,6; hunting_field,x1,13; drive_hunt,x1,13
+gun_turret,x37,1; shell_shot,x1,6; mortar_turret,x12.5,6; move_turrets,x1,8; scatter_turret,x22,8; ammo_crate,0,1; detonate,x2,9; fire_mission,x6,3; siege_cannon,x10,8; battery,x120,3
+acid_flask,x6,7; blast_vial,x1.4,7; bouncing_vial,x3,3; grand_transmutation,x10,13
 fireball,x1,3; burning_ground,zone,6; meteor,x1,7; flame_burst,x3,3; fire_pillar,zone,5; combustion,x1,3; meteor_shower,4300,26; phoenix_descent,x2,5; flame_shield,zone8,4; ignite,x1,13; inferno,x1,13
 chain_lightning,x1,4; lightning_leap,x1,5; ball_lightning,x0.3,6; current_chain,x1,5; lightning_rod,0,1; thunderfall,zone2,16; thunder_god,x1,13; thunder_storm,x0.12,13; overload,x1,90
 ice_field,zone,7; deep_freeze,x1,13; shatter,0,0; frost_spirit,spirit,1; chill_aura,x10,9; snowstorm,zone,11; absolute_zero,x1,13; glacier,x1,7; frost_spear,x1,4; ice_bolt,x1,1
@@ -55,6 +57,10 @@ time_bolt,x1,1; aging,x1,1
             ["gunner"] = (1.35f * 1.08f * 1.08f, 1.4f),
             // 걸린 적 +18%(덫꾼), 유지율 0.9(×1.16), 사냥 본능 +20%·유지율 0.42(×1.08)
             ["hunter"] = (1.16f * 1.08f, 1.1f),
+            // 탄약이 찬 포탑은 40% 빨리 쏜다(유지율 0.9), 숙련 +35%, 집중 포화 +40%·유지율 0.35
+            ["artillery"] = (1.36f * 1.35f * 1.14f, 1.36f),
+            // 힘의 병 +15%·유지율 0.6, 산의 방어도 -20~35%, 조합의 터짐
+            ["alchemist"] = (1.09f * 1.12f * 1.1f, 1.1f),
             // 소환수 갈래 셋 공명(×1.2), 결속·야성(소환 몫에)
             ["summoner"] = (1.2f, 1f),
             // 저주 +20%, 유지율 0.93

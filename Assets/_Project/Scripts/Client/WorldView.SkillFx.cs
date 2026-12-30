@@ -42,6 +42,9 @@ namespace Game.Client
             public int Left;
             public bool Mine;
             public FxRamp Main;
+            // A turret's round flies straight from it that way (Dir): only a projectile on that line is its.
+            public bool Ray;
+            public float Dir;
         }
 
         sealed class SkillShot
@@ -184,6 +187,12 @@ namespace Game.Client
                     follow = caster;
                     break;
             }
+            if (IsArtillery(skill))
+            {
+                if (mine) context.Mark = _client.ForkChoiceOf(skill);
+                if (mine && (skill.Id == "shell_shot" || skill.Id == "detonate" || skill.Id == "move_turrets")) _handUntil = Time.time + 0.8f;
+                if (skill.Id == "detonate") context.Points = GunsOf(e.Source, feet);
+            }
             StartOwn(caster, skill);
             BeastSkill(caster, skill);
             var fx = AddFx(FxProgram.Cast, skill.Id, feet, context, mine, follow, light);
@@ -267,13 +276,14 @@ namespace Game.Client
         // A burst where a skill's projectile lands (the host says where).
         void ShowBurstFx(SkillDefinition skill, Vector3 at, float radius, bool mine)
         {
-            AddFx(FxProgram.Hit, skill.Id, at, new FxContext { Radius = radius * Sprites.PixelsPerUnit, Main = MainRamp(skill, SkillTag.None) }, mine, light: radius + 2.5f);
+            AddFx(FxProgram.Hit, skill.Id, at, new FxContext { Radius = radius * Sprites.PixelsPerUnit, Main = MainRamp(skill, SkillTag.None), Mark = BurstLook(skill, at, mine) }, mine, light: radius + 2.5f);
         }
 
         // How far a skill's burst reaches: the sheet's radius, but for what bursts later at a size of its own (lesser: one of
         // the small kegs a keg throws out).
         static float BurstRadius(SkillDefinition skill, bool lesser) =>
-            skill.Id == "cover" ? World.PowderCoverRadius : skill.Id == "decoy" ? World.DecoyBlastRadius : skill.Id == "powder_keg" && lesser ? World.SmallKegRadius : skill.Radius;
+            skill.Id == "cover" ? World.PowderCoverRadius : skill.Id == "decoy" ? World.DecoyBlastRadius : skill.Id == "powder_keg" && lesser ? World.SmallKegRadius
+            : skill.Id == "shell_shot" && lesser ? World.ClusterRadius : skill.Id == "ammo_crate" ? World.CrateBlastRadius : skill.Id == "fire_mission" ? World.MissionShell : skill.Radius;
 
         // A skill's blast put on the floor by hand, for the playtests' pictures (the command blast, E3 of
         // Docs/EffectsRework.md): the same effect a landed projectile of that skill gets, at this radius in tiles.
@@ -326,7 +336,7 @@ namespace Game.Client
                     return false;
                 }
                 _youngShots[projectile.Id] = (young.Seen, at, dir);
-                shot = MatchShot(projectile.Id, at);
+                shot = MatchShot(projectile.Id, at, dir);
                 if (shot == null) return false;
             }
             shot.Age += deltaTime;
@@ -358,7 +368,7 @@ namespace Game.Client
         }
 
         // The skill just used that this projectile is of: the nearest caster it can have come from since. Null for none.
-        SkillShot MatchShot(int id, Vector3 at)
+        SkillShot MatchShot(int id, Vector3 at, float dir)
         {
             Launch best = null;
             float nearest = float.MaxValue;
@@ -366,6 +376,12 @@ namespace Game.Client
             {
                 // As far as it can have flown since the skill was used, and a little.
                 float distance = Vector3.Distance(launch.From, at);
+                // A turret's own line says more than who stands nearer.
+                if (launch.Ray)
+                {
+                    if (!OnRay(launch, at, dir)) continue;
+                    distance *= 0.2f;
+                }
                 if (launch.Left <= 0 || distance > nearest || distance > 1 + launch.Skill.Speed * (Time.time - launch.Start + 0.2f)) continue;
                 nearest = distance;
                 best = launch;
@@ -377,6 +393,13 @@ namespace Game.Client
             _skillShots[id] = shot;
             if (_shotInk.TryGetValue(id, out var inked)) _shotInk[id] = (shot.Mine ? FxBy.Mine : FxBy.Ally, inked.Color);
             return shot;
+        }
+
+        static bool OnRay(Launch launch, Vector3 at, float dir)
+        {
+            var way = at - launch.From;
+            float cos = Mathf.Cos(launch.Dir), sin = Mathf.Sin(launch.Dir);
+            return Mathf.Cos(dir - launch.Dir) > 0.99f && way.x * cos + way.y * sin > -0.3f && Mathf.Abs(way.y * cos - way.x * sin) < 0.4f;
         }
 
         // A skill's projectile is gone: one that bursts is shown by the host's Burst; the others end here. One that
@@ -401,7 +424,7 @@ namespace Game.Client
             for (int i = _pendingGone.Count - 1; i >= 0; i--)
             {
                 var (last, dir, time) = _pendingGone[i];
-                var shot = MatchShot(-1 - i, last);
+                var shot = MatchShot(-1 - i, last, dir);
                 if (shot != null)
                 {
                     _skillShots.Remove(-1 - i);

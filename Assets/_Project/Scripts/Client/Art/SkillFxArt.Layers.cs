@@ -52,6 +52,15 @@ namespace Game.Client
             // Powder: soot under the fire. Hide: tanned leather down into bark.
             new[] { Rgba.Hex("#8A4A2A"), Rgba.Hex("#3A2826") },
             new[] { Rgba.Hex("#6A4A2C"), Rgba.Hex("#38261C") },
+            // The alchemist's teal and the five liquids: each darkens towards blue or umber, as glass does.
+            new[] { Rgba.Hex("#125A74"), Rgba.Hex("#0A2C40") },
+            new[] { Rgba.Hex("#6A6A12"), Rgba.Hex("#34380E") },
+            new[] { Rgba.Hex("#1E6A5A"), Rgba.Hex("#123A38") },
+            new[] { Rgba.Hex("#9A4420"), Rgba.Hex("#4E2226") },
+            new[] { Rgba.Hex("#264E94"), Rgba.Hex("#162A56") },
+            new[] { Rgba.Hex("#48348C"), Rgba.Hex("#241C4C") },
+            // Brass: tarnish, then the soot of the workshop.
+            new[] { Rgba.Hex("#76501E"), Rgba.Hex("#33281E") },
         };
 
         static readonly Rgba[][] Fives = new Rgba[Turns.Length][];

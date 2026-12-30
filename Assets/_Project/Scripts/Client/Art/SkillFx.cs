@@ -119,6 +119,8 @@ namespace Game.Client
                 case "archer": return Windy.Contains(skill) ? FxRamp.Wind : FxRamp.Steel;
                 case "gunner": return FxRamp.Powder;
                 case "hunter": return FxRamp.Hide;
+                case "alchemist": return FxRamp.Elixir;
+                case "artillery": return FxRamp.Brass;
                 default: return FxRamp.Steel;
             }
         }

@@ -108,7 +108,7 @@ namespace Game.Core
         // the skills that bend time for allies. An amber bar.
         public const string Sand = "sand";
         public const int SandMax = 100;
-        // The gunner's aim (World.Gunner.cs): a point each half second stood still, one lost each AimLoseSeconds on the
+        // The gunner's aim (World.Gunner.cs): a point each half second stood still, one lost each AimFallSeconds on the
         // move. Each is more damage and critical chance at range. Shown as five steel-blue dots.
         public const string Aim = "aim";
         public const int AimMax = 5;
@@ -116,6 +116,14 @@ namespace Game.Core
         // Shown as five amber dots.
         public const string TrapBag = "trap_bag";
         public const int TrapBagMax = 5;
+        // The artillerist's ammunition (World.Artillery.cs): basic attacks that land bring it in, a turret's shot spends one
+        // to have the next ready sooner. Kept until spent. Shown as ten brass dots.
+        public const string Ammo = "ammo";
+        public const int AmmoMax = 10;
+        // The alchemist's mixes (World.Alchemist.cs): how many pairs of kinds their pools make now, set every tick. Shown
+        // as five sea-green dots.
+        public const string Mixing = "mixing";
+        public const int MixingMax = 5;
 
         static readonly ClassMechanic[] Rules =
         {
@@ -138,6 +146,8 @@ namespace Game.Core
             new ClassMechanic(Sand, "시간 모래", SandMax),
             new ClassMechanic(Aim, "조준", AimMax),
             new ClassMechanic(TrapBag, "덫 주머니", TrapBagMax),
+            new ClassMechanic(Ammo, "탄약", AmmoMax),
+            new ClassMechanic(Mixing, "조합", MixingMax),
         };
 
         public static IReadOnlyList<ClassMechanic> All => Rules;

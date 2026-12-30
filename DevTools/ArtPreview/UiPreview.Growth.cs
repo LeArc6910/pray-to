@@ -458,7 +458,7 @@ namespace Game.Client
             Pictures.Add(((x + 4) * 2 + 2, (y + 3) * 2 + (wellH * 2 - 66) / 2, GrowthArt.Hero(GrowthArt.GearOf(option), Rgba.Hex("#3F7FD8")), 3));
             int bw = 42, button = phone ? 20 : 14;
             int tx = x + 46;
-            string name = option.Id switch { "warrior" => "WARRIOR", "fire_mage" => "FIRE MAGE", "archer" => "ARCHER", "summoner" => "SUMMONER", "gunner" => "GUNNER", "hunter" => "HUNTER", _ => "STORM CALLER" };
+            string name = option.Id switch { "warrior" => "WARRIOR", "fire_mage" => "FIRE MAGE", "archer" => "ARCHER", "summoner" => "SUMMONER", "gunner" => "GUNNER", "hunter" => "HUNTER", "artillery" => "ARTILLERY", "alchemist" => "ALCHEMIST", _ => "STORM CALLER" };
             g.Text(tx, y + 3, name, color, Shadow);
             g.Bars(tx, y + 13, w - 44 - bw - 8, 2, Ink.WithAlpha(140), option.Id.Length, 6);
             g.Small(tx, y + 26, Clip("PASSIVE: " + (option.Id == "warrior" ? "+20% LIFE, +10% MELEE" : "+15% DAMAGE"), (w - 44 - bw - 8), small: true), Green);

@@ -298,6 +298,10 @@ node DevTools/WebPlaytest/sweep.js --wait <커밋> --only chronoclass
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only gunner
 # 사냥꾼(W3, Docs/ClassW3/hunter.md): 덫 주머니 점, 덫이 놓이고 걸리는 모습, 그물·울타리·미끼·구르기·덫 뿌리기, 사냥터·몰이. Playtest 장면 `scene hunter`
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only hunter
+# 아틸러리(W3, Docs/ClassW3/artillery.md): 탄약 점, 포탑 셋과 옮기기·집중 포화·보급 상자·방호막·폭파·포격 요청, 거대 공성포·포대 전개. Playtest 장면 `scene artillery`
+node DevTools/WebPlaytest/sweep.js --wait <커밋> --only artillery
+# 연금술사(W3, Docs/ClassW3/alchemist.md): 병이 날아가 장판이 되는 모습, 조합 점과 터짐, 버프 표시, 현자의 영약·대연성 장판. Playtest 장면 `scene alchemist`
+node DevTools/WebPlaytest/sweep.js --wait <커밋> --only alchemist
 dotnet test DevTools/Game.Core.Tests --filter KnightTests
 # 소환사(W1): 정령·마수·환수가 스스로 적을 찾아감, 공명 점 셋, 스킬창의 필살기 판, 환수왕(PC, 휴대폰 작은 화면). Playtest 장면 `scene summoner`
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only summoner
@@ -355,7 +359,7 @@ dotnet run -c Release --project DevTools/ArtPreview/SkillStage -- --moments
 dotnet run -c Release --project DevTools/ArtPreview/SkillStage -- warrior [bulwark] --measure
 dotnet run -c Release --project DevTools/ArtPreview/SkillStage -- --piece 'OfWarrior:Steel:256:0,1' --out pieces.png
 dotnet run -c Release --project DevTools/ArtPreview/SkillStage -- warrior bulwark --sheet --dark
-# 원거리 직업(archer·gunner·hunter)이 손에 든 무기를 바꿔 본다: bow crossbow gun cannon
+# 원거리 직업(archer·gunner·hunter·artillery·alchemist)이 손에 든 무기를 바꿔 본다: bow crossbow gun cannon
 dotnet run -c Release --project DevTools/ArtPreview/SkillStage -- gunner snipe --weapon cannon
 # 갈림길을 고르고(--fork 1|2) 처음 쓴 뒤를 더 길게(--hold 초): 미끼가 끝나며 터지는 장면
 dotnet run -c Release --project DevTools/ArtPreview/SkillStage -- hunter decoy --fork 1 --hold 9 --sheet

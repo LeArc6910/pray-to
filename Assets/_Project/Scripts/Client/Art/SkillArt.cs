@@ -62,7 +62,7 @@ namespace Game.Client
             var ramp = Ramp.Of(ColorOf(skill.Tags | skill.Grants));
             var image = Tile(ramp);
             var c = new Canvas(image, ramp);
-            if (!Pictures.TryGetValue(skill.Id, out var draw) && !W2bPictures.TryGetValue(skill.Id, out draw) && !W3Pictures.TryGetValue(skill.Id, out draw)) draw = ByKind(skill.Kind);
+            if (!Pictures.TryGetValue(skill.Id, out var draw) && !W2bPictures.TryGetValue(skill.Id, out draw) && !W3Pictures.TryGetValue(skill.Id, out draw) && !AlchemistPictures.TryGetValue(skill.Id, out draw) && !ArtilleryPictures.TryGetValue(skill.Id, out draw)) draw = ByKind(skill.Kind);
             draw(c);
             return image;
         }
@@ -222,7 +222,7 @@ namespace Game.Client
         }
 
         // Whether the skill has a picture of its own rather than its kind's (ArtPreview checks the shipped ones do).
-        public static bool HasOwnPicture(SkillDefinition skill) => Pictures.ContainsKey(skill.Id) || W2bPictures.ContainsKey(skill.Id) || W3Pictures.ContainsKey(skill.Id);
+        public static bool HasOwnPicture(SkillDefinition skill) => Pictures.ContainsKey(skill.Id) || W2bPictures.ContainsKey(skill.Id) || W3Pictures.ContainsKey(skill.Id) || AlchemistPictures.ContainsKey(skill.Id) || ArtilleryPictures.ContainsKey(skill.Id);
 
         // The tile: rounded corners, a dark fill of the colour lighter toward the top, and a bright top edge.
         static PixelImage Tile(Ramp ramp)

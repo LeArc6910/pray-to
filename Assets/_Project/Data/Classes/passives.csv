@@ -31,18 +31,18 @@ str14,거인의 핏줄,-9,-3,str13,MaxHealth+8%;Melee:Damage+6%,notable,,
 str17,분쇄,-10,-4,str14,Melee:Damage+10%;CritDamage+10,,,
 str40,버티는 몸,-11,-4,str17,Armor+8%;MaxHealth+3%,,,
 str_k3,불굴,-12,-5,str40,Armor+30%;Damage-10%,keystone,block_reflect:30,
-grd1,방비,-1,-2,start,Armor+6%,,,warrior|summoner|priest|necromancer|druid|monk|warden|bard|chronomancer
-grd2,굳은 다짐,-2,-3,grd1,MaxHealth+4%,,,warrior|summoner|priest|necromancer|druid|monk|warden|bard|chronomancer
-grd4,수호자,-2,-4,grd2,Armor+12%;MaxHealth+5%,notable,,warrior|summoner|priest|necromancer|druid|monk|warden|bard|chronomancer
+grd1,방비,-1,-2,start,Armor+6%,,,warrior|summoner|priest|necromancer|druid|monk|warden|bard|chronomancer|alchemist
+grd2,굳은 다짐,-2,-3,grd1,MaxHealth+4%,,,warrior|summoner|priest|necromancer|druid|monk|warden|bard|chronomancer|alchemist
+grd4,수호자,-2,-4,grd2,Armor+12%;MaxHealth+5%,notable,,warrior|summoner|priest|necromancer|druid|monk|warden|bard|chronomancer|alchemist
 grd3,방패의 마음,-4,-4,grd4,Armor+10%,,,
 grd5,단단한 뜻,-6,-5,grd3,Armor+8%;MaxHealth+3%,,,
 grd6,성채,-7,-6,grd5,Armor+12%;HealthRegen+1,notable,,
 grd13,버틸 힘,-8,-7,grd6,Armor+10%,,,
 grd30,굳은 성벽,-9,-8,grd13,Armor+10%,,,
 grd_k1,철벽,-10,-9,grd30,Armor*30%;Damage-10%,keystone,resolve_more:2,
-grd10,보호막 다루기,-3,-6,grd4,MaxHealth+4%,,,priest|warden|bard|chronomancer
-grd11,빛의 방패,-4,-7,grd10,Armor+6%,,roll_ward:6/2/8,priest|warden|bard|chronomancer
-grd12,방벽,-5,-8,grd11,MaxHealth+6%;Armor+6%,notable,,priest|warden|bard|chronomancer
+grd10,보호막 다루기,-3,-6,grd4,MaxHealth+4%,,,priest|warden|bard|chronomancer|alchemist
+grd11,빛의 방패,-4,-7,grd10,Armor+6%,,roll_ward:6/2/8,priest|warden|bard|chronomancer|alchemist
+grd12,방벽,-5,-8,grd11,MaxHealth+6%;Armor+6%,notable,,priest|warden|bard|chronomancer|alchemist
 grd31,맹세의 빛,-7,-8,grd12,Armor+6%,,,
 grd32,굳센 결의,-8,-9,grd31,MaxHealth+4%,,,
 grd33,빛의 방벽,-8,-10,grd32,Armor+6%;MaxHealth+2%,,,
@@ -55,12 +55,12 @@ grd37,북소리,-4,-9,grd12,SkillDuration+6%,,,
 grd38,함성,-4,-11,grd37,SkillDuration+5%;HealthRegen+1,,,
 grd39,전장의 가락,-4,-12,grd38,SkillDuration+8%,,,
 grd_k4,전장의 노래,-5,-13,grd39,SkillDuration+30%;HealthRegen+3;Damage-10%,keystone,,
-grd7,보호의 손,-1,-6,grd4,HealthRegen+1,,,summoner|priest|necromancer|druid|warden|bard|chronomancer
-grd8,돌보는 손길,-1,-8,grd7,HealthRegen+1;MaxHealth+3%,,,summoner|priest|necromancer|druid|warden|bard|chronomancer
-grd9,되살아남,-2,-9,grd8,HealthRegen+2,notable,,summoner|priest|necromancer|druid|warden|bard|chronomancer
-grd15,숨 돌리기,-2,-10,grd9,HealthRegen+1;MaxHealth+3%,,,summoner|priest|necromancer|druid|bard|chronomancer
-grd40,맑은 숨,-2,-12,grd15,HealthRegen+1;MaxHealth+2%,,,summoner|priest|necromancer|druid|bard|chronomancer
-grd_k2,끈질긴 생명,-3,-13,grd40,HealthRegen+6;MaxMana-20,keystone,kill_heal:3,summoner|priest|necromancer|druid|bard|chronomancer
+grd7,보호의 손,-1,-6,grd4,HealthRegen+1,,,summoner|priest|necromancer|druid|warden|bard|chronomancer|alchemist
+grd8,돌보는 손길,-1,-8,grd7,HealthRegen+1;MaxHealth+3%,,,summoner|priest|necromancer|druid|warden|bard|chronomancer|alchemist
+grd9,되살아남,-2,-9,grd8,HealthRegen+2,notable,,summoner|priest|necromancer|druid|warden|bard|chronomancer|alchemist
+grd15,숨 돌리기,-2,-10,grd9,HealthRegen+1;MaxHealth+3%,,,summoner|priest|necromancer|druid|bard|chronomancer|alchemist
+grd40,맑은 숨,-2,-12,grd15,HealthRegen+1;MaxHealth+2%,,,summoner|priest|necromancer|druid|bard|chronomancer|alchemist
+grd_k2,끈질긴 생명,-3,-13,grd40,HealthRegen+6;MaxMana-20,keystone,kill_heal:3,summoner|priest|necromancer|druid|bard|chronomancer|alchemist
 sum1,교감,1,-2,start,Summon:Damage+8%;MaxMana+10,,,summoner|necromancer|druid
 sum2,부름,2,-3,sum1,Summon:Damage+8%,,,summoner|necromancer|druid
 sum3,정령의 벗,2,-4,sum2,Summon:Damage+12%;MaxHealth+5%,notable,,summoner|necromancer|druid
@@ -127,22 +127,22 @@ int8,벼락,8,3,int5,Lightning:Damage+20%;AttackSpeed+3%,notable,,storm_caller|c
 int11,번개 숙련,10,4,int8,Lightning:SkillRank+1,notable,,storm_caller|cryomancer
 int43,번개 줄기,11,4,int11,Lightning:Damage+8%,,,storm_caller|cryomancer
 int_k6,천둥의 사슬,12,5,int43,CritChance+3;Cold:Damage-30%,keystone,paralyze_more:100;vs_paralyzed:25,storm_caller|cryomancer
-dex1,날렵함,1,2,start,AttackSpeed+4%,,,archer|gunner|hunter
-dex2,겨누기,2,3,dex1,Ranged:Damage+8%,,,archer|gunner|hunter
-dex4,명사수,2,4,dex2,Ranged:Damage+12%;CritChance+2,notable,,archer|gunner|hunter
-dex3,눈썰미,4,4,dex4,CritChance+2,,,archer|gunner|hunter
-dex8,급소 노리기,6,5,dex3,CritDamage+10;Ranged:Damage+4%,,,archer|gunner|hunter
-dex10,급소,7,6,dex8,CritChance+3;CritDamage+20,notable,,archer|gunner|hunter
-dex18,첫 화살,8,7,dex10,CritChance+2;Ranged:Damage+5%,,,archer|gunner|hunter
-dex30,노려보기,9,8,dex18,CritChance+2,,,archer|gunner|hunter
-dex_k3,사냥꾼의 눈,10,9,dex30,CritChance+8;Damage-10%,keystone,vs_marked:40,archer|gunner|hunter
-dex13,긴 시위,3,6,dex4,Ranged:Damage+8%,,,archer|gunner|hunter
-dex11,연사,4,7,dex13,Ranged:SkillRank+1,notable,,archer|gunner|hunter
-dex17,화살 세례,5,8,dex11,Ranged:AttackSpeed+8%;Ranged:Damage+6%,notable,,archer|gunner|hunter
-dex31,날 선 화살촉,7,8,dex17,Damage+5%,,,archer|gunner|hunter
-dex32,힘껏 당기기,8,9,dex31,Ranged:Damage+8%,,,archer|gunner|hunter
-dex33,꿰뚫기,8,10,dex32,Damage+6%,,,archer|gunner|hunter
-dex_k1,배수진,9,11,dex33,Damage*20%;MaxHealth-25%,keystone,,archer|gunner|hunter
+dex1,날렵함,1,2,start,AttackSpeed+4%,,,archer|gunner|hunter|artillery|alchemist
+dex2,겨누기,2,3,dex1,Ranged:Damage+8%,,,archer|gunner|hunter|artillery|alchemist
+dex4,명사수,2,4,dex2,Ranged:Damage+12%;CritChance+2,notable,,archer|gunner|hunter|artillery|alchemist
+dex3,눈썰미,4,4,dex4,CritChance+2,,,archer|gunner|hunter|artillery|alchemist
+dex8,급소 노리기,6,5,dex3,CritDamage+10;Ranged:Damage+4%,,,archer|gunner|hunter|artillery|alchemist
+dex10,급소,7,6,dex8,CritChance+3;CritDamage+20,notable,,archer|gunner|hunter|artillery|alchemist
+dex18,첫 화살,8,7,dex10,CritChance+2;Ranged:Damage+5%,,,archer|gunner|hunter|artillery|alchemist
+dex30,노려보기,9,8,dex18,CritChance+2,,,archer|gunner|hunter|artillery|alchemist
+dex_k3,사냥꾼의 눈,10,9,dex30,CritChance+8;Damage-10%,keystone,vs_marked:40,archer|gunner|hunter|artillery|alchemist
+dex13,긴 시위,3,6,dex4,Ranged:Damage+8%,,,archer|gunner|hunter|artillery|alchemist
+dex11,연사,4,7,dex13,Ranged:SkillRank+1,notable,,archer|gunner|hunter|artillery|alchemist
+dex17,화살 세례,5,8,dex11,Ranged:AttackSpeed+8%;Ranged:Damage+6%,notable,,archer|gunner|hunter|artillery|alchemist
+dex31,날 선 화살촉,7,8,dex17,Damage+5%,,,archer|gunner|hunter|artillery|alchemist
+dex32,힘껏 당기기,8,9,dex31,Ranged:Damage+8%,,,archer|gunner|hunter|artillery|alchemist
+dex33,꿰뚫기,8,10,dex32,Damage+6%,,,archer|gunner|hunter|artillery|alchemist
+dex_k1,배수진,9,11,dex33,Damage*20%;MaxHealth-25%,keystone,,archer|gunner|hunter|artillery|alchemist
 dex34,빠른 장전,5,9,dex17,Ranged:AttackSpeed+5%,,,
 dex35,손놀림,6,10,dex34,Ranged:AttackSpeed+4%;Ranged:Damage+3%,,,
 dex36,연속 사격,7,11,dex35,Ranged:AttackSpeed+6%,,,

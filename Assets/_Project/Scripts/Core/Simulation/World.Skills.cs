@@ -234,7 +234,7 @@ namespace Game.Core
             // A chronomancer's skills that spend sand (World.Chrono.cs).
             if (!CanUseChrono(player, skill)) return false;
             // A hunter's traps that are out of the bag (World.Hunter.cs).
-            if (!CanUseHunter(player, skill)) return false;
+            if (!CanUseHunter(player, skill) || !CanUseArtillery(player, skill) || !CanUseAlchemist(player, skill)) return false;
             if (player.Mana < player.ManaCost(skill)) return false;
             if (aim.IsFinite && aim.LengthSquared > 1e-6f) player.Facing = aim.Normalized;
 
@@ -259,7 +259,7 @@ namespace Game.Core
             // A chronomancer's skills that spend sand (World.Chrono.cs).
             if (!CanUseChrono(player, skill)) return false;
             // A hunter's traps that are out of the bag (World.Hunter.cs).
-            if (!CanUseHunter(player, skill)) return false;
+            if (!CanUseHunter(player, skill) || !CanUseArtillery(player, skill) || !CanUseAlchemist(player, skill)) return false;
             if (player.Mana < player.ManaCost(skill)) return false;
             if (aim.IsFinite && aim.LengthSquared > 1e-6f) player.Facing = aim.Normalized;
 
@@ -294,7 +294,7 @@ namespace Game.Core
             if (PerformBard(player, skill, slot, aim)) return;
             if (PerformChrono(player, skill, slot, aim)) return;
             if (PerformGunner(player, skill, slot, aim)) return;
-            if (PerformHunter(player, skill, slot, aim)) return;
+            if (PerformHunter(player, skill, slot, aim) || PerformArtillery(player, skill, slot, aim) || PerformAlchemist(player, skill, slot, aim)) return;
             switch (skill.Kind)
             {
                 case SkillKind.Nova:
@@ -564,6 +564,7 @@ namespace Game.Core
                 HolyBoltEnded(owner, projectile, at);
                 WardBoltEnded(owner, projectile, at, touching);
                 GunnerShotEnded(owner, projectile, at, touching);
+                ArtilleryShotEnded(owner, projectile, at);
             }
             return true;
         }
@@ -618,7 +619,7 @@ namespace Game.Core
             // The ranger's marks (World.Ranger.cs).
             if (!thorns) damage *= MarkDealt(player, enemy.Afflictions, enemy.Position, tags, cause, ref critical);
             // The gunner's aim, and a hunter's shot at what a trap holds (World.Gunner.cs, World.Hunter.cs).
-            if (!thorns) damage *= GunnerDealt(player, tags, cause, ref critical) * HunterDealt(player, enemy.Id, cause);
+            if (!thorns) damage *= GunnerDealt(player, tags, cause, ref critical) * HunterDealt(player, enemy.Id, cause) * ArtilleryDealt(player, enemy.Id, cause);
             // The berserker's rage, 광폭화, 처형자, 처형 사슬 (World.Berserker.cs).
             if (!thorns) damage *= BerserkerDealt(player, enemy.Id, enemy.Health, enemy.MaxHealth, cause);
             // 죽음의 표식 for anyone; the rogue's hiding and stabs in the back (World.Rogue.cs).
@@ -640,7 +641,7 @@ namespace Game.Core
                 damage *= 1 + shattered;
                 Shattered(player, enemy);
             }
-            int amount = Combat.Mitigate(damage * ElementFactor(enemy.Definition, tags) * TakenShare(enemy, from), DiscordArmor(enemy.Id, RoaredArmor(enemy.Id, SunderedArmor(enemy.Id, enemy.Definition.Armor))));
+            int amount = Combat.Mitigate(damage * ElementFactor(enemy.Definition, tags) * TakenShare(enemy, from), DiscordArmor(enemy.Id, RoaredArmor(enemy.Id, SunderedArmor(enemy.Id, CrackedArmor(enemy.Id, AcidArmor(enemy.Id, enemy.Definition.Armor))))));
             // An execution takes just the health that is left, past armor and resistance: what grows with the damage dealt
             // (poison, leeching, burning) goes by that.
             if (execute) damage = amount = (int)MathF.Ceiling(enemy.Health);
@@ -681,6 +682,7 @@ namespace Game.Core
             if (!thorns) ChronoStruck(player, enemy, null, given, critical, tags, cause);
             if (!thorns) GunnerStruck(player, enemy, null, cause);
             if (!thorns) HunterStruck(player, enemy, null, amount, cause);
+            if (!thorns) ArtilleryStruck(player, enemy, null, cause);
         }
 
         // A boss takes the hit less its armor, burns, and passes lightning on; an invulnerable one takes nothing.
@@ -697,14 +699,14 @@ namespace Game.Core
             float given = damage;
             if (!thorns) damage *= GearDealt(player, boss.Health, boss.MaxHealth, boss.Afflictions);
             if (!thorns) damage *= MarkDealt(player, boss.Afflictions, boss.Position, tags, cause, ref critical);
-            if (!thorns) damage *= GunnerDealt(player, tags, cause, ref critical) * HunterDealt(player, boss.Id, cause);
+            if (!thorns) damage *= GunnerDealt(player, tags, cause, ref critical) * HunterDealt(player, boss.Id, cause) * ArtilleryDealt(player, boss.Id, cause);
             if (!thorns) damage *= BerserkerDealt(player, boss.Id, boss.Health, boss.MaxHealth, cause);
             if (!thorns) damage *= SamuraiDealt(player, cause);
             if (!thorns) damage *= RogueDealt(player, boss.Id, boss.Position, boss.Facing, boss.Health, boss.MaxHealth, true, cause, ref critical);
             else if (_deathMarks.TryGetValue(boss.Id, out var marked)) damage *= 1 + marked.Share;
             damage *= CurseFactor(boss.Id);
             damage *= TimeTaken(boss.Id) * CaughtFactor(boss.Id);
-            int amount = Combat.Mitigate(damage, DiscordArmor(boss.Id, RoaredArmor(boss.Id, SunderedArmor(boss.Id, boss.Definition.Armor))));
+            int amount = Combat.Mitigate(damage, DiscordArmor(boss.Id, RoaredArmor(boss.Id, SunderedArmor(boss.Id, CrackedArmor(boss.Id, AcidArmor(boss.Id, boss.Definition.Armor))))));
             DamageBoss(boss, player.Id, amount, critical, cause, tags);
             // Struck in its noto stance, it answers (World.Counter); a thorn's sting is not a blow.
             if (!thorns) Counter(boss, player);
@@ -735,6 +737,7 @@ namespace Game.Core
             if (!thorns) ChronoStruck(player, null, boss, given, critical, tags, cause);
             if (!thorns) GunnerStruck(player, null, boss, cause);
             if (!thorns) HunterStruck(player, null, boss, amount, cause);
+            if (!thorns) ArtilleryStruck(player, null, boss, cause);
         }
 
         // A skill with the drinking crystal heals its player a share of what it dealt (cause is its slot + 1).

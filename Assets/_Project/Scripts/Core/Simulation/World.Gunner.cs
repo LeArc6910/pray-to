@@ -47,7 +47,7 @@ namespace Game.Core
     {
         public const string GunnerId = "gunner";
         public const float AimSeconds = 0.5f;
-        public const float AimFallSeconds = 0.15f;
+        public const float AimFallSeconds = 0.25f;
         public const float AimMore = 0.07f;
         public const float AimCrit = 2.5f;
         // The step a second class's 총사 skill counts on.
@@ -144,7 +144,7 @@ namespace Game.Core
 
         void Hobble(int id, int ticks) => _hobbled[id] = Math.Max(ticks, _hobbled.TryGetValue(id, out int left) ? left : 0);
 
-        int HobbleSkip(int id) => _hobbled.ContainsKey(id) ? TimeSlowSkip : 0;
+        internal int HobbleSkip(int id) => _hobbled.ContainsKey(id) ? TimeSlowSkip : 0;
 
         // What a gunner's skill does (Perform calls it); false for one it leaves to the usual (섬광탄, 직감).
         bool PerformGunner(Player player, SkillDefinition skill, int slot, Vec2 aim)

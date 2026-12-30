@@ -219,7 +219,7 @@ namespace CoreSandbox
                         if (player.Form == DruidForms.Person ? plan.Dip && !useful : !plan.Dip || useful) continue;
                     }
                     if (player.Mana < player.ManaCost(skill)) short_ = true;
-                    if (!world.UseSkill(player.Id, slot, forward)) continue;
+                    if (!world.UseSkill(player.Id, slot, Aim(player, skill, forward))) continue;
                     Count(result, id);
                     last[slot + 1] = id;
                     if (skill.IsFormSkill) ready[id] = tick + player.CooldownFor(skill);
@@ -259,6 +259,13 @@ namespace CoreSandbox
             result.ManaShort = needing / (double)ticks;
             return result;
         }
+
+        // An alchemist's boons are thrown so that the player still stands in them, as near the target's own pool as that
+        // allows (two pools that meet mix): aimed at the target they would help nobody.
+        static readonly HashSet<string> Boons = new HashSet<string> { "healing_flask", "power_flask", "haste_flask", "guard_flask", "catalyst" };
+
+        static Vec2 Aim(Player player, SkillDefinition skill, Vec2 forward) =>
+            Boons.Contains(skill.Id) ? forward.Normalized * Math.Max(1.05f, Math.Min(forward.Length, player.RadiusOf(skill) - 0.4f)) : forward;
 
         static byte FormOf(SkillDefinition shift) => shift.Rule == SkillRuleNames.WolfForm ? DruidForms.Wolf : DruidForms.Bear;
 

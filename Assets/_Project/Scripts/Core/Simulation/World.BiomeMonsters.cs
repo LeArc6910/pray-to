@@ -16,6 +16,10 @@ namespace Game.Core
         // shows it as green numbers without an event every tick.
         public const float CloudHealSeconds = 0.5f;
         public const int CloudHealed = 1;
+
+        // Target of the Healed event of someone who drank or ate it: the screen puts the bottle to the mouth only for these,
+        // not for an ally's healing skill.
+        public const int PotionHealed = 2;
         // A slime mother sheds no more than this many in her life.
         public const int MostShed = 10;
 

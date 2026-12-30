@@ -328,8 +328,10 @@ namespace Game.Core.Tests
             var bonus = Gear.Data.Sets.SelectMany(s => s.AllBonuses).First(b => ItemText.IsFor(b.ClassId, "archer"));
             Assert.IsTrue(ItemText.IsFor(bonus.ClassId, "gunner"));
             Assert.IsTrue(ItemText.IsFor(bonus.ClassId, "hunter"));
+            Assert.IsTrue(ItemText.IsFor(bonus.ClassId, "artillery"));
+            Assert.IsTrue(ItemText.IsFor(bonus.ClassId, "alchemist"));
             Assert.IsFalse(ItemText.IsFor(bonus.ClassId, "warrior"));
-            StringAssert.StartsWith("궁수·총사·사냥꾼 보너스", ItemText.ClassLine(bonus.ClassId, bonus.ClassBonus, new[] { "hunter" }));
+            StringAssert.StartsWith("궁수·총사·사냥꾼·아틸러리·연금술사 보너스", ItemText.ClassLine(bonus.ClassId, bonus.ClassBonus, new[] { "hunter" }));
         }
     }
 }

@@ -17,3 +17,5 @@ bard,음유시인,노래로 주변 동료를 북돋우고 류트 음파로 싸�
 chronomancer,시간술사,시간을 다뤄 동료의 재사용 대기시간을 줄이고 몇 초 전으로 되돌리며 적을 느리게 멈춘다. 시간 모래를 모아 큰 시간술에 쓴다,CooldownRecovery+5%;MaxMana+10,magic,support,sand,
 gunner,총사,자리를 지킬수록 조준이 쌓여 더 세게 쏜다. 엄폐물을 세우고 버티며 화력을 퍼붓는다,Ranged:Damage+15%;CritChance+4,ranged,damage,aim,
 hunter,사냥꾼,덫과 그물로 적을 묶고 다가오지 못하게 막는다. 덫에 걸린 적은 모두에게서 더 아프게 맞는다,Ranged:Damage+12%;MoveSpeed+5%,ranged,control,trap_bag,
+artillery,아틸러리,포탑을 세워 자리를 불바다로 만든다. 평타를 맞히면 탄약이 차서 포탑이 더 빨리 쏜다,Ranged:Damage+12%;MaxHealth+5%,ranged,damage,ammo,
+alchemist,연금술사,병을 던져 장판을 깐다. 회복·힘·신속·수호·산을 겹치면 조합이 일어난다,ManaRegen+2;Ranged:Damage+5%,ranged,support,mixing,

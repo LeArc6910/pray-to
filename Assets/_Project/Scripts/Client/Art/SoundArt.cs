@@ -504,6 +504,26 @@ namespace Game.Client
         ShellFall,
         // A gunner's aimed shot let go: a crack that rolls away over the ground.
         LongShot,
+        // The alchemist's bottles (SoundArt.Alchemist): one in the air, breaking, a drop of one spilt; two pools running
+        // together; the vial that bursts; a dose given; a pool boiling over; the great circle at its work.
+        FlaskThrow,
+        FlaskBreak,
+        FlaskSpill,
+        FlaskMix,
+        FlaskBlast,
+        FlaskAid,
+        FlaskBoil,
+        GrandCircle,
+        // An artillerist's battery (SoundArt.Artillery.cs): what each kind of turret fires with, a shell on its way down and
+        // bursting, a turret put up and taken down.
+        TurretShot,
+        TurretMortar,
+        TurretScatter,
+        TurretSiege,
+        ShellWhistle,
+        ShellBurst,
+        TurretUp,
+        TurretDown,
     }
 
     // A monster's kind of voice (2026-11-09): what it sounds like when it notices someone, attacks and is struck.
@@ -961,6 +981,15 @@ namespace Game.Client
                     parts.Add(Tone(Wave.Sine, 0, 0.09f, 150, 60, 0.5f, decay: 4));
                     level = 0.55f;
                     break;
+                case Sound.FlaskThrow:
+                case Sound.FlaskBreak:
+                case Sound.FlaskSpill:
+                case Sound.FlaskMix:
+                case Sound.FlaskBlast:
+                case Sound.FlaskAid:
+                case Sound.FlaskBoil:
+                case Sound.GrandCircle:
+                    level = AlchemistSound(sound, parts); break;
                 case Sound.LongShot:
                     parts.Add(Noise(0, 0.035f, 1, 0.8f, attack: 0.001f, decay: 6, seed: 74));
                     parts.Add(Noise(0.01f, 0.24f, 0.7f, 0.22f, decay: 5, seed: 75));
@@ -971,6 +1000,15 @@ namespace Game.Client
                     parts.Add(Noise(0.42f, 0.34f, 0.12f, 0.1f, attack: 0.05f, decay: 3, seed: 77));
                     level = 0.75f;
                     break;
+                case Sound.TurretShot:
+                case Sound.TurretMortar:
+                case Sound.TurretScatter:
+                case Sound.TurretSiege:
+                case Sound.ShellWhistle:
+                case Sound.ShellBurst:
+                case Sound.TurretUp:
+                case Sound.TurretDown:
+                    return BatterySound(sound);
                 case Sound.GunReload:
                 {
                     // Broken open, the empties falling, three pairs pushed in and the snap that shuts it: on the beats
@@ -2010,8 +2048,8 @@ namespace Game.Client
                     level = 0.8f;
                     break;
                 default:
-                    // The newer kits (SoundArt.W3.cs, SoundArt.W2b.cs, SoundArtKits.cs); null if it has none there either.
-                    return W3Skill(id) ?? W2bSkill(id) ?? KitSkill(id);
+                    // The newer kits (SoundArt.Artillery.cs, SoundArt.Alchemist.cs, SoundArt.W3.cs, SoundArt.W2b.cs, SoundArtKits.cs); null if it has none there either.
+                    return ArtillerySkill(id) ?? AlchemistSkill(id) ?? W3Skill(id) ?? W2bSkill(id) ?? KitSkill(id);
             }
             return Mix(parts, level);
         }

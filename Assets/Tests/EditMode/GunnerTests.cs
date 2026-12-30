@@ -127,7 +127,7 @@ namespace Game.Core.Tests
                 gunner.Position += new Vec2(0.1f, 0);
                 world.Step();
             }
-            Assert.That(gunner.MechanicValue, Is.InRange(1, 3), "three steps gone in half a second");
+            Assert.That(gunner.MechanicValue, Is.InRange(1, 3), "three steps gone in under a second");
         }
 
         [Test]

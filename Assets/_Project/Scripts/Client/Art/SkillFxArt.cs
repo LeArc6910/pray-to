@@ -220,6 +220,9 @@ namespace Game.Client
         OfChronomancer,
         OfGunner,
         OfHunter,
+        OfAlchemist,
+        // The artillerist's great pieces (SkillFxArt.New.Artillery.cs).
+        OfArtillery,
     }
 
     // An element's colours, dark to core.
@@ -274,6 +277,15 @@ namespace Game.Client
         // mage's fire; the hunter's hide, rope and bone.
         Powder,
         Hide,
+        // The alchemist's glass-bright teal, and the five bottles' liquids: acid, balm, strength, haste and guard.
+        Elixir,
+        Vitriol,
+        Balm,
+        Vigor,
+        Gale,
+        Bulwark,
+        // Polished brass, lit by lamps: the artillerist's ironwork.
+        Brass,
     }
 
     static partial class SkillFxArt
@@ -314,6 +326,13 @@ namespace Game.Client
             new[] { Rgba.Hex("#0C2630"), Rgba.Hex("#1B4A54"), Rgba.Hex("#4FA79F"), Rgba.Hex("#C8F6E6") },
             new[] { Rgba.Hex("#5A3A2C"), Rgba.Hex("#D8762E"), Rgba.Hex("#FFCF6A"), Rgba.Hex("#FFFBE6") },
             new[] { Rgba.Hex("#4E3420"), Rgba.Hex("#96683A"), Rgba.Hex("#CFA66C"), Rgba.Hex("#F4E8CC") },
+            new[] { Rgba.Hex("#0C5E70"), Rgba.Hex("#16B4B8"), Rgba.Hex("#6EF0E0"), Rgba.Hex("#F0FFFC") },
+            new[] { Rgba.Hex("#66700E"), Rgba.Hex("#B8CC1E"), Rgba.Hex("#E6F25C"), Rgba.Hex("#FCFFD6") },
+            new[] { Rgba.Hex("#1E7A56"), Rgba.Hex("#3CD88E"), Rgba.Hex("#9CF8C4"), Rgba.Hex("#F2FFF2") },
+            new[] { Rgba.Hex("#9A4A14"), Rgba.Hex("#F0902A"), Rgba.Hex("#FFC466"), Rgba.Hex("#FFF4D4") },
+            new[] { Rgba.Hex("#1E5A9A"), Rgba.Hex("#46AEEE"), Rgba.Hex("#A2DEFF"), Rgba.Hex("#F4FCFF") },
+            new[] { Rgba.Hex("#45389A"), Rgba.Hex("#8674EA"), Rgba.Hex("#BEB2FF"), Rgba.Hex("#F4F0FF") },
+            new[] { Rgba.Hex("#4A3418"), Rgba.Hex("#A87428"), Rgba.Hex("#EBC04E"), Rgba.Hex("#FFF6CE") },
         };
 
         public static Rgba[] Ramp(FxRamp ramp) => Ramps[(int)ramp];

@@ -472,6 +472,40 @@ async function playPc(browser, profile) {
   await shot(game, profile, 'hunter', '사냥꾼: 바닥에 놓인 올가미, 마나 아래 가죽색 점');
   await game.context.close();
 
+  // The artillerist (W3, Docs/ClassW3/artillery.md): Q 기본 포탑 stands and fires by itself. The whole check is sweep.js
+  // artillery.
+  game = await open(browser, profile);
+  await startSolo(game);
+  await send(game, 'goto wild; classes artillery; xp 400000; teach 5; classes artillery 0,2; equip copper_cannon; heal; mana 1000; mechanic 6; scene artillery; monsters hold; face 1 0');
+  await game.page.waitForTimeout(800);
+  await game.page.mouse.move(820, 330);
+  await game.page.keyboard.press('q');
+  await game.page.waitForTimeout(700);
+  await game.page.keyboard.press('e');
+  await game.page.waitForTimeout(1800);
+  const armed = await state(game);
+  check(armed.mechanic === 'ammo' && armed.turrets === 2 && armed.turretsShown >= 2, `아틸러리: 포탑 둘이 서고 화면에 보인다 (${armed.turrets}, 화면 ${armed.turretsShown}, 탄약 ${armed.ammo})`);
+  check(armed.turretShotsShown >= 1, `아틸러리: 포탑이 스스로 쏜다 (${armed.turretShotsShown}발)`);
+  await shot(game, profile, 'artillery', '아틸러리: 기본 포탑과 박격 포탑, 마나 아래 황동 탄약 점');
+  await game.context.close();
+
+  // The alchemist (W3, Docs/ClassW3/alchemist.md): Q 산성 병 and E 힘의 병 over each other join. The whole check is
+  // sweep.js alchemist.
+  game = await open(browser, profile);
+  await startSolo(game);
+  await send(game, 'goto wild; classes alchemist; xp 400000; teach 5; classes alchemist 0,2; equip copper_bow; heal; mana 1000; scene alchemist; monsters hold; face 1 0');
+  await game.page.waitForTimeout(800);
+  await game.page.mouse.move(820, 360);
+  await game.page.keyboard.press('q');
+  await game.page.waitForTimeout(600);
+  await game.page.keyboard.press('e');
+  await game.page.waitForTimeout(900);
+  const mixed = await state(game);
+  check(mixed.mechanic === 'mixing' && mixed.flaskPools >= 2 && mixed.flaskPoolsShown >= 2, `연금술사: 장판 둘이 깔리고 화면에 보인다 (${mixed.flaskPools}, 화면 ${mixed.flaskPoolsShown})`);
+  check(mixed.mixing >= 1 && mixed.mixesShown >= 1, `연금술사: 겹친 장판이 조합된다 (점 ${mixed.mixing}, 터짐 ${mixed.mixesShown})`);
+  await shot(game, profile, 'alchemist', '연금술사: 겹친 산성·힘 장판, 마나 아래 청록 점');
+  await game.context.close();
+
   // The priest (W1, Docs/ClassW1/priest.md): hurt, Q 치유 fills back and gathers faith, E 보호막 shields. The whole
   // check is sweep.js priest.
   game = await open(browser, profile);

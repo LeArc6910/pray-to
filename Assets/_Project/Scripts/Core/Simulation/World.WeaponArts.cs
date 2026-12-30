@@ -248,6 +248,7 @@ namespace Game.Core
                     player.LastAttackTick = -1;
                     SpendRound(player, 0);
                     player.AttackCooldown = player.AttackRecovery;
+                    SwingFeeds(player);
                     break;
                 case WeaponArtKind.Bombard:
                     // The first after its flight, the rest evenly up to Time; round about the place, the first on it.

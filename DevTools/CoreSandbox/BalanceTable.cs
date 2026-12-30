@@ -12,7 +12,7 @@ namespace CoreSandbox
     static class BalanceTable
     {
         static readonly string[] Stages = { "초반", "중반", "후반", "최종" };
-        static readonly string[] Summoners = { "summoner", "necromancer" };
+        static readonly string[] Summoners = { "summoner", "necromancer", "artillery" };
 
         static readonly (string Name, Func<BalanceSim.Row, double> Of)[] Numbers =
         {
@@ -25,7 +25,7 @@ namespace CoreSandbox
             return sorted.Count == 0 ? 1 : sorted.Count % 2 == 1 ? sorted[sorted.Count / 2] : (sorted[sorted.Count / 2 - 1] + sorted[sorted.Count / 2]) / 2;
         }
 
-        // What the owner asked for: melee 1, ranged and magic 0.7~0.9, summoners 0.6~0.8.
+        // What the owner asked for: melee 1, ranged and magic 0.7~0.9, summoners (and the turrets of the artillery) 0.6~0.8.
         static (string Kind, double Low, double High) Aim(ClassDefinition owner) =>
             owner.Weapon == SkillTag.Melee ? ("근거리", 0.85, 1.15) : Summoners.Contains(owner.Id) ? ("소환", 0.6, 0.8) : ("원거리", 0.7, 0.9);
 

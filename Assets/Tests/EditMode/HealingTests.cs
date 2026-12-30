@@ -112,6 +112,7 @@ namespace Game.Core.Tests
 
             Assert.IsTrue(world.UseConsumable(player.Id, Potion));
             var healed = world.TakeEvents().Single(e => e.Type == SimEventType.Healed);
+            Assert.AreEqual(World.PotionHealed, healed.Target, "the screen drinks it");
             Assert.AreEqual(40, healed.Amount);
             Assert.AreEqual(1, player.Inventory.CountOf(Potion));
 

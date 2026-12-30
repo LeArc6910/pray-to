@@ -61,6 +61,9 @@ namespace Game.Client
                 (_lx, _ly, _lz) = turned ? (0f, 0f, 1f) : (-0.45f, -0.62f, 0.64f);
             }
 
+            // Whether something is there already.
+            public bool Holds(int x, int y) => x >= 0 && y >= 0 && x < Width && y < Height && _z[y * Width + x] > float.MinValue;
+
             public void Set(int x, int y, float z, float light, byte stuff)
             {
                 if (x < 0 || y < 0 || x >= Width || y >= Height || _z[y * Width + x] > z) return;

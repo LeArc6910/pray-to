@@ -400,7 +400,7 @@ namespace Game.Core
                 float amount = player.Stats.MaxHealth * consumable.Heal / 100f * potion;
                 player.HealPerTick = amount / ticks;
                 player.HealTicks = ticks;
-                _events.Add(new SimEvent(SimEventType.Healed, player.Id, amount: (int)MathF.Round(amount)));
+                _events.Add(new SimEvent(SimEventType.Healed, player.Id, PotionHealed, (int)MathF.Round(amount)));
             }
             player.ConsumableCooldown = consumable.IsFood ? Ticks(consumable.Cooldown)
                 : Math.Max(1, (int)(Ticks(consumable.Cooldown) * (1 - LifeSkills.CutOf(LifeBonus(player, LifeEffect.PotionCooldown)))));

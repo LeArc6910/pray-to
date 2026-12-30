@@ -3050,6 +3050,21 @@ namespace Game.Client
                 lit = value > 1 ? new Color(0.86f, 0.62f, 0.38f, previous.a) : new Color(0.98f, 0.45f, 0.26f, previous.a);
                 dark = value > 0 ? new Color(0.17f, 0.12f, 0.08f, 0.85f * previous.a) : new Color(0.32f, 0.1f, 0.07f, 0.85f * previous.a);
             }
+            // The artillerist's ammunition: ten brass rounds; while any is left the turrets shoot sooner, and the empty belt's
+            // dots are a dull red (Docs/ClassW3/artillery.md).
+            if (mechanic.Id == ClassMechanics.Ammo)
+            {
+                bool full = value >= mechanic.Max;
+                lit = full ? new Color(1f, 0.88f, 0.5f, previous.a) : new Color(0.9f, 0.68f, 0.3f, previous.a);
+                dark = value > 0 ? new Color(0.19f, 0.15f, 0.07f, 0.85f * previous.a) : new Color(0.32f, 0.12f, 0.07f, 0.85f * previous.a);
+            }
+            // The alchemist's mixing: a sea-green dot for each pair of pools joined now, bubbling while any is (Docs/ClassW3/alchemist.md).
+            if (mechanic.Id == ClassMechanics.Mixing)
+            {
+                float bubble = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 6f);
+                lit = Color.Lerp(new Color(0.36f, 0.86f, 0.7f, previous.a), new Color(0.78f, 1f, 0.86f, previous.a), bubble);
+                dark = new Color(0.07f, 0.18f, 0.15f, 0.85f * previous.a);
+            }
             // The samurai's sheath: cherry-pink dots, shimmering while full (the next draw is sure to crit).
             if (mechanic.Id == ClassMechanics.Iai)
             {

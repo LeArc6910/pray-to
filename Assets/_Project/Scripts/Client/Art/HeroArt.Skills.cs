@@ -31,6 +31,8 @@ namespace Game.Client
             ("chronomancer", new[] { "time_bolt", "haste", "rewind", "slow_field", "afterimage", "stasis", "time_leap", "premonition", "aging", "hourglass", "haste_field", "time_stop", "regression" }),
             ("gunner", new[] { "quick_shot", "recoil_leap", "buckshot", "instant_reload", "cover", "snipe", "flash_round", "powder_keg", "gun_instinct", "rapid_stance", "ricochet", "barrage", "decisive_shot" }),
             ("hunter", new[] { "snare", "bear_trap", "hunters_shot", "net_throw", "thorn_fence", "decoy", "hunter_roll", "blast_trap", "trapper", "hunting_instinct", "trap_volley", "hunting_field", "drive_hunt" }),
+            ("artillery", new[] { "gun_turret", "shell_shot", "mortar_turret", "move_turrets", "scatter_turret", "focus_fire", "ammo_crate", "bunker_field", "gunnery", "detonate", "fire_mission", "siege_cannon", "battery" }),
+            ("alchemist", new[] { "acid_flask", "healing_flask", "power_flask", "blast_vial", "haste_flask", "guard_flask", "spill_step", "first_aid", "concentration", "catalyst", "bouncing_vial", "sages_elixir", "grand_transmutation" }),
         };
 
         // What a class has besides its skills. Only while it is at ease (the last blow a while ago), except Ease, which
@@ -119,6 +121,8 @@ namespace Game.Client
                 case "chronomancer": ChronomancerClip(what, style, rest, ref clip); break;
                 case "gunner": GunnerClip(what, style, rest, ref clip); break;
                 case "hunter": HunterClip(what, style, rest, ref clip); break;
+                case "alchemist": AlchemistClip(what, style, rest, ref clip); break;
+                case "artillery": ArtilleryClip(what, style, rest, ref clip); break;
             }
             return clip;
         }
@@ -149,6 +153,8 @@ namespace Game.Client
                 case "chronomancer": ChronomancerWear(gear, rig, pose, layers); break;
                 case "gunner": GunnerWear(gear, rig, pose, layers); break;
                 case "hunter": HunterWear(gear, rig, pose, layers); break;
+                case "alchemist": AlchemistWear(gear, rig, pose, layers); break;
+                case "artillery": ArtilleryWear(gear, rig, pose, layers); break;
             }
         }
 
@@ -219,6 +225,8 @@ namespace Game.Client
         static partial void ChronomancerClip(string what, HeroStyle style, Pose rest, ref Clip clip);
         static partial void GunnerClip(string what, HeroStyle style, Pose rest, ref Clip clip);
         static partial void HunterClip(string what, HeroStyle style, Pose rest, ref Clip clip);
+        static partial void AlchemistClip(string what, HeroStyle style, Pose rest, ref Clip clip);
+        static partial void ArtilleryClip(string what, HeroStyle style, Pose rest, ref Clip clip);
         static partial void WarriorWear(HeroGear gear, in Rig rig, Pose pose, List<(float Depth, int Order, PixelImage Image)> layers);
         static partial void FireMageWear(HeroGear gear, in Rig rig, Pose pose, List<(float Depth, int Order, PixelImage Image)> layers);
         static partial void ArcherWear(HeroGear gear, in Rig rig, Pose pose, List<(float Depth, int Order, PixelImage Image)> layers);
@@ -237,5 +245,7 @@ namespace Game.Client
         static partial void ChronomancerWear(HeroGear gear, in Rig rig, Pose pose, List<(float Depth, int Order, PixelImage Image)> layers);
         static partial void GunnerWear(HeroGear gear, in Rig rig, Pose pose, List<(float Depth, int Order, PixelImage Image)> layers);
         static partial void HunterWear(HeroGear gear, in Rig rig, Pose pose, List<(float Depth, int Order, PixelImage Image)> layers);
+        static partial void AlchemistWear(HeroGear gear, in Rig rig, Pose pose, List<(float Depth, int Order, PixelImage Image)> layers);
+        static partial void ArtilleryWear(HeroGear gear, in Rig rig, Pose pose, List<(float Depth, int Order, PixelImage Image)> layers);
     }
 }

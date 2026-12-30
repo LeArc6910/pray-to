@@ -2787,7 +2787,9 @@ namespace Game.Client
                         GuardedNumbersShown++;
                     }
                     // Knocked back a little, away from whoever struck, and a star on its near side where the blow landed.
-                    var away = hitter != null ? (Vector2)(target.Position - hitter.Position) : Vector2.zero;
+                    // (A turret's blow comes from the turret, not from its owner.)
+                    var gun = GunBehind(e.Source, hitter, target);
+                    var away = gun != null ? (Vector2)(target.Position - gun.At) : hitter != null ? (Vector2)(target.Position - hitter.Position) : Vector2.zero;
                     // The striker's weapon kind's feel (WeaponFeel): a heavy one knocks further, stops longer, shakes more.
                     var blowFeel = hitter != null && hitter.Kind == BodyKind.Player ? WeaponFeel.Of(hitter.Gear.Style) : WeaponFeel.Sword;
                     // The number pops, leans away from the blow and stands beside the others off the same body (E7).
@@ -2827,6 +2829,7 @@ namespace Game.Client
                         _combatUntil = Time.time + CombatHold;
                         _hurtGlowStrength = 0.35f + 0.45f * share;
                     }
+                    else if (gun != null && e.Source == _client.PlayerId) _combatUntil = Time.time + CombatHold;
                     else if (e.Source == _client.PlayerId)
                     {
                         // Shake only for the strong blows (an ordinary one's 0.025 was under half a pixel, 2026-11-19).
@@ -2840,7 +2843,7 @@ namespace Game.Client
                         if (heavy || e.Critical) Shockwave(landed, heavy ? 1.3f + target.Diameter * 0.3f : 0.9f + target.Diameter * 0.2f, e.Critical && !heavy ? ImpactGold : ImpactWhite);
                         _combatUntil = Time.time + CombatHold;
                     }
-                    Hear(hurtsMe ? Sound.Hurt : blowFeel.HitSound(heavy, e.Critical), target.Position, hurtsMe ? 1 : blowFeel.Volume);
+                    Hear(hurtsMe ? Sound.Hurt : blowFeel.HitSound(heavy, e.Critical), target.Position, hurtsMe ? 1 : gun != null ? 0.5f * blowFeel.Volume : blowFeel.Volume);
                     if (target.Kind == BodyKind.Player && !guarded) Groan(target, e, hurtsMe);
                     break;
                 case SimEventType.Rolled:
@@ -3358,14 +3361,16 @@ namespace Game.Client
                         AddFlash(drinker.Position, drinker.Diameter * 0.8f, Palette.Heal, FlashKind.Sparkles);
                         break;
                     }
+                    bool potion = e.Target == World.PotionHealed;
+                    if (!potion && Brewed(e.Source, drinker, e.Amount)) break;
                     _floating.Add(new Floating { Position = drinker.Position, Text = "+" + e.Amount, Color = Palette.Heal });
-                    // A potion (not a healing skill, which casts): the bottle to the mouth. Food that heals has
+                    // A potion (not a healing skill, one's own or an ally's): the bottle to the mouth. Food that heals has
                     // its own motion from Ate just before.
-                    if (drinker.Kind == BodyKind.Player && drinker.CastTime <= 0 && !(drinker.Motion == Motion.Drink && drinker.MotionTime > 0))
+                    if (potion && drinker.CastTime <= 0 && !(drinker.Motion == Motion.Drink && drinker.MotionTime > 0))
                     {
                         Start(drinker, Motion.Drink, DrinkSeconds);
-                        var potion = _client.Loot?.Consumables.FirstOrDefault(c => c.Id == "healing_potion");
-                        drinker.Holding = potion == null ? null : Sprites.Icon(potion);
+                        var bottle = _client.Loot?.Consumables.FirstOrDefault(c => c.Id == "healing_potion");
+                        drinker.Holding = bottle == null ? null : Sprites.Icon(bottle);
                     }
                     Hear(Sound.Heal, drinker.Position);
                     AddFlash(drinker.Position, drinker.Diameter, Palette.Heal, FlashKind.Sparkles);
@@ -3384,12 +3389,14 @@ namespace Game.Client
                     SkillBursts++;
                     if (burst.Id == "chain_pull") ChainCaught(e.Source, at);
                     if (Find(e.Source) is Body answering) StartOwn(answering, HeroArt.AnswerOf(burst.Class?.Id, burst.Id, answering.Gear.Style));
+                    if (AlchemistBurst(burst, e, at)) break;
                     if (HasSkillFx(burst)) ShowBurstFx(burst, at, BurstRadius(burst, e.Critical), e.Source == _client.PlayerId);
                     // A skill with no effect of its own: fire goes off as the rework's blast (F2), the rest as before.
                     else if ((burst.Tags & SkillTag.Fire) != 0 && Feel.SkillFx) Explode(at, Mathf.Max(0.5f, burst.Radius), FxRamp.Fire);
                     else AddFlash(at, Mathf.Max(0.4f, burst.Radius), Palette.Of(burst.Tags | GrantedTags(e.Source)), FlashKind.Burst);
                     if (Vector3.Distance(at, _self.Position) < ShakeRange) _shake = Mathf.Max(_shake, 0.08f);
-                    Hear(Sound.Boom, at, 0.7f);
+                    if (IsArtillery(burst)) HearShell(burst, at, e.Critical);
+                    else Hear(Sound.Boom, at, 0.7f);
                     break;
                 case SimEventType.Died:
                     if (e.Source == _client.PlayerId)

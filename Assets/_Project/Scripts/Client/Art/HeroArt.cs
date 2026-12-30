@@ -446,6 +446,8 @@ namespace Game.Client
             // The sword in the scabbard at the left hip: how much of its blade (over 0, the weapon lies along the
             // scabbard and not where Yaw and Pitch say), and the right hand off its hilt (0 to 1).
             public float Sheathed, Loose;
+            // An alchemist's bottle in the right hand: which (FlaskArt's kind + 1; none at 0), and how far it is tipped ahead.
+            public float Vial, VialTip;
         }
 
         static Pose Lerp(Pose a, Pose b, float t)
@@ -460,6 +462,7 @@ namespace Game.Client
                 Yaw = L(a.Yaw, b.Yaw), Pitch = L(a.Pitch, b.Pitch), Both = L(a.Both, b.Both),
                 Draw = L(a.Draw, b.Draw), Arrow = L(a.Arrow, b.Arrow), Glow = L(a.Glow, b.Glow), Shut = L(a.Shut, b.Shut), Tip = L(a.Tip, b.Tip), Roll = L(a.Roll, b.Roll), Empty = L(a.Empty, b.Empty),
                 Sheathed = L(a.Sheathed, b.Sheathed), Loose = L(a.Loose, b.Loose),
+                Vial = b.Vial, VialTip = L(a.VialTip, b.VialTip),
             };
         }
 

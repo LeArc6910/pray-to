@@ -257,6 +257,8 @@ namespace Game.Client
                 case FxShape.OfChronomancer: ChronomancerArt(ref image, r, size, frame); break;
                 case FxShape.OfGunner: GunnerArt(ref image, r, size, frame); break;
                 case FxShape.OfHunter: HunterArt(ref image, r, size, frame); break;
+                case FxShape.OfAlchemist: AlchemistArt(ref image, r, size, frame); break;
+                case FxShape.OfArtillery: ArtilleryArt(ref image, r, size, frame); break;
             }
             return image;
         }
@@ -279,5 +281,7 @@ namespace Game.Client
         static partial void ChronomancerArt(ref PixelImage image, Rgba[] r, int size, int frame);
         static partial void GunnerArt(ref PixelImage image, Rgba[] r, int size, int frame);
         static partial void HunterArt(ref PixelImage image, Rgba[] r, int size, int frame);
+        static partial void AlchemistArt(ref PixelImage image, Rgba[] r, int size, int frame);
+        static partial void ArtilleryArt(ref PixelImage image, Rgba[] r, int size, int frame);
     }
 }

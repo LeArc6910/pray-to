@@ -96,7 +96,7 @@
 | `ward_damage:A` | 보호막이 있는 동안 A% 더 |
 | `crit_chill:A` | 치명타가 적을 A초 느리게(가장 긴 것, 특성 `int_k5` 영구 동토, `Docs/PassiveTreeP1b.md`) |
 
-- **클래스 보너스**: `class`(클래스 id)와 `class_bonus`(능력치). 그 클래스를 골랐을 때만 붙는다(`PlayerStats.From`). 여러 클래스가 함께 쓰는 보너스는 id를 `|`로 잇는다(예: 원거리 갈래의 `archer|gunner|hunter`). 클래스 자체는 바꾸지 않았다
+- **클래스 보너스**: `class`(클래스 id)와 `class_bonus`(능력치). 그 클래스를 골랐을 때만 붙는다(`PlayerStats.From`). 여러 클래스가 함께 쓰는 보너스는 id를 `|`로 잇는다(예: 원거리 갈래의 `archer|gunner|hunter|artillery|alchemist`). 클래스 자체는 바꾸지 않았다
 - **사냥 재료**: `materials.csv`의 `drops`(`몬스터id:확률|…`, `rift`는 균열 몬스터 아무나). 한 무리의 몫(`reward`)만큼 나눈다
 - **색**: `tint`(#RRGGBB)가 있으면 아이콘과 손에 든 무기를 그 색으로 칠한다
 - **구별 표시**(2026-11-27, 그림 린트의 쌍둥이): 같은 칸의 장비는 틀 하나를 색만 달리해 그리므로, 색까지 같아지는 것은 모양으로 가른다(`ItemArt.Marked`). 원소 무기(원소 피해를 더하거나 원소 태그가 있는 것)는 칼날 심·활시위·지팡이 불티가 원소 보석 색, 정예 고유의 투구·갑옷·장화는 보석이 박힌다. 보스 세트는 보스의 색(`LegendaryStones`), 모루에서 만드는 고유 넷(균열 고리·부적, 물살의 목걸이, 모래걸음 장화)은 `tint`

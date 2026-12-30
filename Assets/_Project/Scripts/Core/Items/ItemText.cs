@@ -28,6 +28,8 @@ namespace Game.Core
             "cryomancer" => "빙결술사",
             "gunner" => "총사",
             "hunter" => "사냥꾼",
+            "artillery" => "아틸러리",
+            "alchemist" => "연금술사",
             _ => id,
         };
 

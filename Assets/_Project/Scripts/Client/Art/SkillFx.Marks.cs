@@ -161,7 +161,9 @@ namespace Game.Client
                     return 0.75f;
                 }
             }
-            return HuntMark(skill, c, t, o);
+            if (IsFlaskMark(skill)) return FlaskMark(skill, c, t, o);
+            float battery = ArtilleryMark(skill, c, t, o);
+            return battery > 0 ? battery : HuntMark(skill, c, t, o);
         }
 
         const FxRamp Ki = FxRamp.Gold, Pane = FxRamp.Cold, Song = FxRamp.Violet, Hours = FxRamp.Sand;

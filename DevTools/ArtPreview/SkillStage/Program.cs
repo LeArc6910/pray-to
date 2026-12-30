@@ -323,7 +323,7 @@ namespace Game.Client
             if (Fork > 0 && !World.ChooseFork(_player.Id, skill, Fork)) Console.WriteLine($"  {id}: no fork {Fork}");
             _player.Mana = 9999;
             // And what the class saves up for its skills. The other rules' values are a state, not a store.
-            if (_player.Mechanic is { Id: ClassMechanics.Rage or ClassMechanics.Souls or ClassMechanics.Ki or ClassMechanics.Sand or ClassMechanics.Aim or ClassMechanics.TrapBag } store) _player.MechanicValue = store.Max;
+            if (_player.Mechanic is { Id: ClassMechanics.Rage or ClassMechanics.Souls or ClassMechanics.Ki or ClassMechanics.Sand or ClassMechanics.Aim or ClassMechanics.TrapBag or ClassMechanics.Ammo } store) _player.MechanicValue = store.Max;
             _player.UltimateCooldown = 0;
             foreach (var known in _player.Skills) _player.ClearCooldown(known);
             int slot = _player.Skills.ToList().IndexOf(skill);
@@ -340,6 +340,18 @@ namespace Game.Client
             {
                 Use(form == DruidForms.Wolf ? "wolf_form" : "bear_form", aim, id);
                 Play(1.6f, Vec2.Zero, aim, shown: false);
+                return;
+            }
+            // The artillerist's orders go to guns already standing, one of each kind.
+            if (Ordered.Contains(id))
+            {
+                var side = new Vec2(-aim.Y, aim.X);
+                foreach (var (gun, at) in new[] { ("mortar_turret", aim * -0.6f + side * 1.7f), ("scatter_turret", aim * 0.6f - side * 1.7f), ("gun_turret", aim * 0.5f + side * 1.2f) })
+                {
+                    Use(gun, at, id);
+                    Play(0.7f, Vec2.Zero, aim, shown: false);
+                }
+                Play(0.6f, Vec2.Zero, aim, shown: false);
                 return;
             }
             if (id != UsedHidden) return;
@@ -382,8 +394,33 @@ namespace Game.Client
         {
             ["snare"] = 2.4f, ["bear_trap"] = 2.4f, ["blast_trap"] = 2.4f, ["trap_volley"] = 2.4f, ["thorn_fence"] = 2.4f, ["cover"] = 2.4f, ["decoy"] = 3,
             ["powder_keg"] = 5, ["snipe"] = 2.6f, ["barrage"] = 5.4f, ["decisive_shot"] = 5.2f, ["hunting_field"] = 5.5f, ["drive_hunt"] = 5.5f, ["running_shot"] = 2.2f,
+            ["acid_flask"] = 2.4f, ["healing_flask"] = 2.4f, ["power_flask"] = 2.4f, ["haste_flask"] = 2.4f, ["guard_flask"] = 2.4f, ["spill_step"] = 2.4f, ["catalyst"] = 2.4f, ["bouncing_vial"] = 2.6f,
+            ["sages_elixir"] = 5, ["grand_transmutation"] = 5.4f,
+            ["gun_turret"] = 3, ["mortar_turret"] = 3.4f, ["scatter_turret"] = 3, ["move_turrets"] = 2.4f, ["focus_fire"] = 2.6f, ["ammo_crate"] = 3, ["bunker_field"] = 3,
+            ["detonate"] = 2.4f, ["fire_mission"] = 4.6f, ["siege_cannon"] = 5.5f, ["battery"] = 5.5f,
         };
-        static readonly HashSet<string> SetDown = new HashSet<string> { "snare", "bear_trap", "blast_trap", "powder_keg", "decoy", "hunting_field", "drive_hunt" };
+        // What an alchemist's skill has to find on the floor to show all it does.
+        static readonly Dictionary<string, string[]> LaidFirst = new Dictionary<string, string[]>
+        {
+            ["blast_vial"] = new[] { "acid_flask" }, ["catalyst"] = new[] { "acid_flask", "healing_flask", "power_flask", "guard_flask" },
+        };
+
+        void Lay(string id, Vec2 aim)
+        {
+            if (!LaidFirst.TryGetValue(id, out var first)) return;
+            int fork = Fork;
+            Fork = 0;
+            for (int i = 0; i < first.Length; i++)
+            {
+                Use(first[i], id == "blast_vial" ? aim * 2.2f : new Vec2(aim.X * (3 - 2 * i) + aim.Y * (i % 2 * 2 - 1) * 1.6f, aim.Y * (3 - 2 * i) + aim.X * (i % 2 * 2 - 1) * 1.6f));
+                Play(0.4f, Vec2.Zero, aim, shown: false);
+            }
+            Fork = fork;
+            Play(0.8f, Vec2.Zero, aim, shown: false);
+        }
+
+        static readonly HashSet<string> Ordered = new HashSet<string> { "move_turrets", "focus_fire", "bunker_field", "detonate", "ammo_crate" };
+        static readonly HashSet<string> SetDown = new HashSet<string> { "snare", "bear_trap", "blast_trap", "powder_keg", "decoy", "hunting_field", "drive_hunt", "ammo_crate" };
 
         public List<Rgba[]> Film(string id)
         {
@@ -413,9 +450,10 @@ namespace Game.Client
             float hold = LongFilms.TryGetValue(id, out float asked) ? asked : skill.IsUltimate ? 4 : skill.Kind == SkillKind.Buff ? 2.2f : 1.7f;
             if (Hold > 0) hold = Hold;
             Hide(id, right);
+            Lay(id, right);
             Play(0.5f, Vec2.Zero, right);
             // What is set down goes under the nearest foe (a longer aim says how far), so the film has it closing.
-            Use(id, SetDown.Contains(id) ? right * 1.5f : right);
+            Use(id, SetDown.Contains(id) ? right * 1.5f : id == "move_turrets" || id == "fire_mission" || id == "siege_cannon" ? right * 2.4f : id.EndsWith("_turret") ? new Vec2(0.3f, 1.6f) : right);
             if (id == "foresight")
             {
                 // The nearest foe's blow, which the stance turns aside and answers: half the skill is that answer.

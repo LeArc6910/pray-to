@@ -182,6 +182,23 @@ namespace Game.Client
                     HunterPress(o, t, 0.3f, 0, 0, 14, seed);
                     return 0.72f;
                 }
+                case "concentration":
+                {
+                    // The three glasses on the breast come alight one after another, a drop leaps from each, and the
+                    // three drops go round once and are one.
+                    AlchemistFigure(o, AlchemistTeal, SkillFxArt.CirclePlain, t, 0, 0.12f, 0.34f, 0.36f, 40, turn: 90);
+                    for (int i = 0; i < 3; i++)
+                    {
+                        float at = 0.05f * i, u = U(t, at, at + 0.36f), way = 90 + 120 * i + 200 * u, far = 11 * (1 - u * u);
+                        var own = FlaskArt.RampOf(i == 0 ? FlaskArt.Acid : i == 1 ? FlaskArt.Heal : FlaskArt.Power);
+                        Ring(o, own, t, at, 5, 1, 0.06f, 0.16f, cx: 3 * (i - 1), cy: Body - 1);
+                        if (t >= at && u < 1) Put(o, FxShape.Wisp, own, 4, (int)(t * 16) & 3, Cos(way) * far, Body + 3 + 13 * Out(u) + Sin(way) * far * 0.4f, 1, 90);
+                    }
+                    if (In(t, 0.4f, 0.75f)) Put(o, FxShape.OfAlchemist, AlchemistTeal, 13, SkillFxArt.AlcGlyph + SkillFxArt.GlyphStar, 0, Body + 17 + 4 * Out(U(t, 0.4f, 0.75f)), 1 - U(t, 0.56f, 0.75f));
+                    Ring(o, AlchemistTeal, t, 0.4f, 12, 1, 0.1f, 0.26f, cx: 0, cy: Body + 17);
+                    Float(o, FxShape.Dot, AlchemistTeal, 1, 2, 5, t, 0.36f, 0.76f, 8, 12, seed, 0, Body + 8);
+                    return 0.76f;
+                }
             }
             return 0;
         }

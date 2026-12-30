@@ -547,6 +547,8 @@ namespace Game.Client
         // boss's entrance, a finisher's wind-up), each by its own length.
         static float Longest(Sound sound) => sound switch
         {
+            // The whole work of the alchemist's last circle: laid, lit place by place, spent, and left humming.
+            Sound.GrandCircle => 3.4f,
             Sound.GateEntrance => 3.05f,
             Sound.GateVowCharge => 2.25f,
             Sound.ColossusEntrance => 2.9f,
@@ -617,6 +619,16 @@ namespace Game.Client
             return fine;
         }
 
+        // How long a skill's sound may last: two seconds, but for the grand skills whose scene on the screen runs longer
+        // (a great gun built and fired, four guns set down and fired in turn, the great flask filled and poured).
+        static float LongestSkill(string id) => id switch
+        {
+            "siege_cannon" => 3.35f,
+            "battery" => 4,
+            "sages_elixir" => 3.3f,
+            _ => 2,
+        };
+
         // Every skill's own sound to sounds/skills/<id>.wav (2026-11-09). Each shipped skill must have one, in range,
         // and no two may be the same.
         static bool WriteSkillSounds(string folder, ClassData classes)
@@ -635,7 +647,7 @@ namespace Game.Client
                 }
                 float seconds = samples.Length / (float)SoundArt.SampleRate;
                 float loudest = samples.Max(Math.Abs);
-                if (seconds > 2 || loudest < 0.05f || loudest > 1 || samples.Any(float.IsNaN))
+                if (seconds > LongestSkill(skill.Id) || loudest < 0.05f || loudest > 1 || samples.Any(float.IsNaN))
                 {
                     Console.Error.WriteLine($"skill {skill.Id}: {seconds:0.00}s, peak {loudest:0.00}");
                     fine = false;

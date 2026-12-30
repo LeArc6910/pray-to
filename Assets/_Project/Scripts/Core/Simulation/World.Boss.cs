@@ -1918,7 +1918,7 @@ namespace Game.Core
                     continue;
                 }
                 // A gunner's cover stops a monster's shot; a gunner's own shot sets off their keg (World.Barriers.cs, World.Gunner.cs).
-                if (BarrierStops(projectile, from))
+                if (BarrierStops(projectile, from) || ScreenStops(projectile, from))
                 {
                     _projectiles.Remove(projectile);
                     continue;

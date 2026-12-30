@@ -233,6 +233,8 @@ namespace Game.Core
             UpdateRanger();
             UpdateGunner();
             UpdateHunter();
+            UpdateArtillery();
+            UpdateAlchemist();
             UpdatePriest();
             UpdateBerserker();
             UpdateKnight();
@@ -377,6 +379,7 @@ namespace Game.Core
             player.AttackRecovery = finisher ? interval * FinisherRecoveryPercent / 100 : interval;
             if (magazine > 0) SpendRound(player, player.Rounds - 1);
             player.AttackCooldown = player.AttackRecovery;
+            SwingFeeds(player);
             ChargeSwing(player);
             if (hands) TraitAttack(player, finisher, shoot);
             _events.Insert(at, new SimEvent(SimEventType.Attack, player.Id, amount: (int)kind + ComboStride * step, direction: player.Facing));
@@ -803,7 +806,7 @@ namespace Game.Core
             // 두꺼운 가죽 and the treant (World.Druid.cs).
             if (armor) amount = DruidTaken(player, source, amount);
             // 엄폐물 beside them and 포탑 (World.Gunner.cs).
-            if (armor) amount = GunnerTaken(player, amount);
+            if (armor) amount = ArtilleryTaken(player, GunnerTaken(player, amount));
             BreakRecall(player);
             BreakDungeonCharge(player);
             EndFishing(player, FishingReeled);
@@ -841,6 +844,7 @@ namespace Game.Core
             ClearDruid(player);
             ClearGunner(player);
             ClearHunter(player);
+            ClearArtillery(player);
             player.Afflictions.Clear();
             // With others in the world there is time for one of them to come (DownSeconds, World.Revive).
             player.RespawnTicks = Ticks(_players.Count > 1 ? Math.Max(DownSeconds, _config.RespawnSeconds) : _config.RespawnSeconds);

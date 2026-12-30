@@ -456,6 +456,58 @@ namespace Game.Core
         public const string HuntingField = "hunting_field";
         // (ultimate) Monsters driven into one great trap that shuts on them (몰이).
         public const string DriveHunt = "drive_hunt";
+        // A turret that shoots at the nearest (기본 포탑).
+        public const string GunTurret = "gun_turret";
+        // A shell that bursts and brings ammunition (포탄 사격).
+        public const string ShellShot = "shell_shot";
+        // A turret that lobs shells over walls into the thick of them (박격 포탑).
+        public const string MortarTurret = "mortar_turret";
+        // Every turret flown to the aim (포탑 옮기기).
+        public const string MoveTurrets = "move_turrets";
+        // A turret that sweeps and shoves what comes near (산탄 포탑).
+        public const string ScatterTurret = "scatter_turret";
+        // Every turret at one enemy (집중 포화).
+        public const string FocusFire = "focus_fire";
+        // Ammunition filled at once and a crate that keeps turrets quick (보급 상자).
+        public const string AmmoCrate = "ammo_crate";
+        // A guarding field round each turret (방호막).
+        public const string BunkerField = "bunker_field";
+        // (passive) Harder, longer turrets and more ammunition (포병 숙련).
+        public const string Gunnery = "gunnery";
+        // Every turret blown up (포탑 폭파).
+        public const string Detonate = "detonate";
+        // Shells called down on a place (포격 요청).
+        public const string FireMission = "fire_mission";
+        // (ultimate) One great gun (거대 공성포).
+        public const string SiegeCannon = "siege_cannon";
+        // (ultimate) Four small guns round the caster (포대 전개).
+        public const string Battery = "battery";
+        // The alchemist's pools (World.Alchemist.cs): acid that eats armor (산성 병),
+        public const string AcidFlask = "acid_flask";
+        // health a second for allies (회복 병),
+        public const string HealingFlask = "healing_flask";
+        // damage (힘의 병),
+        public const string PowerFlask = "power_flask";
+        // speed (신속의 병)
+        public const string HasteFlask = "haste_flask";
+        // and a shield and less damage taken (수호의 병).
+        public const string GuardFlask = "guard_flask";
+        // A blast that grows with the pools it touches (폭발 시약).
+        public const string BlastVial = "blast_vial";
+        // A slide that leaves a small pool of the last flask (병 흘리기).
+        public const string SpillStep = "spill_step";
+        // A remedy thrown at an ally (응급약).
+        public const string FirstAid = "first_aid";
+        // (passive) Wider pools that linger longer and mix harder (농축).
+        public const string Concentration = "concentration";
+        // Every pool longer and boiling over at once (촉매).
+        public const string Catalyst = "catalyst";
+        // A bottle that goes from body to body (튕기는 약병).
+        public const string BouncingVial = "bouncing_vial";
+        // (ultimate) Health and every boon for the team (현자의 영약).
+        public const string SagesElixir = "sages_elixir";
+        // (ultimate) One wide pool of all five (대연성 장판).
+        public const string GrandTransmutation = "grand_transmutation";
 
         public static bool IsSong(string rule) => rule == WarSong || rule == GuardSong || rule == GaleSong || rule == CalmSong;
 
@@ -475,12 +527,20 @@ namespace Game.Core
             WarSong, GuardSong, GaleSong, CalmSong, Discord, Lullaby, Encore, Echo, Ballad, Harmony, GrandChorus, Requiem,
             TimeBolt, Haste, Rewind, SlowField, Afterimage, Stasis, TimeLeap, Premonition, Aging, Hourglass, HasteField, TimeStop, Regression,
             QuickShot, RecoilLeap, Buckshot, InstantReload, Cover, Snipe, FlashRound, PowderKeg, GunInstinct, RapidStance, Ricochet, Barrage, DecisiveShot,
-            Snare, BearTrap, HuntersShot, NetThrow, ThornFence, Decoy, HunterRoll, BlastTrap, Trapper, HuntingInstinct, TrapVolley, HuntingField, DriveHunt };
+            Snare, BearTrap, HuntersShot, NetThrow, ThornFence, Decoy, HunterRoll, BlastTrap, Trapper, HuntingInstinct, TrapVolley, HuntingField, DriveHunt,
+            GunTurret, ShellShot, MortarTurret, MoveTurrets, ScatterTurret, FocusFire, AmmoCrate, BunkerField, Gunnery, Detonate, FireMission, SiegeCannon, Battery,
+            AcidFlask, HealingFlask, PowerFlask, HasteFlask, GuardFlask, BlastVial, SpillStep, FirstAid, Concentration, Catalyst, BouncingVial, SagesElixir, GrandTransmutation };
 
         // The gunner's and the hunter's novas, which take only what their rules read (World.Gunner.cs, World.Hunter.cs).
         public static bool IsGunnerNova(string rule) => rule == Buckshot || rule == InstantReload || rule == Cover || rule == PowderKeg;
         public static bool IsHunterNova(string rule) => rule == Snare || rule == BearTrap || rule == ThornFence || rule == Decoy || rule == BlastTrap
             || rule == TrapVolley || rule == HuntingField || rule == DriveHunt;
+
+        // The artillerist's and the alchemist's (World.Artillery.cs, World.Alchemist.cs).
+        public static bool IsArtilleryNova(string rule) => rule == GunTurret || rule == MortarTurret || rule == MoveTurrets || rule == ScatterTurret || rule == FocusFire
+            || rule == AmmoCrate || rule == BunkerField || rule == Detonate || rule == FireMission || rule == SiegeCannon || rule == Battery;
+        public static bool IsAlchemistNova(string rule) => rule == AcidFlask || rule == HealingFlask || rule == PowerFlask || rule == HasteFlask || rule == GuardFlask
+            || rule == BlastVial || rule == FirstAid || rule == Catalyst || rule == BouncingVial || rule == SagesElixir || rule == GrandTransmutation;
 
         // The warden's novas, which take only what their rules read (World.Ward.cs).
         public static bool IsWardNova(string rule) => rule == ProtectSign || rule == RaiseBarrier || rule == RecallWards || rule == ReflectVeil
@@ -593,6 +653,10 @@ namespace Game.Core
             HunterRoll => SkillKind.Dash,
             Trapper => SkillKind.Passive,
             HuntingInstinct => SkillKind.Buff,
+            ShellShot => SkillKind.Projectile,
+            Gunnery => SkillKind.Passive,
+            SpillStep => SkillKind.Dash,
+            Concentration => SkillKind.Passive,
             _ => SkillKind.Nova,
         };
     }
@@ -1378,6 +1442,13 @@ namespace Game.Core
                     break;
                 case SkillKind.Nova when SkillRuleNames.IsHunterNova(skill.Rule):
                     Need(skill.Damage > 0 && skill.Range > 0 && skill.Duration > 0, "damage, range, duration");
+                    break;
+                case SkillKind.Nova when SkillRuleNames.IsArtilleryNova(skill.Rule):
+                    Need(skill.Damage > 0 || skill.Duration > 0, "damage나 duration");
+                    Need(skill.Range > 0 || skill.Radius > 0, "range나 radius");
+                    break;
+                case SkillKind.Nova when SkillRuleNames.IsAlchemistNova(skill.Rule):
+                    Need(skill.Range > 0 || skill.Radius > 0, "range나 radius");
                     break;
                 case SkillKind.Nova when SkillRuleNames.IsWardNova(skill.Rule):
                     Need(skill.Range > 0 || skill.Radius > 0, "range나 radius");

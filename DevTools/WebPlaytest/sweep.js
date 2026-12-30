@@ -6,7 +6,7 @@
 //
 //   node DevTools/WebPlaytest/sweep.js [--wait [SHA]] [--only menu,basics,...] [--profile pc] [--url URL] [--out DIR]
 //
-// Sections: classfx bossmotion bosscard bosswords wordsclear sidequests endings apostlestory fxink menu gates gimmick bosscall bosscontrol title ultimate pyromancer cryomancer electromancer knightclass rogue samuraiclass necromancer druid monk wardenclass bardclass chronoclass gunner hunter summoner skillrows forks testground cornerbuttons hunt harvest zones towns time difficulty basics first firstphone hour bag combat hero roll weapons bossweapons arts bosses patterns tempo finishers finisherturns finishersongs reviewb review2 review3 review4 ground props forces order veineater samurai knight bosstalk warden antlion serpent titan voidlord wraith queen general spider bossplain clues talkbox arenas world farm life npc factory defense riftdef riftbuild riftmachines gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs starfall
+// Sections: classfx bossmotion bosscard bosswords wordsclear sidequests endings apostlestory fxink menu gates gimmick bosscall bosscontrol title ultimate pyromancer cryomancer electromancer knightclass rogue samuraiclass necromancer druid monk wardenclass bardclass chronoclass gunner hunter artillery alchemist summoner skillrows forks testground cornerbuttons hunt harvest zones towns time difficulty basics first firstphone hour bag combat hero roll weapons bossweapons arts bosses patterns tempo finishers finisherturns finishersongs reviewb review2 review3 review4 ground props forces order veineater samurai knight bosstalk warden antlion serpent titan voidlord wraith queen general spider bossplain clues talkbox arenas world farm life npc factory defense riftdef riftbuild riftmachines gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs starfall
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -7593,8 +7593,10 @@ const ClassFx = {
   chronomancer: ['시간술사', ['time_stop', 12, 2.52], ['regression', 0, 0.75], ['haste_field', 4, 0.67]],
   gunner: ['총사', ['barrage', 1, 2.96], ['decisive_shot', 1, 1.6], ['flash_round', 2, 0.3]],
   hunter: ['사냥꾼', ['hunting_field', 5, 1.42], ['drive_hunt', 8, 1.58], ['trap_volley', 1, 0.6]],
+  artillery: ['아틸러리', ['siege_cannon', 2.5, 2.08], ['battery', 0, 3], ['bunker_field', 2.5, 0.18]],
+  alchemist: ['연금술사', ['sages_elixir', 9, 1.18], ['grand_transmutation', 5.5, 2.18], ['catalyst', 6, 0.3]],
 };
-const ClassFxPassives = ['frenzy', 'slaughter', 'evasion_mastery', 'lord_of_dead', 'dual_ward', 'harmony', 'hourglass', 'gun_instinct', 'trapper'];
+const ClassFxPassives = ['frenzy', 'slaughter', 'evasion_mastery', 'lord_of_dead', 'dual_ward', 'harmony', 'hourglass', 'gun_instinct', 'trapper', 'gunnery', 'concentration'];
 
 // How much of what the warnings change on the screen (b against a, without them) is still there under an effect (d with
 // them, c without): the change left over the change there was, over the ground the warnings mark. 100 is all of it.
@@ -7703,7 +7705,7 @@ async function classfx(browser) {
         const none = Object.entries(seen).filter(([, m]) => m.pieces === 0).map(([id]) => id);
         const count = Object.keys(seen).length;
         // Eleven skills a class but its passives (one, two for the berserker).
-        const actives = { berserker: 9, rogue: 10, necromancer: 10, warden: 10, bard: 10, chronomancer: 10, gunner: 10, hunter: 10 }[cls] || 11;
+        const actives = { berserker: 9, rogue: 10, necromancer: 10, warden: 10, bard: 10, chronomancer: 10, gunner: 10, hunter: 10, artillery: 10, alchemist: 10 }[cls] || 11;
         check(count === actives && none.length === 0, `${name} ${title}: 배운 기술 ${count}/${actives}개가 모두 그려진다${none.length ? ` (안 그려진 것: ${none.join(', ')})` : ''}`);
         note(`  - 기술마다 조각 최대: ${Object.entries(seen).map(([id, m]) => `${id} ${m.pieces}`).join(', ')}`);
         const sum = list => list.reduce((all, m) => ({ frames: all.frames + m.frames, seconds: all.seconds + m.seconds, lay: all.lay + m.lay, worstLay: Math.max(all.worstLay, m.worstLay),
@@ -16835,7 +16837,160 @@ async function hunter(browser) {
   }
 }
 
-// The two ranged classes' start (gunner, hunter): the game open and in the wild as the class with every skill, `press`
+// The artillerist (W3, Docs/ClassW3/artillery.md, 2026-12-30): the ammunition's dots, each turret standing and firing by
+// itself, two at most, moved, aimed at one, supplied, shielded and blown up, the shells of the player's own, and both ultimates.
+async function artillery(browser) {
+  for (const name of ['pc', 'phone-small']) {
+    const profile = Profiles[name];
+    note(`\n## 아틸러리 ${name} (W3)\n`);
+    const { game, press, ultimate } = await rangedClass(browser, name, 'artillery');
+    // Slots: 기본 포탑, 박격 포탑, 산탄 포탑, 포탄 사격.
+    await game.send('classes artillery 0,2,4,1; equip copper_cannon; heal; mana 1000');
+    await game.wait(500);
+    const cues = (await game.state()).passiveCues;
+    await game.send('scene artillery; monsters hold; face 1 0; mechanic 6');
+    await game.wait(300);
+    let s = await game.state();
+    check(s.mechanic === 'ammo' && s.ammo >= 5 && !!s.mechanicShown, `${name}: 마나 아래 탄약 점 (${s.ammo}발)`);
+    await press(0, 'KeyQ', 350);
+    await game.shot(`artillery-gun-${name}`, '기본 포탑이 서는 때');
+    s = await game.until(t => t.turrets >= 1 && t.turretsShown >= 1 && t.turretShotsShown >= 1, 3000);
+    check(!!s, `${name}: 기본 포탑이 서서 스스로 쏜다 (${s ? `${s.turrets}, 화면 ${s.turretsShown}, ${s.turretShotsShown}발` : '안 쏨'})`);
+    check((await game.state()).passiveCues > cues, `${name}: 포병 숙련이 보인다`);
+    await press(1, 'KeyE', 300);
+    s = await game.until(t => t.turrets === 2 && t.shellsShown >= 1, 5000);
+    check(!!s, `${name}: 박격 포탑이 서고 포탄이 떨어진다 (${s ? `${s.turrets}, 포탄 ${s.shellsShown}` : '안 떨어짐'})`);
+    await game.shot(`artillery-mortar-${name}`, '기본 포탑과 박격 포탑, 떨어지는 포탄');
+    await press(2, 'KeyR', 600);
+    s = await game.state();
+    check(s.turrets === 2, `${name}: 셋째를 세우면 먼저 세운 것이 걷힌다 (${s.turrets})`);
+    await game.wait(900);
+    await game.shot(`artillery-scatter-${name}`, '산탄 포탑과 박격 포탑');
+    await game.send('mana 1000; mechanic 1');
+    await press(3, 'KeyF', 200);
+    await game.shot(`artillery-shell-${name}`, '포탄 사격');
+    s = await game.until(t => t.ammo >= 3, 2000);
+    check(!!s, `${name}: 포탄 사격이 맞으면 탄약이 찬다 (${s ? s.ammo : (await game.state()).ammo}발)`);
+
+    // 포탑 옮기기, 집중 포화, 보급 상자, 방호막 over two turrets just set.
+    await game.send('clear; goto wild; classes artillery 0,3,5,6; equip copper_gun; heal; mana 1000; mechanic 6; scene artillery; monsters hold; face 1 0');
+    await game.wait(600);
+    await press(0, 'KeyQ', 700);
+    await press(2, 'KeyR', 350);
+    s = await game.until(t => t.focusedShown >= 1, 1500);
+    check(!!s, `${name}: 집중 포화의 표적 표시 (화면 ${s ? s.focusedShown : 0})`);
+    await game.shot(`artillery-focus-${name}`, '집중 포화: 한 적을 겨누는 포탑');
+    await press(1, 'KeyE', 220);
+    await game.shot(`artillery-move-${name}`, '포탑 옮기기: 날아가는 포탑');
+    await game.wait(500);
+    await press(3, 'KeyF', 400);
+    s = await game.until(t => t.cratesShown >= 1, 1500);
+    check(!!s && s.ammo >= 8, `${name}: 보급 상자가 놓이고 탄약이 찬다 (화면 ${s ? s.cratesShown : 0}, 탄약 ${s ? s.ammo : 0})`);
+    await game.shot(`artillery-crate-${name}`, '보급 상자 곁의 포탑');
+
+    // 방호막, 포탑 폭파, 포격 요청.
+    await game.send('clear; goto wild; classes artillery 0,7,9,10; equip copper_crossbow; heal; mana 1000; mechanic 6; scene artillery; monsters hold; face 1 0');
+    await game.wait(600);
+    await press(0, 'KeyQ', 700);
+    await press(1, 'KeyE', 400);
+    s = await game.until(t => t.bunkersShown >= 1, 1500);
+    check(!!s, `${name}: 방호막이 펴진다 (화면 ${s ? s.bunkersShown : 0})`);
+    await game.shot(`artillery-bunker-${name}`, '포탑 둘레의 방호막');
+    await press(3, 'KeyF', 300);
+    s = await game.until(t => t.missionsShown >= 1, 1500);
+    check(!!s, `${name}: 포격 요청의 표시 (화면 ${s ? s.missionsShown : 0})`);
+    await game.wait(1100);
+    await game.shot(`artillery-mission-${name}`, '포격 요청: 떨어지는 포탄');
+    await press(2, 'KeyR', 150);
+    await game.shot(`artillery-detonate-${name}`, '포탑 폭파');
+    s = await game.until(t => t.turrets === 0, 1500);
+    check(!!s, `${name}: 폭파하면 포탑이 없어진다`);
+
+    await ultimate('siege_cannon', 2200, '거대 공성포와 떨어지는 포탄', 'copper_cannon',
+      async () => { const t = await game.until(u => u.turretsShown >= 1, 1500); check(!!t, `${name}: 공성포가 서 있다`); });
+    await ultimate('battery', 1500, '포대 전개: 둘레의 포 네 문', 'copper_gun',
+      async () => { const t = await game.until(u => u.turretsShown >= 4, 1500); check(!!t, `${name}: 포 네 문이 선다 (화면 ${t ? t.turretsShown : 0})`); });
+    await game.context.close();
+  }
+}
+
+// The alchemist (W3, Docs/ClassW3/alchemist.md, 2026-12-30): each flask thrown and its pool, two kinds joining (the
+// sea-green dots and the burst), the boons that stay for a while after leaving, and both ultimates.
+async function alchemist(browser) {
+  for (const name of ['pc', 'phone-small']) {
+    const profile = Profiles[name];
+    note(`\n## 연금술사 ${name} (W3)\n`);
+    const { game, press, ultimate } = await rangedClass(browser, name, 'alchemist');
+    // Slots: 산성 병, 힘의 병, 신속의 병, 폭발 시약.
+    await game.send('classes alchemist 0,2,4,3; equip copper_bow; heal; mana 1000');
+    await game.wait(500);
+    const cues = (await game.state()).passiveCues;
+    await game.send('scene alchemist; monsters hold; face 1 0');
+    await game.wait(300);
+    let s = await game.state();
+    check(s.mechanic === 'mixing' && !!s.mechanicShown, `${name}: 마나 아래 조합 점`);
+    await press(0, 'KeyQ', 180);
+    await game.shot(`alchemist-throw-${name}`, '산성 병이 날아가는 때');
+    s = await game.until(t => t.flaskPools >= 1 && t.flaskPoolsShown >= 1, 2000);
+    check(!!s && s.flasksShown >= 1, `${name}: 병이 날아가 산성 장판이 깔린다 (화면 ${s ? s.flaskPoolsShown : 0})`);
+    check((await game.state()).passiveCues > cues, `${name}: 농축이 보인다`);
+    await game.wait(500);
+    await game.shot(`alchemist-acid-${name}`, '산성 장판');
+    await press(1, 'KeyE', 450);
+    s = await game.until(t => t.mixing >= 1 && t.mixesShown >= 1, 2000);
+    check(!!s, `${name}: 산과 힘이 겹쳐 조합된다 (점 ${s ? s.mixing : 0}, 터짐 ${s ? s.mixesShown : 0})`);
+    await game.shot(`alchemist-mix-${name}`, '조합: 겹친 자리가 터진다');
+    await press(2, 'KeyR', 700);
+    s = await game.until(t => t.mixing >= 3, 2000);
+    check(!!s, `${name}: 셋이 겹치면 조합이 셋이다 (점 ${s ? s.mixing : (await game.state()).mixing})`);
+    await press(3, 'KeyF', 420);
+    await game.shot(`alchemist-vial-${name}`, '폭발 시약: 세 장판 위에서 터진다');
+
+    // 회복, 수호, 응급약, 병 흘리기: thrown at the player's own feet (no aim on a phone goes ahead).
+    await game.send('clear; goto wild; classes alchemist 1,5,7,6; equip copper_gun; heal 40; mana 1000; monsters hold; face 1 0');
+    await game.wait(600);
+    if (!game.touch) await game.page.mouse.move(profile.context.viewport.width * 0.52, profile.context.viewport.height * 0.5);
+    const hurt = (await game.state()).health;
+    await press(0, 'KeyQ', 700);
+    await press(1, 'KeyE', 700);
+    s = await game.state();
+    check(s.flaskPools >= 2, `${name}: 회복과 수호 장판 (${s.flaskPools})`);
+    if (!game.touch) {
+      s = await game.until(t => t.soakedShown >= 1 && t.health > hurt, 2500);
+      check(!!s, `${name}: 장판 안에서 생명력이 차고 버프가 묻는다 (${hurt} → ${s ? s.health : (await game.state()).health})`);
+    }
+    await game.shot(`alchemist-heal-${name}`, '회복과 수호 장판');
+    await press(2, 'KeyR', 300);
+    await game.shot(`alchemist-aid-${name}`, '응급약');
+    const before = await game.state();
+    await press(3, 'KeyF', 350);
+    s = await game.state();
+    check(Math.hypot(s.x - before.x, s.y - before.y) > 1.5, `${name}: 병 흘리기로 미끄러진다 (${Math.hypot(s.x - before.x, s.y - before.y).toFixed(1)}칸)`);
+    await game.shot(`alchemist-spill-${name}`, '병 흘리기: 떠난 자리의 작은 장판');
+    if (!game.touch) check(s.soakedShown >= 1, `${name}: 장판을 벗어나도 버프가 남는다`);
+
+    // 촉매, 튕기는 약병.
+    if (!game.touch) await game.page.mouse.move(profile.context.viewport.width * 0.75, profile.context.viewport.height / 2);
+    await game.send('clear; goto wild; classes alchemist 0,9,10,2; equip copper_crossbow; heal; mana 1000; scene alchemist; monsters hold; face 1 0');
+    await game.wait(600);
+    await press(0, 'KeyQ', 700);
+    await press(1, 'KeyE', 220);
+    await game.shot(`alchemist-catalyst-${name}`, '촉매: 끓어오르는 산성 장판');
+    const flown = (await game.state()).flasksShown;
+    await press(2, 'KeyR', 450);
+    await game.shot(`alchemist-bounce-${name}`, '튕기는 약병');
+    s = await game.until(t => t.flasksShown >= flown + 4, 3000);
+    check(!!s, `${name}: 약병이 여러 번 튕긴다 (${(s || (await game.state())).flasksShown - flown}번)`);
+
+    await ultimate('sages_elixir', 900, '현자의 영약', 'copper_bow',
+      async () => { const t = await game.until(u => u.soakedShown >= 1, 1500); check(!!t, `${name}: 영약의 버프가 묻는다`); });
+    await ultimate('grand_transmutation', 1500, '대연성 장판', 'copper_cannon',
+      async () => { const t = await game.until(u => u.flaskPoolsShown >= 1, 1500); check(!!t, `${name}: 연성진이 바닥에 남는다`); });
+    await game.context.close();
+  }
+}
+
+// The ranged classes' start (gunner, hunter, artillery, alchemist): the game open and in the wild as the class with every skill, `press`
 // for a slot by its key or on a phone, and `ultimate` to learn, fire and photograph one.
 async function rangedClass(browser, name, cls) {
   const profile = Profiles[name];
@@ -18092,7 +18247,7 @@ async function cornerbuttons(browser) {
   }
 }
 
-const Sections = { classfx, bossmotion, bosscard, bosswords, wordsclear, alertroom, endings, apostlestory, fxink, menu, twins, dial, echo, swarm, devourer, hydra, dragon, apostle, shadow, gates, gimmick, clues, cluesall, cluesasked, talkbox, sidequests, bosscall, bosscontrol, title, ultimate, pyromancer, cryomancer, electromancer, knightclass, rogue, samuraiclass, necromancer, druid, monk, wardenclass, bardclass, chronoclass, gunner, hunter, ranger, priest, berserker, summoner, forks, testground, cornerbuttons, hunt, harvest, zones, towns, time, difficulty, basics, first, firstphone, hour, bag, bagdrag, shopdrag, combat, hero, roll, weapons, bossweapons, arts, bosses, patterns, tempo, finishers, finisherturns, finishersongs, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, bossplain, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, riftmachines, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, lifeskills, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall, skillrows, hints };
+const Sections = { classfx, bossmotion, bosscard, bosswords, wordsclear, alertroom, endings, apostlestory, fxink, menu, twins, dial, echo, swarm, devourer, hydra, dragon, apostle, shadow, gates, gimmick, clues, cluesall, cluesasked, talkbox, sidequests, bosscall, bosscontrol, title, ultimate, pyromancer, cryomancer, electromancer, knightclass, rogue, samuraiclass, necromancer, druid, monk, wardenclass, bardclass, chronoclass, gunner, hunter, artillery, alchemist, ranger, priest, berserker, summoner, forks, testground, cornerbuttons, hunt, harvest, zones, towns, time, difficulty, basics, first, firstphone, hour, bag, bagdrag, shopdrag, combat, hero, roll, weapons, bossweapons, arts, bosses, patterns, tempo, finishers, finisherturns, finishersongs, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, bossplain, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, riftmachines, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, lifeskills, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall, skillrows, hints };
 
 (async () => {
   fs.mkdirSync(out, { recursive: true });

@@ -39,6 +39,27 @@ namespace Game.Core
         HuntingField, // 사냥터 at At, Radius
         DriveHunt,   // 몰이 at At, Radius
         Caught,      // a monster or a boss a trap caught (Subject)
+        // The artillerist's (World.Artillery.cs). Subject: the owner, but for Focused.
+        Turret,      // a turret at At aiming at To (Value: World.TurretKind, 8 fed, 16 supplied, 32 in the air, 64 its fork's look,
+                     // 128 the other fork: with 64 the long barrel, alone burning shells or chilled shot)
+        TurretShot,  // a turret at At firing toward To (Value: its kind, 8 fed)
+        TurretGone,  // a turret taken down at At (Value: its kind)
+        TurretMove,  // a turret flying from At to To (Value: its kind)
+        Shell,       // a shell from At down on To, Radius (Value: World.ShellKind)
+        AmmoCrate,   // 보급 상자 at At, Radius (Value: 1 폭약 상자)
+        Bunker,      // 방호막 at At, Radius (Value: 1 전류, 2 막는 장막)
+        FireMission, // 포격 요청 on At, Radius
+        Focused,     // whom every turret aims at (Subject; Value: 1 유도 신호탄's mark, 2 무너지는 방어, 4 이어 겨누기)
+        // The alchemist's (World.Alchemist.cs). Subject: the owner.
+        Flask,       // a bottle from At to To (Value: World.FlaskKind, 6 폭발 시약, 7 응급약, 8 튕기는 약병)
+        AcidPool,    // the pools at At, Radius (Value: 1 a small one, 2 boiling, 4 mixing with another)
+        HealPool,
+        PowerPool,
+        HastePool,
+        GuardPool,
+        GrandPool,
+        Mixed,       // two kinds meeting at At, Radius (Value: the first kind * 8 + the second)
+        Soaked,      // an ally with pools' boons on them (Subject; Value: a bit for each of power, haste, guard, health)
     }
 
     public readonly struct ShownState
@@ -72,12 +93,16 @@ namespace Game.Core
         // Which kinds carry a place, a second place and a radius (the rest hang on their Subject's body).
         public static bool Placed(ShownKind kind) =>
             kind != ShownKind.TimeSlowed && kind != ShownKind.Afterimage && kind != ShownKind.Foresight && kind != ShownKind.WardSlots
-            && kind != ShownKind.Song && kind != ShownKind.Asleep && kind != ShownKind.Aiming && kind != ShownKind.HotRounds && kind != ShownKind.Caught;
+            && kind != ShownKind.Song && kind != ShownKind.Asleep && kind != ShownKind.Aiming && kind != ShownKind.HotRounds && kind != ShownKind.Caught
+            && kind != ShownKind.Focused && kind != ShownKind.Soaked;
         public static bool Travels(ShownKind kind) => 
-            kind == ShownKind.TimeTrail || kind == ShownKind.Soul || kind == ShownKind.Muzzle || kind == ShownKind.Cover || kind == ShownKind.Fence;
+            kind == ShownKind.TimeTrail || kind == ShownKind.Soul || kind == ShownKind.Muzzle || kind == ShownKind.Cover || kind == ShownKind.Fence
+            || kind == ShownKind.Turret || kind == ShownKind.TurretShot || kind == ShownKind.TurretMove || kind == ShownKind.Shell || kind == ShownKind.Flask;
         public static bool Wide(ShownKind kind) =>
             kind == ShownKind.TimeStop || kind == ShownKind.SlowField || kind == ShownKind.HasteField || kind == ShownKind.Smoke
-            || kind == ShownKind.TrapSprung || kind == ShownKind.HuntingField || kind == ShownKind.DriveHunt;
+            || kind == ShownKind.TrapSprung || kind == ShownKind.HuntingField || kind == ShownKind.DriveHunt
+            || kind == ShownKind.Shell || kind == ShownKind.AmmoCrate || kind == ShownKind.Bunker || kind == ShownKind.FireMission
+            || kind >= ShownKind.AcidPool && kind <= ShownKind.Mixed;
     }
 
     public sealed partial class World
@@ -85,9 +110,9 @@ namespace Game.Core
         // Brief marks in flight: added where they happen, dropped once over. Display only.
         readonly List<(ShownState Mark, long Start)> _passing = new List<(ShownState, long)>();
         int _passingSerial;
-        const int PassingMost = 64;
+        const int PassingMost = 96;
         public const float TrailSeconds = 0.6f, BeatSeconds = 0.35f, DodgeShownSeconds = 0.4f, SoulSeconds = 0.7f,
-            MuzzleSeconds = 0.25f, SprungSeconds = 0.5f, JawsSeconds = 0.8f;
+            MuzzleSeconds = 0.25f, SprungSeconds = 0.5f, JawsSeconds = 0.8f, TurretGoneSeconds = 0.4f, MixedSeconds = 0.6f;
 
         void Pass(ShownKind kind, int subject, Vec2 at, Vec2 to = default, float radius = 0, int ticks = 0, byte value = 0)
         {
@@ -125,6 +150,19 @@ namespace Game.Core
                 shown.Add(new ShownState(ShownKind.Decoy, 0, decoy.Owner, decoy.At, default, 0, decoy.Ticks, decoy.Span, (byte)Math.Clamp(decoy.Health / decoy.Full * 100, 0, 100)));
             foreach (var ground in _huntGrounds)
                 shown.Add(new ShownState(ground.Drive ? ShownKind.DriveHunt : ShownKind.HuntingField, 0, ground.Owner, ground.At, default, ground.Radius, ground.Ticks, ground.Span, 0));
+            foreach (var turret in _turrets)
+                shown.Add(new ShownState(ShownKind.Turret, 0, turret.Owner, turret.At, turret.AimAt, 0, turret.Ticks, turret.Span, TurretLook(turret)));
+            foreach (var crate in _crates)
+                shown.Add(new ShownState(ShownKind.AmmoCrate, 0, crate.Owner, crate.At, default, crate.Radius, crate.Ticks, crate.Span,
+                    (byte)(FindPlayer(crate.Owner)?.Forked(crate.Skill, SkillForkRules.BlastCrate) == true ? 1 : 0)));
+            foreach (var bunker in _bunkers)
+                shown.Add(new ShownState(ShownKind.Bunker, 0, bunker.Owner, bunker.At, default, bunker.Radius, bunker.Ticks, bunker.Span,
+                    (byte)(bunker.Stops > 0 ? 2 : FindPlayer(bunker.Owner)?.Forked(bunker.Skill, SkillForkRules.ShockBunker) == true ? 1 : 0)));
+            foreach (var mission in _missions)
+                shown.Add(new ShownState(ShownKind.FireMission, 0, mission.Owner, mission.At, default, mission.Radius, mission.Span - mission.Age, mission.Span, 0));
+            foreach (var pool in _pools)
+                shown.Add(new ShownState((ShownKind)((int)ShownKind.AcidPool + (int)pool.Kind), 0, pool.Owner, pool.At, default, pool.Radius, pool.Ticks, Math.Max(pool.Span, pool.Ticks),
+                    (byte)((pool.Small ? 1 : 0) | (pool.Boiled ? 2 : 0) | (pool.Mixing ? 4 : 0))));
             bool necromancers = false;
             foreach (var player in _players)
             {
@@ -139,6 +177,12 @@ namespace Game.Core
                 if (gun.Aimed != null)
                     shown.Add(new ShownState(ShownKind.Aiming, 0, player.Id, default, default, 0, gun.AimLeft, gun.AimSpan, (byte)(gun.Aimed.Rule == SkillRuleNames.DecisiveShot ? 1 : 0)));
                 if (gun.Hot > 0) Lasting(shown, ShownKind.HotRounds, player.Id, 1, (byte)gun.Hot);
+                var guns = player.Artillery;
+                if (guns.FocusTicks > 0 && guns.FocusId != 0) Lasting(shown, ShownKind.Focused, guns.FocusId, guns.FocusTicks,
+                    (byte)(player.Forked(guns.Focus, SkillForkRules.CrackFocus) ? 2 : player.Forked(guns.Focus, SkillForkRules.ChainFocus) ? 4 : 0));
+                if (guns.SpotTicks > 0 && guns.SpotId != guns.FocusId) Lasting(shown, ShownKind.Focused, guns.SpotId, guns.SpotTicks, 1);
+                byte soaked = SoakLook(player);
+                if (soaked != 0) Lasting(shown, ShownKind.Soaked, player.Id, 1, soaked);
                 if (IsRogue(player) && player.Rogue.StormTicks > 0)
                     shown.Add(new ShownState(ShownKind.Smoke, 0, player.Id, player.Rogue.StormAt, default, player.Rogue.StormRadius,
                         player.Rogue.StormTicks, player.Rogue.StormTicks, 1));
@@ -151,6 +195,25 @@ namespace Game.Core
 
         static void Lasting(List<ShownState> shown, ShownKind kind, int subject, int ticks, byte value = 0) =>
             shown.Add(new ShownState(kind, 0, subject, default, default, 0, ticks, ticks, value));
+
+        byte TurretLook(Turret turret)
+        {
+            var owner = FindPlayer(turret.Owner);
+            bool forked = owner != null && (owner.Forked(turret.Skill, SkillForkRules.LongTurret) || owner.Forked(turret.Skill, SkillForkRules.TwinTurret)
+                || owner.Forked(turret.Skill, SkillForkRules.TwinMortar) || owner.Forked(turret.Skill, SkillForkRules.WideScatter));
+            // The other of a gun's two: the long barrel (with 64), burning shells, chilled shot (without).
+            bool other = owner != null && owner.ForkChoiceOf(turret.Skill) > 0 && (!forked || owner.Forked(turret.Skill, SkillForkRules.LongTurret));
+            return (byte)((int)turret.Kind | (turret.Fed ? 8 : 0) | (turret.Supplied ? 16 : 0) | (turret.Air > 0 ? 32 : 0) | (forked ? 64 : 0) | (other ? 128 : 0));
+        }
+
+        // Which of the pools' boons an ally has on them now.
+        byte SoakLook(Player player)
+        {
+            int look = _soaks.ContainsKey(player.Id) ? 8 : 0;
+            foreach (var grace in player.Graces)
+                look |= grace.Key == "flask_power" ? 1 : grace.Key == "flask_haste" ? 2 : grace.Key == "flask_guard" ? 4 : 0;
+            return (byte)look;
+        }
 
         byte BarrierLook(Barrier barrier)
         {

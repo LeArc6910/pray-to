@@ -22,6 +22,7 @@ namespace Game.Core.Tests
         {
             ["assassinate"] = "stealth", ["claw"] = "wolf_form", ["pack_howl"] = "wolf_form", ["pack_hunt"] = "wolf_form",
             ["maul"] = "bear_form", ["thick_hide"] = "bear_form",
+            ["move_turrets"] = "gun_turret", ["detonate"] = "gun_turret", ["catalyst"] = "acid_flask",
         };
 
         // A player of the two classes with that skill, taught everything, and what the first class's rule holds.
@@ -78,6 +79,12 @@ namespace Game.Core.Tests
             var dummy = world.SpawnEnemy(Dummy, player.Position + East * 1.1f);
             dummy.MaxHealth = dummy.Health = 1e6f;
             if (First.TryGetValue(skill.Id, out var before)) Assert.IsTrue(Use(world, player, Classes.Skill(before)), $"{before} before {skill.Id}");
+            // A flask's pool is there once it has landed.
+            if (skill.Id == "catalyst")
+            {
+                for (int i = 0; i < World.Ticks(World.FlaskFlight) + 1; i++) world.Step();
+                player.MechanicValue = points;
+            }
             var outcome = new Outcome { Used = Use(world, player, skill), Points = player.MechanicValue };
             for (int i = 0; i < World.Ticks(1); i++)
             {

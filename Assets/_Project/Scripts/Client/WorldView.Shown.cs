@@ -50,12 +50,16 @@ namespace Game.Client
             bool stopped = false;
             float now = Time.time;
             HuntBegin();
+            AlchemistBegin();
+            ArtilleryBegin();
             foreach (var mark in marks)
             {
                 if (mark.Serial != 0) _shownSerials.Add(mark.Serial);
                 var at = new Vector3(mark.At.X, mark.At.Y, 0);
                 bool mine = mark.Subject == _client.PlayerId;
                 if (HuntShown(mark, at, mine)) continue;
+                if (AlchemistShown(mark, at, mine)) continue;
+                if (ArtilleryShown(mark, at, mine)) continue;
                 switch (mark.Kind)
                 {
                     case ShownKind.SlowField:
@@ -145,7 +149,9 @@ namespace Game.Client
                 }
             }
             for (int i = corpses; i < _corpseViews.Count; i++) _corpseViews[i].enabled = false;
+            ArtilleryEnd();
             HuntEnd();
+            AlchemistEnd();
             _shownStarted.IntersectWith(_shownSerials);
             if (_shownNext.Count > _shownSeen.Count)
             {

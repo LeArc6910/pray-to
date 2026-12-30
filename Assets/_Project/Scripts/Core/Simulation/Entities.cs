@@ -269,6 +269,8 @@ namespace Game.Core
         internal ChronoState Chrono { get; } = new ChronoState();
         internal GunnerState Gunner { get; } = new GunnerState();
         internal HunterState Hunter { get; } = new HunterState();
+        internal ArtilleryState Artillery { get; } = new ArtilleryState();
+        internal AlchemistState Alchemist { get; } = new AlchemistState();
         internal NecromancerState Necromancer { get; } = new NecromancerState();
         // The druid's form (DruidForms: 0 a person) and its timers (World.Druid.cs). Sent: PlayerFlags, and the
         // mechanic's value for a druid.
