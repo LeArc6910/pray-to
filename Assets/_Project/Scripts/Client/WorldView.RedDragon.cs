@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.InteropServices;
 using Game.Core;
 using UnityEngine;
 
@@ -63,17 +64,7 @@ namespace Game.Client
                 if (!now && _drawnAt >= 0 && Time.unscaledTime - _drawnAt < _apart) return;
                 float began = Time.realtimeSinceStartup;
                 RedDragonArt.Draw(Motion.Pose, Yaw, Look, false, _image);
-                const int wide = RedDragonArt.Width, high = RedDragonArt.Height;
-                for (int y = 0; y < high; y++)
-                {
-                    int row = (high - 1 - y) * wide;
-                    for (int x = 0; x < wide; x++)
-                    {
-                        var p = _image[x, y];
-                        _skin[row + x] = p.A > 0 ? new Color32(p.R, p.G, p.B, p.A) : default;
-                        _white[row + x] = p.A > 0 ? new Color32(255, 255, 255, p.A) : default;
-                    }
-                }
+                Copy();
                 _skinPage.SetPixels32(_skin);
                 _skinPage.Apply(false, false);
                 _whitePage.SetPixels32(_white);
@@ -87,6 +78,22 @@ namespace Game.Client
                 _drawnAt = Time.unscaledTime;
                 _apart = Motion.Apart(Time.realtimeSinceStartup - began);
                 Drawn++;
+            }
+
+            // The picture as Unity has its pages, bottom row first, and all of it white beside it. A colour is four bytes in both,
+            // so that whole rows are copied at once: dot by dot this took a fifth of the drawing's time.
+            void Copy()
+            {
+                const int wide = RedDragonArt.Width, high = RedDragonArt.Height;
+                var from = MemoryMarshal.Cast<Rgba, Color32>(_image.Pixels);
+                for (int y = 0; y < high; y++) from.Slice(y * wide, wide).CopyTo(new System.Span<Color32>(_skin, (high - 1 - y) * wide, wide));
+                var skin = MemoryMarshal.Cast<Color32, uint>(_skin);
+                var white = MemoryMarshal.Cast<Color32, uint>(_white);
+                for (int i = 0; i < skin.Length && i < white.Length; i++)
+                {
+                    uint dot = skin[i];
+                    white[i] = dot == 0 ? 0 : dot | 0x00FFFFFFu;
+                }
             }
 
             // A point of its own (ahead, to its left, up) as the picture shows it.

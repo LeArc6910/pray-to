@@ -58,6 +58,7 @@ namespace Game.Client
             {
                 Begin(yaw);
                 Look = look;
+                Choose();
             }
 
             // A skin stretched between two fingers from the wrist, its free edge drawn in between them.

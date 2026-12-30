@@ -97,6 +97,9 @@ namespace Game.Client
             }
         }
 
+        // All of them row by row, for who draws or copies a whole picture many times a second.
+        internal Rgba[] Pixels => _pixels;
+
         public bool Inside(int x, int y) => x >= 0 && y >= 0 && x < Width && y < Height;
 
         public bool IsSet(int x, int y) => this[x, y].A > 0;
