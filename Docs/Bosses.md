@@ -2920,6 +2920,7 @@ dotnet run --project DevTools/CoreSandbox -- --boss 600 1 --boss-id void_lord --
 - **날개 막기**(N32, `guard`): 앞 150°에서 친 공격은 먹히지 않고 그만큼 앞에 깃이 박힌다(많아야 다섯). 날개를 접는 첫 0.4초와 등 뒤는 통한다
 - **각성**: 3단계 세 번 베기에 한 번 더, 6단계 깃 고리의 흰 깃이 하나로 줄음, 9단계 석등으로 내려앉은 뒤 큰 깃 고리
 - **서 있는 깃과 흰 깃은 규칙에 쓰이는 것뿐이다**: 꾸밈 깃은 모두 검고, 누워 있거나 쓸려 간다. 죽을 때 흩어지는 흰 깃만 예외
+- **외형 시험판**(가지 `look/fallen-apostle`): 옷과 소매를 한 장의 천으로 짜고 몸 전체에 빛을 한 번 준다(`FallenApostleArt.Cloth.cs`, 날개와 머리는 `FallenApostleArt.Plumes.cs`). `FallenApostleArt.Traits`로 한 덩어리·빛·윤곽·질감을 따로 켜고 끄며, 모두 끄면 옛 그림이다
 - 옛 모양 `feathers`·`skyfall`과 석등 끄기의 코드는 시트에서 쓸 수 있게 남아 있지만 사도는 쓰지 않는다
 
 | 공격 | 페이즈 | 무엇이 오나 | 사는 법 |
