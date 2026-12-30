@@ -3581,4 +3581,6 @@ pray-to 저장소에서 보스 곡과 생물군계·장소 BGM, 모든 효과음
 - **Unity 안의 시험은 못 돌렸다**: 위 08:40 결과처럼 Unity 라이선스가 만료(마지막 갱신 2026-12-02)됐고 Hub 로그인이 풀려 있다
 - [ ] (사람) Unity Hub를 켜고 다시 로그인
 - [ ] 그 뒤 `DevTools/Local/setup.ps1 -Commit`: 새 초상화 113장의 `.meta`를 커밋하고 PlayMode `PortraitPictureTests` 여섯 개 통과 확인. `.meta`가 없어도 그림은 경로로 읽으므로 웹 데모와 게임에는 나온다
+- 웹 데모(cb70ec04)에서 확인: PC 크기 대화 상자의 여왕, 엔딩 B 뒤의 루시엔(어린 루가 아닌 새 얼굴), 등불지기의 아들, 휴대폰 세로의 마족 장로. `.meta` 없이도 그림이 나온다
+- 서버의 Core 시험은 통과했고(`SafeFilesTests`도, 그래서 그 실패는 이 컴퓨터에서만 난 것이다), "Draw the pixel art" 단계는 앞 커밋(c7de4e49)부터 총사·사냥꾼 스킬 이펙트 검사에 걸려 실패한다(초상화와 상관없음)
 - 만드는 순서·고른 것·배운 것: `Docs/NpcPortraits.md`
