@@ -968,3 +968,17 @@
 - `C_1.ogg`: seed 30411, 43.2초 만에 생성
 - `C_2.ogg`: seed 30412, 24.0초 만에 생성
 - `C_3.ogg`: seed 30413, 24.1초 만에 생성
+### fields/ruins/night
+
+- 프롬프트: `temple ruins at night ambient loop, lydian mode, extremely slow hushed tempo, no drums, faint bell melody, vast silent ruins, instrumental, no vocals, seamless loop`
+- bpm 49.3, 조성 D major, 길이 38.9초
+
+- `A_1.ogg`: seed 230421, 4.0초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `A_2.ogg`: seed 230422, 4.0초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `A_3.ogg`: seed 230423, 4.0초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `B_1.ogg`: seed 30421, 18.1초 만에 생성
+- `B_2.ogg`: seed 30422, 2.1초 만에 생성
+- `B_3.ogg`: seed 30423, 2.0초 만에 생성
+- `C_1.ogg`: seed 130421, 24.1초 만에 생성
+- `C_2.ogg`: seed 230422, 23.4초 만에 생성
+- `C_3.ogg`: seed 130423, 23.4초 만에 생성
