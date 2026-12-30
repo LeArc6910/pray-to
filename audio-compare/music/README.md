@@ -884,3 +884,17 @@
 - `C_1.ogg`: seed 30351, 43.1초 만에 생성
 - `C_2.ogg`: seed 30352, 22.9초 만에 생성
 - `C_3.ogg`: seed 30353, 23.0초 만에 생성
+### fields/nest/night
+
+- 프롬프트: `demon nest at night ambient loop, harmonic minor scale, slow hushed tempo, no drums, faint pulse melody over a quiet drone, unsettling stillness, instrumental, no vocals, seamless loop`
+- bpm 59.5, 조성 F# minor, 길이 32.3초
+
+- `A_1.ogg`: seed 30361, 23.1초 만에 생성
+- `A_2.ogg`: seed 230362, 2.9초 만에 생성
+- `A_3.ogg`: seed 30363, 2.9초 만에 생성
+- `B_1.ogg`: seed 30361, 18.0초 만에 생성
+- `B_2.ogg`: seed 30362, 1.9초 만에 생성
+- `B_3.ogg`: seed 30363, 1.9초 만에 생성
+- `C_1.ogg`: seed 230361, 24.0초 만에 생성
+- `C_2.ogg`: seed 230362, 24.0초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `C_3.ogg`: seed 230363, 24.0초 만에 생성
