@@ -478,3 +478,17 @@
 - `C_1.ogg`: seed 28061, 42.9초 만에 생성
 - `C_2.ogg`: seed 128062, 22.9초 만에 생성
 - `C_3.ogg`: seed 28063, 22.9초 만에 생성
+### fields/ice/calm
+
+- 프롬프트: `ice cave music box ambient loop, bright lydian bells high melody, held sustained bass, glassy sine pad, wide echo, crystalline and cold, fairy tale music box feel, instrumental, no vocals, seamless loop`
+- bpm 66, 조성 E major, 길이 29.1초
+
+- `A_1.ogg`: seed 28071, 23.0초 만에 생성
+- `A_2.ogg`: seed 228072, 2.8초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `A_3.ogg`: seed 228073, 2.8초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `B_1.ogg`: seed 28071, 17.9초 만에 생성
+- `B_2.ogg`: seed 28072, 1.8초 만에 생성
+- `B_3.ogg`: seed 28073, 1.8초 만에 생성
+- `C_1.ogg`: seed 28071, 43.1초 만에 생성
+- `C_2.ogg`: seed 28072, 23.1초 만에 생성
+- `C_3.ogg`: seed 228073, 23.0초 만에 생성 (점검에 걸림: 중간 빈 곳)
