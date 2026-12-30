@@ -939,7 +939,7 @@ namespace Game.Client
             }
         }
 
-        static void DrawSword(PixelImage layer, ViewData d, in Pose p, in Pose before, int frame, bool ember, Rgba[] plate)
+        static void DrawSword(PixelImage layer, ViewData d, in Pose p, in Pose before, int frame, bool ember, Rgba[] plate, bool flip)
         {
             Sword(d, p, frame, out float sx, out float sy, out float hx, out float hy, out float tx, out float ty, out _);
             float dx = tx - hx, dy = ty - hy, len = System.Math.Max(0.01f, (float)System.Math.Sqrt(dx * dx + dy * dy));
@@ -972,14 +972,22 @@ namespace Game.Client
             var arm = Shade(plate, 0.42f);
             var armDark = Shade(plate, 0.22f);
             if (p.Frozen > 0.5f) (arm, armDark) = ember ? (new Rgba(104, 98, 96), new Rgba(66, 60, 60)) : (new Rgba(150, 190, 220), new Rgba(96, 140, 184));
+            bool plated = Traits != PlateWork.Trait.None, shelled = p.Frozen > 0.5f;
             if (keep > 0.4f)
             {
                 Line(layer, sx, sy, hx, hy, armDark, 4, anx, any);
                 Line(layer, sx - anx * 0.5f, sy - any * 0.5f - 0.5f, hx - anx * 0.5f, hy - any * 0.5f - 0.5f, arm, 2, anx, any);
+                if (plated)
+                {
+                    // Finished: the same pixels, each by where it lies in the arm (GateTwinsArt.Plate.cs).
+                    float aux = armX / armLength, auy = armY / armLength;
+                    LineBy(layer, sx, sy, hx, hy, 4, anx, any, (at, across) => ArmAt(at, armLength, System.Math.Max(-1, System.Math.Min(1, across / 1.8f)), aux, auy, ember, flip, shelled));
+                    LineBy(layer, sx - anx * 0.5f, sy - any * 0.5f - 0.5f, hx - anx * 0.5f, hy - any * 0.5f - 0.5f, 2, anx, any, (at, across) => ArmAt(at, armLength, System.Math.Max(-1, System.Math.Min(1, (across - 0.5f) / 1.8f)), aux, auy, ember, flip, shelled));
+                }
                 var glove = Shade(plate, 0.62f);
                 for (int gy = -1; gy <= 1; gy++)
                     for (int gx = -1; gx <= 1; gx++)
-                        if (layer.Inside(Round(hx) + gx, Round(hy) + gy)) layer[Round(hx) + gx, Round(hy) + gy] = gx + gy < 0 ? glove : arm;
+                        if (layer.Inside(Round(hx) + gx, Round(hy) + gy)) layer[Round(hx) + gx, Round(hy) + gy] = plated && gy == 1 ? armDark : plated && gy == 0 && gx == 0 ? arm.Mix(armDark, 0.5f) : (plated && flip ? gy - gx : gx + gy) < 0 ? glove : arm;
             }
             // The blade, two wide, its point one; the guard across it by the hand, the pommel behind.
             float tipKeep = len;
@@ -989,11 +997,26 @@ namespace Game.Client
                 Line(layer, hx + ux * 2, hy + uy * 2, hx + ux * tipKeep, hy + uy * tipKeep, core, 1);
                 Line(layer, hx + ux * (tipKeep - 2), hy + uy * (tipKeep - 2), hx + ux * tipKeep, hy + uy * tipKeep, edge.Mix(core, 0.5f), 1);
                 Line(layer, hx + ux * 3, hy + uy * 3, hx + ux * (tipKeep - 3), hy + uy * (tipKeep - 3), core, 1);
+                if (plated)
+                {
+                    float gx = hx + ux * 2, gy = hy + uy * 2;
+                    Rgba Colour(float at, float across) => EdgeAt(at, tipKeep - 2, across, ux, uy, core, edge, shelled ? 0 : lit, ember, flip);
+                    LineBy(layer, gx, gy, hx + ux * (tipKeep - 2), hy + uy * (tipKeep - 2), 3, nx, ny, Colour);
+                    LineBy(layer, gx, gy, hx + ux * tipKeep, hy + uy * tipKeep, 1, 0, 0, (at, across) => Colour(at, 0));
+                }
             }
             var guard = Shade(plate, 0.8f);
             Line(layer, hx + ux * 2 - nx * 3, hy + uy * 2 - ny * 3, hx + ux * 2 + nx * 3, hy + uy * 2 + ny * 3, guard, 1);
             int pommelX = Round(hx - ux * 2), pommelY = Round(hy - uy * 2);
             if (layer.Inside(pommelX, pommelY)) layer[pommelX, pommelY] = guard;
+            if (plated)
+            {
+                // The guard's middle and its far end are in shade; a stone in the pommel in the twin's own light.
+                int midX = Round(hx + ux * 2), midY = Round(hy + uy * 2), endX = Round(hx + ux * 2 + nx * 3), endY = Round(hy + uy * 2 + ny * 3);
+                if (layer.Inside(midX, midY)) layer[midX, midY] = Shade(plate, 0.45f);
+                if (layer.Inside(endX, endY)) layer[endX, endY] = Shade(plate, 0.6f);
+                if (!shelled && layer.Inside(pommelX, pommelY)) layer[pommelX, pommelY] = Shade(plate, 0.6f).Mix(Plain(ember), 0.35f + 0.45f * lit);
+            }
         }
 
         static void Halo(PixelImage image, Rgba color, int reach, float strength)
@@ -1037,6 +1060,9 @@ namespace Game.Client
             float light = Clamp01(p.Light);
             float flicker = 0.85f + 0.15f * (float)System.Math.Sin(frame * 1.7f);
 
+            // The view finished in the twin's own colours (GateTwinsArt.Plate.cs), or the picture as it was.
+            bool plated = Traits != PlateWork.Trait.None, flip = plated && Mirrored(view, ember);
+            var finish = plated ? FinishedView(view, ember) : null;
             var body = new PixelImage(Width, Height);
             var order = view == BossView.Back || view == BossView.BackSide
                 ? new[] { Part.LegB, Part.LegA, Part.Body, Part.Cape, Part.Head, Part.Eye }
@@ -1054,7 +1080,12 @@ namespace Game.Client
                         var src = d.Image[x, y];
                         float l = Lum(src);
                         Rgba c;
-                        if (part == Part.Cape)
+                        if (plated && part != Part.Eye)
+                        {
+                            c = FinishedAt(d, finish, part, x, y, frame, ember, far, light, flicker, frozen);
+                            l = finish.Lit[x, y];
+                        }
+                        else if (part == Part.Cape)
                         {
                             c = Shade(cloth, l * d.CapeShade * 1.05f);
                             int hem = d.Hem[x];
@@ -1144,17 +1175,19 @@ namespace Game.Client
 
             var dark = ember ? new Rgba(8, 3, 4) : new Rgba(5, 9, 20);
             var blade = new PixelImage(Width, Height);
-            DrawSword(blade, d, p, before, frame, ember, plate);
+            DrawSword(blade, d, p, before, frame, ember, plate, flip);
             Sword(d, p, frame, out _, out _, out float handX, out float handY, out float tipX, out float tipY, out bool behind);
             // The shell itself: a skin of ice or ash over everything.
             if (frozen > 0.5f && p.Crumble <= 0) Outline(body, shell.Scale(1.1f));
-            Outline(body, dark);
+            if (plated) FinishedOutline(body, dark, flip);
+            else Outline(body, dark);
             // The smear is not outlined: only what is solid.
             var solid = new PixelImage(Width, Height);
             for (int y = 0; y < Height; y++)
                 for (int x = 0; x < Width; x++)
                     if (blade[x, y].A == 255) solid[x, y] = blade[x, y];
-            Outline(solid, dark);
+            if (plated) FinishedOutline(solid, dark, flip);
+            else Outline(solid, dark);
             Over(blade, solid);
 
             var image = new PixelImage(Width, Height);
@@ -1166,6 +1199,14 @@ namespace Game.Client
             else
             {
                 Over(image, body);
+                if (plated)
+                {
+                    // The arm and the sword before it throw their shadow on the body.
+                    var laid = new bool[Width, Height];
+                    for (int y = 0; y < Height; y++)
+                        for (int x = 0; x < Width; x++) laid[x, y] = solid[x, y].A == 255;
+                    PlateWork.Cast(image, laid, dark, 0.45f, flip);
+                }
                 Over(image, blade);
             }
 
