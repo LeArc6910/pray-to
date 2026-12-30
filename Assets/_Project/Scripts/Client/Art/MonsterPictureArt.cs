@@ -87,7 +87,7 @@ namespace Game.Client
             "temple_guardian" => TempleGuardian,
             "geode_golem" => GeodeGolem,
             "forge_keeper" => Is(Trait.ForgeKeeper) ? ForgeKeeperDetail : ForgeKeeper,
-            "gate_warden" => GateWarden,
+            "gate_warden" => Is(Trait.GateWarden) ? GateWardenDetail : GateWarden,
             "magma_hurler" => MagmaHurler,
             _ => null,
         };
