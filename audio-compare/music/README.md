@@ -282,3 +282,17 @@
 - `C_1.ogg`: seed 125131, 29.0초 만에 생성
 - `C_2.ogg`: seed 225132, 28.0초 만에 생성
 - `C_3.ogg`: seed 25133, 28.0초 만에 생성
+### bosses/void_devourer
+
+- 프롬프트: `cosmic star whale boss battle, open fifth synth pads, whale song like glissando lead, echoing bells, giant heartbeat drums, deep space orchestra, awe inspiring, immense and floating, instrumental, no vocals`
+- bpm 92, 조성 C minor, 길이 73.0초
+
+- `A_1.ogg`: seed 225141, 5.8초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `A_2.ogg`: seed 225142, 5.8초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `A_3.ogg`: seed 225143, 5.7초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `B_1.ogg`: seed 125141, 3.8초 만에 생성
+- `B_2.ogg`: seed 25142, 3.8초 만에 생성
+- `B_3.ogg`: seed 225143, 3.9초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `C_1.ogg`: seed 225141, 28.0초 만에 생성
+- `C_2.ogg`: seed 25142, 27.9초 만에 생성
+- `C_3.ogg`: seed 225143, 28.1초 만에 생성
