@@ -1078,6 +1078,8 @@ namespace Game.Client
             if (id == "moss_turtle" && MossTurtleArt.On) return MossTurtleArt.Draw(frame, view, pose);
             // The great slimes, heaps of jelly drawn at each pose's own size (SlimeArt, 2026-12-31).
             if (SlimeArt.Draw(id, color, frame, view, pose) is PixelImage slime) return slime;
+            // The many-legged ones, their legs told apart (CrawlerArt.cs, 2026-12-31).
+            if (CrawlerArt.Draw(id, color, frame, view, pose) is PixelImage crawler) return crawler;
             var ramp = Ramp.Of(color);
             var colors = RampColors(ramp);
             // The star monsters (LC2) take the extra colours of the shape they borrow (below) until drawn.
