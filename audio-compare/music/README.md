@@ -170,3 +170,17 @@
 - `C_1.ogg`: seed 222051, 28.0초 만에 생성
 - `C_2.ogg`: seed 222052, 28.1초 만에 생성 (점검에 걸림: 중간 빈 곳)
 - `C_3.ogg`: seed 222053, 28.0초 만에 생성 (점검에 걸림: 중간 빈 곳)
+### bosses/antlion
+
+- 프롬프트: `desert antlion boss battle, fast darbuka and frame drums, oud and ney flute melody, hijaz phrygian dominant scale, low string drone, dusty whirling sand, frantic, instrumental, no vocals`
+- bpm 138, 조성 A major, 길이 76.5초
+
+- `A_1.ogg`: seed 222061, 5.9초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `A_2.ogg`: seed 222062, 5.8초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `A_3.ogg`: seed 222063, 5.9초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `B_1.ogg`: seed 222061, 3.9초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `B_2.ogg`: seed 22062, 3.9초 만에 생성
+- `B_3.ogg`: seed 122063, 3.9초 만에 생성
+- `C_1.ogg`: seed 22061, 48.1초 만에 생성
+- `C_2.ogg`: seed 222062, 28.1초 만에 생성
+- `C_3.ogg`: seed 22063, 28.1초 만에 생성
