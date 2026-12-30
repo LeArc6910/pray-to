@@ -492,3 +492,17 @@
 - `C_1.ogg`: seed 28071, 43.1초 만에 생성
 - `C_2.ogg`: seed 28072, 23.1초 만에 생성
 - `C_3.ogg`: seed 228073, 23.0초 만에 생성 (점검에 걸림: 중간 빈 곳)
+### fields/ice/battle
+
+- 프롬프트: `ice cave battle loop, lydian mode, driving distorted bass, urgent square wave lead, fast arpeggio, cold and sharp, same tempo and length as the calm theme for a seamless crossfade, instrumental, no vocals, seamless loop`
+- bpm 66, 조성 E major, 길이 29.1초
+
+- `A_1.ogg`: seed 28081, 23.0초 만에 생성
+- `A_2.ogg`: seed 28082, 2.8초 만에 생성
+- `A_3.ogg`: seed 28083, 2.8초 만에 생성
+- `B_1.ogg`: seed 28081, 17.9초 만에 생성
+- `B_2.ogg`: seed 28082, 1.8초 만에 생성
+- `B_3.ogg`: seed 28083, 1.9초 만에 생성
+- `C_1.ogg`: seed 28081, 43.1초 만에 생성
+- `C_2.ogg`: seed 228082, 23.0초 만에 생성
+- `C_3.ogg`: seed 28083, 23.0초 만에 생성
