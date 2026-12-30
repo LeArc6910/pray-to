@@ -436,3 +436,17 @@
 - `C_1.ogg`: seed 228031, 24.0초 만에 생성
 - `C_2.ogg`: seed 228032, 24.0초 만에 생성
 - `C_3.ogg`: seed 228033, 24.0초 만에 생성 (점검에 걸림: 중간 빈 곳)
+### fields/mushroom/calm
+
+- 프롬프트: `whimsical mushroom forest ambient loop, bouncy triangle wave melody, hopping pulse bass, light woodblock tick, dorian mode, playful and bouncing, damp forest atmosphere, instrumental, no vocals, seamless loop`
+- bpm 84, 조성 D minor, 길이 22.9초
+
+- `A_1.ogg`: seed 28041, 22.8초 만에 생성
+- `A_2.ogg`: seed 28042, 2.7초 만에 생성
+- `A_3.ogg`: seed 228043, 2.6초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `B_1.ogg`: seed 28041, 17.8초 만에 생성
+- `B_2.ogg`: seed 28042, 1.7초 만에 생성
+- `B_3.ogg`: seed 28043, 1.7초 만에 생성
+- `C_1.ogg`: seed 28041, 43.0초 만에 생성
+- `C_2.ogg`: seed 28042, 22.8초 만에 생성
+- `C_3.ogg`: seed 28043, 22.9초 만에 생성
