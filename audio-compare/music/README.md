@@ -660,3 +660,17 @@
 - `C_1.ogg`: seed 229191, 22.9초 만에 생성 (점검에 걸림: 중간 빈 곳)
 - `C_2.ogg`: seed 229192, 22.9초 만에 생성
 - `C_3.ogg`: seed 29193, 22.9초 만에 생성
+### fields/lake/battle
+
+- 프롬프트: `lake battle loop, dorian mode, driving distorted bass, urgent square wave lead, fast rippling arpeggio, choppy water tension, same tempo and length as the calm theme for a seamless crossfade, instrumental, no vocals, seamless loop`
+- bpm 72, 조성 C minor, 길이 26.7초
+
+- `A_1.ogg`: seed 29201, 22.9초 만에 생성
+- `A_2.ogg`: seed 29202, 2.8초 만에 생성
+- `A_3.ogg`: seed 29203, 2.8초 만에 생성
+- `B_1.ogg`: seed 29201, 17.9초 만에 생성
+- `B_2.ogg`: seed 29202, 1.8초 만에 생성
+- `B_3.ogg`: seed 29203, 1.8초 만에 생성
+- `C_1.ogg`: seed 29201, 43.1초 만에 생성
+- `C_2.ogg`: seed 29202, 22.9초 만에 생성
+- `C_3.ogg`: seed 29203, 22.9초 만에 생성
