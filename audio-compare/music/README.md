@@ -296,3 +296,17 @@
 - `C_1.ogg`: seed 225141, 28.0초 만에 생성
 - `C_2.ogg`: seed 25142, 27.9초 만에 생성
 - `C_3.ogg`: seed 225143, 28.1초 만에 생성
+### bosses/plague_marshal
+
+- 프롬프트: `plague commander boss battle, crooked limping march, detuned low strings, bassoon and muted trumpet, scratching skittering percussion like rats, sick accordion, phrygian mode, grotesque, instrumental, no vocals`
+- bpm 112, 조성 D minor, 길이 77.1초
+
+- `A_1.ogg`: seed 225151, 5.9초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `A_2.ogg`: seed 225152, 5.8초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `A_3.ogg`: seed 125153, 5.9초 만에 생성
+- `B_1.ogg`: seed 25151, 19.1초 만에 생성
+- `B_2.ogg`: seed 125152, 3.9초 만에 생성
+- `B_3.ogg`: seed 25153, 4.0초 만에 생성
+- `C_1.ogg`: seed 225151, 28.1초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `C_2.ogg`: seed 25152, 25.6초 만에 생성
+- `C_3.ogg`: seed 25153, 28.0초 만에 생성
