@@ -520,3 +520,17 @@
 - `C_1.ogg`: seed 128091, 24.1초 만에 생성
 - `C_2.ogg`: seed 28092, 23.3초 만에 생성
 - `C_3.ogg`: seed 28093, 23.2초 만에 생성
+### fields/crystal/calm
+
+- 프롬프트: `glittering crystal cave ambient loop, harmonic minor bell arpeggios running in fast sixteenth notes, pulse wave melody, faint shimmering hi-hat, sparkling and clear, instrumental, no vocals, seamless loop`
+- bpm 76, 조성 C# minor, 길이 25.3초
+
+- `A_1.ogg`: seed 228101, 2.7초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `A_2.ogg`: seed 228102, 2.7초 만에 생성
+- `A_3.ogg`: seed 28103, 2.7초 만에 생성
+- `B_1.ogg`: seed 28101, 17.9초 만에 생성
+- `B_2.ogg`: seed 28102, 1.7초 만에 생성
+- `B_3.ogg`: seed 28103, 1.7초 만에 생성
+- `C_1.ogg`: seed 28101, 43.0초 만에 생성
+- `C_2.ogg`: seed 128102, 22.9초 만에 생성
+- `C_3.ogg`: seed 228103, 22.8초 만에 생성
