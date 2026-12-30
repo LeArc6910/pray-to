@@ -6,8 +6,7 @@
 # 끊기면 같은 명령을 다시 친다. 이미 만든 파일(모델+후보)은 건너뛴다.
 import csv, json, os, subprocess, sys, time
 
-os.environ.setdefault("TORCHDYNAMO_DISABLE", "1")
-os.environ.setdefault("TORCH_COMPILE_DISABLE", "1")
+os.environ.setdefault("PYTORCH_ALLOC_CONF", "expandable_segments:True")
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
@@ -445,9 +444,21 @@ def moss_pipe():
     global _moss_pipe
     if _moss_pipe is None:
         import torch
-        import torch._dynamo
-        torch._dynamo.config.disable = True
+        # moss_soundeffect_v2는 DiT의 핵심 함수를 @torch.compile(options={"triton.cudagraphs": True})로
+        # 못박아 둔다. CUDA 그래프의 "static launcher"가 윈도우에서 포인터를 C long(32비트)으로 다뤄
+        # OverflowError가 난다(알려진 윈도우 triton/inductor 버그). triton.cudagraphs만 꺼서 융합
+        # 커널(메모리를 아끼는 부분)은 그대로 쓰고 깨지는 CUDA 그래프 캡처만 뺀다.
+        _orig_compile = torch.compile
+
+        def _patched_compile(*args, **kwargs):
+            opts = kwargs.get("options")
+            if isinstance(opts, dict) and "triton.cudagraphs" in opts:
+                kwargs = {**kwargs, "options": {**opts, "triton.cudagraphs": False}}
+            return _orig_compile(*args, **kwargs)
+
+        torch.compile = _patched_compile
         from moss_soundeffect_v2 import MossSoundEffectPipeline
+        torch.compile = _orig_compile
         say("MOSS-SoundEffect v2 파이프라인을 읽는 중 (처음은 몇 분 걸릴 수 있다)...")
         _moss_pipe = MossSoundEffectPipeline.from_pretrained(MOSS_DIR, torch_dtype=torch.bfloat16, device="cuda")
     return _moss_pipe
@@ -462,8 +473,26 @@ def moss_generate(prompt, seconds, seed):
 
 
 def moss_save(audio, path):
+    # pipe.save_audio()는 torchaudio의 torchcodec 백엔드를 쓰는데, 이 PC의 ffmpeg 공유 라이브러리와
+    # 안 맞아 못 읽는다(libtorchcodec 로드 실패). wave 모듈로 직접 16비트 PCM wav를 쓴다.
+    import torch, wave
     pipe = moss_pipe()
-    pipe.save_audio(audio, path)
+    sr = int(pipe.sample_rate)
+    wav = audio.detach().cpu()
+    if wav.ndim == 3:
+        wav = wav[0]
+    elif wav.ndim == 1:
+        wav = wav.unsqueeze(0)
+    wav = wav.to(torch.float32).clamp(-1.0, 1.0)
+    if wav.shape[0] > 1:
+        wav = wav.mean(dim=0, keepdim=True)
+    pcm = (wav[0] * 32767.0).round().to(torch.int16).numpy()
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with wave.open(path, "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(sr)
+        w.writeframes(pcm.tobytes())
 
 
 def git(*args, check_it=True):
