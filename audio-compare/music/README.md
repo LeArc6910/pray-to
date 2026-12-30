@@ -912,3 +912,17 @@
 - `C_1.ogg`: seed 30371, 42.9초 만에 생성
 - `C_2.ogg`: seed 230372, 22.8초 만에 생성 (점검에 걸림: 중간 빈 곳)
 - `C_3.ogg`: seed 30373, 22.8초 만에 생성
+### fields/harbor/battle
+
+- 프롬프트: `harbor battle loop, mixolydian mode, driving distorted bass, urgent square wave lead, fast rolling triplet arpeggio, stormy tension, same tempo and length as the calm theme for a seamless crossfade, instrumental, no vocals, seamless loop`
+- bpm 80, 조성 B major, 길이 24.0초
+
+- `A_1.ogg`: seed 30381, 22.8초 만에 생성
+- `A_2.ogg`: seed 130382, 2.7초 만에 생성
+- `A_3.ogg`: seed 30383, 2.7초 만에 생성
+- `B_1.ogg`: seed 30381, 17.8초 만에 생성
+- `B_2.ogg`: seed 30382, 1.7초 만에 생성
+- `B_3.ogg`: seed 30383, 1.7초 만에 생성
+- `C_1.ogg`: seed 230381, 22.9초 만에 생성
+- `C_2.ogg`: seed 30382, 22.9초 만에 생성
+- `C_3.ogg`: seed 130383, 22.9초 만에 생성
