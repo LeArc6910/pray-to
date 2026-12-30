@@ -394,3 +394,17 @@
 - `C_1.ogg`: seed 227211, 28.0초 만에 생성
 - `C_2.ogg`: seed 127212, 28.0초 만에 생성
 - `C_3.ogg`: seed 227213, 28.0초 만에 생성 (점검에 걸림: 중간 빈 곳)
+### fields/cave/calm
+
+- 프롬프트: `home cave ambient loop, slow mellow triangle wave melody with gentle delay, soft held pad, sparse plucked bass, natural minor scale, calm and homely, cozy underground atmosphere, instrumental, no vocals, seamless loop`
+- bpm 70, 조성 A minor, 길이 27.4초
+
+- `A_1.ogg`: seed 128011, 2.8초 만에 생성
+- `A_2.ogg`: seed 28012, 2.8초 만에 생성
+- `A_3.ogg`: seed 28013, 2.8초 만에 생성
+- `B_1.ogg`: seed 28011, 17.9초 만에 생성
+- `B_2.ogg`: seed 28012, 1.8초 만에 생성
+- `B_3.ogg`: seed 28013, 1.8초 만에 생성
+- `C_1.ogg`: seed 28011, 43.1초 만에 생성
+- `C_2.ogg`: seed 128012, 23.0초 만에 생성
+- `C_3.ogg`: seed 28013, 23.0초 만에 생성
