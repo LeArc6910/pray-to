@@ -562,3 +562,17 @@
 - `C_1.ogg`: seed 128121, 23.2초 만에 생성
 - `C_2.ogg`: seed 28122, 22.9초 만에 생성
 - `C_3.ogg`: seed 28123, 22.9초 만에 생성
+### fields/lava/calm
+
+- 프롬프트: `hot lava zone ambient loop, phrygian mode, driving distorted sawtooth bass, rolling toms under the beat, square wave lead, heavy and searing, molten underground atmosphere, instrumental, no vocals, seamless loop`
+- bpm 92, 조성 E minor, 길이 20.9초
+
+- `A_1.ogg`: seed 28131, 22.8초 만에 생성
+- `A_2.ogg`: seed 28132, 2.6초 만에 생성
+- `A_3.ogg`: seed 28133, 2.6초 만에 생성
+- `B_1.ogg`: seed 28131, 17.8초 만에 생성
+- `B_2.ogg`: seed 28132, 1.6초 만에 생성
+- `B_3.ogg`: seed 28133, 1.7초 만에 생성
+- `C_1.ogg`: seed 28131, 41.9초 만에 생성
+- `C_2.ogg`: seed 28132, 22.8초 만에 생성
+- `C_3.ogg`: seed 28133, 21.8초 만에 생성
