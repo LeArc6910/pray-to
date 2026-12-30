@@ -1036,6 +1036,13 @@ namespace Game.Client
                     float x = hilt.X + ux * d - uy * o, y = hilt.Y + uy * d + ux * o;
                     float edge = System.Math.Abs(o);
                     var c = edge > half ? Ink : edge > half - 0.6f ? (o * ux < 0 ? SteelLight : SteelDark) : System.Math.Abs(o) < 0.4f ? SteelDark : Steel;
+                    if (Traits != PlateWork.Trait.None)
+                    {
+                        // Finished: by where the pixel itself lies in the blade, so its lines run clean.
+                        float px = R(x) - hilt.X, py = R(y) - hilt.Y, along = px * ux + py * uy, aside = py * ux - px * uy;
+                        if (edge <= half) c = BladeAt(System.Math.Max(0, System.Math.Min(1, along / length)), System.Math.Max(-half, System.Math.Min(half, aside)), half, ux, uy, R(along / 1.5f));
+                        else c = Ink.Mix(BladeRamp[1], 0.3f);
+                    }
                     if (mad && edge <= half) c = c.Mix(FlameHot, 0.35f);
                     Put(x, y, c);
                 }
@@ -1057,7 +1064,7 @@ namespace Game.Client
             for (float d = 0; d <= length; d += 0.5f)
             {
                 float x = foot.X + dx * d / length, y = foot.Y + dy * d / length;
-                if (canvas.Inside(R(x), R(y))) canvas[R(x), R(y)] = Pole;
+                if (canvas.Inside(R(x), R(y))) canvas[R(x), R(y)] = Traits != PlateWork.Trait.None && R(d) % 8 == 5 ? Bronze.Scale(0.62f) : Pole;
                 if (canvas.Inside(R(x) + 1, R(y))) canvas[R(x) + 1, R(y)] = PoleDark;
             }
             // A gold spearhead on top.
@@ -1077,6 +1084,12 @@ namespace Game.Client
                     bool hem = j < 2;
                     bool sigil = j >= 5 && j <= 10 && (i == 5 || i == 8) || j == 7 && i >= 5 && i <= 8 || (j == 4 && (i == 4 || i == 9));
                     var c = hem ? Hem : sigil ? Ink : (i + j) % 7 == 0 ? ClothDark : j >= ragged - 2 ? ClothDark : Cloth;
+                    if (Traits != PlateWork.Trait.None)
+                    {
+                        c = BannerAt(i, j, ragged, wave, hem, sigil);
+                        canvas[x, y] = i == ClothWide || j == ragged - 1 ? Ink.Mix(c, 0.4f) : c;
+                        continue;
+                    }
                     // Folds: every few columns a darker crease that moves with the ripple.
                     if (!hem && !sigil && System.Math.Sin(wave + i * 1.57f) > 0.8f) c = c.Mix(ClothDark, 0.5f);
                     canvas[x, y] = i == ClothWide || j == ragged - 1 ? Ink.Mix(c, 0.3f) : c;
@@ -1099,7 +1112,10 @@ namespace Game.Client
         // the two hands and the sword's tip are.
         static PixelImage Compose(BossView view, Pose pose, int frame, float wave, bool mad, out (float X, float Y) fistA, out (float X, float Y) fistB, out (float X, float Y) tip)
         {
-            var image = ViewOf(view);
+            // The picture, or the picture finished (GeneralArt.Plate.cs); the parts are told apart by the picture's own.
+            bool plated = Traits != PlateWork.Trait.None;
+            var finished = plated ? FinishedView(view) : default;
+            var image = plated ? finished.Image : ViewOf(view);
             var parts = PartsOf(view);
             var (armA, armB, legA, legB) = BoxesOf(view);
             int w = image.Width, h = image.Height;
@@ -1171,10 +1187,22 @@ namespace Game.Client
             }
             if (!legB.Empty) DrawLeg(canvas, image, parts, Part.LegB, legB, pose.StepB * stepScale, -pose.LiftB + pose.StepB * tread, 1);
             DrawLeg(canvas, image, parts, Part.LegA, legA, pose.StepA * stepScale, -pose.LiftA + pose.StepA * tread, 1);
+            // What lies over him throws its shadow on him (finished).
+            var before = plated ? canvas.Copy() : null;
+            void Lay(float strength)
+            {
+                if (!plated) return;
+                PlateWork.Cast(canvas, PlateWork.Changed(before, canvas), CastShade, strength);
+                before = canvas.Copy();
+            }
             if (!armB.Empty) DrawArm(canvas, image, parts, Part.ArmB, armB, view, false, (0, 0), (bx, by), 1);
+            if (bx != 0 || by != 0) Lay(0.4f);
             if (held && !back) DrawBanner(canvas, foot, top, flies, wave);
             if (!back) DrawSword(canvas, sword.Hilt, sword.Tip, frame, mad);
+            Lay(0.4f);
             DrawArm(canvas, image, parts, Part.ArmA, armA, view, true, (0, 0), (ax, ay), 1);
+            if (ax != 0 || ay != 0) Lay(0.4f);
+            if (plated) PlateWork.Edge(canvas, image, finished.Study, Margin, Headroom, Ink);
             if (!held && back) DrawBanner(canvas, foot, top, flies, wave);
             return canvas;
         }
