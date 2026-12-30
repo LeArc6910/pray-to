@@ -352,3 +352,17 @@
 - `C_1.ogg`: seed 226181, 28.0초 만에 생성 (점검에 걸림: 중간 빈 곳)
 - `C_2.ogg`: seed 126182, 28.0초 만에 생성
 - `C_3.ogg`: seed 226183, 27.1초 만에 생성
+### bosses/old_demon_king
+
+- 프롬프트: `ancient demon king final boss, childlike music box lullaby broken by silence, enormous gothic pipe organ, deep timpani, dark strings, harmonic minor, tragic, regal and terrifying, instrumental, no vocals`
+- bpm 84, 조성 A minor, 길이 80.0초
+
+- `A_1.ogg`: seed 227191, 6.1초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `A_2.ogg`: seed 227192, 5.9초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `A_3.ogg`: seed 227193, 6.0초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `B_1.ogg`: seed 227191, 3.9초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `B_2.ogg`: seed 227192, 3.9초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `B_3.ogg`: seed 227193, 4.1초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `C_1.ogg`: seed 27191, 48.4초 만에 생성
+- `C_2.ogg`: seed 227192, 28.0초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `C_3.ogg`: seed 227193, 28.1초 만에 생성 (점검에 걸림: 중간 빈 곳)
