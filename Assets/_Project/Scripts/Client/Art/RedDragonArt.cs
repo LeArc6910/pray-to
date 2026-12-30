@@ -49,7 +49,7 @@ namespace Game.Client
         enum Coat : byte { None, Hide, Dark, Skin, Bony, Nail, Mouth, Star, Tooth }
 
         // One drawing of it: kept and used again, so that turning it does not make garbage.
-        sealed class Canvas : BoneCanvas<Coat>
+        sealed partial class Canvas : BoneCanvas<Coat>
         {
             public DragonLook Look;
             public Canvas() : base(RedDragonArt.Width, RedDragonArt.Height, Floor, Edge) { }
@@ -61,7 +61,7 @@ namespace Game.Client
             }
 
             // A skin stretched between two fingers from the wrist, its free edge drawn in between them.
-            public void Web(Bone3 root, Bone3 one, Bone3 two, float scallop, int part, bool torn, float seed)
+            void WebOld(Bone3 root, Bone3 one, Bone3 two, float scallop, int part, bool torn, float seed)
             {
                 Bone3 a = On(root), b = On(one), c = On(two);
                 int x0 = Math.Max(1, (int)MathF.Min(a.X, MathF.Min(b.X, c.X))), x1 = Math.Min(Width - 2, (int)MathF.Max(a.X, MathF.Max(b.X, c.X)) + 1);
@@ -174,7 +174,7 @@ namespace Game.Client
             into = into ?? new PixelImage(Width, Height);
             into.Wipe();
             Easel.Begin(yaw, look);
-            Build(Easel, pose);
+            if ((Traits & Trait.Shape) != 0) Embody(Easel, pose); else Build(Easel, pose);
             Easel.End(into, white);
             return into;
         }

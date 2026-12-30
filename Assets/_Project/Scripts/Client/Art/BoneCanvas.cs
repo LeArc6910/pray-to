@@ -32,11 +32,14 @@ namespace Game.Client
         readonly Rgba _edge;
         // Whatever is under the ground is not seen: it is in the water.
         public bool Sunk;
-        int _minX, _minY, _maxX, _maxY;
+        // How far the picture has been drawn on.
+        protected int _minX, _minY, _maxX, _maxY;
         float _cos, _sin;
         // How far it is seen from its side, and from the front: what it holds out may be held a little otherwise for each,
         // so that it is seen from every way.
         public float Side => MathF.Abs(_cos);
+        // How far its own left is on the far side of it (1) or on the near one (-1).
+        protected float LeftAway => _cos;
         public float Front => MathF.Max(0, -_sin);
         // The way to the eye, in its own room.
         public Bone3 Eye => new Bone3(-UpR * _sin, -UpR * _cos, UpF);
@@ -93,7 +96,7 @@ namespace Game.Client
 
         // A tapered bone, thick with flesh. Its back tells which side carries scales and which its belly's plates;
         // from and to are how far along the body it runs, so that rows of scales go on over the joints.
-        public void Limb(Bone3 a, Bone3 b, float ra, float rb, TCoat coat, int part, Bone3 back, float from, float to, float belly = -2, float near = 0)
+        public virtual void Limb(Bone3 a, Bone3 b, float ra, float rb, TCoat coat, int part, Bone3 back, float from, float to, float belly = -2, float near = 0)
         {
             var p = On(a);
             var q = On(b);
@@ -127,7 +130,7 @@ namespace Game.Client
         }
 
         // A flat plate: a spine of its back.
-        public void Plate(Bone3 a, Bone3 b, Bone3 tip, TCoat coat, int part, float near)
+        public virtual void Plate(Bone3 a, Bone3 b, Bone3 tip, TCoat coat, int part, float near)
         {
             Bone3 p = On(a), q = On(b), o = On(tip);
             int x0 = Math.Max(1, (int)MathF.Min(p.X, MathF.Min(q.X, o.X))), x1 = Math.Min(Width - 2, (int)MathF.Max(p.X, MathF.Max(q.X, o.X)) + 1);
@@ -153,7 +156,7 @@ namespace Game.Client
         }
 
         // Where one limb passes before another a dark line falls on the one behind, and a dark line runs round it all.
-        public void End(PixelImage into, bool white)
+        public virtual void End(PixelImage into, bool white)
         {
             for (int y = Math.Max(1, _minY - 1); y <= Math.Min(Height - 2, _maxY + 1); y++)
             {
