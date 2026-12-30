@@ -534,3 +534,17 @@
 - `C_1.ogg`: seed 28101, 43.0초 만에 생성
 - `C_2.ogg`: seed 128102, 22.9초 만에 생성
 - `C_3.ogg`: seed 228103, 22.8초 만에 생성
+### fields/crystal/battle
+
+- 프롬프트: `crystal cave battle loop, harmonic minor scale, driving distorted bass, urgent square wave lead, fast sixteenth note bell arpeggio, glittering but tense, same tempo and length as the calm theme for a seamless crossfade, instrumental, no vocals, seamless loop`
+- bpm 76, 조성 C# minor, 길이 25.3초
+
+- `A_1.ogg`: seed 128111, 2.7초 만에 생성
+- `A_2.ogg`: seed 28112, 2.7초 만에 생성
+- `A_3.ogg`: seed 28113, 2.7초 만에 생성
+- `B_1.ogg`: seed 28111, 17.8초 만에 생성
+- `B_2.ogg`: seed 28112, 1.7초 만에 생성
+- `B_3.ogg`: seed 28113, 1.7초 만에 생성
+- `C_1.ogg`: seed 128111, 22.8초 만에 생성
+- `C_2.ogg`: seed 28112, 22.0초 만에 생성
+- `C_3.ogg`: seed 128113, 21.1초 만에 생성
