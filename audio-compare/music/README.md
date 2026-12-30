@@ -464,3 +464,17 @@
 - `C_1.ogg`: seed 28051, 42.1초 만에 생성
 - `C_2.ogg`: seed 128052, 22.8초 만에 생성
 - `C_3.ogg`: seed 28053, 22.8초 만에 생성
+### fields/mushroom/night
+
+- 프롬프트: `mushroom forest at night ambient loop, dorian mode, slow hushed tempo, no drums, soft triangle melody, quiet and sparse, damp and still, instrumental, no vocals, seamless loop`
+- bpm 71.4, 조성 D minor, 길이 26.9초
+
+- `A_1.ogg`: seed 28061, 22.9초 만에 생성
+- `A_2.ogg`: seed 28062, 2.8초 만에 생성
+- `A_3.ogg`: seed 28063, 2.8초 만에 생성
+- `B_1.ogg`: seed 28061, 17.9초 만에 생성
+- `B_2.ogg`: seed 128062, 1.8초 만에 생성
+- `B_3.ogg`: seed 28063, 1.8초 만에 생성
+- `C_1.ogg`: seed 28061, 42.9초 만에 생성
+- `C_2.ogg`: seed 128062, 22.9초 만에 생성
+- `C_3.ogg`: seed 28063, 22.9초 만에 생성
