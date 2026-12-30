@@ -370,7 +370,7 @@ namespace Game.Client
             float stand = Clamp01((rig.Hip.U - hem.U) / MathF.Max(1, MathF.Abs(hem.F - rig.Hip.F)) - 0.3f), lift = 0.3f * MathF.Max(0, back - 2) * stand;
             var ankleR = new V3(p.RightF, p.RightR, p.RightU + 1.8f);
             var ankleL = new V3(p.LeftF, p.LeftR, p.LeftU + 1.8f);
-            var (kneeR, kneeL) = KneesOf(rig, p);
+            var (kneeR, kneeL) = KneesUnder(rig, p);
 
             for (int r = 0; r < Rows; r++)
             {
@@ -508,6 +508,17 @@ namespace Game.Client
                 return kneel > 0 ? Mix(knee, new V3(hip.F + 2, hip.R, 2.4f), kneel) : knee;
             }
             return (Knee(rig.Hip + new V3(0, 2.2f, -1), new V3(p.RightF, p.RightR, p.RightU), true, 0), Knee(rig.Hip + new V3(0, -2.2f, -1), new V3(p.LeftF, p.LeftR, p.LeftU), false, p.Knee));
+        }
+
+        // The knees as the cloth has them. A leg that stands is all but straight under it: the little it bends would only
+        // push the robe out ahead and make it look crouched. Down on a knee, or sunk low, it does stand out.
+        static (V3 Right, V3 Left) KneesUnder(in Rig rig, in Pose p)
+        {
+            var (right, left) = KneesOf(rig, p);
+            float low = MathF.Max(Rise(0, 0.6f, p.Knee), Rise(5, 9, p.Drop)), bent = 0.12f + 0.88f * low;
+            var hip = rig.Hip;
+            V3 Straight(V3 knee, float side, V3 foot) => Mix(Mix(hip + new V3(0, side, -1), foot + new V3(0, 0, 1.8f), 0.52f), knee, bent);
+            return (Straight(right, 2.2f, new V3(p.RightF, p.RightR, p.RightU)), Straight(left, -2.2f, new V3(p.LeftF, p.LeftR, p.LeftU)));
         }
 
         // Its bare feet under the hem.

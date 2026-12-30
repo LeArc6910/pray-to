@@ -112,11 +112,74 @@ namespace Game.Client
                 }
         }
 
-        // The head: the same face as ever, the hair round and lit with the rest of it.
+        // The face from the sides that show it, the hair let down over the eyes: g the hair they are behind, which their light
+        // comes through when they open, s the skin just under the hair's ends, m a small shut mouth. The rest as in Heads.
+        static readonly string[][] Faces =
+        {
+            new[]
+            {
+                "....hhh....",
+                "..hhhhhhh..",
+                ".hhhhhhhhh.",
+                "hhhhhhlhhhh",
+                "hhhhlhhlhhh",
+                "hhhlhhlhhlh",
+                "hhlhhlhhlhh",
+                "hdlhglhgldl",
+                "hdhlhhlsfdl",
+                "hhdhsffffhl",
+                "hhdffmffdhl",
+                "hhldfffdlhl",
+                "hhl.qqq.lhl",
+                "hhl.....lhl",
+                "lhl.....lhl",
+                ".l.......l.",
+            },
+            new[]
+            {
+                "....hhhh...",
+                "..hhhhhhh..",
+                ".hhhhhhhhh.",
+                ".hhhhhhhlhh",
+                "hhhhhhhlhhl",
+                "hhhhhhlhhlh",
+                "lhhhhlhhlhh",
+                "lhhhhlhglhg",
+                "lhhhdhlhlsf",
+                "lhhhdhsfffd",
+                "lhhhldffmf.",
+                "lhhhhldfff.",
+                "llhhhl.qq..",
+                ".lhhhl.....",
+                ".llhlh.....",
+                "..l.l......",
+            },
+            new[]
+            {
+                "...hhhhh...",
+                ".hhhhhhhh..",
+                "hhhhhhhhhh.",
+                "hhhhhhhhhh.",
+                "hhhhhhhhlhh",
+                "lhhhhhhlhhh",
+                "lhhhhhlhhlh",
+                "lhhhhhlhlhg",
+                "lhhhhhldhls",
+                "lhhhhhldhff",
+                "lhhhhhhldfm",
+                "llhhhhhldff",
+                ".lhhhhhlqq.",
+                ".lhhhhhl...",
+                ".llhlhl....",
+                "..l.l.l....",
+            },
+        };
+
+        // The head: the hair round and lit with the rest of it, the face drawn into it.
         static void Crown(Loom loom, BossView view, V3 at, in Pose p)
         {
             int side = Math.Max(0, Math.Min(4, (int)view - Round(p.Look)));
-            var rows = Heads[side];
+            var rows = side < Faces.Length ? Faces[side] : Heads[side];
             var s = loom.Sheet;
             var (cx, cy, cz) = s.At(at);
             int left = Round(cx) - 5, top = Round(cy) - 7;
@@ -126,9 +189,10 @@ namespace Game.Client
                     char ch = rows[y][x];
                     if (ch == '.') continue;
                     float z = cz + 4.5f - (y > 11 ? 1.5f : 0), nx = (x - 5) / 6.2f, ny = y < 6 ? (6 - y) / 7f : (6 - y) / 16f, nz = MathF.Sqrt(MathF.Max(0.1f, 1 - nx * nx - ny * ny));
-                    if (ch == 'e' || ch == 'm') { s.Put(left + x, top + y, z, ch == 'm' ? new Rgba(170, 128, 164) : p.Eye > 0.3f ? new Rgba(196, 120, 255) : new Rgba(44, 38, 92), HeadPart); continue; }
-                    bool face = ch == 'f' || ch == 'q';
-                    float tone = ch == 'l' ? -0.24f : ch == 'd' ? -0.5f : ch == 'q' ? -0.36f : face ? 0.1f : y > 11 ? -0.08f : 0.04f;
+                    bool lit = ch == 'g' && p.Eye > 0.3f;
+                    if (ch == 'm' || lit) { s.Put(left + x, top + y, z, lit ? new Rgba(196, 120, 255) : new Rgba(170, 128, 164), HeadPart); continue; }
+                    bool face = ch == 'f' || ch == 'q' || ch == 's';
+                    float tone = ch == 'l' ? -0.24f : ch == 'd' ? -0.5f : ch == 'q' ? -0.36f : ch == 's' ? -0.12f : ch == 'g' ? -0.08f : face ? 0.1f : y > 11 ? -0.08f : 0.04f;
                     loom.Lay(left + x, top + y, z, nx, ny, nz, face ? Coat.Flesh : Coat.Locks, tone, HeadPart, 10);
                 }
         }
@@ -137,7 +201,7 @@ namespace Game.Client
         {
             var s = new Sheet(view) { ShiftX = shift };
             var loom = new Loom(s);
-            var (kneeR, kneeL) = KneesOf(rig, p);
+            var (kneeR, kneeL) = KneesUnder(rig, p);
             Foot(loom, kneeR, new V3(p.RightF, p.RightR, p.RightU), true, 0);
             Foot(loom, kneeL, new V3(p.LeftF, p.LeftR, p.LeftU), false, p.Knee);
             Robes(loom, rig, p, stirs);
