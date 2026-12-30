@@ -926,3 +926,17 @@
 - `C_1.ogg`: seed 230381, 22.9초 만에 생성
 - `C_2.ogg`: seed 30382, 22.9초 만에 생성
 - `C_3.ogg`: seed 130383, 22.9초 만에 생성
+### fields/harbor/night
+
+- 프롬프트: `harbor at night ambient loop, mixolydian mode, slow hushed tempo, no drums, soft triangle melody, quiet foggy pier at night, instrumental, no vocals, seamless loop`
+- bpm 68, 조성 B major, 길이 28.2초
+
+- `A_1.ogg`: seed 30391, 23.0초 만에 생성
+- `A_2.ogg`: seed 230392, 2.8초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `A_3.ogg`: seed 30393, 2.8초 만에 생성
+- `B_1.ogg`: seed 30391, 17.9초 만에 생성
+- `B_2.ogg`: seed 30392, 1.8초 만에 생성
+- `B_3.ogg`: seed 30393, 1.8초 만에 생성
+- `C_1.ogg`: seed 30391, 43.1초 만에 생성
+- `C_2.ogg`: seed 30392, 23.0초 만에 생성
+- `C_3.ogg`: seed 30393, 23.0초 만에 생성
