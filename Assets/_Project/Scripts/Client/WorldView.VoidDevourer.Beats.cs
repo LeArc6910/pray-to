@@ -380,10 +380,7 @@ namespace Game.Client
             float seen = last == null ? 99 : now - last.Lands;
             if (next != null && seen > Mathf.Min(0.24f, 0.5f * (next.Lands - (last?.Lands ?? 0))))
             {
-                float wound = Mathf.Clamp01(1 - (next.Lands - now) / next.Seconds);
-                // From one blow of its tail to the next it is half round already.
-                if (last != null && seen < 1 && last.Blow == WhaleMotion.Tail && next.Blow == WhaleMotion.Tail) wound = 0.72f + 0.28f * wound;
-                (motion, at) = (next.Wind, wound);
+                (motion, at) = (next.Wind, Mathf.Clamp01(1 - (next.Lands - now) / next.Seconds));
                 return true;
             }
             (motion, at) = (last?.Blow ?? WhaleMotion.Idle, seen);

@@ -33,7 +33,7 @@ namespace Game.Client
             }
             if (args.Length >= 2 && args[0] == "--only" && args[1] == "void_devourer")
             {
-                // --only void_devourer [sketch|sheet|gif|fx|sound]: the void devourer, its motions, effects and sounds (out/anim/void_devourer/, VoidDevourerMotions).
+                // --only void_devourer [sketch|sheet|gif|clips|fx|sound]: the void devourer, its motions, effects and sounds (out/anim/void_devourer/, VoidDevourerMotions).
                 return Motions.VoidDevourer(Path.Combine(FindFolder(Path.Combine("DevTools", "ArtPreview")), "out", "anim", "void_devourer"), args.Length > 2 ? args[2] : null) ? 0 : 1;
             }
             if (args.Length == 2 && args[0] == "--only" && args[1] == "gate_twins")

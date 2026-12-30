@@ -31,7 +31,7 @@ dotnet run --project DevTools/ArtPreview -- --only hero_kyle [quick]
 dotnet run --project DevTools/ArtPreview -- --only plague_marshal [quick]
 # 공허의 포식자(EB6, 레벨 60). --awaken N은 각성 N단계로 싸운다(다른 엔드게임 보스도)
 dotnet run --project DevTools/CoreSandbox -- --boss 600 1 --boss-id void_devourer --arena form --gear stardust_sword,stardust_armor,stardust_helmet,stardust_boots,stardust_ring,stardust_amulet --classes warrior,fire_mage --reaction 0.5 --level 60 --build --awaken 5
-# 그 그림·모션 GIF·소리는 out/anim/void_devourer/. 종류를 하나만: sketch, sheet(모션마다 여덟 순간), gif, fx(공허·뱃속·숨·부위 없는 모습·각성), sound. 웹 점검 구역은 devourer
+# 그 그림·모션 GIF·소리는 out/anim/void_devourer/. 종류를 하나만: sketch, sheet(모션마다 여덟 순간), gif, fx(공허·뱃속·숨·부위 없는 모습·각성), sound, clips(전후 비교용 25fps 그림과 구간 표. WHALE_ROWS=tail_lash,stun처럼 고르면 그 동작만). gif와 clips는 게임과 같은 이어 주기로 그린다. 웹 점검 구역은 devourer
 dotnet run --project DevTools/ArtPreview -- --only void_devourer fx
 # 붉은 별의 용(EB8). 종류를 하나만: enter, idle, walk, turn, roar, stun, fall 또는 공격 id. 웹 점검 구역은 dragon
 dotnet run --project DevTools/ArtPreview -- --only red_dragon [enter|roar|stun|fall|idle|walk|turn|dragon_claw …]

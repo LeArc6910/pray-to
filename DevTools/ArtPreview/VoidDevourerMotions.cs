@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using Game.Core;
 
 namespace Game.Client
 {
@@ -47,45 +48,100 @@ namespace Game.Client
             }
             if (only == null || only == "sheet") WhaleSheet(folder, ground);
             if (only == null || only == "gif") WhaleGifs(folder);
+            // Not with the rest: near two thousand pictures a way, for the comparison pages (Docs/BossMotion.md 7).
+            if (only == "clips") WhaleClips(Path.Combine(folder, "clips"));
             if (only == null || only == "fx") WhaleEffects(folder, ground);
             return only != null && only != "sound" || WhaleSounds(folder);
         }
 
-        // A motion as the game plays it: at rest a moment, the wind-up over its time, the blow, at rest again.
-        static readonly (string Name, WhaleMotion Wind, float WindSeconds, WhaleMotion? Blow, float BlowSeconds)[] WhaleRows =
+        // A motion as the game plays it: at rest a moment (Before), the wind-up over its time, the blow, worn out after it
+        // (After), at rest again (Still). Enter comes out of its sleep. All of it goes through the game's own WhaleGait.
+        static readonly (string Name, WhaleMotion Wind, float WindSeconds, WhaleMotion? Blow, float BlowSeconds, float Before, float After, float Still)[] WhaleRows =
         {
-            ("enter", WhaleMotion.Enter, 4f, null, 0),
-            ("idle", WhaleMotion.Idle, 6.6f, null, 0),
-            ("spent", WhaleMotion.Spent, 3.7f, null, 0),
-            ("roar", WhaleMotion.Roar, 1.6f, null, 0),
-            ("star_passage", WhaleMotion.PassWind, 0.75f, WhaleMotion.Pass, 1.3f),
-            ("star_scatter", WhaleMotion.ScatterWind, 0.9f, WhaleMotion.Scatter, 0.7f),
-            ("tail_lash", WhaleMotion.TailWind, 0.8f, WhaleMotion.Tail, 0.85f),
-            ("swallow_in", WhaleMotion.InhaleWind, 1f, WhaleMotion.Inhale, 0.6f),
-            ("swallow", WhaleMotion.SwallowWind, 0.9f, WhaleMotion.Swallow, 1.1f),
-            ("star_ring", WhaleMotion.RingWind, 0.9f, WhaleMotion.Ring, 0.9f),
-            ("star_breath", WhaleMotion.BreathWind, 1.8f, WhaleMotion.Breath, 3.9f),
-            ("isle_crash", WhaleMotion.CrashWind, 1.8f, WhaleMotion.Crash, 1.2f),
-            ("world_swallow", WhaleMotion.WorldWind, 1.8f, WhaleMotion.World, 1.8f),
-            ("part_lost", WhaleMotion.PartLost, 0.7f, null, 0),
-            ("stun", WhaleMotion.Stun, 1.5f, null, 0),
-            ("die", WhaleMotion.Die, VoidDevourerArt.DieSeconds, null, 0),
+            ("enter", WhaleMotion.Enter, 4f, null, 0, 0.3f, 0, 0.8f),
+            ("idle", WhaleMotion.Idle, 6.6f, null, 0, 0, 0, 0),
+            ("spent", WhaleMotion.Spent, 3.7f, null, 0, 0.5f, 0, 1.6f),
+            ("roar", WhaleMotion.Roar, 1.6f, null, 0, 0.5f, 0, 1f),
+            ("star_passage", WhaleMotion.PassWind, 0.75f, WhaleMotion.Pass, 1f, 0.5f, 1.4f, 1f),
+            ("star_scatter", WhaleMotion.ScatterWind, 0.9f, WhaleMotion.Scatter, 0.7f, 0.5f, 1.4f, 1f),
+            ("tail_lash", WhaleMotion.TailWind, 0.8f, WhaleMotion.Tail, 0.85f, 0.5f, 1.4f, 1f),
+            ("swallow_in", WhaleMotion.InhaleWind, 1f, WhaleMotion.Inhale, 0.6f, 0.5f, 1.4f, 1f),
+            ("swallow", WhaleMotion.SwallowWind, 0.9f, WhaleMotion.Swallow, 1.1f, 0.5f, 1.4f, 1f),
+            ("star_ring", WhaleMotion.RingWind, 0.9f, WhaleMotion.Ring, 0.9f, 0.5f, 1.4f, 1f),
+            ("star_breath", WhaleMotion.BreathWind, 1.5f, WhaleMotion.Breath, WhaleSweeps * WhaleSweep + 1.2f, 0.5f, 1.4f, 1f),
+            ("isle_crash", WhaleMotion.CrashWind, 1.8f, WhaleMotion.Crash, 1.2f, 0.5f, 1.6f, 1.2f),
+            ("world_swallow", WhaleMotion.WorldWind, 1.8f, WhaleMotion.World, 1.8f, 0.5f, 1.6f, 1.2f),
+            ("part_lost", WhaleMotion.PartLost, 0.6f, null, 0, 0.5f, 0, 1.2f),
+            ("stun", WhaleMotion.Stun, 3.6f, null, 0, 0.5f, 0, 1.8f),
+            ("die", WhaleMotion.Die, VoidDevourerArt.DieSeconds, null, 0, 0.5f, 0, 0),
         };
 
-        // The pose of a row so many seconds in.
-        static WhalePose WhaleAt((string Name, WhaleMotion Wind, float WindSeconds, WhaleMotion? Blow, float BlowSeconds) row, float at, float facing, float body, int awakening = 0)
+        // Its breath sweeps on so many times, so far apart, each drawn for again (boss_beats.csv star_breath/breath1).
+        const int WhaleSweeps = 4;
+        const float WhaleSweep = 0.65f;
+        // How many moments a second it is moved on by, and how many of them make one picture of a clip.
+        const int WhaleSteps = 50, WhaleShown = 2;
+
+        // What it does so many seconds into a row and how far that is, as WorldView tells it (AnimateVoidDevourer).
+        static (WhaleMotion Motion, float At) WhaleDoes(int r, float at)
         {
-            // At rest it is told how many seconds it has rested.
-            if (row.Wind is WhaleMotion.Idle or WhaleMotion.Spent) return VoidDevourerArt.Pose(row.Wind, at, at, facing, body, 2, awakening);
-            if (at < row.WindSeconds || row.Blow == null) return VoidDevourerArt.Pose(row.Wind, Math.Min(1, at / row.WindSeconds), at, facing, body, 2, awakening);
-            float since = at - row.WindSeconds;
-            // The breath is held at its widest while it lasts, and turns.
-            if (row.Blow == WhaleMotion.Breath)
+            var row = WhaleRows[r];
+            if (at < row.Before) return (row.Wind == WhaleMotion.Enter ? WhaleMotion.Asleep : WhaleMotion.Idle, 0);
+            at -= row.Before;
+            if (at < row.WindSeconds) return (row.Wind, Math.Min(1, at / row.WindSeconds));
+            at -= row.WindSeconds;
+            if (row.Blow is WhaleMotion blow)
             {
-                float turn = Math.Min(since, 2.8f) * 0.35f;
-                return VoidDevourerArt.Pose(WhaleMotion.Breath, since < 2.8f ? Math.Min(0.4f, since) : since - 2.2f, at, facing + turn, body, 2, awakening);
+                if (blow == WhaleMotion.Breath && at < WhaleSweeps * WhaleSweep)
+                {
+                    float into = at % WhaleSweep;
+                    return into < 0.24f ? (blow, into) : (row.Wind, 1 - (WhaleSweep - into) / 1.2f);
+                }
+                if (blow == WhaleMotion.Breath) at -= WhaleSweeps * WhaleSweep;
+                float over = blow == WhaleMotion.Breath ? 1.2f : row.BlowSeconds;
+                if (at < over) return (blow, at);
+                at -= over;
+                if (at < row.After) return (WhaleMotion.Spent, 0);
             }
-            return since < row.BlowSeconds ? VoidDevourerArt.Pose(row.Blow.Value, since, at, facing, body, 2, awakening) : VoidDevourerArt.Pose(WhaleMotion.Idle, 0, at, facing, body, 2, awakening);
+            return (WhaleMotion.Idle, 0);
+        }
+
+        static float WhaleSeconds(int r) => WhaleRows[r].Before + WhaleRows[r].WindSeconds + WhaleRows[r].BlowSeconds + WhaleRows[r].After + WhaleRows[r].Still;
+
+        // A row from its first moment on, WhaleSteps poses a second: from the side, or coming at the one who looks.
+        static List<(float At, WhaleMotion Motion, WhalePose Pose)> WhaleReel(int r, bool front)
+        {
+            var row = WhaleRows[r];
+            float facing = front ? -MathF.PI / 2 + 0.3f : -0.35f;
+            var gait = new WhaleGait(Vec2.FromAngle(facing + MathF.PI + (front ? 0.3f : 0.4f)));
+            var reel = new List<(float, WhaleMotion, WhalePose)>();
+            // A moment before the first, so nothing is still on its way when it begins.
+            const int early = WhaleSteps;
+            int count = (int)(WhaleSeconds(r) * WhaleSteps);
+            for (int k = -early; k < count; k++)
+            {
+                float at = k / (float)WhaleSteps, time = at + 1;
+                var (motion, far) = WhaleDoes(r, Math.Max(0, at));
+                float held = at - row.Before - row.WindSeconds;
+                // The breath turns as it pours out.
+                float way = facing + (motion is WhaleMotion.Breath or WhaleMotion.BreathWind && held > 0 ? Math.Min(held, 2.8f) * 0.35f : held > 0 && row.Blow == WhaleMotion.Breath ? 2.8f * 0.35f : 0);
+                var pose = motion == WhaleMotion.Die ? gait.Falls(far, time, 1f / WhaleSteps, 0) : gait.Next(motion, far, time, 1f / WhaleSteps, 1f / WhaleSteps, Vec2.FromAngle(way), 0, 2, 0);
+                if (k >= 0) reel.Add((at, motion, pose));
+            }
+            return reel;
+        }
+
+        // One picture of a reel on the isle it hangs over.
+        static PixelImage WhaleCell(int r, in (float At, WhaleMotion Motion, WhalePose Pose) shot, bool front)
+        {
+            const int W = 380, H = 330;
+            var row = WhaleRows[r];
+            var cell = new PixelImage(W, H);
+            WhaleFloor(cell, W / 2, H / 2 + 10);
+            // Crossing, it comes in from beyond the edge to where it stops.
+            float gone = shot.Motion == WhaleMotion.Pass ? (shot.At - row.Before - row.WindSeconds) / row.BlowSeconds - 1 : 0;
+            WhaleShow(cell, shot.Pose, (front ? 175 : 215) + gone * 560 * MathF.Cos(shot.Pose.Facing), (front ? 205 : 175) - gone * 560 * MathF.Sin(shot.Pose.Facing));
+            return cell;
         }
 
         // As the game shows it: deeper down smaller and darker, lifted off its spot, thrust ahead.
@@ -135,14 +191,15 @@ namespace Game.Client
                 for (int r = from; r < to; r++)
                 {
                     var row = WhaleRows[r];
-                    float total = row.WindSeconds + row.BlowSeconds;
+                    var reel = WhaleReel(r, false);
+                    float end = row.WindSeconds + row.BlowSeconds;
                     for (int k = 0; k < moments; k++)
                     {
                         // Half its moments in the wind-up, half in the blow.
-                        float at = row.Blow == null ? total * k / (moments - 0.99f) : k < 4 ? row.WindSeconds * (k + 1) / 4.05f : row.WindSeconds + row.BlowSeconds * MathF.Pow((k - 4 + 0.35f) / 4f, 1.5f);
+                        float at = row.Before + (row.Blow == null ? end * k / (moments - 0.99f) : k < 4 ? row.WindSeconds * (k + 1) / 4.05f : row.WindSeconds + row.BlowSeconds * MathF.Pow((k - 4 + 0.35f) / 4f, 1.5f));
                         var cell = new PixelImage(W, H);
                         WhaleFloor(cell, 120, 130);
-                        WhaleShow(cell, WhaleAt(row, at, -0.35f, MathF.PI + 0.15f), 180, 140);
+                        WhaleShow(cell, reel[Math.Min(reel.Count - 1, (int)(at * WhaleSteps))].Pose, 180, 140);
                         TwinBlit(sheet, cell, k * W, (r - from) * H, ground);
                     }
                 }
@@ -154,30 +211,46 @@ namespace Game.Client
         static void WhaleGifs(string folder)
         {
             const int W = 380, H = 330;
-            foreach (var row in WhaleRows)
+            for (int r = 0; r < WhaleRows.Length; r++)
             {
-                float total = row.WindSeconds + row.BlowSeconds + (row.Name == "idle" || row.Name == "enter" ? 0 : 0.6f);
+                var reels = new[] { WhaleReel(r, false), WhaleReel(r, true) };
                 var frames = new List<(Rgba[], int)>();
-                for (float at = 0; at < total; at += 0.08f)
+                for (int k = 0; k < reels[0].Count; k += 4)
                 {
                     var canvas = new PixelImage(2 * W, H);
-                    for (int side = 0; side < 2; side++)
-                    {
-                        var cell = new PixelImage(W, H);
-                        WhaleFloor(cell, W / 2, H / 2 + 10);
-                        float facing = side == 0 ? -0.35f : -MathF.PI / 2 + 0.3f;
-                        var pose = row.Name == "die" || row.Blow != null || at < row.WindSeconds ? WhaleAt(row, at, facing, facing + MathF.PI + (side == 0 ? 0.4f : 0.3f)) : WhaleAt(WhaleRows[1], at, facing, facing + MathF.PI + (side == 0 ? 0.4f : 0.3f));
-                        // Crossing, it goes by from edge to edge.
-                        float gone = row.Name == "star_passage" && at > row.WindSeconds && at < row.WindSeconds + row.BlowSeconds ? (at - row.WindSeconds) / row.BlowSeconds * 2 - 1 : 0;
-                        WhaleShow(cell, pose, (side == 0 ? 215 : 175) + gone * 420 * MathF.Cos(facing), (side == 0 ? 175 : 205) - gone * 420 * MathF.Sin(facing));
-                        TwinBlit(canvas, cell, side * W, 0, Rgba.Clear);
-                    }
+                    for (int side = 0; side < 2; side++) TwinBlit(canvas, WhaleCell(r, reels[side][k], side == 1), side * W, 0, Rgba.Clear);
                     var pixels = new Rgba[2 * W * H];
                     for (int y = 0; y < H; y++)
                         for (int x = 0; x < 2 * W; x++) pixels[y * 2 * W + x] = canvas[x, y];
                     frames.Add((pixels, 8));
                 }
-                Gif.Save(Path.Combine(folder, $"motion_{row.Name}.gif"), 2 * W, H, frames);
+                Gif.Save(Path.Combine(folder, $"motion_{WhaleRows[r].Name}.gif"), 2 * W, H, frames);
+            }
+        }
+
+        // The same as pictures, twenty-five a second, side by side, for a page that sets two states of the code by each
+        // other (<name>/<nnn>.png), and what it does from when (<name>.csv).
+        static void WhaleClips(string folder)
+        {
+            const int W = 380, H = 330;
+            string wanted = Environment.GetEnvironmentVariable("WHALE_ROWS");
+            for (int r = 0; r < WhaleRows.Length; r++)
+            {
+                string name = WhaleRows[r].Name;
+                if (!string.IsNullOrEmpty(wanted) && !wanted.Split(',').Contains(name)) continue;
+                string into = Path.Combine(folder, name);
+                if (Directory.Exists(into)) Directory.Delete(into, true);
+                Directory.CreateDirectory(into);
+                var reels = new[] { WhaleReel(r, false), WhaleReel(r, true) };
+                var lines = new List<string> { "seconds,motion" };
+                for (int k = 0; k < reels[0].Count; k += WhaleShown)
+                {
+                    var canvas = new PixelImage(2 * W, H);
+                    for (int side = 0; side < 2; side++) TwinBlit(canvas, WhaleCell(r, reels[side][k], side == 1), side * W, 0, Rgba.Clear);
+                    Png.Save(canvas, Path.Combine(into, $"{k / WhaleShown:000}.png"));
+                    if (k == 0 || reels[0][k].Motion != reels[0][k - WhaleShown].Motion) lines.Add(FormattableString.Invariant($"{reels[0][k].At:0.00},{reels[0][k].Motion}"));
+                }
+                File.WriteAllLines(Path.Combine(folder, name + ".csv"), lines);
             }
         }
 

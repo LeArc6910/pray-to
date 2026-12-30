@@ -20,12 +20,21 @@ namespace Game.Client
         public float Mouth, Split;
         // How high its head is (tiles) and the whole of it; below nothing it is sunk in the void.
         public float HeadLift, Height;
-        // Its body bent to one side from the fins back (radians at the tail), its tail raised (tiles).
-        public float Bend, TailLift;
+        // Its body bent to one side behind the chest, more the further back (how far the root of its flukes has turned,
+        // radians), its tail raised (tiles), and the last third of it curled further than that (radians).
+        public float Bend, TailLift, Tip;
         // The whole of it leaning over its own length at once (radians; above nothing to its left): how it turns and tires.
         public float Roll;
-        // Its fins: raised (radians) and swept back (0 to 1).
-        public float FinRaise, FinSweep;
+        // Its tail wrung further over than its chest (radians).
+        public float Twist;
+        // Its body run up against its own head: shorter and thicker (0 to 1; below nothing it is drawn out). Its chest full
+        // of breath (0 to 1).
+        public float Squash, Swell;
+        // Its fins: raised (radians) and swept back (0 to 1, a little over laid flat to its sides); how much higher and how
+        // much further back the right one is than the middle of the two, the left one as much the other way.
+        public float FinRaise, FinSweep, FinTilt, FinSkew;
+        // How far the ends of its fins and of its flukes trail behind the rest of them (radians, above nothing up).
+        public float FlexLeft, FlexRight, Fluke;
         // The scales over its throat alight, the stars in it alight, the stars turned red (0 to 1 each).
         public float Throat, Stars, Red;
         // Light in its open mouth (0 to 1).
@@ -122,18 +131,73 @@ namespace Game.Client
             return t * t * (3 - 2 * t);
         }
 
-        // Where the spine runs so far from the head, before its height.
-        static (float X, float Y) Ground(in WhalePose p, float l)
+        // The spine of the pose being drawn, laid once a picture: a slice every tenth of a tile from before the nose to
+        // past the flukes. Its head and chest are one stiff piece; behind them it turns little by little, so however far
+        // round its tail lies it is one curve and never a fold.
+        const float SpineFrom = -3.2f, SpineStep = 0.1f;
+        const int SpineLong = 129, SpineHead = 32;
+        static readonly Slice[] Spine = new Slice[SpineLong];
+        // How much of the way its body lies, of its bend and of the curl of its tail has been turned so far along it, and
+        // how much its breath and its own weight make it thicker there.
+        static readonly float[] Laid = new float[SpineLong], Bent = new float[SpineLong], Curled = new float[SpineLong], Chest = new float[SpineLong], Pressed = new float[SpineLong];
+        // How far round its flukes have to lie for its tail to be where the simulation has it (World.PartAt).
+        static readonly float LaidRound = SpineMade();
+
+        static float SpineMade()
         {
-            float bx = -MathF.Cos(p.Facing), by = -MathF.Sin(p.Facing);
-            if (l <= 0) return (bx * l, by * l);
-            float turn = p.Bend * Smooth(1.5f, TailRoot, l);
-            float wx = MathF.Cos(p.Body + turn), wy = MathF.Sin(p.Body + turn);
-            float k = Smooth(0, 4.2f, l);
-            // Folded right back on itself, it swings out in a loop rather than through its own head.
-            float dot = bx * wx + by * wy, cross = bx * wy - by * wx;
-            float loop = MathF.Sin(MathF.PI * k) * (1 - dot) * 1.3f * (cross < 0 ? 1 : -1);
-            return ((bx + (wx - bx) * k) * l - by * loop, (by + (wy - by) * k) * l + bx * loop);
+            for (int i = 0; i < SpineLong; i++)
+            {
+                float l = SpineFrom + i * SpineStep;
+                Chest[i] = MathF.Exp(-(l - 1.9f) * (l - 1.9f) / 5.5f);
+                Pressed[i] = Smooth(0.2f, 2.4f, l) * (1 - 0.6f * Smooth(6, TailRoot, l));
+                if (i == 0) continue;
+                Laid[i] = Laid[i - 1] + Smooth(0.5f, 2.6f, l) * (1 - 0.7f * Smooth(7, TailRoot, l));
+                Bent[i] = Bent[i - 1] + Smooth(1.2f, 3.6f, l) * (0.35f + l / TailRoot);
+                Curled[i] = Curled[i - 1] + Smooth(4.6f, 7.5f, l);
+            }
+            int root = SpineHead + (int)(TailRoot / SpineStep);
+            float mean = 0;
+            for (int i = 0; i < SpineLong; i++)
+            {
+                (Laid[i], Bent[i], Curled[i]) = (Laid[i] / Laid[root], Bent[i] / Bent[root], Curled[i] / Curled[root]);
+                if (i > SpineHead && i <= SpineHead + 86) mean += Laid[i] / 86;
+            }
+            return 1 / mean;
+        }
+
+        static void LaySpine(in WhalePose p)
+        {
+            float ahead = p.Facing + MathF.PI, lies = p.Body - ahead;
+            lies -= 2 * MathF.PI * MathF.Round(lies / (2 * MathF.PI));
+            // Folded right back on itself it goes round less, so that it comes to lie by its own side.
+            float round = lies * LaidRound * (1 - 0.28f * MathF.Abs(lies) / MathF.PI);
+            float hx = MathF.Cos(ahead), hy = MathF.Sin(ahead), x = 0, y = 0;
+            for (int i = 0; i < SpineLong; i++)
+            {
+                float l = SpineFrom + i * SpineStep;
+                ref var s = ref Spine[i];
+                s.L = l;
+                if (i <= SpineHead) s.At = new V3(hx * l, hy * l, HeightAt(p, l));
+                else
+                {
+                    // Pushed up from behind it is shorter there.
+                    float step = SpineStep * (1 - p.Squash * 0.5f * (Pressed[i] + Pressed[i - 1]));
+                    float way = ahead + 0.5f * (round * (Laid[i] + Laid[i - 1]) + p.Bend * (Bent[i] + Bent[i - 1]) + p.Tip * (Curled[i] + Curled[i - 1]));
+                    x += MathF.Cos(way) * step;
+                    y += MathF.Sin(way) * step;
+                    s.At = new V3(x, y, HeightAt(p, l));
+                }
+                s.R = Thick(l) * (1 + p.Swell * 0.3f * Chest[i] + p.Squash * 0.75f * Pressed[i]);
+            }
+            for (int i = 0; i < SpineLong; i++)
+            {
+                ref var s = ref Spine[i];
+                s.Back = (Spine[Math.Min(i + 2, SpineLong - 1)].At - Spine[Math.Max(i - 2, 0)].At).Unit;
+                s.Side = new V3(-s.Back.Y, s.Back.X, 0).Unit;
+                s.Up = s.Back.Cross(s.Side).Unit;
+                if (s.Up.Z < 0) s.Up = s.Up * -1;
+                Rolled(p, s.L, ref s.Side, ref s.Up);
+            }
         }
 
         static float HeightAt(in WhalePose p, float l)
@@ -144,27 +208,23 @@ namespace Game.Client
             return p.Height + beat + head + p.TailLift * Smooth(3, TailRoot, l) + 0.9f;
         }
 
-        static V3 Spine(in WhalePose p, float l)
+        // The slice so far along the spine that has been laid (LaySpine).
+        static Slice SliceAt(float l)
         {
-            var (x, y) = Ground(p, l);
-            return new V3(x, y, HeightAt(p, l));
-        }
-
-        static Slice SliceAt(in WhalePose p, float l)
-        {
-            var back = (Spine(p, l + 0.25f) - Spine(p, l - 0.25f)).Unit;
-            var side = new V3(-back.Y, back.X, 0).Unit;
-            var up = back.Cross(side).Unit;
-            if (up.Z < 0) up = up * -1;
-            Rolled(p, ref side, ref up);
-            return new Slice { At = Spine(p, l), Back = back, Side = side, Up = up, L = l, R = Thick(l) };
+            float at = Math.Clamp((l - SpineFrom) / SpineStep, 0, SpineLong - 1.001f);
+            int i = (int)at;
+            float k = at - i, h = 1 - k;
+            ref var a = ref Spine[i];
+            ref var b = ref Spine[i + 1];
+            return new Slice { At = a.At * h + b.At * k, Back = a.Back * h + b.Back * k, Side = a.Side * h + b.Side * k, Up = a.Up * h + b.Up * k, L = l, R = a.R * h + b.R * k };
         }
 
         // The side and the up of a slice of it as it leans.
-        static void Rolled(in WhalePose p, ref V3 side, ref V3 up)
+        static void Rolled(in WhalePose p, float l, ref V3 side, ref V3 up)
         {
-            if (p.Roll == 0) return;
-            float cos = MathF.Cos(p.Roll), sin = MathF.Sin(p.Roll);
+            float roll = p.Roll + p.Twist * Smooth(2.2f, TailRoot, l);
+            if (roll == 0) return;
+            float cos = MathF.Cos(roll), sin = MathF.Sin(roll);
             (side, up) = (side * cos + up * sin, up * cos - side * sin);
         }
 
@@ -197,15 +257,16 @@ namespace Game.Client
             Array.Fill(Near, float.MinValue);
             Array.Clear(What, 0, What.Length);
             float open = Math.Clamp(p.Mouth, 0, 1);
+            LaySpine(p);
             // The far fin, then the body from the tail to the nose; what is nearer covers what is not either way.
             if (!p.NoTail) Flukes(p);
             if (!p.NoLeftFin) Fin(p, -1);
             if (!p.NoRightFin) Fin(p, 1);
-            for (float l = TailRoot; l > Corner; l -= 0.22f) Round(SliceAt(p, l), p, 0, 0);
+            for (float l = TailRoot; l > Corner; l -= 0.22f) Round(SliceAt(l), p, 0, 0);
             for (float l = Corner; l >= Nose; l -= 0.16f)
             {
                 // The upper jaw thrown up and the lower dropped, both from the corner of the mouth.
-                var top = SliceAt(p, l);
+                var top = SliceAt(l);
                 float far = Corner - l;
                 if (open <= 0.02f)
                 {
@@ -229,7 +290,7 @@ namespace Game.Client
         // A slice of a jaw swung about the corner of the mouth, up and to the side (radians).
         static Slice Tilted(in WhalePose p, Slice s, float far, float pitch, float yaw)
         {
-            var hinge = SliceAt(p, Corner);
+            var hinge = SliceAt(Corner);
             var ahead = hinge.Back * -1;
             var way = (ahead * MathF.Cos(yaw) + hinge.Side * MathF.Sin(yaw)).Unit;
             var lie = (way * MathF.Cos(pitch) + hinge.Up * MathF.Sin(pitch)).Unit;
@@ -238,7 +299,7 @@ namespace Game.Client
             s.Side = new V3(-s.Back.Y, s.Back.X, 0).Unit;
             var u = s.Back.Cross(s.Side).Unit;
             s.Up = u.Z < 0 ? u * -1 : u;
-            Rolled(p, ref s.Side, ref s.Up);
+            Rolled(p, s.L, ref s.Side, ref s.Up);
             return s;
         }
 
@@ -365,8 +426,8 @@ namespace Game.Client
             Paint[i] = color;
         }
 
-        // A blade from its root along a way, curving back, its front edge pale and its back edge the colours of an aurora.
-        static void Blade(V3 from, V3 root, V3 way, V3 back, float length, float wide, float curve, Kind kind, in WhalePose p, bool aurora)
+        // A blade from its root along a way, curving back and its end trailing (trails: how far for each tile of it), its front edge pale and its back edge the colours of an aurora.
+        static void Blade(V3 from, V3 root, V3 way, V3 back, float length, float wide, float curve, V3 trails, Kind kind, in WhalePose p, bool aurora)
         {
             const float step = 0.6f / Ppu;
             for (float a = 0; a <= length; a += step)
@@ -374,7 +435,7 @@ namespace Game.Client
                 float t = a / length;
                 float width = wide * (0.62f + 0.75f * t - 1.32f * t * t) * (t > 0.93f ? 1 - (t - 0.93f) * 8 : 1);
                 if (width <= 0) break;
-                var mid = way * a + back * (curve * t * t * length);
+                var mid = way * a + back * (curve * t * t * length) + trails * (t * t * length);
                 for (float b = -width * 0.5f; b <= width * 0.5f; b += step)
                 {
                     float v = b / width + 0.5f;
@@ -393,29 +454,29 @@ namespace Game.Client
 
         static void Fin(in WhalePose p, int which)
         {
-            var s = SliceAt(p, 2.3f);
+            var s = SliceAt(2.3f);
             // The same side the simulation counts from (World.PartAt).
             var outward = s.Side * which;
-            float raise = p.FinRaise - 0.32f + 0.12f * MathF.Sin(p.Swim + 0.6f);
+            float raise = p.FinRaise + which * p.FinTilt - 0.32f + 0.12f * MathF.Sin(p.Swim + 0.6f);
             // Raised from its back, so that both go over with it.
             V3 level = new V3(-s.Back.Y, s.Back.X, 0).Unit, high = new V3(0, 0, 1);
-            Rolled(p, ref level, ref high);
+            Rolled(p, s.L, ref level, ref high);
             var way = (outward * MathF.Cos(raise) + high * MathF.Sin(raise)).Unit;
-            float sweep = 0.25f + 0.9f * p.FinSweep;
+            float sweep = 0.25f + 0.9f * (p.FinSweep + which * p.FinSkew);
             way = (way * MathF.Cos(sweep) + s.Back * MathF.Sin(sweep)).Unit;
             var back = (s.Back - way * s.Back.Dot(way)).Unit;
-            Blade(s.At, outward * (s.R * 0.72f) - s.Up * (s.R * 0.5f), way, back, 4.6f, 1.75f, 0.22f, Kind.Fin, p, aurora: true);
+            Blade(s.At, outward * (s.R * 0.72f) - s.Up * (s.R * 0.5f), way, back, 4.6f, 1.75f, 0.22f, high * (which < 0 ? p.FlexLeft : p.FlexRight), Kind.Fin, p, aurora: true);
         }
 
         static void Flukes(in WhalePose p)
         {
-            var s = SliceAt(p, TailRoot);
-            float flap = 0.35f * MathF.Sin(p.Swim - TailRoot * 0.55f - 0.8f) * p.Beat;
+            var s = SliceAt(TailRoot);
+            float flap = 0.35f * MathF.Sin(p.Swim - TailRoot * 0.55f - 0.8f) * p.Beat + p.Fluke;
             for (int which = -1; which <= 1; which += 2)
             {
                 var way = (s.Side * which * 0.86f + s.Back * 0.62f + s.Up * (0.15f + flap)).Unit;
                 var back = (s.Back - way * s.Back.Dot(way)).Unit;
-                Blade(s.At, s.Back * -0.15f, way, back, 2.7f, 1.35f, -0.02f, Kind.Fluke, p, aurora: true);
+                Blade(s.At, s.Back * -0.15f, way, back, 2.7f, 1.35f, -0.02f, s.Up * (p.Fluke * 0.8f), Kind.Fluke, p, aurora: true);
             }
         }
 
@@ -427,7 +488,7 @@ namespace Game.Client
                     for (float l = Nose + 0.25f; l < Corner - 0.3f; l += 0.36f)
                     {
                         bool upper = part == 0;
-                        var top = SliceAt(p, l);
+                        var top = SliceAt(l);
                         float yaw = !upper && p.Split > 0.02f ? 0.34f * p.Split * open * which : 0;
                         var s = Tilted(p, top, Corner - l, upper ? open * UpperSwing : -open * LowerSwing, yaw);
                         float lip = Lip(l), out_ = MathF.Sqrt(1 - lip * lip) * 0.94f;
@@ -444,7 +505,7 @@ namespace Game.Client
         // A point of the hide, so far along and so high round (-1 the belly, 1 the back) on one side, if it can be seen.
         static bool OnHide(in WhalePose p, float l, float up, int which, out int x, out int y)
         {
-            var s = l < Corner && p.Mouth > 0.02f ? Tilted(p, SliceAt(p, l), Corner - l, (up > Lip(l) ? UpperSwing : -LowerSwing) * p.Mouth, 0) : SliceAt(p, l);
+            var s = l < Corner && p.Mouth > 0.02f ? Tilted(p, SliceAt(l), Corner - l, (up > Lip(l) ? UpperSwing : -LowerSwing) * p.Mouth, 0) : SliceAt(l);
             var n = (s.Up * up + s.Side * (which * MathF.Sqrt(MathF.Max(0, 1 - up * up)))).Unit;
             Where(s.At, n * s.R, out float sx, out float sy, out float depth);
             x = (int)sx;
