@@ -80,7 +80,7 @@ namespace Game.Client
         // The kind's picture, or null for one still drawn from letter grids.
         static MonsterPicture Of(string id) => id switch
         {
-            "mycelium_mother" => MyceliumMother,
+            "mycelium_mother" => Is(Trait.MyceliumMother) ? MyceliumMotherDetail : MyceliumMother,
             "cap_giant" => CapGiant,
             "yeti" => Yeti,
             "great_worm" => GreatWorm,
