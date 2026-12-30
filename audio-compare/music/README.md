@@ -134,3 +134,11 @@
 
 - `A_2.ogg`: seed 221022, 5.8초 만에 생성 (점검에 걸림: 중간 빈 곳)
 - `A_3.ogg`: seed 221023, 5.7초 만에 생성 (점검에 걸림: 중간 빈 곳)
+### bosses/lava_titan
+
+- 프롬프트: `lava giant boss battle, distorted sub bass growl, massive slow taiko hits, down tuned metal guitar riffs, anvil hits, phrygian mode, molten, crushing and hot, instrumental, no vocals`
+- bpm 108, 조성 E minor, 길이 71.1초
+
+- `A_1.ogg`: seed 221031, 5.7초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `A_2.ogg`: seed 221032, 5.8초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `A_3.ogg`: seed 221033, 5.7초 만에 생성 (점검에 걸림: 중간 빈 곳)
