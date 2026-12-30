@@ -35,19 +35,27 @@ MonoBehaviour:
   packs: {fileID: 4900000, guid: 1a422e5e8a2bb4648a5c5cea4dbb481d, type: 3}
   bosses: {fileID: 4900000, guid: c2fed33ef540da34099bd6c4b0cbb5ac, type: 3}
   bossAttacks: {fileID: 4900000, guid: 1c2415facedd5c54580087663f50c44d, type: 3}
+  bossBeats: {fileID: 4900000, guid: 181835d7879a05342a9a0abdce71169d, type: 3}
+  bossAwaken: {fileID: 4900000, guid: 816f18287ad645743ba63dfd21cb7321, type: 3}
+  bossHints: {fileID: 4900000, guid: eb5e6dce9516ae747af97ed4f3007800, type: 3}
+  hintRules: {fileID: 4900000, guid: f45dbef3c667f9e4fa2e0260b648358f, type: 3}
   arenas: {fileID: 4900000, guid: 4a9ff5b7f66970c45ba73de86bf95a56, type: 3}
   classes: {fileID: 4900000, guid: a8d1e65ea716a0748a0d025c7f11abaa, type: 3}
   skills: {fileID: 4900000, guid: c6c4bcdcccd1b0643ac37476090fe38c, type: 3}
   passives: {fileID: 4900000, guid: c456d6a790799214db00c49a3afcb38c, type: 3}
-  lifeClasses: {fileID: 4900000, guid: f8812101c53512449a62c9ffb635603f, type: 3}
   lifeSkills: {fileID: 4900000, guid: e07ce324823d1054c93bcdbf50d76d20, type: 3}
+  lifePassives: {fileID: 4900000, guid: e5df966df004e304eb04067526948e9c, type: 3}
   goals: {fileID: 4900000, guid: 30380aca99dadf4488c637430e2cc860, type: 3}
   npcs: {fileID: 4900000, guid: d33b075d22df4b742b22ed6dbe28d741, type: 3}
   shop: {fileID: 4900000, guid: 33b1b5d23e88ae040a87d5094761bffd, type: 3}
   requests: {fileID: 4900000, guid: beed157e8a514a046bd66bb8d8a8d9f6, type: 3}
   events: {fileID: 4900000, guid: 183b394d6f81281498b4f8582888f6e6, type: 3}
+  riftStages: {fileID: 4900000, guid: 700636269dfb0c749b004e8876a276c3, type: 3}
+  difficulty: {fileID: 4900000, guid: be7e1d4ad6bf90546b519f3bddf38a6a, type: 3}
   places: {fileID: 4900000, guid: 2de580b02d646624da5e2453d4451bc2, type: 3}
   characters: {fileID: 4900000, guid: 079b4ae6946c879409caae1333fb6cad, type: 3}
   townsfolk: {fileID: 4900000, guid: 490e1081d5913524482e62477e1fd62a, type: 3}
+  asks: {fileID: 4900000, guid: aa41688903deef94d85f8df8bdc9cbf2, type: 3}
+  quests: {fileID: 4900000, guid: b413899e3a8ea5c40ab4f414b4c2bf19, type: 3}
   story: {fileID: 4900000, guid: f424a9a82e6ed594aa5014b1e239617d, type: 3}
   strings: {fileID: 4900000, guid: 23694ddcbbf31ef45bfa3e991ed218f9, type: 3}

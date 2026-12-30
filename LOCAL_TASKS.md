@@ -3587,8 +3587,56 @@ pray-to 저장소에서 보스 곡과 생물군계·장소 BGM, 모든 효과음
 - 빠진 것: 여왕·용사의 뿌듯함처럼 한 사람에게 네 줄 이하인 표정은 그리지 않았다(가까운 표정이 나온다)
 - 확인: Core 시험 3,704개 중 3,698 통과, 5 건너뜀, **1 실패** `SafeFilesTests.ASaveIsPlayedByOneGameAtATime`(잠금 파일이 하나 남는다. 이 변경이 건드리지 않은 코드이고, main에서도 이 컴퓨터에서 실패하는지는 재 보지 않았다). Unity·WebGL 컴파일 확인 오류 0
 - **Unity 안의 시험은 못 돌렸다**: 위 08:40 결과처럼 Unity 라이선스가 만료(마지막 갱신 2026-12-02)됐고 Hub 로그인이 풀려 있다
-- [ ] (사람) Unity Hub를 켜고 다시 로그인
-- [ ] 그 뒤 `DevTools/Local/setup.ps1 -Commit`: 새 초상화 113장의 `.meta`를 커밋하고 PlayMode `PortraitPictureTests` 여섯 개 통과 확인. `.meta`가 없어도 그림은 경로로 읽으므로 웹 데모와 게임에는 나온다
+- [x] (사람) Unity Hub를 켜고 다시 로그인
+- [x] 그 뒤 `DevTools/Local/setup.ps1 -Commit`: 새 초상화 113장의 `.meta`를 커밋하고 PlayMode `PortraitPictureTests` 여섯 개 통과 확인. `.meta`가 없어도 그림은 경로로 읽으므로 웹 데모와 게임에는 나온다
 - 웹 데모(cb70ec04)에서 확인: PC 크기 대화 상자의 여왕, 엔딩 B 뒤의 루시엔(어린 루가 아닌 새 얼굴), 등불지기의 아들, 휴대폰 세로의 마족 장로. `.meta` 없이도 그림이 나온다
 - 서버의 Core 시험은 통과했고(`SafeFilesTests`도, 그래서 그 실패는 이 컴퓨터에서만 난 것이다), "Draw the pixel art" 단계는 앞 커밋(c7de4e49)부터 총사·사냥꾼 스킬 이펙트 검사에 걸려 실패한다(초상화와 상관없음)
 - 만드는 순서·고른 것·배운 것: `Docs/NpcPortraits.md`
+
+### 2026-12-30 16:14 setup.ps1 (Unity 6000.6.3f1)
+
+- 프로젝트 설정: 성공
+- 패키지: com.unity.netcode.gameobjects 2.13.3, com.unity.transport 6.6.0, com.unity.render-pipelines.universal 17.6.0, com.unity.inputsystem 1.20.0, com.unity.multiplayer.playmode 3.0.0, com.unity.test-framework 1.8.0
+- EditMode 테스트: 3760개 중 3749개 통과, 5개 실패
+  - `Game.Core.Tests.CrystalQueenTests.NowhereInTheFightIsOutOfReachOfHerFinishers("shard_hail",2UL): shard_hail at (0, 0.5): each time of the three, not`
+  - `Game.Core.Tests.CrystalQueenTests.NowhereInTheFightIsOutOfReachOfHerFinishers("shard_hail",7UL): shard_hail at (0, 0.5): each time of the three, not`
+  - `Game.Core.Tests.CrystalQueenTests.NowhereInTheFightIsOutOfReachOfHerFinishers("shard_hail",11UL): shard_hail at (0, 0.5): each time of the three, not`
+  - `Game.Core.Tests.FinisherReview2Tests.AFloodsBoltInWaterBurstsWiderAndRunsFurther: System.InvalidOperationException : Sequence contains more than one matching element`
+  - `Game.Core.Tests.GateTwinsTests.NoBlowOfTheirsTakesAFullBarHoweverHardTheWorld: Expected: 95`
+- PlayMode 테스트: 101개 중 72개 통과, 29개 실패
+  - `Game.Client.Tests.FeatureTests.ABossComesInToItsArena: No black knight: the story's places were not carved.`
+  - `Game.Client.Tests.FeatureTests.ADungeonGateLeadsIntoThePocketAndOut: The screen knows the gate is in reach.`
+  - `Game.Client.Tests.FeatureTests.ADungeonRunGoesToItsMasterAndItsEndChest: The gate's button starts going in.`
+  - `Game.Client.Tests.FeatureTests.ASingleShotIsLinedToItsTargetBeforeItFlies: A line to the player the shot is for.`
+  - `Game.Client.Tests.FeatureTests.ElitesWearTheirNamesAndWarnOfTheirBigAttack: A name over the leader and each champion.`
+  - `Game.Client.Tests.FeatureTests.EveryKindHasItsOwnAttacks: A blow its shell turned shows a grey number.`
+  - `Game.Client.Tests.FeatureTests.RumoursAndSlowRest: The goal list says only which way:`
+  - `Game.Client.Tests.FeatureTests.SideQuestsPutOffAreTurnedThrough: Expected: True`
+  - `Game.Client.Tests.FeatureTests.TheAntlionBurstsUpAndWindsUp: Woken, the antlion comes in first.`
+  - `Game.Client.Tests.FeatureTests.TheBagAndHudDraw: The food's buff has no icon.`
+  - `Game.Client.Tests.FeatureTests.TheCaveWardenWakesAndWindsUp: Woken, the warden comes in first.`
+  - `Game.Client.Tests.FeatureTests.TheCrownWraithGathersAndWindsUp: No crown wraith.`
+  - `Game.Client.Tests.FeatureTests.TheCrystalQueenHatchesAndWindsUp: Woken, the queen comes in first.`
+  - `Game.Client.Tests.FeatureTests.TheEncounterWindowsDraw: Her portrait is in the talk box.`
+  - `Game.Client.Tests.FeatureTests.TheEndingsPlay: The ending did not begin by itself.`
+  - `Game.Client.Tests.FeatureTests.TheGrowthScreensDraw: The tree's str3 is learned.`
+  - `Game.Client.Tests.FeatureTests.TheLavaTitanEruptsAndWindsUp: No lava titan.`
+  - `Game.Client.Tests.FeatureTests.TheMadGeneralRisesAndGivesOrders: Woken, the general comes in first.`
+  - `Game.Client.Tests.FeatureTests.TheQueenLightsHerCrystalsAndMorgHoldsHisInterlude: The resonance can be forced once she fights.`
+  - `Game.Client.Tests.FeatureTests.TheTalkIsSkippedAndAskedMoreOf: 피난민은 얼마나 날랐어? | 그 배가 가라앉던 밤에는? | 망령이 무섭지 않아?`
+  - `Game.Client.Tests.FeatureTests.TheTideSerpentSurfacesAndWindsUp: Woken, the tide serpent comes in first.`
+  - `Game.Client.Tests.FeatureTests.TheUltimateDraws: The player's small name is over the head.`
+  - `Game.Client.Tests.FeatureTests.TheVoidLordRisesOutOfARiftAndWindsUp: No void lord.`
+  - `Game.Client.Tests.FeatureTests.TheWraithSplitsAndTheVoidLordRewinds: No crown wraith.`
+  - `Game.Client.Tests.LayoutTests.TheBagAndHudFit: 작은 휴대폰 가로 667×375: 배너가 [메뉴] 판에 겹친다 (x:0.00, y:301.00, width:667.00, height:64.00) (x:353.00, y:186.00, width:304.00, height:160.00)`
+  - `Game.Client.Tests.LayoutTests.TheFixedPartsKeepToTheSafeArea: 작은 휴대폰 가로(안전 영역 32 0 32 16) 667×375, 스킬 2: 겹침 - 미니맵 / 퀵슬롯 3`
+  - `Game.Client.Tests.LayoutTests.TheGrowthScreensFit: 작은 휴대폰 세로 360×640, 특성: 고른 점과 서랍이 하늘을 거의 다 덮는다 (84)`
+  - `Game.Client.Tests.SessionTests.EverySkillCanBeUsed: Expected four skills in the slots once taught.`
+  - `Game.Client.Tests.TitleScreenTests.TheTestGroundsPanelAndHitLogDraw: The hit log is on the screen.`
+
+읽는 법(2026-12-30 16:14 실행, 0.202.0):
+
+- 초상화: 새 그림 113장의 `.meta`가 모두 생겼고 PlayMode `PortraitPictureTests` 여섯 개가 통과했다. 밀려 있던 다른 `.meta` 635개와 `GameSheets.asset`(시트 여덟 개 연결), `ProjectSettings`(버전 0.202.0, Android 목표 SDK 36)도 함께 올린다
+- PlayMode 실패 29개 가운데 25개는 앞선 기록에도 실패가 있던 시험이다. `TheEncounterWindowsDraw`(초상화가 대화 상자에 없다)도 배치 모드 기록마다 실패했다(대화 상자는 화면을 그릴 때만 채워진다)
+- 처음 실패로 적힌 PlayMode 넷(클라우드가 볼 것): `TheTalkIsSkippedAndAskedMoreOf`(물음을 2개로 기대하지만 항구지기의 물음이 3개로 늘었다), `SideQuestsPutOffAreTurnedThrough`, `TheEndingsPlay`("55:gate"를 기대하지만 "55:"), `TheUltimateDraws`. 뒤의 셋은 원인을 찾지 않았다. 앞의 셋은 지난 기록(11-30) 뒤에 생긴 시험이다. 초상화 커밋 `c8ff5f9d`는 시트 다섯 개에서 표정 표시만 바꿨고 나머지 글자는 같다
+- EditMode 실패 다섯(클라우드가 볼 것): 같은 코드가 서버의 `dotnet test`에서는 통과한다. `AFloodsBoltInWaterBurstsWiderAndRunsFurther`는 11-30에도 실패했고, `CrystalQueenTests`의 `shard_hail` 셋과 `GateTwinsTests.NoBlowOfTheirsTakesAFullBarHoweverHardTheWorld`(95를 기대, 94)는 Unity에서 처음 적혔다. 원인은 찾지 않았다
