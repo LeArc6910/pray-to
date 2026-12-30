@@ -254,3 +254,17 @@
 - `C_1.ogg`: seed 224111, 28.0초 만에 생성
 - `C_2.ogg`: seed 124112, 28.0초 만에 생성
 - `C_3.ogg`: seed 24113, 28.0초 만에 생성
+### bosses/royal_colossus
+
+- 프롬프트: `clockwork colossus boss battle, giant music box melody, ticking clock percussion, ratchets and anvils, pompous royal brass, mechanical ostinato strings, harmonic minor, grand and mechanical, instrumental, no vocals`
+- bpm 120, 조성 E minor, 길이 72.0초
+
+- `A_1.ogg`: seed 224121, 5.8초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `A_2.ogg`: seed 224122, 5.8초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `A_3.ogg`: seed 224123, 5.8초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `B_1.ogg`: seed 224121, 3.8초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `B_2.ogg`: seed 124122, 3.8초 만에 생성
+- `B_3.ogg`: seed 124123, 3.7초 만에 생성
+- `C_1.ogg`: seed 224121, 28.0초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `C_2.ogg`: seed 224122, 27.9초 만에 생성 (점검에 걸림: 중간 빈 곳)
+- `C_3.ogg`: seed 24123, 27.2초 만에 생성
