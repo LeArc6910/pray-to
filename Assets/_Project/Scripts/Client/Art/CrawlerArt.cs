@@ -10,7 +10,7 @@ namespace Game.Client
     static partial class CrawlerArt
     {
         // Off, each is drawn as it was, dot for dot.
-        public static bool Spiderlings = true, Scorpions = true;
+        public static bool Spiderlings = true, Scorpions = true, Queen = true;
 
         // The picture of one of them, or null for another kind (or one that is off).
         public static PixelImage Draw(string id, Rgba color, int frame, MonsterView view, MonsterPose pose)
@@ -23,6 +23,7 @@ namespace Game.Client
                 case "crystal_hatchling": return Spiderlings ? DrawSpiderling(color, frame, back, pose, true) : null;
                 case "sand_scorpion": return Scorpions ? DrawScorpion(color, frame, back, pose, false) : null;
                 case "comet_stalker": return Scorpions ? DrawScorpion(color, frame, back, pose, true) : null;
+                case "scorpion_queen": return Queen ? DrawQueen(color, frame, back, pose) : null;
                 default: return null;
             }
         }
