@@ -627,7 +627,8 @@ namespace Game.Client
 
         static PixelImage Render(BossView view, CrownWraithPose pose, int frame, int phase, out Joints joints, bool fake = false, bool bare = false)
         {
-            var data = ViewOf(view);
+            var woven = Traits != Trait.None ? WovenOf(view) : null;
+            var data = woven?.Data ?? ViewOf(view);
             var p = PoseOf(pose, frame);
             var streak = StreakFrom(pose, frame);
             // From here on the frame only tells how the light and the mist flicker.
@@ -680,6 +681,10 @@ namespace Game.Client
             // The gathered body: rows below the line have not come out of the mist yet.
             float formed = data.Top + (data.Bottom - data.Top + 3) * p.Form;
             var mask = new bool[Width, Height];
+            // Which dot of the picture lies where, for lighting it all at once (0: not one of them).
+            var marks = woven != null ? new Mark[Width, Height] : null;
+            byte near = 0;
+            bool hung = false;
             void Put(float x, float y, Rgba c, int sx, int sy, bool crown = false)
             {
                 int px = R(x) + shake, py = R(y);
@@ -687,16 +692,23 @@ namespace Game.Client
                 if (!crown && sy > formed)
                 {
                     // Not gathered yet: a thin mist where it will be.
-                    float near = 1 - (sy - formed) / 10f;
-                    if (near > 0 && PixelNoise.Value(sx * 3 + frame, sy, 91) < 0.35f * near) canvas[px, py] = Mist.WithAlpha(120 + R(80 * near));
+                    float close = 1 - (sy - formed) / 10f;
+                    if (close > 0 && PixelNoise.Value(sx * 3 + frame, sy, 91) < 0.35f * close)
+                    {
+                        canvas[px, py] = Mist.WithAlpha(120 + R(80 * close));
+                        if (marks != null) marks[px, py] = default;
+                    }
                     return;
                 }
                 canvas[px, py] = c;
                 mask[px, py] = true;
+                if (marks != null) marks[px, py] = new Mark { X = (byte)sx, Y = (byte)sy, Near = near, Under = hung };
             }
 
             // The tail, the body and the head, then the crown, then the arms over them, then the eyes.
             foreach (var part in new[] { Part.Tail, Part.Body, Part.Head })
+            {
+                near = part == Part.Head ? NearHead : NearBody;
                 for (int y = 0; y < 64; y++)
                     for (int x = 0; x < 64; x++)
                     {
@@ -706,6 +718,8 @@ namespace Game.Client
                         // A stretched row leaves no gap under it.
                         if (stretch > 1.001f) Put(px, py + 1, image[x, y], x, y);
                     }
+            }
+            near = NearCrown;
             var (hx, hy) = Place(data.HeadX, data.HeadY);
             // The crown: lifted off the head, or fallen to the floor (lying where the body stood, a little tilted).
             float fallen = p.Fallen;
@@ -763,8 +777,20 @@ namespace Game.Client
 
             // Where an arm hung across the body, the cape behind it shows once the arm moves (drawn first; the arm at
             // rest covers it again).
+            (near, hung) = (NearBody, true);
             for (int y = 0; y < 64; y++)
             {
+                if (woven != null && Is(Trait.Joined))
+                {
+                    for (int x = 0; x < 64; x++)
+                    {
+                        if (woven.Under[x, y].Stuff == Stuff.Nothing) continue;
+                        var (px, py) = Place(x, y);
+                        Put(px, py, CapeBehind, x, y);
+                        if (stretch > 1.001f) Put(px, py + 1, CapeBehind, x, y);
+                    }
+                    continue;
+                }
                 int left = 64, right = -1;
                 for (int x = 0; x < 64; x++)
                 {
@@ -787,12 +813,16 @@ namespace Game.Client
             // The arms, each turned about its shoulder: every canvas pixel round the shoulder takes the arm's own pixel
             // turned back to it, so a turned arm keeps no holes.
             var hands = new (float X, float Y)[2];
+            var turns = new (float Cos, float Sin)[2];
+            hung = false;
             for (int k = 0; k < 2; k++)
             {
                 var arm = k == 0 ? Part.Arm1 : Part.Arm2;
                 float angle = ArmIn(p, k);
                 float a = angle * (float)System.Math.PI / 180, ca = (float)System.Math.Cos(a), sa = (float)System.Math.Sin(a);
                 float ox = data.PivotX[k], oy = data.PivotY[k];
+                turns[k] = (ca, sa);
+                near = (byte)(NearArm + k);
                 var (sx0, sy0) = Place(ox, oy);
                 int reach = R(data.Reach[k]) + 2;
                 for (int dy = -reach; dy <= reach; dy++)
@@ -808,6 +838,9 @@ namespace Game.Client
             }
             // A view that shows one arm only: the other hand is where the one is.
             if (data.Reach[1] <= 0) hands[1] = hands[0];
+
+            if (woven != null) Light(canvas, marks, woven, turns);
+            near = 0;
 
             float glow = System.Math.Max(0, System.Math.Min(1, p.Glow + (phase >= 3 ? 0.3f : phase == 2 ? 0.15f : 0)));
             if (fake) glow *= 0.25f;
@@ -842,6 +875,11 @@ namespace Game.Client
                         for (int oy = -1; oy <= 1; oy++)
                             if (canvas.Inside(qx, qy + oy)) rest[qx, qy + oy] = true;
                     }
+                // The one row a stretched back opens is of what hangs below it, not of the plate over it.
+                if (woven != null && Is(Trait.Joined))
+                    for (int y = 1; y < Height - 1; y++)
+                        for (int x = 0; x < Width; x++)
+                            if (rest[x, y] && canvas[x, y].A == 0 && canvas[x, y - 1].A == 255 && canvas[x, y + 1].A == 255) canvas[x, y] = canvas[x, y + 1];
                 canvas.CloseGaps(rest, new Rgba(16, 26, 30), 3);
             }
 
