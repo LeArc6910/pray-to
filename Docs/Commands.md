@@ -76,7 +76,7 @@ dotnet build DevTools/CoreSandbox -c Release
 RIFT_SPARES=2 DevTools/CoreSandbox/rift-seeds.sh 50 7 10 "--players 4 --kit --guard 10 --better 3 --rebuild --gear void_sword,void_helmet,void_armor,void_boots --classes warrior,fire_mage" 42 43 44 45 46 47 48 49
 # 한 방이 최대 생명력에서 가져가는 몫: 모든 몬스터·정예·보스 공격을 맨몸 / 앞 단계 장비 / 제 단계 장비로, 목표와 견준 ✓·✗(Docs/Difficulty.md, 시험 DifficultyTests가 같은 표를 잡는다). 단계 하나만은 --hits iron처럼
 dotnet run --project DevTools/CoreSandbox -- --hits
-# 직업·무기·성장 요소의 밸런스(Docs/BalanceCheck.md): 직업마다 봇이 장비·접사·룬·특성·쓰는 순서를 스스로 찾아 한 대상·무리·순간 피해를 잰다. 칸: 직업(all, 쉼표로 여럿, pairs = 두 직업 120쌍)·단계(초반,중반,후반,최종 또는 all)·찾는 정성(0은 돌아가는지만, 보통 1)·결과 파일(덧붙인다)·찾기 씨앗. 한 단계 16직업이 4코어로 5분쯤. 찾기가 작은 언덕에 걸리므로 씨앗을 둘 이상 돌려 함께 표로 만든다
+# 직업·무기·성장 요소의 밸런스(Docs/BalanceCheck.md): 직업마다 봇이 장비·접사·룬·특성·쓰는 순서를 스스로 찾아 한 대상·무리·순간 피해를 잰다. 칸: 직업(all, 쉼표로 여럿, pairs = 두 직업 190쌍)·단계(초반,중반,후반,최종 또는 all)·찾는 정성(0은 돌아가는지만, 보통 1)·결과 파일(덧붙인다)·찾기 씨앗. 한 단계 16직업이 4코어로 5분쯤. 찾기가 작은 언덕에 걸리므로 씨앗을 둘 이상 돌려 함께 표로 만든다
 dotnet build DevTools/CoreSandbox -c Release
 dotnet run --project DevTools/CoreSandbox -c Release --no-build -- --balance all 최종 1 balance.jsonl 1
 dotnet run --project DevTools/CoreSandbox -c Release --no-build -- --balance warrior,archer all 1 balance.jsonl 2
@@ -85,6 +85,10 @@ dotnet run --project DevTools/CoreSandbox -c Release --no-build -- --balance all
 # 위 결과 파일들을 근거리 가운데 값 1의 비율 표로(단계별 직업, 무기 종류, 성장 요소, 두 직업)
 dotnet run --project DevTools/CoreSandbox -c Release --no-build -- --balance-table balance.jsonl
 # 성장 요소 표의 "1초 걸러 움직임"은 1초씩 번갈아 걷고 설 때의 배율이다(제자리 화력인 총사를 잰다)
+# 찾은 빌드에서 무기만 얻는 곳(광석·사냥 세트·정예·균열·보스)마다 바꿔 끼워 견준다. 칸: 직업·단계·적을 파일·쓰는 순서를 다시 찾는 횟수
+dotnet run --project DevTools/CoreSandbox -c Release --no-build -- --balance-sources all all sources.jsonl 30 --from better.jsonl
+# 찾은 빌드로 게임의 진짜 보스(생명력·국면·장치 그대로)를 몇 초에 쓰러뜨리나. 보스에게 안 맞고 피하지도 않으니 가장 빠른 값이다
+dotnet run --project DevTools/CoreSandbox -c Release --no-build -- --balance-kill all all --from better.jsonl
 # 같은 직업을 종이로(시트 계수·대기·장치). 셋째 칸이 0이면 종이만(몇 초), 60쯤이면 같은 빌드로 싸워 본 값과 견준다
 dotnet run --project DevTools/CoreSandbox -c Release --no-build -- --balance-theory all 최종 0
 # 고칠 안 시험: --edit 시트.아이디.칸=값(또는 *배)은 시트 파일을 고치지 않고 이번 실행에서만 바꿔 읽는다. 여러 번 쓸 수 있고 @직업은 그 직업의 줄 모두.

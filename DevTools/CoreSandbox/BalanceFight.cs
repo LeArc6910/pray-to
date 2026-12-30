@@ -94,6 +94,16 @@ namespace CoreSandbox
         public Dictionary<string, double> By = new Dictionary<string, double>();
         public Dictionary<string, int> Uses = new Dictionary<string, int>();
         public double ManaShort;
+        // Against a boss of the game (BalanceFight.Kill): when it fell (0: it did not), and how much of that it could be hurt.
+        public double Fell, Open;
+    }
+
+    // A boss of the game in the target's place, with its own life, phases and devices, and how far it is awakened.
+    sealed class BalancePrey
+    {
+        public BossDefinition Boss;
+        public MonsterData Monsters;
+        public int Awaken;
     }
 
     // One fight against targets that never die: a boss (the rules of a boss: it is never frozen, stunned or pushed) or a
@@ -118,21 +128,32 @@ namespace CoreSandbox
         internal static int ArmorAt(int level) => level < 20 ? 10 : level < 40 ? 28 : level < 55 ? 40 : 50;
         static readonly int[] Levels = { 10, 25, 45, 60 };
 
-        public static BalanceResult Run(LootData loot, BalanceBuild build, BalancePlan plan, bool pack, float seconds, ulong seed = 1, bool burst = false)
+        public static BalanceResult Run(LootData loot, BalanceBuild build, BalancePlan plan, bool pack, float seconds, ulong seed = 1, bool burst = false, BalancePrey prey = null)
         {
             // Room for the longest shot and the widest circle and no more: the way monsters walk is worked out every tick.
-            const int width = 25, height = 17;
+            int width = prey == null ? 25 : 41, height = prey == null ? 17 : 41;
             var map = new TileMap(width, height, TileType.Floor);
             for (int x = 0; x < width; x++) map[x, 0] = map[x, height - 1] = TileType.Wall;
             for (int y = 0; y < height; y++) map[0, y] = map[width - 1, y] = TileType.Wall;
-            var centre = TileMap.Center(8, height / 2);
-            var world = new World(map, centre, _dummies, seed, new WorldConfig { EnemyTarget = 0 }, loot);
+            var centre = TileMap.Center(prey == null ? 8 : 18, height / 2);
+            var world = new World(map, centre, prey?.Monsters ?? _dummies, seed, new WorldConfig { EnemyTarget = 0 }, loot);
             var player = Dress(world, loot, build, plan);
             var forward = new Vec2(build.Far > 0 ? build.Far : plan.Far, 0);
             var target = centre + forward;
             var places = new List<Vec2>();
             Boss boss = null;
-            if (!pack && !build.Common)
+            if (prey != null)
+            {
+                boss = world.PlaceBoss(prey.Boss, ArenaShape.Round(target, 15));
+                if (prey.Awaken > 0) world.ForceAwakening(boss, prey.Awaken);
+                world.Wake(boss);
+                // One step first, for a body that is only laid out as the boss is worked (the red dragon's).
+                world.Step();
+                world.TakeEvents();
+                // The boss's own blows are not what is measured: nothing touches the player.
+                player.SpatUntil = int.MaxValue;
+            }
+            else if (!pack && !build.Common)
             {
                 boss = world.PlaceBoss(Bosses[build.Level].Bosses[0], ArenaShape.Round(target, 15));
                 world.Wake(boss);
@@ -227,6 +248,7 @@ namespace CoreSandbox
                 if (short_) needing++;
                 player.Position = centre + (build.Moving && tick / World.TicksPerSecond % 2 == 1 ? new Vec2(0, tick % 2 == 0 ? 0.06f : -0.06f) : Vec2.Zero);
                 world.Step();
+                if (prey != null && !boss.Invulnerable) result.Open++;
                 foreach (var e in world.TakeEvents())
                 {
                     if (e.Type != SimEventType.Hit || !ids.Contains(e.Target)) continue;
@@ -244,7 +266,16 @@ namespace CoreSandbox
                     dummies[i].Health = dummies[i].MaxHealth * Whole;
                     if (build.Behind) dummies[i].Facing = new Vec2(1, 0);
                 }
-                if (boss != null)
+                if (prey != null)
+                {
+                    if (boss.IsDead)
+                    {
+                        result.Fell = (tick + 1) / (double)World.TicksPerSecond;
+                        break;
+                    }
+                    if (!boss.Invulnerable) boss.Position = target;
+                }
+                else if (boss != null)
                 {
                     boss.Position = target;
                     boss.Health = boss.MaxHealth * Whole;
@@ -257,6 +288,7 @@ namespace CoreSandbox
             result.Pack /= seconds;
             foreach (string key in result.By.Keys.ToList()) result.By[key] /= seconds;
             result.ManaShort = needing / (double)ticks;
+            result.Open /= World.TicksPerSecond;
             return result;
         }
 

@@ -292,6 +292,15 @@ namespace CoreSandbox
                     BalanceSim.Might = PoiSheet.Parse(File.ReadAllText(Path.Combine(FindFolder(Path.Combine("Assets", "_Project", "Data", "World")), PoiSheet.File)), data).Pois.First(p => p.Id == "shrine_might");
                     BalanceSim.Run(data, LoadClassData(), args.Length > 1 ? args[1] : "all", args.Length > 2 ? args[2] : "all", Number(3, 1), args.Length > 4 ? args[4] : "balance.jsonl", Number(5, 0));
                     break;
+                // --balance-sources [직업|all] [단계|all] [file] [tries] --from <--balance의 결과>: each kind of weapon from each place it is got.
+                case "--balance-sources":
+                    BalanceSim.RunSources(data, LoadClassData(), args.Length > 1 ? args[1] : "all", args.Length > 2 ? args[2] : "all", args.Length > 3 ? args[3] : "sources.jsonl", Number(4, 30));
+                    break;
+                // --balance-kill [직업|all] [단계|all] --from <--balance의 결과>: how soon those builds fell the game's bosses of the level.
+                case "--balance-kill":
+                    var preyMonsters = LoadMonsters();
+                    BalanceSim.RunKills(data, LoadClassData(), LoadBosses(preyMonsters), preyMonsters, args.Length > 1 ? args[1] : "all", args.Length > 2 ? args[2] : "all");
+                    break;
                 case "--supports":
                     SkillSim.RunSupports(data, LoadClassData(), Number(1, 60), gear, rankFlag >= 0 ? SkillBot.Rank : SkillRules.MaxRank);
                     break;
