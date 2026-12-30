@@ -24,11 +24,13 @@ namespace Game.Client
             var back = Lean(Tip(new Bone3(0, 0, 1), pitch), roll);
             var haunch = At(-2.3f, 0, 2.2f);
 
+            // Laid down on its breast, its plates are under it.
+            float laid = Math.Clamp((At(2.05f, 0, 2.75f).Z - root.Z - pose[Joint.HeadUp]) * 1.1f + 0.1f, 0, 1) * 0.5f;
             // The trunk: deep at the breast, drawn in at the waist, broad again at its haunches.
             on.Mass = 1; on.Far = 0; on.Melt = 14; on.Scales = Scaled.Great;
-            on.Muscle(At(1.55f, 0, 2.42f), At(0.2f, 0, 2.38f), 1.2f + breath, 1.0f + breath * 0.8f, 0.04f, 0.4f, Coat.Hide, 6, back, 8.6f, 9.9f, -0.36f);
-            on.Muscle(At(0.2f, 0, 2.38f), haunch, 1.0f + breath * 0.8f, 0.9f, -0.1f, 0.55f, Coat.Hide, 7, back, 9.9f, 12.4f, -0.42f);
-            on.Muscle(At(2.1f, 0, 2.2f), At(0.7f, 0, 1.95f), 0.86f + breath, 0.72f + breath, 0.05f, 0.4f, Coat.Hide, 6, back, 7.4f, 9.6f, -0.1f);
+            on.Muscle(At(1.55f, 0, 2.42f), At(0.2f, 0, 2.38f), 1.2f + breath, 1.0f + breath * 0.8f, 0.04f, 0.4f, Coat.Hide, 6, back, 8.6f, 9.9f, 0.06f - laid);
+            on.Muscle(At(0.2f, 0, 2.38f), haunch, 1.0f + breath * 0.8f, 0.9f, -0.1f, 0.55f, Coat.Hide, 7, back, 9.9f, 12.4f, 0.06f - laid);
+            on.Muscle(At(2.1f, 0, 2.2f), At(0.7f, 0, 1.95f), 0.86f + breath, 0.72f + breath, 0.05f, 0.4f, Coat.Hide, 6, back, 7.4f, 9.6f, 0.06f - laid);
 
             // The neck, thick where it leaves the breast and thin only behind its jaw.
             float headPitch = pose[Joint.HeadPitch] * Deg, headYaw = pose[Joint.HeadYaw] * Deg, headRoll = pose[Joint.HeadRoll] * Deg;
@@ -48,15 +50,18 @@ namespace Game.Client
             float Thick(float t) => 0.47f + 0.61f * MathF.Pow(1 - t, 1.35f) + 0.05f * MathF.Max(0, MathF.Sin((t - 0.6f) * 7.8f));
             on.Scales = Scaled.Row;
             var was = nape;
+            var ridge = back;
             for (int i = 0; i < Rings; i++)
             {
                 float t0 = i / (float)Rings, t1 = (i + 1f) / Rings;
                 var next = Neck(t1);
                 var way = (next - was).Unit;
-                var spine = Bone3.Cross(way, Bone3.Cross(new Bone3(-0.45f, 0, 0.9f), way)).Unit;
+                // Each link's back is the last one's, turned only as far as the neck has bent.
+                var spine = Bone3.Cross(way, Bone3.Cross(ridge, way)).Unit;
+                ridge = spine;
                 // Laid down, its throat stays under it and the spines at the bend lie back.
                 float r0 = Thick(t0), r1 = Thick(t1), sunk = Math.Clamp(way.Z * -1.6f, 0, 1);
-                on.Limb(was, next, r0 + breath * (1 - t0), r1, Coat.Hide, 5, spine, 7.2f - 6.4f * t0, 7.2f - 6.4f * t1, 0.08f - 0.34f * sunk);
+                on.Limb(was, next, r0 + breath * (1 - t0), r1, Coat.Hide, 5, spine, 7.2f - 6.4f * t0, 7.2f - 6.4f * t1, 0.08f - MathF.Max(0.34f * sunk, laid * 1.4f * (1 - t0)) - 0.12f * MathF.Max(0, Bone3.Dot(spine, on.Eye)));
                 if (i > 0) Blade(on, Bone3.Lerp(was, next, -0.5f), Bone3.Lerp(was, next, 1.25f), spine, (r0 + r1) / 2, (0.98f - 0.2f * t0) * (1 - 0.6f * sunk), i, 5, -1);
                 was = next;
             }
@@ -107,30 +112,55 @@ namespace Game.Client
             Bone3 At(float a, float s, float u) => skull + way(a, s, u);
             Bone3 up = way(0, 0, 1);
             float open = jaw * Deg;
+            // Seen from before, its eyes look out from under its brows and are not lost behind them.
+            float ahead = 7 * MathF.Max(0, Bone3.Dot(way(1, 0, 0).Unit, on.Eye));
             Bone3 Jaw(float a, float s, float u)
             {
                 float c = MathF.Cos(-open), n = MathF.Sin(-open);
                 float x = a + 0.15f, z = u + 0.1f;
                 return At(-0.15f + x * c - z * n, s, -0.1f + x * n + z * c);
             }
-            // The skull, and the muzzle out of it: narrower, its bridge flat between two ridges.
-            Bit(At(-0.2f, 0, 0.08f), At(0.4f, 0, 0.1f), 0.58f, 0.44f, Coat.Hide, 0, up, 0.8f, 0.3f);
+            // The skull, and the muzzle out of it: narrower, its bridge flat between two ridges, a little hollow before the brows.
+            on.Scales = Scaled.Small; on.Glint = 0.03f;
+            Bit(At(-0.2f, 0, 0.08f), At(0.4f, 0, 0.1f), 0.58f, 0.44f, Coat.Hide, 0, up, 1.6f, 0.6f);
+            on.Scales = Scaled.Bare;
             Bit(At(0.3f, 0, 0.02f), At(1.42f, 0, -0.04f), 0.45f, 0.24f, Coat.Hide, 0, up, 0.3f, 0);
             for (int s = -1; s <= 1; s += 2)
             {
                 // The bridge's ridge down to the nostril, sharp enough to throw the side of the muzzle into the dark.
-                on.Melt = 1.6f;
-                Bit(At(0.55f, s * 0.25f, 0.25f), At(1.42f, s * 0.17f, 0.09f), 0.14f, 0.1f, Coat.Hide, 0, up, 0, 0.5f);
-                Bit(At(1.4f, s * 0.15f, 0.14f), At(1.58f, s * 0.14f, 0.04f), 0.15f, 0.1f, Coat.Hide, 0, up, 0, 0.2f);
-                Bit(At(1.6f, s * 0.2f, 0.08f), At(1.63f, s * 0.2f, 0.06f), 0.05f, 0.05f, Coat.Dark, -1, up, 0, 0.2f, -2, 1.5f);
-                // The cheek, and the corner of its jaw standing out behind.
-                Bit(At(0.42f, s * 0.36f, -0.12f), At(-0.28f, s * 0.5f, -0.26f), 0.1f, 0.24f, Coat.Hide, 0, up, 0, 0.5f);
-                Bit(At(-0.2f, s * 0.5f, -0.3f), At(-0.62f, s * 0.62f, -0.5f), 0.17f, 0.03f, Coat.Hide, 0, up, 0, 0.5f);
-                on.Melt = 3;
+                on.Melt = 1.6f; on.Glint = 0.1f;
+                Bit(At(0.62f, s * 0.24f, 0.24f), At(1.36f, s * 0.17f, 0.1f), 0.12f, 0.09f, Coat.Hide, 0, up, 0, 0.5f);
+                // The nose stands up over its nostrils.
+                Bit(At(1.36f, s * 0.14f, 0.16f), At(1.56f, s * 0.15f, 0.06f), 0.15f, 0.12f, Coat.Hide, 0, up, 0, 0.2f);
+                on.Glint = -0.4f; on.Mass = 0;
+                Bit(At(1.4f, s * 0.25f, 0.21f), At(1.53f, s * 0.27f, 0.13f), 0.05f, 0.08f, Coat.Dark, -1, up, 0, 0.2f, -2, 2);
+                on.Mass = 2;
+                // The upper lip, which rolls out over its teeth.
+                on.Glint = 0.12f;
+                Bit(At(0.5f, s * 0.37f, -0.13f), At(1.5f, s * 0.2f, -0.14f), 0.09f, 0.08f, Coat.Hide, 0, up, 0, 0.5f);
+                // The cheekbone under its eye, and the corner of its jaw standing out behind.
+                on.Glint = 0.14f;
+                Bit(At(0.6f, s * 0.4f, -0.08f), At(-0.12f, s * 0.54f, -0.1f), 0.08f, 0.15f, Coat.Hide, 0, up, 0, 0.5f);
+                on.Glint = 0.1f; on.Scales = Scaled.Small;
+                Bit(At(0.2f, s * 0.38f, -0.3f), At(-0.3f, s * 0.48f, -0.34f), 0.16f, 0.24f, Coat.Hide, 0, up, 0, 0.9f);
+                on.Scales = Scaled.Bare;
+                on.Glint = 0; on.Mass = 0;
+                Bit(At(-0.3f, s * 0.52f, -0.42f), At(-0.78f, s * 0.68f, -0.66f), 0.13f, 0.03f, Coat.Bony, 0, up, 0, 0.6f);
+                on.Mass = 2; on.Melt = 3;
             }
-            // The jaw: square at its corner, straight to a blunt chin.
+            // The jaw: square at its corner, straight to a blunt chin, its lip catching what light there is under the muzzle.
+            on.Glint = 0.17f;
             Bit(Jaw(-0.2f, 0, -0.3f), Jaw(0.4f, 0, -0.38f), 0.42f, 0.33f, Coat.Hide, 0, up, 0.6f, 0.3f);
-            Bit(Jaw(0.4f, 0, -0.38f), Jaw(1.24f, 0, -0.36f), 0.3f, 0.17f, Coat.Hide, 0, up, 0.3f, 0);
+            Bit(Jaw(0.4f, 0, -0.38f), Jaw(1.2f, 0, -0.38f), 0.3f, 0.18f, Coat.Hide, 0, up, 0.3f, 0);
+            Bit(Jaw(1.2f, 0, -0.4f), Jaw(1.34f, 0, -0.42f), 0.2f, 0.15f, Coat.Hide, 0, up, 0.3f, 0);
+            for (int s = -1; s <= 1; s += 2)
+            {
+                on.Melt = 1.6f; on.Glint = 0.3f;
+                Bit(Jaw(0.3f, s * 0.33f, -0.36f), Jaw(1.3f, s * 0.17f, -0.36f), 0.07f, 0.06f, Coat.Hide, 0, up, 0, 0.5f);
+                on.Glint = 0; on.Mass = 0;
+                Bit(Jaw(0.92f, s * 0.12f, -0.54f), Jaw(0.68f, s * 0.16f, -0.78f), 0.08f, 0.025f, Coat.Bony, 0, up, 0, 0.5f);
+                on.Mass = 2; on.Melt = 3;
+            }
             if (jaw > 9)
             {
                 Bit(Bone3.Lerp(At(0.2f, 0, -0.2f), Jaw(0.2f, 0, -0.1f), 0.5f), Bone3.Lerp(At(1.2f, 0, -0.2f), Jaw(1.1f, 0, -0.14f), 0.55f), 0.3f, 0.13f, Coat.Mouth, -1, up, 0, 1);
@@ -144,13 +174,25 @@ namespace Game.Client
                     }
                 }
             }
-            // The line of its shut mouth.
+            // The line of its shut mouth, which climbs to its cheek, and the fangs that stand over its lip.
             else for (int s = -1; s <= 1; s += 2)
             {
-                on.Mass = 0; on.Glint = -0.3f;
-                Bit(At(0.3f, s * 0.36f, -0.24f), At(1.45f, s * 0.2f, -0.2f), 0.045f, 0.045f, Coat.Dark, -1, up, 0, 1, -2, 2);
-                on.Mass = 2; on.Glint = 0;
+                on.Mass = 0; on.Glint = -0.4f;
+                Bit(At(1.52f, s * 0.2f, -0.24f), At(0.6f, s * 0.36f, -0.26f), 0.045f, 0.045f, Coat.Dark, -1, up, 0, 1, -2, 2);
+                Bit(At(0.6f, s * 0.36f, -0.26f), At(0.12f, s * 0.5f, -0.17f), 0.045f, 0.035f, Coat.Dark, -1, up, 0, 1, -2, 2.6f);
+                on.Glint = 0;
+                Bit(At(1.32f, s * 0.24f, -0.22f), At(1.3f, s * 0.25f, -0.43f), 0.06f, 0.02f, Coat.Tooth, -1, up, 0, 0.3f, -2, 3);
+                Bit(At(1.0f, s * 0.3f, -0.24f), At(0.98f, s * 0.31f, -0.38f), 0.05f, 0.02f, Coat.Tooth, -1, up, 0, 0.3f, -2, 3);
+                on.Mass = 2;
             }
+            // A crest of three spines down the middle of its brow.
+            on.Mass = 0;
+            for (int i = 0; i < 3; i++)
+            {
+                float size = broken ? 0.4f : i == 1 ? 1.2f : 0.8f;
+                Bit(At(0.26f - i * 0.3f, 0, 0.5f + i * 0.05f), At(0.06f - i * 0.3f - 0.14f * size, 0, 0.6f + i * 0.05f + 0.3f * size), 0.11f, 0.03f, Coat.Bony, 0, up, 0, 0.5f);
+            }
+            on.Mass = 2;
             for (int s = -1; s <= 1; s += 2)
             {
                 on.Mass = 0;
@@ -169,9 +211,9 @@ namespace Game.Client
                 on.Mass = 2;
                 // The eye: a slit falling toward its nose in a black hollow, under a brow that comes down over it and runs back to a point.
                 on.Mass = 0; on.Glint = -0.4f;
-                Bit(At(0.1f, s * 0.44f, 0.24f), At(0.8f, s * 0.36f, -0.03f), 0.16f, 0.07f, Coat.Dark, -1, up, 0, 0.3f, -2, 1.6f);
+                Bit(At(0.1f, s * 0.44f, 0.24f), At(0.8f, s * 0.36f, -0.03f), 0.16f, 0.07f, Coat.Dark, -1, up, 0, 0.3f, -2, 1.6f + ahead);
                 on.Glint = 0;
-                Bit(At(0.2f, s * 0.47f, 0.24f), At(0.68f, s * 0.42f, 0), 0.07f, 0.035f, Coat.Star, -1, up, 0, 1, -2, 3);
+                Bit(At(0.2f, s * 0.47f, 0.24f), At(0.68f, s * 0.42f, 0), 0.07f, 0.035f, Coat.Star, -1, up, 0, 1, -2, 3 + ahead);
                 on.Mass = 2; on.Glint = 0.14f;
                 Bit(At(0.94f, s * 0.29f, 0.1f), At(0.14f, s * 0.47f, 0.47f), 0.07f, 0.12f, Coat.Hide, 0, up, 0, 0.3f, -2, 3.2f);
                 on.Glint = 0;

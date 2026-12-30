@@ -169,10 +169,17 @@ namespace Game.Client
                         }
                         dot.V = v; dot.U = u;
                         dot.Along = from + (to - from) * on;
+                        dot.Belly = v < belly;
+                        if (dot.Belly && dot.Along > 7.4f)
+                        {
+                            // Each plate of its belly ends round against its flank.
+                            float plate = dot.Along * 1.2f + 0.42f * u * u;
+                            plate = (plate - MathF.Floor(plate)) * 2 - 1.1f;
+                            dot.Belly = v < belly - 0.1f * plate * plate - (to < 12.5f ? 1.2f * MathF.Max(0, dot.Along - 11.2f) : 0);
+                        }
                         dot.Coat = coat;
                         dot.Part = (sbyte)part;
                         dot.Mass = mass;
-                        dot.Belly = v < belly;
                         dot.Scaled = Scales;
                         dot.Columns = columns;
                         dot.Lean = thick < 5;
@@ -533,24 +540,29 @@ namespace Game.Client
                 bool cut = Is(Trait.Scales), lit = Is(Trait.Light);
                 float long_ = cut ? dot.Along * 1.2f + 0.42f * dot.U * dot.U : dot.Along * 1.75f, band = long_ - MathF.Floor(long_);
                 bool burns = Look.Fire > 0 && dot.Along > 7.2f - 7.4f * Look.Fire || Look.Bare(9);
+                // Under its body it glows no more.
+                float under = (dot.Along - 7.5f) * 0.8f;
+                under = under < 0 ? 0 : under > 1 ? 1 : under;
                 float side = MathF.Abs(dot.U), tone = 0.5f + (lit ? 0.24f : 0.4f) * light - dark * 0.8f;
                 if (cut)
                 {
-                    if (band < 0.17f) tone -= 0.55f;
+                    if (band < 0.17f) tone -= burns ? 0.55f : 0.55f - 0.3f * under;
                     else if (band > 0.8f) tone -= 0.1f;
-                    else if (band < 0.5f) tone += 0.13f;
+                    else if (band < 0.5f) tone += 0.13f - 0.06f * under;
                     // A broad plate has a keel: one half of it a little toward the light.
-                    tone += dot.X < 0.1f ? 0.04f : -0.05f;
+                    if (under < 0.5f) tone += dot.X < 0.1f ? 0.04f : -0.05f;
                 }
                 else tone += band < 0.2f ? -0.4f : band > 0.72f ? 0.1f : 0;
                 // Dark at its sides, where it goes under the hide.
                 if (side > 0.9f) tone -= 0.2f;
-                // Under its body it glows no more.
-                float under = (dot.Along - 7.5f) * 0.8f;
-                under = under < 0 ? 0 : under > 1 ? 1 : under;
-                int step = Rung(tone - under * 0.14f, 9);
+                // The ground it stands over throws some of its own fire back up at it.
+                if (lit) tone += dot.Along > 12.5f ? under * -0.14f : under * (0.3f * MathF.Max(0, 0.35f - dot.Y) - 0.1f);
+                // Its fire is brightest up its throat: the belly only smoulders, or it would be one flat band.
+                if (burns && cut) tone -= 0.2f * under;
+                int step = Rung(tone, 9);
                 Rgba color;
-                if (burns) color = Hot[Math.Min(6, step * 7 / 9 + 1)];
+                if (burns && cut && under > 0.5f && band < 0.17f) color = PlatesDim[Math.Min(step, 2)];
+                else if (burns) color = Hot[Math.Min(6, step * 7 / 9 + 1)];
                 else if (!lit) color = Belly[step * 7 / 9];
                 else color = under > 0.5f ? PlatesDim[step] : Plates[step];
                 return Marked(color, 9, step * 6 / 8, x, y, dot.U * 3, dot.Along);
