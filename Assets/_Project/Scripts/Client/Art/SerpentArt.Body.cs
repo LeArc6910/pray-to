@@ -49,6 +49,11 @@ namespace Game.Client
                         float edge = Math.Min(i - x0 + half, x0 + half - i);
                         bool spine = wx >= 0 ? x0 + half - i < 2.2f : i - x0 + half < 2.2f;
                         image[i, (int)y] = edge < 0.9f || k + 1 > tall ? Outline : spine ? data.TailBelly : fin.Mix(data.TailDark, 0.25f);
+                        if (Detailed && edge >= 0.9f && k + 1 <= tall)
+                        {
+                            float w = (wx >= 0 ? x0 + half - i : i - x0 + half) / (2 * half);
+                            image[i, (int)y] = spine ? Shade(Plates, 0.45f + 0.45f * u) : WebAt(w * 1.6f % 1, u, phase);
+                        }
                     }
                 }
                 return;
@@ -77,6 +82,7 @@ namespace Game.Client
                     else if (light > 0.45f && scale > 4 && scale < 7) tone = tone.Mix(Foam, 0.55f);
                     if (light < -0.50f) tone = scale < 1.2f || scale >= 6 && scale < 7.2f ? data.TailMain : data.TailBelly;
                     if (light < -0.80f) tone = tone.Mix(WaterDark, 0.6f);
+                    if (Detailed) tone = BackAt(along, across, wx, r);
                     image[x, y] = tone;
                 }
         }
@@ -151,6 +157,10 @@ namespace Game.Client
                     bool edge = u > top - 0.05f || Math.Abs(w) > 1 - 1.3f / wide, spine = Math.Abs((w + 1) * 1.5f - Math.Round((w + 1) * 1.5f)) < 1.5f / wide;
                     int px = (int)middle + i, py = (int)line - k;
                     if (image.Inside(px, py)) image[px, py] = edge ? Outline : spine ? data.TailBelly : k < 5 ? fin.Mix(WaterDark, 0.5f) : fin.Mix(data.TailMain, 0.3f + 0.4f * (1 - u));
+                    if (!Detailed || edge || !image.Inside(px, py)) continue;
+                    float ahead = Turned((1 - w) * 1.5f, 1);
+                    var skin = spine ? Shade(Plates, 0.40f + 0.5f * u) : WebAt(ahead, u / top, phase);
+                    image[px, py] = k < 5 ? skin.Mix(WaterDark, 0.5f) : skin;
                 }
             }
             // Broken water where it comes out.

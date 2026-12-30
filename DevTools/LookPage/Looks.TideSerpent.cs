@@ -18,7 +18,7 @@ namespace Game.Client
             // Its body run out along the floor or the water: the loop, the knot and the ridge of its back.
             shots.State(SerpentArt.Loop(SerpentArt.LoopFrames / 2, 1));
             shots.State(SerpentArt.Loop(SerpentArt.LoopFrames / 2, 3));
-            shots.State(SerpentArt.Knot(SerpentArt.KnotFrames - 1, 1));
+            shots.State(SerpentArt.Knot(SerpentArt.KnotFrames / 2, 1));
             shots.State(SerpentArt.Back(SerpentArt.BackLayer.Scales, 0, 0, SerpentArt.BackSteps - 1, 0, 1));
             void Clip(string name, params SerpentPose[] poses) => Motion(shots, name, SerpentArt.FramesOf, SerpentArt.FrameSeconds, (v, p, f) => At(v, p, f), poses);
             Clip("idle", SerpentPose.Idle);
