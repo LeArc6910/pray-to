@@ -34,7 +34,7 @@ cave_warden부터 void_lord까지 4종은 모션+이펙트 둘 다 받았다. �
 | mad_general | 미쳐 버린 장군 모르그 | [받음](mad_general.md) |
 | crown_wraith | 왕관의 망령 | [받음](crown_wraith.md) |
 | vein_eater | 광맥 포식자 그룸 | [받음](vein_eater.md) |
-| shrine_samurai | 벚꽃 검귀 시구레 | 안 받음 |
+| shrine_samurai | 벚꽃 검귀 시구레 | [받음](shrine_samurai.md) |
 | black_knight | 흑철 기사 발두인 | 안 받음 |
 | silk_mother | 실 잣는 어미 아라네 | 안 받음 |
 | gate_twins | 검은 성 문지기 서리 | 안 받음 |
