@@ -117,14 +117,10 @@ namespace Game.Client
                     break;
                 }
                 case QueenMeet:
-                    // From both ends towards the middle, as far as the time that has gone.
-                    for (int side = -1; side <= 1; side += 2)
-                    {
-                        float at = side < 0 ? p * L / 2 : L - p * L / 2, back = side < 0 ? 0 : 180;
-                        Put(o, FxShape.Shard, c.Ramp, next ? 18 : 12, 3, dx * at, dy * at, 0.4f + 0.6f * strong, c.Dir + back);
-                        if (next) Put(o, FxShape.Streak, c.Ramp, 22, 2, dx * (at + side * 16), dy * (at + side * 16), 0.8f, c.Dir + back);
-                        Put(o, FxShape.Glint, c.Ramp, next ? 11 : 7, 1, side < 0 ? 0 : dx * L, 8 + (side < 0 ? 0 : dy * L), 0.5f + 0.5f * strong);
-                    }
+                    // From where it starts to the other end, with the mark's own front.
+                    Put(o, FxShape.Shard, c.Ramp, next ? 18 : 12, 3, dx * p * L, dy * p * L, 0.4f + 0.6f * strong, c.Dir);
+                    if (next && p * L > 16) Put(o, FxShape.Streak, c.Ramp, 22, 2, dx * (p * L - 16), dy * (p * L - 16), 0.8f, c.Dir);
+                    for (int end = 0; end < 2; end++) Put(o, FxShape.Glint, c.Ramp, next ? 11 : 7, 1, dx * L * end, 8 + dy * L * end, 0.5f + 0.5f * strong);
                     break;
                 case QueenVenom:
                     for (int i = 0; i < 4; i++)
@@ -210,7 +206,7 @@ namespace Game.Client
             float first = 1 - U(p, 0.35f, 0.6f), way = c.Inner > 0 ? 1 : -1;
             for (int i = 0; i < 24 && first > 0; i++)
             {
-                float dir = c.Dir + 7.5f + i * 15, d = r + way * (7 + 7 * U(p, 0, 0.15f));
+                float dir = c.Dir + 7.5f + i * 15, d = r + way * 14;
                 Put(o, FxShape.Streak, FxRamp.Danger, 12, 1, Cos(dir) * d, Sin(dir) * d, 0.85f * first * strong, dir + 35);
             }
             return float.MaxValue;

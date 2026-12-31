@@ -365,7 +365,13 @@ namespace Game.Client
             var feet = body.Position;
             for (int i = 0; i < (hard ? 14 : 8); i++)
                 Bits(feet + new Vector3(Random.Range(-5f, 5f), Random.Range(2.5f, 5f), 0), Vector3.down, i % 3 == 0 ? RockColor : DustColor, 1);
-            AddFlash(feet + new Vector3(0, 2.2f, 0), 1.2f, DustColor, FlashKind.Burst);
+            // The dust goes out to both sides of its fist, so its head and the arm it struck with are seen.
+            var fist = feet + new Vector3(0, 2.4f, 0);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                Bits(fist + new Vector3(side * 0.7f, 0, 0), new Vector3(side, 0.1f, 0), DustColor, 4);
+                Chips(fist + new Vector3(side * 0.4f, 0.1f, 0), new Vector3(side, 0.4f, 0), FxRamp.MossStone, 3, 16, 50);
+            }
             if (Settings.ScreenShake) _shake = Mathf.Max(_shake, hard ? 0.35f : 0.22f);
             Hear(Sound.Break, feet, 0.9f);
             Hear(Sound.Thump, feet, 0.8f);

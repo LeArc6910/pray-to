@@ -8,7 +8,9 @@ namespace Game.Client
     // The boss's warnings and the blow that lands in their shape (out/hazard/, HazardArt, E1 of Docs/EffectsRework.md):
     // warn.png has a row a shape (circle, a place to gather, ring, wedge, line, a charge's path), filling from left to
     // right with its last two frames the blink; blast.png has the blow a frame at a time and what it leaves on each
-    // floor. Each again in greys (_gray: a warning must read by value alone), and a report of sizes.
+    // floor. Each again in greys (_gray: a warning must read by value alone), and a report of sizes. grain_<shape>.png has the
+    // same shape filled as everyone's is and then by each of the bosses' own ways (BossWarnArt), and a check that all of them
+    // fill from the same place the same way: ahead of the front nothing changes, and the front lies where everyone's does.
     static class HazardPreview
     {
         static readonly (string Name, HazardForm Form, float Size, float Width, float Degrees, WarnTone Tone)[] Rows =
@@ -76,9 +78,68 @@ namespace Game.Client
             Png.Save(SkillFxPreview.Scaled(blastSheet, 2), Path.Combine(folder, "blast.png"));
             Png.Save(SkillFxPreview.Scaled(SkillFxPreview.Grey(blastSheet), 2), Path.Combine(folder, "blast_gray.png"));
             Png.Save(SkillFxPreview.Scaled(SkillFxPreview.Sheet(new List<List<PixelImage>> { Padded(bits) }), 6), Path.Combine(folder, "pieces.png"));
+            bool grows = Grains(folder, floor, report);
             File.WriteAllLines(Path.Combine(folder, "report.txt"), report);
             Console.WriteLine($"Wrote hazard/warn.png, warn_gray.png, blast.png, blast_gray.png, pieces.png and report.txt to {folder}");
-            return true;
+            return grows;
+        }
+
+        static bool Grains(string folder, PixelImage floor, List<string> report)
+        {
+            bool good = true;
+            foreach (var row in Rows)
+            {
+                if (row.Tone != WarnTone.Danger || row.Name == "small circle") continue;
+                var field = HazardArt.Field(row.Form, row.Size, row.Width, row.Degrees * (float)Math.PI / 180);
+                byte[] buffer = field.Buffer(), empty = field.Buffer();
+                var sheet = new List<List<PixelImage>>();
+                foreach (bool glass in new[] { false, true })
+                {
+                    foreach (WarnGrain grain in Enum.GetValues(typeof(WarnGrain)))
+                    {
+                        if (glass && grain == WarnGrain.Plain) continue;
+                        var cells = new List<PixelImage>();
+                        if (grain != WarnGrain.Plain) BossWarnArt.Warn(field, row.Tone, grain, 0, false, true, null, 0, 0, empty, false, glass);
+                        for (int step = 0; step <= HazardArt.FillSteps; step++)
+                        {
+                            float p = step / (float)HazardArt.FillSteps;
+                            if (grain == WarnGrain.Plain) HazardArt.Warn(field, row.Tone, p, false, false, buffer, false);
+                            else
+                            {
+                                BossWarnArt.Warn(field, row.Tone, grain, p, false, true, null, 0, 0, buffer, false, glass);
+                                int wrong = Strays(field, buffer, empty, (int)(p * 255), HazardArt.Tone(row.Tone)[1]);
+                                if (wrong > 0)
+                                {
+                                    good = false;
+                                    report.Add($"{row.Name}, {grain}{(glass ? " (glass)" : "")} at {p:0.00}: {wrong} pixels do not fill as everyone's do");
+                                    Console.Error.WriteLine(report[report.Count - 1]);
+                                }
+                            }
+                            if (step > 0 && step % (HazardArt.FillSteps / 5) == 0) cells.Add(Over(floor, field, buffer));
+                        }
+                        sheet.Add(cells);
+                    }
+                }
+                Png.Save(SkillFxPreview.Scaled(SkillFxPreview.Sheet(sheet), 2), Path.Combine(folder, $"grain_{row.Name}.png"));
+            }
+            return good;
+        }
+
+        // How many pixels break the one rule of filling: changed before the front has come to them, or not its colour on it.
+        static int Strays(HazardField field, byte[] buffer, byte[] empty, int filled, Rgba bright)
+        {
+            int wrong = 0;
+            for (int i = 0; i < field.Fill.Length; i++)
+            {
+                if (field.Depth[i] <= 2) continue;
+                int at = i * 4;
+                if (field.Fill[i] > filled || filled == 0)
+                {
+                    for (int k = 0; k < 4; k++) if (buffer[at + k] != empty[at + k]) { wrong++; break; }
+                }
+                else if (field.Fill[i] > filled - field.Front && (buffer[at] != bright.R || buffer[at + 1] != bright.G || buffer[at + 2] != bright.B)) wrong++;
+            }
+            return wrong;
         }
 
         static List<PixelImage> Padded(List<PixelImage> bits)
