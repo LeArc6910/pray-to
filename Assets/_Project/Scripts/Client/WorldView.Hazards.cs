@@ -325,6 +325,7 @@ namespace Game.Client
                     // Under the lava that lies there and the crusts it sets into, or it dulls them.
                     scar.Renderer.sortingOrder = TitanScarOrder;
                 }
+                else if (BlowOf(hazard).Boss == CrownWraithId && CrownScar(hazard, field, scar.Buffer)) { }
                 else if (hazard.Beat != 0 && BlowOf(hazard).Boss == CrownWraithId) HazardArt.WaltzScar(field, hazard.Id, scar.Buffer, true);
                 else if (MarchOf(hazard) is HazardArt.Tread tread) HazardArt.TreadScar(field, tread, hazard.Id, scar.Buffer, true);
                 else if (BlowOf(hazard).Boss == CrystalQueenId) HazardArt.GlitterScar(field, hazard.Id, scar.Buffer, true);

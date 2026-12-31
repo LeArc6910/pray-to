@@ -81,6 +81,7 @@ namespace Game.Client
         Rim,
         Ripple,
         Tiles,
+        Drains,
     }
 
     // The boss's warnings on the floor and the blow that lands in the same shape (E1 of Docs/EffectsRework.md).
@@ -561,6 +562,7 @@ namespace Game.Client
         // ordinary monster's is fainter (strength under 1, MonsterFx.BlowStrength).
         public static bool Blast(HazardField field, Rgba[] ramp, float age, int seed, byte[] buffer, bool flip, float strength = 1, BlastLook look = BlastLook.Full)
         {
+            if (look == BlastLook.Drains) return CrownBlastArt.Drain(field, ramp, age, buffer, flip, strength);
             if (look == BlastLook.Ripple || look == BlastLook.Tiles) return Crest(field, ramp, age, look == BlastLook.Tiles, buffer, flip);
             // Lit along its edge only: who stands in the middle of it is still to be seen.
             float strong = strength;
@@ -853,8 +855,8 @@ namespace Game.Client
             // However wide the blow, no more prints than a couple leaves: the floor and the next mark show through.
             int area = 0;
             for (int i = 0; i < w * h; i++) if (field.Depth[i] >= 3) area++;
-            float share = Math.Min(0.5f, 16f * cell * cell / Math.Max(1, area));
-            uint sparse = (uint)Math.Max(47, area / 220);
+            float share = Math.Min(0.3f, 7f * cell * cell / Math.Max(1, area));
+            uint sparse = (uint)Math.Max(97, area / 110);
             for (int y = 0; y < h; y++)
                 for (int x = 0; x < w; x++)
                 {

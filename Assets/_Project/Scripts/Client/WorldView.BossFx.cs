@@ -76,6 +76,7 @@ namespace Game.Client
             if (boss == HydraId) HydraWarns(hazard, progress);
             if (boss == SerpentId) SerpentWarns(hazard, progress);
             if (boss == SilkMotherId) SilkWarns(hazard, progress);
+            if (boss == CrownWraithId) CrownWraithWarns(hazard, progress);
             // The crystal queen's rain and hail: each crystal's shadow, then the crystal itself.
             if (boss == CrystalQueenId && !QueenWarns(hazard, progress) && (attack == "crystal_rain" || attack == "shard_hail"))
                 _bossDraws.Add((BossFx.ShardDrop, new BossContext { Size = hazard.Size * Ppu, Progress = progress, Big = attack == "shard_hail", Ramp = FxRamp.Crystal }, at));

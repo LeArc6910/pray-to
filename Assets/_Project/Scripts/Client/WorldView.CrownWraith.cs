@@ -408,6 +408,10 @@ namespace Game.Client
                     if (Settings.ScreenShake) _shake = Mathf.Max(_shake, c.Plain ? 0.08f : 0.18f);
                     Hear(c.Plain ? Sound.Nova : Sound.Zap, at, c.Plain ? 0.6f : 0.9f);
                     return true;
+                case "mirror":
+                    // Nothing strikes there: the round of the mark opens to both sides and runs out in the water.
+                    PartWater(at);
+                    return true;
                 case "deep_share":
                     // The ball brought down where it is shared (the gold circle burns gold): the heaviest bolt.
                     BlastLanded(hazard, null, sparks: false, chunks: false, light: false);

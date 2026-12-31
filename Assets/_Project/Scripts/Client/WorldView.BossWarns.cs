@@ -86,6 +86,7 @@ namespace Game.Client
         // How such a boss's blow is lit where it lands; also remembers it for the outlines.
         BlastLook BlastLookOf(HazardState hazard)
         {
+            if (BlowOf(hazard).Boss == CrownWraithId) return BlastLook.Drains;
             if (!(GrainOf(hazard) is WarnGrain grain)) return BlastLook.Full;
             _rimBlows.Add((FieldOf(hazard), new Vector2(hazard.Position.X, hazard.Position.Y), Time.time + RimSeconds));
             return grain == WarnGrain.Ripple ? BlastLook.Ripple : grain == WarnGrain.Tiles ? BlastLook.Tiles : BlastLook.Rim;

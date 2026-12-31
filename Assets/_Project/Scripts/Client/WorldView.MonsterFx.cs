@@ -614,6 +614,7 @@ namespace Game.Client
                 SteamBurst(hazard);
                 return;
             }
+            if (WispWaveLanded(hazard)) return;
             var look = LookOf(hazard);
             MonsterBlow(hazard.MonsterShape + 1 == Hazard.Icicle ? MonsterAttackShape.Lob : (MonsterAttackShape)hazard.MonsterShape, hazard.Shape, new Vector3(hazard.Position.X, hazard.Position.Y, 0), hazard.Direction, hazard.Size, hazard.Width,
                 look.Ramp, look.Tint, look.Look);

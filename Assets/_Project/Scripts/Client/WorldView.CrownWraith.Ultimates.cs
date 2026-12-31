@@ -113,20 +113,51 @@ namespace Game.Client
             {
                 public SpriteRenderer[] Quarters;
                 public Vector3 At;
-                public float Comes, Turn, Spin, Life;
+                public float Comes, Turn, Spin, Life, Gap;
+                // The one bright line that runs out over the hall with it, in pieces, none where one is spared.
+                public SpriteRenderer[] Crest;
             }
             readonly List<Blow> _blows = new List<Blow>();
 
-            protected void Strike(System.Func<Sprite>[] quarters, Vector3 at, float turn, float spin, float life)
+            protected void Strike(System.Func<Sprite>[] quarters, Vector3 at, float turn, float spin, float life, float gap = 0)
             {
-                var blow = new Blow { Quarters = new SpriteRenderer[4], At = at, Comes = Time.time, Turn = turn, Spin = spin, Life = life };
+                var blow = new Blow { Quarters = new SpriteRenderer[4], At = at, Comes = Time.time, Turn = turn, Spin = spin, Life = life, Gap = gap };
                 for (int i = 0; i < 4; i++) blow.Quarters[i] = Made("Crown blow", quarters[i](), GroundOrder + 14);
+                if (gap > 0 && !Settings.ReduceMotion)
+                {
+                    blow.Crest = new SpriteRenderer[CrestParts];
+                    for (int i = 0; i < CrestParts; i++) blow.Crest[i] = Made("Crown crest", CrestOf(), GroundOrder + 15);
+                }
                 _blows.Add(blow);
                 DrawBlow(blow, 1);
             }
 
+            const int CrestParts = CrownTellArt.EyeParts + 2, CrestRadius = 96;
+            protected static Sprite CrestOf() => Sprites.Get("fx/crownhall/crest", () => CrownTellArt.EyeLine(CrestRadius), new Vector2(0, 0.5f));
+
+            // Out from the middle to the walls in a quarter of a second; past the sides of what is spared it runs on.
+            static void DrawCrest(Blow blow, float strength)
+            {
+                float u = Mathf.Clamp01((Time.time - blow.Comes) / 0.27f), r = Mathf.Lerp(1.2f, 14, u), part = 360f / CrownTellArt.EyeParts, open = 360 - blow.Gap;
+                int round = CrownTellArt.EyeParts - 2;
+                for (int i = 0; i < blow.Crest.Length; i++)
+                {
+                    var piece = blow.Crest[i];
+                    // The first of them from one side of the way in round to the other, the last few across it.
+                    bool across = i >= round;
+                    float turn = across ? (i - round - 1.5f) * Mathf.Min(part, blow.Gap / 4) : blow.Gap / 2 + part / 2 + (open - part) * i / (round - 1);
+                    piece.enabled = u < 1 && !(across && r > 3 && r < 8.4f);
+                    piece.transform.localPosition = blow.At;
+                    piece.transform.localRotation = Quaternion.Euler(0, 0, blow.Turn + turn);
+                    float scale = r * Sprites.PixelsPerUnit / CrestRadius;
+                    piece.transform.localScale = new Vector3(scale, scale, 1);
+                    piece.color = HallFaint(HallPale, strength * (1 - 0.5f * u));
+                }
+            }
+
             static void DrawBlow(Blow blow, float strength)
             {
+                if (blow.Crest != null) DrawCrest(blow, strength);
                 float u = Mathf.Clamp01((Time.time - blow.Comes) / blow.Life);
                 foreach (var quarter in blow.Quarters)
                 {
@@ -147,6 +178,7 @@ namespace Game.Client
                         continue;
                     }
                     foreach (var quarter in blow.Quarters) Object.Destroy(quarter.gameObject);
+                    if (blow.Crest != null) foreach (var piece in blow.Crest) Object.Destroy(piece.gameObject);
                     _blows.RemoveAt(i);
                 }
             }
@@ -184,7 +216,18 @@ namespace Game.Client
             // seen that they go one by one.
             const float Snuffs = 0.042f, Lingers = 5;
 
-            readonly SpriteRenderer[] _spare = new SpriteRenderer[2];
+            // The next piece to be spared, the one after it, and the last one until the step has gone by.
+            readonly SpriteRenderer[] _spare = new SpriteRenderer[3];
+            // What stands either side of the way in, for the next and for the last.
+            readonly SpriteRenderer[] _brackets = new SpriteRenderer[4];
+            // The prints from the crown to where it is going, two feet to a pair.
+            readonly SpriteRenderer[] _prints = new SpriteRenderer[16];
+            int _printsFor;
+            float _printsFrom, _printsAt;
+            const float Holds = 0.36f;
+            Vector3 _heldAt;
+            float _heldTurn, _heldSince = -10;
+            int _heldGap = 55;
             readonly List<SpriteRenderer> _under = new List<SpriteRenderer>();
             // The lamps over the floor, seen only upside down in it.
             readonly SpriteRenderer[] _drowned = new SpriteRenderer[8];
@@ -275,7 +318,9 @@ namespace Game.Client
                 })
                     _lights.Add((Made("Hall light", (lamp ? LampOf(0) : StandOf(0))(), RoundOrder + (lamp ? 3 : 2)), new Vector3(x, y, 0), lamp));
                 for (int i = 0; i < _drowned.Length; i++) _drowned[i] = Made("Hall lamp below", LampOf(0)(), GroundOrder + 1);
-                for (int i = 0; i < _spare.Length; i++) _spare[i] = Made("Hall spared", SpareOf(Gaps[0])(), DarkOrder + 11);
+                for (int i = 0; i < _spare.Length; i++) _spare[i] = Made("Hall spared", SpareOf(Gaps[0])(), i == 1 ? DarkOrder + 11 : SafeOrder);
+                for (int i = 0; i < _brackets.Length; i++) _brackets[i] = Made("Hall way in", Sprites.Centered("wraith/tell/bracket", CrownTellArt.Bracket), CrownOver + 2);
+                for (int i = 0; i < _prints.Length; i++) _prints[i] = Made("Hall print", PrintOf(false), SafeOrder + 1);
                 Guide = new CrownGuide(View, DarkOrder + 14);
             }
 
@@ -287,7 +332,9 @@ namespace Game.Client
                 _way = turn;
                 bool first = beat.Id is "waltz" or "waltz4" or "waltz7";
                 float spin = Mathf.Abs(round) > 1 && Mathf.Abs(round) < 90 ? Mathf.Sign(round) : 1;
-                Strike(SweepOf(gap), Middle, turn, spin * (first ? 9 : 5), first ? 0.5f : 0.36f);
+                // It is not turned as it fades: what it spares must stay where it is.
+                Strike(SweepOf(gap), Middle, turn, 0, first ? 0.5f : 0.36f, gap);
+                (_heldAt, _heldTurn, _heldGap, _heldSince) = (At3(hazard.Position), turn, gap, Time.time);
                 if (!Feel.Bits) return;
                 // Who swept it, all along the way they came, and the gold off their skirts.
                 foreach (var look in View._dancers.Values)
@@ -399,11 +446,70 @@ namespace Game.Client
                 for (int i = used; i < _under.Count; i++) _under[i].enabled = false;
             }
 
+            static Sprite PrintOf(bool lit) => Sprites.Centered("wraith/tell/walk" + (lit ? 1 : 0), () => CrownTellArt.Print(lit));
+
+            // Two brackets facing each other over the sides of a piece that is spared.
+            void Facing(int first, Vector3 at, float turn, int gap, float alpha)
+            {
+                for (int i = 0; i < 2; i++)
+                {
+                    float s = i == 0 ? 1 : -1, side = turn + s * gap / 2f;
+                    var bracket = _brackets[first + i];
+                    bracket.enabled = alpha > 0.02f;
+                    bracket.transform.localPosition = at + Quaternion.Euler(0, 0, side) * new Vector3(World.WaltzOut, -0.3f * s, 0);
+                    bracket.transform.localRotation = Quaternion.Euler(0, 0, side - 90 * s);
+                    bracket.color = new Color(1, 1, 1, alpha);
+                }
+            }
+
+            // How far out they walk: inside of the brackets and the dancers.
+            const float PrintsOut = 3.9f;
+
+            // From the crown round to where it is going next, laid down pair by pair; those it has walked are lit.
+            void Prints(HazardState state, float strength)
+            {
+                var at = At3(state.Position);
+                float to = state.Direction.Angle * Mathf.Rad2Deg + 180;
+                var crown = View._crownShown - at;
+                float now = Mathf.Atan2(crown.y, crown.x) * Mathf.Rad2Deg;
+                if (state.Id != _printsFor) (_printsFor, _printsFrom, _printsAt) = (state.Id, now, Time.time);
+                float whole = Mathf.DeltaAngle(_printsFrom, to), gone = Mathf.DeltaAngle(_printsFrom, now) * Mathf.Sign(whole);
+                int pairs = Mathf.Clamp(Mathf.RoundToInt(Mathf.Abs(whole) * Mathf.Deg2Rad * PrintsOut / 0.8f), 0, _prints.Length / 2);
+                for (int i = 0; i < _prints.Length; i++)
+                {
+                    int pair = i / 2;
+                    var print = _prints[i];
+                    print.enabled = pair < pairs && strength > 0 && (Settings.ReduceMotion || Time.time - _printsAt > 0.045f * pair);
+                    if (!print.enabled) continue;
+                    float u = (pair + 0.5f + 0.18f * (i % 2)) / pairs, on = Mathf.Abs(whole) * u;
+                    bool lit = gone > on - 4;
+                    print.sprite = PrintOf(lit);
+                    float turn = _printsFrom + whole * u;
+                    print.transform.localPosition = at + Quaternion.Euler(0, 0, turn) * new Vector3(PrintsOut + (i % 2 == 0 ? 0.24f : -0.24f), 0, 0);
+                    print.transform.localRotation = Quaternion.Euler(0, 0, turn + 90 * Mathf.Sign(whole));
+                    print.color = new Color(1, 1, 1, strength * (lit ? 1 : 0.8f));
+                }
+            }
+
             // Where the pair under the crown is as the next step lands, and fainter where it is for the one after.
             void Spares(float strength)
             {
                 var told = Told("waltz");
-                for (int i = 0; i < _spare.Length; i++)
+                float held = Mathf.Clamp01(1 - (Time.time - _heldSince) / Holds) * strength;
+                _spare[2].enabled = held > 0.02f;
+                if (held > 0.02f)
+                {
+                    _spare[2].sprite = SpareOf(_heldGap)();
+                    _spare[2].transform.localPosition = _heldAt;
+                    _spare[2].transform.localRotation = Quaternion.Euler(0, 0, _heldTurn);
+                    _spare[2].color = new Color(1, 1, 1, Mathf.Min(1, 1.6f * held));
+                }
+                Facing(2, _heldAt, _heldTurn, _heldGap, Mathf.Min(1, 1.6f * held));
+                bool any = told.Count > 0 && Runs && strength > 0;
+                Facing(0, any ? At3(told[0].State.Position) : Middle, any ? told[0].State.Direction.Angle * Mathf.Rad2Deg + 180 : 0, any ? GapOf(told[0].State) : Gaps[0], any ? strength * Mathf.Clamp01(told[0].Since / 0.12f) : 0);
+                if (any) Prints(told[0].State, strength);
+                else foreach (var print in _prints) print.enabled = false;
+                for (int i = 0; i < 2; i++)
                 {
                     bool on = i < told.Count && Runs && strength > 0;
                     _spare[i].enabled = on;
@@ -446,10 +552,10 @@ namespace Game.Client
 
             readonly List<(Vector3 At, float Since)> _brands = new List<(Vector3, float)>();
             readonly SpriteRenderer[] _marks = new SpriteRenderer[3];
-            readonly SpriteRenderer[] _beads = new SpriteRenderer[2 * Beads], _drops = new SpriteRenderer[Drops];
+            readonly SpriteRenderer[] _beads = new SpriteRenderer[2 * Beads], _sparks = new SpriteRenderer[3], _line = new SpriteRenderer[CrownTellArt.EyeParts], _drops = new SpriteRenderer[Drops];
             readonly SpriteRenderer[] _clouds = new SpriteRenderer[6];
             SpriteRenderer _light, _eye, _sky;
-            float _flash, _nextFlash, _skyAt = -100;
+            float _flash, _nextFlash, _skyAt = -100, _ranAt = -100;
             bool _onward;
 
             public CrownStorm(WorldView view) : base(view, "storm_brand") { }
@@ -485,6 +591,8 @@ namespace Game.Client
             static System.Func<Sprite> CloudOf(int kind) => () => Sprites.Centered($"fx/crownstorm/cloud{kind}", () => CrownStormArt.Cloud(kind));
             static int Pixels(float tiles) => Mathf.RoundToInt(tiles * Sprites.PixelsPerUnit);
             static System.Func<Sprite> EyeOf(float half) => () => Sprites.Centered($"fx/crownstorm/eye{Pixels(half)}", () => CrownStormArt.Eye(Pixels(half)));
+            static System.Func<Sprite> LineOf(float half) => () => Sprites.Get($"fx/crownstorm/line{Pixels(half)}", () => CrownTellArt.EyeLine(Pixels(half)), new Vector2(0, 0.5f));
+            static Sprite SparkOf(int kind) => Sprites.Centered($"wraith/tell/split{kind}", () => CrownTellArt.Split(kind));
             static System.Func<Sprite> SkyOf => () => Sprites.Centered("fx/crownstorm/sky", CrownStormArt.Sky);
             static System.Func<Sprite>[] CloseOf(float half)
             {
@@ -512,6 +620,7 @@ namespace Game.Client
                 foreach (float eye in Eyes)
                 {
                     Ready(EyeOf(eye));
+                    Ready(LineOf(eye));
                     foreach (var quarter in CloseOf(eye)) Ready(quarter);
                 }
                 Ready(SkyOf);
@@ -521,7 +630,10 @@ namespace Game.Client
             {
                 _light = Made("Storm light", Shapes.Square, GroundOrder + 1);
                 _light.transform.localScale = new Vector3(2 * Half, 2 * Half, 1);
-                _eye = Made("Storm eye", EyeOf(Eyes[0])(), DarkOrder + 11);
+                // Under the storm's own marks: where a run of it crosses the eye, that shows.
+                _eye = Made("Storm eye", EyeOf(Eyes[0])(), DarkOrder + 9);
+                for (int i = 0; i < _line.Length; i++) _line[i] = Made("Storm eye line", LineOf(Eyes[0])(), SafeOrder);
+                for (int i = 0; i < _sparks.Length; i++) _sparks[i] = Made("Storm spark", SparkOf(i), DarkOrder + 13);
                 _sky = Made("Storm sky", SkyOf(), GroundOrder + 14);
                 for (int i = 0; i < _marks.Length; i++) _marks[i] = Made("Storm brand", MarkOf(i)(), GroundOrder + 15);
                 for (int i = 0; i < _beads.Length; i++) _beads[i] = Made("Storm current", Shapes.Square, DarkOrder + 12);
@@ -541,20 +653,23 @@ namespace Game.Client
                         if (_brands.Count >= _marks.Length) _brands.Clear();
                         if (_brands.Count == 0) _onward = false;
                         _brands.Add((At3(hazard.Position), Time.time));
+                        if (_brands.Count == _marks.Length) _ranAt = Time.time + 0.1f;
                         break;
                     case "fore":
+                        if (!_onward) _ranAt = Time.time;
                         _onward = true;
                         break;
                     case "eye":
                     {
                         var at = At3(hazard.Position);
                         float half = Nearest(hazard.Width);
-                        Strike(CloseOf(half), at, 0, 14, 0.55f);
+                        // Not turned: its strands lie where they cracked.
+                        Strike(CloseOf(half), at, 0, 0, 0.5f);
                         _brands.Clear();
                         // Struck all over, but not in it.
-                        for (int i = 0; i < 6; i++)
+                        for (int i = 0; i < 4; i++)
                         {
-                            var there = at + Quaternion.Euler(0, 0, i * 60 + Random.Range(-18f, 18f)) * new Vector3(Random.Range(half + 2.5f, 10f), 0, 0);
+                            var there = at + Quaternion.Euler(0, 0, i * 90 + Random.Range(-18f, 18f)) * new Vector3(Random.Range(half + 2.5f, 10f), 0, 0);
                             if (Mathf.Abs(there.x - Middle.x) > Half - 1 || Mathf.Abs(there.y - Middle.y) > Half - 1) continue;
                             int seed = hazard.Id + i;
                             View.Later(0.03f * i, () => View.AddBossFx(BossFx.CrownRod, there, new BossContext { Ramp = FxRamp.Gold, Size = 2.2f * Sprites.PixelsPerUnit, Seed = seed }));
@@ -645,12 +760,42 @@ namespace Game.Client
                 }
                 // On to the last where it is coming back from it already.
                 var onward = Told("fore").Count > 0 || _onward;
+                // Once, in blue, over the ones that light next in their order; after it the current is only faint.
+                int links = Mathf.Max(0, _brands.Count - 1);
+                float ran = (now - _ranAt) / 0.55f * (links + 0.8f);
+                bool runs = !still && links > 0 && now >= _ranAt && ran < links + 0.9f;
+                for (int i = 0; i < _sparks.Length; i++)
+                {
+                    int place = onward ? i : _brands.Count - 1 - i;
+                    float off = Mathf.Abs(ran - 0.15f - i);
+                    bool on = runs && place >= 0 && place < _brands.Count && off < 0.4f && strength > 0;
+                    _sparks[i].enabled = on;
+                    if (!on) continue;
+                    _sparks[i].sprite = SparkOf(Mathf.FloorToInt(now * 14 + i) % 3);
+                    _sparks[i].transform.localPosition = _brands[place].At;
+                    _sparks[i].transform.localScale = new Vector3(2, 2, 1);
+                    _sparks[i].color = new Color(1, 1, 1, strength * (1 - off / 0.4f * 0.6f));
+                }
                 for (int i = 0; i < _beads.Length; i++)
                 {
                     int link = i / Beads;
                     bool on = link + 1 < _brands.Count && strength > 0 && Runs;
                     _beads[i].enabled = on;
                     if (!on) continue;
+                    if (runs)
+                    {
+                        float at = ran - 0.055f * i;
+                        _beads[i].enabled = at > 0 && at < links;
+                        if (!_beads[i].enabled) continue;
+                        int leg = Mathf.Min(links - 1, (int)at), start = onward ? leg : _brands.Count - 1 - leg;
+                        var here = _brands[start].At;
+                        var on_ = _brands[start + (onward ? 1 : -1)].At - here;
+                        _beads[i].transform.localPosition = here + on_ * (at - leg) + new Vector3(-on_.y, on_.x, 0).normalized * (0.2f * ((i & 1) == 0 ? 1 : -1));
+                        _beads[i].transform.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(on_.y, on_.x) * Mathf.Rad2Deg + ((i & 1) == 0 ? 32 : -32));
+                        _beads[i].transform.localScale = new Vector3(13 * px, 2 * px, 1);
+                        _beads[i].color = i == 0 ? HallFaint(StormPale, strength) : new Color(0.42f, 0.68f, 1f, strength * (1 - 0.06f * i));
+                        continue;
+                    }
                     var from = _brands[onward ? link : link + 1].At;
                     var to = _brands[onward ? link + 1 : link].At;
                     float u = Mathf.Repeat((i % Beads + (still ? 0.5f : now * 5)) / Beads, 1);
@@ -658,8 +803,22 @@ namespace Game.Client
                     _beads[i].transform.localPosition = from + way * u + new Vector3(-way.y, way.x, 0).normalized * (0.16f * ((i & 1) == 0 ? 1 : -1));
                     _beads[i].transform.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(way.y, way.x) * Mathf.Rad2Deg + ((i & 1) == 0 ? 24 : -24));
                     _beads[i].transform.localScale = new Vector3(9 * px, 2 * px, 1);
-                    _beads[i].color = HallFaint(HallPale, 0.9f * strength * Mathf.Clamp01((now - _brands[link + 1].Since) / 0.2f));
+                    _beads[i].color = HallFaint(HallPale, 0.4f * strength * Mathf.Clamp01((now - _brands[link + 1].Since) / 0.2f));
                 }
+            }
+
+            // Whether a run of the storm still to land before then crosses a point.
+            bool Crossed(Vector3 at, float before)
+            {
+                foreach (var view in View._client.Hazards())
+                {
+                    var line = view.State;
+                    if (line.Shape != HazardShape.Line || line.TicksLeft <= 0 || View.SceneOf(line) != this || line.TicksLeft / (float)World.TicksPerSecond > before) continue;
+                    var from = at - At3(line.Position);
+                    float along = from.x * line.Direction.X + from.y * line.Direction.Y, across = Mathf.Abs(from.y * line.Direction.X - from.x * line.Direction.Y);
+                    if (along > 0 && along < line.Size && across < line.Width / 2) return true;
+                }
+                return false;
             }
 
             // Its eye, where the storm will not be.
@@ -670,6 +829,7 @@ namespace Game.Client
                 _eye.enabled = on;
                 if (!on)
                 {
+                    foreach (var piece in _line) piece.enabled = false;
                     Guide.Hide();
                     return;
                 }
@@ -679,6 +839,17 @@ namespace Game.Client
                 _eye.transform.localPosition = At3(state.Position);
                 _eye.transform.localRotation = Quaternion.Euler(0, 0, Settings.ReduceMotion ? 0 : Time.time * 50 % 360);
                 _eye.color = new Color(1, 1, 1, strength * come * (0.78f + 0.1f * beat + 0.12f * near));
+                // Its line whole only where nothing else is to land first: across a run of the storm that one's edge holds.
+                float lineAlpha = _eye.color.a;
+                for (int i = 0; i < _line.Length; i++)
+                {
+                    float turn = i * 360f / _line.Length;
+                    _line[i].enabled = !Crossed(At3(state.Position) + Quaternion.Euler(0, 0, turn) * new Vector3(half, 0, 0), left);
+                    _line[i].sprite = LineOf(half)();
+                    _line[i].transform.localPosition = At3(state.Position);
+                    _line[i].transform.localRotation = Quaternion.Euler(0, 0, turn);
+                    _line[i].color = new Color(1, 1, 1, lineAlpha);
+                }
                 var toward = At3(state.Position) - View._self.Root.localPosition;
                 if (toward.magnitude > half - 0.5f) Guide.Lay(toward.normalized, toward.magnitude - half + 1.1f, StormPale, come);
                 else Guide.Hide();

@@ -86,9 +86,32 @@ namespace Game.Client
                 float apart = (look.Shown - At3(from)).magnitude;
                 if (apart < nearest) (nearest, lady) = (apart, look.Lady);
             }
-            int count = Mathf.Clamp(Mathf.RoundToInt((to - from).Length / 2.4f), 3, 8);
-            for (int k = 0; k < count; k++)
-                DancerGhost(DancerSprite(lady, true, 0, true), Vector3.Lerp(At3(from), At3(to), (k + 0.5f) / count), to.X < from.X, 0.2f + 0.05f * k);
+            // One bright figure where it stops, and behind it only the tails of its coat, further apart the further back.
+            Vector3 start = At3(from), stop = At3(to);
+            float length = (to - from).Length, turn = Mathf.Atan2(to.Y - from.Y, to.X - from.X) * Mathf.Rad2Deg;
+            bool left = to.X < from.X;
+            int count = Mathf.Clamp(Mathf.RoundToInt(length / 3), 3, 7);
+            for (int k = 1; k <= count; k++)
+            {
+                float back = Mathf.Pow(k / (float)count, 1.5f) * 0.94f;
+                int frame = k & 1;
+                var tails = Renderer(_root.transform, "Coat tails", Sprites.Centered($"wraith/tell/tails{frame}", () => CrownTellArt.Tails(frame)), Color.white);
+                tails.transform.localPosition = Vector3.Lerp(stop, start, back) + new Vector3(0, 0.6f, 0);
+                // They stream away behind it, never upside down.
+                tails.transform.localRotation = Quaternion.Euler(0, 0, left ? turn - 180 : turn);
+                tails.flipX = left;
+                tails.sortingOrder = FootOrder(tails.transform.localPosition.y) - 1;
+                _bits.Add(new Bit { Renderer = tails, Color = new Color(1f, 0.86f, 0.45f, 0.8f - 0.07f * k), Velocity = (start - stop).normalized * 1.5f, Life = 0.42f - 0.03f * k });
+            }
+            DancerGhost(DancerSprite(lady, true, 0, true), stop, left, 0.3f);
+            // Its helm and shoulders dark against the blow itself, running the line as it burns.
+            if (Settings.ReduceMotion) return;
+            const float runs = 0.18f;
+            var bust = Renderer(_root.transform, "Dancer in the light", Sprites.Centered("wraith/tell/bust", () => CrownTellArt.Bust(true)), Color.white);
+            bust.transform.localPosition = start + new Vector3(0, 0.9f, 0);
+            bust.flipX = left;
+            bust.sortingOrder = CrownOver;
+            _bits.Add(new Bit { Renderer = bust, Color = Color.white, Velocity = (stop - start) / runs, Life = runs, LateFade = true });
         }
 
         void DrawStep(PropState prop, SpriteRenderer sprite)

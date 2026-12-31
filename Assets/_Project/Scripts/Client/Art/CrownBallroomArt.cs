@@ -265,11 +265,11 @@ namespace Game.Client
                         continue;
                     }
                     float v = Swirl(r, turn, between ? 11 : 8, between ? 521 : 523, 0.004f) * (between ? 1.1f : 0.85f) + 0.16f * Grain(x, y), faded = tiles > 12 ? 0.75f : 1;
-                    if (v > 0.8f) image[x, y] = Gold[4].WithAlpha((byte)(240 * faded));
-                    else if (v > 0.52f) image[x, y] = Gold[3].WithAlpha((byte)(225 * faded));
-                    else if (v > 0.27f) image[x, y] = Gold[2].WithAlpha((byte)(190 * faded));
-                    else if (v > 0.1f) image[x, y] = Gold[1].WithAlpha((byte)(150 * faded));
-                    else image[x, y] = Gold[1].WithAlpha((byte)(72 * faded));
+                    // The one bright crest runs on ahead of this (CrownBallroom.Crest); behind it the skirts are only short
+                    // dashes of gold dust along the way they went.
+                    bool dust = PixelNoise.Value((int)(r / 2), (int)MathF.Floor((turn + r * 0.004f) * r / 9) + 400, 525) < 0.55f * v - 0.06f;
+                    if (dust) image[x, y] = (v > 0.7f ? Gold[3] : Gold[2]).WithAlpha((byte)(225 * faded));
+                    else image[x, y] = Gold[1].WithAlpha((byte)((v > 0.3f ? 104 : 70) * faded));
                 }
             return image;
         }
@@ -285,12 +285,20 @@ namespace Game.Client
                 {
                     float wx = x + 0.5f, wy = SpareHeight / 2f - y - 0.5f, r = MathF.Sqrt(wx * wx + wy * wy), past = (gap / 2f - MathF.Abs(MathF.Atan2(wy, wx)) * 180 / MathF.PI) * MathF.PI / 180 * r;
                     float rim = MathF.Min(past, MathF.Min(r - Inner * Tile, Outer * Tile - r));
-                    if (rim < 0) continue;
-                    if (rim < 2) image[x, y] = Gold[4];
-                    else if (rim < 3) image[x, y] = Gold[0].WithAlpha(200);
-                    else if (rim < 5) image[x, y] = Gold[3].WithAlpha(150);
-                    // Lozenges of light, so that it is a place on the floor and not a blow.
-                    else image[x, y] = Gold[4].WithAlpha((byte)(((int)(wx + wy + 512) / 8 + (int)(wx - wy + 512) / 8 & 1) == 0 ? 92 : 58));
+                    // A dark line outside it where the danger is, then its own: pearl, never the gold of a blow.
+                    if (rim < -2) continue;
+                    if (rim < 0) image[x, y] = new Rgba(74, 8, 16);
+                    else if (rim < 2) image[x, y] = new Rgba(250, 252, 246);
+                    else if (rim < 3) image[x, y] = new Rgba(12, 44, 50).WithAlpha(210);
+                    else
+                    {
+                        // The hems of the two that dance there, row on row, swung the way they go round.
+                        float turn = MathF.Atan2(wy, wx);
+                        int row = (int)(r / 17), folds = 14 + row * 5;
+                        float u = turn / (2 * MathF.PI) * folds + r * 0.018f + 50, fold = u - MathF.Floor(u), hem = row * 17 + 7 + 7 * MathF.Sin(fold * MathF.PI);
+                        bool on = MathF.Abs(r - hem) < 0.8f, falls = r < hem && r > hem - 7 && MathF.Min(fold, 1 - fold) * 2 * MathF.PI * r / folds < 0.7f;
+                        image[x, y] = on ? new Rgba(214, 246, 236).WithAlpha(150) : falls ? new Rgba(150, 214, 206).WithAlpha(105) : new Rgba(120, 196, 190).WithAlpha((byte)(r < hem ? 62 : 40));
+                    }
                 }
             return image;
         }

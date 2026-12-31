@@ -39,56 +39,85 @@ namespace Game.Client
         // each row taller and wider than the last. Size its reach, Width its angle, Dir its middle.
         static float CrownClaw(in BossContext c, float t, List<FxStamp> o)
         {
-            const float run = 0.24f, life = 0.7f;
+            const float run = 0.24f, life = 0.66f;
             float R = Math.Max(20, c.Size), wide = Math.Clamp(c.Width, 20, 200), rad = wide * MathF.PI / 180;
             int rows = Math.Clamp((int)(R / 30), 3, 10);
             for (int k = 0; k < rows; k++)
             {
                 float far = R * (k + 0.6f) / rows, own = t - run * k / rows;
                 if (own < 0 || own > 0.42f) continue;
-                int n = Math.Clamp((int)(far * rad / 24), 1, 6);
-                float up = Out(U(own, 0, 0.06f)), left = 1 - U(own, 0.16f, 0.42f), tall = Math.Min(38, 20 + 2.2f * k) * up * (0.35f + 0.65f * left);
+                // Near the crown only sparks: the wedges meet there, and it must stay open to be seen through.
+                bool stands = far > 104 || k == rows - 1;
+                int n = Math.Clamp((int)(far * rad / (stands ? 30 : 44)), 1, 5);
+                float up = Out(U(own, 0, 0.06f)), left = 1 - U(own, 0.14f, 0.36f), tall = Math.Min(38, 20 + 2.2f * k) * up * (0.35f + 0.65f * left);
                 for (int i = 0; i < n; i++)
                 {
                     float a = c.Dir + wide * ((i + 0.5f) / n - 0.5f) + ((k & 1) == 0 ? 1.5f : -1.5f), x = Cos(a) * far, y = Sin(a) * far;
+                    if (!stands)
+                    {
+                        if (own < 0.24f) Put(o, FxShape.Ember, i % 2 == 0 ? FxRamp.Gold : c.Ramp, 4, own < 0.1f ? 0 : 1, x + Cos(a) * 50 * own, y + Sin(a) * 50 * own, 1 - own / 0.24f, a);
+                        continue;
+                    }
                     Put(o, FxShape.Shard, c.Ramp, Even(tall), 1, x, y + tall * 0.35f, left, 90 - Cos(a) * 42);
                     // Broken floor at its foot as it comes.
                     if (own < 0.1f) Put(o, FxShape.Crescent, FxRamp.Gold, Even(16 + k), 80, x, y, 1 - own / 0.1f, a);
-                    else if ((i + k) % 3 == 0) Put(o, FxShape.Dot, FxRamp.Gold, 3, i & 1, x + 8 * Sin(own * 700 + 90 * i), y + 60 * own, left);
                 }
             }
-            FxLayers.Light(o, c.Ramp, Math.Min(170, R * 0.8f), 0.7f * (1 - U(t, 0.08f, 0.45f)), Cos(c.Dir) * R * 0.5f, Sin(c.Dir) * R * 0.5f, 2);
+            // The sinew it was drawn by, still taut back to the crown for a moment.
+            if (t < 0.3f)
+                for (int i = 0; i < 4; i++)
+                    Put(o, FxShape.Streak, FxRamp.Spirit, 40, t < 0.12f ? 2 : 1, Cos(c.Dir) * (34 + 38 * i), Sin(c.Dir) * (34 + 38 * i), 0.8f * (1 - t / 0.3f), c.Dir);
+            FxLayers.Light(o, c.Ramp, Math.Min(150, R * 0.6f), 0.5f * (1 - U(t, 0.06f, 0.3f)), Cos(c.Dir) * R * 0.6f, Sin(c.Dir) * R * 0.6f, 2);
             return life;
         }
 
         // The crown takes a stroke out of the dark and hands it down to the floor all round it: Size the circle.
+        // Plain: one of the storm's brands: a single stroke whose light is at the one point it goes in by.
         static float CrownRod(in BossContext c, float t, List<FxStamp> o)
         {
-            const float up = 30, life = 0.95f;
-            float R = Math.Max(16, c.Size), on = Math.Max(Flick(t), Flick(t - 0.2f));
+            const float up = 30;
+            float life = c.Plain ? 0.5f : 0.8f, R = Math.Max(16, c.Size), on = Math.Max(Flick(t), Flick(t - 0.2f));
+            int arms = c.Plain ? 3 : 5;
+            float dir = c.Dir;
+            float Arm(int i, int seed) => CrownArm(dir, i, arms, seed);
+            FxLayers.Light(o, FxRamp.Gold, Math.Min(150, R * (c.Plain ? 1.2f : 1.7f)), 0.7f * Math.Max(on, 0.4f * (1 - U(t, 0, 0.35f))), 0, 0, 3);
+            if (!c.Plain)
+            {
+                for (int i = 0; i < arms; i++) Torn(o, t, 0.02f + 0.012f * i, Arm(i, c.Seed), R, c.Seed + i);
+                Dust(o, t, 0.1f, life, R * 0.6f, 5, c.Seed);
+            }
             if (on > 0)
             {
                 float lean = (Rnd(c.Seed + (int)(t * 25), 0, 402) - 0.5f) * 26;
-                LongArc(o, t, lean, 170, 0, up, c.Seed, true, on, true, 9);
-                for (int i = 0; i < 5; i++)
+                for (int i = 0; i < arms; i++)
                 {
-                    float a = c.Dir + 36 + 72 * i + 14 * (Rnd(c.Seed + (int)(t * 25), i, 403) - 0.5f);
-                    LongArc(o, t, 0, up, Cos(a) * R * 0.86f, Sin(a) * R * 0.86f, c.Seed + 7 * i, i % 2 == 0, on, false, 8);
+                    float a = Arm(i, c.Seed);
+                    LongArc(o, t, 0, c.Plain ? 0 : up, Cos(a) * R * 0.86f, Sin(a) * R * 0.86f, c.Seed + 7 * i, i % 2 == 0, on, false, 8);
                 }
-                Put(o, FxShape.Glint, FxRamp.Gold, Odd(35), 1, 0, up, on);
+                LongArc(o, t, lean, 170, 0, c.Plain ? 0 : up, c.Seed, true, on, !c.Plain, 9);
+                Put(o, FxShape.Glint, FxRamp.Gold, Odd(c.Plain ? 27 : 35), 1, 0, c.Plain ? 0 : up, on);
             }
-            for (int ring = 0; ring < 2; ring++)
-            {
-                float p = U(t, 0.05f * ring, 0.35f + 0.05f * ring);
-                if (p > 0 && p < 1) Put(o, FxShape.Edge, FxRamp.Gold, SkillFxArt.Even(20 + 46 * Out(p)), 3 - ring, 0, up, 1 - p);
-            }
-            FxLayers.Light(o, FxRamp.Gold, Math.Min(180, R * 2.2f), Math.Max(on, 0.5f * (1 - U(t, 0, 0.6f))), 0, 0, 3);
-            Teeth(o, t, 0.02f, 12, R * 0.8f, 30, c.Dir);
-            Dust(o, t, 0.1f, life, R * 0.9f, 12, c.Seed);
-            FxLayers.Shock(o, FxRamp.Gold, t, 0.02f, Math.Min(76, R), 0, 0, 0.34f, true);
-            Crawl(o, t, 0.06f, 0.6f, R, 7, c.Seed);
-            FxLayers.Embers(o, FxRamp.Gold, 8, t, 0.03f, R, c.Seed);
+            float p = U(t, 0, 0.3f);
+            if (p > 0 && p < 1 && !c.Plain) Put(o, FxShape.Edge, FxRamp.Gold, SkillFxArt.Even(20 + 40 * Out(p)), 2, 0, up, 1 - p);
             return life;
+        }
+
+        // The way the i-th of so many strands runs from where the crown was struck: its cracks lie the same way after.
+        public static float CrownArm(float dir, int i, int arms, int seed) => dir + 36 + 360f / arms * i + 14 * (Rnd(seed, i, 403) - 0.5f);
+
+        // What a stroke tears up along the one way it ran over the floor, and nowhere else: a crack and two splinters.
+        static void Torn(List<FxStamp> o, float t, float from, float way, float R, int seed)
+        {
+            float own = t - from;
+            if (own < 0 || own > 0.5f) return;
+            for (int k = 0; k < 3; k++)
+            {
+                float u = 0.34f + 0.26f * k, p = own / (0.3f + 0.06f * k), at = R * u;
+                if (own > 0.02f * k && own < 0.44f) Put(o, FxShape.Streak, FxRamp.Gold, Even(R * 0.24f), own < 0.1f ? 2 : 1, Cos(way) * at, Sin(way) * at, (1 - U(own, 0.12f, 0.44f)) * 0.9f, way + 16 * (Rnd(seed, k, 409) - 0.5f), true);
+                if (k == 0 || p >= 1) continue;
+                float off = 5 * (Rnd(seed, k, 410) - 0.5f);
+                Put(o, FxShape.Shard, FxRamp.Gold, Even(9 + 3 * k), k & 1, Cos(way) * at - Sin(way) * off, Sin(way) * at + Cos(way) * off + 34 * p * (1 - p), Math.Min(1, 2.4f * (1 - p)), 90 - Cos(way) * 30 + 120 * p);
+            }
         }
 
         // What forks from it, run over the floor to this circle: Size the circle, Dir the way back to the crown, Width
@@ -109,18 +138,10 @@ namespace Game.Client
                 float a = c.Dir + 180 + 42 * (i - 1.5f);
                 LongArc(o, t, 0, 0, Cos(a) * R * 0.95f, Sin(a) * R * 0.95f, c.Seed + 11 * i, i % 3 != 0, on, false, 7);
             }
-            // Gold thrown up off the couple it struck.
-            for (int i = 0; i < 4; i++)
-            {
-                float p = U(own, 0.02f * i, 0.45f + 0.02f * i), a = i * 137.5f + c.Dir, at = R * MathF.Sqrt((i + 0.4f) / 4) * 0.7f;
-                if (p <= 0 || p >= 1) continue;
-                Put(o, FxShape.Shard, FxRamp.Gold, Even(18 * Math.Min(1, p * 6)), i % 2, Cos(a) * at, Sin(a) * at + 22 * p * (1 - 0.6f * p), Math.Min(1, 2.5f * (1 - p)), 90 - Cos(a) * 24);
-            }
-            FxLayers.Light(o, FxRamp.Gold, R * 1.8f, 0.8f * (1 - U(own, 0, 0.4f)), 0, 0, 2);
-            Teeth(o, own, 0, 8, R * 0.78f, 24, c.Dir, 0.2f);
-            Dust(o, own, 0.08f, life - run, R * 0.85f, 9, c.Seed);
-            FxLayers.Shock(o, FxRamp.Gold, own, 0, Math.Min(76, R), 0, 0, 0.3f, true);
-            Crawl(o, own, 0.03f, 0.5f, R, 5, c.Seed);
+            // Torn up only along the ways it forked by.
+            for (int i = 0; i < 4; i++) Torn(o, own, 0.012f * i, c.Dir + 180 + 42 * (i - 1.5f), R, c.Seed + i);
+            FxLayers.Light(o, FxRamp.Gold, R * 1.3f, 0.6f * (1 - U(own, 0, 0.25f)), 0, 0, 2);
+            Dust(o, own, 0.08f, life - run, R * 0.6f, 4, c.Seed);
             return life;
         }
 
@@ -128,53 +149,58 @@ namespace Game.Client
         // Width how wide, Dir its way. Big: it starts at the crown, which flares as it turns it aside.
         static float CrownBend(in BossContext c, float t, List<FxStamp> o)
         {
-            const float race = 0.09f, life = 0.8f;
+            const float race = 0.12f, life = 0.72f;
             float L = Math.Max(24, c.Size), W = Math.Clamp(c.Width, 14, 90), dx = Cos(c.Dir), dy = Sin(c.Dir);
-            float head = Out(U(t, 0, race)), body = 1 - U(t, 0.26f, 0.46f);
+            float head = Out(U(t, 0, race));
             int n = Math.Clamp((int)(L / 38), 2, 9);
+            // What it leaves goes from its tail on, thinner the further behind the point.
+            float Left(float along) => 1 - U(t, 0.08f + 0.2f * along, 0.22f + 0.24f * along);
             (float X, float Y) On(float along, int strand)
             {
-                float off = W * 0.4f * Sin(along * L * 1.7f + strand * 120 + t * 260);
+                float off = W * 0.34f * Sin(along * L * 1.7f + strand * 180 + t * 260) * (1 - 0.7f * U(along, head - 0.35f, head));
                 return (dx * L * along - dy * off, dy * L * along + dx * off);
             }
-            if (body > 0)
-                for (int strand = 0; strand < 3; strand++)
-                    for (int i = 0; i < n; i++)
-                    {
-                        float from = i / (float)n, to = Math.Min(head, (i + 1) / (float)n);
-                        if (to <= from) break;
-                        var (x0, y0) = On(from, strand);
-                        var (x1, y1) = On(to, strand);
-                        Arc(o, t, x0, y0, x1, y1, c.Seed + strand * 31 + i * 5, strand != 2, body, strand == 0);
-                    }
-            // Its core: one long pale streak that thins, gold at the end that struck the crown.
-            if (t < 0.34f)
-                for (int i = 0; i < n; i++)
-                {
-                    float along = (i + 0.5f) / n;
-                    if (along > head) break;
-                    Put(o, FxShape.Streak, FxRamp.Gold, 44, t < 0.14f ? 3 : t < 0.24f ? 2 : 1, dx * L * along, dy * L * along, 1 - U(t, 0.12f, 0.34f), c.Dir);
-                }
-            for (int i = 0; i < 8; i++)
+            for (int i = 0; i < n; i++)
             {
-                float p = U(t, 0.1f + 0.02f * i, 0.55f + 0.03f * i), along = (i + 0.2f + 0.6f * Rnd(c.Seed, i, 404)) / 8, side = (i & 1) == 0 ? 1 : -1;
-                if (p <= 0 || p >= 1) continue;
-                float off = side * W * (0.25f + 0.45f * Out(p));
-                Put(o, FxShape.Wisp, FxRamp.Spirit, 5, (int)(t * 10) + i, dx * L * along - dy * off, dy * L * along + dx * off + 12 * p, 0.95f * (1 - p * p), 90);
-            }
-            if (c.Big && t < 0.4f)
-            {
-                float p = t / 0.4f;
-                Put(o, FxShape.Glint, FxRamp.Gold, Odd(49 * (1 - p)), 2, 0, 10, 1 - p);
-                for (int ring = 0; ring < 2; ring++) Put(o, FxShape.Edge, FxRamp.Gold, SkillFxArt.Even(24 + (36 + 26 * ring) * Out(p)), 3 - ring, 0, 10, 1 - p);
-                for (int i = 0; i < 5; i++)
+                float from = i / (float)n, to = Math.Min(head, (i + 1) / (float)n), left = Left(from);
+                if (to <= from) break;
+                if (left <= 0) continue;
+                for (int strand = 0; strand < 2; strand++)
                 {
-                    float a = c.Dir + 180 + 38 * (i - 2);
-                    Put(o, FxShape.Shard, FxRamp.Gold, 14, 1, Cos(a) * 40 * Out(p), Sin(a) * 40 * Out(p) + 10, 1 - p, a);
+                    var (x0, y0) = On(from, strand);
+                    var (x1, y1) = On(to, strand);
+                    Arc(o, t, x0, y0, x1, y1, c.Seed + strand * 31 + i * 5, strand == 0, left * 0.85f, false);
                 }
             }
-            FxLayers.Light(o, FxRamp.Gold, Math.Min(150, W * 2.4f), body, dx * L * 0.3f, dy * L * 0.3f, 2);
-            FxLayers.Light(o, FxRamp.Gold, Math.Min(150, W * 2.4f), body * head, dx * L * 0.8f, dy * L * 0.8f, 2);
+            // The fire of a drowned one drawn out long inside it: the same blue as burns where its own face should be.
+            for (int i = 0; i < 6; i++)
+            {
+                float along = (i + 0.6f) / 6, own = t - race * along, p = own / (0.34f + 0.05f * i);
+                if (own < 0 || p >= 1) continue;
+                float x = dx * L * along, y = dy * L * along + 7 * p * p;
+                Put(o, FxShape.Streak, FxRamp.Spirit, 40, p < 0.4f ? 3 : p < 0.7f ? 2 : 1, x, y, 0.9f * (1 - p * p), c.Dir);
+                Put(o, FxShape.Flame, FxRamp.Spirit, Even(13 * (1 - 0.4f * p)), (int)(t * 12 + i) & 3, x + dx * 14, y + dy * 14 + 2, 0.95f * (1 - p * p));
+            }
+            // Its one thin bright line, whole to the point; the flash rides on the point itself.
+            for (int i = 0; i < n; i++)
+            {
+                float along = (i + 0.5f) / n, left = Left(along);
+                if (along > head) break;
+                if (left > 0) Put(o, FxShape.Streak, FxRamp.Gold, 44, left > 0.75f && along > 0.4f ? 2 : 1, dx * L * along, dy * L * along, left, c.Dir);
+            }
+            if (t < 0.24f)
+            {
+                float p = U(t, race, 0.24f);
+                Put(o, FxShape.Glint, FxRamp.Gold, Odd(41 * (1 - 0.7f * p)), 1, dx * L * head, dy * L * head, 1 - p);
+                Put(o, FxShape.Shard, FxRamp.Gold, 30, 1, dx * (L * head - 8), dy * (L * head - 8), 1 - p, c.Dir);
+            }
+            if (c.Big && t < 0.3f)
+            {
+                float p = t / 0.3f;
+                Put(o, FxShape.Glint, FxRamp.Gold, Odd(35 * (1 - p)), 2, 0, 10, 1 - p);
+                Put(o, FxShape.Edge, FxRamp.Gold, SkillFxArt.Even(24 + 36 * Out(p)), 2, 0, 10, 1 - p);
+            }
+            FxLayers.Light(o, FxRamp.Gold, Math.Min(110, W * 1.7f), 0.7f * (1 - U(t, race, 0.36f)), dx * L * head * 0.85f, dy * L * head * 0.85f, 2);
             return life;
         }
 
@@ -187,30 +213,29 @@ namespace Game.Client
             int n = Math.Clamp((int)(L / 13), 6, 26);
             for (int i = 0; i < n; i++)
             {
-                float along = (i + 0.5f) / n, own = t - race * along, p = own / 0.45f;
+                float along = (i + 0.5f) / n, own = t - race * along, p = own / 0.42f;
                 if (own < 0 || p >= 1) continue;
-                float x = dx * L * along, y = dy * L * along;
-                for (int hem = 0; hem < 2; hem++)
+                float x = dx * L * along, y = dy * L * along, back = 12 * Out(p);
+                // The ends of its cloak drawn out behind it, spreading, but never past the straight sides of the line.
+                for (int hem = -1; hem <= 1; hem += 2)
                 {
-                    float turn = along * L * 3.2f + 180 * hem, off = W * 0.42f * Sin(turn), slant = 38 * Cos(turn);
-                    Put(o, FxShape.Streak, hem == 0 ? FxRamp.Gold : c.Ramp, 26, p < 0.35f ? 3 : p < 0.65f ? 2 : 1, x - dy * off, y + dx * off, 1 - p, c.Dir + slant);
-                    if (i % 4 == 2 * hem) Put(o, FxShape.Glint, FxRamp.Gold, Odd(13 * (1 - p)), 0, x - dy * off, y + dx * off + 14 * p, 1 - p);
+                    float off = hem * W * (0.14f + 0.26f * Out(p)) * (0.72f + 0.28f * Sin(along * L * 2.4f + 90 * hem));
+                    Put(o, FxShape.Streak, ((i + hem) & 2) == 0 ? FxRamp.Gold : c.Ramp, 26, p < 0.3f ? 3 : p < 0.6f ? 2 : 1, x - dx * back - dy * off, y - dy * back + dx * off, 0.95f * (1 - p), c.Dir - hem * 7 * (1 - p));
                 }
-                float side = (i & 1) == 0 ? 5 : -5;
-                Put(o, FxShape.Lump, FxRamp.Gold, 8, 4 + (i & 3), x - dy * side, y + dx * side, (1 - p) * 0.9f);
+                if ((i & 1) == 0) Put(o, FxShape.Lump, FxRamp.Gold, 8, 4 + (i & 3), x - dy * ((i & 2) == 0 ? 5 : -5), y + dx * ((i & 2) == 0 ? 5 : -5), (1 - p) * 0.7f);
             }
             // The turn it ends on.
             float end = t - race;
-            if (end > 0 && end < 0.34f)
+            if (end > 0 && end < 0.3f)
             {
-                float p = end / 0.34f;
-                for (int i = 0; i < 6; i++)
+                float p = end / 0.3f;
+                for (int i = 0; i < 4; i++)
                 {
-                    float a = 60 * i + 260 * Out(p), at = 10 + W * 0.3f * Out(p);
-                    Put(o, FxShape.Crescent, FxRamp.Gold, Even(20), 90, dx * L + Cos(a) * at, dy * L + Sin(a) * at, 1 - p, a + 60);
+                    float a = 90 * i + 220 * Out(p), at = 8 + W * 0.24f * Out(p);
+                    Put(o, FxShape.Crescent, FxRamp.Gold, Even(18), 90, dx * L + Cos(a) * at, dy * L + Sin(a) * at, 1 - p, a + 60);
                 }
             }
-            FxLayers.Light(o, c.Ramp, Math.Min(140, W * 1.8f), 0.7f * (1 - U(t, 0.05f, 0.45f)), dx * L / 2, dy * L / 2, 2);
+            FxLayers.Light(o, c.Ramp, Math.Min(100, W * 1.2f), 0.45f * (1 - U(t, 0.05f, 0.35f)), dx * L / 2, dy * L / 2, 2);
             return life;
         }
 
@@ -221,19 +246,20 @@ namespace Game.Client
             const float life = 0.8f;
             float R = Math.Clamp(c.Size, 24, 130);
             for (int arm = 0; arm < 2; arm++)
-                for (int i = 0; i < 11; i++)
+                for (int i = 0; i < 7; i++)
                 {
-                    float u = (i + 1) / 11f, own = t - 0.16f * u;
+                    // Nothing stands in the middle of it, where the lines it lies on cross.
+                    float u = 0.4f + 0.6f * (i + 1) / 7f, own = t - 0.16f * u;
                     if (own < 0 || own > 0.4f) continue;
                     float a = c.Dir + 180 * arm + 250 * u + 90 * Out(own / 0.4f), at = R * 0.94f * u, left = 1 - U(own, 0.12f, 0.4f);
                     Put(o, FxShape.Shard, FxRamp.Gold, Even((14 + 18 * u) * (0.5f + 0.5f * left)), 1, Cos(a) * at, Sin(a) * at + 5, left, a + 70);
-                    if (own < 0.12f) Put(o, FxShape.Crescent, i % 3 == 0 ? FxRamp.Gold : FxRamp.Gold, Even(18 + 10 * u), 80, Cos(a) * at, Sin(a) * at, 1 - own / 0.12f, a + 90);
+                    if (own < 0.12f) Put(o, FxShape.Crescent, FxRamp.Gold, Even(18 + 10 * u), 80, Cos(a) * at, Sin(a) * at, 1 - own / 0.12f, a + 90);
                 }
             if (t < 0.24f) Put(o, FxShape.Glint, FxRamp.Gold, Odd(49 * (1 - t / 0.24f)), 2, 0, 8, 1 - t / 0.24f);
-            Teeth(o, t, 0.12f, 14, R * 0.86f, 24, c.Dir, 0.18f);
-            FxLayers.Shock(o, FxRamp.Gold, t, 0.02f, Math.Min(76, R), 0, 0, 0.32f, true);
-            Dust(o, t, 0.12f, life, R * 0.9f, 14, c.Seed);
-            FxLayers.Light(o, FxRamp.Gold, Math.Min(170, R * 1.7f), 0.85f * (1 - U(t, 0.12f, 0.6f)), 0, 0, 2);
+            Teeth(o, t, 0.12f, 10, R * 0.8f, 18, c.Dir, 0.1f);
+            FxLayers.Shock(o, FxRamp.Gold, t, 0.02f, Math.Min(60, R * 0.72f), 0, 0, 0.28f, true);
+            Dust(o, t, 0.12f, life, R * 0.8f, 8, c.Seed);
+            FxLayers.Light(o, FxRamp.Gold, Math.Min(130, R * 1.3f), 0.6f * (1 - U(t, 0.08f, 0.36f)), 0, 0, 2);
             return life;
         }
 
@@ -255,9 +281,9 @@ namespace Game.Client
             for (int i = 0; i < 6; i++) Tooth(-R * 0.68f + R * 0.16f * Cos(60 * i), R * 0.22f * Sin(60 * i), 0, 22);
             for (int i = 0; i < 14; i++) Tooth(R * 0.24f + R * 0.62f * Cos(i * 360f / 14), R * 0.4f * Sin(i * 360f / 14), 0.05f + 0.03f * (1 + Cos(i * 360f / 14)), 30);
             for (int i = 0; i < 4; i++) Tooth(R * (-0.05f + 0.2f * i), R * 0.1f * ((i & 1) == 0 ? 1 : -1), 0.08f, 24);
-            FxLayers.Shock(o, FxRamp.Gold, t, 0.04f, Math.Min(76, R), 0, 0, 0.3f, true);
-            Dust(o, t, 0.1f, life, R * 0.9f, 10, c.Seed);
-            FxLayers.Light(o, FxRamp.Gold, Math.Min(150, R * 1.6f), 0.8f * (1 - U(t, 0.08f, 0.5f)), 0, 0, 2);
+            FxLayers.Shock(o, FxRamp.Gold, t, 0.04f, Math.Min(60, R * 0.72f), 0, 0, 0.26f, true);
+            Dust(o, t, 0.1f, life, R * 0.8f, 6, c.Seed);
+            FxLayers.Light(o, FxRamp.Gold, Math.Min(120, R * 1.2f), 0.55f * (1 - U(t, 0.06f, 0.34f)), 0, 0, 2);
             return life;
         }
 
@@ -315,33 +341,35 @@ namespace Game.Client
         {
             const float life = 1.05f;
             float I = Math.Clamp(c.Inner, 16, 90), R = Math.Clamp(c.Size, I + 40, 280);
+            // The waves only once the flare of the blow is off the floor, and from well outside the wall: nothing of it lies
+            // over the one round there is to stand in.
             for (int wave = 0; wave < 3; wave++)
             {
-                float p = U(t, 0.09f * wave, 0.5f + 0.09f * wave);
+                float p = U(t, 0.16f + 0.09f * wave, 0.6f + 0.09f * wave);
                 if (p <= 0 || p >= 1) continue;
-                float at = I + 10 + (R - I) * Out(p) * (1 - 0.12f * wave);
-                int n = 14 - 2 * wave;
+                float at = I + 30 + (R - I - 30) * Out(p) * (1 - 0.12f * wave);
+                int n = 12 - 2 * wave;
                 for (int i = 0; i < n; i++)
                 {
                     float a = c.Dir + (i + 0.5f * wave) * 360f / n;
-                    Put(o, FxShape.Crescent, wave == 1 ? FxRamp.Spirit : FxRamp.Gold, Even(22 + 26 * p), 90, Cos(a) * at, Sin(a) * at, Math.Min(1, 2 * (1 - p)), a);
+                    Put(o, FxShape.Crescent, wave == 1 ? FxRamp.Spirit : FxRamp.Gold, Even(20 + 24 * p), 90, Cos(a) * at, Sin(a) * at, Math.Min(1, 2 * (1 - p)), a);
                 }
             }
-            // The points of it thrown up as it bites the floor, leaning out from the safe place.
-            float stood = 1 - U(t, 0.35f, 0.7f);
+            // The points of it thrown down flat, outward, as it bites the floor: cut off short of its edge.
+            float stood = 1 - U(t, 0.2f, 0.42f);
             for (int i = 0; i < 12 && stood > 0; i++)
             {
-                float a = c.Dir + 15 + 30 * i, tall = 24 * Out(U(t, 0, 0.08f));
-                Put(o, FxShape.Shard, FxRamp.Gold, Even(tall), i % 2, Cos(a) * (I + 9), Sin(a) * (I + 9) + 7, stood, 90 - Cos(a) * 34);
+                float a = c.Dir + 15 + 30 * i, tall = 20 * Out(U(t, 0, 0.08f)), at = I + 10 + tall * 0.5f;
+                Put(o, FxShape.Shard, FxRamp.Gold, Even(tall), i % 2, Cos(a) * at, Sin(a) * at, stood, a);
             }
-            if (t < 0.4f) Put(o, FxShape.Edge, FxRamp.Gold, SkillFxArt.Even(2 * I + 8), 3, 0, 0, 1 - t / 0.4f, 0, true);
+            if (t < 0.4f) Put(o, FxShape.Edge, FxRamp.Gold, SkillFxArt.Even(2 * I + 4), 3, 0, 0, 1 - t / 0.4f, 0, true);
             for (int i = 0; i < 6; i++)
             {
                 if (!In(t, 0.04f * i, 0.04f * i + 0.2f)) continue;
-                float a = c.Dir + 60 * i + 40 * Rnd(c.Seed, i, 406), at = I + (R - I) * (0.35f + 0.55f * Rnd(c.Seed, i, 407));
+                float a = c.Dir + 60 * i + 40 * Rnd(c.Seed, i, 406), at = I + (R - I) * (0.45f + 0.45f * Rnd(c.Seed, i, 407));
                 LongArc(o, t, Cos(a) * at + 8, Sin(a) * at + 80, Cos(a) * at, Sin(a) * at, c.Seed + i, true, Flick(t - 0.04f * i), true, 8);
             }
-            FxLayers.Light(o, FxRamp.Gold, Math.Min(150, I * 2.6f), 1 - U(t, 0.1f, 0.6f), 0, 0, 3);
+            FxLayers.Light(o, FxRamp.Gold, Math.Min(110, I * 1.8f), 0.4f * (1 - U(t, 0.04f, 0.24f)), 0, 0, 3);
             return life;
         }
 
@@ -399,14 +427,19 @@ namespace Game.Client
                     }
                     (px, py) = (qx, qy);
                 }
-                if (t < 0.35f) Put(o, FxShape.Lump, FxRamp.Soul, Even((c.Big ? 18 : 12) * (1 - t / 0.35f)), 4 + (i & 3), bx, by - 2, 1 - t / 0.35f);
+                // Where the water parts round its wrist: a short bright line on the floor, and no splash higher than that.
+                float wet = 1 - U(t, 0.4f, 0.68f);
+                Put(o, FxShape.Streak, FxRamp.Shade, c.Big ? 24 : 18, 3, bx, by - 3, 0.7f * wet, 0, true);
+                Put(o, FxShape.Streak, FxRamp.Spirit, c.Big ? 22 : 16, 2, bx, by - 1, wet, 0, true);
+                // Bright drops only off the ends of the fingers, as they shut.
+                float drop = U(t, held * 0.5f + 0.02f * i, held * 0.5f + 0.32f + 0.02f * i);
+                if (drop > 0 && drop < 1)
+                    for (int k = 0; k < 2; k++) Put(o, FxShape.Dot, k == 0 ? FxRamp.Gold : FxRamp.Spirit, 3, k, px + (k * 8 - 4) * drop, py + 14 * drop * (1 - 2.2f * drop), 1 - drop * drop);
             }
             float ring = U(t, 0, 0.4f);
             if (ring < 1) Put(o, FxShape.Edge, FxRamp.Gold, SkillFxArt.Even(Math.Min(158, 2 * R * (0.35f + 0.6f * Out(ring)))), ring < 0.5f ? 3 : 1, 0, 0, 1 - ring, 0, true);
-            if (In(t, held, held + 0.24f)) FxLayers.Shock(o, FxRamp.Spirit, t, held, Math.Min(70, R * 0.7f), 0, 8, 0.24f);
-            Crawl(o, t, 0.02f, c.Big ? 0.5f : 0.3f, R, c.Big ? 4 : 3, c.Seed);
             Souls(o, t, held, 3, R * 0.8f, c.Seed);
-            FxLayers.Light(o, FxRamp.Spirit, Math.Min(180, R * 1.5f), 0.9f * (1 - U(t, 0.1f, 0.6f)), 0, 0, 2);
+            FxLayers.Light(o, FxRamp.Spirit, Math.Min(130, R * 1.1f), 0.5f * (1 - U(t, 0.06f, 0.36f)), 0, 0, 2);
             return life;
         }
 
@@ -452,7 +485,8 @@ namespace Game.Client
                     bool first = i < outer;
                     int place = first ? i : i - outer, of = first ? outer : n - outer;
                     float round = (float)place / of, a = c.Dir + 360 * round, near = ring ? c.Inner : 0;
-                    float far = near + (c.Size - near) * (first ? 0.88f : ring ? 0.3f : 0.46f);
+                    // Never by the inner edge of a ring: what is safe is right inside it.
+                    float far = near + (c.Size - near) * (first ? 0.88f : 0.5f);
                     return (Cos(a) * far, Sin(a) * far, -Cos(a) * 24, round, (place & 1) == 0);
                 }
             }
@@ -461,7 +495,7 @@ namespace Game.Client
         static void TineGather(in BossContext c, float t, List<FxStamp> o)
         {
             float p = Math.Clamp(c.Progress, 0, 1);
-            int n = Math.Min(16, 6 + SurgeCount(c, 900) / 2);
+            int n = c.Shut == 1 ? 6 : Math.Min(12, 5 + SurgeCount(c, 900) / 2);
             for (int i = 0; i < n; i++)
             {
                 var (x, y, lean, _, _) = TineSpot(c, i, n);
@@ -482,29 +516,38 @@ namespace Game.Client
             FxLayers.Light(o, c.Glow, Math.Min(150, SurgeReach(c)) * (0.5f + 0.7f * last), 0.7f * last, middle.X, middle.Y, 2);
         }
 
+        // Shut 1: a blow whose own picture says where it went (lightning, a hand): next to nothing of this stands there.
         static float TineBurst(in BossContext c, float t, List<FxStamp> o)
         {
             const float run = 0.2f;
-            int n = SurgeCount(c);
+            bool bare = c.Shut == 1;
+            int n = bare ? 4 : SurgeCount(c);
             for (int i = 0; i < n; i++)
             {
                 var (x, y, lean, when, high) = TineSpot(c, i, n);
                 float u = (t - run * when) / 0.5f;
                 if (u < 0 || u >= 1) continue;
-                float tall = (c.Big ? 32 : 25) * (high ? 1 : 0.62f), grown = Out(Math.Min(1, u / 0.14f)), sink = u < 0.6f ? 1 : 1 - (u - 0.6f) / 0.4f;
+                // Over a wedge or a line tall ones stand only at its far end and along its sides: the rest are sparks.
+                if (bare || c.Form == HazardForm.Cone && when < 0.9f || c.Form == HazardForm.Band && (i >= n * 2 / 3 || when < 0.3f))
+                {
+                    if (u < 0.6f && (i & 1) == 0) Put(o, FxShape.Dot, c.Glow, 3, 0, x, y + 14 * u, 1 - u / 0.6f);
+                    continue;
+                }
+                float tall = (c.Big ? 32 : c.Form == HazardForm.Band ? 16 : 25) * (high ? 1 : 0.62f), grown = Out(Math.Min(1, u / 0.14f)), sink = u < 0.4f ? 1 : 1 - (u - 0.4f) / 0.6f;
                 Put(o, FxShape.Shard, high ? c.Glow : c.Ramp, Even(tall * grown * sink), u < 0.12f ? 1 : 0, x, y + tall * grown * sink * 0.4f, 1, 90 + lean);
                 // A pale flame on the tip of a tall one here and there, no more than that of the drowned.
                 if (high && i % 5 == 0) Put(o, FxShape.Flame, FxRamp.Spirit, Even(9 * grown), (int)(t * 12 + i) & 3, x, y + tall * grown * sink * 0.85f + 4, 0.7f * Math.Min(1, 2.6f * (1 - u)));
             }
+            if (bare) return SurgeSeconds;
             var middle = SurgeAt(c, c.Form == HazardForm.Circle ? 0 : 0.5f, 0.5f);
-            FxLayers.Light(o, c.Glow, Math.Min(190, SurgeReach(c) * 1.3f), 1 - U(t, 0.1f, 0.6f), middle.X, middle.Y, t < 0.07f ? 3 : 1);
+            FxLayers.Light(o, c.Glow, Math.Min(140, SurgeReach(c)), 0.6f * (1 - U(t, 0.05f, 0.35f)), middle.X, middle.Y, t < 0.07f ? 3 : 1);
             return SurgeSeconds;
         }
 
         static float TineAsh(in BossContext c, float t, List<FxStamp> o)
         {
             float life = c.Big ? c.Progress : SurgeAshSeconds, left = c.Big ? 1 : 1 - U(t, 0.4f, life);
-            int n = Math.Min(SurgeAshPieces, 5 + SurgeCount(c, 700) / 3);
+            int n = c.Shut == 1 ? 3 : Math.Min(SurgeAshPieces, 4 + SurgeCount(c, 700) / 4);
             for (int i = 0; i < n; i++)
             {
                 float stays = (i + 0.5f) / n, fade = c.Big ? 1 : U(left, stays * 0.8f, stays * 0.8f + 0.2f);

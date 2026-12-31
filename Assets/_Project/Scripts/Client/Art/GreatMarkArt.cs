@@ -15,11 +15,13 @@ namespace Game.Client
         Silk,
         // Frost's: slanted needles of rime.
         Rime,
+        // The crown wraith's own beats (GreatMarkArt.Crown.cs), last.
+        Nails, Blade, Steps, Flakes, Hem, Pool,
     }
 
     // The great bosses' warnings (WorldView.GreatMarks.cs): the same shape filling from the same place with the same
     // front as everyone's, the boss's own stuff trailing behind that front, and the edge alone for over the effects.
-    static class GreatMarkArt
+    static partial class GreatMarkArt
     {
         public const int Notches = 8;
         // How deep from the edge nothing trails.
@@ -32,7 +34,7 @@ namespace Game.Client
             int w = field.Width, h = field.Height, filled = (int)(progress * 255), front = Math.Max(1, field.Front);
             bool band = field.Form == HazardForm.Band || field.Form == HazardForm.Gapped;
             // How far behind the front its stuff goes, in fronts.
-            const int trail = 3;
+            int trail = TrailOf(stuff);
             for (int y = 0; y < h; y++)
             {
                 int row = (h - 1 - y) * w * 4;
@@ -60,6 +62,7 @@ namespace Game.Client
 
         static bool Lit(HazardField field, int x, int y, float far, GreatStuff stuff, bool band, out bool bright)
         {
+            if (IsCrown(stuff)) return CrownLit(field, x, y, far, stuff, out bright);
             float wx = x + 0.5f - field.OriginX, wy = field.OriginY - (y + 0.5f);
             float along = wx * field.Cos + wy * field.Sin, across = -wx * field.Sin + wy * field.Cos;
             // A circle's or a cone's front is an arc: what runs along it is the way round.

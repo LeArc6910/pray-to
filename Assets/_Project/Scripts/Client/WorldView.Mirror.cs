@@ -53,7 +53,7 @@ namespace Game.Client
                 {
                     var made = Renderer(_root.transform, prop.Kind.ToString(), null, Color.white);
                     known = (made, prop.Kind, prop.Position);
-                    if (prop.Kind == PropKind.Clone) Impact(new Vector3(prop.Position.X, prop.Position.Y, 0), 0.4f);
+                    if (prop.Kind == PropKind.Clone) ImageRises(new Vector3(prop.Position.X, prop.Position.Y, 0));
                     // A puddle seeping up in the fight (finisher review 3): a small splash of sea water where it wells.
                     if (prop.Kind == PropKind.Puddle)
                         AddFlash(new Vector3(prop.Position.X, prop.Position.Y, 0), prop.Radius, new Color(0.55f, 0.8f, 0.95f), FlashKind.Impact);
@@ -93,8 +93,8 @@ namespace Game.Client
                         if (_wraithLook is { } look)
                         {
                             var pivot = new Vector2(0.5f, CrownWraithArt.Floor / (float)CrownWraithArt.Height);
-                            sprite.sprite = Sprites.Get($"wraith-false/{look.View}/{look.Pose}/{look.Frame}/{look.Phase}",
-                                () => CrownWraithArt.DrawFalse(look.View, look.Pose, look.Frame, look.Phase), pivot);
+                            sprite.sprite = Sprites.Get($"wraith-image/{look.View}/{look.Pose}/{look.Frame}/{look.Phase}",
+                                () => CrownWraithArt.DrawImage(look.View, look.Pose, look.Frame, look.Phase), pivot);
                             sprite.flipX = look.Turned;
                         }
                         sprite.sortingOrder = FootOrder(prop.Position.Y);
@@ -291,8 +291,11 @@ namespace Game.Client
                     }
                     int frame = Mathf.FloorToInt(Time.time * 5) % ForceArt.Frames;
                     _mist.sprite = Sprites.Centered($"fx/mist/{frame}", () => ForceArt.Mist(frame));
-                    _mist.transform.localPosition = at + new Vector3(0, 0.6f, 0);
-                    _mist.transform.localScale = Vector3.one * 2f;
+                    // Thin and round its feet as it calls its images: what comes up is where they are.
+                    bool low = boss.BossState == BossState.Telegraph;
+                    _mist.color = new Color(1, 1, 1, low ? 0.4f : 0.85f);
+                    _mist.transform.localPosition = at + new Vector3(0, low ? 0.1f : 0.6f, 0);
+                    _mist.transform.localScale = low ? new Vector3(1.4f, 0.7f, 1) : Vector3.one * 2f;
                 }
             }
             if (!hourglass) _hourglassSince = -1;

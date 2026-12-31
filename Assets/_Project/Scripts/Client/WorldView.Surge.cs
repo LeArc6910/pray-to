@@ -58,7 +58,7 @@ namespace Game.Client
             {
                 Motif = motif, Ramp = ramp, Glow = glow, Form = form,
                 Dir = hazard.Direction.Angle * Mathf.Rad2Deg, Size = hazard.Size * Ppu, Inner = ring ? hazard.Width * Ppu : 0,
-                Width = form == HazardForm.Cone ? hazard.Width : hazard.Width * Ppu, Count = beat.Count, Seed = hazard.Id & 0xFFFF,
+                Width = form == HazardForm.Cone ? hazard.Width : hazard.Width * Ppu, Count = beat.Count, Seed = hazard.Id & 0xFFFF, Shut = boss == CrownWraithId && CrownLeavesBare(beat) ? 1 : 0,
             };
         }
 

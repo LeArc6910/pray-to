@@ -7,7 +7,7 @@ namespace Game.Client
     static class CrownStormArt
     {
         const int Tile = 16;
-        public const int CloudWidth = 144, CloudHeight = 64, MarkSize = 48, SkySize = 256;
+        public const int CloudWidth = 144, CloudHeight = 64, MarkSize = 76, SkySize = 256;
         public const int Reach = 288;
 
         internal static readonly Rgba Core = new Rgba(255, 252, 226), Mid = new Rgba(255, 226, 96), Cold = new Rgba(150, 196, 255), Deep = new Rgba(62, 92, 168);
@@ -103,54 +103,64 @@ namespace Game.Client
             return image;
         }
 
-        // Where a brand came down: the crown burnt into the floor, and which of them it was in points under it.
+        // Where a brand came down: only black cracks, an ember left along the longest of them, the crown pressed into the
+        // middle and which of them it was in points under it.
         public static PixelImage Mark(int number)
         {
             var image = new PixelImage(MarkSize, MarkSize);
             const float mid = MarkSize / 2f;
-            for (int y = 0; y < MarkSize; y++)
-                for (int x = 0; x < MarkSize; x++)
+            const int ways = 7;
+            int longest = (int)(ways * PixelNoise.Value(number, 3, 601));
+            for (int pass = 0; pass < 2; pass++)
+                for (int i = 0; i < ways; i++)
                 {
-                    float dx = x + 0.5f - mid, dy = y + 0.5f - mid, r = MathF.Sqrt(dx * dx + dy * dy), turn = MathF.Atan2(dy, dx);
-                    float ragged = 20 + 3 * MathF.Sin(turn * 7 + number) + 2 * PixelNoise.Value((int)(turn * 6) + 30, number, 601);
-                    if (r > ragged) continue;
-                    if (r > ragged - 2.2f) image[x, y] = Mid;
-                    else image[x, y] = new Rgba(20, 14, 22).WithAlpha((byte)(r > 15 ? 205 : 160));
+                    float far = i == longest ? 35 : 15 + 11 * PixelNoise.Value(number, i, 603), turn = (i + 0.7f * (PixelNoise.Value(number, i, 605) - 0.5f)) / ways * 2 * MathF.PI;
+                    float x = mid + 7 * MathF.Cos(turn), y = mid + 7 * MathF.Sin(turn);
+                    for (int k = 7; k < far; k++)
+                    {
+                        if (k % 6 == 0) turn += 1.1f * (PixelNoise.Value(number * 9 + i, k, 607) - 0.5f);
+                        x += MathF.Cos(turn);
+                        y += MathF.Sin(turn);
+                        int wide = k < far * 0.45f ? 2 : 1;
+                        for (int a = 0; a < wide; a++)
+                            for (int b = 0; b < wide; b++)
+                            {
+                                int px = (int)x + a, py = (int)y + b;
+                                // A pale lip under each, so that black shows on black.
+                                if (pass == 0 && image.Inside(px, py + 1)) image[px, py + 1] = new Rgba(104, 122, 160).WithAlpha(150);
+                                else if (pass == 1 && image.Inside(px, py)) image[px, py] = i == longest && a + b == 0 && PixelNoise.Value(k, number, 609) < 0.62f ? (k % 5 == 0 ? Core : new Rgba(255, 150, 44)) : new Rgba(6, 5, 12);
+                            }
+                    }
                 }
-            // The crown, five points of it.
-            for (int x = 13; x <= 34; x++)
-            {
-                int tooth = Math.Abs((x - 13) % 7 - 3), top = 15 + tooth * 2;
-                for (int y = top; y <= 26; y++) image[x, y] = y == top || y > 24 ? Core : Mid;
-            }
+            // The crown, five points of it, burnt in.
+            int left = MarkSize / 2 - 8, top = MarkSize / 2 - 7;
+            for (int x = -1; x <= 17; x++)
+                for (int y = -1; y <= 12; y++)
+                {
+                    bool In(int cx, int cy) => cx >= 0 && cx <= 16 && cy <= 10 && cy >= Math.Abs((cx + 2) % 4 - 2) * 2;
+                    if (In(x, y)) image[left + x, top + y] = y > 8 ? new Rgba(214, 156, 34) : new Rgba(150, 104, 26);
+                    else if (In(x - 1, y) || In(x + 1, y) || In(x, y - 1) || In(x, y + 1)) image[left + x, top + y] = new Rgba(6, 5, 12);
+                }
             for (int i = 0; i <= number; i++)
-                for (int k = 0; k < 9; k++) image[24 - number * 3 + i * 6 - 1 + k % 3, 30 + k / 3] = k == 4 ? Core : Mid;
+                for (int k = 0; k < 9; k++) image[MarkSize / 2 - number * 3 + i * 6 - 1 + k % 3, MarkSize / 2 + 8 + k / 3] = k == 4 ? Core : Mid;
             return image;
         }
 
-        // The storm's eye as it opens, `radius` pixels: still water with the clouds turning round it. All of it is safe.
+        // The storm's eye as it opens, `radius` pixels: still water, clear enough that whatever else crosses it shows. Its
+        // line is not here (CrownTellArt.EyeLine).
         public static PixelImage Eye(int radius)
         {
-            var image = new PixelImage(radius * 2 + 14, radius * 2 + 14);
-            float mid = radius + 7;
+            var image = new PixelImage(radius * 2 + 2, radius * 2 + 2);
+            float mid = radius + 1;
             for (int y = 0; y < image.Height; y++)
                 for (int x = 0; x < image.Width; x++)
                 {
                     float dx = x + 0.5f - mid, dy = y + 0.5f - mid, r = MathF.Sqrt(dx * dx + dy * dy), turn = MathF.Atan2(dy, dx);
-                    if (r > radius)
-                    {
-                        // Wisps torn off round it.
-                        float t = turn / (2 * MathF.PI) * 5 + (r - radius) * 0.05f + 10;
-                        t -= MathF.Floor(t);
-                        if (r < radius + 7 * t) image[x, y] = new Rgba(196, 222, 255).WithAlpha((byte)(60 + 130 * t));
-                    }
-                    else if (r > radius - 2) image[x, y] = new Rgba(240, 250, 255);
-                    else if (r > radius - 3) image[x, y] = Deep.WithAlpha(200);
-                    else
-                    {
-                        float ripple = r / 7f - MathF.Floor(r / 7f);
-                        image[x, y] = new Rgba(196, 226, 255).WithAlpha((byte)(ripple < 0.16f ? 150 : 72));
-                    }
+                    if (r > radius) continue;
+                    // Clouds turning in it: broken arcs, more of them by its edge.
+                    float arc = turn / (2 * MathF.PI) * 3 + r * 0.045f + 10;
+                    bool cloud = r > radius * 0.4f && (int)r % 9 < 2 && arc - MathF.Floor(arc) < 0.42f;
+                    image[x, y] = new Rgba(196, 226, 255).WithAlpha((byte)(cloud ? 130 : 44));
                 }
             return image;
         }
@@ -161,6 +171,8 @@ namespace Game.Client
         {
             var image = new PixelImage(Reach, Reach);
             bool right = quarter == 0 || quarter == 3, up = quarter < 2;
+            var lit = new byte[Reach * Reach];
+            Forks(eye, lit, right ? 0 : -Reach, up ? Reach : 0);
             for (int y = 0; y < Reach; y++)
                 for (int x = 0; x < Reach; x++)
                 {
@@ -172,16 +184,51 @@ namespace Game.Client
                         continue;
                     }
                     float turn = MathF.Atan2(wy, wx);
-                    float v = 0.95f * CrownBallroomArt.Swirl(r, turn, 13, 611, 0.011f) + 0.2f * CrownBallroomArt.Grain(x, y);
-                    // Lightning down through it, crooked, a dozen ways.
-                    float ways = turn / (2 * MathF.PI) * 12 + 0.32f * (PixelNoise.Value((int)(r / 11), (int)MathF.Floor(turn / (2 * MathF.PI) * 12 + 0.5f) + 20, 613) - 0.5f) + 0.5f;
-                    float off = MathF.Abs(ways - MathF.Floor(ways) - 0.5f) / 12 * 2 * MathF.PI * r;
-                    if (off < 1.6f) v = 1;
-                    else if (off < 3.4f) v = MathF.Max(v, 0.62f);
+                    float v = 0.62f * CrownBallroomArt.Swirl(r, turn, 13, 611, 0.011f) + 0.2f * CrownBallroomArt.Grain(x, y);
+                    byte fork = lit[y * Reach + x];
+                    if (fork == 2) v = 1;
+                    else if (fork == 1) v = MathF.Max(v, 0.6f);
                     int at = v > 0.85f ? 4 : v > 0.66f ? 3 : v > 0.42f ? 2 : v > 0.2f ? 1 : 0;
                     image[x, y] = Bolt[at].WithAlpha((byte)(at == 4 ? 250 : at == 3 ? 235 : at == 2 ? 205 : at == 1 ? 160 : 105));
                 }
             return image;
+        }
+
+        // The lightning the storm closes with: from the line round its eye outward, each strand crooked as a crack in the
+        // floor and split in two or three as it goes. Marks a piece of it whose corner is (left, top) from the middle.
+        static void Forks(int eye, byte[] lit, int left, int top)
+        {
+            const int trunks = 8;
+            void Run(float x, float y, float turn, float wide, int salt, int splits)
+            {
+                float heading = turn, gone = 0, next = 34 + 40 * PixelNoise.Value(salt, 1, 615);
+                for (int k = 0; k < 330; k++)
+                {
+                    // Bent back toward the way it set out, never round.
+                    if (k % 9 == 0) heading = turn + 1.5f * (PixelNoise.Value(salt, k, 617) - 0.5f);
+                    x += MathF.Cos(heading);
+                    y += MathF.Sin(heading);
+                    if (x * x + y * y > Reach * Reach) return;
+                    for (int oy = -3; oy <= 3; oy++)
+                        for (int ox = -3; ox <= 3; ox++)
+                        {
+                            int px = (int)MathF.Floor(x) + ox - left, py = top - 1 - (int)MathF.Floor(y) - oy;
+                            if (px < 0 || py < 0 || px >= Reach || py >= Reach) continue;
+                            float off = MathF.Sqrt(ox * ox + oy * oy);
+                            byte is_ = off <= wide ? (byte)2 : off <= wide + 1.5f ? (byte)1 : (byte)0;
+                            if (is_ > lit[py * Reach + px]) lit[py * Reach + px] = is_;
+                        }
+                    if (++gone < next || splits <= 0) continue;
+                    int into = splits > 1 ? 2 + salt % 2 : 2;
+                    for (int i = 0; i < into; i++) Run(x, y, turn + 0.62f * (i - (into - 1) / 2f) * (into == 2 ? 1.3f : 1), Math.Max(0.5f, wide - 0.55f), salt * 5 + i + 1, splits - 1);
+                    return;
+                }
+            }
+            for (int i = 0; i < trunks; i++)
+            {
+                float turn = (i + 0.5f * (PixelNoise.Value(i, eye, 619) - 0.5f)) / trunks * 2 * MathF.PI;
+                Run(MathF.Cos(turn) * (eye + 2), MathF.Sin(turn) * (eye + 2), turn, 1.5f, i + 3, 2);
+            }
         }
 
         // The sky over the hall as the storm opens at last: stars in a clear round of it.

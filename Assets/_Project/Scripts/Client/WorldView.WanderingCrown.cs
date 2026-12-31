@@ -106,6 +106,8 @@ namespace Game.Client
             _ => 1.2f,
         };
 
+        int _crownTurn;
+
         void DrawCrown(PropState crown, SpriteRenderer sprite, Vec2 was)
         {
             float now = Time.time, dt = Time.deltaTime;
@@ -145,6 +147,7 @@ namespace Game.Client
             bool sunk = there && (way == "hunt" || way == "toe" || way == "hold" || way == "close") && _crownHigh < 0.25f;
             bool lit = crown.Lit && !_wraithDown;
             int turn = _wraithDown ? 0 : Mathf.FloorToInt(now * (lit ? 14 : 4)) % CrownWraithArt.CrownFrames;
+            _crownTurn = turn;
             sprite.sprite = Sprites.Get($"wraith/crown/{turn}/{lit}/{sunk}", () => CrownWraithArt.Loose(turn, lit, sunk), new Vector2(0.5f, CrownWraithArt.CrownPivot));
             sprite.transform.localPosition = lifted;
             sprite.sortingOrder = sunk ? 34 : FootOrder(_crownShown.y) + (way == "waltz" || way == "cut" ? 2 : 0);
@@ -344,6 +347,7 @@ namespace Game.Client
                     return true;
                 default:
                     // A brand coming down where the crown rode.
+                    c.Plain = way == "brand";
                     AddBossFx(BossFx.CrownRod, at, c);
                     if (way == "brand") CrownStrikes++;
                     Jolt(0.03f, 0.22f);

@@ -69,6 +69,7 @@ namespace Game.Client
                 _greatMarks.Remove(id);
             }
             GreatFoot();
+            ReadyCrownSigns();
         }
 
         void FreeGreatMarks()
@@ -145,7 +146,7 @@ namespace Game.Client
         void PaintGreatMark(ShapeLayer layer, HazardState hazard, float progress, bool blink)
         {
             if (!IsGreatLive(hazard.Id) || !_greatMarks.TryGetValue(hazard.Id, out var great)) return;
-            GreatMarkArt.Trail(layer.Field, HazardArt.Tone(ToneOf(hazard)), progress, StuffOf(BlowOf(hazard).Boss), great.Join, layer.Buffer);
+            GreatMarkArt.Trail(layer.Field, HazardArt.Tone(ToneOf(hazard)), progress, BlowOf(hazard).Boss == CrownWraithId ? CrownStuff(hazard) : StuffOf(BlowOf(hazard).Boss), great.Join, layer.Buffer);
             PaintSilk(layer, hazard, progress);
         }
 
@@ -153,10 +154,14 @@ namespace Game.Client
         {
             if (!_greatMarks.TryGetValue(hazard.Id, out var great)) return;
             bool next = IsGreatLive(hazard.Id) && hazard.TicksLeft <= _greatNext + GreatTogether && !TakesCrater(hazard) && progress > 0;
+            float strength = next ? CrownRimStrength(hazard) : 1;
+            bool early = !next && CrownKeepsRim(hazard, out strength);
+            next |= early;
             if (great.Rim != null) great.Rim.Renderer.enabled = next;
             if (!next) return;
             if (great.Rim == null) great.Rim = MakeLayer(mark.Root, "Rim", mark.Warn.Field, GreatRimOrder);
-            int lit = Mathf.Clamp(Mathf.FloorToInt(progress * GreatMarkArt.Notches), 0, GreatMarkArt.Notches);
+            great.Rim.Renderer.color = new Color(1, 1, 1, strength);
+            int lit = early || CrownTellsAtMiddle(hazard) ? 0 : Mathf.Clamp(Mathf.FloorToInt(progress * GreatMarkArt.Notches), 0, GreatMarkArt.Notches);
             int shown = lit | (blink ? 256 : 0) | (great.JoinKey << 9);
             if (great.Rim.Shown == shown) return;
             great.Rim.Shown = shown;

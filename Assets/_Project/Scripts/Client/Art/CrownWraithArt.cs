@@ -592,6 +592,13 @@ namespace Game.Client
         // thinner. Only the true one's crown is gold and shining; that is how to tell them apart.
         public static PixelImage DrawFalse(BossView view, CrownWraithPose pose, int frame, int phase = 1) => Render(view, pose, frame, phase, out _, true);
 
+        // The same as it stands in the fight, its shoulders lined with the water it came out of.
+        public static PixelImage DrawImage(BossView view, CrownWraithPose pose, int frame, int phase = 1)
+        {
+            var body = Render(view, pose, frame, phase, out var joints, true);
+            return CrownTellArt.Shouldered(body, joints.HeadY);
+        }
+
         // The true crown's gold (dark to light, by how light the drawn crown's pixel is) and the false one's grey.
         static readonly Rgba[] CrownGold = { new Rgba(74, 40, 6), new Rgba(168, 104, 14), new Rgba(240, 180, 36), new Rgba(255, 228, 92), new Rgba(255, 252, 204) };
         static readonly Rgba[] CrownDull = { new Rgba(26, 28, 34), new Rgba(62, 64, 72), new Rgba(96, 96, 102), new Rgba(128, 126, 128), new Rgba(150, 148, 146) };

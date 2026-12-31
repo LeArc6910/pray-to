@@ -125,6 +125,28 @@ namespace Game.Client
                     image[tx + ox, ty + oy] = ox < 0 || ox > 1 || oy > 0 || oy < -1 ? CrownInk : ox == 0 && oy == -1 ? EyeHot : hot ? BoltCore : Along(CrownGold, 0.8f);
         }
 
+        // Only the loose crown's stones, the first `count` of them burning blue (over the crown, on the same picture).
+        public static PixelImage BlueStones(int turn, int count)
+        {
+            var image = new PixelImage(LooseWide, LooseTall);
+            const float cx = (LooseWide - 1) / 2f, rx = 13.5f, ry = 4.6f, band = 8, foot = LooseTall - LooseUnder - 1 - ry;
+            for (int k = 0; k < Points && k / 2 < count; k += 2)
+            {
+                double a = 360f / Points * (k + turn / (float)CrownFrames) * Math.PI / 180;
+                float c = (float)Math.Cos(a), s = (float)Math.Sin(a);
+                if (s < -0.1f) continue;
+                int gx = R(cx + rx * 0.96f * c), gy = R(foot - band * 0.45f + ry * s);
+                for (int oy = -4; oy <= 3; oy++)
+                    for (int ox = -3; ox <= 3; ox++)
+                    {
+                        int far = Math.Abs(ox) + Math.Abs(oy);
+                        if (far > 4 || !image.Inside(gx + ox, gy + oy)) continue;
+                        image[gx + ox, gy + oy] = far == 0 ? Rgba.White : far < 3 ? new Rgba(120, 220, 255) : far == 3 ? new Rgba(38, 104, 178) : new Rgba(10, 18, 34);
+                    }
+            }
+            return image;
+        }
+
         // It standing in the air (its foot on the pivot), turned a step of CrownFrames of the way from point to point. Lit,
         // it burns: light round it and small lightning off its points. Sunk, only its points stand out of the floor, a
         // ring of sea light round them.
