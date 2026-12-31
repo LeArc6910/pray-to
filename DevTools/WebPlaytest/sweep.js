@@ -15389,7 +15389,7 @@ async function testground(browser) {
     check(has(text, '저장되지 않는다'), `${name}: 저장되지 않는다는 안내 줄`);
 
     // The panel: on a PC the key the screen names (T, or F1 when T is some other thing's), [메뉴] → [시험판] on a phone.
-    const key = /시험판 \((T|F1)\)/.exec(typeof text === 'string' ? text : JSON.stringify(text));
+    const key = /시험판은 (T|F1) 또는/.exec(text);
     if (!game.touch) check(!!key, `${name}: 시험판을 여는 키가 화면에 적혀 있다 (${key ? key[1] : '없음'})`);
     const openPanel = async () => {
       if (game.touch) {
