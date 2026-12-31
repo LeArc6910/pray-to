@@ -169,28 +169,30 @@ namespace Game.Client
         // The point the hole's walls run to: the door that is the way through, else the middle of what is marked.
         Vec2 VoidMiddle(HazardState hazard) => VoidDoorOf(hazard)?.Position ?? hazard.Position;
 
+        // (StillShelter, RaysIn, FingersIn, PairIn, SandBack and FloodIn do not fill from the inside out: approved for these
+        // blows alone, see WarnFill.)
         WarnFill ReadFill(HazardState hazard)
         {
-            if (hazard.Warning == AttackWarning.Safe) return WarnFill.Shelter;
+            if (hazard.Warning == AttackWarning.Safe) return BlowOf(hazard).Attack == "fire_rain" ? WarnFill.StillShelter : WarnFill.Shelter;
             string attack = BlowOf(hazard).Attack, beat = BeatOf(hazard)?.Id ?? "";
             bool line = hazard.Shape == HazardShape.Line, circle = hazard.Shape == HazardShape.Circle, big = hazard.Size > 12;
             switch (attack)
             {
-                case "star_fall": return WarnFill.Rays;
-                case "grasp": return hazard.Shape == HazardShape.Cone ? WarnFill.Fingers : WarnFill.Plain;
+                case "star_fall": return WarnFill.RaysIn;
+                case "grasp": return hazard.Shape == HazardShape.Cone ? WarnFill.FingersIn : WarnFill.Plain;
                 case "beam": return line && beat != "in" ? WarnFill.Axis : WarnFill.Plain;
-                case "gravity_share": return beat == "all" || beat.StartsWith("fold") ? WarnFill.Pair : WarnFill.Plain;
+                case "gravity_share": return beat == "all" || beat.StartsWith("fold") ? WarnFill.PairIn : WarnFill.Plain;
                 case "event_horizon": return WarnFill.Border;
                 case "black_holes": return WarnFill.Depths;
                 case "event_collapse": return beat.StartsWith("half") ? WarnFill.Slabs : WarnFill.Plain;
-                case "rewind": return WarnFill.Sand;
+                case "rewind": return WarnFill.SandBack;
                 case "eruption": return hazard.Shape == HazardShape.Cone ? WarnFill.Vent : WarnFill.Rim;
                 case "magma_ring": return WarnFill.Rim;
                 case "lava_trail": return WarnFill.Rim;
                 case "lava_cross": return line ? WarnFill.Cross : WarnFill.Rim;
                 case "fire_wave": return line ? WarnFill.Flow : WarnFill.Rim;
                 case "rift": return line ? WarnFill.Crack : !big ? WarnFill.Rim : circle ? WarnFill.Plain : WarnFill.Border;
-                case "fire_rain": return line ? WarnFill.Crack : WarnFill.Rim;
+                case "fire_rain": return line ? WarnFill.Crack : circle && big ? WarnFill.FloodIn : WarnFill.Rim;
                 case "slam":
                 case "meteor": return line ? WarnFill.Flow : big ? WarnFill.Plain : WarnFill.Rim;
                 case "charge": return circle || hazard.Shape == HazardShape.Ring ? WarnFill.Rim : WarnFill.Plain;

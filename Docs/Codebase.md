@@ -71,7 +71,7 @@
 
 적의 탄(2026-11-27, `Docs/EffectsRework.md` 7절, E2): 그림은 `Client/Art/ShotArt.cs`(`ShotElement` 아홉, `Shot`: 각도·크기·맥동 프레임마다 꼬리까지 한 장, `Pop`: 소멸 5프레임, `AimDot`, 보스→원소 `ElementOf`). 화면은 `Client/WorldView.Shots.cs`(`MakeEnemyShot`·`BeatEnemyShot`·`EnemyShotGone`·`UpdateShotPops`, 조준선 `AimOf`·`LayAim`, 사진용 `StageShot`·`StageAim`). `WorldView.cs`의 `DrawProjectiles`가 부른다. 미리보기는 `DevTools/ArtPreview/ShotPreview.cs`.
 
-용암 거인과 공허의 군주의 예고 읽기(2026-12-31): 떨어지는 순서·합치기·안쪽 결은 `Client/WorldView.WarnReads.cs`(어느 공격이 어느 결 `WarnFill`을 쓰는지)와 `Client/Art/WarnReadArt.cs`(칠하기)가 맡는다. 두 보스에게만 켜진다(`ReadsWarns`). 동굴 수호자의 것은 `WorldView.BossWarns.cs`, 대형 보스 셋의 것은 `WorldView.GreatMarks.cs`로 따로 있다. 몸 뒤에 깔 보스 이펙트는 `FxBehindOrder`로 그린다.
+용암 거인과 공허의 군주의 예고 읽기(2026-12-31): 떨어지는 순서·합치기·안쪽 결은 `Client/WorldView.WarnReads.cs`(어느 공격이 어느 결 `WarnFill`을 쓰는지)와 `Client/Art/WarnReadArt.cs`(칠하기)가 맡는다. 안에서부터 커지지 않는 여섯(`WarnReadArt.Turned`)은 사람이 그 공격에만 승인한 예외다(`Docs/EffectReview/`의 "컨펌 결과"). 두 보스에게만 켜진다(`ReadsWarns`). 동굴 수호자의 것은 `WorldView.BossWarns.cs`, 대형 보스 셋의 것은 `WorldView.GreatMarks.cs`로 따로 있다. 몸 뒤에 깔 보스 이펙트는 `FxBehindOrder`로 그린다.
 
 보스 고유 이펙트(2026-11-27, `Docs/EffectsRework.md` 11절, E6): 그림은 `Client/Art/BossFx.cs`(`BossEffects.Stamps`, 종류 `BossFx`, 인자 `BossContext`), 화면은 `WorldView.BossFx.cs`(`AddBossFx`·`DrawBossFx`·`BossWarnExtras`·`Chips`·`BlowOf`). 보스별 `*Landed`는 공용 착지 `BlastLanded(hazard, 원소, …)`를 깔고 그 위에 제 이펙트를 놓는다. 고유 코드가 없는 보스는 `ElementLanded`(`WorldView.Hazards.cs`). 보스마다 다른 베기·찌르기 획은 `Client/Art/BossStroke.cs`(`BossStrokeArt.Line`·`Arc`, `Docs/BossRework.md` 7.7). 미리보기 `DevTools/ArtPreview/BossFxPreview.cs` 보스마다 다른 예고의 안쪽(2026-12-31): 결은 `Client/Art/BossWarnArt.cs`(`WarnGrain`), 어느 공격이 어느 결인지와 겹친 예고 합치기·플레이어 윤곽은 `WorldView.BossWarns.cs`(`GrainOf`에 넣은 보스만 바뀐다).
 

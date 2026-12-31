@@ -166,7 +166,7 @@ dotnet run --project DevTools/ArtPreview -- --only map
 dotnet run --project DevTools/ArtPreview -- --only uimock
 # 이펙트 개편 시안(out/fxmock/: 이펙트 15개의 지금·개선안 프레임표와 GIF, all.png. Docs/EffectsRework.md)
 dotnet run --project DevTools/ArtPreview -- --only fxmock
-# 보스 예고 도형과 공용 착지(out/hazard/: warn.png 차오름·깜빡임, blast.png 타격·바닥 흔적, 각각 흑백 _gray, pieces.png, grain_<모양>.png 보스별 무늬를 원래 예고와 나란히. 대형 보스 세 재료, 히드라의 초록 자리, 용암 거인과 공허의 군주의 결도 본다. 무늬가 커지는 선보다 앞서 나오거나 그 선이 원래 예고와 다른 자리면 종료 1(사람이 승인한 다른 방향 `WarnWay`는 저마다의 규칙으로 본다). Docs/EffectsRework.md 6절)
+# 보스 예고 도형과 공용 착지(out/hazard/: warn.png 차오름·깜빡임, blast.png 타격·바닥 흔적, 각각 흑백 _gray, pieces.png, grain_<모양>.png 보스별 무늬를 원래 예고와 나란히. 대형 보스 세 재료, 히드라의 초록 자리, 용암 거인과 공허의 군주의 결도 본다. 무늬가 커지는 선보다 앞서 나오거나 그 선이 원래 예고와 다른 자리면 종료 1(사람이 승인한 다른 방향 `WarnWay`와 `WarnReadArt.Turned`는 저마다의 규칙으로 본다. 뒤의 것은 turned.png). Docs/EffectsRework.md 6절)
 dotnet run --project DevTools/ArtPreview -- --only hazard
 # 스킬 이펙트(E3 공용 폭발·층 조각, E4 스킬 30종): out/skillfx/<클래스>.png·_gray·report.txt(조각 수), pieces.png. 웹 점검은 sweep.js --only blast(폭발), layers(범위 스킬 여섯 나란히·유성 낙하), skillfx(서른 가지 하나씩)
 dotnet run --project DevTools/ArtPreview -- --only skillfx
