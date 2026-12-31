@@ -237,7 +237,7 @@ namespace Game.Client
                 Band = false, High = 0.42f, Up = 0.56f, Drift = 0.35f, Sounds = Sound.DragonNovaRelease, SoundsAt = 2,
             };
 
-            static Sprite WaveOf(bool hot) => Sprites.Get($"fx/dragonshells/wave{hot}", () => DragonSkyArt.Wave(hot), Vector2.zero);
+            static Sprite WaveOf(bool hot, bool inwards = false) => Sprites.Get($"fx/dragonshells/wave{hot}{inwards}", () => DragonSkyArt.Wave(hot, inwards), Vector2.zero);
             static Sprite HeartOf(int step) => Sprites.Centered($"fx/dragonshells/heart{step}", () => DragonSkyArt.Heart(step));
 
             protected override void Plan()
@@ -245,6 +245,7 @@ namespace Game.Client
                 Floor("dragonshells", DragonSkyArt.ShellDeep, DragonSkyArt.ShellFloor);
                 Ready(() => WaveOf(true));
                 Ready(() => WaveOf(false));
+                Ready(() => WaveOf(false, true));
                 for (int i = 0; i < 4; i++)
                 {
                     int step = i;
@@ -288,7 +289,7 @@ namespace Game.Client
                     // Size of a shell (1: 9 tiles out) and how much of it is seen: out with a burst, in before one, and
                     // between them adrift.
                     float size, seen;
-                    bool hot = false;
+                    bool hot = false, inwards = false;
                     if (gone < 1)
                     {
                         float late = Mathf.Clamp01(gone * 1.25f - k * 0.12f);
@@ -303,6 +304,9 @@ namespace Game.Client
                     {
                         float pull = Mathf.Clamp01(furthest * 1.3f - k * 0.14f), least = does == "cave" ? (falls.Width + 0.8f * k) / 9 : 0.12f;
                         (size, seen) = (Mathf.Lerp(1.9f - 0.35f * k, least, pull * pull), pull >= 1 && does != "cave" ? 0 : Mathf.Clamp01(pull * 5) * 0.75f);
+                        // Closing in, its clean edge is the one towards the middle, and lies where the other's outer edge would.
+                        inwards = true;
+                        size *= 146 / DragonSkyArt.WaveHollow;
                     }
                     else (size, seen) = (0, 0);
                     for (int q = 0; q < 4; q++)
@@ -310,7 +314,7 @@ namespace Game.Client
                         var part = View.Part(_shells, k * 4 + q, GroundOrder + 1);
                         part.enabled = seen > 0.01f && (strength > 0 || _over);
                         if (!part.enabled) continue;
-                        part.sprite = WaveOf(hot);
+                        part.sprite = WaveOf(hot, inwards);
                         part.transform.localPosition = about;
                         part.transform.localRotation = Quaternion.Euler(0, 0, q * 90 + k * 37);
                         part.transform.localScale = new Vector3(size, size, 1);
@@ -348,8 +352,8 @@ namespace Game.Client
                     };
                     if ((int)at == 255) continue;
                     (soonest, near, part) = (left, view.Progress, (int)at);
-                    // As large in its breast as what is coming of it reaches.
-                    big = beat.Id == "swell" ? 34 + 4.5f * view.State.Size : beat.Id == "cave" ? 44 + 4 * view.State.Width : at == World.DragonPart.Chest ? 60 : 40;
+                    // The larger in its breast the further what is coming of it reaches, but never over its head or who is under it.
+                    big = beat.Id == "swell" ? 30 + 2.6f * view.State.Size : beat.Id == "cave" ? 34 + 2.4f * view.State.Width : at == World.DragonPart.Chest ? 50 : 36;
                 }
                 if (part < 0) part = _in;
                 if (part < 0) return;

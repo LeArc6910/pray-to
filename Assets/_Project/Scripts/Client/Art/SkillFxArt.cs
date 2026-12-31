@@ -200,6 +200,10 @@ namespace Game.Client
         Billow,
         // Dozens of bits in one picture, size its diameter: Motes, Falling, Shards, Outward, +0 to 3 four scatters.
         Field,
+        // The red dragon's (RedDragonArt.Fx.cs): a broken rock, size how far across, frame 0 to 3 four of them and +4
+        // gone cold; a tongue of fire lying along the way it was blown, size its length, frame from RedDragonArt.JetFrame.
+        Boulder,
+        Jet,
 
         // ---- each class's own great shapes, a file for each (SkillFxArt.New.<Class>.cs) ----
         OfWarrior,
@@ -427,6 +431,8 @@ namespace Game.Client
                 case FxShape.Pillar: return Pillar(Ramp5(ramp), size, frame);
                 case FxShape.Billow: return Billow(Ramp5(ramp), size, frame);
                 case FxShape.Field: return Field(Ramp5(ramp), size, frame);
+                case FxShape.Boulder: return RedDragonArt.Boulder(size, frame);
+                case FxShape.Jet: return RedDragonArt.Jet(ramp != FxRamp.Fire, size, frame);
                 default: return shape >= FxShape.OfWarrior ? Own(shape, Ramp5(ramp), size, frame) : null;
             }
         }

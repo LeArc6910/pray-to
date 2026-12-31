@@ -14,7 +14,7 @@ namespace Game.Client
         public static readonly Rgba GlassDeep = Rgba.Hex("#0A060C"), ShellDeep = Rgba.Hex("#08040A");
         static readonly Rgba[] Glass = { Rgba.Hex("#110A12"), Rgba.Hex("#160D17"), Rgba.Hex("#1B101B"), Rgba.Hex("#221420"), Rgba.Hex("#2C1A28") };
         static readonly Rgba GlassSeam = Rgba.Hex("#080409"), GlassLip = Rgba.Hex("#4A2A36"), Burn = Rgba.Hex("#3A1512"), BurnHot = Rgba.Hex("#7A2A14");
-        static readonly Rgba[] Fire = { Rgba.Hex("#3A0C10"), Rgba.Hex("#7A1A12"), Rgba.Hex("#C23A12"), Rgba.Hex("#F0701C"), Rgba.Hex("#FFB040"), Rgba.Hex("#FFE28C"), Rgba.Hex("#FFFBE6") };
+        internal static readonly Rgba[] Fire = { Rgba.Hex("#3A0C10"), Rgba.Hex("#7A1A12"), Rgba.Hex("#C23A12"), Rgba.Hex("#F0701C"), Rgba.Hex("#FFB040"), Rgba.Hex("#FFE28C"), Rgba.Hex("#FFFBE6") };
         static readonly Rgba[] Shell = { Rgba.Hex("#0C060D"), Rgba.Hex("#170A12"), Rgba.Hex("#280E16"), Rgba.Hex("#43141A"), Rgba.Hex("#6A2020") };
         static readonly Rgba Ash = Rgba.Hex("#2C3A44"), AshPale = Rgba.Hex("#4C6468");
 
@@ -233,8 +233,10 @@ namespace Game.Client
         // One shell on its way out, or being drawn in: a thread of light, torn, with its cloud behind it. A quarter, its
         // corner (left bottom) the middle.
         public const int WaveSize = 160;
+        // Where the clean edge of one drawn in lies.
+        public const float WaveHollow = 106;
 
-        public static PixelImage Wave(bool hot)
+        public static PixelImage Wave(bool hot, bool inwards = false)
         {
             var image = new PixelImage(WaveSize, WaveSize);
             for (int y = 0; y < WaveSize; y++)
@@ -243,10 +245,10 @@ namespace Game.Client
                     float dx = x + 0.5f, dy = WaveSize - y - 0.5f, far = MathF.Sqrt(dx * dx + dy * dy), way = MathF.Atan2(dy, dx) / (MathF.PI / 2);
                     // The same at both ends, so that four of them join.
                     float t = way * 8, wrap = MathF.Min(way, 1 - way), rag = 9 * (UltimateArt.Smooth(t, 2, 741) - 0.5f) * Math.Clamp(wrap * 8, 0, 1);
-                    float at = 146 + rag - far;
+                    float at = inwards ? far - WaveHollow - rag * 0.3f : 146 + rag - far;
                     if (at < 0 || at > 40) continue;
                     float torn = UltimateArt.Smooth(way * 22, far / 9, 742);
-                    if (at < 2.2f) image[x, y] = hot ? Fire[6] : Fire[4];
+                    if (at < 2.2f) image[x, y] = hot ? Fire[6] : Fire[inwards ? 5 : 4];
                     else if (at < 5) image[x, y] = (hot ? Fire[4] : Fire[2]).WithAlpha(230);
                     else if (torn > 0.3f + at / 58)
                     {

@@ -89,6 +89,24 @@ namespace Game.Client
                     _bossDraws.Add((BossFx.DragonInhale, new BossContext { Size = 64, Progress = 1 - left / 0.7f, Seed = 7 }, body.Position + new Vector3(0, dragon.Motion.High, 0) + dragon.Mouth));
                     break;
                 }
+                case "burst": case "flare": case "clap":
+                    // The light of the figure's stars runs in to where it is about to burst.
+                    if (_dragonStarsOf != hazard.Cause || !KyleOnce(_dragonStruck, -2, Time.deltaTime * 0.5f)) break;
+                    foreach (var star in _dragonStars)
+                    {
+                        var to = (Vector2)(at - star) * Ppu;
+                        _bossDraws.Add((BossFx.DragonGather, new BossContext { Size = to.magnitude, Dir = Mathf.Atan2(to.y, to.x) * Mathf.Rad2Deg, Progress = progress, Seed = hazard.Id }, star));
+                    }
+                    break;
+                case "beat1": case "beat2": case "beat3": case "beat4": case "swell":
+                {
+                    // Its heart draws in before it beats.
+                    var (body, dragon) = DragonNear();
+                    if (body == null || left > 1.1f || beat.Id != "swell" && Time.time < _dragonBeats || !KyleOnce(_dragonStruck, -3, Time.deltaTime * 0.5f)) break;
+                    var heart = body.Position + dragon.Chest;
+                    _bossDraws.Add((BossFx.DragonThrob, new BossContext { Size = hazard.Size * Ppu, Inner = (heart.y - at.y) * Ppu, Progress = 1 - left / 1.1f, Big = beat.Id == "swell", Seed = 5 }, heart));
+                    break;
+                }
                 // ---- 떨어지는 별비, 붉은 초신성 ----
                 case "seed":
                     _bossDraws.Add((BossFx.DragonStone, new BossContext { Size = 74, Progress = progress, Count = hazard.Id & 1, Seed = hazard.Id }, at));
@@ -125,6 +143,21 @@ namespace Game.Client
                     break;
                 }
             }
+        }
+
+        // The stars of the figure it has drawn in this attack, each once: what comes after runs in from them.
+        readonly List<Vector3> _dragonStars = new List<Vector3>();
+        int _dragonStarsOf;
+        // Until when its heart is still at its last beat.
+        float _dragonBeats;
+
+        void KeepDragonStar(int cause, Vector3 at)
+        {
+            if (_dragonStarsOf != cause) _dragonStars.Clear();
+            _dragonStarsOf = cause;
+            foreach (var star in _dragonStars)
+                if ((star - at).sqrMagnitude < 1) return;
+            if (_dragonStars.Count < 16) _dragonStars.Add(at);
         }
 
         // The places a shower leaves out, from where it is laid: found while it is marked, for they are gone as it lands.
@@ -176,7 +209,9 @@ namespace Game.Client
             return (at + along * from, Mathf.Max(1, to - from));
         }
 
-        // Its own over the shared landing of each: always false, for the landing itself is laid after (BossBlow).
+        // What each of its blows leaves, each of its own stuff (Art/BossFx.RedDragon.Blows.cs), and under that the shape it
+        // landed in. The shared fire of a lava boss is not laid over it: the same balls of it for every blow hid which had
+        // been which.
         bool DragonLanded(HazardState hazard)
         {
             var (boss, _) = BlowOf(hazard);
@@ -202,14 +237,32 @@ namespace Game.Client
             {
                 if (once) Hear(sound, where, volume);
             }
-            void Flame(Vector3 from, float reach, float wide, bool big) =>
-                AddBossFx(BossFx.DragonFlame, from, new BossContext { Size = reach * Ppu, Width = wide, Dir = way, Seed = hazard.Id, Big = big });
-            void Strike(bool big)
+            void Flame(Vector3 from, float reach, float wide) =>
+                AddBossFx(BossFx.DragonFlame, from, new BossContext { Size = reach * Ppu, Width = wide, Dir = way });
+            // Out of its mouth, but over the floor the blow takes.
+            void Breathes(float reach, float wide, FxRamp of = default)
             {
-                AddBossFx(BossFx.DragonStrike, at, new BossContext { Size = hazard.Size * Ppu * 0.8f, Seed = hazard.Id, Big = big });
-                Cracks(at, hazard.Size * 0.8f, big ? 9 : 5);
+                var off = (mouth - at) * Ppu;
+                AddBossFx(BossFx.DragonFlame, at, new BossContext { Size = reach * Ppu, Width = wide, Dir = way, Inner = off.magnitude, Progress = Mathf.Atan2(off.y, off.x) * Mathf.Rad2Deg, Ramp = of });
+            }
+            void Hoop(bool inwards, FxRamp of) =>
+                AddBossFx(BossFx.DragonHoop, at, new BossContext { Size = hazard.Size * Ppu, Inner = hazard.Width * Ppu, Big = inwards, Ramp = of });
+            void Lane(BossFx fx) => AddBossFx(fx, at, new BossContext { Size = hazard.Size * Ppu, Width = hazard.Width * Ppu, Dir = way });
+            void Fallen(float reach, bool big) => AddBossFx(BossFx.DragonCrater, at, new BossContext { Size = reach * Ppu, Count = hazard.Id & 1, Big = big });
+            void Heaves(float reach, int ways, bool big) => AddBossFx(BossFx.DragonUpheaval, at, new BossContext { Size = reach * Ppu, Dir = way, Count = ways, Big = big });
+            // It comes round from the side its head has just turned away to, down over the floor nearest us.
+            void Sweeps() => AddBossFx(BossFx.DragonSweep, at, new BossContext { Size = hazard.Size * Ppu, Width = hazard.Width, Dir = way, Count = 1 });
+            void Beats()
+            {
+                var from = body == null ? at : body.Position + dragon.Chest;
+                _dragonBeats = Time.time + BossEffects.DragonPulseHands;
+                AddBossFx(BossFx.DragonPulse, from, new BossContext { Size = hazard.Size * Ppu, Inner = (from.y - at.y) * Ppu, Big = kind == "swell" });
+                Say(Sound.DragonHeart, from);
             }
 
+            // How strongly the shape itself burns under what is laid, and whether bits of the floor come up out of it.
+            float burns = 0.4f;
+            bool breaks = false;
             switch (kind)
             {
                 case "left_paw": case "right_paw": case "both_paw":
@@ -218,183 +271,180 @@ namespace Game.Client
                     float across = kind == "both_paw" ? (hazard.Id & 1) == 0 ? 1 : -1 : kind == "left_paw" ? 1 : -1;
                     var side = new Vector3(-lies.y, lies.x, 0) * across;
                     var from = at + side * hazard.Size * 0.75f - lies * hazard.Size * 0.35f + new Vector3(0, 1.4f, 0);
-                    KyleLine(from, at - side * hazard.Size * 0.5f + lies * hazard.Size * 0.45f, 1.5f, DragonFire, 0, BossStroke.Claw);
-                    AddBossFx(BossFx.DragonRake, at, new BossContext { Size = hazard.Size * Ppu * 0.62f, Dir = Mathf.Atan2((lies - side * 0.5f).y, (lies - side * 0.5f).x) * Mathf.Rad2Deg, Seed = hazard.Id });
-                    Cracks(at, hazard.Size * 0.9f, 7);
-                    Chips(at, Vector3.up, FxRamp.Dust, 10, 34, 200);
+                    KyleLine(from, at - side * hazard.Size * 0.5f + lies * hazard.Size * 0.45f, 0.9f, DragonFire, 0, BossStroke.Claw);
+                    AddBossFx(BossFx.DragonRake, at, new BossContext { Size = hazard.Size * Ppu * 0.62f, Dir = Mathf.Atan2((lies - side * 0.5f).y, (lies - side * 0.5f).x) * Mathf.Rad2Deg });
                     Say(Sound.DragonSlam, at);
                     Jolt(kind == "both_paw" ? 0.42f : 0.32f, kind == "both_paw" ? 0.08f : 0.05f);
+                    breaks = true;
                     break;
                 }
                 case "left_crack": case "right_crack":
                     // The floor goes, out from the paw.
-                    for (int i = 0; i < 4; i++)
-                    {
-                        float far = hazard.Size * (0.2f + 0.22f * i);
-                        var here = at + along * far;
-                        Later(i * 0.035f, () => Chips(here, Vector3.up, i % 2 == 0 ? FxRamp.Dust : FxRamp.Fire, 3, 18, 110));
-                    }
-                    KyleLine(at, at + along * hazard.Size, 0.8f, DragonStar, 0, BossStroke.Flame);
+                    Lane(BossFx.DragonGash);
                     Say(Sound.DragonCrack, at, 0.8f);
                     Jolt(0.18f);
+                    burns = 0.3f;
                     break;
                 case "both_ring": case "rim": case "rim2":
-                    Shockwave(at, hazard.Size, kind == "both_ring" ? DragonFire : DragonGold, bold: true);
-                    if (body != null && kind != "both_ring") Chips(body.Position + dragon.Tail, Vector3.up, FxRamp.Dust, 8, 34, 180);
+                    Hoop(false, FxRamp.Dust);
                     Say(kind == "both_ring" ? Sound.DragonCrack : Sound.DragonTail, at, 0.7f);
                     Jolt(0.2f);
+                    burns = 0.25f;
                     break;
                 case "lash": case "lash2":
-                {
                     // Its tail comes round low over the floor behind it.
-                    KyleArc(at, along, hazard.Size * 0.92f, Mathf.Min(hazard.Width, 200), 1.6f, DragonGold, BossStroke.Echo);
-                    for (int i = -3; i <= 3; i++)
-                    {
-                        float turn = (way + i * 28) * Mathf.Deg2Rad;
-                        var out_ = new Vector3(Mathf.Cos(turn), Mathf.Sin(turn), 0);
-                        Chips(at + out_ * hazard.Size * 0.72f, out_ + new Vector3(0, 0.6f, 0), FxRamp.Dust, 3, 30, 60);
-                    }
+                    Sweeps();
                     Say(Sound.DragonTail, at);
                     Jolt(0.3f, 0.05f);
+                    burns = 0.3f;
                     break;
-                }
                 case "spike":
                     // Spines off its back, thrown flat.
-                    KyleLine(at, at + along * hazard.Size, 1.1f, DragonGold, 0, BossStroke.Spear);
-                    Chips(at + along * hazard.Size * 0.9f, along, FxRamp.Dust, 4, 24, 70);
+                    Lane(BossFx.DragonSpike);
                     Say(Sound.DragonSpike, at, 0.9f);
                     Jolt(0.14f);
+                    burns = 0.25f;
                     break;
                 case "neck":
-                    Flame(mouth, hazard.Size * 0.92f, hazard.Width, false);
+                    Breathes(hazard.Size * 0.92f, hazard.Width);
                     Hear(Sound.DragonFlame, mouth, 0.75f);
                     if (Settings.ScreenShake) _shake = Mathf.Max(_shake, 0.12f);
+                    burns = 0.25f;
                     break;
-                case "puff": case "maw": case "maw2": case "maw3":
-                    // Of the two it breathes last, one is behind it: that comes up out of the floor by its breast instead.
-                    Flame(Vector3.Dot(along, lies) > -0.2f ? mouth : at, hazard.Size * 0.95f, hazard.Width, true);
+                case "puff":
+                    Breathes(hazard.Size * 0.95f, hazard.Width);
                     ScreenFlash(Faded(DragonFire, 0.12f), 0.16f);
                     Say(Sound.DragonFlame, mouth);
                     Jolt(0.3f, 0.04f);
+                    burns = 0.3f;
                     break;
-                case "ember": case "burst": case "clap": case "pull3":
-                    Strike(kind == "burst");
-                    if (kind == "clap" && body != null)
-                    {
-                        // Its breast comes down on what the chain has drawn in.
-                        Chips(body.Position + dragon.Chest, Vector3.up, FxRamp.Fire, 12, 40, 240);
-                        Say(Sound.DragonSlam, at);
-                    }
-                    else Say(Sound.DragonMeteor, at, 0.9f);
+                case "maw": case "maw2": case "maw3":
+                    // What goes to its sides or behind it parts from its heart instead.
+                    if (Vector3.Dot(along, lies) > 0.5f) Breathes(hazard.Size * 0.95f, hazard.Width, FxRamp.Danger);
+                    else AddBossFx(BossFx.DragonFlame, at, new BossContext { Size = hazard.Size * 0.95f * Ppu, Width = hazard.Width, Dir = way, Ramp = FxRamp.Danger });
+                    ScreenFlash(Faded(DragonFire, 0.1f), 0.16f);
+                    Say(Sound.DragonFlame, mouth);
+                    Jolt(0.3f, 0.04f);
+                    burns = 0.3f;
+                    break;
+                case "ember":
+                {
+                    // A mouthful of it, carried on the way it was blown.
+                    var blown = body == null ? along : at - mouth;
+                    AddBossFx(BossFx.DragonBlaze, at, new BossContext { Size = hazard.Size * Ppu, Dir = Mathf.Atan2(blown.y, blown.x) * Mathf.Rad2Deg, Big = true });
+                    Say(Sound.DragonMeteor, at, 0.9f);
                     Jolt(0.34f, 0.06f);
+                    break;
+                }
+                case "burst": case "clap": case "pull3":
+                    // All it has drawn in, opening as a star: eight points for the lanes it came along, four for its figure.
+                    AddBossFx(BossFx.DragonStarburst, at, new BossContext { Size = hazard.Size * Ppu, Dir = kind == "clap" ? 45 : kind == "pull3" ? way : 0, Count = kind == "pull3" ? 8 : 4, Big = kind != "pull3" });
+                    Say(kind == "clap" ? Sound.DragonSlam : Sound.DragonMeteor, at, 0.9f);
+                    Jolt(0.34f, 0.06f);
+                    burns = 0.35f;
                     break;
                 case "draw": case "draw2":
                     // Drawn in along each: it runs from the far end to its breast.
-                    KyleLine(at + along * hazard.Size, at, 1.1f, DragonStar, 0, BossStroke.Flame);
+                    Lane(BossFx.DragonBolt);
                     Say(Sound.DragonInhale, at);
                     Jolt(0.12f);
+                    burns = 0.22f;
                     break;
                 case "pull": case "pull2":
-                    AddFlash(at, hazard.Size, DragonStar, FlashKind.Ring);
+                    Hoop(true, FxRamp.Holy);
                     Say(Sound.DragonInhale, at, 0.8f);
                     Jolt(0.14f);
+                    burns = 0.22f;
                     break;
                 case "dive":
-                    Explode(at, hazard.Size * 0.6f, FxRamp.Dust, big: true);
-                    AddBossFx(BossFx.DragonRake, at, new BossContext { Size = hazard.Size * Ppu * 0.7f, Dir = way, Seed = hazard.Id });
-                    Cracks(at, hazard.Size * 1.1f, 11);
-                    Shockwave(at, hazard.Size * 1.3f, DragonFire, bold: true);
-                    ScreenFlash(Faded(DragonGold, 0.16f), 0.14f);
+                    Heaves(hazard.Size, 6, false);
+                    ScreenFlash(Faded(DragonGold, 0.12f), 0.14f);
                     Say(Sound.DragonCrash, at);
                     Jolt(0.6f, 0.12f);
+                    breaks = true;
                     break;
                 case "wake":
-                    Shockwave(at, hazard.Size, DragonGold, bold: true);
+                    Hoop(false, FxRamp.Dust);
                     Say(Sound.DragonCrack, at, 0.6f);
                     Jolt(0.22f);
+                    burns = 0.25f;
                     break;
                 case "wake_gust":
-                    AddBossFx(BossFx.DragonGust, at, new BossContext { Size = hazard.Size * Ppu, Width = hazard.Width * Ppu, Dir = way, Seed = hazard.Id });
+                    // The floor goes on breaking out from where it came down.
+                    Lane(BossFx.DragonRift);
                     Say(Sound.DragonWing, at);
                     Jolt(0.16f);
+                    burns = 0.25f;
                     break;
                 case "shed1": case "shed2": case "shed3": case "fall_mid":
-                    Strike(kind == "fall_mid");
+                    Fallen(hazard.Size, kind == "fall_mid");
                     Say(Sound.DragonMeteor, at, kind == "fall_mid" ? 1 : 0.7f);
-                    if (kind == "fall_mid") ScreenFlash(Faded(DragonStar, 0.24f), 0.2f);
+                    if (kind == "fall_mid") ScreenFlash(Faded(DragonStar, 0.2f), 0.2f);
                     Jolt(kind == "fall_mid" ? 0.55f : 0.2f, kind == "fall_mid" ? 0.1f : 0);
+                    breaks = true;
                     break;
                 case "chain":
-                    AddBossFx(BossFx.DragonChainSnap, at, new BossContext { Size = hazard.Size * Ppu, Dir = way, Seed = hazard.Id });
+                    KeepDragonStar(hazard.Cause, at);
+                    KeepDragonStar(hazard.Cause, at + along * hazard.Size);
+                    Lane(BossFx.DragonLinks);
                     Say(Sound.DragonChain, at, 0.9f);
                     Jolt(0.14f);
+                    burns = 0.2f;
                     break;
                 case "shut": case "shut2": case "flare":
-                    Shockwave(at, hazard.Size, DragonStar, bold: true);
-                    AddFlash(at, hazard.Size, DragonFire, FlashKind.Ring);
+                    Hoop(kind != "flare", FxRamp.Gold);
                     Say(kind == "flare" ? Sound.DragonWing : Sound.DragonChain, at);
                     Jolt(0.24f);
+                    burns = 0.22f;
                     break;
                 case "beat1": case "beat2": case "beat3": case "beat4":
-                {
-                    var from = body == null ? at : body.Position + dragon.Chest;
-                    AddBossFx(BossFx.DragonPulse, from, new BossContext { Size = hazard.Size * Ppu, Inner = (from.y - at.y) * Ppu, Seed = hazard.Id });
-                    Say(Sound.DragonHeart, from);
+                    Beats();
                     Jolt(0.26f, 0.03f);
+                    burns = 0.3f;
                     break;
-                }
                 // ---- 떨어지는 별비, 붉은 초신성 ----
                 case "lift":
-                    Explode(at, 3.4f, FxRamp.Dust, big: true);
-                    Shockwave(at, hazard.Size, DragonGold, bold: true);
-                    for (int i = 0; i < 6; i++)
-                        AddBossFx(BossFx.DragonGust, at, new BossContext { Size = hazard.Size * Ppu, Width = 60, Dir = i * 60 + 20, Seed = hazard.Id + i });
-                    Cracks(at, hazard.Size * 0.6f, 8);
+                    Heaves(hazard.Size, 8, true);
+                    for (int i = 0; i < 4; i++)
+                        AddBossFx(BossFx.DragonGust, at, new BossContext { Size = hazard.Size * Ppu, Width = 60, Dir = i * 90 + 20 });
                     Say(Sound.DragonWing, at);
                     Say(Sound.DragonSlam, at, 0.8f);
                     Jolt(0.45f, 0.06f);
+                    breaks = true;
                     break;
                 case "seed":
                     // It goes into the glass and stays there.
-                    Strike(false);
-                    Shockwave(at, hazard.Size * 1.2f, DragonStar);
+                    Fallen(hazard.Size, false);
                     Say(Sound.DragonMeteor, at, 0.8f);
                     Jolt(0.22f, 0.03f);
                     break;
                 case "lane":
                 {
                     var (from, far) = DragonLane(hazard);
-                    AddBossFx(BossFx.DragonStreak, from, new BossContext { Size = far * Ppu, Width = hazard.Width * Ppu, Dir = way, Seed = hazard.Id });
-                    for (int i = 0; i < 2; i++) AddBossFx(BossFx.DragonGust, from, new BossContext { Size = far * Ppu, Width = hazard.Width * Ppu, Dir = way, Seed = hazard.Id + i });
+                    AddBossFx(BossFx.DragonStreak, from, new BossContext { Size = far * Ppu, Width = hazard.Width * Ppu, Dir = way });
                     Say(Sound.DragonRainFall, at + along * 20);
                     Say(Sound.DragonWing, at + along * 20, 0.7f);
-                    ScreenFlash(Faded(DragonFire, 0.1f), 0.12f);
+                    ScreenFlash(Faded(DragonFire, 0.08f), 0.12f);
                     Jolt(0.32f, 0.03f);
                     break;
                 }
                 case "bloom":
                     // What it had in it is out, and there is a pit.
-                    Explode(at, 3, FxRamp.Fire, big: true);
-                    AddBossFx(BossFx.DragonNova, at, new BossContext { Size = hazard.Size * Ppu, Seed = hazard.Id });
-                    Shockwave(at, hazard.Size, DragonGold, bold: true);
-                    Cracks(at, hazard.Size * 0.9f, 9);
-                    ScreenFlash(Faded(DragonGold, 0.14f), 0.14f);
+                    AddBossFx(BossFx.DragonNova, at, new BossContext { Size = hazard.Size * Ppu });
+                    ScreenFlash(Faded(DragonGold, 0.12f), 0.14f);
                     Say(Sound.DragonMeteor, at);
                     Jolt(0.36f, 0.05f);
                     break;
                 case "plunge":
-                    Explode(at, hazard.Size * 0.6f, FxRamp.Dust, big: true);
-                    AddBossFx(BossFx.DragonStrike, at, new BossContext { Size = hazard.Size * Ppu * 0.75f, Seed = hazard.Id, Big = true });
-                    Cracks(at, hazard.Size * 1.2f, 13);
-                    Shockwave(at, hazard.Size * 1.4f, DragonFire, bold: true);
-                    ScreenFlash(Faded(DragonGold, 0.22f), 0.18f);
+                    Heaves(hazard.Size * 1.2f, 8, true);
+                    ScreenFlash(Faded(DragonGold, 0.18f), 0.18f);
                     Say(Sound.DragonCrash, at);
                     Jolt(0.7f, 0.14f);
+                    breaks = true;
                     break;
                 case "quake":
                     AddDragonShower(hazard, at);
                     Shockwave(at, 15, DragonGold, bold: true);
-                    Cracks(at, 7, 10);
                     Say(Sound.DragonCrack, at);
                     Say(Sound.DragonSlam, at, 0.8f);
                     Jolt(0.45f, 0.06f);
@@ -404,41 +454,29 @@ namespace Game.Client
                     if (body != null)
                     {
                         var to = at - mouth;
-                        AddBossFx(BossFx.DragonFlame, mouth, new BossContext { Size = to.magnitude * Ppu * 1.08f, Width = 24, Dir = Mathf.Atan2(to.y, to.x) * Mathf.Rad2Deg, Seed = hazard.Id, Big = true });
+                        AddBossFx(BossFx.DragonFlame, mouth, new BossContext { Size = to.magnitude * Ppu * 1.08f, Width = 24, Dir = Mathf.Atan2(to.y, to.x) * Mathf.Rad2Deg });
                     }
-                    Strike(true);
-                    Explode(at, hazard.Size * 0.7f, FxRamp.Fire, big: true);
-                    ScreenFlash(Faded(DragonFire, 0.14f), 0.16f);
+                    Fallen(hazard.Size, true);
+                    ScreenFlash(Faded(DragonFire, 0.12f), 0.16f);
                     Say(Sound.DragonFlame, at);
                     Jolt(0.34f, 0.05f);
                     break;
                 case "tail":
-                {
-                    // Round over the half of the crater behind it, and all it goes over burns.
-                    for (int i = 0; i < 3; i++)
-                        KyleArc(at, along, 6.5f + 4 * i, Mathf.Min(hazard.Width, 200), 1.8f, DragonFire, BossStroke.Echo);
-                    for (int i = -5; i <= 5; i++)
-                    {
-                        float turn = (way + i * hazard.Width / 11) * Mathf.Deg2Rad;
-                        var out_ = new Vector3(Mathf.Cos(turn), Mathf.Sin(turn), 0);
-                        Chips(at + out_ * (7 + (i & 1) * 4), out_ + new Vector3(0, 0.6f, 0), FxRamp.Fire, 4, 34, 60);
-                    }
-                    for (int i = 0; i < 2; i++) Flame(at, 14.5f, hazard.Width, true);
+                    // Round over the part of the crater behind it, and all it goes over burns.
+                    Sweeps();
+                    Flame(at, 14.5f, hazard.Width);
                     Say(Sound.DragonTail, at);
                     Say(Sound.DragonFlame, at);
-                    ScreenFlash(Faded(DragonFire, 0.12f), 0.14f);
+                    ScreenFlash(Faded(DragonFire, 0.1f), 0.14f);
                     Jolt(0.5f, 0.08f);
                     break;
-                }
                 case "last":
                     // The great one, over all of it.
                     AddDragonShower(hazard, at);
-                    AddBossFx(BossFx.DragonStrike, at, new BossContext { Size = 8 * Ppu, Seed = hazard.Id, Big = true });
-                    Cracks(at, 9, 14);
-                    Explode(at, 5, FxRamp.Fire, big: true);
-                    AddBossFx(BossFx.DragonNova, at, new BossContext { Size = 16.5f * Ppu, Seed = hazard.Id });
+                    Fallen(8, true);
+                    AddBossFx(BossFx.DragonNova, at, new BossContext { Size = 16.5f * Ppu });
                     Shockwave(at, 16.5f, DragonGold, bold: true);
-                    ScreenFlash(Faded(DragonGold, 0.34f), 0.3f);
+                    ScreenFlash(Faded(DragonGold, 0.3f), 0.3f);
                     Say(Sound.DragonCrash, at);
                     Jolt(0.8f, 0.14f);
                     break;
@@ -447,69 +485,56 @@ namespace Game.Client
                     // Off the whole of that wing: its wind, and the star's fire carried in it.
                     var from = dragon == null ? at : at + along * 2;
                     for (int i = -2; i <= 2; i++)
-                        AddBossFx(BossFx.DragonGust, from, new BossContext { Size = 14 * Ppu, Width = 90, Dir = way + i * hazard.Width / 5, Seed = hazard.Id + i });
-                    for (int i = 0; i < 2; i++) Flame(from, 14.5f, hazard.Width - 20, true);
+                        AddBossFx(BossFx.DragonGust, from, new BossContext { Size = 14 * Ppu, Width = 90, Dir = way + i * hazard.Width / 5 });
+                    Flame(from, 14.5f, hazard.Width - 20);
                     Say(Sound.DragonWing, at);
                     Say(Sound.DragonFlame, at, 0.8f);
-                    ScreenFlash(Faded(DragonFire, 0.12f), 0.14f);
+                    ScreenFlash(Faded(DragonFire, 0.1f), 0.14f);
                     Jolt(0.45f, 0.06f);
                     break;
                 }
                 case "crown":
-                    for (int i = -1; i <= 1; i++)
-                        AddBossFx(BossFx.DragonFlame, mouth, new BossContext { Size = 14 * Ppu, Width = hazard.Width / 3 + 14, Dir = way + i * hazard.Width / 3, Seed = hazard.Id + i, Big = true });
-                    ScreenFlash(Faded(DragonFire, 0.16f), 0.18f);
+                    Breathes(14, hazard.Width);
+                    ScreenFlash(Faded(DragonFire, 0.14f), 0.18f);
                     Say(Sound.DragonFlame, mouth);
                     Say(Sound.DragonRoar, mouth, 0.6f);
                     Jolt(0.5f, 0.07f);
                     break;
                 case "swell":
-                {
                     // Out to where it now reaches, all of what was in its breast.
-                    var from = body == null ? at : body.Position + dragon.Chest;
-                    AddBossFx(BossFx.DragonPulse, from, new BossContext { Size = hazard.Size * Ppu, Inner = (from.y - at.y) * Ppu, Seed = hazard.Id });
-                    AddBossFx(BossFx.DragonNova, at, new BossContext { Size = hazard.Size * Ppu, Seed = hazard.Id });
-                    Shockwave(at, hazard.Size, DragonStar, bold: true);
-                    ScreenFlash(Faded(DragonFire, 0.12f), 0.16f);
-                    Say(Sound.DragonHeart, from);
+                    Beats();
+                    ScreenFlash(Faded(DragonFire, 0.1f), 0.16f);
                     Jolt(0.3f, 0.04f);
                     break;
-                }
                 case "cave":
                     AddBossFx(BossFx.DragonCaved, at, DragonCaveOf(hazard, 1));
-                    AddFlash(at, hazard.Width, DragonGold, FlashKind.Ring);
-                    ScreenFlash(Faded(DragonFire, 0.16f), 0.16f);
+                    ScreenFlash(Faded(DragonFire, 0.14f), 0.16f);
                     Say(Sound.DragonInhale, at);
                     Say(Sound.DragonCrack, at, 0.7f);
                     Jolt(0.36f, 0.04f);
                     break;
                 case "ray": case "flip": case "shell":
-                    AddBossFx(BossFx.DragonRay, at, new BossContext { Size = 17 * Ppu, Width = hazard.Width, Dir = way, Seed = hazard.Id });
+                    AddBossFx(BossFx.DragonRay, at, new BossContext { Size = 17 * Ppu, Width = hazard.Width, Dir = way });
                     if (!once) break;
-                    if (kind == "shell")
-                    {
-                        AddBossFx(BossFx.DragonNova, at, new BossContext { Size = 17 * Ppu, Seed = hazard.Id });
-                        Shockwave(at, 17, DragonFire, bold: true);
-                    }
-                    ScreenFlash(Faded(DragonGold, kind == "shell" ? 0.5f : 0.2f), kind == "shell" ? 0.4f : 0.18f);
+                    if (kind == "shell") AddBossFx(BossFx.DragonNova, at, new BossContext { Size = 17 * Ppu });
+                    ScreenFlash(Faded(DragonGold, kind == "shell" ? 0.4f : 0.16f), kind == "shell" ? 0.4f : 0.18f);
                     Say(kind == "shell" ? Sound.DragonNovaRelease : Sound.DragonFlame, at);
                     if (kind != "shell") Say(Sound.DragonWing, at, 0.8f);
                     Jolt(kind == "shell" ? 0.8f : 0.45f, kind == "shell" ? 0.14f : 0.06f);
                     break;
                 case "core":
-                    AddBossFx(BossFx.DragonNova, at, new BossContext { Size = hazard.Size * Ppu, Seed = hazard.Id });
-                    Cracks(at, hazard.Size * 0.9f, 14);
-                    Shockwave(at, hazard.Size, DragonGold, bold: true);
-                    ScreenFlash(Faded(DragonGold, 0.45f), 0.35f);
+                    Heaves(hazard.Size * 0.9f, 8, true);
+                    AddBossFx(BossFx.DragonNova, at, new BossContext { Size = hazard.Size * Ppu });
+                    ScreenFlash(Faded(DragonGold, 0.24f), 0.3f);
                     Say(Sound.DragonNovaRelease, at);
                     Jolt(0.7f, 0.14f);
                     break;
             }
             // The whole crater but one place burning as a mark burns would be a screen of one colour, and hide where to go
             // next: what fell is drawn star by star (DragonShowerFell), and the shape itself is hardly more than a breath.
-            if (!(SceneOf(hazard) is DragonPlace) || !TakesCrater(hazard)) return false;
-            BlastLanded(hazard, SurgeRamp(hazard), light: false, leaves: false);
-            if (_blasts.Count > 0) _blasts[_blasts.Count - 1].Strength *= 0.3f;
+            bool all = SceneOf(hazard) is DragonPlace && TakesCrater(hazard);
+            BlastLanded(hazard, hazard.Shape == HazardShape.Share ? (FxRamp?)null : SurgeRamp(hazard), sparks: all, chunks: all || breaks, light: !all, wave: all, strength: burns, leaves: !all);
+            if (_blasts.Count > 0 && FinisherBlow(hazard)) _blasts[_blasts.Count - 1].Strength *= all ? 0.3f : 0.55f;
             return true;
         }
 

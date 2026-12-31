@@ -100,11 +100,13 @@ namespace Game.Client
                         : new SurgeTheme(SurgeMotif.Star, FxRamp.Cold, FxRamp.Night, FxRamp.Spirit);
 
                 case "red_dragon":
-                    // Fire where its fire goes; where its own weight comes down, scales and what burns under them.
+                    // Coals where its fire goes; stars only out of what has none of its own (the figure's are its corners); where its own weight or stone comes down, scales.
                     return attack is "dragon_breath" or "dragon_heart" or "red_nova"
-                        ? new SurgeTheme(SurgeMotif.Flame, FxRamp.Fire, FxRamp.Fire, FxRamp.Danger)
-                        : attack is "dragon_meteor" or "star_chain" or "star_draw" or "star_rain"
-                        ? new SurgeTheme(SurgeMotif.Star, FxRamp.Danger, FxRamp.Fire, FxRamp.Danger)
+                        ? new SurgeTheme(SurgeMotif.Mote, FxRamp.Fire, FxRamp.Danger, FxRamp.Danger)
+                        : attack is "star_chain"
+                        ? new SurgeTheme(SurgeMotif.Mote, FxRamp.Gold, FxRamp.Fire, FxRamp.Danger)
+                        : attack is "star_draw" or "star_rain"
+                        ? new SurgeTheme(SurgeMotif.Star, FxRamp.Danger, FxRamp.Gold, FxRamp.Danger)
                         : new SurgeTheme(SurgeMotif.Scale, FxRamp.Blood, FxRamp.Fire, FxRamp.Danger);
 
                 case "black_hydra":

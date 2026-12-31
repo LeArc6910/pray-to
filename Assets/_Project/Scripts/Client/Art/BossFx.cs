@@ -248,9 +248,13 @@ namespace Game.Client
         // the floor pushed up over it as it passes beneath, sand flung off its head.
         AntlionRun, AntlionSlump, AntlionHeap, AntlionShears, AntlionHump, AntlionSpray,
         // The red dragon's (BossFx.RedDragon.cs): its breath, its claws' furrows, fire drawn in (a loop), a stone of its
-        // star on its way (a loop) and striking, a length of its chain (a loop) and that giving, the wind off its wings,
+        // star on its way (a loop), a length of its chain (a loop), the wind off its wings,
         // its heart; a star gone by over the crater, and its star bursting.
-        DragonFlame, DragonRake, DragonInhale, DragonStone, DragonStrike, DragonChain, DragonChainSnap, DragonGust, DragonPulse, DragonStreak, DragonNova, DragonShower, DragonShowerFell, DragonCore, DragonDrag, DragonCave, DragonCaved, DragonRayComes, DragonRay, DragonPit,
+        DragonFlame, DragonRake, DragonInhale, DragonStone, DragonChain, DragonGust, DragonPulse, DragonStreak, DragonNova, DragonShower, DragonShowerFell, DragonCore, DragonDrag, DragonCave, DragonCaved, DragonRayComes, DragonRay, DragonPit,
+        // And what each of its blows is made of (BossFx.RedDragon.Blows.cs): the floor broken open and where it comes down,
+        // its tail's edge and its spines, starlight drawn in, its figure of stars and what gathers from it (a loop), a hole a
+        // stone leaves, its heart before it beats (a loop), a mouthful of fire bursting, a ring that goes in or out, short slashes down a crack, a star with its points.
+        DragonRift, DragonUpheaval, DragonSweep, DragonSpike, DragonBolt, DragonLinks, DragonGather, DragonCrater, DragonThrob, DragonBlaze, DragonHoop, DragonGash, DragonStarburst,
         // The black hydra's (BossFx.BlackHydra.cs): teeth meeting and their holes, a jet and its groove, a pillar of black
         // water and the pool of one, a neck's scales and the water it shoves, its lake in a fan and in a ring, what falls (a
         // loop), what comes up (a loop), a road of water pulled in (a loop) and gone, necks laid up as a rope (a loop), that
