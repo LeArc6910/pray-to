@@ -173,23 +173,20 @@ namespace Game.Client
                     else TestGround.ShowHits = words[2] == "show";
                     return Done("hits", words[2] == "clear" ? "맞은 기록을 지웠다" : TestGround.ShowHits ? "맞은 기록을 화면에 보인다" : "맞은 기록을 숨긴다");
                 case "home":
-                    TestGround.Move(player, world.Spawn);
+                    world.StandForTest(player, world.Spawn);
                     return Done("home", "시작 마을");
                 case "boss":
                 case "revive":
                 {
                     string id = words[2];
                     var definition = root.BossSheet?.Bosses.FirstOrDefault(b => b.Id == id) ?? throw new ArgumentException($"no boss '{id}'");
-                    if (!world.ReviveBoss(id)) throw new InvalidOperationException($"no arena for '{id}' in this world");
-                    if (words[1] == "revive") return Done("revive", $"{definition.Name}이(가) 되살아났다");
-                    var home = world.BossHome(id).Value;
-                    var boss = world.Bosses.First(b => b.Definition.Id == id);
-                    var map = world.Map;
-                    // At the arena's edge on the side of the way in, outside the fight until a step is taken.
-                    var to = Nearest(map, TileMap.Cell(home.X), TileMap.Cell(home.Y) - (int)Math.Max(4, boss.ArenaRadius - 2), (x, y) => Walkable(map, x, y)
-                            && !Game.Core.Collision.Overlaps(map, TileMap.Center(x, y), World.PlayerRadius))
-                        ?? throw new InvalidOperationException("no floor in the arena");
-                    TestGround.Move(player, to);
+                    if (words[1] == "revive")
+                    {
+                        if (!world.ReviveBoss(id)) throw new InvalidOperationException($"no arena for '{id}' in this world");
+                        return Done("revive", $"{definition.Name}이(가) 되살아났다");
+                    }
+                    // A lair is laid at once, whatever its door asks elsewhere, and the player stands before the boss asleep.
+                    if (world.GoToBossForTest(player, id) == null) throw new InvalidOperationException($"no arena for '{id}' in this world");
                     return Done("boss", $"{definition.Name}의 방 · Lv {definition.Level} · {DamageBands.BandNames[DamageBands.BandOfLevel(definition.Level) - 1]} 단계");
                 }
                 case "dungeon":
@@ -197,7 +194,7 @@ namespace Game.Client
                     var gate = world.Gates.Where(g => !g.Cellar && world.DungeonFor(g)?.Id == words[2]).OrderBy(g => Vec2.Distance(g.Center, player.Position)).FirstOrDefault()
                         ?? throw new InvalidOperationException($"no gate to '{words[2]}' in this world");
                     var definition = world.DungeonFor(gate);
-                    TestGround.Move(player, Game.Core.Collision.Resolve(world.Map, gate.Center, World.PlayerRadius));
+                    world.StandForTest(player, Game.Core.Collision.Resolve(world.Map, gate.Center, World.PlayerRadius));
                     bool going = world.EnterDungeon(player.Id, gate.Index);
                     return Done("dungeon", $"{definition.NameFor(gate.Biome)} · {definition.Level}구역" + (going ? " · 들어가는 중" : " · 문 앞"));
                 }
@@ -206,7 +203,7 @@ namespace Game.Client
                     var biome = (Biome)Enum.Parse(typeof(Biome), words[2], ignoreCase: true);
                     int zone = Int(words[3]);
                     var room = TestGround.FieldRoom(world, biome, zone) ?? throw new InvalidOperationException($"no room of {biome} in zone {zone}");
-                    TestGround.Move(player, TileMap.Center(room.AnchorX, room.AnchorY));
+                    world.StandForTest(player, TileMap.Center(room.AnchorX, room.AnchorY));
                     return Done("field", $"{BiomeMap.Name(biome)} {zone}구역 · 몬스터의 피해 +{(zone - 1) * World.ZonePowerStep * 100:0}%");
                 }
                 case "mob":
@@ -259,10 +256,18 @@ namespace Game.Client
                     .Field("bandArmor", hit.BandArmor).Field("through", hit.Share * 100).Field("zone", hit.ZoneLevels).Field("saved", hit.Saved)
                     .Field("aim", hit.Aim * 100).Field("line", TestGround.Line(hit)).Raw('}'));
             }
+            // The boss nearest the player, as it stands ([이동]: asleep, whole and in its first phase, near enough to be seen).
+            var near = world.Bosses.Where(b => !b.IsDead).OrderBy(b => Vec2.Distance(b.Position, player.Position)).FirstOrDefault();
+            var boss = near == null ? new Json('{').Raw('}') : new Json('{').Field("id", near.Definition.Id).Field("name", near.Definition.Name)
+                .Field("state", near.State.ToString()).Field("health", near.Health).Field("maxHealth", near.MaxHealth).Field("phase", near.Phase)
+                .Field("awakening", near.Awakening).Field("away", Vec2.Distance(near.Position, player.Position)).Field("lair", world.LairOf(near) != null)
+                .Field("shifted", world.LairOf(near) is DungeonInstance laid && laid.Has(DungeonFlags.LairPhase2)).Raw('}');
             return new Json('{').Field("on", root.InTestGround).Field("undying", world.Undying(player.Id)).Field("rising", world.RisingOf(player.Id) != null)
                 .Field("hold", world.MonstersHold).Field("showHits", TestGround.ShowHits).Field("section", TestPanel.SectionName).Field("status", TestPanel.Status)
                 .Field("level", player.Level).Field("armor", player.Stats.Armor).Field("maxHealth", player.Stats.MaxHealth).Field("health", player.Health)
                 .Field("worn", Strings(player.Equipment.Items.Select(i => $"{i.Base.Id}|{i.Rarity}|+{i.Upgrade}|{i.Sockets.Count(s => s != null)}")))
+                .Field("dead", player.IsDead).Field("inPocket", world.InPocket(player.Position)).Field("fromSpawn", Vec2.Distance(player.Position, world.Spawn))
+                .Field("boss", boss).Field("canBring", Strings((root.BossSheet?.Bosses ?? Array.Empty<BossDefinition>()).Where(b => world.CanBringBoss(b.Id)).Select(b => b.Id)))
                 .Field("count", world.HitCount(player.Id)).Field("overlay", Rect(TestGround.Shown)).Field("overlayLines", Strings(TestGround.ShownLines))
                 .Field("hits", hits.Raw(']')).Close('}');
         }

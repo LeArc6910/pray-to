@@ -351,12 +351,13 @@ namespace Game.Client
             Grid("이동 마을", width, 120, new[] { Cell("시작 마을", false, () => Run(root, "test home", shut: true)) }, Ui.Look.Primary);
             Note("누르면 시험판이 닫히고 그곳에 선다.", width);
             Heading("보스 (가면 잠든 채 되살아나 있다)");
-            var bosses = root.BossSheet?.Fights.OrderBy(b => b.Level).ToList() ?? new List<BossDefinition>();
+            Note("굴 보스는 단서나 부름 아이템 없이 굴을 바로 열고, 보스 앞에 선다. 문턱에서 깨는 보스도 다가가기 전에는 자고 있다.", width);
+            var bosses = root.BossSheet?.Bosses.OrderBy(b => b.Level).ThenBy(b => b.IsSecond).ToList() ?? new List<BossDefinition>();
             float revive = Controls.UsingTouch ? 92 : 84;
             Ui.Row("보스");
             foreach (var boss in bosses)
             {
-                bool here = world.BossHome(boss.Id) != null;
+                bool here = world.CanBringBoss(boss.Id);
                 var line = GUILayoutUtility.GetRect(width, Row, GUILayout.Width(width), GUILayout.Height(Row));
                 var go = new Rect(line.x, line.y, line.width - revive - Gap, line.height);
                 var back = new Rect(go.xMax + Gap, line.y, revive, line.height);

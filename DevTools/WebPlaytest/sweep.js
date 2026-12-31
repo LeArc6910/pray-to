@@ -15355,8 +15355,9 @@ async function title(browser) {
 
 // The test ground (Docs/TestGround.md, 2026-11-26): the world list's [시험장] row starts the picked character, a copy,
 // in a world never saved; the panel ([시험판], T on a PC, [메뉴] on a phone) wears a band's set, sets a level, goes to a
-// boss's arena and calls an elite; the hit log on the screen shows each hit with its share of the health. Nothing of
-// it is saved: the new character is not in the list afterwards. PC and a phone held upright.
+// boss's arena and calls an elite; the hit log on the screen shows each hit with its share of the health. Then every boss
+// by its own [이동], asleep before the player, and back after a fall, a change of its lair and the player's own fall. Nothing
+// of it is saved: the new character is not in the list afterwards. PC and a phone held upright.
 async function testground(browser) {
   for (const name of ['pc', 'phone']) {
     const profile = Profiles[name];
@@ -15486,6 +15487,104 @@ async function testground(browser) {
     await game.shot('testground-log', '시험판: 맞은 기록(방어 비와 목표)');
     await game.press('창 닫기');
     await game.until(r => r.window === '', 2000);
+
+    // Every boss by its own buttons (the owner, 2027-01-01: "시험판에서 보스 이동이 잠겨있는 애들이 많은데 왜 그래?"): the
+    // lairs' too, opened at once with no clue and no calling item, the boss asleep and whole with the player before it.
+    const goes = async label => {
+      if (!(await openPanel())) return {};
+      await game.press('이동', '시험판 쪽');
+      await game.press(label, label === '시작 마을' ? '이동 마을' : '보스');
+      await game.until(r => r.window === '', 3000);
+      await game.wait(500);
+      return game.ask('test');
+    };
+    const asleep = (at, id) => {
+      const b = at.boss || {};
+      return (b.id === id || id.startsWith('gate_twins') && /^gate_twins/.test(b.id || '')) && b.state === 'Dormant' && b.health === b.maxHealth
+        && b.phase === 1 && b.awakening === 0 && !b.shifted && b.away < 9 && !at.dead;
+    };
+    const told = at => `${(at.boss || {}).id} ${(at.boss || {}).state} ${Math.round((at.boss || {}).away * 10) / 10}칸, ${(at.boss || {}).phase}단계, 각성 ${(at.boss || {}).awakening}`;
+    await game.send('test clear; test undying on');
+    await openPanel();
+    await game.press('이동', '시험판 쪽');
+    const rows = (await game.buttons()).filter(b => b.row === '보스');
+    const names = rows.filter(b => !/ 되살리기$/.test(b.label)).map(b => b.label);
+    const locked = rows.filter(b => !b.enabled).map(b => b.label);
+    check(names.length === 22 && rows.length === 44 && locked.length === 0, `${name}: 보스 22종의 [이동]과 [되살리기]가 모두 켜져 있다 (${names.length}종, 꺼진 것 ${locked.join(', ') || '없음'})`);
+    await game.press(names[names.length - 1], '보스', { look: true });
+    await game.shot('testground-bosses', '시험판: 보스 목록의 굴 보스들');
+    await game.press('창 닫기');
+    const ids = (await game.ask('test')).canBring || [];
+    const seen = new Set();
+    for (const [i, label] of names.entries()) {
+      const at = await goes(label);
+      const id = (at.boss || {}).id || '';
+      seen.add(id);
+      check(ids.includes(id) && (at.status || '').startsWith(label) && asleep(at, id), `${name}: [${label}](으)로 잠든 보스 앞에 선다 (${told(at)}, "${at.status}")`);
+      await game.wait(700);
+      await game.shot(`testground-go-${String(i + 1).padStart(2, '0')}-${id}`, `[${label}](으)로 간 곳`);
+    }
+    // The pair sleep side by side, so the nearest of the two may be the same both times.
+    check(seen.size >= 21 && ids.length === 22, `${name}: 스물두 줄이 저마다 제 보스에게 간다 (${seen.size}곳)`);
+    // Felled, then back by [되살리기] and by going again: the pair, the one of the dawn, a lair's and one of the field.
+    const felled = id => (id === 'gate_twins' ? [id, 'gate_twins_ember'] : [id]).map(b => `boss ${b} fell`).join('; ');
+    for (const [label, id] of [['검은 성 문지기 서리', 'gate_twins'], ['용사 카일', 'hero_kyle'], ['붉은 별의 용', 'red_dragon'], ['동굴 수호자', 'cave_warden']]) {
+      await goes(label);
+      await game.send(felled(id));
+      await game.wait(600);
+      let at = await game.ask('test');
+      const gone = (at.boss || {}).id !== id;
+      await openPanel();
+      await game.press('이동', '시험판 쪽');
+      await game.press(`${label} 되살리기`, '보스');
+      at = await game.ask('test');
+      check(gone && asleep(at, id), `${name}: 쓰러뜨린 ${label}, [되살리기]로 다시 (${told(at)}, "${at.status}")`);
+      await game.press('창 닫기');
+      await game.send(felled(id));
+      await game.wait(600);
+      const empty = ((await game.ask('test')).boss || {}).id !== id;
+      at = await goes(label);
+      check(empty && asleep(at, id), `${name}: 쓰러뜨린 ${label}, [이동]으로 다시 (${told(at)})`);
+    }
+    // Awakened and fought into a later phase, the ground of its lair fallen; as it first was by going again.
+    for (const [label, id] of [['검은 성 문지기 서리', 'gate_twins'], ['옛 마왕', 'old_demon_king'], ['문 너머의 포식자', 'void_devourer']]) {
+      const bodies = id === 'gate_twins' ? [id, 'gate_twins_ember'] : [id];
+      await goes(label);
+      await game.shot(`testground-before-${id}`, `${label}의 굴, 싸우기 전`);
+      await game.send(`boss ${id} awaken 3; bosses wake; goto arena ${id}`);
+      await game.wait(500);
+      await game.send(`boss ${id} enter again`);
+      await game.until(t => /Approach|Recover/.test((t.boss || {}).state || ''), 25000, () => game.ask('test'));
+      let was = await game.ask('test');
+      for (let i = 0; i < 80 && !((was.boss || {}).shifted && was.boss.phase > 1); i++) {
+        await game.send(['heal', `boss ${id} join`, ...bodies.map(b => `boss ${b} hurt 0.04`)].join('; '));
+        await game.wait(400);
+        was = await game.ask('test');
+      }
+      await game.wait(1500);
+      await game.shot(`testground-shifted-${id}`, `${label}의 굴 바닥이 바뀐 뒤`);
+      const at = await goes(label);
+      check((was.boss || {}).shifted === true && was.boss.awakening === 3 && asleep(at, id), `${name}: 바닥이 바뀐 ${label}의 굴이 처음 상태로 (전 ${told(was)} → ${told(at)})`);
+      await game.wait(700);
+      await game.shot(`testground-again-${id}`, `다시 간 ${label}의 굴`);
+    }
+    // From a lair to the village; fallen in a lair, up at home, and back again; pressed while still down.
+    let where = await goes('시작 마을');
+    check(!where.inPocket && where.fromSpawn < 3, `${name}: 굴에서 [시작 마을]로 (${Math.round(where.fromSpawn * 10) / 10}칸)`);
+    await game.wait(700);
+    await game.shot('testground-home', '굴에서 돌아온 시작 마을');
+    await game.send('test undying off');
+    const dragon = '붉은 별의 용';
+    await goes(dragon);
+    await game.send('dungeon die');
+    await game.wait(900);
+    check((await game.ask('test')).dead === true, `${name}: 굴에서 쓰러진다`);
+    await game.shot('testground-fallen', '굴에서 쓰러진 화면');
+    where = await game.until(t => !t.dead, 15000, () => game.ask('test')) || {};
+    check(where.dead === false && !where.inPocket, `${name}: 굴 밖에서 일어난다 (출발점에서 ${Math.round(where.fromSpawn)}칸)`);
+    where = await goes(dragon);
+    check(asleep(where, 'red_dragon'), `${name}: 일어난 뒤 다시 굴로 (${told(where)})`);
+    await game.send('test undying on');
 
     // Out: [시험장 나가기], and the new character is in no list (nothing was saved).
     if (game.touch) await game.press('메뉴');

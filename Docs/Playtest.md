@@ -160,9 +160,12 @@ Playtest 명령 `hints once|all|off|forget`.
 3. [Lv 10] → [방어 빌드]로 레벨 10, [장비] → [철]·[희귀] → [철 세트 입기]로 `test`의 `worn`이 철 여섯 벌(희귀)이고 답 줄이 "철 세트…"인지. [생존] → [죽지 않기] 켬. 사진 `testground-gear`, `testground-survive`
 4. [이동] → [동굴 수호자]로 시험판이 닫히고 답이 "동굴 수호자의 방"인지. 사진 `testground-travel`, `testground-arena`
 5. [몬스터] → [흙 동굴]·[우두머리] → M 종 하나로 우두머리를 부르고(답에 "우두머리"), 맞을 때까지 기다려 기록의 마지막 줄에 % 가 있는지, 기록의 방어가 입은 철 세트의 방어와 같은지, 화면의 칸에도 % 줄이 있는지. 사진 `testground-monsters`, `testground-hits`, `testground-log`(시험판의 맞은 기록 쪽)
-6. 나가기 물음이 [시험장 나가기]이고, 나간 뒤 캐릭터 목록이 비어 있는지(새 브라우저라, 저장했다면 그 캐릭터가 있다). 사진 `testground-leave`
+6. 보스 22종의 [이동]과 [되살리기]가 모두 켜져 있는지, 진짜 단추로 하나씩 가서 그 보스가 잠든 채(생명력 가득, 1단계, 각성 0) 아홉 칸 안에 있는지. 사진 `testground-bosses`, `testground-go-<순서>-<id>`
+7. 쓰러뜨린 문지기·카일·붉은 용·동굴 수호자가 [되살리기]와 [이동]으로 다시 있는지. 각성 3으로 싸워 바닥이 바뀐 문지기·옛 마왕·문 너머의 포식자의 굴이 다시 가면 처음 상태인지(사진 `testground-before-*`, `testground-shifted-*`, `testground-again-*`)
+8. 굴에서 [시작 마을]로 돌아오는지, 죽지 않기를 끄고 굴에서 쓰러지면 굴 밖에서 일어나는지, 다시 굴로 갈 수 있는지. 사진 `testground-home`, `testground-fallen`
+9. 나가기 물음이 [시험장 나가기]이고, 나간 뒤 캐릭터 목록이 비어 있는지(새 브라우저라, 저장했다면 그 캐릭터가 있다). 사진 `testground-leave`
 
-명령(`Client/Playtest.TestGround.cs`, 시험장 밖에서는 거절): `test`(JSON: 켜짐, 죽지 않기, 일어나는 자리, 멈춤, 칸 보임, 쪽, 답, 레벨·방어·생명력, 입은 것 `base|rarity|+n|룬 수`, 기록 수, 칸의 자리와 줄, 기록마다 who·what·kind·amount·pct·raw·armored·armor·band·bandArmor·through·zone·saved·aim·line), `test level <n> [points|attack|defense]`, `test classes <id,id>`, `test gear <단계 1~5> [sword|bow|staff] [Common|Uncommon|Rare|Epic] [Low|Middle|High] [강화]`, `test piece <바탕> …`, `test bare`, `test rune <id>`, `test runes clear`, `test eat <음식>`, `test heal`, `test undying on|off`, `test rising here|off`, `test hits show|hide|clear`, `test home`, `test boss <id>`, `test revive <id>`, `test dungeon <id>`, `test field <생물군계> <구역>`, `test mob <id> [normal|leader|champion|pack]`, `test clear`, `test hold on|off`, `test panel open|close|<쪽>`. 사람에게는 맞은 무게의 손맛만 묻는다
+명령(`Client/Playtest.TestGround.cs`, 시험장 밖에서는 거절): `test`(JSON: 켜짐, 죽지 않기, 일어나는 자리, 멈춤, 칸 보임, 쪽, 답, 레벨·방어·생명력, 입은 것 `base|rarity|+n|룬 수`, 기록 수, 칸의 자리와 줄, 기록마다 who·what·kind·amount·pct·raw·armored·armor·band·bandArmor·through·zone·saved·aim·line, `dead`, `inPocket`(굴·던전 안), `fromSpawn`, 가장 가까운 보스 `boss`의 id·name·state·health·maxHealth·phase·awakening·away·lair·shifted, 이동할 수 있는 보스 `canBring`), `test level <n> [points|attack|defense]`, `test classes <id,id>`, `test gear <단계 1~5> [sword|bow|staff] [Common|Uncommon|Rare|Epic] [Low|Middle|High] [강화]`, `test piece <바탕> …`, `test bare`, `test rune <id>`, `test runes clear`, `test eat <음식>`, `test heal`, `test undying on|off`, `test rising here|off`, `test hits show|hide|clear`, `test home`, `test boss <id>`, `test revive <id>`, `test dungeon <id>`, `test field <생물군계> <구역>`, `test mob <id> [normal|leader|champion|pack]`, `test clear`, `test hold on|off`, `test panel open|close|<쪽>`. 사람에게는 맞은 무게의 손맛만 묻는다
 
 ## 시작화면·캐릭터와 월드 고르기·로딩·허브 (`title`, 2026-11-25)
 

@@ -201,25 +201,154 @@ namespace Game.Core
             return null;
         }
 
+        // Whether the panel can bring this boss and stand one before it: its arena is there now, or (only in the test
+        // ground) it has a lair to lay, whatever its door asks of a visitor elsewhere (its clue, its calling item).
+        public bool CanBringBoss(string id) => BossHome(id) != null || TestGround && LairGateOf(id) != null;
+
+        // The door of the boss's lair; the second of a pair lies in the first's.
+        DungeonGate LairGateOf(string id) => _gates.FirstOrDefault(g => g.Lair != null && (g.Lair.Id == id || g.Lair.Twin?.Id == id));
+
         // The boss back in its arena now, asleep and whole: one waiting at its empty place (BE5) comes back at once, one
-        // awake goes back to sleep.
+        // awake goes back to sleep. In the test ground also one whose lair is shut (the lair is laid), and one come back
+        // awakened is as it first was.
         public bool ReviveBoss(string id)
         {
+            if (TestGround && BossHome(id) == null) LayLairForTest(id);
             var boss = _bosses.FirstOrDefault(b => b.Definition.Id == id);
             if (boss != null)
             {
-                if (!boss.IsDead) ResetBoss(boss);
-                return true;
+                if (boss.IsDead) return true;
+                ResetBoss(boss);
+                if (!TestGround) return true;
+                boss.Lead.Dismissed = false;
+                ForgetDawn(boss.Lead.Definition);
+                if (boss.Awakening == 0) return true;
+                EndDuel(boss.Lead);
+                id = boss.Lead.Definition.Id;
+                LeaveForCallSpot(boss.Lead);
             }
             for (int i = 0; i < _callSpots.Count; i++)
             {
                 var respawn = _callSpots[i];
-                if (respawn.Definition.Id != id) continue;
+                if (respawn.Definition.Id != id && !(TestGround && respawn.Definition.Twin?.Id == id)) continue;
                 _callSpots.RemoveAt(i);
+                SettleLair(DungeonAt(respawn.Home));
                 PlaceBoss(respawn.Definition, respawn.Arena);
                 return true;
             }
             return false;
+        }
+
+        // The boss's lair laid (or the one standing kept), as if someone had been let in by its door. Every slot taken:
+        // the dungeons nobody is in go first.
+        void LayLairForTest(string id)
+        {
+            var gate = LairGateOf(id);
+            if (gate == null) return;
+            if (DungeonOf(gate) == null && Array.IndexOf(_dungeons, null) < 0)
+                foreach (var left in _dungeons.Where(d => !_players.Any(p => DungeonAt(p.Position) == d)).ToList()) CloseDungeon(left);
+            if (!(OpenDungeon(gate) is DungeonInstance lair) || lair.Arena == null || BossHome(id) != null) return;
+            // One of the dawn just felled comes back by itself after a while (World.BossEcho.cs): here at once.
+            _dawnBack.RemoveAll(d => d.Item1 == gate.Lair);
+            ForgetDawn(gate.Lair);
+            PlaceBoss(gate.Lair, lair.Arena);
+        }
+
+        // One of the dawn felled this dawn does not wake again until the next: here it may be fought again at once.
+        void ForgetDawn(BossDefinition boss)
+        {
+            if (ComesAtDawn(boss) && DungeonRecordOf(FelledKey + boss.Id) is DungeonRecord record) record.LastClearDay = -1;
+        }
+
+        // [이동]: the boss asleep and whole (ReviveBoss) and the player before it, where it sleeps on. Null when it has no
+        // arena in this world, or outside the test ground.
+        public Boss GoToBossForTest(Player player, string id)
+        {
+            if (!TestGround || player == null) return null;
+            // First off whatever holds them where they are: a fight they leave must not end after the boss is set back.
+            LetGoForTest(player);
+            if (!ReviveBoss(id)) return null;
+            var boss = _bosses.FirstOrDefault(b => b.Definition.Id == id);
+            if (boss == null || !(BeforeBoss(boss.Lead) is Vec2 spot)) return null;
+            StandForTest(player, spot);
+            _stoodBefore[player.Id] = (boss.Lead.Id, Vec2.Distance(spot, Bed(boss.Lead)));
+            return boss;
+        }
+
+        // Who the panel stood before a sleeping boss, and how far off. One that wakes as its ground is stepped on (a
+        // statue, a roamer) sleeps on until they come nearer or have gone off its ground: else it could only be come to
+        // from outside a phone's screen.
+        readonly Dictionary<int, (int Boss, float Away)> _stoodBefore = new Dictionary<int, (int, float)>();
+
+        // Where it sleeps: a pair's middle, which is not its ground's.
+        static Vec2 Bed(Boss boss) => boss.Twin == null ? boss.Start : (boss.Start + boss.Twin.Start) * 0.5f;
+
+        bool StoodStill(Player player, Boss boss)
+        {
+            if (!TestGround || !_stoodBefore.TryGetValue(player.Id, out var stood) || stood.Boss != boss.Id) return false;
+            if (boss.Arena.Holds(player.Position, 0) && Vec2.Distance(player.Position, Bed(boss)) > stood.Away - 0.5f) return true;
+            _stoodBefore.Remove(player.Id);
+            return false;
+        }
+
+        // Puts the player there at once, on their feet: one fallen gets up whole, and whatever they were in the middle of
+        // (going in or out of a dungeon, a ride, a boss's belly, fishing, sleep) is over.
+        public void StandForTest(Player player, Vec2 at)
+        {
+            if (!TestGround || player == null) return;
+            LetGoForTest(player);
+            _stoodBefore.Remove(player.Id);
+            player.Position = at;
+            player.Corrections++;
+            if (!(DungeonAt(at) is DungeonInstance dungeon)) return;
+            dungeon.EmptyTicks = 0;
+            if (dungeon.Started >= 0) return;
+            dungeon.Started = Tick;
+            DungeonVersion++;
+        }
+
+        void LetGoForTest(Player player)
+        {
+            if (player.IsDead)
+            {
+                FallFromFights(player);
+                player.RespawnTicks = 0;
+                player.Health = player.Stats.MaxHealth;
+                player.Mana = player.Stats.MaxMana;
+            }
+            if (player.SwallowedBy != 0) SpitOut(FindBoss(player.SwallowedBy), player);
+            if (player.Riding)
+            {
+                player.RideLine = -1;
+                PoiVersion++;
+            }
+            BreakDungeonCharge(player);
+            BreakRecall(player);
+            EndFishing(player, FishingReeled);
+            player.Sleeping = false;
+        }
+
+        // How far before a sleeping boss one is stood, past its body: near enough to have it on a phone's screen.
+        const float BeforeReach = 5;
+
+        // Dry floor before the boss on the side of the way in (below it), off its gimmick's things.
+        Vec2? BeforeBoss(Boss boss)
+        {
+            float away = Math.Max(4, Math.Min(boss.ArenaRadius - 2, boss.Definition.Radius + BeforeReach));
+            var bed = Bed(boss);
+            int x = TileMap.Cell(bed.X), y = TileMap.Cell(bed.Y - away);
+            var lair = LairOf(boss);
+            bool Fits(Vec2 at) =>
+                Map[TileMap.Cell(at.X), TileMap.Cell(at.Y)] != TileType.Water && Map[TileMap.Cell(at.X), TileMap.Cell(at.Y)] != TileType.Lava
+                && !Collision.Overlaps(Map, at, PlayerRadius) && (lair == null || DungeonAt(at) == lair) && boss.Arena.Holds(at, 0)
+                && Vec2.Distance(at, bed) > boss.Definition.Radius + 2
+                && !_props.Any(p => p.Owner == boss.Id && Vec2.Distance(p.Position, at) < p.Radius + 1);
+            for (int ring = 0; ring < 40; ring++)
+                for (int dx = -ring; dx <= ring; dx++)
+                    for (int dy = -ring; dy <= ring; dy++)
+                        if (Math.Max(Math.Abs(dx), Math.Abs(dy)) == ring && Map.InBounds(x + dx, y + dy) && Fits(TileMap.Center(x + dx, y + dy)))
+                            return TileMap.Center(x + dx, y + dy);
+            return null;
         }
 
         // Puts the item on the player, as given (whatever its level); what was worn there goes.

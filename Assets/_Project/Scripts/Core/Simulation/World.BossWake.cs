@@ -41,10 +41,10 @@ namespace Game.Core
             switch (wake)
             {
                 case BossWake.Threshold:
-                    if (_players.Any(p => !p.IsDead && boss.Arena.Holds(p.Position, -2))) Wake(boss);
+                    if (_players.Any(p => Rouses(p, boss) && boss.Arena.Holds(p.Position, -2))) Wake(boss);
                     break;
                 case BossWake.Ambush:
-                    if (_players.Any(p => !p.IsDead && Vec2.Distance(p.Position, boss.Home) <= AmbushReach + boss.Definition.Radius)) Wake(boss);
+                    if (_players.Any(p => Rouses(p, boss) && Vec2.Distance(p.Position, boss.Home) <= AmbushReach + boss.Definition.Radius)) Wake(boss);
                     break;
                 case BossWake.Trigger:
                     if (TriggerCount(boss) > 0 && !PropsOf(boss, TriggerKind(boss)).Any(p => p.Wakes)) Wake(boss);
@@ -56,17 +56,21 @@ namespace Game.Core
                     break;
                 case BossWake.Roam:
                     Roam(boss);
-                    if (_players.Any(p => !p.IsDead && boss.Arena.Holds(p.Position, 0) && Vec2.Distance(p.Position, boss.Position) <= RoamSight)) Wake(boss);
+                    if (_players.Any(p => Rouses(p, boss) && boss.Arena.Holds(p.Position, 0) && Vec2.Distance(p.Position, boss.Position) <= RoamSight)) Wake(boss);
                     break;
                 case BossWake.Dawn:
                     int minute = Calendar.MinuteOfDay(Clock);
-                    if (minute >= DawnFrom && minute < DawnTo && _players.Any(p => !p.IsDead && boss.Arena.Holds(p.Position, -1))) Wake(boss);
+                    if (minute >= DawnFrom && minute < DawnTo && _players.Any(p => Rouses(p, boss) && boss.Arena.Holds(p.Position, -1))) Wake(boss);
                     break;
                 default:
-                    if (_players.Any(p => !p.IsDead && boss.Arena.Holds(p.Position, -1))) Wake(boss);
+                    if (_players.Any(p => Rouses(p, boss) && boss.Arena.Holds(p.Position, -1))) Wake(boss);
                     break;
             }
         }
+
+        // Whether the player's being there can wake it: one the test ground stood before it does once they come nearer
+        // (World.TestGround.cs).
+        bool Rouses(Player player, Boss boss) => !player.IsDead && !StoodStill(player, boss);
 
         // ---- Trigger: the things it sleeps among ----
 

@@ -13,8 +13,8 @@ namespace Game.Client
     // much of the health, and the armor weighed. Only a game started from the world list's [시험장] row has any of it.
     static class TestGround
     {
-        // The world: a fixed seed whose world has all twelve bosses' arenas and all eight dungeon gates (checked with
-        // CoreSandbox --loadtime on 2026-11-26), and the name the screens call it.
+        // The world: a fixed seed whose world has every field boss's arena, every lair's door and all eight dungeon gates
+        // (TestGroundTravelTests), and the name the screens call it.
         public const ulong Seed = 20261126;
         public const string Name = "시험장";
         // The world list's row, a name no world can have (NewWorld names are trimmed text).

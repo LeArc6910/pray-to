@@ -54,9 +54,11 @@ namespace Game.Core
 
         // The fight over, won or set back: the lair's ground as it was laid, for the next to meet it the same
         // (Docs/BossEncounters.md 2절 r-terrain).
-        void SettleLair(Boss boss)
+        void SettleLair(Boss boss) => SettleLair(LairOf(boss));
+
+        void SettleLair(DungeonInstance lair)
         {
-            if (LairOf(boss) is not DungeonInstance lair || lair.Gate.Lair == null) return;
+            if (lair?.Gate.Lair == null) return;
             const DungeonFlags shifted = DungeonFlags.LairPhase2 | DungeonFlags.LairPhase3 | DungeonFlags.LairPhase4;
             if ((lair.Flags & shifted) == 0) return;
             lair.Flags &= ~shifted;

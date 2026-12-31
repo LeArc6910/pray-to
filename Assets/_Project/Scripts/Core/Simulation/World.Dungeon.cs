@@ -518,6 +518,8 @@ namespace Game.Core
                 _bosses.Remove(boss);
             }
             _callSpots.RemoveAll(s => Inside(s.Home));
+            // A place to get up picked in it (the test ground's [여기서 일어나기]) goes with it.
+            foreach (int id in _risings.Where(r => Inside(r.Value)).Select(r => r.Key).ToList()) _risings.Remove(id);
             DungeonPocket.Clear(Map, dungeon.Slot);
             DungeonVersion++;
         }
