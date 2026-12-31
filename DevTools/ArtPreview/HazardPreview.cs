@@ -121,6 +121,37 @@ namespace Game.Client
                         sheet.Add(cells);
                     }
                 }
+                // The ways the owner approved for a few blows (WarnWay): each the same rule, from its own place.
+                foreach (WarnWay way in Enum.GetValues(typeof(WarnWay)))
+                {
+                    if (way == WarnWay.Out || BossWarnArt.WayOn(row.Form, way) != way) continue;
+                    foreach (var (grain, glass) in way switch
+                    {
+                        WarnWay.In => new[] { (WarnGrain.Drop, false), (WarnGrain.Web, true) },
+                        WarnWay.Round => new[] { (WarnGrain.Wind, false) },
+                        WarnWay.Shut => new[] { (WarnGrain.Teeth, true) },
+                        _ => new[] { (WarnGrain.Cross, true) },
+                    })
+                    {
+                        var cells = new List<PixelImage>();
+                        BossWarnArt.Warn(field, row.Tone, grain, 0, false, true, null, 0, 0, empty, false, glass, way);
+                        for (int step = 0; step <= HazardArt.FillSteps; step++)
+                        {
+                            float p = step / (float)HazardArt.FillSteps;
+                            BossWarnArt.Warn(field, row.Tone, grain, p, false, true, null, 0, 0, buffer, false, glass, way);
+                            // What falls has its shadow growing in the middle all the while, so there only the front is looked at.
+                            int wrong = Strays(field, buffer, grain == WarnGrain.Drop ? null : empty, (int)(p * 255), HazardArt.Tone(row.Tone)[1], way);
+                            if (wrong > 0)
+                            {
+                                good = false;
+                                report.Add($"{row.Name}, {grain} {way} at {p:0.00}: {wrong} pixels do not fill the way approved");
+                                Console.Error.WriteLine(report[report.Count - 1]);
+                            }
+                            if (step > 0 && step % (HazardArt.FillSteps / 5) == 0) cells.Add(Over(floor, field, buffer));
+                        }
+                        sheet.Add(cells);
+                    }
+                }
                 foreach (GreatStuff stuff in Enum.GetValues(typeof(GreatStuff)))
                     good &= Upwards(sheet, floor, field, row.Tone, $"{row.Name}, {stuff}", true, report, (p, over) => GreatMarkArt.Trail(field, HazardArt.Tone(row.Tone), p, stuff, null, over));
                 // The hydra's safe ground. A fan's chevrons go out ahead of the front, so only the front is looked at.
@@ -167,18 +198,20 @@ namespace Game.Client
         }
 
         // How many pixels break the one rule of filling: changed before the front has come to them, or not its colour on it.
-        static int Strays(HazardField field, byte[] buffer, byte[] empty, int filled, Rgba bright)
+        static int Strays(HazardField field, byte[] buffer, byte[] empty, int filled, Rgba bright, WarnWay way = WarnWay.Out)
         {
             int wrong = 0;
+            float extent = 1;
+            for (int i = 0; i < field.Fill.Length; i++) if (field.Depth[i] > 0) extent = Math.Max(extent, BossWarnArt.Reach(field, i, field.Width));
             for (int i = 0; i < field.Fill.Length; i++)
             {
                 if (field.Depth[i] <= 2) continue;
-                int at = i * 4;
-                if (field.Fill[i] > filled || filled == 0)
+                int at = i * 4, due = BossWarnArt.Due(field, way, i, extent, out float wide);
+                if (due > filled || filled == 0)
                 {
                     for (int k = 0; empty != null && k < 4; k++) if (buffer[at + k] != empty[at + k]) { wrong++; break; }
                 }
-                else if (field.Fill[i] > filled - field.Front && (buffer[at] != bright.R || buffer[at + 1] != bright.G || buffer[at + 2] != bright.B)) wrong++;
+                else if (due > filled - field.Front * wide && (buffer[at] != bright.R || buffer[at + 1] != bright.G || buffer[at + 2] != bright.B)) wrong++;
             }
             return wrong;
         }

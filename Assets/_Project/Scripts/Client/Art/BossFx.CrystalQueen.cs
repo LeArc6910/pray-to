@@ -117,10 +117,14 @@ namespace Game.Client
                     break;
                 }
                 case QueenMeet:
-                    // From where it starts to the other end, with the mark's own front.
-                    Put(o, FxShape.Shard, c.Ramp, next ? 18 : 12, 3, dx * p * L, dy * p * L, 0.4f + 0.6f * strong, c.Dir);
-                    if (next && p * L > 16) Put(o, FxShape.Streak, c.Ramp, 22, 2, dx * (p * L - 16), dy * (p * L - 16), 0.8f, c.Dir);
-                    for (int end = 0; end < 2; end++) Put(o, FxShape.Glint, c.Ramp, next ? 11 : 7, 1, dx * L * end, 8 + dy * L * end, 0.5f + 0.5f * strong);
+                    // From both ends to the middle, with the mark's own fronts (WarnWay.Meet).
+                    for (int side = -1; side <= 1; side += 2)
+                    {
+                        float at = side < 0 ? p * L / 2 : L - p * L / 2, back = side < 0 ? 0 : 180;
+                        Put(o, FxShape.Shard, c.Ramp, next ? 18 : 12, 3, dx * at, dy * at, 0.4f + 0.6f * strong, c.Dir + back);
+                        if (next && p * L > 32) Put(o, FxShape.Streak, c.Ramp, 22, 2, dx * (at + side * 16), dy * (at + side * 16), 0.8f, c.Dir + back);
+                        Put(o, FxShape.Glint, c.Ramp, next ? 11 : 7, 1, side < 0 ? 0 : dx * L, 8 + (side < 0 ? 0 : dy * L), 0.5f + 0.5f * strong);
+                    }
                     break;
                 case QueenVenom:
                     for (int i = 0; i < 4; i++)

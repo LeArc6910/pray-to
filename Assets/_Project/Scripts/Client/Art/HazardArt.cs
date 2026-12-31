@@ -66,6 +66,8 @@ namespace Game.Client
         public int Front;
         // The way the shape points (y up), for the arrowheads along a rush's path.
         public float Cos = 1, Sin;
+        // How wide a cone is, in radians.
+        public float Turn;
         // Where the floor cracks: a point, how far its cracks reach and how many there are.
         public readonly List<(float X, float Y, float Reach, int Count)> Spine = new List<(float, float, float, int)>();
 
@@ -337,6 +339,7 @@ namespace Game.Client
                 Front = (int)Math.Max(9, 255 * 1.6f / Math.Max(1, extent)),
                 Cos = cos,
                 Sin = sin,
+                Turn = 2 * half,
             };
             float ox = field.OriginX, oy = field.OriginY;
             switch (form)

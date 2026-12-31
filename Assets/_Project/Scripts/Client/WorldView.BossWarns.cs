@@ -105,7 +105,7 @@ namespace Game.Client
             int shown = (step | (blink ? 256 : 0) | (next ? 512 : 0) | over << 11) & int.MaxValue;
             if (shown == layer.Shown) return true;
             layer.Shown = shown;
-            BossWarnArt.Warn(layer.Field, ToneOf(hazard), grain, step / (float)HazardArt.FillSteps, blink, next, CoverOf(layer.Field, hazard, over), hazard.Position.X, hazard.Position.Y, layer.Buffer, true, IsQueens(hazard));
+            BossWarnArt.Warn(layer.Field, ToneOf(hazard), grain, step / (float)HazardArt.FillSteps, blink, next, CoverOf(layer.Field, hazard, over), hazard.Position.X, hazard.Position.Y, layer.Buffer, true, IsQueens(hazard), WayOf(hazard));
             Upload(layer);
             return true;
         }
@@ -151,6 +151,19 @@ namespace Game.Client
             }
             _warnCovers[hazard.Id] = (key, cover);
             return cover;
+        }
+
+        // Which way a mark fills: from its middle, its tip or its start, but for the few blows the owner has approved another
+        // way for (WarnWay). Nothing is added here without their yes.
+        WarnWay WayOf(HazardState hazard)
+        {
+            if (hazard.Beat == 0 || !(BeatOf(hazard) is BossBeat beat)) return WarnWay.Out;
+            var (boss, attack) = BlowOf(hazard);
+            if (boss == WardenId)
+                return attack == "rockfall" && WardenBeat(beat, "stub") || attack == "meteor" && WardenBeat(beat, "stomp") ? WarnWay.In : attack == "sweep" ? WarnWay.Round : WarnWay.Out;
+            if (boss != CrystalQueenId) return WarnWay.Out;
+            string id = CrystalQueenArt.Plain(beat.Id);
+            return CrystalQueenArt.LeapsOn(id) ? WarnWay.In : id == "fang" ? WarnWay.Shut : attack == "crystal_cross" ? WarnWay.Meet : WarnWay.Out;
         }
 
         // How the warden's marks fill: each attack its own way, so that two alike are told apart by the floor alone.

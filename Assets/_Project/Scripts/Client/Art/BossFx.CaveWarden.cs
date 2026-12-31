@@ -445,28 +445,29 @@ namespace Game.Client
         }
 
         // Up on one that lies there while the floor is about to shake (each frame): Dir its way, Size its length, its middle
-        // at the origin, Progress how far the mark is. A pale gold edge, and motes rising off it.
+        // at the origin, Progress how far the mark is. A gold edge running round it, and motes rising off it. Not to be thinned:
+        // cut down to its corners it no longer told that it is safe there (the owner, 2026-12-31).
         static float WardenHaven(in BossContext c, float t, List<FxStamp> o)
         {
             float L = Math.Max(40, c.Size), half = Math.Max(10, c.Width / 2), dx = Cos(c.Dir), dy = Sin(c.Dir), beat = 0.5f + 0.5f * Sin(t * 520), show = U(c.Progress, 0, 0.2f);
             for (int i = -1; i <= 1; i++) FxLayers.Light(o, FxRamp.Gold, 52, (0.34f + 0.16f * beat) * show, dx * L * 0.32f * i, dy * L * 0.32f * i, 1);
-            // Its four corners in thin gold and one light gone along each side toward its head: this much of the floor is out of
-            // it. No more than that, or several lying together are all gold and nothing between them is seen.
-            float corner = Math.Min(20, L * 0.2f), run = SkillFx.Frac(t * 0.9f), at = L * (run - 0.5f) * 0.9f;
+            // Gold running along both its sides toward its head, and across its two ends: this much of the floor is out of it.
+            int n = Math.Max(3, (int)(L / 22));
+            float step = L / n, run = SkillFx.Frac(t * 1.6f);
             for (int side = -1; side <= 1; side += 2)
             {
-                for (int i = -1; i <= 1; i += 2)
+                for (int i = 0; i < n; i++)
                 {
-                    float along = i * (L - corner) / 2;
-                    Put(o, FxShape.Streak, FxRamp.Gold, Even(corner), 1, dx * along - dy * side * half, dy * along + dx * side * half, (0.75f + 0.2f * beat) * show, c.Dir);
+                    float at = Math.Min(L * 0.5f - step * 0.4f, step * (i + run) - L * 0.5f);
+                    Put(o, FxShape.Streak, FxRamp.Gold, Even(step - 5), 3, dx * at - dy * side * half, dy * at + dx * side * half, (0.8f + 0.2f * beat) * show, c.Dir);
                 }
-                Put(o, FxShape.Streak, FxRamp.Gold, Even(half * 1.7f), 1, dx * side * L * 0.5f, dy * side * L * 0.5f, (0.75f + 0.2f * beat) * show, c.Dir + 90);
-                Put(o, FxShape.Dot, FxRamp.Gold, 4, 1, dx * at - dy * side * half, dy * at + dx * side * half, Sin(180 * run) * show);
+                for (int i = -1; i <= 1; i += 2)
+                    Put(o, FxShape.Streak, FxRamp.Gold, Even(half * 0.9f), 3, dx * side * L * 0.5f - dy * i * half * 0.55f, dy * side * L * 0.5f + dx * i * half * 0.55f, (0.8f + 0.2f * beat) * show, c.Dir + 90 * i);
             }
             for (int i = 0; i < 7; i++)
             {
-                float q = SkillFx.Frac(t * 0.9f + i * 0.37f), along = L * (SkillFx.Frac(i * 0.618f) - 0.5f);
-                Put(o, FxShape.Chunk, FxRamp.Gold, 3, 4, dx * along, dy * along + 4 + 16 * q, (1 - q) * show);
+                float q = SkillFx.Frac(t * 0.9f + i * 0.37f), at = L * (SkillFx.Frac(i * 0.618f) - 0.5f);
+                Put(o, FxShape.Chunk, FxRamp.Gold, 3, 4, dx * at, dy * at + 4 + 16 * q, (1 - q) * show);
             }
             return 1;
         }

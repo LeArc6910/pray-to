@@ -3,7 +3,7 @@ using System;
 namespace Game.Client
 {
     // What is seen on a mark's inside once its filling has reached there (Docs/EffectReview). Never where the filling
-    // starts or which way it goes: that is everyone's (HazardField.Fill, from a circle's middle, a wedge's tip, a band's start).
+    // starts or which way it goes: that is WarnWay's.
     enum WarnGrain : byte
     {
         // The shared one: stripes behind a bright line (HazardArt.Warn).
@@ -28,7 +28,7 @@ namespace Game.Client
         Rubble,
         // Crystal growing: facets that close from the edge along the way it runs.
         Facet,
-        // Jaws: teeth along both sides.
+        // Jaws: teeth along both sides, that shut with the filling when it comes from there (WarnWay.Shut).
         Teeth,
         // Silk: the threads of a web between spokes; along a band, threads drawn taut to a knot and back.
         Web,
@@ -40,9 +40,28 @@ namespace Game.Client
         Bead,
     }
 
+    // Which way a mark fills. Out is everyone's (HazardField.Fill: from a circle's middle, a wedge's tip, a band's start) and
+    // the rule. The others were each approved by the owner for the blows named here and for no more (2026-12-31,
+    // Docs/EffectReview): another blow takes one only once they have said yes to it.
+    enum WarnWay : byte
+    {
+        Out,
+        // A circle's rim draws in to its middle, shut as what falls lands: the warden's falling rocks and its ceiling's
+        // pillars, the queen coming down.
+        In,
+        // A wedge from the side the arm comes from round to the other: the warden's sweep.
+        Round,
+        // A wedge from both its sides to its middle, as jaws do: the queen's bite.
+        Shut,
+        // A band from both its ends to its middle, where two lights meet: the queen's crystal cross.
+        Meet,
+    }
+
     // A boss's own way of filling its marks (the cave warden's, the crystal queen's). Four things hold for all of them:
-    // the filling grows as everyone's does, behind the same bright front, and nothing of the grain runs ahead of it; stripes lie only near the edge, so that whoever stands inside is seen; where two lie over each other the ground is
-    // coloured once, by the one that lands first; and those that land later are fainter than the one that is next.
+    // the filling grows behind a bright front as everyone's does (from everyone's place, but for WarnWay's few), and nothing of
+    // the grain runs ahead of it; stripes lie only near the edge, so that whoever stands inside is seen; where two lie over each
+    // other the ground is coloured once, by the one that lands first; and those that land later are fainter than the one that is
+    // next.
     static class BossWarnArt
     {
         const float StripeDeep = 10;
@@ -51,18 +70,19 @@ namespace Game.Client
         // larger has no edge here (BossFx.QueenEdge draws it, a pixel wide).
         // cover: for each pixel whether a mark that lands sooner lies there (1: its inside is not drawn, 2: nor its edge,
         // since both land at once and are one shape, 3: its edge thinly). next: it is the next to land.
-        public static void Warn(HazardField field, WarnTone tone, WarnGrain grain, float progress, bool blink, bool next, byte[] cover, float gridX, float gridY, byte[] buffer, bool flip, bool glass = false)
+        public static void Warn(HazardField field, WarnTone tone, WarnGrain grain, float progress, bool blink, bool next, byte[] cover, float gridX, float gridY, byte[] buffer, bool flip, bool glass = false, WarnWay way = WarnWay.Out)
         {
             var ramp = HazardArt.Tone(tone);
-            int w = field.Width, h = field.Height, filled = (int)(progress * 255), front = filled - field.Front;
+            int w = field.Width, h = field.Height, filled = (int)(progress * 255);
             float extent = 1, start = field.Form == HazardForm.Donut || field.Form == HazardForm.Gapped ? float.MaxValue : 0;
-            for (int i = 0; i < field.Depth.Length; i++) 
+            for (int i = 0; i < field.Depth.Length; i++)
             {
                 if (field.Depth[i] == 0) continue;
                 float reach = Reach(field, i, w);
                 extent = Math.Max(extent, reach);
                 start = Math.Min(start, reach);
             }
+            way = WayOn(field.Form, way);
             float firm = next ? 1 : 0.62f, wash = grain == WarnGrain.Whole ? 0.07f : next ? 0.15f : 0.1f, done = grain == WarnGrain.Whole ? 0.13f : next ? 0.25f : 0.14f;
             int rim = !glass || field.Scale == 1 ? 2 : field.Scale == 2 ? 1 : 0;
             float deep = glass ? StripeDeep / field.Scale : StripeDeep;
@@ -75,7 +95,9 @@ namespace Game.Client
                 for (int x = 0; x < w; x++)
                 {
                     int i = y * w + x, at = row + x * 4, depth = field.Depth[i], over = cover == null ? 0 : cover[i];
-                    bool behind = depth != 0 && field.Fill[i] <= filled && progress > 0, leads = behind && field.Fill[i] > front;
+                    float wide = 1;
+                    int due = depth == 0 ? 0 : Due(field, way, i, extent, out wide);
+                    bool behind = depth != 0 && due <= filled && progress > 0, leads = behind && due > filled - field.Front * wide;
                     if (depth == 0 || depth > rim && over != 0 || over == 2)
                     {
                         // Where a sooner one colours the ground, this one's front is still seen to run out, thinly.
@@ -103,7 +125,7 @@ namespace Game.Client
                     var color = ramp[2];
                     // Stripes behind the front and at the edge only, thinning as they go in.
                     if (behind && depth <= deep && ((x + y) & 3) == 0) a = Math.Max(a, (glass && field.Scale > 1 ? 0.3f : 0.46f) * firm * (1 - 0.6f * Math.Max(0, depth - 3) / deep));
-                    float line = Grain(field, grain, x, y, i, progress, extent, start, behind, gridX, gridY, out int shade);
+                    float line = Grain(field, grain, way, x, y, i, progress, extent, start, behind, (progress - due / 255f) * (extent - start) / wide, gridX, gridY, out int shade);
                     if (line > 0)
                     {
                         color = ramp[shade];
@@ -114,7 +136,40 @@ namespace Game.Client
             }
         }
 
-        static float Reach(HazardField f, int i, int w)
+        // Everyone's where the shape has no such way.
+        internal static WarnWay WayOn(HazardForm form, WarnWay way) => way switch
+        {
+            WarnWay.In when form == HazardForm.Circle => way,
+            WarnWay.Round or WarnWay.Shut when form == HazardForm.Cone => way,
+            WarnWay.Meet when form == HazardForm.Band => way,
+            _ => WarnWay.Out,
+        };
+
+        // When the front comes to a pixel, 0 to 255 of the mark's time. wide: how many times faster than everyone's it is due from
+        // one pixel to the next there, so that the front is drawn as thick.
+        internal static int Due(HazardField f, WarnWay way, int i, float extent, out float wide)
+        {
+            wide = 1;
+            switch (way)
+            {
+                case WarnWay.In: return 255 - f.Fill[i];
+                case WarnWay.Meet:
+                    wide = 2;
+                    return Math.Min(f.Fill[i], 255 - f.Fill[i]) * 2;
+                case WarnWay.Round:
+                case WarnWay.Shut:
+                {
+                    // How far round the whole wedge is where the pixel lies; near the tip no less than a part of it, or all of
+                    // that is front.
+                    float round = Math.Max(0.3f * extent, Reach(f, i, f.Width)) * f.Turn;
+                    wide = extent / Math.Max(1, round) * (way == WarnWay.Shut ? 2 : 1);
+                    return way == WarnWay.Round ? f.Sweep[i] : Math.Min(f.Sweep[i], 255 - f.Sweep[i]) * 2;
+                }
+                default: return f.Fill[i];
+            }
+        }
+
+        internal static float Reach(HazardField f, int i, int w)
         {
             float wx = i % w + 0.5f - f.OriginX, wy = f.OriginY - (i / w + 0.5f);
             return f.Form == HazardForm.Band ? wx * f.Cos + wy * f.Sin : (float)Math.Sqrt(wx * wx + wy * wy);
@@ -128,16 +183,17 @@ namespace Game.Client
         }
 
         // How strongly the grain's own line lies on a pixel (0: not), and which of the ramp it takes.
-        static float Grain(HazardField f, WarnGrain grain, int x, int y, int i, float p, float extent, float start, bool behind, float gridX, float gridY, out int shade)
+        static float Grain(HazardField f, WarnGrain grain, WarnWay way, int x, int y, int i, float p, float extent, float start, bool behind, float lag, float gridX, float gridY, out int shade)
         {
             shade = 1;
             float wx = x + 0.5f - f.OriginX, wy = f.OriginY - (y + 0.5f);
             float u = wx * f.Cos + wy * f.Sin, v = -wx * f.Sin + wy * f.Cos, d = (float)Math.Sqrt(wx * wx + wy * wy);
             bool band = f.Form == HazardForm.Band;
-            // How far behind the front the pixel lies, in pixels.
-            float along = band ? u : d, lag = start + p * (extent - start) - along;
+            // lag: how far behind the front the pixel lies, in pixels.
+            float along = band ? u : d;
+            if (way == WarnWay.Out) lag = start + p * (extent - start) - along;
             // Ahead of it only what stands still and tells the way or the width of a band: its far end, its sides.
-            if (!behind && !(band && (grain == WarnGrain.Split || grain == WarnGrain.Beam || grain == WarnGrain.Rubble))) return 0;
+            if (!behind && !(way == WarnWay.In && grain == WarnGrain.Drop) && !(band && (grain == WarnGrain.Split || grain == WarnGrain.Beam || grain == WarnGrain.Rubble))) return 0;
             switch (grain)
             {
                 case WarnGrain.Split when band:
@@ -170,7 +226,7 @@ namespace Game.Client
                 }
                 case WarnGrain.Drop:
                 {
-                    // Behind the front the shadow of what comes, wider and darker.
+                    // The shadow of what comes, wider and darker: behind the front, or in the middle of the rim that draws in on it.
                     if (d >= extent * 0.62f * p + 2) return 0;
                     shade = 4;
                     return 0.2f + 0.3f * p;
@@ -250,6 +306,15 @@ namespace Game.Client
                     // Along both sides of the wedge, points inward, standing still: seen as the front goes by them from the tip out.
                     float side = f.Sweep[i] / 255f, near = Math.Min(side, 1 - side) * 2;
                     float pitch = extent / 7f, tooth = Math.Abs(Wrap(d + (side < 0.5f ? 0 : pitch / 2), pitch) - pitch / 2) / (pitch / 2);
+                    // Shutting, their roots come in with the front and their points are on it.
+                    if (way == WarnWay.Shut)
+                    {
+                        float bite = p - 0.42f * p * tooth;
+                        if (d < extent * 0.16f || near > bite) return 0;
+                        bool lip = near > bite - 0.04f - 1.6f / Math.Max(8, d);
+                        shade = lip ? 0 : 1;
+                        return lip ? 0.9f : near > bite - 0.3f ? 0.24f : 0;
+                    }
                     float tip = 0.1f + 0.42f * (1 - tooth);
                     if (d < extent * 0.16f || near > tip) return 0;
                     bool rim = near > tip - 0.05f - 1.6f / Math.Max(8, d);
@@ -287,7 +352,7 @@ namespace Game.Client
                 case WarnGrain.Cross when band:
                 {
                     float half = Half(f, extent), side = Math.Abs(v);
-                    if (Math.Abs(side - half * 0.45f) > 0.8f || Wrap(u, 14) > 8) return 0;
+                    if (Math.Abs(side - half * 0.45f) > 0.8f || Wrap(way == WarnWay.Meet ? Math.Min(u, extent - u) : u, 14) > 8) return 0;
                     shade = lag < 24 ? 0 : 1;
                     return lag < 24 ? 0.85f : 0.5f;
                 }
