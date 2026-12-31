@@ -8,6 +8,8 @@ namespace Game.Client
         static void FrostWolf(Shots shots) => Prowler(shots, "frost_wolf", "#C4D8EA");
         static void CaveRat(Shots shots) => Prowler(shots, "cave_rat", "#9A8470");
         static void PlagueRat(Shots shots) => Prowler(shots, "plague_rat", "#7FA03A");
+        static void AbyssStalker(Shots shots) => Prowler(shots, "abyss_stalker", "#5E3E96");
+        static void ShadowStalker(Shots shots) => Prowler(shots, "shadow_stalker", "#2C1C4E");
 
         static void Prowler(Shots shots, string id, string color)
         {
