@@ -27,7 +27,7 @@
 | crystal_queen | 수정 거미 여왕 | [받음](crystal_queen.md) |
 | lava_titan | 용암 거인 | [받음](lava_titan.md) |
 | void_lord | 공허의 군주 | [받음](void_lord.md) |
-| tide_serpent | 파도 뱀 | 안 받음 |
+| tide_serpent | 파도 뱀 | 안 받음 (할당량 바닥남, 아래 참고) |
 | antlion | 개미귀신 | 안 받음 |
 | mad_general | 미쳐 버린 장군 모르그 | 안 받음 |
 | crown_wraith | 왕관의 망령 | 안 받음 |
@@ -54,6 +54,13 @@
 | 아틸러리 | 안 받음 |
 | 연금술사 | 안 받음 |
 | (그 외 전 직업, 평타·무기 기술 포함) | 안 받음 |
+
+## 할당량 (2026-12-31 16:44)
+
+외부 검토(codex) 쪽 할당량이 tide_serpent 도중 바닥났다("usage limit... try again at 8:32 PM", 오늘 20:32 KST 전후 재시도 가능). 시트(격자 이미지)는 이미 다 만들어 둔 상태라 할당량이 풀리면 바로 이어서 검토만 받으면 된다.
+
+- tide_serpent: 시트 18장 다 만듦, 외부 검토 요청 중 할당량 바닥남 → 검토 못 받음
+- antlion: 시트 18장 다 만듦, 아직 외부 검토 요청 안 보냄
 
 ## 못 그린 것
 
