@@ -37,7 +37,7 @@
 
 ## 진행 중·기다리는 일 (2026-12-29)
 
-- 외부 점검(2026-12-31, 03:18 KST 확인): 보스 22 중 16 받음. 앞의 7건은 반영(대형 3종·수호자·여왕 세션은 보관). tide_serpent~gate_twins 9건은 받기만 했고 반영은 사람이 말하면. 남은 것은 보스 6(잿불·거신·카일·역병·사도·옛 마왕)과 플레이어 스킬 전체, 7:25 AM KST 할당량 재개(로컬 session_01SfAJxi24ivS6mebn8oWYBT, "이어서"가 필요할 수 있음). 용암 거인·공허 군주 session_01SfAJxih2GfgtYRj1pYf1WS는 워닝 방향 시안 7가지(https://claude.ai/artifact/QGQ1DiFFAtJExBaPFgJxSr, 가지 mock/warn-directions)의 사람 선택을 기다린다.
+- 외부 점검(2026-12-31, 03:18 KST 확인): 보스 22 중 16 받음. 앞의 7건은 반영(대형 3종·수호자·여왕 세션은 보관). tide_serpent~gate_twins 9건은 사람이 반영을 시켜(2027-01-01) 셋이 고친다: 뱀·개미귀신·광맥 session_01SfAJxkPrDJpM3AdCCRYhvK, 모르그·흑기사·시구레 session_01SfAJxhRuejff4cU4pZzwv2, 망령·아라네·서리 session_01SfAJxmpJfHjWxYDiQQfmwP. 남은 것은 보스 6(잿불·거신·카일·역병·사도·옛 마왕)과 플레이어 스킬 전체, 7:25 AM KST 할당량 재개(로컬 session_01SfAJxi24ivS6mebn8oWYBT, "이어서"가 필요할 수 있음). 용암 거인·공허 군주 session_01SfAJxih2GfgtYRj1pYf1WS는 워닝 방향 시안 7가지(https://claude.ai/artifact/QGQ1DiFFAtJExBaPFgJxSr, 가지 mock/warn-directions)의 사람 선택을 기다린다.
 - 외부 검토(로컬 세션): 대형 보스 3종은 이펙트만, 나머지 보스 전부는 모션·이펙트, 할당량이 남으면 플레이어 스킬 이펙트 전체. 결과는 Docs/EffectReview/. 점검만 하고 고치는 것은 사람이 보고 정한다.
 - 직업 스킬 그림 비교 페이지: 끝(하위 세션 보관). 사람 판정 대기.
 
