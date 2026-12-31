@@ -15,9 +15,9 @@
 
 | id | 이름 | 상태 |
 |---|---|---|
-| void_devourer | 문 너머의 포식자 (별 고래) | [받음](void_devourer.md) |
-| red_dragon | 붉은 별의 용 | [받음](red_dragon.md) |
-| black_hydra | 검은 히드라 | [받음](black_hydra.md) |
+| void_devourer | 문 너머의 포식자 (별 고래) | [받음](void_devourer.md), 반영함(2026-12-31, 문서 끝 "반영" 절) |
+| red_dragon | 붉은 별의 용 | [받음](red_dragon.md), 반영함(2026-12-31, 문서 끝 "반영" 절) |
+| black_hydra | 검은 히드라 | [받음](black_hydra.md), 반영함(2026-12-31, 문서 끝 "반영" 절) |
 
 ## 나머지 보스 19종 (모션+이펙트)
 
