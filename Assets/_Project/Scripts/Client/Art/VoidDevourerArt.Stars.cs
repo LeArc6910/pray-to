@@ -107,8 +107,11 @@ namespace Game.Client
                     float up = y - hem;
                     if (up < 0 || up > high) continue;
                     float share = up / high;
-                    if (up < 1.4f) image[x, y] = Pale;
-                    else if (up < 3.2f) image[x, y] = AuroraA.Mix(Pale, 0.45f);
+                    // Bright only while the fin goes by.
+                    if (up < 1.4f) image[x, y] = lit ? Pale : AuroraA.WithAlpha(170);
+                    else if (up < 3.2f) image[x, y] = lit ? AuroraA.Mix(Pale, 0.45f) : Rim.WithAlpha(150);
+                    // The rays of the fin that made it, swept back from its body.
+                    else if ((x * 2 + y) % 32 < 2 && share < 0.8f) image[x, y] = (lit ? RimBright : RimDim).WithAlpha((int)((lit ? 230 : 130) * (1 - share)));
                     else if ((x + (y >> 3)) % 2 == 0 || curtain > 0.7f)
                         image[x, y] = (share < 0.35f ? AuroraA : share < 0.65f ? AuroraA.Mix(Rim, 0.6f) : Rim).WithAlpha((int)((lit ? 220 : 120) * (1 - share) * (0.45f + 0.55f * curtain)));
                 }
@@ -216,7 +219,7 @@ namespace Game.Client
             for (int y = 0; y < wide; y++)
                 for (int x = 0; x < RiverLength; x++)
                 {
-                    float off = MathF.Abs(y - middle) / middle, fold = ((x + 14 * off * off - frame * 8) % 32 + 64) % 32;
+                    float off = MathF.Abs(y - middle) / middle, fold = ((x + 26 * off * off - frame * 8) % 32 + 64) % 32;
                     if (off > 0.97f) image[x, y] = MawLit.WithAlpha(230);
                     else if (off > 0.72f && ((int)(MathF.Abs(y - middle)) & 3) == 0) image[x, y] = (shut ? Pleat : PleatDeep).WithAlpha(210);
                     else if (fold < 2) image[x, y] = (shut ? Pale : off < 0.6f ? RimBright : Rim).WithAlpha(shut ? 240 : 200);

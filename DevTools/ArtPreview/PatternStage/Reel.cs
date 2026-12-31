@@ -62,6 +62,8 @@ namespace Game.Client
         float LiveAt;
         // What fills the picture from the edges: the body alone in the middle, followed.
         public bool Follow = true;
+        // The picture about the player as in the game, not about the boss: what a mark far from its body looks like (--eyes).
+        public bool Eyes;
 
         sealed class Outline
         {
@@ -244,7 +246,8 @@ namespace Game.Client
             }
             if (movie == null) return;
             var kept = _camera.transform.position;
-            if (Follow && _view.ShotOf(actor.Id) is BodyShot shot) _middle = new Vec2(shot.At.x, shot.At.y + 0.8f);
+            if (Eyes) _middle = _player.Position;
+            else if (Follow && _view.ShotOf(actor.Id) is BodyShot shot) _middle = new Vec2(shot.At.x, shot.At.y + 0.8f);
             _camera.transform.position = new Vector3(_middle.X, _middle.Y, kept.z);
             movie.Add(Scene.Draw(_camera, _width, _height, PixelsPerTile, OnPicture, kept - _camera.transform.position));
             _camera.transform.position = kept;

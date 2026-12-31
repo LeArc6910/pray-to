@@ -122,9 +122,17 @@ namespace Game.Client
             {
                 var hazard = view.State;
                 var beat = BeatOf(hazard);
-                if (beat == null || BlowOf(hazard).Boss != WhaleId) continue;
+                var blow = BlowOf(hazard);
+                if (blow.Boss != WhaleId || beat == null && blow.Attack != "isle_crash") continue;
                 _whaleMarks.Add(hazard.Id);
                 if (!_whaleTold.Add(hazard.Id)) continue;
+                if (beat == null)
+                {
+                    // Its own leap has no beat: only the stones that close on its edge.
+                    float left = hazard.TicksLeft / (float)World.TicksPerSecond;
+                    if (left > 0.1f) LeapCloses(hazard, new Vector3(hazard.Position.X, hazard.Position.Y, 0), Time.time + left, left);
+                    continue;
+                }
                 float lands = Time.time + beat.Tell * (1 - view.Progress);
                 AddWhaleStroke(hazard, beat, lands);
                 WhaleWarned(hazard, beat, lands);
@@ -150,29 +158,71 @@ namespace Game.Client
                 case "core":
                 case "shed":
                 case "raina":
-                case "rainb": StarFalls(hazard, at, lands, tell); break;
-                case "spout": Spouts(hazard, at, lands, tell); break;
+                case "rainb":
+                    if (BlowOf(hazard).Attack == "star_scatter") OrderTail(hazard, at, lands, tell);
+                    StarFalls(hazard, at, lands, tell);
+                    break;
+                case "spout":
+                    Spouts(hazard, at, lands, tell);
+                    DropsPart(hazard, at, lands);
+                    break;
                 case "star": SkyStarLights(hazard, at, lands, tell); break;
                 case "thread": SkyLineDrawn(hazard, at, degrees, lands, tell); break;
                 case "dark": SkyLineOut(hazard, at, way, degrees, lands, tell); break;
-                case "jaw": JawShuts(hazard, at, way, lands, tell); break;
-                case "gulp": Gulps(hazard, at, way, degrees, lands, tell); break;
-                case "eat": MouthShuts(hazard, at, lands, tell); break;
+                case "jaw": JawShuts(hazard, beat, at, way, lands, tell); break;
+                case "gulp":
+                    Gulps(hazard, at, way, degrees, lands, tell);
+                    LeaveGullet(hazard, at, way, degrees, lands, tell);
+                    break;
+                case "eat":
+                    MouthShuts(hazard, at, lands, tell);
+                    LightRunsIn(hazard, at, lands, tell);
+                    break;
                 case "sink": IsleSinks(hazard, at, lands, tell); break;
-                case "fin": FinDraws(hazard, at, way, degrees, lands, tell); break;
+                case "fin":
+                    FinDraws(hazard, at, way, degrees, lands, tell);
+                    LaneStar(hazard, at, way, lands, tell);
+                    break;
                 case "cross":
                     CallsFrom(hazard, LaneMouth(hazard, at, way), lands, tell, 0.7f);
                     Harbingers(hazard, at, way, degrees, lands, tell);
+                    GapEntries(hazard, at, way, degrees, lands, tell);
+                    LaneStar(hazard, at, way, lands, tell);
                     break;
-                case "wake": River(hazard, at, way, degrees, lands, tell, 0.6f, true); break;
-                case "stream": River(hazard, at, way, degrees, lands, tell, 0.1f, false); break;
-                case "snap": JawsMeet(hazard, at, degrees, lands, tell); break;
-                case "fall": IsleFalls(hazard, at, lands, tell); break;
+                case "wake":
+                    River(hazard, at, way, degrees, lands, tell, 0.35f, true);
+                    GapCloses(hazard, at, way, degrees, lands, tell);
+                    break;
+                case "stream":
+                    River(hazard, at, way, degrees, lands, tell, 0.1f, false);
+                    JawReach(hazard, at, lands, tell);
+                    StreamDraws(hazard, at, way, degrees, lands, tell);
+                    break;
+                case "snap":
+                    JawsMeet(hazard, at, degrees, lands, tell);
+                    SnapSigns(hazard, at, degrees, lands, tell);
+                    break;
+                case "fall":
+                    IsleFalls(hazard, at, lands, tell);
+                    if (BlowOf(hazard).Attack == "swallow") ThroatTurns(hazard, at, lands, tell);
+                    else
+                    {
+                        _isleFalls.RemoveAll(f => f.Lands < Time.time - 8);
+                        _isleFalls.Add((hazard.Cause, at, lands));
+                    }
+                    break;
                 case "sweep": TailComesOver(hazard, at, degrees, lands, tell); break;
-                case "slam": TailFallsAcross(hazard, at, degrees, lands, tell); break;
+                case "slam":
+                    TailFallsAcross(hazard, at, degrees, lands, tell);
+                    SlamCloses(hazard, at, way, degrees, lands, tell);
+                    SlamSplash(hazard, at, way, degrees, lands);
+                    break;
                 case "pillar": StarsRise(hazard, at, lands, tell); break;
                 case "burp":
-                case "wash": StarsRoll(hazard, at, lands, tell); break;
+                case "wash":
+                    StarsRoll(hazard, at, lands, tell);
+                    if (BlowOf(hazard).Attack == "isle_crash") FootingLies(hazard, at, lands);
+                    break;
             }
         }
 
@@ -192,22 +242,47 @@ namespace Game.Client
             var head = WhalePut("star", hazard.Id, lands, -falls, 0, _ => WhaleStarOf(hazard.Size > 2 ? 13 : 8), s => at + up * (high * -s / falls), WhaleOverOrder + 1);
             head.FadeOut = 0;
             // Broken on the ground: whole, then hollow and wide.
-            WhalePut("flare", hazard.Id, lands, 0, 0.34f, s => WhaleStarOf(s < 0.1f ? full : full * 1.25f, s > 0.1f), _ => at, WhaleOverOrder);
+            // Small ones only as a short spark: many of them at once hid the marks still to come.
+            bool small = Small(hazard);
+            WhalePut("flare", hazard.Id, lands, 0, small ? 0.16f : 0.34f, s => WhaleStarOf(small ? s < 0.07f ? 13 : 8 : s < 0.1f ? full : full * 1.25f, s > 0.1f), _ => at, WhaleOverOrder);
         }
 
-        // A thread between two stars, brighter as it nears its moment, then every star on it goes off.
+        // One of its many small falling stars (star_scatter's rain), not one of its big ones.
+        static bool Small(HazardState hazard) => hazard.Shape == HazardShape.Circle && hazard.Size < 2.9f;
+
+        // On the floor of a star's mark, the tail it will come down with, as long as it has still to come: many of them
+        // laid at once are read as the order they land in.
+        void OrderTail(HazardState hazard, Vector3 at, float lands, float tell)
+        {
+            var from = WhaleAt(at) - at;
+            float slant = 90 - Mathf.Clamp(from.x * 7, -38, 38) + 8 * ((hazard.Id * 37 % 11) / 10f - 0.5f);
+            var tail = WhalePut("order", hazard.Id, lands, -tell, -0.3f, _ => CometSprite(0), _ => at, WhaleOverOrder - 3);
+            tail.Turn = _ => slant;
+            tail.Scale = s => 0.3f + 1.2f * Mathf.Clamp01((-s - 0.3f) / 1.2f);
+            tail.Tint = new Color(1, 1, 1, 0.8f);
+            tail.FadeIn = 0.1f;
+        }
+
+        // A line between two stars: thin while it is told, one light running along it, and whole only as its moment comes.
         void Constellation(HazardState hazard, Vector3 at, float degrees, float lands, float tell)
         {
             int length = Mathf.RoundToInt(hazard.Size * Ppu);
-            var thread = WhalePut("thread", hazard.Id, lands, -tell, 0.25f, s => Sprites.Get($"whale/thread/{length}/{Mathf.FloorToInt(Time.time * 12) % 4}", () => VoidDevourerArt.StarThread(length, Mathf.FloorToInt(Time.time * 12) % 4), new Vector2(0, 0.5f)), _ => at, WhaleFloorOrder + 1);
-            thread.Turn = _ => degrees;
-            thread.FadeIn = 0.15f;
             var way = WayOf(degrees);
+            var thin = WhalePut("link", hazard.Id, lands, -tell, -0.1f, _ => EdgeLineSprite(length), _ => at, WhaleFloorOrder + 1);
+            thin.Turn = _ => degrees;
+            thin.Tint = new Color(0.7f, 0.88f, 1, 0.55f);
+            thin.FadeIn = 0.15f;
+            var light = WhalePut("runner", hazard.Id, lands, -tell * 0.75f, -0.08f, _ => WhaleStarOf(13), s => at + way * (hazard.Size * Mathf.Clamp01((s + tell * 0.75f) / (tell * 0.75f - 0.1f))), WhaleGuideOrder);
+            light.FadeIn = 0.06f;
+            light.FadeOut = 0.05f;
+            var thread = WhalePut("thread", hazard.Id, lands, -0.12f, 0.25f, s => Sprites.Get($"whale/thread/{length}/{Mathf.FloorToInt(Time.time * 12) % 4}", () => VoidDevourerArt.StarThread(length, Mathf.FloorToInt(Time.time * 12) % 4), new Vector2(0, 0.5f)), _ => at, WhaleFloorOrder + 1);
+            thread.Turn = _ => degrees;
+            thread.FadeIn = 0.06f;
             for (int i = 0; i * 3 + 1.2f < hazard.Size; i++)
             {
                 var spot = at + way * (i * 3 + 0.8f);
                 float late = i * 0.018f;
-                WhalePut("bead", hazard.Id, lands, -tell * 0.6f, 0.3f + late, s => s < late ? WhaleStarOf(5 + (Mathf.FloorToInt(Time.time * 8) + i & 1) * 3) : WhaleStarOf(20, s > late + 0.1f), _ => spot, WhaleOverOrder);
+                WhalePut("bead", hazard.Id, lands, late, 0.24f + late, s => WhaleStarOf(s < late + 0.1f ? 13 : 8, s > late + 0.1f), _ => spot, WhaleOverOrder);
             }
         }
 
@@ -243,7 +318,7 @@ namespace Game.Client
                 flow.Turn = _ => bed ? degrees : degrees + 180;
                 flow.FadeIn = 0.2f;
                 flow.FadeOut = bed ? 0.4f : 0.2f;
-                if (bed) WhalePut("bead", hazard.Id, lands, 0, 0.32f, s => WhaleStarOf(s < 0.1f ? 20 : 13, s > 0.18f), _ => spot + new Vector3(-way.y, way.x, 0) * (hazard.Width * 0.3f * Mathf.Sin(d * 2.4f)), WhaleOverOrder);
+                if (bed) WhalePut("bead", hazard.Id, lands, 0, 0.32f, s => WhaleStarOf(s < 0.1f ? 13 : 8, s > 0.18f), _ => spot + new Vector3(-way.y, way.x, 0) * (hazard.Width * 0.3f * Mathf.Sin(d * 2.4f)), WhaleOverOrder);
             }
         }
 

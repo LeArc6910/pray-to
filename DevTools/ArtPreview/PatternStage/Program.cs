@@ -24,7 +24,7 @@ namespace Game.Client
             for (int i = 0; i < args.Length; i++)
             {
                 if (!args[i].StartsWith("--")) words.Add(args[i]);
-                else if (args[i] == "--sheet" || args[i] == "--dark" || args[i] == "--wide" || args[i] == "--portrait" || args[i] == "--announce" || args[i] == "--still" || args[i] == "--reel" || args[i] == "--fight" || args[i] == "--list") options[args[i]] = "";
+                else if (args[i] == "--sheet" || args[i] == "--dark" || args[i] == "--wide" || args[i] == "--portrait" || args[i] == "--announce" || args[i] == "--still" || args[i] == "--reel" || args[i] == "--fight" || args[i] == "--list" || args[i] == "--eyes") options[args[i]] = "";
                 else options[args[i]] = args[++i];
             }
             var data = GameData.Load();
@@ -111,6 +111,7 @@ namespace Game.Client
             {
                 if (options.ContainsKey("--portrait")) stage.ReelTiles = (11, 20);
                 if (options.TryGetValue("--feet", out string feet)) stage.BareFeet = int.Parse(feet);
+                stage.Eyes = options.ContainsKey("--eyes");
                 int missed = 0;
                 foreach (string what in clips.Split(','))
                 {

@@ -38,7 +38,11 @@ namespace Game.Client
         public static Rect FullScreen => new Rect(0, 0, Width, Height);
         public static Vector2 FromScreen(Vector2 pixels) => pixels;
         public static int TextSize(int size) => size;
-        public static GUIStyle Text(GUIStyle style, int size, bool bold = false) => style;
+        public static GUIStyle Text(GUIStyle style, int size, bool bold = false)
+        {
+            (style.fontSize, style.fontStyle) = (size, bold ? FontStyle.Bold : FontStyle.Normal);
+            return style;
+        }
         public static string Wrap(string text, GUIStyle style, float width) => text;
         public static bool Short => false;
         public static System.Collections.Generic.IReadOnlyList<Rect> WorldShown => System.Array.Empty<Rect>();

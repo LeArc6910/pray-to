@@ -14,7 +14,7 @@ using UnityEngine;
 //   ... -- <boss id> --clip <what>[,<what>...] [--face side|front|frontside|back|backside|left] [--phase n] [--portrait] [--dump folder | --frames folder] --out folder
 //
 // <what> is the id of an attack, or enter or sleep (first), idle, walk, turn, roar, hurt, stun, reel (stunned with nothing
-// cut off it) or fall (last). Each is a film of the game's picture
+// cut off it) or fall (last), and of the void devourer belly (swallowed by it, Inside.cs). Each is a film of the game's picture
 // (clip_<what>.mp4), one of the body alone (body_<what>.mp4) and a list of the pictures shown (clip_<what>.csv).
 namespace Game.Client
 {
@@ -32,6 +32,7 @@ namespace Game.Client
         {
             var way = Faces[face];
             var body = Bodies.First(b => b.Definition.Id == id);
+            if (what == "belly") return Belly(body, way, phase, folder, $"{what}{tag}");
             var attack = body.Definition.Attacks.FirstOrDefault(a => a.Id == what);
             if (attack == null && what != "enter" && what != "idle" && what != "hurt" && what != "walk" && what != "roar" && what != "stun" && what != "fall" && what != "sleep" && what != "turn" && what != "reel") return false;
             if ((what == "enter" || what == "sleep") && _boss.State != BossState.Dormant) return false;

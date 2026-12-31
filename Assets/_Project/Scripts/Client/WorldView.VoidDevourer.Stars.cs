@@ -38,6 +38,7 @@ namespace Game.Client
         {
             var aside = new Vector3(-way.y, way.x, 0);
             int side = 1;
+            // Its hem on the outer side of both lanes and their grain the same way, so that the two mirror each other.
             foreach (var view in _client.Hazards())
             {
                 var other = view.State;
@@ -52,15 +53,16 @@ namespace Game.Client
                 var spot = at + way * d;
                 if (Vector3.Distance(spot, _self.Position) > WhaleFxReach) continue;
                 float late = 0.6f * tell * d / hazard.Size, blaze = passes * (d / hazard.Size - 0.5f);
-                var light = WhalePut("aurora", hazard.Id, lands, -tell + late, 0.75f, s =>
+                var light = WhalePut("aurora", hazard.Id, lands, -tell + late, 0.5f, s =>
                 {
                     int frame = Mathf.FloorToInt(Time.time * 9) % VoidDevourerArt.AuroraFrames;
-                    bool lit = s > blaze && s < blaze + 0.4f;
-                    return Sprites.Centered($"whale/aurora/{wide}/{frame}/{lit}", () => VoidDevourerArt.Aurora(wide, frame, lit));
+                    bool lit = s > blaze && s < blaze + 0.16f;
+                    return Sprites.Centered($"whale/aurora/{wide}/{frame}/{lit}/{side}", () => side > 0 ? VoidDevourerArt.Aurora(wide, frame, lit) : Flipped(VoidDevourerArt.Aurora(wide, frame, lit)));
                 }, _ => spot, WhaleFloorOrder + 1);
-                light.Turn = _ => side > 0 ? degrees : degrees + 180;
+                light.Turn = _ => degrees;
                 light.FadeIn = 0.2f;
-                light.FadeOut = 0.45f;
+                light.FadeOut = 0.3f;
+                light.Tint = new Color(1, 1, 1, 0.75f);
             }
             for (int ghost = 2; ghost >= 0; ghost--)
             {
@@ -97,7 +99,9 @@ namespace Game.Client
                 CallsFrom(hazard, at, lands, tell, 0.8f);
                 // It lies along the first edge under the void before it is lifted.
                 TailLies(hazard, at, degrees - round * hazard.Width * 0.5f, lands, -tell, -half, true);
+                SweepRuns(hazard, at, degrees, round, lands, tell);
             }
+            SweepGrain(hazard, at, degrees, round, lands, tell);
             int length = Mathf.RoundToInt(hazard.Size * Ppu);
             float Angle(float s) => degrees + round * hazard.Width * Mathf.Clamp(s / (half * 2), -0.5f, 0.5f);
             for (int ghost = 2; ghost >= 0; ghost--)
@@ -112,6 +116,7 @@ namespace Game.Client
             TailLies(hazard, at, degrees + round * hazard.Width * 0.5f, lands, half, half + 0.3f, false);
             var trail = WhalePut("trail", hazard.Id, lands, -half, half + 0.26f, _ => Sprites.Get($"whale/longtrail/{length}/{round}", () => VoidDevourerArt.LongTrail(length, round > 0), new Vector2(0, round > 0 ? 1 : 0)), _ => at, WhaleOverOrder - 5);
             trail.Turn = Angle;
+            trail.Tint = new Color(0.75f, 0.85f, 1, 0.55f);
             trail.FadeIn = 0.04f;
             trail.FadeOut = 0.24f;
         }
@@ -171,17 +176,23 @@ namespace Game.Client
         // One of the whale among the stars lights up where it stands, bursts, and burns on till its lines go out.
         void SkyStarLights(HazardState hazard, Vector3 at, float lands, float tell)
         {
-            float full = hazard.Size * Ppu * 0.8f;
-            WhalePut("sky", hazard.Id, lands, -tell, 0, s => WhaleStarOf(Mathf.Lerp(3, 28, 1 + s / tell) * (Mathf.FloorToInt(Time.time * 10) % 2 == 0 ? 1 : 0.75f)), _ => at, WhaleFloorOrder + 2).FadeIn = 0.1f;
-            WhalePut("flare", hazard.Id, lands, 0, 0.3f, s => WhaleStarOf(s < 0.08f ? full : full * 1.2f, s > 0.08f), _ => at, WhaleOverOrder);
-            for (int i = 0; i < 8; i++)
+            float full = hazard.Size * Ppu * 0.7f;
+            _skyStars.RemoveAll(star => star.Lands < Time.time - 8);
+            if (!_skyStars.Any(star => star.Cause == hazard.Cause)) SkySignLies(hazard, at, lands, tell);
+            _skyStars.Add((hazard.Cause, at, lands));
+            // Only the next of them swells and beats; those after it stand small.
+            WhalePut("sky", hazard.Id, lands, -tell, 0, s => WhaleStarOf(!NextSkyStar(lands) ? 5 : (Mathf.FloorToInt(Time.time * 10) % 2 == 0 ? 1 : 0.7f) * 28), _ => at, WhaleFloorOrder + 2).FadeIn = 0.1f;
+            WhalePut("flare", hazard.Id, lands, 0, 0.2f, s => WhaleStarOf(s < 0.08f ? full : full * 0.6f, s > 0.08f), _ => at, WhaleOverOrder);
+            for (int i = 0; i < 4; i++)
             {
-                float turn = i * 45 + 22.5f;
-                var ray = WhalePut("ray", hazard.Id, lands, 0, 0.28f, _ => Sprites.Get("whale/comet/0", () => VoidDevourerArt.Comet(0), new Vector2(0, 0.5f)), s => at + WayOf(turn) * (hazard.Size * Mathf.Sqrt(s / 0.28f)), WhaleOverOrder);
+                float turn = i * 90 + 45;
+                var ray = WhalePut("ray", hazard.Id, lands, 0, 0.18f, _ => CometSprite(0), s => at + WayOf(turn) * (hazard.Size * 0.8f * Mathf.Sqrt(s / 0.18f)), WhaleOverOrder);
                 ray.Turn = _ => turn + 180;
+                ray.Scale = _ => 0.6f;
             }
-            // It stays in the sky: not a danger, small and still.
-            var stays = WhalePut("sky", hazard.Id, lands, 0.2f, 2.7f, _ => WhaleStarOf((Mathf.FloorToInt(Time.time * 4) + hazard.Id & 3) == 0 ? 13 : 8), _ => at, WhaleFloorOrder + 2);
+            // Its place is empty once it has gone off: a faint hollow one for the lines to be drawn between.
+            var stays = WhalePut("sky", hazard.Id, lands, 0.2f, 2.7f, _ => WhaleStarOf(8, true), _ => at, WhaleFloorOrder + 2);
+            stays.Tint = new Color(0.65f, 0.8f, 1, 0.5f);
             stays.FadeIn = 0.1f;
             stays.FadeOut = 0.4f;
         }
@@ -193,7 +204,7 @@ namespace Game.Client
             int length = Mathf.RoundToInt(hazard.Size * Ppu);
             var stays = WhalePut("thread", hazard.Id, lands, 0.2f, 2.15f, _ => Sprites.Get($"whale/thread/{length}/{Mathf.FloorToInt(Time.time * 5) % 4}", () => VoidDevourerArt.StarThread(length, Mathf.FloorToInt(Time.time * 5) % 4), new Vector2(0, 0.5f)), _ => at, WhaleFloorOrder + 1);
             stays.Turn = _ => degrees;
-            stays.Tint = new Color(0.7f, 0.85f, 1, 0.6f);
+            stays.Tint = new Color(0.7f, 0.85f, 1, 0.45f);
             stays.FadeOut = 0.2f;
         }
 
@@ -208,7 +219,7 @@ namespace Game.Client
                 if (Vector3.Distance(spot, _self.Position) > WhaleFxReach) continue;
                 // Out from its middle both ways.
                 float late = 0.5f * tell * Mathf.Abs(d / hazard.Size - 0.5f);
-                var night = WhalePut("night", hazard.Id, lands, -tell + late, 0.5f, s =>
+                var night = WhalePut("night", hazard.Id, lands, -tell + late, 0.3f, s =>
                 {
                     int frame = Mathf.FloorToInt(Time.time * 8) % 4;
                     bool shut = s > -0.03f && s < 0.12f;
@@ -216,12 +227,12 @@ namespace Game.Client
                 }, _ => spot, WhaleFloorOrder + 1);
                 night.Turn = _ => degrees;
                 night.FadeIn = 0.18f;
-                night.FadeOut = 0.35f;
+                night.FadeOut = 0.2f;
             }
         }
 
         // One of its jaws, from one end of the sky: far off while the mark fills, shut to the mark's inner edge as it lands.
-        void JawShuts(HazardState hazard, Vector3 at, Vector3 way, float lands, float tell)
+        void JawShuts(HazardState hazard, BossBeat beat, Vector3 at, Vector3 way, float lands, float tell)
         {
             var aside = new Vector3(-way.y, way.x, 0);
             var middle = new Vector3(_seaMiddle.X, _seaMiddle.Y, 0);
@@ -229,6 +240,8 @@ namespace Game.Client
             var edge = at + aside * (hazard.Width / 2);
             float turn = Mathf.Atan2(aside.y, aside.x) * Mathf.Rad2Deg + 90;
             const float piece = VoidDevourerArt.JawLength / (float)Ppu;
+            float Open(float s) => s < -0.14f ? Mathf.Lerp(3.2f, 8.5f, Mathf.Clamp01(-s / tell)) : s < 0 ? 3.2f * -s / 0.14f : 6 * Mathf.Clamp01((s - 0.2f) / 0.42f) * Mathf.Clamp01((s - 0.2f) / 0.42f);
+            JawTips(hazard, beat, edge, way, aside, lands, tell, Open);
             // Laid out from the middle, so that both jaws bite tooth between tooth.
             for (int i = -4; i <= 4; i++)
             {
@@ -239,9 +252,8 @@ namespace Game.Client
                 float shake = i * 1.3f;
                 var jaw = WhalePut("jaw", hazard.Id, lands, -tell, 0.62f, _ => Sprites.Standing("whale/jaw", VoidDevourerArt.Jaw), s =>
                 {
-                    float open = s < -0.14f ? Mathf.Lerp(3.2f, 8.5f, Mathf.Clamp01(-s / tell)) : s < 0 ? 3.2f * -s / 0.14f : 6 * Mathf.Clamp01((s - 0.2f) / 0.42f) * Mathf.Clamp01((s - 0.2f) / 0.42f);
                     float trembles = s < 0 && s > -0.5f ? 0.05f * Mathf.Sin(Time.time * 55 + shake) : 0;
-                    return spot - aside * (open + trembles);
+                    return spot - aside * (Open(s) + trembles);
                 }, 18000);
                 jaw.Turn = _ => turn;
                 jaw.FadeIn = 0.35f;
@@ -299,7 +311,7 @@ namespace Game.Client
         void MouthShuts(HazardState hazard, Vector3 at, float lands, float tell)
         {
             CountWhale("eat");
-            Teeth(hazard.Id, at, 0, 360, hazard.Size * 0.3f, hazard.Size * 0.9f, true, 1.5f, lands, tell);
+            Teeth(hazard.Id, at, 0, 360, hazard.Size * 0.3f, hazard.Size * 0.9f, true, 2, lands, tell);
             var dark = WhalePut("throat", hazard.Id, lands, -tell, 0.35f, _ => Shapes.Circle, _ => at, WhaleFloorOrder);
             dark.Tint = new Color(0.02f, 0.03f, 0.12f, 0.7f);
             dark.Scale = s => hazard.Size * 2 * Mathf.Clamp01(1.1f + s / tell);
@@ -309,6 +321,11 @@ namespace Game.Client
         // The piece that came down last goes on down, and the ground with it.
         void IsleSinks(HazardState hazard, Vector3 at, float lands, float tell)
         {
+            if (BlowOf(hazard).Attack == "isle_crash")
+            {
+                IsleStoneSinks(hazard, at, lands, tell);
+                return;
+            }
             int flat = Mathf.RoundToInt(hazard.Size * Ppu) * 2;
             var ground = WhalePut("sinks", hazard.Id, lands, -tell, 0.12f, s =>
             {

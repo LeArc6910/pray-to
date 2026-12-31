@@ -188,7 +188,7 @@ const Bosses = {
       { id: 'swallow', name: '들이마시고 삼키기', from: 1, wind: 1.0, seconds: 4.2, move: 'plan', isle: true, setup: 'goto isle 0', say: '빨려 드는 줄 사이를 지나 턱 옆으로 구른다. 삼킨 자리는 구멍이 된다' },
       { id: 'swallow', file: 'belly', name: '삼켜졌을 때', from: 1, wind: 1.0, seconds: 5.5, move: 'stay', mash: true, setup: 'goto whale', say: '뱃속에서 공격을 연타하면 뱉어 낸다. 동료는 목을 때려 준다' },
       { id: 'star_ring', name: '별자리', from: 2, wind: 0.9, seconds: 6.6, move: 'plan', isle: true, setup: 'goto isle 0', say: '별이 켜진 차례대로 꺼진다. 먼저 꺼진 선 쪽으로 넘어가고, 마지막 별은 구멍이 된다' },
-      { id: 'isle_crash', name: '섬 덮치기', from: 2, wind: 1.8, seconds: 4.8, move: 'plan', isle: true, setup: 'goto isle 1', say: '뒤따라 떨어지는 섬 조각을 피한다. 조각이 내려앉은 자리에 섰다가, 가라앉기 전에 나온다' },
+      { id: 'isle_crash', name: '섬 덮치기', mark: '큰 원', from: 2, wind: 1.8, seconds: 4.8, move: 'plan', isle: true, setup: 'goto isle 1', say: '뒤따라 떨어지는 섬 조각을 피한다. 조각이 내려앉은 자리에 섰다가, 가라앉기 전에 나온다' },
       { id: 'star_breath', name: '필살기: 별의 숨', from: 2, wind: 1.3, seconds: 12.5, move: 'plan', isle: true, setup: 'goto isle 0', say: '도는 숨의 꼬리를 따라 돈다. 별이 꺼진 쪽은 구멍이 되니 그 앞에서 건너고, 끝에는 한가운데를 비운다' },
       { id: 'world_swallow', name: '필살기: 세계를 삼키는 자', from: 3, wind: 1.8, seconds: 9.2, move: 'plan', isle: true, setup: 'goto isle 0', say: '턱 사이로 들어갔다가, 목구멍이 삼키기 전에 방금 다문 자리로 구른다. 세 번 다물 때마다 틈이 좁아진다' },
     ],
@@ -336,7 +336,8 @@ async function clip(game, a, file) {
   const dir = path.join(out, 'frames');
   fs.rmSync(dir, { recursive: true, force: true });
   fs.mkdirSync(dir, { recursive: true });
-  const quiet = () => game.until(t => !t.warningSign && !t.hazards && new RegExp(`${boss}:[^ ]*:Approach`).test(t.bosses || ''), 20000, game.state);
+  // Nor while it still has the player swallowed from a blow of its own between two clips: "heal; clear" does not let them out.
+  const quiet = () => game.until(t => !t.warningSign && !t.hazards && !(t.whale && t.whale.held) && new RegExp(`${boss}:[^ ]*:Approach`).test(t.bosses || ''), 20000, game.state);
   await game.send(`heal; clear; goto boss ${boss}`);
   await game.wait(900);
   await quiet();
@@ -406,7 +407,7 @@ async function clip(game, a, file) {
     if (danger && since > a.wind) mostDanger = Math.max(mostDanger, ++inDanger);
     else inDanger = 0;
     const landed = since > a.wind + (a.strike ? -1 : 0) && (!a.strike || struck);
-    const stage = since < 0 || !a.wind ? ['', '#fff'] : landed ? ['터짐', '#ff8a4d'] : [`경고 ${Math.max(0, a.wind - since).toFixed(1)}초`, '#ffd75a'];
+    const stage = since < 0 || !a.wind ? ['', '#fff'] : landed ? ['터짐', '#ff8a4d'] : [`${a.mark ? `${a.mark} ` : ''}경고 ${Math.max(0, a.wind - since).toFixed(1)}초`, '#ffd75a'];
     await overlay(game.page, { me: s.me, view: s.viewScale || 1, danger, name: a.name, stage: stage[0], stageColor: stage[1], say: a.say });
     const at = now();
     const shot = path.join(dir, `${String(frames.length).padStart(4, '0')}.jpg`);

@@ -89,8 +89,9 @@ namespace Game.Client
                     if (Top(x, y))
                     {
                         bool rim = !Top(x, y - 1) || !Top(x - 1, y);
-                        int row = y / 9, seam = (x + row % 2 * 9) % 18;
-                        var c = rim ? CliffTop : y % 9 == 0 || seam == 0 ? Cliff : Smooth(x / 6f, y / 4f, 655) > 0.55f ? CliffLit.Mix(CliffTop, 0.3f) : CliffLit;
+                        // The slabs it will break into (Rubble), seen aslant.
+                        float slabs = wide / 0.92f / 2, seam = Slab((x - cx) / 0.92f + slabs, (y - cy) / (0.92f * 0.56f) + slabs, out int own);
+                        var c = rim ? CliffTop : seam < 1.4f ? CliffDark : PixelNoise.Value(own, 4, 665) > 0.5f ? CliffLit.Mix(CliffTop, 0.3f) : CliffLit;
                         image[x, y] = c;
                     }
                     else if (y > foot && y - foot < hang)
@@ -109,25 +110,14 @@ namespace Game.Client
         {
             var image = new PixelImage(wide, wide);
             float middle = (wide - 1) / 2f;
-            const int cell = 9;
             for (int y = 0; y < wide; y++)
                 for (int x = 0; x < wide; x++)
                 {
                     float dx = x - middle, dy = y - middle, r = MathF.Sqrt(dx * dx + dy * dy) / (wide / 2f);
                     if (r > 0.96f) continue;
-                    // The nearest of the shaken corners is the slab, the next nearest its edge.
-                    float near = 99, next = 99;
-                    int own = 0;
-                    for (int cy = y / cell - 1; cy <= y / cell + 1; cy++)
-                        for (int cx = x / cell - 1; cx <= x / cell + 1; cx++)
-                        {
-                            float px = (cx + PixelNoise.Value(cx, cy, 661)) * cell - x, py = (cy + PixelNoise.Value(cx, cy, 662)) * cell - y, d = MathF.Sqrt(px * px + py * py);
-                            if (d < near) (next, near, own) = (near, d, cx * 31 + cy);
-                            else if (d < next) next = d;
-                        }
+                    float seam = Slab(x, y, out int own);
                     float stays = PixelNoise.Value(own, 3, 663) * 0.7f + (1 - r) * 0.3f;
                     if (stays < step * 0.26f - 0.02f || r > 0.7f && PixelNoise.Value(own, 5, 664) > 0.7f) continue;
-                    float seam = next - near;
                     image[x, y] = seam < 1.3f ? step == 0 ? MawLit : Edge : seam < 2.4f && dy < 0 ? CliffTop : PixelNoise.Value(own, 4, 665) > 0.5f ? CliffLit : Cliff.Mix(CliffLit, 0.4f);
                 }
             return image;
@@ -197,14 +187,17 @@ namespace Game.Client
             return image;
         }
 
-        // The line of a constellation, along +x: a thread with beads running along it and a star at every third tile.
+        // The line of a constellation, along +x: a thread with beads running along it and a star at every third tile, run
+        // out thin where it meets the stars at its ends.
         public static PixelImage StarThread(int length, int frame)
         {
             var image = new PixelImage(length, 13);
             for (int x = 0; x < length; x++)
             {
-                if (x % 4 != 3) image[x, 6] = Glow.WithAlpha(200);
-                if (((x - frame * 4) % 16 + 16) % 16 < 3) image[x, 6] = Pale;
+                float left = MathF.Min(1, MathF.Min(x + 1, length - x) / 22f);
+                if (x % 4 != 3) image[x, 6] = Glow.WithAlpha((int)(200 * left));
+                if (((x - frame * 4) % 16 + 16) % 16 < 3) image[x, 6] = Pale.WithAlpha((int)(255 * left));
+                if (left >= 1 && x % 4 != 3) image[x, 7] = AuroraB.WithAlpha(120);
             }
             for (int x = 12; x < length - 6; x += 48) Spark(image, x, 6, 4 + ((x / 48 + frame) & 1), Pale);
             return image;

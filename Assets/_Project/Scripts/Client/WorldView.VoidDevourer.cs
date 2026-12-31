@@ -556,9 +556,11 @@ namespace Game.Client
                 case "raina":
                 case "rainb":
                 case "star":
-                    BlastLanded(hazard, FxRamp.Cold, sparks: false, chunks: false, wave: false, strength: 0.5f);
-                    AddFlash(at, hazard.Size * 0.8f, WhaleStar, FlashKind.Impact);
-                    Chips(at, Vector3.up, FxRamp.Cold, 5, 28, 200);
+                    BlastLanded(hazard, FxRamp.Cold, sparks: false, chunks: false, wave: false, strength: Small(hazard) ? 0.35f : 0.5f);
+                    if (!Small(hazard)) AddFlash(at, hazard.Size * (id == "star_ring" ? 0.5f : 0.8f), WhaleStar, FlashKind.Impact);
+                    // Of its rain only the big ones send a wave out.
+                    if (id == "star_scatter" && !Small(hazard)) Shockwave(at, hazard.Size, WhaleGlow);
+                    Chips(at, Vector3.up, FxRamp.Cold, Small(hazard) ? 3 : 5, Small(hazard) ? 16 : 28, 200);
                     if (!once) return true;
                     Shake(0.14f, 0.03f);
                     Hear(id == "star_ring" ? Sound.WhaleStars : Sound.WhaleScatter, at, id == "star_breath" ? 0.6f : 0.9f);
@@ -566,7 +568,6 @@ namespace Game.Client
                 case "spout":
                     BlastLanded(hazard, FxRamp.Night, sparks: false, chunks: false, strength: 0.5f);
                     Chips(at, Vector3.up, FxRamp.Cold, 16, 60, 60);
-                    AddFlash(at + Vector3.up, 2.6f, WhaleStar, FlashKind.Burst);
                     Shake(0.26f, 0.05f);
                     Hear(Sound.WhaleSpit, at, 1);
                     return true;
@@ -577,7 +578,7 @@ namespace Game.Client
                     return true;
                 case "dark":
                     // A line of its sky is out: what was light there falls in on itself.
-                    BlastLanded(hazard, FxRamp.Night, sparks: false, chunks: false, wave: false, light: false, strength: 0.35f);
+                    BlastLanded(hazard, FxRamp.Night, sparks: false, chunks: false, wave: false, light: false, strength: 0.25f);
                     for (int i = -3; i <= 3; i++) Chips(at + way * (hazard.Size / 2 + i * 2.5f), Vector3.up, FxRamp.Night, 3, 22, 200);
                     Shake(0.14f, 0.02f);
                     Hear(Sound.WhaleGulp, at + way * (hazard.Size / 2), 0.7f);
@@ -591,7 +592,7 @@ namespace Game.Client
                     return true;
                 case "gulp":
                     FaintBlast(hazard, FxRamp.Night, 0.3f);
-                    AddFlash(at + way * (hazard.Size / 2), 4, WhaleStar, FlashKind.Vortex);
+                    AddFlash(at + way * (hazard.Size / 2), 1.8f, WhaleDeep, FlashKind.Vortex);
                     Shake(0.3f, 0.06f);
                     Hear(Sound.WhaleGulp, at + way * (hazard.Size / 2), 1);
                     return true;
@@ -648,18 +649,18 @@ namespace Game.Client
                 case "fall":
                     BlastLanded(hazard, FxRamp.Steel, sparks: false, chunks: false, strength: 0.5f);
                     Cracks(at, hazard.Size, 6);
-                    Explode(at, hazard.Size * 0.5f, FxRamp.Steel);
-                    Chips(at, Vector3.up, FxRamp.Steel, 12, 36, 200);
+                    // Only its pieces fly out: a burst of light in the middle hid the footing it leaves.
+                    Chips(at, Vector3.up, FxRamp.Steel, 14, 40, 200);
                     if (!once) return true;
                     Shake(0.24f, 0.05f);
                     Hear(Sound.WhaleIsleFall, at, 0.8f);
                     return true;
                 case "sweep":
-                    BlastLanded(hazard, FxRamp.Night, sparks: false, chunks: false, wave: false, strength: 0.4f);
+                    BlastLanded(hazard, FxRamp.Night, sparks: false, chunks: false, wave: false, strength: 0.26f);
                     for (int i = 0; i < 9; i++)
                     {
                         float turn = c.Dir + (i / 8f - 0.5f) * hazard.Width;
-                        Chips(at + WayOf(turn) * (hazard.Size * (0.55f + 0.4f * (i % 2))), WayOf(turn + 90), i % 2 == 0 ? FxRamp.Cold : FxRamp.Steel, 3, 34, 60);
+                        Chips(at + WayOf(turn) * (hazard.Size * (0.55f + 0.4f * (i % 2))), WayOf(turn + 90), FxRamp.Cold, i % 2 == 0 ? 3 : 1, 34, 60);
                     }
                     Shake(0.16f, 0.03f);
                     Hear(Sound.WhaleTail, at + way * 6, 0.75f);
@@ -667,7 +668,7 @@ namespace Game.Client
                 case "slam":
                     BlastLanded(hazard, FxRamp.Night, sparks: false, chunks: false, strength: 0.5f);
                     // Its tail lies on it: nothing brighter over that.
-                    for (int i = 1; i <= 6; i++) Chips(at + way * (hazard.Size * i / 6.5f), Vector3.up, i % 2 == 0 ? FxRamp.Cold : FxRamp.Steel, 4, 30, 160);
+                    for (int i = 1; i <= 6; i++) Chips(at + way * (hazard.Size * i / 6.5f), Vector3.up, FxRamp.Cold, 2, 30, 160);
                     Shake(0.36f, 0.09f);
                     Hear(Sound.WhaleSnap, at, 0.9f);
                     Hear(Sound.WhaleTail, at, 0.7f);
@@ -949,6 +950,7 @@ namespace Game.Client
         // How far the inside has closed round the player (0 to 1), since when, and how many times they have struck it.
         float _bellyIn, _bellySince, _bellyHeartAt;
         int _bellyBeats;
+        float _bellyStruckAt = -10;
         GUIStyle _bellyText;
 
         void UpdateBelly(float deltaTime)
@@ -972,6 +974,7 @@ namespace Game.Client
         {
             if (!_client.Swallowed) return;
             _bellyBeats++;
+            _bellyStruckAt = Time.time;
             Hear(Sound.WhaleBeat, _self.Position, 0.8f);
             if (Settings.ScreenShake) _shake = Mathf.Max(_shake, 0.1f);
         }
@@ -992,15 +995,35 @@ namespace Game.Client
             int frame = Mathf.FloorToInt(Time.time * 4) % VoidDevourerArt.BellyFrames;
             var picture = Sprites.Centered($"whale/belly/{tall}/{frame}", () => VoidDevourerArt.Belly(tall ? 90 : 160, tall ? 160 : 90, frame));
             var before = GUI.color;
+            GUI.color = new Color(0.035f, 0.02f, 0.07f, 0.66f * _bellyIn);
+            GUI.DrawTexture(new Rect(0, 0, Ui.Width, Ui.Height), Texture2D.whiteTexture);
+            // Down its throat below the player, short arms of light turning, and out from them only when a blow of theirs
+            // has counted a broken ring through the flesh.
+            var heart = new Vector2(Ui.Width / 2, Ui.Height / 2);
+            void Middle(Sprite sprite, float wide, float strong)
+            {
+                GUI.color = new Color(1, 1, 1, strong * _bellyIn);
+                GUI.DrawTexture(new Rect(heart.x - wide / 2, heart.y - wide / 2, wide, wide), sprite.texture);
+            }
+            int turn = Settings.ReduceMotion ? 0 : Mathf.FloorToInt(Time.time * 6) % VoidDevourerArt.SpiralFrames;
+            Middle(Sprites.Centered($"whale/spiral/72/{turn}", () => VoidDevourerArt.Spiral(72, turn)), 130, 0.4f);
+            float struck = Time.time - _bellyStruckAt;
+            if (struck < 0.3f)
+            {
+                int step = Settings.ReduceMotion ? 1 : Mathf.Clamp(Mathf.FloorToInt(struck / 0.3f * VoidDevourerArt.RippleBellySteps), 0, VoidDevourerArt.RippleBellySteps - 1);
+                Middle(Sprites.Centered($"whale/bellyripple/{step}", () => VoidDevourerArt.BellyRipple(step)), 300, 0.9f);
+            }
             GUI.color = new Color(1, 1, 1, _bellyIn);
             // It closes in from outside the screen.
             float grown = 1 + 0.5f * (1 - _bellyIn) + 0.02f * Mathf.Sin(Time.time * 7.4f);
             GUI.DrawTexture(new Rect(Ui.Width * (1 - grown) / 2, Ui.Height * (1 - grown) / 2, Ui.Width * grown, Ui.Height * grown), picture.texture);
+            // Only what is to be done in here is read, not the marks outside: they come back once the player is out.
             _bellyText ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, wordWrap = false, clipping = TextClipping.Overflow };
             float left = Mathf.Max(0, World.SwallowSeconds - (Time.time - _bellySince));
-            float bar = Mathf.Min(220, Ui.Width - 60);
+            float bar = Mathf.Min(260, Ui.Width - 60);
             // In the middle, or beside the goal list and the buttons where they reach it (a phone held sideways, 2026-12-29).
-            var wanted = new Rect((Ui.Width - bar) / 2 - 4, Ui.Height * 0.3f, bar + 8, 84);
+            // Right over where the player is, who is looking there.
+            var wanted = new Rect((Ui.Width - bar) / 2 - 4, Mathf.Max(8, heart.y - 128), bar + 8, 94);
             var covering = Covering;
             bool stands = BellyWords.width == wanted.width && !covering.Any(o => o.Overlaps(BellyWords)) && Ui.WordsRoom.Contains(BellyWords.min) && Ui.WordsRoom.Contains(BellyWords.max);
             if (!stands) BellyWords = Ui.NearestClear(wanted, covering, Ui.WordsRoom) ?? wanted;
@@ -1012,19 +1035,34 @@ namespace Game.Client
             GUI.color = before;
             Ui.Text(_bellyText, 20, bold: true);
             Shadowed(new Rect(words.x, top, words.width, 28), "삼켜졌다!", new Color(1, 0.62f, 0.55f, _bellyIn), _bellyText);
-            Ui.Text(_bellyText, 14, bold: false);
-            Shadowed(new Rect(words.x, top + 28, words.width, 20), "공격을 눌러 안에서 두드리세요", new Color(0.92f, 0.95f, 1, _bellyIn), _bellyText);
-            var back = new Rect(words.x + 4, top + 54, bar, 8);
-            void Bar(Rect box, float share, Color color)
-            {
-                GUI.color = new Color(0, 0, 0, 0.7f * _bellyIn);
-                GUI.DrawTexture(box, Texture2D.whiteTexture);
-                GUI.color = Faded(color, _bellyIn);
-                GUI.DrawTexture(new Rect(box.x + 1, box.y + 1, (box.width - 2) * Mathf.Clamp01(share), box.height - 2), Texture2D.whiteTexture);
-            }
-            Bar(back, _bellyBeats / (float)World.SwallowBeats, WhaleGlow);
+            // What to press as a key that goes down over and over, then the rest of it.
+            Ui.Text(_bellyText, 16, bold: true);
+            const string key = "공격", rest = "을 눌러 안에서 두드리세요";
+            float keyWide = _bellyText.CalcSize(new GUIContent(key)).x + 12, restWide = _bellyText.CalcSize(new GUIContent(rest)).x, from = words.x + (words.width - keyWide - restWide - 3) / 2;
+            bool down = !Settings.ReduceMotion && Mathf.FloorToInt(Time.time * 6) % 2 == 0;
+            var cap = new Rect(from, top + 29 + (down ? 2 : 0), keyWide, 22);
+            GUI.color = new Color(0.1f, 0.2f, 0.42f, _bellyIn);
+            GUI.DrawTexture(new Rect(cap.x, top + 33, cap.width, 22), Texture2D.whiteTexture);
+            GUI.color = Faded(down ? WhaleGlow : WhaleStar, _bellyIn);
+            GUI.DrawTexture(cap, Texture2D.whiteTexture);
+            GUI.color = new Color(0.04f, 0.05f, 0.16f, _bellyIn);
+            GUI.Label(cap, key, _bellyText);
             GUI.color = before;
-            Shadowed(new Rect(words.x, top + 64, words.width, 20), $"{left:0.0}초", new Color(1, 0.8f, 0.6f, _bellyIn), _bellyText);
+            Shadowed(new Rect(cap.xMax + 3, top + 29, restWide, 22), rest, new Color(0.95f, 0.97f, 1, _bellyIn), _bellyText);
+            // How near they are to being coughed up, a notch for each blow it takes; the last one struck stands out.
+            var back = new Rect(words.x + 4, top + 60, bar, 12);
+            GUI.color = new Color(0, 0, 0, 0.8f * _bellyIn);
+            GUI.DrawTexture(back, Texture2D.whiteTexture);
+            float each = (back.width - 2) / World.SwallowBeats;
+            for (int i = 0; i < World.SwallowBeats; i++)
+            {
+                bool done = i < _bellyBeats;
+                GUI.color = Faded(done ? i == _bellyBeats - 1 && struck < 0.15f ? Color.white : WhaleGlow : new Color(0.25f, 0.3f, 0.45f), (done ? 1 : 0.6f) * _bellyIn);
+                GUI.DrawTexture(new Rect(back.x + 1 + i * each + 1, back.y + 1, each - 2, back.height - 2), Texture2D.whiteTexture);
+            }
+            GUI.color = before;
+            Ui.Text(_bellyText, 14, bold: false);
+            Shadowed(new Rect(words.x, top + 73, words.width, 20), $"{left:0.0}초", new Color(1, 0.8f, 0.6f, _bellyIn), _bellyText);
             GUI.color = before;
         }
 

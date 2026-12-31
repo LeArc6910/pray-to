@@ -98,6 +98,9 @@ namespace Game.Client
 
             readonly List<SpriteRenderer> _drift = new List<SpriteRenderer>();
             SpriteRenderer _mouth;
+            // The star the breath turns about, and how far it is lit.
+            SpriteRenderer _heart;
+            float _heartIn;
             float _near, _far, _speed = 9, _gone = -1;
 
             public DevourerGalaxy(WorldView view) : base(view, "star_breath") { }
@@ -136,7 +139,8 @@ namespace Game.Client
                 for (int i = 0; i < DevourerGalaxyArt.FanFrames; i++)
                 {
                     int frame = i;
-                    Ready(() => GalaxyFan(frame));
+                    Ready(() => GalaxyFan(frame, true));
+                    Ready(() => GalaxyFan(frame, false));
                 }
             }
 
@@ -157,9 +161,24 @@ namespace Game.Client
                 float ended = _gone >= 0 ? (Time.time - _gone) / DrawnIn : 0;
                 // As its breath goes round the stars go with it.
                 float going = _speed > 0 ? 9 : -9;
+                bool turning = false;
                 if (strength > 0)
                     foreach (var view in View._client.Hazards())
-                        if (View.SceneOf(view.State) == this && View.BeatOf(view.State) is BossBeat beat && BeatKind(beat) == "breath" && beat.Spin != 0) going = Mathf.Sign(beat.Spin) * 34;
+                        if (View.SceneOf(view.State) == this && View.BeatOf(view.State) is BossBeat beat && BeatKind(beat) == "breath" && beat.Spin != 0) (going, turning) = (Mathf.Sign(beat.Spin) * 34, true);
+                // What it turns about: one star, the same all through it, over the breath itself.
+                if (_heart == null)
+                {
+                    _heart = Renderer(View._root.transform, "Galaxy heart", Shapes.Square, Color.clear);
+                    _heart.sortingOrder = WhaleGuideOrder;
+                }
+                _heartIn = Mathf.MoveTowards(_heartIn, turning && _gone < 0 ? 1 : 0, Time.deltaTime * 4);
+                _heart.enabled = _heartIn > 0;
+                if (_heart.enabled)
+                {
+                    _heart.sprite = WhaleStarOf(13);
+                    _heart.transform.localPosition = Middle;
+                    _heart.color = new Color(1, 1, 1, _heartIn);
+                }
                 _speed = Mathf.MoveTowards(_speed, _gone >= 0 ? Mathf.Sign(_speed) * 420 : going, Time.deltaTime * (_gone >= 0 ? 900 : 90));
                 float step = Settings.ReduceMotion ? 0 : _speed * Time.deltaTime;
                 (_near, _far) = (_near + step, _far + step * 0.55f);
@@ -194,7 +213,7 @@ namespace Game.Client
         }
 
         static Sprite GalaxyNova(int step) => Sprites.Centered($"fx/devourergalaxy/nova{step}", () => DevourerGalaxyArt.Nova(step));
-        static Sprite GalaxyFan(int frame) => Sprites.Get($"fx/devourergalaxy/fan{frame}", () => DevourerGalaxyArt.Fan(frame), new Vector2(0, 0.5f));
+        static Sprite GalaxyFan(int frame, bool lead) => Sprites.Get($"fx/devourergalaxy/fan{frame}/{lead}", () => DevourerGalaxyArt.Fan(frame, lead), new Vector2(0, 0.5f));
 
         // The world_swallow: inside its jaws. The teeth stand where the sky met the ground, above and below; they draw back
         // as it opens and come in as it shuts. At the end they part for good, and every star it ate pours out.
@@ -311,10 +330,14 @@ namespace Game.Client
                     // Out of the middle, the whole width of it at once.
                     int fans = Mathf.CeilToInt(hazard.Width / DevourerGalaxyArt.FanDegrees);
                     float each = hazard.Width / fans;
+                    BreathBlows(hazard, beat, at, degrees, lands, tell);
+                    BreathTurns(hazard, beat, at, degrees, lands, tell);
                     for (int i = 0; i < fans; i++)
                     {
+                        // Long and white only at the front of the way it turns.
+                        bool lead = beat.Spin >= 0 ? i >= fans - 2 : i < 2;
                         float turn = degrees + (i - (fans - 1) / 2f) * each;
-                        var fan = WhalePut("fan", hazard.Id, lands, -0.03f, 0.3f, s => GalaxyFan(s < 0.07f ? 0 : s < 0.16f ? 1 : 2), _ => at, WhaleOverOrder);
+                        var fan = WhalePut("fan", hazard.Id, lands, -0.03f, 0.3f, s => GalaxyFan(s < 0.07f ? 0 : s < 0.16f ? 1 : 2, lead), _ => at, WhaleOverOrder);
                         fan.Turn = _ => turn;
                         fan.Scale = s => 0.8f + 1.1f * Mathf.Clamp01(s / 0.3f);
                         fan.FadeOut = 0.14f;

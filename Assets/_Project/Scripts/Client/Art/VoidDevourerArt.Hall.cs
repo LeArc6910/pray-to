@@ -164,13 +164,8 @@ namespace Game.Client
                     float way = MathF.Atan2(v, u);
                     float fold = Smooth(MathF.Cos(way) * 3.5f + 20, MathF.Sin(way) * 3.5f + r * 4, 631);
                     float edge = 0.74f + breath + 0.09f * fold;
-                    if (r < edge)
-                    {
-                        // The dark of it, thinner toward the middle, in a checker.
-                        float dim = Math.Clamp((r - 0.42f) / 0.32f, 0, 1);
-                        if (dim > 0 && (dim > 0.66f || (x + y) % 2 == 0)) image[x, y] = FleshDeep.WithAlpha((byte)(60 + 110 * dim));
-                        continue;
-                    }
+                    // The dark in front of them is laid under the whole of it (WorldView.DrawBelly).
+                    if (r < edge) continue;
                     float into = r - edge;
                     var c = into < 0.025f ? FleshLit : fold > 0.6f ? FleshLit.Mix(Flesh, 0.5f) : into < 0.2f ? Flesh : FleshDeep;
                     // Ribs: thick bows from the top and the bottom, lit on their inner side.

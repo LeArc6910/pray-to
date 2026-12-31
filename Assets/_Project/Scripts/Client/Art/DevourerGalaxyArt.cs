@@ -143,22 +143,23 @@ namespace Game.Client
         public const int FanLong = 224, FanFrames = 3, FanDegrees = 45;
         public const int FanHigh = 180;
 
-        public static PixelImage Fan(int frame)
+        // lead: the side of it that goes first, long and white; behind that they are short and faint.
+        public static PixelImage Fan(int frame, bool lead)
         {
             var image = new PixelImage(FanLong, FanHigh);
-            float mid = FanHigh / 2f, thin = 0.62f - 0.2f * frame;
+            float mid = FanHigh / 2f, thin = (lead ? 0.5f : 0.34f) - (lead ? 0.15f : 0.1f) * frame, reach = lead ? FanLong - 2 : 96;
             for (int y = 0; y < FanHigh; y++)
                 for (int x = 0; x < FanLong; x++)
                 {
                     float dx = x + 0.5f, dy = y + 0.5f - mid, far = MathF.Sqrt(dx * dx + dy * dy), turn = MathF.Atan2(dy, dx) * 180 / MathF.PI;
-                    if (MathF.Abs(turn) > FanDegrees / 2f || far > FanLong - 2 || far < 14 + 18 * frame) continue;
+                    if (MathF.Abs(turn) > FanDegrees / 2f || far > reach || far < 14 + 18 * frame) continue;
                     // Streaks along the way out, longer the further they have come.
                     float lane = PixelNoise.Value((int)(turn * 1.6f + 100), 0, 501), run = far / (26 + 10 * frame) + lane * 7 - frame * 0.6f;
                     float streak = run - MathF.Floor(run), width = MathF.Abs(turn * 1.6f + 100 - MathF.Floor(turn * 1.6f + 100) - 0.5f) * far / 40;
                     if (lane > thin || width > 0.9f) continue;
-                    if (streak > 0.9f) image[x, y] = White;
-                    else if (streak > 0.62f) image[x, y] = Pale.WithAlpha(200);
-                    else if (streak > 0.3f) image[x, y] = Sky.WithAlpha(120);
+                    if (streak > 0.92f && lead) image[x, y] = White;
+                    else if (streak > 0.66f) image[x, y] = Pale.WithAlpha(lead ? 200 : 130);
+                    else if (streak > 0.34f) image[x, y] = Sky.WithAlpha(lead ? 120 : 80);
                 }
             return image;
         }

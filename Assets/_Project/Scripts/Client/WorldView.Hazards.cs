@@ -32,6 +32,8 @@ namespace Game.Client
             // Under 1 for an ordinary monster's (MonsterFx.BlowStrength).
             public float Strength = 1;
             public BlastLook Look;
+            // The void devourer's burns out in its own way (VoidDevourerArt.StarBlast).
+            public bool Stars;
         }
 
         sealed class Scar
@@ -291,7 +293,7 @@ namespace Game.Client
             layer.Renderer.transform.localPosition = at;
             // A finisher's shape is most of the arena: burnt fainter, so its white and pale core do not wash the screen out
             // (F2 시안, WorldView.Finisher.cs).
-            _blasts.Add(new Blast { Layer = layer, Ramp = ramp, Seed = hazard.Id, Strength = finisher ? FinisherBlastStrength : strength ?? Press(SoftBurn), Look = BlastLookOf(hazard) });
+            _blasts.Add(new Blast { Layer = layer, Ramp = ramp, Seed = hazard.Id, Strength = finisher ? FinisherBlastStrength : strength ?? Press(SoftBurn), Look = BlastLookOf(hazard), Stars = BlowOf(hazard).Boss == WhaleId });
             UpdateBlast(_blasts[_blasts.Count - 1], 0);
             pieces++;
 
@@ -468,7 +470,9 @@ namespace Game.Client
             int frame = Mathf.FloorToInt(blast.Age * 30);
             if (frame == blast.Frame) return;
             blast.Frame = frame;
-            if (!HazardArt.Blast(blast.Layer.Field, blast.Ramp, blast.Age, blast.Seed, blast.Layer.Buffer, true, blast.Strength, blast.Look)) blast.Age = float.MaxValue;
+            bool burns = blast.Stars ? VoidDevourerArt.StarBlast(blast.Layer.Field, blast.Ramp, blast.Age, blast.Seed, blast.Layer.Buffer, true, blast.Strength)
+                : HazardArt.Blast(blast.Layer.Field, blast.Ramp, blast.Age, blast.Seed, blast.Layer.Buffer, true, blast.Strength, blast.Look);
+            if (!burns) blast.Age = float.MaxValue;
             else Upload(blast.Layer);
         }
 
