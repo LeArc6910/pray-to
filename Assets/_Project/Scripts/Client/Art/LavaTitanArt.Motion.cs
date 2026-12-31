@@ -12,7 +12,7 @@ namespace Game.Client
         public const float StrideTiles = (StepPixels + 2) * 2 / 16f, RunTiles = 4;
         const float StepPixels = 16;
         const int WalkFrames = 24, StepFrames = WalkFrames / 2;
-        public const int FlinchFrames = 5, FallFrames = 32;
+        public const int FlinchFrames = 8, FallFrames = 32;
         // Of a wind-up's frames, how many still carry the pose of the blow before it.
         public const int LinkFrames = 10;
         // A wind-up's last two frames are its fullest pose, shaking under the strain for the last part of it.
@@ -64,7 +64,7 @@ namespace Game.Client
 
         // ---- Adding poses. ----
 
-        const int Values = 23;
+        const int Values = 25;
 
         static Pose Stands(this Pose p, float stepA = 0, float stepB = 0, float roll = 0, float drop = 0, float shove = 0)
         {
@@ -72,17 +72,23 @@ namespace Game.Client
             return p;
         }
 
+        static Pose Stares(this Pose p, float look, float bulge)
+        {
+            (p.Look, p.Bulge) = (look, bulge);
+            return p;
+        }
+
         static float[] Of(Pose p) => new[]
         {
             p.AFlex, p.AOut, p.BFlex, p.BOut, p.Lean, p.Squash, p.Lift, p.LegA, p.LegB, p.Dip, p.Heat, p.Core, p.Fist, p.Flame, p.Glow, p.Shake, p.Sink, p.Kindle,
-            p.StepA, p.StepB, p.Roll, p.Drop, p.Shove,
+            p.StepA, p.StepB, p.Roll, p.Drop, p.Shove, p.Look, p.Bulge,
         };
 
         static Pose Made(float[] v) => new Pose
         {
             AFlex = v[0], AOut = v[1], BFlex = v[2], BOut = v[3], Lean = v[4], Squash = v[5], Lift = Math.Max(0, v[6]), LegA = Math.Max(0, v[7]), LegB = Math.Max(0, v[8]),
             Dip = v[9], Heat = Math.Max(0, v[10]), Core = Math.Max(0, v[11]), Fist = Math.Max(0, v[12]), Flame = Math.Max(0, v[13]), Glow = Math.Max(0, v[14]),
-            Shake = Math.Max(0, v[15]), Sink = Math.Max(0, v[16]), Kindle = Math.Max(0, v[17]), StepA = v[18], StepB = v[19], Roll = v[20], Drop = Math.Max(0, v[21]), Shove = v[22],
+            Shake = Math.Max(0, v[15]), Sink = Math.Max(0, v[16]), Kindle = Math.Max(0, v[17]), StepA = v[18], StepB = v[19], Roll = v[20], Drop = Math.Max(0, v[21]), Shove = v[22], Look = v[23], Bulge = Math.Max(0, v[24]),
         };
 
         static Pose Sum(params (Pose Pose, float By)[] parts)
@@ -211,7 +217,7 @@ namespace Game.Client
         // ---- On its feet. ----
 
         // What is left of a footfall so far after it (of a step): down at once, up slowly, past it and still.
-        static float Sunk(float after) => after < 0.1f ? (float)Math.Sin(Math.PI / 2 * after / 0.1f) : (float)(Math.Exp(-(after - 0.1f) * 5) * Math.Cos((after - 0.1f) * 6.5f));
+        static float Sunk(float after) => after < 0.1f ? (float)Math.Sin(Math.PI / 2 * after / 0.1f) : (float)(Math.Exp(-(after - 0.1f) * 3.8f) * Math.Cos((after - 0.1f) * 5.2f));
 
         // One heavy step and then the other: it goes over with all of it, the foot lands, everything sinks after it and
         // rings, and it stands on it a moment while the floor still shakes. The picture moves on evenly under it, so what
@@ -224,12 +230,14 @@ namespace Game.Client
             float w = Math.Max(0, Math.Min(1, (u - 0.04f) / (Lands - 0.04f)));
             float ahead = StepPixels * (2 * Ease(w) - 0.5f - u), planted = StepPixels * (0.5f - u), lift = 5 * (float)Math.Sin(Math.PI * Math.Pow(w, 0.85));
             float after = (u - Lands + 1) % 1, sunk = Sunk(after), nod = Sunk((after + 0.9f) % 1);
+            // Before a foot comes up all of it goes over the other and down into that knee.
+            float gives = u < 0.3f ? (float)Math.Pow(Math.Sin(Math.PI * u / 0.3f), 2) : 0, over = (first ? 1 : -1) * (float)Math.Sin(Math.PI * Math.Min(1, (u + 0.12f) / 0.95f));
             // The arms hang after the body: the one behind while its foot is ahead.
             float swing = (float)Math.Cos(2 * Math.PI * (at - 0.6f));
-            var p = P(5 - 13 * swing, 5 + 5 * Math.Max(0, sunk), 5 + 13 * swing, 5 + 5 * Math.Max(0, sunk), 4 + 3.5f * sunk, 0.012f - 0.04f * sunk,
+            var p = P(5 - 13 * swing, 5 + 5 * Math.Max(0, sunk), 5 + 13 * swing, 5 + 5 * Math.Max(0, sunk), 4 + 5 * sunk, 0.012f - 0.055f * sunk - 0.012f * gives,
                 legA: first ? lift : 0, legB: first ? 0 : lift, dip: 2 + 6 * nod, heat: 0.48f + 0.2f * Math.Max(0, sunk), core: 0.3f + 0.35f * Math.Max(0, nod), flame: 0.42f + 0.3f * Math.Max(0, nod),
                 shake: after < 0.3f ? 0.5f * (1 - after / 0.3f) : 0);
-            return p.Stands(first ? ahead : planted, first ? planted : ahead, 4 * (float)Math.Sin(2 * Math.PI * (at + 0.05f)), 1 + 3 * sunk, shove);
+            return p.Stands(first ? ahead : planted, first ? planted : ahead, 5 * over, 1 + 3.8f * sunk + 1.8f * gives, shove);
         }
 
         // Its shoulders down and its arms trailing, thrown from one foot onto the other.
@@ -246,46 +254,96 @@ namespace Game.Client
         {
             float full = at < 0.5f ? Ease(at / 0.5f) : at < 0.58f ? 1 : 1 - Ease(Math.Min(1, (at - 0.58f) / 0.24f));
             float vents = at > 0.54f && at < 0.92f ? (float)Math.Pow(Math.Sin(Math.PI * (at - 0.54f) / 0.38f), 2) : 0;
-            return P(3 * full - 2 * vents, 2 + 7 * full, 3 * full - 2 * vents, 2 + 7 * full, 1.5f - 4 * full + 2.5f * vents, 0.045f * full - 0.012f - 0.012f * vents, dip: 2 - 6 * full + 6 * vents,
+            // The fists hang on the ends of long arms: up after the chest, and down after it.
+            float late = (at + 1 - 0.09f) % 1, hung = late < 0.5f ? Ease(late / 0.5f) : late < 0.58f ? 1 : 1 - Ease(Math.Min(1, (late - 0.58f) / 0.24f));
+            return P(6 * hung - 3 * vents, 2 + 8 * hung, 5 * hung - 3 * vents, 2 + 8 * hung, 1.5f - 4 * full + 2.5f * vents, 0.045f * full - 0.012f - 0.012f * vents, dip: 2 - 6 * full + 6 * vents,
                 heat: 0.45f + 0.3f * full, core: 0.26f + 0.75f * full, flame: 0.36f + 0.15f * full + 0.75f * vents, glow: 0.32f + 0.4f * full).Stands(drop: 1.2f * (1 - full) + 0.6f * vents);
         }
 
-        // Rocked by a blow and back; sparks of its own heat show through.
+        // Rocked by a blow and back: the feet stay, the ribs are driven back over them with the neck drawn in, the shoulders
+        // open first on the way up and the fists swing after all of it.
         static Pose Flinching(int frame)
         {
-            float u = new[] { 0.7f, 1, 0.65f, 0.3f, 0.1f }[Math.Max(0, Math.Min(FlinchFrames - 1, frame))];
-            return P(5 * u, 2 + 7 * u, -3 * u, 2 + 4 * u, 1.5f - 4.5f * u, -0.012f - 0.02f * u, dip: 2 + 5 * u, heat: 0.45f + 0.35f * u, core: 0.26f + 0.7f * u, flame: 0.36f + 0.3f * u, glow: 0.32f + 0.6f * u)
-                .Stands(0, 0, -2 * u, 1.2f, -1.4f * u);
+            int f = Math.Max(0, Math.Min(FlinchFrames - 1, frame));
+            float u = new[] { 0.65f, 1, 0.85f, 0.5f, 0.2f, 0, -0.08f, 0 }[f], fists = new[] { 0, 0.35f, 0.85f, 1, 0.55f, -0.1f, -0.3f, -0.1f }[f], opens = new[] { 0, 0, 0.3f, 1, 0.8f, 0.4f, 0.15f, 0 }[f];
+            float heat = Math.Max(0, u);
+            return P(14 * fists, 2 + 5 * u + 10 * opens, 9 * fists, 2 + 4 * u + 9 * opens, 1.5f - 5.5f * u, -0.012f - 0.035f * u, dip: 2 + 9 * u - 5 * opens, heat: 0.45f + 0.35f * heat, core: 0.26f + 0.7f * heat, flame: 0.36f + 0.3f * heat, glow: 0.32f + 0.6f * heat)
+                .Stands(0, 0, -2.5f * u, 1.2f + 0.8f * heat, -2.6f * u);
+        }
+
+        // ---- Coming round: the head is there before the body, the feet go round under it, the outer one is set down again at
+        // the end, and the far fist is the last to stop. ----
+
+        // Of the frames of one way round, how many are the turning itself; the rest are its end.
+        public const int TurnSteps = 6, TurnWay = TurnSteps + 7;
+
+        static Pose Turning(int f, int way)
+        {
+            if (f < TurnSteps)
+            {
+                float a = (float)Math.Cos(2 * Math.PI * f / TurnSteps), b = -a, up = (float)Math.Sin(2 * Math.PI * f / TurnSteps);
+                return P(4 + 5 * a, 9, 4 + 5 * b, 9, 5, -0.02f, legA: 3 * Math.Max(0, up), legB: 3 * Math.Max(0, -up), dip: 3, heat: 0.5f, core: 0.35f, flame: 0.45f, glow: 0.4f).Stands(2 * a, 2 * b, 2 * way, 2, 0.5f).Stares(2 * way, 0);
+            }
+            float t = (f - TurnSteps + 1) / (float)(TurnWay - TurnSteps), foot = t < 0.45f ? (float)Math.Sin(Math.PI * t / 0.45f) : 0, lands = t < 0.45f ? 0 : (float)(Math.Exp(-(t - 0.45f) * 5) * Math.Cos((t - 0.45f) * 5));
+            // It swings on past the body and comes back.
+            float swings = (float)(Math.Exp(-2.2f * t) * Math.Cos(t * 5.2f)), left = 1 - Ease(t);
+            float near = way > 0 ? 4 * left : 16 * swings, far = way > 0 ? 16 * swings : 4 * left;
+            return P(near, 2 + 5 * Math.Abs(way > 0 ? left : swings), far, 2 + 5 * Math.Abs(way > 0 ? swings : left), 1.5f + 2.5f * lands, -0.012f - 0.03f * Math.Max(0, lands), legA: way > 0 ? 0 : 3.5f * foot, legB: way > 0 ? 3.5f * foot : 0,
+                dip: 2 + 3 * lands, heat: 0.45f, core: 0.26f, flame: 0.36f, glow: 0.32f).Stands(0, 0, -2.5f * way * left, 1.2f + 2 * Math.Max(0, lands)).Stares(way * left * 0.8f, 0);
+        }
+
+        // ---- Up again after it was spent: the heart takes first, while it is still down; then the knees; then the back. ----
+
+        public const int RiseFrames = 12;
+        public const float RiseSeconds = 0.55f;
+
+        static Pose Rising(float t)
+        {
+            var lit = Spent;
+            (lit.Core, lit.Glow, lit.Heat, lit.Dip) = (1.3f, 0.7f, 0.45f, 4);
+            var knees = P(38, 14, 6, 13, 17, -0.05f, dip: 4, heat: 0.6f, core: 1.1f, flame: 0.3f, glow: 0.8f).Stands(3, -2, 2, 2.5f, 1);
+            return Keys(t, (0, Spent), (0.38f, lit), (0.7f, knees), (1, P(12, 14, 6, 12, 5, -0.02f, dip: 0, heat: 0.6f, core: 0.8f, flame: 0.6f, glow: 0.7f).Stands(1, 0, 0, 1)));
         }
 
         // ---- Its fall: the fire goes out of it. Thrown back with the heart flaring, a step to hold itself, down on its
         // knees, then on its fists; the heart beats up once more, and it goes dark from the hands inward, black rock. ----
 
-        public const int FallKnees = 14, FallFists = 20, FallLast = 23;
+        public const int FallKnees = 14, FallFists = 20, FallLast = 23, FallRibs = 27;
 
+        // Its balance gone, one knee, the one hand, the other; the heart once more; and then the whole of it down on its ribs,
+        // wide and flat and dark, a heap where a titan was.
         static Pose Falling(int frame)
         {
             var hit = P(26, 44, 14, 52, -13, 0.03f, dip: -9, heat: 1.1f, core: 1.3f, flame: 1.2f, glow: 1, shake: 0.4f).Stands(0, 0, -4, 1, -2.5f);
-            var reels = P(16, 22, 30, 16, 9, -0.03f, dip: 8, heat: 0.75f, core: 0.3f, flame: 0.4f, glow: 0.7f).Stands(7, -2, 4, 2.5f, 3);
-            var knees = P(-6, 24, -4, 28, 3, -0.05f, dip: 9, heat: 0.5f, core: 0.55f, flame: 0.2f, glow: 0.5f).Stands(4, -2, 1, 9.5f, 1.5f);
-            var hangs = P(4, 14, 6, 16, 6, -0.03f, dip: 12, heat: 0.45f, core: 0.25f, flame: 0.15f, glow: 0.4f).Stands(4, -2, 1, 8.5f, 1.5f);
-            var fists = P(36, 10, 30, 13, 27, -0.09f, dip: 14, heat: 0.4f, core: 0.3f, flame: 0.1f, glow: 0.3f).Stands(4, -2, -2, 9.5f, 3);
-            var flares = P(33, 12, 28, 15, 20, -0.05f, dip: 2, heat: 0.75f, core: 1.4f, flame: 0.9f, glow: 1).Stands(4, -2, -1, 8.5f, 2.5f);
-            var dark = P(38, 12, 32, 15, 28, -0.11f, dip: 19, heat: 0.05f, core: 0, flame: 0, glow: 0, kindle: 0).Stands(4, -2, -3, 10, 3);
-            (int At, Pose Pose)[] keys = { (0, Rest), (3, hit), (9, reels), (FallKnees, knees), (FallKnees + 2, hangs), (FallFists, fists), (FallLast, flares), (FallFrames - 1, dark) };
+            var reels = P(22, 34, 34, 30, 9, -0.02f, legA: 2, dip: 4, heat: 0.75f, core: 0.3f, flame: 0.4f, glow: 0.7f).Stands(8, -3, 7, 2, 4);
+            var knees = P(6, 26, -4, 28, 6, -0.06f, dip: 9, heat: 0.5f, core: 0.55f, flame: 0.2f, glow: 0.5f).Stands(7, -4, 6, 8, 2);
+            var hangs = P(20, 18, 2, 20, 9, -0.05f, dip: 12, heat: 0.45f, core: 0.25f, flame: 0.15f, glow: 0.4f).Stands(7, -4, 6, 8, 2);
+            var fists = P(50, 14, 22, 18, 25, -0.09f, dip: 13, heat: 0.4f, core: 0.3f, flame: 0.1f, glow: 0.3f).Stands(7, -4, 5, 10, 3);
+            var flares = P(46, 16, 30, 20, 17, -0.06f, dip: 2, heat: 0.75f, core: 1.4f, flame: 0.9f, glow: 1).Stands(7, -4, 3, 9, 3);
+            var ribs = P(58, 40, 50, 46, 38, -0.2f, dip: 20, heat: 0.4f, core: 0.5f, flame: 0.2f, glow: 0.5f).Stands(8, -6, 0, 17, 4);
+            var dark = P(56, 44, 48, 50, 36, -0.19f, dip: 24, heat: 0.05f, core: 0, flame: 0, glow: 0, kindle: 0).Stands(8, -6, 0, 17, 4);
+            (int At, Pose Pose)[] keys = { (0, Rest), (3, hit), (9, reels), (FallKnees, knees), (FallKnees + 2, hangs), (FallFists, fists), (FallLast, flares), (FallRibs, ribs), (FallFrames - 1, dark) };
             for (int i = 1; i < keys.Length; i++)
             {
                 if (frame > keys[i].At) continue;
                 float u = (frame - keys[i - 1].At) / (float)(keys[i].At - keys[i - 1].At);
                 // Its weight falls; the rest it does itself.
-                bool drops = i == 3 || i == 5;
-                return Lerp(keys[i - 1].Pose, keys[i].Pose, drops ? u * u : i == 1 ? 1 - (1 - u) * (1 - u) : Ease(u));
+                bool drops = i == 3 || i == 5 || i == 7;
+                return Lerp(keys[i - 1].Pose, keys[i].Pose, i == 7 ? (float)Math.Pow(u, 1.7f) : drops ? u * u : i == 1 ? 1 - (1 - u) * (1 - u) : Ease(u));
             }
             return dark;
         }
 
-        public static float FallSeconds(int frame) => frame < 3 ? 0.045f : frame == 3 ? 0.09f : frame < 9 ? 0.075f : frame < FallKnees ? 0.042f : frame == FallKnees ? 0.07f : frame == FallKnees + 1 ? 0.1f
-            : frame == FallKnees + 2 ? 0.3f : frame < FallFists ? 0.05f : frame == FallFists ? 0.32f : frame < FallLast ? 0.09f : frame == FallLast ? 0.2f : 0.11f;
+        public static float FallSeconds(int frame) => frame < 3 ? 0.045f : frame == 3 ? 0.09f : frame < 9 ? 0.07f : frame == 9 ? 0.22f : frame < FallKnees ? 0.042f : frame == FallKnees ? 0.07f : frame == FallKnees + 1 ? 0.1f
+            : frame == FallKnees + 2 ? 0.2f : frame < FallFists ? 0.05f : frame == FallFists ? 0.24f : frame < FallLast ? 0.09f : frame == FallLast ? 0.24f : frame < FallRibs ? 0.045f : frame == FallRibs ? 0.2f : 0.11f;
+
+        // How long after the last blow it is down for good.
+        public static float FallsFor()
+        {
+            float seconds = 0;
+            for (int f = 0; f < FallRibs; f++) seconds += FallSeconds(f);
+            return seconds;
+        }
 
         // ---- The frames between two poses that do not follow on. ----
 
@@ -294,7 +352,7 @@ namespace Game.Client
             var a = Of(PoseOf(from, fromFrame));
             var b = Of(PoseOf(to, toFrame));
             // How much of each a frame may bring.
-            var step = new[] { 15, 13, 15, 13, 4, 0.04f, 3, 4, 4, 6, 0.5f, 0.6f, 0.8f, 0.6f, 0.6f, 9, 9, 0.5f, 4, 4, 3.5f, 2, 2.5f };
+            var step = new[] { 15, 13, 15, 13, 4, 0.04f, 3, 4, 4, 6, 0.5f, 0.6f, 0.8f, 0.6f, 0.6f, 9, 9, 0.5f, 4, 4, 3.5f, 2, 2.5f, 2, 1 };
             float most = 0;
             for (int i = 0; i < Values; i++) most = Math.Max(most, Math.Abs(a[i] - b[i]) / step[i]);
             return most <= 1 ? 0 : Math.Min(5, (int)Math.Ceiling(most) - 1);

@@ -11,7 +11,7 @@ namespace Game.Client
     // (void_lord_continuity.txt).
     static partial class Motions
     {
-        static readonly string[] VoidLordRows = { "walk", "grasp", "beam", "star_fall", "void_ring", "blink", "collapse", "void_cross", "roar", "broken", "enter", "gaze" };
+        static readonly string[] VoidLordRows = { "walk", "grasp", "beam", "star_fall", "void_ring", "blink", "collapse", "void_cross", "roar", "broken", "enter", "gaze", "turn", "hurt" };
 
         static (VoidLordPose, int, float)[][] VoidLordSequences()
         {
@@ -37,9 +37,12 @@ namespace Game.Client
                 Attack(VoidLordPose.Smite, 1.0f),
                 rest.Concat(Run(VoidLordPose.Roar, 0.06f, 0, VoidLordArt.RoarRise - 1)).Concat(Run(VoidLordPose.Roar, 0.08f, VoidLordArt.RoarRise)).Concat(Run(VoidLordPose.Roar, 0.08f, VoidLordArt.RoarRise)).ToArray(),
                 // His finisher broken: down off the air and hanging by the scythe.
-                rest.Concat(Run(VoidLordPose.Broken, VoidLordArt.BrokenSeconds, 0, VoidLordArt.BrokenFall - 1)).Concat(Run(VoidLordPose.Broken, VoidLordArt.BreathSeconds, VoidLordArt.BrokenFall)).ToArray(),
+                rest.Concat(Run(VoidLordPose.Broken, VoidLordArt.BrokenSeconds, 0, VoidLordArt.BrokenFall - 1)).Concat(Run(VoidLordPose.Broken, VoidLordArt.BreathSeconds, VoidLordArt.BrokenFall, VoidLordArt.BrokenFall + VoidLordArt.BrokenBreath - 1))
+                    .Concat(Run(VoidLordPose.Broken, VoidLordArt.RiseSeconds, VoidLordArt.BrokenFall + VoidLordArt.BrokenBreath)).Concat(rest).ToArray(),
                 new[] { (VoidLordPose.Enter, 0, 0.6f) }.Concat(Blow(VoidLordPose.Enter)).Concat(rest).ToArray(),
                 Run(VoidLordPose.Idle, 0.15f).Concat(Run(VoidLordPose.Gaze, 0.15f)).Concat(Run(VoidLordPose.Idle, 0.15f)).ToArray(),
+                rest.Concat(Run(VoidLordPose.Turn, VoidLordArt.TurnFrame)).Concat(rest).ToArray(),
+                Enumerable.Range(0, 4).SelectMany(k => rest.Concat(Run(VoidLordPose.Flinch, 0.034f, k * VoidLordArt.FlinchFrames, (k + 1) * VoidLordArt.FlinchFrames - 1))).ToArray(),
             };
         }
 
@@ -130,7 +133,8 @@ namespace Game.Client
                         {
                             float head = Distance(j.HeadX - l.HeadX, j.HeadY - l.HeadY);
                             int top = Math.Abs(j.Top - l.Top), bottom = Math.Abs(j.Bottom - l.Bottom);
-                            bool swing = VoidLordArt.Swinging(step.Item1, step.Item2);
+                            // Dropping out of the air is as fast as a blow.
+                            bool swing = VoidLordArt.Swinging(step.Item1, step.Item2) || step.Item1 == VoidLordPose.Broken && step.Item2 < VoidLordArt.BrokenFall;
                             bool strike = step.Item2 == VoidLordArt.StrikeFrame(step.Item1);
                             // A lunge or a blink is too fast to see: the body may move far in it (or be gone).
                             // Blinking he is gone into motes: only a few of them left to measure.

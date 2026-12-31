@@ -96,6 +96,8 @@ namespace Game.Client
         const float OthersFxAlpha = 0.6f;
         const int FxGroundOrder = 20;
         const int FxOverOrder = 19010;
+        // Over the floor and what is drawn on it, under everyone who stands there.
+        const int FxBehindOrder = 49;
 
         // Effects running and pieces drawn this frame, for the playtests.
         public int SkillFxAlive => _fx.Count;
@@ -602,10 +604,10 @@ namespace Game.Client
                     y = _camera.transform.position.y;
                 }
                 // Those on the floor share one order, so each lies a hair nearer than the one before it.
-                place.localPosition = new Vector3(x, y, stamp.Ground ? _fxUsed * -0.0005f : 0);
+                place.localPosition = new Vector3(x, y, stamp.Ground || stamp.Behind ? _fxUsed * -0.0005f : 0);
                 place.localScale = stamp.Shape == FxShape.Veil ? new Vector3(200, 200, 1) : Vector3.one;
                 place.localRotation = stamp.Angle == 0 ? Quaternion.identity : Quaternion.Euler(0, 0, stamp.Angle);
-                renderer.sortingOrder = stamp.Ground ? FxGroundOrder : stamp.Low ? BlastDustOrder : FxOverOrder + (_fxUsed & 511);
+                renderer.sortingOrder = stamp.Ground ? FxGroundOrder : stamp.Behind ? FxBehindOrder : stamp.Low ? BlastDustOrder : FxOverOrder + (_fxUsed & 511);
                 _fxUsed++;
             }
             return lights > 0;

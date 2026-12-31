@@ -9,7 +9,7 @@ namespace Game.Client
     static class VoidCollapseArt
     {
         public static readonly Rgba Night = new Rgba(11, 8, 20);
-        static readonly Rgba Deep = new Rgba(6, 4, 12), Under = new Rgba(24, 18, 40), Ink = new Rgba(12, 8, 24);
+        static readonly Rgba Deep = new Rgba(6, 4, 12), Under = new Rgba(20, 15, 34), Rim = new Rgba(78, 64, 118), Ink = new Rgba(12, 8, 24);
         static readonly Rgba Low = new Rgba(44, 39, 62), High = new Rgba(63, 57, 86), Lit = new Rgba(104, 96, 138), Carved = new Rgba(92, 82, 128);
         static readonly Rgba Violet = new Rgba(168, 116, 255), VioletDeep = new Rgba(92, 52, 168), Ice = new Rgba(196, 226, 255), IceDeep = new Rgba(108, 158, 224);
 
@@ -83,7 +83,12 @@ namespace Game.Client
                     bool line = d is >= 30 and < 33 || d is >= 38 and < 40 || d is >= 88 and < 92 || d is >= 97 and < 99 || d is >= 144 and < 148 || n < 2 && d is >= 40 and < 88 || n is >= 30 and < 32 && d is >= 98 and < 144;
                     if (line) c = whole ? Ice.Mix(Violet, 0.35f) : Carved;
                     else if (whole && d < 148) c = c.Mix(VioletDeep, 0.18f);
-                    if (x == gap || y == gap) c = whole ? Violet.Mix(Ice, 0.4f) : Lit.Mix(body, 0.25f);
+                    // The one crack that runs through two of them, over nothing and healed alike: what tells they are the same.
+                    bool marked = x0 == 48 && y0 == -96 || x0 == -96 && y0 == 48;
+                    if (marked && Math.Abs(x - (w / 2 + (y / 5 % 2 == 0 ? y % 5 : 5 - y % 5) - 2 + (y - h / 2) / 4)) < 1) c = whole ? VioletDeep.Mix(Violet, 0.5f) : Ink;
+                    // Lit from over it, and dark under: which side is up is to be seen even as it falls.
+                    if (y is > 1 and < 5 && !whole) c = c.Mix(Lit, 0.12f);
+                    if (x == gap || y == gap) c = whole ? Violet.Mix(Ice, 0.4f) : Rim;
                     else if (x == w - gap - 1 || y == h - gap - 1) c = whole ? VioletDeep : body.Scale(0.62f);
                     image[px, py] = c;
                 }
@@ -105,7 +110,7 @@ namespace Game.Client
                     }
                     int edge = Math.Min(Math.Min(x, SlabSize - 1 - x), Math.Min(y, SlabSize - 1 - y));
                     var c = High.Mix(Violet, 0.16f + 0.1f * PixelNoise.Value(x / 5, y / 5, 320 + kind));
-                    if (edge < 2) c = x < 2 || y < 2 ? Ice : Violet;
+                    if (edge < 2) c = y < 2 ? Rim.Mix(Violet, 0.35f) : x < 2 ? Rim : Under.Mix(Rim, 0.4f);
                     else if (kind == 1 && Math.Abs(x - y) < 2 || kind == 2 && (x is 13 or 14 || y is 24 or 25)) c = Ink;
                     else if (edge is 7 or 8) c = Carved.Mix(Violet, 0.4f);
                     image[x, y] = c;

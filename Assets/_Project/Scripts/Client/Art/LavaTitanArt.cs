@@ -46,6 +46,10 @@ namespace Game.Client
         Fall,
         Crouch,
         Skid,
+        // Come round to another side: the head first, the feet under it, the far fist last (its second half the other way
+        // round); and up again out of being spent: the heart first, then the knees, then the back.
+        Turn,
+        Rise,
     }
 
     // The lava titan of the caldera (2026-11-28): one picture of the local image models (Z-Image-Turbo with a pixel-art
@@ -262,7 +266,9 @@ namespace Game.Client
 
         struct Pose
         {
-            public float AFlex, AOut, BFlex, BOut, Lean, Squash, Lift, LegA, LegB, Dip, Heat, Core, Fist, Flame, Glow, Shake, Sink, Kindle, StepA, StepB, Roll, Drop, Shove;
+            public float AFlex, AOut, BFlex, BOut, Lean, Squash, Lift, LegA, LegB, Dip, Heat, Core, Fist, Flame, Glow, Shake, Sink, Kindle, StepA, StepB, Roll, Drop, Shove,
+                // The head turned ahead of the body (pixels to the picture's right); the lava over it bulging (0 to 1).
+                Look, Bulge;
         }
 
         static Pose P(float aFlex = 0, float aOut = 0, float bFlex = 0, float bOut = 0, float lean = 0, float squash = 0, float lift = 0,
@@ -465,7 +471,9 @@ namespace Game.Client
         // Out of its charge: the feet dug in ahead, thrown back against its own weight, then sagging over them.
         static readonly (Pose[] Frames, Stage[] Stages) SkidBlow = Expand(P(-38, 20, -38, 20, 24, -0.04f, dip: 14, heat: 0.95f, core: 0.8f, fist: 0.4f, flame: 0.9f, glow: 1).Stands(drop: 3.5f, shove: 2),
             (Stage.Rebound, 6, P(48, 34, 40, 38, -10, -0.05f, dip: -2, heat: 0.95f, core: 0.8f, fist: 0.4f, flame: 1.1f, glow: 0.9f).Stands(8, 3, -3, 5, -2)),
-            (Stage.Held, 2, P(38, 30, 32, 34, -8, -0.06f, dip: 2, heat: 0.85f, core: 0.7f, flame: 0.9f, glow: 0.8f).Stands(8, 3, -3, 6, -2)),
+            (Stage.Held, 1, P(38, 30, 32, 34, -8, -0.06f, dip: 2, heat: 0.85f, core: 0.7f, flame: 0.9f, glow: 0.8f).Stands(8, 3, -3, 6, -2)),
+            // The near shoulder goes on, down over the foot that holds.
+            (Stage.Held, 2, P(46, 22, 12, 30, 15, -0.09f, dip: 10, heat: 0.8f, core: 0.6f, flame: 0.8f, glow: 0.7f).Stands(8, 1, 7, 7, 3)),
             (Stage.Pull, 4, P(24, 10, 24, 10, 12, -0.05f, dip: 7, heat: 0.65f, core: 0.45f, glow: 0.5f).Stands(4, 1.5f, 0, 3.5f, 1)),
             (Stage.Recover, 6, Upright),
             (Stage.Recover, 3, Rest));
@@ -492,17 +500,22 @@ namespace Game.Client
 
         static readonly Pose Under = P(0, 0, 0, 0, sink: 100, heat: 0.2f, core: 0, flame: 0, glow: 0, kindle: 0);
         static readonly (Pose[] Frames, Stage[] Stages) Entrance = Expand(Under,
-            (Stage.Slow, 8, P(175, 8, 0, 0, sink: 100, heat: 0.2f, core: 0, flame: 0, glow: 0, shake: 0.6f, kindle: 0)),
+            // The lava over it swells up in one great blister, and sinks again as the fist comes through.
+            (Stage.Slow, 8, P(175, 8, 0, 0, sink: 100, heat: 0.2f, core: 0, flame: 0, glow: 0, shake: 0.6f, kindle: 0).Stares(0, 1)),
             (Stage.Slow, 10, P(175, 8, 40, 10, sink: 64, heat: 0.2f, core: 0, flame: 0, glow: 0, kindle: 0)),
             (Stage.Slow, 5, P(165, 10, 120, 15, sink: 58, heat: 0.2f, core: 0, flame: 0, glow: 0.2f, kindle: 0)),
             (Stage.Slow, 5, P(150, 15, 150, 15, -4, sink: 42, heat: 0.2f, core: 0.1f, flame: 0, glow: 0.5f, shake: 0.5f, kindle: 0)),
             (Stage.Swing, 7, P(110, 45, 110, 45, 4, -0.02f, 1, sink: 5, heat: 0.2f, core: 0.2f, flame: 0, glow: 0.6f, kindle: 0)),
             (Stage.Strike, 1, P(60, 70, 60, 70, -4, 0.05f, 3, heat: 0.3f, core: 0.4f, flame: 0.2f, glow: 0.8f, kindle: 0.1f)),
             (Stage.Rebound, 4, P(35, 45, 35, 45, 6, -0.08f, heat: 0.3f, core: 0.5f, flame: 0.1f, glow: 0.8f, kindle: 0.2f)),
-            (Stage.Slow, 8, P(20, 30, 20, 30, 3, -0.02f, heat: 0.8f, core: 1.1f, flame: 0.7f, glow: 1, kindle: 1.05f)),
+            // The arms sag out of the shoulders, the fists after them.
+            (Stage.Slow, 3, P(16, 18, 20, 22, 4, -0.05f, dip: 6, heat: 0.45f, core: 0.8f, flame: 0.3f, glow: 0.9f, kindle: 0.5f).Stands(drop: 2)),
+            (Stage.Slow, 5, P(4, 9, 6, 11, 2, -0.02f, dip: 2, heat: 0.8f, core: 1.1f, flame: 0.7f, glow: 1, kindle: 1.05f).Stands(drop: 1)),
             (Stage.Slow, 6, Lerp(RoarTop, P(25, 75, 25, 75, -12, 0.05f, heat: 1, core: 1.1f, flame: 1.5f, glow: 1, shake: 1), 1)),
-            (Stage.Slow, 6, P(25, 75, 25, 75, -12, 0.05f, heat: 1, core: 1.1f, flame: 1.5f, glow: 1, shake: 1)),
-            (Stage.Slow, 8, Rest));
+            // Flung wide only for the roar's first breath; then the elbows give and the hands follow down.
+            (Stage.Slow, 3, P(28, 66, 30, 62, -12, 0.05f, dip: -3, heat: 1, core: 1.2f, flame: 1.5f, glow: 1, shake: 1)),
+            (Stage.Slow, 4, P(24, 38, 18, 30, -6, 0.02f, heat: 0.9f, core: 1, flame: 1.1f, glow: 0.9f, shake: 0.5f)),
+            (Stage.Slow, 7, Rest));
 
         static readonly Pose[] EnterFrames = Prepend(Under, Entrance.Frames);
         static readonly Stage[] EnterStages = Prepend(Stage.Slow, Entrance.Stages);
@@ -552,6 +565,8 @@ namespace Game.Client
             LavaTitanPose.Fall => FallFrames,
             LavaTitanPose.Roar => RoarRise + 4,
             LavaTitanPose.Broken => BrokenFall + 12,
+            LavaTitanPose.Turn => TurnWay * 2,
+            LavaTitanPose.Rise => RiseFrames,
             _ => BlowOf(pose)?.Frames.Length ?? 4,
         };
 
@@ -587,8 +602,9 @@ namespace Game.Client
         };
 
         // Broken's frames: this many going down, the rest over and over.
-        public const int BrokenFall = 10;
-        static readonly Pose Spent = P(34, 9, 26, 12, 21, -0.08f, dip: 9, heat: 0.12f, core: 0.12f, flame: 0.05f, glow: 0.08f).Stands(drop: 6);
+        public const int BrokenFall = 14, BrokenLands = 7, BrokenSags = 11;
+        // One arm planted straight before it, the other hanging: it is propped, not lying.
+        static readonly Pose Spent = P(48, 14, 4, 13, 21, -0.08f, dip: 9, heat: 0.12f, core: 0.12f, flame: 0.05f, glow: 0.08f).Stands(5, -3, 4, 6.5f, 1);
 
         static Pose PoseOf(LavaTitanPose pose, int frame)
         {
@@ -621,12 +637,16 @@ namespace Game.Client
                 case LavaTitanPose.Broken:
                 {
                     if (f < BrokenFall)
-                        return Keys(f / (float)(BrokenFall - 1), (0, P(20, 35, 20, 35, -9, 0.03f, heat: 0.9f, core: 0.8f, flame: 0.3f, glow: 0.8f)), (0.35f, P(5, 26, 0, 28, 4, -0.02f, dip: 3, heat: 0.5f, core: 0.4f, flame: 0.15f, glow: 0.4f)),
-                            (0.75f, P(40, 6, 32, 9, 25, -0.1f, dip: 11, heat: 0.2f, core: 0.2f, flame: 0.05f, glow: 0.15f).Stands(drop: 7.5f)), (1, Spent));
+                        // Down onto the one hand, held there, and the shoulders give once more.
+                        return Keys(f / (float)(BrokenFall - 1), (0, P(20, 35, 20, 35, -9, 0.03f, heat: 0.9f, core: 0.8f, flame: 0.3f, glow: 0.8f)), (0.26f, P(5, 26, 0, 28, 4, -0.02f, dip: 3, heat: 0.5f, core: 0.4f, flame: 0.15f, glow: 0.4f)),
+                            (0.54f, P(52, 10, 14, 16, 20, -0.07f, dip: 8, heat: 0.25f, core: 0.25f, flame: 0.05f, glow: 0.15f).Stands(5, -3, 2, 6, 1)), (0.66f, P(46, 13, 8, 14, 17, -0.05f, dip: 5, heat: 0.2f, core: 0.2f, flame: 0.05f, glow: 0.12f).Stands(5, -3, 3, 5, 1)),
+                            (0.85f, P(50, 15, 2, 14, 25, -0.11f, dip: 14, heat: 0.14f, core: 0.12f, flame: 0.05f, glow: 0.08f).Stands(5, -3, 5, 7.5f, 1)), (1, Spent));
                     // Heaving for breath, its heart flickering.
                     float breath = (float)System.Math.Sin((f - BrokenFall) / 12f * 2 * System.Math.PI);
-                    return P(34, 9, 26, 12, 21 - 1.5f * breath, -0.08f + 0.02f * breath, dip: 9 - 2 * breath, heat: 0.12f + 0.05f * breath, core: 0.14f + 0.1f * breath, flame: 0.05f, glow: 0.08f).Stands(drop: 6 - 0.5f * breath);
+                    return P(48, 14, 4 + breath, 13, 21 - 1.5f * breath, -0.08f + 0.02f * breath, dip: 9 - 2 * breath, heat: 0.12f + 0.05f * breath, core: 0.14f + 0.1f * breath, flame: 0.05f, glow: 0.08f).Stands(5, -3, 4, 6.5f - 0.5f * breath, 1);
                 }
+                case LavaTitanPose.Turn: return Turning(f % TurnWay, f < TurnWay ? 1 : -1);
+                case LavaTitanPose.Rise: return Rising(t);
                 default:
                 {
                     var blow = BlowOf(pose);
@@ -739,10 +759,13 @@ namespace Game.Client
                     // A raised foot: the lower the row, the higher it goes, and a little ahead, the knee further than either.
                     up = lift * (0.3f + 0.7f * down);
                     front = lift * (0.35f * down + 0.3f * (float)System.Math.Sin(System.Math.PI * down));
+                    // The toes of a raised foot come up before its heel.
+                    if (y > Ground - Sole - 2) up += System.Math.Min(2.4f, lift * 0.5f) * System.Math.Max(0, System.Math.Min(1, ((x - data.MiddleX) * fx + 1) / 7));
                     ahead += (step - p.Shove) * down + front;
                 }
                 else (lx, ly, lz) = Leaned(x, y, 0, part == Part.Head || part == Part.Eye ? p.Dip : 0);
                 var (cx, cy) = Place(lx, ly);
+                if (part == Part.Head || part == Part.Eye) cx += p.Look;
                 return (cx + fx * ahead, cy - up + fz * ahead * Toward, lz + fz * front);
             }
             void Put(float x, float y, float z, Rgba c, Part part)
@@ -759,6 +782,12 @@ namespace Game.Client
             // the heart the seams are lit, the heart flaring, the hands molten, the eyes.
             float glow = System.Math.Max(0, System.Math.Min(1, p.Glow + (phase >= 3 ? 0.3f : 0)));
             var eye = glow < 0.5f ? EyeDim.Mix(EyeLit, glow * 2) : EyeLit.Mix(WhiteHot, (glow - 0.5f) * 2);
+            bool aside = data.Yaw > 40 && data.Yaw < 100;
+            int chin = 0;
+            if (aside)
+                for (int y = 63; y > 0 && chin == 0; y--)
+                    for (int x = 0; x < 64; x++)
+                        if (data.Parts[x, y] == Part.Head) chin = y;
             Rgba Colour(int x, int y, Part part, float reach)
             {
                 var c = image[x, y];
@@ -775,6 +804,8 @@ namespace Game.Client
                         heat = fromCore <= edge - 3 ? heat : fromCore >= edge ? 0.05f : 0.05f + (heat - 0.05f) * (edge - fromCore) / 3;
                     }
                     heat += (PixelNoise.Value(x, y + frame * 7, 51) - 0.5f) * 0.14f;
+                    // Seen from the side the shoulder is before the face: the crack under the chin tells where it looks.
+                    if (aside && p.Kindle >= 1 && y >= chin - 2 && y <= chin + 5 && (x - data.MiddleX) * fx > 0) heat += 0.4f * System.Math.Min(1, 0.3f + p.Glow);
                     if (part == Part.Trunk && fromCore < 10) heat += p.Core * (1 - fromCore / 10) * 0.6f * System.Math.Min(1, p.Kindle * 3);
                     if (heat < 0.5f) c = c.Mix(Crust.Mix(Ember, h * heat * 1.4f), (0.5f - heat) * 1.8f);
                     // Its cooled rim only reddens as the middle goes white.
@@ -782,6 +813,9 @@ namespace Game.Client
                     else c = c.Mix(heat < 0.9f ? FlameTip : WhiteHot, System.Math.Min(0.6f, (heat - 0.5f) * 0.9f * (0.4f + 0.6f * h)));
                 }
                 else if (skin != null) c = skin.Lit(c, x, y, hot, p.Kindle, fromCore, data.CoreReach);
+                // The light of its own heart on the tops of its knees, so that the legs stand off the floor.
+                if (h <= 0 && (part == Part.LegA || part == Part.LegB) && y >= data.Hip + 2 && y <= data.Hip + 6)
+                    c = c.Mix(Ember, 0.32f * System.Math.Min(1, hot + 0.3f) * System.Math.Min(1, p.Kindle) * (1 - System.Math.Abs(y - data.Hip - 4) / 3f));
                 if (skin != null && reach > 0.6f && p.Fist > 0) return skin.Molten(c, x, y, h, reach, p.Fist * System.Math.Min(1, p.Kindle * 2), frame);
                 if (reach > 0.7f && p.Fist > 0)
                 {
@@ -1028,7 +1062,24 @@ namespace Game.Client
                     joints.Right = System.Math.Max(joints.Right, x);
                 }
             if (pool) Pool(result, middle, line, half, true, frame);
+            if (pool && p.Bulge > 0.05f) Blister(result, middle, line, half, p.Bulge, frame);
             return result;
+        }
+
+        // The lava over it pushed up in one great blister: dark skin round its foot, stretched thin and bright over its top.
+        static void Blister(PixelImage image, float middle, int line, float half, float bulge, int frame)
+        {
+            float rx = half * (0.55f + 0.25f * bulge), tall = 15 * bulge;
+            for (int y = (int)(line - tall - 1); y <= line + 3; y++)
+                for (int x = (int)(middle - rx - 1); x <= middle + rx + 1; x++)
+                {
+                    if (!image.Inside(x, y)) continue;
+                    float u = (x - middle) / rx, v = y <= line ? (line - y) / System.Math.Max(1, tall) : (y - line) / 3.5f, d = u * u + v * v;
+                    if (d > 1) continue;
+                    float lit = v * 0.7f - u * 0.3f + 0.35f * (PixelNoise.Value(x / 2, y / 2 + frame / 3, 66) - 0.5f);
+                    bool vein = y <= line && System.Math.Abs(PixelNoise.Value((int)(u * 9 + 20), (int)(v * 5), 67) - 0.5f) < 0.07f;
+                    image[x, y] = d > 0.84f ? PoolDark : vein || lit > 0.58f ? FlameTip : lit > 0.3f ? PoolLight : PoolMain;
+                }
         }
 
         // The pool of lava it rose from: a crust broken by bright cracks, slow rings and bubbles, the far half behind

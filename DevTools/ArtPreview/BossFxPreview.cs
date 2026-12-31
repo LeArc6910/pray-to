@@ -153,6 +153,15 @@ namespace Game.Client
             Add("lava_titan", "lava_cross", BossFx.Fissure, HazardForm.Band, 9f, 1.6f, 0, fire, r => { r.Wide = 176; r.Tall = 96; r.AtX = 0.06f; r.AtY = 0.55f; });
             Add("lava_titan", "heat_ring", BossFx.FireBand, HazardForm.Donut, 7f, 2.6f, 0, fire, r => { r.Context.Inner = 2.6f * T; r.Context.Dir = 90; (r.Wide, r.Tall, r.AtY) = (240, 240, 0.5f); });
             Add("lava_titan", "fire_rain", BossFx.Magma, HazardForm.Circle, 1.5f, 0, 0, fire, r => { r.Context.Big = true; r.Tall = 144; r.AtY = 0.72f; });
+            // What its floor does: split along a band, round a ring, over a wedge, and the wave its heat sends out.
+            Add("lava_titan", "split", BossFx.TitanSplit, HazardForm.Band, 9f, 1.6f, 0, fire, r => { (r.Wide, r.Tall, r.AtX, r.AtY) = (176, 72, 0.06f, 0.5f); });
+            Add("lava_titan", "split crossing", BossFx.TitanSplit, HazardForm.Band, 12f, 1.6f, 0, fire, r => { r.Context.Count = 1; (r.Wide, r.Tall, r.AtX, r.AtY) = (216, 72, 0.06f, 0.5f); });
+            Add("lava_titan", "crossing spray", BossFx.Magma, HazardForm.Circle, 0.8f, 0, 0, fire, r => { r.Context.Big = true; r.Context.Count = 2; r.Tall = 144; r.AtY = 0.72f; });
+            Add("lava_titan", "ring", BossFx.TitanRing, HazardForm.Donut, 4.5f, 2.5f, 0, fire, r => { r.Context.Inner = 2.5f * T; r.Context.Dir = 90; r.Context.Shut = 1; (r.Wide, r.Tall, r.AtY) = (176, 176, 0.5f); });
+            Add("lava_titan", "ring wide", BossFx.TitanRing, HazardForm.Donut, 9f, 6.6f, 0, fire, r => { r.Context.Inner = 6.6f * T; r.Context.Dir = 90; (r.Wide, r.Tall, r.AtY) = (304, 304, 0.5f); });
+            Add("lava_titan", "spew", BossFx.TitanSpew, HazardForm.Cone, 5f, 70, 0, fire, r => { r.Context.Width = 70; r.AtX = 0.2f; r.AtY = 0.5f; r.Tall = 144; });
+            Add("lava_titan", "heat", BossFx.TitanHeat, HazardForm.Circle, 9f, 0, 0, fire, r => { r.NoShape = true; r.Context.Behind = true; r.Context.Width = 360; r.Context.Inner = 1.2f * T; (r.Wide, r.Tall, r.AtY) = (304, 304, 0.5f); });
+            Add("lava_titan", "heat stopped", BossFx.TitanHeat, HazardForm.Circle, 4f, 0, 0, fire, r => { r.NoShape = true; r.Context.Count = 1; r.Context.Inner = 1.2f * T; r.Tall = 144; });
             // Its own finisher (F2, WorldView.Finisher.cs): drawn in while it gathers, going off at its feet, the cracks after.
             Add("lava_titan", "fire_rain gather", BossFx.TitanGather, HazardForm.Circle, 5f, 0, 0, fire, r => { r.Warning = true; r.NoShape = true; r.Finisher = true; (r.Wide, r.Tall, r.AtY) = (176, 160, 0.5f); });
             Add("lava_titan", "fire_rain erupt", BossFx.TitanEruption, HazardForm.Circle, 6f, 0, 0, fire, r => { r.NoShape = true; r.Finisher = true; r.Context.Count = 6; (r.Wide, r.Tall, r.AtY) = (224, 240, 0.36f); r.Times = new[] { 0.02f, 0.1f, 0.2f, 0.35f, 0.5f, 0.7f, 0.95f, 1.25f }; });
@@ -335,6 +344,10 @@ namespace Game.Client
             Add("void_lord", "gravity_share", BossFx.Singularity, HazardForm.Circle, 2f, 0, 0, null, r => { r.Tone = WarnTone.Gather; r.Context.Ramp = voidRamp; r.Context.Big = true; r.Tall = 128; });
             Add("void_lord", "event_horizon", BossFx.Horizon, HazardForm.Donut, 9f, 3f, 0, voidRamp, r => { r.Context.Inner = 3f * T; (r.Wide, r.Tall, r.AtY) = (304, 304, 0.5f); });
             Add("void_lord", "void_ripple", BossFx.Horizon, HazardForm.Donut, 7.5f, 1.2f, 0, voidRamp, r => { r.Context.Inner = 1.2f * T; (r.Wide, r.Tall, r.AtY) = (256, 256, 0.5f); });
+            Add("void_lord", "star", BossFx.VoidStar, HazardForm.Circle, 1.8f, 0, 0, FxRamp.Cold, r => { r.NoShape = true; r.Context.Inner = 7 * T; r.Context.Dir = 150; (r.Wide, r.Tall, r.AtX, r.AtY) = (216, 160, 0.7f, 0.5f); });
+            Add("void_lord", "beam gap", BossFx.VoidGap, HazardForm.Circle, 1.6f, 0, 0, FxRamp.Cold, r => r.NoShape = true);
+            Add("void_lord", "blink pass", BossFx.VoidPass, HazardForm.Band, 9f, 1.6f, 0, FxRamp.Cold, r => { r.NoShape = true; (r.Wide, r.Tall, r.AtX, r.AtY) = (216, 72, 0.06f, 0.5f); });
+            Add("void_lord", "rewind", BossFx.VoidReturn, HazardForm.Circle, 6f, 0, 0, FxRamp.Cold, r => { (r.Wide, r.Tall, r.AtY) = (224, 224, 0.5f); });
             var dust = FxRamp.Dust;
             Add("stone", "slam", BossFx.Slam, HazardForm.Circle, 2.5f, 0, 0, dust, r => r.Tall = 112);
             Add("stone", "slam over cracks", BossFx.Slam, HazardForm.Circle, 2f, 0, 0, dust, r => r.Context.Plain = true);

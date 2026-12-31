@@ -756,7 +756,18 @@ namespace Game.Client
                     if (frame < VoidLordArt.EnterBurst && puff)
                     {
                         body.DustAt = Time.time + 0.12f;
-                        Chips(feet + (Vector3)(Random.insideUnitCircle * 1.1f), Vector3.up, FxRamp.Violet, 1, 14, 40);
+                        if (frame < 2 || frame >= VoidLordArt.EnterEyes) Chips(feet + (Vector3)(Random.insideUnitCircle * 1.1f), Vector3.up, FxRamp.Violet, 1, 14, 40);
+                        else
+                        {
+                            // Drawn in from all round it, a ring of them that closes on the rift where he will come up.
+                            float closes = Mathf.Clamp01((frame - 2) / (float)(VoidLordArt.EnterCrown - 2)), turn = Random.value * 90;
+                            for (int k = 0; k < 4; k++)
+                            {
+                                float a = (turn + k * 90) * Mathf.Deg2Rad;
+                                var out_ = new Vector3(Mathf.Cos(a), Mathf.Sin(a) * 0.7f, 0) * Mathf.Lerp(2.2f, 0.9f, closes);
+                                Chips(feet + out_, -out_, (k & 1) == 0 ? FxRamp.Violet : FxRamp.Cold, 1, 12, 12);
+                            }
+                        }
                         if (Settings.ScreenShake) _shake = Mathf.Max(_shake, 0.02f + 0.04f * frame / VoidLordArt.EnterBurst);
                     }
                     if (Reached(2)) Hear(Sound.Door, feet, 0.6f);
@@ -768,7 +779,11 @@ namespace Game.Client
                     }
                     if (Reached(VoidLordArt.EnterBurst))
                     {
+                        // Its light behind him, so he is what is seen; before him no more than a thin ring going out.
+                        int lit = _flashes.Count;
                         AddFlash(feet, 3f, VoidLordColor, FlashKind.Burst);
+                        if (_flashes.Count > lit) _flashes[lit].Renderer.sortingOrder = body.Shape.sortingOrder - 2;
+                        AddFlash(feet, 1.8f, VoidLordColor, FlashKind.Ring);
                         AddBossFx(BossFx.Horizon, feet, new BossContext { Ramp = FxRamp.Violet, Size = 2.2f * Ppu, Inner = 0.8f * Ppu, Seed = 23 });
                         Thud(body, 0.08f, 0.6f);
                         Hear(Sound.Nova, feet, 1);

@@ -178,7 +178,9 @@ namespace Game.Client
                     bool runs = SkillFx.Rnd(pair, 5, 53) < Cuts[cut].Runs;
                     if (seam < 0.05)
                     {
-                        float hot = (float)(1 - seam / 0.05) * 0.8f + heat * 1.6f + 0.5f * SkillFx.Rnd(pair, 6, 54);
+                        // It cools from the floor up: half cold, its foot is dull and its top still burns.
+                        float left = heat + 2 * heat * (1 - heat) * (float)py;
+                        float hot = (float)(1 - seam / 0.05) * 0.8f + left * 1.6f + 0.5f * SkillFx.Rnd(pair, 6, 54);
                         colour = runs ? lava[Math.Clamp((int)(hot * 1.35f), 0, 3)] : stone[Math.Max(0, shade - 2)];
                     }
                     else if (seam < 0.1 && !runs && light > 0.35) colour = stone[Math.Min(5, shade + 1)];

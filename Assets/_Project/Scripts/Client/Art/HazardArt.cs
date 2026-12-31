@@ -126,6 +126,9 @@ namespace Game.Client
         const int MostFields = 48;
         // Past this many pixels across, a shape is drawn at half size (and half again) and shown larger.
         const int MostPixels = 384;
+        // A wedge of a right angle or less is a quarter of its circle: drawn finer for the bosses that ask (WorldView.WarnReads.cs),
+        // it is still no more pixels than a whole circle of the limit.
+        internal static bool FineWedges;
 
         static Rgba[] Ramp(params string[] hex)
         {
@@ -199,18 +202,19 @@ namespace Game.Client
                     second = Math.Max(2, (int)Math.Round(width * TileArt.Size / 2f) * 2);
                     break;
             }
-            long key = (long)form | (long)across << 4 | (long)second << 24 | (long)degrees << 44;
+            bool fine = FineWedges && form == HazardForm.Cone && second <= 90;
+            long key = (long)form | (long)across << 4 | (long)second << 24 | (long)degrees << 44 | (fine ? 1L << 60 : 0);
             if (Fields.TryGetValue(key, out var field)) return field;
             if (Fields.Count >= MostFields) Fields.Clear();
-            field = Make(form, across, second, degrees);
+            field = Make(form, across, second, degrees, fine ? MostPixels * 3 / 2 : MostPixels);
             Fields[key] = field;
             return field;
         }
 
-        static HazardField Make(HazardForm form, int across, int second, int degrees)
+        static HazardField Make(HazardForm form, int across, int second, int degrees, int most)
         {
             int scale = 1;
-            while (across / scale > MostPixels) scale *= 2;
+            while (across / scale > most) scale *= 2;
             float r = across / 2f / scale, inner = second / (float)scale, wide = second / (float)scale, length = across / (float)scale;
             float turn = degrees * (float)Math.PI / 180, cos = (float)Math.Cos(turn), sin = (float)Math.Sin(turn);
             float half = second * (float)Math.PI / 360;

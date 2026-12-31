@@ -38,6 +38,8 @@ namespace Game.Client
         Gaze,
         Flinch,
         Fall,
+        // Coming round, the orb before his chest and the hem opening after him (VoidLordArt.Motion.cs).
+        Turn,
     }
 
     // The void lord of the abyss (2026-11-28): one picture of the local image models (Z-Image-Turbo with a pixel-art
@@ -196,10 +198,36 @@ namespace Game.Client
         struct Pose
         {
             public float Lift, Lean, ArmUp, ArmAhead, ArmOut, OffUp, OffAhead, OffOut, Spread, Fray, Orb, Glow, Fade, Sink, Shake, Squash, Frost, Claw, Rake;
+            // His cloth and his neck, each after its own time: the tips of the hem left behind the way he goes and lifted
+            // (pixels), the hem wider to the picture's left and right (shares); the head bent ahead, the shoulders let down,
+            // the one on the right lower than the other; the orb's hoop in two pieces open below (above 1 they come away),
+            // the crown and the eyes gone out, and a point of light so far under the orb.
+            public float Trail, Flop, Left, Right, Bow, Slump, Tilt, Broken, Out, Spark;
+
+            public Pose Cloth(float trail = 0, float flop = 0, float left = 0, float right = 0)
+            {
+                var p = this;
+                (p.Trail, p.Flop, p.Left, p.Right) = (trail, flop, left, right);
+                return p;
+            }
+
+            public Pose Neck(float bow = 0, float slump = 0, float tilt = 0)
+            {
+                var p = this;
+                (p.Bow, p.Slump, p.Tilt) = (bow, slump, tilt);
+                return p;
+            }
+
+            public Pose Lights(float broken = 0, float gone = 0, float spark = 0)
+            {
+                var p = this;
+                (p.Broken, p.Out, p.Spark) = (broken, gone, spark);
+                return p;
+            }
         }
 
         // On the floor, head hung and hands down, the cape in a heap round him and what lights him all but out.
-        static readonly Pose Fallen = P(lift: -Hover, lean: 6, armUp: -5, armAhead: 2, offUp: -5, offAhead: 2, spread: 0.24f, fray: 0.75f, orb: 0, glow: 0, squash: -0.22f);
+        static readonly Pose Fallen = P(lift: -Hover, lean: 4, armUp: -7, armAhead: 1, offUp: -5, offAhead: 1, spread: 0.24f, fray: 0.75f, orb: 0, glow: 0, squash: -0.18f).Neck(3.5f, 4).Lights(1);
 
         static Pose P(float lift = 0, float lean = 0, float armUp = 0, float armAhead = 0, float armOut = 0, float offUp = 0, float offAhead = 0,
             float offOut = 0, float spread = 0, float fray = 0, float orb = 1, float glow = 0.3f, float fade = 0, float sink = 0, float shake = 0,
@@ -215,9 +243,11 @@ namespace Game.Client
         static Pose Lerp(Pose a, Pose b, float u)
         {
             float L(float x, float y) => x + (y - x) * u;
-            return P(L(a.Lift, b.Lift), L(a.Lean, b.Lean), L(a.ArmUp, b.ArmUp), L(a.ArmAhead, b.ArmAhead), L(a.ArmOut, b.ArmOut), L(a.OffUp, b.OffUp),
+            var p = P(L(a.Lift, b.Lift), L(a.Lean, b.Lean), L(a.ArmUp, b.ArmUp), L(a.ArmAhead, b.ArmAhead), L(a.ArmOut, b.ArmOut), L(a.OffUp, b.OffUp),
                 L(a.OffAhead, b.OffAhead), L(a.OffOut, b.OffOut), L(a.Spread, b.Spread), L(a.Fray, b.Fray), L(a.Orb, b.Orb), L(a.Glow, b.Glow),
                 L(a.Fade, b.Fade), L(a.Sink, b.Sink), L(a.Shake, b.Shake), L(a.Squash, b.Squash), L(a.Frost, b.Frost), L(a.Claw, b.Claw), L(a.Rake, b.Rake));
+            return p.Cloth(L(a.Trail, b.Trail), L(a.Flop, b.Flop), L(a.Left, b.Left), L(a.Right, b.Right)).Neck(L(a.Bow, b.Bow), L(a.Slump, b.Slump), L(a.Tilt, b.Tilt))
+                .Lights(L(a.Broken, b.Broken), L(a.Out, b.Out), L(a.Spark, b.Spark));
         }
 
         // Key poses at times 0..1, eased in and out between each pair.
@@ -379,12 +409,15 @@ namespace Game.Client
             (Stage.Slow, 6, P(sink: 60, glow: 0, orb: 0)),
             (Stage.Slow, 6, P(sink: 50, glow: 0.1f, orb: 0)),
             (Stage.Slow, 4, P(sink: 48, glow: 1, orb: 0)),
-            (Stage.Slow, 4, P(sink: 46, glow: 0.8f, orb: 0.5f, shake: 0.5f)),
-            (Stage.Swing, 9, P(sink: 3, lift: 4, armUp: 2, armOut: 2, offUp: 2, offOut: 2, spread: 0.3f, glow: 1, orb: 1.3f)),
-            (Stage.Strike, 1, P(sink: 0, lift: 6, armUp: 4, armOut: 3, offUp: 4, offOut: 3, spread: 0.4f, fray: 1, glow: 1, orb: 1.6f, frost: 1.5f)),
-            (Stage.Rebound, 3, P(lift: 5, armUp: 4, armOut: 3, offUp: 4, offOut: 3, spread: 0.35f, fray: 0.8f, glow: 1, orb: 1.4f)),
-            (Stage.Slow, 8, RoarTop),
-            (Stage.Slow, 8, Rest));
+            (Stage.Slow, 4, P(sink: 46, glow: 0.8f, orb: 0.5f, shake: 0.5f).Lights(spark: 9)),
+            (Stage.Swing, 9, P(sink: 3, lift: 5, armUp: 2, armOut: 2, offUp: 2, offOut: 2, spread: 0.2f, glow: 1, orb: 1.3f).Cloth(flop: -3).Lights(spark: 5)),
+            // The body stops there at once; the hem goes on up past it, and comes down after.
+            (Stage.Strike, 1, P(sink: 0, lift: 5, armUp: 4, armOut: 3, offUp: 4, offOut: 3, spread: 0.36f, fray: 1, glow: 1, orb: 1.6f, frost: 1.5f).Cloth(flop: 1).Lights(spark: 3)),
+            (Stage.Rebound, 3, P(lift: 5, armUp: 4, armOut: 3, offUp: 4, offOut: 3, spread: 0.42f, fray: 0.8f, glow: 1, orb: 1.4f).Cloth(flop: 7)),
+            (Stage.Slow, 4, Lerp(RoarTop, RoarTop, 0).Cloth(flop: -2.5f)),
+            (Stage.Slow, 4, RoarTop),
+            (Stage.Slow, 5, P(lift: -0.6f, glow: 0.5f, spread: 0.06f).Cloth(flop: 3)),
+            (Stage.Slow, 3, Rest));
 
         static readonly Pose[] EnterFrames = Prepend(Under, Entrance.Frames);
         static readonly Stage[] EnterStages = Prepend(Stage.Slow, Entrance.Stages);
@@ -405,8 +438,8 @@ namespace Game.Client
         public static int RoarRise => 12;
 
         // Falling, and then what goes round while he lies there; how long each of its pictures stays.
-        public const int BrokenFall = 12, BrokenBreath = 10;
-        public const float BrokenSeconds = 0.04f, BreathSeconds = 0.16f;
+        public const int BrokenFall = 12, BrokenBreath = 10, BrokenRise = 16;
+        public const float BrokenSeconds = 0.04f, BreathSeconds = 0.064f, RiseSeconds = 0.055f;
 
         // The frame of the entrance a share of the way through it (a return visit plays only the rise on).
         public static int EnterFrameAt(float progress, bool again)
@@ -422,7 +455,8 @@ namespace Game.Client
         {
             VoidLordPose.Idle => 16,
             VoidLordPose.Gaze => 16,
-            VoidLordPose.Flinch => 4,
+            VoidLordPose.Flinch => 4 * FlinchFrames,
+            VoidLordPose.Turn => TurnFrames,
             VoidLordPose.Fall => FallFrames,
             VoidLordPose.Walk => 8,
             VoidLordPose.Reach => 18,
@@ -433,7 +467,7 @@ namespace Game.Client
             VoidLordPose.Clench => 12,
             VoidLordPose.Raise => 14,
             VoidLordPose.Roar => RoarRise + 4,
-            VoidLordPose.Broken => BrokenFall + BrokenBreath,
+            VoidLordPose.Broken => BrokenFall + BrokenBreath + BrokenRise,
             _ => BlowOf(pose)?.Frames.Length ?? 4,
         };
 
@@ -484,7 +518,9 @@ namespace Game.Client
                     return Falling(f);
                 case VoidLordPose.Walk:
                     // Gliding: leaning into it, the hem streaming behind.
-                    return P(lift: 1 + 0.8f * s, lean: 2, armUp: 0.5f * c, fray: 0.4f);
+                    return P(lift: 1 + 0.8f * s, lean: 3, armUp: -0.5f + 0.6f * c, armAhead: -1.5f, offAhead: -1, fray: 0.4f).Cloth(6.5f + 0.9f * c, 1 + 0.7f * s).Neck(1.6f);
+                case VoidLordPose.Turn:
+                    return Turning(f);
                 case VoidLordPose.Reach:
                     // Stooped over the hand that is empty, then up and back from it with the great one behind him.
                     return Wound(f, count, 0.8f, P(lift: -2.5f, lean: 3, offUp: -1, offAhead: 3, spread: -0.04f, glow: 0.4f), Reached,
@@ -511,14 +547,7 @@ namespace Game.Client
                     return P(lift: 4 + s, armUp: 6, armOut: 3, offUp: 6, offOut: 3, spread: 0.3f + 0.04f * c, fray: 0.6f, orb: 1.5f, glow: 1, shake: 1);
                 case VoidLordPose.Broken:
                 {
-                    if (f < BrokenFall) return Keys(f / (float)(BrokenFall - 1), (0, P(lift: 3, lean: -4, armUp: 6, armOut: 4, offUp: 6, offOut: 4, spread: 0.2f, fray: 0.7f, orb: 0.6f, glow: 1, shake: 1)),
-                        (0.45f, P(lift: -2, lean: 2, armUp: 2, armOut: 3, offUp: 2, offOut: 3, spread: 0.12f, fray: 0.8f, orb: 0.2f, glow: 0.3f)),
-                        (0.7f, P(lift: -Hover, lean: 7, armUp: -5, armAhead: 3, offUp: -5, offAhead: 3, spread: 0.3f, fray: 0.9f, orb: 0, glow: 0, squash: -0.3f)), (1, Fallen));
-                    float breath = 0.5f - 0.5f * (float)System.Math.Cos((f - BrokenFall) / (float)BrokenBreath * 2 * System.Math.PI);
-                    var down = Fallen;
-                    down.Squash += 0.025f * breath;
-                    down.OffUp -= breath;
-                    return down;
+                    return f < BrokenFall ? Breaking(f / (float)(BrokenFall - 1)) : f < BrokenFall + BrokenBreath ? Down((f - BrokenFall) / (float)BrokenBreath) : RisingUp((f - BrokenFall - BrokenBreath) / (float)(BrokenRise - 1));
                 }
                 default:
                 {
@@ -592,7 +621,7 @@ namespace Game.Client
             (float X, float Y) LeanAt(float y)
             {
                 float h = System.Math.Max(0, System.Math.Min(1, (data.Bottom - y) / height));
-                return (p.Lean * ax * h, p.Lean * ay * h * 0.6f);
+                return (p.Lean * ax * h, p.Lean * ay * h * 0.6f + p.Slump * Smooth((h - 0.42f) / 0.36f));
             }
             int bottomRow = R(floor - (floor - (data.Bottom + drop)) * stretch);
             void Put(float x, float y, Rgba c)
@@ -624,6 +653,17 @@ namespace Game.Client
                     Put(x + byX * w, y + byY * w, c);
                 }
             }
+            // The hem's rows, the more the further down: left behind the way he goes, and lifted off the floor.
+            (float X, float Y) HemAt(float y)
+            {
+                float v = System.Math.Max(0, (y - data.HemTop) / System.Math.Max(1f, data.Bottom - data.HemTop));
+                return (-p.Trail * ax * v * v, -(p.Flop + p.Trail * System.Math.Max(-0.2f, ay) * 0.5f) * v * v);
+            }
+            // The head bent ahead of the shoulders, the one shoulder under the other.
+            float bowX = p.Bow * ax, bowY = System.Math.Abs(p.Bow) * (0.35f + 0.45f * System.Math.Max(0, ay));
+            float Tilts(float x, float y) => p.Tilt * System.Math.Max(-1, System.Math.Min(1, (x - data.MiddleX) / data.HalfWidth)) * Smooth(((data.Bottom - y) / height - 0.42f) / 0.36f);
+            // Where the head has been laid: a dark line goes round it, so it stands off a bright floor.
+            var helm = p.Fade < 0.3f ? new bool[Width, Height] : null;
             // Coming apart in shreds that run down the cloth, or in single dots.
             float Loose(int x, int y) => woven == null || !Is(Trait.Rough) ? PixelNoise.Value(x, y, 91)
                 : System.Math.Max(0, System.Math.Min(1, 0.5f + 1.3f * (0.68f * PixelNoise.Value((x + y / 7 % 2) / 2, (y + (int)(PixelNoise.Hash(x / 2, 0, 90) % 5)) / 5, 91) + 0.32f * PixelNoise.Value(x, y, 91) - 0.5f)));
@@ -650,11 +690,10 @@ namespace Game.Client
             float orbX = data.HandX + hand.X + handLean.X, orbY = data.HandY + hand.Y + handLean.Y - 2;
             float orbR = p.Orb <= 0.05f ? 0 : 1.9f + 1.6f * p.Orb + (phase >= 3 ? 0.4f : 0);
             var crownLean = LeanAt(data.CrownY);
-            float starX = data.CrownX + crownLean.X, starY = data.CrownY + crownLean.Y - 1;
+            float starX = data.CrownX + crownLean.X + bowX, starY = data.CrownY + crownLean.Y + bowY - 1;
             int stars = phase >= 3 ? 5 : 3;
             float starTurn = flow;
-            float glow = System.Math.Max(0, System.Math.Min(1, p.Glow + (phase >= 3 ? 0.25f : phase >= 2 ? 0.12f : 0)));
-
+            float glow = System.Math.Max(0, System.Math.Min(1, p.Glow + (phase >= 3 ? 0.25f : phase >= 2 ? 0.12f : 0))) * (1 - p.Out);
 
             // The great hand of the void: a wrist out of nothing behind his back, a palm and four hooked claws. Risen
             // over his shoulder with the claws spread (Rake 0, behind him), or thrown down ahead and shut (Rake 1, over him).
@@ -780,6 +819,17 @@ namespace Game.Client
                     if (!Dissolved(x, y)) PutDown(x + lean.X, y + lean.Y, y + 1 + lean.Y, Underlay);
                 }
 
+            // Bent, the head opens nothing behind it: the hood is there.
+            if (p.Bow > 0.6f && p.Fade < 0.3f)
+                for (int y = R(data.HeadY); y < 64; y++)
+                    for (int x = 0; x < 64; x++)
+                    {
+                        if (data.Parts[x, y] != Part.Head) continue;
+                        var lean = LeanAt(y);
+                        at = new Mark { X = (byte)x, Y = (byte)y, Near = NearBody, Under = true };
+                        PutDown(x + lean.X, y + lean.Y, y + 1 + lean.Y, Underlay);
+                    }
+
             // The body, then the hem below it, the arms over them, the head and crown on top.
             float hemRows = System.Math.Max(1, data.Bottom - data.HemTop);
             foreach (var layer in new[] { Part.Hem, Part.Body, Part.Off, Part.Arm, Part.Head, Part.Crown, Part.Eye })
@@ -808,6 +858,9 @@ namespace Game.Client
                         }
                         var lean = LeanAt(y);
                         float px = x + lean.X, py = y + lean.Y;
+                        bool heads = part == Part.Head || part == Part.Crown || part == Part.Eye;
+                        if (heads) (px, py) = (px + bowX, py + bowY);
+                        else if (part != Part.Hem) py += Tilts(x, y);
                         // How far a spread hem's pixel is pushed out from its neighbour toward the middle (filled).
                         float spreadFill = 0;
                         switch (part)
@@ -817,8 +870,11 @@ namespace Game.Client
                                 // Spread out the further down, swaying, the last rows fraying into motes.
                                 float v = (y - data.HemTop) / hemRows;
                                 float sway = (0.6f + fray) * (float)System.Math.Sin(y * 0.5f + flow + x * 0.15f) * v;
-                                px = data.MiddleX + (px - data.MiddleX) * (1 + p.Spread * v) + sway;
-                                spreadFill = (x > data.MiddleX ? -1 : 1) * p.Spread * v;
+                                float spread = p.Spread + (x > data.MiddleX ? p.Right : p.Left);
+                                var hem = HemAt(y);
+                                px = data.MiddleX + (px - data.MiddleX) * (1 + spread * v) + sway + hem.X;
+                                py += hem.Y;
+                                spreadFill = (x > data.MiddleX ? -1 : 1) * spread * v;
                                 int fromBottom = data.Bottom - y;
                                 float band = 1.5f + fray * 6;
                                 // Shorter by whole strips, each by its own length, and only some of it still drifting below.
@@ -861,23 +917,44 @@ namespace Game.Client
                                 // The ice of the crown lit by his anger; violet in the last phase.
                                 float heat = System.Math.Max(0, (glow - 0.45f) * 1.4f);
                                 if (c.R + c.G + c.B > 180) c = c.Mix(phase >= 3 ? Rage : FrostHot, heat * 0.6f);
+                                c = c.Mix(Underlay, 0.8f * p.Out);
                                 break;
                             }
                             case Part.Eye:
                                 c = phase >= 3 ? EyeLit.Mix(Rage, 0.6f).Mix(FrostHot, glow * 0.4f) : glow < 0.5f ? EyeDim.Mix(EyeLit, glow * 2) : EyeLit.Mix(FrostHot, (glow - 0.5f) * 2);
+                                c = c.Mix(Underlay, 0.9f * p.Out);
                                 break;
                         }
                         if (part == Part.Arm || part == Part.Off) PutDown(px, py, py + 1, c);
                         else if (y == 63 || data.Parts[x, y + 1] == Part.None) Put(px, py, c);
                         else
                         {
-                            PutDown(px, py, y + 1 + LeanAt(y + 1).Y, c);
-                            if (System.Math.Abs(spreadFill) > 0.25f) PutDown(px + spreadFill * 1.5f, py, y + 1 + LeanAt(y + 1).Y, c);
+                            float below = y + 1 + LeanAt(y + 1).Y + (heads ? bowY : part == Part.Hem ? HemAt(y + 1).Y : Tilts(x, y + 1));
+                            PutDown(px, py, below, c);
+                            if (System.Math.Abs(spreadFill) > 0.25f) PutDown(px + spreadFill * 1.5f, py, below, c);
+                        }
+                        if (heads && helm != null)
+                        {
+                            int hx = R(px) + Margin + shake, hy = R(floor - (floor - (py + drop)) * stretch);
+                            if (canvas.Inside(hx, hy)) helm[hx, hy] = true;
                         }
                     }
             }
             if (woven != null) Light(canvas, marks, woven, phase);
             at = default;
+            if (helm != null)
+                for (int y = 0; y < Height; y++)
+                    for (int x = 0; x < Width; x++)
+                    {
+                        if (canvas[x, y].A > 0) continue;
+                        // Hung, it is kept off the floor's light by twice as much.
+                        int off = p.Broken > 0.5f ? 2 : 1;
+                        bool by = false;
+                        for (int oy = -off; oy <= off && !by; oy++)
+                            for (int ox = -off; ox <= off && !by; ox++)
+                                by = System.Math.Abs(ox) + System.Math.Abs(oy) <= off && x + ox >= 0 && x + ox < Width && y + oy >= 0 && y + oy < Height && helm[x + ox, y + oy];
+                        if (by) canvas[x, y] = VoidDeep;
+                    }
 
             // Burning eyes light the helm about them.
             if (glow > 0.7f)
@@ -890,13 +967,21 @@ namespace Game.Client
                         {
                             int nx = x + ox;
                             if (nx < 0 || nx > 63 || data.Parts[nx, y] != Part.Head) continue;
-                            int cx = R(nx + lean.X) + Margin + shake, cy = R(floor - (floor - (y + lean.Y + drop)) * stretch);
+                            int cx = R(nx + lean.X + bowX) + Margin + shake, cy = R(floor - (floor - (y + lean.Y + bowY + drop)) * stretch);
                             if (canvas.Inside(cx, cy) && canvas[cx, cy].A > 0) canvas[cx, cy] = canvas[cx, cy].Mix(phase >= 3 ? Rage : EyeLit, 0.45f);
                         }
                     }
 
             if (p.Rake >= 0.5f) Claw();
             if (!data.OrbBehind) Orb(canvas, orbX, orbY, orbR, p, frame, phase, Put);
+            if (p.Spark > 0.5f)
+            {
+                // A point of light drawn up after the orb, between it and his hand.
+                float sy = orbY + orbR + p.Spark;
+                Put(orbX, sy, FrostHot);
+                Put(orbX, sy + 1, Frost);
+                Put(orbX, sy + 2, VoidMain);
+            }
             Stars(true);
 
             // Sunk into a rift: everything under the floor is gone, the rift's far rim behind, its near rim over.
@@ -923,14 +1008,14 @@ namespace Game.Client
                 if (result.Inside(mx, my) && result[mx, my].A == 0 && !(rift && my > floor)) result[mx, my] = mc;
             if (rift) RiftRim(result, middle, floor, half, true, frame);
             var headLean = LeanAt(data.HeadY);
-            joints.HeadX = data.HeadX + headLean.X + Margin;
-            joints.HeadY = R(floor - (floor - (data.HeadY + headLean.Y + drop)) * stretch);
+            joints.HeadX = data.HeadX + headLean.X + bowX + Margin;
+            joints.HeadY = R(floor - (floor - (data.HeadY + headLean.Y + bowY + drop)) * stretch);
             return result;
 
             // Stars turning round his crown, behind him on the far side of the ring and over him on the near side.
             void Stars(bool near)
             {
-                if (p.Sink > 40) return;
+                if (p.Sink > 40 || p.Out > 0.5f) return;
                 for (int k = 0; k < stars; k++)
                 {
                     float a = starTurn + k * 2 * (float)System.Math.PI / stars;
@@ -950,6 +1035,18 @@ namespace Game.Client
         // frost turning about it while it gathers.
         static void Orb(PixelImage canvas, float cx, float cy, float r, Pose p, int frame, int phase, System.Action<float, float, Rgba> put)
         {
+            if (p.Broken > 0.05f)
+            {
+                // Its hoop in two pieces, open below, hanging under his hand; coming away from each other and down past 1.
+                float wide = 4.4f, away = 0.8f * System.Math.Min(1, p.Broken) + 5 * System.Math.Max(0, p.Broken - 1), falls = 10 * System.Math.Max(0, p.Broken - 1) * System.Math.Max(0, p.Broken - 1);
+                for (int side = -1; side <= 1; side += 2)
+                    for (int k = 0; k < 9; k++)
+                    {
+                        // From near the top round to short of the bottom.
+                        float a = (-82 + k * (138 - 6) / 8f) * (float)System.Math.PI / 180;
+                        put(cx + side * (away + wide * (float)System.Math.Cos(a)), cy + 3 + falls + wide * (float)System.Math.Sin(a), k == 1 || k == 8 ? VoidLight : VoidMain);
+                    }
+            }
             if (r <= 0) return;
             float glow = System.Math.Max(0, System.Math.Min(1, p.Glow + (phase >= 3 ? 0.25f : phase >= 2 ? 0.12f : 0)));
             int reach = (int)System.Math.Ceiling(r) + 1;
@@ -965,13 +1062,16 @@ namespace Game.Client
                 }
             if (glow > 0.5f || phase >= 2)
             {
-                // The ring of light round it, broken, turning (always from the second phase on).
+                // The ring of light round it, turning (always from the second phase on); broken when it burns.
+                // Whole while nothing is about to come of it, a light running round it.
                 float ring = r + 1.6f;
-                for (int k = 0; k < 8; k++)
+                bool whole = p.Glow < 0.78f;
+                int dots = whole ? 24 : 8;
+                for (int k = 0; k < dots; k++)
                 {
-                    if (((k + frame) & 3) == 3) continue;
-                    float a = k * (float)System.Math.PI / 4 + frame * (float)System.Math.PI / 8;
-                    put(cx + ring * (float)System.Math.Cos(a), cy + ring * 0.8f * (float)System.Math.Sin(a), glow > 0.85f ? VoidLight : VoidMain);
+                    if (!whole && ((k + frame) & 3) == 3) continue;
+                    float a = k * 2 * (float)System.Math.PI / dots + (whole ? 0 : frame * (float)System.Math.PI / 8);
+                    put(cx + ring * (float)System.Math.Cos(a), cy + ring * 0.8f * (float)System.Math.Sin(a), glow > 0.85f || whole && (k + 24 - frame * 3 % 24) % 24 < 3 ? VoidLight : VoidMain);
                 }
             }
             int motes = (int)(p.Frost * 4);

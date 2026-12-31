@@ -34,8 +34,11 @@ namespace Game.Client
         static Pose Breath(float cycle)
         {
             float At(float late) => 0.5f - 0.5f * (float)Math.Cos((cycle - late) * 2 * Math.PI);
-            float b = At(0), after = At(0.14f) - At(-0.14f), last = At(0.26f);
-            return P(lift: 1.6f * b, armUp: 0.9f * after, offUp: 0.6f * after, orb: 1 + 0.12f * b, glow: 0.3f + 0.12f * b, spread: 0.03f * last * b, fray: 0.1f * b);
+            // Up, a while at the top, and down; the same way at the end of it as at its beginning. The tips of the hem are only
+            // lifted once he is on his way down.
+            float b = cycle < 0.42f ? Smooth(cycle / 0.42f) : cycle < 0.56f ? 1 : 1 - Smooth((cycle - 0.56f) / 0.44f), after = At(0.14f) - At(-0.14f), last = At(0.26f);
+            float tips = cycle < 0.6f ? -0.8f * (float)Math.Sin(Math.PI * cycle / 0.6f) : 2.6f * (float)Math.Sin(Math.PI * (cycle - 0.6f) / 0.4f);
+            return P(lift: 1.6f * b, armUp: 0.9f * after, offUp: 0.6f * after, orb: 1 + 0.12f * b, glow: 0.3f + 0.12f * b, spread: 0.03f * last * b, fray: 0.1f * b).Cloth(flop: tips);
         }
 
         // The habit of his: the orb drawn up before his face, and he looks into it until it shrinks from him; let go, it
@@ -48,7 +51,77 @@ namespace Game.Client
             (0.78f, P(lift: 0.6f, lean: -0.8f, armUp: 4, armAhead: 1, armOut: -1, orb: 1.4f, glow: 0.8f)),
             (1, Rest));
 
-        static Pose Flinched(int f) => Lerp(P(lift: -0.8f, lean: -2.2f, armUp: -1, offUp: 1.5f, orb: 0.75f, glow: 0.7f), Rest, f < 2 ? f * 0.15f : f * 0.3f);
+        // A blow felt, whatever its strength: he is hardly moved, the shoulder it struck folds and the head goes after it; back
+        // slower than he went, the shoulder still a little low when the white is off him, the orb the last to be where it was.
+        // Struck from before or from behind, and both again while he glides.
+        public const int FlinchFrames = 12;
+
+        static Pose Flinched(int f)
+        {
+            int kind = f / FlinchFrames, at = f % FlinchFrames;
+            float t = at / (float)(FlinchFrames - 1);
+            float folds = at == 0 ? 0.75f : 1 - Smooth((t - 0.1f) / 0.75f), head = at == 0 ? 0.3f : at == 1 ? 0.9f : 1 - Smooth((t - 0.2f) / 0.65f), hand = at == 0 ? 0.4f : 1 - Smooth((t - 0.3f) / 0.7f);
+            bool before = (kind & 1) == 0;
+            var from = kind >= 2 ? PoseOf(VoidLordPose.Walk, 0) : Rest;
+            var p = from;
+            p.Lift -= 0.8f * folds;
+            p.Lean += (before ? -2.4f : 1.6f) * folds;
+            p.Slump += 2.6f * folds;
+            p.Tilt += (before ? 2.6f : -2.6f) * folds;
+            p.Bow += (before ? 2.2f : -1.6f) * head;
+            p.ArmUp -= 2.5f * hand;
+            p.ArmOut -= 1.5f * hand;
+            p.OffUp += 1.5f * hand;
+            p.Orb -= 0.2f * hand;
+            p.Glow += 0.35f * hand;
+            p.Trail += (before ? 1.6f : -1.6f) * hand;
+            return p;
+        }
+
+        // Coming round: the body at once, the orb with his hand low before his chest, the hem wound in; there, the one half of
+        // the hem opens and then the other, and the hand comes out to its place, a little past it and back.
+        public const int TurnSteps = 3, TurnFrames = TurnSteps + 10;
+        public const float TurnFrame = 0.04f;
+        static readonly Pose Wrapped = P(lift: -0.3f, lean: 0.6f, armUp: -5, armOut: -5, offUp: -2, offOut: -2, spread: -0.1f, orb: 0.9f, glow: 0.4f).Neck(1);
+
+        static Pose Turning(int f)
+        {
+            if (f < TurnSteps) return Lerp(Rest, Wrapped, f == 0 ? 0.55f : f == 1 ? 0.9f : 1);
+            float t = (f - TurnSteps + 1) / (float)(TurnFrames - TurnSteps);
+            float hand = Settled(Math.Min(1, t * 1.15f));
+            var p = Lerp(Wrapped, Rest, hand);
+            float Opens(float from) => t < from ? 0 : (float)(Math.Sin(Math.PI * Math.Min(1, (t - from) / 0.6f)) * 0.24f);
+            p.Spread = -0.1f * (1 - Smooth(t / 0.5f));
+            return p.Cloth(0, 1.5f * (float)Math.Sin(Math.PI * t), Opens(0), Opens(0.36f)).Neck(1 - Smooth(t * 2));
+        }
+
+        // What he had begun is broken: the hand lets go first and the hoop with it, then the head falls; down on the floor his
+        // hem comes up once and lies down.
+        static Pose Breaking(float t) => Keys(t,
+            (0, P(lift: 2, lean: -2, armUp: 3, armOut: 2, offUp: 3, offOut: 2, spread: 0.12f, fray: 0.7f, orb: 0.6f, glow: 1, shake: 1)),
+            (0.27f, P(lift: 1, lean: -1, armUp: -6, armAhead: 1, offUp: -4, spread: 0.12f, fray: 0.8f, orb: 0, glow: 0.5f).Neck(1, 1).Lights(1)),
+            (0.5f, P(lift: -2.5f, lean: 3, armUp: -7, armAhead: 1, offUp: -5, offAhead: 1, spread: 0.12f, fray: 0.8f, orb: 0, glow: 0.1f, squash: -0.04f).Neck(4.5f, 3).Cloth(flop: 2).Lights(1)),
+            (0.7f, P(lift: -Hover, lean: 5, armUp: -7, armAhead: 1, offUp: -5, offAhead: 1, spread: 0.26f, fray: 0.9f, orb: 0, glow: 0, squash: -0.23f).Neck(4, 4.5f).Cloth(flop: 7).Lights(1)),
+            (1, Fallen));
+
+        // Lying there: hardly a breath.
+        static Pose Down(float cycle)
+        {
+            float breath = 0.5f - 0.5f * (float)Math.Cos(cycle * 2 * Math.PI);
+            var down = Fallen;
+            down.Squash += 0.012f * breath;
+            down.Slump -= 0.8f * breath;
+            return down;
+        }
+
+        // Up again: the hoop closes, the head, the shoulders, and the hem after them all.
+        static Pose RisingUp(float t)
+        {
+            var closed = P(lift: -Hover, lean: 4, armUp: -5, armAhead: 1, offUp: -5, offAhead: 1, spread: 0.24f, fray: 0.6f, orb: 1, glow: 0.75f, squash: -0.18f).Neck(3.5f, 4);
+            var looks = P(lift: -Hover, lean: 3, armUp: -4, armAhead: 1, offUp: -4, offAhead: 1, spread: 0.24f, fray: 0.5f, orb: 1.1f, glow: 0.8f, squash: -0.14f).Neck(-0.5f, 3.6f);
+            var stands = P(lift: -1, lean: 0.5f, armUp: -1, offUp: -1, spread: 0.12f, fray: 0.4f, orb: 1.1f, glow: 0.6f).Cloth(flop: -3);
+            return Keys(t, (0, Fallen), (0.28f, closed), (0.48f, looks), (0.82f, stands), (0.93f, P(lift: 0.5f, glow: 0.45f, spread: 0.05f).Cloth(flop: 1)), (1, Rest));
+        }
 
         // The lunge of a blow: the body goes first and the arms are flung after it.
         static Pose Flung(Pose a, Pose b, float u)
@@ -92,6 +165,12 @@ namespace Game.Client
             Far(a.Fade, b.Fade, 14);
             Far(a.Orb, b.Orb, 4);
             Far(a.Claw, b.Claw, 14);
+            Far(a.Trail, b.Trail, 1);
+            Far(a.Flop, b.Flop, 1);
+            Far(a.Bow, b.Bow, 1.2f);
+            Far(a.Slump, b.Slump, 1.2f);
+            // Setting out and stopping, what hangs on him has the time it needs.
+            if (Glides(from, to)) return from == VoidLordPose.Walk ? 11 : 8;
             // Nothing hurries him back to rest.
             return Math.Min(to == VoidLordPose.Idle ? 6 : 4, (int)(most / 2.2f));
         }
@@ -104,11 +183,29 @@ namespace Game.Client
             // A hand of the void that is only in one of them grows or goes where it is.
             if (a.Claw < 0.05f) a.Rake = b.Rake;
             if (b.Claw < 0.05f) b.Rake = a.Rake;
-            return Cut(Render(view, Lerp(a, b, Smooth(u)), toFrame, Flow(to, toFrame), phase, Kept(door), out _), view, door, depth, toFrame);
+            return Cut(Render(view, Glides(from, to) ? Gliding(a, b, u, to == VoidLordPose.Walk) : Lerp(a, b, Smooth(u)), toFrame, Flow(to, toFrame), phase, Kept(door), out _), view, door, depth, toFrame);
+        }
+
+        static bool Glides(VoidLordPose from, VoidLordPose to) => from == VoidLordPose.Walk && to == VoidLordPose.Idle || from == VoidLordPose.Idle && to == VoidLordPose.Walk;
+
+        // Setting out, the head and the chest go first, the orb after them and the hem last; stopping, the shoulders are up
+        // first, the orb swings on past its place and comes back, and the hem swings under him and hangs still.
+        static Pose Gliding(Pose a, Pose b, float u, bool sets)
+        {
+            float first = Smooth(u * 2), hand = Smooth(u * 1.4f - 0.25f), last = Smooth(u * 1.5f - 0.5f);
+            var p = Lerp(a, b, first);
+            float past = sets ? 0 : (float)Math.Sin(Math.PI * Math.Max(0, Math.Min(1, (u - 0.2f) / 0.7f)));
+            (p.ArmUp, p.ArmAhead, p.ArmOut) = (a.ArmUp + (b.ArmUp - a.ArmUp) * hand, a.ArmAhead + (b.ArmAhead - a.ArmAhead) * hand + 2.6f * past, a.ArmOut + (b.ArmOut - a.ArmOut) * hand);
+            float wave = sets ? 0 : (float)Math.Sin(Math.PI * Math.Max(0, Math.Min(1, (u - 0.45f) / 0.55f)));
+            (p.Trail, p.Flop) = (a.Trail + (b.Trail - a.Trail) * last - 2.4f * wave, a.Flop + (b.Flop - a.Flop) * last + 1.2f * wave);
+            if (sets) p.Lean += 1.2f * (float)Math.Sin(Math.PI * Math.Min(1, u * 1.3f));
+            return p;
         }
 
         // Which frames follow on by themselves, so nothing is drawn between.
-        public static bool Follows(VoidLordPose from, VoidLordPose to) => from == to || from != VoidLordPose.Idle && StrikeFrame(to) > 0 && WindUpOf(to) == from;
+        public static bool Follows(VoidLordPose from, VoidLordPose to) => from == to || from != VoidLordPose.Idle && StrikeFrame(to) > 0 && WindUpOf(to) == from
+            || to == VoidLordPose.Flinch && from is VoidLordPose.Idle or VoidLordPose.Walk || from == VoidLordPose.Flinch && to is VoidLordPose.Idle or VoidLordPose.Walk
+            || to == VoidLordPose.Turn && from == VoidLordPose.Idle || from == VoidLordPose.Turn && to == VoidLordPose.Idle;
 
         // A wind-up, which he passes through to what comes after.
         public static bool WindsUp(VoidLordPose pose) => pose is VoidLordPose.Reach or VoidLordPose.Gather or VoidLordPose.Exalt or VoidLordPose.Spread or VoidLordPose.Fade or VoidLordPose.Clench or VoidLordPose.Raise;
@@ -172,14 +269,16 @@ namespace Game.Client
         public static int FallFolding => FallFolds;
         public static int FallShut => FallBreaks;
 
-        public static float FallSeconds(int f) => f < FallOpens ? 0.05f : f < FallFolds ? 0.055f : f < FallShuts ? 0.05f : f < FallBreaks ? 0.034f : 0.13f;
+        public static float FallSeconds(int f) => f < FallOpens ? 0.05f : f < FallFolds ? 0.08f : f < FallShuts ? 0.05f : f < FallBreaks ? 0.034f : 0.13f;
 
+        // Struck, his head falls first and the orb's hoop breaks out of his hand; his shoulders go down while its light spreads,
+        // and the crown goes out before the door has him.
         static Pose Falling(int f) => Keys(Math.Min(1, f / 14f),
-            (0, P(lift: 1, lean: -3, armUp: 2, armOut: 2, offUp: 2, offOut: 2, spread: 0.1f, orb: 1.4f, glow: 0.9f)),
-            (0.22f, P(lift: 4, lean: -7, armUp: 5, armOut: 5, offUp: 5, offOut: 5, spread: 0.3f, fray: 0.6f, orb: 1.9f, glow: 1, squash: 0.05f)),
-            (0.36f, P(lift: 4, lean: -6, armUp: 3, armOut: 5, offUp: 3, offOut: 5, spread: 0.26f, fray: 0.8f, orb: 0, glow: 0.5f, squash: 0.03f)),
-            (0.62f, P(lift: 3, lean: -1, armUp: -4, armOut: 1, offUp: -4, offOut: 1, spread: 0.05f, fray: 1, orb: 0, glow: 0.1f)),
-            (1, P(lift: 3, lean: 4, armUp: -4, offUp: -4, spread: -0.1f, fray: 1, orb: 0, glow: 0)));
+            (0, P(lift: 1, lean: -3, armUp: 1, armOut: 2, offUp: 2, offOut: 2, spread: 0.1f, orb: 1.4f, glow: 0.9f).Neck(1)),
+            (0.2f, P(lift: 3, lean: -5, armUp: 3, armOut: 4, offUp: 3, offOut: 4, spread: 0.26f, fray: 0.6f, orb: 1.9f, glow: 1, squash: 0.03f).Neck(4.5f, 1)),
+            (0.36f, P(lift: 2, lean: -3, armUp: -3, armOut: 3, offUp: -2, offOut: 3, spread: 0.22f, fray: 0.8f, orb: 0, glow: 0.6f).Neck(5.5f, 4).Lights(1)),
+            (0.62f, P(lift: 1, lean: 0, armUp: -7, offUp: -6, spread: 0.12f, fray: 0.9f, orb: 0, glow: 0.2f, squash: -0.06f).Neck(6, 9).Lights(1.7f, 0.75f)),
+            (1, P(lift: 1, lean: 3, armUp: -8, offUp: -7, spread: 0.1f, fray: 1, orb: 0, glow: 0, squash: -0.08f).Neck(6, 11).Lights(2.2f, 1)));
 
         public static PixelImage DrawFall(BossView view, int f, int phase, int door)
         {
@@ -193,17 +292,16 @@ namespace Game.Client
             if (f >= FallShuts) (wide, tall) = (30 * (1 - shut), 36 + 4 * shut);
             if (f >= FallBreaks)
             {
-                // What is left of it: a broken line, each piece a little out of its place.
+                // What is left of it: all its light in one line; it breaks once, in the middle, and goes out where it is.
                 int late = f - FallBreaks;
-                for (int y = R(cy - 40); y <= R(cy + 40); y++)
+                float half = 40 - 5 * late, gap = late == 0 ? 0 : 2 + 2 * late;
+                for (int y = R(cy - half); y <= R(cy + half); y++)
                 {
-                    int piece = (y + 400) / 9;
-                    float lasts = PixelNoise.Value(piece, 3, 47);
-                    if (late > 0 && ((y + 400) % 9 >= 9 - late || lasts < late * 0.2f)) continue;
-                    int x = R(cx) + (late == 0 ? 0 : (int)(PixelNoise.Value(piece, 8, 48) * 3) - 1);
+                    if (Math.Abs(y - cy) < gap) continue;
+                    int x = R(cx) + (late > 0 && y > cy ? 1 : 0);
                     if (!image.Inside(x, y)) continue;
-                    image[x, y] = late == 0 ? FrostHot : late < 3 ? VoidLight : VoidMain;
-                    if (late == 0) image[x + 1, y] = Frost;
+                    image[x, y] = late == 0 ? FrostHot : late == 1 ? Frost : late < 4 ? VoidLight : VoidMain;
+                    if (late == 0) image[x - 1, y] = image[x + 1, y] = Frost;
                 }
                 return image;
             }
@@ -220,15 +318,23 @@ namespace Game.Client
             // Folded across first, then down, darker as he goes.
             float u = f < FallFolds ? 0 : (f - FallFolds + 1) / (float)(FallShuts - FallFolds);
             if (f >= FallShuts) return image;
-            float sx = 1 - 0.97f * Smooth(u * 1.25f), sy = 1 - 0.95f * Smooth(u * 1.35f - 0.35f);
+            // Row by row, the head first and the ends of his hem last.
+            float Late(float y) => u <= 0 ? 0 : Math.Max(0, Math.Min(1, u * 1.7f - 0.7f * Math.Max(0, Math.Min(1, (y - 12) / (Height - Floor - 12f)))));
+            int Down(float y) => R(cy + (y - cy) * (1 - 0.95f * Smooth(Late(y) * 1.25f - 0.2f)));
             for (int y = 0; y < Height; y++)
+            {
+                float gone = Late(y), sx = 1 - 0.96f * Smooth(gone * 1.2f);
+                int from = Down(y), to = Math.Max(from + 1, Down(y + 1));
                 for (int x = 0; x < Width; x++)
                 {
-                    int fromX = R(cx + (x - cx) / sx), fromY = R(cy + (y - cy) / sy);
-                    if (!body.Inside(fromX, fromY)) continue;
-                    var c = body[fromX, fromY];
-                    if (c.A > 0) image[x, y] = u > 0 ? c.Mix(VoidMain, 0.45f * u) : c;
+                    int fromX = R(cx + (x - cx) / sx);
+                    if (!body.Inside(fromX, y)) continue;
+                    var c = body[fromX, y];
+                    if (c.A == 0) continue;
+                    for (int row = from; row < to; row++)
+                        if (image.Inside(x, row)) image[x, row] = gone > 0 ? c.Mix(VoidMain, 0.45f * gone) : c;
                 }
+            }
             return image;
         }
     }

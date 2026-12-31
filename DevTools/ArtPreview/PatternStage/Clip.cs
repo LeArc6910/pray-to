@@ -163,6 +163,12 @@ namespace Game.Client
                         bool comes = Vec2.Distance(_player.Position, body.Position) > near;
                         if (comes && led) (body.Position, body.Facing) = (body.Position + way * (body.Definition.Speed / FramesPerSecond), way);
                         else if (comes) (body.State, body.StateTicks, body.Attack) = (BossState.Approach, 1000, shortest);
+                        // One that goes about by its doors alone (the void lord, no speed) never glides by itself: led after them, so what it has for a walk is seen.
+                        if (body.Definition.Speed <= 0 && body.Definition.Id == "void_lord" && (led || !comes) && Vec2.Distance(_player.Position, body.Position) > 4.4f)
+                        {
+                            body.Facing = (_player.Position - body.Position).Normalized;
+                            body.Position += body.Facing * (2.6f / FramesPerSecond);
+                        }
                         Shoot(i < Frames(2.2f) ? way : Vec2.Zero, comes && !led);
                     }
                     break;

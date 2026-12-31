@@ -246,7 +246,7 @@ namespace Game.Client
             {
                 // The lava running out along a crack from its feet, before the crater has closed over it.
                 BlastLanded(hazard, FxRamp.Fire, sparks: false, chunks: false, light: false, wave: false, strength: 0.4f);
-                AddBossFx(BossFx.Fissure, at, c);
+                AddBossFx(BossFx.TitanSplit, at, c);
                 c.Size = Mathf.Min(hazard.Size, 16) * Ppu;
                 AddBossFx(BossFx.TitanFlow, at, c);
                 Jolt(0.04f, 0.28f);
@@ -297,10 +297,12 @@ namespace Game.Client
                 case HazardShape.Line:
                     // The floor split from end to end.
                     BlastLanded(hazard, FxRamp.Fire, sparks: false, chunks: false, light: false, wave: false);
-                    AddBossFx(BossFx.Fissure, at, c);
-                    // The ground between the cracks going up all along (surge): pillars of lava down its middle.
-                    if (TitanBeat(beat, "surge"))
-                        for (int i = 1; i <= 4; i++) AddBossFx(BossFx.Magma, at + along * hazard.Size * (0.1f + 0.16f * i), new BossContext { Ramp = FxRamp.Fire, Size = hazard.Width / 2 * Ppu, Count = 2 });
+                    // Where two such bands cross it starts, and only there does it go up (lava_cross); a crack of the canyon
+                    // starts at the canyon's middle.
+                    bool crossing = BlowOf(hazard).Attack == "lava_cross";
+                    c.Count = crossing ? 1 : 0;
+                    AddBossFx(BossFx.TitanSplit, at, c);
+                    if (crossing && once) AddBossFx(BossFx.Magma, at + along * hazard.Size / 2, new BossContext { Ramp = FxRamp.Fire, Size = hazard.Width / 2 * Ppu, Count = 2, Big = true });
                     Jolt(0.05f, 0.3f);
                     if (once) Hear(Sound.Break, at + along * hazard.Size / 2, 0.8f);
                     return true;
@@ -308,7 +310,8 @@ namespace Game.Client
                     BlastLanded(hazard, FxRamp.Fire, sparks: false, chunks: false, light: false, wave: false);
                     c.Inner = hazard.Width * Ppu;
                     c.Dir = 90;
-                    AddBossFx(BossFx.FireBand, at, c);
+                    c.Shut = RingsShut(hazard);
+                    AddBossFx(BossFx.TitanRing, at, c);
                     Jolt(0.04f, 0.26f);
                     if (once) HearNova(at, 0.8f, SpellElement.Fire);
                     return true;
@@ -318,6 +321,19 @@ namespace Game.Client
                     BlastLanded(hazard, FxRamp.Fire, sparks: false, light: false, wave: false);
                     c.Big = heavy;
                     c.Count = beat.Id == "gush" || beat.Id == "boil" || beat.Id == "bridge" || TitanBeat(beat, "spurt") || TitanBeat(beat, "lava_") ? 2 : 0;
+                    // Of those that go off together one has the ball of it, the others only their fire.
+                    c.Plain = !once;
+                    if (beat.Id == "moat")
+                    {
+                        // Threads of it run off to where the pool comes up after: the middle of all of its marks.
+                        var sum = hazard.Position;
+                        int marks = 1;
+                        foreach (var read in _reads.Values)
+                            if (read.State.Cause == hazard.Cause && read.State.Beat == hazard.Beat && read.State.Id != hazard.Id) (sum, marks) = (sum + read.State.Position, marks + 1);
+                        if (once && marks % 4 == 0) _titanPool = At3(sum * (1f / marks));
+                        var off = _titanPool - at;
+                        if (off.magnitude < 14) (c.Inner, c.Dir) = (Mathf.Max(0, off.magnitude - 4.5f) * Ppu, Mathf.Atan2(off.y, off.x) * Mathf.Rad2Deg);
+                    }
                     AddBossFx(BossFx.Magma, at, c);
                     Jolt(heavy ? 0.05f : 0, heavy ? 0.3f : 0.16f);
                     if (once) Hear(Sound.Boom, at, heavy ? 0.9f : 0.6f);
@@ -326,14 +342,41 @@ namespace Game.Client
             }
         }
 
+        // Where the lava of a moat runs together (lava_trail).
+        Vector3 _titanPool;
+        // The rings of one beat that have landed already, for the next of them.
+        readonly List<(HazardState Ring, float At)> _titanRings = new List<(HazardState, float)>();
+
+        // Which parts of a ring lie in one that burns already (BossContext.Shut).
+        long RingsShut(HazardState ring)
+        {
+            _titanRings.RemoveAll(r => Time.time - r.At > 0.2f || Time.time < r.At);
+            long shut = 0;
+            float mid = (ring.Width + ring.Size) / 2;
+            for (int i = 0; i < 48; i++)
+            {
+                var at = ring.Position + Vec2.FromAngle((i + 0.5f) / 48 * 2 * Mathf.PI) * mid;
+                foreach (var (other, _) in _titanRings)
+                {
+                    float far = (at - other.Position).Length;
+                    if (far > other.Width && far < other.Size) shut |= 1L << i;
+                }
+            }
+            _titanRings.Add((ring, Time.time));
+            return shut;
+        }
+
         // Tongues of fire out from where it broke out, each to the end of the hall or to the stone in its way; the stones
         // hiss and burst.
         void HeatBreaksOut(HazardState hazard, Vector3 at)
         {
             TitanHeats++;
             var shades = _titanShades.Values.Where(s => s.Cause == hazard.Cause && Mathf.Abs(s.Lands - Time.time) < 0.3f).ToList();
-            AddFlash(at, 3.4f, LavaColor, FlashKind.Ring);
+            // Behind it: bent over its fists it is seen inside its own wave.
+            AddFlash(at, 3.4f, LavaColor, FlashKind.Ring, behind: true);
             Hear(Sound.TitanHeat, at);
+            // Where its fists went in, before anything else: the floor cracked white, close by.
+            for (int i = 0; i < 3; i++) AddBossFx(BossFx.TitanSplit, at, new BossContext { Ramp = FxRamp.Fire, Dir = _fxSeed % 5 * 9 + i * 120 + 30, Size = (1.8f + 0.5f * i) * Ppu, Width = 10, Behind = true });
             float reach = Mathf.Min(hazard.Size, hazard.Size > 30 ? 22 : 17), turn = _fxSeed % 7 * 4;
             for (int i = 0; i < TitanTongues; i++)
             {

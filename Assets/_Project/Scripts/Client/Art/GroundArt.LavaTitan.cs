@@ -71,21 +71,26 @@ namespace Game.Client
             if (inside < bank) return inside > bank - 1.2f ? LavaCrust : PixelNoise.Hash(x / 2, y / 2, salt + 1) % 4 == 0 ? RockMid : RockShade;
             if (inside < bank + 1.4f) return LavaDeep;
             if (!strip) return Lava(x, y, inside, salt, frame % Frames);
-            // Drawn out along the way it runs, swaying as it goes.
-            float along = x - frame * TitanRun / (float)TitanFrames, across = y + 3.5f * (float)Math.Sin(x * 0.055f + salt);
-            float heat = 0.62f * Round(along / 16, across / 6, TitanRun / 16, salt + 2) + 0.38f * Round(along / 8, across / 3.2f, TitanRun / 8, salt + 3) + 0.2f * (1 - off * off) - 0.02f;
-            // Rafts of crust riding on it.
-            float raft = Round(along / 12, across / 9, TitanRun / 12, salt + 4);
-            if (raft > 0.77f) return raft > 0.84f ? RockShade : LavaCrust;
-            if (heat > 0.8f) return LavaTip;
-            if (heat > 0.66f) return LavaHot;
-            if (heat > 0.46f) return LavaMain;
-            return heat > 0.33f ? LavaDeep : LavaCrust;
+            // Drawn out along the way it runs, swaying as it goes; each thread of it a little ahead of or behind the next, so
+            // that nothing in it lines up across the stream.
+            float across = y + 4 * (float)Math.Sin(x * 0.055f + salt), along = x - frame * TitanRun / (float)TitanFrames + 34 * Smooth(0, y, 5, salt + 7);
+            float heat = 0.6f * Round(along / 24, across / 4.5f, TitanRun / 24, salt + 2) + 0.3f * Round(along / 12, across / 2.6f, TitanRun / 12, salt + 3) + 0.36f * (1 - off * off) - 0.02f;
+            // Thin rafts of crust riding on it, long the way it runs, more of them toward the cooling banks; where they gather
+            // stays where it is.
+            float raft = Round(along / 24, across / 3.4f, TitanRun / 24, salt + 4) + 0.3f * (Smooth(x, y, 26, salt + 5) - 0.5f) + 0.14f * off * off;
+            if (raft > 0.86f) return raft > 0.96f ? RockShade : LavaCrust;
+            if (raft > 0.81f) return LavaDeep;
+            if (heat > 0.92f) return LavaTip;
+            if (heat > 0.74f) return LavaHot;
+            if (heat > 0.42f) return LavaMain;
+            return heat > 0.27f ? LavaDeep : LavaCrust;
         }
 
         static Rgba TitanCrust(int x, int y, float inside, float off, int height, bool strip, int salt, int frame, int heat)
         {
             if (inside < 1.2f) return RockRim;
+            // It cools from its banks in: the middle keeps its heat the longest.
+            if (strip && heat < 3) heat = Math.Max(0, heat - (off > 0.78f ? 2 : off > 0.45f ? 1 : 0));
             float seam = Slab(x, y, salt, out uint slab), wide = heat >= 3 ? 2.6f : heat == 2 ? 1.9f : heat == 1 ? 1.4f : 1;
             // The rim is thickest and cools first.
             if (inside < 5) wide *= 0.6f;
@@ -102,6 +107,8 @@ namespace Game.Client
             // Folded like rope as it was dragged along, the folds bowed out the way it ran.
             float bow = strip ? x + 0.35f * height * off * off : off * height / 2, fold = (float)Math.Sin((bow + 3 * Smooth(x, y, 9, salt + 6) + slab % 7) * 1.05f);
             if (heat >= 3 && fold < -0.6f) return LavaCrust;
+            // What has gone cold is darker than what is still to burn.
+            if (heat == 0) return fold > 0.72f ? RockMain : fold < -0.2f ? RockShade : slab % 3 == 0 ? RockMain : RockShade;
             if (fold > 0.72f) return slab % 3 == 0 ? RockLight : RockMid;
             if (fold < -0.55f) return RockShade;
             return (slab >> 5) % 3 == 0 ? RockShade : RockMain;

@@ -95,6 +95,26 @@ namespace Game.Client
             }
         }
 
+        // Just before a beam comes out of a gap, the gap opening; just before he goes through himself from a door to its pair,
+        // the one folding him in and the other letting him out.
+        readonly HashSet<int> _voidOpened = new HashSet<int>();
+
+        void VoidOpens()
+        {
+            var marks = _client.Hazards();
+            _voidOpened.RemoveWhere(id => marks.All(h => h.State.Id != id));
+            foreach (var mark in marks)
+            {
+                var hazard = mark.State;
+                if (_voidOpened.Contains(hazard.Id) || hazard.Shape != HazardShape.Line || BlowOf(hazard).Boss != VoidLordId || BeatOf(hazard) is not BossBeat beat) continue;
+                string attack = BlowOf(hazard).Attack, way = VoidLordArt.WayOf(beat.Id);
+                bool gap = attack == "beam" && way != "in", pass = attack == "blink" && way == "road";
+                if (!gap && !pass || (1 - mark.Progress) * hazard.Duration / World.TicksPerSecond > (gap ? BossEffects.VoidGapSeconds : BossEffects.VoidPassSeconds)) continue;
+                _voidOpened.Add(hazard.Id);
+                AddBossFx(gap ? BossFx.VoidGap : BossFx.VoidPass, At3(hazard.Position), new BossContext { Ramp = FxRamp.Cold, Dir = hazard.Direction.Angle * Mathf.Rad2Deg, Size = (gap ? hazard.Width : hazard.Size) * Ppu, Seed = hazard.Id });
+            }
+        }
+
         // The doors in the order they pair (two by two), before any is drawn.
         void PairVoidDoors()
         {
@@ -216,7 +236,7 @@ namespace Game.Client
             }
             // What a door drinks is the whole altar: burnt as faint as a finisher's, so it does not wash the screen out.
             // A half of the room or a well is all of it: faint, for its own picture shows it going (WorldView.VoidLord.Ultimates.cs).
-            BlastLanded(hazard, side, sparks: false, chunks: false, light: false, wave: false, strength: way == "drink" ? FinisherBlastStrength : 1);
+            BlastLanded(hazard, side, sparks: false, chunks: false, light: false, wave: false, strength: way == "drink" ? FinisherBlastStrength : BlowOf(hazard).Attack == "rewind" ? 0.6f : 1);
             if (way == "half" || way == "well") _blasts[_blasts.Count - 1].Strength = 0.16f;
             else if (SceneOf(hazard) is UltimateScene scene && scene.Last(beat)) _blasts[_blasts.Count - 1].Strength = 0.4f;
             if (BlowOf(hazard).Attack == "star_fall")
@@ -294,12 +314,34 @@ namespace Game.Client
                     if (once) Hear(Sound.VoidDoorRoad, at, 0.6f);
                     return true;
                 case "road":
+                    c.Plain = BlowOf(hazard).Attack == "blink";
                     AddBossFx(BossFx.VoidRoad, at, c);
                     Jolt(0.06f, 0.35f);
                     if (once) Hear(Sound.VoidDoorRoad, at + At3(hazard.Direction) * hazard.Size * 0.5f);
                     return true;
             }
+            if (BlowOf(hazard).Attack == "rewind")
+            {
+                // All of it given back to his hand, three times over.
+                c.Width = hazard.Width;
+                AddBossFx(BossFx.VoidReturn, at, c);
+                VoidSpills++;
+                Jolt(0.07f, 0.4f);
+                if (once) Hear(Sound.VoidDoorOut, at);
+                return true;
+            }
+            if (BlowOf(hazard).Attack == "gravity_share" && way == "all")
+            {
+                // Both sides of the floor go over onto the line down its middle, as they did at the doors.
+                c.Big = true;
+                AddBossFx(BossFx.VoidFold, at, c);
+                VoidSpills++;
+                Jolt(0.07f, 0.4f);
+                if (once) Hear(Sound.VoidDoorOut, at);
+                return true;
+            }
             // Out of a door over the floor in front of it.
+            c.Weak = BlowOf(hazard).Attack == "grasp";
             c.Big = hazard.Shape == HazardShape.Line;
             if (!c.Big) c.Width = hazard.Width;
             AddBossFx(BossFx.VoidSpill, at, c);

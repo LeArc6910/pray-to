@@ -127,7 +127,11 @@ namespace Game.Client
             int _half = -1;
             // What else goes with the half: where they hid last, and what opens off the altar.
             readonly List<HazardState> _others = new List<HazardState>();
-            float _wholeAt = -100;
+            float _wholeAt = -100, _firstAt = -100;
+            // Where the last half was struck from: the door they came through goes back into its place last.
+            Vector3 _from;
+            readonly int[] _turn = new int[9];
+            Slab _first;
 
             public VoidCollapse(WorldView view) : base(view, VoidLordId, "event_collapse") { }
 
@@ -146,14 +150,68 @@ namespace Game.Client
             {
                 _wholeAt = -100;
                 _half = -1;
+                _from = Middle;
+                NoFirst();
+                _firstAt = Time.time;
+            }
+
+            void NoFirst()
+            {
+                _firstAt = -100;
+                if (_first == null) return;
+                Object.Destroy(_first.Loose.gameObject);
+                Object.Destroy(_first.Hole.gameObject);
+                _first = null;
+            }
+
+            // As it begins one slab gives under the door nearest him, a hand's breadth down and askew: what is to come of them all.
+            void DrawFirst(float now, float strength)
+            {
+                if (_firstAt < 0) return;
+                if (strength <= 0 && now - _firstAt > 0.5f)
+                {
+                    NoFirst();
+                    return;
+                }
+                if (_first == null)
+                {
+                    var him = View._voidLordAt ?? new Vec2(Middle.x, Middle.y);
+                    Vec2? near = null;
+                    foreach (var prop in View._client.Props())
+                        if (prop.Kind == PropKind.Gate && (!near.HasValue || Vec2.Distance(prop.Position, him) < Vec2.Distance(near.Value, him))) near = prop.Position;
+                    if (!near.HasValue) return;
+                    SpriteRenderer Made(string name, Sprite sprite, int order)
+                    {
+                        var made = Renderer(View._root.transform, name, sprite, Color.clear);
+                        made.sortingOrder = order;
+                        made.transform.localPosition = At3(near.Value);
+                        return made;
+                    }
+                    _first = new Slab { Hole = Made("Void first hole", HoleOf(1)(), GroundOrder + 1), Loose = Made("Void first slab", LooseOf(1)(), GroundOrder + 2), At = At3(near.Value) };
+                }
+                float down = Settings.ReduceMotion ? 1 : Mathf.Clamp01((now - _firstAt) / 0.6f);
+                down *= down;
+                _first.Hole.color = new Color(1, 1, 1, Mathf.Clamp01((now - _firstAt) / 0.15f));
+                _first.Loose.color = Color.Lerp(Color.white, new Color(0.7f, 0.7f, 0.76f), down);
+                _first.Loose.transform.localPosition = _first.At + new Vector3(0.05f * down, -0.3f * down, 0);
+                _first.Loose.transform.localRotation = Quaternion.Euler(0, 0, -9 * down);
             }
 
             protected override void Ends(bool whole)
             {
                 if (!whole) return;
                 _wholeAt = Time.time;
+                // The farthest from that door first.
+                float Far(int i) => (WholeAt(i) - _from).sqrMagnitude;
+                for (int i = 0; i < 9; i++)
+                {
+                    _turn[i] = 0;
+                    for (int k = 0; k < 9; k++) if (Far(k) > Far(i) || Far(k) == Far(i) && k < i) _turn[i]++;
+                }
                 View.Hear(Sound.VoidDoorShift, Middle, 1);
             }
+
+            Vector3 WholeAt(int i) => Middle + new Vector3((i % 3 - 1) * ChunkTiles, (1 - i / 3) * ChunkTiles, 0);
 
             static System.Func<Sprite> LooseOf(int kind) => () => Sprites.Centered($"fx/voidcollapse/loose{kind}", () => VoidCollapseArt.Loose(kind));
             static System.Func<Sprite> HoleOf(int kind) => () => Sprites.Centered($"fx/voidcollapse/hole{kind}", () => VoidCollapseArt.Hole(kind));
@@ -198,6 +256,8 @@ namespace Game.Client
             public void Falls(HazardState hazard, BossBeat beat)
             {
                 Clear();
+                NoFirst();
+                _from = At3(hazard.Position);
                 var ground = View._client.GroundAt(hazard.Position + hazard.Direction * 3);
                 var away = hazard.Direction;
                 for (float y = -9; y <= 9.01f; y += Every)
@@ -258,6 +318,7 @@ namespace Game.Client
                     float dim = 1 - 0.75f * gone;
                     slab.Loose.color = new Color(dim, dim, dim, 1);
                 }
+                DrawFirst(now, strength);
                 DrawHolds(now);
                 DrawWhole(now);
                 if (strength > 0.6f && !still && Feel.Bits && RisesNow(now)) Rise();
@@ -394,15 +455,14 @@ namespace Game.Client
                     _shuts = new SquareLine[4];
                     for (int i = 0; i < 4; i++) _shuts[i] = new SquareLine(View, FxOverOrder + 2);
                 }
-                float shown = Mathf.Clamp01(age / 0.05f) * Mathf.Clamp01((WholeSeconds - age) / 0.6f);
                 for (int i = 0; i < _whole.Count; i++)
                 {
                     _whole[i].enabled = on;
                     if (!on) continue;
-                    // The last of the shift run out in three steps, all of them together.
-                    float off = age < 0.05f ? 0.5f : age < 0.1f ? 0.2f : 0;
-                    _whole[i].transform.localPosition = Middle + new Vector3((i % 3 - 1) * ChunkTiles, (1 - i / 3) * ChunkTiles, 0) + new Vector3(i % 2 == 0 ? off : -off, i % 3 == 0 ? off : -off, 0);
-                    _whole[i].color = new Color(1, 1, 1, shown);
+                    // The last of the shift run out in three steps, one of them after another: the way it went, backwards.
+                    float own = age - (Settings.ReduceMotion ? 0 : 0.035f * _turn[i]), off = own < 0.05f ? 0.5f : own < 0.1f ? 0.2f : 0;
+                    _whole[i].transform.localPosition = WholeAt(i) + new Vector3(i % 2 == 0 ? off : -off, i % 3 == 0 ? off : -off, 0);
+                    _whole[i].color = new Color(1, 1, 1, Mathf.Clamp01(own / 0.05f) * Mathf.Clamp01((WholeSeconds - age) / 0.6f));
                 }
                 for (int i = 0; i < _shuts.Length; i++)
                 {
@@ -424,7 +484,8 @@ namespace Game.Client
             SquareLine _frame, _exit;
             SquareGuide _guide;
             SquareLine[] _calls, _outs, _shuts;
-            SpriteRenderer _light, _dark;
+            SpriteRenderer _light, _dark, _dim, _coreEdge, _core;
+            SpriteRenderer[] _drawn;
             SpriteRenderer[] _quarters;
             Vector3 _well;
             float _shutAt = -100, _openAt = -100;
@@ -514,6 +575,9 @@ namespace Game.Client
                     }
                     _light = Sheet(DarkOrder + 9);
                     _dark = Sheet(FxOverOrder - 4);
+                    (_dim, _coreEdge, _core) = (Sheet(GroundOrder + 3), Sheet(GroundOrder + 4), Sheet(GroundOrder + 5));
+                    _drawn = new SpriteRenderer[14];
+                    for (int i = 0; i < _drawn.Length; i++) _drawn[i] = Sheet(GroundOrder + 2);
                     (_frame, _exit) = (new SquareLine(View, DarkOrder + 13), new SquareLine(View, DarkOrder + 13));
                     (_calls, _outs, _shuts) = (Lines(3, DarkOrder + 12), Lines(2, DarkOrder + 12), Lines(5, FxOverOrder + 1));
                     _guide = new SquareGuide(View, DarkOrder + 14);
@@ -525,9 +589,41 @@ namespace Game.Client
                     }
                 }
                 float now = Time.time;
+                DrawCore(now, strength);
                 DrawWay(now);
                 DrawShut(now);
                 DrawOpens(now);
+            }
+
+            // Where the shaft ends: a small square of nothing that is never gone while the floor hangs over it, and what is loose
+            // drawn in to it along the lines of its walls, the longer the nearer; thrown out again as the altar comes back.
+            // What lies on the floor goes darker just before a blow, so that its mark is what is seen.
+            void DrawCore(float now, float strength)
+            {
+                float back = now - _openAt, near = 0;
+                bool gives = back >= 0 && back < 0.7f, on = strength > 0 || gives;
+                foreach (var view in View._client.Hazards())
+                    if (View.SceneOf(view.State) == this && view.State.Harmful) near = Mathf.Max(near, view.Progress);
+                near = Mathf.Clamp01((near - 0.55f) / 0.3f) * strength;
+                float shown = gives ? 1 - back / 0.7f : strength, px = 1f / Sprites.PixelsPerUnit;
+                void Lay(SpriteRenderer sheet, Vector3 at, float wide, float high, float turn, Color color)
+                {
+                    sheet.enabled = on && color.a > 0.01f;
+                    sheet.transform.localPosition = at;
+                    sheet.transform.localRotation = Quaternion.Euler(0, 0, turn);
+                    sheet.transform.localScale = new Vector3(wide * px, high * px, 1);
+                    sheet.color = color;
+                }
+                Lay(_dim, Middle, 2 * Half / px, 2 * Half / px, 0, new Color(0.02f, 0.01f, 0.06f, 0.38f * near));
+                float beats = Settings.ReduceMotion ? 0 : Mathf.Sin(now * 5) > 0 ? 1 : 0;
+                Lay(_coreEdge, Middle, 19 + 2 * beats, 19 + 2 * beats, 0, Faint(VoidPale, 0.85f * shown));
+                Lay(_core, Middle, 15, 15, 0, new Color(0.01f, 0, 0.03f, shown));
+                for (int i = 0; i < _drawn.Length; i++)
+                {
+                    float at = SkillFx.Frac(i * 0.618034f), u = Settings.ReduceMotion ? at : Mathf.Repeat(now * 0.45f + at, 1), way = (i * 360f / _drawn.Length + 9 * (i % 3)) * Mathf.Deg2Rad;
+                    float far = gives ? 0.8f + 9 * back / 0.7f * (0.5f + at) : 9 * (1 - u * u) + 0.6f, long_ = gives ? 9 : 3 + 13 * u * u;
+                    Lay(_drawn[i], Middle + new Vector3(Mathf.Cos(way), Mathf.Sin(way), 0) * far, long_, 2, way * Mathf.Rad2Deg, Faint(i % 3 == 0 ? VoidIce : VoidViolet, shown * Mathf.Min(1, 5 * u) * (0.8f - 0.4f * near)));
+                }
             }
 
             // The way through while a well is marked.

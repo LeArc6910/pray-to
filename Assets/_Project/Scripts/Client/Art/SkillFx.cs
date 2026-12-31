@@ -20,6 +20,8 @@ namespace Game.Client
         // In the air but under the warnings on the floor (smoke and dust of the monsters' effects, E5): over the
         // bodies, never over a mark.
         public bool Low;
+        // Behind whoever stands on it, over the floor and its warnings (BossContext.Behind).
+        public bool Behind;
         // 0, or a colour (0x1RRGGBB) the view multiplies the piece by: a monster's own, over the Plain ramp (MonsterFx).
         public uint Tint;
 

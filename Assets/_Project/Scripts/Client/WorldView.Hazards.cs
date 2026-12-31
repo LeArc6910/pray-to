@@ -171,6 +171,8 @@ namespace Game.Client
                 layer.Renderer.enabled = false;
                 return;
             }
+            // Where many lie at once, drawn by the order they land in (WorldView.WarnReads.cs).
+            if (DrawRead(mark, hazard, progress)) return;
             int step = Mathf.Clamp(Mathf.FloorToInt(progress * HazardArt.FillSteps), 0, HazardArt.FillSteps);
             // The last of its time it blinks whole (not with motion reduced: it stays at its brighter half).
             bool blink = progress > HazardArt.BlinkFrom && (Settings.ReduceMotion || (int)(Time.time * 25) % 2 == 0);
@@ -470,8 +472,8 @@ namespace Game.Client
             int frame = Mathf.FloorToInt(blast.Age * 30);
             if (frame == blast.Frame) return;
             blast.Frame = frame;
-            bool burns = blast.Stars ? VoidDevourerArt.StarBlast(blast.Layer.Field, blast.Ramp, blast.Age, blast.Seed, blast.Layer.Buffer, true, blast.Strength)
-                : HazardArt.Blast(blast.Layer.Field, blast.Ramp, blast.Age, blast.Seed, blast.Layer.Buffer, true, blast.Strength, blast.Look);
+            bool burns = DrawReadBlow(blast) ?? (blast.Stars ? VoidDevourerArt.StarBlast(blast.Layer.Field, blast.Ramp, blast.Age, blast.Seed, blast.Layer.Buffer, true, blast.Strength)
+                : HazardArt.Blast(blast.Layer.Field, blast.Ramp, blast.Age, blast.Seed, blast.Layer.Buffer, true, blast.Strength, blast.Look));
             if (!burns) blast.Age = float.MaxValue;
             else Upload(blast.Layer);
         }

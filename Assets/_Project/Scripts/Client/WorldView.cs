@@ -244,6 +244,8 @@ namespace Game.Client
 
         sealed class Drop
         {
+            // Kept back while the boss it fell from is still falling.
+            public bool Hidden;
             public SpriteRenderer Renderer;
             public SpriteRenderer Glow;
             public Vector3 Position;
@@ -988,7 +990,7 @@ namespace Game.Client
             }
             foreach (var drop in _drops.Values)
             {
-                if (Vector3.Distance(drop.Position, _self.Position) < 4) Label(drop.Position + new Vector3(0, 0.5f, 0), drop.Name, drop.Color);
+                if (!drop.Hidden && Vector3.Distance(drop.Position, _self.Position) < 4) Label(drop.Position + new Vector3(0, 0.5f, 0), drop.Name, drop.Color);
             }
             foreach (var machine in _client.Machines())
             {
@@ -1317,7 +1319,8 @@ namespace Game.Client
                             break;
                         case BossState.Charge:
                             // The whale is stars on the dark: the rush's amber would only muddy it, and its lane is lit instead.
-                            if (view.Boss.Id != WhaleId) glow = Faded(ChargeColor, view.Boss.Id == WardenId ? 0.12f : 0.5f);
+                            // The titan's own fire and rock and the warden's stone would drown in it: only a breath of it there.
+                            if (view.Boss.Id != WhaleId) glow = Faded(ChargeColor, view.Boss.Id == WardenId || view.Boss.Id == TitanId ? 0.12f : 0.5f);
                             break;
                         case BossState.Roar:
                             glow = Faded(WindupColor, 0.45f);
@@ -1450,10 +1453,13 @@ namespace Game.Client
             }
             // Under a boss that is still coming down it is not seen yet (RewardsWait).
             bool bare = RewardsWait(drop.Position) <= 0;
-            drop.Renderer.enabled = bare;
-            if (drop.Glow != null) drop.Glow.enabled = bare;
             float bob = 0.06f * Mathf.Sin(Time.time * 3 + view.Id);
-            drop.Renderer.transform.localPosition = drop.Position + new Vector3(0, bob, 0);
+            // Not before the boss it fell from is down (WorldView.BossMotion.cs).
+            float shown = LootShown(drop);
+            drop.Hidden = shown <= 0;
+            drop.Renderer.enabled = bare && !drop.Hidden;
+            if (drop.Glow != null) drop.Glow.enabled = bare && shown >= 1;
+            drop.Renderer.transform.localPosition = LootFrom(drop, shown) + new Vector3(0, bob, 0);
         }
 
         static readonly Dictionary<MonsterDefinition, Rgba> MonsterColors = new Dictionary<MonsterDefinition, Rgba>();
@@ -1587,6 +1593,7 @@ namespace Game.Client
             UpdateBelly(Time.deltaTime);
             GatherBossWarns();
             SortGreatMarks();
+            ReadWarns();
             foreach (var view in _client.Hazards().Concat(_attachedMarks).Concat(_stagedMarks))
             {
                 var hazard = view.State;
@@ -3852,13 +3859,13 @@ namespace Game.Client
         static float FinisherSwingScale(Body body) =>
             (body.Diameter + 2 * (World.MeleeReach + World.FinisherReach)) / (body.Diameter + 2 * World.MeleeReach);
 
-        void AddFlash(Vector3 position, float radius, Color color, FlashKind kind)
+        void AddFlash(Vector3 position, float radius, Color color, FlashKind kind, bool behind = false)
         {
             if (kind == FlashKind.Impact && !Feel.Impact) return;
             int diameter = EffectArt.Diameter(radius * 2);
             var renderer = Renderer(_root.transform, "Flash", EffectSprite(kind, diameter, 0), color);
             renderer.transform.localPosition = position;
-            renderer.sortingOrder = 19000;
+            renderer.sortingOrder = behind ? FxBehindOrder : 19000;
             // Sparkles drift up for a little longer than a blast lasts.
             float life = kind == FlashKind.Sparkles ? FlashLife * 1.6f : FlashLife;
             _flashes.Add(new Flash { Renderer = renderer, Kind = kind, Diameter = diameter, Life = life, Color = color, By = _by });

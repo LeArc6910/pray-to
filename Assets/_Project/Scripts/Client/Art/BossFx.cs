@@ -159,7 +159,7 @@ namespace Game.Client
         TitanFalling, TitanCrater, TitanHeat, TitanSlag, TitanFurrow,
         // What it pours running out over the floor (Size how far, Width how wide), and a crust stoked till it bursts.
         // Size, Width in degrees: a vent spewing out over a wedge.
-        TitanFlow, TitanStoke, TitanSpew,
+        TitanFlow, TitanStoke, TitanSpew, TitanRing, TitanSplit,
         // The volcano going off at its feet: rings of fire one after another and columns of fire shooting up round
         // it. Size the outer ring's radius, Count the columns.
         TitanEruption,
@@ -233,6 +233,9 @@ namespace Game.Client
         // His stars on their way and breaking, a side of the floor folded over, a player's own steps, and his finishers: the
         // altar cut out square, thrown open again, and the tiles of it still missing after.
         VoidStar, VoidStarBreak, VoidFold, VoidSteps, VoidMaw, VoidMawOpen, VoidHollow,
+        // What tells one of his gestures from the next: a gap opening where a beam is to start, the doors folding him in at one
+        // end and out at the other, and three afterimages folded back into his hand.
+        VoidGap, VoidPass, VoidReturn,
         // The shrine samurai's hanging cuts (BossFx.ShrineSamurai.cs): the line left in the air, the line opened, and its blossom blown on.
         SamuraiHang, SamuraiOpen, SamuraiGust,
         // The ore the vein eater has in him over all of a beat (BossFx.VeinEater.cs), and the mine's own roof.
@@ -280,11 +283,15 @@ namespace Game.Client
         public bool Weak;
         // Without the part of the effect something else already draws there.
         public bool Plain;
+        // Goes off right under whoever stands there: all of it behind them.
+        public bool Behind;
         public FxRamp Ramp;
         // A colour (0x1RRGGBB) the Plain ramp's pieces take (a monster's own, for its shots' flash).
         public uint Tint;
         // The blow's shape, for an effect laid over any of them (BossFx.Element).
         public HazardForm Form;
+        // Which of 48 parts of a ring another ring that lands with it already burns in (BossFx.TitanRing).
+        public long Shut;
         // A beat's (BossFx.Surge.cs): what it is made of, and its light's and sparks' ramp.
         public SurgeMotif Motif;
         public FxRamp Glow;
@@ -319,6 +326,13 @@ namespace Game.Client
         {
             int from = o.Count;
             bool on = StampsOf(fx, c, t, o);
+            if (c.Behind)
+                for (int i = from; i < o.Count; i++)
+                {
+                    var stamp = o[i];
+                    stamp.Behind = !stamp.Ground;
+                    o[i] = stamp;
+                }
             if (c.Weak)
                 for (int i = from; i < o.Count; i++)
                 {
@@ -1173,47 +1187,66 @@ namespace Game.Client
 
         static float Magma(in BossContext c, float t, List<FxStamp> o)
         {
-            float R = Math.Max(10, c.Size);
-            bool column = c.Count == 2;
-            // The column of the eruption goes up first; everything else follows it.
-            float start = column ? 0.12f : 0;
-            float lit = Math.Min(120, R * 2.4f);
-            if (t < 0.08f + start) FxLayers.Light(o, FxRamp.Fire, lit, 1, 0, 0, 3);
-            FxLayers.Light(o, FxRamp.Fire, lit * 0.7f, 0.8f * U(1.1f - t, 0, 0.5f), 0, 0, 1);
-            // The pool left glowing on the floor, crusting over.
-            if (t < 1.1f)
-            {
-                float grow = Out(U(t, start, start + 0.12f)), cool = U(t, 0.45f, 1.1f);
-                Put(o, FxShape.Puddle, cool < 0.5f ? FxRamp.Fire : FxRamp.Smoke, SkillFxArt.Even(Math.Max(6, R * 1.3f * grow)), ((int)(t * 6)) & 3, 0, -1,
-                    cool < 0.5f ? 0.9f : 0.9f * (1 - cool) * 2, 0, true);
-            }
-            FxLayers.Splits(o, FxRamp.Fire, c.Big ? 6 : 4, t, start + 0.02f, 1.1f, R * 1.1f, c.Seed);
-            FxLayers.Scorch(o, t, start + 0.05f, 1.1f, R * 0.8f, c.Seed);
-            FxLayers.Ball(o, FxRamp.Fire, t, start, R * (c.Big ? 1.1f : 0.9f), c.Seed & 3);
-            if (column && t < 0.6f)
-            {
-                // The column: up fast, standing, falling back into the pool.
-                float rise = t / 0.6f, high = 44 + R * 0.6f;
-                float up = high * (rise < 0.25f ? Out(rise / 0.25f) : rise < 0.55f ? 1 : 1 - (rise - 0.55f) / 0.45f);
-                for (int i = 0; i < 6; i++)
+            // Count 2: a jet out of it. Plain: one of several that go off together, only the first of them with the ball
+            // of it. Inner: how far along Dir a thread of it runs off.
+            const float shut = 0.09f, life = 1.15f;
+            float R = Math.Max(10, c.Size), own = t - shut;
+            bool jet = c.Count == 2;
+            FxLayers.Light(o, FxRamp.Fire, Math.Min(90, R * 1.5f), (c.Plain ? 0.45f : 0.7f) * U(0.8f - t, 0, 0.5f), 0, 0, t < shut ? 2 : 1);
+            // Fire off its rim running in on its middle.
+            if (own < 0)
+                for (int i = 0; i < 9; i++)
                 {
-                    float at = up * (i + 0.5f) / 6, wob = 2 * Sin(t * 800 + i * 70);
-                    Gobbet(o, Math.Max(5, R * 0.75f * (1 - 0.4f * i / 6)), i == 5 ? 0.05f : 0.15f + 0.08f * (i & 1), t, i, wob, 2 + at);
+                    float p = t / shut, dir = i * 40 + 20 * Rnd(c.Seed, i, 70), far = R * (1 - 0.75f * p * p);
+                    Put(o, FxShape.Flame, FxRamp.Fire, Even(8 + 4 * Rnd(c.Seed, i, 69)), i + (int)(t * 30) & 3, Cos(dir) * far, Sin(dir) * far + 4);
                 }
+            // The pool left on the floor, setting black from its rim.
+            float cool = U(t, 0.35f, life), grow = Out(U(t, 0.02f, shut + 0.1f));
+            Put(o, FxShape.Puddle, FxRamp.Smoke, SkillFxArt.Even(Math.Max(6, R * 1.35f * grow)), c.Seed & 3, 0, -1, 0.8f * U(life - t, 0, 0.3f), 0, true);
+            if (cool < 1) Put(o, FxShape.Puddle, FxRamp.Fire, SkillFxArt.Even(Math.Max(4, R * 1.2f * grow * (1 - 0.6f * cool))), ((int)(t * 6) + c.Seed) & 3, 0, -1, 0.9f * (1 - cool), 0, true);
+            int threads = c.Inner > 0 ? Math.Clamp((int)(c.Inner / 13), 1, 9) : 0;
+            for (int i = 0; i < threads; i++)
+            {
+                float along = (i + 0.5f) / threads, late = t - 0.1f - 0.25f * along, far = R * 0.6f + (c.Inner - R * 0.6f) * along, off = 4 * Sin(along * 500 + c.Seed * 40);
+                if (late > 0) Put(o, FxShape.Puddle, late < 0.3f ? FxRamp.Fire : FxRamp.Smoke, 8 - 2 * (i & 1), i & 3, Cos(c.Dir) * far - Sin(c.Dir) * off, Sin(c.Dir) * far + Cos(c.Dir) * off, 0.8f * U(life - t, 0, 0.3f), 0, true);
             }
-            // Gobbets thrown up and out, falling back and cooling.
-            int count = c.Big ? 12 : 8;
+            FxLayers.Splits(o, FxRamp.Fire, 4, t, shut, life, R * 1.05f, c.Seed);
+            if (own < 0) return life;
+            if (!c.Plain) FxLayers.Ball(o, FxRamp.Fire, t, shut, R * 0.55f, c.Seed & 3);
+            // A heap of flames, the tallest in the middle, no two alike; some stand over the rim, so that two pools side by
+            // side burn as one.
+            int count = c.Big ? 20 : 15;
             for (int i = 0; i < count; i++)
             {
-                float p = (t - start - 0.02f * (i % 3)) / (0.5f + 0.2f * Rnd(c.Seed, i, 71));
-                if (p < 0 || p >= 1) continue;
-                float dir = (i + 0.3f * Rnd(c.Seed, i, 72)) * 360f / count, far = R * (0.3f + 0.9f * Rnd(c.Seed, i, 73)) * Out(p);
-                float high = (c.Big ? 34 : 24) * (0.6f + 0.6f * Rnd(c.Seed, i, 74));
-                Gobbet(o, (c.Big ? 5 : 4) * (1 - 0.4f * p), p, t, i, Cos(dir) * far, Sin(dir) * far * 0.6f + 4 * high * p * (1 - p), 1 - p * p * p);
+                float d = (float)Math.Sqrt((i + 0.4f) / count) * 1.08f, dir = i * 137.5f + c.Seed * 53, rnd = Rnd(c.Seed, i, 71), late = own - 0.09f * d;
+                float left = 1 - late / (0.24f + 0.3f * rnd);
+                if (late < 0 || left <= 0) continue;
+                float leap = Math.Min(1, late / 0.05f), tall = (9 + (6 + R * 0.42f) * (1 - d * 0.75f)) * (0.5f + 0.7f * rnd);
+                int size = Even(Math.Min(44, tall) * leap * (0.35f + 0.65f * left));
+                if (size >= 4) Put(o, FxShape.Flame, FxRamp.Fire, size, (int)(t * 15) + i & 3, Cos(dir) * R * d, Sin(dir) * R * d * 0.85f + size * 0.4f - 2, Math.Min(1, left * 2.2f));
             }
-            FxLayers.Embers(o, FxRamp.Fire, 6, t, start, R * 1.2f, c.Seed);
-            FxLayers.Plumes(o, 4, t, start + 0.2f, R, c.Seed, 0, 0, 0.6f);
-            return 1.15f;
+            if (jet && own < 0.45f)
+            {
+                // Up short and quick, and back into the pool.
+                float up = (22 + R * 0.35f) * Sin(180 * Math.Min(1, own / 0.45f));
+                for (int i = 0; i < 5; i++) Gobbet(o, Math.Max(4, R * 0.36f * (1 - 0.13f * i)), 0.3f + 0.12f * i, t, i, 2 * Sin(t * 800 + i * 70), 2 + up * (i + 0.5f) / 5);
+            }
+            int drops = c.Big ? 8 : 5;
+            for (int i = 0; i < drops; i++)
+            {
+                float p = (own - 0.02f * (i % 3)) / (0.35f + 0.2f * Rnd(c.Seed, i, 76));
+                if (p < 0 || p >= 1) continue;
+                float dir = (i + 0.4f * Rnd(c.Seed, i, 72)) * 360f / drops, far = R * (0.5f + 0.7f * Rnd(c.Seed, i, 73)) * Out(p);
+                Gobbet(o, 4 * (1 - 0.4f * p), 0.35f + 0.65f * p, t, i, Cos(dir) * far, Sin(dir) * far * 0.7f + 60 * (0.5f + 0.5f * Rnd(c.Seed, i, 74)) * p * (1 - p), 1 - p * p * p);
+            }
+            FxLayers.Embers(o, FxRamp.Fire, 3, t, shut, R * 0.8f, c.Seed);
+            // Smoke rolls off it outward and is thin: who stands beside it is seen.
+            for (int i = 0; i < 5; i++)
+            {
+                float p = U(t, 0.25f + 0.03f * i, 0.95f), dir = i * 72 + 40 * Rnd(c.Seed, i, 75), far = R * (0.55f + 0.7f * Out(p));
+                if (p > 0 && p < 1) Put(o, FxShape.Smoke, FxRamp.Smoke, Even(9 + 9 * p), Math.Min(3, (int)(p * 4)), Cos(dir) * far, Sin(dir) * far * 0.8f + 8 * p, 0.4f * (1 - p));
+            }
+            return life;
         }
 
         static float FlameWave(in BossContext c, float t, List<FxStamp> o)

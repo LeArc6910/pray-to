@@ -231,6 +231,7 @@ namespace Game.Client
                     Hear(Sound.StarFall, new Vector3(ring.Position.X, ring.Position.Y, 0), 0.8f);
             }
             VoidStarsOut();
+            VoidOpens();
             for (int i = _stars.Count - 1; i >= 0; i--)
             {
                 var (star, to, born, drift) = _stars[i];

@@ -17,30 +17,54 @@ namespace Game.Client
             else Put(o, FxShape.Lump, ramp, Even(size), frame, x, y, alpha);
         }
 
+        // Five fingers of the void thrown out across the wedge, bent as fingers are, then closing on its middle like a hand:
+        // what lies between them goes first, and where they have shut the floor is black for a moment.
         static float VoidClaw(in BossContext c, float t, List<FxStamp> o)
         {
             const float reach = 0.12f, close = 0.3f, life = 0.7f;
-            float R = c.Size, wide = Math.Clamp(c.Width, 20, 300), half = wide / 2;
-            // Five fingers of the void thrown out across the wedge, then closing on its middle like a hand.
+            float R = c.Size, wide = Math.Clamp(c.Width, 20, 300), half = wide / 2, middle = c.Dir;
             for (int k = 0; k < 5; k++)
             {
                 float spread = -half + wide * (k + 0.5f) / 5;
-                float shut = U(t, reach, close);
-                float dir = c.Dir + spread * (1 - 0.8f * shut * shut);
+                float shut = U(t, reach, close), own = shut * shut;
                 float far = R * (t < reach ? Out(t / reach) : 1 - 0.25f * shut);
                 float fade = t < close ? 1 : Math.Max(0, 1 - (t - close) / 0.25f);
                 if (fade <= 0) continue;
-                // Each finger in pieces from the root out, darker at the root and pale at its claw.
-                int pieces = Math.Clamp((int)(far / 12), 2, 6);
+                // The tip nearer the middle than the knuckles.
+                (float, float, float) At(float part)
+                {
+                    float dir = middle + spread * (1 - 0.8f * own) * (1.12f - 0.5f * part * part);
+                    return (Cos(dir) * far * part, Sin(dir) * far * part, dir);
+                }
+                // Each finger in pieces from the root out, darker at the root and pale at its claw, a dark rim under the last of it.
+                int pieces = Math.Clamp((int)(far / 13), 2, 5);
                 for (int i = 1; i <= pieces; i++)
                 {
-                    float along = far * i / pieces, bend = 4 * Sin(i * 50 + k * 70 + t * 600) * (1 - shut);
-                    float x = Cos(dir) * along - Sin(dir) * bend, y = Sin(dir) * along + Cos(dir) * bend;
-                    Mote(o, FxRamp.Violet, i == pieces ? 7 : 9 - i, i == pieces ? 1 : 3, t, i + k, x, y, fade * 0.9f, true);
+                    var (x, y, _) = At(i / (float)pieces);
+                    if (i > pieces - 2) Put(o, FxShape.Lump, FxRamp.Smoke, Even(i == pieces ? 13 : 13 - i), i & 3, x, y, fade * 0.9f, 0, true);
+                    Mote(o, FxRamp.Violet, i == pieces ? 8 : 10 - i, i == pieces ? 1 : 3, t, i + k, x, y, fade * 0.95f, true);
                 }
-                Put(o, FxShape.Streak, FxRamp.Violet, Math.Max(6, (int)(far * 0.5f)), 2, Cos(dir) * far * 0.75f, Sin(dir) * far * 0.75f, fade, dir);
-                Put(o, FxShape.Shard, FxRamp.Cold, 7, 1, Cos(dir) * far, Sin(dir) * far, fade, dir);
+                var (tx, ty, _) = At(1);
+                var (nx, ny, _) = At(0.72f);
+                float claw = MathF.Atan2(ty - ny, tx - nx) * 180 / MathF.PI;
+                Put(o, FxShape.Streak, FxRamp.Violet, Math.Max(6, (int)(far * 0.34f)), 2, (tx + nx) / 2, (ty + ny) / 2, fade, claw);
+                Put(o, FxShape.Shard, FxRamp.Cold, 10, 1, tx, ty, fade, claw);
             }
+            // Drawn in through the gaps between them before they shut.
+            if (t < close)
+                for (int i = 0; i < 10; i++)
+                {
+                    float p = U(t, 0.01f * i, 0.2f + 0.01f * i);
+                    if (p >= 1) continue;
+                    float dir = c.Dir + wide * ((i % 4 + 1) / 5f - 0.5f) * (1 - 0.6f * p), far = R * (0.55f + 0.5f * Rnd(c.Seed, i, 63)) * (1 - 0.6f * p * p);
+                    Put(o, FxShape.Dot, i % 3 == 0 ? FxRamp.Cold : FxRamp.Violet, 3 + i % 3, 2, Cos(dir) * far, Sin(dir) * far, 0.4f + 0.6f * p, dir);
+                }
+            else if (t < close + 0.24f)
+                for (int i = 0; i < 7; i++)
+                {
+                    float p = U(t, close, close + 0.24f), far = R * (0.3f + 0.6f * i / 6f);
+                    Put(o, FxShape.Dot, FxRamp.Violet, Even((i == 0 || i == 6 ? 5 : 9) * (1 - p) + 2), 0, Cos(c.Dir) * far, Sin(c.Dir) * far, Math.Min(1, 2 * (1 - p)), c.Dir, true);
+                }
             // Where the hand shuts: a pop of frost, ice flung on along its middle.
             if (t >= close)
             {

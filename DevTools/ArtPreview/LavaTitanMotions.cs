@@ -11,7 +11,7 @@ namespace Game.Client
     // (titan_continuity.txt). Made after SerpentMotions.
     static partial class Motions
     {
-        static readonly string[] TitanRows = { "walk", "rush", "slam", "fire_wave", "meteor", "magma_ring", "eruption", "lava_trail", "heat_ring", "lava_cross", "fire_rain", "roar", "enter", "charge", "flinch", "stun", "fall" };
+        static readonly string[] TitanRows = { "walk", "rush", "slam", "fire_wave", "meteor", "magma_ring", "eruption", "lava_trail", "heat_ring", "lava_cross", "fire_rain", "roar", "enter", "charge", "flinch", "stun", "fall", "turn", "rise" };
 
         static (LavaTitanPose, int, float)[][] TitanSequences()
         {
@@ -44,6 +44,9 @@ namespace Game.Client
                 rest.Concat(Run(LavaTitanPose.Flinch, 0.055f)).ToArray(),
                 Run(LavaTitanPose.Broken, 0.05f, 0, LavaTitanArt.BrokenFall - 1).Concat(Run(LavaTitanPose.Broken, 0.17f, LavaTitanArt.BrokenFall)).ToArray(),
                 Enumerable.Range(0, LavaTitanArt.FallFrames).Select(f => (LavaTitanPose.Fall, f, LavaTitanArt.FallSeconds(f))).ToArray(),
+                // Round one way and then the other, and up from its knees.
+                Run(LavaTitanPose.Turn, 0.05f).Concat(rest).ToArray(),
+                Run(LavaTitanPose.Rise, LavaTitanArt.RiseSeconds / LavaTitanArt.FramesOf(LavaTitanPose.Rise)).Concat(rest).ToArray(),
             };
         }
 

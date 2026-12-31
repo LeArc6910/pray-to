@@ -73,6 +73,10 @@ namespace Game.Client
             // For his fall to go on from.
             public int Phase = 1;
             public float Feet;
+            // Coming round by more than a view, and when he was there; what blow he feels (VoidLordArt.Flinched).
+            public bool Wraps;
+            public float TurnedAt = -9;
+            public int Felt;
         }
 
         // His pose from what he is doing. A wind-up runs through its telegraph, and the blow's lunge frames fill the
@@ -82,6 +86,7 @@ namespace Game.Client
             var attack = body.BossAttack;
             float since = Time.time - body.BossSince;
             var m = MotionOf<LordMotion>(body);
+            (_readsBoss, _readsBossAt) = (body, Time.time);
             // His fall is drawn on its own (VoidLordFalls), from the pose he was in.
             if (dead && body.Frame >= 0 && m.Shown >= 0) return;
             int sector = Steady(m, facing);
@@ -122,8 +127,10 @@ namespace Game.Client
             {
                 // What he had begun is broken: down on the floor.
                 pose = VoidLordPose.Broken;
-                float down = VoidLordArt.BrokenFall * VoidLordArt.BrokenSeconds;
-                frame = since < down ? Mathf.FloorToInt(since / VoidLordArt.BrokenSeconds)
+                float down = VoidLordArt.BrokenFall * VoidLordArt.BrokenSeconds, up = since - (World.StunSeconds - VoidLordArt.BrokenRise * VoidLordArt.RiseSeconds);
+                // On his feet again by the time it is over.
+                frame = up >= 0 ? VoidLordArt.BrokenFall + VoidLordArt.BrokenBreath + Mathf.Min(VoidLordArt.BrokenRise - 1, Mathf.FloorToInt(up / VoidLordArt.RiseSeconds))
+                    : since < down ? Mathf.FloorToInt(since / VoidLordArt.BrokenSeconds)
                     : VoidLordArt.BrokenFall + Mathf.FloorToInt((since - down) / VoidLordArt.BreathSeconds) % VoidLordArt.BrokenBreath;
             }
             else if ((body.BossState != BossState.Telegraph || attack?.Shape == AttackShape.Beats) && body.BossState != BossState.Dormant && VoidStrokePose(m, ref sector, ref pose, ref frame))
@@ -180,7 +187,11 @@ namespace Game.Client
             // Throwing his shots in a spiral he turns round and round.
             if (attack != null && attack.Shape == AttackShape.Spiral && (pose == VoidLordPose.Burst || pose == VoidLordPose.Spread) && body.BossState != BossState.Telegraph)
                 m.Shown = sector = (sector + Mathf.FloorToInt(Time.time * 12)) % 8;
+            m.Wraps = m.Shown >= 0 && (m.TurningSince >= 0 && m.Wraps || Mathf.Abs(ViewsBetween(m.Shown, sector)) > 1);
+            int seen = m.Shown;
             sector = TurnTo(m, sector, swings ? 0 : m.Left);
+            // The views from between are held a little longer, so the crown and the shoulders are read as going round.
+            if (seen >= 0 && seen != sector && m.TurningSince >= 0 && !swings && m.Left > 0.5f && (sector & 1) == 1) m.TurnsOn += 0.05f;
 
             // Out of the door he has come to, hand first; let go of by it when he needs the whole of himself.
             if (m.Came) (m.CameAt, m.CameFrom) = (Time.time, struckNow ? 3 : VoidLordArt.DepthSteps);
@@ -191,14 +202,31 @@ namespace Game.Client
             else if (m.Door != door && Time.time - m.DoorAt >= LordLetGo) (m.Door, m.DoorAt) = (m.Door + (door > m.Door ? 1 : -1), Time.time);
             door = m.Door;
 
-            if (pose == VoidLordPose.Idle && !dead)
+            if (m.TurningSince >= 0 && m.Wraps) m.TurnedAt = Time.time;
+            // A blow felt while he hangs there or glides; not while he gathers one of his own, which is to be read.
+            int felt = dead || body.BossState == BossState.Dormant || depth > 0 || pose != VoidLordPose.Idle && pose != VoidLordPose.Walk ? VoidLordArt.FlinchFrames : Mathf.FloorToInt(SinceFlinch(m, body, LordFlinchEvery) / LordFlinchFrame);
+            float round = Time.time - m.TurnedAt;
+            if (felt < VoidLordArt.FlinchFrames)
+            {
+                if (m.Pose != (int)VoidLordPose.Flinch)
+                {
+                    var from = _client.Position - new Vec2(body.Position.x, body.Position.y);
+                    m.Felt = (Vec2.Dot(from, Vec2.FromAngle(sector * Mathf.PI / 4)) >= 0 ? 0 : 1) + (pose == VoidLordPose.Walk ? 2 : 0);
+                }
+                (pose, frame) = (VoidLordPose.Flinch, m.Felt * VoidLordArt.FlinchFrames + felt);
+            }
+            else if (pose == VoidLordPose.Idle && !dead && depth == 0 && round < (VoidLordArt.TurnFrames - VoidLordArt.TurnSteps) * VoidLordArt.TurnFrame)
+            {
+                // Coming round, his hand before him; there, the hem opens after him and the hand goes out to its place.
+                pose = VoidLordPose.Turn;
+                frame = m.TurningSince >= 0 ? Mathf.Min(VoidLordArt.TurnSteps - 1, Mathf.FloorToInt((Time.time - m.TurningSince) / VoidLordArt.TurnFrame)) : VoidLordArt.TurnSteps + Mathf.FloorToInt(round / VoidLordArt.TurnFrame);
+            }
+            else if (pose == VoidLordPose.Idle && !dead)
             {
                 float breaths = Breathes(m, depth == 0 && m.Pose is (int)VoidLordPose.Idle or (int)VoidLordPose.Gaze or (int)VoidLordPose.Flinch, LordBreath);
                 int breath = Mathf.FloorToInt(breaths);
                 float through = breaths - breath, gazes = breath % 3 == 1 ? LordGaze / LordBreath : 0;
-                int felt = body.BossState == BossState.Dormant || depth > 0 ? VoidLordArt.FramesOf(VoidLordPose.Flinch) : Mathf.FloorToInt(SinceFlinch(m, body, LordFlinchEvery) / LordFlinchFrame);
-                if (felt < VoidLordArt.FramesOf(VoidLordPose.Flinch)) (pose, frame) = (VoidLordPose.Flinch, felt);
-                else if (through < gazes) (pose, frame) = (VoidLordPose.Gaze, Through(VoidLordPose.Gaze, through / gazes));
+                if (through < gazes) (pose, frame) = (VoidLordPose.Gaze, Through(VoidLordPose.Gaze, through / gazes));
                 else frame = Through(pose, (through - gazes) / (1 - gazes));
             }
 
@@ -240,7 +268,7 @@ namespace Game.Client
 
         // The frame a pose is left from: a breath is much the same all through.
         static int LordLeaves(VoidLordPose pose, int frame) =>
-            pose is VoidLordPose.Idle or VoidLordPose.Flinch ? 0 : pose == VoidLordPose.Gaze ? frame / 4 * 4 : VoidLordArt.WindsUp(pose) || pose == VoidLordPose.Walk ? frame / 2 * 2 : frame;
+            pose is VoidLordPose.Idle ? 0 : pose == VoidLordPose.Flinch ? frame / 3 * 3 : pose == VoidLordPose.Gaze ? frame / 4 * 4 : VoidLordArt.WindsUp(pose) || pose == VoidLordPose.Walk ? frame / 2 * 2 : frame;
 
         static readonly System.Func<int, int, int, int, int> LordJoints = (from, fromFrame, to, toFrame) => VoidLordArt.JointsBetween((VoidLordPose)from, fromFrame, (VoidLordPose)to, toFrame);
 
@@ -289,6 +317,10 @@ namespace Game.Client
             var pivot = new Vector2(0.5f, (VoidLordArt.Floor + m.Feet * Sprites.PixelsPerUnit) / VoidLordArt.Height);
             int joints = VoidLordArt.JointsBetween(last, held, VoidLordPose.Fall, 0), shown = -99;
             float age = 0;
+            // What he leaves is there once the door has shut on him, not before.
+            float shuts = joints * JointSeconds + 0.18f;
+            for (int f = 0; f < VoidLordArt.FallShut; f++) shuts += VoidLordArt.FallSeconds(f);
+            HoldLoot(at, shuts, 0);
             fall = new BossFall { Renderer = renderer, Goes = Goes };
 
             bool Goes()

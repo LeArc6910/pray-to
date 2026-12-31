@@ -126,6 +126,33 @@ namespace Game.Client
             return 0;
         }
 
+        // What a boss drops is not shown before its body is down: from where, until when, and how wide the body lies.
+        Vector3 _lootFrom;
+        float _lootAt = -99, _lootAside, _lootLies = -99;
+        const float LootFlies = 0.35f;
+
+        // lies: how long after that the body still lies there; until then it is kept at its feet, not in it (only its picture).
+        void HoldLoot(Vector3 at, float seconds, float aside, float lies = 0) => (_lootFrom, _lootAt, _lootAside, _lootLies) = (at, Time.time + seconds, aside, lies > 0 ? Time.time + seconds + lies : -99);
+
+        // How far out of the body it has come (0: not yet, 1: where it lies).
+        float LootShown(Drop drop) => Time.time >= _lootAt + LootFlies || (drop.Position - _lootFrom).sqrMagnitude > 9 ? 1 : Mathf.Clamp01((Time.time - _lootAt) / LootFlies);
+
+        Vector3 LootRests(Drop drop)
+        {
+            const float Wide = 1.9f, Deep = 0.9f;
+            var off = drop.Position - _lootFrom;
+            if (Time.time > _lootLies + LootFlies || off.sqrMagnitude > 9 || off.y > 2.6f) return drop.Position;
+            // In front of it, or out at its sides.
+            var (x, y) = (off.x / Wide, -Mathf.Abs(off.y - 0.3f) / Deep);
+            float far = Mathf.Sqrt(x * x + y * y);
+            if (far >= 1 && off.y <= 0) return drop.Position;
+            var front = far < 0.05f ? new Vector3(0, -Deep, 0) : new Vector3(x * Wide, y * Deep, 0) / far;
+            return Vector3.Lerp(_lootFrom + front, drop.Position, Mathf.Clamp01((Time.time - _lootLies) / LootFlies));
+        }
+
+        Vector3 LootFrom(Drop drop, float shown) => shown >= 1 ? LootRests(drop)
+            : Vector3.Lerp(_lootFrom + new Vector3(Mathf.Clamp(drop.Position.x - _lootFrom.x, -_lootAside, _lootAside), 0.3f, 0), LootRests(drop), shown) + new Vector3(0, 1.6f * shown * (1 - shown), 0);
+
         readonly Dictionary<string, int> _jointCodes = new Dictionary<string, int>();
 
         // A number of its own for each picture named (Body.Frame tells one picture from the next).

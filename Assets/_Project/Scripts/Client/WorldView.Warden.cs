@@ -563,7 +563,8 @@ namespace Game.Client
         // can be picked up all along.
         float RewardsWait(Vector3 at)
         {
-            float waits = 0;
+            // (Of those that hold theirs back by HoldLoot too: WorldView.BossMotion.cs.)
+            float waits = (at - _lootFrom).sqrMagnitude > 9 ? 0 : Mathf.Max(0, _lootAt - Time.time);
             foreach (var fall in _falls)
             {
                 if (fall.BaresAt <= Time.time || Vector2.Distance(fall.Renderer.transform.localPosition, at) > RewardsReach) continue;

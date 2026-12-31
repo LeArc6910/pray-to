@@ -61,6 +61,8 @@ namespace Game.Client
             if (hazard.Shape == HazardShape.Rock)
             {
                 float hot = Mathf.Max(1 - Mathf.Clamp01(age / TitanSetSeconds), TitanStoked(hazard)), fade = Mathf.Clamp01(left);
+                // The pads left standing in its flood keep dark tops: they and who is on them are to be told from the lava all round.
+                if (!strip && BlowOf(hazard).Attack == "fire_rain") hot = Mathf.Min(hot, 0.3f);
                 int heat = Mathf.Clamp(Mathf.FloorToInt(hot * GroundArt.TitanHeats), 0, GroundArt.TitanHeats - 1);
                 mark.Edge.sprite = TitanGround(hazard, Mathf.FloorToInt(Time.time * 5 + hazard.Id) & 1, heat);
                 mark.Edge.transform.localScale = Vector3.one;
@@ -106,11 +108,16 @@ namespace Game.Client
         }
 
         // The slowest tread there is: the floor jumps under each foot, dust runs out round it and the crusts crack a little.
-        void TitanTreads(Body body)
+        void TitanTreads(Body body, Vec2 facing, bool near)
         {
             _titanStepAt = Time.time;
             Thud(body, 0.09f, 0.35f);
-            Shockwave(body.Position, 1.9f, new Color(0.62f, 0.5f, 0.44f, 0.55f));
+            // Only under the foot that came down: a little ahead of its middle, on that side of it.
+            var ahead = facing.LengthSquared > 1e-6f ? new Vector3(facing.X, facing.Y, 0).normalized : Vector3.down;
+            var at = body.Position - new Vector3(0, body.Feet, 0) + 0.45f * ahead + (near ? 0.42f : -0.42f) * new Vector3(ahead.y, -ahead.x * 0.6f, 0);
+            Shockwave(at, 0.95f, new Color(0.72f, 0.6f, 0.52f, 0.75f));
+            Chips(at, new Vector3(0, 1, 0), FxRamp.Dust, 4, 13, 150);
+            AddBossFx(BossFx.Slam, at, new BossContext { Ramp = FxRamp.Dust, Size = 0.42f * Ppu, Count = 2, Plain = true, Seed = body.EntityId & 0xFF });
             Hear(Sound.TitanStep, body.Position, 0.75f);
         }
 
