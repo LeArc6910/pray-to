@@ -10,7 +10,7 @@ namespace Game.Client
     static partial class ProwlerArt
     {
         // Off, each is drawn as it was, dot for dot.
-        public static bool Wolf = true, Rats = true, Stalkers = true;
+        public static bool Wolf = true, Rats = true, Stalkers = true, VoidEye = true;
 
         // The picture of one of them, or null for another kind (or one that is off).
         public static PixelImage Draw(string id, Rgba color, int frame, MonsterView view, MonsterPose pose)
@@ -24,6 +24,7 @@ namespace Game.Client
                 case "plague_rat": return Rats ? DrawPlagueRat(color, frame, back, pose) : null;
                 case "abyss_stalker": return Stalkers ? DrawAbyssStalker(color, frame, back, pose) : null;
                 case "shadow_stalker": return Stalkers ? DrawShadowStalker(color, frame, back, pose) : null;
+                case "void_eye": return VoidEye ? DrawVoidEye(color, frame, back, pose) : null;
                 default: return null;
             }
         }
