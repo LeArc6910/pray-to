@@ -32,13 +32,13 @@ cave_warden부터 void_lord까지 4종은 모션+이펙트 둘 다 받았다. �
 | tide_serpent | 파도 뱀 | [받음](tide_serpent.md), 반영함(2026-12-31, 문서 끝 "반영" 절) |
 | antlion | 개미귀신 | [받음](antlion.md) |
 | mad_general | 미쳐 버린 장군 모르그 | [받음](mad_general.md) |
-| crown_wraith | 왕관의 망령 | [받음](crown_wraith.md) |
+| crown_wraith | 왕관의 망령 | [받음](crown_wraith.md), 반영함(2027-01-01, 문서 끝 "반영" 절) |
 | vein_eater | 광맥 포식자 그룸 | [받음](vein_eater.md) |
 | shrine_samurai | 벚꽃 검귀 시구레 | [받음](shrine_samurai.md) |
 | black_knight | 흑철 기사 발두인 | [받음](black_knight.md) |
-| silk_mother | 실 잣는 어미 아라네 | [받음](silk_mother.md) |
-| gate_twins | 검은 성 문지기 서리 | [받음](gate_twins.md) |
-| gate_twins_ember | 검은 성 문지기 잿불 | 안 받음 |
+| silk_mother | 실 잣는 어미 아라네 | [받음](silk_mother.md), 반영함(2027-01-01, 문서 끝 "반영" 절) |
+| gate_twins | 검은 성 문지기 서리 | [받음](gate_twins.md), 반영함(2027-01-01, 문서 끝 "반영" 절) |
+| gate_twins_ember | 검은 성 문지기 잿불 | 안 받음(서리를 고치며 함께 쓰는 그림은 바뀜, `CLOUD_LOG.md` 2027-01-01) |
 | royal_colossus | 왕국 거신 아스트라 | 안 받음 |
 | hero_kyle | 용사 카일 | 안 받음 |
 | plague_marshal | 역병 군단장 모르비스 | 안 받음 |

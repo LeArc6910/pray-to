@@ -80,8 +80,8 @@ namespace Game.Client
             if (_twinClosed.Length < wide * high) _twinClosed = new bool[wide * high];
             for (int y = 0; y < high; y++)
                 for (int x = 0; x < wide; x++) _twinClosed[y * wide + x] = Buried(new Vector3(left + x + 0.5f, low + y + 0.5f, 0));
-            // The glass has cracks of its own and no tiles: joints drawn on it would read as a grid.
-            GateTwinsArt.FloorScar(field, hazard.Position.X, hazard.Position.Y, ember, hazard.Id, _twinClosed, left, low, wide, !OnGlass, buffer);
+            // The glass has cracks of its own and no tiles, and its last blow breaks the whole hall: joints drawn on either would read as a grid.
+            GateTwinsArt.FloorScar(field, hazard.Position.X, hazard.Position.Y, ember, hazard.Id, _twinClosed, left, low, wide, !OnGlass && !IsGlassMark(hazard), buffer);
         }
 
         // Over what the warning wrote (rows upwards), its front left as it is. mirror_step alone, whose circles come thick:
