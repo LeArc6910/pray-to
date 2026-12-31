@@ -2360,7 +2360,8 @@ async function finishers(browser) {
   // Where the safe ground is marked green over the finisher: the volcano's cooled rock. The core's burst has none any more:
   // the fallen pillars to stand on are there to be seen.
   const safe = { fire_rain: '식은 바위' };
-  if (process.env.FINISHERS) all = all.filter(([boss]) => process.env.FINISHERS.split(',').includes(boss));
+  // Or boss:attack, for one of its finishers alone.
+  if (process.env.FINISHERS) all = all.filter(([boss, attack]) => process.env.FINISHERS.split(',').some(only => only === boss || only === `${boss}:${attack}`));
   // Each has a place of its own (WorldView.Ultimate.cs) since the bosses' new finishers: the place is the dark, the
   // boss's song plays on through it (finishersongs), and it goes off once, as the last of its beats lands.
   await finisherNamed(browser);
@@ -2391,15 +2392,20 @@ async function finishers(browser) {
       // Between the boss's own attacks (2026-11-29: just into phase 2 it chose its new finisher by itself, over the one
       // used here), as clip.js does.
       // 2026-11-29 (Docs/BossFinishers.md 13): finishers come often now, so also past the after of one it chose itself.
+      // Told in the very moment it is seen at rest, and the song's place read after: read before, that took seconds, and a
+      // finisher it began meanwhile was cut into by this one, whose end that one's last landing was then taken for
+      // (2026-12-31, the titan's rift).
+      let rest = null;
       for (let i = 0; i < 260; i++) {
-        const t = await game.state();
-        if (t.bossState === 'Approach' && !t.finisherStage) break;
+        rest = await game.state();
+        if (rest.bossState === 'Approach' && !rest.finisherStage) break;
         await game.send('heal 100000');
         await game.wait(150);
       }
-      const song = await songWatch(game);
-      const before = song.first.finisherReleases || 0;
+      const before = rest.finisherReleases || 0;
       await game.send(`heal 100000; timescale 0.125; boss ${boss} use ${attack}`);
+      if (rest.bossState !== 'Approach' || rest.finisherStage) note(`- ${where} ${name}: 쉬는 때를 못 봐 움직이는 중에 시킴 (${rest.bossState}, ${rest.finisherStage || '없음'})`);
+      const song = await songWatch(game, rest);
       await game.wait(250);
       // The first read just after use can come before the boss's tick (known): read again until it gathers.
       let s = (await game.until(t => t.finisherStage === 'gather' && (t.finisher || '') !== '', 2000)) || await game.state();
@@ -2473,10 +2479,10 @@ async function finishers(browser) {
 // ---------------------------------------------------------------- 필살기 동안의 보스 곡 (2026-12-27, Docs/BossUltimate.md 1)
 // A boss's song plays on through its finishers as if nothing had begun: the same song and clip, never begun again, never
 // put back in its loop, never quieter. Watched from just before the name is written to the last landing.
-async function songWatch(game) {
+async function songWatch(game, from) {
   // A clip made in code says its place itself; a recorded one is asked of the browser (lib.js songPlace).
   const placed = async t => (t.musicPlace > 0 || !(t.musicLength > 0) ? t : { ...t, musicPlace: (await game.songPlace(t.musicLength)) ?? 0 });
-  const first = await placed(await game.state());
+  const first = await placed(from || await game.state());
   let last = first, at = Date.now(), seen = 0, moved = 0;
   const wrong = [];
   const blame = text => { if (wrong.length < 3 && !wrong.includes(text)) wrong.push(text); };

@@ -460,7 +460,7 @@ node DevTools/WebPlaytest/sweep.js --wait <커밋> --only hunt
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only finishers
 # 필살기 동안의 보스 곡: 모든 보스의 모든 필살기에서 곡이 바뀌거나 다시 시작하거나 작아지지 않는지(사진 없음, 합성 소리도 둘). FINISHERS=boss,boss로 나눠 함께 돌리면 빠르다
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only finishersongs
-# F3 2페이즈 필살기 아홉만(2페이즈로 넘긴 뒤 use, 초록 없음, 남는 것 확인). FINISHERS=boss,boss로 보스를 좁힌다
+# F3 2페이즈 필살기 아홉만(2페이즈로 넘긴 뒤 use, 초록 없음, 남는 것 확인). FINISHERS=boss,boss로 보스를, boss:attack으로 필살기 하나를 좁힌다
 FINISHERS_F3=1 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only finishers
 # 아레나와 입장 연출은 ENTRANCES=boss,boss로 보스를 좁힌다
 ENTRANCES=black_knight node DevTools/WebPlaytest/sweep.js --wait <커밋> --only arenas
