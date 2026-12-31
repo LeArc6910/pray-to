@@ -353,18 +353,20 @@ namespace Game.Client
                 // She rakes that way of the net open: whoever still stands in it is struck, and then it is the one hole in it.
                 SilkNetNow?.Torn();
                 BlastLanded(hazard, FxRamp.Mist, sparks: false, light: false, wave: false, scars: SilkPlaceScar);
-                for (int i = 1; i <= 4; i++) Strands(at + along * (i * 2.4f), 5, 0.4f);
+                for (int i = 1; i <= 4; i++) Strands(at + along * (i * 2.4f), 3, 0.4f);
                 Jolt(0.02f, 0.14f);
                 if (once) Hear(Sound.SilkBreak, at, 0.8f);
                 return true;
             }
             bool venom = id == "near" || Named("reel") || Named("swell") || id == "seep" || Named("dew");
-            BlastLanded(hazard, venom ? FxRamp.Leaf : FxRamp.Mist, sparks: false, light: false, wave: false, scars: SceneOf(hazard) != null ? SilkPlaceScar : 0);
+            // Stones only where something of hers goes into the floor.
+            bool breaks = Named("leg") || id == "arc" || id == "crash" || id == "under" || Named("fall") || Named("thud");
+            BlastLanded(hazard, venom ? FxRamp.Leaf : FxRamp.Mist, sparks: false, chunks: breaks, light: false, wave: false, scars: SceneOf(hazard) != null ? SilkPlaceScar : 0);
             if (once && SpiderArt.OfThreads(id)) SilkFalls++;
             if (Named("pin") || Named("mend") || Named("stake"))
             {
-                Pierce(at, 1);
-                Strands(at, 6, 0.4f);
+                Bits(at, Vector3.up, RockColor, 3);
+                Strands(at, 4, 0.4f);
                 Jolt(0.03f, 0.16f);
                 if (once) Hear(Sound.SilkPin, at);
                 return true;
@@ -373,6 +375,7 @@ namespace Game.Client
             {
                 c.Big = Named("snap");
                 AddBossFx(BossFx.SilkLash, at, c);
+                KnotsGive(hazard);
                 Jolt(c.Big ? 0.1f : 0.06f, c.Big ? 0.42f : 0.28f);
                 if (once) Hear(c.Big ? Sound.SilkBreak : Sound.SilkLash, at);
                 return true;
@@ -397,13 +400,14 @@ namespace Game.Client
             if (Named("cell"))
             {
                 AddBossFx(BossFx.SilkCell, at, c);
+                CellRings(hazard);
                 Jolt(0.02f, 0.18f);
                 if (once) Hear(Sound.SilkLash, at, 0.6f);
                 return true;
             }
             if (Named("dew"))
             {
-                for (int i = 0; i < 6; i++) Splat(at + Quaternion.Euler(0, 0, i * 60 + hazard.Id * 17 % 60) * Vector3.right * hazard.Size * (i == 0 ? 0 : 0.6f), 1.4f, false);
+                Wet(hazard);
                 Jolt(0.04f, 0.22f);
                 if (once) Hear(Sound.Squelch, at, 0.9f);
                 return true;
@@ -411,6 +415,7 @@ namespace Game.Client
             if (Named("taut") || Named("strum") || Named("hunt"))
             {
                 AddBossFx(BossFx.SilkLash, at, c);
+                KnotsGive(hazard);
                 Jolt(0.06f, 0.3f);
                 if (once) Hear(Sound.SilkLash, at);
                 return true;
@@ -419,21 +424,16 @@ namespace Game.Client
             {
                 // Down on it out of the roof, and later once more where she is.
                 (SceneNow as SilkCave)?.Fell();
-                Impact(at, 1.6f);
-                Cracks(at, hazard.Size * 0.9f, 8);
-                c.Ramp = FxRamp.Dust;
-                c.Plain = true;
-                AddBossFx(BossFx.Slam, at, c);
-                Strands(at, 12, 1.2f);
+                Dropped(at, 1.6f);
+                Shed(SilkShed.Whip, at);
+                Strands(at, 8, 1.2f);
                 Jolt(0.09f, 0.42f);
                 return true;
             }
             if (Named("quake"))
             {
                 // All the floor but close round her.
-                Shockwave(at, hazard.Size * 0.55f, SilkColor, true);
-                Cracks(at, 7, 10);
-                for (int i = 0; i < 12; i++) Kick(at + Quaternion.Euler(0, 0, i * 30) * Vector3.right * (hazard.Width + 1.5f + 2.2f * (i % 3)), Quaternion.Euler(0, 0, i * 30) * Vector3.right, SilkColor, 2);
+                for (int i = 0; i < 12; i++) Kick(at + Quaternion.Euler(0, 0, i * 30) * Vector3.right * (hazard.Width + 1.5f + 2.2f * (i % 3)), Quaternion.Euler(0, 0, i * 30) * Vector3.right, DustColor, 2);
                 Jolt(0.1f, 0.5f);
                 if (once) Hear(Sound.Boom, at);
                 return true;
@@ -449,7 +449,7 @@ namespace Game.Client
             {
                 // One way of the net let go: it rings from her out.
                 SilkNetNow?.Shook(hazard, false);
-                for (int i = 1; i <= 3; i++) Strands(at + along * (i * 3), 4, 0.5f);
+                Shed(SilkShed.Knots, at, c.Dir, Mathf.Min(200, c.Size), hazard.Width);
                 Jolt(0.04f, 0.26f);
                 if (once) Hear(Sound.Twang, at + along * 4);
                 return true;
@@ -457,8 +457,7 @@ namespace Game.Client
             if (Named("flood"))
             {
                 SilkNetNow?.Shook(hazard, true);
-                Shockwave(at, 13, SilkColor, true);
-                for (int i = 0; i < 14; i++) Strands(at + Quaternion.Euler(0, 0, i * 360f / 14) * Vector3.right * (3 + 2.3f * (i % 3)), 3, 0.4f);
+                Shed(SilkShed.Knots, at, c.Dir, Mathf.Min(200, c.Size), hazard.Width);
                 Jolt(0.11f, 0.5f);
                 if (once) Hear(Sound.SilkBreak, at);
                 return true;
@@ -471,7 +470,7 @@ namespace Game.Client
             if (Named("reel") || Named("swell") || id == "seep")
             {
                 // Venom: the bead that ran down the thread, the peg's lump leaking, or what came up underfoot.
-                for (int i = 0; i < 4; i++) Splat(at + Quaternion.Euler(0, 0, i * 90 + hazard.Id * 17 % 90) * Vector3.right * hazard.Size * (i == 0 ? 0 : 0.55f), 1.2f, false);
+                Wet(hazard);
                 Jolt(0.04f, 0.2f);
                 if (once) Hear(Sound.Squelch, at, 0.8f);
                 return true;
@@ -492,50 +491,36 @@ namespace Game.Client
                 case "leg":
                 case "leg2":
                     // Four legs of one side at once, laid flat over the floor: the point far out, the floor torn along it.
-                    Pierce(at + along * (hazard.Size * 0.7f), 1.3f);
-                    for (float d = 2; d < hazard.Size; d += 2.2f)
-                    {
-                        Bits(at + along * d, Vector3.up, RockColor, 2);
-                        Cracks(at + along * d, 0.5f, 2);
-                    }
+                    AddFlash(at + along * (hazard.Size - 0.8f), 0.9f, Color.white, FlashKind.Impact);
+                    Bits(at + along * (hazard.Size - 0.8f), along + Vector3.up, RockColor, 4);
+                    Strands(at + along * (hazard.Size - 0.8f), 4, 0.3f);
                     Jolt(0.12f, 0.55f);
                     if (!once) return true;
-                    ScreenFlash(new Color(0.88f, 1f, 0.8f, 0.3f), 0.12f);
                     Hear(Sound.Boom, at, 0.9f);
                     Hear(Sound.Thump, at);
                     return true;
                 case "arc":
-                    c.Width = hazard.Width;
-                    c.Ramp = FxRamp.Dust;
-                    AddBossFx(BossFx.Sweep, at, c);
+                    // (Three long rips: SilkBlowArt.)
+                    Strands(at + along * hazard.Size * 0.8f, 5, 0.6f);
                     Jolt(0.08f, 0.32f);
                     if (once) Hear(Sound.Thump, at);
                     return true;
                 case "bite":
                     // Her fangs shut on what the threads drew in: venom off them the way she bit.
-                    for (int i = -2; i <= 2; i++) Splat(at + Quaternion.Euler(0, 0, i * hazard.Width * 0.2f) * along * (2.5f + 1.5f * (i & 1)), 1, false);
-                    c.Width = hazard.Width;
-                    c.Ramp = FxRamp.Heal;
-                    AddBossFx(BossFx.Sweep, at, c);
+                    Shed(SilkShed.Drip, at + along * hazard.Size * 0.5f, c.Dir, c.Size * 0.3f, ramp: FxRamp.Heal);
+                    if (once) Hear(Sound.Squelch, at + along * 3, 0.9f);
                     Jolt(0.1f, 0.4f);
                     if (once) Hear(Sound.Thump, at);
                     return true;
                 case "crash":
                 case "under":
-                    Impact(at, 1.5f);
-                    Cracks(at, hazard.Size * 0.8f, 7);
-                    c.Ramp = FxRamp.Dust;
-                    c.Plain = true;
-                    AddBossFx(BossFx.Slam, at, c);
-                    Strands(at, 8, 1.2f);
+                    Dropped(at, 1.5f);
+                    Strands(at, 6, 1.2f);
                     return true;
                 case "near":
                     // Venom over the floor, spat round her in a turn.
-                    for (int i = 0; i < 6; i++)
-                    {
-                        float far = hazard.Shape == HazardShape.Ring ? (hazard.Size + hazard.Width) / 2 : hazard.Size * 0.55f;
-                        Splat(at + Quaternion.Euler(0, 0, i * 60 + hazard.Id * 17 % 60) * Vector3.right * far, 1.3f, false);
-                    }
+                    Wet(hazard);
+                    if (once) Hear(Sound.Squelch, at, 0.9f);
                     Jolt(0.05f, 0.22f);
                     return true;
                 default:

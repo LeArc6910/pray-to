@@ -146,6 +146,7 @@ namespace Game.Client
         {
             if (!IsGreatLive(hazard.Id) || !_greatMarks.TryGetValue(hazard.Id, out var great)) return;
             GreatMarkArt.Trail(layer.Field, HazardArt.Tone(ToneOf(hazard)), progress, StuffOf(BlowOf(hazard).Boss), great.Join, layer.Buffer);
+            PaintSilk(layer, hazard, progress);
         }
 
         void ShowGreatRim(Mark mark, HazardState hazard, float progress, bool blink)

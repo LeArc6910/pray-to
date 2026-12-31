@@ -204,6 +204,8 @@ namespace Game.Client
         // gone cold; a tongue of fire lying along the way it was blown, size its length, frame from RedDragonArt.JetFrame.
         Boulder,
         Jet,
+        // The silk mother's egg and sac (SkillFxArt.SilkEgg.cs), size its height.
+        SilkEgg,
 
         // ---- each class's own great shapes, a file for each (SkillFxArt.New.<Class>.cs) ----
         OfWarrior,
@@ -433,6 +435,7 @@ namespace Game.Client
                 case FxShape.Field: return Field(Ramp5(ramp), size, frame);
                 case FxShape.Boulder: return RedDragonArt.Boulder(size, frame);
                 case FxShape.Jet: return RedDragonArt.Jet(ramp != FxRamp.Fire, size, frame);
+                case FxShape.SilkEgg: return SilkEgg(size, frame);
                 default: return shape >= FxShape.OfWarrior ? Own(shape, Ramp5(ramp), size, frame) : null;
             }
         }

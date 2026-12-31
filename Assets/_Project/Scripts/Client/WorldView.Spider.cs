@@ -336,6 +336,7 @@ namespace Game.Client
         void SpiderExtras(Body body, EntityView view)
         {
             var attack = view.BossAttack;
+            SilkYoung(body, view);
             float since = Time.time - body.BossSince;
             bool puff = Time.time >= body.DustAt;
             if (puff) body.DustAt = Time.time + 0.08f;
@@ -591,7 +592,7 @@ namespace Game.Client
             if (attack == null || _bossInView.Id != "silk_mother" || !Thrown(attack) || IsPool(hazard)) return false;
             if (mark.Rock == null)
             {
-                mark.Rock = Renderer(_root.transform, "Gob", attack.Pool == PoolKind.Web ? SilkGlobSprite : VenomGlobSprite, Color.white);
+                mark.Rock = Renderer(_root.transform, "Gob", SilkGobSprite(attack.Pool == PoolKind.Web), Color.white);
                 mark.Rock.sortingOrder = 20500;
             }
             float fly = (progress - SpiderThrowAt) / (1 - SpiderThrowAt);
@@ -630,7 +631,7 @@ namespace Game.Client
             root.localPosition = new Vector3(hazard.Position.X, hazard.Position.Y, 0);
             int diameter = Mathf.Max(8, Mathf.RoundToInt(hazard.Size * 2 * Sprites.PixelsPerUnit));
             bool web = hazard.Shape == HazardShape.Web;
-            var sprite = web ? Sprites.Centered($"fx/web/{diameter}/{hazard.Id % 3}", () => EffectArt.Web(diameter, hazard.Id % 3)) : VenomSprite(diameter, 0);
+            var sprite = SilkPools ? web ? SilkWebSprite(diameter, hazard.Id % 3) : SilkVenomSprite(diameter, hazard.Id % 3, 0) : web ? Sprites.Centered($"fx/web/{diameter}/{hazard.Id % 3}", () => EffectArt.Web(diameter, hazard.Id % 3)) : VenomSprite(diameter, 0);
             var mark = new Mark
             {
                 Root = root,
@@ -639,6 +640,7 @@ namespace Game.Client
                 State = hazard,
             };
             mark.Fill.transform.localScale = Vector3.one * (hazard.Size * 2);
+            if (SilkPools && !web) { mark.Fill.sprite = SilkReachSprite(diameter); mark.Fill.transform.localScale = Vector3.one; }
             // Under every body, over the floor's cracks.
             mark.Fill.sortingOrder = 33;
             mark.Edge.sortingOrder = 34;
@@ -676,12 +678,18 @@ namespace Game.Client
                 mark.Edge.transform.localPosition = new Vector3(Mathf.Sin(Time.time * 61 + hazard.Id) * tremble * px, Mathf.Cos(Time.time * 53 + hazard.Id) * tremble * px, 0);
                 mark.Edge.color = lit > 0 ? new Color(1, 1, 1, Mathf.Max(fade, 0.9f)) : new Color(1, 1, 1, fade * (0.88f + 0.12f * Mathf.Sin(Time.time * 3 + hazard.Id)));
                 mark.Fill.color = new Color(1, 1, 1, lit > 0 ? 0.1f + 0.22f * lit * (0.75f + 0.25f * Mathf.Sin(Time.time * 18)) + 0.15f * jolt : 0.07f * fade);
+                if (SilkPools && lit <= 0)
+                {
+                    mark.Edge.color = new Color(1, 1, 1, fade * PoolQuiet);
+                    mark.Fill.color = Color.clear;
+                }
                 return;
             }
             int diameter = Mathf.Max(8, Mathf.RoundToInt(hazard.Size * 2 * Sprites.PixelsPerUnit));
-            mark.Edge.sprite = VenomSprite(diameter, Mathf.FloorToInt(Time.time * 5 + hazard.Id) % EffectArt.VenomFrames);
-            mark.Edge.color = new Color(1, 1, 1, fade);
-            mark.Fill.color = new Color(VenomColor.r, VenomColor.g, VenomColor.b, fade * (0.1f + 0.06f * Mathf.Sin(Time.time * 6 + hazard.Id)));
+            int frame = Mathf.FloorToInt(Time.time * 5 + hazard.Id) % EffectArt.VenomFrames;
+            mark.Edge.sprite = SilkPools ? SilkVenomSprite(diameter, hazard.Id % 3, frame) : VenomSprite(diameter, frame);
+            mark.Edge.color = new Color(1, 1, 1, SilkPools ? fade * PoolQuiet : fade);
+            mark.Fill.color = SilkPools ? new Color(1, 1, 1, fade * PoolQuiet) : new Color(VenomColor.r, VenomColor.g, VenomColor.b, fade * (0.1f + 0.06f * Mathf.Sin(Time.time * 6 + hazard.Id)));
             // Fumes off it.
             if (Feel.Bits && UnityEngine.Random.value < 0.06f)
             {
@@ -761,6 +769,7 @@ namespace Game.Client
             if (BeatOf(hazard) is BossBeat beat) return SilkBeatLanded(hazard, beat);
             var at = new Vector3(hazard.Position.X, hazard.Position.Y, 0);
             var along = new Vector3(hazard.Direction.X, hazard.Direction.Y, 0);
+            if (SilkOpened(hazard, attack, at, along)) return true;
             switch (attack.Shape)
             {
                 case AttackShape.Cone:

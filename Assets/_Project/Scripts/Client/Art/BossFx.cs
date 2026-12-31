@@ -227,7 +227,7 @@ namespace Game.Client
         KnightFault, KnightSlab, KnightRide, KnightDraw, KnightTopple,
         // The silk mother's threads (BossFx.SilkMother.cs): one falling, one swung round, a peg's knot burst, and a lump
         // of the silk run down one; one cell of the web shaken; and the wind of her swinging by on her thread.
-        SilkLash, SilkKnot, SilkRush, SilkCell, SilkSwing,
+        SilkLash, SilkKnot, SilkRush, SilkCell, SilkSwing, SilkCue, SilkShed,
         // The void lord's paired doors (BossFx.VoidLord.cs): into one, out of the other, the two run together, one gone elsewhere.
         VoidSwallow, VoidSpill, VoidRoad, VoidShift, VoidDrink, VoidHoop,
         // His stars on their way and breaking, a side of the floor folded over, a player's own steps, and his finishers: the

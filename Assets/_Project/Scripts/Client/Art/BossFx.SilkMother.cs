@@ -38,13 +38,14 @@ namespace Game.Client
         {
             float life = c.Big ? 0.95f : 0.6f;
             float L = Math.Max(32, c.Size), W = Math.Clamp(c.Width, 12, 60), dx = Cos(c.Dir), dy = Sin(c.Dir);
-            if (t < 0.12f) FxLayers.Light(o, FxRamp.Mist, Math.Min(170, L * 0.5f), 0.8f * (1 - t / 0.12f), dx * L * 0.5f, dy * L * 0.5f, 2);
-            if (t < 0.06f)
+            // Only its middle is bright, and its knots at both ends, which throw their splinters: where threads cross, no sheet.
+            if (t < 0.06f) LineB(o, FxRamp.Steel, 0, 0, dx * L, dy * L, 3, 1);
+            for (int i = 0; i < 6 && t < 0.3f; i++)
             {
-                LineB(o, FxRamp.Steel, 0, 0, dx * L, dy * L, 3, 1);
-                for (int side = -1; side <= 1; side += 2) LineB(o, FxRamp.Mist, -dy * side * W * 0.42f, dx * side * W * 0.42f, dx * L - dy * side * W * 0.42f, dy * L + dx * side * W * 0.42f, 1, 0.9f);
+                float u = t / 0.3f, way = c.Dir + (i < 3 ? 180 : 0) + (i % 3 - 1) * 55 + 20 * Rnd(c.Seed, i, 67), far = 4 + 18 * Out(u), end = i < 3 ? 0 : L;
+                Put(o, FxShape.Shard, i % 3 == 1 ? FxRamp.Steel : FxRamp.Mist, 7, 1, dx * end + Cos(way) * far, dy * end + Sin(way) * far, 1 - u * u, way);
             }
-            else if (!c.Big || t < 0.12f)
+            if (t >= 0.06f && (!c.Big || t < 0.12f))
             {
                 // Ringing: one belly, then two, smaller each time.
                 float u = U(t, 0.06f, life), swing = W * 0.42f * (1 - u) * Cos((t - 0.06f) * 2900);
@@ -68,7 +69,7 @@ namespace Game.Client
                 if (t < 0.34f) Put(o, FxShape.Glint, FxRamp.Heal, Odd(15 - 30 * (t - 0.12f)), 1, 0, 0, 1 - U(t, 0.12f, 0.34f));
             }
             // Silk off it: loose lengths thrown square to the line, curling as they float down.
-            int bits = Math.Clamp((int)(L / 40), 4, c.Big ? 8 : 12);
+            int bits = Math.Clamp((int)(L / 52), 4, 8);
             for (int i = 0; i < bits; i++)
             {
                 float u = (t - 0.03f - 0.05f * Rnd(c.Seed, i, 63)) / (0.35f + 0.22f * Rnd(c.Seed, i, 64));
@@ -85,8 +86,8 @@ namespace Game.Client
         {
             const float life = 0.9f;
             float R = Math.Max(20, c.Size);
-            FxLayers.Light(o, FxRamp.Heal, R * 1.1f, 0.8f * (1 - U(t, 0, 0.35f)), 0, 0, 2);
-            if (t < 0.09f) Put(o, FxShape.Glow, FxRamp.Mist, Even(R * (0.6f + 6 * t)), 0, 0, 0, 0.9f);
+            FxLayers.Light(o, FxRamp.Heal, Math.Min(40, R * 0.6f), 0.5f * (1 - U(t, 0, 0.12f)), 0, 0, 1);
+            if (t < 0.12f) SilkTie(o, 0, 0, 1, (int)(6 + 60 * t));
             // No ring: great rings are the humming net's alone.
             const int strands = 14;
             for (int i = 0; i < strands; i++)
@@ -116,7 +117,6 @@ namespace Game.Client
             const float life = 0.42f;
             const int threads = 4, parts = 6;
             float L = Math.Max(16, c.Size), W = Math.Clamp(c.Width, 12, 90), dx = Cos(c.Dir), dy = Sin(c.Dir), u = U(t, 0, life);
-            if (t < 0.1f) FxLayers.Light(o, FxRamp.Mist, Math.Min(120, L * 0.8f), 0.6f * (1 - t / 0.1f), dx * L * 0.5f, dy * L * 0.5f, 2);
             for (int i = 0; i < threads; i++)
             {
                 float side = ((i + 0.5f) / threads - 0.5f) * W * 0.9f, ring = 9 * (1 - u) * (1 - u) * Cos(t * 3400 + i * 90), tight = 1 - 0.07f * i;
@@ -195,7 +195,7 @@ namespace Game.Client
                 float off = ((i & 1) == 0 ? 1 : -1) * W * 0.3f, along = L * at + (i & 1) * 5;
                 Put(o, FxShape.Dot, u < 0.3f ? FxRamp.Steel : FxRamp.Dust, 3, 2, dx * along - dy * off, dy * along + dx * off, 1 - u, 0, true);
             }
-            if (t < 0.14f) FxLayers.Light(o, FxRamp.Mist, W * 1.2f, 0.75f * (1 - t / 0.14f), dx * L, dy * L, 2);
+            if (t < 0.12f) FxLayers.Light(o, FxRamp.Mist, W * 0.5f, 0.5f * (1 - t / 0.12f), dx * L, dy * L, 1);
             return life;
         }
 
@@ -218,7 +218,7 @@ namespace Game.Client
             if (p < 0.8f) return;
             float last = (p - 0.8f) / 0.2f;
             var middle = SurgeAt(c, c.Form == HazardForm.Circle ? 0 : 0.5f, 0.5f);
-            FxLayers.Light(o, c.Glow, Math.Min(150, SurgeReach(c)) * (0.5f + 0.7f * last), 0.7f * last, middle.X, middle.Y, 2);
+            FxLayers.Light(o, c.Glow, Math.Min(44, SurgeReach(c)) * (0.5f + 0.5f * last), 0.4f * last, middle.X, middle.Y, 1);
         }
 
         // It lands: strands jump off the floor all along it, straight at first, then curling over as they come down, with
@@ -226,9 +226,10 @@ namespace Game.Client
         static float StrandBurst(in BossContext c, float t, List<FxStamp> o)
         {
             const float run = 0.2f;
-            int n = Math.Min(14, 5 + SurgeCount(c) / 3);
+            int n = Math.Min(9, 4 + SurgeCount(c) / 4);
             var front = c.Form == HazardForm.Band || c.Form == HazardForm.Cone ? SurgeAt(c, 0.6f * Out(U(t, 0, run)), 0.5f) : default;
-            FxLayers.Light(o, c.Glow, Math.Min(190, SurgeReach(c) * 1.3f), 1 - U(t, 0.1f, 0.6f), front.X, front.Y, t < 0.07f ? 3 : 1);
+            // A small light, soon gone: the next mark is under it.
+            if (t < 0.16f) FxLayers.Light(o, c.Glow, Math.Min(56, SurgeReach(c) * 0.6f), 0.6f * (1 - t / 0.16f), front.X, front.Y, 1);
             for (int i = 0; i < n; i++)
             {
                 (float along, float across) = SurgeSpot(c.Seed, i, n, 811);
@@ -278,6 +279,8 @@ namespace Game.Client
                 case BossFx.SilkCell: life = SilkCell(c, t, o); return true;
                 case BossFx.SilkSwing: life = SilkSwing(c, t, o); return true;
                 case BossFx.SilkRush: life = SilkRush(c, t, o); return true;
+                case BossFx.SilkCue: SilkCued(c, t, o); life = float.MaxValue; return true;
+                case BossFx.SilkShed: life = SilkSheds(c, t, o); return true;
                 default: life = 0; return false;
             }
         }

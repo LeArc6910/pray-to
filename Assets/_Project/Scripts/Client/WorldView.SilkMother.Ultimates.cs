@@ -229,7 +229,7 @@ namespace Game.Client
         {
             // It is drawn in only once the light of the last blow has gone from it, and all of that within the time its place
             // takes to go (0.8 s, UltimateScene.Draw), after which nothing of it is drawn.
-            const float SpinSeconds = 0.45f, DrawnAfter = 0.26f, DrawnSeconds = 0.5f, Rings = 0.4f;
+            const float SpinSeconds = 0.45f, DrawnAfter = 0.26f, DrawnSeconds = 0.5f, Rings = 0.28f;
             const int Ways = World.WebWays;
 
             readonly List<SpriteRenderer> _ways = new List<SpriteRenderer>(), _lit = new List<SpriteRenderer>();
@@ -347,7 +347,7 @@ namespace Game.Client
                         part.transform.localRotation = turn;
                         part.transform.localScale = new Vector3(size, size, 1);
                     }
-                    net.color = new Color(1, 1, 1, strength * (torn ? 0.8f : spared ? 0.28f : 0.85f));
+                    net.color = new Color(1, 1, 1, strength * (torn ? 0.8f : spared ? 0.16f : glow > 0 ? 0.85f : 0.6f));
                     float bright = Mathf.Max(glow > 0 ? 0.2f + 0.6f * glow : 0, rung * rung);
                     lit.enabled = bright > 0;
                     lit.color = new Color(1, 1, 1, strength * bright);

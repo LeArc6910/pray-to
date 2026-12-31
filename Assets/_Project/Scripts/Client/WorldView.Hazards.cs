@@ -34,6 +34,8 @@ namespace Game.Client
             public BlastLook Look;
             // The void devourer's burns out in its own way (VoidDevourerArt.StarBlast).
             public bool Stars;
+            // The silk mother's, of thread, claw and venom (SilkBlowArt).
+            public SilkMark? Silk;
         }
 
         sealed class Scar
@@ -295,7 +297,7 @@ namespace Game.Client
             layer.Renderer.transform.localPosition = at;
             // A finisher's shape is most of the arena: burnt fainter, so its white and pale core do not wash the screen out
             // (F2 시안, WorldView.Finisher.cs).
-            _blasts.Add(new Blast { Layer = layer, Ramp = ramp, Seed = hazard.Id, Strength = finisher ? FinisherBlastStrength : strength ?? Press(SoftBurn), Look = BlastLookOf(hazard), Stars = BlowOf(hazard).Boss == WhaleId });
+            _blasts.Add(new Blast { Layer = layer, Ramp = ramp, Seed = hazard.Id, Strength = finisher ? FinisherBlastStrength : strength ?? Press(SoftBurn), Look = BlastLookOf(hazard), Stars = BlowOf(hazard).Boss == WhaleId, Silk = SilkMarkOf(hazard) });
             UpdateBlast(_blasts[_blasts.Count - 1], 0);
             pieces++;
 
@@ -311,6 +313,7 @@ namespace Game.Client
                 var scar = MakeLayer(_root.transform, "Scar", field, ScarOrder);
                 scar.Renderer.transform.localPosition = at;
                 if (BlowOf(hazard).Boss == KnightId) KnightArt.StoneScar(field, hazard.Id, scar.Buffer, true);
+                else if (SilkMarkOf(hazard) is SilkMark silk) SilkBlowArt.Scar(field, silk, scar.Buffer);
                 else if (_bossInView?.Id == SilkMotherId) HazardArt.WebScar(field, hazard.Id, scar.Buffer, true);
                 else if (BeatOf(hazard) != null && BlowOf(hazard).Boss == VoidLordId) HazardArt.VoidScar(field, hazard.Id, scar.Buffer, true);
                 else if (_bossInView?.Id == "shrine_samurai") HazardArt.PetalScar(field, hazard.Id, scar.Buffer, true);
@@ -472,7 +475,7 @@ namespace Game.Client
             int frame = Mathf.FloorToInt(blast.Age * 30);
             if (frame == blast.Frame) return;
             blast.Frame = frame;
-            bool burns = DrawReadBlow(blast) ?? (blast.Stars ? VoidDevourerArt.StarBlast(blast.Layer.Field, blast.Ramp, blast.Age, blast.Seed, blast.Layer.Buffer, true, blast.Strength)
+            bool burns = blast.Silk is SilkMark silk ? SilkBlowArt.Blow(blast.Layer.Field, silk, blast.Age, blast.Strength, blast.Layer.Buffer) : DrawReadBlow(blast) ?? (blast.Stars ? VoidDevourerArt.StarBlast(blast.Layer.Field, blast.Ramp, blast.Age, blast.Seed, blast.Layer.Buffer, true, blast.Strength)
                 : HazardArt.Blast(blast.Layer.Field, blast.Ramp, blast.Age, blast.Seed, blast.Layer.Buffer, true, blast.Strength, blast.Look));
             if (!burns) blast.Age = float.MaxValue;
             else Upload(blast.Layer);
