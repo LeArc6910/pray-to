@@ -37,7 +37,7 @@ cave_warden부터 void_lord까지 4종은 모션+이펙트 둘 다 받았다. �
 | shrine_samurai | 벚꽃 검귀 시구레 | [받음](shrine_samurai.md) |
 | black_knight | 흑철 기사 발두인 | [받음](black_knight.md) |
 | silk_mother | 실 잣는 어미 아라네 | [받음](silk_mother.md) |
-| gate_twins | 검은 성 문지기 서리 | 안 받음 |
+| gate_twins | 검은 성 문지기 서리 | [받음](gate_twins.md) |
 | gate_twins_ember | 검은 성 문지기 잿불 | 안 받음 |
 | royal_colossus | 왕국 거신 아스트라 | 안 받음 |
 | hero_kyle | 용사 카일 | 안 받음 |
@@ -57,9 +57,11 @@ cave_warden부터 void_lord까지 4종은 모션+이펙트 둘 다 받았다. �
 | 연금술사 | 안 받음 |
 | (그 외 전 직업, 평타·무기 기술 포함) | 안 받음 |
 
-## 할당량 (2026-12-31 20:32 재개)
+## 할당량 (2027-01-01 03:13 바닥남, 7:25 AM 재개 예정)
 
 외부 검토(codex) 쪽 할당량이 tide_serpent 도중 바닥났다가("usage limit... try again at 8:32 PM") 20:32 KST에 풀려 tide_serpent·antlion을 이어서 받았다. 이후 보스(mad_general부터)는 시트를 새로 만들어야 해서 `DevTools/ArtPreview/PatternStage/sheet.py`(ffmpeg 프레임 추출 + 시간 라벨 격자, `Docs/Commands.md` 참고)로 생성한다.
+
+gate_twins 도중 할당량이 다시 바닥났다("try again at 7:25 AM"). 이번에는 외부 검토가 파일에 직접 쓰려다 승인 거부로 막혀 결과 파일(`-o`)이 비었지만, 실행 로그 안에 작성된 검토 전문이 고스란히 남아 있어 그 텍스트를 그대로 꺼내 `gate_twins.md`로 저장했다(내용 검증은 평소와 동일하게 공격 9개 제목을 모두 확인).
 
 ## 못 그린 것
 
