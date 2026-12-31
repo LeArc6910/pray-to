@@ -4,11 +4,12 @@
 
 ## 방법
 
-- `node DevTools/WebPlaytest/patterns.js --boss <id> --out <폴더>`로 보스마다 공격 전부를 실제 게임 화면(예고→터짐→피하는 자리, 플레이어 표시 포함)으로 GIF를 뽑는다. 최신 `main`을 가리키는 배포 주소를 그대로 썼다(`look/*` 가지 미반영).
-- 각 GIF를 시간 라벨이 박힌 격자 시트(최대 28칸)로 바꿔 외부 검토에 건넨다(움직이는 GIF 자체는 보여줄 수 없어서).
-- 평가 기준: 게임 크기에서 읽히는지 / 예고·판정 범위가 맞아 보이는지 / 층(빛·입자·충격·잔상)이 충분한지 / 보스·직업 컨셉이 사는지 / 서로 너무 비슷한 것 / 도형을 붙인 느낌. 항목마다 심한 정도와 구체적 고칠 방법.
+- `node DevTools/WebPlaytest/patterns.js`는 보스 5종(hero_kyle, royal_colossus, plague_marshal, old_demon_king, void_devourer)만 다뤄서 전체 보스에는 못 쓴다. 대신 `dotnet run -c Release --project DevTools/ArtPreview/PatternStage -- <보스> --clip <이름들> --out <폴더>`로 실제 게임 화면(배경·바닥·예고·판정 원·UI 포함)을 mp4로 찍는다. 기본 몸짓은 `--clip enter,idle,walk,turn,hurt,stun,fall`, 공격은 `boss_attacks.csv`의 공격 id 하나씩. 최신 `main`을 그대로 썼다(`look/*` 가지 미반영, 단 머지된 "44 new boss and monster looks"는 이 보스들 그림과 무관함을 확인).
+- 각 mp4를 ffmpeg로 10fps PNG 프레임으로 뽑고 시간 라벨이 박힌 격자 시트(최대 24~28칸)로 바꿔 외부 검토에 건넨다(움직이는 영상 자체는 보여줄 수 없어서).
+- 평가 기준: 게임 크기에서 읽히는지 / 예고·판정 범위가 맞아 보이는지 / 층(빛·입자·충격·잔상)이 충분한지 / 보스·직업 컨셉이 사는지 / 서로 너무 비슷한 것 / 도형을 붙인 느낌(이펙트), 자연스러움·무게감·상태 전환·식별성(모션). 항목마다 심한 정도와 구체적 고칠 방법.
 - 결과 파일은 `Docs/EffectReview/<id>.md`, 전문 그대로(요약 안 함), 첫머리에 고칠 것 우선순위.
-- `patterns.js`로 못 그린 것은 "못 그렸음 + 까닭"으로 표에 적는다.
+- 이 방식으로 못 그린 것은 "못 그렸음 + 까닭"으로 표에 적는다.
+- 외부 검토는 `codex exec`로 돌린다. cave_warden까지는 기본 reasoning effort(`none`)였고, void_lord부터는 사람 요청(2026-12-31)으로 `--effort high`로 올렸다.
 
 ## 대형 보스 3종 (이펙트만)
 
@@ -24,7 +25,7 @@
 |---|---|---|
 | cave_warden | 동굴 수호자 | [받음](cave_warden.md) |
 | crystal_queen | 수정 거미 여왕 | [받음](crystal_queen.md) |
-| lava_titan | 용암 거인 | 안 받음 |
+| lava_titan | 용암 거인 | [받음](lava_titan.md) |
 | void_lord | 공허의 군주 | 안 받음 |
 | tide_serpent | 파도 뱀 | 안 받음 |
 | antlion | 개미귀신 | 안 받음 |
