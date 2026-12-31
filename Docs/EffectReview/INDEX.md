@@ -19,7 +19,9 @@
 | red_dragon | 붉은 별의 용 | [받음](red_dragon.md), 반영함(2026-12-31, 문서 끝 "반영" 절) |
 | black_hydra | 검은 히드라 | [받음](black_hydra.md), 반영함(2026-12-31, 문서 끝 "반영" 절) |
 
-## 나머지 보스 19종 (모션+이펙트)
+## 나머지 보스 19종
+
+cave_warden부터 void_lord까지 4종은 모션+이펙트 둘 다 받았다. 그 뒤 할당량 문제로 사람이 범위를 좁혀(2026-12-31), tide_serpent부터는 대형 보스 3종과 같이 이펙트만 받는다.
 
 | id | 이름 | 상태 |
 |---|---|---|
@@ -27,7 +29,7 @@
 | crystal_queen | 수정 거미 여왕 | [받음](crystal_queen.md), 고침(2026-12-31, 답은 문서 끝) |
 | lava_titan | 용암 거인 | [받음](lava_titan.md), 고침(2026-12-31, 답은 문서 끝) |
 | void_lord | 공허의 군주 | [받음](void_lord.md), 고침(2026-12-31, 답은 문서 끝) |
-| tide_serpent | 파도 뱀 | 안 받음 (할당량 바닥남, 아래 참고) |
+| tide_serpent | 파도 뱀 | [받음](tide_serpent.md) |
 | antlion | 개미귀신 | 안 받음 |
 | mad_general | 미쳐 버린 장군 모르그 | 안 받음 |
 | crown_wraith | 왕관의 망령 | 안 받음 |
