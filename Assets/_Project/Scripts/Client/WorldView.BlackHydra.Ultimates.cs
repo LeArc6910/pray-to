@@ -149,8 +149,9 @@ namespace Game.Client
             if (_hydraLees.Count > 60) _hydraLees.Clear();
             string attack = body.BossAttack?.Id;
             float now = Time.time;
-            if (attack != "black_pillar") _hydraGrown.Clear();
-            if (attack != "mother_tide") _hydraLain.Clear();
+            // A finisher's first mark is on the floor a moment before its body is told of the attack: what is still to come stays.
+            if (attack != "black_pillar" && _hydraGrown.Count > 0 && _hydraGrown[_hydraGrown.Count - 1].Lands < now) _hydraGrown.Clear();
+            if (attack != "mother_tide" && _hydraLain.Count > 0 && _hydraLain[_hydraLain.Count - 1].Lands < now) _hydraLain.Clear();
             int newest = HydraNewest();
             for (int i = 0; i < _hydraGrown.Count; i++)
             {
@@ -433,9 +434,10 @@ namespace Game.Client
                     part.sprite = ArmOf();
                     part.transform.localPosition = Middle;
                     part.transform.localRotation = Quaternion.Euler(0, 0, turned + i * 360 / Arms);
+                    // Under the green it is only the way it goes round: thinner, or it is read before the ways out are.
                     // Its hollow side is ahead: the other way round it is turned over.
                     part.transform.localScale = new Vector3(1 + 0.3f * ends, _way * (1 + 0.3f * ends), 1);
-                    part.color = new Color(1, 1, 1, strength * (over ? 1 - ends : 0.5f + 0.4f * next));
+                    part.color = new Color(1, 1, 1, strength * (over ? 1 - ends : lees > 0 ? 0.22f + 0.22f * next : 0.5f));
                 }
             }
         }

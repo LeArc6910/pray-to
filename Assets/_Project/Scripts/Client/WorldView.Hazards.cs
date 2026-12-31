@@ -185,7 +185,7 @@ namespace Game.Client
             int shown = step | (blink ? 256 : 0) | (lit ? 512 : 0) | (held ? 1024 : 0) | (storm ? _stormGround << 11 : half << 11);
             DimGlassMark(layer, hazard);
             SinkDragonMark(layer, hazard);
-            bool joined = ReadyGreatMark(layer, hazard);
+            bool joined = ReadyGreatMark(layer, hazard) | ReadyHydraGround(layer, hazard);
             ShowGreatRim(mark, hazard, progress, blink);
             if (shown == layer.Shown && !joined) return;
             layer.Shown = shown;
@@ -193,6 +193,7 @@ namespace Game.Client
             if (storm) CutShelters(layer, hazard);
             RimeEdge(layer, hazard);
             PaintGreatMark(layer, hazard, step / (float)HazardArt.FillSteps, blink);
+            PaintHydraGround(layer, hazard, step / (float)HazardArt.FillSteps);
             if (half != 0) CutHalfShade(layer, hazard);
             Upload(layer);
         }

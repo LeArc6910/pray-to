@@ -41,6 +41,7 @@ namespace Game.Client
                 case BossFx.HydraSprout: life = HydraSprout(c, t, o); return true;
                 case BossFx.HydraPelt: life = HydraPelt(c, t, o); return true;
                 case BossFx.HydraClear: life = HydraClear(c, t, o); return true;
+                case BossFx.HydraSign: life = HydraSign(c, t, o); return true;
                 case BossFx.HydraFroth: life = HydraFroth(c, t, o); return true;
                 default: life = 0; return false;
             }
@@ -55,7 +56,7 @@ namespace Game.Client
             int n = Math.Min(18, 7 + SurgeCount(c, 900) / 2);
             for (int i = 0; i < n; i++)
             {
-                float own = 0.85f - 0.4f * p, u = (t + own * Rnd(c.Seed, i, 1201)) / own;
+                float own = 0.65f, u = (t + own * Rnd(c.Seed, i, 1201)) / own;
                 int round = (int)u;
                 u -= round;
                 if (Rnd(c.Seed, i + 17 * round, 1202) > 0.4f + 0.6f * p) continue;
@@ -145,35 +146,56 @@ namespace Game.Client
 
         // ---- bites ----
 
-        // Three hooked teeth come in from the rim turning, and lock past one another: a bite with no top or bottom to it,
-        // as three jaws' would be. By head (Count): the fierce one's are quick and bare, the sly one's thin with a second
-        // set behind, the drowsy one's great and slow with the lake running out between.
+        // Where the teeth of a bite are: two rows, over and under, that lock past one another. By head (Count): the fierce
+        // one's are quick and few, the sly one's thin and many, the drowsy one's great, with the lake running out between.
+        // A blow between two heads (Big) has no rows: a pair from each of two ways, crossing.
+        static int HydraTeeth(in BossContext c) => c.Big ? 4 : c.Count == 1 ? 9 : c.Count == 0 ? 7 : 5;
+
+        // The k-th one: where its tip ends, which way it points, how long it is.
+        static (float X, float Y, float Way, float Long) HydraTooth(in BossContext c, int k)
+        {
+            if (c.Big)
+            {
+                float a = c.Dir + (k < 2 ? 0 : 74) + (k & 1) * 180, aside = c.Size * (k < 2 ? 0.16f : 0.2f);
+                return (Cos(a) * c.Size * 0.12f - Sin(a) * aside, Sin(a) * c.Size * 0.12f + Cos(a) * aside, a + 180, c.Size * 0.62f);
+            }
+            int n = HydraTeeth(c);
+            bool over = (k & 1) == 0;
+            float across = ((k + 0.5f) / n - 0.5f) * 2, bend = 1 - 0.45f * across * across;
+            return (c.Size * 0.74f * across, (over ? 1 : -1) * c.Size * 0.05f, (over ? -90 : 90) + (over ? 1 : -1) * 14 * across, c.Size * (c.Count == 1 ? 0.62f : c.Count == 0 ? 0.68f : 0.8f) * bend);
+        }
+
         static float HydraFangs(in BossContext c, float t, List<FxStamp> o)
         {
             const float life = 0.72f;
-            int head = c.Count;
-            float shut = head == 0 ? 0.09f : head == 1 ? 0.12f : 0.17f, u = U(t, 0, shut), hold = U(t, shut + 0.16f, life), long_ = c.Size * (head == 0 ? 0.66f : head == 1 ? 0.54f : 0.74f);
-            FxLayers.Light(o, FxRamp.Lake, Math.Min(180, c.Size * 1.5f), 0.9f * (1 - U(t, 0.1f, 0.5f)), 0, 0, t < 0.08f ? 3 : 1);
-            int sets = head == 1 ? 2 : 1;
-            for (int set = 0; set < sets; set++)
+            int head = c.Count, n = HydraTeeth(c);
+            float shut = head == 0 ? 0.09f : head == 1 ? 0.12f : 0.17f, u = U(t, 0, shut), hold = U(t, shut + 0.16f, life), fade = Math.Min(1, 2 * (1 - hold));
+            // Narrow: the light is in the gap they shut on, not over all the round.
+            FxLayers.Light(o, FxRamp.Lake, Math.Min(110, c.Size * 0.9f), 0.8f * (1 - U(t, 0.06f, 0.3f)), 0, 0, t < 0.08f ? 3 : 1);
+            for (int k = 0; k < n; k++)
             {
-                for (int k = 0; k < 3; k++)
-                {
-                    float at = c.Dir + 60 + k * 120 + set * 60 - 50 * (1 - u * u), size = long_ * (set == 0 ? 1 : 0.66f);
-                    float far = c.Size * (1.05f - 0.68f * u * u) + 5 * hold + (set == 1 ? c.Size * 0.12f : 0), aside = c.Size * 0.12f * u;
-                    float x = Cos(at) * far - Sin(at) * aside, y = Sin(at) * far + Cos(at) * aside;
-                    // A track behind each as it comes.
-                    if (u < 1) Put(o, FxShape.Streak, FxRamp.Lake, Even(Math.Min(64, size)), 1, x + Cos(at) * size * 0.6f, y + Sin(at) * size * 0.6f, 0.8f, at);
-                    float jolt = t > shut && t < shut + 0.12f ? 2 * Sin(t * 5000 + k * 90) : 0;
-                    Put(o, FxShape.Fang, FxRamp.Lake, Even(size), hold > 0.45f ? 1 : 0, x + jolt, y, Math.Min(1, 2 * (1 - hold)), at + 180 - 14 * u);
-                }
+                var (tipX, tipY, way, long_) = HydraTooth(c, k);
+                float back = c.Size * 0.75f * (1 - u * u) + 6 * hold, jolt = t > shut && t < shut + 0.12f ? 2 * Sin(t * 5000 + k * 90) : 0;
+                float x = tipX - Cos(way) * (back + long_ * 0.5f), y = tipY - Sin(way) * (back + long_ * 0.5f);
+                // The lake comes up after its root, black.
+                for (int i = 0; i < 2; i++) Put(o, FxShape.Gush, FxRamp.Blackwater, 24, (((int)(t * 16) + k) & 3) + (i == 0 && head == 2 ? 4 : 0), x - Cos(way) * (long_ * 0.42f + 13 * i), y - Sin(way) * (long_ * 0.42f + 13 * i), fade * (i == 0 ? 0.95f : 0.6f), way);
+                Put(o, FxShape.Fang, FxRamp.Lake, Even(long_), hold > 0.45f ? 1 : 0, x + jolt, y, fade, way);
             }
             if (t < shut) return life;
             float s = U(t, shut, shut + 0.42f);
-            if (s < 1) HydraCrown(o, FxRamp.Lake, 0, -4, Even(c.Size * (head == 2 ? 0.8f : 0.5f)), s);
-            Put(o, FxShape.Ripple, FxRamp.Lake, Even(c.Size * (0.5f + 1.2f * Out(s))), s < 0.35f ? 0 : s < 0.7f ? 1 : 2, 0, 0, 1 - s, 0, true);
-            int drops = head == 2 ? 16 : 10;
-            for (int i = 0; i < drops && s < 1; i++) HydraDrop(o, i % 3 == 0 ? FxRamp.Blackwater : FxRamp.Lake, 0, 0, c.Dir + 360f * (i + Rnd(c.Seed, i, 1301)) / drops, c.Size * (0.6f + 0.6f * Rnd(c.Seed, i, 1302)), 12 + 14 * Rnd(c.Seed, i, 1303), 8 + 5 * Rnd(c.Seed, i, 1304), s, i);
+            if (s >= 1) return life;
+            if (t < shut + 0.13f)
+                // White only between the tips.
+                for (int i = -1; i <= 1; i++) Put(o, FxShape.Streak, FxRamp.Lake, Even(20 - 5 * Math.Abs(i)), 3, i * c.Size * 0.26f, 0, 1 - U(t, shut + 0.05f, shut + 0.13f), 0);
+            // The ring of it is open where the teeth came in.
+            Put(o, FxShape.Broken, FxRamp.Lake, Even(c.Size * (1.2f + 0.8f * Out(s))), (s < 0.4f ? 1 : 0) + 3 * Math.Min(5, n - 3), 0, 0, 0.9f * (1 - s), 0, true);
+            // Outward only: what they shut on stays to be seen.
+            int drops = head == 2 ? 14 : 9;
+            for (int i = 0; i < drops; i++)
+            {
+                float a = c.Dir + 360f * (i + Rnd(c.Seed, i, 1301)) / drops;
+                HydraDrop(o, i % 3 == 0 ? FxRamp.Blackwater : FxRamp.Lake, Cos(a) * c.Size * 0.62f, Sin(a) * c.Size * 0.62f, a, c.Size * (0.35f + 0.4f * Rnd(c.Seed, i, 1302)), 10 + 8 * Rnd(c.Seed, i, 1303), 8 + 5 * Rnd(c.Seed, i, 1304), s, i);
+            }
             return life;
         }
 
@@ -181,16 +203,15 @@ namespace Game.Client
         static float HydraHoles(in BossContext c, float t, List<FxStamp> o)
         {
             float gone = t / HydraStays, fade = Math.Min(1, 3 * (1 - gone));
-            int head = c.Count, sets = head == 1 ? 2 : 1;
-            Put(o, FxShape.Slick, FxRamp.Lake, Even(c.Size * 0.95f), (c.Seed & 3) + 4 * HydraDried(gone), 0, 0, 0.85f * fade, 0, true);
-            for (int set = 0; set < sets; set++)
-                for (int k = 0; k < 3; k++)
-                {
-                    float at = c.Dir + 60 + k * 120 + set * 60, far = c.Size * (0.4f + 0.12f * set), size = c.Size * (head == 0 ? 0.6f : head == 1 ? 0.46f - 0.14f * set : 0.7f);
-                    Put(o, FxShape.Fang, FxRamp.Lake, Even(size), 2, Cos(at) * far - Sin(at) * c.Size * 0.12f, Sin(at) * far + Cos(at) * c.Size * 0.12f, fade, at + 166, true);
-                    // The fierce head tears as it lets go.
-                    if (head == 0 && set == 0) Put(o, FxShape.Furrow, FxRamp.Lake, 32, 2 * HydraDried(gone), Cos(at) * c.Size * 0.78f, Sin(at) * c.Size * 0.78f, 0.8f * fade, at + 10, true);
-                }
+            int head = c.Count, n = HydraTeeth(c);
+            Put(o, FxShape.Slick, FxRamp.Lake, Even(c.Size * 0.95f), (c.Seed & 3) + 4 * HydraDried(gone), 0, 0, 0.8f * fade, 0, true);
+            for (int k = 0; k < n; k++)
+            {
+                var (tipX, tipY, way, long_) = HydraTooth(c, k);
+                Put(o, FxShape.Fang, FxRamp.Lake, Even(long_ * 0.86f), 2, tipX - Cos(way) * long_ * 0.5f, tipY - Sin(way) * long_ * 0.5f, fade, way, true);
+                // The fierce head tears as it lets go.
+                if (head == 0 && (c.Big || k % 3 == 0)) Put(o, FxShape.Furrow, FxRamp.Lake, 32, 2 * HydraDried(gone), tipX - Cos(way) * long_ * 1.05f, tipY - Sin(way) * long_ * 1.05f, 0.8f * fade, way, true);
+            }
             for (int i = 0; i < 3; i++) HydraStill(o, c.Seed, i, t, gone, 0.5f * c.Size);
             return HydraStays;
         }
@@ -208,43 +229,57 @@ namespace Game.Client
 
         // ---- jets ----
 
-        // Water shot from a mouth: down out of the air onto the floor a third of the way along and skidding on to the end,
-        // where it stands up. Size its length, Width its breadth, Inner and Progress where the mouth is from its start.
+        // Water shot from a mouth: down out of the air to the middle of the road it is marked along, and straight along that
+        // to the end, where it stands up. The road is what hits, so only the light in the water winds. Size its length, Width
+        // its breadth, Inner and Progress where the mouth is from its start.
         static float HydraJet(in BossContext c, float t, List<FxStamp> o)
         {
-            const float runs = 0.07f, holds = 0.24f, life = 0.52f, strikes = 0.3f;
-            float front = Out(U(t, 0, runs)), back = U(t, holds, life - 0.1f);
-            int n = Math.Max(6, (int)Math.Ceiling(c.Size / 15f)), thick = Math.Clamp((int)(c.Width * 0.45f - 7) / 6 + 1, 1, 4), beat = (int)(t * 24) & 3;
-            float ends = c.Size, toX = Cos(c.Dir), toY = Sin(c.Dir), mouthX = c.Inner, mouthY = c.Progress;
-            (float, float) At(float s)
+            const float runs = 0.07f, holds = 0.24f, life = 0.52f;
+            float front = Out(U(t, 0, runs)), back = U(t, holds, life - 0.1f), toX = Cos(c.Dir), toY = Sin(c.Dir), mouthX = c.Inner, mouthY = c.Progress;
+            int n = Math.Clamp((int)Math.Ceiling(c.Size / 21f), 3, 17), thick = Math.Clamp((int)(c.Width * 0.45f - 7) / 6 + 1, 1, 4), beat = (int)(t * 24) & 3;
+            // Where it comes down: beside the mouth, no farther on than a quarter of it.
+            float down = Math.Clamp((mouthX * toX + mouthY * toY) / c.Size, 0, 0.25f) * c.Size;
+            if (t < holds + 0.06f)
+                for (int i = 0; i < 5; i++)
+                {
+                    (float X, float Y) Air(float s) => (mouthX * (1 - s) * (1 - s) + toX * down * (1 - (1 - s) * (1 - s)), mouthY * (1 - s * s) + toY * down * s * s);
+                    var (x0, y0) = Air(i / 5f);
+                    var (x1, y1) = Air((i + 1) / 5f);
+                    if ((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0) < 4) break;
+                    Put(o, FxShape.Gush, FxRamp.Lake, 24, beat + 4 * Math.Min(thick - 1, i), (x0 + x1) / 2, (y0 + y1) / 2, 1 - U(t, holds - 0.06f, holds + 0.06f), (float)(Math.Atan2(y1 - y0, x1 - x0) * 180 / Math.PI));
+                }
+            // Teal foam outside, and in it the lake's own dark.
+            for (int pass = 0; pass < 2; pass++)
+                for (int i = 0; i < n; i++)
+                {
+                    float s0 = i / (float)n, d = (i + 0.5f) / n * c.Size;
+                    if (s0 > front || (i + 1f) / n <= back) continue;
+                    Put(o, FxShape.Gush, pass == 0 ? FxRamp.Lake : FxRamp.Blackwater, 32, beat + 4 * (pass == 0 ? thick : Math.Max(0, thick - 2)), toX * d, toY * d, pass == 0 ? 0.9f : 1, c.Dir);
+                }
+            // What winds is the light inside it, short of its edges and in broken lengths.
+            for (int i = 0; i < n; i += 2)
             {
-                float air = Math.Max(0, 1 - s / strikes);
-                return (toX * s * ends + mouthX * air * air, toY * s * ends + mouthY * air * (0.55f + 0.45f * air));
+                float d = (i + (t * 7) % 2) / n * c.Size, swing = c.Width * 0.15f;
+                if (d > front * c.Size || d < back * c.Size || d > c.Size - 10) continue;
+                float off = swing * Sin(d * 3.4f + t * 500), slope = (float)(Math.Atan(swing * 0.059f * Cos(d * 3.4f + t * 500)) * 180 / Math.PI);
+                Put(o, FxShape.Streak, FxRamp.Lake, 18, 1, toX * d - toY * off, toY * d + toX * off, 0.75f, c.Dir + slope);
             }
-            for (int i = 0; i < n; i++)
+            for (int i = 0; i < 12 && t < 0.42f; i++)
             {
-                float s0 = i / (float)n, s1 = (i + 1f) / n;
-                if (s0 > front || s1 <= back) continue;
-                var (x0, y0) = At(s0);
-                var (x1, y1) = At(s1);
-                float way = (float)(Math.Atan2(y1 - y0, x1 - x0) * 180 / Math.PI), far = (float)Math.Sqrt((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0));
-                Put(o, FxShape.Gush, FxRamp.Lake, far > 21 ? 32 : 24, beat + 4 * (s1 < strikes ? thick - 1 : thick), (x0 + x1) / 2, (y0 + y1) / 2, 1, way);
-                // Skidding: thrown aside along the floor, first one side then the other.
-                if (s0 < strikes || t > 0.4f) continue;
-                float u = ((t + i * 0.013f) * 5) % 1;
-                foreach (int side in Sides)
-                    if (((i + (int)(t * 20) + side) & 1) == 0) Put(o, FxShape.Bead, FxRamp.Lake, Even(8 + 4 * Rnd(c.Seed, i, 1321)), i & 1, x0 - Sin(c.Dir) * side * c.Width * (0.15f + 0.4f * u), y0 + Cos(c.Dir) * side * c.Width * (0.15f + 0.4f * u) + 8 * Sin(180 * u), 1 - u, c.Dir + side * 55);
+                // Foam at both sides runs the way it is shot.
+                int side = i % 2 == 0 ? 1 : -1;
+                float d = (Rnd(c.Seed, i, 1321) + t * 3.2f) % 1 * c.Size, off = side * c.Width * (0.3f + 0.12f * Rnd(c.Seed, i, 1322));
+                if (d < front * c.Size && d > back * c.Size) Put(o, FxShape.Bead, FxRamp.Lake, Even(8 + 4 * Rnd(c.Seed, i, 1323)), i / 2 & 1, toX * d - toY * off, toY * d + toX * off, 0.85f, c.Dir + 6 * side);
             }
-            var (ex, ey) = At(1);
-            var (sx, sy) = At(strikes);
-            if (front >= 1 && t < life)
+            // The one ring of its force is at its head.
+            if (t < 0.13f) Put(o, FxShape.Ripple, FxRamp.Lake, Even(c.Width * (0.5f + 0.5f * front)), 0, toX * front * c.Size, toY * front * c.Size, 1 - U(t, 0.08f, 0.13f));
+            if (front >= 1)
             {
                 float u = U(t, runs, life);
-                HydraCrown(o, FxRamp.Lake, ex, ey, Even(c.Width * 1.05f), u);
-                HydraCrown(o, FxRamp.Lake, sx, sy - 2, Even(c.Width * 0.75f), (u * 2) % 1);
-                Put(o, FxShape.Ripple, FxRamp.Lake, Even(c.Width * (0.7f + 1.1f * u)), u < 0.5f ? 0 : 1, ex, ey, 1 - u, 0, true);
+                HydraCrown(o, FxRamp.Lake, toX * c.Size, toY * c.Size, Even(c.Width * 1.05f), u);
+                Put(o, FxShape.Ripple, FxRamp.Lake, Even(c.Width * (0.7f + 1.1f * u)), u < 0.5f ? 0 : 1, toX * c.Size, toY * c.Size, 1 - u, 0, true);
             }
-            FxLayers.Light(o, FxRamp.Lake, Math.Min(150, c.Width * 2.4f), 1 - U(t, 0.2f, 0.5f), ex * 0.55f, ey * 0.55f, t < 0.07f ? 3 : 1);
+            FxLayers.Light(o, FxRamp.Lake, Math.Min(110, c.Width * 1.8f), 0.55f * (1 - U(t, 0.12f, 0.36f)), toX * c.Size * 0.5f, toY * c.Size * 0.5f, t < 0.07f ? 3 : 1);
             return life;
         }
 
@@ -290,26 +325,48 @@ namespace Game.Client
                 float up = Out(U(t, 0, 0.16f)), fall = U(t, 0.34f, life * 0.8f);
                 (foot, top) = (0, tall * up * (1 - fall * fall));
             }
+            bool rain = c.Count == 0 && !c.Big;
             for (float d = foot + 14; c.Count != 2 && d < top; d += 28)
             {
                 bool head = d + 28 >= top;
-                Put(o, FxShape.Column, FxRamp.Blackwater, wide, (head ? c.Count == 1 ? 4 : 8 : 0) + (c.Count == 0 ? beat : 3 - beat), 0, Math.Min(d, top), 1);
+                if (head && c.Count == 1)
+                {
+                    // Its top is not one lid: streams of it, each as high as it got, going to drops from the outside in.
+                    float over = U(t, 0.16f, life * 0.75f);
+                    for (int k = -2; k <= 2; k++)
+                    {
+                        float off = k * wide * 0.23f, high = Math.Min(d, top) + (k == 0 ? 12 : 9 * Rnd(c.Seed, k + 2, 1346) - 7 * Math.Abs(k)) - 26 * over * Math.Abs(k), left = 1 - U(over, 0.75f - 0.25f * Math.Abs(k), 1.05f - 0.25f * Math.Abs(k));
+                        if (left > 0) Put(o, FxShape.Column, FxRamp.Blackwater, Even(wide * (k == 0 ? 0.42f : 0.32f)), 4 + ((beat + k + 4) & 3), off, high, left);
+                        if (k != 0 && over > 0.2f) Put(o, FxShape.Bead, FxRamp.Lake, 8, k & 1, off * (1 + 0.9f * over), high + 16 + 14 * Sin(180 * over), 1 - over, k > 0 ? 60 : 120);
+                    }
+                    continue;
+                }
+                Put(o, FxShape.Column, FxRamp.Blackwater, wide, (head ? 8 : 0) + (c.Count == 0 ? beat : 3 - beat), 0, Math.Min(d, top), 1);
             }
-            float s = U(t, 0, 0.55f), ring = U(t, 0.02f, 0.6f);
-            HydraCrown(o, FxRamp.Lake, 0, -5, Even(Math.Min(c.Big ? 190 : 120, c.Size * 1.35f)), s);
-            foreach (int side in Sides) if (t > 0.07f) HydraCrown(o, FxRamp.Lake, side * c.Size * 0.6f, -2, Even(c.Size * 0.42f), U(t, 0.07f, 0.5f));
-            for (int k = 0; k < 2; k++)
+            if (rain)
+                // Rain, not a burst: thin lines of it coming down about the big one.
+                for (int i = 0; i < 8; i++)
+                {
+                    float a = 45 * i + 40 * Rnd(c.Seed, i, 1347), far = c.Size * (0.45f + 0.45f * Rnd(c.Seed, i, 1348)), u = U(t, 0.02f * i, 0.02f * i + 0.3f);
+                    if (u > 0 && u < 1) Put(o, FxShape.Streak, i % 3 == 0 ? FxRamp.Lake : FxRamp.Blackwater, 40, 1, Cos(a) * far * (1.2f - 0.2f * u), Sin(a) * far + 110 * (1 - u) + 20, 0.9f * (1 - u * u), -90 - 6 * Cos(a));
+                }
+            // The foam about it goes before the pillar does.
+            float s = U(t, 0, rain ? 0.34f : c.Big ? 0.5f : 0.42f), ring = U(t, 0.02f, rain ? 0.8f : 0.6f);
+            HydraCrown(o, FxRamp.Lake, 0, -5, Even(Math.Min(c.Big ? 190 : 120, c.Size * (rain ? 0.8f : 1.35f))), s);
+            foreach (int side in Sides) if (t > 0.07f && !rain) HydraCrown(o, FxRamp.Lake, side * c.Size * 0.6f, -2, Even(c.Size * 0.42f), U(t, 0.07f, 0.4f));
+            for (int k = 0; k < (rain ? 3 : 2); k++)
             {
                 float u = U(ring, 0.18f * k, 1);
                 if (u > 0 && u < 1) Put(o, FxShape.Ripple, FxRamp.Lake, Even(c.Size * (0.6f + 1.4f * Out(u))), u < 0.4f ? 0 : u < 0.7f ? 1 : 2, 0, 0, 1 - u, 0, true);
             }
-            int drops = c.Big ? 26 : 14;
+            int drops = c.Big ? 26 : rain ? 7 : 14;
             for (int i = 0; i < drops; i++)
             {
-                float u = (t - 0.02f - 0.1f * Rnd(c.Seed, i, 1341)) / (0.5f + 0.2f * Rnd(c.Seed, i, 1342));
+                float u = (t - 0.02f - 0.1f * Rnd(c.Seed, i, 1341)) / (0.4f + 0.15f * Rnd(c.Seed, i, 1342));
                 if (u > 0 && u < 1) HydraDrop(o, i % 3 == 0 ? FxRamp.Lake : FxRamp.Blackwater, 0, 6, 360f * i / drops, c.Size * (0.7f + 0.5f * Rnd(c.Seed, i, 1343)), 16 + 22 * Rnd(c.Seed, i, 1344), 9 + 6 * Rnd(c.Seed, i, 1345), u, i);
             }
-            FxLayers.Light(o, FxRamp.Lake, Math.Min(190, c.Size * 2), 0.9f * (1 - U(t, 0.15f, 0.7f)), 0, 10, t < 0.08f ? 3 : 1);
+            // At the foot, and gone from there by the time its front is out (HydraRings carries it on).
+            FxLayers.Light(o, FxRamp.Lake, Math.Min(c.Big ? 130 : 190, c.Size * 2), 0.9f * (1 - U(t, 0.1f, c.Big ? 0.34f : 0.6f)), 0, 10, t < 0.08f ? 3 : 1);
             return life;
         }
 
@@ -359,14 +416,17 @@ namespace Game.Client
             if (p > 0.25f)
             {
                 Put(o, FxShape.Bead, FxRamp.Blackwater, Even(size * 1.3f), 2, 0, high + size * 0.5f, Math.Min(1, 5 * (p - 0.25f)), -90);
+                // Light down one side of it, and the same light on the floor where it will be.
                 Put(o, FxShape.Bead, FxRamp.Lake, Even(size * 0.45f), 0, size * 0.22f, high + size * 0.95f, Math.Min(1, 5 * (p - 0.25f)), -90);
+                Put(o, FxShape.Streak, FxRamp.Lake, Even(size * 0.95f), 2, -size * 0.2f, high + size * 0.55f, Math.Min(1, 5 * (p - 0.25f)), -90);
+                Put(o, FxShape.Ripple, FxRamp.Lake, Even(10 + 8 * p), 0, 0, 0, 0.95f, 0, true);
             }
             for (int i = 0; i < 7; i++)
             {
-                // What runs ahead of it.
+                // What runs ahead of it, leaning in to the middle of its own round.
                 float own = 0.42f, u = (t / own + Rnd(c.Seed, i, 1351)) % 1, a = 360 * Rnd(c.Seed, i + (int)(t / own) * 7, 1352), far = c.Size * 0.85f * (float)Math.Sqrt(Rnd(c.Seed, i, 1353)), x = Cos(a) * far, y = Sin(a) * far;
                 if (Rnd(c.Seed, i, 1354) > 0.3f + p) continue;
-                if (u < 0.5f) Put(o, FxShape.Bead, FxRamp.Blackwater, Even(8 + 5 * p), 0, x, y + 90 * (0.5f - u), Math.Min(1, 4 * u), -90);
+                if (u < 0.5f) Put(o, FxShape.Bead, FxRamp.Blackwater, Even(8 + 5 * p), 0, x * (1.9f - 1.8f * u), y + 90 * (0.5f - u), Math.Min(1, 4 * u), -90 - 18 * Cos(a) * far / Math.Max(1, c.Size));
                 else Put(o, FxShape.Ripple, FxRamp.Lake, Even(6 + 30 * (u - 0.5f)), u < 0.75f ? 0 : 1, x, y, 2 * (1 - u), 0, true);
             }
         }
@@ -432,12 +492,26 @@ namespace Game.Client
                     Put(o, FxShape.Crest, k == 0 ? FxRamp.Lake : FxRamp.Blackwater, 52, (i + (int)(t * 18)) & 3, Cos(a + trail) * r, Sin(a + trail) * r + 4 + 5 * done, alpha, a + trail + 90 * way);
                 }
             }
-            for (int i = 0; i < 22; i++)
+            // Three black flows out of its root, that come together farther out. Thin at both ends, or they end square.
+            for (int i = 0; i < 9 && done < 0.5f; i++)
             {
-                float s = (i + 0.5f) / 22, leaves = goes * (1 - (float)Math.Sqrt(1 - s)), v = (t - leaves) / (0.35f + 0.15f * Rnd(c.Seed, i, 1371));
+                int flow = i % 3 - 1;
+                float r = 20 + 24 * (i / 3), a = at - way * 5 + flow * 15 * (1 - i / 3 * 0.42f);
+                if (Math.Abs(a - c.Dir) < c.Width / 2) Put(o, FxShape.Gush, FxRamp.Blackwater, Even((i / 3 == 1 ? 28 : 18) * (1 - done)), ((int)(t * 18) + i & 3) + 4, Cos(a) * r, Sin(a) * r, 0.9f * (1 - 2 * done), a - flow * 14);
+            }
+            // The one long white line along its front, unbroken from her to the rim.
+            if (done < 0.7f)
+                for (float r = 16; r < c.Size - 8; r += 17)
+                {
+                    float trail = way * 7 * (1 - r / c.Size), a = at + trail + way * 1.5f;
+                    if (Math.Abs(a - c.Dir) < c.Width / 2) Put(o, FxShape.Streak, FxRamp.Lake, 26, 3, Cos(a) * r, Sin(a) * r + 5, 1 - done / 0.7f, a - way * 6);
+                }
+            for (int i = 0; i < 16; i++)
+            {
+                float s = (i + 0.5f) / 16, leaves = goes * (1 - (float)Math.Sqrt(1 - s)), v = (t - leaves) / (0.35f + 0.15f * Rnd(c.Seed, i, 1371));
                 if (v < 0 || v >= 1) continue;
                 float a = c.Dir + way * c.Width * (s - 0.5f), r = c.Size * (0.45f + 0.5f * Rnd(c.Seed, i, 1372));
-                HydraDrop(o, FxRamp.Lake, Cos(a) * r, Sin(a) * r, a + 70 * way, 38, 14, 11, v, i);
+                HydraDrop(o, FxRamp.Lake, Cos(a) * r, Sin(a) * r, a + 70 * way, 38, 14, 11 - 6 * v, v, i);
             }
             FxLayers.Light(o, FxRamp.Lake, 150, 0.8f * (1 - done), Cos(at) * c.Size * 0.6f, Sin(at) * c.Size * 0.6f, t < 0.07f ? 3 : 1);
             return life;
@@ -459,7 +533,8 @@ namespace Game.Client
             int n = c.Size > 100 ? 14 : 9;
             for (int i = 0; i < n; i++)
             {
-                float own = 0.7f - 0.35f * p, v = t / own + Rnd(c.Seed, i, 1381);
+                // At one rate: the time given is the whole session's, and a rate that changed would throw it about.
+                float own = 0.5f, v = t / own + Rnd(c.Seed, i, 1381);
                 int round = (int)v;
                 v -= round;
                 if (Rnd(c.Seed, i + round * 13, 1382) > 0.35f + 0.65f * p) continue;
@@ -501,25 +576,43 @@ namespace Game.Client
         static void HydraBraiding(in BossContext c, float t, List<FxStamp> o)
         {
             float p = Math.Clamp(c.Progress, 0, 1);
+            // All of the breadth is struck, not the strands: just before, a thin sheet of water closes the gaps between them.
+            float film = U(p, 0.7f, 0.95f);
+            for (int i = 0; i < 12 && film > 0; i++)
+            {
+                float d = c.Size * (i / 2 + 0.5f) / 6, off = (i % 2 == 0 ? 0.25f : -0.25f) * c.Width;
+                Put(o, FxShape.Slick, FxRamp.Lake, Even(c.Width * 0.62f), (i & 3) + 12, Cos(c.Dir) * d - Sin(c.Dir) * off, Sin(c.Dir) * d + Cos(c.Dir) * off, 0.7f * film, 0, true);
+            }
             HydraStrands(o, c, p, FxShape.Gush, FxRamp.Lake, 32, ((int)(t * 12) & 3) + (c.Width > 80 ? 8 : 4), 0.4f + 0.6f * p, 0.95f - 0.45f * p * p, 0.8f + 1.3f * p, false);
             FxLayers.Light(o, FxRamp.Lake, 120, 0.4f * p, Cos(c.Dir) * c.Size * 0.5f, Sin(c.Dir) * c.Size * 0.5f, 2);
         }
 
         // Three strands over and under: how far along they have come, how wide they swing (a share of half the breadth) and how
-        // many turns there are in the length.
+        // many turns there are in the length. Their ends are turned in, short of the band's.
         static void HydraStrands(List<FxStamp> o, in BossContext c, float come, FxShape shape, FxRamp ramp, int size, int frame, float alpha, float swing, float turns, bool ground)
         {
-            int n = Math.Clamp((int)(c.Size / (size * (ground ? 0.8f : 0.6f))), 4, 18);
+            int n = Math.Clamp((int)(c.Size / (size * (ground ? 0.8f : 0.72f))), 4, ground ? 18 : 14);
             for (int i = 0; i < n; i++)
             {
                 float s = (i + 0.5f) / n;
                 if (s > come * 1.15f) break;
-                for (int k = 0; k < 3; k++)
-                {
-                    float turn = 360 * (s * turns + k / 3f), off = Sin(turn) * swing * c.Width * 0.42f, slope = Cos(turn) * swing * c.Width * 0.42f * turns * 6.283f / c.Size;
-                    float d = s * c.Size, near = 0.62f + 0.38f * Cos(turn + 90);
-                    Put(o, shape, ramp, size, frame, Cos(c.Dir) * d - Sin(c.Dir) * off, Sin(c.Dir) * d + Cos(c.Dir) * off, alpha * (0.6f + 0.4f * near), c.Dir + (float)(Math.Atan(slope) * 180 / Math.PI), ground);
-                }
+                float ends = Math.Min(1, Math.Min(s, 1 - s) * 6), curl = 0.25f + 0.75f * ends, d = (0.02f + 0.96f * s) * c.Size;
+                // The one behind first.
+                for (int depth = 0; depth < 3; depth++)
+                    for (int k = 0; k < 3; k++)
+                    {
+                        float turn = 360 * (s * turns + k / 3f), near = Cos(turn + 90);
+                        if ((near < -0.4f ? 0 : near < 0.45f ? 1 : 2) != depth) continue;
+                        float off = Sin(turn) * swing * curl * c.Width * 0.42f, slope = Cos(turn) * swing * curl * c.Width * 0.42f * turns * 6.283f / c.Size;
+                        float x = Cos(c.Dir) * d - Sin(c.Dir) * off, y = Sin(c.Dir) * d + Cos(c.Dir) * off, way = c.Dir + (float)(Math.Atan(slope) * 180 / Math.PI) + (s > 0.9f ? -30 * Math.Sign(off) : s < 0.1f ? 30 * Math.Sign(off) : 0);
+                        // Where it goes under another its white thread is broken off: there it is only dark water.
+                        bool under = !ground && depth == 0;
+                        // Longer where it runs steep, or it comes apart there.
+                        int len = ground ? size : size + 6 * Math.Clamp((int)(slope * slope * 3), 0, 2);
+                        Put(o, shape, under ? FxRamp.Blackwater : ramp, len, frame, x, y, alpha * (0.72f + 0.28f * near), way, ground);
+                        // A dark core in each, that shows the way it turns.
+                        if (!ground && !under && i % 2 == k % 2) Put(o, shape, FxRamp.Blackwater, len, frame & 3, x, y, alpha * 0.9f, way);
+                    }
             }
         }
 
@@ -528,12 +621,19 @@ namespace Game.Client
         {
             const float runs = 0.1f, life = 0.75f;
             int n = Math.Max(5, (int)(c.Size / 40));
+            // The first light is where the strands cross, and parts from there to both sides.
+            for (int i = 0; i < 6 && t < 0.2f; i++)
+            {
+                float d = c.Size * (i + 0.5f) / 6, off = c.Width * 0.42f * Out(U(t, 0.03f, 0.2f));
+                foreach (int side in Sides) Put(o, FxShape.Streak, FxRamp.Lake, 30, 3, Cos(c.Dir) * d - Sin(c.Dir) * side * off, Sin(c.Dir) * d + Cos(c.Dir) * side * off, 1 - U(t, 0.12f, 0.2f), c.Dir + 90 * side);
+            }
             for (int i = 0; i < n; i++)
             {
-                float s = (i + 0.5f) / n, u = (t - runs * s) / 0.46f;
-                if (u < 0 || u >= 1) continue;
                 foreach (int side in Sides)
                 {
+                    // Their tops are not opposite each other, nor evenly apart.
+                    float s = Math.Clamp((i + 0.5f + 0.7f * (Rnd(c.Seed, i * 2 + (side + 1) / 2, 1404) - 0.5f)) / n, 0.04f, 0.95f), u = (t - runs * s) / (0.38f + 0.14f * Rnd(c.Seed, i * 2 + (side + 1) / 2, 1405));
+                    if (u < 0 || u >= 1) continue;
                     float off = side * c.Width * (0.1f + 0.45f * Out(u)), d = s * c.Size;
                     Put(o, FxShape.Crest, FxRamp.Lake, 52, (i + (int)(t * 16)) & 3, Cos(c.Dir) * d - Sin(c.Dir) * off, Sin(c.Dir) * d + Cos(c.Dir) * off + 14 * Sin(180 * u), Math.Min(1, 2.2f * (1 - u)), c.Dir + 90 * side);
                 }
@@ -550,7 +650,7 @@ namespace Game.Client
                 float s = Rnd(c.Seed, i, 1401), u = (t - runs * s) / (0.45f + 0.2f * Rnd(c.Seed, i, 1402));
                 if (u > 0 && u < 1) HydraDrop(o, i % 3 == 0 ? FxRamp.Blackwater : FxRamp.Lake, Cos(c.Dir) * s * c.Size, Sin(c.Dir) * s * c.Size, c.Dir + (i % 2 == 0 ? 90 : -90) + 30 * (Rnd(c.Seed, i, 1403) - 0.5f), c.Width * 0.8f, 18, 11, u, i);
             }
-            FxLayers.Light(o, FxRamp.Lake, 170, 1 - U(t, 0.1f, 0.6f), Cos(c.Dir) * c.Size * 0.6f, Sin(c.Dir) * c.Size * 0.6f, t < 0.08f ? 3 : 1);
+            FxLayers.Light(o, FxRamp.Lake, 120, 0.8f * (1 - U(t, 0.08f, 0.4f)), Cos(c.Dir) * c.Size * 0.6f, Sin(c.Dir) * c.Size * 0.6f, t < 0.08f ? 3 : 1);
             return life;
         }
 
@@ -573,7 +673,7 @@ namespace Game.Client
             float p = Math.Clamp(c.Progress, 0, 1);
             for (int i = 0; i < 20; i++)
             {
-                float own = 1.1f - 0.6f * p, u = (t / own + i / 20f) % 1, d = c.Size * (1 - u), off = c.Width * 0.36f * Sin(i * 137) * (0.4f + 0.6f * (1 - u));
+                float own = 0.75f, u = (t / own + i / 20f) % 1, d = c.Size * (1 - u), off = c.Width * 0.36f * Sin(i * 137) * (0.4f + 0.6f * (1 - u));
                 Put(o, FxShape.Gush, FxRamp.Lake, 32, (((int)(t * 14) + i) & 3) + (i % 3 == 0 ? 4 : 0), Cos(c.Dir) * d - Sin(c.Dir) * off, Sin(c.Dir) * d + Cos(c.Dir) * off, Math.Min(1, 5 * u) * Math.Min(1, 5 * (1 - u)) * (0.35f + 0.6f * p), c.Dir + 180, true);
             }
             for (int i = 0; i < 4; i++)
@@ -592,7 +692,9 @@ namespace Game.Client
             {
                 float d = c.Size * (i + 0.5f) / 14;
                 if (d > c.Size * tail) break;
-                foreach (int side in Sides) Put(o, FxShape.Gush, FxRamp.Lake, 32, (((int)(t * 20) + i) & 3) + (side == 1 ? 4 : 0), Cos(c.Dir) * d - Sin(c.Dir) * side * c.Width * 0.14f, Sin(c.Dir) * d + Cos(c.Dir) * side * c.Width * 0.14f + 3, 1, c.Dir + 180);
+                // Its light is broken along the way it runs; it is whole only where another road crosses (Inner).
+                bool lit = c.Inner > 0 && Math.Abs(d - c.Inner) < c.Width * 0.6f || (i + (int)(t * 20)) % 3 == 0;
+                foreach (int side in Sides) Put(o, FxShape.Gush, lit ? FxRamp.Lake : FxRamp.Blackwater, 32, (((int)(t * 20) + i) & 3) + (side == 1 ? 4 : 0), Cos(c.Dir) * d - Sin(c.Dir) * side * c.Width * 0.14f, Sin(c.Dir) * d + Cos(c.Dir) * side * c.Width * 0.14f + 3, 1, c.Dir + 180);
             }
             if (u < 1) Put(o, FxShape.Crest, FxRamp.Lake, Even(Math.Min(72, c.Width * 1.15f)), (int)(t * 20) & 3, Cos(c.Dir) * c.Size * tail, Sin(c.Dir) * c.Size * tail + 4, 1, c.Dir + 180);
             for (int i = 0; i < 12; i++)
@@ -614,7 +716,7 @@ namespace Game.Client
             float p = Math.Clamp(c.Progress, 0, 1);
             for (int i = 0; i < 12; i++)
             {
-                float own = 0.6f - 0.25f * p, u = (t / own + Rnd(c.Seed, i, 1421)) % 1, r = c.Size * (1 - u) * (1 - u), a = 360f * i / 12 + 200 * u;
+                float own = 0.45f, u = (t / own + Rnd(c.Seed, i, 1421)) % 1, r = c.Size * (1 - u) * (1 - u), a = 360f * i / 12 + 200 * u;
                 if (Rnd(c.Seed, i, 1422) > 0.3f + 0.8f * p) continue;
                 Put(o, FxShape.Bead, i % 3 == 0 ? FxRamp.Blackwater : FxRamp.Lake, Even(6 + 5 * p), 0, Cos(a) * r, Sin(a) * r * 0.8f, Math.Min(1, 3 * u), a + 180 + 50 * (1 - u));
             }

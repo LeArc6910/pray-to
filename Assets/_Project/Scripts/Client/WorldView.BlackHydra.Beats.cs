@@ -77,8 +77,9 @@ namespace Game.Client
                     if (first) HydraHoles(body, hydra, hazard.Beat, run, lands);
                     continue;
                 }
-                if (body.BossAttack?.Id == "black_pillar") HydraSprouts(hydra, hazard, beat.Id, lands);
-                if (body.BossAttack?.Id == "mother_tide") HydraLies(hazard, beat.Id, first, lands);
+                string attack = BlowOf(hazard).Attack;
+                if (attack == "black_pillar") HydraSprouts(hydra, hazard, beat.Id, lands);
+                if (attack == "mother_tide") HydraLies(hazard, beat.Id, first, lands);
                 hydra.Motion.Tell(beat.Id, run, lands - now, HydraAim(body, hydra, hazard));
             }
             for (int i = _hydraStrokes.Count - 1; i >= 0; i--)
@@ -159,6 +160,24 @@ namespace Game.Client
 
         // ---- While they are marked ----
 
+        // Where a road of its last blows lay, for the next to come of: kept for one attack.
+        struct HydraTrace
+        {
+            public string Attack, Beat;
+            public Vector3 At;
+            public float Way, Size, Width, Since;
+        }
+
+        readonly List<HydraTrace> _hydraTraces = new List<HydraTrace>();
+
+        void HydraLeaves(HazardState hazard, string beat, float way)
+        {
+            string attack = BlowOf(hazard).Attack ?? "";
+            for (int i = _hydraTraces.Count - 1; i >= 0; i--)
+                if (_hydraTraces[i].Attack != attack || Time.time - _hydraTraces[i].Since > (attack == "mother_tide" ? 12 : 4)) _hydraTraces.RemoveAt(i);
+            _hydraTraces.Add(new HydraTrace { Attack = attack, Beat = beat, At = At3(hazard.Position), Way = way, Size = hazard.Size, Width = hazard.Width, Since = Time.time });
+        }
+
         void HydraWarns(HazardState hazard, float progress)
         {
             if (hazard.Warning == AttackWarning.Safe || !(BeatOf(hazard) is BossBeat beat)) return;
@@ -178,10 +197,43 @@ namespace Game.Client
                 }
             }
 
+            void Roots()
+            {
+                if (body == null) return;
+                foreach (var trace in _hydraTraces) if (trace.Beat == "neck") Sign(BossEffects.SignRoot, trace.At, 5, trace.Way);
+            }
+            // A small sign of what is next (BossEffects.Sign*), most of them only for the mark that lands first.
+            bool next = hazard.TicksLeft <= _greatNext + GreatTogether;
+            void Sign(int what, Vector3 where, float size, float turn = 0, float width = 0, float inner = 0) =>
+                _bossDraws.Add((BossFx.HydraSign, new BossContext { Count = what, Size = size * Ppu, Dir = turn, Width = width, Inner = inner, Big = next, Progress = progress, Seed = hazard.Id & 0xFFFF, Plain = Settings.ReduceMotion }, where));
+
             switch (beat.Id)
             {
-                case "jet_l": case "jet_r": case "jet_mid": Fills(HydraHeadOf(beat.Id)); break;
-                case "splash": case "spit": case "flood": Fills(-1); break;
+                case "jet_l": case "jet_r": case "jet_mid":
+                    Fills(HydraHeadOf(beat.Id));
+                    Sign(BossEffects.SignStart, at, hazard.Size * 0.4f, way);
+                    break;
+                case "splash":
+                    Fills(-1);
+                    // What the jets left on the floor runs in to it.
+                    foreach (var trace in _hydraTraces)
+                    {
+                        if (trace.Beat != "jet_l" && trace.Beat != "jet_r" && trace.Beat != "jet_mid") continue;
+                        var along = new Vector3(Mathf.Cos(trace.Way * Mathf.Deg2Rad), Mathf.Sin(trace.Way * Mathf.Deg2Rad), 0);
+                        // From the nearest place on its groove, unless that is where it lands already.
+                        var from = trace.At + along * Mathf.Clamp(Vector3.Dot(at - trace.At, along), trace.Size * 0.15f, trace.Size * 0.85f) - at;
+                        if (from.magnitude < 2) from = trace.At + along * trace.Size * 0.85f - at;
+                        Sign(BossEffects.SignThread, at, Mathf.Min(12, from.magnitude), Mathf.Atan2(from.y, from.x) * Mathf.Rad2Deg);
+                    }
+                    break;
+                case "spit": case "flood": Fills(-1); break;
+                case "necks":
+                    Sign(BossEffects.SignTorn, at, hazard.Size, way, hazard.Width * Ppu);
+                    break;
+                // The side it is swept from stands up first.
+                case "left": case "left2": case "right":
+                    if (next) Sign(BossEffects.SignRidge, at, hazard.Size, way, hazard.Width, beat.Id == "right" ? 1 : -1);
+                    break;
                 case "drop": case "drip": case "drip2": case "drip3": case "drip4": case "chase":
                     _bossDraws.Add((BossFx.HydraDropping, c, at));
                     break;
@@ -189,6 +241,7 @@ namespace Game.Client
                 case "body":
                     c.Count = 1;
                     _bossDraws.Add((BossFx.HydraWell, c, at));
+                    Sign(BossEffects.SignAim, at, hazard.Size, way);
                     // The lake boils over it just before it is through.
                     if (left < 0.45f && HydraNear().Hydra is Hydra under) under.BoilsTill = Time.time + 0.15f;
                     break;
@@ -203,6 +256,7 @@ namespace Game.Client
                 case "yank": case "channel":
                     c.Width = hazard.Width * Ppu;
                     _bossDraws.Add((BossFx.HydraTugging, c, at));
+                    if (beat.Id == "yank") Sign(BossEffects.SignStart, at, hazard.Size * 0.35f, way);
                     break;
                 // 검은 물기둥: the lake boils where a neck is on its way up, and all of it before it comes down.
                 case "stem": case "twin": case "four": case "eight": case "split":
@@ -217,8 +271,48 @@ namespace Game.Client
                         c.Dir = Mathf.Atan2(from.y - at.y, from.x - at.x) * Mathf.Rad2Deg;
                         _bossDraws.Add((BossFx.HydraTugging, c, at));
                     }
+                    // Which two stumps it gathers from: the water comes in to a bite from the nearest.
+                    if (HydraHeadOf(beat.Id) >= 0)
+                    {
+                        HydraGrownNeck one = null, two = null;
+                        foreach (var grown in _hydraGrown)
+                        {
+                            if (grown.Bites || grown.Lands > Time.time || Vector3.Distance(grown.At, at) < 1) continue;
+                            if (one == null || Vector3.Distance(grown.At, at) < Vector3.Distance(one.At, at)) (one, two) = (grown, one);
+                            else if (two == null || Vector3.Distance(grown.At, at) < Vector3.Distance(two.At, at)) two = grown;
+                        }
+                        for (int i = 0; i < 2; i++)
+                        {
+                            var grown = i == 0 ? one : two;
+                            if (grown == null) continue;
+                            var from = grown.At - at;
+                            Sign(BossEffects.SignThread, at, Mathf.Min(11, from.magnitude), Mathf.Atan2(from.y, from.x) * Mathf.Rad2Deg);
+                        }
+                    }
                     break;
-                case "last": Fills(-1); break;
+                case "pour": case "fall":
+                {
+                    // Each pair of stumps answers the other on one beat; at the root the pillar's own water parts, and goes round it.
+                    if (HydraWaits(hazard)) break;
+                    int newest = HydraNewest();
+                    foreach (var grown in _hydraGrown)
+                    {
+                        if (grown.Lands > Time.time || beat.Id == "pour" && grown.Gen != newest) continue;
+                        if (beat.Id == "fall" && grown.Root) Sign(BossEffects.SignParts, grown.At + new Vector3(0, 0.6f, 0), 2.6f);
+                        else if (!grown.Bites) Sign(BossEffects.SignBeat, grown.At, 1.5f);
+                    }
+                    break;
+                }
+                // 어미의 해일: the root of each neck that lies there, dark, and one small whirl where the green ways meet.
+                case "fork": case "alone":
+                    if (KyleOnce(_hydraStruck, HydraMouthsKey - 8, Time.deltaTime * 0.5f)) Roots();
+                    break;
+                case "whirl": case "whirl2": case "whirl3": case "last":
+                    if (beat.Id == "last") Fills(-1);
+                    if (HydraWaits(hazard)) break;
+                    if (KyleOnce(_hydraStruck, HydraMouthsKey - 8, Time.deltaTime * 0.5f)) Roots();
+                    Sign(BossEffects.SignWhirl, at, 2, _hydraTurns.TryGetValue(hazard.Id, out int turns) ? turns : 1);
+                    break;
             }
         }
 
@@ -226,8 +320,14 @@ namespace Game.Client
         void DrawHydraWells(Body body, Hydra hydra)
         {
             if (!hydra.Sunk) return;
-            foreach (var neck in hydra.Necks)
-                if (neck.Up && Time.time > neck.Opens) _bossDraws.Add((BossFx.HydraWell, new BossContext { Size = 2.6f * Ppu, Count = 2, Progress = 0.55f, Seed = 5 }, neck.Hole));
+            // Each hole on its own: how it is turned, how wide it goes and when.
+            for (int i = 0; i < hydra.Necks.Length; i++)
+            {
+                var neck = hydra.Necks[i];
+                if (!neck.Up || Time.time <= neck.Opens) continue;
+                float stirs = 0.5f + 0.5f * Mathf.Sin(Time.time * (2.1f + 0.5f * i) + 2.1f * i);
+                _bossDraws.Add((BossFx.HydraWell, new BossContext { Size = (2.4f + 0.2f * i + 0.3f * stirs) * Ppu, Count = 2, Progress = 0.4f + 0.25f * stirs, Seed = 5 + 13 * i }, neck.Hole));
+            }
             if (hydra.Motion.High < -4 && _hydraGrown.Count == 0) _bossDraws.Add((BossFx.HydraWell, new BossContext { Size = 5.5f * Ppu, Count = 1, Progress = 0.4f, Seed = 3 }, body.Position));
         }
 
@@ -261,7 +361,7 @@ namespace Game.Client
             }
             void Bites(Vector3 where, float reach, int head, float turn)
             {
-                var bite = new BossContext { Size = reach * Ppu, Dir = turn, Count = head, Seed = hazard.Id & 0xFFFF };
+                var bite = new BossContext { Size = reach * Ppu, Dir = turn, Count = head, Big = kind.EndsWith("_q"), Seed = hazard.Id & 0xFFFF };
                 AddBossFx(BossFx.HydraFangs, where, bite);
                 AddBossFx(BossFx.HydraHoles, where, bite);
             }
@@ -277,6 +377,15 @@ namespace Game.Client
                 var ring = c;
                 (ring.Inner, ring.Count, ring.Big) = (inner * Ppu, inwards, big);
                 AddBossFx(BossFx.HydraRings, at, ring);
+            }
+            // Something small left for the eye to go on by (BossFx.HydraSign).
+            void Leaves(int what, Vector3 where, float far, float turn, float width = 0, float inner = 0) =>
+                AddBossFx(BossFx.HydraSign, where, new BossContext { Count = what, Size = far * Ppu, Dir = turn, Width = width, Inner = inner, Seed = hazard.Id & 0xFFFF });
+            // The shared burst, thinner: its bright filling is all of the shape, and hid what bit there and what comes next.
+            bool Faint(float share)
+            {
+                BlastLanded(hazard, SurgeRamp(hazard), strength: Press(SoftBurn) * share);
+                return true;
             }
             // What a neck or its tail was dragged over: wet scales, along the shape of the blow.
             void Print(float inner, float width, int round)
@@ -299,7 +408,8 @@ namespace Game.Client
                     // The drowsy one lets all of its weight go.
                     if (whose == 2) Shockwave(at, size * 1.2f, HydraWater, bold: true);
                     Jolt(whose == 2 ? 0.38f : whose == 1 ? 0.26f : kind == "fierce_q" ? 0.18f : 0.24f, whose == 2 ? 0.07f : 0.03f);
-                    break;
+                    if (kind.EndsWith("_q")) HydraMeets(hazard, size, c.Seed);
+                    return Faint(kind.EndsWith("_q") ? 0.4f : 0.5f);
                 }
                 case "drowsy_q":
                     // It drops its head in the middle; it is the wave off that which hits.
@@ -309,7 +419,7 @@ namespace Game.Client
                     Shockwave(at, size, HydraWater, bold: true);
                     Say(Sound.HydraYawn, at, 0.7f);
                     Jolt(0.26f, 0.03f);
-                    break;
+                    return Faint(0.5f);
                 case "necks":
                     Print(0, wide * Ppu, 0);
                     for (int i = 1; i <= 4; i++) Chips(at + along * size * 0.22f * i, Vector3.up, i % 2 == 0 ? FxRamp.Dust : FxRamp.Lake, 3, 24, 160);
@@ -329,17 +439,18 @@ namespace Game.Client
                     }
                     Say(Sound.HydraSnap, at);
                     Jolt(0.4f, 0.08f);
-                    break;
+                    return Faint(0.55f);
                 case "jet_l": case "jet_r": case "jet_mid":
                 {
                     var mouth = body == null ? at + new Vector3(0, 4, 0) : body.Position + hydra.Mouth[Mathf.Max(0, whose)];
                     c.Width = wide * Ppu;
                     AddBossFx(BossFx.HydraGouge, at, c);
+                    HydraLeaves(hazard, kind, c.Dir);
                     (c.Inner, c.Progress) = ((mouth.x - at.x) * Ppu, Mathf.Max(8, (mouth.y - at.y) * Ppu));
                     AddBossFx(BossFx.HydraJet, at, c);
                     Say(Sound.HydraJet, mouth, kind == "jet_mid" ? 1 : 0.6f);
                     Jolt(kind == "jet_mid" ? 0.24f : 0.13f);
-                    break;
+                    return Faint(0.5f);
                 }
                 case "splash":
                     Column(0, true);
@@ -366,7 +477,11 @@ namespace Game.Client
                     break;
                 case "channel":
                     c.Width = wide * Ppu;
+                    // Two of them at once: the light is where they cross.
+                    c.Inner = HydraCrossing(hazard) * Ppu;
+                    HydraLeaves(hazard, kind, c.Dir);
                     AddBossFx(BossFx.HydraTug, at, c);
+                    c.Inner = 0;
                     AddBossFx(BossFx.HydraGouge, at, c);
                     Say(Sound.HydraJet, at, 0.7f);
                     Jolt(0.18f);
@@ -396,9 +511,11 @@ namespace Game.Client
                     c.Count = kind == "right" ? 1 : -1;
                     AddBossFx(BossFx.HydraSweep, at, c);
                     Print(0, wide, c.Count);
+                    // Where it ends, and on from there.
+                    Leaves(BossEffects.SignWedge, at, size, c.Dir, wide, c.Count);
                     Say(Sound.HydraTail, at);
                     Jolt(0.34f, 0.05f);
-                    break;
+                    return Faint(0.5f);
                 case "rim": case "whip":
                     Round(wide, 0, kind == "whip");
                     Print(wide, 0, kind == "whip" ? 1 : -1);
@@ -443,7 +560,8 @@ namespace Game.Client
                 }
                 case "body":
                     Column(1, true);
-                    Round(0, 0, true);
+                    // Its rings are seen once the light in the middle has gone down.
+                    Later(0.1f, () => Round(0, 0, true));
                     Pool(size);
                     Cracks(at, size * 1.1f, 11);
                     Shockwave(at, size * 1.4f, HydraWater, bold: true);
@@ -455,25 +573,37 @@ namespace Game.Client
                     c.Width = wide * Ppu;
                     AddBossFx(BossFx.HydraRopeHit, at, c);
                     AddBossFx(BossFx.HydraRopeFell, at, c);
+                    HydraLeaves(hazard, kind, c.Dir);
                     for (int i = 1; i <= 3; i++) Cracks(at + along * size * 0.28f * i, wide * 0.6f, 5);
                     Say(Sound.HydraCrack, at);
                     Jolt(0.55f, 0.1f);
-                    break;
+                    return Faint(0.6f);
                 case "untwist": case "untwist2":
                     c.Width = wide;
                     c.Count = (hazard.Id & 1) == 0 ? 1 : -1;
                     AddBossFx(BossFx.HydraSweep, at, c);
                     Print(0, wide, c.Count);
+                    // The knots it lay in come undone with it: a little water jumps out of each.
+                    if (once)
+                        foreach (var trace in _hydraTraces)
+                        {
+                            if (trace.Beat != (kind == "untwist" ? "rope" : "rope2")) continue;
+                            for (int i = 0; i < 4; i++)
+                            {
+                                var knot = trace.At + new Vector3(Mathf.Cos(trace.Way * Mathf.Deg2Rad), Mathf.Sin(trace.Way * Mathf.Deg2Rad), 0) * trace.Size * (0.2f + 0.2f * i);
+                                AddBossFx(BossFx.HydraFroth, knot, new BossContext { Size = 1.3f * Ppu, Count = 1, Seed = (hazard.Id + 7 * i) & 0xFFFF }, -0.05f * i);
+                            }
+                        }
                     Say(Sound.HydraBraid, at, 0.9f);
                     Jolt(0.36f, 0.05f);
-                    break;
+                    return Faint(0.5f);
                 case "yank":
                     c.Width = wide * Ppu;
                     AddBossFx(BossFx.HydraTug, at, c);
                     AddBossFx(BossFx.HydraGouge, at, c);
                     Say(Sound.HydraYank, at);
                     Jolt(0.32f, 0.05f);
-                    break;
+                    return Faint(0.45f);
                 // ---- 검은 물기둥 ----
                 case "stem": case "twin": case "four": case "eight": case "split":
                     // A neck comes up through the lake and stands there: water only about its foot, or it would hide it.
@@ -521,6 +651,7 @@ namespace Game.Client
                     // The whole of a neck along the lake: it splits the water before it.
                     c.Width = wide * Ppu;
                     AddBossFx(BossFx.HydraRopeFell, at, c);
+                    HydraLeaves(hazard, kind, c.Dir);
                     if (kind != "fork") Print(0, wide * Ppu, 0);
                     for (int i = 1; i <= 4; i++) Chips(at + along * 2.4f * i, Vector3.up, i % 2 == 0 ? FxRamp.Blackwater : FxRamp.Lake, 4, 30, 170);
                     Cracks(at + along * 8.5f, 2.2f, 6);
@@ -550,6 +681,8 @@ namespace Game.Client
                     if (kind == "last")
                     {
                         Column(1, true);
+                        // One thin road of water stays, down the way that was dry.
+                        if (lee != null && lee.Count > 0) Leaves(BossEffects.SignRun, at, World.LeeFar + 5, lee[0]);
                         Shockwave(at, 12, HydraGreen, bold: true);
                         Say(Sound.HydraPillar, at);
                     }
@@ -560,6 +693,51 @@ namespace Game.Client
                 }
             }
             return false;
+        }
+
+        // A bite between two heads: the currents they came on meet there, across the line to the one before, and what is left
+        // of them points on to where the next is (or back at its body when there is none marked).
+        void HydraMeets(HazardState hazard, float size, int seed)
+        {
+            var at = At3(hazard.Position);
+            var (body, _) = HydraNear();
+            var from = body == null ? Vector3.right : body.Position - at;
+            var to = -from;
+            int soonest = int.MaxValue;
+            foreach (var live in _greatLive)
+            {
+                if (live.Id == hazard.Id || live.TicksLeft <= GreatTogether || live.TicksLeft >= soonest || Vector3.Distance(At3(live.Position), at) < 0.5f) continue;
+                (soonest, to) = (live.TicksLeft, At3(live.Position) - at);
+            }
+            AddBossFx(BossFx.HydraSign, at, new BossContext
+            {
+                Count = BossEffects.SignMeet, Size = size * Ppu, Seed = seed,
+                Dir = Mathf.Atan2(from.y, from.x) * Mathf.Rad2Deg, Inner = Mathf.Atan2(to.y, to.x) * Mathf.Rad2Deg,
+            });
+        }
+
+        // How far along that road another of the same kind crosses it (tiles), 0 when none does.
+        float HydraCrossing(HazardState hazard)
+        {
+            var at = At3(hazard.Position);
+            var along = At3(hazard.Direction).normalized;
+            float Cross(Vector3 other, float way)
+            {
+                var on = new Vector3(Mathf.Cos(way * Mathf.Deg2Rad), Mathf.Sin(way * Mathf.Deg2Rad), 0);
+                float turn = along.x * on.y - along.y * on.x;
+                if (Mathf.Abs(turn) < 0.1f) return 0;
+                float far = ((other.x - at.x) * on.y - (other.y - at.y) * on.x) / turn;
+                return far > 0.5f && far < hazard.Size ? far : 0;
+            }
+            foreach (var view in _client.Hazards())
+            {
+                var other = view.State;
+                if (other.Id == hazard.Id || other.Cause != hazard.Cause || other.Beat != hazard.Beat || other.Shape != HazardShape.Line) continue;
+                if (Cross(At3(other.Position), other.Direction.Angle * Mathf.Rad2Deg) is float far && far > 0) return far;
+            }
+            foreach (var trace in _hydraTraces)
+                if (trace.Beat == "channel" && Time.time - trace.Since < 0.3f && Cross(trace.At, trace.Way) is float far && far > 0) return far;
+            return 0;
         }
     }
 }

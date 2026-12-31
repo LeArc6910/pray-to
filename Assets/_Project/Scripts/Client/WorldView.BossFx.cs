@@ -156,7 +156,9 @@ namespace Game.Client
                 }
                 most = Mathf.Max(most, Pieces(_fxStamps));
                 CountFinisherFx(fx.Fx, _fxStamps);
+                int laid = _fxUsed;
                 EmitInked(fx.At, fx.Alpha, null, fx.By);
+                QuietHydraFx(laid, fx.Age);
             }
             most = Mathf.Max(most, DrawAshes(deltaTime));
             BossFxPieces = most;

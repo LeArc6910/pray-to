@@ -255,9 +255,9 @@ namespace Game.Client
         // water and the pool of one, a neck's scales and the water it shoves, its lake in a fan and in a ring, what falls (a
         // loop), what comes up (a loop), a road of water pulled in (a loop) and gone, necks laid up as a rope (a loop), that
         // brought down and its print, a mouth filling (a loop), a head off and grown again, rain by the
-        // pailful, and the lake left clear.
+        // pailful, the lake left clear, its froth, and the small signs of what is next (BossFx.BlackHydraSigns.cs).
         HydraFangs, HydraHoles, HydraJet, HydraGouge, HydraColumn, HydraPool, HydraScales, HydraSweep, HydraWhirl, HydraRings, HydraDropping, HydraWell,
-        HydraTugging, HydraTug, HydraBraiding, HydraRopeHit, HydraRopeFell, HydraMaw, HydraCut, HydraSprout, HydraPelt, HydraClear, HydraFroth,
+        HydraTugging, HydraTug, HydraBraiding, HydraRopeHit, HydraRopeFell, HydraMaw, HydraCut, HydraSprout, HydraPelt, HydraClear, HydraFroth, HydraSign,
     }
 
     // What one of the bosses' effects is told. Lengths in pixels, angles in degrees.
