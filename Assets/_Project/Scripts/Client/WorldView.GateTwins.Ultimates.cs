@@ -29,15 +29,18 @@ namespace Game.Client
             return (IsVowDoor(beat) || IsVowSill(beat)) && SceneOf(hazard) is VowScene;
         }
 
-        // The marks under the glass: edged in the colour of the night they come out of, over the warning's own red.
+        // The marks under the glass: edged in the colour of the night they come out of, over the warning's own red. Only the
+        // next has both its sides whole, those after it broken lines; the glass's own axis is but a thin one, and none runs
+        // through one's own ring on the floor.
         void RimeEdge(ShapeLayer layer, HazardState hazard)
         {
             if (hazard.Beat == 0 || !(SceneOf(hazard) is MirrorScene)) return;
             string beat = BeatOf(hazard)?.Id;
             if (beat == "rim") return;
-            bool glass = IsGlassCrack(beat), ember = IsEmber(BlowOf(hazard).Boss);
+            bool glass = IsGlassCrack(beat), next = IsNextMark(hazard), ember = IsEmber(BlowOf(hazard).Boss);
             Color bright = glass ? Color.white : TwinBright(ember), deep = glass ? new Color(0.8f, 0.86f, 0.95f) : TwinColor(ember);
             var field = layer.Field;
+            float per = Sprites.PixelsPerUnit / (float)field.Scale;
             for (int y = 0; y < field.Height; y++)
                 for (int x = 0; x < field.Width; x++)
                 {
@@ -46,7 +49,9 @@ namespace Game.Client
                     var color = depth == 1 ? bright : deep;
                     int at = ((field.Height - 1 - y) * field.Width + x) * 4;
                     (layer.Buffer[at], layer.Buffer[at + 1], layer.Buffer[at + 2]) = ((byte)(color.r * 255), (byte)(color.g * 255), (byte)(color.b * 255));
-                    layer.Buffer[at + 3] = (byte)(depth == 3 ? 150 : 242);
+                    bool gap = glass || !next && (field.Fill[y * field.Width + x] / 7 & 1) == 1;
+                    bool feet = _self != null && AtOwnFeet(hazard.Position.X + (x + 0.5f - field.OriginX) / per, hazard.Position.Y + (field.OriginY - y - 0.5f) / per);
+                    layer.Buffer[at + 3] = (byte)(feet ? 0 : gap ? depth == 1 ? 110 : 60 : depth == 3 ? 150 : 242);
                 }
         }
 
@@ -139,7 +144,7 @@ namespace Game.Client
         // The night of snow and the night of ash with a cracked glass between them (frost_mirror). It snows on one side; on the
         // other the ash goes up. Each time the crack is struck it opens further, and at the last the glass goes: the pieces
         // of either night are thrown into the other.
-        sealed class MirrorScene : TwinScene
+        sealed partial class MirrorScene : TwinScene
         {
             const int Flakes = 44, Shards = 30;
             const float BreakSeconds = 0.9f;
@@ -194,7 +199,7 @@ namespace Game.Client
             {
                 if (!whole) return;
                 _brokeAt = Time.time;
-                View.ScreenFlash(new Color(0.9f, 0.96f, 1f, 0.3f), 0.18f);
+                View.ScreenFlash(new Color(0.9f, 0.96f, 1f, 0.2f), 0.14f);
                 View.Hear(Sound.IceBreak, Middle, 1);
                 View.Hear(Sound.GateEmbers, Middle, 0.8f);
             }
@@ -205,6 +210,7 @@ namespace Game.Client
                 Glass(strength);
                 Whole();
                 Break();
+                Bend();
                 Lead(ToCrack(), Color.white);
             }
 
@@ -341,7 +347,9 @@ namespace Game.Client
                     _shards[i].sprite = ShardOf(i % (GateMirrorArt.ShardKinds * 2));
                     _shards[i].transform.localPosition = Middle + new Vector3(side * (0.6f + 1.5f * PixelNoise.Value(i, 3, 811) - far * ease), y + 1.6f * Mathf.Sin(t * Mathf.PI) - 1.2f * t, 0);
                     _shards[i].transform.localRotation = Quaternion.Euler(0, 0, Mathf.Round((PixelNoise.Value(i, 4, 811) - 0.5f) * 540 * ease / 15) * 15);
-                    _shards[i].color = new Color(1, 1, 1, Mathf.Clamp01((1 - t) * 2.5f));
+                    // Seen from where it has come through the glass, on the side it was only a likeness on.
+                    float through = -side * (_shards[i].transform.localPosition.x - Middle.x);
+                    _shards[i].color = new Color(1, 1, 1, Mathf.Clamp01((1 - t) * 2.5f) * Mathf.Clamp01(through / 0.6f));
                 }
             }
         }
@@ -350,7 +358,7 @@ namespace Game.Client
         // a little less far each time; after the last they stay shut a moment, and it is dark. The red is all the hall but the
         // light through the cracks, and only the next door is drawn whole: its light in the colour that spares this player
         // bright and edged in white with the sign on it, that in the other colour red as the rest and only edged.
-        sealed class VowScene : TwinScene
+        sealed partial class VowScene : TwinScene
         {
             // One drawn pixel is two of the world's; as wide as the hall and the room before it.
             const int Per = Sprites.PixelsPerUnit / 2, Wide = 36 * Per, High = 34 * Per;
@@ -364,6 +372,8 @@ namespace Game.Client
                 public Texture2D Texture;
                 public SpriteRenderer Renderer;
                 public readonly byte[] Buffer = new byte[Wide * High * 4], Kind = new byte[Wide * High], Edge = new byte[Wide * High], Fill = new byte[Wide * High];
+                // The grain of the doors' wood in its cells, from the disc outward.
+                public readonly bool[] Grain = new bool[Wide * High];
                 public int Of = -1, Shown = -1;
             }
 
@@ -419,6 +429,7 @@ namespace Game.Client
                 _lit ??= Make("Vow lit", GroundOrder + 5);
                 Map(_lit, door);
                 PaintLit(_lit);
+                Driven(door);
             }
 
             protected override void Moves(float strength)
@@ -442,6 +453,7 @@ namespace Game.Client
                 DrawDoor(0, next, left, spares, true);
                 DrawDoor(1, then < NextWithin ? after : null, then, spares == Off ? Off : spares == Ice ? Fire : Ice, false);
                 DrawSeals(next, spares);
+                Mouths(next, spares);
                 DrawLit();
                 DrawLeaves(strength, next.HasValue ? left : 100);
                 DrawGate(strength);
@@ -482,6 +494,7 @@ namespace Game.Client
                             light.Kind[i] = Off;
                             continue;
                         }
+                        light.Grain[i] = false;
                         float far = Mathf.Sqrt(x * x + y * y);
                         if (far < door.Width)
                         {
@@ -496,6 +509,8 @@ namespace Game.Client
                         float off = Mathf.Abs(turn - nearest * apart), rim = Mathf.Min(255, Mathf.Abs(off - half) * Mathf.Deg2Rad * far * Per), inner = (far - door.Width) * Per;
                         bool lit = World.VowLight(new Vec2(x, y), door.Direction, wide) != BrandKind.None;
                         light.Kind[i] = !lit ? Red : nearest % 2 == 0 ? Ice : Fire;
+                        float board = (turn - nearest * apart) / 5.5f, off_ = Mathf.Abs(board - Mathf.Round(board)) * 5.5f * Mathf.Deg2Rad * far * Per;
+                        light.Grain[i] = lit && off_ < 0.55f && PixelNoise.Value(Mathf.RoundToInt(board) + 40 * nearest, (int)(far * 0.9f), 733) > 0.22f;
                         light.Edge[i] = (byte)(lit ? Mathf.Min(rim, inner) : rim);
                         // The dark comes in from between two lights to the edges of both; the light that does not spare, last.
                         light.Fill[i] = lit ? (byte)Mathf.Min(255, 128 + 127 * (1 - off / half)) : (byte)(255 * (1 - (off - half) / (apart / 2 - half)));
@@ -550,7 +565,7 @@ namespace Game.Client
                         // Where to stand: edged in white, its colour deepest at the edge.
                         if (edge < 2) Put(light.Buffer, at, Color.white, 0.95f);
                         else if (edge < 4) Put(light.Buffer, at, LightOf(kind), 0.95f);
-                        else Put(light.Buffer, at, LightOf(kind), edge < 8 ? 0.55f : 0.34f);
+                        else Put(light.Buffer, at, LightOf(kind), edge < 8 ? 0.55f : light.Grain[i] ? 0.62f : 0.34f);
                     }
                     else if (kind != Red && edge < 2) Put(light.Buffer, at, LightOf(kind), 0.85f);
                     else
@@ -558,7 +573,7 @@ namespace Game.Client
                         bool full = light.Fill[i] <= filled, front = full && light.Fill[i] > filled - 13 && progress > 0;
                         if (front) Put(light.Buffer, at, bright, 0.6f);
                         else if (full) Put(light.Buffer, at, blink ? bright : red, blink ? 0.5f : ((x + y) & 3) == 0 ? 0.52f : 0.34f);
-                        else if (kind != Red) Put(light.Buffer, at, ((x - y) & 7) < 2 ? LightOf(kind) : dark, ((x - y) & 7) < 2 ? 0.42f : 0.34f);
+                        else if (kind != Red) Put(light.Buffer, at, light.Grain[i] ? LightOf(kind) : dark, light.Grain[i] ? 0.5f : 0.34f);
                         else Put(light.Buffer, at, dark, 0.3f);
                     }
                 }
@@ -585,10 +600,17 @@ namespace Game.Client
                     byte kind = light.Kind[i];
                     if (kind == Off) light.Buffer[i * 4 + 3] = 0;
                     else if (kind == Red) Put(light.Buffer, i * 4, Color.black, 0.55f);
-                    else Put(light.Buffer, i * 4, light.Edge[i] < 3 ? Color.white : light.Edge[i] < 9 ? TwinBright(kind == Fire) : LightOf(kind), 0.92f);
+                    else Put(light.Buffer, i * 4, light.Edge[i] < 3 ? Color.white : light.Edge[i] < 9 ? TwinBright(kind == Fire) : LightOf(kind), light.Edge[i] < 3 ? 0.92f : Mathf.Lerp(0.3f, 0.92f, Mathf.Clamp01((Out(i) - 5) / 4)));
                 }
                 light.Texture.LoadRawTextureData(light.Buffer);
                 light.Texture.Apply(false);
+            }
+
+            // How far from the disc's middle a drawn pixel is (tiles).
+            static float Out(int i)
+            {
+                float x = (i % Wide + 0.5f - Wide / 2f) / Per, y = (i / Wide + 0.5f - High / 2f) / Per;
+                return Mathf.Sqrt(x * x + y * y);
             }
 
             void DrawLit()
@@ -659,6 +681,7 @@ namespace Game.Client
                 // Dark, and then thrown open.
                 float opens = black ? Mathf.Clamp01((dark - DarkHold) / (DarkSeconds - DarkHold)) : 0;
                 if (black) open = Settings.ReduceMotion ? 0 : HallWide * opens * opens;
+                if (strength > 0 && !black) Handles(open);
                 for (int i = 0; i < 2; i++)
                 {
                     if (_leaves[i] == null)

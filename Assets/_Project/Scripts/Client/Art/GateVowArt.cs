@@ -81,6 +81,9 @@ namespace Game.Client
 
         // One leaf, its meeting edge toward the middle: planks as black as the gate's, banded and studded with iron, and the
         // light of its own twin caught along the edge.
+        // Where the ring to draw it by hangs: from the seam, and from the top.
+        public const int RingIn = 54, RingDown = 178;
+
         public static PixelImage Leaf(bool right)
         {
             var image = new PixelImage(LeafWidth, LeafHeight);
@@ -115,7 +118,7 @@ namespace Game.Client
                 return Iron[2].Mix(light, MathF.Max(0, 0.22f - seam / 400f));
             }
             // The ring to draw it by.
-            float rx = seam - 54, ry = y - 178, ring = MathF.Abs(MathF.Sqrt(rx * rx + ry * ry) - 16);
+            float rx = seam - RingIn, ry = y - RingDown, ring = MathF.Abs(MathF.Sqrt(rx * rx + ry * ry) - 16);
             if (ring < 2.6f) return ry < 0 ? Iron[5] : Iron[4];
             if (ring < 4.2f) return Iron[0];
             int plank = (seam - 18) / 30, within = (seam - 18) % 30;

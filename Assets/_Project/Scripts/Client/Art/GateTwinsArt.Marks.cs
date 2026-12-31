@@ -9,7 +9,8 @@ namespace Game.Client
     {
         public const int TintVariants = 6, TintFrames = 4;
 
-        // A tile of their floor. mask: which neighbours are the same (1 right, 2 up, 4 left, 8 down).
+        // A tile of their floor, thin enough for the joints of the flags under it to show and for the marks laid over it to
+        // be read. mask: which neighbours are the same (1 right, 2 up, 4 left, 8 down).
         public static PixelImage TintTile(bool ember, int mask, int variant, int frame)
         {
             const int S = TileArt.Size;
@@ -31,14 +32,14 @@ namespace Game.Client
                     {
                         float n = PixelNoise.Value(x / 3, y / 3, 911 + variant);
                         var tone = n < 0.35f ? new Rgba(34, 14, 14) : n < 0.8f ? new Rgba(56, 20, 14) : new Rgba(84, 28, 14);
-                        image[x, y] = d < 1 ? new Rgba(22, 8, 10, 210) : tone.WithAlpha(222);
+                        image[x, y] = d < 1 ? new Rgba(74, 64, 66, 150) : x == 0 || y == S - 1 ? new Rgba(20, 10, 12, 200) : tone.WithAlpha(176);
                     }
                     else
                     {
                         float n = PixelNoise.Value((x + y) / 5, (x - y + 40) / 6, 913 + variant);
-                        var tone = n < 0.35f ? new Rgba(66, 118, 176) : n < 0.8f ? new Rgba(96, 156, 206) : new Rgba(134, 192, 230);
-                        if (d >= 1 && d < 2.2f && Depth(x, y - 1) < 1) tone = new Rgba(222, 244, 255);
-                        image[x, y] = d < 1 ? new Rgba(30, 62, 112, 200) : tone.WithAlpha(206);
+                        var tone = n < 0.35f ? new Rgba(70, 118, 170) : n < 0.8f ? new Rgba(84, 138, 188) : new Rgba(104, 160, 206);
+                        if (d >= 1 && d < 2.2f && Depth(x, y - 1) < 1) tone = new Rgba(170, 206, 228);
+                        image[x, y] = d < 1 ? new Rgba(30, 62, 112, 150) : x == 0 || y == S - 1 ? new Rgba(52, 92, 140, 190) : tone.WithAlpha(160);
                     }
                 }
             if (ember)
@@ -67,10 +68,10 @@ namespace Game.Client
                 for (int k = 0; k < 7; k++)
                 {
                     int px = from + k, py = 12 - k - (k > 3 ? 1 : 0);
-                    if (px < S && Depth(px, py) > 1.5f) image[px, py] = new Rgba(206, 236, 252);
+                    if (px < S && Depth(px, py) > 1.5f) image[px, py] = new Rgba(142, 188, 222, 200);
                 }
                 int gx = 4 + variant * 5 % 8, gy = 4 + variant * 3 % 8;
-                if ((frame + variant) % TintFrames == 0 && gx > 0 && gy > 0 && Depth(gx, gy) > 2.5f)
+                if (variant % 3 == 0 && (frame + variant) % TintFrames == 0 && gx > 0 && gy > 0 && Depth(gx, gy) > 2.5f)
                 {
                     image[gx, gy] = Rgba.White;
                     image[gx - 1, gy] = image[gx + 1, gy] = image[gx, gy - 1] = image[gx, gy + 1] = Bright(false);

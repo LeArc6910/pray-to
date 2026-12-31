@@ -133,6 +133,8 @@ namespace Game.Client
                     else
                     {
                         int notch = Notch(field, x, y);
+                        // Bands that part from one point do not heap their first notches there.
+                        if (join != null && notch == 0 && field.Form != HazardForm.Circle && field.Form != HazardForm.Donut) continue;
                         if (notch >= 0 && notch < lit) Put(buffer, at, tone[0], 0.95f);
                     }
                 }

@@ -88,7 +88,7 @@ namespace Game.Client
         {
             if (!IsGreatLive(hazard.Id)) return false;
             if (!_greatMarks.TryGetValue(hazard.Id, out var great)) _greatMarks[hazard.Id] = great = new GreatMark();
-            bool sunk = SceneOf(hazard) is DragonPlace;
+            bool sunk = SceneOf(hazard) is DragonPlace || SceneOf(hazard) is MirrorScene;
             if (!sunk)
             {
                 bool next = hazard.TicksLeft <= _greatNext + GreatTogether;
@@ -161,6 +161,7 @@ namespace Game.Client
             if (great.Rim.Shown == shown) return;
             great.Rim.Shown = shown;
             GreatMarkArt.Rim(great.Rim.Field, HazardArt.Tone(ToneOf(hazard)), lit, blink, great.Join, great.Rim.Buffer);
+            GlassRim(great.Rim, hazard, blink);
             Upload(great.Rim);
         }
 
@@ -188,8 +189,9 @@ namespace Game.Client
 
         void QuietBlast(Blast blast)
         {
-            if (_greatLive.Count == 0 || !IsQuieted(_bossInView?.Id)) return;
-            blast.Layer.Renderer.color = new Color(1, 1, 1, Mathf.Lerp(1, QuietLeft, Mathf.Clamp01((blast.Age - QuietFrom) / QuietOver)));
+            bool glass = OnGlass;
+            if (_greatLive.Count == 0 && !glass || !IsQuieted(_bossInView?.Id)) return;
+            blast.Layer.Renderer.color = new Color(1, 1, 1, Mathf.Lerp(1, glass ? GlassLeft : QuietLeft, Mathf.Clamp01((blast.Age - QuietFrom) / (glass ? GlassOver : QuietOver))));
         }
 
         // How strongly a small piece of a great boss's blow is drawn: thinner over one's own feet.

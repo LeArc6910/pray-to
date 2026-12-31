@@ -191,7 +191,7 @@ namespace Game.Client
             int shown = step | (blink ? 256 : 0) | (lit ? 512 : 0) | (held ? 1024 : 0) | (storm ? _stormGround << 11 : half << 11);
             DimGlassMark(layer, hazard);
             SinkDragonMark(layer, hazard);
-            bool joined = ReadyGreatMark(layer, hazard) | ReadyHydraGround(layer, hazard);
+            bool joined = ReadyGreatMark(layer, hazard) | ReadyHydraGround(layer, hazard) | GlassMoved(hazard);
             ShowGreatRim(mark, hazard, progress, blink);
             if (shown == layer.Shown && !joined) return;
             layer.Shown = shown;
@@ -199,6 +199,7 @@ namespace Game.Client
             if (storm) CutShelters(layer, hazard);
             RimeEdge(layer, hazard);
             PaintGreatMark(layer, hazard, step / (float)HazardArt.FillSteps, blink);
+            EaseTwinMark(layer, hazard, step / (float)HazardArt.FillSteps);
             PaintHydraGround(layer, hazard, step / (float)HazardArt.FillSteps);
             if (half != 0) CutHalfShade(layer, hazard);
             Upload(layer);
@@ -334,6 +335,7 @@ namespace Game.Client
                 else if (_bossInView?.Id == WhaleId) VoidDevourerArt.StarScar(field, hazard.Id, scar.Buffer, true);
                 else if (BlowOf(hazard).Boss == ColossusId) ColossusArt.TickScar(field, hazard.Id, scar.Buffer, true);
                 else if (KyleSlits(hazard)) HazardArt.CutScar(field, hazard.Id, scar.Buffer, true);
+                else if (IsGateTwin(_bossInView?.Id)) TwinScar(field, hazard, element == FxRamp.Fire, scar.Buffer);
                 else if (_bossInView?.Id == ApostleId) HazardArt.FeatherScar(field, hazard.Id, scar.Buffer, true);
                 else HazardArt.Scar(field, stuff, hazard.Id, scar.Buffer, true);
                 Upload(scar);
@@ -501,7 +503,7 @@ namespace Game.Client
                     _scars.RemoveAt(i);
                     continue;
                 }
-                scar.Layer.Renderer.color = new Color(1, 1, 1, Mathf.Clamp01((scar.Life - scar.Age) / 0.4f));
+                scar.Layer.Renderer.color = new Color(1, 1, 1, Mathf.Clamp01((scar.Life - scar.Age) / 0.4f) * TwinScarLeft(scar.Age));
             }
         }
 

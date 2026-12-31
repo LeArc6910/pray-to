@@ -18,12 +18,13 @@ namespace Game.Client
             var image = new PixelImage(CordWidth, CordHeight);
             strain = Clamp01(strain);
             float turn = ((frame % CordFrames) + CordFrames) % CordFrames / (float)CordFrames * 2 * (float)System.Math.PI;
-            float wide = 3.2f - 1.4f * strain;
+            // Drawn out it winds narrower and wider apart.
+            float wide = 3.2f - 2 * strain, wound = strain > 0.5f ? 32 : 16;
             // The strand behind first, then the one in front, column by column.
             for (int pass = 0; pass < 2; pass++)
                 for (int x = 0; x < CordWidth; x++)
                 {
-                    float angle = x / 16f * 2 * (float)System.Math.PI - turn;
+                    float angle = x / wound * 2 * (float)System.Math.PI - turn;
                     for (int strand = 0; strand < 2; strand++)
                     {
                         bool fire = strand == 1;

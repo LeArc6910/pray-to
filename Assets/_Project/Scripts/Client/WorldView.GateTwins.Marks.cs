@@ -106,6 +106,8 @@ namespace Game.Client
             look.Sign.transform.localPosition = feet + new Vector3(0, body.Top + body.Feet + 0.75f + 0.8f * drop + 0.06f * Mathf.Sin(Time.time * 5), 0);
             look.Sign.sortingOrder = 18980;
             look.Sign.color = new Color(1, 1, 1, faint ? 0.35f : 1);
+            // On a dark plate with a tail to the head under it: the floor's own signs have none.
+            TwinPiece(-1000 - id, Sprites.Centered($"fx/brandback/{ember}", () => GateTwinsArt.SignBack(ember)), look.Sign.transform.localPosition + new Vector3(0, (19 - GateTwinsArt.BackHigh) / 2f / Sprites.PixelsPerUnit, 0), 0, faint ? 0.5f : 1, 18979);
             int step = Mathf.Clamp(Mathf.CeilToInt(left * GateTwinsArt.BrandRingSteps), 1, GateTwinsArt.BrandRingSteps);
             look.Ring.sprite = Sprites.Centered($"fx/brandring/{ember}/{step}/{frame}", () => GateTwinsArt.BrandRing(ember, step, frame));
             look.Ring.transform.localPosition = feet + new Vector3(0, 0.05f, 0);
@@ -137,7 +139,7 @@ namespace Game.Client
 
         // ---- What stands up ----
 
-        const float StandSeconds = 0.62f, LeafSeconds = 1.1f, StandInSight = 17;
+        const float StandSeconds = 0.62f, LeafSeconds = 1.1f, StandInSight = 17, StumpAfter = 0.17f;
 
         // A blade of ice or a plume of fire at a place, from a moment on. (Out of sight, none.)
         void StandShard(Vector3 at, bool ember, float born, int variant)
@@ -146,6 +148,8 @@ namespace Game.Client
             int kind = (variant & 0x7FFFFFFF) % GateTwinsArt.BladeVariants;
             var fx = Plague(born, StandSeconds, 0.12f, age =>
             {
+                // Only its stump while another mark waits there.
+                if (TwinWaits && age > StumpAfter) return Sprites.Get($"fx/twinstump/{ember}/{kind}", () => GateTwinsArt.Stump(ember, kind), new Vector2(0.5f, 0.06f));
                 int step = Mathf.Min(GateTwinsArt.BladeSteps - 1, Mathf.FloorToInt(age / StandSeconds * GateTwinsArt.BladeSteps));
                 return ember ? Sprites.Get($"fx/twinplume/{kind}/{step}", () => GateTwinsArt.Plume(kind, step), new Vector2(0.5f, 0.06f))
                     : Sprites.Get($"fx/twinblade/{kind}/{step}", () => GateTwinsArt.Blade(kind, step), new Vector2(0.5f, 0.06f));
@@ -240,6 +244,7 @@ namespace Game.Client
             {
                 _twinTold.Clear();
                 _glassMarks.Clear();
+                if (_twinInks.Count > 0) SweepTwinInks();
                 return;
             }
             foreach (var body in _client.Others())
@@ -264,6 +269,7 @@ namespace Game.Client
                 _vowBegun = true;
                 if (_vowTaught++ < BrandTeachings) ShowBanner("표식과 반대 색 빛줄기에 서라. 문이 닫힐 때마다 색이 바뀐다");
             }
+            TwinReads();
             if (_twinTold.Count > 400) _twinTold.RemoveWhere(id => !_marshalMarks.ContainsKey(id));
         }
 
@@ -274,34 +280,21 @@ namespace Game.Client
             var at = new Vector3(hazard.Position.X, hazard.Position.Y, 0);
             var along = new Vector3(hazard.Direction.X, hazard.Direction.Y, 0);
             float left = Mathf.Max(0.05f, lands - Time.time);
+            // (The signs the large ones bear are laid anew each frame: Seal in WorldView.GateTwins.Reads.cs.)
             if (attack == "ice_lance")
             {
-                // It hangs over the sword's side, drawn back as its moment comes, then is gone down its line.
+                // It hangs over the sword's side, drawn back as its moment comes, then is gone down its line (LanceFlies).
                 float angle = Mathf.Atan2(along.y, along.x) * Mathf.Rad2Deg;
                 var from = at + new Vector3(0, 1.1f, 0) + along * 2.2f;
-                const float flight = 0.16f;
                 int phase = hazard.Id;
-                var lance = Plague(Time.time, left + flight, 0.03f, age => Sprites.Centered($"fx/icelance/{Mathf.FloorToInt(age * 12 + phase) % 4}", () => GateTwinsArt.Lance(Mathf.FloorToInt(age * 12 + phase) % 4)),
-                    age => age < left ? from - along * (0.9f * Mathf.Clamp01(age / left)) + new Vector3(0, 0.08f * Mathf.Sin(age * 9 + phase), 0) : from + along * ((age - left) / flight * hazard.Size * 0.8f));
+                var lance = Plague(Time.time, left, 0.02f, age => Sprites.Centered($"fx/icelance/{Mathf.FloorToInt(age * 12 + phase) % 4}", () => GateTwinsArt.Lance(Mathf.FloorToInt(age * 12 + phase) % 4)),
+                    age => from - along * (0.9f * Mathf.Clamp01(age / left)) + new Vector3(0, 0.08f * Mathf.Sin(age * 9 + phase), 0));
                 if (lance == null) return;
                 lance.Order = 18970;
                 lance.Mark = hazard.Id;
                 lance.Lands = lands;
                 lance.Renderer.transform.localRotation = Quaternion.Euler(0, 0, angle);
                 return;
-            }
-            // The large ones bear their sign, so it is read which of the two each is: where to stand by it is the fight.
-            bool halves = attack == World.TwinHalves || attack == World.DoorVow && hazard.Shape == HazardShape.Cone;
-            if (!halves && hazard.Shape != HazardShape.Ring && hazard.Shape != HazardShape.Cone) return;
-            if (hazard.Shape == HazardShape.Ring) return;
-            foreach (float far in halves ? new[] { 5f, 9f } : new[] { 5f })
-            {
-                var spot = at + along * far;
-                var sign = Plague(Time.time, left, 0.08f, age => Sprites.Centered($"fx/twinseal/{ember}/{Mathf.FloorToInt(age * 6) % 4}", () => GateTwinsArt.FloorSeal(ember, Mathf.FloorToInt(age * 6) % 4)), _ => spot);
-                if (sign == null) return;
-                sign.Order = 46;
-                sign.Mark = hazard.Id;
-                sign.Lands = lands;
             }
         }
 

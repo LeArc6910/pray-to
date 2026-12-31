@@ -360,6 +360,7 @@ namespace Game.Client
             {
                 // Its shape left where it stood, and a flash where it steps out.
                 TwinGhost(body, body.Shape.transform.position - _root.transform.position, Faded(TwinBright(ember), 0.8f), 0.6f);
+                LeaveHalves(body.Position + new Vector3(0, -body.Feet, 0), at, ember);
                 Chips(body.Position + new Vector3(0, 1.2f, 0), Vector3.up, TwinRamp(ember), 8, 20, 360);
                 AddFlash(middle, 1.5f, TwinBright(ember), FlashKind.Burst);
                 AddFlash(at, 2f, TwinColor(ember), FlashKind.Ring);
@@ -392,22 +393,6 @@ namespace Game.Client
             return true;
         }
 
-        // Where their blades went: a ridge of ice for one, a tongue of fire for the other (BossStrokeArt), round a wedge or
-        // down a line.
-        void TwinSweep(Vector3 at, Vector3 along, HazardState hazard, bool ember)
-        {
-            var stroke = ember ? BossStroke.Flame : BossStroke.Ice;
-            KyleArc(at, along, hazard.Size * 0.95f, hazard.Width, 1.5f, TwinBright(ember), stroke);
-            KyleArc(at, along, hazard.Size * 0.66f, hazard.Width * 0.92f, 1.25f, TwinColor(ember), stroke);
-            KyleArc(at, along, hazard.Size * 0.38f, hazard.Width * 0.84f, 1, TwinBright(ember), stroke);
-        }
-
-        void TwinThrust(Vector3 at, Vector3 along, HazardState hazard, bool ember)
-        {
-            if (hazard.Shape != HazardShape.Line) return;
-            KyleLine(at, at + along * hazard.Size, Mathf.Clamp(hazard.Width * 0.4f, 0.9f, 1.7f), TwinBright(ember), 0, ember ? BossStroke.Flame : BossStroke.Ice);
-        }
-
         // Where one of their blows lands; false for anyone else's.
         bool GateTwinsLanded(HazardState hazard)
         {
@@ -426,6 +411,7 @@ namespace Game.Client
             void Crack(float volume) => HearOnce(ref ember ? ref _twinHeardFire : ref _twinHeardIce, ember ? Sound.GateEmbers : Sound.GateIceCrack, at, volume);
             var along = new Vector3(hazard.Direction.X, hazard.Direction.Y, 0);
             string beat = BeatOf(hazard)?.Id;
+            id = AsLaid(hazard, id);
             if (IsStorm(BeatOf(hazard)))
             {
                 StormLands(hazard, ember);
@@ -436,16 +422,16 @@ namespace Game.Client
             {
                 case "ice_lance":
                     // A lance of ice down the line, blades breaking up through the floor behind it.
-                    Lay();
-                    TwinThrust(at, along, hazard, ember);
-                    StandOver(hazard, ember);
+                    BlastLanded(hazard, ramp, sparks: false, chunks: false, light: false, wave: false, strength: ember ? 0.28f : 0.4f);
+                    if (hazard.Shape == HazardShape.Line) LanceFlies(at, along, hazard, ember);
+                    else StandOver(hazard, ember);
                     Shake(0.14f);
                     Crack(0.8f);
                     return true;
                 case "frost_rush":
-                    Lay();
-                    TwinThrust(at, along, hazard, ember);
-                    StandOver(hazard, ember);
+                    BlastLanded(hazard, ramp, sparks: false, chunks: false, light: false, wave: false, strength: hazard.Shape == HazardShape.Line ? 0.35f : (float?)null);
+                    if (hazard.Shape == HazardShape.Line) RushPasses(at, along, hazard, ember);
+                    else StandOver(hazard, ember);
                     Shake(0.16f);
                     Crack(0.8f);
                     return true;
@@ -458,8 +444,11 @@ namespace Game.Client
                         TwinSweep(at, along, hazard, ember);
                         Hear(Sound.Hit, at, 0.7f);
                     }
-                    else if (hazard.Shape == HazardShape.Circle) Tread(at, ember, hazard.Id, 1);
-                    StandOver(hazard, ember);
+                    else
+                    {
+                        if (hazard.Shape == HazardShape.Circle) Tread(at, ember, hazard.Id, 1);
+                        StandOver(hazard, ember);
+                    }
                     if (Settings.ScreenShake && Feel.HitStop) _hitStop = Mathf.Max(_hitStop, 0.05f);
                     Shake(0.18f);
                     Crack(0.8f);
@@ -474,12 +463,23 @@ namespace Game.Client
                 case "cinder_fall":
                 case "fire_wall":
                 case "bound_cord":
-                case "mirror_step":
                     Lay(wave: hazard.Shape == HazardShape.Circle);
                     if (hazard.Shape == HazardShape.Circle) AddBossFx(ember ? BossFx.FireCall : BossFx.CrystalRing, at, c);
                     StandOver(hazard, ember);
                     if (id == "cinder_fall" && hazard.Shape == HazardShape.Circle) LeaveCinders(hazard);
-                    if (id == "mirror_step" && hazard.Shape == HazardShape.Circle) Tread(at, ember, hazard.Id, 0.8f);
+                    if (id == "ice_shard") _shardTill = Time.time + 0.7f;
+                    Shake(0.15f);
+                    Crack(0.85f);
+                    return true;
+                case "mirror_step":
+                    Lay(wave: hazard.Shape == HazardShape.Circle && !TwinWaits);
+                    if (hazard.Shape == HazardShape.Circle)
+                    {
+                        StepPieces(at, hazard.Size, ember, hazard.Id);
+                        LowSmoke(at, hazard.Size, ember);
+                        Tread(at, ember, hazard.Id, 0.8f);
+                    }
+                    else StandOver(hazard, ember);
                     Shake(0.15f);
                     Crack(0.85f);
                     return true;
@@ -487,6 +487,7 @@ namespace Game.Client
                     // Half the hall: its own light over all of it, blades of it standing up out of the floor.
                     BlastLanded(hazard, ramp, chunks: false, light: false, wave: false);
                     StandOver(hazard, ember);
+                    if (ember && hazard.Shape == HazardShape.Cone) AshAlong(at, along, hazard.Width);
                     if (Settings.ScreenShake && Feel.HitStop) _hitStop = Mathf.Max(_hitStop, 0.1f);
                     Shake(0.35f);
                     Crack(1);
@@ -634,7 +635,8 @@ namespace Game.Client
             {
                 var part = Part(parts, i, DarkOrder + 14);
                 var at = cord.Position + cord.Direction * ((i + 0.5f) * each) + new Vec2(0, 0.7f);
-                int shown = (frame + i) % GateTwinsArt.CordFrames;
+                // One twist all along it.
+                int shown = frame;
                 part.sprite = Sprites.Centered($"fx/gatecord/{shown}/{step}", () => GateTwinsArt.Cord(shown, step / 3f));
                 part.transform.localPosition = new Vector3(at.X, at.Y, 0);
                 part.transform.localRotation = turn;
