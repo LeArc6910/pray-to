@@ -199,7 +199,7 @@ namespace Game.Client
             if (storm) CutShelters(layer, hazard);
             RimeEdge(layer, hazard);
             PaintGreatMark(layer, hazard, step / (float)HazardArt.FillSteps, blink);
-            EaseTwinMark(layer, hazard, step / (float)HazardArt.FillSteps);
+            EaseTwinMark(layer, hazard, step / (float)HazardArt.FillSteps, blink);
             PaintHydraGround(layer, hazard, step / (float)HazardArt.FillSteps);
             if (half != 0) CutHalfShade(layer, hazard);
             Upload(layer);

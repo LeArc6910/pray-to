@@ -84,10 +84,16 @@ namespace Game.Client
             GateTwinsArt.FloorScar(field, hazard.Position.X, hazard.Position.Y, ember, hazard.Id, _twinClosed, left, low, wide, !OnGlass && !IsGlassMark(hazard), buffer);
         }
 
-        // Over what the warning wrote (rows upwards), its front left as it is. mirror_step alone, whose circles come thick:
-        // those of a later turn keep their front, a thin edge and small marks of their time; under one's own feet the red is
-        // thinner.
-        void EaseTwinMark(ShapeLayer layer, HazardState hazard, float progress)
+        // The filled part of the other circles a front may run into: middle and reach, in the pixels of the mark being written.
+        // Beside it, whether that one lands in the same turn.
+        readonly List<(Vector3 Disc, bool Same)> _twinFilled = new List<(Vector3, bool)>();
+
+        // Over what the warning wrote (rows upwards). mirror_step alone, whose circles come thick: those of a later turn keep
+        // their front, a thin edge and small marks of their time; under one's own feet the red is thinner. A front stops where
+        // it runs into what another circle has filled (the user's own word, 2027-01-01), so circles growing over one another
+        // show one outline and not a small circle inside each; where and which way each grows is as it was. One that lands
+        // sooner is never cut by a later one.
+        void EaseTwinMark(ShapeLayer layer, HazardState hazard, float progress, bool blink)
         {
             if (hazard.Shape != HazardShape.Circle || hazard.FromMonster) return;
             var (boss, attack) = BlowOf(hazard);
@@ -99,17 +105,59 @@ namespace Game.Client
             int w = field.Width, h = field.Height, filled = (int)(progress * 255);
             float per = Sprites.PixelsPerUnit / (float)field.Scale, near = 1.1f * per;
             float fx = (_self.Position.x - hazard.Position.X) * per + field.OriginX, fy = field.OriginY - (_self.Position.y - _self.Feet - hazard.Position.Y) * per;
+            TwinFilled(field, hazard, per);
+            var join = _greatMarks.TryGetValue(hazard.Id, out var great) ? great.Join : null;
+            var body = HazardArt.Tone(ToneOf(hazard))[2];
             for (int y = 0; y < h; y++)
                 for (int x = 0; x < w; x++)
                 {
                     int i = y * w + x, depth = field.Depth[i], at = ((h - 1 - y) * w + x) * 4 + 3;
                     if (depth == 0 || buffer[at] == 0) continue;
                     int behind = filled - field.Fill[i];
-                    if (progress > 0 && behind >= 0 && behind < field.Front) continue;
+                    if (progress > 0 && behind >= 0 && behind < field.Front)
+                    {
+                        // Its edge stays its edge: only the front itself is taken out, for the filling behind it.
+                        bool joined = join != null && join[i] != 0;
+                        if (depth <= 2 && !joined || !InTwinFilled(x + 0.5f, y + 0.5f, false)) continue;
+                        // What another of its turn draws for both is left to that one.
+                        if (joined && join[i] == 1)
+                        {
+                            buffer[at] = 0;
+                            continue;
+                        }
+                        HazardArt.Put(buffer, at - 3, body, blink ? 0.5f : ((x + y) & 3) == 0 ? 0.42f : 0.26f);
+                    }
+                    // Ground it draws for both and has not reached itself, but another of its turn has: filled already.
+                    else if (progress > 0 && behind < 0 && join != null && join[i] != 1 && (depth > 2 || join[i] == 2) && InTwinFilled(x + 0.5f, y + 0.5f, true))
+                        HazardArt.Put(buffer, at - 3, body, blink ? 0.5f : ((x + y) & 3) == 0 ? 0.42f : 0.26f);
                     if (later && depth > 2) buffer[at] = (byte)(buffer[at] * 0.35f);
                     float dx = x - fx, dy = (y - fy) * 1.3f, d = dx * dx + dy * dy;
                     if (depth > 2 && d < near * near) buffer[at] = (byte)(buffer[at] * (0.4f + 0.6f * d / (near * near)));
                 }
+        }
+
+        void TwinFilled(HazardField field, HazardState hazard, float per)
+        {
+            _twinFilled.Clear();
+            foreach (var view in _client.Hazards())
+            {
+                var other = view.State;
+                if (other.Id == hazard.Id || !other.Harmful || other.FromMonster || other.Shape != HazardShape.Circle || other.TicksLeft > hazard.TicksLeft + GreatTogether || BlowOf(other).Attack != "mirror_step") continue;
+                // Short of its front by half, so that the two fronts still meet.
+                float grown = Mathf.Floor(Mathf.Clamp01(HeldProgress(other, view.Progress)) * HazardArt.FillSteps) / HazardArt.FillSteps, reach = grown * other.Size * per - 0.8f;
+                if (reach > 0) _twinFilled.Add((new Vector3((other.Position.X - hazard.Position.X) * per + field.OriginX, field.OriginY - (other.Position.Y - hazard.Position.Y) * per, reach), Mathf.Abs(other.TicksLeft - hazard.TicksLeft) <= GreatTogether));
+            }
+        }
+
+        bool InTwinFilled(float x, float y, bool same)
+        {
+            foreach (var (disc, together) in _twinFilled)
+            {
+                if (same && !together) continue;
+                float dx = x - disc.x, dy = y - disc.y;
+                if (dx * dx + dy * dy < disc.z * disc.z) return true;
+            }
+            return false;
         }
 
         // The two yellow circles the mirrors will stand in: what they share is filled by one of them alone (the shared tool
