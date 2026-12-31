@@ -160,7 +160,7 @@ namespace Game.Client
         // still to land, over the green and at one's own feet. What lies on the floor stays as it is.
         void QuietHydraFx(int first, float age)
         {
-            if (_bossInView?.Id != HydraId || age < 0.14f) return;
+            if (_bossInView?.Id != HydraId && !IsQuieted(_bossInView?.Id) || age < 0.14f) return;
             float late = Mathf.Clamp01((age - 0.14f) / 0.16f);
             for (int i = first; i < _fxUsed; i++)
             {

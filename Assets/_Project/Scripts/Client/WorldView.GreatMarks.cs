@@ -4,12 +4,14 @@ using UnityEngine;
 
 namespace Game.Client
 {
-    // The warnings of the three great bosses (the devourer, the dragon, the hydra), whose floor carries several marks
-    // and the light of the last blow at once (Docs/EffectReview, 2026-12-31). Only how they are drawn: the shapes stay
+    // The warnings of the great bosses (the devourer, the dragon, the hydra) and of the crown wraith, the silk mother and
+    // the gate twins, whose floor carries several marks and the light of the last blow at once (Docs/EffectReview,
+    // 2026-12-31). Only how they are drawn: the shapes stay
     // the judged ones.
     // - The mark that lands next has its edge drawn again over every effect, with notches that light as its time runs.
     // - The marks after it are fainter until their turn.
     // - Marks that land together are filled once, and the lines where they lie on each other are left out.
+    // - What is left of a blow that has landed goes sooner where another mark waits (the hydra's own rule: QuietHydraFx).
     // - A double ring lies under one's own feet, and the small pieces of a blow are thinner there.
     sealed partial class WorldView
     {
@@ -35,7 +37,14 @@ namespace Game.Client
         int _greatNext = int.MaxValue;
         float _greatFootShown;
 
-        static bool IsGreat(string boss) => boss == WhaleId || boss == DragonId || boss == HydraId;
+        static bool IsGreat(string boss) => boss == WhaleId || boss == DragonId || boss == HydraId || IsQuieted(boss);
+
+        // Those whose landed blows make way for the marks still to come.
+        static bool IsQuieted(string boss) => boss == CrownWraithId || boss == SilkMotherId || IsGateTwin(boss);
+
+        static GreatStuff StuffOf(string boss) => boss == WhaleId ? GreatStuff.Stars : boss == DragonId ? GreatStuff.Embers
+            : boss == CrownWraithId ? GreatStuff.Souls : boss == SilkMotherId ? GreatStuff.Silk
+            : boss == EmberId ? GreatStuff.Embers : boss == FrostId ? GreatStuff.Rime : GreatStuff.Water;
 
         static bool IsGreatMark(HazardState hazard) =>
             hazard.Harmful && hazard.Warning != AttackWarning.Hidden && hazard.Warning != AttackWarning.Safe && hazard.Shape != HazardShape.Share;
@@ -136,9 +145,7 @@ namespace Game.Client
         void PaintGreatMark(ShapeLayer layer, HazardState hazard, float progress, bool blink)
         {
             if (!IsGreatLive(hazard.Id) || !_greatMarks.TryGetValue(hazard.Id, out var great)) return;
-            string boss = BlowOf(hazard).Boss;
-            var stuff = boss == WhaleId ? GreatStuff.Stars : boss == DragonId ? GreatStuff.Embers : GreatStuff.Water;
-            GreatMarkArt.Trail(layer.Field, HazardArt.Tone(ToneOf(hazard)), progress, stuff, great.Join, layer.Buffer);
+            GreatMarkArt.Trail(layer.Field, HazardArt.Tone(ToneOf(hazard)), progress, StuffOf(BlowOf(hazard).Boss), great.Join, layer.Buffer);
         }
 
         void ShowGreatRim(Mark mark, HazardState hazard, float progress, bool blink)
@@ -173,6 +180,15 @@ namespace Game.Client
             var at = _self.Position;
             _greatFoot.transform.localPosition = new Vector3(at.x, at.y - _self.Feet + 0.12f, 0);
             _greatFoot.color = new Color(1, 1, 1, 0.8f * _greatFootShown);
+        }
+
+        // A landed blow's burning shape keeps its first moment whole, then goes sooner while another mark waits.
+        const float QuietFrom = 0.1f, QuietOver = 0.14f, QuietLeft = 0.3f;
+
+        void QuietBlast(Blast blast)
+        {
+            if (_greatLive.Count == 0 || !IsQuieted(_bossInView?.Id)) return;
+            blast.Layer.Renderer.color = new Color(1, 1, 1, Mathf.Lerp(1, QuietLeft, Mathf.Clamp01((blast.Age - QuietFrom) / QuietOver)));
         }
 
         // How strongly a small piece of a great boss's blow is drawn: thinner over one's own feet.

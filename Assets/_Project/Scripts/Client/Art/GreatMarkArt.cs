@@ -9,6 +9,12 @@ namespace Game.Client
         Stars,
         Embers,
         Water,
+        // The crown wraith's: short wisps that lean and thin out, a grain of gold here and there.
+        Souls,
+        // The silk mother's: straight threads along the way it fills, tied across by a few.
+        Silk,
+        // Frost's: slanted needles of rime.
+        Rime,
     }
 
     // The great bosses' warnings (WorldView.GreatMarks.cs): the same shape filling from the same place with the same
@@ -78,6 +84,27 @@ namespace Game.Client
                     float crest = 0.7f + 0.6f * (float)Math.Sin(u * 0.28f);
                     bright = own > 0.72f && Math.Abs(u - (part + 0.5f) * 11) < 1.6f && far < 1.5f;
                     return bright || own > 0.22f && Math.Abs(far - crest) < 0.22f;
+                }
+                case GreatStuff.Souls:
+                {
+                    // A wisp leans over as it falls behind, and is gone sooner at its thin end.
+                    float sway = u + 2.4f * (float)Math.Sin(far * 2.2f + 6 * own), length = 0.9f + 1.8f * own;
+                    float off = Math.Abs(sway - (part + 0.5f) * 11);
+                    bright = own > 0.7f && off < 1.2f && Math.Abs(far - length) < 0.16f;
+                    return bright || own > 0.2f && far < length && off < 1.7f * (1 - far / length) + 0.4f;
+                }
+                case GreatStuff.Silk:
+                {
+                    float off = Math.Abs(u - (part + 0.5f) * 11), tie = 0.5f + 0.9f * (part & 1);
+                    bright = off < 1.2f && Math.Abs(far - tie) < 0.14f;
+                    return bright || off < 0.7f && far < 2.4f || own > 0.45f && Math.Abs(far - tie - off * 0.03f) < 0.07f;
+                }
+                case GreatStuff.Rime:
+                {
+                    // Two needles from one root, leaning apart.
+                    float lean = Math.Abs(u - (part + 0.5f) * 11), length = 0.8f + 1.4f * own;
+                    bright = lean < 0.9f && far < 0.5f;
+                    return own > 0.15f && far < length && Math.Abs(lean - far * 2.1f) < 0.8f;
                 }
                 default:
                 {

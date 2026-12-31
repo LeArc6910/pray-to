@@ -483,6 +483,7 @@ namespace Game.Client
             for (int i = _blasts.Count - 1; i >= 0; i--)
             {
                 UpdateBlast(_blasts[i], deltaTime);
+                QuietBlast(_blasts[i]);
                 if (_blasts[i].Age < 1) continue;
                 Free(_blasts[i].Layer);
                 _blasts.RemoveAt(i);
