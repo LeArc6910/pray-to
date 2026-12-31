@@ -869,6 +869,8 @@ namespace Game.Client
             public bool Warden;
             // The crystal queen's (WorldView.CrystalQueen.cs), and whether its crystal has shattered yet.
             public bool Queen, Shattered;
+            // When what is left of it lies open, and what it dropped can be seen on it (Rewards).
+            public float BaresAt;
             // The crown wraith's (WorldView.CrownWraith.cs).
             public bool Wraith;
             // Its crown lies somewhere else (WorldView.WanderingCrown.cs).

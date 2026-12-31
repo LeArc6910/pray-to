@@ -113,7 +113,7 @@ namespace Game.Client
 
         static readonly Rgba ColumnInk = new Rgba(15, 9, 5), ColumnDeep = new Rgba(46, 41, 41), ColumnDark = new Rgba(74, 68, 65), ColumnShade = new Rgba(104, 98, 90),
             ColumnMain = new Rgba(136, 130, 118), ColumnLight = new Rgba(168, 162, 147), ColumnPale = new Rgba(198, 193, 176), ColumnWorn = new Rgba(222, 218, 202),
-            ColumnMossDark = new Rgba(36, 90, 31), ColumnMossLight = new Rgba(101, 124, 82), ColumnHot = new Rgba(241, 144, 46), ColumnHotter = new Rgba(252, 208, 110);
+            ColumnMossDark = new Rgba(36, 90, 31), ColumnMossLight = new Rgba(101, 124, 82), ColumnHot = new Rgba(241, 144, 46), ColumnHotter = new Rgba(252, 182, 55);
         static readonly Rgba[] ColumnTones = { ColumnDeep, ColumnDark, ColumnShade, ColumnMain, ColumnLight, ColumnPale };
 
         // How the picture is laid round the foot (a loose drum: round its middle): its size, and where that point is, from

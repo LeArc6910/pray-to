@@ -276,6 +276,19 @@ namespace Game.Client
             return result;
         }
 
+        // Only the ring of Outlined, one pixel bigger on every side and hollow.
+        public PixelImage Rim(Rgba color)
+        {
+            var result = new PixelImage(Width + 2, Height + 2);
+            for (int y = 0; y < result.Height; y++)
+                for (int x = 0; x < result.Width; x++)
+                {
+                    if (IsSet(x - 1, y - 1)) continue;
+                    if (IsSet(x - 2, y - 1) || IsSet(x, y - 1) || IsSet(x - 1, y - 2) || IsSet(x - 1, y)) result[x, y] = color;
+                }
+            return result;
+        }
+
         // Empty again, to be drawn on anew.
         public void Wipe() => Array.Clear(_pixels, 0, _pixels.Length);
 

@@ -72,6 +72,15 @@ namespace Game.Client
         public byte[] Buffer() => new byte[Width * Height * 4];
     }
 
+    // How a blow's shape is lit as it lands: all of it, its edge with a quiet middle, or a wave running out over it.
+    enum BlastLook : byte
+    {
+        Full,
+        Rim,
+        Ripple,
+        Tiles,
+    }
+
     // The boss's warnings on the floor and the blow that lands in the same shape (E1 of Docs/EffectsRework.md).
     // A warning is a two-pixel edge that is there from the start (a bright line and a dark one), a faint wash inside,
     // stripes over the part that has filled with a brighter line at their front, and the whole shape blinking for
@@ -433,7 +442,7 @@ namespace Game.Client
                 }
         }
 
-        static void Put(byte[] buffer, int at, Rgba c, float alpha)
+        internal static void Put(byte[] buffer, int at, Rgba c, float alpha)
         {
             buffer[at] = c.R;
             buffer[at + 1] = c.G;
@@ -487,10 +496,67 @@ namespace Game.Client
             return along < 4;
         }
 
+        // How far in from its edge a blast with a quiet middle is lit.
+        const int RimPixels = 5;
+        const float CrestSeconds = 0.4f;
+
+        // A wave running out over a round blow and nothing else of it (the cave warden's): two thin crests one behind the
+        // other with a little dust low behind the first, or, over a tiled floor, each tile's edge as the wave goes under it.
+        // The whole circle is struck at once, so its edge is lit from the first moment and stays until the wave is there.
+        static bool Crest(HazardField field, Rgba[] ramp, float age, bool tiles, byte[] buffer, bool flip)
+        {
+            int w = field.Width, h = field.Height;
+            float p = age / CrestSeconds, left = 1 - System.Math.Max(0, p - 1) / 0.35f;
+            if (left <= 0) return false;
+            float eased = p >= 1 ? 1 : 1 - (1 - p) * (1 - p), extent = System.Math.Max(w, h) / 2f, front = eased * extent + (p > 1 ? (p - 1) * 60 : 0);
+            float tile = TileArt.Size / (float)field.Scale;
+            for (int y = 0; y < h; y++)
+            {
+                int row = (flip ? h - 1 - y : y) * w * 4;
+                for (int x = 0; x < w; x++)
+                {
+                    int i = y * w + x, at = row + x * 4, depth = field.Depth[i];
+                    buffer[at + 3] = 0;
+                    if (depth == 0) continue;
+                    if (depth <= 2)
+                    {
+                        Put(buffer, at, ramp[depth == 1 ? 0 : 1], (depth == 1 ? 0.95f : 0.7f) * left);
+                        continue;
+                    }
+                    float wx = x + 0.5f - w / 2f, wy = y + 0.5f - h / 2f;
+                    if (tiles)
+                    {
+                        float tx = wx / tile, ty = wy / tile;
+                        int cx = (int)System.Math.Floor(tx), cy = (int)System.Math.Floor(ty);
+                        float mx = (cx + 0.5f) * tile, my = (cy + 0.5f) * tile;
+                        float own = front - (float)System.Math.Sqrt(mx * mx + my * my) - 7 * PixelNoise.Value(cx, cy, 61);
+                        if (own < 0 || own > 34) continue;
+                        float ex = System.Math.Min(tx - cx, 1 - tx + cx) * tile, ey = System.Math.Min(ty - cy, 1 - ty + cy) * tile;
+                        float heat = 1 - own / 34;
+                        // Tipped up from the middle: its near side dark, its far side catching the light.
+                        if (System.Math.Min(ex, ey) < 1) Put(buffer, at, ramp[heat > 0.6f ? 0 : heat > 0.3f ? 1 : 2], (0.35f + 0.6f * heat) * left);
+                        else if (heat > 0.55f && Thin(x, y, 0.5f)) Put(buffer, at, ramp[2], 0.3f * left);
+                        continue;
+                    }
+                    float behind = front - (float)System.Math.Sqrt(wx * wx + wy * wy);
+                    if (behind < 0) continue;
+                    if (behind < 2) Put(buffer, at, ramp[0], 0.95f * left);
+                    else if (behind < 3) Put(buffer, at, ramp[1], 0.7f * left);
+                    else if (behind >= 15 && behind < 16.2f) Put(buffer, at, ramp[1], 0.65f * left);
+                    else if (behind >= 30 && behind < 31) Put(buffer, at, ramp[2], 0.5f * left);
+                    else if (behind < 13 && PixelNoise.Value(x >> 1, y >> 1, 62) > 0.55f + behind * 0.035f) Put(buffer, at, ramp[2], 0.42f * left);
+                }
+            }
+            return true;
+        }
+
         // The blow at an age in seconds, in the colours given (bright to dark, five). False once it is over. An
         // ordinary monster's is fainter (strength under 1, MonsterFx.BlowStrength).
-        public static bool Blast(HazardField field, Rgba[] ramp, float age, int seed, byte[] buffer, bool flip, float strength = 1)
+        public static bool Blast(HazardField field, Rgba[] ramp, float age, int seed, byte[] buffer, bool flip, float strength = 1, BlastLook look = BlastLook.Full)
         {
+            if (look == BlastLook.Ripple || look == BlastLook.Tiles) return Crest(field, ramp, age, look == BlastLook.Tiles, buffer, flip);
+            // Lit along its edge only: who stands in the middle of it is still to be seen.
+            float strong = strength;
             int w = field.Width, h = field.Height;
             float cross = SweepSeconds(field.Form);
             bool flash = age < FlashSeconds, any = false;
@@ -504,6 +570,7 @@ namespace Game.Client
                     int depth = field.Depth[i];
                     buffer[at + 3] = 0;
                     if (depth == 0) continue;
+                    if (look == BlastLook.Rim) strength = strong * (depth <= RimPixels ? 1 : flash ? 0.42f : 0.3f);
                     if (flash)
                     {
                         Put(buffer, at, Rgba.White, (depth <= 2 ? 1 : 0.85f) * strength);

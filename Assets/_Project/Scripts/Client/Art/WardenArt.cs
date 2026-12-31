@@ -52,6 +52,9 @@ namespace Game.Client
         Haul,
         // A blow felt while it stands: rocked on its heels.
         Flinch,
+        // Going round on the spot, and coming round after it was stunned.
+        Turn,
+        Revive,
     }
 
     // The cave warden of the fallen shrine (2026-11-26): a hulking golem of mossy cave rock with an amber crystal core
@@ -570,6 +573,16 @@ namespace Game.Client
             public float Bare, Shed;
             // How far its shoulders have gone over to one side (pixels, to the right of the picture), seen from the front or behind.
             public float Roll;
+            // Where its head is on its neck (pixels): ahead (to the right of the picture, seen from the front or behind) and bowed down.
+            public float HeadX, HeadY;
+
+            public Pose Head(float ahead, float bowed)
+            {
+                var p = this;
+                p.HeadX = ahead;
+                p.HeadY = bowed;
+                return p;
+            }
 
             public Pose Open(float bare, float shed)
             {
@@ -627,7 +640,7 @@ namespace Game.Client
                 StepA = L(a.StepA, b.StepA), LiftA = L(a.LiftA, b.LiftA), StepB = L(a.StepB, b.StepB), LiftB = L(a.LiftB, b.LiftB),
                 Lean = L(a.Lean, b.Lean), Stretch = L(a.Stretch, b.Stretch), Lift = L(a.Lift, b.Lift), Shove = L(a.Shove, b.Shove),
                 Drop = L(a.Drop, b.Drop), Glow = L(a.Glow, b.Glow), Eyes = L(a.Eyes, b.Eyes), Crumble = L(a.Crumble, b.Crumble),
-                Bare = L(a.Bare, b.Bare), Shed = L(a.Shed, b.Shed), Roll = L(a.Roll, b.Roll),
+                Bare = L(a.Bare, b.Bare), Shed = L(a.Shed, b.Shed), Roll = L(a.Roll, b.Roll), HeadX = L(a.HeadX, b.HeadX), HeadY = L(a.HeadY, b.HeadY),
             };
         }
 
@@ -832,18 +845,23 @@ namespace Game.Client
         // ---- The entrance: asleep as a heap of stone, its eyes lit, its core lit, up on its feet, both fists hauled up
         // and the floor pounded. ----
 
-        static readonly Pose Asleep = P(-3, 4, 0.45f, lean: 5, stretch: -0.24f, stepA: 2, stepB: -2, drop: 6, glow: 0, eyes: 0);
+        static readonly Pose Asleep = P(-3, 4, 0.45f, lean: 5, stretch: -0.24f, stepA: 2, stepB: -2, drop: 6, glow: 0, eyes: 0).Head(1, 3);
 
         static readonly (Pose[] Frames, Stage[] Stages) Entrance = Expand(Asleep,
             // A shiver through the stone.
-            (Stage.Slow, 2, P(-2, 4, 0.45f, lean: 4, stretch: -0.22f, stepA: 2, stepB: -2, drop: 5, glow: 0, eyes: 0)),
+            (Stage.Slow, 2, P(-2, 4, 0.45f, lean: 4, stretch: -0.22f, stepA: 2, stepB: -2, drop: 5, glow: 0, eyes: 0).Head(1, 3)),
             (Stage.Slow, 2, Asleep),
             // The eyes, then the core.
             (Stage.Slow, 3, Asleep.Lit(0, 1)),
             (Stage.Slow, 4, Asleep.Lit(1.4f, 1)),
-            // Pushing itself up off the floor, onto its feet.
-            (Stage.Slow, 6, P(2, 2, 0.2f, lean: 2, stretch: -0.06f, stepA: 1, stepB: -1, drop: 2, glow: 1.2f)),
-            (Stage.Slow, 5, Rest.Lit(1.1f)),
+            // Its fists planted on the floor ahead of it, its head up first and its weight going over them; then the back
+            // straightens and they come away from the floor, one after the other.
+            (Stage.Slow, 3, P(-7, 7, 0.1f, lean: 9, stretch: -0.15f, stepA: 1, stepB: -1, drop: 4, glow: 1.3f).Head(2, -1)),
+            (Stage.Slow, 3, P(lean: 4, stretch: -0.06f, stepA: 1, stepB: -1, drop: 2, glow: 1.2f).A(-4, 5, 0.1f).B(2, 1, 0.1f).Head(1, 0)),
+            // Up on its feet; all of it comes down on its knees, and they give and push back.
+            (Stage.Slow, 2, P(3, 0, lean: -1, stretch: 0.045f, glow: 1.1f).Head(0, -1)),
+            (Stage.Slow, 2, P(-3, 1, lean: 3, stretch: -0.075f, drop: 3.4f, glow: 1.15f).Head(1, 2)),
+            (Stage.Slow, 1, Rest.Lit(1.1f)),
             // Both fists hauled overhead.
             (Stage.Slow, 6, P(15, -1, 0.5f, lean: -2, stretch: 0.04f, stepA: 1, stepB: -1, glow: 1.3f)),
             (Stage.Slow, 5, RaiseTop));
@@ -856,6 +874,8 @@ namespace Game.Client
         public const int EnterEyes = 7;
         public const int EnterCore = 11;
         public const int EnterStood = 22;
+        // The frame its fists are planted to push itself up, and the frame its weight comes down on its knees.
+        public const int EnterPlant = 14, EnterKnees = 20;
         // The frame its fists strike the floor.
         public static int EnterStrike => 1 + Entrance.Frames.Length + System.Array.IndexOf(EnterPound.Stages, Stage.Strike);
 
@@ -899,9 +919,11 @@ namespace Game.Client
             (Stage.Slow, 3, P(-2, 3, 0.3f, lean: 5, stretch: -0.13f, stepA: 1, stepB: -1, drop: 4, glow: 0.2f, eyes: 0.4f)),
             (Stage.Slow, 1, P(-2, 3, 0.3f, lean: 4.5f, stretch: -0.12f, stepA: 1, stepB: -1, drop: 4, glow: 0.12f, eyes: 0.3f)),
             // Forward onto its fists.
-            (Stage.Swing, 5, P(-6, 8, 0.5f, lean: 11, stretch: -0.26f, stepA: 2, stepB: -2, drop: 4, glow: 0.05f, eyes: 0.15f)),
-            (Stage.Slow, 2, P(-5, 8, 0.5f, lean: 10, stretch: -0.23f, stepA: 2, stepB: -2, drop: 4, glow: 0.05f, eyes: 0.1f)),
-            (Stage.Slow, 14, Broken(P(-3, 4, 0.45f, lean: 5, stretch: -0.4f, stepA: 2, stepB: -2, drop: 4, glow: 0, eyes: 0), 1)));
+            // One shoulder gives first and all of it goes over that way; the other comes down after it, the arms thrown out.
+            (Stage.Swing, 3, Rolled(P(lean: 8, stretch: -0.18f, stepA: 2, stepB: -2, drop: 4, glow: 0.06f, eyes: 0.2f).A(-8, 6, -0.35f).B(3, 2, -0.3f), -6).Head(2, 2)),
+            (Stage.Swing, 2, Rolled(P(lean: 11, stretch: -0.26f, stepA: 2, stepB: -2, drop: 4, glow: 0.05f, eyes: 0.15f).A(-7, 7, -0.6f).B(-5, 6, -0.6f), -3).Head(3, 4)),
+            (Stage.Slow, 2, Rolled(P(lean: 10, stretch: -0.23f, stepA: 2, stepB: -2, drop: 4, glow: 0.05f, eyes: 0.1f).A(-6, 7, -0.65f).B(-5, 6, -0.7f), -2).Head(3, 5)),
+            (Stage.Slow, 14, Broken(P(lean: 5, stretch: -0.4f, stepA: 2, stepB: -2, drop: 4, glow: 0, eyes: 0).A(-4, 4, -0.7f).B(-4, 4, -0.8f).Head(3, 6), 1)));
 
         // The frames its core goes out (the flicker ends), it drops to its knees, and it starts to crumble.
         public const int DieOut = 8;
@@ -912,22 +934,35 @@ namespace Game.Client
         // rock breaking away as it goes), then the loop it reels through, swaying from foot to foot with its arms
         // hanging, its eyes guttering, the bare core beating. ----
 
-        public const int StunHit = 14;
+        public const int StunHit = 22;
         public const int StunLoop = 16;
 
+        // Its core is dull behind the broken rock: bright, it would be read as a blow on its way.
         static Pose Dazed(float cycle)
         {
-            float s = (float)System.Math.Sin(cycle), twice = (float)System.Math.Sin(2 * cycle);
+            float s = (float)System.Math.Sin(cycle), twice = (float)System.Math.Sin(2 * cycle), late = (float)System.Math.Sin(cycle - 0.9f);
             float sag = 0.5f - 0.5f * (float)System.Math.Cos(2 * cycle);
-            return P(lean: -2 + 4 * s, stretch: -0.05f + 0.012f * twice, stepA: -1 + 2 * s, stepB: 1 - 2 * s, drop: 2 + 0.8f * sag, shove: -2 + 1.5f * s,
-                glow: 2.3f + 0.3f * twice, eyes: 0.55f + 0.25f * (float)System.Math.Cos(2 * cycle)).A(1 + s, -3 * s, -0.3f).B(1 - s, 3 * s, -0.3f).Open(1, 1);
+            return Rolled(P(lean: 3 + 2.5f * s, stretch: -0.1f + 0.01f * twice, stepA: 3, stepB: -3, drop: 4.2f + 0.7f * sag, glow: 1.05f + 0.15f * twice, eyes: 0.3f + 0.15f * (float)System.Math.Cos(2 * cycle))
+                .A(-6 - 0.8f * sag, 1 - 1.5f * late, -0.12f).B(-6 - 0.8f * sag, 1 + 1.5f * late, -0.12f).Open(1, 1).Head(2 + 1.2f * late, 5 + sag), 2 * s);
         }
 
         // Head first into the pillar, as it ran.
         static readonly Pose Struck = P(-1, 7, 0.2f, lean: 12, stretch: -0.14f, drop: 1, shove: 2, glow: 1.6f);
         static readonly Pose Crushed = P(2, 5, 0.1f, lean: 9, stretch: -0.16f, drop: 2, shove: 2, glow: 2.6f).Open(0.5f, 0.05f);
         // Thrown back off it, the arms flung out, the chest open.
-        static readonly Pose Thrown = P(6, -2, -0.7f, lean: -4, stretch: -0.02f, stepA: -3, stepB: 2, shove: -3, glow: 2.6f, eyes: 0.3f).Open(1, 0.6f);
+        static readonly Pose Thrown = P(6, -2, -0.7f, lean: -4, stretch: -0.02f, stepA: -3, stepB: 2, shove: -3, glow: 2.6f, eyes: 0.3f).Open(1, 0.6f).Head(-1, -1);
+        // Its knees go first, the head still up; then the head falls on the chest.
+        static readonly Pose Buckled = P(-2, 0, -0.3f, lean: 1, stretch: -0.11f, stepA: 3, stepB: -3, drop: 5, glow: 1.6f, eyes: 0.35f).Open(1, 0.95f).Head(0, 0);
+
+        // Coming round: the core goes dark, the eyes light, and only then the head comes up and the knees straighten.
+        public const int ReviveFrames = 12;
+
+        static Pose Reviving(float t)
+        {
+            var hangs = Dazed(0);
+            return Keys(t, (0, hangs), (0.3f, hangs.Lit(0.25f, 0)), (0.5f, hangs.Lit(0.3f, 1.6f).Open(0.9f, 1)),
+                (0.8f, P(-3, 1, lean: 2, stretch: -0.05f, stepA: 2, stepB: -2, drop: 2.6f, glow: 0.6f, eyes: 1.2f).Open(0.4f, 1).Head(1, -1)), (1, Breathing(0)));
+        }
 
         // ---- Frames. ----
 
@@ -973,6 +1008,8 @@ namespace Game.Client
             WardenPose.Enter => EnterFrames.Length,
             WardenPose.Die => Death.Frames.Length,
             WardenPose.Stun => StunHit + StunLoop,
+            WardenPose.Turn => TurnFrames * 2,
+            WardenPose.Revive => ReviveFrames,
             _ => BlowOf(pose)?.Frames.Length ?? 4,
         };
 
@@ -1031,6 +1068,10 @@ namespace Game.Client
                     return Walking(f / (float)count);
                 case WardenPose.Flinch:
                     return Flinching(f);
+                case WardenPose.Turn:
+                    return Turning(f % TurnFrames, f < TurnFrames ? 1 : -1);
+                case WardenPose.Revive:
+                    return Reviving(f / (float)(ReviveFrames - 1));
                 case WardenPose.Raise:
                 case WardenPose.Wind:
                 case WardenPose.Hunch:
@@ -1063,7 +1104,7 @@ namespace Game.Client
                 case WardenPose.Die:
                     return Death.Frames[f];
                 case WardenPose.Stun:
-                    if (f < StunHit) return Keys(f / (float)StunHit, (0, Struck), (0.12f, Crushed), (0.62f, Thrown), (1, Dazed(0)));
+                    if (f < StunHit) return Keys(f / (float)StunHit, (0, Struck), (0.08f, Crushed), (0.38f, Thrown), (0.66f, Buckled), (1, Dazed(0)));
                     return Dazed((f - StunHit) / (float)StunLoop * 2 * (float)System.Math.PI);
                 default:
                 {
@@ -1265,15 +1306,17 @@ namespace Game.Client
             double angle = System.Math.Atan2(dy, dx);
             int spoke = (int)System.Math.Floor((angle + System.Math.PI) / (System.Math.PI / 6));
             float reach = core.Whole + (core.Bare - core.Whole) * bare + (Hash(spoke, 7) - 0.5f) * 1.8f * bare;
-            if (d > reach + 6) return c;
+            if (d > reach + 7) return c;
             Rgba Heat(Rgba amber) => phase >= 3 ? amber.Mix(Ember, 0.45f) : amber;
             float beat = System.Math.Min(1, System.Math.Max(0, (glow - 1.6f) / 1.2f));
             if (d < reach - 1)
             {
                 float t = d / reach;
-                var amber = t < 0.34f + 0.12f * beat ? Blaze : t < 0.62f ? CoreHot.Mix(Blaze, 0.25f + 0.45f * beat) : t < 0.84f ? CoreMid.Mix(Blaze, 0.25f * beat) : CoreRim;
+                var amber = t < 0.34f + 0.12f * beat ? CoreHot.Mix(Blaze, 0.35f + 0.65f * beat) : t < 0.62f ? CoreHot.Mix(Blaze, 0.25f + 0.45f * beat) : t < 0.84f ? CoreMid.Mix(Blaze, 0.25f * beat) : CoreRim;
                 // A facet across it, upper left to lower right.
-                if (t >= 0.34f && System.Math.Abs(dx - dy + 1.5f) < 0.6f) amber = amber.Mix(Blaze, 0.6f);
+                if (t >= 0.34f && System.Math.Abs(dx - dy + 1.5f) < 0.6f) amber = amber.Mix(Blaze, 0.25f + 0.35f * beat);
+                // Guttering, it is dull through and through.
+                amber = Dormant.Mix(amber, System.Math.Max(0.12f, System.Math.Min(1, 0.72f * glow)));
                 return Heat(amber);
             }
             if (d < reach) return Hash((int)x, (int)y) < 0.5f ? Ink : StoneDark;
@@ -1281,8 +1324,8 @@ namespace Game.Client
             for (int k = 0; k < 5; k++)
             {
                 double off = angle - (0.5 + k * 1.3);
-                if (System.Math.Cos(off) > 0 && System.Math.Abs(System.Math.Sin(off)) * d < 0.55f && d < reach + 2.5f + 2 * Hash(k, 3))
-                    return Heat(CoreRim.Mix(Blaze, 0.3f * beat)).Mix(c, 1 - bare);
+                if (System.Math.Cos(off) > 0 && System.Math.Abs(System.Math.Sin(off)) * d < 0.55f && d < reach + 3.5f + 3 * Hash(k, 3))
+                    return (beat > 0.05f || d < reach + 1.6f ? Heat(CoreRim.Mix(Blaze, 0.3f * beat)) : Ink).Mix(c, 1 - bare);
             }
             return c.Mix(Heat(CoreHot), 0.3f * bare * (1 - (d - reach) / 6));
         }
@@ -1345,6 +1388,7 @@ namespace Game.Client
             var a = Place(fistA.X, fistA.Y);
             var b = Place(fistB.X, fistB.Y);
             var core = CoreOf(view);
+            int eyes = 23 + System.Math.Max(0, System.Math.Min(4, HeadShift(view, p).Y));
             joints.FistAX = a.X;
             joints.FistAY = a.Y;
             joints.FistBX = b.X;
@@ -1360,7 +1404,13 @@ namespace Game.Client
                 {
                     var c = body[x * w / wide, sy];
                     if (c.A == 0) continue;
-                    if (IsAmber(c)) c = Glowing(c, sy - Headroom < 23 ? p.Eyes : p.Glow, phase);
+                    if (IsAmber(c))
+                    {
+                        bool eye = sy - Headroom < eyes;
+                        // One dot of each eye always shines: awake, it is told from its core at a glance.
+                        bool glint = eye && p.Eyes >= 0.8f && !IsAmber(body[x * w / wide - 1, sy]) && !IsAmber(body[x * w / wide, sy - 1]);
+                        c = glint ? Blaze : Glowing(c, eye ? p.Eyes : p.Glow, phase);
+                    }
                     else if (Is(Trait.Light) && core is var (warmX, warmY, warm, _)) c = Warmed(c, x * w / wide - Margin - warmX, sy - Headroom - warmY, warm, p.Glow, phase);
                     if (p.Bare > 0)
                     {
@@ -1373,15 +1423,24 @@ namespace Game.Client
                     int px = left + x + shift;
                     if (p.Crumble > 0)
                     {
-                        // Breaking up: some stones come away and tumble down toward the floor (always the same ones, so
-                        // the heap grows from frame to frame), the rest dull to rubble.
-                        float chance = Hash(x, sy);
+                        // Breaking up: it goes stone by stone, those low and at its sides first. Each drops whole, bounces once
+                        // and lies: all of them a heap where it stood, wide at the foot, every one on others or on the floor.
                         c = c.Mix(Dormant, 0.35f * p.Crumble);
-                        if (chance < 0.4f * p.Crumble)
+                        const int Across = 7, Down = 6;
+                        int bx = (x + sy / Down % 2 * 3) / Across, by = sy / Down, inX = (x + sy / Down % 2 * 3) % Across;
+                        int first = y;
+                        while (first > 0 && (first - 1 >= tall - Sole ? h - (tall - first + 1) : (first - 1) * (h - Sole) / (tall - Sole)) / Down == by) first--;
+                        float high = (tall - first) / (float)tall, off = (bx + 0.5f) * Across / wide - 0.5f;
+                        float fell = System.Math.Max(0, System.Math.Min(1, (p.Crumble - 0.25f * high - 0.2f * Hash(by, bx)) / 0.5f));
+                        if (fell > 0)
                         {
-                            int to = System.Math.Min(Height - 1 - Floor + 2, row + 2 + (int)(chance / 0.4f * 24 * p.Crumble));
-                            int aside = (int)((Hash(sy, x) - 0.5f) * 10 * p.Crumble);
-                            if (image[px + aside, to].A == 0) image[px + aside, to] = c.Scale(0.8f);
+                            float falls = System.Math.Min(1, fell / 0.6f), bounce = fell < 0.6f ? 0 : 3 * (float)System.Math.Sin(System.Math.PI * (fell - 0.6f) / 0.4f);
+                            int rests = Height - 1 - Floor + 1 - R((tall - first) * 0.46f * (1 - System.Math.Abs(off)) + 2 * Hash(bx, by + 31)) - Down + 3;
+                            int stood = ground - (tall - 1 - first), top = R(System.Math.Min(rests, stood + (rests - stood) * falls * falls) - bounce);
+                            int inY = y - first, aside = R((off * 20 * high + (Hash(by + 7, bx) - 0.5f) * 8) * fell);
+                            // A stone of its own, with its own corners and its own dark side.
+                            if (inX == 0 && inY == 0 || inX == Across - 1 && inY == 0) continue;
+                            if (image.Inside(px + aside, top + inY)) image[px + aside, top + inY] = inX == Across - 1 || inY >= Down - 2 && sy % Down == Down - 1 ? LineRim : inY == 0 ? c.Mix(StoneLight, 0.4f) : c;
                             continue;
                         }
                     }

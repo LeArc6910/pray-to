@@ -17,6 +17,8 @@ namespace Game.Client
         Gear,
         // Lumps that swell, burst and drift.
         Spore,
+        // Pebbles and tufts of moss that hop where the floor was struck, low, and lie down again (the cave warden's).
+        Moss,
         // Stars that come down as streaks and flare where they touch.
         Star,
         // Feathers shaken loose over it that lie down and are swept off: none stands.
@@ -154,7 +156,7 @@ namespace Game.Client
                     return new SurgeTheme(SurgeMotif.Spore, FxRamp.Sand, FxRamp.Gold, FxRamp.Dust);
 
                 case "cave_warden":
-                    return new SurgeTheme(SurgeMotif.Spore, FxRamp.Dust, FxRamp.Gold, FxRamp.Gold);
+                    return new SurgeTheme(SurgeMotif.Moss, FxRamp.Dust, FxRamp.Gold, FxRamp.Gold);
 
                 default:
                     return new SurgeTheme(SurgeMotif.Flame, FxRamp.Fire, FxRamp.Fire, FxRamp.Violet);
@@ -246,6 +248,7 @@ namespace Game.Client
                 // Fire, spores and dust lift off the mark; everything else is drawn in towards it from above.
                 if (motif == SurgeMotif.Flame) Tongue(o, x, y, size, u, i, c.Ramp);
                 else if (motif == SurgeMotif.Spore) Put(o, FxShape.Lump, c.Ramp, Even(3 + 4 * u * p), 4 + (i & 3), x, y + 14 * u, alpha);
+                else if (motif == SurgeMotif.Moss) Put(o, FxShape.Chunk, i % 3 == 1 ? FxRamp.Moss : FxRamp.MossStone, 3, 4 + (i & 3), x, y + 4 * (3 + 5 * p) * u * (1 - u), Math.Min(1, 2 * alpha + 0.2f));
                 // Blisters rising in the floor itself, not off it.
                 else if (motif == SurgeMotif.Slag) Put(o, FxShape.Lump, c.Ramp, Even(3 + 5 * u * p), (u < 0.6f ? 12 : 8) + ((int)(t * 12) + i & 3), x, y, Math.Min(1, 3 * u) * (0.35f + 0.6f * p));
                 else if (motif == SurgeMotif.Feather)
@@ -358,6 +361,10 @@ namespace Game.Client
                     if (u < 0.35f) Put(o, FxShape.Lump, c.Ramp, Even(tall * 0.75f * grown), 4 + (i & 3), x, y + 3, 1);
                     else Put(o, FxShape.Smoke, c.Ramp, Even(tall * (0.6f + 0.5f * u)), Math.Min(3, (int)((u - 0.35f) / 0.65f * 4)), x + 6 * (Rnd(c.Seed, i, 815) - 0.5f), y + 14 * u, 0.85f * fade);
                     break;
+                case SurgeMotif.Moss:
+                    // Every other one, small, thrown along the way the blow runs.
+                    if ((i & 1) == 0) Put(o, FxShape.Chunk, i % 6 == 2 ? FxRamp.Moss : FxRamp.MossStone, 3 + (i & 2) / 2, 4 + (i & 3), x + Cos(way) * 9 * Out(u), y + Sin(way) * 9 * Out(u) + 4 * (0.3f * tall + 3) * u * (1 - u), fade, 200 * u);
+                    break;
                 case SurgeMotif.Light:
                     if (i % 2 == 0) Put(o, FxShape.Glint, i % 4 == 0 ? c.Glow : c.Ramp, Odd(3 + tall * 0.42f * Sin(180 * u)), 1, x, y + 3, fade);
                     break;
@@ -450,6 +457,9 @@ namespace Game.Client
                         float rise = SkillFx.Frac(t * 0.9f + stays);
                         Put(o, FxShape.Smoke, FxRamp.Smoke, Even(6 + 6 * rise), Math.Min(3, (int)(rise * 4)), x, y + 4 + 14 * rise, 0.45f * fade * (1 - rise));
                     }
+                    break;
+                case SurgeMotif.Moss:
+                    Put(o, FxShape.Chunk, i % 4 == 1 ? FxRamp.Moss : FxRamp.MossStone, 3, 4 + (i & 3), x, y, 0.8f * fade, 0, true);
                     break;
                 case SurgeMotif.Light:
                     Put(o, FxShape.Glint, i % 3 == 0 ? c.Glow : c.Ramp, Odd(tall * (0.25f + 0.4f * beat)), 1, x, y, fade * beat);

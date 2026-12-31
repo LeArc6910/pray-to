@@ -60,7 +60,35 @@ namespace Game.Client
             public float StruckAt = -99;
             // How far under its middle it stands: its fall is drawn there too.
             public float Feet;
+            // The blow it was at last, and how long it stays stunned after that one (World.CaveWarden.Ultimates.cs).
+            public string At;
+            public float StunFor = World.StunSeconds;
+            // Which way round it is going on the spot: the first frame of that way (WardenArt.Turning).
+            public int Round;
+            // Its run: where it set out, where its last ruts end, when its last shadow was left, which way it goes.
+            public bool Runs;
+            public Vector3 RanFrom, RutTo, RunWay;
+            public float GhostAt;
         }
+
+        // Whom it calls comes up within a moment of its calling, about it.
+        float _wardenCalled = -99;
+        Vector3 _wardenCalledAt;
+
+        void WardenCalled(Body body, EntityView view)
+        {
+            var at = At3(view.Position);
+            if (Time.time - _wardenCalled > 0.5f || (at - _wardenCalledAt).magnitude > 4.5f) return;
+            body.Plopped = Time.time;
+            AddBossFx(BossFx.WardenPlop, at + new Vector3(0, -0.2f, 0), new BossContext { Ramp = FxRamp.Heal });
+        }
+
+        // How many rows of its picture are empty under its soles, by view: its shadow lies under those, not under the
+        // picture.
+        static int WardenSoles(BossView view) => view == BossView.Back ? 9 : view == BossView.Side || view == BossView.FrontSide ? 7 : 8;
+
+        // Coming round after a stun begins this long before it is over.
+        const float WardenRevives = 0.55f;
 
         // The one drawn last, for its fall.
         WardenMotion _wardenMotion;
@@ -77,6 +105,8 @@ namespace Game.Client
                 WardenPose.Walk => frame / 4 * 4,
                 WardenPose.Charge => frame / 2 * 2,
                 WardenPose.Flinch => 0,
+                WardenPose.Turn => frame / WardenArt.TurnFrames * WardenArt.TurnFrames + WardenArt.TurnFrames - 1,
+                WardenPose.Revive => WardenArt.ReviveFrames - 1,
                 WardenPose.Roar => Mathf.Min(frame, WardenArt.RoarRise),
                 WardenPose.Stun => frame < WardenArt.StunHit ? frame : WardenArt.StunHit + (frame - WardenArt.StunHit) / 4 * 4,
                 _ => WardenWindsUp(pose) ? Mathf.Min(frame, WardenArt.FramesOf(pose) - 2) / 2 * 2 : frame,
@@ -94,6 +124,7 @@ namespace Game.Client
             bool runsOn = held || last == pose && (frame == m.Frame || pose == WardenPose.Walk || pose == WardenPose.Idle || pose == WardenPose.Charge || pose == WardenPose.Roar || frame > m.Frame
                     || WardenWindsUp(pose) && frame >= WardenArt.FramesOf(pose) - 2 || pose == WardenPose.Stun && frame >= WardenArt.StunHit)
                 || pose == WardenPose.Flinch && last == WardenPose.Idle || pose == WardenPose.Idle && last == WardenPose.Flinch
+                || pose == WardenPose.Turn || pose == WardenPose.Idle && (last == WardenPose.Turn || last == WardenPose.Revive) || pose == WardenPose.Revive && last == WardenPose.Stun
                 // Drawn back to its top, then let go; or up out of the blow it follows.
                 || what >= 32 && frame < 2 && (int)last == what >> 5;
             int to = pose == WardenPose.Idle || pose == WardenPose.Walk || pose == WardenPose.Charge ? WardenLeaves(what, frame) : frame;
@@ -112,6 +143,11 @@ namespace Game.Client
             bool walks = Walks(body, m, moving);
             int sector = Steady(m, facing);
             var pose = WardenPose.Idle;
+            if (body.BossState != BossState.Stun)
+            {
+                m.At = attack?.Id;
+                m.StunFor = m.At == "core_burst" ? World.CoreBrokenSeconds : m.At == "rockfall" ? World.TempleBrokenSeconds : World.StunSeconds;
+            }
             int frame = 0;
             body.Shape.color = Color.white;
             if (dead)
@@ -138,7 +174,10 @@ namespace Game.Client
                 pose = WardenPose.Stun;
                 const float HitSeconds = 0.035f;
                 int hit = Mathf.FloorToInt(since / HitSeconds);
-                frame = hit < WardenArt.StunHit ? hit : WardenArt.StunHit + Mathf.FloorToInt((since - WardenArt.StunHit * HitSeconds) * 18) % WardenArt.StunLoop;
+                frame = hit < WardenArt.StunHit ? hit : WardenArt.StunHit + Mathf.FloorToInt((since - WardenArt.StunHit * HitSeconds) * 9) % WardenArt.StunLoop;
+                // Its last moments: the core goes dark, the eyes come on, and it lifts its head (WardenPose.Revive).
+                float wakes = since - (m.StunFor - WardenRevives);
+                if (wakes >= 0 && hit >= WardenArt.StunHit) (pose, frame) = (WardenPose.Revive, Mathf.Min(WardenArt.ReviveFrames - 1, Mathf.FloorToInt(wakes / WardenRevives * WardenArt.ReviveFrames)));
             }
             else if (body.BossState == BossState.Charge)
             {
@@ -217,35 +256,49 @@ namespace Game.Client
             bool blows = strikes > 0, struck = blows && frame >= strikes;
             if (struck && (m.Pose != what || m.Frame < strikes)) m.StruckAt = Time.time;
             // In the swing it comes round as fast as the fist does, and by the strike it faces where that lands.
+            int spins = m.Shown < 0 ? 0 : ViewsBetween(m.Shown, sector);
             if (dead) sector = Mathf.Max(0, m.Shown);
             else if (pose == WardenPose.Enter || struck && m.Pose == what && m.Frame < strikes) m.Shown = sector;
             else sector = TurnTo(m, sector, blows || pose == WardenPose.Charge ? 0 : 1);
 
             if (pose == WardenPose.Idle && !dead)
             {
-                if (m.TurningSince >= 0 || Time.time < m.TurnsOn)
+                bool rounds = m.TurningSince >= 0 || Time.time < m.TurnsOn, wasRound = m.Pose == (int)WardenPose.Turn;
+                int gone = wasRound ? m.Frame % WardenArt.TurnFrames : 0;
+                if (rounds || wasRound && (gone < WardenArt.TurnFrames - 1 || Time.time - m.JointSince < 0.05f))
                 {
-                    // Turning on the spot: its feet go round under it, two frames of the stride to a view.
-                    pose = WardenPose.Walk;
-                    bool on = m.Pose == (int)WardenPose.Walk;
-                    frame = on ? m.Frame : 0;
-                    if (on && Time.time - m.JointSince >= TurnSeconds / 2) frame = (frame + 1) % WardenArt.FramesOf(pose);
-                    if (frame != m.Frame || !on) m.JointSince = Time.time;
+                    // Turning on the spot: the head goes round first and the weight stays over one foot; round, the other foot
+                    // is set down wide and the far shoulder comes after it and stops (WardenPose.Turn).
+                    pose = WardenPose.Turn;
+                    if (rounds && (!wasRound || gone >= WardenArt.TurnSettles)) (m.Round, gone, m.JointSince) = (WardenRound(sector, spins), 0, Time.time);
+                    else if (Time.time - m.JointSince >= (gone < WardenArt.TurnSettles ? TurnSeconds / 2 : 0.05f))
+                    {
+                        if (gone < WardenArt.TurnSettles - 1 || !rounds) gone = rounds ? gone + 1 : Mathf.Max(WardenArt.TurnSettles, gone + 1);
+                        m.JointSince = Time.time;
+                    }
+                    frame = m.Round + gone;
                     m.Joints = 0;
+                    if (gone == WardenArt.TurnSettles && m.Frame != frame) Bits(body.Position + new Vector3(BossSectors[sector].Left ? -0.5f : 0.5f, 0.05f, 0), Vector3.up * 0.3f, DustColor, 1);
                 }
                 else
                 {
                     // Breathing: hard after a blow, then slower. The first breath begins from where it comes to rest.
-                    bool rests = m.Pose == (int)WardenPose.Idle || m.Pose == (int)WardenPose.Flinch;
+                    bool rests = m.Pose == (int)WardenPose.Idle || m.Pose == (int)WardenPose.Flinch || m.Pose == (int)WardenPose.Turn || m.Pose == (int)WardenPose.Revive;
                     frame = Mathf.FloorToInt(Breathes(m, rests, Time.time - m.StruckAt < WardenPants ? 2.3f : 4.2f) * WardenArt.FramesOf(pose)) % WardenArt.FramesOf(pose);
                     // A blow felt while it stands open: rocked on its heels, not at every one of them.
-                    int felt = body.BossState == BossState.Dormant ? WardenArt.FlinchFrames : Mathf.FloorToInt(SinceFlinch(m, body, WardenFlinchEvery) / 0.055f);
-                    if (felt < WardenArt.FlinchFrames) (pose, frame) = (WardenPose.Flinch, felt);
+                    int felt = body.BossState == BossState.Dormant ? WardenArt.FlinchFrames : Mathf.FloorToInt(SinceFlinch(m, body, WardenFlinchEvery) / 0.05f);
+                    if (felt < WardenArt.FlinchFrames)
+                    {
+                        // Two or three chips off the shoulder the blow landed on.
+                        if (felt == 0 && m.Pose != (int)WardenPose.Flinch) WardenChipped(body);
+                        (pose, frame) = (WardenPose.Flinch, felt);
+                    }
                 }
                 what = (int)pose;
             }
 
             var (view, turned) = BossSectors[sector];
+            body.Shadow.transform.localPosition = new Vector3(0, -body.Feet + (WardenSoles(view) + 1f) / Sprites.PixelsPerUnit, 0);
             int phase = Mathf.Clamp(body.BossPhase, 1, 3);
             m.Phase = phase;
             m.Feet = body.Feet;
@@ -256,14 +309,14 @@ namespace Game.Client
             int code = step > 0 ? JointCode(key) + (turned ? 1 : 0) : 600000 + (((what * 8 + (int)view) * 64 + frame) * 4 + phase) * 2 + (turned ? 1 : 0);
             if (code == body.Frame) return;
             // A foot coming down on a heavy step; its feet shuffling round on the spot are quiet.
-            if (pose == WardenPose.Walk && walks && WardenArt.StepsDown(frame) && body.KnightStep != frame) Thud(body, 0.05f, 0.45f);
+            if (pose == WardenPose.Walk && walks && WardenArt.StepsDown(frame) && body.KnightStep != frame) WardenSteps(body, facing);
             body.KnightStep = pose == WardenPose.Walk ? frame : -1;
             // The swing begins: a heavy whoosh; a roof punch lands with grit raining down.
             if (blows && !struck && last != what) HearSwing(body, 1);
             if (pose == WardenPose.Uppercut && frame == strikes) RoofStruck(body, false);
             if (pose == WardenPose.Pound && attack != null && attack.Id == "cave_in" && frame == strikes)
             {
-                Impact(body.Position + new Vector3(0, -0.3f, 0), 1.4f);
+                WardenImpact(body.Position + new Vector3(0, -0.3f, 0), 1.4f);
                 RoofStruck(body, true);
             }
             body.Frame = code;
@@ -273,9 +326,37 @@ namespace Game.Client
             body.Shape.sprite = Sprites.Get(key, draw, pivot);
             // Its white copy only when a blow lights it up: it has many frames, and a phone keeps them all.
             body.White = () => Sprites.Get(key + "/white", () => draw().Silhouette(), pivot);
+            body.Edge = () => Sprites.Get(key + "/edge", () => draw().Rim(new Rgba(255, 255, 255)), new Vector2(0.5f, (WardenArt.Floor + 1) / (float)(WardenArt.Height + 2)));
             body.Shape.flipX = turned;
             body.Glow.flipX = turned;
             body.Top = -body.Feet + WardenArt.BodyHeight / (float)Sprites.PixelsPerUnit;
+        }
+
+        // Which way round a turn goes in its picture (WardenArt.Turning): toward the viewer or away from them, as the
+        // picture's own right is where it faces.
+        static int WardenRound(int from, int by)
+        {
+            bool toward = from switch { 0 or 4 => false, 1 or 2 or 5 => by < 0, _ => by > 0 };
+            return toward ? 0 : WardenArt.TurnFrames;
+        }
+
+        // A foot set down: the thud, and grit left behind that foot alone.
+        void WardenSteps(Body body, Vec2 facing)
+        {
+            var feet = body.Position + new Vector3(0, 8f / Sprites.PixelsPerUnit - body.Feet, 0);
+            var way = new Vector3(facing.X, facing.Y, 0);
+            Chips(feet - way * 0.25f, -way + Vector3.up * 0.35f, FxRamp.Dust, 2, 8, 50);
+            if (Settings.ScreenShake) _shake = Mathf.Max(_shake, 0.05f);
+            Hear(Sound.Thump, feet, 0.45f);
+        }
+
+        // Chips of stone off the side of it that whoever struck it stands on.
+        void WardenChipped(Body body)
+        {
+            var side = _self.Position - body.Position;
+            if (side.sqrMagnitude < 1e-4f) return;
+            side = side.normalized;
+            Chips(body.Position + new Vector3(side.x * 0.75f, 0.75f + side.y * 0.35f, 0), side + Vector3.up * 0.5f, FxRamp.MossStone, 3, 14, 60);
         }
 
         // A fist (or both) driven into the roof: grit and stones rain down round the room, the screen jolts.
@@ -290,6 +371,41 @@ namespace Game.Client
             Hear(Sound.Thump, feet, 0.8f);
         }
 
+        // Its run: ruts left behind its feet, a shadow of itself or two after its shoulder, its leading edge lit; and where it
+        // stops, the floor torn up at the end of it.
+        void WardenRuns(Body body, EntityView view, Vector3 feet, Vector3 core)
+        {
+            if (!(_wardenMotion is WardenMotion m)) return;
+            bool runs = view.BossState == BossState.Charge;
+            var ground = feet + new Vector3(0, -m.Feet, 0);
+            if (runs && !m.Runs) (m.RanFrom, m.RutTo, m.GhostAt) = (ground, ground, 0);
+            if (runs)
+            {
+                var way = new Vector3(view.Facing.X, view.Facing.Y, 0);
+                if (way.sqrMagnitude > 0.01f) m.RunWay = way.normalized;
+                (body.RimTint, body.RimUntil) = (ChargeColor, Time.time + 0.1f);
+                float dir = Mathf.Atan2(m.RunWay.y, m.RunWay.x) * Mathf.Rad2Deg, far = (ground - m.RutTo).magnitude;
+                _bossDraws.Add((BossFx.WardenStrain, new BossContext { Ramp = FxRamp.Gold, Dir = dir, Progress = 1 }, core));
+                if (far > 1.2f)
+                {
+                    AddBossFx(BossFx.WardenGouge, ground, new BossContext { Ramp = FxRamp.Dust, Size = far * Ppu, Width = 22, Dir = dir });
+                    m.RutTo = ground;
+                }
+                if (Time.time >= m.GhostAt)
+                {
+                    m.GhostAt = Time.time + 0.1f;
+                    var ghost = Renderer(_root.transform, "Ghost", body.Shape.sprite, Color.white);
+                    ghost.flipX = body.Shape.flipX;
+                    ghost.transform.localPosition = body.Position + body.Shape.transform.localPosition;
+                    ghost.sortingOrder = body.Shape.sortingOrder - 1;
+                    _bits.Add(new Bit { Renderer = ghost, Velocity = Vector3.zero, Color = new Color(0.9f, 0.72f, 0.42f, 0.6f), Life = 0.3f, Drag = 0 });
+                }
+            }
+            else if (m.Runs && (ground - m.RanFrom).magnitude > 1)
+                AddBossFx(BossFx.WardenGouge, ground, new BossContext { Ramp = FxRamp.Dust, Size = Mathf.Min(4.5f, (ground - m.RanFrom).magnitude) * Ppu, Width = 22, Dir = Mathf.Atan2(m.RunWay.y, m.RunWay.x) * Mathf.Rad2Deg, Big = true });
+            m.Runs = runs;
+        }
+
         // While it winds up: pebbles skip round its feet, the core draws in sparks as it folds over it, the roof sheds
         // grit before the cave-in, dust is pawed up behind before a run; in the last phase embers drift off its core.
         void WardenExtras(Body body, EntityView view)
@@ -301,9 +417,15 @@ namespace Game.Client
             var feet = body.Position;
             var core = feet + new Vector3(0, 1.3f, 0);
             var ahead = new Vector3(view.Facing.X, view.Facing.Y, 0);
+            // Stunned: stones off its own head going slowly round over it, for as long as it stays down.
+            if (view.BossState == BossState.Stun && _wardenMotion != null && since > WardenArt.StunHit * 0.035f && since < _wardenMotion.StunFor - WardenRevives * 0.5f)
+                _bossDraws.Add((BossFx.WardenDazed, new BossContext { Ramp = FxRamp.MossStone, Seed = body.EntityId, Progress = Mathf.Clamp01((since - WardenArt.StunHit * 0.035f) / 0.25f) }, feet + new Vector3(0, 2.05f, 0)));
             if (view.BossState == BossState.Telegraph && attack != null && attack.Shape != AttackShape.Summon)
             {
                 float progress = Mathf.Clamp01(since / TelegraphOf(body, attack));
+                bool runs = attack.Shape == AttackShape.Charge;
+                _bossDraws.Add((BossFx.WardenStrain, new BossContext { Ramp = runs ? FxRamp.Gold : FxRamp.Fire, Dir = view.Facing.Angle * Mathf.Rad2Deg, Progress = progress }, core));
+                if (runs) (body.RimTint, body.RimUntil) = (PathColor, Time.time + 0.1f);
                 var windUp = attack.Shape == AttackShape.Charge ? WardenPose.Brace : WardenWindUpOf(attack);
                 if (puff && progress > 0.5f) Bits(feet + (Vector3)(Random.insideUnitCircle * 1.4f), Vector3.up * 0.4f, RockColor, 1);
                 switch (windUp)
@@ -332,13 +454,20 @@ namespace Game.Client
                         break;
                 }
             }
+            if (view.BossState == BossState.Telegraph && attack != null && attack.Shape == AttackShape.Summon)
+            {
+                (_wardenCalled, _wardenCalledAt) = (Time.time, feet);
+                _bossDraws.Add((BossFx.WardenCalls, new BossContext { Ramp = FxRamp.Violet, Size = attack.Spread * Ppu, Progress = Mathf.Clamp01(since / TelegraphOf(body, attack)) }, feet + new Vector3(0, -0.1f, 0)));
+            }
+            WardenRuns(body, view, feet, core);
             if (view.BossState == BossState.Charge)
             {
                 var moved = body.Position - body.LastPosition;
-                SpeedLines(feet, moved);
                 if (puff)
                 {
-                    Bits(feet, -moved, DustColor, 3);
+                    // Out over both edges of its lane, so that the lane itself stays clear.
+                    var aside = new Vector3(-ahead.y, ahead.x, 0);
+                    for (int side = -1; side <= 1; side += 2) Bits(feet + aside * (side * 1.4f), aside * side - moved.normalized * 0.6f, DustColor, 2);
                     if (Settings.ScreenShake) _shake = Mathf.Max(_shake, 0.06f);
                     Hear(Sound.Thump, feet, 0.5f);
                 }
@@ -359,7 +488,7 @@ namespace Game.Client
                 case "slam":
                     // Both fists into the floor: the circle breaks (Impact cracks it), dust and stones thrown out.
                     BlastLanded(hazard, FxRamp.Dust, sparks: false, light: false, wave: false);
-                    Impact(at, 1);
+                    WardenImpact(at, 1);
                     c.Plain = true;
                     AddBossFx(BossFx.Slam, at, c);
                     return true;
@@ -380,7 +509,7 @@ namespace Game.Client
                     return true;
                 case "core_burst":
                     // The core overload: a white-amber flash over everything, the floor shaken (R2b).
-                    Impact(at, 1.4f);
+                    WardenImpact(at, 1.4f);
                     ScreenFlash(new Color(1, 0.85f, 0.55f, 0.35f), 0.08f);
                     Hear(Sound.Boom, at, 1);
                     return true;
@@ -389,7 +518,7 @@ namespace Game.Client
                     BlastLanded(hazard, FxRamp.Dust, sparks: false, light: false);
                     c.Inner = hazard.Width * Ppu;
                     AddBossFx(BossFx.Rumble, at, c);
-                    if (id == "shockwave") Impact(at, 0.8f);
+                    if (id == "shockwave") WardenImpact(at, 0.8f);
                     else
                     {
                         if (Settings.ScreenShake) _shake = Mathf.Max(_shake, 0.25f);
@@ -426,6 +555,23 @@ namespace Game.Client
         // drops to its knees with a thud, slumps forward onto its fists, and the stone gives way into a heap of
         // rubble with a crash, dust and stones thrown out; the heap lies a moment, greys and fades. ----
 
+        // The level ups that have waited for what they were given for (ShowEvent).
+        readonly System.Collections.Generic.HashSet<SimEvent> _levelsShown = new System.Collections.Generic.HashSet<SimEvent>();
+        const float RewardsReach = 9;
+
+        // How long what a boss leaves stays unshown: until its body has come down and lies open. Only the picture waits; it
+        // can be picked up all along.
+        float RewardsWait(Vector3 at)
+        {
+            float waits = 0;
+            foreach (var fall in _falls)
+            {
+                if (fall.BaresAt <= Time.time || Vector2.Distance(fall.Renderer.transform.localPosition, at) > RewardsReach) continue;
+                waits = Mathf.Max(waits, fall.BaresAt - Time.time);
+            }
+            return waits;
+        }
+
         void WardenFalls(Vector3 at)
         {
             var m = _wardenMotion ?? new WardenMotion();
@@ -438,7 +584,7 @@ namespace Game.Client
             renderer.transform.localPosition = at;
             renderer.sortingOrder = FootOrder(at.y);
             renderer.flipX = turned;
-            _falls.Add(new Fall { Renderer = renderer, Since = Time.time, View = view, Turned = turned, Warden = true });
+            _falls.Add(new Fall { Renderer = renderer, Since = Time.time, View = view, Turned = turned, Warden = true, BaresAt = Time.time + _wardenFallFrom.Joints * JointSeconds + WardenArt.DieFrom(WardenArt.DieCrumble) + 0.55f });
             HearRoar("cave_warden", at, 0.7f);
             Hear(Sound.Break, at, 0.6f);
             AddFlash(at + new Vector3(0, 1.3f, 0), 1.2f, AmberColor, FlashKind.Impact);
@@ -480,8 +626,10 @@ namespace Game.Client
                 // The core going out: a last burst of amber sparks.
                 if (Reached(WardenArt.DieOut))
                 {
-                    Explode(at + new Vector3(0, 1.2f, 0), 1.1f, FxRamp.Fire, air: true);
-                    Bits(at + new Vector3(0, 1.2f, 0), Vector3.up, AmberColor, 6);
+                    Explode(at + new Vector3(0, 1.2f, 0), 0.6f, FxRamp.Gold, air: true);
+                    Bits(at + new Vector3(0, 1.2f, 0), Vector3.up, AmberColor, 4);
+                    // What light it had runs down through it into the floor and is gone.
+                    AddBossFx(BossFx.WardenEbbs, at, new BossContext { Ramp = FxRamp.Gold, Size = 1.3f * Ppu });
                     Hear(Sound.Break, at, 0.7f);
                 }
                 if (Reached(WardenArt.DieKnees))
@@ -494,13 +642,18 @@ namespace Game.Client
                 // The stone giving way: the heaviest crash of the fight.
                 if (Reached(WardenArt.DieCrumble))
                 {
-                    Impact(at, 1.2f);
+                    // The dust goes out from round it, and the stones that come to rest are left in the open.
+                    Cracks(at, 2.2f, 7);
+                    AddBossFx(BossFx.WardenHeap, at, new BossContext { Ramp = FxRamp.MossStone, Size = 1.5f * Ppu });
+                    if (Settings.ScreenShake && Feel.HitStop) _hitStop = Mathf.Max(_hitStop, 0.17f);
+                    if (Settings.ScreenShake) _shake = Mathf.Max(_shake, 0.55f);
+                    Hear(Sound.Boom, at, 0.95f);
+                    Hear(Sound.Thump, at, 1);
                     for (int i = 0; i < 10; i++)
                     {
                         var way = Quaternion.Euler(0, 0, i * 36 + Random.Range(-12f, 12f)) * Vector3.right;
-                        Bits(at + way * 0.4f + new Vector3(0, 0.5f, 0), way + Vector3.up * 0.8f, i % 2 == 0 ? RockColor : DustColor, 2);
+                        Bits(at + way * 0.8f + new Vector3(0, 0.3f, 0), way + Vector3.up * 0.8f, i % 2 == 0 ? RockColor : DustColor, 1);
                     }
-                    AddFlash(at, 3f, DustColor, FlashKind.Ring);
                 }
                 // Grit trickling off it as it breaks up.
                 if (frame >= WardenArt.DieCrumble && frame % 3 == 0) Bits(at + new Vector3(Random.Range(-0.8f, 0.8f), 0.8f, 0), Vector3.down * 0.4f, DustColor, 1);

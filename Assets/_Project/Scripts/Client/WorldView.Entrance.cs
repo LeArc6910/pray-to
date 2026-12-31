@@ -615,17 +615,40 @@ namespace Game.Client
                         Bits(feet + new Vector3(Random.Range(-0.8f, 0.8f), 1.2f, 0), Vector3.down * 0.4f, DustColor, 1);
                     }
                     if (Reached(2)) Hear(Sound.Break, feet, 0.5f);
+                    // The stone cracks from its outside in: grains hop out of it one after another toward the core.
+                    if (Reached(1))
+                        for (int i = 0; i < 6; i++)
+                        {
+                            float off = (1 - i / 6f) * (i % 2 == 0 ? 1 : -1);
+                            Later(0.1f + i * 0.13f, () => Chips(feet + new Vector3(off * 0.95f, 0.5f + (1 - Mathf.Abs(off)) * 0.7f, 0), new Vector3(-off * 0.8f, 1, 0), FxRamp.MossStone, 1, 7, 30));
+                        }
                     if (Reached(WardenArt.EnterEyes)) AddFlash(feet + new Vector3(0, 1.9f, 0), 0.6f, AmberColor, FlashKind.Impact);
                     if (Reached(WardenArt.EnterCore))
                     {
                         AddFlash(feet + new Vector3(0, 1.3f, 0), 1.6f, AmberColor, FlashKind.Ring);
                         Hear(Sound.Nova, feet, 0.6f);
                     }
+                    // Both fists set down to push itself up, with grit pressed out of the floor beside each.
+                    if (Reached(WardenArt.EnterPlant))
+                    {
+                        Hear(Sound.Thump, feet, 0.7f);
+                        for (int side = -1; side <= 1; side += 2)
+                            Chips(feet + new Vector3(side * 1.1f, 0.05f, 0), new Vector3(side, 0.5f, 0), FxRamp.MossStone, 3, 10, 60);
+                    }
+                    // Its weight comes down on both legs: the dust goes out to the sides, so the knees giving are seen.
+                    if (Reached(WardenArt.EnterKnees))
+                        for (int side = -1; side <= 1; side += 2)
+                        {
+                            var foot = feet + new Vector3(side * 0.9f, 0.05f, 0);
+                            Bits(foot, new Vector3(side, 0.12f, 0), DustColor, 5);
+                            Chips(foot, new Vector3(side, 0.35f, 0), FxRamp.MossStone, 3, 16, 40);
+                        }
                     if (Reached(WardenArt.EnterStood)) Thud(body, 0.06f, 0.6f);
                     if (!body.EntersAgain && Reached(WardenArt.EnterStrike - 3)) Hear(Sound.Heavy, feet, 1);
                     if (!body.EntersAgain && Reached(WardenArt.EnterStrike))
                     {
-                        Impact(feet, 1);
+                        WardenImpact(feet, 1);
+                        for (int side = -1; side <= 1; side += 2) Bits(feet + new Vector3(side * 0.9f, 0.05f, 0), new Vector3(side, 0.12f, 0), DustColor, 5);
                         Cracks(feet, 2.6f, 7);
                         HearRoar(body.Id, feet, 0.8f);
                     }

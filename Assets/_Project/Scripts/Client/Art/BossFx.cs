@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace Game.Client
 {
     // Which of the bosses' own effects (E6, Docs/EffectsRework.md 11).
-    enum BossFx : byte
+    enum BossFx : ushort
     {
         // The cave warden's pillars: one on its way up and out, fallen, its foot loose and kicked back, and one rolled over
         // the floor (BossFx.CaveWarden.cs).
@@ -12,6 +12,13 @@ namespace Game.Client
         // One hauled in over the floor, swung about its foot and shattered where it lies; the floor shaken under them all,
         // and up on one of them where it is not felt.
         WardenDragged, WardenSwung, WardenShattered, WardenQuake, WardenHaven,
+        // Itself: the stones going round over it while it is stunned (each frame), its core's light running down into the
+        // floor, and the dust off the heap it falls into, open in the middle.
+        WardenDazed, WardenEbbs, WardenHeap, WardenCleft, WardenHum, WardenSift, WardenArm, WardenSeam,
+        // Its strain in the joints of its stone (each frame), the ruts of its run and where it ends; whom it calls: the violet
+        // running out to three places (each frame) and one coming up there; the order of a trail, a foot about to come down,
+        // a drum lit as a wave passes, the edges of the core's beam, grit in a shaft of light.
+        WardenStrain, WardenGouge, WardenCalls, WardenPlop, WardenPeg, WardenLooms, WardenNode, WardenBeam, WardenMotes,
         // ---- the crystal queen ----
         // A beam of light along a line from the origin: thin, full, narrowing, then a thin line left. Size its
         // length, Width how thick, Dir its way.

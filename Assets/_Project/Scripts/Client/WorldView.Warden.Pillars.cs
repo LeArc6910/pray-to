@@ -143,7 +143,12 @@ namespace Game.Client
             var at = At3(hazard.Position);
             var c = new BossContext { Ramp = FxRamp.Dust, Size = hazard.Size * Ppu, Width = hazard.Width * Ppu, Dir = hazard.Direction.Angle * Mathf.Rad2Deg, Progress = progress, Seed = hazard.Id & 0xFFFF };
             float seconds = hazard.Duration / (float)World.TicksPerSecond, lands = Time.time + (1 - progress) * seconds;
-            if (WardenBeat(beat, "rise", "key")) _bossDraws.Add((BossFx.WardenRising, c, at));
+            if (WardenBeat(beat, "rise", "key"))
+            {
+                _bossDraws.Add((BossFx.WardenRising, c, at));
+                if (BlowOf(hazard).Attack == "rock_trail") WardenPegs(hazard, at, c);
+            }
+            else if (WardenBeat(beat, "you")) _bossDraws.Add((BossFx.WardenLooms, c, at));
             else if (WardenBeat(beat, "butt")) _bossDraws.Add((BossFx.WardenHeel, c, at));
             else if (WardenTopples(beat))
             {
@@ -162,6 +167,27 @@ namespace Game.Client
             // A cooled core's burst does not get as far as anything that lies there.
             else if (Cooled(hazard, beat)) ShrinkWardenBurst(hazard);
             else if (WardenBeat(beat, "stomp", "shatter")) (_wardenHaven, _wardenHavenProgress) = (lands, progress);
+        }
+
+        // Which of the trail this one is, told on the side the next comes up.
+        void WardenPegs(HazardState hazard, Vector3 at, BossContext c)
+        {
+            int before = 0;
+            HazardState? next = null;
+            foreach (var view in _client.Hazards())
+            {
+                var other = view.State;
+                if (other.Cause != hazard.Cause || other.Id == hazard.Id || !(BeatOf(other) is BossBeat beat) || !WardenBeat(beat, "rise")) continue;
+                if (other.TicksLeft < hazard.TicksLeft) before++;
+                else if (other.TicksLeft > hazard.TicksLeft && (next == null || other.TicksLeft < next.Value.TicksLeft)) next = other;
+            }
+            if (next is HazardState after)
+            {
+                var way = At3(after.Position) - at;
+                c.Dir = Mathf.Atan2(way.y, way.x) * Mathf.Rad2Deg;
+            }
+            c.Count = before + 1;
+            _bossDraws.Add((BossFx.WardenPeg, c, at));
         }
 
         // What is left of a burst whose core has been struck. Its size came over in eighths of a tile.
@@ -190,6 +216,60 @@ namespace Game.Client
                 if (far < best) (nearest, best) = (one, far);
             }
             return nearest;
+        }
+
+        // A blow of the warden's: Impact without the ring and the cloud over it, so that what stands there is still seen.
+        void WardenImpact(Vector3 at, float weight)
+        {
+            if (Settings.ScreenShake && Feel.HitStop) _hitStop = Mathf.Max(_hitStop, 0.1f + 0.06f * weight);
+            if (Settings.ScreenShake) _shake = Mathf.Max(_shake, 0.25f + 0.25f * weight);
+            AddFlash(at, 0.4f + 0.3f * weight, DustColor, FlashKind.Burst);
+            Chips(at, Vector3.up, FxRamp.MossStone, 8, 20 + 8 * weight, 360);
+            Chips(at, Vector3.up, FxRamp.Gold, 3, 16, 120);
+            Cracks(at, 1.2f + 0.8f * weight, 5 + Mathf.RoundToInt(weight * 2));
+            Hear(Sound.Boom, at, 0.6f + 0.3f * weight);
+            Hear(Sound.Thump, at, 1);
+        }
+
+        // Where one broke up on its way: the splits round it, and the low one that runs on to where the next will.
+        void WardenSeams(HazardState hazard, Vector3 at)
+        {
+            var c = new BossContext { Ramp = FxRamp.Dust, Size = hazard.Size * Ppu };
+            HazardState? next = null;
+            foreach (var view in _client.Hazards())
+            {
+                var other = view.State;
+                if (other.Cause != hazard.Cause || other.Id == hazard.Id || !(BeatOf(other) is BossBeat beat) || !WardenBeat(beat, "rise")) continue;
+                if (next == null || other.TicksLeft < next.Value.TicksLeft) next = other;
+            }
+            if (next is HazardState after)
+            {
+                var way = At3(after.Position) - at;
+                (c.Dir, c.Width) = (Mathf.Atan2(way.y, way.x) * Mathf.Rad2Deg, Mathf.Max(0, way.magnitude - after.Size) * Ppu);
+            }
+            AddBossFx(BossFx.WardenSeam, at, c);
+        }
+
+        // A thin wave going by under those that lie there: a band of grit off each, as it comes to it.
+        void HumOverLying(Vector3 at, float reach)
+        {
+            foreach (var one in _wardenLying.Values)
+            {
+                float far = (one.At - at).magnitude;
+                if (one.Gone >= 0 || far > reach) continue;
+                var (middle, way, half) = (one.At, one.Way, one.Half);
+                Later(0.4f * (1 - Mathf.Sqrt(Mathf.Max(0, 1 - far / reach))), () =>
+                {
+                    for (float along = -half + 0.5f; along < half; along += 0.9f) Bits(middle + way * along, Vector3.up, DustColor, 2);
+                });
+                // Each of its drums lights as the wave comes to it, and only then.
+                for (float along = -half + 0.6f; along < half; along += 1.2f)
+                {
+                    var drum = middle + way * along;
+                    float off = (drum - at).magnitude;
+                    if (off <= reach) Later(0.4f * (1 - Mathf.Sqrt(Mathf.Max(0, 1 - off / reach))), () => AddBossFx(BossFx.WardenNode, drum, new BossContext { Dir = Mathf.Atan2(way.y, way.x) * Mathf.Rad2Deg, Width = 14 }));
+                }
+            }
         }
 
         // One of its pillars, standing or lying; false for any other prop.
@@ -319,7 +399,7 @@ namespace Game.Client
                     // Broken: run through by its boss, which stands stunned with its core bare, or crumbled with age.
                     bool stunned = _client.Others().Any(e => e.Kind == EntityKind.Boss && !e.IsDead && e.BossState == BossState.Stun);
                     AddBossFx(BossFx.WardenBurstOut, column.At, new BossContext { Ramp = FxRamp.Dust, Size = 2.4f * Ppu });
-                    Impact(column.At, stunned ? 0.9f : 0.5f);
+                    WardenImpact(column.At, stunned ? 0.9f : 0.5f);
                     Hear(Sound.PillarCrash, column.At, stunned ? 1 : 0.6f);
                     if (stunned) Hear(Sound.CoreExposed, column.At, 0.9f);
                 }
@@ -389,7 +469,7 @@ namespace Game.Client
             (SceneOf(hazard) as WardenCore)?.Struck();
             var core = At3(hazard.Position + hazard.Direction * hazard.Size) + new Vector3(0, 0.9f, 0);
             AddFlash(core, 2.6f, AmberColor, FlashKind.Impact);
-            Impact(core, 1.1f);
+            WardenImpact(core, 1.1f);
             for (int i = 0; i < 8; i++) Bits(core, Quaternion.Euler(0, 0, i * 45) * Vector3.right, i % 2 == 0 ? AmberColor : DustColor, 3);
             Hear(Sound.CoreExposed, core, 1);
         }
@@ -426,7 +506,8 @@ namespace Game.Client
             {
                 (SceneOf(hazard) as WardenCore)?.Cracked(hazard);
                 BlastLanded(hazard, FxRamp.Gold, sparks: true, chunks: false, light: false, wave: false, strength: 0.6f);
-                for (float far = 2; far < hazard.Size; far += 2) Bits(at + At3(hazard.Direction) * far, Vector3.up, AmberColor, 2);
+                // The stones of it only once the light is out, so that its edges are seen while it burns.
+                Later(0.4f, () => { for (float far = 2; far < hazard.Size; far += 2) Bits(at + At3(hazard.Direction) * far, Vector3.up, DustColor, 2); });
                 Jolt(0.02f, 0.2f);
                 if (once) Hear(Sound.Break, at + At3(hazard.Direction) * 4, 0.9f);
                 return true;
@@ -435,6 +516,7 @@ namespace Game.Client
             {
                 BlastLanded(hazard, FxRamp.MossStone, sparks: false, chunks: false, light: false, wave: false);
                 AddBossFx(BossFx.WardenBurstOut, at, c);
+                if (attack == "rock_trail") WardenSeams(hazard, at);
                 Jolt(0.03f, 0.22f);
                 if (once) Hear(Sound.WardenRise, at);
                 return true;
@@ -480,9 +562,9 @@ namespace Game.Client
             if (hazard.Shape == HazardShape.Cone)
             {
                 // Its arm, right round: a smear of dust, dust rolling off its arc, stones flung on.
-                BlastLanded(hazard, FxRamp.MossStone, sparks: false, light: false);
+                BlastLanded(hazard, FxRamp.MossStone, sparks: false, chunks: false, light: false, wave: false);
                 c.Width = hazard.Width;
-                AddBossFx(BossFx.Sweep, at, c);
+                AddBossFx(BossFx.WardenArm, at, c);
                 Jolt(0.07f, 0.32f);
                 if (once) Hear(Sound.Thump, at, 1);
                 return true;
@@ -505,11 +587,20 @@ namespace Game.Client
             BlastLanded(hazard, FxRamp.MossStone, sparks: false, chunks: false, light: false, wave: false, strength: 0.62f);
             if (core && SceneOf(hazard) != null) ShookWardenFloor();
             (c.Big, c.Plain) = (core, core && attack == "core_burst");
-            AddBossFx(BossFx.WardenQuake, at, c);
-            Impact(at, core ? 1.4f : 1);
+            // What each foot does to the floor is its own: split from the middle, beaten thin and wide, dust let go of the roof,
+            // or its tiles tipped up one after another from the middle out.
+            AddBossFx(core ? BossFx.WardenQuake : attack switch
+            {
+                "rock_burst" => BossFx.WardenCleft,
+                "shockwave" => BossFx.WardenHum,
+                "meteor" => BossFx.WardenSift,
+                _ => BossFx.WardenQuake,
+            }, at, c);
+            if (attack == "shockwave") HumOverLying(at, hazard.Size);
+            WardenImpact(at, core ? 1.4f : 1);
             if (core)
             {
-                AddFlash(at + new Vector3(0, 0.8f, 0), hazard.Size * 0.5f, AmberColor, FlashKind.Impact);
+                if (attack == "core_burst") AddFlash(at + new Vector3(0, 0.8f, 0), hazard.Size * 0.3f, AmberColor, FlashKind.Impact);
                 ScreenFlash(new Color(1, 0.94f, 0.74f, attack == "core_burst" ? 0.3f : 0.2f), 0.08f);
             }
             Jolt(0.07f, core ? 0.5f : 0.36f);

@@ -31,6 +31,15 @@ namespace Game.Client
             public SpriteRenderer Glow;
             // Makes the white picture of the frame just set, when the animation leaves it until it is shown (WhiteOf).
             public System.Func<Sprite> White;
+            // A player's outline and nothing inside it, over a boss's marks and dust (WorldView.BossWarns.cs, ShowRim).
+            public SpriteRenderer Rim;
+            public System.Func<Sprite> Edge;
+            public float RimShown;
+            // A boss's own outline, in what colour and until when.
+            public Color RimTint;
+            public float RimUntil = -1;
+            // When it came up out of the floor.
+            public float Plopped = -99;
             // Whose summon it is, for how strongly it is drawn (WorldView.FxInk.cs).
             public FxBy By;
             // A druid's form (DruidForms; 0 a person): drawn as the beast's own body (DruidFormArt).
@@ -1190,6 +1199,7 @@ namespace Game.Client
                     body.EntityId = view.Id;
                     if (view.Kind == EntityKind.Minion) body.By = ByNearest(new Vector3(view.Position.X, view.Position.Y, 0));
                     _others[view.Id] = body;
+                    if (view.Kind == EntityKind.Monster) WardenCalled(body, view);
                 }
                 body.Name = view.IsPlayer ? view.Name : view.Kind == EntityKind.Boss && view.BossState != BossState.Dormant ? view.Boss.Name : null;
                 if (view.IsPlayer) body.Style = _client.KnowsLookOf(view.Id) ? view.Look : (CharacterLook?)null;
@@ -1302,10 +1312,12 @@ namespace Game.Client
                             if (!Unmarked(view)) glow = TellGlow(view.Tell);
                             // So large and so dark a body washes out to grey or rust at an ordinary boss's strength.
                             if (view.Boss.Id == WhaleId) glow.a *= 0.4f;
+                            // The warden stays stone: its joints light up in that colour and its edge does (WardenExtras).
+                            else if (view.Boss.Id == WardenId) glow.a *= 0.3f;
                             break;
                         case BossState.Charge:
                             // The whale is stars on the dark: the rush's amber would only muddy it, and its lane is lit instead.
-                            if (view.Boss.Id != WhaleId) glow = Faded(ChargeColor, 0.5f);
+                            if (view.Boss.Id != WhaleId) glow = Faded(ChargeColor, view.Boss.Id == WardenId ? 0.12f : 0.5f);
                             break;
                         case BossState.Roar:
                             glow = Faded(WindupColor, 0.45f);
@@ -1436,6 +1448,10 @@ namespace Game.Client
                 }
                 _drops[view.Id] = drop;
             }
+            // Under a boss that is still coming down it is not seen yet (RewardsWait).
+            bool bare = RewardsWait(drop.Position) <= 0;
+            drop.Renderer.enabled = bare;
+            if (drop.Glow != null) drop.Glow.enabled = bare;
             float bob = 0.06f * Mathf.Sin(Time.time * 3 + view.Id);
             drop.Renderer.transform.localPosition = drop.Position + new Vector3(0, bob, 0);
         }
@@ -1488,7 +1504,8 @@ namespace Game.Client
             else if (known && view.BossState == BossState.Telegraph && before.State != BossState.Telegraph && (view.Tell == Tell.Barrage || view.Tell == Tell.Call))
             {
                 var boss = Find(view.Id);
-                if (boss != null) AddFlash(boss.Position, boss.Diameter * 1.3f, view.Tell == Tell.Call ? CallColor : Color.white, FlashKind.Ring);
+                // The warden's runs out along the floor to where they come up instead (BossFx.WardenCalls).
+                if (boss != null && view.Boss.Id != WardenId) AddFlash(boss.Position, boss.Diameter * 1.3f, view.Tell == Tell.Call ? CallColor : Color.white, FlashKind.Ring);
             }
             _bossesSeen[view.Id] = (view.BossState, view.Phase, view.Boss.Name);
             _bossKinds[view.Id] = view.Boss;
@@ -1568,6 +1585,7 @@ namespace Game.Client
             DrawVoidSea();
             DrawDreamHall();
             UpdateBelly(Time.deltaTime);
+            GatherBossWarns();
             foreach (var view in _client.Hazards().Concat(_attachedMarks).Concat(_stagedMarks))
             {
                 var hazard = view.State;
@@ -3298,6 +3316,21 @@ namespace Game.Client
                     Sounds.Play(Sound.Heal);
                     break;
                 case SimEventType.LevelUp:
+                    // A boss's death may be told after the level it gave: looked at a moment later (WorldView.Warden.cs).
+                    if (!_levelsShown.Remove(e))
+                    {
+                        var up = e;
+                        Later(0.03f, () =>
+                        {
+                            var by = Find(up.Source);
+                            Later(by == null ? 0 : RewardsWait(by.Position), () =>
+                            {
+                                _levelsShown.Add(up);
+                                ShowEvent(up);
+                            });
+                        });
+                        break;
+                    }
                     var climber = Find(e.Source);
                     if (climber == null) break;
                     AddFlash(climber.Position, climber.Diameter * 1.6f, LevelColor, FlashKind.Ring);
@@ -3897,6 +3930,9 @@ namespace Game.Client
             {
                 if (body.HurtTime > HurtSeconds - SquashSeconds) (squashX, squashY) = (1 + OnePixel, 1 - OnePixel);
                 else if (body.LungeTime > 0) (squashX, squashY) = (1 - OnePixel, 1 + OnePixel);
+                // Just come up out of the floor: flat, up past its own height, and back to it.
+                float up = (Time.time - body.Plopped) / 0.45f;
+                if (up < 1) (squashX, squashY) = up < 0.3f ? (1.3f, 0.55f) : up < 0.6f ? (0.88f, 1.15f) : (1.08f, 0.92f);
             }
             body.Shape.transform.localScale = new Vector3(squashX, scale * squashY, 1);
             // Leaning into an attack: out and back along its direction.
@@ -3922,6 +3958,7 @@ namespace Game.Client
             body.Glow.color = dead ? Color.clear : body.FlashTime > 0 ? HitFlash : glow;
             if (body.Glow.color.a > 0) WhiteOf(body);
             body.Glow.sortingOrder = order + 1;
+            ShowRim(body, deltaTime, dead);
             body.Shadow.enabled = !dead;
 
             body.Swing.enabled = body.SwingTime > 0;
@@ -4214,6 +4251,7 @@ namespace Game.Client
                 : () => HeroArt.Draw(look, move, frame, gear, tunic, blink);
             body.Shape.sprite = Sprites.Anchored(key, draw, HeroArt.FeetX, HeroArt.FeetY);
             body.White = () => Sprites.Anchored(key + "/white", () => draw().Silhouette(), HeroArt.FeetX, HeroArt.FeetY);
+            body.Edge = () => Sprites.Anchored(key + "/edge", () => draw().Rim(RimColor), HeroArt.FeetX + 1, HeroArt.FeetY + 1);
             body.Shape.flipX = left;
             body.Glow.flipX = left;
             body.Top = -body.Feet + HeroArt.Tall / (float)Sprites.PixelsPerUnit;

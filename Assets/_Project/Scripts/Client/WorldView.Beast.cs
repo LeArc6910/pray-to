@@ -180,6 +180,7 @@ namespace Game.Client
             Func<PixelImage> draw = () => DruidFormArt.Picture(form, look, move, frame, walk, settled);
             body.Shape.sprite = Sprites.Anchored(key, draw, DruidFormArt.MoveFeetX, DruidFormArt.MoveFeetY);
             body.White = () => Sprites.Anchored(key + "/white", () => draw().Silhouette(), DruidFormArt.MoveFeetX, DruidFormArt.MoveFeetY);
+            body.Edge = () => Sprites.Anchored(key + "/edge", () => draw().Rim(RimColor), DruidFormArt.MoveFeetX + 1, DruidFormArt.MoveFeetY + 1);
             body.Shape.flipX = left;
             body.Glow.flipX = left;
             body.Top = -body.Feet + DruidFormArt.Tall(form) / (float)Sprites.PixelsPerUnit;

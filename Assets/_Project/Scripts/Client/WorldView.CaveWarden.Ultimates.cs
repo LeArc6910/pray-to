@@ -47,6 +47,8 @@ namespace Game.Client
             // How many shakings there have been, when the last was, and since when it is over.
             int _shaken;
             float _shook = -100, _gone = -100;
+            // Which of its holes have closed again.
+            int _closed;
 
             public WardenTemple(WorldView view) : base(view, WardenId, "rockfall") { }
 
@@ -77,7 +79,7 @@ namespace Game.Client
             protected override void Begins()
             {
                 View.ClearWardenFloor();
-                (_shaken, _shook, _gone) = (0, -100, -100);
+                (_shaken, _shook, _gone, _closed) = (0, -100, -100, 0);
             }
 
             protected override void Ends(bool whole)
@@ -131,7 +133,8 @@ namespace Game.Client
                 for (int i = fell; i < _falling.Count; i++) _falling[i].enabled = false;
             }
 
-            // A patch of it for each hole in the roof, a new one with each shaking, wavering a little.
+            // A patch of it for each hole in the roof, a new one with each shaking, wavering a little. At the end the holes close
+            // one after another, the last gravel coming down through each.
             void Daylight(float strength, float now)
             {
                 float dust = Mathf.Clamp01((now - _gone) / DustSeconds), over = _gone > 0 && now - _gone < DustSeconds ? 1 : 0;
@@ -147,10 +150,18 @@ namespace Game.Client
                     shaft.sprite = Sprites.Centered("fx/wardentemple/shaft", WardenTempleArt.Shaft);
                     light.transform.localPosition = at;
                     light.transform.localScale = new Vector3(0.85f, 0.85f, 1) * (0.7f + 0.3f * opens);
+                    View._bossDraws.Add((BossFx.WardenMotes, new BossContext { Ramp = FxRamp.Dust, Seed = i + 1, Progress = opens * strength * (1 - over) }, at));
                     // Its foot is a third of the way in from the right of its own picture.
                     shaft.transform.localPosition = at + new Vector3(-1, WardenTempleArt.ShaftHigh / Ppu / 2 - 1, 0);
                     // At the end it is lost in the dust: from gold to grey, and out.
-                    float level = opens * strength * (0.36f + 0.04f * Mathf.Sin(now * 1.7f + i * 2));
+                    float shut = over * Mathf.Clamp01((dust * DustSeconds - 0.1f - 0.28f * i) / 0.22f);
+                    if (shut > 0.5f && (_closed & 1 << i) == 0)
+                    {
+                        _closed |= 1 << i;
+                        View.Bits(at + new Vector3(0, 1.6f, 0), Vector3.down, DustColor, 6);
+                        View.Hear(Sound.WardenHeel, at, 0.35f);
+                    }
+                    float level = (1 - shut) * opens * strength * (0.36f + 0.04f * Mathf.Sin(now * 1.7f + i * 2));
                     var sun = Color.Lerp(new Color(1, 0.93f, 0.66f), new Color(0.62f, 0.58f, 0.48f), over * dust * 3);
                     light.color = new Color(sun.r, sun.g, sun.b, level);
                     shaft.color = new Color(sun.r, sun.g, sun.b, level * 0.7f);
@@ -165,7 +176,7 @@ namespace Game.Client
                     cloud.sprite = Sprites.Centered($"fx/wardentemple/light{i % WardenTempleArt.Lights}", () => WardenTempleArt.Light(i % WardenTempleArt.Lights));
                     cloud.transform.localPosition = Middle + new Vector3(Mathf.Cos(way) * far, Mathf.Sin(way) * far, 0);
                     cloud.transform.localScale = Vector3.one * (0.8f + 0.5f * dust);
-                    cloud.color = new Color(grey, grey * 0.95f, grey * 0.8f, 0.42f * Mathf.Min(1, dust * 5) * (1 - dust));
+                    cloud.color = new Color(grey, grey * 0.95f, grey * 0.8f, 0.3f * Mathf.Min(1, dust * 5) * Mathf.Clamp01(1 - 1.35f * dust));
                 }
             }
 
@@ -214,12 +225,12 @@ namespace Game.Client
             sealed class Crack
             {
                 public Vec2 From, To;
-                public float Landed;
+                public float Landed, Width;
             }
 
             readonly List<SpriteRenderer> _veins = new List<SpriteRenderer>(), _panels = new List<SpriteRenderer>(), _cracks = new List<SpriteRenderer>();
             readonly List<Crack> _open = new List<Crack>();
-            float _burst = -100, _cooled = -100, _gone = -100;
+            float _burst = -100, _cooled = -100, _gone = -100, _drawn = -100;
             bool _home;
 
             public WardenCore(WorldView view) : base(view, WardenId, "core_burst") { }
@@ -266,7 +277,7 @@ namespace Game.Client
             {
                 View.ClearWardenFloor();
                 _open.Clear();
-                (_burst, _cooled, _gone, _home) = (-100, -100, -100, false);
+                (_burst, _cooled, _gone, _drawn, _home) = (-100, -100, -100, -100, false);
             }
 
             protected override void Ends(bool whole)
@@ -276,7 +287,7 @@ namespace Game.Client
 
             public void Burst() => _burst = Time.time;
             public void Struck() => _cooled = Time.time;
-            public void Cracked(HazardState state) => _open.Add(new Crack { From = state.Position, To = state.Position + state.Direction * state.Size, Landed = Time.time });
+            public void Cracked(HazardState state) => _open.Add(new Crack { From = state.Position, To = state.Position + state.Direction * state.Size, Landed = Time.time, Width = state.Width });
 
             Vector3 Chest
             {
@@ -303,7 +314,12 @@ namespace Game.Client
                 {
                     float age = (now - _open[i].Landed) / CrackStays;
                     if (age >= 1 || strength <= 0) _open.RemoveAt(i);
-                    else Draw(cracks++, _open[i].From, _open[i].To, true, 1 - age * age);
+                    else
+                    {
+                        var (one, along) = (_open[i], _open[i].To - _open[i].From);
+                        Draw(cracks++, one.From, one.To, true, 1 - age * age);
+                        View._bossDraws.Add((BossFx.WardenBeam, new BossContext { Ramp = FxRamp.Gold, Dir = along.Angle * Mathf.Rad2Deg, Size = along.Length * Ppu, Width = one.Width * Ppu, Progress = age }, At3(one.From)));
+                    }
                 }
                 for (int i = cracks; i < _cracks.Count; i++) _cracks[i].enabled = false;
                 Veins(strength, now, comes, cooled);
@@ -326,9 +342,9 @@ namespace Game.Client
                 for (int band = 0; band < WardenCoreArt.Bands; band++)
                 {
                     // Glowing a little between; full as the light gets there; white hot as it goes off, and then spent a while.
-                    float glow = 0.24f - 0.06f * band + 0.05f * Mathf.Sin(now * 3 - band * 1.4f), since = now - _burst;
-                    if (comes >= 0) glow = Mathf.Max(glow, Mathf.Clamp01((comes - 0.27f * band) / 0.3f) * (0.72f + (comes > 0.85f ? 0.28f * Mathf.Sin(now * 34) : 0)));
-                    if (since < DeadSeconds) glow = since < 0.12f ? 1 : Mathf.Lerp(0.75f, 0.12f, (since - 0.12f) / 0.5f);
+                    float glow = 0.13f - 0.03f * band + 0.03f * Mathf.Sin(now * 3 - band * 1.4f), since = now - _burst;
+                    if (comes >= 0) glow = Mathf.Max(glow, Mathf.Clamp01((comes - 0.27f * band) / 0.3f) * 0.6f * (1 - 0.8f * Mathf.Clamp01((comes - 0.82f) / 0.18f * WardenCoreArt.Bands - (WardenCoreArt.Bands - 1 - band))));
+                    if (since < DeadSeconds) glow = since < 0.12f ? 0.85f : Mathf.Lerp(0.55f, 0.08f, (since - 0.12f) / 0.4f);
                     var color = Color.white;
                     if (cooled || now - _cooled < 0.4f) (glow, color) = (0.3f, new Color(0.62f, 0.55f, 0.5f));
                     // Back into its chest: the outermost goes dark first.
@@ -357,8 +373,15 @@ namespace Game.Client
                     part.transform.localRotation = Quaternion.Euler(0, 0, i / PanelsAcross * 90);
                     part.color = new Color(1, 1, 1, outer * strength);
                 }
-                if (home < 0) return;
                 var chest = Chest;
+                // Just before it goes off all of it draws in to the core, the outermost first.
+                if (comes > 0.82f && !cooled && strength > 0 && now >= _drawn)
+                {
+                    _drawn = now + 0.05f;
+                    var rim = Middle + (Vector3)(Random.insideUnitCircle.normalized * Mathf.Lerp(8, 2, (comes - 0.82f) / 0.18f));
+                    View.Bits(rim, chest - rim, AmberColor, 2);
+                }
+                if (home < 0) return;
                 if (home < 1)
                 {
                     var from = Middle + (Vector3)(Random.insideUnitCircle.normalized * Mathf.Lerp(10, 2, home));

@@ -31,6 +31,7 @@ namespace Game.Client
             public int Frame = -1;
             // Under 1 for an ordinary monster's (MonsterFx.BlowStrength).
             public float Strength = 1;
+            public BlastLook Look;
         }
 
         sealed class Scar
@@ -170,6 +171,8 @@ namespace Game.Client
             int step = Mathf.Clamp(Mathf.FloorToInt(progress * HazardArt.FillSteps), 0, HazardArt.FillSteps);
             // The last of its time it blinks whole (not with motion reduced: it stays at its brighter half).
             bool blink = progress > HazardArt.BlinkFrom && (Settings.ReduceMotion || (int)(Time.time * 25) % 2 == 0);
+            // Some bosses fill their marks their own way (WorldView.BossWarns.cs).
+            if (DrawBossWarn(layer, hazard, progress, step, blink)) return;
             // A shared circle's edge pulses, so it reads as a place to gather rather than to flee.
             bool lit = hazard.Shape == HazardShape.Share && Mathf.Sin(Time.time * 8) > 0;
             // What stopped time holds is of ice until its turn comes (EB3).
@@ -283,7 +286,7 @@ namespace Game.Client
             layer.Renderer.transform.localPosition = at;
             // A finisher's shape is most of the arena: burnt fainter, so its white and pale core do not wash the screen out
             // (F2 시안, WorldView.Finisher.cs).
-            _blasts.Add(new Blast { Layer = layer, Ramp = ramp, Seed = hazard.Id, Strength = finisher ? FinisherBlastStrength : strength ?? Press(SoftBurn) });
+            _blasts.Add(new Blast { Layer = layer, Ramp = ramp, Seed = hazard.Id, Strength = finisher ? FinisherBlastStrength : strength ?? Press(SoftBurn), Look = BlastLookOf(hazard) });
             UpdateBlast(_blasts[_blasts.Count - 1], 0);
             pieces++;
 
@@ -460,7 +463,7 @@ namespace Game.Client
             int frame = Mathf.FloorToInt(blast.Age * 30);
             if (frame == blast.Frame) return;
             blast.Frame = frame;
-            if (!HazardArt.Blast(blast.Layer.Field, blast.Ramp, blast.Age, blast.Seed, blast.Layer.Buffer, true, blast.Strength)) blast.Age = float.MaxValue;
+            if (!HazardArt.Blast(blast.Layer.Field, blast.Ramp, blast.Age, blast.Seed, blast.Layer.Buffer, true, blast.Strength, blast.Look)) blast.Age = float.MaxValue;
             else Upload(blast.Layer);
         }
 

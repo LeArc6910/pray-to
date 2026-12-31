@@ -40,6 +40,12 @@ namespace Game.Client
             float reach = attack == null ? 4.5f : Math.Clamp(attack.Shape == AttackShape.Cone ? attack.Radius * 0.7f : 5, body.Definition.Radius + 1.2f, 5);
             // Far enough not to wake it.
             if (what == "sleep") reach = body.Arena.Reach(way) - 1;
+            // Out of the reach of every blow it would come up for, or it stands where it is.
+            var shortest = body.Definition.Attacks.Where(a => a.Phases.Count == 0 || a.Phases.Contains(body.Phase)).OrderBy(a => a.Range).First();
+            // One whose blows reach anywhere (the warden's pillars) never comes up by itself: it is walked here, at its own pace.
+            bool led = shortest.Range > 12;
+            float near = led ? 2.4f : shortest.Range + 0.4f;
+            if (what == "walk") reach = Math.Max(reach, near + 0.4f);
             Vec2 Before() => body.Position + way * reach;
             if (what == "walk") body.Position = body.Start - way * 3;
             Put(Before());
@@ -151,12 +157,12 @@ namespace Game.Client
                 case "walk":
                     // After a player walking off, who then stops: it comes up to them and stands.
                     // With the blow of the shortest reach in mind, and stood before it comes to that.
-                    var nearest = body.Definition.Attacks.Where(a => a.Phases.Count == 0 || a.Phases.Contains(body.Phase)).OrderBy(a => a.Range).First();
                     for (int i = 0; i < Frames(3.4f); i++)
                     {
-                        bool comes = Vec2.Distance(_player.Position, body.Position) > nearest.Range + 0.4f;
-                        if (comes) (body.State, body.StateTicks, body.Attack) = (BossState.Approach, 1000, nearest);
-                        Shoot(i < Frames(2.2f) ? way : Vec2.Zero, comes);
+                        bool comes = Vec2.Distance(_player.Position, body.Position) > near;
+                        if (comes && led) (body.Position, body.Facing) = (body.Position + way * (body.Definition.Speed / FramesPerSecond), way);
+                        else if (comes) (body.State, body.StateTicks, body.Attack) = (BossState.Approach, 1000, shortest);
+                        Shoot(i < Frames(2.2f) ? way : Vec2.Zero, comes && !led);
                     }
                     break;
                 case "fall":

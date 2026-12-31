@@ -8,8 +8,10 @@ namespace Game.Client
     static partial class WardenArt
     {
         // The floor one stride (both feet) covers, and a frame of its run (tiles).
-        public const float StrideTiles = 1.25f, RunTiles = 0.75f;
-        public const int FlinchFrames = 5;
+        public const float StrideTiles = 2f, RunTiles = 0.75f;
+        public const int FlinchFrames = 8;
+        // Turning on the spot, for one way its head goes and the other: its foot up, then set down (TurnSettles on).
+        public const int TurnFrames = 9, TurnSettles = 3;
         // Of a wind-up's frames, how many still carry the pose of the blow before it.
         public const int LinkFrames = 8;
         // A wind-up's last two frames are its fullest pose, shaking under the strain for the last part of it.
@@ -61,7 +63,7 @@ namespace Game.Client
 
         public static float DieSeconds => DieFrom(FramesOf(WardenPose.Die));
 
-        static float DieFrom(int frame)
+        public static float DieFrom(int frame)
         {
             float seconds = 0;
             for (int f = 0; f < frame; f++) seconds += DieFrameSeconds(f);
@@ -81,19 +83,19 @@ namespace Game.Client
 
         // ---- Adding poses. ----
 
-        const int Values = 22;
+        const int Values = 23;
 
         static float[] Of(Pose p) => new[]
         {
             p.RaiseA, p.AheadA, p.InA, p.RaiseB, p.AheadB, p.InB, p.StepA, p.LiftA, p.StepB, p.LiftB, p.Lean, p.Stretch, p.Lift, p.Shove, p.Drop, p.Glow, p.Eyes,
-            p.Crumble, p.Bare, p.Shed, p.Roll, 0,
+            p.Crumble, p.Bare, p.Shed, p.Roll, p.HeadX, p.HeadY,
         };
 
         static Pose Made(float[] v) => new Pose
         {
             RaiseA = v[0], AheadA = v[1], InA = v[2], RaiseB = v[3], AheadB = v[4], InB = v[5], StepA = v[6], LiftA = Math.Max(0, v[7]), StepB = v[8], LiftB = Math.Max(0, v[9]),
             Lean = v[10], Stretch = v[11], Lift = Math.Max(0, v[12]), Shove = v[13], Drop = Math.Max(0, v[14]), Glow = Math.Max(0, v[15]), Eyes = Math.Max(0, v[16]),
-            Crumble = Math.Max(0, v[17]), Bare = Math.Max(0, v[18]), Shed = Math.Max(0, v[19]), Roll = v[20],
+            Crumble = Math.Max(0, v[17]), Bare = Math.Max(0, v[18]), Shed = Math.Max(0, v[19]), Roll = v[20], HeadX = v[21], HeadY = v[22],
         };
 
         static Pose Sum(params (Pose Pose, float By)[] parts)
@@ -201,44 +203,74 @@ namespace Game.Client
             return (far * (2 * u * u * (3 - 2 * u) - 1), high * (float)Math.Sin(Math.PI * Math.Pow(u, 0.8)));
         }
 
-        // Heavy on every foot: it lands, all of it sinks after it, and it is pushed up again over that leg; the shoulder of
-        // the leading foot goes in first and the fists hang back.
+        // Heavy on every foot: it lands, all of it sinks after it, the shoulders give once more, and it is pushed up again
+        // over that leg; the shoulder of the leading foot goes in first and the fists hang back. A stride goes over as much
+        // floor (StrideTiles) as its feet do on it, so neither slides.
         static Pose Walking(float at)
         {
-            var a = Foot(at, 8, 4);
-            var b = Foot(at + 0.5f, 8, 4);
+            var a = Foot(at, 9, 5);
+            var b = Foot(at + 0.5f, 9, 5);
             float two = (at * 2) % 1;
             // Down fast, up slowly.
             float sunk = two < 0.22f ? (float)Math.Sin(Math.PI / 2 * two / 0.22f) : (float)Math.Pow(Math.Cos(Math.PI / 2 * (two - 0.22f) / 0.78f), 2);
+            float again = two > 0.25f && two < 0.6f ? (float)Math.Sin(Math.PI * (two - 0.25f) / 0.35f) : 0;
             float swing = (float)Math.Cos(2 * Math.PI * (at - 0.07f)), late = (float)Math.Cos(2 * Math.PI * (at - 0.16f));
-            var p = P(stepA: a.Step, liftA: a.Lift, stepB: b.Step, liftB: b.Lift, lean: 2.5f + 1.8f * sunk, stretch: 0.025f - 0.065f * sunk, drop: 1.7f * sunk, glow: 0.95f + 0.12f * sunk)
-                .A(1.5f - 2 * sunk + 1.2f * Math.Max(0, -late), -4.5f * late).B(1.5f - 2 * sunk + 1.2f * Math.Max(0, late), 4.5f * late);
-            p.Roll = -3.2f * swing;
-            return p;
+            float arms = 1.5f - 2.2f * sunk - 1.8f * again;
+            var p = P(stepA: a.Step, liftA: a.Lift, stepB: b.Step, liftB: b.Lift, lean: 3f + 2.2f * sunk, stretch: 0.03f - 0.075f * sunk, drop: 2 * sunk, glow: 0.8f + 0.1f * sunk)
+                .A(arms + 1.5f * Math.Max(0, -late), -7 * late).B(arms + 1.5f * Math.Max(0, late), 7 * late);
+            p.Roll = -3.6f * swing;
+            return p.Head(1, 1.6f * again - 0.4f);
         }
 
-        // Two breaths: one with both shoulders, and one in which it hitches the mossy one up and lets it fall.
+        // Two breaths: one with both shoulders, and one in which it hitches the mossy one up and lets it fall. At the bottom
+        // of each it rests a moment; the chest fills first and the shoulders and the head come up after it.
         static Pose Breathing(float at)
         {
             float breath = (at * 2) % 1;
-            float full = breath < 0.4f ? Ease(breath / 0.4f) : 1 - Ease((breath - 0.4f) / 0.6f);
+            float full = Filled(breath), late = Filled(breath - 0.09f);
             float hitch = at < 0.5f ? 0 : breath < 0.45f ? Ease(breath / 0.45f) : breath < 0.6f ? 1 : 1 - Ease(Math.Min(1, (breath - 0.6f) / 0.22f));
-            var p = P(1.6f * full, 0.4f * full, stretch: 0.035f * full - 0.012f, lean: 1 - 1.6f * full, drop: 0.7f * (1 - full), glow: 0.88f + 0.24f * full);
+            var p = P(2.4f * late, 0.6f * late, stretch: 0.036f * full - 0.012f, lean: 1 - 1.6f * full, drop: 0.7f * (1 - full), glow: 0.7f + 0.18f * full);
             p.RaiseA += 3 * hitch;
             p.AheadA -= 1.5f * hitch;
             p.Roll = 2.4f * hitch - 0.6f * full;
-            return p;
+            return p.Head(0, 1 - 1.3f * late);
         }
+
+        static float Filled(float breath) => breath < 0 || breath > 0.8f ? 0 : breath < 0.38f ? Ease(breath / 0.38f) : breath < 0.44f ? 1 : 1 - Ease((breath - 0.44f) / 0.36f);
 
         static float Ease(float u) => u * u * (3 - 2 * u);
 
-        // Rocked by a blow and back; it does not give more than a little.
+        // Struck on one shoulder: that one is driven in and comes back, its head shakes after it, and the shoulder stops
+        // once. Its feet stay where they are, and it does not give more than a little.
         static Pose Flinching(int frame)
         {
-            float u = new[] { 0.7f, 1, 0.65f, 0.3f, 0.1f }[Math.Max(0, Math.Min(FlinchFrames - 1, frame))];
-            var p = P(1.5f * u, -1.5f * u, -0.08f * u, lean: 1 - 3 * u, stretch: -0.012f - 0.02f * u, drop: 0.7f, shove: -1.4f * u, glow: 0.88f + 0.6f * u);
-            p.Roll = 1.8f * u;
-            return p;
+            int f = Math.Max(0, Math.Min(FlinchFrames - 1, frame));
+            float u = new[] { 0.7f, 1, 0.75f, 0.4f, 0.12f, -0.18f, -0.06f, 0 }[f], shakes = new[] { 0, 0.4f, 1, 0.5f, -0.7f, -0.5f, 0.3f, 0 }[f];
+            var p = P(lean: 1 - 2.2f * u, stretch: -0.012f - 0.018f * u, drop: 0.7f, glow: 0.7f + 0.5f * Math.Max(0, u)).A(4 * u, 3.5f * u, 0.22f * u).B(0, -0.8f * u);
+            p.Roll = 2.6f * u;
+            return p.Head(-2.4f * shakes, 1 + 1.2f * Math.Abs(shakes));
+        }
+
+        // Turning on the spot: its head goes round first, its weight over the one foot that stays where it is while the other
+        // comes off the floor, and the shoulder on the far side trails; then the foot is set down wide, that shoulder comes
+        // round after it and stops.
+        static Pose Turning(int frame, int way)
+        {
+            var rests = Breathing(0);
+            var turns = Rolled(P(lean: 2, stretch: 0.01f, stepA: 1, liftA: 4, drop: 0.4f, glow: 0.75f).A(1.5f, 1.5f).B(0.5f, -4), 2.5f).Head(2.6f * way, 0);
+            var wide = Rolled(P(lean: 3, stretch: -0.045f, stepA: 5, stepB: -4, drop: 2.2f, glow: 0.8f).A(-1.5f, 1).B(-1, -3), -1.5f).Head(1.5f * way, 1.5f);
+            var swung = Rolled(P(lean: 1.5f, stretch: -0.02f, stepA: 5, stepB: -4, drop: 1.2f, glow: 0.72f).A(0, 0).B(0.5f, 2.5f), 1).Head(0, 1);
+            var stands = P(lean: 1, stretch: -0.012f, stepA: 4, stepB: -3, drop: 0.7f, glow: 0.7f).Head(0, 1);
+            return frame switch
+            {
+                0 => Lerp(rests, turns, 0.55f),
+                1 or 2 => frame == 1 ? turns : Rolled(turns, 1.5f),
+                3 => wide,
+                4 => Lerp(wide, swung, 0.6f),
+                5 => swung,
+                6 or 7 => stands,
+                _ => Lerp(stands, rests, 0.6f),
+            };
         }
 
         // ---- The frames between two poses that do not follow on. ----
@@ -248,14 +280,40 @@ namespace Game.Client
             var a = Of(PoseOf(from, fromFrame));
             var b = Of(PoseOf(to, toFrame));
             // How much of each a frame may bring.
-            var step = new[] { 5, 5, 0.28f, 5, 5, 0.28f, 4, 4, 4, 4, 3.5f, 0.05f, 3, 3, 2, 1, 1, 1, 1, 1, 3, 1 };
+            var step = new[] { 5, 5, 0.28f, 5, 5, 0.28f, 4, 4, 4, 4, 3.5f, 0.05f, 3, 3, 2, 1, 1, 1, 1, 1, 3, 2, 2 };
             float most = 0;
             for (int i = 0; i < Values; i++) most = Math.Max(most, Math.Abs(a[i] - b[i]) / step[i]);
-            return most <= 1 ? 0 : Math.Min(5, (int)Math.Ceiling(most) - 1);
+            int joints = most <= 1 ? 0 : Math.Min(5, (int)Math.Ceiling(most) - 1);
+            return Sets(from, to) || Sets(to, from) ? Math.Max(3, joints) : joints;
+        }
+
+        // Off on its first step, or the last one done.
+        static bool Sets(int from, int to) => from == (int)WardenPose.Idle && to == (int)WardenPose.Walk;
+
+        static Pose Joint(int from, int fromFrame, int to, int toFrame, float u)
+        {
+            var p = Lerp(PoseOf(from, fromFrame), PoseOf(to, toFrame), Ease(u));
+            float half = (float)Math.Sin(Math.PI * u);
+            // Its hips over the leg that stays before the other goes out; and all of it settling over the last foot down.
+            if (Sets(from, to))
+            {
+                p.Roll += 3.5f * half;
+                p.Shove -= 1.6f * half;
+                p.Drop += 1.2f * half;
+            }
+            else if (Sets(to, from))
+            {
+                p.Drop += 2.2f * half;
+                p.Stretch -= 0.03f * half;
+                p.RaiseA -= 2 * half;
+                p.RaiseB -= 2 * half;
+                p.HeadY += 1.5f * half;
+            }
+            return p;
         }
 
         public static PixelImage DrawJoint(BossView view, int from, int fromFrame, int to, int toFrame, int step, int joints, int phase) =>
-            Render(view, Lerp(PoseOf(from, fromFrame), PoseOf(to, toFrame), Ease(step / (joints + 1f))), null, phase, out _);
+            Render(view, Joint(from, fromFrame, to, toFrame, step / (joints + 1f)), null, phase, out _);
 
         public static PixelImage Draw(BossView view, int what, int frame, int phase) => what < 32 ? Draw(view, (WardenPose)what, frame, phase) : Render(view, PoseOf(what, frame), null, phase, out _);
     }

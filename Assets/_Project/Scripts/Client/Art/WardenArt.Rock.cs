@@ -104,6 +104,11 @@ namespace Game.Client
                 }
             Mend(dots, carved.Parts, w, h);
             if (Is(Trait.Rough)) Roughen(dots, carved.Parts, w, h, view);
+            // From the side its near arm hangs against its trunk: a gap of dark down the inside of the elbow keeps them two.
+            if (view == BossView.Side)
+                for (int y = 28; y <= 38; y++)
+                    for (int x = 31; x <= (y >= 30 && y <= 36 ? 32 : 31); x++)
+                        if (In(x, y) && dots[x, y].Rock != Rock.Nothing) dots[x, y] = new Dot { Rock = Rock.Line, Own = Ink, Tone = 12 };
             // How high the rock stands at a dot: its faces over the seams between them, moss a little over the stone.
             var high = new float[w, h];
             for (int y = 0; y < h; y++)
@@ -136,6 +141,21 @@ namespace Game.Client
                 }
             if (Is(Trait.Grain)) Narrow(dots, view);
             if (Is(Trait.Grain)) Weather(dots, stone, w, h, view);
+            // What grew over the top of its head afterwards (Roughen) goes where the head goes.
+            var (crown, _, brow) = HeadOf(view);
+            for (int round = 0; round < 6; round++)
+                for (int y = 0; y < brow; y++)
+                    for (int x = Math.Max(1, crown.X0 - 2); x <= Math.Min(w - 2, crown.X1 + 2); x++)
+                    {
+                        if (carved.Head[x, y] || dots[x, y].Rock == Rock.Nothing) continue;
+                        for (int k = 0; k < 9; k++)
+                            if (y + k / 3 - 1 >= 0 && y + k / 3 - 1 < h && carved.Head[x + k % 3 - 1, y + k / 3 - 1]) carved.Head[x, y] = true;
+                    }
+            // The outline down its sides goes with it too, or a line of it is left standing where it was.
+            for (int y = 0; y < brow; y++)
+                for (int x = 1; x < w - 1; x++)
+                    if (!carved.Head[x, y] && dots[x, y].Rock == Rock.Line && (carved.Head[x - 1, y] && dots[x + 1, y].Rock == Rock.Nothing || carved.Head[x + 1, y] && dots[x - 1, y].Rock == Rock.Nothing))
+                        carved.Head[x, y] = true;
             Carvings[key] = carved;
             return carved;
         }
@@ -389,6 +409,13 @@ namespace Game.Client
             return c.Mix(phase >= 3 ? CoreRim.Mix(Ember, 0.6f) : CoreRim, Math.Min(0.5f, 0.24f * glow + 0.06f) * step);
         }
 
+        // Where its head goes for a pose: ahead from the side, to a side from the front or behind, less from between.
+        static (int X, int Y) HeadShift(BossView view, Pose pose)
+        {
+            float bowed = view == BossView.Back ? 0.7f : 1;
+            return (R(pose.HeadX * (view == BossView.Side ? 1 : 0.8f)), R(pose.HeadY * bowed));
+        }
+
         static PixelImage ComposeRock(BossView view, Pose pose, out (float X, float Y) fistA, out (float X, float Y) fistB)
         {
             var image = ViewOf(view);
@@ -409,6 +436,7 @@ namespace Game.Client
             fistA = (Margin + armA.Fist.X + ax, Headroom + armA.Fist.Y + ay);
             fistB = armB.Empty ? (Margin + armA.Fist.X + bx - 4, Headroom + armA.Fist.Y + by - 1) : (Margin + armB.Fist.X + bx, Headroom + armB.Fist.Y + by);
 
+            var (hx, hy) = HeadShift(view, pose);
             var on = new Dot[cw, ch];
             var trunk = TrunkOf(view);
             void Lay(int x, int y, in Dot d, byte near)
@@ -431,6 +459,23 @@ namespace Game.Client
                 {
                     ref var d = ref from[x, y];
                     if (d.Rock == Rock.Nothing) continue;
+                    if (carved.Head[x, y] && (hx != 0 || hy != 0))
+                    {
+                        // Its neck, where the head was: in the head's own shade, between the shoulders only.
+                        bool Neck(int i, int j) => i >= 0 && i < w && j < h && from[i, j].Rock != Rock.Nothing && !carved.Head[i, j];
+                        bool left = false, right = false, under = false;
+                        for (int k = 1; k <= 14; k++) (left, right) = (left || Neck(x - k, y), right || Neck(x + k, y));
+                        for (int k = 1; k <= 4; k++) under |= Neck(x, y + k);
+                        // Thrust out ahead from the side, it leaves no stump over the shoulder: only what holds it from below.
+                        if (view == BossView.Side && hx > 0)
+                        {
+                            right = left && y >= 17 && from[Math.Max(0, x - 1 - hx), y].Rock != Rock.Nothing;
+                            left = true;
+                            under &= y >= 15;
+                        }
+                        if (left && right || under) Lay(x + Margin, y + Headroom, new Dot { Rock = Rock.Stone, Own = StoneDark, Tone = 0.1f }, Leg0);
+                        continue;
+                    }
                     if (parts[x, y] == Part.Body || !Moved(parts[x, y]))
                     {
                         var part = parts[x, y];
@@ -454,6 +499,22 @@ namespace Game.Client
                         Lay(x + Margin, y + Headroom, filled, Leg0);
                     }
                 }
+            }
+            void Head()
+            {
+                for (int y = 0; y < h; y++)
+                    for (int x = 0; x < w; x++)
+                        if (carved.Head[x, y]) Lay(x + Margin + hx, y + Headroom + hy, from[x, y], Head0);
+            }
+            // Seen from behind it goes down behind the shoulders.
+            bool behind = view == BossView.Back || view == BossView.BackSide;
+            if (hx != 0 || hy != 0)
+            {
+                Head();
+                if (behind && hy > 0)
+                    for (int y = 0; y < h; y++)
+                        for (int x = 0; x < w; x++)
+                            if (!carved.Head[x, y] && from[x, y].Rock != Rock.Nothing && parts[x, y] == Part.Body && on[x + Margin, y + Headroom].Near == Head0) Lay(x + Margin, y + Headroom, from[x, y], Trunk);
             }
             void Leg(Part part, Box box, int dx, int dy, byte near)
             {
@@ -553,9 +614,7 @@ namespace Game.Client
             if (ax != 0 || ay != 0) Arm(Part.ArmA, armA, ax, ay, NearArm);
             // Fists hauled up over its head are up behind it: the face stays to be read.
             if (view != BossView.Side && (ay < -12 || by < -12))
-                for (int y = 0; y < h; y++)
-                    for (int x = 0; x < w; x++)
-                        if (carved.Head[x, y]) Lay(x + Margin, y + Headroom, from[x, y], Head0);
+                Head();
             return Lit(on, cw, ch);
         }
 

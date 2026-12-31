@@ -56,7 +56,7 @@ namespace Game.Client
                 float dir = i * 36 + 16 * Rnd(c.Seed, i, 87), far = R * (0.4f + 0.95f * Out(p));
                 Put(o, FxShape.Shard, FxRamp.MossStone, Even(9 + 7 * Rnd(c.Seed, i, 88)), 2, Cos(dir) * far, Sin(dir) * far * 0.75f + 4 * (14 + 10 * Rnd(c.Seed, i, 89)) * p * (1 - p), 1 - p * p * p, dir + 260 * p * ((i & 1) == 0 ? 1 : -1));
             }
-            WardenDust(o, 9, t, 0.02f, R * 0.5f, R * 0.9f, c.Seed, 0, 360);
+            WardenDust(o, 7, t, 0.02f, R * 0.85f, R * 0.55f, c.Seed, 0, 360);
             FxLayers.Rubble(o, FxRamp.MossStone, 5, t, 0.03f, R * 0.8f, c.Seed + 2);
             return life;
         }
@@ -69,7 +69,7 @@ namespace Game.Client
                 float p = U(t, start, start + 0.4f + 0.22f * Rnd(seed, i, 90));
                 if (p <= 0 || p >= 1) continue;
                 float dir = toward + ((i + Rnd(seed, i, 91)) / count - 0.5f) * cone, d = from + far * Out(p);
-                Put(o, FxShape.Smoke, FxRamp.Dust, Even(13 + 11 * p), Math.Min(3, (int)(p * 4)), cx + Cos(dir) * d, cy + Sin(dir) * d * 0.85f + 3 * p, 0.85f * (1 - p));
+                Put(o, FxShape.Smoke, FxRamp.Dust, Even(11 + 7 * p), Math.Min(3, 1 + (int)(p * 3)), cx + Cos(dir) * d, cy + Sin(dir) * d * 0.85f + 2 * p, 0.7f * (1 - p));
             }
         }
 
@@ -77,7 +77,8 @@ namespace Game.Client
         // under it to both sides, from the foot outward.
         static float WardenFell(in BossContext c, float t, List<FxStamp> o)
         {
-            const float life = 1f;
+            // The splits stay a while after the small stones have settled.
+            const float life = 1.5f;
             float L = Math.Max(48, c.Size), half = Math.Max(16, c.Width / 2), dx = Cos(c.Dir), dy = Sin(c.Dir);
             int n = Math.Clamp((int)(L / 24), 3, 9);
             if (t < 0.14f) FxLayers.Light(o, FxRamp.Dust, Math.Min(120, L * 0.6f), 0.9f - t * 6, dx * L / 2, dy * L / 2, 3);
@@ -86,13 +87,14 @@ namespace Game.Client
                 float along = (i + 0.5f) / n, own = t - 0.09f * along;
                 if (own < 0) continue;
                 float x = dx * L * along, y = dy * L * along;
-                Put(o, FxShape.Crack, FxRamp.Dust, SkillFxArt.Step4(28), SkillFxArt.SplitFrame(i + c.Seed, own < 0.3f ? 1 : 2), x, y, U(life - t, 0, 0.35f), c.Dir + 16 * (Rnd(c.Seed, i, 92) - 0.5f), true);
+                Put(o, FxShape.Crack, FxRamp.Dust, SkillFxArt.Step4(28), SkillFxArt.SplitFrame(i + c.Seed, own < 0.3f ? 1 : 2), x, y, U(life - t, 0, 0.6f), c.Dir + 16 * (Rnd(c.Seed, i, 92) - 0.5f), true);
                 float p = U(own, 0, 0.5f + 0.14f * Rnd(c.Seed, i, 93));
                 if (p >= 1) continue;
                 for (int side = -1; side <= 1; side += 2)
                 {
-                    float off = side * (9 + (half - 12) * Out(p));
-                    Put(o, FxShape.Smoke, FxRamp.Dust, Even(17 + 13 * p), Math.Min(3, (int)(p * 4)), x - dy * off, y + dx * off + 4 * p, 0.9f * (1 - p * p));
+                    // Low, two small puffs side by side, from the edge of the stone out past the mark: its middle is left clear.
+                    float off = side * (half * 0.6f + half * 0.55f * Out(p)), lie = 6 * ((i & 1) == 0 ? 1 : -1);
+                    Put(o, FxShape.Smoke, FxRamp.Dust, Even(11 + 6 * p), Math.Min(3, 1 + (int)(p * 3)), x - dy * off + dx * lie, y + dx * off + dy * lie + 2 * p, 0.65f * (1 - p));
                     float hop = 4 * (7 + 11 * Rnd(c.Seed + side, i, 94)) * p * (1 - p), flung = side * (6 + (half - 4) * (0.5f + 0.5f * Rnd(c.Seed + side, i, 95)) * p);
                     Put(o, FxShape.Chunk, FxRamp.MossStone, 3 + (i & 1) + (own < 0.2f ? 1 : 0), 4 + (i + side & 3), x - dy * flung + dx * 8 * p, y + dx * flung + dy * 8 * p + hop, 1 - p * p * p);
                 }
@@ -137,7 +139,7 @@ namespace Game.Client
                 float far = L * (0.3f + 0.7f * SkillFx.Frac(i * 0.618f)) * Out(p), aside = half * 0.95f * (2 * SkillFx.Frac(i * 0.382f + 0.2f) - 1) * (0.3f + 0.7f * Out(p));
                 float x = dx * far - dy * aside, y = dy * far + dx * aside;
                 Put(o, i % 4 == 0 ? FxShape.Shard : FxShape.Chunk, FxRamp.MossStone, i % 4 == 0 ? Even(9 + 6 * Rnd(c.Seed, i, 99)) : 3 + (i & 3), i % 4 == 0 ? 2 : 4 + (i & 3), x, y + 4 * (6 + 10 * Rnd(c.Seed, i, 100)) * p * (1 - p), 1 - p * p * p, c.Dir + 200 * p);
-                if (i % 3 == 0) Put(o, FxShape.Smoke, FxRamp.Dust, Even(14 + 12 * p), Math.Min(3, (int)(p * 4)), x * 0.85f, y * 0.85f, 0.85f * (1 - p));
+                if (i % 5 == 0) Put(o, FxShape.Smoke, FxRamp.Dust, Even(10 + 7 * p), Math.Min(3, 1 + (int)(p * 3)), x * 0.85f, y * 0.85f, 0.6f * (1 - p));
             }
             for (int i = -2; i <= 2; i++)
             {
@@ -165,8 +167,7 @@ namespace Game.Client
                 float p = U(t, 0, 0.42f + 0.16f * Rnd(c.Seed, i, 102));
                 if (p >= 1) continue;
                 float ahead = way * (8 + (half + 6) * Out(p)), behind = -way * half * (0.3f + 0.4f * p);
-                Put(o, FxShape.Smoke, FxRamp.Dust, Even(14 + 12 * p), Math.Min(3, (int)(p * 4)), x - dy * ahead, y + dx * ahead + 3 * p, 0.9f * (1 - p));
-                Put(o, FxShape.Smoke, FxRamp.Dust, Even(11 + 8 * p), Math.Min(3, 1 + (int)(p * 3)), x - dy * behind, y + dx * behind, 0.6f * (1 - p));
+                Put(o, FxShape.Smoke, FxRamp.Dust, Even(11 + 7 * p), Math.Min(3, 1 + (int)(p * 3)), x - dy * ahead, y + dx * ahead + 3 * p, 0.65f * (1 - p));
                 Put(o, FxShape.Chunk, FxRamp.MossStone, 3 + (i & 1), 4 + (i & 3), x - dy * ahead * 1.1f, y + dx * ahead * 1.1f + 4 * 11 * p * (1 - p), 1 - p * p);
             }
             return life;
@@ -200,7 +201,7 @@ namespace Game.Client
                 if (p <= 0 || p >= 1) continue;
                 float aside = (half - 4) * (2 * SkillFx.Frac(i * 0.618f) - 1), at = L * (0.85f * (1 - Out(p)) * SkillFx.Frac(i * 0.382f) + 0.04f);
                 float x = dx * at - dy * aside, y = dy * at + dx * aside;
-                if ((i & 1) == 0) Put(o, FxShape.Smoke, FxRamp.Dust, Even(12 + 12 * p), Math.Min(3, (int)(p * 4)), x, y + 5 * p, 0.85f * (1 - p));
+                if ((i & 1) == 0) Put(o, FxShape.Smoke, FxRamp.Dust, Even(9 + 7 * p), Math.Min(3, 1 + (int)(p * 3)), x, y + 4 * p, 0.6f * (1 - p));
                 else MossBit(o, i, x, y, p, 9, c.Seed);
             }
             return life;
@@ -225,7 +226,7 @@ namespace Game.Client
                     if (ring != 3 || (i & 1) != 0) continue;
                     float p = U(t, 0.14f * u, 0.14f * u + 0.36f);
                     if (p <= 0 || p >= 1) continue;
-                    Put(o, FxShape.Smoke, FxRamp.Dust, Even(13 + 13 * p), Math.Min(3, (int)(p * 4)), Cos(dir + way * 14 * p) * (r + 10 * p), Sin(dir + way * 14 * p) * (r + 10 * p) + 4 * p, 0.85f * (1 - p));
+                    Put(o, FxShape.Smoke, FxRamp.Dust, Even(10 + 7 * p), Math.Min(3, 1 + (int)(p * 3)), Cos(dir + way * 14 * p) * (r + 14 * p), Sin(dir + way * 14 * p) * (r + 14 * p) + 3 * p, 0.6f * (1 - p));
                 }
             }
             for (int i = 0; i < 10; i++)
@@ -281,7 +282,7 @@ namespace Game.Client
                         float high = 4 * p * (1 - p);
                         // Its edge first, then lying flat again.
                         Put(o, FxShape.Shard, i % 5 == 3 ? FxRamp.Moss : FxRamp.MossStone, Even(10 + 6 * Rnd(c.Seed + ring, i, 120)), 2, x, y + 9 * high, 1, dir - 90 + 70 * high);
-                        if ((i & 1) == 0) Put(o, FxShape.Smoke, FxRamp.Dust, Even(10 + 10 * p), Math.Min(3, (int)(p * 4)), x + Cos(dir) * 8 * p, y + Sin(dir) * 8 * p, 0.7f * (1 - p));
+                        if (i % 4 == 0) Put(o, FxShape.Smoke, FxRamp.Dust, Even(8 + 5 * p), Math.Min(3, 1 + (int)(p * 3)), x + Cos(dir) * 8 * p, y + Sin(dir) * 8 * p, 0.55f * (1 - p));
                     }
                     if (i % 3 != ring % 3) continue;
                     float left = U(life - t, 0, 0.4f);
@@ -304,29 +305,378 @@ namespace Game.Client
             return life;
         }
 
+        // The floor split from one point in many ways, out to the edge of the blow (Size): the bright broken face of the
+        // stone in the middle, gold run out along each split to its end and gone, the big pieces thrown first.
+        static float WardenCleft(in BossContext c, float t, List<FxStamp> o)
+        {
+            const float life = 1.5f;
+            float R = Math.Max(48, c.Size), run = Out(U(t, 0, 0.16f)), left = U(life - t, 0, 0.6f), gold = 1 - U(t, 0.16f, 0.55f);
+            if (t < 0.14f) FxLayers.Light(o, FxRamp.Gold, Math.Min(130, R * 0.8f), 1 - 6 * t, 0, 0, 3);
+            const int ways = 7;
+            int steps = Math.Clamp((int)(R / 24), 2, 5);
+            for (int i = 0; i < ways; i++)
+            {
+                float dir = (360f * i + 90 * Rnd(c.Seed, i, 121)) / ways, x = 0, y = 0, bent = dir;
+                for (int k = 0; k < steps; k++)
+                {
+                    bent = dir + 34 * (Rnd(c.Seed + i, k, 122) - 0.5f);
+                    float step = R * 0.94f / steps, mx = x + Cos(bent) * step / 2, my = y + Sin(bent) * step / 2;
+                    x += Cos(bent) * step;
+                    y += Sin(bent) * step;
+                    if ((k + 0.5f) / steps > run) break;
+                    Put(o, FxShape.Crack, FxRamp.Dust, SkillFxArt.Step4(step * 1.15f), SkillFxArt.SplitFrame(i + k, 1), mx, my, left, bent, true);
+                    if (gold > 0 && (k + 1f) / steps > 1 - gold * 1.2f) Put(o, FxShape.Streak, FxRamp.Gold, Even(step), k == 0 ? 2 : 1, mx, my, 0.9f * gold, bent, true);
+                }
+            }
+            for (int i = 0; i < 5; i++)
+            {
+                float turned = 72 * i + 50 * Rnd(c.Seed, i, 125), off = 6 + 5 * Rnd(c.Seed, i, 126);
+                Put(o, FxShape.Shard, t < 0.22f ? FxRamp.Dust : FxRamp.MossStone, Even(8 + 7 * Rnd(c.Seed, i, 127)), t < 0.22f ? 3 : 2, off * Cos(turned), off * 0.7f * Sin(turned) + 2, left, turned + 70 * Rnd(c.Seed, i, 128));
+            }
+            for (int i = 0; i < 18; i++)
+            {
+                bool big = i < 6;
+                float start = big ? 0 : 0.08f + 0.1f * Rnd(c.Seed, i, 123), p = U(t, start, start + (big ? 0.5f : 0.34f));
+                if (p <= 0 || p >= 1) continue;
+                float dir = i * 137.5f, far = R * (big ? 0.75f : 0.35f + 0.5f * Rnd(c.Seed, i, 124)) * Out(p), hop = 4 * (big ? 15 : 8) * p * (1 - p);
+                Put(o, big ? FxShape.Shard : FxShape.Chunk, i % 5 == 4 ? FxRamp.Moss : FxRamp.MossStone, big ? 16 : 4, big ? 2 : 4 + (i & 3), Cos(dir) * far, Sin(dir) * far * 0.85f + hop, 1 - p * p * p, dir + 220 * p);
+            }
+            return life;
+        }
+
+        // The floor beaten thin and wide: grit hopping a hand high in one line after another, no slab and no split.
+        static float WardenHum(in BossContext c, float t, List<FxStamp> o)
+        {
+            const float run = 0.4f, life = 0.75f;
+            float R = Math.Max(48, c.Size);
+            for (int ring = 0; ring < 4; ring++)
+            {
+                float r = R * (0.2f + 0.24f * ring), s = r / R, own = t - run * (1 - (float)Math.Sqrt(Math.Max(0, 1 - s))), p = U(own, 0, 0.26f);
+                if (own < 0 || p >= 1) continue;
+                int n = 8 + 4 * ring;
+                for (int i = 0; i < n; i++)
+                {
+                    float dir = 360f * (i + 0.5f * (ring & 1)) / n;
+                    Put(o, FxShape.Chunk, FxRamp.MossStone, 3, 4 + (i & 3), Cos(dir) * r, Sin(dir) * r + 4 * 5 * p * (1 - p), 0.9f * (1 - p * p));
+                }
+            }
+            return life;
+        }
+
+        // Stone dust let go of the roof by the blow: thin threads straight down over the blow's round, pale at the top and
+        // going out from the top down, a ring of grit where each comes to the floor.
+        static float WardenSift(in BossContext c, float t, List<FxStamp> o)
+        {
+            const float life = 0.95f;
+            float R = Math.Max(40, c.Size);
+            int n = Math.Clamp((int)(R / 14), 5, 11);
+            for (int i = 0; i < n; i++)
+            {
+                float dir = i * 137.5f, far = R * 0.92f * (float)Math.Sqrt((i + 0.5f) / n), x = Cos(dir) * far, y = Sin(dir) * far, start = 0.03f * (i % 5), own = t - start;
+                if (own < 0) continue;
+                float fall = U(own, 0, 0.16f), gone = U(own, 0.16f, 0.5f), tall = 44;
+                for (int k = 0; k < 3; k++)
+                {
+                    float up = tall * (k + 0.5f) / 3;
+                    if (1 - fall > up / tall + 0.4f || 1 - gone < up / tall) continue;
+                    Put(o, FxShape.Streak, k == 0 ? FxRamp.Gold : FxRamp.Dust, 16, k == 0 ? 2 : 1, x, y + up, 0.8f * (1 - gone), 90);
+                }
+                float p = U(own, 0.12f, 0.45f);
+                if (p > 0 && p < 1)
+                    for (int side = -1; side <= 1; side += 2)
+                        Put(o, FxShape.Chunk, FxRamp.MossStone, 3, 4 + (i & 3), x + side * 9 * Out(p), y + 4 * 5 * p * (1 - p), 1 - p * p);
+            }
+            return life;
+        }
+
+        // Its arm gone round over a wedge: a thin bright edge at the reach of the fist that goes out behind it at once, chips
+        // and moss flung on along the way it went, small ones after.
+        static float WardenArm(in BossContext c, float t, List<FxStamp> o)
+        {
+            const float sweep = 0.12f, life = 0.72f;
+            float R = c.Size, wide = Math.Clamp(c.Width, 20, 300), half = wide / 2, swept = U(t, 0, sweep);
+            if (t < 0.24f)
+                for (int i = 0; i < 16; i++)
+                {
+                    float u = (i + 0.5f) / 16;
+                    if (u > swept) break;
+                    float old = swept * sweep - u * sweep + Math.Max(0, t - sweep), fade = 1 - U(old, 0.02f, 0.11f);
+                    if (fade <= 0) continue;
+                    float dir = c.Dir - half + wide * u;
+                    Put(o, FxShape.Streak, old < 0.03f ? FxRamp.Holy : FxRamp.MossStone, Even(R * wide / 57.3f / 16 + 4), old < 0.03f ? 3 : 2, Cos(dir) * R * 0.95f, Sin(dir) * R * 0.95f, fade, dir + 90);
+                    if (old < 0.05f) Put(o, FxShape.Streak, FxRamp.Dust, Even(R * wide / 57.3f / 20), 1, Cos(dir) * R * 0.8f, Sin(dir) * R * 0.8f, 0.7f * fade, dir + 90);
+                }
+            for (int i = 0; i < 22; i++)
+            {
+                float u = (i + 0.5f) / 22, p = U(t, sweep * u, sweep * u + 0.28f + 0.2f * Rnd(c.Seed, i, 125));
+                if (p <= 0 || p >= 1) continue;
+                float at = c.Dir - half + wide * u, r = R * (0.62f + 0.32f * Rnd(c.Seed, i, 126)), on = 46 * Out(p);
+                // Straight on along the tangent, as they leave the fist.
+                float x = Cos(at) * r + Cos(at + 90) * on, y = Sin(at) * r + Sin(at + 90) * on;
+                if (i % 3 == 0) MossBit(o, i, x, y, p, 8, c.Seed);
+                else Put(o, FxShape.Chunk, i % 3 == 1 ? FxRamp.Moss : FxRamp.MossStone, 3, 4 + (i & 3), x, y + 4 * 5 * p * (1 - p), 1 - p * p);
+            }
+            WardenDust(o, 6, t, 0.03f, R * 0.95f, 14, c.Seed, c.Dir, wide);
+            return life;
+        }
+
+        // Where one broke up out of the floor on its way (Size how wide): splits round it that glow orange and cool one after
+        // another, and, over Width along Dir, the low split that runs on to where the next will come.
+        static float WardenSeam(in BossContext c, float t, List<FxStamp> o)
+        {
+            const float life = 2.6f;
+            float R = Math.Max(16, c.Size), left = U(life - t, 0, 0.7f), cool = U(t, 0.2f, 1.5f);
+            var ramp = cool < 0.5f ? FxRamp.Fire : cool < 0.95f ? FxRamp.Gold : FxRamp.Dust;
+            for (int i = 0; i < 6; i++)
+            {
+                float dir = 60 * i + 30 * Rnd(c.Seed, i, 127);
+                Put(o, FxShape.Crack, ramp, SkillFxArt.Step4(R * 0.8f), SkillFxArt.SplitFrame(i, cool < 0.4f ? 0 : 1), Cos(dir) * R * 0.62f, Sin(dir) * R * 0.62f, (1 - 0.45f * cool) * left, dir, true);
+            }
+            int n = Math.Min(8, (int)(c.Width / 18));
+            float run = U(t, 0.05f, 0.4f);
+            for (int i = 0; i < n; i++)
+            {
+                float u = (i + 0.5f) / n;
+                if (u > run) break;
+                float far = R + (c.Width - R) * u, off = 5 * (Rnd(c.Seed, i, 128) - 0.5f);
+                Put(o, FxShape.Crack, i == (int)(run * n) - 1 && run < 1 ? FxRamp.Gold : FxRamp.Dust, 20, SkillFxArt.SplitFrame(i + 2, 1), Cos(c.Dir) * far - Sin(c.Dir) * off, Sin(c.Dir) * far + Cos(c.Dir) * off, 0.85f * left, c.Dir + 24 * (Rnd(c.Seed, i, 129) - 0.5f), true);
+            }
+            return life;
+        }
+
         // Up on one that lies there while the floor is about to shake (each frame): Dir its way, Size its length, its middle
         // at the origin, Progress how far the mark is. A pale gold edge, and motes rising off it.
         static float WardenHaven(in BossContext c, float t, List<FxStamp> o)
         {
             float L = Math.Max(40, c.Size), half = Math.Max(10, c.Width / 2), dx = Cos(c.Dir), dy = Sin(c.Dir), beat = 0.5f + 0.5f * Sin(t * 520), show = U(c.Progress, 0, 0.2f);
             for (int i = -1; i <= 1; i++) FxLayers.Light(o, FxRamp.Gold, 52, (0.34f + 0.16f * beat) * show, dx * L * 0.32f * i, dy * L * 0.32f * i, 1);
-            // Gold running along both its sides toward its head, and across its two ends: this much of the floor is out of it.
-            int n = Math.Max(3, (int)(L / 22));
-            float step = L / n, run = SkillFx.Frac(t * 1.6f);
+            // Its four corners in thin gold and one light gone along each side toward its head: this much of the floor is out of
+            // it. No more than that, or several lying together are all gold and nothing between them is seen.
+            float corner = Math.Min(20, L * 0.2f), run = SkillFx.Frac(t * 0.9f), at = L * (run - 0.5f) * 0.9f;
             for (int side = -1; side <= 1; side += 2)
             {
-                for (int i = 0; i < n; i++)
-                {
-                    float at = Math.Min(L * 0.5f - step * 0.4f, step * (i + run) - L * 0.5f);
-                    Put(o, FxShape.Streak, FxRamp.Gold, Even(step - 5), 3, dx * at - dy * side * half, dy * at + dx * side * half, (0.8f + 0.2f * beat) * show, c.Dir);
-                }
                 for (int i = -1; i <= 1; i += 2)
-                    Put(o, FxShape.Streak, FxRamp.Gold, Even(half * 0.9f), 3, dx * side * L * 0.5f - dy * i * half * 0.55f, dy * side * L * 0.5f + dx * i * half * 0.55f, (0.8f + 0.2f * beat) * show, c.Dir + 90 * i);
+                {
+                    float along = i * (L - corner) / 2;
+                    Put(o, FxShape.Streak, FxRamp.Gold, Even(corner), 1, dx * along - dy * side * half, dy * along + dx * side * half, (0.75f + 0.2f * beat) * show, c.Dir);
+                }
+                Put(o, FxShape.Streak, FxRamp.Gold, Even(half * 1.7f), 1, dx * side * L * 0.5f, dy * side * L * 0.5f, (0.75f + 0.2f * beat) * show, c.Dir + 90);
+                Put(o, FxShape.Dot, FxRamp.Gold, 4, 1, dx * at - dy * side * half, dy * at + dx * side * half, Sin(180 * run) * show);
             }
             for (int i = 0; i < 7; i++)
             {
-                float q = SkillFx.Frac(t * 0.9f + i * 0.37f), at = L * (SkillFx.Frac(i * 0.618f) - 0.5f);
-                Put(o, FxShape.Chunk, FxRamp.Gold, 3, 4, dx * at, dy * at + 4 + 16 * q, (1 - q) * show);
+                float q = SkillFx.Frac(t * 0.9f + i * 0.37f), along = L * (SkillFx.Frac(i * 0.618f) - 0.5f);
+                Put(o, FxShape.Chunk, FxRamp.Gold, 3, 4, dx * along, dy * along + 4 + 16 * q, (1 - q) * show);
+            }
+            return 1;
+        }
+
+        // Five stones going slowly round over its head, those behind it darker and smaller.
+        static float WardenDazed(in BossContext c, float t, List<FxStamp> o)
+        {
+            for (int i = 0; i < 5; i++)
+            {
+                float turn = t * 130 + i * 72, near = -Sin(turn);
+                int size = i % 2 == 0 ? near > 0 ? 6 : 5 : near > 0 ? 5 : 4;
+                Put(o, FxShape.Chunk, i == 1 ? FxRamp.MossStone : FxRamp.Dust, size, 4 + (i & 3), Cos(turn) * 15 * Out(c.Progress), Sin(turn) * 5 + 2 * Sin(turn * 2 + i * 50), near > -0.2f ? 1 : 0.6f);
+            }
+            return 1;
+        }
+
+        // The core's last light: it drops from the chest to the floor, spreads thin under the feet and goes out.
+        static float WardenEbbs(in BossContext c, float t, List<FxStamp> o)
+        {
+            const float life = 1.1f;
+            float down = U(t, 0, 0.45f), gone = 1 - U(t, 0.4f, life);
+            FxLayers.Light(o, FxRamp.Gold, Even(Math.Max(10, c.Size * (0.7f + 0.9f * down))), 0.75f * gone, 0, 17 * (1 - down * down), 1);
+            for (int i = 0; i < 6; i++)
+            {
+                float dir = 20 + i * 60 + 24 * Rnd(c.Seed, i, 101), from = U(t, 0.3f, 0.6f), length = SkillFxArt.Step4(c.Size * (0.4f + 0.4f * Rnd(c.Seed, i, 102)) * from);
+                if (length < 6) continue;
+                Put(o, FxShape.Crack, FxRamp.Gold, (int)length, SkillFxArt.SplitFrame(i + c.Seed, t > 0.8f ? 2 : t > 0.6f ? 1 : 0), Cos(dir) * length / 2, Sin(dir) * length / 2 * 0.7f, gone, dir, true);
+            }
+            return life;
+        }
+
+        // It has come apart: dust rolling away from the edge of the heap, low and to all sides, and a few big stones that
+        // hop once on their way out and lie there.
+        static float WardenHeap(in BossContext c, float t, List<FxStamp> o)
+        {
+            const float life = 1.9f;
+            float R = c.Size;
+            WardenDust(o, 16, t, 0.02f, R * 0.75f, R * 1.1f, c.Seed, 0, 360);
+            WardenDust(o, 8, t, 0.16f, R * 0.85f, R * 0.8f, c.Seed + 5, 22, 360);
+            for (int i = 0; i < 9; i++)
+            {
+                float p = U(t, 0.03f * (i % 3), 0.34f + 0.16f * Rnd(c.Seed, i, 103)), dir = i * 40 + 22 * Rnd(c.Seed, i, 104), far = R * (0.55f + (0.35f + 0.6f * Rnd(c.Seed, i, 105)) * Out(p));
+                float hop = p < 0.65f ? 4 * 13 * (p / 0.65f) * (1 - p / 0.65f) : 4 * 3 * ((p - 0.65f) / 0.35f) * (1 - (p - 0.65f) / 0.35f);
+                int size = 5 + (i * 5 & 3);
+                Put(o, FxShape.Shadow, FxRamp.Dust, Even(size + 2), 0, Cos(dir) * far, Sin(dir) * far * 0.75f - size / 2f, 0.6f * U(life - t, 0, 0.5f), 0, true);
+                Put(o, FxShape.Chunk, FxRamp.MossStone, size, 4 + (i & 3), Cos(dir) * far, Sin(dir) * far * 0.75f + hop, U(life - t, 0, 0.5f));
+            }
+            return life;
+        }
+
+        // Its strain, at its core (each frame): short lines of light in the joints of its chest and of the shoulder on the side
+        // of Dir, in the colour of what it is about to do (Ramp), brighter with Progress. The stone round them stays stone.
+        static float WardenStrain(in BossContext c, float t, List<FxStamp> o)
+        {
+            float p = c.Progress, beat = 0.75f + 0.25f * Sin(t * 900), side = Cos(c.Dir);
+            FxLayers.Light(o, c.Ramp, Even(22 + 12 * p), 0.55f * p * beat, 0, 0, 2);
+            float lead = Math.Abs(side) < 0.4f ? 0 : side > 0 ? 1 : -1;
+            for (int i = 0; i < 7; i++)
+            {
+                if (p < 0.12f * i) continue;
+                bool shoulder = i > 3;
+                float x = shoulder ? (lead == 0 ? (i & 1) == 0 ? 15 : -15 : lead * (11 + 3 * (i - 4))) : 9 * Cos(90 * i + 45), y = shoulder ? 9 - 4 * (i - 4) : 7 * Sin(90 * i + 45);
+                Put(o, FxShape.Streak, c.Ramp, shoulder ? 8 : 6, 2, x, y, (0.5f + 0.5f * p) * beat, shoulder ? 90 + 25 * (i - 5) : 90 * i + 45);
+            }
+            return 1;
+        }
+
+        // Where it has just run over (Size along Dir, its feet Width apart): two ruts side by side. Where it stopped (Big):
+        // the same ones deep and long, the floor broken up at their end and a heap of it pushed up in front.
+        static float WardenGouge(in BossContext c, float t, List<FxStamp> o)
+        {
+            float life = c.Big ? 2.8f : 1.5f, L = Math.Max(16, c.Size), dx = Cos(c.Dir), dy = Sin(c.Dir), fade = U(life - t, 0, c.Big ? 0.9f : 0.7f);
+            int n = Math.Clamp((int)(L / 18), 1, 6);
+            for (int side = -1; side <= 1; side += 2)
+                for (int i = 0; i < n; i++)
+                {
+                    float at = -L * (i + 0.5f) / n, off = side * c.Width / 2 + 2 * (Rnd(c.Seed + side, i, 131) - 0.5f);
+                    Put(o, FxShape.Streak, FxRamp.Smoke, Even(L / n + 6), 1, dx * at - dy * off, dy * at + dx * off, 0.95f * fade, c.Dir, true);
+                    Put(o, FxShape.Streak, FxRamp.Smoke, Even(L / n + 6), 1, dx * at - dy * (off - side), dy * at + dx * (off - side), 0.95f * fade, c.Dir, true);
+                    Put(o, FxShape.Streak, FxRamp.Dust, Even(L / n + 3), 2, dx * at - dy * (off + 2 * side), dy * at + dx * (off + 2 * side), 0.9f * fade, c.Dir, true);
+                    if ((i + side & 1) == 0) Put(o, FxShape.Chunk, FxRamp.MossStone, 3 + (i & 1), 4 + (i & 3), dx * at - dy * (off + 6 * side), dy * at + dx * (off + 6 * side), fade, 0, true);
+                }
+            if (!c.Big) return life;
+            for (int i = 0; i < 3; i++)
+                Put(o, FxShape.Crack, FxRamp.Dust, SkillFxArt.Step4(30), SkillFxArt.SplitFrame(i, 1), dx * 14 + Cos(c.Dir + 45 * (i - 1)) * 12, dy * 14 + Sin(c.Dir + 45 * (i - 1)) * 12, fade, c.Dir + 45 * (i - 1), true);
+            for (int i = 0; i < 9; i++)
+            {
+                float p = U(t, 0, 0.22f + 0.1f * Rnd(c.Seed, i, 132)), across = (i - 4) * 5.5f, far = 8 + (12 - 0.35f * Math.Abs(across)) * Out(p) + 5 * Rnd(c.Seed, i, 133), hop = 4 * (5 + 6 * Rnd(c.Seed, i, 134)) * p * (1 - p);
+                Put(o, i % 3 == 1 ? FxShape.Chunk : FxShape.Shard, i % 4 == 3 ? FxRamp.Moss : FxRamp.MossStone, i % 3 == 1 ? 4 : Even(9 + 5 * Rnd(c.Seed, i, 135)), i % 3 == 1 ? 4 + (i & 3) : 2, dx * far - dy * across, dy * far + dx * across + hop, fade, i * 47 + 90 * p, p >= 1);
+            }
+            return life;
+        }
+
+        // It calls (each frame), at its feet, Size how far off they will come up: violet down from its chest through the moss in
+        // its joints and out along the floor three ways; where each ends the floor goes wet and starts to throw drops.
+        static float WardenCalls(in BossContext c, float t, List<FxStamp> o)
+        {
+            float p = c.Progress, down = U(p, 0, 0.25f), run = U(p, 0.2f, 0.65f), wet = U(p, 0.55f, 0.9f), beat = 0.8f + 0.2f * Sin(t * 700);
+            for (int i = 0; i < 4; i++)
+                if (down > i * 0.25f) Put(o, FxShape.Streak, FxRamp.Violet, 7, 2, (i & 1) == 0 ? -3 : 3, 20 - 5 * i, beat * (1 - 0.4f * run), 90 + ((i & 1) == 0 ? 25 : -25));
+            FxLayers.Light(o, FxRamp.Violet, 22, 0.5f * beat * (1 - 0.5f * run), 0, 21, 2);
+            const int steps = 5;
+            for (int way = 0; way < 3; way++)
+            {
+                float dir = 30 + 120 * way, x = 0, y = 0, step = c.Size / steps;
+                for (int k = 0; k < steps; k++)
+                {
+                    float bent = dir + 26 * (Rnd(way + 3, k, 136) - 0.5f), mx = x + Cos(bent) * step / 2, my = y + Sin(bent) * step / 2;
+                    x += Cos(bent) * step;
+                    y += Sin(bent) * step;
+                    if (run * steps < k + 0.3f) break;
+                    bool head = run * steps < k + 1.5f;
+                    Put(o, FxShape.Crack, FxRamp.Violet, SkillFxArt.Step4(step * 1.2f), SkillFxArt.SplitFrame(way + k, head ? 0 : 1), mx, my, head ? beat : 0.8f, bent, true);
+                    Put(o, FxShape.Streak, FxRamp.Violet, Even(step * 0.9f), head ? 2 : 1, mx, my, (head ? 1 : 0.6f) * beat, bent, true);
+                    if ((k + way & 1) == 0) Put(o, FxShape.Chunk, FxRamp.Moss, 3, 4 + (k & 3), mx - Sin(bent) * 5, my + Cos(bent) * 5, 0.9f, 0, true);
+                }
+                if (wet <= 0) continue;
+                float ex = Cos(dir) * c.Size, ey = Sin(dir) * c.Size;
+                FxLayers.Light(o, FxRamp.Violet, Even(12 + 16 * wet), 0.75f * beat, ex, ey, 2);
+                Put(o, FxShape.Glint, FxRamp.Violet, 10, 1 + ((int)(t * 12) & 1), ex, ey, wet);
+                for (int i = 0; i < 4; i++)
+                {
+                    float q = SkillFx.Frac(t * 2.6f + i * 0.27f + way * 0.13f), aside = 9 * (i - 1.5f);
+                    Put(o, FxShape.Dot, FxRamp.Heal, 2 + (i & 1), 1, ex + aside * q, ey + 4 * 9 * q * (1 - q), wet * (1 - q * q));
+                }
+            }
+            return 1;
+        }
+
+        // One of them comes up: drops of slime thrown out low all round, a point of violet over it, the floor wet after.
+        static float WardenPlop(in BossContext c, float t, List<FxStamp> o)
+        {
+            const float life = 0.9f;
+            float p = U(t, 0, 0.42f);
+            for (int i = 0; i < 5; i++)
+                Put(o, FxShape.Blob, FxRamp.Heal, Even(8 + 3 * (i & 1)), 3, 7 * Cos(72 * i), 3.5f * Sin(72 * i) - 2, 0.55f * U(life - t, 0, 0.5f), 0, true);
+            if (t < 0.22f) Put(o, FxShape.Glint, FxRamp.Violet, 16, 1 + (int)(t * 12), 0, 7, 1 - t * 3);
+            for (int i = 0; i < 15 && p < 1; i++)
+            {
+                float dir = i * 137.5f, far = (12 + 10 * Rnd(c.Seed, i, 137)) * Out(p);
+                Put(o, i % 3 == 0 ? FxShape.Blob : FxShape.Dot, i % 4 == 1 ? FxRamp.Violet : FxRamp.Heal, i % 3 == 0 ? 6 : 2, i % 3 == 0 ? 2 : 1, Cos(dir) * far, Sin(dir) * far * 0.55f + 4 * (7 + 6 * Rnd(c.Seed, i, 138)) * p * (1 - p), 1 - p * p);
+            }
+            return life;
+        }
+
+        // Which of a trail it is (each frame): as many small stones as go before it and one, on the side the next lies (Dir),
+        // each a step nearer to that; gold on them when it is the one about to come.
+        static float WardenPeg(in BossContext c, float t, List<FxStamp> o)
+        {
+            float dx = Cos(c.Dir), dy = Sin(c.Dir);
+            int n = Math.Clamp(c.Count, 1, 4);
+            for (int i = 0; i < n; i++)
+            {
+                float aside = 7 * (i - (n - 1) / 2f), back = 2.5f * Math.Abs(i - (n - 1) / 2f), x = dx * (c.Size * 0.72f - back) - dy * aside, y = dy * (c.Size * 0.72f - back) + dx * aside;
+                Put(o, FxShape.Chunk, FxRamp.MossStone, 5, 4 + (i & 3), x, y, 1);
+                if (n == 1) Put(o, FxShape.Chunk, FxRamp.Gold, 3, 4, x, y + 1, 0.7f + 0.3f * Sin(t * 800));
+            }
+            return 1;
+        }
+
+        // A foot about to come down there (each frame): a thin thread of light over its mark that goes out from the top down
+        // as Progress runs, and grit falling down along it at the last.
+        static float WardenLooms(in BossContext c, float t, List<FxStamp> o)
+        {
+            float p = c.Progress, top = 52 * (1 - p);
+            for (float y = 6; y < top; y += 9) Put(o, FxShape.Streak, FxRamp.Gold, 10, 1, 0, y, 0.55f + 0.35f * p, 90);
+            if (top > 6) Put(o, FxShape.Dot, FxRamp.Gold, 4, 1, 0, top, 0.9f);
+            for (int i = 0; i < 5; i++)
+            {
+                float q = SkillFx.Frac(t * 1.7f + i * 0.21f);
+                Put(o, FxShape.Chunk, FxRamp.MossStone, 3, 4 + (i & 3), 5 * (i - 2), 40 * (1 - q), p * (1 - q * q));
+            }
+            return 1;
+        }
+
+        // A drum lit across (Width, square to Dir) as the wave goes by under it.
+        static float WardenNode(in BossContext c, float t, List<FxStamp> o)
+        {
+            const float life = 0.26f;
+            float left = 1 - t / life;
+            FxLayers.Light(o, FxRamp.Gold, 22, 0.6f * left, 0, 0, 2);
+            Put(o, FxShape.Streak, FxRamp.Gold, Even(c.Width), t < 0.1f ? 3 : 2, 0, 0, left, c.Dir + 90);
+            return life;
+        }
+
+        // The core's beam (each frame) from the origin along Dir over Size: both its sides where they hurt (Width apart), and
+        // a thin thread of gold down its middle, run on out; all closing with Progress but the sides, which stay where they are.
+        static float WardenBeam(in BossContext c, float t, List<FxStamp> o)
+        {
+            float L = Math.Max(32, c.Size), half = c.Width / 2, dx = Cos(c.Dir), dy = Sin(c.Dir), left = 1 - c.Progress, run = SkillFx.Frac(t * 5);
+            int n = Math.Clamp((int)(L / 24), 2, 14);
+            float step = L / n;
+            for (int i = 0; i < n; i++)
+            {
+                float at = step * (i + 0.5f);
+                for (int side = -1; side <= 1; side += 2)
+                    Put(o, FxShape.Streak, FxRamp.Gold, Even(step + 4), 2, dx * at - dy * side * half, dy * at + dx * side * half, 0.9f * Math.Min(1, left * 2), c.Dir);
+                float along = step * (i + run);
+                Put(o, FxShape.Streak, FxRamp.Gold, Even(step * 0.6f), left > 0.6f ? 3 : 1, dx * along, dy * along, left, c.Dir);
+            }
+            return 1;
+        }
+
+        // Grit sinking through a shaft of daylight (each frame), Progress how far the hole is open; nothing falls outside it.
+        static float WardenMotes(in BossContext c, float t, List<FxStamp> o)
+        {
+            for (int i = 0; i < 8; i++)
+            {
+                float q = SkillFx.Frac(t * (0.32f + 0.05f * (i % 4)) + i * 0.618f), x = 20 * (Rnd(c.Seed, i, 139) - 0.5f) - 14 * (1 - q);
+                Put(o, i % 3 == 0 ? FxShape.Chunk : FxShape.Dot, FxRamp.Dust, 3, i % 3 == 0 ? 4 : 1, x, 52 * (1 - q), 0.75f * c.Progress * (float)Math.Sin(q * Math.PI));
             }
             return 1;
         }
@@ -346,6 +696,23 @@ namespace Game.Client
                 case BossFx.WardenShattered: life = WardenShattered(c, t, o); return true;
                 case BossFx.WardenQuake: life = WardenQuake(c, t, o); return true;
                 case BossFx.WardenHaven: life = WardenHaven(c, t, o); return true;
+                case BossFx.WardenDazed: life = WardenDazed(c, t, o); return true;
+                case BossFx.WardenCleft: life = WardenCleft(c, t, o); return true;
+                case BossFx.WardenHum: life = WardenHum(c, t, o); return true;
+                case BossFx.WardenSift: life = WardenSift(c, t, o); return true;
+                case BossFx.WardenArm: life = WardenArm(c, t, o); return true;
+                case BossFx.WardenSeam: life = WardenSeam(c, t, o); return true;
+                case BossFx.WardenEbbs: life = WardenEbbs(c, t, o); return true;
+                case BossFx.WardenHeap: life = WardenHeap(c, t, o); return true;
+                case BossFx.WardenStrain: life = WardenStrain(c, t, o); return true;
+                case BossFx.WardenGouge: life = WardenGouge(c, t, o); return true;
+                case BossFx.WardenCalls: life = WardenCalls(c, t, o); return true;
+                case BossFx.WardenPlop: life = WardenPlop(c, t, o); return true;
+                case BossFx.WardenPeg: life = WardenPeg(c, t, o); return true;
+                case BossFx.WardenLooms: life = WardenLooms(c, t, o); return true;
+                case BossFx.WardenNode: life = WardenNode(c, t, o); return true;
+                case BossFx.WardenBeam: life = WardenBeam(c, t, o); return true;
+                case BossFx.WardenMotes: life = WardenMotes(c, t, o); return true;
                 default: life = 0; return false;
             }
         }
