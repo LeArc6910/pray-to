@@ -1080,6 +1080,8 @@ namespace Game.Client
             if (SlimeArt.Draw(id, color, frame, view, pose) is PixelImage slime) return slime;
             // The many-legged ones, their legs told apart (CrawlerArt.cs, 2026-12-31).
             if (CrawlerArt.Draw(id, color, frame, view, pose) is PixelImage crawler) return crawler;
+            // The small prowlers, put together from their parts (ProwlerArt.cs, 2026-12-31).
+            if (ProwlerArt.Draw(id, color, frame, view, pose) is PixelImage prowler) return prowler;
             var ramp = Ramp.Of(color);
             var colors = RampColors(ramp);
             // The star monsters (LC2) take the extra colours of the shape they borrow (below) until drawn.
