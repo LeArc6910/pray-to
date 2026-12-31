@@ -10,6 +10,8 @@ namespace Game.Client
     // 그림 검사, 2026-11-11, the research report's candidate 21):
     //  - stray pixels: a drawn pixel with no drawn pixel in the eight round it, a speck that reads as noise at 16 px;
     //  - too many colours: more than MostColours in one sprite, where a few ramps should do;
+    //    The big bodies lit as one (LitBodies, Docs/BossLook.md, chosen 2026-12-31) turn their shade over many more steps:
+    //    they have a limit of their own (MostLitColours), so every other picture is held to the same few as before;
     //  - a wobbling silhouette: between one frame of a loop and the next, more than MostWobble of the shape changing,
     //    which reads as jitter rather than motion.
     // The drawings made before this check have some of each, so it ratchets: lint-baseline.txt holds the counts as they
@@ -18,6 +20,12 @@ namespace Game.Client
     static class ArtLint
     {
         const int MostColours = 16;
+        const int MostLitColours = 64;
+        static readonly HashSet<string> LitBodies = new HashSet<string>
+        {
+            "forge_keeper", "gate_warden", "mycelium_mother", "temple_guardian", "geode_golem", "frost_mammoth", "moss_turtle",
+            "slime_mother", "slime_king", "big_slime", "void_splitter",
+        };
         const float MostWobble = 0.4f;
         const string BaselineFile = "lint-baseline.txt";
 
@@ -92,7 +100,8 @@ namespace Game.Client
                 int stray = Strays(image);
                 if (stray > 0) strays.Add($"{name}: {stray}");
                 int colours = Colours(image);
-                if (colours > MostColours) colourful.Add($"{name}: {colours}색");
+                bool lit = name.StartsWith("몬스터 ") && LitBodies.Contains(name.Substring("몬스터 ".Length));
+                if (colours > (lit ? MostLitColours : MostColours)) colourful.Add($"{name}: {colours}색");
             }
             var wobbly = new List<string>();
             foreach (var (name, frames) in loops)
@@ -119,7 +128,7 @@ namespace Game.Client
                 $"## 외딴 픽셀 ({strays.Count})", "",
             };
             report.AddRange(strays.Select(s => "- " + s));
-            report.AddRange(new[] { "", $"## 색이 {MostColours}개를 넘는 그림 ({colourful.Count})", "" });
+            report.AddRange(new[] { "", $"## 색이 {MostColours}개(빛을 받는 큰 몸은 {MostLitColours}개)를 넘는 그림 ({colourful.Count})", "" });
             report.AddRange(colourful.Select(s => "- " + s));
             report.AddRange(new[] { "", $"## 프레임 사이 실루엣이 {MostWobble:P0} 넘게 바뀌는 움직임 ({wobbly.Count})", "" });
             report.AddRange(wobbly.Select(s => "- " + s));
