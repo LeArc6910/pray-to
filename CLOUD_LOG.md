@@ -37,7 +37,9 @@
   - 다른 보스에 번진 것 하나: 여러 띠·부채꼴이 한 점에서 함께 떨어질 때 그 점에 엉키던 첫 눈금을 그리지 않는다(`GreatMarkArt.Rim`). 붉은 용 꼬리와 검은 히드라 물줄기를 전후로 찍어 그것만 바뀐 것을 봤다
   - 예고가 커지는 자리와 방향은 하나도 바꾸지 않았다
   - 새 파일 12개: `Client/WorldView.CrownWraith.Warns.cs`, `WorldView.SilkMother.Fx.cs`, `WorldView.GateTwins.Reads.cs`, `WorldView.GateTwins.Rites.cs`, `Client/Art/CrownTellArt.cs`, `CrownBlastArt.cs`, `GreatMarkArt.Crown.cs`, `SilkBlowArt.cs`, `SkillFxArt.SilkEgg.cs`, `BossFx.SilkMother.Marks.cs`, `GateTwinsArt.Reads.cs`, `GateTwinsArt.Rites.cs`
-- **확인한 것**: 예고 검사(`ArtPreview --only hazard`), 세 보스의 이펙트 검사, 초기화 순서, Unity 쪽과 웹 컴파일 통과(오류 0). 공격 31개를 게임 카메라로 고치기 전후로 찍어 모두 견줬다. 규칙(Core) 코드는 바뀌지 않았고 전체 테스트와 배포본은 푸시 뒤에 본다. 소리·손맛·실제 휴대폰은 보지 못했다
+- **확인한 것**: 예고 검사(`ArtPreview --only hazard`), 세 보스의 이펙트 검사, 초기화 순서, Unity 쪽과 웹 컴파일 통과(오류 0). 공격 31개를 게임 카메라로 고치기 전후로 찍어 모두 견줬다. 규칙(Core) 코드는 바뀌지 않았고 전체 테스트는 통과 3765, 실패 0이다. 소리·손맛·실제 휴대폰은 보지 못했다
+  - 배포본(`1e91a4a9`) 웹 점검 `--only wraith,spider,twins`: 통과 188, 실패 0. 사진에서 문지기 공격이 이어지면 타일 틈 금이 겹쳐 온 바닥이 격자로 덮이는 것을 찾아, 금이 가는 틈을 공격마다가 아니라 타일 자리로 정하게 고쳤다(`GateTwinsArt.FloorScar`, 잿불도 함께)
+  - 웹 점검 구역에 장면이 없어 배포본 사진으로는 못 본 공격 다섯: 망령 `procession`·`mirror`·`call_wisps`, 아라네 `thread`·`silk_ripple`. 게임 카메라 영상으로만 봤다
 - **요청 대조**("보스 9종 점검 반영" 가운데 셋): 항목별 답은 점검 문서 끝 "반영" 절에 있다. 저장·안내 목표는 해당 없음, Playtest 장면은 있던 보스 장면을 쓴다
   - 통째로 뺀 지적은 없다. 점검이 말한 방법과 다르게 푼 것: 망령 `storm_brand` 6(바닥 금을 따라가지 않고 저마다 꺾임), `procession` 4(발자국 둘을 하나로 합침), `call_wisps` 3(불씨는 도깨비불이 나타난 뒤에 날아감. 나올 자리가 화면에 미리 오지 않는다), 아라네 `brood`(알 그림자가 새끼 자리와 조금 어긋날 수 있음. 같은 까닭)
   - 컨펌 필요 하나: 서리 `mirror_step` 2·6. 함께 커지는 원들의 굵은 앞선이 겹쳐 원 안의 작은 원처럼 보인다. 풀려면 커지는 앞선의 모양을 바꿔야 해서 손대지 않았다
