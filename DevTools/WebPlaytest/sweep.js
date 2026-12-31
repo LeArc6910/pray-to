@@ -15388,25 +15388,29 @@ async function testground(browser) {
     const text = await game.allText();
     check(has(text, '저장되지 않는다'), `${name}: 저장되지 않는다는 안내 줄`);
 
-    // The panel: T on a PC, [메뉴] → [시험판] on a phone.
+    // The panel: on a PC the key the screen names (T, or F1 when T is some other thing's), [메뉴] → [시험판] on a phone.
+    const key = /시험판 \((T|F1)\)/.exec(typeof text === 'string' ? text : JSON.stringify(text));
+    if (!game.touch) check(!!key, `${name}: 시험판을 여는 키가 화면에 적혀 있다 (${key ? key[1] : '없음'})`);
     const openPanel = async () => {
       if (game.touch) {
         await game.press('메뉴');
         await game.until(r => r.hub, 2000);
         await game.press('시험판', '메뉴');
       } else {
-        await game.page.keyboard.press('t');
+        await game.page.keyboard.press(key && key[1] === 'T' ? 't' : 'F1');
       }
       return !!(await game.until(r => r.window === '시험판', 3000));
     };
-    check(await openPanel(), `${name}: 시험판이 열린다 (${game.touch ? '[메뉴] → [시험판]' : 'T'})`);
+    check(await openPanel(), `${name}: 시험판이 열린다 (${game.touch ? '[메뉴] → [시험판]' : key ? key[1] : 'F1'})`);
     await game.shot('testground-level', '시험판: 레벨');
     const fits = async what => {
       const shown = (await game.buttons()).filter(b => b.shown);
       const out = shown.filter(b => b.rect[0] < -0.5 || b.rect[1] < -0.5 || b.rect[0] + b.rect[2] > width + 0.5 || b.rect[1] + b.rect[3] > height + 0.5);
       check(out.length === 0, `${name} ${what}: 단추가 화면 안 (${out.map(b => b.label).slice(0, 4).join(', ') || '모두'})`);
       if (game.touch) {
-        const low = shown.filter(b => b.rect[3] < 43.5 && b.label !== '창 닫기');
+        // A row the list's edge cuts through is whole once scrolled to.
+        const cut = b => b.pane && b.pane[3] > 0 && (b.rect[1] <= b.pane[1] + 0.5 || b.rect[1] + b.rect[3] >= b.pane[1] + b.pane[3] - 0.5);
+        const low = shown.filter(b => b.rect[3] < 43.5 && b.label !== '창 닫기' && !cut(b));
         check(low.length === 0, `${name} ${what}: 휴대폰 단추 44점 (${low.map(b => `${b.label} ${Math.round(b.rect[3])}`).slice(0, 4).join(', ') || '모두'})`);
       }
     };
@@ -15436,7 +15440,7 @@ async function testground(browser) {
     await game.shot('testground-gearsets', '시험판: 세트·정예 고유 단추');
     await game.press('동굴 수호자', '세트');
     tg = await game.ask('test');
-    check((tg.worn || []).filter(w => /^warden_/.test(w)).length === 3, `${name}: [동굴 수호자]로 보스 세트 세 부위 (${(tg.worn || []).join(', ')})`);
+    check((tg.worn || []).filter(w => /warden_/.test(w)).length === 3, `${name}: [동굴 수호자]로 보스 세트 세 부위 (${(tg.worn || []).join(', ')})`);
     await game.press('철 세트 입기', '장비 입기');
     tg = await game.ask('test');
     // Never felled while watching the hits.
@@ -15456,10 +15460,16 @@ async function testground(browser) {
     check(/동굴 수호자/.test(tg.status || ''), `${name}: 동굴 수호자의 방으로 ("${tg.status}")`);
     await game.wait(1500);
     await game.shot('testground-arena', '동굴 수호자의 방 앞');
-    // An elite called from the panel, which comes at the player.
+    // An elite called from the panel out in the field, where nothing stands between it and the player (one called in a
+    // boss's room is put outside its walls).
     check(await openPanel(), `${name}: 시험판을 다시 연다`);
+    await game.press('이동', '시험판 쪽');
+    const fields = (await game.buttons()).filter(b => b.row === '들판' && b.label.startsWith('흙 동굴'));
+    await game.press((fields[1] || fields[0]).label, '들판');
+    await game.until(r => r.window === '', 3000);
+    await openPanel();
     await game.press('몬스터', '시험판 쪽');
-    await game.press('흙 동굴', '생물군계');
+    await game.press('흙 동굴', '바이옴');
     await game.press('우두머리', '몬스터 종류');
     await game.shot('testground-monsters', '시험판: 몬스터(흙 동굴·우두머리)');
     await fits('몬스터');
@@ -15527,7 +15537,7 @@ async function testground(browser) {
     // The pair sleep side by side, so the nearest of the two may be the same both times.
     check(seen.size >= 21 && ids.length === 22, `${name}: 스물두 줄이 저마다 제 보스에게 간다 (${seen.size}곳)`);
     // Felled, then back by [되살리기] and by going again: the pair, the one of the dawn, a lair's and one of the field.
-    const felled = id => (id === 'gate_twins' ? [id, 'gate_twins_ember'] : [id]).map(b => `boss ${b} fell`).join('; ');
+    const felled = id => `boss ${id} fell`;
     for (const [label, id] of [['검은 성 문지기 서리', 'gate_twins'], ['용사 카일', 'hero_kyle'], ['붉은 별의 용', 'red_dragon'], ['동굴 수호자', 'cave_warden']]) {
       await goes(label);
       await game.send(felled(id));
@@ -15557,7 +15567,9 @@ async function testground(browser) {
       await game.until(t => /Approach|Recover/.test((t.boss || {}).state || ''), 25000, () => game.ask('test'));
       let was = await game.ask('test');
       for (let i = 0; i < 80 && !((was.boss || {}).shifted && was.boss.phase > 1); i++) {
-        await game.send(['heal', `boss ${id} join`, ...bodies.map(b => `boss ${b} hurt 0.04`)].join('; '));
+        // The devourer's isle shakes a while in its last phase before it falls: no more blows then.
+        const wait = id === 'void_devourer' && (was.boss || {}).phase >= 3;
+        await game.send(['heal', `boss ${id} join`, ...(wait ? [] : bodies.map(b => `boss ${b} hurt 0.04`))].join('; '));
         await game.wait(400);
         was = await game.ask('test');
       }

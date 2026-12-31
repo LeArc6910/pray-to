@@ -156,12 +156,12 @@ Playtest 명령 `hints once|all|off|forget`.
 `Docs/TestGround.md`를 웹에서 본다. `node DevTools/WebPlaytest/sweep.js --only testground,title`. PC와 휴대폰 세로에서, 새 캐릭터로:
 
 1. 월드 목록 맨 위에 [시험장] 줄이 있고, 누르면 아래 단추가 [시험장 들어가기]가 되는지(`title.world` = `testground`). 눌러 들어가면 보고 `testground`가 참, "저장되지 않는다" 안내 줄, 미니맵 아래 맞은 기록 칸(`test`의 `overlay`·`overlayLines`). 사진 `testground-worlds`
-2. 시험판이 PC는 T, 휴대폰은 [메뉴] → [시험판]으로 열리는지(`window` = `시험판`). 모든 단추가 화면 안이고 휴대폰에서 44점인지. 사진 `testground-level`
+2. 시험판이 PC는 화면의 "시험판 (키)"에 적힌 키(T가 다른 일에 쓰이면 F1), 휴대폰은 [메뉴] → [시험판]으로 열리는지(`window` = `시험판`). 모든 단추가 화면 안이고 휴대폰에서 44점인지. 사진 `testground-level`
 3. [Lv 10] → [방어 빌드]로 레벨 10, [장비] → [철]·[희귀] → [철 세트 입기]로 `test`의 `worn`이 철 여섯 벌(희귀)이고 답 줄이 "철 세트…"인지. [생존] → [죽지 않기] 켬. 사진 `testground-gear`, `testground-survive`
 4. [이동] → [동굴 수호자]로 시험판이 닫히고 답이 "동굴 수호자의 방"인지. 사진 `testground-travel`, `testground-arena`
-5. [몬스터] → [흙 동굴]·[우두머리] → M 종 하나로 우두머리를 부르고(답에 "우두머리"), 맞을 때까지 기다려 기록의 마지막 줄에 % 가 있는지, 기록의 방어가 입은 철 세트의 방어와 같은지, 화면의 칸에도 % 줄이 있는지. 사진 `testground-monsters`, `testground-hits`, `testground-log`(시험판의 맞은 기록 쪽)
+5. [이동] → 흙 동굴의 들판(둘째 줄)에서 [몬스터] → [흙 동굴]·[우두머리] → M 종 하나로 우두머리를 부르고(답에 "우두머리"), 맞을 때까지 기다려 기록의 마지막 줄에 % 가 있는지, 기록의 방어가 입은 철 세트의 방어와 같은지, 화면의 칸에도 % 줄이 있는지. 사진 `testground-monsters`, `testground-hits`, `testground-log`(시험판의 맞은 기록 쪽)
 6. 보스 22종의 [이동]과 [되살리기]가 모두 켜져 있는지, 진짜 단추로 하나씩 가서 그 보스가 잠든 채(생명력 가득, 1단계, 각성 0) 아홉 칸 안에 있는지. 사진 `testground-bosses`, `testground-go-<순서>-<id>`
-7. 쓰러뜨린 문지기·카일·붉은 용·동굴 수호자가 [되살리기]와 [이동]으로 다시 있는지. 각성 3으로 싸워 바닥이 바뀐 문지기·옛 마왕·문 너머의 포식자의 굴이 다시 가면 처음 상태인지(사진 `testground-before-*`, `testground-shifted-*`, `testground-again-*`)
+7. 쓰러뜨린 문지기·카일·붉은 용·동굴 수호자가 [되살리기](그 굴에 선 채로, 잠든 채)와 [이동]으로 다시 있는지. 각성 3으로 싸워 바닥이 바뀐 문지기·옛 마왕·문 너머의 포식자의 굴이 다시 가면 처음 상태인지(사진 `testground-before-*`, `testground-shifted-*`, `testground-again-*`)
 8. 굴에서 [시작 마을]로 돌아오는지, 죽지 않기를 끄고 굴에서 쓰러지면 굴 밖에서 일어나는지, 다시 굴로 갈 수 있는지. 사진 `testground-home`, `testground-fallen`
 9. 나가기 물음이 [시험장 나가기]이고, 나간 뒤 캐릭터 목록이 비어 있는지(새 브라우저라, 저장했다면 그 캐릭터가 있다). 사진 `testground-leave`
 

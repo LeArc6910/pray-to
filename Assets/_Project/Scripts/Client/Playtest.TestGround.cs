@@ -261,7 +261,7 @@ namespace Game.Client
             var boss = near == null ? new Json('{').Raw('}') : new Json('{').Field("id", near.Definition.Id).Field("name", near.Definition.Name)
                 .Field("state", near.State.ToString()).Field("health", near.Health).Field("maxHealth", near.MaxHealth).Field("phase", near.Phase)
                 .Field("awakening", near.Awakening).Field("away", Vec2.Distance(near.Position, player.Position)).Field("lair", world.LairOf(near) != null)
-                .Field("shifted", world.LairOf(near) is DungeonInstance laid && laid.Has(DungeonFlags.LairPhase2)).Raw('}');
+                .Field("shifted", world.LairOf(near) is DungeonInstance laid && (laid.Has(DungeonFlags.LairPhase2) || laid.Has(DungeonFlags.LairPhase3) || laid.Has(DungeonFlags.LairPhase4))).Raw('}');
             return new Json('{').Field("on", root.InTestGround).Field("undying", world.Undying(player.Id)).Field("rising", world.RisingOf(player.Id) != null)
                 .Field("hold", world.MonstersHold).Field("showHits", TestGround.ShowHits).Field("section", TestPanel.SectionName).Field("status", TestPanel.Status)
                 .Field("level", player.Level).Field("armor", player.Stats.Armor).Field("maxHealth", player.Stats.MaxHealth).Field("health", player.Health)

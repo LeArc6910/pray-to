@@ -210,8 +210,18 @@ namespace Game.Core
 
         // The boss back in its arena now, asleep and whole: one waiting at its empty place (BE5) comes back at once, one
         // awake goes back to sleep. In the test ground also one whose lair is shut (the lair is laid), and one come back
-        // awakened is as it first was.
+        // awakened is as it first was, and it sleeps on before whoever stands on its ground as the panel is pressed.
         public bool ReviveBoss(string id)
+        {
+            if (!SetBossBack(id)) return false;
+            if (TestGround && _bosses.FirstOrDefault(b => b.Definition.Id == id) is Boss boss)
+                foreach (var player in _players)
+                    if (boss.Lead.Arena.Holds(player.Position, 0))
+                        _stoodBefore[player.Id] = (boss.Lead.Id, Vec2.Distance(player.Position, Bed(boss.Lead)));
+            return true;
+        }
+
+        bool SetBossBack(string id)
         {
             if (TestGround && BossHome(id) == null) LayLairForTest(id);
             var boss = _bosses.FirstOrDefault(b => b.Definition.Id == id);
@@ -275,7 +285,7 @@ namespace Game.Core
             return boss;
         }
 
-        // Who the panel stood before a sleeping boss, and how far off. One that wakes as its ground is stepped on (a
+        // Who the panel stood before a sleeping boss (or laid one to sleep before), and how far off. One that wakes as its ground is stepped on (a
         // statue, a roamer) sleeps on until they come nearer or have gone off its ground: else it could only be come to
         // from outside a phone's screen.
         readonly Dictionary<int, (int Boss, float Away)> _stoodBefore = new Dictionary<int, (int, float)>();
@@ -292,7 +302,7 @@ namespace Game.Core
         }
 
         // Puts the player there at once, on their feet: one fallen gets up whole, and whatever they were in the middle of
-        // (going in or out of a dungeon, a ride, a boss's belly, fishing, sleep) is over.
+        // (going in or out of a dungeon, a ride, a boss's belly, fishing, sleep, the last boss's burn or poison) is over.
         public void StandForTest(Player player, Vec2 at)
         {
             if (!TestGround || player == null) return;
@@ -326,6 +336,7 @@ namespace Game.Core
             BreakRecall(player);
             EndFishing(player, FishingReeled);
             player.Sleeping = false;
+            player.Afflictions.Clear();
         }
 
         // How far before a sleeping boss one is stood, past its body: near enough to have it on a phone's screen.

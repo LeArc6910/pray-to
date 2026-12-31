@@ -121,6 +121,56 @@ namespace Game.Core.Tests
             Assert.AreNotEqual(BossState.Dormant, boss.State);
         }
 
+        // [되살리기] with the player on its ground, in the middle of the fight or after it: it sleeps before them too, though
+        // the one placed anew is another boss to the world, and wakes as they come nearer.
+        [Test]
+        public void OneSetBackWhereThePlayerStandsSleepsOnBeforeThem()
+        {
+            var world = Made();
+            var player = Tester(world);
+            foreach (string id in Bosses.Staged.Bosses.Select(b => b.Id))
+            {
+                var boss = world.GoToBossForTest(player, id);
+                world.WakeNow(boss);
+                world.JoinFight(boss, player);
+                Run(world, 0.5f);
+                Assert.AreNotEqual(BossState.Dormant, boss.State, id);
+                Assert.IsTrue(world.ReviveBoss(id), id);
+                Run(world, 2);
+                boss = world.Bosses.Single(b => b.Definition.Id == id);
+                Assert.AreEqual(BossState.Dormant, boss.State, $"{id}: set back in the middle of the fight");
+                world.ForceFell(boss.Lead);
+                Assert.IsTrue(world.ReviveBoss(id), id);
+                Run(world, 2);
+                boss = world.Bosses.Single(b => b.Definition.Id == id);
+                Assert.AreEqual(BossState.Dormant, boss.State, $"{id}: set back after it was felled");
+                Assert.AreEqual(boss.MaxHealth, boss.Health, id);
+            }
+            // The dragon wakes as its ground is stepped on: it still does, a step nearer.
+            world.GoToBossForTest(player, "red_dragon");
+            Assert.IsTrue(world.ReviveBoss("red_dragon"));
+            var dragon = world.Bosses.Single(b => b.Definition.Id == "red_dragon");
+            player.Position += (dragon.Position - player.Position).Normalized;
+            Run(world, 0.2f);
+            Assert.AreNotEqual(BossState.Dormant, dragon.State);
+        }
+
+        [Test]
+        public void ABurnOfTheLastBossDoesNotComeAlong()
+        {
+            var world = Made();
+            var player = world.AddPlayer("a", null);
+            world.GoToBossForTest(player, "red_dragon");
+            player.Afflictions.BurnTicks = World.Ticks(8);
+            player.Afflictions.BurnStacks = 3;
+            player.Afflictions.PoisonTicks = World.Ticks(8);
+            world.GoToBossForTest(player, "void_devourer");
+            Assert.AreEqual(0, player.Afflictions.Bits);
+            float health = player.Health;
+            Run(world, 5);
+            Assert.GreaterOrEqual(player.Health, health);
+        }
+
         [Test]
         public void OneFelledIsThereAgainAtOnceAndSoIsTheOneOfTheDawn()
         {
