@@ -37,6 +37,9 @@ namespace Game.Client
         Aloft,
         Perch,
         Tap,
+        // Coming round on the spot (the first half of the frames to her left, the rest to her right), and up again from Broken.
+        Turn,
+        Rise,
     }
 
     // The crystal spider queen of the crystal caves (2026-11-27, Docs/Bosses.md 수정 거미 여왕): a great spider grown of
@@ -425,7 +428,7 @@ namespace Game.Client
 
         sealed class Pose
         {
-            public float Fwd, Up, Pitch, AbFwd, AbUp, Swell, Fang, Crown, Flare, Gem, Spike, Tuck, Curl;
+            public float Fwd, Up, Pitch, AbFwd, AbUp, AbSide, Swell, Fang, Crown, Flare, Gem, Spike, Tuck, Curl;
             // The crystal cocoon it sleeps in (0 gone, 1 whole) and the cracks of light running over it (0..1).
             public float Shell, Crack;
             public readonly float[] F = new float[8], O = new float[8], U = new float[8];
@@ -434,11 +437,11 @@ namespace Game.Client
         }
 
         static Pose P(float fwd = 0, float up = 0, float pitch = 0, float abFwd = 0, float abUp = 0, float swell = 0, float fang = 0, float crown = 0, float flare = 0,
-            float gem = 0, float spike = 0, float tuck = 0, float curl = 0, float shell = 0, float crack = 0,
+            float gem = 0, float spike = 0, float tuck = 0, float curl = 0, float shell = 0, float crack = 0, float abSide = 0,
             (float F, float O, float U)? p0 = null, (float F, float O, float U)? p1 = null, (float F, float O, float U)? p2 = null, (float F, float O, float U)? p3 = null,
             (float F, float O, float U)? l0 = null, (float F, float O, float U)? r0 = null)
         {
-            var pose = new Pose { Fwd = fwd, Up = up, Pitch = pitch, AbFwd = abFwd, AbUp = abUp, Swell = swell, Fang = fang, Crown = crown, Flare = flare, Gem = gem, Spike = spike, Tuck = tuck, Curl = curl, Shell = shell, Crack = crack };
+            var pose = new Pose { Fwd = fwd, Up = up, Pitch = pitch, AbFwd = abFwd, AbUp = abUp, Swell = swell, Fang = fang, Crown = crown, Flare = flare, Gem = gem, Spike = spike, Tuck = tuck, Curl = curl, Shell = shell, Crack = crack, AbSide = abSide };
             void Set(int leg, (float F, float O, float U)? at)
             {
                 if (at is not (float f, float o, float u)) return;
@@ -462,7 +465,7 @@ namespace Game.Client
             float L(float x, float y) => x + (y - x) * u;
             var pose = new Pose
             {
-                Fwd = L(a.Fwd, b.Fwd), Up = L(a.Up, b.Up), Pitch = L(a.Pitch, b.Pitch), AbFwd = L(a.AbFwd, b.AbFwd), AbUp = L(a.AbUp, b.AbUp), Swell = L(a.Swell, b.Swell),
+                Fwd = L(a.Fwd, b.Fwd), Up = L(a.Up, b.Up), Pitch = L(a.Pitch, b.Pitch), AbFwd = L(a.AbFwd, b.AbFwd), AbUp = L(a.AbUp, b.AbUp), AbSide = L(a.AbSide, b.AbSide), Swell = L(a.Swell, b.Swell),
                 Fang = L(a.Fang, b.Fang), Crown = L(a.Crown, b.Crown), Flare = L(a.Flare, b.Flare), Gem = L(a.Gem, b.Gem), Spike = L(a.Spike, b.Spike), Tuck = L(a.Tuck, b.Tuck), Curl = L(a.Curl, b.Curl), Shell = L(a.Shell, b.Shell), Crack = L(a.Crack, b.Crack),
             };
             for (int i = 0; i < 8; i++)
@@ -619,13 +622,15 @@ namespace Game.Client
             CrystalQueenPose.Lift => 17,
             CrystalQueenPose.Brood => 17,
             CrystalQueenPose.Screech => ScreechRise + 4,
-            CrystalQueenPose.Flinch => 4,
+            CrystalQueenPose.Flinch => 12,
             CrystalQueenPose.Die => 27,
             CrystalQueenPose.Enter => EnterLength,
             CrystalQueenPose.Broken => BrokenFall + 10,
             CrystalQueenPose.Aloft => 12,
             CrystalQueenPose.Perch => 9,
             CrystalQueenPose.Tap => 16,
+            CrystalQueenPose.Turn => TurnFrames * 2,
+            CrystalQueenPose.Rise => 12,
             _ => BlowOf(pose)?.Frames.Length ?? 1,
         };
 
@@ -634,7 +639,9 @@ namespace Game.Client
         // the crown blazing (EnterCrown) and comes down to rest. Seen before, only from just before the burst. ----
         public const int EnterLength = 48;
         // The frames in which she gives way when her finisher is spent on nobody.
-        public const int BrokenFall = 6;
+        public const int BrokenFall = 10;
+        // Coming round: so many frames each way, the first of them while she turns and the rest as she settles.
+        public const int TurnFrames = 9, TurnSteps = 4;
         public const int EnterBurst = 18;
         public const int EnterCrown = 32;
         public static (int From, int To) EnterFrames(bool again) => (again ? EnterBurst - 3 : 0, EnterLength - 1);
@@ -764,8 +771,11 @@ namespace Game.Client
                         return p;
                     }
                 case CrystalQueenPose.Flinch:
-                    // Rocked on her legs, which stay where they stand: rung more than hurt.
-                    return Lerp(Rest, P(fwd: -1.8f, up: -0.8f, pitch: 4, fang: 0.3f, crown: 0.6f), f == 0 ? 0.7f : f == 1 ? 1 : f == 2 ? 0.45f : -0.15f);
+                    return Rung(t);
+                case CrystalQueenPose.Turn:
+                    return Rounding(f % TurnFrames, f < TurnFrames ? 1 : -1);
+                case CrystalQueenPose.Rise:
+                    return Risen(t);
                 case CrystalQueenPose.Enter:
                 {
                     if (f < EnterBurst)
@@ -780,28 +790,23 @@ namespace Game.Client
                     }
                     float t2 = (f - EnterBurst) / (float)(EnterLength - 1 - EnterBurst);
                     return Keys(t2,
-                        (0, P(up: -4, curl: 0.45f, crown: 1, flare: 0.8f, p0: (2, 6, 3), p1: (0, 6, 3), p2: (0, 6, 3), p3: (-2, 6, 3))),
+                        // The front legs come out of it first, before what is behind them.
+                        (0, P(fwd: 1, up: -3.5f, curl: 0.3f, crown: 0.6f, p0: (13, 3, 9), p1: (2, 0, 4), p2: (0, -2, 2), p3: (2, -3, 0))),
                         (0.2f, P(up: -1, curl: 0.05f, crown: 0.7f, flare: 0.2f, p0: (3, 4, 1), p1: (0, 4, 1), p2: (0, 4, 1), p3: (-3, 4, 1))),
                         (0.34f, P(fwd: -1, up: 1, pitch: 6, crown: 0.6f, p0: (-2, 4, 6), p1: (0, 3, 1), p3: (-1, 1, 0))),
                         (0.6f, Screeching),
                         (0.68f, P(fwd: -3, up: 8.3f, pitch: 29, swell: 0.08f, fang: 1, crown: 1, flare: 0.5f, p0: (-10, 12.5f, 33), p1: (-3, 9, 14), p2: (0, 2, 0), p3: (-3, 2, 0))),
+                        // Down: the tips of the front legs first, then the body, and the abdomen last of all.
+                        (0.79f, P(fwd: -0.5f, up: 5, pitch: 13, abUp: 3, crown: 0.7f, p0: (2, 2, 0), p1: (0, 2, 0))),
+                        (0.86f, P(fwd: 0.8f, up: -1.6f, pitch: -3, abUp: 4.5f, crown: 0.5f, p0: (2, 1.5f, 0), p1: (0, 1.5f, 0), p2: (0, 1, 0))),
+                        (0.93f, P(fwd: 0.3f, up: 0.4f, abUp: -2.4f, swell: 0.03f, crown: 0.3f)),
                         (1, Rest));
                 }
                 case CrystalQueenPose.Die:
                     return Fallen(t);
                 case CrystalQueenPose.Broken:
                 {
-                    // The legs give way, the crown goes dark; then short breaths, and now and then a light in it that does not take.
-                    var down = P(fwd: 1, up: -6, pitch: 7, abUp: -1, swell: -0.05f, fang: 0.6f, crown: 0.1f, curl: 0.12f, p0: (-1, 4, 3), p1: (-2, 5, 4), p2: (1, 5, 4), p3: (3, 3, 3));
-                    if (f < BrokenFall)
-                        return Keys(f / (float)BrokenFall,
-                            (0, Rest),
-                            (0.4f, P(fwd: -3, up: 1, pitch: 14, swell: 0.02f, fang: 1, crown: 1, flare: 0.3f, p0: (-3, 1, 9), p1: (-2, 1, 4), p3: (1, 0, 0))),
-                            (1, down));
-                    int at = f - BrokenFall;
-                    float b = 0.5f - 0.5f * (float)System.Math.Cos(at * 2 * System.Math.PI / 10);
-                    return P(fwd: 1, up: -6 + 0.9f * b, pitch: 7 - 2 * b, abUp: -1 + 1.4f * b, swell: -0.05f + 0.05f * b, fang: 0.6f - 0.3f * b, crown: at == 5 ? 0.55f : 0.1f, curl: 0.12f,
-                        p0: (-1, 4, 3), p1: (-2, 5, 4), p2: (1, 5, 4), p3: (3, 3, 3));
+                    return f < BrokenFall ? Breaking(f / (float)BrokenFall) : Spent((f - BrokenFall) / 10f);
                 }
                 default:
                     return BlowOf(pose) is (Pose[] frames, Stage[] _) ? frames[System.Math.Max(0, System.Math.Min(frames.Length - 1, f))] : Rest;
@@ -830,7 +835,7 @@ namespace Game.Client
             (float F, float R, float U) Carried(float ahead, float right, float up) => (chest.F + ahead * cos - up * sin, chest.R + right, chest.U + ahead * sin + up * cos);
             body.Chest = chest;
             var abdomen = Carried(-AbdomenBehind, 0, AbdomenAbove);
-            body.Abdomen = (abdomen.F + p.AbFwd, 0, abdomen.U + p.AbUp);
+            body.Abdomen = (abdomen.F + p.AbFwd, p.AbSide, abdomen.U + p.AbUp);
             body.Mouth = Carried(9, 0, -2);
             for (int leg = 0; leg < 8; leg++)
             {
@@ -1171,6 +1176,7 @@ namespace Game.Client
             }
             joints.Top = top;
             joints.Bottom = bottom;
+            if (p.Shell <= 0.02f) Grounded(image, p, body, feet, chest);
             if (p.Shell > 0.02f) Cocoon(image, (hdX + abX) / 2, (hdY + abY) / 2 + 6, p.Shell, p.Crack, frame);
 
             // The crown's light: a sparkle over it as it fills, rays when it flares.

@@ -594,7 +594,9 @@ namespace Game.Client
             if (shown != layer.Shown)
             {
                 layer.Shown = shown;
-                HazardArt.Warn(layer.Field, MonsterFx.Tone(context), step / (float)HazardArt.FillSteps, lit, pulse, layer.Buffer, true, Feel.MonsterFx, arrows);
+                HazardArt.Warn(layer.Field, MonsterFx.Tone(context), step / (float)HazardArt.FillSteps, lit, pulse, layer.Buffer, true, Feel.MonsterFx, arrows,
+                    // Several of her bats dash across each other: their arrowheads keep to the line they go along.
+                    look.Look == MonsterFx.LookOf(QueenBatId) && _bossInView?.Id == CrystalQueenId ? 3.2f : 5.5f);
                 Upload(layer);
             }
             // A trap not yet armed is drawn faintly, rim and all (it does nothing yet if stepped on).

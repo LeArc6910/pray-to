@@ -29,6 +29,11 @@ namespace Game.Client
             public Vec2 From, Way, End;
             public float Lands;
         }
+        // When the next of her light goes: only what goes then stands out, and the rest shows where it will be.
+        float _queenNext;
+        const float QueenTogether = 0.08f;
+        // The note, and with it the colour, a crystal was given when its mark was first seen.
+        readonly Dictionary<int, (int Cause, Vec2 At, int Note, float Seen)> _queenNotes = new Dictionary<int, (int, Vec2, int, float)>();
         // Which crystal sings next, and when the last one did.
         int _queenNote;
         float _queenNoteAt = -9;
@@ -47,14 +52,18 @@ namespace Game.Client
             KeepQueenWorks();
             TrackQueenLeaps();
             foreach (int old in _queenPaths.Where(p => p.Value.Lands < now - 5).Select(p => p.Key).ToList()) _queenPaths.Remove(old);
+            foreach (int old in _queenNotes.Where(n => n.Value.Seen < now - 12).Select(n => n.Key).ToList()) _queenNotes.Remove(old);
             _queenCrowned.Clear();
             _queenSeen.Clear();
+            _queenNext = float.MaxValue;
             foreach (var view in _client.Hazards())
             {
                 var hazard = view.State;
-                if (BlowOf(hazard).Boss != CrystalQueenId || !(BeatOf(hazard) is BossBeat beat) || !(CrystalQueenArt.BlowOfBeat(beat.Id) is CrystalQueenPose blow)) continue;
-                _queenSeen.Add(hazard.Cause * 256 + hazard.Beat);
+                if (BlowOf(hazard).Boss != CrystalQueenId || !(BeatOf(hazard) is BossBeat beat)) continue;
                 float lands = now + (1 - view.Progress) * hazard.Duration / World.TicksPerSecond;
+                if (beat.Id != "plant" && !CrystalQueenArt.LeapsOn(beat.Id)) _queenNext = Mathf.Min(_queenNext, lands);
+                if (!(CrystalQueenArt.BlowOfBeat(beat.Id) is CrystalQueenPose blow)) continue;
+                _queenSeen.Add(hazard.Cause * 256 + hazard.Beat);
                 bool ran = CrystalQueenArt.RunsOn(beat.Id);
                 if (_queenStrokes.Any(s => s.Cause == hazard.Cause && (s.Beat == hazard.Beat && ran || Mathf.Abs(s.Lands - lands) < QueenOneBeat))) continue;
                 // She turns only to bite; the rest goes out from the crystals or all round her.
@@ -92,27 +101,105 @@ namespace Game.Client
             return path;
         }
 
+        // How light of hers runs, by its attack (BossEffects.QueenGuide, QueenRay).
+        static int QueenStyleOf(string attack, string plain) => plain == "sign" ? BossEffects.QueenSign : plain == "glint" ? BossEffects.QueenLight : attack switch
+        {
+            "web_quake" or "prison" => BossEffects.QueenSilk,
+            "shard_ring" => BossEffects.QueenCut,
+            "crystal_cross" => BossEffects.QueenMeet,
+            "venom_share" => BossEffects.QueenVenom,
+            "resonance" => BossEffects.QueenNote,
+            _ => BossEffects.QueenLight,
+        };
+
+        // The note of a crystal: by the order they are to sound in, and the same again when all of them do.
+        int QueenNoteOf(HazardState hazard, string plain)
+        {
+            if (_queenNotes.TryGetValue(hazard.Id, out var had)) return had.Note;
+            int note = 0;
+            bool found = false;
+            foreach (var other in _queenNotes.Values)
+            {
+                if (other.Cause != hazard.Cause) continue;
+                if (plain == "chord" && !found && Vec2.Distance(other.At, hazard.Position) < 0.7f) (note, found) = (other.Note, true);
+                else if (!found) note++;
+            }
+            note &= 3;
+            _queenNotes[hazard.Id] = (hazard.Cause, hazard.Position, note, Time.time);
+            return note;
+        }
+
+        // The other crystal light leaves at the same beat, for the first of them only.
+        HazardState? QueenPartner(HazardState hazard)
+        {
+            HazardState? found = null;
+            foreach (var view in _client.Hazards())
+            {
+                var other = view.State;
+                if (other.Id == hazard.Id || other.Cause != hazard.Cause || other.Beat != hazard.Beat || BlowOf(other).Boss != CrystalQueenId) continue;
+                if (other.Id < hazard.Id) return null;
+                if (Vec2.Distance(other.Position, hazard.Position) > 1 && (found == null || other.Id < found.Value.Id)) found = other;
+            }
+            return found;
+        }
+
         // What is seen on her warnings before they land; true when nothing else is to fall on them.
         bool QueenWarns(HazardState hazard, float progress)
         {
             if (!(BeatOf(hazard) is BossBeat beat)) return false;
-            bool ray = CrystalQueenArt.RayOf(beat.Id);
-            if (ray || CrystalQueenArt.FanOf(beat.Id))
+            string plain = CrystalQueenArt.Plain(beat.Id), attack = BlowOf(hazard).Attack;
+            bool ray = CrystalQueenArt.RayOf(beat.Id), fan = CrystalQueenArt.FanOf(beat.Id);
+            float lands = Time.time + (1 - progress) * hazard.Duration / World.TicksPerSecond, dir = hazard.Direction.Angle * Mathf.Rad2Deg;
+            bool next = lands <= _queenNext + QueenTogether;
+            int seed = hazard.Id & 0xFFFF;
+            var at = At3(hazard.Position);
+            if (ray || fan)
             {
-                int turn = ray ? PathOf(hazard, Time.time + (1 - progress) * hazard.Duration / World.TicksPerSecond).Turn : 0;
+                var path = ray ? PathOf(hazard, lands) : null;
+                int turn = path?.Turn ?? 0, style = QueenStyleOf(attack, plain), third = 0;
+                if (style == BossEffects.QueenCut) third = _queenPaths.Count(p => p.Key < hazard.Id && p.Value.Cause == path.Cause && p.Value.Beat == path.Beat) % 3;
                 // What she lets go herself gathers in her crown first.
-                if (ray && turn == 0 && _queenCrowned.Add(hazard.Cause * 256 + hazard.Beat))
-                    _bossDraws.Add((BossFx.QueenGuide, new BossContext { Ramp = FxRamp.Cold, Size = 0, Width = 0, Progress = progress, Seed = hazard.Id & 0xFFFF }, _queenCrown));
+                if (ray && next && turn == 0 && _queenCrowned.Add(hazard.Cause * 256 + hazard.Beat))
+                    _bossDraws.Add((BossFx.QueenGuide, new BossContext { Ramp = FxRamp.Cold, Size = 0, Width = 0, Progress = progress, Seed = seed, Big = true }, _queenCrown));
                 _bossDraws.Add((BossFx.QueenGuide, new BossContext
                 {
-                    Ramp = BossEffects.QueenBentTo(turn), Dir = hazard.Direction.Angle * Mathf.Rad2Deg, Size = hazard.Size * Ppu,
-                    Width = hazard.Shape == HazardShape.Cone ? hazard.Width : 0, Progress = progress, Seed = hazard.Id & 0xFFFF,
-                }, At3(hazard.Position)));
+                    Ramp = BossEffects.QueenBentTo(turn), Dir = dir, Size = hazard.Size * Ppu, Count = style, Inner = third / 3f, Big = next,
+                    Width = hazard.Shape == HazardShape.Cone ? hazard.Width : 0, Progress = progress, Seed = seed,
+                }, at));
+                // A wedge too wide for the floor's picture to have an edge of its own.
+                if (fan && _marks.TryGetValue(hazard.Id, out var mark) && mark.Warn != null && mark.Warn.Field.Scale >= 4)
+                    _bossDraws.Add((BossFx.QueenEdge, new BossContext { Dir = dir, Width = hazard.Width, Size = hazard.Size * Ppu, Progress = progress, Big = next, Seed = seed }, at));
+                if (next && (plain == "prism" || plain == "part") && QueenPartner(hazard) is HazardState other)
+                {
+                    var over = other.Position - hazard.Position;
+                    _bossDraws.Add((BossFx.QueenBead, new BossContext { Dir = over.Angle * Mathf.Rad2Deg, Size = over.Length * Ppu, Progress = progress, Seed = seed }, at));
+                }
             }
+            else if (plain is "tone" or "chord")
+                _bossDraws.Add((BossFx.QueenCharge, new BossContext { Ramp = BossEffects.QueenBentTo(QueenNoteOf(hazard, plain)), Progress = progress, Big = next, Seed = seed }, at));
+            else if (plain is "within" or "beyond")
+            {
+                // Glass caught in the round edge where the six crystals stand.
+                foreach (var path in _queenPaths.Values)
+                {
+                    if (path.Cause != hazard.Cause || Vec2.Distance(path.From, hazard.Position) < 1) continue;
+                    dir = (path.From - hazard.Position).Angle * Mathf.Rad2Deg;
+                    break;
+                }
+                _bossDraws.Add((BossFx.QueenEdge, new BossContext
+                {
+                    Dir = dir, Size = hazard.Size * Ppu, Inner = plain == "beyond" ? hazard.Width * Ppu : 0, Progress = progress, Big = next, Seed = seed,
+                }, at));
+            }
+            // What is left of the light before goes before the jaws shut, so that they are seen.
+            else if (plain == "fang" && progress > 0.85f) QueenPutsOut();
             return true;
         }
 
-        // How bright a crystal stands for what is about to leave it: rising as the mark fills.
+        // Light and petals already burning out are put out at once: what comes now is to be seen by itself.
+        void QueenPutsOut() => _bossFx.RemoveAll(e => e.Age > 0.24f && (e.Fx == BossFx.QueenRay || e.Fx == BossFx.QueenPetals));
+
+        // How bright a crystal stands for what is about to leave it: the next of them rising as the mark fills.
         float QueenLit(PropState prop)
         {
             if (_bossInView?.Id != CrystalQueenId) return 0;
@@ -121,10 +208,45 @@ namespace Game.Client
             {
                 var hazard = view.State;
                 if (Vec2.Distance(hazard.Position, prop.Position) > 0.3f || !(BeatOf(hazard) is BossBeat beat) || beat.Id == "plant" || CrystalQueenArt.LeapsOn(beat.Id)) continue;
-                best = Mathf.Max(best, 0.2f + 0.8f * view.Progress);
+                bool next = Time.time + (1 - view.Progress) * hazard.Duration / World.TicksPerSecond <= _queenNext + QueenTogether;
+                best = Mathf.Max(best, next ? 0.2f + 0.8f * view.Progress : 0.25f);
             }
             if (best > 0) QueenCrystalsLit++;
             return best;
+        }
+
+        // Which side of a line round a facet is out (1: to the left of the way it runs): its splinters fly there.
+        int QueenOuter(QueenPath path)
+        {
+            var sum = Vec2.Zero;
+            int n = 0;
+            foreach (var other in _queenPaths.Values)
+                if (other.Cause == path.Cause && other.Beat == path.Beat) (sum, n) = (sum + (other.From + other.End) * 0.5f, n + 1);
+            var outward = (path.From + path.End) * 0.5f - sum * (1f / Mathf.Max(1, n));
+            return path.Way.X * outward.Y - path.Way.Y * outward.X < 0 ? -1 : 1;
+        }
+
+        // Where lines that run together meet, one star each, from the one nearest where they came from.
+        void QueenMeets(int id, QueenPath path)
+        {
+            var met = new List<(float Far, Vec2 At, float Turn)>();
+            foreach (var (key, other) in _queenPaths)
+            {
+                if (key >= id || other.Cause != path.Cause || other.Beat != path.Beat || Mathf.Abs(other.Lands - path.Lands) > QueenTogether) continue;
+                Vec2 a = path.End - path.From, b = other.End - other.From, off = other.From - path.From;
+                float cross = a.X * b.Y - a.Y * b.X;
+                if (Mathf.Abs(cross) < 0.01f) continue;
+                float u = (off.X * b.Y - off.Y * b.X) / cross, v = (off.X * a.Y - off.Y * a.X) / cross;
+                if (u is < 0.03f or > 0.97f || v is < 0.03f or > 0.97f) continue;
+                met.Add((u, path.From + a * u, (other.Way.Angle - path.Way.Angle) * Mathf.Rad2Deg));
+            }
+            met.Sort((x, y) => x.Far.CompareTo(y.Far));
+            for (int k = 0; k < met.Count && k < 4; k++)
+            {
+                var (_, at, turn) = met[k];
+                var c = new BossContext { Ramp = BossEffects.QueenBentTo(path.Turn), Dir = path.Way.Angle * Mathf.Rad2Deg, Width = turn };
+                Later(0.05f * k, () => QueenFx(BossFx.QueenCross, At3(at), c));
+            }
         }
 
         // Her own effect always has room: with a dozen marks landing at once, the oldest of the ash still hanging goes.
@@ -146,7 +268,7 @@ namespace Game.Client
             for (int i = _bossFx.Count - 1; i >= 0; i--)
             {
                 var work = _bossFx[i];
-                if (!(work.Fx is BossFx.QueenPetals or BossFx.QueenGeode) && !(work.Fx == BossFx.QueenRay && work.Context.Count > 0)) continue;
+                if (!(work.Fx is BossFx.QueenPetals or BossFx.QueenGeode) && !(work.Fx == BossFx.QueenRay && work.Context.Plain)) continue;
                 int top = _bossFx.Count - 1 - found++;
                 if (i == top) continue;
                 _bossFx.RemoveAt(i);
@@ -203,7 +325,10 @@ namespace Game.Client
                 int many = _queenPaths.Values.Count(p => p.Cause == path.Cause && p.Beat == path.Beat && Mathf.Abs(p.Lands - path.Lands) < 0.1f);
                 c.Ramp = BossEffects.QueenBentTo(path.Turn);
                 c.Big = all || beat.Id.EndsWith("_again") || plain is "split" or "glint";
-                c.Count = many > 6 ? 1 : 0;
+                c.Plain = many > 6;
+                c.Count = QueenStyleOf(BlowOf(hazard).Attack, plain);
+                if (c.Count == BossEffects.QueenCut) c.Inner = QueenOuter(path);
+                if (c.Count == BossEffects.QueenMeet) QueenMeets(hazard.Id, path);
                 Struck(c.Ramp, 0.3f);
                 QueenFx(BossFx.QueenRay, at, c);
                 // Several split at one crystal turn there once.
@@ -254,9 +379,7 @@ namespace Game.Client
                 case "tone":
                 case "chord":
                     // One after another each has its own note and colour, and all of them together at the end.
-                    if (Time.time - _queenNoteAt > 2.5f) _queenNote = 0;
-                    _queenNoteAt = Time.time;
-                    c.Count = _queenNote++ & 3;
+                    c.Count = QueenNoteOf(hazard, plain);
                     c.Big = plain == "chord";
                     Struck(BossEffects.QueenBentTo(c.Count), 0.6f, chunks: c.Big);
                     QueenFx(BossFx.QueenTone, at, c);
@@ -286,6 +409,7 @@ namespace Game.Client
                     // Without, it goes on past what is seen: as wide as a screen of it is drawn.
                     Struck(FxRamp.Cold, 0.7f, chunks: true);
                     c.Size = Mathf.Min(hazard.Size, QueenFarSeen) * Ppu;
+                    c.Inner = plain == "beyond" ? hazard.Width * Ppu : 0;
                     QueenFx(BossFx.QueenGeode, at, c);
                     Jolt(0.08f, 0.34f);
                     Sing(Sound.QueenGeode, 1);
@@ -298,6 +422,7 @@ namespace Game.Client
                     if (once) _queenNote++;
                     _queenNoteAt = Time.time;
                     bool most = plain != "ripe";
+                    if (once) QueenPutsOut();
                     c.Ramp = FxRamp.Heal;
                     c.Size = Mathf.Min(hazard.Size, QueenFarSeen) * Ppu;
                     Struck(FxRamp.Heal, 0.5f);
@@ -412,12 +537,28 @@ namespace Game.Client
             return free;
         }
 
+        Vector3 _queenHopFrom;
+
         // Her body off the floor, on her seat or in the air, once it has been placed; and the seat itself.
         void HangQueen(Body body, bool still)
         {
             var leap = QueenLeapNow(out float left);
             bool aloft = leap != null && left > 0 && left < CrystalQueenArt.LeapSeconds;
             float dt = Time.deltaTime;
+            if (!aloft) _queenHopFrom = body.Position + new Vector3(0, -body.Feet, 0);
+            // Where she will come down is told by a thread thrown there before she goes.
+            if (leap != null && left > 0)
+            {
+                var over = At3(leap.At) - _queenHopFrom;
+                if (over.magnitude > 0.4f)
+                    _bossDraws.Add((BossFx.QueenHop, new BossContext
+                    {
+                        Dir = Mathf.Atan2(over.y, over.x) * Mathf.Rad2Deg, Size = over.magnitude * Ppu, Seed = leap.Id & 0xFFFF,
+                        Progress = 1 - left / (CrystalQueenArt.LeapSeconds + CrystalQueenArt.GatherSeconds),
+                    }, _queenHopFrom));
+            }
+            // In the air and as she lands her own outline stays over everything the floor throws up.
+            if (aloft || leap != null && left <= 0) (body.RimTint, body.RimUntil) = (CrystalBlue, Time.time + 0.1f);
             if (aloft && !_queenAloft)
             {
                 Hear(Sound.QueenLeap, body.Position, 0.8f);

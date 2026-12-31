@@ -289,7 +289,8 @@ namespace Game.Client
 
             // ---- what a boss's Plan lays ----
 
-            protected void Piece(string name, System.Func<Sprite> sprite, Vector3 at, int order, float alpha = 1, int side = 0, bool flip = false, Color? tint = null, float turn = 0, Vector3? scale = null) =>
+            protected void Piece(string name, System.Func<Sprite> sprite, Vector3 at, int order, float alpha = 1, int side = 0, bool flip = false, Color? tint = null, float turn = 0, Vector3? scale = null,
+                System.Action<ScenePiece> laid = null) =>
                 _toDraw.Add(() =>
                 {
                     var renderer = Renderer(View._root.transform, name, sprite(), Color.clear);
@@ -298,7 +299,9 @@ namespace Game.Client
                     renderer.flipX = flip;
                     renderer.transform.localRotation = Quaternion.Euler(0, 0, turn);
                     renderer.transform.localScale = scale ?? Vector3.one;
-                    return new ScenePiece { Renderer = renderer, At = at, Side = side, Alpha = alpha, Tint = tint ?? Color.white };
+                    var piece = new ScenePiece { Renderer = renderer, At = at, Side = side, Alpha = alpha, Tint = tint ?? Color.white };
+                    laid?.Invoke(piece);
+                    return piece;
                 });
 
             // A picture it will want later, drawn ahead with the rest.

@@ -564,10 +564,11 @@ namespace Game.Client
             return image;
         }
 
+        // Kind 3: cut crystal, one face of it dark sea and its tip edged white.
         // A kite: widest a third along, light above its spine and mid below, its tip the brightest pixels.
         static PixelImage Shard(Rgba[] r, int length, int kind)
         {
-            int half = Math.Max(1, length / (kind == 1 ? 8 : kind == 2 ? 4 : 6));
+            int half = Math.Max(1, length / (kind == 1 ? 8 : kind == 2 ? 4 : kind == 3 ? 7 : 6));
             var image = new PixelImage(length, 2 * half + 1);
             float widest = length * 0.35f;
             for (int x = 0; x < length; x++)
@@ -577,6 +578,11 @@ namespace Game.Client
                 for (int dy = -rows; dy <= rows; dy++)
                 {
                     bool tip = x >= length - Math.Max(2, length / 4);
+                    if (kind == 3 && length > 8)
+                    {
+                        image[x, half + dy] = x < 2 ? r[0] : tip ? dy <= 0 ? new Rgba(250, 253, 255) : r[2] : dy > 0 ? new Rgba(38, 58, 112) : dy == 0 ? r[3] : dy == -rows ? r[2] : r[1];
+                        continue;
+                    }
                     image[x, half + dy] = kind == 2 && rows > 1 && Math.Abs(dy) == rows ? r[0] : x < 1 && length > 4 ? r[0] : dy == 0 ? (tip || kind == 1 && x > length / 2 ? r[3] : r[2]) : dy < 0 ? r[2] : r[1];
                 }
             }

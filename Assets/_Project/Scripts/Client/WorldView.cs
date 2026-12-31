@@ -1511,7 +1511,8 @@ namespace Game.Client
             {
                 var boss = Find(view.Id);
                 // The warden's runs out along the floor to where they come up instead (BossFx.WardenCalls).
-                if (boss != null && view.Boss.Id != WardenId) AddFlash(boss.Position, boss.Diameter * 1.3f, view.Tell == Tell.Call ? CallColor : Color.white, FlashKind.Ring);
+                if (boss != null && view.Boss.Id == CrystalQueenId && view.Tell == Tell.Call) QueenCalls();
+                else if (boss != null && view.Boss.Id != WardenId) AddFlash(boss.Position, boss.Diameter * 1.3f, view.Tell == Tell.Call ? CallColor : Color.white, FlashKind.Ring);
             }
             _bossesSeen[view.Id] = (view.BossState, view.Phase, view.Boss.Name);
             _bossKinds[view.Id] = view.Boss;
@@ -3943,6 +3944,7 @@ namespace Game.Client
                 if (up < 1) (squashX, squashY) = up < 0.3f ? (1.3f, 0.55f) : up < 0.6f ? (0.88f, 1.15f) : (1.08f, 0.92f);
             }
             body.Shape.transform.localScale = new Vector3(squashX, scale * squashY, 1);
+            if (body.Id == QueenBatId) QueenBatLeans(body);
             // Leaning into an attack: out and back along its direction.
             if (!Feel.Lunge) body.LungeTime = 0;
             if (!Feel.Knock) body.KnockTime = 0;

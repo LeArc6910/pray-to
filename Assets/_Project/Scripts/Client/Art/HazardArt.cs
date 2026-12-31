@@ -128,7 +128,7 @@ namespace Game.Client
         const int MostPixels = 384;
         // A wedge of a right angle or less is a quarter of its circle: drawn finer for the bosses that ask (WorldView.WarnReads.cs),
         // it is still no more pixels than a whole circle of the limit.
-        internal static bool FineWedges;
+        internal static bool FineWedges = false;
 
         static Rgba[] Ramp(params string[] hex)
         {
@@ -458,7 +458,7 @@ namespace Game.Client
         // at its brightest (a place to gather pulses). flip: rows from the bottom up, as a texture wants them.
         // light: an ordinary monster's, fainter inside. arrows: for a rush's path, arrowheads marching the way it will
         // run, this many pixels along (under 0 for none).
-        public static void Warn(HazardField field, WarnTone tone, float progress, bool blink, bool lit, byte[] buffer, bool flip, bool light = false, int arrows = -1)
+        public static void Warn(HazardField field, WarnTone tone, float progress, bool blink, bool lit, byte[] buffer, bool flip, bool light = false, int arrows = -1, float arrowWide = 5.5f)
         {
             var ramp = Tones[(int)tone];
             // An ordinary monster's (E5): the same edge, a fainter inside, since several lie on one screen.
@@ -474,7 +474,7 @@ namespace Game.Client
                     if (depth == 0) buffer[at + 3] = 0;
                     else if (depth == 1) Put(buffer, at, blink || lit ? ramp[0] : ramp[1], 0.95f);
                     else if (depth == 2) Put(buffer, at, ramp[3], 0.75f);
-                    else if (arrows >= 0 && Arrow(field, x, y, arrows, out bool bright)) Put(buffer, at, bright ? ramp[0] : ramp[3], bright ? 0.9f : 0.75f);
+                    else if (arrows >= 0 && Arrow(field, x, y, arrows, arrowWide, out bool bright)) Put(buffer, at, bright ? ramp[0] : ramp[3], bright ? 0.9f : 0.75f);
                     else if (field.Fill[i] <= filled && progress > 0)
                     {
                         // The filling's own front is a brighter line; behind it, stripes of the warning's colour.
@@ -488,12 +488,12 @@ namespace Game.Client
 
         // Whether a pixel lies on one of the arrowheads along a band: one every 22 pixels, five pixels to each side
         // of the middle line, a bright line with a dark one behind it.
-        static bool Arrow(HazardField field, int x, int y, int march, out bool bright)
+        static bool Arrow(HazardField field, int x, int y, int march, float wide, out bool bright)
         {
             float wx = x + 0.5f - field.OriginX, wy = field.OriginY - (y + 0.5f);
             float u = wx * field.Cos + wy * field.Sin, v = Math.Abs(-wx * field.Sin + wy * field.Cos);
             bright = false;
-            if (v > 5.5f) return false;
+            if (v > wide) return false;
             int along = (int)Math.Floor(u + v - march);
             along = ((along % 22) + 22) % 22;
             bright = along >= 2;

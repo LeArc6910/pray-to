@@ -100,8 +100,8 @@ namespace Game.Client
                     var color = facet.To.Mix(facet.From, Math.Clamp(table ? 0.35f + 0.3f * step : step, 0, 1));
                     // Gleams that run slant across a face, broken at its edges: it is glass, not paint.
                     float gleam = (x * 0.8f + y + 41 * PixelNoise.Value(facet.Seed, 5, 416)) / 58, gu = gleam - MathF.Floor(gleam);
-                    if (inside > 3 && (gu < 0.075f || gu is > 0.12f and < 0.15f) && PixelNoise.Value(facet.Seed, (int)MathF.Floor(gleam) + 40, 417) < 0.42f) color = color.Mix(Edge, 0.24f);
-                    if (inside < 0.75f) color = color.Mix(facet.Seed % 5 == 0 ? Pink : Edge, table ? 0.5f : 0.62f);
+                    if (inside > 3 && (gu < 0.075f || gu is > 0.12f and < 0.15f) && PixelNoise.Value(facet.Seed, (int)MathF.Floor(gleam) + 40, 417) < 0.42f) color = color.Mix(Edge, 0.15f);
+                    if (inside < 0.75f) color = color.Mix(facet.Seed % 5 == 0 ? Pink : Edge, table ? 0.32f : 0.36f);
                     else if (inside < 1.8f) color = color.Mix(Edge, 0.16f);
                     else if (inside < 3.2f) color = color.Mix(Ink, 0.3f);
                     if (far < 46) color = color.Mix(Sky, 0.35f * MathF.Floor((1 - far / 46) * 5 + 0.6f * dither + 0.5f) / 5);

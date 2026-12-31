@@ -482,6 +482,10 @@ namespace Game.Client
             for (int k = 0; k < prisms.Length; k++)
             {
                 var (dx, dy, lean, tall, wide, pink, z) = prisms[k];
+                // At the last the ones in the middle part, and the light in it shows between them.
+                float parts = Math.Max(0, crack - 0.65f) / 0.35f;
+                if (Math.Abs(dx) <= 5 && k != 4) dx += (dx < 0 ? -2.5f : 2.5f) * parts;
+                if (k == 9 || k == 10) lean += (dx < 0 ? -0.22f : 0.22f) * parts;
                 float bx = cx + dx * size, by = cy + dy, h = tall * size, half = wide * size, tx = bx + lean * h, ty = by - h;
                 // Where the shaft ends and the point begins, a little to one side.
                 float neck = 0.3f + 0.05f * (k % 3), nx = tx + (bx - tx) * neck, ny = ty + (by - ty) * neck;
@@ -493,7 +497,14 @@ namespace Game.Client
             }
             if (crack > 0)
                 for (int i = 0; i < into.Length; i++)
-                    if (into[i].Hue == Hue.Rose) into[i].Heat = crack * 0.6f;
+                {
+                    int k = into[i].Part - 30;
+                    if (into[i].Hue == Hue.None || k < 0 || k >= prisms.Length) continue;
+                    // The blue light goes from the outermost to the one in the middle, each brightest as it comes.
+                    float turn = 1 - Math.Abs(prisms[k].Dx) / 19, now = crack * 1.25f - turn;
+                    if (into[i].Hue == Hue.Rose) into[i].Heat = Math.Max(0, Math.Min(0.6f, now * 1.5f));
+                    else into[i].Gleam += now <= 0 ? 0 : 0.9f + 1.4f * Math.Max(0, 1 - now * 4);
+                }
             Lit(image, into, 6);
         }
 

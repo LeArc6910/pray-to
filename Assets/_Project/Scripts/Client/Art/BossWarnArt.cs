@@ -29,8 +29,14 @@ namespace Game.Client
         Facet,
         // Jaws: teeth that shut from both sides.
         Teeth,
-        // Silk: the threads of a web between spokes.
+        // Silk: the threads of a web between spokes; along a band, threads drawn taut to a knot and back.
         Web,
+        // A note: two waves going out as the crystal's own six sides.
+        Echo,
+        // Two that meet: a front from either end towards the middle.
+        Cross,
+        // Venom: beads that run out from where it is shot.
+        Bead,
     }
 
     // A boss's own way of filling its marks (the cave warden's, the crystal queen's). Three things hold for all of them:
@@ -40,37 +46,48 @@ namespace Game.Client
     {
         const float StripeDeep = 10;
 
+        // glass: the crystal queen's. What is not next has a dotted edge, and a mark so wide that its pixels are drawn
+        // larger has no edge here (BossFx.QueenEdge draws it, a pixel wide).
         // cover: for each pixel whether a mark that lands sooner lies there (1: its inside is not drawn, 2: nor its edge,
         // since both land at once and are one shape, 3: its edge thinly). next: it is the next to land.
-        public static void Warn(HazardField field, WarnTone tone, WarnGrain grain, float progress, bool blink, bool next, byte[] cover, float gridX, float gridY, byte[] buffer, bool flip)
+        public static void Warn(HazardField field, WarnTone tone, WarnGrain grain, float progress, bool blink, bool next, byte[] cover, float gridX, float gridY, byte[] buffer, bool flip, bool glass = false)
         {
             var ramp = HazardArt.Tone(tone);
             int w = field.Width, h = field.Height, filled = (int)(progress * 255);
             float extent = 1;
             for (int i = 0; i < field.Depth.Length; i++) if (field.Depth[i] > 0) extent = Math.Max(extent, Reach(field, i, w));
             float firm = next ? 1 : 0.62f, wash = grain == WarnGrain.Whole ? 0.07f : next ? 0.15f : 0.1f, done = grain == WarnGrain.Whole ? 0.13f : next ? 0.25f : 0.14f;
+            int rim = !glass || field.Scale == 1 ? 2 : field.Scale == 2 ? 1 : 0;
+            float deep = glass ? StripeDeep / field.Scale : StripeDeep;
+            if (glass && grain == WarnGrain.Whole) (wash, done) = (0.1f, 0.18f);
+            if (glass && grain == WarnGrain.Teeth) (wash, done) = (0.07f, 0.1f);
+            // The widest ones lie on her dark sky, and one side must be told from the other at a glance.
+            if (glass && field.Scale >= 4) (wash, done) = (wash * 1.35f, done * 1.25f);
             for (int y = 0; y < h; y++)
             {
                 int row = (flip ? h - 1 - y : y) * w * 4;
                 for (int x = 0; x < w; x++)
                 {
                     int i = y * w + x, at = row + x * 4, depth = field.Depth[i], over = cover == null ? 0 : cover[i];
-                    if (depth == 0 || depth > 2 && over != 0 || over == 2)
+                    if (depth == 0 || depth > rim && over != 0 || over == 2)
                     {
                         buffer[at + 3] = 0;
                         continue;
                     }
-                    if (depth <= 2)
+                    bool dots = glass && !next && (depth == 2 || ((x >> 2 ^ y >> 2) & 1) != 0);
+                    if (depth <= rim && !dots)
                     {
                         float thin = over == 3 ? 0.5f : firm;
                         HazardArt.Put(buffer, at, depth == 1 ? blink && next ? ramp[0] : ramp[1] : ramp[3], (depth == 1 ? 0.95f : 0.72f) * thin);
                         continue;
                     }
                     bool behind = field.Fill[i] <= filled && progress > 0;
-                    float a = blink && next ? grain == WarnGrain.Whole ? 0.26f : 0.4f : behind ? done : wash;
+                    float a = blink && next ? grain == WarnGrain.Whole ? 0.26f : grain == WarnGrain.Teeth ? 0.3f : 0.4f : behind ? done : wash;
                     var color = ramp[2];
                     // Stripes at the edge only, thinning as they go in.
-                    if (depth <= StripeDeep && ((x + y) & 3) == 0) a = Math.Max(a, 0.46f * firm * (1 - 0.6f * (depth - 3) / StripeDeep));
+                    if (depth <= deep && ((x + y) & 3) == 0) a = Math.Max(a, (glass && field.Scale > 1 ? 0.3f : 0.46f) * firm * (1 - 0.6f * Math.Max(0, depth - 3) / deep));
+                    // The two sides of the jaws, where they close from.
+                    if (glass && grain == WarnGrain.Teeth && Math.Min(field.Sweep[i], 255 - field.Sweep[i]) < 15) a = Math.Max(a, 0.34f);
                     float line = Grain(field, grain, x, y, i, progress, extent, gridX, gridY, out int shade);
                     if (line > 0)
                     {
@@ -224,6 +241,64 @@ namespace Game.Client
                     bool rim = near > tip - 0.05f - 1.6f / Math.Max(8, d);
                     shade = rim ? 0 : 1;
                     return rim ? 0.95f : 0.3f;
+                }
+                case WarnGrain.Web when band:
+                {
+                    float half = Half(f, extent), side = Math.Abs(v);
+                    // The thread down the middle, knotted, and short ones hanging in from both edges.
+                    float knot = Math.Abs(Wrap(u, 48) - 24) + side;
+                    if (knot < 3.4f) { shade = lag > 0 ? 0 : 1; return lag > 0 ? 0.95f : 0.55f; }
+                    if (side < 0.8f) { shade = lag > 0 && lag < 30 ? 0 : 1; return lag > 0 ? 0.75f : 0.35f; }
+                    if (side < half - 11) return 0;
+                    float slack = lag > 0 && lag < 40 ? 0 : 5, hang = (side - half + 11) / 11;
+                    if (Wrap(u + slack * hang * hang, 16) > 1.1f) return 0;
+                    shade = lag > 0 && lag < 40 ? 0 : 1;
+                    return lag > 0 ? lag < 40 ? 0.85f : 0.5f : 0.3f;
+                }
+                case WarnGrain.Echo when band:
+                {
+                    // Bars across it, bent at the middle, going out from the queen one behind the other.
+                    float bent = lag - Math.Abs(v) * 0.5f, back = bent - 20;
+                    if (Math.Abs(bent) < 1.1f) { shade = 0; return 0.9f; }
+                    if (Math.Abs(back) < 0.9f) return 0.6f;
+                    return bent > 40 && Wrap(bent, 20) < 1.1f ? 0.25f : 0;
+                }
+                case WarnGrain.Echo:
+                {
+                    float hex = Math.Max(Math.Abs(wx), Math.Max(Math.Abs(wx * 0.5f + wy * 0.866f), Math.Abs(wx * 0.5f - wy * 0.866f))) / 0.93f;
+                    float first = p * extent - hex, second = first - 22;
+                    if (Math.Abs(first) < 1.1f) { shade = 0; return 0.95f; }
+                    return Math.Abs(second) < 0.9f ? 0.65f : 0;
+                }
+                case WarnGrain.Cross when band:
+                {
+                    float half = Half(f, extent), side = Math.Abs(v), from = Math.Min(u, extent - u), come = p * extent / 2 - from - side * 0.8f;
+                    if (Math.Abs(come) < 1.4f) { shade = 0; return 0.95f; }
+                    if (come > 0 && come < 9) return 0.42f;
+                    if (come > 0 && Math.Abs(side - half * 0.4f) < 0.8f && Wrap(from, 12) < 6) return 0.5f;
+                    return 0;
+                }
+                case WarnGrain.Bead:
+                {
+                    float unit = 1f / f.Scale, lane, off, far = along;
+                    if (band)
+                    {
+                        lane = (float)Math.Floor(v / (12 * unit));
+                        off = v - (lane + 0.5f) * 12 * unit;
+                    }
+                    else
+                    {
+                        // Lanes a turn apart; far out, where they would part, each has another beside it.
+                        int n = d < 70 * unit ? 24 : d < 150 * unit ? 48 : 96;
+                        float turn = (float)(Math.Atan2(wy, wx) / (2 * Math.PI)) * n + n;
+                        lane = (float)Math.Floor(turn);
+                        off = (turn - lane - 0.5f) * 6.28f / n * d;
+                    }
+                    float gap = 26 * unit, place = Wrap(far - p * extent - Rnd((int)lane, 5) * gap, gap) - gap / 2, size = (lag > 0 ? 2.3f : 1.5f) * Math.Max(unit, 0.5f);
+                    float inside = size - (float)Math.Sqrt(place * place + off * off);
+                    if (inside < 0) return 0;
+                    shade = lag > 0 && lag < 40 * unit ? 0 : 1;
+                    return lag > 0 ? 0.62f : 0.3f;
                 }
                 case WarnGrain.Web:
                 {

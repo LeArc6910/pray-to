@@ -31,6 +31,7 @@ namespace Game.Client
             return boss switch
             {
                 WardenId => WardenGrain(hazard, attack),
+                CrystalQueenId => QueenGrain(hazard, attack),
                 _ => null,
             };
         }
@@ -104,7 +105,7 @@ namespace Game.Client
             int shown = (step | (blink ? 256 : 0) | (next ? 512 : 0) | over << 11) & int.MaxValue;
             if (shown == layer.Shown) return true;
             layer.Shown = shown;
-            BossWarnArt.Warn(layer.Field, ToneOf(hazard), grain, step / (float)HazardArt.FillSteps, blink, next, CoverOf(layer.Field, hazard, over), hazard.Position.X, hazard.Position.Y, layer.Buffer, true);
+            BossWarnArt.Warn(layer.Field, ToneOf(hazard), grain, step / (float)HazardArt.FillSteps, blink, next, CoverOf(layer.Field, hazard, over), hazard.Position.X, hazard.Position.Y, layer.Buffer, true, IsQueens(hazard));
             Upload(layer);
             return true;
         }
@@ -153,6 +154,32 @@ namespace Game.Client
         }
 
         // How the warden's marks fill: each attack its own way, so that two alike are told apart by the floor alone.
+        // The queen's: silk where she lands and strings her web, facets where light grows, teeth, notes, beads of venom.
+        WarnGrain QueenGrain(HazardState hazard, string attack)
+        {
+            string id = hazard.Beat == 0 || !(BeatOf(hazard) is BossBeat beat) ? "" : CrystalQueenArt.Plain(beat.Id);
+            switch (id)
+            {
+                case "land": case "drop": return WarnGrain.Web;
+                case "plant": case "within": case "bloom": case "flare": case "gleam": case "glint": return WarnGrain.Facet;
+                case "fang": return WarnGrain.Teeth;
+                case "beyond": case "ripe": case "full": case "lone": return WarnGrain.Whole;
+                case "tone": case "chord": return WarnGrain.Echo;
+            }
+            if (hazard.Shape == HazardShape.Cone && attack != "venom_share") return WarnGrain.Teeth;
+            return attack switch
+            {
+                "web_quake" => WarnGrain.Web,
+                "crystal_cross" => WarnGrain.Cross,
+                "resonance" => WarnGrain.Echo,
+                "venom_share" => WarnGrain.Bead,
+                "prison" => WarnGrain.Web,
+                _ => WarnGrain.Facet,
+            };
+        }
+
+        bool IsQueens(HazardState hazard) => BlowOf(hazard).Boss == CrystalQueenId;
+
         WarnGrain WardenGrain(HazardState hazard, string attack)
         {
             if (hazard.Beat == 0 || !(BeatOf(hazard) is BossBeat beat)) return attack == "charge" ? WarnGrain.Rubble : WarnGrain.Split;

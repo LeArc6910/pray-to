@@ -667,7 +667,8 @@ namespace Game.Client
                     if (Reached(CrystalQueenArt.EnterBurst - 4) && Settings.ScreenShake) _shake = Mathf.Max(_shake, 0.1f);
                     if (Reached(CrystalQueenArt.EnterBurst))
                     {
-                        AddFlash(feet + new Vector3(0, 0.8f, 0), 3f, PrismWhite, FlashKind.Burst);
+                        // Open in the middle, so that her front legs are seen coming out of it.
+                        QueenFx(BossFx.QueenUndone, feet + new Vector3(0, 0.8f, 0), new BossContext { Size = 34, Big = true });
                         for (int i = 0; i < 12; i++)
                         {
                             var way = Quaternion.Euler(0, 0, i * 30 + Random.Range(-12f, 12f)) * Vector3.right;

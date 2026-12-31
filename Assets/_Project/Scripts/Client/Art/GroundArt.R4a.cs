@@ -162,7 +162,7 @@ namespace Game.Client
 
         static readonly (float X, float Y, float TipX, float TipY, float Half)[] SeatFront =
         {
-            (22, 31, 11, 27, 2.6f), (54, 31, 66, 26, 2.6f), (30, 33, 24, 21, 3.4f), (46, 33, 52, 20, 3.4f), (38, 34, 37, 19, 4f), (34, 36, 30, 30, 2f), (43, 36, 47, 30, 2f),
+            (20, 32, 8, 29, 2.4f), (56, 32, 69, 28, 2.4f), (30, 35, 23, 29, 2.8f), (46, 35, 53, 29, 2.8f), (38, 36, 37, 27, 3.4f), (34, 37, 31, 32, 2f), (43, 37, 46, 32, 2f),
         };
 
         // The tips' colours, one after another as her light turns: sky, pink, gold, green.
@@ -170,7 +170,8 @@ namespace Game.Client
 
         // What the queen comes down on: short crystals pushed up under her in a fan, a colour of the bow in each tip. Grown 0
         // to 1 as they shoot up; Lit 0 to 1 as she gathers light in them.
-        public static PixelImage QueenSeat(bool front, int frame, float grown, float lit)
+        // Ends: false once those at its two ends are broken off, as she falls.
+        public static PixelImage QueenSeat(bool front, int frame, float grown, float lit, bool ends = true)
         {
             var image = new PixelImage(SeatWidth, SeatHeight);
             if (!front)
@@ -184,6 +185,7 @@ namespace Game.Client
             for (int k = 0; k < spires.Length; k++)
             {
                 var s = spires[k];
+                if (!ends && Math.Abs(s.TipX - 38) > 14) continue;
                 float ax = (s.TipX - s.X) * grown, ay = (s.TipY - s.Y) * grown, length = Math.Max(1, (float)Math.Sqrt(ax * ax + ay * ay));
                 var bow = Bow[(k + (front ? 2 : 0)) & 3];
                 for (int y = 0; y < SeatHeight; y++)

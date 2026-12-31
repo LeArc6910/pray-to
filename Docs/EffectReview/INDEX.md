@@ -24,7 +24,7 @@
 | id | 이름 | 상태 |
 |---|---|---|
 | cave_warden | 동굴 수호자 | [받음](cave_warden.md), 고침(2026-12-31, 답은 문서 끝) |
-| crystal_queen | 수정 거미 여왕 | [받음](crystal_queen.md) |
+| crystal_queen | 수정 거미 여왕 | [받음](crystal_queen.md), 고침(2026-12-31, 답은 문서 끝) |
 | lava_titan | 용암 거인 | [받음](lava_titan.md), 고침(2026-12-31, 답은 문서 끝) |
 | void_lord | 공허의 군주 | [받음](void_lord.md), 고침(2026-12-31, 답은 문서 끝) |
 | tide_serpent | 파도 뱀 | 안 받음 (할당량 바닥남, 아래 참고) |
