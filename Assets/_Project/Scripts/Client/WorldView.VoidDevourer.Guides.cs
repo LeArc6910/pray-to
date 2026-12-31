@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Game.Core;
 using UnityEngine;
 
@@ -196,20 +197,36 @@ namespace Game.Client
 
         int _mouthDotted;
 
-        // As it starts to draw in: how far its jaws will reach, dotted on the player's side. Which way they shut is only
-        // settled with their own mark.
+        // As it starts to draw in: all of what its jaws will shut on, its reach and both its sides dotted. They shut the way it
+        // faced as it began, and it does not turn till then.
         void JawReach(HazardState hazard, Vector3 at, float lands, float tell)
         {
             if (_mouthDotted == hazard.Cause) return;
+            var jaws = AttackOf(hazard)?.Beats.FirstOrDefault(b => b.Id == "snap");
+            if (jaws == null) return;
             _mouthDotted = hazard.Cause;
-            const float jaws = 10;
-            var to = _self.Position - at;
-            float toward = Mathf.Atan2(to.y, to.x) * Mathf.Rad2Deg;
-            for (int i = 0; i < 17; i++)
+            // Asked again each frame: the marks may come a moment before the turn they are laid with.
+            var last = hazard.Direction;
+            float Faces()
             {
-                float turn = toward + (i - 8) * 7;
-                Sign(hazard, lands, -tell + 0.012f * Mathf.Abs(i - 8), 0, ToothTickSprite, _ => at + WayOf(turn) * jaws, turn + 180);
+                if (ActiveBoss is EntityView boss) last = boss.Facing;
+                return last.Angle * Mathf.Rad2Deg;
             }
+            void Dot(float off, float far, float out_, Sprite look, float after)
+            {
+                var dot = Sign(hazard, lands, -tell + after, 0, look, _ => at + WayOf(Faces() + off) * far, 0);
+                dot.Turn = _ => Faces() + off + out_;
+            }
+            float half = jaws.Width / 2, size = jaws.Size;
+            int teeth = Mathf.RoundToInt(size * jaws.Width * Mathf.Deg2Rad / 1.2f);
+            for (int i = 0; i <= teeth; i++)
+            {
+                float off = jaws.Width * i / teeth - half;
+                Dot(off, size, 180, ToothTickSprite, 0.12f * Mathf.Abs(off) / half);
+            }
+            for (float far = 1.6f; far < size - 0.6f; far += 0.9f)
+                for (int side = -1; side <= 1; side += 2)
+                    Dot(side * half, far, 0, TickSprite, 0.12f + 0.12f * (1 - far / size));
         }
 
         // What each stream has drawn in so far: hooks along it light from its far end to its mouth, comets on it are pulled

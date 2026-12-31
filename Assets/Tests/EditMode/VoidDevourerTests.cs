@@ -240,6 +240,28 @@ namespace Game.Core.Tests
             }
         }
 
+        // So the screen can show all of what they will bite from the first of its drawing in (Docs/EffectReview/void_devourer.md).
+        [Test]
+        public void ItsJawsShutTheWayItFacedAsItBeganWhereverItsTargetWent([Values(1, 3)] int phase, [Values(-1, 1)] int side)
+        {
+            var world = Lair(out var boss, out var player, out _);
+            boss.Position = boss.Home;
+            boss.Phase = phase;
+            player.Position = boss.Home + new Vec2(0, -5);
+            Assert.IsTrue(world.ForceAttack(boss, "swallow"));
+            var faced = boss.Facing;
+            Assert.Greater(Vec2.Dot(faced, new Vec2(0, -1)), 0.99f, "at its target as it began");
+            Hazard snap = null;
+            Run(world, 1.6f, () =>
+            {
+                player.Position = boss.Home + Vec2.FromAngle(MathF.Min(1, (world.Tick - boss.Score.Ends + World.Ticks(4)) * 0.03f) * side - MathF.PI / 2) * 5;
+                Assert.Greater(Vec2.Dot(faced, boss.Facing), 0.999f, "it does not turn till they shut");
+                snap ??= world.Hazards.FirstOrDefault(h => h.Source == boss.Id && h.Shape == HazardShape.Cone && boss.Attack?.BeatAt(h.Beat)?.Id == "snap");
+            });
+            Assert.IsNotNull(snap);
+            Assert.Greater(Vec2.Dot(faced, snap.Direction), 0.999f);
+        }
+
         [Test]
         public void TheSwallowedRideInsideUntilTheyBeatTheirWayOut()
         {

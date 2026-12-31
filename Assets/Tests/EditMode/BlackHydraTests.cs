@@ -260,6 +260,33 @@ namespace Game.Core.Tests
             Assert.AreEqual(2, pours);
         }
 
+        // The drop that comes after whoever stands on the last dry stump is stepped out of without leaving it, wherever on it
+        // they stand (Docs/EffectReview/black_hydra.md).
+        [Test]
+        public void TheDropAfterTheLastDryStumpLeavesRoomOnIt([Values(2, 3)] int phase, [Values(0f, 1.2f, 2.3f)] float off)
+        {
+            var world = Lair(out var boss, out var player);
+            Vec2 root = Vec2.Zero;
+            Hazard fall = null, drip = null;
+            Watch(world, boss, World.BlackPillar, phase, 12.6f, (hazard, beat) =>
+            {
+                if (beat.Id == "stem") root = hazard.Position;
+                if (beat.Id == "fall") fall = hazard;
+                if (beat.Id != "drip") return;
+                drip = hazard;
+                float room = 0;
+                for (int i = 0; i < 48; i++)
+                    for (float far = 0; far <= World.StumpDry - 0.2f; far += 0.1f)
+                    {
+                        var at = root + Vec2.FromAngle(i * MathF.PI / 24) * far;
+                        if (!world.StrikesAt(drip, at) && boss.Device.Spares(fall, at)) room = MathF.Max(room, World.StumpDry - Vec2.Distance(at, root) + Vec2.Distance(at, drip.Position) - drip.Size);
+                    }
+                Assert.Greater(room, 0.4f, "a step's width of dry ground is left");
+            }, () => { if (fall != null) player.Position = root + new Vec2(off, 0); });
+            Assert.IsNotNull(drip);
+            Assert.Less(Vec2.Distance(drip.Position, player.Position), 0.3f, "at whoever stands there");
+        }
+
         [Test]
         public void TheTideIsKeptOffOnlyBehindANeckOnTheSideTheWaterDoesNotComeFrom()
         {
