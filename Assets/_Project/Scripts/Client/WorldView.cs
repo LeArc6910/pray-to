@@ -1456,8 +1456,9 @@ namespace Game.Client
             float bob = 0.06f * Mathf.Sin(Time.time * 3 + view.Id);
             // Not before the boss it fell from is down (WorldView.BossMotion.cs).
             float shown = LootShown(drop);
-            drop.Hidden = shown <= 0;
-            drop.Renderer.enabled = bare && !drop.Hidden;
+            // Its name waits with it (the labels skip what is Hidden), or it would stand over the body by itself.
+            drop.Hidden = !bare || shown <= 0;
+            drop.Renderer.enabled = !drop.Hidden;
             if (drop.Glow != null) drop.Glow.enabled = bare && shown >= 1;
             drop.Renderer.transform.localPosition = LootFrom(drop, shown) + new Vector3(0, bob, 0);
         }
