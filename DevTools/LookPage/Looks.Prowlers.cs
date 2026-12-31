@@ -6,6 +6,8 @@ namespace Game.Client
     static partial class Looks
     {
         static void FrostWolf(Shots shots) => Prowler(shots, "frost_wolf", "#C4D8EA");
+        static void CaveRat(Shots shots) => Prowler(shots, "cave_rat", "#9A8470");
+        static void PlagueRat(Shots shots) => Prowler(shots, "plague_rat", "#7FA03A");
 
         static void Prowler(Shots shots, string id, string color)
         {
