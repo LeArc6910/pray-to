@@ -139,8 +139,9 @@ namespace Game.Client
             grain.FadeIn = 0.25f;
         }
 
-        // The tail is about to be laid along a line: arrowheads stand on both sides of it. They do not close
-        // in: what tells its time is the filling, which runs along it.
+        // The tail is about to be laid along a line: arrowheads close in on it from both sides and are at its
+        // edges as it lands. The filling still grows along the line as every mark's does.
+        // Both this and the order of the hooks below were chosen by the owner from samples (2026-12-31).
         void SlamPoints(HazardState hazard, Vector3 at, Vector3 way, float degrees, float lands, float tell)
         {
             var aside = new Vector3(-way.y, way.x, 0);
@@ -150,7 +151,7 @@ namespace Game.Client
                 {
                     var spot = at + way * (near + i * 3.2f);
                     int to = side;
-                    Sign(hazard, lands, -tell, 0.02f, WhaleChevron, _ => spot + aside * (to * (half + 0.7f)), side > 0 ? degrees - 90 : degrees + 90);
+                    Sign(hazard, lands, -tell, 0.02f, WhaleChevron, s => spot + aside * (to * (half + 0.5f + (Settings.ReduceMotion ? 0 : 2.3f * Mathf.Clamp01(-s / tell)))), side > 0 ? degrees - 90 : degrees + 90);
                 }
         }
 
@@ -230,14 +231,14 @@ namespace Game.Client
                     Dot(side * half, far, 0, TickSprite, 0.12f + 0.12f * (1 - far / size));
         }
 
-        // What each stream has drawn in so far: hooks along it, which point to its mouth, light as the filling comes to them; comets on it are pulled
+        // What each stream has drawn in so far: hooks along it, which point to its mouth, light from its far end in to the mouth, the way it pulls; comets on it are pulled
         // together and long as they near, and as it lands its end folds into the mouth in a few waves.
         void StreamDraws(HazardState hazard, Vector3 at, Vector3 way, float degrees, float lands, float tell)
         {
             var aside = new Vector3(-way.y, way.x, 0);
             for (int i = 0; i < 4; i++)
             {
-                float d = Mathf.Min(hazard.Size, 12) * (0.92f - 0.22f * i), from = -tell + tell * d / hazard.Size;
+                float d = Mathf.Min(hazard.Size, 12) * (0.92f - 0.22f * i), from = -tell + tell * 0.22f * i;
                 var hook = Sign(hazard, lands, from, 0, HookSprite, s => at + way * (d - 0.25f * Pushes(s)), degrees + 180);
                 hook.Tint = new Color(1, 1, 1, 0.9f);
             }
