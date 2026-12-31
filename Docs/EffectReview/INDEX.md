@@ -26,7 +26,7 @@
 | cave_warden | 동굴 수호자 | [받음](cave_warden.md) |
 | crystal_queen | 수정 거미 여왕 | [받음](crystal_queen.md) |
 | lava_titan | 용암 거인 | [받음](lava_titan.md) |
-| void_lord | 공허의 군주 | 안 받음 |
+| void_lord | 공허의 군주 | [받음](void_lord.md) |
 | tide_serpent | 파도 뱀 | 안 받음 |
 | antlion | 개미귀신 | 안 받음 |
 | mad_general | 미쳐 버린 장군 모르그 | 안 받음 |
