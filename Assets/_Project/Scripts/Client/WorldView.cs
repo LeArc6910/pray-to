@@ -1202,6 +1202,7 @@ namespace Game.Client
                     if (view.Kind == EntityKind.Minion) body.By = ByNearest(new Vector3(view.Position.X, view.Position.Y, 0));
                     _others[view.Id] = body;
                     if (view.Kind == EntityKind.Monster) WardenCalled(body, view);
+                    if (view.Kind == EntityKind.Monster) GeneralCalled(body, view);
                     if (view.Kind == EntityKind.Monster) SerpentCalled(body, view);
                 }
                 body.Name = view.IsPlayer ? view.Name : view.Kind == EntityKind.Boss && view.BossState != BossState.Dormant ? view.Boss.Name : null;
@@ -1514,6 +1515,7 @@ namespace Game.Client
                 var boss = Find(view.Id);
                 // The warden's runs out along the floor to where they come up instead (BossFx.WardenCalls).
                 if (boss != null && view.Boss.Id == CrystalQueenId && view.Tell == Tell.Call) QueenCalls();
+                else if (boss != null && view.Boss.Id == GeneralId && view.Tell == Tell.Call) GeneralCalls(boss);
                 else if (boss != null && view.Boss.Id == SerpentId && view.Tell == Tell.Call) SerpentCalls();
                 else if (boss != null && view.Boss.Id != WardenId) AddFlash(boss.Position, boss.Diameter * 1.3f, view.Tell == Tell.Call ? CallColor : Color.white, FlashKind.Ring);
             }
@@ -5108,7 +5110,8 @@ namespace Game.Client
             var phase = Calendar.Phase(_client.Clock);
             if (phase != DayPhase.Evening && phase != DayPhase.Night || _client.Places.Count == 0) return;
             float strength = phase == DayPhase.Night ? 1 : 0.6f;
-            var warm = Rgba.Hex("#FFC870");
+            // (On the shrine samurai's paper a lamp gives no colour.)
+            var warm = SceneNow is SamuraiInk ? new Rgba(196, 192, 186) : Rgba.Hex("#FFC870");
             var map = _client.Map;
             const int margin = 6;
             for (int y = Mathf.Max(0, bottom - margin); y < Mathf.Min(map.Height, bottom + size + margin); y++)

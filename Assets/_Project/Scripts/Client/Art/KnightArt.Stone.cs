@@ -33,7 +33,12 @@ namespace Game.Client
             bool Foot(int x, int y, float more = 0)
             {
                 var (u, v) = Local(x, y);
-                return MathF.Abs(u) <= halfW + more && MathF.Abs(v) <= halfD + more;
+                if (MathF.Abs(u) > halfW + more || MathF.Abs(v) > halfD + more) return false;
+                // Each broken in its own way: a corner off, a larger one off another, a bite out of one side, or whole.
+                if (tall == 0 || kind == 0) return true;
+                float su = (kind & 1) == 0 ? 1 : -1, sv = kind < 3 ? 1 : -1, off = MathF.Min(wide, deep) * (kind == 2 ? 0.42f : 0.28f);
+                if (kind == 4) return MathF.Abs(u - halfW * 0.2f) + (halfD + more + v) * 1.2f > off * 0.8f;
+                return halfW + more - u * su + (halfD + more - v * sv) * 1.3f > off + 1.5f * MathF.Sin(u * 1.3f + kind);
             }
             Rgba light = Rgba.Hex("#A8A1AD"), top = Rgba.Hex("#6E6874"), dull = Rgba.Hex("#5F5965"), seam = Rgba.Hex("#3C3741");
             Rgba wall = Rgba.Hex("#403B46"), shade = Rgba.Hex("#2C2832"), dark = Rgba.Hex("#17131A");
@@ -74,6 +79,10 @@ namespace Game.Client
                         if (PixelNoise.Hash(x / 3, y / 2, 3001 + kind) % 7 == 0) face = shade;
                         if (gap != StoneGap.Dark && up < 1 + tall / 6) face = up == 0 ? glow : deepGlow;
                         if (y == to - tall + 1) face = seam;
+                        // The crack in its top runs on down its side.
+                        int split = width / 2 + (int)((kind * 7 % 11 - 5) * wide / 24f) + ((up / 3 + kind) & 1);
+                        if (tall >= 8 && wide >= 14 && x == split) face = dark;
+                        else if (tall >= 8 && wide >= 14 && x == split + 1 && kind != 0) face = seam;
                         image[x, y] = face;
                         continue;
                     }
@@ -88,7 +97,7 @@ namespace Game.Client
                     else if (MathF.Min(wide, deep) >= 30 && edge >= 5 && edge < 6) c = seam;
                     else if (MathF.Min(wide, deep) >= 30 && edge >= 6 && edge < 7 && v > 0) c = light;
                     // Cracks across it, one from the start and more as it is broken.
-                    int cuts = (MathF.Min(wide, deep) >= 30 ? 1 : 0) + worn * 2;
+                    int cuts = (MathF.Min(wide, deep) >= 20 ? 1 : 0) + worn * 2;
                     for (int k = 0; k < cuts; k++)
                     {
                         float lean = (PixelNoise.Hash(k, kind, 3021) % 100) / 100f * MathF.PI, off = ((PixelNoise.Hash(k, kind, 3023) % 100) / 100f - 0.5f) * MathF.Min(wide, deep) * 0.6f;

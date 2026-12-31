@@ -13,6 +13,19 @@
 
 더 옛 기록은 `Docs/Archive/CloudLog-*.md`, 필요할 때 grep으로만 찾는다. (2026-12-01 정리: 최신 30개 항목만 남김. 보관 항목 중 로컬 확인이 비어 있던 것의 목록은 `Docs/Archive/CloudLog-Unchecked.md`)
 
+## 2027-01-01 모르그·발두인·시구레 이펙트 점검 지적 반영
+
+- **바뀐 것**: 외부 점검 문서 셋(`Docs/EffectReview/mad_general.md`, `black_knight.md`, `shrine_samurai.md`)의 공격 34개·지적 204개를 그림으로 고쳤다. 판정·타이밍·시트·통신은 그대로라 버전도 그대로다(0.204.0)
+  - 셋 모두: 다음에 떨어질 것만 진하고 나중 것은 옅다. 함께 떨어지는 것은 한 번만 칠하고 안쪽 이음선이 없다. 타격이 범위 전체를 희게 덮지 않는다. 플레이어의 윤곽과 발밑 고리, 다음 예고의 귀퉁이는 이펙트 위에 그린다
+  - 모르그: 명령마다 예고 무늬, 타격 재료, 남는 자국을 따로 그렸다. 바닥을 덮던 녹색 타격을 걷었다. 이 장군과 싸울 때만 곁의 작은 적이 긋는 선 예고의 양끝이 굵다
+  - 발두인: 망치 자국, 쓸린 홈, 물결, 갈라진 금, 달군 쇠, 푸른 물결처럼 공격마다 무늬가 다르다. 타점을 덮던 회색 먼지 원을 없앴다. 충격파는 갈래 사이에 남는 틈의 양변을 밝은 선으로 잇는다
+  - 시구레: 화면을 덮던 은빛 빗금 그물을 칼길을 따라 눕는 꽃잎으로 바꿨다. 예고 동안 둘레의 벚꽃 띠가 어두워진다. 순보는 윤곽만 먼저 보이고 채움은 앞의 베기가 끝난 뒤 시작한다
+  - 예고가 커지는 자리와 방향은 하나도 바꾸지 않았다. 컨펌이 필요한 것도 없었다
+- **확인한 것**: 같은 조건으로 34개 공격을 고치기 전과 후에 찍어 견줬고, 공격 진행 기록(`clip_*.csv`) 34개가 모두 같다. `dotnet test` 3765개, Unity 쪽·웹 컴파일, 초기화 순서, 예고 그림·그림 규칙 검사 통과. 배포 뒤 웹 점검은 이 보스 셋의 구역만 돌린다
+- **요청 대조**: "보스 9종 점검 반영" 가운데 이 셋 됨. 지적 204개와 우선순위 15개 모두 반영했고 항목별 답은 세 문서 끝 "반영" 절에 있다. 말 그대로가 아닌 것 하나: 모르그 `marked_volley` 5번의 "화살촉 네 개를 줄여 넣기"는 뒤따르는 범위가 직사각형이라 같은 화살촉을 변을 따라 늘어놓았다. 저장·안내 목표 해당 없음, Playtest 장면은 있던 보스 장면을 쓴다
+- **로컬에서 할 일**: `git pull` 후 Unity를 한 번 열어 새 `.cs` 파일(`BossFx.BlackKnight.Blows.cs`, `BossFx.MadGeneral.Orders.cs`, `GeneralReadArt.cs`, `SamuraiSignArt.cs`, `WarnReadArt.General.cs`, `WarnReadArt.Knight.cs`, `WarnReadArt.Samurai.cs`, `WorldView.BlackKnight.Reads.cs`, `WorldView.General.Reads.cs`, `WorldView.ShrineSamurai.Signs.cs`, `WorldView.WarnReads.Feet.cs`)의 `.meta`를 커밋
+- **로컬 확인**: [ ]
+
 ## 2027-01-01 왕관의 망령·아라네·문지기 서리의 이펙트 점검 지적 반영
 
 - **바뀐 것**: 외부 점검 세 문서(`Docs/EffectReview/crown_wraith.md`, `silk_mother.md`, `gate_twins.md`)의 공격 31개·지적 186개와 우선순위 15개를 그림으로 고쳤다. 판정·타이밍·시트·통신은 그대로라 버전도 그대로다

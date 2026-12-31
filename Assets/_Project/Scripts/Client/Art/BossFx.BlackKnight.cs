@@ -36,6 +36,7 @@ namespace Game.Client
             float L = Math.Max(24, c.Size), W = Math.Clamp(c.Width, 16, 90), dx = Cos(c.Dir), dy = Sin(c.Dir);
             SplitRun(c, t, run, false, 0.35f, o, out float head);
             FxLayers.Light(o, c.Ramp, W * 1.6f, 0.9f * (1 - U(t, run, 0.5f)), dx * L * head, dy * L * head, 2);
+            if (KnightRides(c, t, run, head, L, W, o)) return life;
             int n = Math.Clamp((int)(L / 15), 4, 16);
             for (int i = 0; i < n; i++)
             {
@@ -55,14 +56,71 @@ namespace Game.Client
             return life;
         }
 
+        // The same blow by whose it is (Count, BossFx.BlackKnight.Blows.cs): bright only at its head, dark again behind it.
+        static bool KnightRides(in BossContext c, float t, float run, float head, float L, float W, List<FxStamp> o)
+        {
+            float dx = Cos(c.Dir), dy = Sin(c.Dir), here = 1 - U(t, run, run + 0.12f);
+            switch (c.Count)
+            {
+                case KnightWaveLook:
+                    if (here > 0) KnightDebris(c, head, here, W, o);
+                    return true;
+                case KnightTideLook:
+                    if (here > 0) KnightCrest(c, head, here, W, o);
+                    return true;
+                case KnightIronLook:
+                case KnightSplitLook:
+                {
+                    bool iron = c.Count == KnightIronLook;
+                    // Sparks bunched at its head; or chips of stone jumping off to both sides as it goes by.
+                    for (int i = 0; iron && here > 0 && i < 12; i++)
+                    {
+                        float off = (Rnd(c.Seed, i, 53) - 0.5f) * W * 0.8f, back = 22 * Rnd(c.Seed, i, 54);
+                        if (L * head < back) continue;
+                        Put(o, i % 3 == 0 ? FxShape.Streak : FxShape.Ember, i % 3 == 0 ? FxRamp.Gold : FxRamp.Fire, i % 3 == 0 ? 12 : 6, i % 3 == 0 ? 1 : 0, dx * (L * head - back) - dy * off, dy * (L * head - back) + dx * off + 3, here * (1 - back / 34), c.Dir + (off > 0 ? 24 : -24));
+                    }
+                    int n = Math.Clamp((int)(L / 13), 4, 18);
+                    for (int i = 0; i < n; i++)
+                    {
+                        float along = (i + 0.3f + 0.4f * Rnd(c.Seed, i, 51)) / n, own = t - run * along, u = own / (iron ? 0.6f : 0.24f);
+                        if (u < 0 || u >= 1) continue;
+                        int side = (i & 1) == 0 ? 1 : -1;
+                        float x = dx * L * along, y = dy * L * along;
+                        if (iron) Put(o, FxShape.Dot, FxRamp.Smoke, 3, 0, x - dy * side * W * 0.3f * Rnd(c.Seed, i, 55), y + dx * side * W * 0.3f * Rnd(c.Seed, i, 55) + 7 * u, 1 - u * u);
+                        else
+                        {
+                            float out_ = W * (0.12f + 0.36f * Out(u));
+                            Put(o, FxShape.Shard, FxRamp.Smoke, 8, 1 + i % 2, x - dy * side * out_, y + dx * side * out_ + 4 * 7 * u * (1 - u), 1 - u * u, c.Dir + side * 80);
+                            if (u < 0.4f) Put(o, FxShape.Ember, FxRamp.Danger, 5, 0, x - dy * side * out_ * 0.6f, y + dx * side * out_ * 0.6f, 1, c.Dir + side * 80);
+                        }
+                    }
+                    if (t < run + 0.04f) Put(o, FxShape.Glint, iron ? FxRamp.Gold : FxRamp.Danger, 13, 2, dx * L * head, dy * L * head);
+                    return true;
+                }
+                default: return false;
+            }
+        }
+
         // The other way about: the glow all over the mark's width drawn into the split and up along it to the hammer.
         static float KnightDraw(in BossContext c, float t, List<FxStamp> o)
         {
             const float run = 0.24f, life = 0.8f;
             float L = Math.Max(24, c.Size), W = Math.Clamp(c.Width, 24, 120), dx = Cos(c.Dir), dy = Sin(c.Dir);
-            SplitRun(c, t, run, true, 0.4f, o, out float head);
-            FxLayers.Light(o, c.Ramp, W * 1.3f, 1 - U(t, run, 0.55f), dx * L * (1 - head), dy * L * (1 - head), 2);
-            int n = Math.Clamp((int)(L * W / 260), 10, 34);
+            SplitRun(c, t, run, true, 0.22f, o, out float head);
+            FxLayers.Light(o, c.Ramp, W * 1.3f, 1 - U(t, run, run + 0.14f), dx * L * (1 - head), dy * L * (1 - head), 2);
+            // A front of sparks across all of its width, the brightest thing in it wherever it has got to; ash lies behind.
+            if (t < run + 0.05f)
+                for (int i = 0; i < 9; i++)
+                {
+                    float off = ((i + 0.5f) / 9 - 0.5f) * W * 0.95f, at = L * (1 - head) + 8 * Rnd(c.Seed, i, 63);
+                    Put(o, FxShape.Ember, FxRamp.Gold, 7, 0, dx * at - dy * off, dy * at + dx * off, 1, c.Dir + 180);
+                }
+            for (int i = 0; i < 12; i++)
+            {
+                float along = (i + 0.5f) / 12, own = t - run * (1 - along) - 0.06f, off = (Rnd(c.Seed, i, 64) - 0.5f) * W * 0.85f;
+                if (own > 0) Put(o, FxShape.Dot, FxRamp.Smoke, 3, 0, dx * L * along - dy * off, dy * L * along + dx * off + 5 * own, 1 - U(own, 0.2f, 0.5f));
+            }
+            int n = Math.Clamp((int)(L * W / 420), 8, 22);
             for (int i = 0; i < n; i++)
             {
                 float along = SkillFx.Frac(i * 0.618034f + Rnd(c.Seed, 1, 61)), u = (t - run * (1 - along) * 0.7f) / 0.34f;
@@ -110,6 +168,28 @@ namespace Game.Client
             float L = Math.Max(16, c.Size), W = Math.Clamp(c.Width, 16, 110), dx = Cos(c.Dir), dy = Sin(c.Dir), run = L > W * 1.5f ? 0.2f : 0;
             float head = run == 0 ? 0.5f : U(t, 0, run);
             FxLayers.Light(o, c.Ramp, W, 0.8f * (1 - U(t, run, run + 0.25f)), dx * L * head, dy * L * head, 2);
+            if (c.Count == KnightWaveLook || c.Count == KnightTideLook)
+            {
+                // The wave itself, a row across the band as far as it has got; nothing of it after it has gone by.
+                float here = 1 - U(t, run, run + 0.12f), front = U(t, 0, 0.2f);
+                if (c.Count == KnightWaveLook) KnightDebris(c, front, here, W, o);
+                else KnightCrest(c, front, here, W, o);
+                return life;
+            }
+            if (c.Count == KnightRoofLook)
+            {
+                // A slab out of the roof: dust squeezed out at its four corners, and nothing over the top of it.
+                for (int i = 0; i < 12; i++)
+                {
+                    int su = (i & 1) == 0 ? 1 : -1, sv = (i & 2) == 0 ? 1 : -1;
+                    float u = t / (0.3f + 0.16f * Rnd(c.Seed, i, 43));
+                    if (u >= 1) continue;
+                    float along = L / 2 + su * (L / 2 - 9 + 7 * Out(u)), across = sv * (W / 2 - 9 + 7 * Out(u)), x = dx * along - dy * across, y = dy * along + dx * across;
+                    if (i % 3 == 2) Put(o, FxShape.Chunk, FxRamp.Smoke, 4, 4 + (i & 3), x, y + 4 * 14 * u * (1 - u), 1 - u * u);
+                    else Put(o, FxShape.Smoke, FxRamp.Dust, Even(10 + 8 * u), Math.Min(3, (int)(u * 4)), x + 3 * (Rnd(c.Seed, i, 44) - 0.5f), y, 0.75f * (1 - u), 0, true);
+                }
+                return life;
+            }
             int n = Math.Clamp((int)((L + W) / 12), 6, 22);
             for (int i = 0; i < n; i++)
             {
@@ -121,7 +201,7 @@ namespace Game.Client
                 else (along, across) = (0, 2 * L + 1.5f * W - round);
                 float u = (t - run * along / L) / (0.36f + 0.16f * Rnd(c.Seed, i, 42));
                 if (u < 0 || u >= 1) continue;
-                float x = dx * along - dy * across, y = dy * along + dx * across, far = 1 + 0.18f * Out(u);
+                float x = dx * along - dy * across, y = dy * along + dx * across, far = 0.92f + 0.08f * Out(u);
                 float ox = x - dx * L / 2, oy = y - dy * L / 2;
                 Put(o, FxShape.Smoke, FxRamp.Smoke, Even(9 + 10 * u), Math.Min(3, (int)(u * 4)), dx * L / 2 + ox * far, dy * L / 2 + oy * far, 0.8f * (1 - u), 0, true);
                 if (i % 2 == 0) Put(o, FxShape.Chunk, FxRamp.Smoke, 3 + (i & 1), 4 + (i & 3), dx * L / 2 + ox * far, dy * L / 2 + oy * far + 4 * 18 * u * (1 - u), 1 - u * u);
@@ -140,7 +220,7 @@ namespace Game.Client
             {
                 float along = L * (0.1f + 0.9f * SkillFx.Frac(i * 0.618034f)), off = W * (Rnd(c.Seed, i, 71) - 0.5f), u = (t - 0.18f * along / L) / (0.4f + 0.25f * Rnd(c.Seed, i, 72));
                 if (u < 0 || u >= 1) continue;
-                float skid = along + 14 * Out(u), x = dx * skid - dy * off, y = dy * skid + dx * off;
+                float skid = Math.Min(L - 5, along + 14 * Out(u)), x = dx * skid - dy * off, y = dy * skid + dx * off;
                 Put(o, FxShape.Smoke, FxRamp.Smoke, Even(14 + 14 * u), Math.Min(3, (int)(u * 4)), x, y, 0.8f * (1 - u), 0, true);
                 Put(o, FxShape.Chunk, FxRamp.Smoke, 4 + i % 3, 4 + (i & 3), x, y + 4 * 16 * u * (1 - u), 1 - u * u);
             }
@@ -153,7 +233,7 @@ namespace Game.Client
         static void StoneGather(in BossContext c, float t, List<FxStamp> o)
         {
             float p = Math.Clamp(c.Progress, 0, 1);
-            int n = Math.Min(18, 6 + SurgeCount(c, 900) / 2);
+            int n = Math.Min(9, 4 + SurgeCount(c, 1500) / 2);
             for (int i = 0; i < n; i++)
             {
                 float own = 0.34f + 0.1f * Rnd(c.Seed, i, 801), u = (t + own * Rnd(c.Seed, i, 802)) / own;
@@ -163,7 +243,7 @@ namespace Game.Client
                 if ((i + 0.5f) / n > 0.3f + 0.8f * p) continue;
                 var (x, y, _) = SurgeAt(c, along, across);
                 float hop = (3 + 9 * p) * (0.5f + 0.5f * Rnd(c.Seed, i + 17 * round, 804)) * 4 * u * (1 - u);
-                Put(o, FxShape.Chunk, FxRamp.Smoke, 3 + (i & 1) + (int)(1.5f * p), 4 + (i & 3), x, y + hop, 0.45f + 0.5f * p);
+                Put(o, FxShape.Chunk, FxRamp.Smoke, 3 + (i & 1), 4 + (i & 3), x, y + hop, 0.4f + 0.4f * p);
                 if (u < 0.3f && i % 3 == 0) Put(o, FxShape.Smoke, FxRamp.Smoke, 8, 2, x, y - 1, 0.35f * p, 0, true);
             }
             if (p < 0.8f) return;
@@ -176,28 +256,32 @@ namespace Game.Client
         // and turning over as it drops, dust from under them, and pebbles thrown along the way it runs.
         static float StoneBurst(in BossContext c, float t, List<FxStamp> o)
         {
+            // Few of them, small and dark, and off to the sides, or out at a circle's edge: the way the blow runs is for the light in it to show.
             const float run = 0.2f;
-            int n = Math.Min(34, SurgeCount(c, 330));
+            bool band = c.Form == HazardForm.Band;
+            int n = Math.Min(14, SurgeCount(c, 700));
             var front = c.Form == HazardForm.Band || c.Form == HazardForm.Cone ? SurgeAt(c, 0.6f * Out(U(t, 0, run)), 0.5f) : default;
             FxLayers.Light(o, c.Ramp, Math.Min(170, SurgeReach(c) * 1.2f), 0.8f * (1 - U(t, 0.06f, 0.4f)), front.X, front.Y, t < 0.07f ? 3 : 1);
             for (int i = 0; i < n; i++)
             {
                 (float along, float across) = SurgeSpot(c.Seed, i, n, 811);
-                var (x, y, way) = SurgeAt(c, along, across);
+                if (band) across = (i & 1) == 0 ? 0.04f + 0.14f * across : 0.96f - 0.14f * across;
+                if (c.Form == HazardForm.Circle) along = 0.5f + 0.44f * along;
+                var (x, y, way) = SurgeAt(c, Math.Min(along, 0.94f), across);
                 float u = (t - run * along) / (0.44f + 0.14f * Rnd(c.Seed, i, 813));
                 if (u < 0 || u >= 1) continue;
-                float hop = (c.Big ? 24 : 17) * (0.5f + 0.7f * Rnd(c.Seed, i, 814)) * 4 * u * (1 - u);
-                if (u < 0.75f) Put(o, FxShape.Smoke, FxRamp.Smoke, Even(9 + 10 * u), Math.Min(3, (int)(u * 5)), x, y - 2, 0.6f * (1 - u), 0, true);
-                Flag(o, x + 7 * Out(u) * Cos(way), y + 5 * Out(u) * Sin(way) + hop, 9 + (int)(6 * Rnd(c.Seed, i, 816)), u + 0.3f * Rnd(c.Seed, i, 817), Math.Min(1, 3 * (1 - u)), i);
+                float hop = (c.Big ? 18 : 12) * (0.5f + 0.7f * Rnd(c.Seed, i, 814)) * 4 * u * (1 - u);
+                if (u < 0.75f) Put(o, FxShape.Smoke, FxRamp.Smoke, Even(7 + 6 * u), Math.Min(3, (int)(u * 5)), x, y - 2, 0.45f * (1 - u), 0, true);
+                Flag(o, x + 3 * Out(u) * Cos(way), y + 3 * Out(u) * Sin(way) + hop, 6 + (int)(3 * Rnd(c.Seed, i, 816)), u + 0.3f * Rnd(c.Seed, i, 817), Math.Min(1, 3 * (1 - u)), i);
             }
-            int grit = Math.Max(5, 14 - 2 * c.Count);
+            int grit = Math.Max(3, 7 - c.Count);
             for (int i = 0; i < grit; i++)
             {
                 (float along, float across) = SurgeSpot(c.Seed, i, grit, 821);
-                var (x, y, way) = SurgeAt(c, along, across);
+                var (x, y, way) = SurgeAt(c, 0.86f * along, across);
                 float u = (t - run * along) / (0.4f + 0.25f * Rnd(c.Seed, i, 823));
                 if (u < 0 || u >= 1) continue;
-                Put(o, FxShape.Chunk, FxRamp.Smoke, 3 + i % 3, 4 + (i & 3), x + Cos(way) * 26 * Out(u), y + Sin(way) * 26 * Out(u) + 4 * 20 * u * (1 - u), Math.Min(1, 3 * (1 - u)));
+                Put(o, FxShape.Chunk, FxRamp.Smoke, 3 + i % 3, 4 + (i & 3), x + Cos(way) * 9 * Out(u), y + Sin(way) * 9 * Out(u) + 4 * 13 * u * (1 - u), Math.Min(1, 3 * (1 - u)));
             }
             return SurgeSeconds;
         }
@@ -212,8 +296,8 @@ namespace Game.Client
             for (int k = 0; k < blocks; k++)
             {
                 float off = (k - (blocks - 1) / 2f) * size, lean = off * Sin(turn * 200 + kind * 40) * 0.6f;
-                Put(o, FxShape.Dot, FxRamp.Smoke, size + 1, 4, x + off, y + lean - 1, alpha);
-                Put(o, FxShape.Dot, FxRamp.Smoke, size, 2 + ((k + kind) & 1), x + off, y + lean, alpha);
+                Put(o, FxShape.Dot, FxRamp.Smoke, size + 1, 0, x + off, y + lean - 1, alpha);
+                Put(o, FxShape.Dot, FxRamp.Smoke, size, 0, x + off, y + lean, alpha);
                 if (half > 2) Put(o, FxShape.Dot, FxRamp.Smoke, 2, 1, x + off - size * 0.2f, y + lean + size * 0.25f, alpha);
             }
         }
@@ -247,6 +331,10 @@ namespace Game.Client
                 case BossFx.KnightSlab: life = KnightSlab(c, t, o); return true;
                 case BossFx.KnightRide: life = KnightRide(c, t, o); return true;
                 case BossFx.KnightDraw: life = KnightDraw(c, t, o); return true;
+                case BossFx.KnightHammer: life = KnightHammer(c, t, o); return true;
+                case BossFx.KnightReap: life = KnightReap(c, t, o); return true;
+                case BossFx.KnightPound: life = KnightPound(c, t, o); return true;
+                case BossFx.KnightShoulder: life = KnightShoulder(c, t, o); return true;
                 case BossFx.KnightTopple: life = KnightTopple(c, t, o); return true;
                 default: life = 0; return false;
             }

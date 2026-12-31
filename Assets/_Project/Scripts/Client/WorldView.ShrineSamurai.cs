@@ -31,6 +31,10 @@ namespace Game.Client
         {
             public Vec2 Middle, Way;
             public float Radius, Back, Ahead, Half, Since, Opens, Laid;
+            // Which attack drew it, and how far to either side of the middle the blade really went (0: all of it): a dash's line
+            // hangs right across the arena, but only what was run is a cut.
+            public string Attack = "";
+            public float Solid;
             public SpriteRenderer[] Glow, Core;
             public SpriteRenderer Gleam;
             public float Length => Radius > 0 ? Radius * World.ArcSpan * Mathf.Deg2Rad : Back + Ahead;
@@ -277,9 +281,8 @@ namespace Game.Client
             if (_samuraiFast > 0 && Time.deltaTime > 0 && speed < _samuraiFast * 0.35f && far < MostRun)
             {
                 float full = Mathf.Clamp01((_samuraiFast - RushSpeed) / (RushFull - RushSpeed));
-                Shockwave(feet, 1.3f + 1.7f * full, new Color(1f, 0.86f, 0.93f, 0.45f + 0.4f * full), full > 0.5f);
+                Shockwave(feet, 1.2f + 0.6f * full, new Color(1f, 0.86f, 0.93f, 0.4f + 0.2f * full));
                 Petals(feet + new Vector3(0, 0.3f, 0), _samuraiWay, 5 + Mathf.RoundToInt(11 * full), 6 + 7 * full, 0.9f, 0.35f);
-                AddFlash(feet + new Vector3(0, 0.2f, 0), 0.9f + 0.7f * full, PetalColor, FlashKind.Ring);
                 _samuraiFast = 0;
             }
             _samuraiRunning = running;
@@ -288,7 +291,10 @@ namespace Game.Client
         // Where she sets off: the ground lets go of her with a ring, blossom kicked back the other way and to the sides.
         void SamuraiSetsOff(Vector3 from, Vector3 way, float full)
         {
-            Shockwave(from, 1.2f + 1.2f * full, new Color(1, 1, 1, 0.4f + 0.35f * full));
+            // (Her flash step's is gone first, so that only where she last turned is bright; the one great cut's leaves her light clear.)
+            string blade = _readsBoss?.BossAttack?.Id ?? "";
+            if (blade is "issen" or "shunpo") Shockwave(from, 0.8f, new Color(1, 1, 1, 0.35f));
+            else Shockwave(from, 1.2f + 0.6f * full, new Color(1, 1, 1, 0.4f + 0.2f * full));
             var aside = new Vector3(-way.y, way.x, 0);
             int count = 3 + Mathf.RoundToInt(4 * full);
             Petals(from + new Vector3(0, 0.3f, 0), aside - way * 1.2f, count, 5 + 4 * full, 0.8f, 0.25f);
@@ -310,9 +316,10 @@ namespace Game.Client
                 band.sortingOrder = order;
                 _bits.Add(new Bit { Renderer = band, Color = color, Life = life, Thin = true, Scale = scale });
             }
-            Band(0.5f + 0.7f * full, new Color(1f, 0.55f, 0.75f, 0.16f + 0.16f * full), 0.2f + 0.1f * full, FxOverOrder + 509);
+            string blade = _readsBoss?.BossAttack?.Id ?? "";
+            Band((0.5f + 0.7f * full) * (blade is "sanren" or "zanzetsu" or "kaiten" ? 0.6f : 1), new Color(1f, 0.55f, 0.75f, 0.12f + 0.1f * full), 0.2f + 0.06f * full, FxOverOrder + 509);
             Band((1 + Mathf.Round(3 * full)) * px, new Color(1, 1, 1, 0.55f + 0.3f * full), 0.16f + 0.1f * full, FxOverOrder + 510);
-            int lines = 3 + Mathf.RoundToInt(6 * full);
+            int lines = 3 + Mathf.RoundToInt(2 * full);
             for (int i = 0; i < lines; i++)
             {
                 // Spread over the height of her, the outer ones shorter.
@@ -336,7 +343,7 @@ namespace Game.Client
             _samuraiClickAt = Time.time;
             var hip = body.Position + body.Hip;
             AddFlash(hip, 0.55f, Color.white, FlashKind.Impact);
-            Shockwave(hip, 2.6f, new Color(1f, 0.86f, 0.93f, 0.9f));
+            Shockwave(hip, 1.3f, new Color(1f, 0.86f, 0.93f, 0.7f));
             Hear(Sound.SamuraiClick, hip, 1);
             if (Settings.ScreenShake && Feel.HitStop) _hitStop = Mathf.Max(_hitStop, 0.06f);
         }
@@ -369,8 +376,11 @@ namespace Game.Client
                     BlastLanded(hazard, blade, sparks: false, chunks: false, light: false, wave: false, strength: burn);
                     var cut = bent ? Hang(hazard.Position, hazard.Direction, 0, around)
                         : Hang(hazard.Position + hazard.Direction * (hazard.Size / 2), hazard.Direction, hazard.Size / 2);
+                    cut.Attack = attack;
                     CutFx(BossFx.SamuraiHang, cut, blade, 0, hazard.Id, show);
+                    SamuraiCutAt(hazard, attack);
                     (SceneOf(hazard) as SamuraiInk)?.Cuts(cut);
+                    (SceneOf(hazard) as SamuraiNight)?.Ripples(cut);
                     Jolt(0.03f, 0.14f);
                     if (once) Hear(Sound.SamuraiCutAir, HeartOf(cut));
                     return true;
@@ -379,6 +389,8 @@ namespace Game.Client
                 {
                     BlastLanded(hazard, FxRamp.Steel, sparks: false, chunks: false, light: false, wave: false, strength: burn);
                     var cut = HungFor(hazard);
+                    cut.Attack = attack;
+                    SamuraiCutAt(hazard, attack);
                     CutFx(BossFx.SamuraiOpen, cut, FxRamp.Steel, bent ? hazard.Size - hazard.Width : hazard.Width, hazard.Id, show);
                     LetGo(cut);
                     SamuraiOpened++;
@@ -395,15 +407,17 @@ namespace Game.Client
                 case SamuraiStroke.Sweep:
                     BlastLanded(hazard, blade, sparks: false, chunks: false, wave: false, strength: burn);
                     // The edge of light runs the length of it.
-                    if (bent) CutArc(at, At3(hazard.Direction), around, World.ArcSpan, 1.2f);
-                    else if (hazard.Shape == HazardShape.Cone) CutArc(at, At3(hazard.Direction), hazard.Size * 0.8f, hazard.Width, 1.2f);
-                    else if (hazard.Shape == HazardShape.Line) AddBossFx(BossFx.SamuraiHang, At3(hazard.Position + hazard.Direction * (hazard.Size / 2)), new BossContext { Ramp = blade, Glow = FxRamp.Blossom, Dir = hazard.Direction.Angle * Mathf.Rad2Deg, Size = hazard.Size * Ppu, Seed = hazard.Id & 0xFFFF }, alpha: show);
+                    SamuraiCutAt(hazard, attack);
+                    if (bent) CutArc(at, At3(hazard.Direction), around, World.ArcSpan, 1.2f, attack);
+                    else if (hazard.Shape == HazardShape.Cone) CutArc(at, At3(hazard.Direction), hazard.Size * 0.8f, hazard.Width, 1.2f, attack);
+                    else if (hazard.Shape == HazardShape.Line) AddBossFx(BossFx.SamuraiHang, At3(hazard.Position + hazard.Direction * (hazard.Size / 2)), new BossContext { Ramp = blade, Glow = FxRamp.Blossom, Dir = hazard.Direction.Angle * Mathf.Rad2Deg, Size = hazard.Size * Ppu, Count = SamuraiBladeOf(attack), Seed = hazard.Id & 0xFFFF }, alpha: show);
                     Jolt(0.04f, 0.22f);
                     if (once) Hear(Sound.SamuraiCutAir, at);
                     return true;
                 case SamuraiStroke.Round:
-                    BlastLanded(hazard, blade, sparks: false, strength: burn);
-                    CutArc(at, Vector3.right, hazard.Shape == HazardShape.Ring ? Mathf.Max(hazard.Width + 0.8f, hazard.Size * 0.45f) : hazard.Size * 0.8f, 330, 1.1f);
+                    BlastLanded(hazard, blade, sparks: false, wave: attack != "kaiten", strength: burn);
+                    if (attack == "kaiten") SamuraiWhirls(at, hazard);
+                    else CutArc(at, Vector3.right, hazard.Shape == HazardShape.Ring ? Mathf.Max(hazard.Width + 0.8f, hazard.Size * 0.45f) : hazard.Size * 0.8f, 330, 1.1f, attack);
                     Jolt(0.06f, 0.3f);
                     if (once) Hear(Sound.SamuraiCutAir, at);
                     return true;
@@ -416,7 +430,7 @@ namespace Game.Client
                     AddBossFx(BossFx.SamuraiGust, line ? At3(hazard.Position + hazard.Direction * (hazard.Size / 2)) : at, new BossContext
                     {
                         Ramp = FxRamp.Blossom, Glow = FxRamp.Blossom, Dir = hazard.Direction.Angle * Mathf.Rad2Deg, Inner = wind.Angle * Mathf.Rad2Deg,
-                        Size = (line ? hazard.Size : hazard.Size * 2) * Ppu, Width = (line ? hazard.Width : hazard.Size * 2) * Ppu, Seed = hazard.Id & 0xFFFF,
+                        Size = (line ? hazard.Size : hazard.Size * 2) * Ppu, Width = (line ? hazard.Width : hazard.Size * 2) * Ppu, Count = SamuraiBladeOf(attack), Seed = hazard.Id & 0xFFFF,
                     }, alpha: show);
                     Jolt(0.02f, 0.12f);
                     if (once) Hear(Sound.SamuraiCutAir, at, 0.7f);
@@ -424,9 +438,9 @@ namespace Game.Client
                 }
                 default:
                     // Blossom gathered at someone's feet, bursting.
-                    BlastLanded(hazard, FxRamp.Blossom, sparks: false, chunks: false, strength: burn);
+                    BlastLanded(hazard, FxRamp.Blossom, sparks: false, chunks: false, wave: attack != "sakura" && attack != "sanren", strength: burn);
                     if (bent) at += At3(hazard.Direction) * around;
-                    Petals(at, Vector3.zero, 9, 3.4f, 1.2f, hazard.Size * 0.4f);
+                    SamuraiBlooms(at, hazard, attack);
                     if (once) Hear(Sound.Hit, at, 0.7f);
                     return true;
             }
@@ -440,6 +454,8 @@ namespace Game.Client
             var along = new Vec2(way.x, way.y).Normalized;
             var middle = (body.DashFrom + to) / 2;
             var cut = Hang(new Vec2(middle.x, middle.y), along, 13);
+            (cut.Attack, cut.Solid) = (body.BossAttack?.Id ?? "", way.magnitude / 2);
+            if (cut.Attack == "sanren") SamuraiDrawsOne(body, way.normalized);
             CutFx(BossFx.SamuraiHang, cut, FxRamp.Steel, 0, Time.frameCount, Press(SoftFx));
             Hear(Sound.SamuraiCutAir, middle);
         }
@@ -450,14 +466,14 @@ namespace Game.Client
         void CutFx(BossFx fx, HungCut cut, FxRamp ramp, float wide, int seed, float alpha = 1) =>
             AddBossFx(fx, cut.Radius > 0 ? At3(cut.Middle) : HeartOf(cut), new BossContext
             {
-                Ramp = ramp, Glow = FxRamp.Blossom, Dir = cut.Way.Angle * Mathf.Rad2Deg, Size = cut.Length * Ppu, Width = wide * Ppu, Inner = cut.Radius * Ppu, Seed = seed & 0xFFFF,
+                Ramp = ramp, Glow = FxRamp.Blossom, Dir = cut.Way.Angle * Mathf.Rad2Deg, Size = (cut.Solid > 0 ? Mathf.Min(cut.Length, cut.Solid * 2) : cut.Length) * Ppu, Count = SamuraiBladeOf(cut.Attack), Width = wide * Ppu, Inner = cut.Radius * Ppu, Seed = seed & 0xFFFF,
             }, alpha: alpha);
 
         HungCut Hang(Vec2 middle, Vec2 way, float half, float radius = 0)
         {
             while (_hung.Count >= World.MostCuts) LetGo(_hung[0]);
             var cut = new HungCut { Since = Time.time, Radius = radius };
-            int pieces = radius > 0 ? Mathf.Clamp(Mathf.CeilToInt(cut.Length / 0.45f), 8, 40) : 1;
+            int pieces = radius > 0 ? Mathf.Clamp(Mathf.CeilToInt(cut.Length / 0.45f), 8, 40) : HungPieces;
             SpriteRenderer Piece(int order)
             {
                 var piece = Renderer(_root.transform, "Hung cut", Shapes.Square, Color.clear);
@@ -485,6 +501,8 @@ namespace Game.Client
             }
             (cut.Middle, cut.Way, cut.Back, cut.Ahead) = (middle, way, Reach(-1), Reach(1));
             (cut.Half, cut.Laid) = (half, Time.time);
+            // Told where it opens: that is all of it, however far she ran.
+            if (cut.Opens > 0) cut.Solid = 0;
             Lay(cut);
         }
 
@@ -546,9 +564,9 @@ namespace Game.Client
             _hung.Remove(cut);
         }
 
-        // The lines in the order they were drawn: the first white and thick with a gleam running along it, each after it
-        // thinner and pinker; one about to open swells and shakes. The wind carries them until they are told to open.
-        // Gone when she is.
+        // The lines in the order they were drawn: each white as the blade goes through, dying down from its middle and then
+        // wiped from both ends (HungShows) to a thread that no longer cuts the picture in two; one about to open comes up
+        // white over the whole of it again and shakes. The wind carries them until they are told to open. Gone when she is.
         void DrawHungCuts()
         {
             float now = Time.time, px = 1f / Sprites.PixelsPerUnit;
@@ -592,23 +610,31 @@ namespace Game.Client
                 var quiver = near + shiver > 0 ? new Vector3(-cut.Way.Y, cut.Way.X, 0) * (Mathf.Sign(Mathf.Sin(now * 90 + i)) * px * Mathf.Max(near, shiver)) : Vector3.zero;
                 for (int k = 0; k < cut.Core.Length; k++)
                 {
-                    cut.Core[k].color = white;
+                    float u = (k + 0.5f) / cut.Core.Length;
+                    var (shows, wide) = HungShows(cut, k, u, i, Mathf.Max(near, 0.6f * shiver), now);
+                    var at = cut.Place(u).At;
+                    // Over one's own feet it is a thread and no glow about it.
+                    float over = OverMyFeet(at, 1.1f);
+                    var (core, glow) = (white, pink);
+                    core.a *= shows * Mathf.Lerp(1, 0.4f, over);
+                    glow.a *= shows * wide * (1 - over);
+                    cut.Core[k].color = core;
                     // A pixel over, so that a crescent's pieces meet.
-                    cut.Core[k].transform.localScale = new Vector3(length + (cut.Radius > 0 ? px : 0), thick * px, 1);
-                    cut.Core[k].transform.localPosition = cut.Place((k + 0.5f) / cut.Core.Length).At + quiver;
-                    cut.Glow[k].color = pink;
+                    cut.Core[k].transform.localScale = new Vector3(length + (cut.Radius > 0 ? px : 0), (wide * (1 - over) > 0.5f ? thick : 1) * px, 1);
+                    cut.Core[k].transform.localPosition = at + quiver;
+                    cut.Glow[k].color = glow;
                     cut.Glow[k].transform.localScale = new Vector3(length, (thick + 2 + Mathf.RoundToInt(4 * near)) * px, 1);
                 }
                 // Only the next to open has the gleam.
-                cut.Gleam.enabled = i == 0;
+                cut.Gleam.enabled = i == 0 && !inked && now - cut.Since > 0.8f;
                 if (i != 0) continue;
                 float run = Mathf.Repeat(now * 0.8f, 1), shine = 1 - Mathf.Abs(2 * run - 1);
-                cut.Gleam.color = new Color(1, 1, 1, Mathf.Min(1, 3 * shine));
+                cut.Gleam.color = new Color(1, 1, 1, 0.6f * Mathf.Min(1, 3 * shine));
                 float edge = 0.6f / Mathf.Max(1.3f, cut.Length);
                 var (gleam, turn) = cut.Place(edge + (1 - 2 * edge) * run);
                 cut.Gleam.transform.localPosition = gleam;
                 cut.Gleam.transform.localRotation = Quaternion.Euler(0, 0, turn);
-                cut.Gleam.transform.localScale = new Vector3(1.1f, (thick + 2) * px, 1);
+                cut.Gleam.transform.localScale = new Vector3(0.9f, 2 * px, 1);
             }
         }
     }

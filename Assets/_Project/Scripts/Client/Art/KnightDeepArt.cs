@@ -55,7 +55,8 @@ namespace Game.Client
         {
             var (cell, edge, leanX, leanY) = SlabAt(x, y);
             float gap = 0.8f + 1.5f * Smooth(x / 33f, y / 33f, 421);
-            if (edge < gap) return edge < gap - 1.3f ? Red : edge < gap - 0.6f ? Ember.Mix(Red, 0.45f) : Ember.Mix(Void, 0.35f);
+            // Dark in section till he comes down: what lights them is the split torn along them (Rift).
+            if (edge < gap) return edge < gap - 1.3f ? Ember.Mix(Red, 0.12f) : edge < gap - 0.6f ? Ember.Mix(Void, 0.45f) : Void;
             float low = (cell & 7) / 7f, grain = PixelNoise.Value(px, py, 422);
             var stone = Stone.Mix(StoneDark, 0.15f + 0.45f * low);
             if (Smooth(x / 6f, y / 6f, 423) + 0.25f * grain > 0.86f) stone = stone.Mix(StoneDark, 0.5f);
@@ -65,7 +66,7 @@ namespace Game.Client
             if (edge < gap + 1.6f) stone = side < -0.35f ? stone.Mix(StoneLit, 0.85f) : side > 0.35f ? StoneDark.Mix(Void, 0.4f) : stone.Mix(StoneDark, 0.4f);
             // The red coming up on the stones beside a split, in steps.
             float lit = gap + 5 - edge;
-            if (lit > 0 && edge >= gap + 1.6f && ((px + py) & 1) == 0) stone = stone.Mix(Ember, 0.32f);
+            if (lit > 0 && edge >= gap + 1.6f && ((px + py) & 1) == 0) stone = stone.Mix(Ember, 0.18f);
             // A crack or two of its own that lets nothing through.
             if ((cell & 24) == 8 && MathF.Abs(Smooth(x / 13f, y / 13f, 424) - 0.5f) < 0.022f) stone = StoneDark.Mix(Void, 0.5f);
             return stone;
@@ -186,6 +187,53 @@ namespace Game.Client
         }
 
         // Where the splits meet. 0 waiting, 1 struck: the stone driven in round it and the light out.
+        static readonly string[] Digits =
+        {
+            "..##. .###. ..##. ..##. ..##. ..##. .####", ".###. ##.## ...## ..##. .##.. ##... #####", ".###. ##.## ...## ..##. ...## ##.## .###.", "...## ..### .#.## ##.## ##### ...## ...##",
+        };
+
+        // Which of his landings, 1 to 4, on a stud of black iron; with a way (of sixteen, from the right round against the
+        // clock) the point it is seen over the edge of the picture by.
+        public static PixelImage Tag(int number, int way)
+        {
+            const int Side = 33, Mid = Side / 2;
+            var image = new PixelImage(Side, Side);
+            Rgba gold = Rgba.Hex("#FFD678"), lit = Rgba.Hex("#FFF4D6"), dark = Rgba.Hex("#120D12"), iron = Rgba.Hex("#2A222B");
+            double a = way * Math.PI / 8, cos = Math.Cos(a), sin = -Math.Sin(a);
+            // How far a pixel is inside the point, below nothing outside of it.
+            double Point(int x, int y)
+            {
+                double along = (x - Mid) * cos + (y - Mid) * sin, off = Math.Abs((y - Mid) * cos - (x - Mid) * sin);
+                return way < 0 || along < 9 ? -9 : 15 - along - off * 0.8;
+            }
+            for (int y = 0; y < Side; y++)
+                for (int x = 0; x < Side; x++)
+                {
+                    double r = Math.Sqrt((x - Mid) * (x - Mid) + (y - Mid) * (y - Mid)), point = Point(x, y);
+                    if (r < 9.5) image[x, y] = r > 8.4 ? dark : r > 7 ? gold : r > 6.2 ? dark : iron;
+                    else if (point >= 0) image[x, y] = gold;
+                    else if (point > -1.7) image[x, y] = dark;
+                }
+            var rows = Digits[number - 1].Split(' ');
+            for (int y = 0; y < rows.Length; y++)
+                for (int x = 0; x < rows[y].Length; x++)
+                    if (rows[y][x] == '#') image[Mid - 2 + x, Mid - 3 + y] = lit;
+            return image;
+        }
+
+        // His shadow on its way down.
+        public static PixelImage Falls()
+        {
+            var image = new PixelImage(17, 9);
+            for (int y = 0; y < 9; y++)
+                for (int x = 0; x < 17; x++)
+                {
+                    float r = (x - 8) * (x - 8) / 64f + (y - 4) * (y - 4) / 16f;
+                    if (r <= 1.02f) image[x, y] = r > 0.72f ? new Rgba(214, 92, 70, 235) : new Rgba(18, 10, 14, 235);
+                }
+            return image;
+        }
+
         public static PixelImage Knot(int struck)
         {
             var image = new PixelImage(KnotSize, KnotSize);

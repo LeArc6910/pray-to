@@ -1412,6 +1412,8 @@ namespace Game.Client
             {
                 (deep, dark) = lit == 0 ? (Rgba.Hex("#D23A3A"), Rgba.Hex("#7A1620")) : lit == 2 ? (Rgba.Hex("#FF8A6A"), Rgba.Hex("#A01C26")) : (Rgba.Hex("#E8584A"), Rgba.Hex("#8E1922"));
                 lip = new Rgba(196, 150, 146, 235);
+                // The light goes out of its ends first: an old one is not taken for the edge of a mark.
+                if (mask == 0 || mask == 1 || mask == 2 || mask == 4 || mask == 8) (deep, dark, lip) = (Rgba.Hex("#6A1620"), Rgba.Hex("#2A1016"), new Rgba(120, 96, 98, 225));
             }
             int mx = 7 + (int)(PixelNoise.Hash(variant, 3, 907) % 3), my = 7 + (int)(PixelNoise.Hash(variant, 5, 907) % 3);
             void Way(int ex, int ey, int salt)

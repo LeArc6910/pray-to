@@ -214,6 +214,9 @@ namespace Game.Client
         SurgeGather, SurgeBurst, SurgeAsh, SurgeThread,
         // The mad general's company of ghosts (BossFx.MadGeneral.cs).
         GhostSpears, GhostVolley, GhostStamp, GhostShut, GhostCore, GhostPikes, GhostRide,
+        // What each of his orders leaves of its own, a sign on the way (a loop), and a spark that runs to the next (Count:
+        // GeneralOrder).
+        GhostOrder, GhostSign, GhostLeap,
         // Where Kyle's sword went over all of a beat's shape.
         KyleWake,
         DemonFire, DemonSpear, DemonShade, DemonGlass, DemonCrown, DemonLance, DemonAsh, DemonDusk, DemonNight, DemonDawn,
@@ -225,6 +228,8 @@ namespace Game.Client
         // The black knight's broken floor (BossFx.BlackKnight.cs): a split torn open; the dust round flagstones coming up;
         // the hammer's blow running along a split, and the glow drawn back in along one; a standing stone fallen over.
         KnightFault, KnightSlab, KnightRide, KnightDraw, KnightTopple,
+        // Where the hammer itself met the floor, its head going round, the floor round it beaten, and grit out of the roof (BossFx.BlackKnight.Blows.cs).
+        KnightHammer, KnightReap, KnightPound, KnightShoulder,
         // The silk mother's threads (BossFx.SilkMother.cs): one falling, one swung round, a peg's knot burst, and a lump
         // of the silk run down one; one cell of the web shaken; and the wind of her swinging by on her thread.
         SilkLash, SilkKnot, SilkRush, SilkCell, SilkSwing, SilkCue, SilkShed,

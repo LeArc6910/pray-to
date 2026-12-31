@@ -398,6 +398,7 @@ namespace Game.Client
         // run; in the last phase a red mist of madness comes off him.
         void GeneralExtras(Body body, EntityView view)
         {
+            (_readsBoss, _readsBossAt) = (body, Time.time);
             var attack = view.BossAttack;
             _generalPhase = view.Phase;
             float since = Time.time - body.BossSince;

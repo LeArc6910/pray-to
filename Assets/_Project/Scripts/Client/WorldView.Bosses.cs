@@ -444,7 +444,7 @@ namespace Game.Client
             float speed = UnityEngine.Random.Range(0.8f, 1.4f);
             _bits.Add(new Bit
             {
-                Renderer = petal, Velocity = At3(_samuraiWind.Normalized) * (1.6f * speed), Color = new Color(1, 1, 1, 0.85f),
+                Renderer = petal, Velocity = At3(_samuraiWind.Normalized) * (1.6f * speed), Color = new Color(1, 1, 1, _reads.Count > 0 ? 0.45f : 0.85f),
                 Life = (2 * high + 1) / speed + 1, Drag = 0, Sway = 0.9f, Spin = UnityEngine.Random.Range(-180f, 180f),
                 Phase = UnityEngine.Random.Range(0, Mathf.PI * 2), Tumble = true, LateFade = true,
             });
@@ -540,6 +540,7 @@ namespace Game.Client
         // While it winds up, petals stir round it; dashing, it leaves afterimages; out of a dash, the line it cut.
         void SamuraiExtras(Body body, EntityView view)
         {
+            (_readsBoss, _readsBossAt) = (body, Time.time);
             SamuraiOverItsCuts(body);
             var attack = view.BossAttack;
             float since = Time.time - body.BossSince;
@@ -713,8 +714,10 @@ namespace Game.Client
         // point toward the way it faces, so many degrees wide: one curve where there were straight pieces. A beat
         // later it opens: one edge rides out and one draws in, sparks along it, and petals thrown outward, past the
         // blade's reach.
-        void CutArc(Vector3 at, Vector3 along, float radius, float degrees, float heavy)
+        // (blade: which of the shrine samurai's attacks it is of, each with less of it than the whole, or null.)
+        void CutArc(Vector3 at, Vector3 along, float radius, float degrees, float heavy, string blade = null)
         {
+            bool turn = blade == "kaiten", moon = blade == "getsuei", draw = blade == "iai";
             int pixels = Mathf.Clamp(Mathf.RoundToInt(radius * Sprites.PixelsPerUnit / 4f) * 4, 12, 160);
             int wide = Mathf.Clamp(Mathf.RoundToInt(degrees / 10f) * 10, 30, 340);
             var sprite = Sprites.Centered($"fx/slasharc/{pixels}/{wide}", () => EffectArt.SlashArc(pixels, wide));
@@ -729,13 +732,24 @@ namespace Game.Client
                 arc.sortingOrder = order;
                 _bits.Add(new Bit { Renderer = arc, Velocity = Vector3.zero, Color = color, Life = life, LateFade = late });
             }
-            Sweep(1.04f, new Color(1f, 0.6f, 0.78f, 0.45f), CutLine * 1.3f, 19499, true);
+            Sweep(draw || turn ? 1 : 1.04f, new Color(1f, 0.6f, 0.78f, moon || turn ? 0.25f : 0.45f), CutLine * (moon || turn ? 1 : 1.3f), 19499, true);
             Sweep(1, Color.white, CutLine, 19500, true);
+            if (draw)
+            {
+                // The light out of the scabbard touches where the curve begins, and the petals there part to either side of it.
+                float begins = (facing - degrees / 2) * Mathf.Deg2Rad;
+                var start = new Vector3(Mathf.Cos(begins), Mathf.Sin(begins), 0);
+                var ahead = new Vector3(-start.y, start.x, 0);
+                AddFlash(at + start * radius, 0.55f, Color.white, FlashKind.Impact);
+                Petals(at + start * radius, ahead + start * 0.8f, 3, 4, 0.8f, 0.05f);
+                Petals(at + start * radius, ahead - start * 0.8f, 3, 4, 0.8f, 0.05f);
+            }
             Later(CutDelay, () =>
             {
-                Sweep(1.08f, new Color(1, 1, 1, 0.85f), 0.24f, 19502, false);
-                Sweep(0.92f, new Color(1f, 0.75f, 0.85f, 0.85f), 0.24f, 19502, false);
-                int steps = Mathf.Max(3, Mathf.RoundToInt(radius * degrees * Mathf.Deg2Rad / 0.9f));
+                // (The draw's edge stays where its mark ended.)
+                Sweep(draw ? 1 : turn ? 1.02f : 1.08f, new Color(1, 1, 1, 0.85f), 0.24f, 19502, false);
+                if (!moon && !turn) Sweep(0.92f, new Color(1f, 0.75f, 0.85f, draw ? 0.5f : 0.85f), 0.24f, 19502, false);
+                int steps = Mathf.Max(3, Mathf.RoundToInt(radius * degrees * Mathf.Deg2Rad / (moon || turn || draw ? 2.4f : 0.9f)));
                 for (int i = 0; i <= steps; i++)
                 {
                     float a = (facing - degrees / 2 + degrees * i / steps) * Mathf.Deg2Rad;
@@ -746,7 +760,9 @@ namespace Game.Client
                     if (i % 2 == 0) Petals(point + outward * 0.3f, outward, 1, 3.2f, 1.2f, 0.2f);
                 }
                 var heart = at + along.normalized * (radius * 0.85f);
-                AddFlash(heart, Mathf.Min(2.4f, radius * 0.6f) * heavy, PetalColor, FlashKind.Burst);
+                // Moonlight has no round burst over it, only a thin crescent along the blade.
+                if (moon) Sweep(0.97f, new Color(1f, 0.72f, 0.86f, 0.5f), 0.2f, 19501, false);
+                else if (!turn) AddFlash(heart, Mathf.Min(draw ? 1.1f : 2.4f, radius * 0.6f) * heavy, PetalColor, FlashKind.Burst);
                 _shake = Mathf.Max(_shake, 0.2f * heavy * Press(SoftShake));
                 Hear(Sound.Hit, heart, 0.9f);
             });
@@ -813,8 +829,8 @@ namespace Game.Client
             {
                 case AttackShape.Cone:
                 {
-                    // A sweep across the front: one curve of light round the wedge.
-                    CutArc(at, along, hazard.Size * 0.72f, attack.Angle, 1.1f);
+                    // A sweep across the front: one curve of light round the wedge, out to where its mark was.
+                    CutArc(at, along, attack.Id == "iai" ? hazard.Size - 0.25f : hazard.Size * 0.72f, attack.Angle, 1.1f, attack.Id);
                     return true;
                 }
                 case AttackShape.Line:
@@ -857,7 +873,15 @@ namespace Game.Client
                 case AttackShape.Leap:
                     // Out of nowhere beside its target: one cut straight down through where it stood.
                     Cut(at + new Vector3(-0.8f, 1.6f, 0), at + new Vector3(0.8f, -0.8f, 0), 1.3f);
-                    Petals(at + new Vector3(0, 0.8f, 0), Vector3.zero, 16, 4, 1.3f, 0.4f);
+                    if (attack.Id == "shunpo")
+                    {
+                        // The petals there are parted along her sword's point, and the two notches of the mark stay a moment.
+                        var down = new Vector3(0.55f, -0.83f, 0);
+                        Petals(at + new Vector3(0, 0.4f, 0), down + new Vector3(0.5f, 0.3f, 0), 5, 4, 0.9f, 0.2f);
+                        Petals(at + new Vector3(0, 0.4f, 0), down - new Vector3(0.5f, 0.3f, 0), 5, 4, 0.9f, 0.2f);
+                        MarkSamurai(SamuraiMarkKind.Notches, at, 0, 0.7f);
+                    }
+                    else Petals(at + new Vector3(0, 0.8f, 0), Vector3.zero, 16, 4, 1.3f, 0.4f);
                     return true;
             }
             return false;

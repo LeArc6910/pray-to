@@ -153,7 +153,8 @@ namespace Game.Client
             readonly HashSet<int> _marks = new HashSet<int>();
             readonly float[] _struck = new float[World.KnightKnots];
             SpriteRenderer[] _knots, _pits;
-            float _fell = -100;
+            float _fell = -100, _torn = -100;
+            int _next = -1;
 
             public KnightDeep(WorldView view) : base(view, KnightLeapId) { }
 
@@ -242,23 +243,24 @@ namespace Game.Client
                 if (Named(beat, "knot"))
                 {
                     // Down with all his weight: the whole of the mark breaks.
-                    View.KnightBurst(hazard, FxRamp.Blood, 0.4f);
-                    View.ImpactIn(at, 1.7f, IronDust, FxRamp.Smoke);
+                    View.KnightBurst(hazard, FxRamp.Blood, 0.4f, chunks: false);
+                    View.HammerIn(at, Vector3.down, 1.7f);
                     View.Cracks(at, hazard.Size, 9);
-                    c.Plain = true;
+                    c.Count = BossEffects.KnightKnotLook;
                     c.Ramp = FxRamp.Blood;
-                    View.AddBossFx(BossFx.Slam, at, c);
+                    View.AddBossFx(BossFx.KnightPound, at, c);
                     View.RaiseRing(hazard, KnightArt.StoneGap.Red);
+                    View._knightRims.Add((hazard, Time.time));
                     _struck[KnotAt(at)] = Time.time;
-                    View.Shockwave(at, hazard.Size + 2, new Color(1f, 0.45f, 0.28f, 0.7f), true);
+                    View.Shockwave(at, hazard.Size, new Color(1f, 0.45f, 0.28f, 0.7f), true);
                     View.KnightJolt(0.1f, Named(beat, "knot3") ? 0.62f : 0.5f);
-                    View.Hear(Sound.Boom, at);
                     return;
                 }
                 if (Named(beat, "seam"))
                 {
                     View.KnightBurst(hazard, FxRamp.Blood, 0.4f, chunks: false);
                     View.AddBossFx(BossFx.KnightRide, at, c);
+                    _torn = Time.time;
                     Tear(hazard);
                     for (float d = 1.5f; d < hazard.Size; d += 3) if (Inside(at + along * d)) View.Chips(at + along * d, Vector3.up, FxRamp.Smoke, 2, 16, 110);
                     if (!once) return;
@@ -268,10 +270,10 @@ namespace Game.Client
                 }
                 if (Named(beat, "shard"))
                 {
-                    View.KnightBurst(hazard, FxRamp.Smoke, 0.35f);
-                    c.Plain = true;
+                    View.KnightBurst(hazard, FxRamp.Smoke, 0.35f, chunks: false);
+                    c.Count = BossEffects.KnightNailLook;
                     c.Ramp = FxRamp.Smoke;
-                    View.AddBossFx(BossFx.Slam, at, c);
+                    View.AddBossFx(BossFx.KnightPound, at, c);
                     View.Chips(at, Vector3.up, FxRamp.Smoke, 7, 22, 150);
                     if (once) View.KnightJolt(0.03f, 0.2f);
                     if (once) View.Hear(Sound.Thump, at, 0.8f);
@@ -298,13 +300,21 @@ namespace Game.Client
                     }
                 View.Chips(at, Vector3.up, FxRamp.Blood, 8, 30, 170);
                 if (!once) return;
-                View.Shockwave(at, hazard.Size + 6, new Color(1f, 0.5f, 0.3f, 0.9f), true);
+                View.Shockwave(at, hazard.Size, new Color(1f, 0.5f, 0.3f, 0.9f), true);
                 View.KnightJolt(0.16f, 0.9f);
                 View.Hear(Sound.KnightFault, at);
                 View.Hear(Sound.Boom, at);
             }
 
-            bool Inside(Vector3 at) => Mathf.Abs(at.x - Middle.x) < KnightHalfWide && Mathf.Abs(at.y - Middle.y) < KnightHalfLong;
+            // The knot that is awake now, and which of his landings it would be.
+            public bool Nears(out Vector3 at, out int number)
+            {
+                bool any = Shown > 0 && Runs && _next >= 0;
+                (at, number) = (any ? Middle + Knot(_next) : Vector3.zero, _led.Count + 1);
+                return any;
+            }
+
+            public bool Inside(Vector3 at) => Mathf.Abs(at.x - Middle.x) < KnightHalfWide && Mathf.Abs(at.y - Middle.y) < KnightHalfLong;
 
             sealed class Drop
             {
@@ -379,6 +389,7 @@ namespace Game.Client
                     for (int k = 0; k < World.KnightKnots; k++)
                         if (k != last && (next < 0 || (Middle + Knot(k) - self).sqrMagnitude < (Middle + Knot(next) - self).sqrMagnitude)) next = k;
                 }
+                _next = next;
                 for (int k = 0; k < _knots.Length; k++)
                 {
                     var knot = _knots[k];
@@ -403,10 +414,12 @@ namespace Game.Client
                     }
                     float age = now - rift.Comes;
                     rift.Renderer.enabled = age >= 0;
-                    // White hot as it opens, then a low burning that the next marks are read over.
-                    float light = Mathf.Lerp(1, 0.55f, Mathf.Clamp01(age / 0.7f)) + (Settings.ReduceMotion ? 0 : 0.05f * Mathf.Sin(now * 5 + i));
+                    // White hot as it opens, then out: what can no longer hurt lies there black, and the next marks are read
+                    // over it. While others are torn the old ones give way to them.
+                    float hot = 1 - Eased(age / 1.1f);
+                    if (now - _torn < 0.45f && _torn > rift.Comes + 0.1f) hot *= 0.35f;
                     rift.Renderer.transform.localScale = new Vector3(1, 1 + 0.7f * Mathf.Clamp01(1 - age / 0.25f), 1);
-                    rift.Renderer.color = new Color(1, 0.35f + 0.65f * light, 0.35f + 0.65f * light, light * strength);
+                    rift.Renderer.color = new Color(Mathf.Lerp(0.24f, 1, hot), Mathf.Lerp(0.13f, 1, hot * hot), Mathf.Lerp(0.14f, 1, hot * hot), Mathf.Lerp(0.85f, 1, hot) * strength);
                 }
                 // Embers up out of the splits.
                 if (strength > 0.9f && Runs && Feel.Bits && !Settings.ReduceMotion && UnityEngine.Random.value < Time.deltaTime * 9) Ember(View, Middle + new Vector3(UnityEngine.Random.Range(-5.5f, 5.5f), UnityEngine.Random.Range(-9f, 9f), 0));
@@ -433,7 +446,8 @@ namespace Game.Client
             const float PlateLong = 2 * KnightHalfLong / 3;
 
             SpriteRenderer[] _plates, _heats, _seams;
-            SpriteRenderer _shadow, _hammer;
+            SpriteRenderer _shadow, _hammer, _dim;
+            SpriteRenderer[] _marksLeft;
             readonly float[] _turned = new float[Plates], _lift = new float[Plates];
             readonly List<(SpriteRenderer Renderer, Vector3 At, float Since)> _nails = new List<(SpriteRenderer, Vector3, float)>();
             float _split = -1, _fell = -100;
@@ -461,6 +475,8 @@ namespace Game.Client
             static Sprite HammerSprite => Sprites.Centered("fx/knightiron/hammer", KnightIronArt.Hammer);
             static Sprite ShadowSprite => Sprites.Centered("fx/knightiron/shadow", KnightIronArt.Shadow);
             static Sprite NailSprite => Sprites.Centered("fx/knightiron/nail", KnightIronArt.Nail);
+            static Sprite MarkSprite => Sprites.Centered("fx/knightiron/mark", KnightIronArt.Mark);
+            static Sprite DimSprite => Sprites.Centered("fx/knightiron/dim", KnightIronArt.Dim);
             static Sprite RailSprite => Sprites.Centered("fx/knightiron/rail", KnightIronArt.Rail);
 
             // Two across and three along, from the lower left.
@@ -488,6 +504,7 @@ namespace Game.Client
                 Ready(() => HammerSprite);
                 Ready(() => ShadowSprite);
                 Ready(() => NailSprite);
+                Ready(() => MarkSprite);
             }
 
             protected override void Begins()
@@ -500,6 +517,34 @@ namespace Game.Client
                 _nails.Clear();
             }
 
+            // As a split lights up, how wide it is: a bright line down each side of it.
+            void Edges(Vector3 at, Vector3 along, HazardState hazard)
+            {
+                var across = new Vector3(-along.y, along.x, 0);
+                foreach (int side in new[] { 1, -1 })
+                {
+                    var color = new Color(1f, 0.88f, 0.58f);
+                    var line = Renderer(View._root.transform, "Iron edge", Shapes.Square, color);
+                    line.transform.localPosition = at + along * hazard.Size / 2 + across * (side * (hazard.Width / 2 - Px));
+                    line.transform.localRotation = Quaternion.Euler(0, 0, hazard.Direction.Angle * Mathf.Rad2Deg);
+                    line.transform.localScale = new Vector3(hazard.Size, 2 * Px, 1);
+                    line.sortingOrder = FxOverOrder - 1;
+                    View._bits.Add(new Bit { Renderer = line, Velocity = Vector3.zero, Color = color, Life = 0.5f, Drag = 0, LateFade = true });
+                }
+            }
+
+            // His hammer's mark, small where the first splits cross and whole where it came down: hot, then going out.
+            void Mark(int which, Vector3 at, float age, float lasts, float scale, float kept)
+            {
+                var mark = _marksLeft[which];
+                mark.enabled = kept > 0 && age >= 0 && age < lasts;
+                if (!mark.enabled) return;
+                float cool = Mathf.Clamp01(age / lasts);
+                mark.transform.localPosition = at;
+                mark.transform.localScale = Vector3.one * scale;
+                mark.color = new Color(Mathf.Lerp(1, 0.6f, cool), Mathf.Lerp(1, 0.24f, cool), Mathf.Lerp(1, 0.24f, cool), Mathf.Clamp01((1 - cool) * 3) * kept);
+            }
+
             public void Falls(HazardState hazard, BossBeat beat, bool once, BossContext c)
             {
                 var at = At3(hazard.Position);
@@ -510,6 +555,7 @@ namespace Game.Client
                     // The floor let go along its joints: from now on the fire shows between the plates.
                     View.KnightBurst(hazard, FxRamp.Fire, 0.4f, chunks: false);
                     View.AddBossFx(BossFx.KnightRide, at, c);
+                    Edges(at, along, hazard);
                     if (!once) return;
                     _split = Time.time;
                     View.KnightJolt(0.06f, 0.4f);
@@ -518,10 +564,10 @@ namespace Game.Client
                 }
                 if (Named(beat, "nail"))
                 {
-                    View.KnightBurst(hazard, FxRamp.Smoke, 0.35f);
-                    c.Plain = true;
+                    View.KnightBurst(hazard, FxRamp.Smoke, 0.35f, chunks: false);
+                    c.Count = BossEffects.KnightNailLook;
                     c.Ramp = FxRamp.Smoke;
-                    View.AddBossFx(BossFx.Slam, at, c);
+                    View.AddBossFx(BossFx.KnightPound, at, c);
                     View.Chips(at, Vector3.up, FxRamp.Fire, 6, 20, 140);
                     var nail = Sheet("Iron nail", NailSprite, View.FootOrder(at.y));
                     nail.transform.localPosition = at + new Vector3(0, NailSprite.rect.height / 2 * Px - 0.35f, 0);
@@ -546,12 +592,10 @@ namespace Game.Client
                 }
                 _fell = Time.time;
                 var blow = Middle + _over;
-                View.ImpactIn(blow, 2.4f, IronDust, FxRamp.Fire);
+                View.HammerIn(blow, Vector3.down, 2.4f, FxRamp.Fire);
                 View.Chips(blow, Vector3.up, FxRamp.Fire, 18, 46, 170);
-                View.Shockwave(blow, 9, new Color(1f, 0.92f, 0.7f, 0.95f), true);
-                View.Shockwave(blow, 16, new Color(1f, 0.5f, 0.24f, 0.8f), true);
+                View.Shockwave(blow, 8, new Color(1f, 0.7f, 0.4f, 0.85f), true);
                 View.KnightJolt(0.2f, 1);
-                View.Hear(Sound.Boom, blow);
                 View.Hear(Sound.Break, blow);
             }
 
@@ -567,6 +611,8 @@ namespace Game.Client
                     for (int s = 0; s < _seams.Length; s++) _seams[s] = Sheet("Iron seam", SeamSprite, GroundOrder + 3);
                     _shadow = Sheet("Hammer shadow", ShadowSprite, 34);
                     _hammer = Sheet("Great hammer", HammerSprite, 0);
+                    _dim = Sheet("Iron dim", DimSprite, GroundOrder + 4);
+                    _marksLeft = new[] { Sheet("Iron mark", MarkSprite, NearOrder), Sheet("Iron mark", MarkSprite, NearOrder), Sheet("Iron mark", MarkSprite, 36) };
                 }
                 // The plates outlast the place by a moment, long enough to be seen cooling black.
                 float kept = Stays(strength, _fell, 0.8f, 0.4f);
@@ -610,7 +656,7 @@ namespace Game.Client
                         at.y += 0.18f * _lift[p];
                     }
                     // Hot side up, and cooling; the plate left over from the last turn is told apart by being cold.
-                    if (age < 30) glow = turn < 0.5f ? 0 : Mathf.Lerp(0.95f, 0.16f, Eased((age - Turns) / 1.5f));
+                    if (age < 30) glow = turn < 0.5f ? 0 : Mathf.Lerp(0.72f, 0.12f, Eased((age - Turns) / 1.2f));
                     if (_fell > 0) glow = Mathf.Lerp(1, 0, Eased((now - _fell) / 0.6f));
                     plate.transform.localPosition = heat.transform.localPosition = at;
                     plate.transform.localScale = heat.transform.localScale = new Vector3(thin, 1, 1);
@@ -631,6 +677,15 @@ namespace Game.Client
                     _seams[s].transform.localRotation = Quaternion.Euler(0, 0, down ? 90 : 0);
                     _seams[s].transform.localScale = new Vector3(down ? 0.9f : 0.78f, 0.75f, 1);
                     _seams[s].color = new Color(1, 1, 1, fire * kept);
+                }
+                for (int m = 0; m < 2; m++) Mark(m, Middle + new Vector3(0, (m - 0.5f) * PlateLong, 0), _split < 0 || _fell > 0 ? -1 : now - _split, 1, 0.75f, kept);
+                Mark(2, Middle + _over, _fell > 0 ? now - _fell - Stands + 0.2f : -1, 1.2f, 1, 1);
+                // The glow of the plates kept down round one's own feet.
+                _dim.enabled = on && View._self != null && View._self.Shape.enabled;
+                if (_dim.enabled)
+                {
+                    _dim.transform.localPosition = View._self.Position - new Vector3(0, View._self.Feet - 0.1f, 0);
+                    _dim.color = new Color(0.03f, 0.03f, 0.05f, 0.6f * open * kept);
                 }
                 // The shadow: thin and small while it looks for its place, then dark and whole on the plate it has.
                 bool done = _fell > 0;

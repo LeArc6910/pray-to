@@ -148,6 +148,37 @@ namespace Game.Client
             return image;
         }
 
+        // A round of dark that thins out in steps, white for the colour it is given.
+        public static PixelImage Dim()
+        {
+            var image = new PixelImage(38, 30);
+            for (int y = 0; y < 30; y++)
+                for (int x = 0; x < 38; x++)
+                {
+                    float r = (float)Math.Sqrt((x - 18.5f) * (x - 18.5f) / 361 + (y - 14.5f) * (y - 14.5f) / 225);
+                    if (r < 1) image[x, y] = new Rgba(255, 255, 255, r < 0.6f ? 255 : r < 0.8f ? 170 : 80);
+                }
+            return image;
+        }
+
+        // The same mark as it is left in the floor: hot in the middle of its lines, black round them.
+        public static PixelImage Mark()
+        {
+            var image = new PixelImage(29, 29);
+            bool On(int x, int y)
+            {
+                int mx = Math.Abs(x - 14), my = y - 14;
+                return mx + Math.Abs(my) is <= 12 and >= 10 || mx <= 1 && Math.Abs(my) <= 8 || Math.Abs(my + 3) <= 1 && mx <= 5;
+            }
+            for (int y = 0; y < 29; y++)
+                for (int x = 0; x < 29; x++)
+                {
+                    if (On(x, y)) image[x, y] = Math.Abs(x - 14) + Math.Abs(y - 14) == 12 ? Red : Hot;
+                    else if (On(x - 1, y) || On(x + 1, y) || On(x, y - 1) || On(x, y + 1)) image[x, y] = Pit;
+                }
+            return image;
+        }
+
         // The shadow it casts, white for the colour it is given: thinned out at its edge.
         public static PixelImage Shadow()
         {

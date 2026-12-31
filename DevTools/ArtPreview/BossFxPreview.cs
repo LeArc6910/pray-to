@@ -355,6 +355,24 @@ namespace Game.Client
                     r.Context.Glow = FxRamp.Mist;
                     (r.Wide, r.Tall, r.AtX, r.AtY) = form == HazardForm.Band ? (176, 200, 0.12f, 0.5f) : (184, 184, 0.5f, 0.55f);
                 });
+            // What each order of his leaves on its mark.
+            foreach (var (name, order, form, size, width, big) in new[]
+            {
+                ("order cleave", GeneralOrder.Cleave, HazardForm.Band, 4.8f, 6.6f, false), ("order own cut", GeneralOrder.Cleave, HazardForm.Band, 2.4f, 0f, true),
+                ("order cross", GeneralOrder.Cross, HazardForm.Band, 6.2f, 4.6f, false), ("order crossing", GeneralOrder.Cross, HazardForm.Circle, 2f, 0f, true),
+                ("order spiral", GeneralOrder.Spiral, HazardForm.Band, 9.6f, 5.6f, false), ("order wake", GeneralOrder.Wake, HazardForm.Band, 7f, 7f, false),
+                ("order rally", GeneralOrder.Ring, HazardForm.Band, 4.4f, 7.4f, false), ("order apart", GeneralOrder.Ring, HazardForm.Band, 4.4f, 7.4f, true),
+                ("order cavalry", GeneralOrder.Cavalry, HazardForm.Band, 6.5f, 4.8f, false), ("order hellfire", GeneralOrder.Hellfire, HazardForm.Circle, 3.3f, 0f, false),
+                ("order walls", GeneralOrder.Volley, HazardForm.Band, 4.4f, 12f, false), ("order core", GeneralOrder.Volley, HazardForm.Circle, 5f, 0f, false),
+                ("order charge", GeneralOrder.Charge, HazardForm.Band, 9f, 4.6f, true), ("order wedge", GeneralOrder.Charge, HazardForm.Band, 5.4f, 4.6f, false),
+                ("order call", GeneralOrder.Call, HazardForm.Circle, 2f, 0f, false), ("order risen", GeneralOrder.Risen, HazardForm.Circle, 1f, 0f, false),
+            })
+                Add("mad_general", name, BossFx.GhostOrder, form, size, width, 0, FxRamp.Soul, r =>
+                {
+                    r.Context.Form = form;
+                    (r.Context.Count, r.Context.Big) = ((int)order, big);
+                    (r.Wide, r.Tall, r.AtX, r.AtY) = form == HazardForm.Band ? (176, 200, 0.12f, 0.5f) : (184, 184, 0.5f, 0.55f);
+                });
             Surge("old_demon_king", "spear", BossFx.SurgeBurst, HazardForm.Band, 12f, 1.8f);
             Surge("old_demon_king", "gesture", BossFx.SurgeBurst, HazardForm.Circle, 3.1f, 0);
             Surge("old_demon_king", "echo_tide", BossFx.SurgeBurst, HazardForm.Donut, 3.6f, 1.4f);

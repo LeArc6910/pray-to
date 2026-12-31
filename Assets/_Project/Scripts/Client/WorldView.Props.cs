@@ -331,10 +331,12 @@ namespace Game.Client
             float foot = stand.Y + StandArt.FootLift(type, kind);
             int order = FootOrder(foot, StandArt.PropTie);
             int rows = StandArt.CanopyRows(type, shape);
-            long key = (long)type << 24 | (long)kind << 20 | (long)shape << 4 | (lit ? 1L : 0);
+            // On the shrine samurai's sheet of paper a lamp is of ink as well (WorldView.ShrineSamurai.Night.cs).
+            bool inked = (type == TileType.LampPost || type == TileType.Lantern) && SceneNow is SamuraiInk && SceneShown > 0.5f;
+            long key = (long)type << 24 | (long)kind << 20 | (long)shape << 4 | (inked ? 8L : 0) | (lit ? 1L : 0);
             if (rows <= 0)
             {
-                if (!PropAtlas.TryGet(key, out var whole)) whole = PropAtlas.Get(key, () => StandArt.Picture(type, kind, shape, lit), image => StandArt.PivotX(kind, shape, image));
+                if (!PropAtlas.TryGet(key, out var whole)) whole = PropAtlas.Get(key, () => inked ? SamuraiInkArt.Inked(StandArt.Picture(type, kind, shape, lit)) : StandArt.Picture(type, kind, shape, lit), image => StandArt.PivotX(kind, shape, image));
                 if (whole == null) return false;
                 var renderer = NextStand();
                 PlaceStand(renderer, whole, x, stand.Y, order, 1);
@@ -345,7 +347,7 @@ namespace Game.Client
             }
             if (!PropAtlas.TryGet(key | 2, out var under) || !PropAtlas.TryGet(key | 4, out var over))
             {
-                var picture = StandArt.Picture(type, kind, shape, lit);
+                var picture = inked ? SamuraiInkArt.Inked(StandArt.Picture(type, kind, shape, lit)) : StandArt.Picture(type, kind, shape, lit);
                 under = PropAtlas.Get(key | 2, () => PropAtlas.Rows(picture, rows, int.MaxValue));
                 over = PropAtlas.Get(key | 4, () => PropAtlas.Rows(picture, 0, rows));
             }

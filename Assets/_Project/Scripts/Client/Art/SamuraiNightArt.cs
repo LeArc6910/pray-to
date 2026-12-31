@@ -102,7 +102,18 @@ namespace Game.Client
         // the same turned round. Neither reaches in over the floor.
         public static PixelImage Tree() => Grown(new PixelImage(TreeWidth, TreeHeight), false);
 
-        public static PixelImage Bough() => Grown(new PixelImage(BoughWidth, BoughHeight), true);
+        static PixelImage _bough;
+
+        // One of so many upright strips of the blossom overhead, from the left.
+        public static PixelImage BoughStrip(int strip, int of)
+        {
+            _bough ??= Grown(new PixelImage(BoughWidth, BoughHeight), true);
+            int wide = BoughWidth / of;
+            var image = new PixelImage(wide, BoughHeight);
+            for (int y = 0; y < BoughHeight; y++)
+                for (int x = 0; x < wide; x++) if (_bough.IsSet(strip * wide + x, y)) image[x, y] = _bough[strip * wide + x, y];
+            return image;
+        }
 
         static PixelImage Grown(PixelImage image, bool bough)
         {

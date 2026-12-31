@@ -64,6 +64,9 @@ namespace Game.Client
                 float bob = Mathf.Abs(Mathf.Sin(now * 17)) * 0.16f;
                 men = DrawGhost(at, SectorOf(new Vec2(lane.Way.x, lane.Way.y)), GhostSoldierArt.Pose.StepA, alpha, men, bob, (int)(now / 0.09f) % 2 == 0 ? 4 : 3);
                 if (UnityEngine.Random.value < 0.25f) Bits(at, lane.Way * -1, DustColor, 1);
+                // Blue fire in its hoof marks, for the ranks to follow.
+                if ((int)(now / HoofEvery) != (int)((now - Time.deltaTime) / HoofEvery))
+                    AddBossFx(BossFx.GhostOrder, at - lane.Way * 0.5f + new Vector3(0, -0.4f, 0), new BossContext { Count = (int)GeneralOrder.Hoof, Dir = Mathf.Atan2(lane.Way.y, lane.Way.x) * Mathf.Rad2Deg });
             }
             _ghostsStrike = false;
             return men;
@@ -121,7 +124,8 @@ namespace Game.Client
             readonly SpriteRenderer _fill;
             readonly SpriteRenderer[] _rim = new SpriteRenderer[4];
 
-            public FloorBox(WorldView view, string name)
+            // rims: over what its rim is drawn.
+            public FloorBox(WorldView view, string name, int rims = 47)
             {
                 SpriteRenderer Part(int order)
                 {
@@ -130,7 +134,7 @@ namespace Game.Client
                     return part;
                 }
                 _fill = Part(46);
-                for (int i = 0; i < 4; i++) _rim[i] = Part(47);
+                for (int i = 0; i < 4; i++) _rim[i] = Part(rims);
             }
 
             public void Hide()
@@ -300,7 +304,7 @@ namespace Game.Client
                     float shown = Mathf.Clamp01((now - lane.Born) / 0.2f) * (now < lane.Lands ? 1 : 1 - Mathf.Clamp01((now - lane.Lands - 0.12f) / 0.15f));
                     if (lane.Lands > first + 0.1f) shown *= 0.35f;
                     if (shown <= 0.01f || lane.Over.Long <= 0) continue;
-                    if (laid == _lanes.Count) _lanes.Add(new FloorBox(View, "Loose lane"));
+                    if (laid == _lanes.Count) _lanes.Add(new FloorBox(View, "Loose lane", GeneralRims));
                     float beats = Settings.ReduceMotion ? 0 : 0.05f * Mathf.Sin(now * 15);
                     _lanes[laid++].Lay(lane.Over.Middle, lane.Way, lane.Over.Long, LooseWide,
                         new Color(0.86f, 0.96f, 1f, (0.3f + beats) * shown), new Color(0.95f, 1f, 1f, 0.95f * shown), false);
@@ -323,9 +327,16 @@ namespace Game.Client
                     if (!Settings.ReduceMotion) _at[i] += _drift[i] * Time.deltaTime;
                     if (_at[i].x > 12) _at[i].x -= 24;
                     float gone = Mathf.Clamp01((now - _blown) / 0.35f);
+                    // Thin where the empty file goes: that is where to stand.
+                    float clear = 1;
+                    foreach (var lane in View._looseLanes)
+                    {
+                        var off = Middle + _at[i] - lane.Middle;
+                        if (now < lane.Lands + 0.2f && Mathf.Abs(off.x * lane.Way.y - off.y * lane.Way.x) < LooseWide / 2 + 1.2f) clear = 0.35f;
+                    }
                     var away = _blown > 0 ? _at[i].normalized * (7 * gone) : Vector3.zero;
                     _wisps[i].transform.localPosition = Middle + _at[i] + away;
-                    _wisps[i].color = new Color(1, 1, 1, 0.42f * strength * Mathf.Clamp01((12 - Mathf.Abs(_at[i].x)) / 3) * (_blown > 0 ? 1 - gone : 1));
+                    _wisps[i].color = new Color(1, 1, 1, 0.42f * clear * strength * Mathf.Clamp01((12 - Mathf.Abs(_at[i].x)) / 3) * (_blown > 0 ? 1 - gone : 1));
                 }
             }
         }
@@ -339,7 +350,7 @@ namespace Game.Client
             {
                 public SpriteRenderer Renderer;
                 public Vector3 From, To;
-                public float Leaves, Lands, Out;
+                public float Leaves, Lands, Out, Tall;
                 public bool Fire;
                 public int Variant;
             }
@@ -359,6 +370,8 @@ namespace Game.Client
 
             public override Color Edge => new Color(1f, 0.6f, 0.3f);
             public override bool Last(BossBeat beat) => beat.Id == "aimc";
+            // The picture clears as the arrows come down: the light is theirs.
+            public override float Dark => _arrows.Count > 0 ? 0.01f : base.Dark;
             public override bool Own(BossBeat beat) => beat.Id.StartsWith("aim", System.StringComparison.Ordinal);
 
             protected override NameCut Cut { get; } = new NameCut
@@ -454,7 +467,8 @@ namespace Game.Client
                     var bow = call.Near + call.Off * 0.8f + over * Mathf.Clamp(Vector3.Dot(to - call.Near, over) + UnityEngine.Random.Range(-1f, 1f), -8, 8);
                     _arrows.Add(new Arrow
                     {
-                        Renderer = renderer, From = bow, To = to, Lands = lands, Leaves = lands - UnityEngine.Random.Range(0.36f, 0.44f), Out = lands + UnityEngine.Random.Range(0.45f, 0.7f), Fire = fire,
+                        Renderer = renderer, From = bow, To = to, Lands = lands, Leaves = lands - UnityEngine.Random.Range(0.36f, 0.44f), Out = lands + 0.22f + 0.4f * Mathf.Clamp01((to - call.Near).magnitude / 24) + UnityEngine.Random.Range(0, 0.14f), Fire = fire,
+                        Tall = UnityEngine.Random.Range(13, 28) / 20f,
                         Variant = UnityEngine.Random.Range(0, 2),
                     });
                 }
@@ -482,6 +496,15 @@ namespace Game.Client
                     bool called = false;
                     foreach (var call in View._volleyCalls) called |= Vector3.Dot(call.Off, off) > 0.7f && now < call.Lands + 0.4f;
                     if (called) continue;
+                    // Before the first volley a fire is lit at each bow, one after another round the field.
+                    if (_volleys == 0)
+                        for (int i = 0; i < 7; i++)
+                        {
+                            float lit = Since - 0.15f - 0.035f * (side * 7 + i);
+                            if (lit <= 0) continue;
+                            var row = new Vector3(-off.y, off.x, 0);
+                            View.Sign(FlameOf(((int)(now / 0.11f) + i) % GeneralCampArt.FlameFrames)(), Middle + off * (off.y != 0 ? 9.7f + Longer : 9.7f) + row * ((i - 3) * 1.35f) + new Vector3(0, 0.5f, 0), new Color(1, 1, 1, Mathf.Min(1, lit / 0.1f) * Shown), GhostStrikeOrder + 1, 0, lit < 0.12f ? 1 : 0.6f);
+                        }
                     var over = new Vector3(-off.y, off.x, 0);
                     for (int i = 0; i < 7; i++)
                         men = View.DrawGhost(Middle + off * (off.y != 0 ? 10.3f + Longer : 10.3f) + over * ((i - 3) * 1.35f), SectorOf(new Vec2(-off.x, -off.y)), i == 3 ? (int)(now / 0.4f) % 2 == 0 ? GhostSoldierArt.Pose.ColoursA : GhostSoldierArt.Pose.ColoursB : GhostSoldierArt.Pose.StepA, 0.62f * Shown, men);
@@ -539,13 +562,17 @@ namespace Game.Client
                         arrow.Renderer.transform.localPosition = Vector3.Lerp(arrow.From, to, u) + new Vector3(0, 4 * High * u * (1 - u), 0);
                         var goes = to - arrow.From + new Vector3(0, 4 * High * (1 - 2 * u), 0);
                         arrow.Renderer.transform.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(goes.y, goes.x) * Mathf.Rad2Deg);
+                        arrow.Renderer.transform.localScale = Vector3.one;
                         arrow.Renderer.sortingOrder = FxOverOrder + 2;
                         arrow.Renderer.color = Color.white;
                         continue;
                     }
                     int frame = (int)(now / 0.09f + i);
                     arrow.Renderer.sprite = arrow.Fire ? FlameOf(frame % GeneralCampArt.FlameFrames)() : StuckOf(frame % GeneralCampArt.StuckFrames, arrow.Variant)();
-                    arrow.Renderer.transform.localPosition = arrow.To + new Vector3(0, arrow.Fire ? 0.8f : 0.55f, 0);
+                    // No two the same height, and each lower as it goes out.
+                    float tall = arrow.Tall * (0.55f + 0.45f * Mathf.Clamp01((arrow.Out - now) / 0.35f));
+                    arrow.Renderer.transform.localScale = new Vector3(1, tall, 1);
+                    arrow.Renderer.transform.localPosition = arrow.To + new Vector3(0, (arrow.Fire ? 0.8f : 0.55f) * tall, 0);
                     arrow.Renderer.transform.localRotation = Quaternion.identity;
                     arrow.Renderer.sortingOrder = DarkOrder + 11;
                     arrow.Renderer.color = new Color(1, 1, 1, Mathf.Clamp01((arrow.Out - now) / 0.18f));
@@ -555,23 +582,37 @@ namespace Game.Client
             }
 
             // The ground the next volley goes over: a band before the one squad, the corner between two.
+            const float SafeStays = 0.55f;
+
             void DrawSafe(float now)
             {
-                GeneralVolleyCall one = null, two = null;
+                GeneralVolleyCall one = null, two = null, last = null;
                 foreach (var call in View._volleyCalls)
                 {
-                    if (call.Lands < now) continue;
+                    if (call.Lands < now)
+                    {
+                        // Its edges stay while the fire beside it burns, until the next is called.
+                        if (now < call.Lands + SafeStays && (last == null || call.Lands > last.Lands)) last = call;
+                        continue;
+                    }
                     if (one == null || call.Lands < one.Lands - 0.1f) (one, two) = (call, null);
                     else if (Mathf.Abs(call.Lands - one.Lands) <= 0.1f) two = call;
+                }
+                float stays = 1;
+                if (one == null && last != null)
+                {
+                    one = last;
+                    stays = Mathf.Clamp01((last.Lands + SafeStays - now) / 0.2f);
+                    foreach (var call in View._volleyCalls) if (call != one && Mathf.Abs(call.Lands - one.Lands) <= 0.1f) two = call;
                 }
                 if (one == null || !Runs)
                 {
                     _safe?.Hide();
                     return;
                 }
-                _safe ??= new FloorBox(View, "Archers' feet");
-                float wide = Vector3.Dot(one.Near - one.Far, one.Off), shown = Mathf.Clamp01((now - one.Born) / 0.2f), beats = Settings.ReduceMotion ? 0 : 0.06f * Mathf.Sin(now * 15);
-                Color fill = new Color(0.4f, 0.86f, 1f, (0.26f + beats) * shown), rim = new Color(0.62f, 0.97f, 1f, shown);
+                _safe ??= new FloorBox(View, "Archers' feet", GeneralRims);
+                float wide = Vector3.Dot(one.Near - one.Far, one.Off), shown = Mathf.Clamp01((now - one.Born) / 0.08f) * stays, beats = Settings.ReduceMotion ? 0 : 0.06f * Mathf.Sin(now * 15);
+                Color fill = new Color(0.4f, 0.86f, 1f, (now < one.Lands ? 0.26f + beats : 0.1f) * shown), rim = new Color(0.62f, 0.97f, 1f, shown);
                 float Reach(GeneralVolleyCall call) => Vector3.Dot((call.Near + call.Far) / 2 - Middle, call.Off);
                 if (two == null)
                 {

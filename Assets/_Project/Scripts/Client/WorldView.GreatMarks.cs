@@ -202,7 +202,7 @@ namespace Game.Client
         // How strongly a small piece of a great boss's blow is drawn: thinner over one's own feet.
         float GreatFade(float x, float y, Sprite sprite)
         {
-            if (_greatFootShown <= 0 || _self == null || _self.Root == null || sprite.rect.width > 44 || sprite.rect.height > 44) return 1;
+            if (_greatFootShown <= 0 && _readsFootShown <= 0 || _self == null || _self.Root == null || sprite.rect.width > 44 || sprite.rect.height > 44) return 1;
             var at = _self.Position;
             float dx = x - at.x, dy = y - at.y, near = Mathf.Sqrt(dx * dx + dy * dy) / GreatFootReach;
             return near >= 1 ? 1 : Mathf.Lerp(GreatFootFade, 1, near * near);

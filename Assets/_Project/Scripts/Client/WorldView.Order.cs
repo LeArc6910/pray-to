@@ -81,6 +81,8 @@ namespace Game.Client
                         target = Renderer(_root.transform, "Target", null, Color.white);
                         // Over the blasts' flashes (19000): a fire landing at the feet hid it (R4a web check, 2026-11-28).
                         target.sortingOrder = 19001;
+                        // The general's own mark is drawn by its warning (WarnReadArt.General): one rim and four arrowheads.
+                        target.enabled = BlowOf(hazard).Boss != GeneralId;
                         _targets[hazard.Id] = target;
                     }
                     int frame = Mathf.FloorToInt(Time.time * 8) % ForceArt.Frames;

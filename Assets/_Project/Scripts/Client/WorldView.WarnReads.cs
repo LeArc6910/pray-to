@@ -4,7 +4,8 @@ using UnityEngine;
 
 namespace Game.Client
 {
-    // ---- The order of many warnings on one screen (Art/WarnReadArt.cs), for the lava titan and the void lord: which land
+    // ---- The order of many warnings on one screen (Art/WarnReadArt.cs), for the lava titan, the void lord and those of
+    // WorldView.WarnReads.Feet.cs: which land
     // next, which land together, and what is kept over the effects: the border of the next blow, whoever plays, and
     // over the red of the floor the boss himself. Nothing here changes where or when a blow lands. ----
     sealed partial class WorldView
@@ -32,6 +33,8 @@ namespace Game.Client
             // How its inside is drawn, and where Depths runs to, for its blow.
             public WarnFill Fill;
             public Vec2 Far;
+            // How far on it was when its turn came (FillOf), or less than none before that.
+            public float From = -1;
         }
 
         readonly Dictionary<int, Read> _reads = new Dictionary<int, Read>();
@@ -41,7 +44,7 @@ namespace Game.Client
         Body _readsBoss;
         float _readsBossAt = -9;
 
-        bool ReadsWarns => _bossInView != null && (_bossInView.Id == TitanId || _bossInView.Id == VoidLordId || IsTrio(_bossInView.Id));
+        bool ReadsWarns => _bossInView != null && (_bossInView.Id == TitanId || _bossInView.Id == VoidLordId || IsTrio(_bossInView.Id) || ReadsFeet);
 
         // Before any warning is drawn: what lands when.
         void ReadWarns()
@@ -86,6 +89,7 @@ namespace Game.Client
             }
             foreach (int id in _readsGone) _reads.Remove(id);
             KeepBodiesOver();
+            KeepFeetOver();
         }
 
         static bool LandsWith(Read a, Read b) => a != b && b.Seen && a.Safe == b.Safe && a.State.Harmful == b.State.Harmful && (Mathf.Abs(a.Lands - b.Lands) < ReadsTogether || Chained(a, b))
@@ -117,6 +121,9 @@ namespace Game.Client
                 if (!crosses && other.State.Id > read.State.Id && Turns(read)) continue;
                 var off = other.State.Position - read.State.Position;
                 WarnReadArt.Share(field, FieldOf(other.State), off.X * Ppu, off.Y * Ppu, crosses ? WarnReadArt.Crossed : other.State.Id < read.State.Id ? WarnReadArt.Theirs : WarnReadArt.Inside, mask);
+                // Ranks side by side are one blow: no border where they only touch.
+                if (!crosses && BlowOf(read.State).Attack == "dark_cross")
+                    WarnReadArt.Share(field, FieldOf(other.State), off.X * Ppu - Mathf.Clamp(off.X * Ppu, -4, 4), off.Y * Ppu - Mathf.Clamp(off.Y * Ppu, -4, 4), WarnReadArt.Inside, mask);
             }
             if (walled) CutAtRock(read.State, field, mask);
             return read.Mask = mask;
@@ -148,7 +155,7 @@ namespace Game.Client
         {
             if (!_reads.TryGetValue(hazard.Id, out var read) || !read.Seen) return false;
             var layer = mark.Warn;
-            int step = Mathf.Clamp(Mathf.FloorToInt(progress * HazardArt.FillSteps), 0, HazardArt.FillSteps);
+            int step = Mathf.Clamp(Mathf.FloorToInt(FillOf(read, hazard, progress) * HazardArt.FillSteps), 0, HazardArt.FillSteps);
             bool blink = read.Next && progress > HazardArt.BlinkFrom && (Settings.ReduceMotion || (int)(Time.time * 25) % 2 == 0);
             var mask = ReadMask(read, layer.Field);
             int shown = step | (blink ? 256 : 0) | (read.Next ? 512 : 0) | (mask != null ? 1024 : 0) | read.MaskWith % 0xFFFFF << 11;
@@ -164,6 +171,16 @@ namespace Game.Client
             Upload(layer);
             if (read.Next) Upload(read.Top);
             return true;
+        }
+
+        // How much of it is filled. The samurai's step has cut after cut 0.36 seconds apart: each begins to fill only once the one
+        // before it has fallen, and is full as it falls itself (the external review). Its border is there from the first.
+        float FillOf(Read read, HazardState hazard, float progress)
+        {
+            if (hazard.Shape != HazardShape.Line || BlowOf(hazard) != (SamuraiId, "shunpo")) return progress;
+            if (!read.Next) return 0;
+            if (read.From < 0) read.From = progress;
+            return read.From >= 1 ? 1 : Mathf.Clamp01((progress - read.From) / (1 - read.From));
         }
 
         // What hurts is bordered in the same red whatever it is a memory of: only what is inside it is violet.
@@ -182,6 +199,12 @@ namespace Game.Client
         {
             if (hazard.Warning == AttackWarning.Safe) return BlowOf(hazard).Attack == "fire_rain" ? WarnFill.StillShelter : WarnFill.Shelter;
             string attack = BlowOf(hazard).Attack, beat = BeatOf(hazard)?.Id ?? "";
+            switch (BlowOf(hazard).Boss)
+            {
+                case GeneralId: return GeneralFill(hazard, attack, beat);
+                case KnightId: return KnightFill(hazard, attack, beat);
+                case SamuraiId: return SamuraiFill(hazard, attack, beat);
+            }
             bool line = hazard.Shape == HazardShape.Line, circle = hazard.Shape == HazardShape.Circle, big = hazard.Size > 12;
             switch (attack)
             {
@@ -239,7 +262,7 @@ namespace Game.Client
                 foreach (var read in _reads.Values) marked |= read.Seen;
                 KeepOver(_self, marked ? 1 : EffectsOver(_self), true);
                 foreach (var other in _others.Values) if (other.Kind == BodyKind.Player) KeepOver(other, marked ? 1 : EffectsOver(other), true);
-                if (_readsBoss?.Shape != null && Time.time - _readsBossAt < 0.2f) KeepOver(_readsBoss, marked ? 0.78f : 0, false);
+                if (_readsBoss?.Shape != null && Time.time - _readsBossAt < 0.2f) KeepOver(_readsBoss, marked && !BossHides ? 0.78f : 0, false);
             }
             _oversGone.Clear();
             foreach (var pair in _overs) if (!pair.Value.Seen) _oversGone.Add(pair.Key);

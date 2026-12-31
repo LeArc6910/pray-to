@@ -57,6 +57,21 @@ namespace Game.Client
         // two lines of foam in a current, a bright core with waves at its sides, scales along a body, arms turning into an eye,
         // the shine on a bubble, a hole deepening in the water, rings of a voice, streams spilling out of a tip.
         Arcs, Crest, Current, Jet, Scales, Spiral, Knot, Bubble, Deep, Sonar, Spill,
+
+        // The mad general's (WarnReadArt.General.cs), the black knight's (.Knight.cs) and the shrine samurai's (.Samurai.cs), a
+        // hundred to each. What each looks like is written in its own file.
+        General = 100,
+        GeneralCrack = 101, GeneralPike = 102, GeneralTrap = 103, GeneralBend = 104, GeneralWake = 105, GeneralBanner = 106, GeneralRally = 107,
+        GeneralMist = 108, GeneralLane = 109, GeneralHeart = 110, GeneralArrow = 111, GeneralQuarrel = 112, GeneralAimed = 113,
+        GeneralFalling = 114, GeneralSpark = 115, GeneralHooves = 116, GeneralTeeth = 117,
+        Knight = 200,
+        KnightFace, KnightGrain, KnightGroove, KnightScratch, KnightRoad, KnightPlate, KnightFlags, KnightWave, KnightSplit, KnightDrop,
+        KnightIron, KnightIronBand, KnightTide, KnightTideBand, KnightStrip, KnightHeat, KnightKnot, KnightRift, KnightNail, KnightFork,
+        Samurai = 300,
+        // Hers one by one (WarnReadArt.Samurai.cs).
+        SamuraiFan, SamuraiEdge, SamuraiPoint, SamuraiRail, SamuraiCross, SamuraiFirst, SamuraiSecond, SamuraiThird, SamuraiTurn,
+        SamuraiMoon, SamuraiMoonRoad, SamuraiWhirl, SamuraiWhirlRoad, SamuraiLens, SamuraiShut, SamuraiPetal, SamuraiFlower, SamuraiStamen,
+        SamuraiTwo, SamuraiLoose, SamuraiWane, SamuraiWater, SamuraiBrush, SamuraiBlot, SamuraiWind,
     }
 
     // The warnings of the lava titan and the void lord drawn so that one screen of many tells its order (the external review of
@@ -181,7 +196,9 @@ namespace Game.Client
                             c = depth == 1 ? blink ? ramp[0] : lit ? ramp[1] : ramp[2] : lit ? ramp[2] : Under;
                             a = depth == 1 ? 1 : 0.85f;
                         }
-                        else if (!next && fill >= WarnFill.Arcs && !Dash(u, v, length, half, rim, hole)) (c, a) = (Under, 0.3f);
+                        // Bands that fill the whole field touch one another: at full strength their borders were a grid.
+                        else if (!next && fill == WarnFill.GeneralFalling) (c, a) = depth == 1 ? (ramp[2], 0.3f) : (Under, 0.12f);
+                        else if (!next && fill >= WarnFill.Arcs && fill < WarnFill.General && !Dash(u, v, length, half, rim, hole)) (c, a) = (Under, 0.3f);
                         else if (!next) (c, a) = depth == 1 ? (ramp[2], 0.8f) : (Under, 0.4f);
                         else (c, a) = depth == 1 ? (blink ? ramp[0] : ramp[1], 1f) : (Under, 0.85f);
                         Put(buffer, at, c, a);
@@ -213,10 +230,12 @@ namespace Game.Client
                         continue;
                     }
                     // 0: not reached; 1: reached; 2: its front; 3: a mark that is kept over the effects; 4: cut out; 5: a dim mark;
-                    // 6: a mark in what is reached.
+                    // 6: a mark in what is reached; 7: one of its own colour under the effects.
                     int kind = turned ? TurnedMark(field, fill, progress, next, wx, wy, u, v, length, half, rim, open, out var own)
                         : Mark(field, fill, progress, next, i, wx, wy, u, v, length, half, rim, hole, farX, farY, out own);
-                    if (fill >= WarnFill.Arcs)
+                    // (Where its arms lie over one another there is no gap to line.)
+                    if (fill == WarnFill.KnightFork && share == Inside && (kind == 3 || kind == 5)) kind = come ? 1 : 0;
+                    if (fill >= WarnFill.Arcs && fill < WarnFill.General)
                     {
                         PutTrio(buffer, top, at, ramp, kind, own, next, blink, length * half > 9000, filled - field.Fill[i], filled, x, y);
                         continue;
@@ -229,6 +248,7 @@ namespace Game.Client
                         case 4: Put(buffer, at, ramp[3], next ? 0.1f : 0.05f); break;
                         case 5: Put(buffer, at, own ?? ramp[1], 0.38f); break;
                         case 6: Put(buffer, at, ramp[1], next ? 0.5f : 0.22f); break;
+                        case 7: Put(buffer, at, own ?? ramp[3], next ? 0.75f : 0.3f); break;
                         default:
                             Put(buffer, at, own ?? ramp[0], next ? 0.95f : 0.35f);
                             if (top != null) Put(top, at, own ?? ramp[0], 0.9f);
@@ -380,13 +400,42 @@ namespace Game.Client
                     arrives = along + 0.25f * across * across;
                     weight = 0.5f * (1 - 0.7f * across * across);
                     break;
-                case >= WarnFill.Arcs:
+                case >= WarnFill.Arcs and < WarnFill.General:
                     StrikeTrio(field, fill, i, wx, wy, u, v, length, half, rim, hole, farX, farY, seed, out arrives, out weight);
                     break;
                 default:
                     arrives = field.Sweep[i] / 255f;
                     weight = field.Depth[i] < 10 ? 0.62f : 0.34f;
+                    if (fill < WarnFill.General) break;
+                    var spot = new Spot(field, 1, true, i, true, 999, wx, wy, u, v, length, half, rim, hole);
+                    if (fill < WarnFill.Knight) GeneralStrike(spot, fill, seed, ref arrives, ref weight);
+                    else if (fill < WarnFill.Samurai) KnightStrike(spot, fill, seed, ref arrives, ref weight);
+                    else SamuraiStrike(spot, fill, seed, ref arrives, ref weight);
                     break;
+            }
+        }
+
+        // One pixel of a mark and all that is known of it, for the bosses whose fills have files of their own.
+        readonly struct Spot
+        {
+            public readonly HazardField Field;
+            // How far the warning has come (0 to 1); whether it lands next; the pixel's place in the field.
+            public readonly float P;
+            public readonly bool Next;
+            public readonly int I;
+            // Whether the front has passed here, and by how much (of 255).
+            public readonly bool Come;
+            public readonly int Behind;
+            // From its place in pixels, y up; along it and across it (v: signed); its own measures (Measure). R, Dv, Du: how far
+            // out, how far from the line down its middle, how far along from its middle.
+            public readonly float X, Y, U, V, Length, Half, Rim, Hole, R, Dv, Du;
+
+            public Spot(HazardField field, float p, bool next, int i, bool come, int behind, float x, float y, float u, float v, float length, float half, float rim, float hole)
+            {
+                (Field, P, Next, I, Come, Behind) = (field, p, next, i, come, behind);
+                (X, Y, U, V) = (x, y, u, v);
+                (Length, Half, Rim, Hole) = (Math.Max(1, length), Math.Max(1, half), Math.Max(1, rim), hole);
+                (R, Dv, Du) = ((float)Math.Sqrt(x * x + y * y), Math.Abs(v), Math.Abs(u - length / 2));
             }
         }
 
@@ -580,10 +629,12 @@ namespace Game.Client
                 case WarnFill.Flow:
                     // Waves lying behind the front, their middles ahead.
                     return come && Frac((u + v * v / Math.Max(1, half) * 0.6f) / 22) < 0.1f ? 6 : plain;
-                case >= WarnFill.Arcs:
+                case >= WarnFill.Arcs and < WarnFill.General:
                     return MarkTrio(field, fill, p, i, wx, wy, u, v, length, half, rim, hole, farX, farY, plain, out own);
                 default:
-                    return plain;
+                    if (fill < WarnFill.General) return plain;
+                    var spot = new Spot(field, p, next, i, come, behind, wx, wy, u, v, length, half, rim, hole);
+                    return fill < WarnFill.Knight ? GeneralMark(spot, fill, out own) : fill < WarnFill.Samurai ? KnightMark(spot, fill, out own) : SamuraiMark(spot, fill, out own);
             }
         }
     }

@@ -20,6 +20,9 @@ namespace Game.Client
                 case BossFx.GhostPikes: life = GhostPikes(c, t, o); return true;
                 case BossFx.GhostRide: life = GhostRide(c, t, o); return true;
                 case BossFx.GhostCore: life = GhostCore(c, t, o); return true;
+                case BossFx.GhostOrder: life = GhostOrder(c, t, o); return true;
+                case BossFx.GhostSign: GhostSign(c, t, o); life = float.MaxValue; return true;
+                case BossFx.GhostLeap: life = GhostLeap(c, t, o); return true;
                 case BossFx.SurgeGather when c.Motif == SurgeMotif.Pike: PikeGather(c, t, o); life = float.MaxValue; return true;
                 case BossFx.SurgeBurst when c.Motif == SurgeMotif.Pike: life = PikeBurst(c, t, o); return true;
                 case BossFx.SurgeAsh when c.Motif == SurgeMotif.Pike: life = PikeAsh(c, t, o); return true;
@@ -116,7 +119,7 @@ namespace Game.Client
                 if (t < late || u >= 1) continue;
                 float side = i % 2 == 0 ? 1 : -1;
                 var (x, y) = InBand(c, c.Size * along + 22 * Out(u), side * (0.3f + 0.2f * Out(u)));
-                Put(o, FxShape.Smoke, i % 4 < 2 ? FxRamp.Dust : FxRamp.Soul, Even(11 + 11 * u), Math.Min(3, (int)(4 * u)), x, y + 9 * u, 0.85f * (1 - u));
+                Put(o, FxShape.Smoke, i % 4 < 2 ? FxRamp.Dust : c.Ramp, Even(11 + 11 * u), Math.Min(3, (int)(4 * u)), x, y + 9 * u, 0.85f * (1 - u));
                 for (int k = 0; k < 2; k++)
                 {
                     float v = U(t, late, late + 0.35f + 0.1f * k), wide = side * (0.16f + 0.3f * v * Rnd(c.Seed, i * 2 + k, 991));
@@ -130,7 +133,7 @@ namespace Game.Client
                 float along = (i + 0.5f) / 6, late = 0.14f * along;
                 if (t < late) continue;
                 var (x, y) = InBand(c, c.Size * along, (i % 2 == 0 ? 0.22f : -0.22f) + 0.06f * (Rnd(c.Seed, i, 992) - 0.5f));
-                Put(o, FxShape.Crack, FxRamp.Soul, SkillFxArt.Step4(14), SkillFxArt.SplitFrame(i & 3, t < late + 0.12f ? 0 : t < late + 0.4f ? 1 : 2), x, y - 4, 1 - U(t, 0.5f, 1.05f), c.Dir + 180, true);
+                Put(o, FxShape.Crack, c.Ramp, SkillFxArt.Step4(14), SkillFxArt.SplitFrame(i & 3, t < late + 0.12f ? 0 : t < late + 0.4f ? 1 : 2), x, y - 4, 1 - U(t, 0.5f, 1.05f), c.Dir + 180, true);
             }
             return life;
         }
@@ -191,13 +194,13 @@ namespace Game.Client
                 {
                     float along = (i + 0.5f) / 4 - 0.5f, edge = 0.36f + 0.12f * thrown;
                     var (x, y) = side < 2 ? InBand(c, c.Size * (0.5f + along * 0.9f), side == 0 ? edge : -edge) : InBand(c, c.Size * (0.5f + (side == 2 ? edge : -edge)), along * 0.9f);
-                    if (u < 1) Put(o, FxShape.Smoke, i % 2 == 0 ? FxRamp.Dust : FxRamp.Soul, Even(9 + 7 * u), Math.Min(3, (int)(u * 4)), x, y + 5 * u, 0.85f * (1 - u));
+                    if (u < 1) Put(o, FxShape.Smoke, i % 2 == 0 ? FxRamp.Dust : FxRamp.Smoke, Even(9 + 7 * u), Math.Min(3, (int)(u * 4)), x, y + 5 * u, 0.85f * (1 - u));
                 }
             for (int i = 0; i < 3; i++)
             {
                 float a = i * 120;
                 var (x, y) = InBand(c, c.Size * (0.5f + 0.25f * Cos(a)), 0.25f * Sin(a));
-                Put(o, FxShape.Crack, FxRamp.Soul, SkillFxArt.Step4(26), SkillFxArt.SplitFrame(i, t < 0.12f ? 0 : t < 0.45f ? 1 : 2), x, y - 4, 1 - U(t, 0.4f, 0.9f), c.Dir + a, true);
+                Put(o, FxShape.Crack, FxRamp.Fire, SkillFxArt.Step4(26), SkillFxArt.SplitFrame(i, t < 0.12f ? 0 : t < 0.45f ? 1 : 2), x, y - 4, 1 - U(t, 0.4f, 0.9f), c.Dir + a, true);
                 if (t < 0.3f) Put(o, FxShape.Shock, FxRamp.Mist, Even(8 + 26 * Out(t / 0.3f)), t < 0.1f ? 0 : t < 0.2f ? 1 : 2, x, y - 4, 0.9f - 2.6f * t, 0, true);
                 for (int k = 0; k < 3; k++)
                 {
@@ -298,7 +301,7 @@ namespace Game.Client
         static float PikeBurst(in BossContext c, float t, List<FxStamp> o)
         {
             const float life = SurgeSeconds, run = 0.12f;
-            int n = Math.Max(6, SurgeCount(c, 420) * 2 / 3);
+            int n = Math.Max(5, SurgeCount(c, 420) / 2);
             // How a pike leans on the screen: up, and along the way.
             float lean = (float)(Math.Atan2(1.1f + Sin(c.Dir) * 0.8f, Cos(c.Dir)) * 180 / Math.PI);
             var middle = SurgeAt(c, c.Form == HazardForm.Circle ? 0 : 0.5f, 0.5f);
@@ -307,7 +310,7 @@ namespace Game.Client
             {
                 (float along, float across) = SurgeSpot(c.Seed, i, n, 961);
                 var (x, y, _) = SurgeAt(c, along, across);
-                float u = (t - run * along) / (0.4f + 0.12f * Rnd(c.Seed, i, 963));
+                float u = (t - run * along) / (0.26f + 0.1f * Rnd(c.Seed, i, 963));
                 if (u < 0 || u >= 1) continue;
                 float up = u < 0.18f ? Out(u / 0.18f) : 1 - U(u, 0.55f, 1), tall = 20 + 8 * Rnd(c.Seed, i, 964), own = lean + 10 * (Rnd(c.Seed, i, 965) - 0.5f);
                 Put(o, FxShape.Spear, i % 4 == 0 ? c.Glow : c.Ramp, Even(tall), 0, x + Cos(own) * tall * 0.4f * up, y + Sin(own) * tall * 0.4f * up, Math.Min(1, 2.2f * (1 - u)), own);
@@ -316,10 +319,10 @@ namespace Game.Client
             return life;
         }
 
-        // What is left: broken shafts lying the way they were driven, one by one gone, and a little grave mist.
+        // What is left: broken shafts lying the way they were driven, soon gone one by one, and a little grave mist: the next mark is what is to be read.
         static float PikeAsh(in BossContext c, float t, List<FxStamp> o)
         {
-            float life = c.Big ? c.Progress : SurgeAshSeconds, left = c.Big ? 1 : 1 - U(t, 0.4f, life);
+            float life = c.Big ? c.Progress : 0.75f, left = c.Big ? 1 : 1 - U(t, 0.15f, life);
             int n = Math.Min(8, 3 + SurgeCount(c, 700) / 4);
             for (int i = 0; i < n; i++)
             {

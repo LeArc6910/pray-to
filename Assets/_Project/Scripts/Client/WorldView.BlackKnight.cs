@@ -87,10 +87,12 @@ namespace Game.Client
             bool once = KyleOnce(_knightStruck, hazard.Cause * 256 + hazard.Beat, 0.2f);
             if (once) KnightSwings++;
             var c = new BossContext { Ramp = glow, Dir = hazard.Direction.Angle * Mathf.Rad2Deg, Size = hazard.Size * Ppu, Width = hazard.Shape == HazardShape.Cone ? hazard.Width : hazard.Width * Ppu };
+            string attack = BlowOf(hazard).Attack;
+            c.Count = attack switch { "shockwave" => BossEffects.KnightWaveLook, "azure" => BossEffects.KnightTideLook, "crimson" => BossEffects.KnightIronLook, "fissure" => BossEffects.KnightSplitLook, "rubble" => BossEffects.KnightRoofLook, _ => BossEffects.KnightPlainLook };
             string id = beat.Id;
             bool Named(string name) => id.StartsWith(name, System.StringComparison.Ordinal);
             // Burnt faintly in iron grey: what the eye should follow is the stones and the red in the splits.
-            void Lands(FxRamp ramp = FxRamp.Smoke, float strength = 0.45f) => BlastLanded(hazard, ramp, sparks: false, light: false, wave: false, strength: strength);
+            void Lands(FxRamp ramp = FxRamp.Smoke, float strength = 0.45f) => BlastLanded(hazard, ramp, sparks: false, chunks: false, light: false, wave: false, strength: strength);
             void Jolt(float stop, float shake)
             {
                 if (!once) return;
@@ -105,12 +107,14 @@ namespace Game.Client
                 if (once)
                 {
                     // One hole, however many splits he strikes out of it: dust at every one would hide him the whole while.
-                    if (KyleOnce(_knightStruck, ~(hazard.Cause * 256 + hazard.Beat), 4)) ImpactIn(at, 1.1f, IronDust, FxRamp.Smoke);
+                    if (KyleOnce(_knightStruck, ~(hazard.Cause * 256 + hazard.Beat), 4)) HammerIn(at, along, 1.1f);
                     else Jolt(0.04f, 0.3f);
                     Hear(Sound.KnightCrack, at);
                 }
-                for (float d = 1; d < hazard.Size; d += 2.2f) Chips(at + along * d, Vector3.up, FxRamp.Smoke, 1, 14, 120);
+                if (c.Count == BossEffects.KnightPlainLook) for (float d = 1; d < hazard.Size - 1; d += 3.2f) Chips(at + along * d, Vector3.up, FxRamp.Smoke, 1, 12, 120);
                 AddBossFx(BossFx.KnightRide, at, c);
+                if (c.Count == BossEffects.KnightWaveLook) RaiseHeave(hazard, gap, 0.16f);
+                if (c.Count == BossEffects.KnightSplitLook) CarpetShifts(at, along, hazard.Size);
                 Splinter(at, along, hazard.Size);
                 return true;
             }
@@ -159,7 +163,8 @@ namespace Game.Client
                 Lands(cold ? FxRamp.Cold : FxRamp.Smoke, cold ? 0.4f : 0.45f);
                 c.Ramp = cold ? FxRamp.Cold : wave ? glow : FxRamp.Smoke;
                 AddBossFx(BossFx.KnightSlab, at, c);
-                if (!Named("stand")) RaiseRow(hazard, wave ? 20 : 16, gap, 0.16f);
+                bool fell = Named("stone");
+                if (!Named("stand")) RaiseRow(hazard, wave ? 20 : 16, fell ? KnightArt.StoneGap.Dark : gap, fell ? 0 : 0.16f, fell: fell);
                 KnightSlabs++;
                 Jolt(0.08f, 0.42f);
                 if (once) Hear(Sound.KnightSlab, at + along * hazard.Size * 0.3f);
@@ -169,22 +174,44 @@ namespace Game.Client
             {
                 case "cut":
                 case "back":
-                    Lands();
-                    AddBossFx(BossFx.Sweep, at, c);
+                    Lands(strength: 0.3f);
+                    AddBossFx(BossFx.KnightReap, at, c);
                     Jolt(0.09f, 0.35f);
                     if (once) Hear(Sound.Thump, at, 1);
                     return true;
                 default:
                     // The hammer into the floor at his feet: all of the mark breaks, and a ring of stones jumps round it.
                     Lands(id == "core" ? glow : FxRamp.Smoke, 0.5f);
-                    if (once) ImpactIn(at, 1.5f, IronDust, FxRamp.Smoke);
+                    if (once) HammerIn(at, Vector3.down, 1.5f);
                     if (hazard.Shape != HazardShape.Circle) return true;
-                    Cracks(at, hazard.Size * 0.9f, 7);
-                    c.Plain = true;
-                    c.Ramp = id == "core" ? glow : FxRamp.Smoke;
-                    AddBossFx(BossFx.Slam, at, c);
+                    AddBossFx(BossFx.KnightPound, at, c);
+                    _knightRims.Add((hazard, Time.time));
                     RaiseRing(hazard, id == "core" ? gap : KnightArt.StoneGap.Dark);
                     return true;
+            }
+        }
+
+        // The gold woven in his carpet no longer meets across a split: a piece of the pattern each side of it, one pushed
+        // on and one held back, and the dark of the gap between.
+        void CarpetShifts(Vector3 from, Vector3 along, float length)
+        {
+            float px = 1f / Sprites.PixelsPerUnit;
+            var across = new Vector3(-along.y, along.x, 0);
+            for (float d = 0.5f; d < length; d += 0.55f)
+            {
+                var at = from + along * d;
+                int x = Mathf.FloorToInt(at.x), y = Mathf.FloorToInt(at.y);
+                if (!_client.Map.InBounds(x, y) || _client.Map[x, y] != TileType.ArenaCarpet) continue;
+                for (int side = -1; side <= 1; side++)
+                {
+                    var color = side == 0 ? CrackColor : new Color(0.84f, 0.62f, 0.24f);
+                    var piece = Renderer(_root.transform, "Carpet", Shapes.Square, color);
+                    piece.transform.localPosition = at + across * (4 * px * side) + along * (3 * px * side);
+                    piece.transform.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(along.y, along.x) * Mathf.Rad2Deg + 38 * side);
+                    piece.transform.localScale = side == 0 ? new Vector3(0.55f + px, 2 * px, 1) : new Vector3(5 * px, 2 * px, 1);
+                    piece.sortingOrder = 32;
+                    _bits.Add(new Bit { Renderer = piece, Velocity = Vector3.zero, Color = color, Life = 2.6f, Drag = 0, LateFade = true });
+                }
             }
         }
 

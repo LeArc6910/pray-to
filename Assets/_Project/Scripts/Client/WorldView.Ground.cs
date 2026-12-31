@@ -216,7 +216,8 @@ namespace Game.Client
             float rise = Mathf.Clamp01((Time.time - _edgeSince) / World.EdgeGraceSeconds);
             // In a finisher's own place (WorldView.Ultimate.cs) it is lit as the place is, as pale and as clear.
             var lit = Color.Lerp(Color.white, _sceneEdge, SceneShown);
-            _edgeBand.color = new Color(lit.r, lit.g, lit.b, 0.35f + 0.65f * rise);
+            float dim = SamuraiDims();
+            _edgeBand.color = new Color(lit.r * dim, lit.g * dim, lit.b * dim, 0.35f + 0.65f * rise);
             var spots = World.IslandSpots(home, arena, edge).ToList();
             while (_islands.Count < spots.Count)
             {

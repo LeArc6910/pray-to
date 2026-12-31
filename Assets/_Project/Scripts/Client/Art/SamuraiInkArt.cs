@@ -12,6 +12,22 @@ namespace Game.Client
         static readonly Rgba Fibre = new Rgba(188, 181, 166), Thin = new Rgba(152, 146, 138), Wash = new Rgba(124, 119, 116), Ink = new Rgba(38, 34, 42), Black = new Rgba(18, 15, 22);
         static readonly Rgba[] Pink = { new Rgba(120, 40, 74), new Rgba(196, 78, 122), new Rgba(240, 138, 172), new Rgba(255, 200, 218), new Rgba(255, 240, 244) };
 
+        // A thing standing on the sheet, put down in ink: its light is only the paper left bare.
+        public static PixelImage Inked(PixelImage image)
+        {
+            var inked = new PixelImage(image.Width, image.Height);
+            for (int y = 0; y < image.Height; y++)
+                for (int x = 0; x < image.Width; x++)
+                {
+                    if (!image.IsSet(x, y)) continue;
+                    var c = image[x, y];
+                    float light = (0.3f * c.R + 0.59f * c.G + 0.11f * c.B) / 255;
+                    var of = light < 0.18f ? Black : light < 0.36f ? Ink : light < 0.52f ? Wash : light < 0.72f ? Thin : Fibre;
+                    inked[x, y] = new Rgba(of.R, of.G, of.B, c.A);
+                }
+            return inked;
+        }
+
         static float Smooth(float x, float y, int salt) => UltimateArt.Smooth(x, y, salt);
         static float Grain(int x, int y) => ((x & 1) * 2 + (x + y & 1)) / 3f - 0.5f;
 

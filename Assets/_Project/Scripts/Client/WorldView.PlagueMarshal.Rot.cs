@@ -396,6 +396,7 @@ namespace Game.Client
         void DrawRot()
         {
             if (_hung.Count > 0) DrawHungCuts();
+            DrawSamuraiSigns();
             var floors = _client.BossFloors;
             bool changed = floors.Count != _rotRead.Count;
             foreach (var floor in floors) changed |= !_rotRead.Contains(floor);

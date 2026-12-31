@@ -305,9 +305,11 @@ namespace Game.Client
             }
             _ghostsStrike = false;
             men = DrawLoose(men);
+            men = DrawHerald(men);
             men = SceneNow is GeneralCamp camp ? camp.DrawArchers(men) : SceneNow is GeneralField ? men : DrawCamp(men);
             for (int i = men; i < _ghostMenShown; i++) _ghostMen[i].enabled = _ghostLights[i].enabled = false;
             _ghostMenShown = men;
+            DrawOrders();
         }
 
         static float Smooth(float u) => u * u * (3 - 2 * u);
@@ -543,7 +545,8 @@ namespace Game.Client
                 var at = squad.Middle + squad.Way * (s - squad.Deep / 2);
                 for (int file = -1; file <= 1; file += 2)
                     men = DrawGhost(at + across * (file * squad.Front * 0.27f), faces, GhostSoldierArt.Pose.StepA, alpha, men, 0, gathered ? 2 : 1);
-                if (ran > 0 && ran < 1.6f && pair % 2 == 0) Bits(at, squad.Way * -1, DustColor, 1);
+                // Earth right behind each pair of them.
+                if (ran > 0 && ran < 1.6f) Bits(at - squad.Way * 0.7f, squad.Way * -1, DirtColor, pair % 2 == 0 ? 2 : 1);
             }
             return men;
         }
@@ -629,7 +632,8 @@ namespace Game.Client
                 VolleyLanded(hazard, kind, at, c, once);
                 return true;
             }
-            BlastLanded(hazard, FxRamp.Soul, sparks: false, chunks: false, light: false, wave: false);
+            // What each order leaves goes in the order it was gone over, and soon: the next mark is what is to be read.
+            BlastLanded(hazard, GeneralRampOf(GeneralOrderOf(hazard)), sparks: false, chunks: false, light: false, wave: false, scars: 1);
             if (HasLoose(kind))
             {
                 // Under the horse, not over it: the men are the blow.
@@ -670,7 +674,9 @@ namespace Game.Client
                     (fx, sound, jolt) = (BossFx.GhostCore, Sound.GhostShut, 0.22f);
                     break;
             }
+            if (fx == BossFx.GhostRide && GeneralOrderOf(hazard) == GeneralOrder.Charge) c.Ramp = FxRamp.Dust;
             AddBossFx(fx, at, c);
+            GeneralLeaves(hazard, kind, at, c, once);
             if (!once) return true;
             bool rides = Rides(kind);
             // Hooves are a run of soft beats, not a blow each.
@@ -696,7 +702,7 @@ namespace Game.Client
                 Hear(Sound.Shoot, at, 0.5f);
                 return;
             }
-            if (_blasts.Count > 0) _blasts[_blasts.Count - 1].Strength = 0.3f;
+            if (_blasts.Count > 0) _blasts[_blasts.Count - 1].Strength = 0.18f;
             if (!once) return;
             bool ends = kind == "aimc";
             (SceneNow as GeneralCamp ?? SceneOf(GeneralId, VolleyId) as GeneralCamp)?.Falls();

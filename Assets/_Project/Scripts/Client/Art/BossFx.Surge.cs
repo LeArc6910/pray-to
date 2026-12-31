@@ -39,6 +39,9 @@ namespace Game.Client
         Light,
         // Blades of grass thrown up along the way a sword went, and nothing else: few, for a clean cut.
         Grass,
+        // Blossom let go of along the way a blade went, low, and lying where it falls: no cut of it stands across the blow
+        // (the cherry sword wraith's; his own cuts are BossFx.ShrineSamurai.cs).
+        Petal,
         // Specks of light that hang in a beam and climb out of it.
         Mote,
         // Scales thrown up off the floor turning over, dark on one side and red-hot on the other, fire where they were (the
@@ -131,10 +134,9 @@ namespace Game.Client
                     return new SurgeTheme(SurgeMotif.Frame, FxRamp.Violet, FxRamp.Cold, FxRamp.Cold);
 
                 case "shrine_samurai":
-                    // Moonlight, blossom and plain steel; never the red of a mark on the floor.
-                    return attack is "getsuei" ? new SurgeTheme(SurgeMotif.Blade, FxRamp.Cold, FxRamp.Cold, FxRamp.Cold)
-                        : attack is "sakura" or "renka" ? new SurgeTheme(SurgeMotif.Blade, FxRamp.Blossom, FxRamp.Blossom, FxRamp.Blossom)
-                        : new SurgeTheme(SurgeMotif.Blade, FxRamp.Steel, FxRamp.Blossom, FxRamp.Blossom);
+                    // Moonlight and blossom; never the red of a mark on the floor.
+                    return attack is "getsuei" ? new SurgeTheme(SurgeMotif.Petal, FxRamp.Cold, FxRamp.Cold, FxRamp.Cold)
+                        : new SurgeTheme(SurgeMotif.Petal, FxRamp.Blossom, FxRamp.Blossom, FxRamp.Blossom);
 
                 case "vein_eater":
                     // By the ore in him (VeinEaterArt.Beats.cs).
@@ -274,6 +276,10 @@ namespace Game.Client
                     if (i % 3 == 0) Put(o, FxShape.Ember, c.Glow, 5, 0, x, y + 1.6f * hop, alpha, 90);
                     else Put(o, FxShape.Chunk, FxRamp.Dust, Even(3 + 3 * p), i & 3, x, y + hop, Math.Min(1, 3 * u) * (0.4f + 0.6f * p), 40 * i);
                 }
+                else if (motif == SurgeMotif.Petal)
+                {
+                    if (i % 2 == 0) Put(o, FxShape.Petal, c.Ramp, 3, (int)(u * 6 + i) & 3, x + 4 * Sin(300 * u + 70 * i), y + 12 * (1 - u), alpha);
+                }
                 else if (motif == SurgeMotif.Mote) Put(o, FxShape.Ember, c.Ramp, 5, u < 0.5f ? 0 : 1, x, y + 12 * u, alpha, 90);
                 else if (motif == SurgeMotif.Blade || motif == SurgeMotif.Grass) Put(o, FxShape.Streak, c.Glow, Even(8 + 8 * p), 1, x, y + 8 * (1 - u), alpha, way + 90);
                 else if (motif == SurgeMotif.Gear) Put(o, FxShape.Glint, c.Ramp, Odd(5 + 4 * p), 0, x, y, alpha);
@@ -340,6 +346,9 @@ namespace Game.Client
                 case SurgeMotif.Blade:
                     // Cuts lying across the way the blow runs, each a little turned from the last.
                     Put(o, FxShape.Cut, c.Ramp, Even(tall * 1.7f * grown), u < 0.3f ? 2 : u < 0.6f ? 5 : 9, x, y + 4, fade, way + 90 + 50 * (Rnd(c.Seed, i, 815) - 0.5f));
+                    break;
+                case SurgeMotif.Petal:
+                    if (i % 2 == 0) Put(o, FxShape.Petal, c.Ramp, 3 + i % 4 / 2, (int)(u * 7 + i) & 3, x + Cos(way) * 18 * Out(u), y + Sin(way) * 18 * Out(u) + 4 * 7 * u * (1 - u), fade);
                     break;
                 case SurgeMotif.Gear:
                     if (i % 2 == 0) Put(o, FxShape.Crack, c.Ramp, SkillFxArt.Step4(tall * 1.3f * grown), SkillFxArt.SplitFrame(i, u < 0.35f ? 0 : u < 0.7f ? 1 : 2), x, y, fade, way + 40 * (Rnd(c.Seed, i, 815) - 0.5f), true);
@@ -449,6 +458,9 @@ namespace Game.Client
                     break;
                 case SurgeMotif.Blade:
                     Put(o, FxShape.Cut, c.Ramp, Even(tall * 2), 9, x, y, fade * beat, way + 90 + 60 * lean, true);
+                    break;
+                case SurgeMotif.Petal:
+                    if (i % 2 == 0) Put(o, FxShape.Petal, c.Ramp, 3, i / 2 & 3, x, y, 0.7f * fade, 0, true);
                     break;
                 case SurgeMotif.Gear:
                     Put(o, FxShape.Crack, c.Ramp, SkillFxArt.Step4(tall * 1.4f), SkillFxArt.SplitFrame(i, 1), x, y, fade * beat, way + 70 * lean, true);

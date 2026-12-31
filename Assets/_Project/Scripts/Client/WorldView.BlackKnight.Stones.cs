@@ -20,6 +20,8 @@ namespace Game.Client
             public Vector3 At;
             public float Born, Stands;
             public int Wide, Deep, Turn, Tall, Kind, Shown = -1;
+            // Come down from the roof: it lies there at once, and does not jump.
+            public bool Fell;
             public KnightArt.StoneGap Gap;
         }
 
@@ -46,29 +48,37 @@ namespace Game.Client
             Sprites.Centered($"knight/stone/{wide}/{deep}/{turn}/{tall}/{(int)gap}/{worn}/{kind}", () => KnightArt.Stone(wide, deep, turn, tall, gap, worn, kind));
 
         // One block, middle and size in tiles, turned to a way; a little smaller than its place, so that its gap shows.
-        void RaiseStone(Vec2 middle, Vec2 way, float along, float across, int tall, KnightArt.StoneGap gap, float after, float stands = StoneStands)
+        void RaiseStone(Vec2 middle, Vec2 way, float along, float across, int tall, KnightArt.StoneGap gap, float after, float stands = StoneStands, bool fell = false)
         {
             if (_knightStones.Count >= MostStones || !Feel.Bits) return;
             int x = Mathf.FloorToInt(middle.X), y = Mathf.FloorToInt(middle.Y);
             if (!_client.Map.InBounds(x, y) || _client.Map.IsSolid(x, y)) return;
-            int wide = Mathf.Max(6, Mathf.RoundToInt(along * Ppu / 4) * 4 - 4), deep = Mathf.Max(6, Mathf.RoundToInt(across * Ppu / 4) * 4 - 4);
-            int turn = KnightArt.StoneTurnOf(way.Angle * Mathf.Rad2Deg);
-            if (wide == deep) turn %= 8;
+            var (wide, deep, turn) = StoneLook(way, along, across);
             var renderer = Renderer(_root.transform, "Flagstone", null, Color.white);
             renderer.transform.localPosition = new Vector3(middle.X, middle.Y, 0);
             _knightStones.Add(new KnightStone
             {
                 Renderer = renderer, At = new Vector3(middle.X, middle.Y, 0), Born = Time.time + after, Stands = stands, Wide = wide, Deep = deep, Turn = turn, Tall = tall,
-                Kind = (int)((uint)(x * 73856093 ^ y * 19349663) % 3), Gap = gap,
+                Kind = StoneKind(x, y), Gap = gap, Fell = fell,
             });
         }
 
+        // How a block of this size lies as it is drawn, and which of the broken ones is laid at a tile.
+        static (int Wide, int Deep, int Turn) StoneLook(Vec2 way, float along, float across)
+        {
+            int wide = Mathf.Max(6, Mathf.RoundToInt(along * Ppu / 4) * 4 - 4), deep = Mathf.Max(6, Mathf.RoundToInt(across * Ppu / 4) * 4 - 4);
+            int turn = KnightArt.StoneTurnOf(way.Angle * Mathf.Rad2Deg);
+            return (wide, deep, wide == deep ? turn % 8 : turn);
+        }
+
+        static int StoneKind(int x, int y) => (int)((uint)(x * 73856093 ^ y * 19349663) % 5);
+
         // The whole of a line's mark as blocks as deep as it is wide, up one after another from its start.
-        void RaiseRow(HazardState hazard, int tall, KnightArt.StoneGap gap, float run, float stands = StoneStands)
+        void RaiseRow(HazardState hazard, int tall, KnightArt.StoneGap gap, float run, float stands = StoneStands, bool fell = false)
         {
             int count = Mathf.Max(1, Mathf.RoundToInt(hazard.Size / Mathf.Max(1, hazard.Width)));
             float one = hazard.Size / count;
-            for (int i = 0; i < count; i++) RaiseStone(hazard.Position + hazard.Direction * (one * (i + 0.5f)), hazard.Direction, one, hazard.Width, tall, gap, run * i / count, stands);
+            for (int i = 0; i < count; i++) RaiseStone(hazard.Position + hazard.Direction * (one * (i + 0.5f)), hazard.Direction, one, hazard.Width, tall, gap, run * i / count, stands, fell);
         }
 
         // Small ones thrown up along both lips of a split.
@@ -84,21 +94,43 @@ namespace Game.Client
             }
         }
 
-        // Round the edge of a circle, as the floor jumps when the hammer comes down in the middle of it.
-        void RaiseRing(HazardState hazard, KnightArt.StoneGap gap)
+        // Along a split the hammer's push runs down: low slabs of black floor tipped up one after another, red under them.
+        void RaiseHeave(HazardState hazard, KnightArt.StoneGap gap, float run)
         {
-            float far = hazard.Size - 1.1f;
-            int count = Mathf.RoundToInt(2 * Mathf.PI * far / 2.4f);
+            const float apart = 1.7f;
+            int count = Mathf.Max(1, Mathf.FloorToInt((hazard.Size - 0.8f) / apart));
             for (int i = 0; i < count; i++)
             {
-                var way = Vec2.FromAngle(2 * Mathf.PI * i / count);
-                RaiseStone(hazard.Position + way * far, way, 2, 2, 12, gap, 0.06f);
+                float size = 1.1f + 0.25f * (i * 7 % 3);
+                RaiseStone(hazard.Position + hazard.Direction * (0.8f + (i + 0.5f) * apart), Vec2.FromAngle(hazard.Direction.Angle + ((i & 1) == 0 ? 0.2f : -0.2f)), size, size, 4 + 4 * (i % 2), gap, run * (i + 1) / count, 0.16f);
             }
+        }
+
+        // Round the edge of a circle, as the floor jumps when the hammer comes down in the middle of it: none of them the
+        // size or the height of the next.
+        void RaiseRing(HazardState hazard, KnightArt.StoneGap gap)
+        {
+            for (int i = 0; i < RingCount(hazard); i++)
+            {
+                var (middle, way, size, odd) = RingStone(hazard, i);
+                RaiseStone(middle, way, size, size, 8 + 4 * (odd % 3), gap, 0.05f + 0.012f * (odd % 3));
+            }
+        }
+
+        static int RingCount(HazardState hazard) => Mathf.RoundToInt(2 * Mathf.PI * (hazard.Size - 1.1f) / 2.4f);
+
+        static (Vec2 Middle, Vec2 Way, float Size, int Odd) RingStone(HazardState hazard, int i)
+        {
+            var way = Vec2.FromAngle(2 * Mathf.PI * i / RingCount(hazard));
+            int odd = i * 5 % 7;
+            float size = 1.55f + 0.13f * (odd % 4);
+            return (hazard.Position + way * (hazard.Size - 0.1f - size / 2), Vec2.FromAngle(way.Angle + (odd - 3) * 0.05f), size, odd);
         }
 
         void DrawKnightStones()
         {
             KnightPlacesGo();
+            KnightReads();
             float now = Time.time;
             for (int i = _knightStones.Count - 1; i >= 0; i--)
             {
@@ -117,7 +149,7 @@ namespace Game.Client
                     continue;
                 }
                 // Thrown a little higher than it comes to rest, then down into the floor again, faster and faster.
-                float high = age < StoneUp ? 1.35f * age / StoneUp : age < StoneUp + 0.09f ? 1.35f - 0.35f * (age - StoneUp) / 0.09f : 1;
+                float high = stone.Fell ? 1 : age < StoneUp ? 1.35f * age / StoneUp : age < StoneUp + 0.09f ? 1.35f - 0.35f * (age - StoneUp) / 0.09f : 1;
                 float sink = Mathf.Clamp01((age - StoneUp - stone.Stands) / StoneSinks);
                 int tall = Mathf.RoundToInt(stone.Tall * high * (1 - sink * sink) / 4) * 4;
                 if (tall != stone.Shown)
@@ -126,7 +158,9 @@ namespace Game.Client
                     stone.Renderer.sprite = StoneSprite(stone.Wide, stone.Deep, stone.Turn, tall, stone.Gap, 0, stone.Kind);
                 }
                 stone.Renderer.enabled = true;
-                stone.Renderer.color = new Color(1, 1, 1, 1 - Mathf.Clamp01((age - gone) / StoneFades));
+                // Its blow is over as it lands: the light goes out of its top and out of the gap under it straight away.
+                float shade = Mathf.Lerp(1, 0.58f, Mathf.Clamp01((age - StoneUp) / 0.2f));
+                stone.Renderer.color = new Color(shade, shade, shade * 1.04f, 1 - Mathf.Clamp01((age - gone) / StoneFades));
                 stone.Renderer.sortingOrder = StoneOrder + Mathf.Clamp(Mathf.RoundToInt((_self.Position.y - stone.At.y) / 2) + 10, 0, 20);
             }
             _slabsFell.RemoveAll(f => now - f.When > 1);

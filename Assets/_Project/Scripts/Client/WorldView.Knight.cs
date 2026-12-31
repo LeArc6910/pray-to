@@ -340,10 +340,15 @@ namespace Game.Client
             Hear(Sound.Thump, feet, volume);
         }
 
+        // Which way he was running last, till he stops.
+        float? _knightRuns;
+
         // While it winds up the ground trembles under it more and more, and for the strongest blows grit falls from the
         // roof; charging, it tears up the floor behind it.
         void KnightExtras(Body body, EntityView view)
         {
+            _knightSign = view.BossState == BossState.Telegraph && view.BossAttack?.Id == KnightLeapId && body.Sign != null && body.Sign.enabled ? body : null;
+            (_readsBoss, _readsBossAt) = (body, Time.time);
             var attack = view.BossAttack;
             float since = Time.time - body.BossSince;
             bool puff = Time.time >= body.DustAt;
@@ -352,10 +357,11 @@ namespace Game.Client
             if (view.BossState == BossState.Telegraph && attack != null)
             {
                 float progress = Mathf.Clamp01(WindSince(body, attack, since) / TelegraphOf(body, attack));
+                if (puff && attack.Shape == AttackShape.Charge) AddBossFx(BossFx.KnightShoulder, feet, new BossContext { Dir = view.Facing.Angle * Mathf.Rad2Deg, Progress = -1 });
                 if (puff && progress > 0.5f)
                 {
                     // Pebbles skipping on the floor round its feet.
-                    Kick(feet + (Vector3)(Random.insideUnitCircle * 1.6f), Vector3.up * 0.4f, RockColor, 1);
+                    if (Random.value < 0.4f) Kick(feet + (Vector3)(Random.insideUnitCircle * 1.6f), Vector3.up * 0.4f, IronDust, 1);
                     if (Settings.ScreenShake) _shake = Mathf.Max(_shake, 0.02f + 0.05f * progress * (attack.Warning == AttackWarning.Strong ? 2 : 1));
                 }
                 if (puff && attack.Warning == AttackWarning.Strong && Random.value < progress)
@@ -375,12 +381,21 @@ namespace Game.Client
                 _bits.Add(new Bit { Renderer = furrow, Velocity = Vector3.zero, Color = CrackColor, Life = 2.4f, Drag = 0, LateFade = true });
                 if (Random.value < 0.35f) Chips(head, -walked, FxRamp.Gold, 2, 12, 60);
             }
+            if (view.BossState != BossState.Charge && _knightRuns is float ran)
+            {
+                // Stopped: what was bent round his shoulder goes off to both sides.
+                AddBossFx(BossFx.KnightShoulder, feet, new BossContext { Dir = ran, Progress = 1 });
+                _knightRuns = null;
+            }
             if (view.BossState == BossState.Charge)
             {
                 var moved = body.Position - body.LastPosition;
+                if (moved.sqrMagnitude > 1e-6f) _knightRuns = Mathf.Atan2(moved.y, moved.x) * Mathf.Rad2Deg;
                 SpeedLines(feet, moved);
                 if (puff)
                 {
+                    // Gold bent round the shoulder he runs with.
+                    if (moved.sqrMagnitude > 1e-6f) AddBossFx(BossFx.KnightShoulder, feet, new BossContext { Dir = Mathf.Atan2(moved.y, moved.x) * Mathf.Rad2Deg });
                     Bits(feet, -moved, DustColor, 3);
                     if (Settings.ScreenShake) _shake = Mathf.Max(_shake, 0.08f);
                     Hear(Sound.Thump, feet, 0.6f);
@@ -434,6 +449,18 @@ namespace Game.Client
             Hear(Sound.Thump, at, 1);
         }
 
+        // The same for the black knight's own hammer: felt and heard just as heavily, but what is seen of it is the print of
+        // its face across way and stone dust off to both sides, not discs over the middle of what it did.
+        void HammerIn(Vector3 at, Vector3 way, float weight, FxRamp ramp = FxRamp.Smoke)
+        {
+            if (Settings.ScreenShake && Feel.HitStop) _hitStop = Mathf.Max(_hitStop, 0.1f + 0.06f * weight);
+            if (Settings.ScreenShake) _shake = Mathf.Max(_shake, 0.25f + 0.25f * weight);
+            AddBossFx(BossFx.KnightHammer, at, new BossContext { Ramp = ramp, Dir = way.sqrMagnitude > 0.01f ? Mathf.Atan2(way.y, way.x) * Mathf.Rad2Deg : 90, Big = weight >= 2 });
+            Cracks(at, 0.9f + 0.4f * weight, 5);
+            Hear(Sound.Boom, at, 0.6f + 0.3f * weight);
+            Hear(Sound.Thump, at, 1);
+        }
+
         // Where one of the knight's blows lands, a burst of its own; false for anyone else's.
         bool KnightLanded(HazardState hazard)
         {
@@ -447,17 +474,17 @@ namespace Game.Client
             switch (attack.Shape)
             {
                 case AttackShape.Cone when Sweeps(attack):
-                    // The sweep: a smear of dust through the wedge, dust rolling off the arc, one heavy jolt.
-                    BlastLanded(hazard, FxRamp.Smoke, sparks: false, light: false, strength: 0.5f);
-                    AddBossFx(BossFx.Sweep, at, slam);
+                    // The sweep: the furrow its head scrapes and sparks along the way it goes, one heavy jolt.
+                    BlastLanded(hazard, FxRamp.Smoke, sparks: false, chunks: false, light: false, wave: false, strength: 0.35f);
+                    AddBossFx(BossFx.KnightReap, at, slam);
                     if (Settings.ScreenShake && Feel.HitStop) _hitStop = Mathf.Max(_hitStop, 0.09f);
                     if (Settings.ScreenShake) _shake = Mathf.Max(_shake, 0.35f);
                     Hear(Sound.Thump, at, 1);
                     return true;
                 case AttackShape.Cone:
                     // The hammer comes down where the wedge ends.
-                    BlastLanded(hazard, FxRamp.Smoke, sparks: false, light: false, strength: 0.5f);
-                    ImpactIn(at + along * hazard.Size * 0.65f, 1, IronDust, FxRamp.Smoke);
+                    BlastLanded(hazard, FxRamp.Smoke, sparks: false, chunks: false, light: false, strength: 0.5f);
+                    HammerIn(at + along * hazard.Size * 0.65f, along, 1);
                     // The far rim of the wedge jumps up out of the floor.
                     for (int i = -2; i <= 2; i++)
                     {
@@ -467,24 +494,24 @@ namespace Game.Client
                     return true;
                 case AttackShape.Trail:
                     // Each burst of the shockwave: stone bursting up out of the floor.
-                    BlastLanded(hazard, FxRamp.Smoke, sparks: false, light: false, wave: false, strength: 0.5f);
+                    BlastLanded(hazard, FxRamp.Smoke, sparks: false, chunks: false, light: false, wave: false, strength: 0.5f);
                     AddBossFx(BossFx.Spike, at, slam);
                     if (Settings.ScreenShake) _shake = Mathf.Max(_shake, 0.18f);
                     Hear(Sound.Thump, at, 0.7f);
                     return true;
                 case AttackShape.Cross:
                     // The floor split along this arm: cracks and stones thrown up all along it.
-                    BlastLanded(hazard, FxRamp.Smoke, sparks: false, light: false, strength: 0.5f);
+                    BlastLanded(hazard, FxRamp.Smoke, sparks: false, chunks: false, light: false, strength: 0.5f);
                     for (float d = 0.6f; d <= hazard.Size; d += 1.2f)
                     {
                         Chips(at + along * d, Vector3.up, FxRamp.Smoke, 1, 14, 120);
                         Cracks(at + along * d, 0.6f, 2);
                     }
-                    ImpactIn(at + along * hazard.Size * 0.5f, 1.2f, IronDust, FxRamp.Smoke);
+                    HammerIn(at + along * hazard.Size * 0.5f, along, 1.2f);
                     return true;
                 case AttackShape.Circle when attack.Target == AttackTarget.Each:
                     // Rock from the roof shattering: dust, the floor split, stones over their shadows, a wave.
-                    BlastLanded(hazard, FxRamp.Smoke, sparks: false, light: false, wave: false, strength: 0.5f);
+                    BlastLanded(hazard, FxRamp.Smoke, sparks: false, chunks: false, light: false, wave: false, strength: 0.5f);
                     AddBossFx(BossFx.Slam, at, slam);
                     if (Settings.ScreenShake) _shake = Mathf.Max(_shake, 0.15f);
                     Hear(Sound.Break, at, 0.8f);
@@ -495,14 +522,13 @@ namespace Game.Client
                     // The hammer pounded into the floor at its feet (or the knight landing on its mark): the whole circle
                     // breaks, the heaviest blows whiten the screen.
                     float weight = strong ? 2.2f : 1.5f;
-                    BlastLanded(hazard, FxRamp.Smoke, sparks: false, light: false, wave: false, strength: 0.5f);
-                    ImpactIn(at, weight, IronDust, FxRamp.Smoke);
-                    Cracks(at, hazard.Size * 0.9f, strong ? 10 : 7);
-                    // A cloud of dust and stones over the cracks (which stay as they were).
-                    slam.Plain = true;
-                    slam.Big = strong;
-                    AddBossFx(BossFx.Slam, at, slam);
-                    RaiseRing(hazard, strong ? KnightArt.StoneGap.Red : KnightArt.StoneGap.Dark);
+                    BlastLanded(hazard, FxRamp.Smoke, sparks: false, chunks: false, light: false, wave: false, strength: 0.5f);
+                    HammerIn(at, Vector3.down, weight);
+                    // From under the hammer out to the stones round it, the middle of it clear first.
+                    slam.Count = attack.Id == "azure" ? BossEffects.KnightTideLook : attack.Id == "crimson" ? BossEffects.KnightIronLook : BossEffects.KnightPlainLook;
+                    slam.Ramp = slam.Count == BossEffects.KnightTideLook ? FxRamp.Cold : FxRamp.Blood;
+                    AddBossFx(BossFx.KnightPound, at, slam);
+                    RaiseRing(hazard, slam.Count == BossEffects.KnightTideLook ? KnightArt.StoneGap.Cold : strong ? KnightArt.StoneGap.Red : KnightArt.StoneGap.Dark);
                     if (strong) ScreenFlash(new Color(1, 0.95f, 0.85f, 0.4f), 0.05f);
                     return true;
                 }
