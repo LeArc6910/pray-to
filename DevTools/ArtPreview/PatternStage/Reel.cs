@@ -64,6 +64,26 @@ namespace Game.Client
         public bool Follow = true;
         // The picture about the player as in the game, not about the boss: what a mark far from its body looks like (--eyes).
         public bool Eyes;
+        // The game's own view (--game): as wide and as far drawn back as WorldView would have it on a screen of this many pixels.
+        public (int Wide, int High)? GameScreen;
+
+        // As GameRoot.ViewHalfHeight.
+        static float HalfHigh((int Wide, int High) screen) => screen.High / (2f * PixelsPerTile * Mathf.Max(1, Mathf.RoundToInt(Mathf.Min(screen.Wide, screen.High) / (14f * PixelsPerTile))));
+
+        // Half the screen's pixels: a phone's picture is as large as a film needs to be.
+        (int Wide, int High) GameFilm => GameScreen is (int Wide, int High) screen ? screen.High > screen.Wide ? (screen.Wide / 4 * 2, screen.High / 4 * 2) : (screen.Wide, screen.High) : (0, 0);
+
+        void ShootGame(Movie movie)
+        {
+            float half = _camera.orthographicSize;
+            int high = Mathf.RoundToInt(half * 2 * PixelsPerTile), wide = Mathf.RoundToInt(half * 2 * PixelsPerTile * _camera.aspect);
+            var drawn = Scene.Draw(_camera, wide, high, PixelsPerTile, OnPicture, Vector3.zero);
+            var film = GameFilm;
+            var large = new Color32[film.Wide * film.High];
+            for (int y = 0; y < film.High; y++)
+                for (int x = 0; x < film.Wide; x++) large[y * film.Wide + x] = drawn[y * high / film.High * wide + x * wide / film.Wide];
+            movie.Add(large);
+        }
 
         sealed class Outline
         {
@@ -235,6 +255,7 @@ namespace Game.Client
             _client.AdvanceRenderClock(seconds);
             _view.UpdateTiles(_client.TakeChangedTiles());
             Live?.Restore();
+            if (GameScreen is (int Wide, int High) screen) _camera.orthographicSize = HalfHigh(screen) * _view.ViewScale;
             Render(_tickClock / World.TickSeconds, seconds);
             if (Live != null && movie != null)
             {
@@ -245,6 +266,11 @@ namespace Game.Client
                 Live.Show(shown, sunk, LiveAt);
             }
             if (movie == null) return;
+            if (GameScreen != null)
+            {
+                ShootGame(movie);
+                return;
+            }
             var kept = _camera.transform.position;
             if (Eyes) _middle = _player.Position;
             else if (Follow && _view.ShotOf(actor.Id) is BodyShot shot) _middle = new Vec2(shot.At.x, shot.At.y + 0.8f);

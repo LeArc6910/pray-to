@@ -166,7 +166,7 @@ dotnet run --project DevTools/ArtPreview -- --only map
 dotnet run --project DevTools/ArtPreview -- --only uimock
 # 이펙트 개편 시안(out/fxmock/: 이펙트 15개의 지금·개선안 프레임표와 GIF, all.png. Docs/EffectsRework.md)
 dotnet run --project DevTools/ArtPreview -- --only fxmock
-# 보스 예고 도형과 공용 착지(out/hazard/: warn.png 차오름·깜빡임, blast.png 타격·바닥 흔적, 각각 흑백 _gray, pieces.png, grain_<모양>.png 보스별 무늬를 원래 예고와 나란히. 대형 보스 세 재료와 히드라의 초록 자리도 본다. 무늬가 커지는 선보다 앞서 나오거나 그 선이 원래 예고와 다른 자리면 종료 1. Docs/EffectsRework.md 6절)
+# 보스 예고 도형과 공용 착지(out/hazard/: warn.png 차오름·깜빡임, blast.png 타격·바닥 흔적, 각각 흑백 _gray, pieces.png, grain_<모양>.png 보스별 무늬를 원래 예고와 나란히. 대형 보스 세 재료, 히드라의 초록 자리, 용암 거인과 공허의 군주의 결도 본다. 무늬가 커지는 선보다 앞서 나오거나 그 선이 원래 예고와 다른 자리면 종료 1. Docs/EffectsRework.md 6절)
 dotnet run --project DevTools/ArtPreview -- --only hazard
 # 스킬 이펙트(E3 공용 폭발·층 조각, E4 스킬 30종): out/skillfx/<클래스>.png·_gray·report.txt(조각 수), pieces.png. 웹 점검은 sweep.js --only blast(폭발), layers(범위 스킬 여섯 나란히·유성 낙하), skillfx(서른 가지 하나씩)
 dotnet run --project DevTools/ArtPreview -- --only skillfx
@@ -333,7 +333,7 @@ node DevTools/WebPlaytest/patterns.js --boss hero_kyle [--only thrust,flash] [--
 node DevTools/WebPlaytest/patterns.js --boss royal_colossus [--only hands,noon_bell] --out /tmp/patterns
 # 같은 일을 브라우저와 배포 없이(보스 id만 바꾼다. 실제 Core 월드와 게임의 화면 코드를 Unity 없이 그린다. 흰 고리 = 플레이어, 초록 점선 고리 = 피할 자리). out/patterns/<보스>/<공격>.gif. 공격을 안 적으면 전부, "먼저>찍을 것"은 앞 공격을 안 보이게 먼저 쓴다. --list 공격 목록, --sheet 프레임표 PNG, --phase n, --dark, --out 폴더. 시계 바닥 보스(royal_colossus)는 바닥 장치 hands, ring, held, second_hand도 이름으로 찍는다. 플레이어가 맞은 공격이 있으면 끝 코드 2
 dotnet run --project DevTools/ArtPreview/PatternStage -- gate_twins ['ice_lance,ice_shard>frost_mirror'] --sheet
-# 보스 모션을 동작 하나씩 찍는다: clip_(게임 화면)·body_(몸만) mp4와 장마다의 csv. enter idle walk turn roar stun reel sleep hurt fall 또는 공격 id. 별 고래는 belly(삼켜져 뱃속에서 두드리는 화면, 공격이 아니라 상태. 전후를 견줄 때는 혼자 찍는다)도 된다. --eyes 플레이어를 화면 가운데에 두고, --portrait 휴대폰, --phase 2, --face side|front|back(Docs/BossMotion.md 5절)
+# 보스 모션을 동작 하나씩 찍는다: clip_(게임 화면)·body_(몸만) mp4와 장마다의 csv. enter idle walk turn roar stun reel sleep hurt fall 또는 공격 id. 별 고래는 belly(삼켜져 뱃속에서 두드리는 화면, 공격이 아니라 상태. 전후를 견줄 때는 혼자 찍는다)도 된다. --eyes 플레이어를 화면 가운데에 두고, --portrait 휴대폰, --phase 2, --face side|front|back(Docs/BossMotion.md 5절). --game 게임 카메라가 움직이는 그대로 1280x720(--portrait면 1080x2340 화면을 절반 크기)으로도 찍는다(clip_<이름>_game.mp4. 화면 밖으로 나가는 것을 볼 때)
 dotnet run -c Release --project DevTools/ArtPreview/PatternStage -- <보스> --clip enter,walk,<공격>,fall --out <폴더>
 # 싸움을 통째로 찍고 보는 쪽·자세·자리를 프레임마다 csv로
 dotnet run -c Release --project DevTools/ArtPreview/PatternStage -- <보스> --motion 48 --fps 30 --reel --out <폴더>

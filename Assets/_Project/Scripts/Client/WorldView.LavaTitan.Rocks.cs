@@ -64,6 +64,7 @@ namespace Game.Client
                 if (hazard.Warning == AttackWarning.Safe && hazard.Shape == HazardShape.Line)
                 {
                     _titanShades[hazard.Id] = (hazard.Cause, At3(hazard.Position), At3(hazard.Direction), hazard.Width / 2, lands);
+                    if (attack == RiftId) SeeRiftStrip(hazard, lands);
                     continue;
                 }
                 if (!(BeatOf(hazard) is BossBeat beat)) continue;

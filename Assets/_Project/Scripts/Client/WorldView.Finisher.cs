@@ -214,7 +214,11 @@ namespace Game.Client
             if (FinisherDim > 0) Dim(FinisherDim, FinisherColor(FinisherBoss));
             // The view draws back only while the frame is on and motion is allowed.
             float target = Settings.ReduceMotion || !_finisherFocused ? 0 : weight;
-            _drawBack = Mathf.MoveTowards(_drawBack, target, deltaTime * 3);
+            // The one whose way out lies off the screen draws back even then, in one cut (WorldView.LavaTitan.Rift.cs).
+            bool cut = Settings.ReduceMotion && _finisherFocused && RiftGoesOn;
+            if (cut) target = 1;
+            _drawBack = Mathf.MoveTowards(_drawBack, target, cut ? 1 : deltaTime * 3);
+            LeanToRift(deltaTime);
             if (FinisherStage == FinisherBeat.None && _drawBack <= 0) _finisherFocused = false;
             ViewScale = Mathf.Max(Mathf.Max(WhaleFit(deltaTime), DragonFit(deltaTime), HydraFit(deltaTime)), Mathf.Lerp(1, DrawBackFit(), _drawBack));
 
@@ -434,7 +438,7 @@ namespace Game.Client
             float tall = Mathf.Max(0, _camera.orthographicSize - FocusRoom), wide = Mathf.Max(0, _camera.orthographicSize * _camera.aspect - FocusRoom);
             middle.x = Mathf.Clamp(middle.x, focus.x - wide, focus.x + wide);
             middle.y = Mathf.Clamp(middle.y, focus.y - tall, focus.y + tall);
-            return Vector3.Lerp(focus, middle, _drawBack);
+            return Vector3.Lerp(focus, middle + (Vector3)_riftLean, _drawBack);
         }
     }
 }

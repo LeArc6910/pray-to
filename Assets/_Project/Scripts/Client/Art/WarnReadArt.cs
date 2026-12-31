@@ -7,33 +7,33 @@ namespace Game.Client
     {
         // Stripes behind a bright front, as every warning (HazardArt.Warn).
         Plain,
-        // Four rays run in from the corners and a square on its corner shrinks onto the middle (the stars).
+        // A small cross in the middle, four rays to the corners behind the front (the stars).
         Rays,
-        // Heat gathers from the rim inward, notches on the rim growing shorter (the rings of lava).
+        // Notches on the rim (the rings of lava).
         Rim,
-        // Notches light along both long sides from where the bands cross; the crossing itself stays clean.
+        // Notches along both long sides, lit behind the front; where the bands cross it stays clean.
         Cross,
         // A thin light runs down the middle of a road (the beams).
         Axis,
-        // Both sides of a wedge close on its middle, the grain bent as fingers are (the hand).
+        // The grain behind the front is bent as fingers are (the hand).
         Fingers,
-        // Sand runs one way in steps, gold notches at the corners go out (what is given back).
+        // Sand running behind the front, gold notches at the corners (what is given back).
         Sand,
-        // Two halves draw in toward each other, their marks leaning that way (what is folded together).
+        // Two halves, their marks leaning toward each other (what is folded together).
         Pair,
-        // Bright only close to its border, with one line coming on: most of the hall is inside it.
+        // Bright only close to its border and on its front: most of the hall is inside it.
         Border,
         // Lines run together on one far point.
         Depths,
-        // Slabs go one row after another.
+        // The floor's slabs, their seams dark.
         Slabs,
         // A crack lights from its root to its tip.
         Crack,
         // Tongues of fire run out from the vent.
         Vent,
-        // The front bulges ahead in the middle, as what flows does.
+        // Waves behind the front, their middles ahead, as what flows has.
         Flow,
-        // Safe ground: its border lights as its time comes, nothing crosses it.
+        // Safe ground: its border lights as its time comes, besides the front.
         Shelter,
     }
 
@@ -45,7 +45,7 @@ namespace Game.Client
     internal static class WarnReadArt
     {
         // What another mark that lands with it leaves a pixel to be (Share).
-        public const byte Own = 0, Inside = 1, Theirs = 2, Crossed = 3, Foot = 4;
+        public const byte Own = 0, Inside = 1, Theirs = 2, Crossed = 3, Foot = 4, Rock = 5;
 
         static readonly Rgba Under = new Rgba(14, 7, 14, 255);
         static readonly Rgba Gold = new Rgba(255, 214, 106, 255), Sand = new Rgba(196, 158, 255, 255), Tick = new Rgba(255, 132, 92, 255);
@@ -73,7 +73,7 @@ namespace Game.Client
                 for (int x = 0; x < w; x++)
                 {
                     int i = y * w + x;
-                    if (field.Depth[i] == 0 || mask[i] == Theirs) continue;
+                    if (field.Depth[i] == 0 || mask[i] == Theirs || mask[i] == Rock) continue;
                     int ox = (int)Math.Floor((x + 0.5f - field.OriginX) * scale - dx / other.Scale + other.OriginX);
                     if (ox < 0 || ox >= other.Width) continue;
                     if (other.Depth[oy * other.Width + ox] <= 2) continue;
@@ -112,7 +112,7 @@ namespace Game.Client
             Measure(field, fill, out float length, out float half, out float rim, out float hole, out float open);
             bool safe = fill == WarnFill.Shelter;
             float wash = !next ? 0.09f : blink ? 0.3f : 0.15f, hot = !next ? 0.17f : blink ? 0.42f : 0.3f;
-            // What covers the whole floor from its rim in says so from the start: its rim is off the screen.
+            // What covers the whole floor says so from the start: its rim is off the screen.
             if (fill == WarnFill.Rim && hole == 0 && rim > 200) (wash, hot) = (Math.Max(wash, 0.2f), Math.Max(hot, 0.32f));
             for (int y = 0; y < h; y++)
                 for (int x = 0; x < w; x++)
@@ -122,9 +122,12 @@ namespace Game.Client
                     int depth = field.Depth[i];
                     byte share = mask == null ? Own : mask[i];
                     if (share == Foot) (depth, share) = (1, Own);
-                    if (depth == 0 || share == Theirs)
+                    bool come = progress > 0 && field.Fill[i] <= filled, front = come && field.Fill[i] > filled - field.Front;
+                    if (depth == 0 || share == Theirs || share == Rock || safe && share == Crossed && depth > 2)
                     {
-                        buffer[at + 3] = 0;
+                        // Where another paints the floor they share its front still goes through, faint.
+                        if (front && depth > 2 && share != Rock) Put(buffer, at, ramp[1], 0.3f);
+                        else buffer[at + 3] = 0;
                         continue;
                     }
                     float wx = (x + 0.5f - field.OriginX) * scale, wy = (field.OriginY - (y + 0.5f)) * scale;
@@ -150,29 +153,29 @@ namespace Game.Client
                     }
                     if (safe)
                     {
-                        if (share == Crossed) buffer[at + 3] = 0;
-                        else
-                        {
-                            // What stands before it throws its shadow into it, longer as the time comes; past that, small arrows
-                            // tell the way in from the end that is on the screen.
-                            bool strip = length > half * 2.2f;
-                            float shade = 1 - u / Math.Max(1, length * (0.25f + 0.55f * progress)), dv = Math.Abs(v);
-                            float arrow = (u + dv - progress * 48) % 48;
-                            if (strip && shade > 0 && dv < half * (0.55f + 0.3f * shade)) Put(buffer, at, ramp[4], 0.35f + 0.45f * shade);
-                            else if (strip && dv < 9 && (arrow + 48) % 48 < 4) Put(buffer, at, ramp[1], 0.75f);
-                            else Put(buffer, at, ramp[3], ((x + y) & 3) == 0 ? 0.62f : 0.48f);
-                        }
+                        // It fills as every warning does. Behind the front lies the shadow of what stands before it, longer as the
+                        // time comes; small arrows tell the way in from the end that is on the screen.
+                        bool strip = length > half * 2.2f;
+                        float shade = 1 - u / Math.Max(1, length * (0.25f + 0.55f * progress)), dv = Math.Abs(v);
+                        float arrow = (u + dv - progress * 48) % 48;
+                        if (front) Put(buffer, at, ramp[1], 0.7f);
+                        else if (strip && dv < 9 && (arrow + 48) % 48 < 4) Put(buffer, at, ramp[1], 0.75f);
+                        else if (strip && come && shade > 0 && dv < half * (0.55f + 0.3f * shade)) Put(buffer, at, ramp[4], 0.35f + 0.45f * shade);
+                        else if (come) Put(buffer, at, ramp[3], ((x + y) & 3) == 0 ? 0.62f : 0.48f);
+                        else Put(buffer, at, ramp[3], 0.3f);
                         continue;
                     }
-                    // 0: not reached; 1: reached; 2: its front; 3: a mark that is kept over the effects; 4: cut out; 5: a mark that is not.
-                    int kind = Mark(field, fill, progress, next, i, x, y, wx, wy, u, v, length, half, rim, hole, open, filled, farX, farY, out var own);
+                    // 0: not reached; 1: reached; 2: its front; 3: a mark that is kept over the effects; 4: cut out; 5: a dim mark;
+                    // 6: a mark in what is reached.
+                    int kind = Mark(field, fill, progress, next, i, wx, wy, u, v, length, half, rim, hole, farX, farY, out var own);
                     switch (kind)
                     {
                         case 0: Put(buffer, at, ramp[2], wash); break;
                         case 1: Put(buffer, at, ramp[2], ((x + y) & 3) == 0 ? hot + 0.1f : hot); break;
-                        case 2: Put(buffer, at, next ? ramp[1] : ramp[2], next ? 0.62f : 0.24f); break;
+                        case 2: Put(buffer, at, ramp[1], next ? 0.7f : 0.3f); break;
                         case 4: Put(buffer, at, ramp[3], next ? 0.1f : 0.05f); break;
-                        case 5: Put(buffer, at, own ?? Under, 0.38f); break;
+                        case 5: Put(buffer, at, own ?? ramp[1], 0.38f); break;
+                        case 6: Put(buffer, at, ramp[1], next ? 0.5f : 0.22f); break;
                         default:
                             Put(buffer, at, own ?? ramp[0], next ? 0.95f : 0.35f);
                             if (top != null) Put(top, at, own ?? ramp[0], 0.9f);
@@ -202,7 +205,7 @@ namespace Game.Client
                     buffer[at + 3] = 0;
                     byte share = mask == null ? Own : mask[i];
                     if (share == Foot) (depth, share) = (1, Own);
-                    if (depth == 0 || share == Theirs) continue;
+                    if (depth == 0 || share == Theirs || share == Rock) continue;
                     if (depth <= 2 && share == Own && line > 0)
                     {
                         Put(buffer, at, depth == 1 ? ramp[0] : ramp[1], (depth == 1 ? 1 : 0.6f) * line * Math.Min(1, strength * 1.6f));
@@ -338,163 +341,114 @@ namespace Game.Client
 
         static float Frac(float v) => v - (float)Math.Floor(v);
 
-        static int Mark(HazardField field, WarnFill fill, float p, bool next, int i, int x, int y, float wx, float wy, float u, float v, float length, float half, float rim, float hole, float open, int filled, float farX, float farY, out Rgba? own)
+        // How long the notches on a round mark's rim are, and how deep from its sides a wide one is bright, in pixels.
+        const float Notch = 7, Lit = 12;
+
+        // What a warning's pixel is, by the rule every warning is read by: it fills from the same place the same way with the
+        // same front (HazardArt.Warn). Ahead of the front nothing changes, on it there is only the front, and what is a
+        // blow's own is what the front leaves behind it.
+        static int Mark(HazardField field, WarnFill fill, float p, bool next, int i, float wx, float wy, float u, float v, float length, float half, float rim, float hole, float farX, float farY, out Rgba? own)
         {
             own = null;
-            float s = Math.Max(1, field.Scale);
+            int filled = (int)(p * 255), behind = filled - field.Fill[i];
+            bool come = p > 0 && behind >= 0;
+            if (come && behind < field.Front) return 2;
+            float dv = Math.Abs(v), r = (float)Math.Sqrt(wx * wx + wy * wy), du = Math.Abs(u - length / 2);
+            int plain = come ? 1 : 0;
             switch (fill)
             {
                 case WarnFill.Rays:
                 {
-                    float du = Math.Abs(u - length / 2), dv = Math.Abs(v), reach = length / 2, left = reach * (1 - p);
                     // The middle: a small cross, there from the first.
                     if (next && (du < 5 && dv < 1 || dv < 5 && du < 1)) return 3;
-                    float square = du + dv;
-                    if (next && Math.Abs(square - (left * 0.9f + 7)) < 1.3f) return 3;
-                    float corner = Math.Abs(du - dv * reach / Math.Max(1, half));
-                    if (corner < 1.6f && du > left && du > 6) return next && du < left + 14 ? 3 : 2;
-                    return square > left * 2 + 7 ? 1 : 0;
+                    if (!come || du <= 6) return plain;
+                    return Math.Abs(du - dv * length / 2 / Math.Max(1, half)) < 1.6f ? next ? 3 : 5 : 1;
                 }
                 case WarnFill.Rim:
                 {
-                    float r = (float)Math.Sqrt(wx * wx + wy * wy), band = rim - hole;
-                    // Notches on the rim, shorter as the time runs out: the bigger the circle the more of them.
+                    // The bigger the circle the more notches.
                     double notches = Math.Max(8, Math.Round(2 * Math.PI * rim / 20)), way = Math.Atan2(wy, wx) / (2 * Math.PI);
                     double off = Math.Abs(way * notches - Math.Round(way * notches)) / notches * 2 * Math.PI * r;
-                    if (off < 1.1 && rim - r < 3 + Math.Min(8, band * 0.16f) * (1 - p))
-                    {
-                        own = Tick;
-                        return next ? 3 : 2;
-                    }
-                    // The heat's inner side is uneven, as fire is; what comes later has none.
-                    float left = rim - band * p, edge = left + Math.Min(1.6f, left * 0.02f) * (float)Math.Sin(way * 2 * Math.PI * Math.Max(5, Math.Round(left / 9)) + r * 0.05f);
-                    return r > edge ? r < edge + 1.4f * s && next ? 2 : 1 : 0;
+                    if (off >= 1.1 || rim - r >= Math.Min(Notch, 3 + (rim - hole) * 0.12f)) return plain;
+                    own = Tick;
+                    return next ? 3 : 5;
                 }
                 case WarnFill.Cross:
-                {
-                    float du = Math.Abs(u - length / 2), side = half - Math.Abs(v);
-                    if (du + Math.Abs(v) < half) return 4;
-                    bool come = du < p * length / 2;
-                    if (side < 7 && Frac(du / 16) < 0.13f) return come && next ? 3 : 2;
-                    return come ? 1 : 0;
-                }
+                    if (du + dv < half) return 4;
+                    if (half - dv < 7 && Frac(du / 16) < 0.13f) return come && next ? 3 : 5;
+                    return plain;
                 case WarnFill.Axis:
-                {
-                    float gone = p * length;
-                    if (Math.Abs(v) < 1.2f && u < gone) return next ? 3 : 2;
-                    return Math.Abs(v) < half * 0.45f && u < gone ? 1 : 0;
-                }
+                    if (!come) return 0;
+                    return dv < 1.2f ? next ? 3 : 5 : dv < half * 0.45f ? 1 : 0;
                 case WarnFill.Fingers:
                 {
-                    float r = (float)Math.Sqrt(wx * wx + wy * wy), a = (float)Math.Abs(Math.Atan2(v, u)), shut = open * (1 - p);
-                    if (a < shut) return Frac(r / 26 + a * a * 1.6f) < 0.07f ? 2 : 0;
-                    if (next && (a - shut) * r < 1.6f && r > rim * 0.55f) return r > rim * 0.8f ? 3 : 2;
                     // Bent the way fingers are, four to a side.
-                    return Frac(r / 26 + a * a * 1.6f) < 0.12f ? 2 : 1;
+                    float a = (float)Math.Abs(Math.Atan2(v, u));
+                    return come && Frac(r / 26 + a * a * 1.6f) < 0.12f ? 6 : plain;
                 }
                 case WarnFill.Sand:
                 {
-                    float r = (float)Math.Sqrt(wx * wx + wy * wy), far = Math.Max(length, 1), along = Math.Min(1, r / far);
-                    // Back the way it went: from the far end to the near one, a step at a time.
-                    float step = (float)Math.Floor(along * 14) / 14;
-                    // Gold notches in the corners, going out one after another.
-                    float cu = Math.Min(u, length - u), cv = half - Math.Abs(v);
-                    if (cu > 2 && cv > 2 && cu < 10 && cv < 10 && (cu < 5 || cv < 5) && p < 0.85f)
+                    float cu = Math.Min(u, length - u), cv = half - dv;
+                    if (cu > 2 && cv > 2 && cu < 10 && cv < 10 && (cu < 5 || cv < 5))
                     {
                         own = Gold;
-                        return 3;
+                        return next ? 3 : 5;
                     }
-                    if (step < 1 - p) return Frac(along * 14) < 0.06f ? 2 : 0;
+                    if (!come) return 0;
                     int cx = (int)Math.Floor(u / 6 + p * 9), cy = (int)Math.Floor(v / 6);
-                    if (PixelNoise.Hash(cx, cy, 71) % 7 == 0 && Frac(u / 6 + p * 9) < 0.34f && Frac(v / 6) < 0.34f)
-                    {
-                        own = Sand;
-                        return next ? 3 : 2;
-                    }
-                    return 1;
+                    if (PixelNoise.Hash(cx, cy, 71) % 7 != 0 || Frac(u / 6 + p * 9) >= 0.34f || Frac(v / 6) >= 0.34f) return 1;
+                    own = Sand;
+                    return next ? 3 : 5;
                 }
                 case WarnFill.Pair:
                 {
-                    // Drawn in from both ends of each half toward its middle line, arrow by arrow.
-                    float dv = Math.Abs(v), left = half * (1 - p);
                     if (next && half - dv < 5) return 3;
-                    if (next && Math.Abs(dv - left) < 1) return 2;
                     // The half of a square on the side it is folded over to: the other one lies there.
-                    float from = v + half, mid = Math.Abs(u - length / 2);
-                    if (half < length && Math.Max(mid, from) is > 11 and < 14 && from < 14) return next ? 3 : 2;
-                    if (dv < left) return 0;
-                    return Frac((dv - Math.Abs(u - length / 2) * 0.7f) / 14) < 0.14f ? 2 : 1;
+                    float from = v + half;
+                    if (half < length && Math.Max(du, from) is > 11 and < 14 && from < 14) return next ? 3 : 5;
+                    return come && Frac((dv - du * 0.7f) / 14) < 0.14f ? 6 : plain;
                 }
                 case WarnFill.Border:
                 {
-                    // Bright close to the sides, the wide inside almost bare.
-                    float r = (float)Math.Sqrt(wx * wx + wy * wy), side = Side(u, Math.Abs(v), r, length, half, rim, hole);
-                    if (Round(length, half, rim))
-                    {
-                        // A ring: a plain line comes out from its inner side.
-                        float line = hole + p * (rim - hole);
-                        if (next && Math.Abs(r - line) < 1.4f * s) return 2;
-                        return side < 8 + 8 * p ? 1 : r < line ? 0 : 4;
-                    }
-                    if (next && Math.Abs(u - p * length) < 2.2f) return 3;
-                    // Specks near the side, drawn out toward it.
-                    int cx = (int)Math.Floor(u / 11), cy = (int)Math.Floor(v / 11);
-                    if (side < 26 && PixelNoise.Hash(cx, cy, 37) % 5 == 0 && (half - Math.Abs(v) < Math.Min(u, length - u) ? Frac(u / 11) < 0.12f : Frac(v / 11) < 0.12f)) return 2;
-                    return side < 8 + 8 * p ? 1 : u < p * length ? 0 : 4;
+                    float side = Side(u, dv, r, length, half, rim, hole);
+                    // Specks near the side of a wide band, drawn out toward it.
+                    if (!Round(length, half, rim) && side < 26 && PixelNoise.Hash((int)Math.Floor(u / 11), (int)Math.Floor(v / 11), 37) % 5 == 0
+                        && (half - dv < Math.Min(u, length - u) ? Frac(u / 11) < 0.12f : Frac(v / 11) < 0.12f)) return 6;
+                    return side < Lit ? plain : come ? 0 : 4;
                 }
                 case WarnFill.Depths:
                 {
                     double turn = Math.Atan2(wy - farY, wx - farX) / (2 * Math.PI) * 48;
-                    bool come = field.Fill[i] <= filled;
-                    if (next && come && field.Fill[i] > filled - field.Front) return 3;
-                    return Math.Abs(turn - Math.Round(turn)) < 0.1 ? come ? 2 : 1 : come ? 1 : 0;
+                    return Math.Abs(turn - Math.Round(turn)) < 0.1 ? come ? 6 : 1 : plain;
                 }
                 case WarnFill.Slabs:
-                {
-                    // Row after row of slabs, the seams dark; the line that comes on is apart from them.
-                    const float Slab = 32;
-                    if (next && Math.Abs(u - p * length) < 1.6f) return 3;
-                    if (Frac(u / Slab) < 0.05f || Frac(v / Slab) < 0.05f) return 4;
-                    return (float)Math.Floor(u / Slab) * Slab + Slab < p * length ? 1 : 0;
-                }
+                    // The seams dark.
+                    return Frac(u / 32) < 0.05f || Frac(v / 32) < 0.05f ? 4 : plain;
                 case WarnFill.Crack:
                 {
                     // The crack the fire comes out of, dark where it has not come yet.
                     float bend = half * 0.34f * ((float)Math.Sin(u * 0.045f) + 0.6f * (float)Math.Sin(u * 0.11f + 1.7f)) * Math.Min(1, u / 30);
-                    float off = Math.Abs(v - bend), thick = 0.8f + 1.3f * (1 - u / Math.Max(1, length));
-                    bool come = u < p * length;
-                    if (off < thick)
+                    if (Math.Abs(v - bend) < 0.8f + 1.3f * (1 - u / Math.Max(1, length)))
                     {
                         // White only where it is opening just now, the fire standing in it behind that.
-                        if (come && next && p * length - u < 26) return 3;
-                        if (come) return 2;
+                        if (come) return next && (behind - field.Front) * length / 255 < 26 ? 3 : 6;
                         own = Under;
                         return next ? 5 : 1;
                     }
                     // A branch every so far, one side and the other.
                     float br = Frac(u / 44), side = ((int)(u / 44) & 1) == 0 ? 1 : -1;
-                    if (br < 0.45f && Math.Abs((v - bend) * side - br * 44 * 0.9f) < 1.1f) return come ? 2 : 1;
-                    return come ? 1 : 0;
+                    if (br < 0.45f && Math.Abs((v - bend) * side - br * 44 * 0.9f) < 1.1f) return come ? 6 : 1;
+                    return plain;
                 }
                 case WarnFill.Vent:
-                {
-                    float r = (float)Math.Sqrt(wx * wx + wy * wy), a = (float)Math.Atan2(v, u);
-                    float gone = p * rim * (1 + 0.012f * (float)Math.Sin(a * 9 + 1));
-                    // The vent's own lip, hot from the first.
+                    // The vent's own lip, hot from the first; tongues of fire behind the front.
                     if (next && r > 9 && r < 11.5f) return 3;
-                    if (r > gone) return 0;
-                    return gone - r < 2 * s && next ? 2 : 1;
-                }
+                    return come && r > 14 && Math.Sin(Math.Atan2(v, u) * 13 + 0.6 * Math.Sin(r * 0.09)) > 0.86 ? 6 : plain;
                 case WarnFill.Flow:
-                {
-                    float gone = p * (length + half * 0.6f) - v * v / Math.Max(1, half) * 0.6f;
-                    if (u > gone) return 0;
-                    if (gone - u < 2.6f) return next ? 3 : 2;
-                    return 1;
-                }
+                    // Waves lying behind the front, their middles ahead.
+                    return come && Frac((u + v * v / Math.Max(1, half) * 0.6f) / 22) < 0.1f ? 6 : plain;
                 default:
-                    if (field.Fill[i] > filled || p <= 0) return 0;
-                    return next && field.Fill[i] > filled - Math.Min(field.Front, 255 * 2.6f / Math.Max(26, Math.Max(length, rim))) ? 2 : 1;
+                    return plain;
             }
         }
     }

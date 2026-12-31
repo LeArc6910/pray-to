@@ -11,7 +11,7 @@ using UnityEngine;
 // (Docs/BossMotion.md): the player stands still on one side of it, so it faces that way, and it does one thing between
 // standing and standing.
 //
-//   ... -- <boss id> --clip <what>[,<what>...] [--face side|front|frontside|back|backside|left] [--phase n] [--portrait] [--dump folder | --frames folder] --out folder
+//   ... -- <boss id> --clip <what>[,<what>...] [--face side|front|frontside|back|backside|left] [--phase n] [--portrait] [--game] [--dump folder | --frames folder] --out folder
 //
 // <what> is the id of an attack, or enter or sleep (first), idle, walk, turn, roar, hurt, stun, reel (stunned with nothing
 // cut off it) or fall (last), and of the void devourer belly (swallowed by it, Inside.cs). Each is a film of the game's picture
@@ -55,8 +55,10 @@ namespace Game.Client
             _width = ReelTiles.Wide * PixelsPerTile;
             _height = ReelTiles.High * PixelsPerTile;
             _camera.aspect = _width / (float)_height;
-            string name = $"{what}{tag}";
-            using var movie = new Movie(Path.Combine(folder, $"clip_{name}.mp4"), _width, _height, FramesPerSecond, 3);
+            if (GameScreen is (int Wide, int High) screen) _camera.aspect = screen.Wide / (float)screen.High;
+            string name = $"{what}{tag}{(GameScreen == null ? "" : "_game")}";
+            using var movie = GameScreen == null ? new Movie(Path.Combine(folder, $"clip_{name}.mp4"), _width, _height, FramesPerSecond, 3)
+                : new Movie(Path.Combine(folder, $"clip_{name}.mp4"), GameFilm.Wide, GameFilm.High, FramesPerSecond, 1);
             // The whale, the dragon and the hydra are as long as the screen is wide: a wider picture of it, drawn as large as the others'.
             bool wide = id == "red_dragon" || id == "black_hydra", whale = id == "void_devourer";
             BareSide = whale ? 400 : wide ? 352 : 112;

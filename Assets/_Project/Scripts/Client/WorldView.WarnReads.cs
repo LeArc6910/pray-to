@@ -126,18 +126,15 @@ namespace Game.Client
                     int i = y * w + x;
                     if (field.Depth[i] == 0) continue;
                     float wx = hazard.Position.X + (x + 0.5f - field.OriginX) * px / Ppu, wy = hazard.Position.Y + (field.OriginY - (y + 0.5f)) * px / Ppu;
-                    if (InRock(wx, wy)) mask[i] = WarnReadArt.Theirs;
+                    if (InRock(wx, wy)) mask[i] = WarnReadArt.Rock;
                 }
             for (int y = 1; y < h - 1; y++)
                 for (int x = 1; x < w - 1; x++)
                 {
                     int i = y * w + x;
                     if (field.Depth[i] == 0 || mask[i] != WarnReadArt.Own) continue;
-                    bool Cut(int j) => mask[j] == WarnReadArt.Theirs;
-                    if (!Cut(i - 1) && !Cut(i + 1) && !Cut(i - w) && !Cut(i + w)) continue;
-                    // (Only where it is rock that cuts it, not another mark.)
-                    float wx = hazard.Position.X + (x + 0.5f - field.OriginX) * px / Ppu, wy = hazard.Position.Y + (field.OriginY - (y + 0.5f)) * px / Ppu, step = 1.5f * px / Ppu;
-                    if (InRock(wx - step, wy) || InRock(wx + step, wy) || InRock(wx, wy - step) || InRock(wx, wy + step)) mask[i] = WarnReadArt.Foot;
+                    bool Cut(int j) => mask[j] == WarnReadArt.Rock;
+                    if (Cut(i - 1) || Cut(i + 1) || Cut(i - w) || Cut(i + w)) mask[i] = WarnReadArt.Foot;
                 }
         }
 

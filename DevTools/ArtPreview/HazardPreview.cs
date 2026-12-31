@@ -126,6 +126,10 @@ namespace Game.Client
                 // The hydra's safe ground. A fan's chevrons go out ahead of the front, so only the front is looked at.
                 if (row.Form == HazardForm.Circle || row.Form == HazardForm.Cone)
                     good &= Upwards(sheet, floor, field, WarnTone.Safe, $"{row.Name}, safe", row.Form == HazardForm.Circle, report, (p, over) => HydraMarkArt.Safe(field, HazardArt.Tone(WarnTone.Safe), p, false, false, over));
+                // The lava titan's and the void lord's. The arrows and the border of safe ground run by themselves.
+                foreach (WarnFill fill in Enum.GetValues(typeof(WarnFill)))
+                    good &= Upwards(sheet, floor, field, fill == WarnFill.Shelter ? WarnTone.Safe : row.Tone, $"{row.Name}, {fill}", fill != WarnFill.Shelter, report,
+                        (p, over) => WarnReadArt.Draw(field, fill == WarnFill.Shelter ? WarnTone.Safe : row.Tone, fill, p, false, true, null, over, null));
                 Png.Save(SkillFxPreview.Scaled(SkillFxPreview.Sheet(sheet), 2), Path.Combine(folder, $"grain_{row.Name}.png"));
             }
             return good;
