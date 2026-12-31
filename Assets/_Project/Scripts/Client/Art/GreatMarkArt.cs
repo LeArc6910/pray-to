@@ -3,7 +3,7 @@ using Game.Core;
 
 namespace Game.Client
 {
-    // What the front of a warning's filling is made of.
+    // What the front of a warning's filling leaves behind it.
     enum GreatStuff : byte
     {
         Stars,
@@ -11,20 +11,21 @@ namespace Game.Client
         Water,
     }
 
-    // The great bosses' warnings (WorldView.GreatMarks.cs): the same shape, with the filling's front broken into the
-    // boss's own stuff instead of one thick bar across the floor, and the edge alone for over the effects.
+    // The great bosses' warnings (WorldView.GreatMarks.cs): the same shape filling from the same place with the same
+    // front as everyone's, the boss's own stuff trailing behind that front, and the edge alone for over the effects.
     static class GreatMarkArt
     {
         public const int Notches = 8;
-        // How deep from the edge the front stays a plain bar: a pair of short marks running along both sides.
+        // How deep from the edge nothing trails.
         const int Side = 8;
 
-        // Over what HazardArt.Warn wrote (rows upwards).
-        public static void Soften(HazardField field, Rgba[] tone, float progress, GreatStuff stuff, byte[] join, byte[] buffer)
+        // Over what HazardArt.Warn wrote (rows upwards). The front itself stays as that drew it: a warning is read by how it
+        // grows. Where another mark draws the floor they share (join 1) it still goes through, faint.
+        public static void Trail(HazardField field, Rgba[] tone, float progress, GreatStuff stuff, byte[] join, byte[] buffer)
         {
             int w = field.Width, h = field.Height, filled = (int)(progress * 255), front = Math.Max(1, field.Front);
             bool band = field.Form == HazardForm.Band || field.Form == HazardForm.Gapped;
-            // The far end of what the front's stuff trails behind it, in fronts.
+            // How far behind the front its stuff goes, in fronts.
             const int trail = 3;
             for (int y = 0; y < h; y++)
             {
@@ -34,22 +35,19 @@ namespace Game.Client
                     int i = y * w + x, at = row + x * 4, depth = field.Depth[i];
                     if (depth == 0) continue;
                     int joined = join == null ? 0 : join[i];
+                    int behind = filled - field.Fill[i];
+                    bool filling = progress > 0 && behind >= 0, leads = filling && behind < field.Front;
                     if (joined == 1)
                     {
-                        buffer[at + 3] = 0;
+                        if (leads) Put(buffer, at, tone[1], 0.3f);
+                        else buffer[at + 3] = 0;
                         continue;
                     }
-                    if (joined == 0 && depth <= Side) continue;
-                    int behind = filled - field.Fill[i];
-                    if (progress <= 0 || behind < 0)
-                    {
-                        if (joined == 2) Put(buffer, at, tone[2], 0.14f);
-                        continue;
-                    }
-                    bool stripe = ((x + y) & 3) == 0;
-                    float far = behind / (float)front;
-                    if (far >= trail || !Lit(field, x, y, far, stuff, band, out bool bright)) Put(buffer, at, tone[2], stripe ? 0.36f : 0.22f);
-                    else Put(buffer, at, bright ? tone[0] : tone[1], bright ? 0.8f : 0.5f);
+                    // An edge that lies inside another mark is filled like the rest.
+                    if (joined == 2) Put(buffer, at, leads ? tone[1] : tone[2], leads ? 0.7f : !filling ? 0.14f : ((x + y) & 3) == 0 ? 0.42f : 0.26f);
+                    if (!filling || leads || joined == 0 && depth <= Side) continue;
+                    float far = (behind - field.Front) / (float)front;
+                    if (far < trail && Lit(field, x, y, far, stuff, band, out bool bright)) Put(buffer, at, bright ? tone[0] : tone[1], bright ? 0.8f : 0.5f);
                 }
             }
         }

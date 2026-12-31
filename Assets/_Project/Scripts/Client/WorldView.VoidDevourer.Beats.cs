@@ -130,7 +130,7 @@ namespace Game.Client
                 {
                     // Its own leap has no beat: only the stones that close on its edge.
                     float left = hazard.TicksLeft / (float)World.TicksPerSecond;
-                    if (left > 0.1f) LeapCloses(hazard, new Vector3(hazard.Position.X, hazard.Position.Y, 0), Time.time + left, left);
+                    if (left > 0.1f) LeapPushes(hazard, new Vector3(hazard.Position.X, hazard.Position.Y, 0), Time.time + left, left);
                     continue;
                 }
                 float lands = Time.time + beat.Tell * (1 - view.Progress);
@@ -214,7 +214,7 @@ namespace Game.Client
                 case "sweep": TailComesOver(hazard, at, degrees, lands, tell); break;
                 case "slam":
                     TailFallsAcross(hazard, at, degrees, lands, tell);
-                    SlamCloses(hazard, at, way, degrees, lands, tell);
+                    SlamPoints(hazard, at, way, degrees, lands, tell);
                     SlamSplash(hazard, at, way, degrees, lands);
                     break;
                 case "pillar": StarsRise(hazard, at, lands, tell); break;

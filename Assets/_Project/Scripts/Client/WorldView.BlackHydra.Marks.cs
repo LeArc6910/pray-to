@@ -151,7 +151,7 @@ namespace Game.Client
         {
             if (!_hydraGround.TryGetValue(hazard.Id, out var ground)) return;
             if (IsHydraSafe(hazard)) HydraMarkArt.Safe(layer.Field, HazardArt.Tone(WarnTone.Safe), progress, ground.Waits, Settings.ReduceMotion, layer.Buffer);
-            if (ground.Out != null) HydraMarkArt.LeaveOut(layer.Field, ground.Out, HazardArt.Tone(ToneOf(hazard)), layer.Buffer);
+            if (ground.Out != null) HydraMarkArt.LeaveOut(layer.Field, ground.Out, HazardArt.Tone(ToneOf(hazard)), progress, layer.Buffer);
         }
 
         // ---- What is left of its last blow, over where the next one is told ----

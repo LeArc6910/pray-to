@@ -139,8 +139,9 @@ namespace Game.Client
             grain.FadeIn = 0.25f;
         }
 
-        // The tail is about to be laid along a line: arrowheads close in on it from both sides.
-        void SlamCloses(HazardState hazard, Vector3 at, Vector3 way, float degrees, float lands, float tell)
+        // The tail is about to be laid along a line: arrowheads stand on both sides of it. They do not close
+        // in: what tells its time is the filling, which runs along it.
+        void SlamPoints(HazardState hazard, Vector3 at, Vector3 way, float degrees, float lands, float tell)
         {
             var aside = new Vector3(-way.y, way.x, 0);
             float near = AlongPlayer(at, way, hazard.Size, 4), half = hazard.Width / 2;
@@ -149,7 +150,7 @@ namespace Game.Client
                 {
                     var spot = at + way * (near + i * 3.2f);
                     int to = side;
-                    Sign(hazard, lands, -tell, 0.02f, WhaleChevron, s => spot + aside * (to * Mathf.Lerp(half + 0.5f, half + 2.8f, Mathf.Clamp01(-s / tell))), side > 0 ? degrees - 90 : degrees + 90);
+                    Sign(hazard, lands, -tell, 0.02f, WhaleChevron, _ => spot + aside * (to * (half + 0.7f)), side > 0 ? degrees - 90 : degrees + 90);
                 }
         }
 
@@ -229,14 +230,14 @@ namespace Game.Client
                     Dot(side * half, far, 0, TickSprite, 0.12f + 0.12f * (1 - far / size));
         }
 
-        // What each stream has drawn in so far: hooks along it light from its far end to its mouth, comets on it are pulled
+        // What each stream has drawn in so far: hooks along it, which point to its mouth, light as the filling comes to them; comets on it are pulled
         // together and long as they near, and as it lands its end folds into the mouth in a few waves.
         void StreamDraws(HazardState hazard, Vector3 at, Vector3 way, float degrees, float lands, float tell)
         {
             var aside = new Vector3(-way.y, way.x, 0);
             for (int i = 0; i < 4; i++)
             {
-                float d = Mathf.Min(hazard.Size, 12) * (0.92f - 0.22f * i), from = -tell + tell * 0.22f * i;
+                float d = Mathf.Min(hazard.Size, 12) * (0.92f - 0.22f * i), from = -tell + tell * d / hazard.Size;
                 var hook = Sign(hazard, lands, from, 0, HookSprite, s => at + way * (d - 0.25f * Pushes(s)), degrees + 180);
                 hook.Tint = new Color(1, 1, 1, 0.9f);
             }
@@ -357,15 +358,15 @@ namespace Game.Client
 
         readonly List<(int Cause, Vector3 At, float Lands)> _isleFalls = new List<(int, Vector3, float)>();
 
-        // The great circle it comes down in itself: stones close on its edge, so that its time is not taken for that of the
-        // pieces round it.
-        void LeapCloses(HazardState hazard, Vector3 at, float lands, float tell)
+        // The great circle it comes down in itself: stones pushed out from its middle by the front of its filling, at the edge
+        // as it lands, so that its time is not taken for that of the pieces round it.
+        void LeapPushes(HazardState hazard, Vector3 at, float lands, float tell)
         {
             for (int i = 0; i < 16; i++)
             {
                 float turn = i * 22.5f + 11.25f;
                 int kind = i;
-                Sign(hazard, lands, -tell, 0, PebbleSprite(kind), s => at + WayOf(turn) * (hazard.Size + 0.3f + 2 * Mathf.Clamp01(-s / tell)), 0, WhaleGuideOrder);
+                Sign(hazard, lands, -tell, 0, PebbleSprite(kind), s => at + WayOf(turn) * (hazard.Size * Mathf.Clamp(1 + s / tell, 0.1f, 1)), 0, WhaleGuideOrder);
             }
         }
 

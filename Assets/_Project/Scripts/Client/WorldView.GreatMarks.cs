@@ -131,14 +131,14 @@ namespace Game.Client
             return join;
         }
 
-        // After the shared picture is written: the front of its filling in the boss's own stuff, joins left out, and the
+        // After the shared picture is written: the boss's own stuff behind the front of its filling, joins left out, and the
         // rim over the effects while it is the next to land.
         void PaintGreatMark(ShapeLayer layer, HazardState hazard, float progress, bool blink)
         {
             if (!IsGreatLive(hazard.Id) || !_greatMarks.TryGetValue(hazard.Id, out var great)) return;
             string boss = BlowOf(hazard).Boss;
             var stuff = boss == WhaleId ? GreatStuff.Stars : boss == DragonId ? GreatStuff.Embers : GreatStuff.Water;
-            GreatMarkArt.Soften(layer.Field, HazardArt.Tone(ToneOf(hazard)), progress, stuff, great.Join, layer.Buffer);
+            GreatMarkArt.Trail(layer.Field, HazardArt.Tone(ToneOf(hazard)), progress, stuff, great.Join, layer.Buffer);
         }
 
         void ShowGreatRim(Mark mark, HazardState hazard, float progress, bool blink)

@@ -20,7 +20,7 @@ namespace Game.Client
             SignParts = 3,
             // Thin black rings going out, on the one beat all of them have.
             SignBeat = 4,
-            // The middle of a mark, and the water round it drawn in to it.
+            // The middle of a mark, and the water pushed out from it.
             SignAim = 5,
             // Water torn sideways, along a band and only inside it.
             SignTorn = 6,
@@ -101,12 +101,11 @@ namespace Game.Client
                     break;
                 case SignAim:
                 {
-                    // The lake about it goes in under before it comes up.
-                    // Torn rings that close on her, not strokes: strokes lying about the mark read as litter.
+                    // Torn rings that go out from her as the mark fills, not strokes: strokes lying about the mark read as litter.
                     for (int k = 0; k < 3; k++)
                     {
                         float u = (t * 0.9f + (k + 0.5f) / 3f) % 1, seen = Math.Min(1, 5 * u) * Math.Min(1, 3 * (1 - u));
-                        int ring = Even(c.Size * (2.3f - 1.7f * u * u));
+                        int ring = Even(c.Size * (0.4f + 1.2f * u));
                         Put(o, FxShape.Ripple, FxRamp.Blackwater, ring, u < 0.5f ? 2 : 1, 0, 0, (0.45f + 0.5f * p) * seen, 40 * k, true);
                         Put(o, FxShape.Ripple, FxRamp.Lake, ring - 4, 2, 0, 0, (0.2f + 0.35f * p) * seen, 40 * k + 15, true);
                     }

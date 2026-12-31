@@ -9,7 +9,8 @@ namespace Game.Client
     // warn.png has a row a shape (circle, a place to gather, ring, wedge, line, a charge's path), filling from left to
     // right with its last two frames the blink; blast.png has the blow a frame at a time and what it leaves on each
     // floor. Each again in greys (_gray: a warning must read by value alone), and a report of sizes. grain_<shape>.png has the
-    // same shape filled as everyone's is and then by each of the bosses' own ways (BossWarnArt), and a check that all of them
+    // same shape filled as everyone's is and then by each of the bosses' own ways (BossWarnArt, GreatMarkArt,
+    // HydraMarkArt), and a check that all of them
     // fill from the same place the same way: ahead of the front nothing changes, and the front lies where everyone's does.
     static class HazardPreview
     {
@@ -120,8 +121,44 @@ namespace Game.Client
                         sheet.Add(cells);
                     }
                 }
+                foreach (GreatStuff stuff in Enum.GetValues(typeof(GreatStuff)))
+                    good &= Upwards(sheet, floor, field, row.Tone, $"{row.Name}, {stuff}", true, report, (p, over) => GreatMarkArt.Trail(field, HazardArt.Tone(row.Tone), p, stuff, null, over));
+                // The hydra's safe ground. A fan's chevrons go out ahead of the front, so only the front is looked at.
+                if (row.Form == HazardForm.Circle || row.Form == HazardForm.Cone)
+                    good &= Upwards(sheet, floor, field, WarnTone.Safe, $"{row.Name}, safe", row.Form == HazardForm.Circle, report, (p, over) => HydraMarkArt.Safe(field, HazardArt.Tone(WarnTone.Safe), p, false, false, over));
                 Png.Save(SkillFxPreview.Scaled(SkillFxPreview.Sheet(sheet), 2), Path.Combine(folder, $"grain_{row.Name}.png"));
             }
+            return good;
+        }
+
+        // A row of the sheet, and the check, for what is painted over the shared warning with its rows upwards.
+        static bool Upwards(List<List<PixelImage>> sheet, PixelImage floor, HazardField field, WarnTone tone, string name, bool ahead, List<string> report, Action<float, byte[]> paint)
+        {
+            bool good = true;
+            byte[] up = field.Buffer(), buffer = field.Buffer(), empty = field.Buffer();
+            void Fill(float p, byte[] into)
+            {
+                HazardArt.Warn(field, tone, p, false, false, up, true);
+                paint(p, up);
+                int row = field.Width * 4;
+                for (int y = 0; y < field.Height; y++) Array.Copy(up, (field.Height - 1 - y) * row, into, y * row, row);
+            }
+            Fill(0, empty);
+            var cells = new List<PixelImage>();
+            for (int step = 0; step <= HazardArt.FillSteps; step++)
+            {
+                float p = step / (float)HazardArt.FillSteps;
+                Fill(p, buffer);
+                int wrong = Strays(field, buffer, ahead ? empty : null, (int)(p * 255), HazardArt.Tone(tone)[1]);
+                if (wrong > 0)
+                {
+                    good = false;
+                    report.Add($"{name} at {p:0.00}: {wrong} pixels do not fill as everyone's do");
+                    Console.Error.WriteLine(report[report.Count - 1]);
+                }
+                if (step > 0 && step % (HazardArt.FillSteps / 5) == 0) cells.Add(Over(floor, field, buffer));
+            }
+            sheet.Add(cells);
             return good;
         }
 
@@ -135,7 +172,7 @@ namespace Game.Client
                 int at = i * 4;
                 if (field.Fill[i] > filled || filled == 0)
                 {
-                    for (int k = 0; k < 4; k++) if (buffer[at + k] != empty[at + k]) { wrong++; break; }
+                    for (int k = 0; empty != null && k < 4; k++) if (buffer[at + k] != empty[at + k]) { wrong++; break; }
                 }
                 else if (field.Fill[i] > filled - field.Front && (buffer[at] != bright.R || buffer[at + 1] != bright.G || buffer[at + 2] != bright.B)) wrong++;
             }
