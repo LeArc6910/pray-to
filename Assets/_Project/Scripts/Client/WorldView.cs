@@ -1586,6 +1586,7 @@ namespace Game.Client
             DrawDreamHall();
             UpdateBelly(Time.deltaTime);
             GatherBossWarns();
+            SortGreatMarks();
             foreach (var view in _client.Hazards().Concat(_attachedMarks).Concat(_stagedMarks))
             {
                 var hazard = view.State;

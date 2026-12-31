@@ -134,6 +134,7 @@ namespace Game.Client
         void FreeHazardPictures()
         {
             foreach (var mark in _marks.Values) Free(mark.Warn);
+            FreeGreatMarks();
             foreach (var blast in _blasts) Free(blast.Layer);
             foreach (var scar in _scars) Free(scar.Layer);
             _blasts.Clear();
@@ -184,11 +185,14 @@ namespace Game.Client
             int shown = step | (blink ? 256 : 0) | (lit ? 512 : 0) | (held ? 1024 : 0) | (storm ? _stormGround << 11 : half << 11);
             DimGlassMark(layer, hazard);
             SinkDragonMark(layer, hazard);
-            if (shown == layer.Shown) return;
+            bool joined = ReadyGreatMark(layer, hazard);
+            ShowGreatRim(mark, hazard, progress, blink);
+            if (shown == layer.Shown && !joined) return;
             layer.Shown = shown;
             HazardArt.Warn(layer.Field, held ? WarnTone.Still : ToneOf(hazard), step / (float)HazardArt.FillSteps, blink, lit, layer.Buffer, true);
             if (storm) CutShelters(layer, hazard);
             RimeEdge(layer, hazard);
+            PaintGreatMark(layer, hazard, step / (float)HazardArt.FillSteps, blink);
             if (half != 0) CutHalfShade(layer, hazard);
             Upload(layer);
         }

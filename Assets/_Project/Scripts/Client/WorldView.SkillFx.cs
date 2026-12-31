@@ -519,7 +519,7 @@ namespace Game.Client
 
         // Lays this frame's pieces of one effect on pooled sprites, each on the world's pixel grid. True if the
         // effect asked for a light of its own.
-        bool EmitFx(Vector3 origin, float alpha, Sprite ghost)
+        bool EmitFx(Vector3 origin, float alpha, Sprite ghost, bool great = false)
         {
             const float pixel = 1f / Sprites.PixelsPerUnit;
             int lights = 0;
@@ -585,6 +585,7 @@ namespace Game.Client
                 color.a = stamp.Alpha * alpha;
                 // Another's great piece over the bodies is fainter still: one's own fight comes first.
                 if (!mine && !stamp.Ground && IsWide(sprite)) color.a *= 0.6f;
+                if (great && !stamp.Ground) color.a *= GreatFade(origin.x + stamp.X * pixel, origin.y + stamp.Y * pixel, sprite);
                 renderer.color = color;
                 var place = renderer.transform;
                 // A sprite of odd width sits half a pixel off its centre, so its pixels still land on the grid.

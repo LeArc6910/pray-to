@@ -140,7 +140,7 @@ namespace Game.Client
                 BossEffects.Stamps(draw.Fx, draw.Context, Time.time, _fxStamps);
                 most = Mathf.Max(most, Pieces(_fxStamps));
                 CountFinisherFx(draw.Fx, _fxStamps);
-                EmitFx(draw.At, 1, null);
+                EmitFx(draw.At, 1, null, IsGreat(_bossInView?.Id));
             }
             _bossDraws.Clear();
             for (int i = _bossFx.Count - 1; i >= 0; i--)
