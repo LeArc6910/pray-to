@@ -1073,7 +1073,7 @@ namespace Game.Client
         // them about their middle, standing on the same feet (Reshaped).
         public static PixelImage Monster(string id, Rgba color, int frame, MonsterView view = MonsterView.Side, MonsterPose pose = MonsterPose.Idle)
         {
-            // Redrawn as one lit body in its own colours, its pose's squash and its line already on it (the look trial).
+            // Redrawn as one lit body in its own colours, its pose's squash and its line already on it (2026-12-31).
             if (id == "frost_mammoth" && FrostMammothArt.On) return FrostMammothArt.Draw(frame, view, pose);
             if (id == "moss_turtle" && MossTurtleArt.On) return MossTurtleArt.Draw(frame, view, pose);
             // The great slimes, heaps of jelly drawn at each pose's own size (SlimeArt, 2026-12-31).
