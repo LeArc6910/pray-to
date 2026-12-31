@@ -87,6 +87,7 @@ namespace Game.Client
             protected abstract void Closes();
             protected virtual void Sees(string beat) { }
             protected virtual void Lays(float strength) { }
+            protected virtual void Turns(int act) { }
 
             protected override void Begins() => (_over, Act) = (-1, 0);
 
@@ -151,6 +152,7 @@ namespace Game.Client
                     int act = ActOf(beat.Id);
                     if (act <= Act) continue;
                     Act = act;
+                    Turns(act);
                     // The floor gives another jerk.
                     if (Settings.ScreenShake) View._shake = Mathf.Max(View._shake, 0.24f);
                     View.Hear(Sound.AntlionSlump, Middle, 0.8f);
@@ -251,10 +253,17 @@ namespace Game.Client
                 if (Settings.ScreenShake) View._shake = Mathf.Max(View._shake, 0.3f);
             }
 
-            protected override void Closes() => View.Hear(Sound.AntlionSlump, Middle);
+            // The one strong stroke of it: all from the edge of the screen in to the middle.
+            protected override void Closes()
+            {
+                View.Hear(Sound.AntlionSlump, Middle);
+                View.AddBossFx(BossFx.AntlionImplode, Middle, new BossContext { Ramp = FxRamp.Sand, Size = 230 });
+            }
 
             protected override void Lays(float strength)
             {
+                // Its courses round what is seen, one more in each act.
+                if (strength > 0 && Closing < 0) View._bossDraws.Add((BossFx.AntlionBrink, new BossContext { Ramp = FxRamp.Sand, Size = 206, Count = Act, Progress = strength, Seed = 5 }, Middle));
                 bool on = strength > 0 && Closing >= 0;
                 if (_filled == null)
                 {
@@ -327,7 +336,17 @@ namespace Game.Client
 
             protected override int ActOf(string beat) => beat == "coil2" ? 1 : beat == "ripple" ? 2 : -1;
 
-            protected override void Closes() => View.Hear(Sound.AntlionShears, Middle);
+            protected override void Closes()
+            {
+                View.Hear(Sound.AntlionShears, Middle);
+                View.AddBossFx(BossFx.AntlionTeeth, Middle, new BossContext { Ramp = FxRamp.Sand, Size = SkyFar(2) });
+            }
+
+            // How far out the teeth stand in an act (AntlionWellArt's sky), in pixels.
+            static float SkyFar(int act) => act == 0 ? 92 : act == 1 ? 78 : 64;
+
+            // The teeth come in a row: light round the mouth, and only then.
+            protected override void Turns(int act) => View.AddBossFx(BossFx.AntlionGleam, Middle, new BossContext { Ramp = FxRamp.Sand, Size = SkyFar(act) });
 
             // Where someone had stood, there is nothing now.
             public void GivesWay(Vector3 at)

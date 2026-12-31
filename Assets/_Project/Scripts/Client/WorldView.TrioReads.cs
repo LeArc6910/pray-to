@@ -3,12 +3,12 @@ using UnityEngine;
 
 namespace Game.Client
 {
-    // ---- What the warnings of the tide serpent are drawn as (Art/WarnReadArt.Trio.cs, Docs/EffectReview/tide_serpent.md): the
+    // ---- What the warnings of the tide serpent and the antlion (WorldView.AntlionReads.cs) are drawn as (Art/WarnReadArt.Trio.cs, Docs/EffectReview/tide_serpent.md): the
     // order of many of them is WorldView.WarnReads.cs, as the lava titan's and the void lord's. Nothing here changes where or
     // when a blow lands, nor the way its front grows. ----
     sealed partial class WorldView
     {
-        static bool IsTrio(string id) => id == SerpentId;
+        static bool IsTrio(string id) => id == SerpentId || id == AntlionId;
 
         // Lengths of one thing that come one after another: they are bordered as one band.
         static bool Chained(Read a, Read b) => a.Chain != 0 && a.Chain == b.Chain;
@@ -24,7 +24,7 @@ namespace Game.Client
 
         int ChainOf(HazardState hazard)
         {
-            if (!IsTrio(_bossInView?.Id) || hazard.Shape != HazardShape.Line || !(BeatOf(hazard) is BossBeat beat)) return 0;
+            if (_bossInView?.Id != SerpentId || hazard.Shape != HazardShape.Line || !(BeatOf(hazard) is BossBeat beat)) return 0;
             string name = SerpentArt.BeatName(beat.Id);
             return name is "swim" or "wind" or "loop" or "body" or "hose" ? hazard.Cause * 256 + hazard.Beat : 0;
         }
@@ -36,6 +36,7 @@ namespace Game.Client
             if (!IsTrio(boss) || read.Safe) return;
             string name = BeatOf(hazard) is BossBeat beat ? beat.Id : "";
             if (boss == SerpentId) SerpentFill(read, attack, SerpentArt.BeatName(name));
+            if (boss == AntlionId) AntlionFill(read, attack, AntlionArt.BeatName(name));
         }
 
         void SerpentFill(Read read, string attack, string name)

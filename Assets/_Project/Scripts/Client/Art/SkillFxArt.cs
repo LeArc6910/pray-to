@@ -292,6 +292,8 @@ namespace Game.Client
         Bulwark,
         // Polished brass, lit by lamps: the artillerist's ironwork.
         Brass,
+        // Turned earth in its own shade: grooves and splits in a floor, which no lit colour can show.
+        Soil,
     }
 
     static partial class SkillFxArt
@@ -339,6 +341,7 @@ namespace Game.Client
             new[] { Rgba.Hex("#1E5A9A"), Rgba.Hex("#46AEEE"), Rgba.Hex("#A2DEFF"), Rgba.Hex("#F4FCFF") },
             new[] { Rgba.Hex("#45389A"), Rgba.Hex("#8674EA"), Rgba.Hex("#BEB2FF"), Rgba.Hex("#F4F0FF") },
             new[] { Rgba.Hex("#4A3418"), Rgba.Hex("#A87428"), Rgba.Hex("#EBC04E"), Rgba.Hex("#FFF6CE") },
+            new[] { Rgba.Hex("#2E2019"), Rgba.Hex("#261A15"), Rgba.Hex("#34241B"), Rgba.Hex("#4A3526") },
         };
 
         public static Rgba[] Ramp(FxRamp ramp) => Ramps[(int)ramp];

@@ -268,6 +268,12 @@ namespace Game.Client
         // The antlion's beats (BossFx.Antlion.cs): sand running down the slope, coming to rest, a heap of it, the jaws,
         // the floor pushed up over it as it passes beneath, sand flung off its head.
         AntlionRun, AntlionSlump, AntlionHeap, AntlionShears, AntlionHump, AntlionSpray,
+        // What each of its blows is made of (BossFx.Antlion.Sands.cs): sand drawn in, jaws that meet, a side caving in, gravel
+        // and what it ploughs, a fountain, a length of its path, a short puff, sand running down the hole, courses that rise
+        // and that sink, teeth breaking on what they bite, the whole floor pressed in; and before one lands (loops) the groove
+        // between two marks, an edge cracking, a stem of grains, the brink of its last pit; its call and one that comes up.
+        AntlionPull, AntlionSnap, AntlionCave, AntlionFurrow, AntlionFount, AntlionTrail, AntlionPuff, AntlionSink, AntlionRise, AntlionStrata, AntlionTeeth, AntlionGleam, AntlionImplode,
+        AntlionGroove, AntlionCracks, AntlionStem, AntlionBrink, AntlionStirs, AntlionSting, AntlionSplit,
         // The red dragon's (BossFx.RedDragon.cs): its breath, its claws' furrows, fire drawn in (a loop), a stone of its
         // star on its way (a loop), a length of its chain (a loop), the wind off its wings,
         // its heart; a star gone by over the crater, and its star bursting.

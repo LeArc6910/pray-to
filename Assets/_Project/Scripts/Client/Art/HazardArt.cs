@@ -1005,13 +1005,13 @@ namespace Game.Client
                     float in1 = depth - 2 - 9 * PixelNoise.Value(x / 9, y / 9, seed);
                     if (in1 <= 0) continue;
                     int at = row + x * 4;
-                    if (in1 < 2) { Put(buffer, at, lit, 0.5f); continue; }
+                    if (in1 < 2) { Put(buffer, at, main, 0.32f); continue; }
                     // Courses: bands by how deep in, their lower lip dark, broken up.
                     float band = (in1 + 3 * PixelNoise.Value(x / 6, y / 6, seed + 7)) / 9;
                     band -= (float)Math.Floor(band);
                     bool broken = PixelNoise.Value(x / 12, y / 12, seed + 3) > 0.62f;
                     if (!broken && band < 0.18f) Put(buffer, at, dark, 0.5f);
-                    else if (!broken && band > 0.86f) Put(buffer, at, lit, 0.42f);
+                    else if (!broken && band > 0.86f) Put(buffer, at, main, 0.34f);
                     else if (PixelNoise.Hash(x, y, seed) % 19 == 0) Put(buffer, at, main, 0.6f);
                     else Put(buffer, at, shade, Thin(x, y, 0.5f) ? 0.4f : 0.28f);
                 }

@@ -275,114 +275,140 @@ namespace Game.Client
             }
             // Sand burns faint: the drift of it over the shape is what is seen.
             void Pour(float strength = 0.55f) => BlastLanded(hazard, FxRamp.Sand, sparks: false, chunks: false, light: false, wave: false, strength: strength,
-                // What the blow leaves lying would soon be all there is to see of a finisher's place.
-                scars: !(SceneNow is SandPlace) ? 0 : hazard.Size > 10 ? 0.3f : 0.9f);
+                // What the blow leaves lying is off the floor before the next mark is read.
+                scars: hazard.Size > 10 ? 0.3f : 0.45f);
+            // One thing of its own each, in the sand it is made of (BossFx.Antlion.Sands.cs).
+            void Sand(BossFx fx) => AddBossFx(fx, at, c);
             switch (AntlionArt.BeatName(beat.Id))
             {
                 case "jaws":
-                case "gape":
-                    BlastLanded(hazard, FxRamp.Sand, sparks: false, chunks: false, light: false);
-                    AddBossFx(BossFx.AntlionShears, at, c);
-                    if (once) AddFlash(at + along * hazard.Size * 0.4f, 1.2f, Color.white, FlashKind.Impact);
+                    BlastLanded(hazard, FxRamp.Sand, sparks: false, chunks: false, light: false, strength: 0.6f, scars: 0.45f);
+                    Sand(BossFx.AntlionShears);
+                    if (once) AddFlash(at + along * hazard.Size * 0.55f, 0.9f, Color.white, FlashKind.Impact);
                     Jolt(0.06f, 0.22f);
                     Say(Sound.AntlionShears);
                     return true;
+                case "gape":
+                    // It breathes in: all of the wedge towards one point.
+                    BlastLanded(hazard, FxRamp.Sand, sparks: false, chunks: false, light: false, strength: 0.5f, scars: 0.45f);
+                    Sand(BossFx.AntlionPull);
+                    Jolt(0.06f, 0.22f);
+                    Say(Sound.AntlionShears);
+                    return true;
+                case "chute":
+                    Pour(0.5f);
+                    Sand(BossFx.AntlionPull);
+                    Jolt(0.03f, 0.2f);
+                    Say(Sound.AntlionSlump);
+                    return true;
                 case "snap" when c.Form == HazardForm.Cone:
-                    BlastLanded(hazard, FxRamp.Sand, sparks: false, light: false);
-                    AddBossFx(BossFx.AntlionShears, at, c);
-                    AddBossFx(BossFx.SandBurst, at, c);
-                    AddFlash(at + along * hazard.Size * 0.5f, 1.2f, Color.white, FlashKind.Impact);
+                    BlastLanded(hazard, FxRamp.Sand, sparks: false, chunks: false, light: false, strength: 0.6f, scars: 0.45f);
+                    Sand(BossFx.AntlionShears);
+                    AddFlash(at + along * hazard.Size * 0.55f, 1.1f, Color.white, FlashKind.Impact);
                     Jolt(0.07f, 0.26f);
                     Say(Sound.AntlionShears);
                     Say(Sound.Bite, 0.7f);
                     return true;
                 case "snap":
-                    // All of it dropped on what it dragged in.
-                    c.Plain = true;
-                    BlastLanded(hazard, FxRamp.Sand, sparks: false, light: false);
+                    // The jaws over the middle of all it dragged in.
+                    BlastLanded(hazard, FxRamp.Sand, sparks: false, light: false, strength: 0.6f, scars: 0.45f);
                     if (once) Impact(at, 1);
-                    AddBossFx(BossFx.AntlionHeap, at, c);
+                    Sand(BossFx.AntlionSnap);
                     Jolt(0.07f, 0.3f);
                     Say(Sound.Bite);
                     Say(Sound.AntlionSlump);
                     return true;
                 case "flick":
-                    Pour(0.8f);
-                    AddBossFx(BossFx.AntlionSpray, at, c);
+                    Pour(0.6f);
+                    Sand(BossFx.AntlionSpray);
                     Jolt(0, 0.14f);
                     Say(Sound.Splash, 0.6f);
                     return true;
                 case "hump":
                     // Its back going by under the floor.
-                    Pour(0.8f);
-                    AddBossFx(BossFx.AntlionHump, at, c);
+                    Pour(0.6f);
+                    Sand(BossFx.AntlionHump);
                     Jolt(0.02f, 0.16f);
                     Say(Sound.Tunnel, 0.8f);
                     Say(Sound.Bite, 0.45f);
                     return true;
                 case "trod":
                     // Gone from under whoever stood there.
-                    Pour(0.7f);
-                    AddBossFx(BossFx.Whirl, at, c);
+                    Pour(0.45f);
+                    Sand(BossFx.AntlionPuff);
                     (SceneNow as WellBottom)?.GivesWay(at);
                     Jolt(0.02f, 0.18f);
                     Say(Sound.Dig, 0.8f);
                     return true;
+                case "coil":
+                case "slough":
+                    Pour(0.45f);
+                    Sand(BossFx.AntlionPuff);
+                    Jolt(0.02f, 0.18f);
+                    Say(Sound.AntlionSlump, 0.8f);
+                    return true;
                 case "gush":
-                    // Everything it took, spat out all round.
-                    Pour(0.8f);
-                    AddBossFx(BossFx.AntlionSlump, at, c);
-                    AddBossFx(BossFx.SandBurst, at, new BossContext { Ramp = FxRamp.Sand, Size = 4.5f * Ppu });
+                    // Everything it took, spat out all round; the last of them is the place's own (SandSea.Closes).
+                    Pour(0.6f);
+                    if (beat.Id == "gush") Sand(BossFx.AntlionSlump);
                     Jolt(0.05f, 0.34f);
                     Say(Sound.Splash);
                     Say(Sound.Thump, 0.9f);
                     return true;
                 case "spout":
-                    Pour(0.8f);
-                    AddBossFx(BossFx.AntlionSpray, at, c);
+                    Pour(0.55f);
+                    Sand(BossFx.AntlionSpray);
                     Jolt(0.04f, 0.28f);
                     Say(Sound.Splash);
                     return true;
                 case "jaw":
-                    // The teeth shut from the rim in.
-                    Pour(0.8f);
-                    AddBossFx(BossFx.AntlionSlump, at, c);
+                    // The teeth shut from the rim in (WellBottom.Closes has the teeth): what is outside them goes dark.
+                    Pour(0.45f);
+                    Sand(BossFx.AntlionStrata);
                     Jolt(0.07f, 0.34f);
                     Say(Sound.AntlionShears);
                     return true;
                 case "gulp":
-                    c.Plain = true;
-                    Pour(0.9f);
+                    Pour(0.7f);
                     if (once) Impact(at, 1);
-                    AddBossFx(BossFx.AntlionHeap, at, c);
+                    Sand(BossFx.AntlionSnap);
                     Jolt(0.07f, 0.34f);
                     Say(Sound.Bite);
                     return true;
                 case "heap":
-                case "slough":
-                case "spill":
-                case "arm":
-                case "coil":
                 case "rain":
-                    Pour(0.8f);
-                    c.Plain = AntlionArt.BeatName(beat.Id) == "rain";
-                    AddBossFx(BossFx.AntlionHeap, at, c);
+                    Pour(0.55f);
+                    Sand(attack == "sand_fountain" ? BossFx.AntlionFount : BossFx.AntlionCave);
                     Jolt(0.02f, 0.18f);
                     Say(Sound.AntlionSlump, 0.8f);
                     return true;
+                case "spill":
+                    Pour(0.5f);
+                    Sand(BossFx.AntlionFurrow);
+                    Jolt(0.02f, 0.18f);
+                    Say(Sound.AntlionSlump, 0.8f);
+                    return true;
+                case "arm":
+                    // A length of the path; where it ends, the whole of it bursts.
+                    Pour(0.5f);
+                    c.Big = beat.Id == "arm3";
+                    Sand(BossFx.AntlionTrail);
+                    Jolt(0.02f, c.Big ? 0.26f : 0.18f);
+                    Say(Sound.AntlionSlump, 0.8f);
+                    return true;
                 case "drain":
-                    // The middle going down: grains running round and in.
-                    Pour();
-                    c.Big = attack is "maw" or "swallow";
-                    AddBossFx(BossFx.Whirl, at, c);
-                    Jolt(0.03f, c.Big ? 0.32f : 0.2f);
+                    // The middle going down, and what fell going on after it.
+                    Pour(0.45f);
+                    Sand(BossFx.AntlionSink);
+                    bool deep = attack is "maw" or "swallow";
+                    Jolt(0.03f, deep ? 0.32f : 0.2f);
                     Say(Sound.Dig);
                     Say(Sound.Thump, 0.7f);
                     return true;
                 default:
-                    // A wave or a slide come to rest.
-                    Pour();
-                    AddBossFx(BossFx.AntlionSlump, at, c);
+                    // A wave or a slide come to rest: sinking, thrown up, or down a step at a time.
+                    Pour(0.45f);
+                    Sand(attack == "quicksand" ? BossFx.AntlionSink : attack == "mound" ? BossFx.AntlionRise : BossFx.AntlionStrata);
                     Jolt(0.03f, c.Form == HazardForm.Donut ? 0.26f : 0.2f);
                     Say(Sound.AntlionSlump);
                     return true;

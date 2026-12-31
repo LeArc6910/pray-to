@@ -400,6 +400,32 @@ namespace Game.Client
             Add("stone", "rock_trail", BossFx.Spike, HazardForm.Circle, 1.1f, 0, 0, dust);
             Add("stone", "stones", BossFx.Cinders, HazardForm.Circle, 1, 0, 0, dust, r => { r.NoShape = true; r.Tall = 64; r.Context = new BossContext { Ramp = dust, Size = 28, Count = 8, Width = 360, Dir = 90, Seed = 4 }; });
             var sand = FxRamp.Sand;
+            // What each of its blows is made of (BossFx.Antlion.Sands.cs).
+            foreach (var (name, fx, form, size) in new[]
+                {
+                    ("gape pull", BossFx.AntlionPull, HazardForm.Cone, 7f), ("snap jaws", BossFx.AntlionSnap, HazardForm.Circle, 6.8f), ("bite cave", BossFx.AntlionCave, HazardForm.Circle, 5f), ("spill furrow", BossFx.AntlionFurrow, HazardForm.Circle, 3f),
+                    ("fount", BossFx.AntlionFount, HazardForm.Circle, 4.2f), ("path", BossFx.AntlionTrail, HazardForm.Circle, 2.6f), ("path end", BossFx.AntlionTrail, HazardForm.Circle, 2.6f), ("puff", BossFx.AntlionPuff, HazardForm.Circle, 2f), ("sink", BossFx.AntlionSink, HazardForm.Circle, 5.5f),
+                    ("sink ring", BossFx.AntlionSink, HazardForm.Donut, 6f), ("rise ring", BossFx.AntlionRise, HazardForm.Donut, 6f), ("strata ring", BossFx.AntlionStrata, HazardForm.Donut, 6f), ("strata cone", BossFx.AntlionStrata, HazardForm.Cone, 7f), ("teeth", BossFx.AntlionTeeth, HazardForm.Circle, 4f),
+                    ("gleam", BossFx.AntlionGleam, HazardForm.Circle, 5f), ("implode", BossFx.AntlionImplode, HazardForm.Circle, 7f), ("stirs", BossFx.AntlionStirs, HazardForm.Circle, 3.2f), ("sting", BossFx.AntlionSting, HazardForm.Circle, 1.4f), ("split", BossFx.AntlionSplit, HazardForm.Band, 2.5f),
+                    ("groove", BossFx.AntlionGroove, HazardForm.Circle, 2.6f), ("cracks", BossFx.AntlionCracks, HazardForm.Circle, 2.2f), ("stem", BossFx.AntlionStem, HazardForm.Circle, 4.2f), ("brink", BossFx.AntlionBrink, HazardForm.Circle, 6.6f),
+                })
+                Add("antlion", name, fx, form, size, 0, 0, sand, r =>
+                {
+                    r.Context.Form = form;
+                    r.Context.Inner = form == HazardForm.Circle ? 0 : 180;
+                    r.Context.Big = name == "path end";
+                    r.Context.Width = form == HazardForm.Cone ? 90 : form == HazardForm.Donut ? 44 : form == HazardForm.Band ? 0.6f * 16 : 0;
+                    (r.Wide, r.Tall, r.AtY) = (232, 232, 0.5f);
+                    if (form == HazardForm.Cone) (r.AtX, r.Wide, r.Tall) = (0.06f, 200, 184);
+                    if (fx is BossFx.AntlionGroove or BossFx.AntlionCracks or BossFx.AntlionStem or BossFx.AntlionBrink)
+                    {
+                        r.Warning = true;
+                        r.Context.Progress = 0.8f;
+                        r.Context.Count = 2;
+                        if (fx == BossFx.AntlionGroove) (r.Context.Inner, r.Context.Width) = (42, 100);
+                    }
+                    if (fx is BossFx.AntlionStirs or BossFx.AntlionSting or BossFx.AntlionImplode or BossFx.AntlionGleam or BossFx.AntlionTeeth or BossFx.AntlionBrink) r.NoShape = true;
+                });
             Add("antlion", "bite", BossFx.SandBurst, HazardForm.Cone, 3.2f, 90, 0, sand, r => { r.Context.Width = 90; r.AtX = 0.25f; r.AtY = 0.5f; });
             Add("antlion", "sand_jet", BossFx.SandJet, HazardForm.Band, 10f, 1.4f, 0, sand, r => { r.Wide = 184; r.Tall = 64; r.AtX = 0.06f; r.AtY = 0.5f; });
             Add("antlion", "pit", BossFx.Whirl, HazardForm.Circle, 2.2f, 0, 0, sand);

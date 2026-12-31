@@ -59,6 +59,7 @@ namespace Game.Client
         {
             own = null;
             if (plain == 0) return 0;
+            if (fill >= WarnFill.Fangs) return MarkSand(field, fill, p, wx, wy, u, v, rim, hole, farX, farY, plain, out own);
             float r = (float)Math.Sqrt(wx * wx + wy * wy), px = field.Scale;
             switch (fill)
             {
@@ -194,6 +195,11 @@ namespace Game.Client
         static void StrikeTrio(HazardField field, WarnFill fill, int i, float wx, float wy, float u, float v, float length, float half, float rim, float hole, float farX, float farY, int seed, out float arrives, out float weight)
         {
             float r = (float)Math.Sqrt(wx * wx + wy * wy), dv = Math.Abs(v), across = dv / Math.Max(1, half), along = u / Math.Max(1, length), out_ = r / Math.Max(1, rim);
+            if (fill >= WarnFill.Fangs)
+            {
+                StrikeSand(fill, wx, wy, u, v, rim, hole, farX, farY, out arrives, out weight);
+                return;
+            }
             switch (fill)
             {
                 case WarnFill.Arcs:

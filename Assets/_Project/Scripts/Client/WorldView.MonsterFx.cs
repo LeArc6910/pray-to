@@ -647,7 +647,10 @@ namespace Game.Client
             };
             // A wedge, a thrust, a beam or a ring lands as its warning's own shape burning in what the kind is made
             // of (F2): the same picture the warning was, fainter than a boss's, with no scar left.
-            if (Feel.MonsterFx && MonsterFx.ShapeBlow(context) && _blasts.Count < MostMobBlasts)
+            // A scorpion's sting by the antlion cracks the floor from the middle out: no slab of colour over the strip.
+            bool split = line && kind == MobLook.Sand && _bossInView?.Id == AntlionId;
+            if (split) AddBossFx(BossFx.AntlionSplit, at, new BossContext { Ramp = FxRamp.Sand, Form = HazardForm.Band, Dir = facing.Angle * Mathf.Rad2Deg, Size = reach * Ppu, Width = width * Ppu, Seed = context.Seed });
+            if (!split && Feel.MonsterFx && MonsterFx.ShapeBlow(context) && _blasts.Count < MostMobBlasts)
             {
                 var warned = context;
                 if (line) warned.Width = (width + 2 * World.PlayerRadius) * Ppu;

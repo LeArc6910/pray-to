@@ -75,6 +75,7 @@ namespace Game.Client
             if (boss == DragonId) DragonWarns(hazard, progress);
             if (boss == HydraId) HydraWarns(hazard, progress);
             if (boss == SerpentId) SerpentWarns(hazard, progress);
+            if (boss == AntlionId) AntlionWarns(hazard, progress);
             if (boss == SilkMotherId) SilkWarns(hazard, progress);
             if (boss == CrownWraithId) CrownWraithWarns(hazard, progress);
             // The crystal queen's rain and hail: each crystal's shadow, then the crystal itself.

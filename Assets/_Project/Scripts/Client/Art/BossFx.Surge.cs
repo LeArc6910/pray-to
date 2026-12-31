@@ -51,6 +51,8 @@ namespace Game.Client
         Ripple,
         // Thin water and small drops: the tide serpent's, whose blows bring water of their own (BossFx.TideSerpent.Waters.cs).
         Tide,
+        // The antlion's sand: grains and little else, for each of its blows has its own (BossFx.Antlion.Sands.cs).
+        Grit,
     }
 
     // A boss's look for its beats. Glow is the light's and the sparks' ramp, Echo what a beat that comes again
@@ -159,7 +161,7 @@ namespace Game.Client
                     return new SurgeTheme(SurgeMotif.Shard, FxRamp.Cold, FxRamp.Crystal, FxRamp.Gold);
 
                 case "antlion":
-                    return new SurgeTheme(SurgeMotif.Spore, FxRamp.Sand, FxRamp.Gold, FxRamp.Dust);
+                    return new SurgeTheme(SurgeMotif.Grit, FxRamp.Sand, FxRamp.Gold, FxRamp.Dust);
 
                 case "cave_warden":
                     return new SurgeTheme(SurgeMotif.Moss, FxRamp.Dust, FxRamp.Gold, FxRamp.Gold);

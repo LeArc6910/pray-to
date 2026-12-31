@@ -495,8 +495,9 @@ namespace Game.Client
                 case "pit":
                 case "sinkholes":
                     // The floor sliding into a funnel: grains running round and in, rings closing on a dark middle.
-                    BlastLanded(hazard, FxRamp.Sand, sparks: false, chunks: false, light: false, wave: false);
-                    AddBossFx(BossFx.Whirl, at, c);
+                    BlastLanded(hazard, FxRamp.Sand, sparks: false, chunks: false, light: false, wave: false, strength: id == "pit" ? 0.5f : (float?)null, scars: id == "pit" ? 0.45f : 0);
+                    // His pit caves in from its edge; the older sinkholes keep their whirl.
+                    AddBossFx(id == "pit" ? BossFx.AntlionCave : BossFx.Whirl, at, c);
                     if (Settings.ScreenShake) _shake = Mathf.Max(_shake, id == "sinkholes" ? 0.3f : 0.18f);
                     Hear(Sound.Dig, at, 1);
                     Hear(Sound.Thump, at, 0.7f);

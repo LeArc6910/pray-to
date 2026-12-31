@@ -28,6 +28,9 @@ namespace Game.Client
             // What it is a length of (ChainOf), 0 of nothing.
             public int Chain;
             public byte[] Mask;
+            // The same of where a mark that ran has come to, once it lands (WorldView.AntlionReads.cs).
+            public byte[] RunMask;
+            public bool RunMasked;
             // A blow's picture leaves out the same pixels its warning did.
             public float GoneAt = -1;
             // How its inside is drawn, and where Depths runs to, for its blow.
@@ -55,6 +58,7 @@ namespace Game.Client
             if (ReadsWarns)
             {
                 float soonest = float.MaxValue;
+                bool pits = PitsAside();
                 foreach (var view in _client.Hazards())
                 {
                     var hazard = view.State;
@@ -63,14 +67,15 @@ namespace Game.Client
                     (read.Seen, read.State, read.Safe) = (true, hazard, hazard.Warning == AttackWarning.Safe);
                     read.Chain = ChainOf(hazard);
                     read.Lands = Time.time + (1 - view.Progress) * hazard.Duration / World.TicksPerSecond;
-                    if (!read.Safe && hazard.Harmful) soonest = Mathf.Min(soonest, read.Lands);
+                    if (!read.Safe && hazard.Harmful && !(pits && hazard.Beat == 0)) soonest = Mathf.Min(soonest, read.Lands);
                 }
                 foreach (var read in _reads.Values)
                 {
                     if (!read.Seen) continue;
                     read.Next = read.Safe || read.Lands < soonest + ReadsTogether;
                     int with = 17;
-                    foreach (var other in _reads.Values) if (LandsWith(read, other) || Crosses(read, other)) with = with * 31 + other.State.Id;
+                    foreach (var other in _reads.Values) if (LandsWith(read, other) || Crosses(read, other)) with = with * 31 + other.State.Id + RunsWith(other);
+                    if (with != 17) with = with * 31 + RunsWith(read);
                     read.With = with & 0x7FFFF;
                 }
             }
@@ -119,11 +124,11 @@ namespace Game.Client
                 if (!crosses && !LandsWith(read, other)) continue;
                 // Of the turning jet the one coming now keeps its own sides whole, and the ones after it give way to it.
                 if (!crosses && other.State.Id > read.State.Id && Turns(read)) continue;
-                var off = other.State.Position - read.State.Position;
-                WarnReadArt.Share(field, FieldOf(other.State), off.X * Ppu, off.Y * Ppu, crosses ? WarnReadArt.Crossed : other.State.Id < read.State.Id ? WarnReadArt.Theirs : WarnReadArt.Inside, mask);
+                var lies = AsDrawnIn(read, other.State, out var off);
+                WarnReadArt.Share(field, FieldOf(lies), off.X * Ppu, off.Y * Ppu, crosses ? WarnReadArt.Crossed : other.State.Id < read.State.Id ? WarnReadArt.Theirs : WarnReadArt.Inside, mask);
                 // Ranks side by side are one blow: no border where they only touch.
                 if (!crosses && BlowOf(read.State).Attack == "dark_cross")
-                    WarnReadArt.Share(field, FieldOf(other.State), off.X * Ppu - Mathf.Clamp(off.X * Ppu, -4, 4), off.Y * Ppu - Mathf.Clamp(off.Y * Ppu, -4, 4), WarnReadArt.Inside, mask);
+                    WarnReadArt.Share(field, FieldOf(lies), off.X * Ppu - Mathf.Clamp(off.X * Ppu, -4, 4), off.Y * Ppu - Mathf.Clamp(off.Y * Ppu, -4, 4), WarnReadArt.Inside, mask);
             }
             if (walled) CutAtRock(read.State, field, mask);
             return read.Mask = mask;
@@ -236,7 +241,7 @@ namespace Game.Client
         {
             if (!_reads.TryGetValue(blast.Seed, out var read)) return null;
             var field = blast.Layer.Field;
-            var mask = read.Mask != null && read.Mask.Length == field.Width * field.Height ? read.Mask : null;
+            var mask = _running.ContainsKey(blast.Seed) ? RunMask(read, field) : read.Mask != null && read.Mask.Length == field.Width * field.Height ? read.Mask : null;
             return WarnReadArt.Blow(field, blast.Ramp, read.Fill, blast.Age, blast.Seed, blast.Strength, mask, blast.Layer.Buffer, read.Far.X * Ppu, read.Far.Y * Ppu);
         }
 

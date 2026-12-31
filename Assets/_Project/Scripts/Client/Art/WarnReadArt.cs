@@ -57,6 +57,10 @@ namespace Game.Client
         // two lines of foam in a current, a bright core with waves at its sides, scales along a body, arms turning into an eye,
         // the shine on a bubble, a hole deepening in the water, rings of a voice, streams spilling out of a tip.
         Arcs, Crest, Current, Jet, Scales, Spiral, Knot, Bubble, Deep, Sonar, Spill,
+        // The antlion's (WarnReadArt.Antlion.cs): jaws along both sides; furrows drawn in to one line; strands flung out; the
+        // floor going down at a point; courses of the slope; a length of a path (far: the way it goes); a ridge that rises; a
+        // funnel; a slot with stems jumping out of it; the gums of its teeth; cliffs that curl over.
+        Fangs, Suck, Spurt, Cave, Strata, Track, Ridge, Funnel, Fount, Gums, Cliff,
 
         // The mad general's (WarnReadArt.General.cs), the black knight's (.Knight.cs) and the shrine samurai's (.Samurai.cs), a
         // hundred to each. What each looks like is written in its own file.
