@@ -72,6 +72,18 @@ namespace Game.Client
             ReadyCrownSigns();
         }
 
+        // All of them stand before the first is drawn, so those that come together know of one another from their first frame:
+        // the first drawn once showed its whole edge inside the others until the next frame.
+        void LayGreatMarks()
+        {
+            foreach (var hazard in _greatLive)
+            {
+                if (_marks.ContainsKey(hazard.Id)) continue;
+                _marks[hazard.Id] = MakeWarn(hazard);
+                HearWarning(new Vector3(hazard.Position.X, hazard.Position.Y, 0));
+            }
+        }
+
         void FreeGreatMarks()
         {
             foreach (var mark in _greatMarks.Values) Free(mark.Rim);

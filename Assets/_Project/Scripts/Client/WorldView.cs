@@ -1603,6 +1603,7 @@ namespace Game.Client
             UpdateBelly(Time.deltaTime);
             GatherBossWarns();
             SortGreatMarks();
+            LayGreatMarks();
             ReadWarns();
             foreach (var view in _client.Hazards().Concat(_attachedMarks).Concat(_stagedMarks))
             {
