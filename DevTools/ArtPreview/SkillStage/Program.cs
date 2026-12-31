@@ -283,6 +283,7 @@ namespace Game.Client
                 }
                 Time.deltaTime = step;
                 Time.time += step;
+                Time.frameCount++;
                 _client.AdvanceRenderClock(step);
                 _view.UpdateTiles(_client.TakeChangedTiles());
                 var slots = _client.TakeRebuiltSlots();

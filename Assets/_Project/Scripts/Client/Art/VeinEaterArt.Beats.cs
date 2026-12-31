@@ -113,9 +113,9 @@ namespace Game.Client
         // the floor in seams of heat, crystal shoots up and leaves it glazed, coal burns and leaves it smouldering.
         public static VeinOre Eaten = VeinOre.Iron;
 
-        public static SurgeTheme Theme => Eaten == VeinOre.Crystal ? new SurgeTheme(SurgeMotif.Shard, FxRamp.Spirit, FxRamp.Spirit, FxRamp.Mist)
-            : Eaten == VeinOre.Coal ? new SurgeTheme(SurgeMotif.Flame, FxRamp.Fire, FxRamp.Gold, FxRamp.Smoke)
-            : new SurgeTheme(SurgeMotif.Gear, FxRamp.Steel, FxRamp.Fire, FxRamp.Smoke);
+        public static SurgeTheme Theme => Eaten == VeinOre.Crystal ? new SurgeTheme(SurgeMotif.Ore, FxRamp.Spirit, FxRamp.Spirit, FxRamp.Mist)
+            : Eaten == VeinOre.Coal ? new SurgeTheme(SurgeMotif.Ore, FxRamp.Fire, FxRamp.Gold, FxRamp.Smoke)
+            : new SurgeTheme(SurgeMotif.Ore, FxRamp.Steel, FxRamp.Fire, FxRamp.Smoke);
 
         // Each ore's colours, dark to core.
         static readonly Rgba[] IronShades = { Rgba.Hex("#7A3A22"), Rgba.Hex("#7E8AA2"), Rgba.Hex("#BAC6DA"), Rgba.Hex("#F4F8FF") };
@@ -123,6 +123,21 @@ namespace Game.Client
         static readonly Rgba[] CoalShades = { Rgba.Hex("#0E0A12"), Rgba.Hex("#2A2430"), Rgba.Hex("#4A4250"), Rgba.Hex("#FF6A2A") };
 
         static Rgba[] ShadesOf(VeinOre ore) => ore == VeinOre.Crystal ? CrystalShades : ore == VeinOre.Coal ? CoalShades : IronShades;
+
+        // The light of an ore on the shell it lies on: a flat crescent, bright in its middle.
+        public static PixelImage OreUnder(VeinOre ore)
+        {
+            const int w = 14, h = 5;
+            var image = new PixelImage(w, h);
+            var shades = ShadesOf(ore);
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                {
+                    float dx = (x + 0.5f - w / 2f) / (w / 2f), dy = (y + 0.5f - 1) / 4f, d = dx * dx + dy * dy;
+                    if (d < 1) image[x, y] = shades[d < 0.3f ? 3 : 2].WithAlpha(d < 0.3f ? 230 : 130);
+                }
+            return image;
+        }
 
         // The ore growing from his back in the colours of what he has eaten: x and y so that coal glows in its cracks.
         static Rgba OreShade(Rgba c, VeinOre ore, int x, int y, int frame)

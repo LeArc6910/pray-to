@@ -257,24 +257,32 @@ namespace Game.Client
                 });
             // The lump of iron a quake's shock breaks on, lying until it bursts.
             Add("vein_eater", "iron lump", BossFx.VeinLump, HazardForm.Circle, 3, 0, 0, FxRamp.Steel, r => { r.Context.Progress = 1.4f; (r.Wide, r.Tall, r.AtY) = (128, 112, 0.4f); });
-            // What the ore he has eaten throws up where his beats land (World.VeinEater.cs), over each shape they strike.
-            foreach (var (name, fx, ramp) in new[]
+            // What each of his blows does to the rock, and the ore he has eaten over it (BossFx.VeinEater.Rocks.cs).
+            foreach (var (name, fx, form, size, ramp) in new[]
             {
-                ("iron", BossFx.VeinIron, FxRamp.Steel), ("crystal", BossFx.VeinCrystal, FxRamp.Spirit), ("coal", BossFx.VeinCoal, FxRamp.Fire), ("roof", BossFx.VeinRoof, FxRamp.Dust),
+                ("bank", BossFx.VeinBank, HazardForm.Circle, 2.6f, FxRamp.Dust), ("up", BossFx.VeinUp, HazardForm.Circle, 3.4f, FxRamp.Dust), ("up wide", BossFx.VeinUp, HazardForm.Circle, 6.5f, FxRamp.Dust), ("rake", BossFx.VeinRake, HazardForm.Cone, 9f, FxRamp.Dust),
+                ("spike", BossFx.VeinSpike, HazardForm.Circle, 1.6f, FxRamp.Dust), ("stone", BossFx.VeinStone, HazardForm.Circle, 2.2f, FxRamp.Dust), ("pane", BossFx.VeinPane, HazardForm.Band, 9f, FxRamp.Dust), ("rift", BossFx.VeinRift, HazardForm.Circle, 6f, FxRamp.Dust),
+                ("plate iron", BossFx.VeinPlate, HazardForm.Circle, 3f, FxRamp.Steel), ("plate iron cone", BossFx.VeinPlate, HazardForm.Cone, 9f, FxRamp.Steel), ("plate crystal", BossFx.VeinPlate, HazardForm.Circle, 3f, FxRamp.Spirit), ("plate coal", BossFx.VeinPlate, HazardForm.Circle, 5f, FxRamp.Fire), ("plate coal ring", BossFx.VeinPlate, HazardForm.Donut, 7f, FxRamp.Fire),
+                ("scorch", BossFx.VeinScorch, HazardForm.Circle, 5f, FxRamp.Fire), ("bitten", BossFx.VeinBitten, HazardForm.Circle, 4f, FxRamp.Steel), ("feed", BossFx.VeinFeed, HazardForm.Circle, 4f, FxRamp.Steel), ("call", BossFx.VeinCall, HazardForm.Circle, 5f, FxRamp.Violet), ("come", BossFx.VeinCome, HazardForm.Circle, 2f, FxRamp.Violet),
+                ("rush", BossFx.VeinRush, HazardForm.Band, 4f, FxRamp.Gold), ("cleft", BossFx.VeinCleft, HazardForm.Band, 4f, FxRamp.Dust), ("teeth", BossFx.VeinTeeth, HazardForm.Circle, 6.5f, FxRamp.Spirit), ("splint", BossFx.VeinSplint, HazardForm.Circle, 2f, FxRamp.Dust),
+                ("shade", BossFx.VeinShade, HazardForm.Circle, 2.2f, FxRamp.Dust), ("head", BossFx.VeinHead, HazardForm.Circle, 2.6f, FxRamp.Steel), ("maw", BossFx.VeinMaw, HazardForm.Circle, 3f, FxRamp.Spirit), ("ticks", BossFx.VeinTicks, HazardForm.Circle, 2.6f, FxRamp.Fire), ("seam", BossFx.VeinSeam, HazardForm.Band, 6f, FxRamp.Spirit), ("dot", BossFx.VeinDot, HazardForm.Circle, 5f, FxRamp.Dust), ("top", BossFx.VeinTop, HazardForm.Circle, 2f, FxRamp.Steel), ("route", BossFx.VeinRoute, HazardForm.Band, 6f, FxRamp.Fire), ("wall", BossFx.VeinWall, HazardForm.Circle, 1f, FxRamp.Dust),
             })
-                foreach (var (shape, form, size, width) in new[]
+                Add("vein_eater", name, fx, form, size, 0, 0, ramp, r =>
                 {
-                    ("circle", HazardForm.Circle, 2.5f, 0f), ("wide circle", HazardForm.Circle, 6f, 0f), ("cone", HazardForm.Cone, 9f, 90f), ("band", HazardForm.Band, 13f, 3.5f), ("ring", HazardForm.Donut, 9f, 5f),
-                })
-                    Add("vein_eater", $"{name} {shape}", fx, form, size, width, 0, ramp, r =>
+                    r.Context.Form = form;
+                    r.Context.Inner = form == HazardForm.Donut ? 4 * T : 0;
+                    r.Context.Width = form == HazardForm.Cone ? 90 : form == HazardForm.Donut ? 4 * T : form == HazardForm.Band ? 2.4f * T : 0;
+                    r.Context.Count = name.StartsWith("plate") ? (int)(ramp == FxRamp.Steel ? Game.Core.VeinOre.Iron : ramp == FxRamp.Spirit ? Game.Core.VeinOre.Crystal : Game.Core.VeinOre.Coal) : 1;
+                    (r.Wide, r.Tall, r.AtY) = (232, 232, 0.5f);
+                    if (form == HazardForm.Cone) (r.AtX, r.Wide, r.Tall) = (0.1f, 176, 224);
+                    if (form == HazardForm.Band) (r.AtX, r.Tall) = (0.2f, 112);
+                    if (fx is BossFx.VeinShade or BossFx.VeinHead or BossFx.VeinMaw or BossFx.VeinTicks or BossFx.VeinSeam or BossFx.VeinDot or BossFx.VeinTop or BossFx.VeinRoute or BossFx.VeinWall)
                     {
-                        r.Context.Form = form;
-                        r.Context.Width = form == HazardForm.Cone ? width : width * T;
-                        if (form == HazardForm.Donut) r.Context.Inner = width * T;
-                        if (form == HazardForm.Band) (r.Wide, r.Tall, r.AtX, r.AtY) = (232, 112, 0.06f, 0.5f);
-                        else if (form == HazardForm.Cone) (r.Wide, r.Tall, r.AtX, r.AtY) = (176, 224, 0.1f, 0.5f);
-                        else (r.Wide, r.Tall, r.AtY) = size > 6 ? (320, 320, 0.5f) : size > 3 ? (224, 224, 0.5f) : (112, 112, 0.55f);
-                    });
+                        r.Warning = true;
+                        r.Context.Progress = 0.8f;
+                    }
+                    if (fx is BossFx.VeinTop or BossFx.VeinRoute or BossFx.VeinWall or BossFx.VeinFeed or BossFx.VeinCall or BossFx.VeinCome or BossFx.VeinTeeth or BossFx.VeinSplint or BossFx.VeinScorch or BossFx.VeinBitten) r.NoShape = true;
+                });
             var after = new[] { 0.05f, 0.4f, 1f, 1.6f, 2.4f, 3.2f, 4f, 4.8f };
             var land = new[] { 0.02f, 0.1f, 0.2f, 0.35f, 0.5f, 0.75f, 1.1f, 1.5f };
             foreach (var (name, fx, gather, times) in new[]

@@ -193,6 +193,12 @@ namespace Game.Client
             if (!_enemyShots.TryGetValue(id, out var shot)) return;
             _enemyShots.Remove(id);
             _stagedElements.Remove(id);
+            // The vein eater's stones end as stones do, in bits and no ring.
+            if (plain && _bossInView?.Id == VeinId)
+            {
+                Chips(at, Vector3.up, FxRamp.Dust, 5, 12, 360);
+                return;
+            }
             if (!plain || _shotPops.Count >= MostShotPops) return;
             var renderer = Renderer(_root.transform, "ShotEnd", ShotPopSprite(shot.Element, 0, shot.Tint), Color.white);
             renderer.transform.localPosition = at;

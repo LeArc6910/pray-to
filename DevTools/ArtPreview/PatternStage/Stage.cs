@@ -366,6 +366,7 @@ namespace Game.Client
             _client.AdvanceRenderClock(World.TickSeconds);
             Time.deltaTime = World.TickSeconds;
             Time.time += World.TickSeconds;
+            Time.frameCount++;
             Render(1, World.TickSeconds);
         }
 
@@ -403,6 +404,7 @@ namespace Game.Client
             }
             Time.deltaTime = seconds;
             Time.time += seconds;
+            Time.frameCount++;
             _client.AdvanceRenderClock(seconds);
             _view.UpdateTiles(_client.TakeChangedTiles());
             Render(_tickClock / World.TickSeconds, seconds);

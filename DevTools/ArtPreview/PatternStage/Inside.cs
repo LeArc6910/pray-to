@@ -50,6 +50,7 @@ namespace Game.Client
                     }
                     Time.deltaTime = seconds;
                     Time.time += seconds;
+                    Time.frameCount++;
                     _client.AdvanceRenderClock(seconds);
                     _view.UpdateTiles(_client.TakeChangedTiles());
                     Render(_tickClock / World.TickSeconds, seconds);

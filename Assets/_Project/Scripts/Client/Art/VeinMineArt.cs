@@ -176,9 +176,10 @@ namespace Game.Client
             return image;
         }
 
-        // Ground that has fallen in and will not come up again: bright round its edge, open sides by the mask (1 right,
-        // 2 up, 4 left, 8 down joined to more of it), and only a breath of colour inside, for who stands there.
-        public static PixelImage Haven(int mask, int frame)
+        // Ground that has fallen in and will not come up again: a dark line and a bright one round it, open sides by the mask
+        // (1 right, 2 up, 4 left, 8 down joined to more of it; 16, 32, 64 and 128 its corners from the upper right round by
+        // the left), and only a breath of colour inside, for who stands there. Edge: the lines alone.
+        public static PixelImage Haven(int mask, int frame, bool edgeOnly = false)
         {
             const int s = 16;
             var image = new PixelImage(s, s);
@@ -186,12 +187,17 @@ namespace Game.Client
             for (int y = 0; y < s; y++)
                 for (int x = 0; x < s; x++)
                 {
-                    int far = 99;
-                    if ((mask & 1) == 0) far = Math.Min(far, s - 1 - x);
+                    int far = 99, right = s - 1 - x, down = s - 1 - y;
+                    if ((mask & 1) == 0) far = Math.Min(far, right);
                     if ((mask & 2) == 0) far = Math.Min(far, y);
                     if ((mask & 4) == 0) far = Math.Min(far, x);
-                    if ((mask & 8) == 0) far = Math.Min(far, s - 1 - y);
-                    image[x, y] = far == 0 ? Rgba.Hex("#0C2014") : far <= 2 ? edge : Rgba.Hex("#5CE070").WithAlpha(((x + y) & 3) == 0 ? 96 : 54);
+                    if ((mask & 8) == 0) far = Math.Min(far, down);
+                    if ((mask & 16) == 0) far = Math.Min(far, Math.Max(right, y));
+                    if ((mask & 32) == 0) far = Math.Min(far, Math.Max(x, y));
+                    if ((mask & 64) == 0) far = Math.Min(far, Math.Max(x, down));
+                    if ((mask & 128) == 0) far = Math.Min(far, Math.Max(right, down));
+                    if (far <= 3) image[x, y] = far <= 1 ? Rgba.Hex("#0C2014") : edge;
+                    else if (!edgeOnly) image[x, y] = Rgba.Hex("#5CE070").WithAlpha(((x + y) & 3) == 0 ? 96 : 54);
                 }
             return image;
         }

@@ -243,8 +243,8 @@ namespace Game.Client
         VoidGap, VoidPass, VoidReturn,
         // The shrine samurai's hanging cuts (BossFx.ShrineSamurai.cs): the line left in the air, the line opened, and its blossom blown on.
         SamuraiHang, SamuraiOpen, SamuraiGust,
-        // The ore the vein eater has in him over all of a beat (BossFx.VeinEater.cs), and the mine's own roof.
-        VeinIron, VeinCrystal, VeinCoal, VeinRoof, VeinLump, VeinDig, VeinBurst, VeinSpray, VeinFall, VeinClaw,
+        // The lump of iron a quake of the vein eater's breaks on (BossFx.VeinEater.cs).
+        VeinLump,
         // The crown wraith's about its crown (BossFx.CrownWraith.cs).
         CrownClaw, CrownRod, CrownFork, CrownBend, CrownDash, CrownMeet, CrownToe, CrownSeat, CrownClose, CrownHand, CrownDrag,
         // The tide serpent's beats (BossFx.TideSerpent.cs): a front of water, the bed heaved up, a bubble, the jaws.
@@ -274,6 +274,13 @@ namespace Game.Client
         // between two marks, an edge cracking, a stem of grains, the brink of its last pit; its call and one that comes up.
         AntlionPull, AntlionSnap, AntlionCave, AntlionFurrow, AntlionFount, AntlionTrail, AntlionPuff, AntlionSink, AntlionRise, AntlionStrata, AntlionTeeth, AntlionGleam, AntlionImplode,
         AntlionGroove, AntlionCracks, AntlionStem, AntlionBrink, AntlionStirs, AntlionSting, AntlionSplit,
+        // What each of the vein eater's blows does to the floor (BossFx.VeinEater.Rocks.cs): his tunnel's two lips, the floor
+        // broken up, furrows, a spike, a stone breaking, plates of the roof, rock parting, a beat with ore in it, burnt floor
+        // between two; the vein bitten and the ore on its way into him, his call and one that comes up, its rush; the caving
+        // gallery's seam and its props; and over his warnings (loops) a stone's shadow, the head of his tunnel, the hole he
+        // comes out of, ticks round a big one, what joins a row, the middle of a later one, the top of the vein, his way along the wall.
+        VeinBank, VeinUp, VeinRake, VeinSpike, VeinStone, VeinPane, VeinRift, VeinPlate, VeinScorch, VeinBitten, VeinFeed, VeinCall, VeinCome, VeinRush, VeinCleft, VeinTeeth, VeinSplint,
+        VeinShade, VeinHead, VeinMaw, VeinTicks, VeinSeam, VeinDot, VeinTop, VeinRoute, VeinWall,
         // The red dragon's (BossFx.RedDragon.cs): its breath, its claws' furrows, fire drawn in (a loop), a stone of its
         // star on its way (a loop), a length of its chain (a loop), the wind off its wings,
         // its heart; a star gone by over the crater, and its star bursting.

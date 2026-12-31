@@ -61,6 +61,11 @@ namespace Game.Client
         // floor going down at a point; courses of the slope; a length of a path (far: the way it goes); a ridge that rises; a
         // funnel; a slot with stems jumping out of it; the gums of its teeth; cliffs that curl over.
         Fangs, Suck, Spurt, Cave, Strata, Track, Ridge, Funnel, Fount, Gums, Cliff,
+        // The vein eater's (WarnReadArt.VeinEater.cs): three furrows of his claw (far: half of how far it opens, the ore); a
+        // stone's cut faces; a length of his tunnel (far: the way it goes); the hole he comes out of; a row of spikes (far:
+        // along it); layers of rock; a slab of the roof; a timber; the whole floor split; rock parting away from where he
+        // came down (far: away from there); his three ores; teeth on what he eats.
+        VeinClaw, VeinRock, VeinDig, VeinMouth, VeinRoot, VeinStrata, VeinFallen, VeinTimber, VeinStorm, VeinScrew, VeinIron, VeinCrystal, VeinCoal, VeinBite,
 
         // The mad general's (WarnReadArt.General.cs), the black knight's (.Knight.cs) and the shrine samurai's (.Samurai.cs), a
         // hundred to each. What each looks like is written in its own file.

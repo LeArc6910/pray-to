@@ -53,6 +53,9 @@ namespace Game.Client
         Tide,
         // The antlion's sand: grains and little else, for each of its blows has its own (BossFx.Antlion.Sands.cs).
         Grit,
+        // The vein eater's: a few bits of the ore in him and of rock, for each of his blows breaks the floor in its own way
+        // (BossFx.VeinEater.Rocks.cs).
+        Ore,
     }
 
     // A boss's look for its beats. Glow is the light's and the sparks' ramp, Echo what a beat that comes again

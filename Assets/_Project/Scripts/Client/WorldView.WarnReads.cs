@@ -116,7 +116,9 @@ namespace Game.Client
             _readsLeft -= costs;
             read.MaskWith = read.With;
             read.Mask = null;
-            if (others == 0 && !walled) return null;
+            // He takes a bite of the vein at the end of his way to it: only there has the mark a border.
+            bool bites = read.State.Shape == HazardShape.Line && BlowOf(read.State).Attack == "eat_vein";
+            if (others == 0 && !walled && !bites) return null;
             var mask = new byte[field.Width * field.Height];
             foreach (var other in _reads.Values)
             {
@@ -131,6 +133,7 @@ namespace Game.Client
                     WarnReadArt.Share(field, FieldOf(lies), off.X * Ppu - Mathf.Clamp(off.X * Ppu, -4, 4), off.Y * Ppu - Mathf.Clamp(off.Y * Ppu, -4, 4), WarnReadArt.Inside, mask);
             }
             if (walled) CutAtRock(read.State, field, mask);
+            if (bites) BorderAtBite(read.State, field, mask);
             return read.Mask = mask;
         }
 

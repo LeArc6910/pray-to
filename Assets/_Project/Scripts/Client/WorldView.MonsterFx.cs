@@ -590,6 +590,12 @@ namespace Game.Client
             // An armed trap's rim pulses slowly.
             bool pulse = armed && !Settings.ReduceMotion && Mathf.Sin(Time.time * 6) > 0;
             int arrows = MonsterFx.WarnArrows(context, Time.time, Settings.ReduceMotion);
+            // A beetle of the vein eater's has its arrowheads lit one after another from where it sets out.
+            if (line && _bossInView?.Id == VeinId)
+            {
+                arrows = -1;
+                _bossDraws.Add((BossFx.VeinRush, new BossContext { Ramp = FxRamp.Gold, Dir = hazard.Direction.Angle * Mathf.Rad2Deg, Size = context.Size, Progress = p }, at));
+            }
             int shown = step | (lit ? 256 : 0) | (pulse ? 512 : 0) | (arrows + 1) << 10 | (Feel.MonsterFx ? 1 << 20 : 0);
             if (shown != layer.Shown)
             {
@@ -650,6 +656,12 @@ namespace Game.Client
             // A scorpion's sting by the antlion cracks the floor from the middle out: no slab of colour over the strip.
             bool split = line && kind == MobLook.Sand && _bossInView?.Id == AntlionId;
             if (split) AddBossFx(BossFx.AntlionSplit, at, new BossContext { Ramp = FxRamp.Sand, Form = HazardForm.Band, Dir = facing.Angle * Mathf.Rad2Deg, Size = reach * Ppu, Width = width * Ppu, Seed = context.Seed });
+            // His beetles' rush the same, in rock.
+            if (line && !split && _bossInView?.Id == VeinId)
+            {
+                split = true;
+                AddBossFx(BossFx.VeinCleft, at, new BossContext { Ramp = FxRamp.Dust, Form = HazardForm.Band, Dir = facing.Angle * Mathf.Rad2Deg, Size = reach * Ppu, Width = width * Ppu, Seed = context.Seed });
+            }
             if (!split && Feel.MonsterFx && MonsterFx.ShapeBlow(context) && _blasts.Count < MostMobBlasts)
             {
                 var warned = context;

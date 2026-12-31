@@ -33,7 +33,7 @@ cave_warden부터 void_lord까지 4종은 모션+이펙트 둘 다 받았다. �
 | antlion | 개미귀신 | [받음](antlion.md), 반영함(2027-01-01, 문서 끝 "반영" 절) |
 | mad_general | 미쳐 버린 장군 모르그 | [받음](mad_general.md), 반영함(2027-01-01, 문서 끝 "반영" 절) |
 | crown_wraith | 왕관의 망령 | [받음](crown_wraith.md), 반영함(2027-01-01, 문서 끝 "반영" 절) |
-| vein_eater | 광맥 포식자 그룸 | [받음](vein_eater.md) |
+| vein_eater | 광맥 포식자 그룸 | [받음](vein_eater.md), 반영함(2027-01-01, 문서 끝 "반영" 절) |
 | shrine_samurai | 벚꽃 검귀 시구레 | [받음](shrine_samurai.md), 반영함(2027-01-01, 문서 끝 "반영" 절) |
 | black_knight | 흑철 기사 발두인 | [받음](black_knight.md), 반영함(2027-01-01, 문서 끝 "반영" 절) |
 | silk_mother | 실 잣는 어미 아라네 | [받음](silk_mother.md), 반영함(2027-01-01, 문서 끝 "반영" 절) |

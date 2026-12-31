@@ -286,7 +286,7 @@ namespace Game.Client
                 _slips.Add((hazard.Position.Y, hazard.Width, Time.time, (_slipped++ & 1) == 0 ? 1 : -1));
                 View.VeinLayersSlipped++;
                 float seam = hazard.Position.Y + hazard.Width / 2;
-                for (int i = -2; i <= 2; i++) View.Chips(new Vector3(Middle.x + i * 4 + (_slipped & 1) * 2, seam, 0), Vector3.up, FxRamp.Dust, 2, 20, 120);
+                View.AddBossFx(BossFx.VeinTeeth, new Vector3(Middle.x, seam, 0), new BossContext { Ramp = FxRamp.Spirit, Size = 10 * Ppu, Seed = hazard.Id & 0xFFFF });
                 if (!once) return true;
                 if (Settings.ScreenShake)
                 {
@@ -486,7 +486,9 @@ namespace Game.Client
                 _beams.Add((beam, Time.time));
                 beam.transform.localPosition = at + along * (hazard.Size / 2);
                 beam.transform.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(along.y, along.x) * Mathf.Rad2Deg);
-                for (int i = 1; i < 6; i++) View.Chips(at + along * (hazard.Size * i / 6), new Vector3(-along.y, along.x, 0) * ((i & 1) == 0 ? 1 : -1), FxRamp.Dust, 3, 20, 80);
+                // Splinters along its grain, from where the two props stood and from where it broke.
+                for (int i = 0; i < 3; i++)
+                    View.AddBossFx(BossFx.VeinSplint, at + along * (hazard.Size * (0.06f + 0.44f * i)), new BossContext { Ramp = FxRamp.Dust, Dir = hazard.Direction.Angle * Mathf.Rad2Deg, Size = 2 * Ppu, Seed = hazard.Id + i & 0xFFFF });
                 if (Settings.ScreenShake)
                 {
                     if (Feel.HitStop) View._hitStop = Mathf.Max(View._hitStop, 0.04f);
@@ -553,6 +555,9 @@ namespace Game.Client
         readonly HashSet<(int X, int Y)> _veinSparedLast = new HashSet<(int X, int Y)>();
         int _veinHeave, _veinTaught, _veinSparedHash;
         const int HavenBanners = 2;
+        // Over what lands, under whoever stands there.
+        const int HavenEdgeOrder = ReadsOrder + 1;
+        readonly List<SpriteRenderer> _havenEdges = new List<SpriteRenderer>();
 
         // What was safe from that one: by the time it has landed the next may be on the floor, with less left.
         HashSet<(int X, int Y)> VeinSparedBy(HazardState hazard) => hazard.Id == _veinHeave ? _stormSpared : _veinSparedLast;
@@ -564,7 +569,7 @@ namespace Game.Client
             foreach (var view in _client.Hazards())
                 if (view.State.Beat != 0 && IsStorm(BeatOf(view.State)) && SceneOf(view.State) is VeinWorking && (heave is null || view.State.TicksLeft > heave.Value.TicksLeft)) heave = view.State;
             foreach (var scene in Ultimates) if (scene is VeinPlace place) place.Rests();
-            int shown = 0;
+            int shown = 0, edges = 0;
             if (heave is HazardState coming)
             {
                 if (coming.Id != _veinHeave)
@@ -594,14 +599,30 @@ namespace Game.Client
                         _havens.Add(made);
                     }
                     int mask = (_stormSpared.Contains((x + 1, y)) ? 1 : 0) | (_stormSpared.Contains((x, y + 1)) ? 2 : 0)
-                        | (_stormSpared.Contains((x - 1, y)) ? 4 : 0) | (_stormSpared.Contains((x, y - 1)) ? 8 : 0);
+                        | (_stormSpared.Contains((x - 1, y)) ? 4 : 0) | (_stormSpared.Contains((x, y - 1)) ? 8 : 0)
+                        // Corners, for where the way narrows and round a tile that is not of it.
+                        | (_stormSpared.Contains((x + 1, y + 1)) ? 16 : 0) | (_stormSpared.Contains((x - 1, y + 1)) ? 32 : 0)
+                        | (_stormSpared.Contains((x - 1, y - 1)) ? 64 : 0) | (_stormSpared.Contains((x + 1, y - 1)) ? 128 : 0);
                     var tile = _havens[shown++];
                     tile.enabled = true;
                     tile.sprite = Sprites.Centered($"fx/veinhaven/{mask}/{frame}", () => VeinMineArt.Haven(mask, frame));
                     tile.transform.localPosition = new Vector3(x + 0.5f, y + 0.5f, 0);
+                    if (mask == 255) continue;
+                    // Its edge again over whatever falls there, so that it is never broken.
+                    if (edges == _havenEdges.Count)
+                    {
+                        var made = Renderer(_root.transform, "Vein haven edge", null, Color.white);
+                        made.sortingOrder = HavenEdgeOrder;
+                        _havenEdges.Add(made);
+                    }
+                    var rim = _havenEdges[edges++];
+                    rim.enabled = true;
+                    rim.sprite = Sprites.Centered($"fx/veinhavenedge/{mask}/{frame}", () => VeinMineArt.Haven(mask, frame, true));
+                    rim.transform.localPosition = tile.transform.localPosition;
                 }
             }
             for (int i = shown; i < _havens.Count; i++) _havens[i].enabled = false;
+            for (int i = edges; i < _havenEdges.Count; i++) _havenEdges[i].enabled = false;
             VeinHavens = shown;
         }
     }

@@ -475,7 +475,8 @@ namespace Game.Client
                 else if (_propsKnown.ContainsKey(id) && gone.Kind != PropKind.Vent && gone.Kind != PropKind.Spring)
                 {
                     var at = new Vector3(gone.At.X, gone.At.Y, 0);
-                    if (gone.Kind != PropKind.Egg || !SacTears(at)) Impact(at, gone.Kind == PropKind.Pillar ? 0.9f : 0.5f);
+                    if (gone.Kind == PropKind.Vein) VeinShatters(at);
+                    else if (gone.Kind != PropKind.Egg || !SacTears(at)) Impact(at, gone.Kind == PropKind.Pillar ? 0.9f : 0.5f);
                     // A pillar a charge broke: the crash, and the boss's core laid bare (it stands stunned).
                     bool stunned = _client.Others().Any(e => e.Kind == EntityKind.Boss && !e.IsDead && e.BossState == BossState.Stun);
                     if (gone.Kind == PropKind.Vein) Hear(Sound.VeinCrunch, at, 0.9f);

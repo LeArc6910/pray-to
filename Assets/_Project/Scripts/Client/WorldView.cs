@@ -1205,6 +1205,7 @@ namespace Game.Client
                     if (view.Kind == EntityKind.Monster) GeneralCalled(body, view);
                     if (view.Kind == EntityKind.Monster) SerpentCalled(body, view);
                     if (view.Kind == EntityKind.Monster) AntlionCalled(view);
+                    if (view.Kind == EntityKind.Monster) VeinCalled(view);
                 }
                 body.Name = view.IsPlayer ? view.Name : view.Kind == EntityKind.Boss && view.BossState != BossState.Dormant ? view.Boss.Name : null;
                 if (view.IsPlayer) body.Style = _client.KnowsLookOf(view.Id) ? view.Look : (CharacterLook?)null;
@@ -1519,6 +1520,7 @@ namespace Game.Client
                 else if (boss != null && view.Boss.Id == GeneralId && view.Tell == Tell.Call) GeneralCalls(boss);
                 else if (boss != null && view.Boss.Id == SerpentId && view.Tell == Tell.Call) SerpentCalls();
                 else if (boss != null && view.Boss.Id == AntlionId && view.Tell == Tell.Call) AntlionCalls(boss.Position);
+                    else if (boss != null && view.Boss.Id == VeinId && view.Tell == Tell.Call) VeinCalls(boss.Position);
                 else if (boss != null && view.Boss.Id != WardenId) AddFlash(boss.Position, boss.Diameter * 1.3f, view.Tell == Tell.Call ? CallColor : Color.white, FlashKind.Ring);
             }
             _bossesSeen[view.Id] = (view.BossState, view.Phase, view.Boss.Name);

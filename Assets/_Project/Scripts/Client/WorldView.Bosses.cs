@@ -145,6 +145,7 @@ namespace Game.Client
         // marks (FallingRock).
         void VeinEaterExtras(Body body, EntityView view)
         {
+            _veinBody = body;
             var attack = view.BossAttack;
             float since = Time.time - body.BossSince;
             var feet = body.Position;
@@ -298,56 +299,34 @@ namespace Game.Client
             if (attack == null) return false;
             if (BeatOf(hazard) is BossBeat beat) return VeinBeatLanded(hazard, beat);
             var at = new Vector3(hazard.Position.X, hazard.Position.Y, 0);
-            var along = new Vector3(hazard.Direction.X, hazard.Direction.Y, 0);
-            var c = new BossContext { Ramp = FxRamp.Dust, Dir = hazard.Direction.Angle * Mathf.Rad2Deg, Size = hazard.Size * Ppu, Width = hazard.Width };
-            switch (attack.Shape)
+            // Low, and no white ring or whirl of stones over the floor: each breaks it in its own way (Art/BossFx.VeinEater.Rocks.cs).
+            var c = RockContext(hazard);
+            var way = hazard.Position - VeinFrom;
+            c.Inner = (way.Length > 0.1f ? way.Angle : hazard.Direction.Angle) * Mathf.Rad2Deg;
+            if (attack.Shape == AttackShape.Eat)
             {
-                case AttackShape.Cone:
-                    // The drills strike across the wedge: three hits, sparks of ore off them, dust off the arc (no
-                    // blade's whirl).
-                    BlastLanded(hazard, FxRamp.Dust, sparks: false, light: false);
-                    for (int i = -1; i <= 1; i++)
-                    {
-                        var turned = Quaternion.Euler(0, 0, i * attack.Angle * 0.3f) * along;
-                        AddFlash(at + turned * (hazard.Size * 0.6f), 0.7f, SlashColor, FlashKind.Impact);
-                        Chips(at + turned * (hazard.Size * 0.6f), turned, FxRamp.Gold, 3, 18);
-                    }
-                    c.Plain = true;
-                    c.Size *= 0.4f;
-                    AddBossFx(BossFx.Slam, at + along * (hazard.Size * 0.6f), c);
-                    return true;
-                case AttackShape.Burrow:
-                    // Bursting up out of the floor.
-                    BlastLanded(hazard, FxRamp.Dust, sparks: false, light: false);
-                    AddFlash(at, 1.2f, Color.white, FlashKind.Impact);
-                    c.Big = true;
-                    c.Count = 10;
-                    AddBossFx(BossFx.Slam, at, c);
-                    Chips(at, Vector3.up, FxRamp.Gold, 4, 22, 160);
-                    _shake = Mathf.Max(_shake, 0.4f);
-                    return true;
-                case AttackShape.Leap:
-                    // Coming down: a shockwave and the floor thrown up.
-                    BlastLanded(hazard, FxRamp.Dust, sparks: false, light: false);
-                    AddFlash(at, hazard.Size * 2, SlashColor, FlashKind.Ring);
-                    c.Big = true;
-                    c.Count = 10;
-                    AddBossFx(BossFx.Slam, at, c);
-                    _shake = Mathf.Max(_shake, 0.45f);
-                    return true;
-                case AttackShape.Circle:
-                    // The rock from the roof smashing.
-                    BlastLanded(hazard, FxRamp.Dust, sparks: false, light: false, wave: false);
-                    AddFlash(at, 0.8f, Color.white, FlashKind.Impact);
-                    AddBossFx(BossFx.Slam, at, c);
-                    _shake = Mathf.Max(_shake, 0.2f);
-                    return true;
-                case AttackShape.Trail:
-                    // A spike of rock bursting up through the floor.
-                    BlastLanded(hazard, FxRamp.Dust, sparks: false, light: false, wave: false);
-                    AddFlash(at, 0.6f, Color.white, FlashKind.Impact);
-                    AddBossFx(BossFx.Spike, at, c);
-                    return true;
+                // The vein's foot breaks inward between two teeth; only silver bits light him.
+                c.Ramp = OreRamp(VeinOreNow(1));
+                AddBossFx(BossFx.VeinBitten, at, c);
+                VeinEats(at + new Vector3(hazard.Direction.X, hazard.Direction.Y, 0) * hazard.Size);
+                return true;
+            }
+            var fx = attack.Shape switch
+            {
+                AttackShape.Cone => BossFx.VeinRake,
+                AttackShape.Circle => BossFx.VeinStone,
+                AttackShape.Trail => BossFx.VeinSpike,
+                AttackShape.Burrow => BossFx.VeinUp,
+                AttackShape.Leap => BossFx.VeinUp,
+                _ => (BossFx?)null,
+            };
+            if (fx is BossFx its)
+            {
+                BlastLanded(hazard, FxRamp.Dust, sparks: false, chunks: false, light: false, wave: false, strength: 0.55f, leaves: false);
+                AddBossFx(its, at, c);
+                float shake = attack.Shape == AttackShape.Burrow ? 0.4f : attack.Shape == AttackShape.Leap ? 0.45f : attack.Shape == AttackShape.Circle ? 0.2f : 0;
+                if (shake > 0) _shake = Mathf.Max(_shake, shake);
+                return true;
             }
             return false;
         }

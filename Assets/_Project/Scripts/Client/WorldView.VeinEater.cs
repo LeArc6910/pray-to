@@ -222,10 +222,8 @@ namespace Game.Client
                 _veinOreSince = Time.time;
                 if (ate)
                 {
-                    var belly = body.Position + new Vector3(0, 0.9f, 0);
                     Hear(Sound.VeinSwallow, body.Position);
-                    AddFlash(belly, 2.4f, OreLight(ore), FlashKind.Ring);
-                    Chips(belly, Vector3.up, OreRamp(ore), 9, 60);
+                    VeinSwallows(body, view, ore);
                 }
             }
             // They go with his body when it goes.
@@ -266,29 +264,18 @@ namespace Game.Client
             bool place = SceneOf(hazard) is VeinPlace;
             if (place && ((VeinPlace)SceneOf(hazard)).Landed(hazard, beat, once)) return true;
             var ore = World.OreOf(beat);
-            // Near its size: its own shape, thrown over all of it.
-            var c = SurgeContext(hazard, beat);
-            // In a finisher's place the floor is its own: his scars go off it soon.
-            BlastLanded(hazard, FxRamp.Dust, sparks: false, light: false, wave: false, scars: place ? 0.8f : 0);
-            bool claw = VeinEaterArt.IsClaw(beat.Id);
-            // What the furrow of his claw glitters with.
-            if (claw) c.Ramp = ore == VeinOre.None ? FxRamp.Dust : OreRamp(ore);
-            AddBossFx(claw ? BossFx.VeinClaw : ore switch
-            {
-                VeinOre.Iron => BossFx.VeinIron,
-                VeinOre.Crystal => BossFx.VeinCrystal,
-                VeinOre.Coal => BossFx.VeinCoal,
-                _ => EarthOf(beat.Id),
-            }, at, c);
+            // In a finisher's place the floor is its own: his scars go off it soon. The shape flares low and leaves no whirl
+            // of stones over what comes next: what the floor does is its own (Art/BossFx.VeinEater.Rocks.cs).
+            BlastLanded(hazard, FxRamp.Dust, sparks: false, chunks: false, light: false, wave: false, strength: 0.55f, scars: place ? 0.8f : 0, leaves: false);
+            var c = RockBlow(hazard, beat, ore);
+            AddBossFx(RockOf(beat.Id, ore), at, c);
+            VeinBetween(hazard, ore);
             if (beat.Id == "ironlump" && AttackOf(hazard)?.Beats.FirstOrDefault(b => b.Of == beat.Id) is BossBeat burst)
             {
                 // It lies there until the beat that bursts it.
                 c.Progress = burst.At + burst.Tell - beat.At - beat.Tell;
                 AddBossFx(BossFx.VeinLump, at, c);
             }
-            if (beat.Id == "paw")
-                // The drills across the wedge: sparks where they bite.
-                Chips(at + new Vector3(hazard.Direction.X, hazard.Direction.Y, 0) * hazard.Size * 0.4f, Vector3.up, FxRamp.Gold, 6, 34);
             if (!once) return true;
             var (stop, shake) = beat.Id == "dig" ? (0f, 0.12f) : ore switch
             {
@@ -312,36 +299,18 @@ namespace Game.Client
             return true;
         }
 
-        // What the ground itself does under a beat with none of the ore in it.
-        static BossFx EarthOf(string beat) => beat switch
-        {
-            "dig" => BossFx.VeinDig,
-            "fall" => BossFx.VeinFall,
-            "pair" => BossFx.VeinFall,
-            "spray" => BossFx.VeinSpray,
-            "mouth" => BossFx.VeinBurst,
-            "bursthole" => BossFx.VeinBurst,
-            "root" => BossFx.VeinBurst,
-            "heave" => BossFx.VeinBurst,
-            "screw" => BossFx.VeinBurst,
-            "heart" => BossFx.VeinBurst,
-            "grab" => BossFx.VeinBurst,
-            "snatch" => BossFx.VeinBurst,
-            "rise" => BossFx.VeinBurst,
-            "risebank" => BossFx.VeinBurst,
-            _ => BossFx.VeinRoof,
-        };
-
         // ---- his beetles, each with the ore it is bringing him on its back ----
 
         sealed class Load
         {
-            public SpriteRenderer Renderer;
+            public SpriteRenderer Renderer, Under;
             public int Seen;
         }
 
         readonly Dictionary<int, Load> _loads = new Dictionary<int, Load>();
         readonly List<int> _loadsGone = new List<int>();
+
+        const int LoadOrder = ReadsOrder - 1;
 
         // For the playtests: beetles seen carrying.
         public int LoadsShown => _loads.Count;
@@ -353,11 +322,16 @@ namespace Game.Client
                 {
                     int id = body.EntityId;
                     if (body.Kind != BodyKind.Monster || body.Id != "cave_beetle" || body.Shape == null || !body.Shape.enabled) continue;
-                    if (!_loads.TryGetValue(id, out var load)) _loads[id] = load = new Load { Renderer = Renderer(_root.transform, "Load", null, Color.white) };
+                    if (!_loads.TryGetValue(id, out var load)) _loads[id] = load = new Load { Renderer = Renderer(_root.transform, "Load", null, Color.white), Under = Renderer(_root.transform, "Load light", null, Color.white) };
                     load.Seen = Time.frameCount;
                     load.Renderer.sprite = OreSprite(World.OreOn(id), Mathf.FloorToInt(Time.time * 5 + id) & 3);
-                    load.Renderer.sortingOrder = body.Shape.sortingOrder + 1;
+                    // In front of any warning and of what lands, with its light on the shell under it.
+                    load.Renderer.sortingOrder = LoadOrder;
+                    load.Under.sortingOrder = LoadOrder - 1;
                     load.Renderer.transform.position = body.Position + new Vector3(0, 0.62f + 0.05f * Mathf.Sin(Time.time * 9 + id), 0);
+                    var ore = World.OreOn(id);
+                    load.Under.sprite = Sprites.Centered($"fx/loadlight/{ore}", () => VeinEaterArt.OreUnder(ore));
+                    load.Under.transform.position = body.Position + new Vector3(0, 0.36f, 0);
                 }
             if (_loads.Count == 0) return;
             _loadsGone.Clear();
@@ -365,6 +339,7 @@ namespace Game.Client
                 if (pair.Value.Seen != Time.frameCount)
                 {
                     Object.Destroy(pair.Value.Renderer.gameObject);
+                    Object.Destroy(pair.Value.Under.gameObject);
                     _loadsGone.Add(pair.Key);
                 }
             foreach (int id in _loadsGone) _loads.Remove(id);
