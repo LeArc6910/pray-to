@@ -852,7 +852,7 @@ async function bosses(browser) {
   const warden = (s.bosses.match(/cave_warden:(\d+)\/(\d+):p(\d):(\w+)/) || []);
   check(warden[1] === warden[2], `아레나를 떠나 5초가 지나면 보스가 처음 상태로 (${warden.slice(1).join(' ')})`);
 
-  for (const [id, name] of [['cave_warden', '동굴 수호자'], ['crystal_queen', '수정 거미 여왕'], ['lava_titan', '용암 거인'], ['void_lord', '공허의 군주'], ['tide_serpent', '물살 뱀'], ['antlion', '개미귀신'],
+  for (const [id, name] of [['cave_warden', '동굴 수호자'], ['crystal_queen', '수정 거미 여왕'], ['lava_titan', '용암 거인'], ['void_lord', '공허의 군주'], ['tide_serpent', '파도 뱀'], ['antlion', '개미귀신'],
     // The two bosses of the places (2026-11-11, the content audit: they were not yet checked).
     ['mad_general', '미쳐 버린 장군 모르그'], ['crown_wraith', '왕관의 망령']]) {
     await game.send(`heal; goto boss ${id}`);
@@ -921,9 +921,9 @@ async function patterns(browser) {
     ['cave_warden', 'shockwave', '둘레 도미노(둘레의 기둥이 차례로 쓰러진다)'], ['cave_warden', 'rock_trail', '기둥 줄 눕히기(기둥 줄이 옆으로 눕는다)'],
     ['crystal_queen', 'crystal_cross', '수정 십자(닿은 수정마다 네 갈래)'], ['crystal_queen', 'venom_share', '왕관의 빛(마주 선 수정 둘)'], ['crystal_queen', 'shard_ring', '수정 가시(꺾여 도는 세모 빛)'],
     ['void_lord', 'event_horizon', '사건의 지평선(문이 삼킴)'],
-    ['tide_serpent', 'whirlpool', '물살 뱀의 소용돌이(몸이 물에서 솟아 한 바퀴 돌아 들어간다)'], ['tide_serpent', 'tidal_trail', '물살 뱀의 밀물(물가가 세 번 밀려온다)'],
+    ['tide_serpent', 'whirlpool', '파도 뱀의 소용돌이(몸이 물에서 솟아 한 바퀴 돌아 들어간다)'], ['tide_serpent', 'tidal_trail', '파도 뱀의 밀물(물가가 세 번 밀려온다)'],
     ['antlion', 'pit', '개미귀신의 개미지옥(멀리 있는 사람 발밑)'], ['antlion', 'quicksand', '개미귀신의 모래늪(가운데 꺼짐 → 조여드는 고리)'],
-    ['tide_serpent', 'water_jet', '물살 뱀의 물줄기(물가 한 점에서 쓸고 간다)', 2],
+    ['tide_serpent', 'water_jet', '파도 뱀의 물줄기(물가 한 점에서 쓸고 간다)', 2],
   ];
   let woken = '';
   for (const [id, attack, name, least = 1] of uses) {
@@ -1080,7 +1080,7 @@ async function veineater(browser) {
     ['claw', '드릴 발톱(뒤로 젖히며 드릴을 든다)', 0.8, 'marked'],
     ['rock_throw', '바위 던지기(웅크려 바위를 들어 올린다, 몸이 빛난다)', 0.9, 'glow'],
     ['tunnel_rush', '굴착 돌진(머리를 낮추고 땅을 긁는다)', 1.0, 'marked'],
-    ['burrow', '파고드는 이빨(땅으로 들어가 흙더미가 달려온다, 경고)', 1.6, true],
+    ['burrow', '파고드는 이빨(땅으로 들어가 흙더미가 달려온다, 경고)', 0.9, true],
     // A rain since 2026-11-29 (Docs/FinisherReview.md): rocks one after another round where the player stands.
     ['cave_in', '갱도 붕괴(주먹을 들고 천장에서 바위가 하나씩 쏟아진다, 경고)', 1.2, true],
     ['spike_line', '종유석 솟기(드릴을 땅에 박는다)', 0.9, 'marked'],
@@ -1214,7 +1214,7 @@ async function bosstalk(browser) {
     await game.until(t => !t.bossWords, 9000, game.texts);
     await game.send('heal; goto boss tide_serpent');
     const beast = await game.until(t => has(t.entrance, '뱀') || has(t.banner, '뱀'), 9000, game.texts);
-    check(!!beast && !beast.bossWords, `${name}: 짐승 보스(물살 뱀)는 말이 없다 (${beast ? beast.bossWords || '없음' : '깨지 않음'})`);
+    check(!!beast && !beast.bossWords, `${name}: 짐승 보스(파도 뱀)는 말이 없다 (${beast ? beast.bossWords || '없음' : '깨지 않음'})`);
     await game.context.close();
   }
 }
@@ -1569,13 +1569,13 @@ async function antlion(browser) {
   await game.context.close();
 }
 
-// ---------------------------------------------------------------- 물살 뱀 (2026-11-28, Docs/Bosses.md)
+// ---------------------------------------------------------------- 파도 뱀 (2026-11-28, Docs/Bosses.md)
 // A sea serpent coiled in three loops, and the water of its hall: every attack has its own wind-up of the whole body,
 // the tide stands where the last one left it, and its own body comes out of the water in lengths, a loop or a knot. A
 // picture mid wind-up, one just as the first blow lands and one further on, for each attack, its entrance and its
 // phases; what each is made of is counted (Playtest.cs "serpent").
 async function serpent(browser) {
-  note('\n## 물살 뱀 (PC)\n');
+  note('\n## 파도 뱀 (PC)\n');
   const game = await open(browser, run, Profiles.pc, url);
   await game.startSolo();
   await game.wait(1200);
@@ -1584,12 +1584,12 @@ async function serpent(browser) {
   await tended(game);
   await game.wait(700);
   await game.shot('serpent-entrance', '입장: 물속에 잠겨 물결만 보인다');
-  const woke = await game.until(t => has(t.banner, '물살 뱀') || has(t.entrance, '물살 뱀'), 8000, game.texts);
-  check(!!woke, `수몰된 홀에서 깨면 "물살 뱀" 이름 카드나 배너 (${woke ? woke.banner || woke.entrance : '없음'})`);
+  const woke = await game.until(t => has(t.banner, '파도 뱀') || has(t.entrance, '파도 뱀'), 8000, game.texts);
+  check(!!woke, `수몰된 홀에서 깨면 "파도 뱀" 이름 카드나 배너 (${woke ? woke.banner || woke.entrance : '없음'})`);
   await game.wait(1500);
   await game.shot('serpent-surface', '입장: 머리를 내밀고 물 위로 솟는다');
   await game.wait(2600);
-  await game.shot('serpent-awake', '깨어난 물살 뱀');
+  await game.shot('serpent-awake', '깨어난 파도 뱀');
   // [attack, name, telegraph seconds, strong, marked, what of the serpent's has to be seen more of, the phase it is of]
   const uses = [
     ['tail_sweep', '꼬리 휩쓸기(꼬리가 물가를 밀어낸다)', 1.0, false, true, ['tides', 'crests']],
@@ -2835,7 +2835,7 @@ async function forces(browser) {
     }
 
     await game.send('heal; clear; goto boss tide_serpent');
-    await game.until(t => has(t.banner, '물살 뱀') || has(t.entrance, '물살 뱀'), 8000, game.texts);
+    await game.until(t => has(t.banner, '파도 뱀') || has(t.entrance, '파도 뱀'), 8000, game.texts);
     await game.wait(4500);
     await game.send('heal; clear; boss tide_serpent hurt 0.36');
     await game.until(t => t.bossPhase === 2, 4000);
@@ -3131,15 +3131,15 @@ async function leftover(browser) {
     }
 
     await game.send('heal; clear; goto boss tide_serpent');
-    await game.until(t => has(t.banner, '물살 뱀') || has(t.entrance, '물살 뱀'), 8000, game.texts);
+    await game.until(t => has(t.banner, '파도 뱀') || has(t.entrance, '파도 뱀'), 8000, game.texts);
     await game.wait(4500);
     await game.send('heal; clear; boss tide_serpent hurt 0.36');
     await game.until(t => t.bossPhase === 2, 4000);
     await game.wait(2500);
     await opened(game);
     s = await game.state();
-    check(s.puddles >= 2 && s.puddlesShown >= 2, `물살 뱀 2페이즈: 웅덩이 둘 (${s.puddles}, 그림 ${s.puddlesShown})`);
-    await game.shot(pc ? 'leftover-pools' : 'leftover-pools-phone', '물살 뱀 2페이즈: 얕은 웅덩이 둘(걸음이 느려진다)');
+    check(s.puddles >= 2 && s.puddlesShown >= 2, `파도 뱀 2페이즈: 웅덩이 둘 (${s.puddles}, 그림 ${s.puddlesShown})`);
+    await game.shot(pc ? 'leftover-pools' : 'leftover-pools-phone', '파도 뱀 2페이즈: 얕은 웅덩이 둘(걸음이 느려진다)');
     await game.send('heal; clear; boss tide_serpent hurt 0.33');
     await game.until(t => t.bossPhase === 3, 4000);
     await game.wait(2500);
@@ -3201,7 +3201,7 @@ async function leftover(browser) {
 const OnceUnmarked = ['cave_warden:sweep', 'crystal_queen:bite', 'lava_titan:fire_wave', 'void_lord:grasp', 'tide_serpent:tail_sweep',
   'antlion:bite', 'vein_eater:claw', 'vein_eater:tunnel_rush', 'vein_eater:spike_line', 'vein_eater:frenzy', 'silk_mother:fang'];
 const BossNames = { cave_warden: '동굴 수호자', crystal_queen: '수정 거미 여왕', lava_titan: '용암 거인', void_lord: '공허의 군주',
-  tide_serpent: '물살 뱀', antlion: '개미귀신', mad_general: '모르그', crown_wraith: '망령', vein_eater: '그룸', shrine_samurai: '시구레',
+  tide_serpent: '파도 뱀', antlion: '개미귀신', mad_general: '모르그', crown_wraith: '망령', vein_eater: '그룸', shrine_samurai: '시구레',
   black_knight: '흑기사', silk_mother: '아라네' };
 async function bossplain(browser) {
   for (const [profile, bosses] of [[Profiles.pc, Object.keys(BossNames)], [Profiles.phone, ['cave_warden']]]) {
@@ -7088,7 +7088,7 @@ async function bossfx(browser) {
   await game.send('goto wild');
   await clearRoom(game, 12, 7);
   await game.send('monsters hold; heal; face 1 0');
-  const Names = { queen: '수정 거미 여왕', general: '장군 모르그', stone: '돌 보스(수호자의 공격으로)', antlion: '개미귀신', serpent: '물살 뱀', titan: '용암 거인', voidlord: '공허의 군주', wraith: '왕관의 망령', elements: '용암·공허·물·망령', vein: '광맥 포식자(제 공격 이름으로)', knight: '흑철 기사 발두인(제 공격 이름으로)' };
+  const Names = { queen: '수정 거미 여왕', general: '장군 모르그', stone: '돌 보스(수호자의 공격으로)', antlion: '개미귀신', serpent: '파도 뱀', titan: '용암 거인', voidlord: '공허의 군주', wraith: '왕관의 망령', elements: '용암·공허·물·망령', vein: '광맥 포식자(제 공격 이름으로)', knight: '흑철 기사 발두인(제 공격 이름으로)' };
   for (const [key, blows] of Object.entries(BossBlows)) {
     if (key === 'queen' || key === 'general') {
       // What falls onto the warnings before the blow.
@@ -9250,7 +9250,7 @@ async function difficulty(browser) {
 // second time; and the card on a phone held upright and sideways with the longest name.
 const ArenaList = [
   ['cave_warden', 'Ruin', '동굴 수호자', '무너진 신전'], ['crystal_queen', 'Nest', '수정 거미 여왕', '수정 둥지'], ['lava_titan', 'Caldera', '용암 거인', '용암 분지'],
-  ['void_lord', 'Altar', '공허의 군주', '소환 제단'], ['tide_serpent', 'Flooded', '물살 뱀', '수몰된 홀'], ['antlion', 'Pit', '개미귀신', '모래 구덩이'],
+  ['void_lord', 'Altar', '공허의 군주', '소환 제단'], ['tide_serpent', 'Flooded', '파도 뱀', '수몰된 홀'], ['antlion', 'Pit', '개미귀신', '모래 구덩이'],
   ['mad_general', 'Warcamp', '미쳐 버린 장군 모르그', '전쟁 진지'], ['crown_wraith', 'Chapel', '왕관의 망령', '가라앉은 예배당'],
   ['vein_eater', 'Mine', '광맥 포식자 그룸', '광산 갱도'], ['shrine_samurai', 'Dojo', '벚꽃 검귀 시구레', '벚꽃 결투장'],
   ['black_knight', 'Hall', '흑철 기사 발두인', '흑철 왕좌의 방'], ['silk_mother', 'Web', '실 잣는 어미 아라네', '거미줄 납골당'],
