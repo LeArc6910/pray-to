@@ -30,7 +30,7 @@ cave_warden부터 void_lord까지 4종은 모션+이펙트 둘 다 받았다. �
 | lava_titan | 용암 거인 | [받음](lava_titan.md), 고침(2026-12-31, 답은 문서 끝) |
 | void_lord | 공허의 군주 | [받음](void_lord.md), 고침(2026-12-31, 답은 문서 끝) |
 | tide_serpent | 파도 뱀 | [받음](tide_serpent.md) |
-| antlion | 개미귀신 | 안 받음 |
+| antlion | 개미귀신 | [받음](antlion.md) |
 | mad_general | 미쳐 버린 장군 모르그 | 안 받음 |
 | crown_wraith | 왕관의 망령 | 안 받음 |
 | vein_eater | 광맥 포식자 그룸 | 안 받음 |
@@ -57,12 +57,9 @@ cave_warden부터 void_lord까지 4종은 모션+이펙트 둘 다 받았다. �
 | 연금술사 | 안 받음 |
 | (그 외 전 직업, 평타·무기 기술 포함) | 안 받음 |
 
-## 할당량 (2026-12-31 16:44)
+## 할당량 (2026-12-31 20:32 재개)
 
-외부 검토(codex) 쪽 할당량이 tide_serpent 도중 바닥났다("usage limit... try again at 8:32 PM", 오늘 20:32 KST 전후 재시도 가능). 시트(격자 이미지)는 이미 다 만들어 둔 상태라 할당량이 풀리면 바로 이어서 검토만 받으면 된다.
-
-- tide_serpent: 시트 18장 다 만듦, 외부 검토 요청 중 할당량 바닥남 → 검토 못 받음
-- antlion: 시트 18장 다 만듦, 아직 외부 검토 요청 안 보냄
+외부 검토(codex) 쪽 할당량이 tide_serpent 도중 바닥났다가("usage limit... try again at 8:32 PM") 20:32 KST에 풀려 tide_serpent·antlion을 이어서 받았다. 이후 보스(mad_general부터)는 시트를 새로 만들어야 해서 `DevTools/ArtPreview/PatternStage/sheet.py`(ffmpeg 프레임 추출 + 시간 라벨 격자, `Docs/Commands.md` 참고)로 생성한다.
 
 ## 못 그린 것
 

@@ -337,6 +337,8 @@ dotnet run --project DevTools/ArtPreview/PatternStage -- gate_twins ['ice_lance,
 dotnet run -c Release --project DevTools/ArtPreview/PatternStage -- <보스> --clip enter,walk,<공격>,fall --out <폴더>
 # 싸움을 통째로 찍고 보는 쪽·자세·자리를 프레임마다 csv로
 dotnet run -c Release --project DevTools/ArtPreview/PatternStage -- <보스> --motion 48 --fps 30 --reel --out <폴더>
+# 위 --clip의 clip_<공격>.mp4(실제 게임 화면)를 외부 이펙트 검토용 격자 시트로(ffmpeg 10fps 추출, 최대 28칸, 칸마다 "경과초/전체초" 라벨). Docs/EffectReview/INDEX.md 방식
+python3 DevTools/ArtPreview/PatternStage/sheet.py <폴더>/clip_<공격>.mp4 Docs/EffectReview/sheets/<보스>/pattern_<공격>.jpg
 # 보스 모션 비교 페이지의 영상과 문서: 찍기 → 판정이 그대로인지 → mp4 → 문서(순서와 인자는 Docs/BossMotion.md 5절)
 python3 DevTools/ArtPreview/PatternStage/motion_page.py film|same|movies|doc ...
 # 시구레의 장을 모두 꺼낸다 / 다른 그림(로컬 영상 모델의 장)을 끼워 찍는다
