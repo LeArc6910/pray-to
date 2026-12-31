@@ -74,6 +74,7 @@ namespace Game.Client
             if (boss == "cave_warden") WardenWarns(hazard, progress);
             if (boss == DragonId) DragonWarns(hazard, progress);
             if (boss == HydraId) HydraWarns(hazard, progress);
+            if (boss == SerpentId) SerpentWarns(hazard, progress);
             // The crystal queen's rain and hail: each crystal's shadow, then the crystal itself.
             if (boss == CrystalQueenId && !QueenWarns(hazard, progress) && (attack == "crystal_rain" || attack == "shard_hail"))
                 _bossDraws.Add((BossFx.ShardDrop, new BossContext { Size = hazard.Size * Ppu, Progress = progress, Big = attack == "shard_hail", Ramp = FxRamp.Crystal }, at));
@@ -140,7 +141,7 @@ namespace Game.Client
                 BossEffects.Stamps(draw.Fx, draw.Context, Time.time, _fxStamps);
                 most = Mathf.Max(most, Pieces(_fxStamps));
                 CountFinisherFx(draw.Fx, _fxStamps);
-                EmitFx(draw.At, 1, null, IsGreat(_bossInView?.Id));
+                EmitFx(draw.At, 1, null, IsGreat(_bossInView?.Id) || IsTrio(_bossInView?.Id));
             }
             _bossDraws.Clear();
             for (int i = _bossFx.Count - 1; i >= 0; i--)

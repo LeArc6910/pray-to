@@ -244,6 +244,11 @@ namespace Game.Client
         CrownClaw, CrownRod, CrownFork, CrownBend, CrownDash, CrownMeet, CrownToe, CrownSeat, CrownClose, CrownHand, CrownDrag,
         // The tide serpent's beats (BossFx.TideSerpent.cs): a front of water, the bed heaved up, a bubble, the jaws.
         SerpentSwell, SerpentHeave, SerpentBubble, SerpentMaw,
+        // Its own water for each blow (the review of 2027-01-01): the tail's crescent, the jet, the eddy, the squeeze, water broken
+        // from below, the trail of a tide; and before them water gathering, froth, bubbles turning, a shadow under water, the shore
+        // drawn back, its voice; its call to the crabs, one coming up, and the thread between.
+        SerpentTail, SerpentJet, SerpentEddy, SerpentSqueeze, SerpentBreach, SerpentTrail,
+        SerpentPool, SerpentFroth, SerpentWhirl, SerpentUnder, SerpentShore, SerpentVoice, SerpentSummon, SerpentPinch, SerpentThread,
         // The crystal queen's own (BossFx.CrystalQueen.cs): where light will go, a crystal grown, light run and turned and
         // split, a note, splinters down a cut, a geode burst, jaws shut, petals opened.
         QueenGuide, QueenPlant, QueenRay, QueenBend, QueenPrism, QueenTone, QueenHedge, QueenGeode, QueenJaws, QueenPetals, QueenPerch, QueenShatter, QueenGlitter,

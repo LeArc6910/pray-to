@@ -24,6 +24,8 @@ namespace Game.Client
             public bool Next, Safe, Seen;
             // Who it lands with, as a number that changes when they do; what of it they cover.
             public int With, MaskWith;
+            // What it is a length of (ChainOf), 0 of nothing.
+            public int Chain;
             public byte[] Mask;
             // A blow's picture leaves out the same pixels its warning did.
             public float GoneAt = -1;
@@ -39,7 +41,7 @@ namespace Game.Client
         Body _readsBoss;
         float _readsBossAt = -9;
 
-        bool ReadsWarns => _bossInView != null && (_bossInView.Id == TitanId || _bossInView.Id == VoidLordId);
+        bool ReadsWarns => _bossInView != null && (_bossInView.Id == TitanId || _bossInView.Id == VoidLordId || IsTrio(_bossInView.Id));
 
         // Before any warning is drawn: what lands when.
         void ReadWarns()
@@ -56,6 +58,7 @@ namespace Game.Client
                     if (hazard.FromMonster || hazard.Warning == AttackWarning.Hidden || IsPool(hazard) || IsForce(hazard)) continue;
                     if (!_reads.TryGetValue(hazard.Id, out var read)) _reads[hazard.Id] = read = new Read();
                     (read.Seen, read.State, read.Safe) = (true, hazard, hazard.Warning == AttackWarning.Safe);
+                    read.Chain = ChainOf(hazard);
                     read.Lands = Time.time + (1 - view.Progress) * hazard.Duration / World.TicksPerSecond;
                     if (!read.Safe && hazard.Harmful) soonest = Mathf.Min(soonest, read.Lands);
                 }
@@ -85,7 +88,7 @@ namespace Game.Client
             KeepBodiesOver();
         }
 
-        static bool LandsWith(Read a, Read b) => a != b && b.Seen && a.Safe == b.Safe && a.State.Harmful == b.State.Harmful && Mathf.Abs(a.Lands - b.Lands) < ReadsTogether
+        static bool LandsWith(Read a, Read b) => a != b && b.Seen && a.Safe == b.Safe && a.State.Harmful == b.State.Harmful && (Mathf.Abs(a.Lands - b.Lands) < ReadsTogether || Chained(a, b))
             && (a.State.Position - b.State.Position).Length < a.State.Size + b.State.Size + Mathf.Max(a.State.Width, b.State.Width);
 
         // A blow that goes over safe ground before that ground is of use.
@@ -110,6 +113,8 @@ namespace Game.Client
             {
                 bool crosses = Crosses(read, other);
                 if (!crosses && !LandsWith(read, other)) continue;
+                // Of the turning jet the one coming now keeps its own sides whole, and the ones after it give way to it.
+                if (!crosses && other.State.Id > read.State.Id && Turns(read)) continue;
                 var off = other.State.Position - read.State.Position;
                 WarnReadArt.Share(field, FieldOf(other.State), off.X * Ppu, off.Y * Ppu, crosses ? WarnReadArt.Crossed : other.State.Id < read.State.Id ? WarnReadArt.Theirs : WarnReadArt.Inside, mask);
             }
@@ -152,7 +157,9 @@ namespace Game.Client
             if (read.Next && read.Top == null) read.Top = MakeLayer(mark.Root, "Warn over effects", layer.Field, read.Safe ? SafeOrder + 1 : ReadsOrder);
             if (read.Top != null) read.Top.Renderer.enabled = read.Next;
             read.Fill = ReadFill(hazard);
-            var middle = read.Far = VoidMiddle(hazard) - hazard.Position;
+            read.Far = VoidMiddle(hazard) - hazard.Position;
+            TrioFill(read);
+            var middle = read.Far;
             WarnReadArt.Draw(layer.Field, ReadTone(hazard), read.Fill, step / (float)HazardArt.FillSteps, blink, read.Next, mask, layer.Buffer, read.Next ? read.Top.Buffer : null, middle.X * Ppu, middle.Y * Ppu);
             Upload(layer);
             if (read.Next) Upload(read.Top);

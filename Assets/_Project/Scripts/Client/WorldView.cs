@@ -1202,6 +1202,7 @@ namespace Game.Client
                     if (view.Kind == EntityKind.Minion) body.By = ByNearest(new Vector3(view.Position.X, view.Position.Y, 0));
                     _others[view.Id] = body;
                     if (view.Kind == EntityKind.Monster) WardenCalled(body, view);
+                    if (view.Kind == EntityKind.Monster) SerpentCalled(body, view);
                 }
                 body.Name = view.IsPlayer ? view.Name : view.Kind == EntityKind.Boss && view.BossState != BossState.Dormant ? view.Boss.Name : null;
                 if (view.IsPlayer) body.Style = _client.KnowsLookOf(view.Id) ? view.Look : (CharacterLook?)null;
@@ -1513,6 +1514,7 @@ namespace Game.Client
                 var boss = Find(view.Id);
                 // The warden's runs out along the floor to where they come up instead (BossFx.WardenCalls).
                 if (boss != null && view.Boss.Id == CrystalQueenId && view.Tell == Tell.Call) QueenCalls();
+                else if (boss != null && view.Boss.Id == SerpentId && view.Tell == Tell.Call) SerpentCalls();
                 else if (boss != null && view.Boss.Id != WardenId) AddFlash(boss.Position, boss.Diameter * 1.3f, view.Tell == Tell.Call ? CallColor : Color.white, FlashKind.Ring);
             }
             _bossesSeen[view.Id] = (view.BossState, view.Phase, view.Boss.Name);

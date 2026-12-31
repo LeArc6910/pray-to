@@ -296,7 +296,9 @@ namespace Game.Client
                     if (depth <= ragged) continue;
                     int foam = lace[(y * field.Scale + shift) % LaceSize * LaceSize + (x * field.Scale + 2 * shift) % LaceSize];
                     var c = foam == 0 ? new Rgba(16, 52, 92) : foam == 1 ? WaterLight : Foam;
-                    (buffer[at], buffer[at + 1], buffer[at + 2], buffer[at + 3]) = (c.R, c.G, c.B, (byte)(foam == 0 ? 40 : foam == 1 ? 70 : 120));
+                    // Thinnest at its edge: an old border is not to be taken for a new one.
+                    float inward = Math.Min(1, (depth - ragged) / 26f);
+                    (buffer[at], buffer[at + 1], buffer[at + 2], buffer[at + 3]) = (c.R, c.G, c.B, (byte)((foam == 0 ? 30 : foam == 1 ? 54 : 92) * inward));
                 }
             }
         }

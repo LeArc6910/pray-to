@@ -252,7 +252,7 @@ namespace Game.Client
             var c = new BossContext
             {
                 Ramp = FxRamp.Cold, Form = form, Dir = hazard.Direction.Angle * Mathf.Rad2Deg, Size = hazard.Size * Ppu,
-                Width = form == HazardForm.Cone ? hazard.Width : hazard.Width * Ppu,
+                Width = form == HazardForm.Cone ? hazard.Width : hazard.Width * Ppu, Seed = hazard.Id & 0xFFFF,
             };
             void Jolt(float stop, float shake)
             {
@@ -273,6 +273,8 @@ namespace Game.Client
                 BlastLanded(hazard, FxRamp.Cold, sparks: false, chunks: false, light: false, wave: wave, strength: strength);
                 // Water leaves foam lying on the floor, not cracks in it.
                 if (_scars.Count == 0) return;
+                // Gone sooner than a burn, too: what is still to come is what is to be read.
+                _scars[_scars.Count - 1].Life *= 0.62f;
                 var left = _scars[_scars.Count - 1].Layer;
                 SerpentArt.FoamLeft(left.Field, hazard.Id, left.Buffer, true);
                 Upload(left);
@@ -285,8 +287,9 @@ namespace Game.Client
             {
                 case "sweep":
                 case "back":
-                    Burn(true);
-                    AddBossFx(BossFx.Wave, at, c);
+                    Burn(true, 0.7f);
+                    c.Big = SerpentArt.BeatName(beat.Id) == "back";
+                    AddBossFx(BossFx.SerpentTail, at, c);
                     Jolt(0.06f, 0.24f);
                     Say(Sound.Splash, at);
                     Say(Sound.Heavy, at, 0.6f);
@@ -311,6 +314,7 @@ namespace Game.Client
                     Wash();
                     AddBossFx(BossFx.SerpentSwell, at, c);
                     SerpentCrest(hazard, c);
+                    if (name == "flow") AddBossFx(BossFx.SerpentTrail, at, c);
                     SerpentTides++;
                     Jolt(0.03f, name == "flow" ? 0.14f : 0.26f);
                     Say(drains ? Sound.SerpentDrain : Sound.SerpentTide, middle);
@@ -344,7 +348,7 @@ namespace Game.Client
                     return true;
                 case "clench":
                     Burn(strength: 0.6f);
-                    AddBossFx(BossFx.Maelstrom, at, c);
+                    AddBossFx(BossFx.SerpentSqueeze, at, c);
                     SerpentKnot(at, hazard.Size, Phase());
                     Jolt(0.05f, 0.28f);
                     Say(Sound.SerpentCoil, at);
@@ -358,7 +362,7 @@ namespace Game.Client
                     return true;
                 case "hose":
                     Wash();
-                    AddBossFx(BossFx.Torrent, at, c);
+                    AddBossFx(BossFx.SerpentJet, at, c);
                     Jolt(0, 0.12f);
                     Say(Sound.Splash, at, 0.7f);
                     return true;
@@ -371,7 +375,9 @@ namespace Game.Client
                     return true;
                 case "eddy":
                     Wash();
-                    AddBossFx(BossFx.Maelstrom, at, c);
+                    // Only the last of them throws the water up.
+                    c.Big = beat.Id == "eddy2";
+                    AddBossFx(BossFx.SerpentEddy, at, c);
                     Jolt(0.03f, 0.22f);
                     Say(Sound.Water, at);
                     return true;
@@ -380,7 +386,7 @@ namespace Game.Client
                     Burn(strength: 0.6f);
                     SerpentLoop(at, hazard.Size, Phase());
                     // The column goes up behind the loop, so its back is seen through all of it.
-                    AddBossFx(BossFx.Geyser, at + new Vector3(0, 0.5f, 0), c);
+                    AddBossFx(BossFx.SerpentBreach, at + new Vector3(0, 0.5f, 0), c);
                     Jolt(0.05f, 0.3f);
                     Say(Sound.SerpentCoil, at);
                     return true;

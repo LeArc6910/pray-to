@@ -159,8 +159,8 @@ namespace Game.Client
         // One's own place under a storm of effects: a thin double ring at the feet, only while such a boss attacks.
         void GreatFoot()
         {
-            bool on = _self != null && _self.Root != null && _self.Shape.enabled && ActiveBoss is EntityView boss && _bossInView != null && IsGreat(_bossInView.Id)
-                && (_greatLive.Count > 0 || boss.BossState == BossState.Charge);
+            bool on = _self != null && _self.Root != null && _self.Shape.enabled && ActiveBoss is EntityView boss && _bossInView != null && (IsGreat(_bossInView.Id) || IsTrio(_bossInView.Id))
+                && (_greatLive.Count > 0 || TrioMarks() || boss.BossState == BossState.Charge);
             _greatFootShown = Mathf.MoveTowards(_greatFootShown, on ? 1 : 0, Time.deltaTime * (on ? 6 : 1.2f));
             if (_greatFoot == null)
             {

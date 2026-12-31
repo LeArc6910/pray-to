@@ -29,7 +29,7 @@ cave_warden부터 void_lord까지 4종은 모션+이펙트 둘 다 받았다. �
 | crystal_queen | 수정 거미 여왕 | [받음](crystal_queen.md), 고침(2026-12-31, 답은 문서 끝) |
 | lava_titan | 용암 거인 | [받음](lava_titan.md), 고침(2026-12-31, 답은 문서 끝) |
 | void_lord | 공허의 군주 | [받음](void_lord.md), 고침(2026-12-31, 답은 문서 끝) |
-| tide_serpent | 파도 뱀 | [받음](tide_serpent.md) |
+| tide_serpent | 파도 뱀 | [받음](tide_serpent.md), 반영함(2026-12-31, 문서 끝 "반영" 절) |
 | antlion | 개미귀신 | [받음](antlion.md) |
 | mad_general | 미쳐 버린 장군 모르그 | [받음](mad_general.md) |
 | crown_wraith | 왕관의 망령 | [받음](crown_wraith.md) |

@@ -46,6 +46,8 @@ namespace Game.Client
         Scale,
         // Still water struck: ripples, crowns of it thrown up, wet floor. Drawn by the black hydra's own code (BossFx.BlackHydra.cs).
         Ripple,
+        // Thin water and small drops: the tide serpent's, whose blows bring water of their own (BossFx.TideSerpent.Waters.cs).
+        Tide,
     }
 
     // A boss's look for its beats. Glow is the light's and the sparks' ramp, Echo what a beat that comes again
@@ -146,7 +148,7 @@ namespace Game.Client
                     return new SurgeTheme(SurgeMotif.Tine, FxRamp.Gold, FxRamp.Gold, FxRamp.Spirit);
 
                 case "tide_serpent":
-                    return new SurgeTheme(SurgeMotif.Spore, FxRamp.Cold, FxRamp.Mist, FxRamp.Mist);
+                    return new SurgeTheme(SurgeMotif.Tide, FxRamp.Cold, FxRamp.Mist, FxRamp.Mist);
 
                 case "mad_general":
                     return new SurgeTheme(SurgeMotif.Pike, FxRamp.Soul, FxRamp.Mist, FxRamp.Soul);

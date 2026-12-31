@@ -52,6 +52,11 @@ namespace Game.Client
         PairIn,
         // Step by step from the far end back to the near one (rewind).
         SandBack,
+
+        // From here on the tide serpent's (Art/WarnReadArt.Trio.cs): bent arcs round the tip, crests of a front going one way,
+        // two lines of foam in a current, a bright core with waves at its sides, scales along a body, arms turning into an eye,
+        // the shine on a bubble, a hole deepening in the water, rings of a voice, streams spilling out of a tip.
+        Arcs, Crest, Current, Jet, Scales, Spiral, Knot, Bubble, Deep, Sonar, Spill,
     }
 
     // The warnings of the lava titan and the void lord drawn so that one screen of many tells its order (the external review of
@@ -59,7 +64,7 @@ namespace Game.Client
     // the effects, the ones after it only a thin border and a breath of colour, and marks that land together are one shape:
     // what they share is painted once and only the outside of them all has a border. The shape is the judged one as ever
     // (HazardArt's field); only what is drawn in it is new.
-    internal static class WarnReadArt
+    internal static partial class WarnReadArt
     {
         // What another mark that lands with it leaves a pixel to be (Share).
         public const byte Own = 0, Inside = 1, Theirs = 2, Crossed = 3, Foot = 4, Rock = 5;
@@ -67,7 +72,7 @@ namespace Game.Client
         static readonly Rgba Under = new Rgba(14, 7, 14, 255);
         static readonly Rgba Gold = new Rgba(255, 214, 106, 255), Sand = new Rgba(196, 158, 255, 255), Tick = new Rgba(255, 132, 92, 255);
 
-        internal static bool Turned(WarnFill fill) => fill >= WarnFill.FloodIn;
+        internal static bool Turned(WarnFill fill) => fill >= WarnFill.FloodIn && fill <= WarnFill.SandBack;
 
         // What one of those is besides how it tells its time: its measures and its blow are those of the filling it stands for.
         static WarnFill Base(WarnFill fill) => fill switch
@@ -176,6 +181,7 @@ namespace Game.Client
                             c = depth == 1 ? blink ? ramp[0] : lit ? ramp[1] : ramp[2] : lit ? ramp[2] : Under;
                             a = depth == 1 ? 1 : 0.85f;
                         }
+                        else if (!next && fill >= WarnFill.Arcs && !Dash(u, v, length, half, rim, hole)) (c, a) = (Under, 0.3f);
                         else if (!next) (c, a) = depth == 1 ? (ramp[2], 0.8f) : (Under, 0.4f);
                         else (c, a) = depth == 1 ? (blink ? ramp[0] : ramp[1], 1f) : (Under, 0.85f);
                         Put(buffer, at, c, a);
@@ -210,6 +216,11 @@ namespace Game.Client
                     // 6: a mark in what is reached.
                     int kind = turned ? TurnedMark(field, fill, progress, next, wx, wy, u, v, length, half, rim, open, out var own)
                         : Mark(field, fill, progress, next, i, wx, wy, u, v, length, half, rim, hole, farX, farY, out own);
+                    if (fill >= WarnFill.Arcs)
+                    {
+                        PutTrio(buffer, top, at, ramp, kind, own, next, blink, length * half > 9000, filled - field.Fill[i], filled, x, y);
+                        continue;
+                    }
                     switch (kind)
                     {
                         case 0: Put(buffer, at, ramp[2], wash); break;
@@ -271,7 +282,7 @@ namespace Game.Client
                     else if (level > 0.36f) Put(buffer, at, ramp[2], 0.62f * strength * wide);
                     else if (level > 0.18f) Put(buffer, at, ramp[3], 0.42f * strength * wide);
                     // (No lattice left where a hand has shut or a thing been taken back.)
-                    else if (level > 0.07f && ((x + y) & 1) == 0 && fill != WarnFill.Fingers && fill != WarnFill.Sand) Put(buffer, at, ramp[4], 0.35f * strength * wide);
+                    else if (level > 0.07f && ((x + y) & 1) == 0 && fill != WarnFill.Fingers && fill != WarnFill.Sand && fill < WarnFill.Arcs) Put(buffer, at, ramp[4], 0.35f * strength * wide);
                 }
             return true;
         }
@@ -368,6 +379,9 @@ namespace Game.Client
                     // Its middle ahead of its sides, and its sides the first to cool.
                     arrives = along + 0.25f * across * across;
                     weight = 0.5f * (1 - 0.7f * across * across);
+                    break;
+                case >= WarnFill.Arcs:
+                    StrikeTrio(field, fill, i, wx, wy, u, v, length, half, rim, hole, farX, farY, seed, out arrives, out weight);
                     break;
                 default:
                     arrives = field.Sweep[i] / 255f;
@@ -566,6 +580,8 @@ namespace Game.Client
                 case WarnFill.Flow:
                     // Waves lying behind the front, their middles ahead.
                     return come && Frac((u + v * v / Math.Max(1, half) * 0.6f) / 22) < 0.1f ? 6 : plain;
+                case >= WarnFill.Arcs:
+                    return MarkTrio(field, fill, p, i, wx, wy, u, v, length, half, rim, hole, farX, farY, plain, out own);
                 default:
                     return plain;
             }

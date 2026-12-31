@@ -68,7 +68,7 @@ namespace Game.Client
                     var off = spot - at;
                     float along = off.x * on.x + off.y * on.y, aside = Mathf.Abs(off.x * on.y - off.y * on.x), far = off.magnitude;
                     bool within = form == HazardForm.Band ? along > 0.4f && along < hazard.Size - 0.4f && aside < hazard.Width / 2 - 0.4f : form == HazardForm.Donut ? far > hazard.Width + 0.4f && far < hazard.Size : far < hazard.Size - 0.4f;
-                    if (within) AddBossFx(high ? BossFx.Geyser : BossFx.SerpentBubble, spot, new BossContext { Ramp = FxRamp.Cold, Form = HazardForm.Circle, Size = (high ? 0.85f : 1.05f) * Ppu, Width = 0, Seed = hazard.Id * 31 + i * 7 + j });
+                    if (within) AddBossFx(high ? BossFx.SerpentBreach : BossFx.SerpentBubble, spot, new BossContext { Weak = high, Ramp = FxRamp.Cold, Form = HazardForm.Circle, Size = (high ? 0.85f : 1.05f) * Ppu, Width = 0, Seed = hazard.Id * 31 + i * 7 + j });
                 }
         }
 
@@ -96,6 +96,28 @@ namespace Game.Client
             }
         }
 
+        // When it last roared, and the thin rings of it still to go out.
+        const float SerpentVoiceSpeed = 21;
+        float _serpentRoared = -9;
+        readonly List<(float At, float Radius)> _serpentRings = new List<(float, float)>();
+
+        void SerpentRings()
+        {
+            for (int i = _serpentRings.Count - 1; i >= 0; i--)
+            {
+                if (Time.time < _serpentRings[i].At) continue;
+                Shockwave(_serpentAt, _serpentRings[i].Radius, new Color(0.6f, 0.94f, 0.9f, 0.75f));
+                _serpentRings.RemoveAt(i);
+            }
+        }
+
+        // How hard its voice shakes a spot now (0 to 1): as the rings go by, and dying away behind them.
+        float SerpentShaken(Vector3 at)
+        {
+            float past = Time.time - _serpentRoared - Vector2.Distance(at, _serpentAt) / SerpentVoiceSpeed;
+            return past < 0 || past > 0.7f ? 0 : 1 - past / 0.7f;
+        }
+
         // Where a beat of theirs lands; what of it a plain blow has too is as it is there.
         bool SerpentFinisherLanded(HazardState hazard, string name, Vector3 at, Vector3 middle, BossContext c, int phase, bool once, Vector3 home)
         {
@@ -118,7 +140,12 @@ namespace Game.Client
                     return true;
                 case "roar":
                     SerpentBoils(hazard, home, true);
-                    if (once) Shockwave(_serpentAt, 17, new Color(0.6f, 0.94f, 0.9f, 0.9f), bold: true);
+                    // Not one great ring: thin ones after one another, and all that hangs in the water moves as each goes by.
+                    if (once)
+                    {
+                        _serpentRoared = Time.time;
+                        for (int i = 0; i < 4; i++) _serpentRings.Add((Time.time + 0.11f * i, 17 - 2.4f * i));
+                    }
                     Jolt(0.08f, 0.42f);
                     Say(Sound.SerpentAbyss, _serpentAt);
                     return true;
@@ -151,14 +178,14 @@ namespace Game.Client
                     for (int i = 0; i < 9; i++)
                     {
                         float way = (i * 40 + 20) * Mathf.Deg2Rad;
-                        AddBossFx(BossFx.Geyser, at + new Vector3(Mathf.Cos(way), Mathf.Sin(way), 0) * (hazard.Size * 0.74f), new BossContext { Ramp = FxRamp.Cold, Form = HazardForm.Circle, Size = 1.1f * Ppu, Seed = hazard.Id + i });
+                        AddBossFx(BossFx.SerpentBreach, at + new Vector3(Mathf.Cos(way), Mathf.Sin(way), 0) * (hazard.Size * 0.74f), new BossContext { Ramp = FxRamp.Cold, Form = HazardForm.Circle, Size = 1.1f * Ppu, Seed = hazard.Id + i });
                     }
                     Jolt(0.05f, 0.34f);
                     Say(Sound.SerpentHeave, at);
                     return true;
                 case "spout":
                 case "spire":
-                    AddBossFx(BossFx.Geyser, at + new Vector3(0, 0.4f, 0), c);
+                    AddBossFx(BossFx.SerpentBreach, at + new Vector3(0, 0.4f, 0), c);
                     Jolt(0, 0.12f);
                     Say(Sound.Splash, at, name == "spire" ? 0.7f : 1);
                     return true;
@@ -183,9 +210,9 @@ namespace Game.Client
         sealed class SerpentDeep : UltimateScene
         {
             const float AwaySeconds = 0.62f, ShaftTurn = -17;
-            const int Shafts = 5, Weeds = 16, Air = 16;
+            const int Shafts = 5, Weeds = 16, Air = 16, Last_ = 26;
 
-            readonly List<SpriteRenderer> _shafts = new List<SpriteRenderer>(), _weeds = new List<SpriteRenderer>(), _air = new List<SpriteRenderer>(), _veil = new List<SpriteRenderer>();
+            readonly List<SpriteRenderer> _shafts = new List<SpriteRenderer>(), _weeds = new List<SpriteRenderer>(), _air = new List<SpriteRenderer>(), _veil = new List<SpriteRenderer>(), _last = new List<SpriteRenderer>();
             float _gone = -1;
 
             public SerpentDeep(WorldView view) : base(view, SerpentId, "abyss_roar") { }
@@ -259,6 +286,7 @@ namespace Game.Client
                 float now = Time.time, away = _gone >= 0 ? Mathf.Clamp01((now - _gone) / AwaySeconds) : 0;
                 Lift(strength > 0);
                 bool calm = Settings.ReduceMotion;
+                View.SerpentRings();
                 for (int i = 0; i < Shafts; i++)
                 {
                     var shaft = View.Part(_shafts, i, DarkOrder + 14);
@@ -266,10 +294,12 @@ namespace Game.Client
                     if (!shaft.enabled) continue;
                     shaft.sprite = ShaftOf(i % 3);
                     float wide = 0.7f + 0.35f * (i * 2 % 3), sway = calm ? 0 : 0.35f * Mathf.Sin(now * 0.5f + i * 1.9f);
+                    float shaken = calm ? 0 : View.SerpentShaken(Middle + new Vector3(-9.5f + i * 5, 0, 0));
+                    sway += 0.42f * shaken * Mathf.Sin(now * 38 + i);
                     shaft.transform.localPosition = Middle + new Vector3(-9.5f + i * 5 + sway - 5 * away * away, 5.5f + 17 * away * away, 0);
                     shaft.transform.localRotation = Quaternion.Euler(0, 0, ShaftTurn);
                     shaft.transform.localScale = new Vector3(wide * (1 - 0.75f * away), 1.1f, 1);
-                    float glow = 0.24f + (calm ? 0 : 0.06f * Mathf.Sin(now * 1.1f + i * 2.3f));
+                    float glow = 0.24f + (calm ? 0 : 0.06f * Mathf.Sin(now * 1.1f + i * 2.3f)) + 0.2f * shaken;
                     // Brighter as it goes, and gone.
                     shaft.color = new Color(0.7f, 1, 0.94f, _gone >= 0 ? 0.75f * (1 - away * away) : strength * glow);
                 }
@@ -297,7 +327,23 @@ namespace Game.Client
                     int turn = Mathf.FloorToInt(run);
                     bubble.sprite = BubbleOf(i % SerpentDeepArt.Bubbles);
                     bubble.transform.localPosition = Middle + new Vector3((PixelNoise.Value(i, turn, 6303) - 0.5f) * 26 + 0.25f * Mathf.Sin(now * 2 + i), -13 + 26 * up, 0);
+                    // Carried a little way on by the voice as it goes through them.
+                    var spot = bubble.transform.localPosition;
+                    float pushed = View.SerpentShaken(spot);
+                    if (pushed > 0) bubble.transform.localPosition = spot + (spot - View._serpentAt).normalized * (1.5f * pushed * (2 - pushed));
                     bubble.color = new Color(1, 1, 1, strength * 0.55f * Mathf.Min(1, 8 * up * (1 - up)));
+                }
+                // As the place goes, the last ring of the voice comes apart at the edge of it in small bubbles that go up.
+                for (int i = 0; i < Last_; i++)
+                {
+                    var bubble = View.Part(_last, i, SerpentFloorLight + 1);
+                    float late = 0.4f * PixelNoise.Value(i, 4, 6321), up = Mathf.Clamp01((away - late) / 0.6f);
+                    bubble.enabled = _gone >= 0 && !calm && up > 0 && up < 1;
+                    if (!bubble.enabled) continue;
+                    float way = (i + 0.7f * PixelNoise.Value(i, 5, 6321)) * 2 * Mathf.PI / Last_, far = Half - 0.4f + 0.7f * PixelNoise.Value(i, 6, 6321);
+                    bubble.sprite = BubbleOf(i % SerpentDeepArt.Bubbles);
+                    bubble.transform.localPosition = Middle + new Vector3(Mathf.Cos(way) * far + 0.2f * Mathf.Sin(now * 9 + i), Mathf.Sin(way) * far + 2.6f * up, 0);
+                    bubble.color = new Color(1, 1, 1, 0.95f * Mathf.Min(1, 5 * up * (1 - up)));
                 }
                 var veil = View.Part(_veil, 0, SerpentFloorLight);
                 veil.enabled = _gone >= 0 && strength > 0;
@@ -316,9 +362,9 @@ namespace Game.Client
         sealed class SerpentStorm : UltimateScene
         {
             const float OutSeconds = 0.62f;
-            const int Walls = 6, Laps = 18, Drops = 16, Crests = 18;
+            const int Walls = 6, Laps = 18, Drops = 16, Crests = 18, Foot = 9, Backs = 14;
 
-            readonly List<SpriteRenderer> _walls = new List<SpriteRenderer>(), _laps = new List<SpriteRenderer>(), _rain = new List<SpriteRenderer>(), _drops = new List<SpriteRenderer>(), _runs = new List<SpriteRenderer>(), _bank = new List<SpriteRenderer>();
+            readonly List<SpriteRenderer> _walls = new List<SpriteRenderer>(), _laps = new List<SpriteRenderer>(), _rain = new List<SpriteRenderer>(), _drops = new List<SpriteRenderer>(), _runs = new List<SpriteRenderer>(), _foot = new List<SpriteRenderer>(), _backs = new List<SpriteRenderer>(), _bank = new List<SpriteRenderer>();
             float _gone = -1, _high, _left = -1;
             int _waves, _wave;
             bool _whole;
@@ -416,7 +462,8 @@ namespace Game.Client
                 Lift(strength > 0);
                 if (_gone < 0) Watch(now);
                 bool calm = Settings.ReduceMotion;
-                _high = Mathf.MoveTowards(_high, Mathf.Min(1, _waves / 5f), Time.deltaTime * 0.6f);
+                // There from the first of it: a level line of water at the end of the picture, and it grows from that.
+                _high = Mathf.MoveTowards(_high, Mathf.Clamp(0.22f + 0.78f * _waves / 5f, 0.22f, 1), Time.deltaTime * 0.6f);
                 int beat = calm ? 0 : Mathf.FloorToInt(now * 5);
                 float wide = SerpentStormArt.WallWidth / (float)Sprites.PixelsPerUnit;
                 for (int i = 0; i < Walls; i++)
@@ -442,6 +489,29 @@ namespace Game.Client
                     lap.transform.localPosition = Middle + new Vector3(Mathf.Cos(way * Mathf.Deg2Rad), Mathf.Sin(way * Mathf.Deg2Rad), 0) * reach;
                     lap.transform.localRotation = Quaternion.Euler(0, 0, way + 90);
                     lap.color = new Color(0.86f, 0.92f, 0.94f, strength * 0.95f);
+                }
+                // Foam only where the wall stands on the bank, and thin lines of water running back to it off the sand.
+                for (int i = 0; i < Foot; i++)
+                {
+                    var foam = View.Part(_foot, i, RoundOrder + 5);
+                    foam.enabled = strength > 0 && away < 0.5f;
+                    if (!foam.enabled) continue;
+                    foam.sprite = CurlOf((beat + i) % 3);
+                    foam.transform.localPosition = Middle + new Vector3((i - (Foot - 1) / 2f) * 2.5f, Half - 0.9f + (calm ? 0 : 0.14f * Mathf.Sin(now * 3 + i * 1.8f)), 0);
+                    foam.transform.localRotation = Quaternion.Euler(0, 0, 180);
+                    foam.transform.localScale = new Vector3(0.66f, 0.5f + 0.2f * (i % 3), 1);
+                    foam.color = new Color(1, 1, 1, strength * 0.9f * (1 - 2 * away));
+                }
+                for (int i = 0; i < Backs; i++)
+                {
+                    var run = View.Part(_backs, i, SerpentBankOrder);
+                    float going = now * 0.55f + i * 0.383f, up = going - Mathf.Floor(going);
+                    run.enabled = strength > 0 && !calm && _waves > 0 && _gone < 0;
+                    if (!run.enabled) continue;
+                    run.sprite = RainNow();
+                    run.transform.localPosition = Middle + new Vector3((PixelNoise.Value(i, Mathf.FloorToInt(going), 6319) - 0.5f) * 20, Half - 1 - (0.5f + 5.5f * _high) * (1 - up), 0);
+                    run.transform.localRotation = Quaternion.Euler(0, 0, 16);
+                    run.color = new Color(0.8f, 0.96f, 0.96f, strength * 0.6f * Mathf.Min(1, 5 * up * (1 - up)));
                 }
                 int streaks = calm ? 12 : 44;
                 for (int i = 0; i < streaks; i++)
@@ -480,10 +550,11 @@ namespace Game.Client
                     var front = View.Part(_runs, i, SerpentFloorLight);
                     front.enabled = strength > 0 && _whole && _gone >= 0 && away < 1;
                     if (!front.enabled) continue;
-                    float way = i * 360f / Crests, far = Mathf.Lerp(1.6f, 14.5f, 1 - (1 - away) * (1 - away)), scale = Mathf.Max(0.4f, far * 2 * Mathf.PI / Crests / 4 * 1.25f);
+                    // And turning as it goes: what is left of the sea runs off round the place.
+                    float way = i * 360f / Crests + 70 * away * away, far = Mathf.Lerp(1.6f, 14.5f, 1 - (1 - away) * (1 - away)), scale = Mathf.Max(0.4f, far * 2 * Mathf.PI / Crests / 4 * 1.25f);
                     front.sprite = CurlOf((beat + i) % 3);
                     front.transform.localPosition = _last + new Vector3(Mathf.Cos(way * Mathf.Deg2Rad), Mathf.Sin(way * Mathf.Deg2Rad), 0) * far;
-                    front.transform.localRotation = Quaternion.Euler(0, 0, way - 90);
+                    front.transform.localRotation = Quaternion.Euler(0, 0, way - 90 + 58 * away);
                     front.transform.localScale = new Vector3(scale, Mathf.Min(1.7f, 0.8f + scale * 0.7f), 1);
                     front.color = new Color(1, 1, 1, 1 - away * away * away);
                 }

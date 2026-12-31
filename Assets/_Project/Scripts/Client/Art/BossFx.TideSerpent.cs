@@ -15,7 +15,7 @@ namespace Game.Client
                 case BossFx.SerpentHeave: life = SerpentHeave(c, t, o); return true;
                 case BossFx.SerpentBubble: life = SerpentBubble(c, t, o); return true;
                 case BossFx.SerpentMaw: life = SerpentMaw(c, t, o); return true;
-                default: life = 0; return false;
+                default: return SerpentWaters(fx, c, t, o, out life);
             }
         }
 
@@ -53,8 +53,9 @@ namespace Game.Client
                     var (x, y) = At(p, off);
                     float step = (c.Big ? -1 : 1) * lead, rise = 5 + 4 * Sin(i * 77 + t * 700);
                     float reach = cone ? 0.35f + 0.65f * p : 1;
-                    Water(o, 20 * reach, c.Big ? 3 : 2, t, i, x - wx * 9, y - wy * 9, 0.85f * fade);
-                    Put(o, FxShape.Lump, FxRamp.Mist, Even(6 * reach), ((int)(t * 14) + i) & 3, x + wx * step, y + wy * step + rise, fade);
+                    // Low, and gone soon: who stands behind the front is seen again at once.
+                    if ((i & 1) == 0) Water(o, 13 * reach, c.Big ? 3 : 2, t, i, x - wx * 7, y - wy * 7, 0.7f * fade * fade, true);
+                    Put(o, FxShape.Lump, FxRamp.Mist, Even((i % 3 == 0 ? 7 : 4) * reach), ((int)(t * 14) + i) & 3, x + wx * step, y + wy * step + rise, fade);
                 }
                 for (int i = 0; i < 3; i++)
                 {
@@ -69,7 +70,10 @@ namespace Game.Client
                 float passed = c.Big ? (1 - far) * run : far * run, q = (t - passed) / 0.55f;
                 if (q < 0 || q >= 1) continue;
                 var (x, y) = At(far, off);
-                Water(o, (c.Big ? 5 : 8) + 3 * (i & 1), c.Big ? 3 : 1, t, i, x, y, 0.8f * (1 - q), true);
+                // Big right behind the crest, drops and thin lines further back.
+                if (q < 0.25f) Water(o, (c.Big ? 5 : 8) + 3 * (i & 1), c.Big ? 3 : 1, t, i, x, y, 0.8f, true);
+                else if ((i & 1) == 0) Put(o, FxShape.Dot, FxRamp.Mist, 2, 1, x, y, 0.8f * (1 - q), 0, true);
+                else Put(o, FxShape.Streak, FxRamp.Mist, 10, 1, x, y, 0.55f * (1 - q), way + (c.Big ? 180 : 0), true);
             }
             // Spray thrown ahead of it.
             for (int i = 0; i < 10; i++)
@@ -128,14 +132,23 @@ namespace Game.Client
                 FxLayers.Light(o, FxRamp.Cold, R * 2.4f, 0.8f);
                 return life;
             }
-            float u = (t - strain) / (life - strain);
-            // The skin in scraps, flying out.
-            Put(o, FxShape.Broken, FxRamp.Mist, SkillFxArt.Even(2 * R * (1.02f + 0.25f * Out(u))), SkillFxArt.BrokenFrame(2, 6, (int)(c.Seed & 7)), 0, 0, 1 - U(u, 0.1f, 0.6f));
-            int drops = Math.Clamp((int)(R / 4), 10, 18);
+            float u = (t - strain) / (life - strain), torn = 360 * Rnd(c.Seed, 1, 930);
+            // The skin torn from one side: the rest of it is still there a moment, and goes the way the tear runs.
+            for (int i = 0; i < 16; i++)
+            {
+                float a = torn + ((i & 1) * 2 - 1) * 22.5f * ((i >> 1) + 0.5f), late = (i >> 1) * 0.032f, q = (t - strain - late) / 0.2f;
+                if (q >= 1) continue;
+                float out_ = q < 0 ? 1.02f : 1.02f + 0.3f * Out(q);
+                Put(o, FxShape.Streak, FxRamp.Mist, Even(R * 0.36f * (q < 0 ? 1 : 1 - 0.5f * q)), q < 0.3f ? 2 : 1, Cos(a) * R * out_, Sin(a) * R * out_, q < 0 ? 0.95f : 1 - q, a + ((i & 1) == 0 ? -90 : 90));
+            }
+            int drops = Math.Clamp((int)(R / 4), 8, 14);
             for (int i = 0; i < drops; i++)
             {
-                float a = (i + 0.4f * Rnd(c.Seed, i, 931)) * 360f / drops, far = R * (0.95f + (0.25f + 0.35f * Rnd(c.Seed, i, 933)) * Out(u));
-                Put(o, (i & 1) == 0 ? FxShape.Lump : FxShape.Ember, (i & 1) == 0 ? FxRamp.Cold : FxRamp.Mist, (i & 1) == 0 ? Even(6 - 3 * u) : 3, (i & 1) == 0 ? 4 + (i & 3) : 0, Cos(a) * far, Sin(a) * far + 26 * u * (1 - u) - 10 * u * u, 1 - u * u, a);
+                // Drops straight out from the middle, those by the tear first.
+                float a = (i + 0.4f * Rnd(c.Seed, i, 931)) * 360f / drops, away = (float)Math.Abs(Math.IEEERemainder(a - torn, 360)) / 180, q = (u - 0.4f * away) / (1 - 0.4f * away);
+                if (q < 0) continue;
+                float far = R * (0.95f + (0.3f + 0.45f * Rnd(c.Seed, i, 933)) * Out(q));
+                Put(o, FxShape.Ember, (i & 1) == 0 ? FxRamp.Cold : FxRamp.Mist, 3 + (i % 3), 0, Cos(a) * far, Sin(a) * far, 1 - q * q, a);
             }
             // Small ones let go out of it.
             for (int i = 0; i < 6; i++)
@@ -145,7 +158,7 @@ namespace Game.Client
                 float bx = (Rnd(c.Seed, i, 937) - 0.5f) * 1.5f * R + 3 * Sin(t * 600 + i * 90), by = (Rnd(c.Seed, i, 939) - 0.5f) * 1.2f * R + 30 * q;
                 Put(o, FxShape.Edge, FxRamp.Mist, 6 + 2 * (i & 1), 1, bx, by, seen * (1 - q));
             }
-            Put(o, FxShape.Puddle, FxRamp.Cold, SkillFxArt.Even(R * 1.2f), c.Seed & 3, 0, 0, 0.5f * (1 - u), 0, true);
+            Put(o, FxShape.Puddle, FxRamp.Cold, SkillFxArt.Even(R * 0.9f), c.Seed & 3, 0, 0, 0.35f * (1 - u), 0, true);
             if (u < 0.4f) FxLayers.Light(o, FxRamp.Cold, R * 2.2f, 0.7f * (1 - u / 0.4f));
             return life;
         }
