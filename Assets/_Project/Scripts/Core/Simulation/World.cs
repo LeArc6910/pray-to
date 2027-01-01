@@ -695,6 +695,9 @@ namespace Game.Core
         // A blow's line between two bodies (a swing, a monster's bite): only rock in the way stops it.
         const float ThinLine = 0.1f;
 
+        // Whether no rock stands between a swing from there and what it is meant for (the playtest bot asks, BotPilot).
+        public bool SwingClears(Vec2 from, Vec2 to) => ClearLine(from, to, ThinLine);
+
         bool ClearLine(Vec2 from, Vec2 to, float radius)
         {
             float length = Vec2.Distance(from, to);

@@ -164,6 +164,27 @@ namespace Game.Core.Tests
             Assert.IsNotEmpty(stuck.Recent);
         }
 
+        // 2027-01-01: a bat hung behind a wall, within a blade's length, was swung at for a minute without a scratch and
+        // the hunt was given up. A swing stops at rock (World.SwingClears), so the bot goes round or digs instead.
+        [Test]
+        public void DoesNotSwingAtAMonsterBehindAWall()
+        {
+            var map = Maps.Room(20);
+            for (int y = 0; y < 20; y++) map[10, y] = TileType.Wall;
+            var world = new World(map, TileMap.Center(9, 10), Monsters.Shipped, 1, new WorldConfig { EnemyTarget = 0 }, Gear.Data, Tiles.Shipped);
+            var player = world.AddPlayer("a", Gear.Wearing("copper_pickaxe"));
+            player.Position = new Vec2(9.6f, 10.5f);
+            var foe = world.SpawnEnemy(Monsters.Shipped.Find("slime"), new Vec2(11.3f, 10.5f));
+            var pilot = new BotPilot(world, player, new BotMemory(world, player));
+            Assert.LessOrEqual(Vec2.Distance(foe.Position, player.Position), foe.Definition.Radius + World.PlayerRadius + World.MeleeReach * 0.9f, "near enough, but for the wall");
+            Assert.IsFalse(world.SwingClears(player.Position, foe.Position));
+            Assert.AreNotEqual(BotDo.Fight, pilot.Next(BotTarget.Monster()).Do);
+
+            map[10, 10] = TileType.Floor;
+            Assert.IsTrue(world.SwingClears(player.Position, foe.Position));
+            Assert.AreEqual(BotDo.Fight, pilot.Next(BotTarget.Monster()).Do, "the wall gone, it is struck");
+        }
+
         // Hurt badly with a monster near (2026-11-24, the first hour on generator 3: a bot fought a sand cave's crowds
         // to the last blow by its bed, again and again), a bot that retreats goes away from it along open floor, rests
         // once out of its way and comes back to the fight when its health is mostly back. One that does not (the web

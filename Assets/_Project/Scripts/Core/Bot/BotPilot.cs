@@ -597,7 +597,8 @@ namespace Game.Core
             {
                 var boss = BossOf(target.Id);
                 // Not the child the old king was (EB5): struck, it only heals.
-                if (boss != null && !boss.IsDead && !_world.LouShown(boss) && Vec2.Distance(boss.Position, _player.Position) <= boss.Definition.Radius + World.PlayerRadius + World.MeleeReach * 0.9f)
+                if (boss != null && !boss.IsDead && !_world.LouShown(boss) && Vec2.Distance(boss.Position, _player.Position) <= boss.Definition.Radius + World.PlayerRadius + World.MeleeReach * 0.9f
+                    && _world.SwingClears(_player.Position, boss.Position))
                     return (-boss.Id, boss.Position, boss.Health);
             }
             Enemy nearest = null;
@@ -608,6 +609,8 @@ namespace Game.Core
                 if (enemy.IsDead || enemy.Away || _ignored.TryGetValue(enemy.Id, out long until) && until > _world.Tick) continue;
                 float d = Vec2.Distance(enemy.Position, _player.Position);
                 if (d > enemy.Definition.Radius + World.PlayerRadius + World.MeleeReach * 0.9f) continue;
+                // Nor one behind rock: the swing stops at the wall, and the way round to it is walked or dug instead.
+                if (!_world.SwingClears(_player.Position, enemy.Position)) continue;
                 // One that mends or rouses the rest is struck before the nearest (support first).
                 if (First(enemy)) d -= 100;
                 if (d >= best) continue;
