@@ -40,7 +40,7 @@ tide_serpent부터 gate_twins까지 9종은 "범위를 좁혀 이펙트만 받�
 | black_knight | 흑철 기사 발두인 | [받음](black_knight.md)(모션+이펙트), 이펙트·모션 반영함 |
 | silk_mother | 실 잣는 어미 아라네 | [받음](silk_mother.md)(모션+이펙트), 이펙트·모션 반영함 |
 | gate_twins | 검은 성 문지기 서리 | [받음](gate_twins.md)(모션+이펙트), 이펙트·모션 반영함 |
-| gate_twins_ember | 검은 성 문지기 잿불 | 이펙트만 [받음](gate_twins_ember.md). 모션은 못 그림(아래 "못 그린 것") |
+| gate_twins_ember | 검은 성 문지기 잿불 | 이펙트만 [받음](gate_twins_ember.md). 모션은 점검받지 않았고, 서리의 지적을 잿불에도 반영함(2027-01-01, [서리 문서](gate_twins.md)의 "모션 반영" 절) |
 | royal_colossus | 왕국 거신 아스트라 | [받음](royal_colossus.md)(모션+이펙트) |
 | hero_kyle | 용사 카일 | [받음](hero_kyle.md)(모션+이펙트) |
 | plague_marshal | 역병 군단장 모르비스 | [받음](plague_marshal.md)(모션+이펙트) |
@@ -67,4 +67,4 @@ gate_twins 도중 할당량이 다시 바닥났다("try again at 7:25 AM"). 이�
 
 ## 못 그린 것
 
-- gate_twins_ember(검은 성 문지기 잿불)의 기본 몸짓(enter/idle/walk/turn/hurt/stun/fall): `PatternStage`는 쌍둥이 보스의 기본 몸짓을 늘 주 레어(`gate_twins`, 서리) 개체 기준으로만 찍는다(몸 선택이 보스 id 하나로 고정됨). 공격별 클립은 공격 소유주 개체를 올바로 찾아가 잿불 몸으로 찍히지만, 공격이 아닌 기본 몸짓은 그 경로를 타지 않는다. 고치려면 PatternStage 쪽에 쌍둥이 몸 선택 인자가 필요한데 이는 `.cs` 수정이라 이번 점검 범위 밖이다.
+- gate_twins_ember(검은 성 문지기 잿불)의 기본 몸짓(enter/idle/walk/turn/hurt/stun/fall): `PatternStage`는 쌍둥이 보스의 기본 몸짓을 늘 주 레어(`gate_twins`, 서리) 개체 기준으로만 찍는다(몸 선택이 보스 id 하나로 고정됨). 공격별 클립은 공격 소유주 개체를 올바로 찾아가 잿불 몸으로 찍히지만, 공격이 아닌 기본 몸짓은 그 경로를 타지 않는다. 고치려면 PatternStage 쪽에 쌍둥이 몸 선택 인자가 필요한데 이는 `.cs` 수정이라 이번 점검 범위 밖이다. → 2027-01-01에 보니 `PatternStage`에 `--body gate_twins_ember`가 있어 이제 찍을 수 있다(`Docs/Commands.md`).
