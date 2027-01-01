@@ -49,7 +49,7 @@
 | DialogueScript.md | 인게임 대화 스크립트 전체 | 참고 | 198 |
 | Difficulty.md | 난이도: 한 방의 무게와 방어 곡선 | 참고 | 21 |
 | EffectsRework.md | 이펙트 점검과 개선안(E1~E7, F1~F3) | 끝남 | 53 |
-| ElementRework.md | 속성 개편 설계안(여섯 속성, 약점·저항, 반응, 특화 직업) | 진행 | 42 |
+| ElementRework.md | 속성 개편: 사람 결정(맨 위), 여섯 속성, 약점·저항, 대장장이 인첸트(4.4), 무기 교체 표(4.5), 진행과 코드 자리(10절) | 진행 | 42 |
 | EndgameBossConcepts.md | 엔드게임 보스 외형·기술·필살기 컨셉 | 진행 | 31 |
 | EndgameBosses.md | 엔드게임 보스 6종 인게임 구현 기획안 | 진행 | 29 |
 | EndgameHandover.md | 남은 엔드게임 보스 나란히 만들기: 묶음·의존·파일 나누기·확인 페이지 | 진행 | 9 |
