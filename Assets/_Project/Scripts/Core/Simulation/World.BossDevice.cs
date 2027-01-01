@@ -129,6 +129,9 @@ namespace Game.Core
             // Whether beats laid over an attack with a pool leave that pool as well.
             public virtual bool Pools => true;
 
+            // Where it goes to roar as a phase begins, its blast with it, or nothing to roar where it stands.
+            public virtual Vec2? RoarsAt => null;
+
             // An attack with beats begins; where a beat of from=device goes; a mark of a beat is shown; it lands, before
             // it strikes; every tick of the fight; the fight is over.
             public virtual void Begins(BossAttack attack) { }

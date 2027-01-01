@@ -62,6 +62,10 @@ namespace Game.Core
             return OutOfDragon(before - DragonOnGround(way, HydraBreast, 0), way, at, radius, give);
         }
 
+        // In its first phase, how far back into its lake it draws from whoever it is after as it calls its rain, and how long that
+        // takes it. It doesn't as its heads strike out: drawing back from those made the bites far harder to get out of.
+        const float RainFrom = 14, DrawsBack = 0.9f;
+
         internal sealed class HydraBody : BossDevice
         {
             sealed class Head
@@ -102,6 +106,9 @@ namespace Game.Core
             // From where to where it goes under the water, when it leaves, comes to rest and rises.
             Vec2 _from, _to;
             long _sinks = -1, _there = -1, _rises = -1;
+            // Where it draws back to, and by when.
+            Vec2 _back;
+            long _backs = -1;
             float _turn;
             bool _set_up, _bitten;
 
@@ -332,6 +339,9 @@ namespace Game.Core
                 var target = _fighters.FirstOrDefault(p => p.Id == Boss.TargetId) ?? _fighters.FirstOrDefault();
                 _way = target == null ? Boss.BodyWay : Toward(target.Position);
                 _root = target?.Position ?? Boss.Home;
+                _backs = -1;
+                if (Boss.Phase == 1 && target != null && attack.Id == BlackRain)
+                    (_back, _backs) = (Within(BackOff(Boss, target.Position, RainFrom), 5), World.Tick + Ticks(DrawsBack));
                 if (attack.Id != MotherTide) return;
                 // The third whirl turns against the second, and the fourth against the third; the others go as they will.
                 for (int i = 0; i < 5; i++) _whirls.Add(i == 3 ? -_whirls[2] : World._random.Next(2) * 2 - 1);
@@ -615,6 +625,7 @@ namespace Game.Core
                     if (Boss.Attack.Id == MotherTide) _aim = _way;
                 }
                 else if (Boss.State != BossState.Dormant && Boss.State != BossState.Enter) Boss.Position = Within(Boss.Position, 5);
+                if (_backs >= World.Tick && Boss.State == BossState.Telegraph) Boss.Position += (_back - Boss.Position) * (1f / (_backs - World.Tick + 1));
                 if (Boss.Score == null && Boss.State != BossState.Telegraph) _aim = null;
                 if (Boss.State != BossState.Stun && Boss.State != BossState.Groggy) Turn(_aim ?? Boss.Facing, _aim != null ? DragonTurnFast : DragonTurn);
                 for (int i = 0; i < HydraHeads; i++) Move(i);

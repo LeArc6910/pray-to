@@ -467,5 +467,26 @@ namespace Game.Core.Tests
             Run(world, 4, () => up |= !Body(boss).Sunk);
             Assert.IsTrue(up, "and up again");
         }
+
+        // Its rain begins with a step back into the lake, in the first phase alone, and nothing else does.
+        [TestCase("black_rain", 1, true)]
+        [TestCase("hydra_bite", 1, false)]
+        [TestCase("black_rain", 2, false)]
+        [TestCase("hydra_jets", 1, false)]
+        public void ItDrawsBackFromThoseBeforeItInItsFirstPhase(string attack, int phase, bool draws)
+        {
+            var world = Lair(out var boss, out var player);
+            player.Position = boss.Home + new Vec2(0, -6);
+            Force(world, boss, attack, phase);
+            var from = boss.Position;
+            float before = Vec2.Distance(from, player.Position), fastest = 0;
+            var was = from;
+            Run(world, 1.2f, () => { fastest = Math.Max(fastest, Vec2.Distance(was, boss.Position)); was = boss.Position; });
+            float after = Vec2.Distance(boss.Position, player.Position);
+            if (draws) Assert.Greater(after, before + 2, "further off");
+            else Assert.Less(Math.Abs(after - before), 1, "where it was");
+            Assert.IsTrue(boss.Arena.Holds(boss.Position, -4.5f), "still in its lake");
+            Assert.Less(fastest, 1, "drawn, not thrown");
+        }
     }
 }

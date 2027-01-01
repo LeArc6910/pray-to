@@ -1775,7 +1775,7 @@ namespace Game.Core
             if (told) _events.Add(new SimEvent(SimEventType.PhaseChanged, boss.Id, amount: phase));
             if (definition.RoarDamage > 0 && definition.RoarRadius > 0)
             {
-                return AddHazard(boss, 0, HazardShape.Circle, boss.Position, boss.Facing, definition.RoarRadius, 0, definition.RoarDamage, Tick + boss.StateTicks);
+                return AddHazard(boss, 0, HazardShape.Circle, DeviceOf(boss)?.RoarsAt ?? boss.Position, boss.Facing, definition.RoarRadius, 0, definition.RoarDamage, Tick + boss.StateTicks);
             }
             return null;
         }

@@ -442,8 +442,22 @@ namespace Game.Core
 
             void Raise(Vec2 at, float radius, long until) => World._props.Add(new BossProp(World._nextId++, Boss.Id, PropKind.Boulder, at, radius, 0, until));
 
+            // Its last phase has no charge and no step in it: wherever the charges before had left it, over the lava as often
+            // as not, no one could reach it from then on. So it comes back to the middle of its isle to begin that.
+            public override Vec2? RoarsAt => Boss.Phase == 3 ? Boss.Home : (Vec2?)null;
+
+            // There as the roar breaks out, and turned to where it goes.
+            void GoHome()
+            {
+                var way = Boss.Home - Boss.Position;
+                if (way.LengthSquared < 1e-4f) return;
+                Boss.Position += way * (1f / Math.Max(1, Boss.StateTicks));
+                if (way.Length > 0.5f) Boss.Facing = way.Normalized;
+            }
+
             public override void Work(List<Player> fighters)
             {
+                if (Boss.State == BossState.Roar && RoarsAt != null) GoHome();
                 foreach (int id in _spent)
                 {
                     _heats.Remove(id);

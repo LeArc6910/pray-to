@@ -255,6 +255,8 @@ namespace Game.Core
                     case "flow":
                     case "sea":
                         _moves[hazard.Id] = (_way, (float[])_coming.Clone());
+                        // Its coils drawn shut, it comes back from the wall to what it meant to hold in them.
+                        if (Boss.Attack?.Id == "squeeze" && _laying.Marks == 1) Swim(hazard.ResolveTick, _bends.At);
                         break;
                     case "swim":
                     case "wind":

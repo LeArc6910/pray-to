@@ -160,5 +160,21 @@ namespace Game.Core.Tests
             Assert.LessOrEqual(World.AnnounceSeconds + beats.Max(b => b.At + b.Tell + Math.Max(0, b.Again - 1) * b.Every), 12.9f);
             Assert.GreaterOrEqual(beats.Min(b => b.Tell), 0.8f);
         }
+
+        // In the waves of its tsunami it lies close off the land they leave, where a sword reaches from the dry.
+        [Test]
+        public void ItLiesOffTheLandThatIsLeftByATsunami([Values(1ul, 5ul, 9ul)] ulong seed)
+        {
+            var world = Hall(out var boss, out _, 3, seed);
+            int near = 0, ticks = 0;
+            Strike(world, boss, "tsunami", 12, () =>
+            {
+                if (boss.Attack?.Id != "tsunami" || boss.Score == null || Tide(boss).Waves < 1) return;
+                ticks++;
+                if (Ground(boss).Where(at => boss.Floor.At(at) != BossFloor.Tide).Any(at => Vec2.Distance(at, boss.Position) < boss.Definition.Radius + 2)) near++;
+            });
+            Assert.Greater(ticks, 20);
+            Assert.Greater(near, ticks * 3 / 4, $"{near} of {ticks}");
+        }
     }
 }

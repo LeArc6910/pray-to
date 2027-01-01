@@ -309,5 +309,21 @@ namespace Game.Core.Tests
             });
             Assert.IsEmpty(lacking.SelectMany(l => l), string.Join("\n", lacking.SelectMany(l => l)));
         }
+
+        // Its coils drawn shut, it lies by whoever it drew them about, in reach again, and not out at the wall.
+        [Test]
+        public void ItComesBackToWhomItSqueezed([Values(1ul, 3ul, 8ul)] ulong seed)
+        {
+            var world = Hall(out var boss, out var player, 3, seed);
+            int near = 0, ticks = 0;
+            Strike(world, boss, "squeeze", 7, () =>
+            {
+                if (boss.State != BossState.Recover) return;
+                ticks++;
+                if (Vec2.Distance(boss.Position, player.Position) < 6) near++;
+            });
+            Assert.Greater(ticks, 0);
+            Assert.Greater(near, ticks / 2, "by them for most of its rest");
+        }
     }
 }

@@ -39,6 +39,8 @@ namespace Game.Core
             // along it and out from the line it winds about.
             public const float GreatBend = 5, GreatWave = 16, PocketAlong = 4, PocketOut = 3.6f;
             const int GreatLengths = 1, Pockets = 3;
+            // How far out from the land that is left it lies in a wave of its tsunami: its head over the brim, in reach from there.
+            const float Afloat = 1.3f;
 
             // The waves that have come in so far and the ones that will have: from which side, how far.
             readonly List<(Vec2 Way, float Level)> _piled = new List<(Vec2, float)>(), _piling = new List<(Vec2, float)>();
@@ -223,7 +225,7 @@ namespace Game.Core
                         // It comes in with the wave, and stays in the water it brought.
                         if (_laying.Marks > 1) return true;
                         _piles[hazard.Id] = _piling.Count;
-                        Swim(hazard.ResolveTick, _spot - _way * (Stands[Math.Min(_piling.Count, Stands.Length) - 1] + 3));
+                        Swim(hazard.ResolveTick, _spot - _way * (Stands[Math.Min(_piling.Count, Stands.Length) - 1] + Afloat));
                         return true;
                     case "drain":
                         _piles[hazard.Id] = 0;

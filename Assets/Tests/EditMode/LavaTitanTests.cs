@@ -569,5 +569,38 @@ namespace Game.Core.Tests
             });
             CollectionAssert.AreEqual(new[] { "vein", "vein_two", "vein_last" }, veins);
         }
+
+        // A charge ends wherever it ends, over the lava too; his last phase, which has none, begins in the middle of his isle.
+        [TestCase(2, false)]
+        [TestCase(3, true)]
+        public void HeComesHomeToBeginHisLastPhase(int phase, bool home)
+        {
+            var world = Hall(out var boss, out var player);
+            player.Position = boss.Home + new Vec2(0, -5);
+            var left = boss.Home + new Vec2(12, 3);
+            boss.Position = boss.LastPosition = left;
+            boss.Phase = phase - 1;
+            boss.Health = boss.MaxHealth * (phase == 2 ? 0.55f : 0.2f);
+            world.Hurt(boss, player, 1);
+            bool roared = false;
+            float fastest = 0;
+            var was = boss.Position;
+            Run(world, 6, () =>
+            {
+                if (boss.State != BossState.Roar) { was = boss.Position; return; }
+                if (!roared)
+                {
+                    roared = true;
+                    var mark = world.Hazards.Last(h => h.Source == boss.Id && h.Beat == 0 && h.Shape == HazardShape.Circle && h.Damage > 0);
+                    Assert.Less(Vec2.Distance(mark.Position, home ? boss.Home : left), 0.6f, "it is marked where he will be");
+                }
+                fastest = Math.Max(fastest, Vec2.Distance(was, boss.Position));
+                was = boss.Position;
+                if (boss.StateTicks <= 1) Assert.Less(Vec2.Distance(boss.Position, home ? boss.Home : left), 0.6f);
+            });
+            Assert.IsTrue(roared);
+            Assert.AreEqual(phase, boss.Phase);
+            Assert.Less(fastest, 1, "walked, not thrown there");
+        }
     }
 }

@@ -250,10 +250,11 @@ namespace CoreSandbox
             }
             // The dragon's body (EB8): what burns with the star's light first, or else whatever of it is nearest.
             var limb = boss == null ? null : world.Props.Where(p => p.Owner == boss.Id && p.Kind == PropKind.Limb && !p.Hidden && !p.Broken)
-                // Of the hydra (EB9) the head that is down, and of those the one with the most left: its heads have to fall together.
-                .Where(p => p.Order < World.HydraTailMark)
-                .OrderBy(p => p.Order >= World.HydraFirst ? (p.Bared ? 0 : 1) - p.Health * 0.5f : p.Lit ? 0 : 1).ThenBy(p => Vec2.Distance(p.Position, player.Position) - p.Radius).FirstOrDefault();
-            if (limb != null)
+                .OrderBy(p => p.Lit ? 0 : 1).ThenBy(p => Vec2.Distance(p.Position, player.Position) - p.Radius).FirstOrDefault();
+            // Under the water with no head down: nothing of it to strike.
+            bool sunk = false;
+            if (limb != null && limb.Order >= World.HydraFirst) (target, targetRadius, sunk) = OfHydra(world, boss, player.Position);
+            else if (limb != null)
             {
                 target = limb.Position;
                 targetRadius = limb.Radius;
@@ -310,13 +311,30 @@ namespace CoreSandbox
             // Walking (not escaping), it goes round a boss's lava, cracks and biting edge rather than through (R2).
             if (dodge && escape.LengthSquared == 0 && input.LengthSquared > 0) input = RoundGround(world, player, input);
             RollBot.Move(world, player, input, facing, escape, dodge);
-            bool inReach = slime != null || ((boss != null || vein != null) && gap <= FightSim.Reach(player));
+            bool inReach = slime != null || ((boss != null || vein != null) && !sunk && gap <= FightSim.Reach(player));
             // The apostle's folded wings (EB10), once seen: hands off from the front.
             if (dodge && boss != null && World.GuardMeets(boss, player.Position)
                 && World.Ticks(boss.Attack.Telegraph) - boss.StateTicks >= Math.Max(reactionTicks, World.Ticks(World.GuardRaise))) inReach = slime != null;
             // The child the old king was is not to be struck (EB5 N15), once seen: a bot that misses marks misses this too.
             if (dodge && boss != null && world.LouShown(boss) && world.Tick - boss.WindUpTick >= reactionTicks) inReach = false;
             world.SetAttacking(player.Id, inReach);
+        }
+
+        // Of the hydra (EB9) what a blade can strike and is near: a head that is down, sooner one with more left, as they have
+        // to fall together, or else a neck or the trunk. Till 2027-01 it went for the head with the most left wherever that
+        // was, and hewed at the air below it while it was up on its neck, or walked against the trunk to one beyond it.
+        static (Vec2 At, float Radius, bool None) OfHydra(World world, Boss boss, Vec2 from)
+        {
+            var best = (At: boss.Position, Radius: boss.Definition.Radius);
+            float least = float.MaxValue;
+            void See(Vec2 at, float radius, float less)
+            {
+                float far = Vec2.Distance(at, from) - radius - less;
+                if (far < least) (least, best) = (far, (at, radius));
+            }
+            foreach (var head in world.Props.Where(p => p.Owner == boss.Id && p.Kind == PropKind.Limb && p.Order < World.HydraTailMark && p.Bared && !p.Broken)) See(head.Position, head.Radius, 1 + head.Health);
+            foreach (var (at, radius) in boss.Device.Bodies.Skip(World.HydraHeads)) See(at, radius, 0);
+            return (best.At, best.Radius, least == float.MaxValue);
         }
 
         // The boss the bots are at. Of a pair (EB1) the one with more health left, kept until the other has a good deal
