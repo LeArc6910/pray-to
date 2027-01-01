@@ -20,7 +20,7 @@ namespace Game.Client
 
         readonly Dictionary<int, int> _marshalFaced = new Dictionary<int, int>();
         // The wind-up already announced (its BossSince), when it last came together, its health when last looked at.
-        float _marshalCued = -1, _marshalGathered = -10, _marshalHealth = -1, _marshalRatAt;
+        float _marshalCued = -1, _marshalCallsAt = -9, _marshalGathered = -10, _marshalHealth = -1, _marshalRatAt;
         float _marshalTrailAt;
         bool _marshalApart, _marshalCalled, _marshalFrays;
         Vector3 _marshalHead, _marshalBeak, _marshalTip, _marshalButt, _marshalStep, _marshalAt;
@@ -200,7 +200,8 @@ namespace Game.Client
                 _marshalCalled = false;
                 Hear(Sound.MarshalScatter, feet, 1);
                 LooseRats(feet, 14, 6, 0.8f, 0.8f);
-                Explode(feet + new Vector3(0, 0.6f, 0), 0.7f, FxRamp.Dust);
+                // Dust at either side of its boots: what comes apart is seen.
+                for (int side = -1; side <= 1; side += 2) Chips(feet + new Vector3(0.5f * side, 0.1f, 0), new Vector3(side, 0.25f, 0), FxRamp.Dust, 5, 22, 50);
             }
             // The spot they will run together on has been laid.
             if (scattered && !_marshalCalled)
@@ -250,6 +251,7 @@ namespace Game.Client
                 case "call_rats":
                     Hear(Sound.MarshalCall, feet, 1);
                     AddFlash(feet, 1.1f, MarshalBrass, FlashKind.Ring);
+                    _marshalCallsAt = Time.time + 0.5f;
                     return;
                 case "spore_breath":
                     Hear(Sound.MarshalInhale, feet, 1);
@@ -527,7 +529,10 @@ namespace Game.Client
                     // Its mouth lights when something is about to come out of it.
                     bool aimed = MarkedFrom(prop.Position);
                     int number = prop.Id & 1, frame = Mathf.FloorToInt(Time.time * (aimed ? 12 : 5) + prop.Id) % 4;
-                    renderer.sprite = Sprites.Get($"fx/plaguenest/{number}/{aimed}/{frame}", () => PlagueMarshalArt.Nest(number, frame, aimed), new Vector2(0.5f, 5f / PlagueMarshalArt.NestHeight));
+                    // All of them look out at once, at the sign of his spear.
+                    float called = Time.time - _marshalCallsAt;
+                    int told = called < -0.5f || called > 1.6f ? 0 : called < 0 ? 1 : 2;
+                    renderer.sprite = Sprites.Get($"fx/plaguenest/{number}/{aimed}/{frame}/{told}", () => PlagueMarshalArt.Nest(number, frame, aimed, told), new Vector2(0.5f, 5f / PlagueMarshalArt.NestHeight));
                     float up = Mathf.Clamp01(0.3f + age * 2.5f);
                     renderer.transform.localScale = new Vector3(1, up, 1);
                     if (aimed) shake += Mathf.Sin(Time.time * 70) * 0.03f;

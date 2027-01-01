@@ -133,7 +133,12 @@ namespace Game.Client
                 if (small)
                 {
                     foreach (var thing in _plagueThings.Values)
-                        if (thing.Kind == PropKind.Nest && Vector3.Distance(thing.At, at) < 9) Procession(thing.At, Vector3.Lerp(at, thing.At, 1.6f / Mathf.Max(1.6f, Vector3.Distance(thing.At, at))), 3, Time.time, left * 0.7f, hazard.Id, lands);
+                    {
+                        if (thing.Kind != PropKind.Nest || Vector3.Distance(thing.At, at) >= 9) continue;
+                        var under = Vector3.Lerp(at, thing.At, 1.6f / Mathf.Max(1.6f, Vector3.Distance(thing.At, at)));
+                        Procession(thing.At, under, 3, Time.time, left * 0.7f, hazard.Id, lands);
+                        Tracks(thing.At, under, Time.time, left * 0.7f * 0.55f, lands + 0.7f);
+                    }
                 }
                 else if (!_marshalApart)
                     for (int side = -1; side <= 1; side += 2)
@@ -338,6 +343,24 @@ namespace Game.Client
                 fx.Mark = mark;
                 fx.Lands = lands;
                 fx.Under = true;
+            }
+        }
+
+        // Where the first of them has run: each step throws earth back, and its print stays until then.
+        void Tracks(Vector3 from, Vector3 to, float start, float seconds, float until)
+        {
+            var way = to - from;
+            float far = way.magnitude, turn = Mathf.Atan2(way.y, way.x) * Mathf.Rad2Deg - 90;
+            int steps = Mathf.Min(10, Mathf.FloorToInt((far - 0.5f) / 0.4f));
+            for (int k = 0; k < steps; k++)
+            {
+                var at = from + way * ((0.9f + k * 0.4f) / far) + new Vector3(-way.y, way.x, 0) * ((k % 3 - 1) * 0.36f / far);
+                float born = start + seconds * (0.9f + k * 0.4f) / far;
+                if (until - born < 0.3f) return;
+                var fx = Plague(born, until - born, 0.4f, age => { int step = age < 0.07f ? 0 : age < 0.16f ? 1 : 2; return Sprites.Centered($"fx/ratstep/{step}", () => PlagueMarshalArt.Setting(step)); }, age => at);
+                if (fx == null) return;
+                fx.Turn = age => turn;
+                fx.Order = ReadsOrder;
             }
         }
 
