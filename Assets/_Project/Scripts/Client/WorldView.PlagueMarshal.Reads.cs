@@ -87,6 +87,7 @@ namespace Game.Client
                 }
                 if (breathes) BreathReads(breath);
                 if (marks) StandingReads();
+                StunReads();
             }
             for (int i = _plaguePiece; i < _plaguePieces.Count; i++) _plaguePieces[i].enabled = false;
         }
@@ -240,6 +241,26 @@ namespace Game.Client
 
         // What matters most of what stands on its ground stays seen through all of it: each banner from its foot up, and the helmet on the
         // heap that is he.
+        // Beaten down: little rats' feet go round over its helm, until it gets up.
+        void StunReads()
+        {
+            var body = _readsBoss;
+            if (body == null || Time.time - _readsBossAt > 0.1f || body.BossState is not (BossState.Stun or BossState.Groggy) || _marshalApart || !body.Shape.enabled) return;
+            var m = MotionOf<MarshalMotion>(body);
+            float since = Time.time - body.BossSince, comes = Mathf.Clamp01((since - 0.45f) / 0.2f);
+            if (comes <= 0 || (MarshalPose)m.Pose is not (MarshalPose.Stun or MarshalPose.Broken)) return;
+            var middle = _marshalAt + _marshalHead + new Vector3(0, 0.92f, 0);
+            for (int pair = 0; pair < 3; pair++)
+                for (int late = 0; late < 2; late++)
+                {
+                    // Set down one after another along the round, not slid.
+                    float round = Mathf.Floor((Time.time * 1.1f + late * -0.11f) * 9) / 9 * 2.4f + pair * 2.0944f;
+                    var at = new Vector3(Mathf.Cos(round) * 0.8f, Mathf.Sin(round) * 0.27f, 0);
+                    float goes = Mathf.Atan2(Mathf.Cos(round) * 0.27f, -Mathf.Sin(round) * 0.8f) * Mathf.Rad2Deg - 90;
+                    PlaguePiece(Sprites.Centered("fx/ratfeet/lit", PlagueMarshalArt.RatFeetLit), middle + at, PlagueOver, comes * (late == 0 ? 1 : 0.45f), goes);
+                }
+        }
+
         void StandingReads()
         {
             foreach (var thing in _plagueThings.Values)
