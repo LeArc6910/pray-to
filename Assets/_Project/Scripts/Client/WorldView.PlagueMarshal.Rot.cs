@@ -120,6 +120,7 @@ namespace Game.Client
             if (hazard.Shape == HazardShape.Line) return;
             if (hazard.Shape == HazardShape.Herd)
             {
+                if (BlowOf(hazard).Attack == "swarm_run") RunsOff(at, along, hazard, lands);
                 // Its leaders are drawn with its front (HerdReads). Out of his own cloak to the way's mouth, where he stands by it.
                 if (!_marshalApart && Vector3.Distance(at, _marshalAt) < 7) Procession(_marshalAt, at + along * 0.6f, 5, Time.time, left * 0.8f, hazard.Id, lands);
                 return;
@@ -284,6 +285,41 @@ namespace Game.Client
         {
             float turn = k * 0.618034f * 6.2832f, far = 0.93f * Mathf.Sqrt((k + 0.3f) / count) * PlagueShapes.BlotReach(turn, seed, size, width);
             return new Vector3(Mathf.Cos(turn), Mathf.Sin(turn), 0) * far;
+        }
+
+        // Since when its own swarm is out on a run, when the last of it is through, and when its arm was last sent after them.
+        float _marshalRunsAt = -9, _marshalHomeAt = -9;
+        const float MarshalRunsOff = 0.6f, MarshalRunsHome = 0.35f;
+
+        // The arm that held the spear runs off to the nearest of the way they come by, and home from there when they are through.
+        void RunsOff(Vector3 from, Vector3 along, HazardState hazard, float lands)
+        {
+            if (_marshalApart) return;
+            bool first = Time.time > _marshalHomeAt + MarshalRunsHome;
+            if (first) _marshalRunsAt = Time.time;
+            _marshalHomeAt = Mathf.Max(_marshalHomeAt, lands + 0.55f);
+            var hand = _marshalAt + Vector3.Lerp(_marshalButt, _marshalTip, 0.45f);
+            var meets = from;
+            float ahead = 0;
+            for (float d = 0.5f; d < hazard.Size; d += 0.5f)
+            {
+                var on = InHerd(from, along, hazard.Width, d, 1);
+                if (Vector3.Distance(on, hand) < Vector3.Distance(meets, hand)) (meets, ahead) = (on, d);
+            }
+            // On with them from there, the way they run.
+            var joins = InHerd(from, along, hazard.Width, Mathf.Min(hazard.Size, ahead + 2), 1);
+            float left = lands - Time.time, goes = first ? 0.18f : 0;
+            Procession(hand, joins, first ? 8 : 5, Time.time + goes, left - goes, hazard.Id, lands);
+            Procession(meets, hand, 5, lands + 0.3f, 0.5f, 0, lands);
+        }
+
+        // How far its arm is gone and its plates are empty, in steps.
+        int MarshalEmptied()
+        {
+            float now = Time.time;
+            if (now > _marshalHomeAt + MarshalRunsHome) return 0;
+            float gone = now < _marshalHomeAt ? (now - _marshalRunsAt) / MarshalRunsOff : 1 - (now - _marshalHomeAt) / MarshalRunsHome;
+            return Mathf.Clamp(Mathf.CeilToInt(gone * PlagueMarshalArt.Empties), 0, PlagueMarshalArt.Empties);
         }
 
         // A few in file from one place to another, their tails behind them, the last of them there at the end of it.
