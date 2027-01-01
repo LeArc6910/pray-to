@@ -85,7 +85,8 @@ namespace Game.Client
             if (steam > 0.3f)
                 for (int side = -1; side <= 1; side += 2)
                     Chips(feet + new Vector3(side * 1.9f, 3.4f, 0), new Vector3(side * 0.6f, 1, 0), FxRamp.Mist, steam > 0.7f ? 3 : 1, 26, 40);
-            if (view.BossState == BossState.Dormant) return;
+            // Time stopped, nothing of it moves, down to the last spark.
+            if (view.BossState == BossState.Dormant || Time.time < _clockHeldUntil && view.BossState != BossState.Telegraph) return;
             // Its teeth always turning: a spark out of its chest now and then, more as it heats.
             if (Random.value < (view.Phase >= 3 ? 0.4f : 0.1f)) Chips(heart + (Vector3)(Random.insideUnitCircle * 0.5f), Vector3.up, FxRamp.Gold, 1, 14, 160);
             if (view.BossState != BossState.Telegraph || attack == null) return;
@@ -120,6 +121,7 @@ namespace Game.Client
             if (attack == null) return;
             if (view.BossState == BossState.Telegraph)
             {
+                if (attack.Id == "cog_shot") SpinChest(1);
                 switch (attack.Id)
                 {
                     case "noon_bell": Hear(Sound.ColossusNoonCharge, feet, 1); break;
@@ -142,9 +144,9 @@ namespace Game.Client
                 else if (attack.Id == "wind_back")
                 {
                     Hear(Sound.ColossusWindBack, feet, 1);
-                    AddFlash(heart, 1.8f, ColossusGold, FlashKind.Vortex);
-                    Chips(heart, Vector3.up, FxRamp.Gold, 10, 26, 360);
-                    Shockwave(feet, 4, ColossusGold);
+                    // The coil in its chest lets go, inwards.
+                    AddFlash(heart, 1.4f, ClockTeal, FlashKind.Vortex);
+                    Chips(heart, Vector3.up, FxRamp.Gold, 6, 22, 360);
                     if (Settings.ScreenShake) _shake = Mathf.Max(_shake, 0.16f);
                 }
             }
@@ -246,11 +248,13 @@ namespace Game.Client
             // As it carries a player standing in the middle of it.
             _clockTurn = Mathf.Repeat(_clockTurn + belt * World.BeltSpeed / ((World.BeltInner + World.BeltOuter) / 2) * Mathf.Rad2Deg * Time.deltaTime, 360);
             _clockRing.transform.localRotation = Quaternion.Euler(0, 0, _clockTurn);
+            float sparedNext = float.MaxValue;
+            foreach (float at in _clockSpared) if (at > Time.time) sparedNext = Mathf.Min(sparedNext, at);
             for (int hour = 0; hour < World.DialPlates; hour++)
             {
-                // One that the next toll spares shines; those after it glow.
+                // One that the next toll spares shines from the moment its turn comes; those after it glow.
                 float spared = _clockSpared[hour] - Time.time;
-                int light = spared <= 0 ? 0 : spared < 0.75f ? 3 : 1;
+                int light = spared <= 0 ? 0 : _clockSpared[hour] < sparedNext + 0.1f ? 3 : 1;
                 bool cracked = _clockCracked[hour] > 0 && Time.time - _clockCracked[hour] < PlateCrackSeconds;
                 // One that stops a hand: blue, breathing, and steady once stood on.
                 int blue = (trodden >> hour & 0x1000) != 0 ? 3 : (trodden >> hour & 1) != 0 ? 1 + Mathf.FloorToInt(Mathf.PingPong(Time.time * 3, 1.99f)) : 0;

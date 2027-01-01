@@ -107,6 +107,88 @@ namespace Game.Client
             return image;
         }
 
+        // A wheel that time holds: nothing of it lit but its outline and short strokes round it; its inside dark, for its
+        // number. Side -1 or 1: that half of its outline alone, as it splits.
+        public static PixelImage HeldWheel(int radius, int side)
+        {
+            var whole = Wheel(radius, ClockStuff.Ice);
+            var image = new PixelImage(whole.Width, whole.Height);
+            float m = whole.Width / 2f;
+            for (int y = 0; y < whole.Height; y++)
+                for (int x = 0; x < whole.Width; x++)
+                {
+                    if (whole[x, y].A == 0 || side != 0 && x + 0.5f < m == side > 0) continue;
+                    bool edge = false;
+                    for (int k = 0; k < 4 && !edge; k++)
+                    {
+                        int nx = x + (k == 0 ? 1 : k == 1 ? -1 : 0), ny = y + (k == 2 ? 1 : k == 3 ? -1 : 0);
+                        edge = nx < 0 || ny < 0 || nx >= whole.Width || ny >= whole.Height || whole[nx, ny].A == 0;
+                    }
+                    float u = x + 0.5f - m, v = y + 0.5f - m, far = (float)Math.Sqrt(u * u + v * v) / radius;
+                    if (edge) image[x, y] = Ice[5];
+                    else if (side != 0) { if (far > 0.8f) image[x, y] = Ice[3].WithAlpha(190); }
+                    else image[x, y] = far > 0.66f ? Ice[1].WithAlpha(200) : Black.WithAlpha(far < 0.25f ? 120 : 90);
+                }
+            return image;
+        }
+
+        // A tooth broken off a wheel, or a piece of plate; and a joint of an arm.
+        public static PixelImage Shard(int kind)
+        {
+            var image = new PixelImage(9, 8);
+            for (int y = 0; y < 8; y++)
+                for (int x = 0; x < 9; x++)
+                {
+                    float half = kind == 0 ? 4 - y * 0.35f : kind == 1 ? 3.4f - Math.Abs(y - 3) * 0.7f : 1.2f + y * 0.35f, off = x - 4;
+                    if (Math.Abs(off) > half || kind == 2 && (x + y) % 9 == 0) continue;
+                    image[x, y] = Math.Abs(off) > half - 1 || y == 0 || y == 7 ? Black : off < 0 ? Brass[5] : Brass[3];
+                }
+            return image;
+        }
+
+        public static PixelImage Joint()
+        {
+            var image = new PixelImage(11, 11);
+            for (int y = 0; y < 11; y++)
+                for (int x = 0; x < 11; x++)
+                {
+                    float far = (float)Math.Sqrt((x - 5) * (x - 5) + (y - 5) * (y - 5));
+                    if (far < 5.4f) image[x, y] = far > 4.2f ? Black : far < 1.5f ? Gold : x - 5 < y - 5 ? Brass[4] : Brass[2];
+                }
+            return image;
+        }
+
+        // The hem of the bell under the dial of its chest, and the weight in it (its pivot at the middle of its top).
+        public static PixelImage BellHem()
+        {
+            var image = new PixelImage(37, 11);
+            for (int y = 0; y < 11; y++)
+            {
+                float half = 11 + 7 * (float)Math.Pow(y / 10f, 2);
+                for (int x = 0; x < 37; x++)
+                {
+                    float off = x - 18;
+                    if (Math.Abs(off) > half) continue;
+                    bool rim = Math.Abs(off) > half - 1 || y == 10;
+                    image[x, 10 - y] = rim ? Black : y >= 7 ? Brass[off < -6 ? 5 : off < 6 ? 4 : 3] : Brass[off < -5 ? 4 : off < 5 ? 3 : 2];
+                }
+            }
+            return image;
+        }
+
+        public static PixelImage Clapper()
+        {
+            var image = new PixelImage(9, 17);
+            for (int y = 0; y < 17; y++)
+                for (int x = 0; x < 9; x++)
+                {
+                    float far = (float)Math.Sqrt((x - 4) * (x - 4) + (y - 4) * (y - 4));
+                    if (far < 4.4f) image[x, y] = far > 3.3f ? Black : x + 8 - y < 7 ? Brass[5] : Brass[3];
+                    else if (y > 7 && Math.Abs(x - 4) < 2) image[x, y] = x == 4 ? Brass[4] : Black;
+                }
+            return image;
+        }
+
         // How wide the pendulum's picture is each side of its rod, and how far short of its end its weight's middle hangs.
         public const int BobHalf = 46;
 
@@ -214,8 +296,10 @@ namespace Game.Client
                     // Pixels to one side of the stroke; which it is, the hours' lying on the great face's own numbers.
                     float across = (float)((minute - near) * 2 * Math.PI / 60 * far);
                     bool hour = ((int)near + (own ? turned : 0)) % 5 == 0;
+                    // A wheel that burst: a good part of its teeth are not in the floor at all, and the rest bit in unevenly.
+                    if (own && PixelNoise.Hash((int)near / 3, seed, 77) % 5 < 2) continue;
                     float along;
-                    if (own) along = inward - 3;
+                    if (own) along = inward - 3 - (int)(PixelNoise.Hash((int)near, seed, 78) % 5);
                     else
                     {
                         if (far < ring * 1.5f && !hour) continue;
