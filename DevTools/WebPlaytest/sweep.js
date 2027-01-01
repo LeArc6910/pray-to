@@ -5157,6 +5157,8 @@ async function shadow(browser) {
     await quiet();
     await game.send(`heal; clear; goto boss ${id}`);
     await rest(900);
+    // A blow on the child mends him instead (루의 모습): the last one waits until he is himself again.
+    await game.until(t => !t.shadow.lou && !/:Telegraph:lou_face/.test(state(t)), 16000, game.state);
     await game.send(`timescale ${slow}; boss ${id} hurt 1`);
     for (const [n, wait, text] of [[1, 1800, '무릎을 꿇는다'], [2, 3500, '왕관이 떨어진다'], [3, 3500, '풀려 사라지고 꿈이 하얘진다']]) {
       await game.wait(wait);
