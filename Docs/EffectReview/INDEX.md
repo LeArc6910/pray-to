@@ -41,9 +41,9 @@ tide_serpent부터 gate_twins까지 9종은 "범위를 좁혀 이펙트만 받�
 | silk_mother | 실 잣는 어미 아라네 | [받음](silk_mother.md)(모션+이펙트), 이펙트·모션 반영함 |
 | gate_twins | 검은 성 문지기 서리 | [받음](gate_twins.md)(모션+이펙트), 이펙트·모션 반영함 |
 | gate_twins_ember | 검은 성 문지기 잿불 | 이펙트만 [받음](gate_twins_ember.md). 모션은 점검받지 않았고, 서리의 지적을 잿불에도 반영함(2027-01-01, [서리 문서](gate_twins.md)의 "모션 반영" 절) |
-| royal_colossus | 왕국 거신 아스트라 | [받음](royal_colossus.md)(모션+이펙트) |
-| hero_kyle | 용사 카일 | [받음](hero_kyle.md)(모션+이펙트) |
-| plague_marshal | 역병 군단장 모르비스 | [받음](plague_marshal.md)(모션+이펙트) |
+| royal_colossus | 왕국 거신 아스트라 | [받음](royal_colossus.md)(모션+이펙트), 이펙트·모션 반영함(2027-01-01, 문서 끝 "반영" 절) |
+| hero_kyle | 용사 카일 | [받음](hero_kyle.md)(모션+이펙트), 이펙트·모션 반영함(2027-01-01, 문서 끝 "반영" 절) |
+| plague_marshal | 역병 군단장 모르비스 | [받음](plague_marshal.md)(모션+이펙트), 이펙트·모션 반영함(2027-01-01, 문서 끝 "반영" 절) |
 | fallen_apostle | 검은 날개의 사도 | [받음](fallen_apostle.md)(모션+이펙트) |
 | old_demon_king | 옛 마왕 | [받음](old_demon_king.md)(모션+이펙트) |
 
