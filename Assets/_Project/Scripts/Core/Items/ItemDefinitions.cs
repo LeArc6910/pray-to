@@ -65,7 +65,7 @@ namespace Game.Core
             int weight,
             string tool = "",
             string legendary = "",
-            int legendaryChance = 0,
+            float legendaryChance = 0,
             int requiredLevel = 0)
         {
             Tool = tool ?? "";
@@ -115,12 +115,12 @@ namespace Game.Core
             || m.Stat == StatType.FireDamage || m.Stat == StatType.ColdDamage || m.Stat == StatType.LightningDamage));
         const SkillTag AnyElement = SkillTag.Fire | SkillTag.Cold | SkillTag.Lightning;
         // The boss that drops this as a legendary, or empty for an ordinary base; and the chance (%) each fighter
-        // gets one when it falls.
+        // gets one when it falls, to a tenth (12.5).
         public string Legendary { get; }
         // The gear set it belongs to (sets.csv), or none.
         public string SetId { get; internal set; } = "";
         public GearSet Set { get; internal set; }
-        public int LegendaryChance { get; }
+        public float LegendaryChance { get; }
         public bool IsLegendary => Legendary.Length > 0;
         // Dropped by the elites of its band rather than a boss (legendary "elite", Docs/Gear.md): named "고유".
         public bool IsEliteUnique => Legendary == EliteSource;

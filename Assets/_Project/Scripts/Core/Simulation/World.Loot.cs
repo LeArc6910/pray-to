@@ -218,10 +218,10 @@ namespace Game.Core
                 // Its legendaries, each with its own chance, and one of its weapons by one chance for them all.
                 foreach (var legendary in _lootGenerator.OthersOf(definition.Id))
                 {
-                    if (_random.Next(100) < legendary.LegendaryChance + luck) DropItem(_lootGenerator.RollLegendary(legendary, _random), Scatter(boss.Position, 2));
+                    if (RollLegendaryChance(legendary.LegendaryChance + luck)) DropItem(_lootGenerator.RollLegendary(legendary, _random), Scatter(boss.Position, 2));
                 }
                 var weapons = _lootGenerator.WeaponsOf(definition.Id);
-                if (weapons.Count > 0 && _random.Next(100) < weapons[0].LegendaryChance + luck)
+                if (weapons.Count > 0 && RollLegendaryChance(weapons[0].LegendaryChance + luck))
                     DropItem(_lootGenerator.RollLegendary(LootGenerator.PickWeapon(weapons, owner?.Stats.Kind, _random), _random), Scatter(boss.Position, 2));
                 // Rift shards for each fighter, the rift defense's way in (Docs/RiftDefense.md 5절).
                 if (owner != null && Loot.Materials.FirstOrDefault(m => m.Id == RiftShard) is MaterialDefinition shard)
@@ -230,6 +230,9 @@ namespace Game.Core
                 Own(before, owner, long.MaxValue);
             }
         }
+
+        // A legendary's chance in a hundred, rolled in tenths: a sheet's 12.5 is 12.5, not 12 or 13.
+        internal bool RollLegendaryChance(float percent) => _random.Next(1000) < MathF.Round(percent * 10);
 
         Vec2 Scatter(Vec2 origin, float spread = ScatterRadius)
         {

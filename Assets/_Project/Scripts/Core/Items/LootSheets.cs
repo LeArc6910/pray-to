@@ -195,8 +195,9 @@ namespace Game.Core
                     if (tool.Length > 0 && tool != ItemBase.Pickaxe) throw new FormatException($"tool '{tool}'은 모릅니다(비우거나 {ItemBase.Pickaxe}).");
                     if (tool == ItemBase.Pickaxe && slot != ItemSlot.Weapon) throw new FormatException("곡괭이는 weapon 슬롯이어야 합니다(손에 든다).");
                     string legendary = row["legendary"];
-                    int chance = row["chance"].Length > 0 ? SheetValues.ParseNumber(row["chance"], "chance") : 0;
+                    float chance = row["chance"].Length > 0 ? SheetValues.ParseDecimal(row["chance"], "chance") : 0;
                     if (legendary.Length > 0 && (chance < 1 || chance > 100)) throw new FormatException("전설 아이템은 chance가 1~100이어야 합니다.");
+                    if (Math.Abs(chance * 10 - Math.Round(chance * 10)) > 0.001) throw new FormatException("chance는 소수 한 자리까지입니다(12.5).");
                     if (legendary.Length == 0 && chance > 0) throw new FormatException("chance는 legendary(드롭하는 보스)와 함께 씁니다.");
                     int require = row["require"].Length > 0 ? SheetValues.ParseNumber(row["require"], "require") : 0;
                     if (row["require"].Length > 0 && (require < 1 || require > Leveling.MaxLevel)) throw new FormatException($"require는 1~{Leveling.MaxLevel}이어야 합니다.");

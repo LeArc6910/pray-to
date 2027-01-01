@@ -87,7 +87,7 @@ namespace Game.Core.Tests
             Assert.That(BetterShare(200), Is.InRange(0.135, 0.165));
         }
 
-        // 2027-01-01, "보스 영웅 등급 확률 올려줘": 15% a piece, set by one number (LootConfig), and no other roll moved.
+        // 2027-01-01, "영웅을 25%로 올리고": 25% a piece, set by one number (LootConfig), and no other roll moved.
         [Test]
         public void ABossRollsEpicAtItsOwnChanceAndNeverUnderItsMinimum()
         {
@@ -98,13 +98,13 @@ namespace Game.Core.Tests
                 return Enumerable.Range(0, 20000).Select(_ => roll(generator, random).Rarity).GroupBy(r => r).ToDictionary(g => g.Key, g => g.Count() / 20000.0);
             }
 
-            Assert.AreEqual(15, new LootConfig().BossEpicPercent);
+            Assert.AreEqual(25, new LootConfig().BossEpicPercent);
             var boss = Shares((g, r) => g.RollBossItem(10, r, Rarity.Rare));
-            Assert.That(boss[Rarity.Epic], Is.InRange(0.14, 0.16));
+            Assert.That(boss[Rarity.Epic], Is.InRange(0.24, 0.26));
             Assert.AreEqual(1, boss[Rarity.Epic] + boss[Rarity.Rare], 1e-9, "rare otherwise");
 
             var low = Shares((g, r) => g.RollBossItem(10, r, Rarity.Common));
-            Assert.That(low[Rarity.Epic], Is.InRange(0.14, 0.16), "the chance is the same whatever the minimum");
+            Assert.That(low[Rarity.Epic], Is.InRange(0.24, 0.26), "the chance is the same whatever the minimum");
             Assert.That(low[Rarity.Common] / low[Rarity.Uncommon], Is.InRange(2.9, 3.5), "700 to 220 below it");
 
             Assert.IsFalse(Shares((g, r) => g.RollBossItem(10, r, Rarity.Rare), new LootConfig { BossEpicPercent = 0 }).ContainsKey(Rarity.Epic), "one number sets it");

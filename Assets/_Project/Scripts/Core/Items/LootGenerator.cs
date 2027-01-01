@@ -30,7 +30,7 @@ namespace Game.Core
         // Chance of each further socket, one after another, up to the base's maximum.
         public int SocketChancePercent { get; set; } = 40;
         // A boss's own chance of an Epic for each piece of gear it drops, in place of the weights' 1% (Docs/Loot.md 보스 보상).
-        public int BossEpicPercent { get; set; } = 15;
+        public int BossEpicPercent { get; set; } = 25;
 
         public RarityRule RuleFor(Rarity rarity) => rarity switch
         {

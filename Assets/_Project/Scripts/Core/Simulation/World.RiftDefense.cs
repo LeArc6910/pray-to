@@ -623,11 +623,11 @@ namespace Game.Core
                 {
                     string source = RiftSourceAt(run.Level);
                     foreach (var legendary in _lootGenerator.OthersOf(source))
-                        if (_random.Next(100) < legendary.LegendaryChance + RiftLegendaryPerStage * run.Stage)
+                        if (RollLegendaryChance(legendary.LegendaryChance + RiftLegendaryPerStage * run.Stage))
                             Put(_lootGenerator.RollLegendary(legendary, _random));
                     // One roll for its weapons, then one of them (Docs/WeaponTable.md 3절).
                     var weapons = _lootGenerator.WeaponsOf(source);
-                    if (weapons.Count > 0 && _random.Next(100) < weapons.Max(w => w.LegendaryChance) + RiftLegendaryPerStage * run.Stage)
+                    if (weapons.Count > 0 && RollLegendaryChance(weapons.Max(w => w.LegendaryChance) + RiftLegendaryPerStage * run.Stage))
                         Put(_lootGenerator.RollLegendary(LootGenerator.PickWeapon(weapons, null, _random), _random));
                 }
             }

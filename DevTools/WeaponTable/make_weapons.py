@@ -67,48 +67,48 @@ RIFT_NOUN = dict(zip(KINDS, ["칼날", "송곳", "주먹", "대도", "가시창"
 
 # 보스 무기: 보스마다 착용 레벨, 배수, 나올 확률, 세트, 덤 능력, 제 기능(세트가 없는 것), 특성, 무기(종류: 이름)
 BOSSES = [
-    ("cave_warden", 10, 1.575, 25, "warden", "Armor+8~10", "", "trait_wave:60/5", dict(
+    ("cave_warden", 10, 1.575, 12.5, "warden", "Armor+8~10", "", "trait_wave:60/5", dict(
         sword="수호자의 돌칼", dagger="수호자의 부싯돌", gauntlet="수호자의 돌주먹", greatsword="수호자의 비석검", spear="수호자의 석순창", bow="수호자의 돌활",
         crossbow="수호자의 투석 석궁", throwing="수호자의 돌접시", gun="수호자의 돌총", cannon="수호자의 석굴 대포", staff="수호자의 석주 지팡이", lute="수호자의 돌북 류트", wand="수호자의 조약돌 완드", orb="수호자의 맥동석")),
-    ("antlion", 20, 1.575, 25, "antlion", "CritChance+4", "", "trait_sandpit:55/1.8", dict(
+    ("antlion", 20, 1.575, 12.5, "antlion", "CritChance+4", "", "trait_sandpit:55/1.8", dict(
         gauntlet="개미귀신의 앞턱", greatsword="모래 구덩이 대검", spear="유사의 창", crossbow="개미지옥 석궁", cannon="모래 분출 대포")),
-    ("crystal_queen", 20, 1.575, 25, "queen", "CritChance+4", "", "trait_seed:50/1.2", dict(
+    ("crystal_queen", 20, 1.575, 12.5, "queen", "CritChance+4", "", "trait_seed:50/1.2", dict(
         bow="여왕의 수정현", staff="여왕의 수정 가지", lute="여왕의 유리 류트", orb="여왕의 알")),
-    ("mad_general", 20, 1.575, 25, "general", "CritDamage+20", "", "trait_plague:110/1.8", dict(
+    ("mad_general", 20, 1.575, 12.5, "general", "CritDamage+20", "", "trait_plague:110/1.8", dict(
         sword="모르그의 지휘도", hammer="모르그의 군기망치", gun="모르그의 권총", wand="모르그의 지휘봉")),
-    ("tide_serpent", 30, 1.575, 25, "serpent", "CritChance+4", "", "trait_tide:30/3", dict(
+    ("tide_serpent", 30, 1.575, 12.5, "serpent", "CritChance+4", "", "trait_tide:30/3", dict(
         spear="파도 뱀의 삼지창", throwing="파도 뱀의 지느러미", lute="파도 뱀의 물결 류트")),
-    ("crown_wraith", 30, 1.575, 25, "wraith", "CritChance+4", "", "trait_soul:90/6", dict(
+    ("crown_wraith", 30, 1.575, 12.5, "wraith", "CritChance+4", "", "trait_soul:90/6", dict(
         dagger="망령의 비수", bow="망령의 곡궁", gun="망령의 화승총", orb="망령의 왕관석")),
-    ("lava_titan", 30, 1.575, 25, "titan", "Armor+22~28", "", "trait_lava:160/1.3/2.5", dict(
+    ("lava_titan", 30, 1.575, 12.5, "titan", "Armor+22~28", "", "trait_lava:160/1.3/2.5", dict(
         gauntlet="거인의 용암 주먹", greatsword="거인의 쇳물 대검", hammer="거인의 모루", cannon="거인의 용암 대포", wand="거인의 부지깽이")),
-    ("vein_eater", 30, 1.575, 25, "vein", "MiningSpeed+40%", "", "trait_gnaw:5/6", dict(
+    ("vein_eater", 30, 1.575, 12.5, "vein", "MiningSpeed+40%", "", "trait_gnaw:5/6", dict(
         sword="포식자의 앞니", crossbow="포식자의 뱉는 턱")),
-    ("shrine_samurai", 40, 1.575, 25, "samurai", "CritChance+5", "", "trait_iai:150/2", dict(
+    ("shrine_samurai", 40, 1.575, 12.5, "samurai", "CritChance+5", "", "trait_iai:150/2", dict(
         dagger="벚꽃 비수", bow="벚꽃 화궁", spear="벚꽃 장창", throwing="벚꽃 수리검", gun="벚꽃 조총", lute="벚꽃 비파", wand="벚꽃 부채")),
-    ("void_lord", 40, 1.575, 25, "voidlord", "CritChance+6", "", "trait_echo:60", dict(
+    ("void_lord", 40, 1.575, 12.5, "voidlord", "CritChance+6", "", "trait_echo:60", dict(
         gauntlet="공허 군주의 손아귀", greatsword="공허 군주의 단죄", hammer="공허 군주의 옥새", crossbow="공허 군주의 사출기", cannon="공허 군주의 포구", staff="공허 군주의 지팡이", orb="공허 군주의 눈")),
-    ("black_knight", 50, 1.575, 25, "knight", "Armor+50~60", "", "trait_grudge:170/1.8", dict(
+    ("black_knight", 50, 1.575, 12.5, "knight", "Armor+50~60", "", "trait_grudge:170/1.8", dict(
         sword="흑철 장검", hammer="흑철 전투망치", crossbow="흑철 중석궁", cannon="흑철 대포")),
-    ("silk_mother", 50, 1.575, 25, "mother", "CritChance+5", "", "trait_thread:22/4.5", dict(
+    ("silk_mother", 50, 1.575, 12.5, "mother", "CritChance+5", "", "trait_thread:22/4.5", dict(
         dagger="실 끊는 비수", bow="명주실 활", wand="물레 가락")),
-    ("royal_colossus", 50, 1.575, 10, "", "MaxHealth+60~75", "thorns:40", "trait_stand:28/1.5", dict(
+    ("royal_colossus", 50, 1.575, 5, "", "MaxHealth+60~75", "thorns:40", "trait_stand:28/1.5", dict(
         gauntlet="거신의 주먹", orb="거신의 핵")),
-    ("plague_marshal", 50, 1.575, 10, "", "CritChance+5", "kill_heal:4", "trait_rats:22/3", dict(
+    ("plague_marshal", 50, 1.575, 5, "", "CritChance+5", "kill_heal:4", "trait_rats:22/3", dict(
         throwing="쥐 떼의 바퀴", gun="쥐 떼의 나팔총", lute="쥐 부르는 류트")),
-    ("gate_twins", 55, 1.575, 10, "", "CritChance+5", "first_strike:60", "trait_twin:45", dict(
+    ("gate_twins", 55, 1.575, 5, "", "CritChance+5", "first_strike:60", "trait_twin:45", dict(
         dagger="마주 선 단검", crossbow="두 문의 석궁")),
-    ("hero_kyle", 55, 1.575, 10, "", "CritChance+5", "first_strike:90;roll_ward:14/3/5", "trait_dawn:220/4", dict(
+    ("hero_kyle", 55, 1.575, 5, "", "CritChance+5", "first_strike:90;roll_ward:14/3/5", "trait_dawn:220/4", dict(
         greatsword="내려놓은 대검")),
-    ("old_demon_king", 55, 1.65, 10, "", "MaxMana+40", "kill_heal:30", "trait_sentence:30/3", dict(
+    ("old_demon_king", 55, 1.65, 5, "", "MaxMana+40", "kill_heal:30", "trait_sentence:30/3", dict(
         hammer="무너진 왕좌의 망치", orb="재가 된 왕관석")),
-    ("void_devourer", 60, 1.7, 10, "", "MaxMana+40", "first_strike:60", "trait_breath:45/4", dict(
+    ("void_devourer", 60, 1.7, 5, "", "MaxMana+40", "first_strike:60", "trait_breath:45/4", dict(
         lute="별고래의 갈비 류트")),
-    ("fallen_apostle", 60, 1.7, 10, "", "CritChance+5", "ward_damage:45;roll_ward:12/3/5", "trait_feather:40", dict(
+    ("fallen_apostle", 60, 1.7, 5, "", "CritChance+5", "ward_damage:45;roll_ward:12/3/5", "trait_feather:40", dict(
         bow="꺾인 날개의 활", throwing="검은 깃 고리")),
-    ("red_dragon", 60, 1.7, 10, "", "CritDamage+30", "kill_heal:30", "trait_star:95/2", dict(
+    ("red_dragon", 60, 1.7, 5, "", "CritDamage+30", "kill_heal:30", "trait_star:95/2", dict(
         spear="별을 꿰는 뿔", cannon="용의 목구멍", wand="용의 눈썹뼈")),
-    ("black_hydra", 60, 1.7, 10, "", "CritChance+5", "roll_ward:14/3/5", "trait_heads:85", dict(
+    ("black_hydra", 60, 1.7, 5, "", "CritChance+5", "roll_ward:14/3/5", "trait_heads:85", dict(
         gauntlet="아홉 머리의 턱", gun="아홉 머리의 연발총")),
 ]
 # 이미 있던 속성 없는 보스 무기에도 그 보스의 특성을 주고 기본 피해를 같은 규칙으로 맞춘다. 속성 무기는 그대로 둔다.

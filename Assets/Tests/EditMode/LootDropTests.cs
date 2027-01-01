@@ -285,6 +285,9 @@ namespace Game.Core.Tests
 
             var broken = TestLoot.Parse(TestLoot.Bases.Replace("weight\n", "weight,tool,legendary,chance,require\n") + "odd,이상한 검,weapon,1,melee,Damage+1~2,1,0,,dummy,0,\n");
             TestLoot.AssertError(broken, "chance");
+            string Odd(string chance) => TestLoot.Bases.Replace("weight\n", "weight,tool,legendary,chance,require\n") + $"odd,이상한 검,weapon,1,melee,Damage+1~2,1,0,,dummy,{chance},\n";
+            TestLoot.AssertError(TestLoot.Parse(Odd("12.25")), "chance");
+            Assert.AreEqual(12.5f, TestLoot.Parse(Odd("12.5")).FindBase("odd").LegendaryChance);
         }
 
         [Test]
@@ -327,7 +330,7 @@ namespace Game.Core.Tests
             Assert.AreEqual(health + Leveling.HealthAt(alice.Level), alice.Stats.MaxHealth, 0.01f, "more health a level");
         }
 
-        // Every boss, the pair too, as it first is and awakened: 15% of its gear is Epic and the rest Rare (2027-01-01).
+        // Every boss, the pair too, as it first is and awakened: 25% of its gear is Epic and the rest Rare (2027-01-01).
         [Test]
         public void EveryBossDropsEpicGearAtItsOwnChance([Values(0, 3)] int awakening)
         {
@@ -352,7 +355,61 @@ namespace Game.Core.Tests
                 Assert.Greater(mine, 0, $"{definition.Id}: none in 60 kills");
                 epic += mine;
             }
-            Assert.That(epic / (double)all, Is.InRange(0.13, 0.17));
+            Assert.That(epic / (double)all, Is.InRange(0.23, 0.27));
+        }
+
+        // 2027-01-01, "전설 확률을 지금의 절반 정도로": a boss's 25% is 12.5% and its 10% is 5%. Elites and rifts keep theirs.
+        [Test]
+        public void OnlyTheBossesLegendariesAreHalfAsLikely()
+        {
+            var legendaries = Gear.Data.Bases.Where(b => b.IsLegendary).ToList();
+            var bosses = legendaries.Where(b => Bosses.Shipped.Bosses.Any(d => d.Id == b.Legendary)).ToList();
+            CollectionAssert.AreEquivalent(new[] { 12.5f, 5f }, bosses.Select(b => b.LegendaryChance).Distinct());
+            Assert.IsTrue(bosses.Where(b => b.SetId.Length > 0).All(b => b.LegendaryChance == 12.5f), "every set piece");
+            Assert.IsTrue(legendaries.Where(b => b.IsEliteUnique).All(b => b.LegendaryChance == 10), "elites");
+            var rifts = legendaries.Except(bosses).Where(b => !b.IsEliteUnique).ToList();
+            Assert.IsTrue(rifts.All(b => b.Legendary.StartsWith("rift") && (b.LegendaryChance == 4 || b.LegendaryChance == 1)), "rifts");
+        }
+
+        [Test]
+        public void ALegendaryChanceIsRolledToTheTenth()
+        {
+            var world = Room(40);
+            double Share(float percent) => Enumerable.Range(0, 200000).Count(_ => world.RollLegendaryChance(percent)) / 2000.0;
+            Assert.That(Share(12.5f), Is.InRange(12.25, 12.75), "not 12, not 13");
+            Assert.That(Share(5), Is.InRange(4.8, 5.2));
+            Assert.That(Share(12.5f + 9), Is.InRange(21.2, 21.8), "awakened three times");
+            Assert.AreEqual(0, Share(0));
+            Assert.AreEqual(100, Share(100));
+        }
+
+        // What lies there after many kills: each of its other legendaries by its own roll, its weapons by one for them all.
+        [Test]
+        public void ABossDropsItsLegendariesAtHalfTheOldChanceAndAnAwakeningStillAddsThreeAStep([Values(0, 3)] int awakening)
+        {
+            const int Kills = 60;
+            var generator = new LootGenerator(Gear.Data);
+            double expected = 0;
+            int found = 0;
+            foreach (var definition in Bosses.Shipped.Bosses)
+            {
+                var world = Room(40);
+                var boss = world.PlaceBoss(definition, TileMap.Center(20, 20), 12);
+                world.ForceAwakening(boss, awakening);
+                int luck = 3 * boss.Awakening;
+                var weapons = generator.WeaponsOf(definition.Id);
+                expected += Kills * (generator.OthersOf(definition.Id).Sum(b => b.LegendaryChance + luck) + (weapons.Count > 0 ? weapons[0].LegendaryChance + luck : 0)) / 100;
+                Assert.AreEqual(1, Math.Max(1, weapons.Select(w => w.LegendaryChance).Distinct().Count()), $"{definition.Id}: one roll for its weapons, so one chance");
+                int last = 0;
+                for (int i = 0; i < Kills; i++)
+                {
+                    world.DropFrom(boss);
+                    found += world.GroundLoot.Count(l => l.Id > last && l.Item != null && l.Item.Rarity == Rarity.Legendary);
+                    last = world.GroundLoot.Max(l => l.Id);
+                }
+            }
+            TestContext.WriteLine($"awakening {awakening}: {found} found, {expected:0} expected");
+            Assert.That(found / expected, Is.InRange(0.85, 1.15));
         }
 
         // XP3a (Docs/LevelCurve.md): the bosses before the rifts give half a level at their own level, at least 150;
