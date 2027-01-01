@@ -146,6 +146,9 @@ namespace Game.Client
             DrawJournalIndex(lay);
             DrawJournalPage(lay.Page);
             UiMotion.EndWindow();
+            // Not after the layout pass: the repaint that follows it must find the same rows (the page's text box gives its
+            // words in that pass).
+            if (Event.current.type == EventType.Layout) return;
             var after = _journalAfter;
             _journalAfter = null;
             after?.Invoke();
