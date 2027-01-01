@@ -14,6 +14,21 @@ namespace Game.Client
         {
             public float Rest, Was, Before, Since = -10, Seen;
             public bool Goes;
+            public HazardState Line;
+        }
+
+        // Whether a hand of the floor lies over whoever stands there, warned of or not: they are kept to be seen over it
+        // (EffectsOver).
+        bool UnderFloorHand(Body body)
+        {
+            foreach (var hand in _floorHands.Values)
+            {
+                if (Time.time - hand.Seen > 0.1f) continue;
+                Vector2 off = body.Position - new Vector3(hand.Line.Position.X, hand.Line.Position.Y, 0), way = new Vector2(hand.Line.Direction.X, hand.Line.Direction.Y).normalized;
+                float along = Mathf.Clamp(Vector2.Dot(off, way), 0, hand.Line.Size);
+                if ((off - way * along).magnitude < hand.Line.Width / 2 + 1) return true;
+            }
+            return false;
         }
 
         static readonly Color ClockDanger = new Color(1, 0.42f, 0.2f), ClockTeal = new Color(0.36f, 0.94f, 0.84f);
@@ -141,6 +156,7 @@ namespace Game.Client
                 _floorHands[line.Id] = past = new FloorHandPast { Rest = angle, Was = angle, Before = angle };
             }
             past.Seen = now;
+            past.Line = line;
             // The second's, the thinnest, over the others.
             parts[0].sortingOrder = DarkOrder + 12 + (kind == 2 ? 1 : 0);
             bool goes = sweep.Live && !sweep.Held && sweep.Rate != 0;

@@ -293,6 +293,7 @@ namespace Game.Client
         float EffectsOver(Body body)
         {
             if (body == null) return 0;
+            if (UnderFloorHand(body)) return 1;
             foreach (var blast in _blasts)
                 if (blast.Age < 0.7f && Vector3.Distance(blast.Layer.Renderer.transform.localPosition, body.Position) < blast.Layer.Field.Width * blast.Layer.Field.Scale / (float)Ppu * 0.75f + 1) return 1;
             foreach (var fx in _bossFx)
