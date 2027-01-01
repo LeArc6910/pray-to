@@ -35,7 +35,7 @@ tide_serpent부터 gate_twins까지 9종은 "범위를 좁혀 이펙트만 받�
 | antlion | 개미귀신 | [받음](antlion.md)(모션+이펙트), 이펙트 반영함(모션은 아직) |
 | mad_general | 미쳐 버린 장군 모르그 | 이펙트만 [받음](mad_general.md), 반영함. 모션 안 받음 |
 | crown_wraith | 왕관의 망령 | 이펙트만 [받음](crown_wraith.md), 반영함. 모션 안 받음 |
-| vein_eater | 광맥 포식자 그룸 | 이펙트만 [받음](vein_eater.md), 반영함. 모션 안 받음 |
+| vein_eater | 광맥 포식자 그룸 | [받음](vein_eater.md)(모션+이펙트), 이펙트 반영함(모션은 아직) |
 | shrine_samurai | 벚꽃 검귀 시구레 | 이펙트만 [받음](shrine_samurai.md), 반영함. 모션 안 받음 |
 | black_knight | 흑철 기사 발두인 | 이펙트만 [받음](black_knight.md), 반영함. 모션 안 받음 |
 | silk_mother | 실 잣는 어미 아라네 | 이펙트만 [받음](silk_mother.md), 반영함. 모션 안 받음 |
