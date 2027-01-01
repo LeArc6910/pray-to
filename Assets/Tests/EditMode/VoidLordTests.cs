@@ -478,6 +478,8 @@ namespace Game.Core.Tests
                     var struck = new HashSet<string>();
                     Strike(again, lord, attack, attack == "black_holes" ? 12 : phase == 2 ? 7.5f : 10, () =>
                     {
+                        // Gone in at a door that drank and out of its pair, they have not sat it out.
+                        if (Vec2.Distance(player.Position, stand) > 3) struck.Add("well, carried");
                         player.Position = stand;
                         foreach (var hazard in again.Hazards)
                             if (hazard.Beat != 0 && hazard.Damage > 0 && hazard.ResolveTick == again.Tick + 1 && again.StrikesAt(hazard, stand)) struck.Add(lord.Attack.BeatAt(hazard.Beat).Id);

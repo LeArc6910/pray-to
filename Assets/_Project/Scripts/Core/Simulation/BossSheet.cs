@@ -800,6 +800,8 @@ namespace Game.Core
         // How long it stands after a plain blow, and after one that carried it far (bosses.csv rest; World.NoteRest).
         public float LeastRest { get; internal set; } = World.LeastRest;
         public float MostRest { get; internal set; } = World.MostRest;
+        // Resting, it walks up to this near to the one it is after (bosses.csv close; World.CloseIn). 0: it stands where it is.
+        public float ClosesTo { get; internal set; }
         // Its own table of awakenings (boss_awaken.csv, BossAwakenSheet), the first step first; empty for the rift
         // defence's (rift_stages.csv).
         public IReadOnlyList<BossAwakenStep> AwakenSteps { get; internal set; } = Array.Empty<BossAwakenStep>();
@@ -902,6 +904,15 @@ namespace Game.Core
             return (least, most);
         }
 
+        // bosses.csv close: how near it walks up to whom it is after as it rests; empty, it stays where its blow left it.
+        static float Closes(string cell)
+        {
+            if (cell.Length == 0) return 0;
+            float near = SheetValues.ParseDecimal(cell, "close");
+            if (near < 1.5f || near > 6) throw new FormatException($"close는 1.5칸 이상 6칸 이하입니다('{cell}').");
+            return near;
+        }
+
         // bosses.csv awaken: the highest awakening, up to the rows of rift_stages.csv it is worked out from (or its own of boss_awaken.csv).
         static int Awakenings(CsvRow row)
         {
@@ -968,7 +979,8 @@ namespace Game.Core
                         row["element"].Length == 0 ? SkillTag.None : BossElement(row["element"])) { Level = Whole(row, "level"), Place = row["place"].Length == 0 ? null : row["place"], GateBiome = GateOf(row["place"]), GatePlace = GatePlaceOf(row["place"]), GateFollows = GateFollowsOf(row["place"]), Bursts = Gait(row["gait"]), Floats = row["gait"] == "float", TelegraphTempo = Tempo(row["tempo"]),
                         Edge = BossTerrainSheet.Edge(row["edge"], thresholds.Count + 1), PropsByPhase = BossTerrainSheet.Props(row["props"], thresholds.Count + 1),
                         RageByPhase = BossTerrainSheet.Rage(row["rage"], thresholds.Count + 1), Interlude = BossTerrainSheet.Interlude(row["interlude"], thresholds.Count + 1), Awakenings = Awakenings(row),
-                        LeastRest = Rest(row["rest"]).Least, MostRest = Rest(row["rest"]).Most });
+                        LeastRest = Rest(row["rest"]).Least, MostRest = Rest(row["rest"]).Most,
+                        ClosesTo = Closes(row["close"]) });
                     if (row["twin"].Length > 0) twins.Add((id, row["twin"]));
                 });
             }

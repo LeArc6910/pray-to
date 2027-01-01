@@ -240,9 +240,11 @@ namespace Game.Core
         }
 
         const float RideSeconds = 0.22f, BackToBack = 1.3f;
+        // How far past the one it is after a slide of Frost's goes: it stops where it can be walked up to.
+        const float SlidePast = 3.5f;
 
         // What the two beat together comes from where the first stands, not from two places.
-        static Vec2 BeatsFrom(Boss boss, BossAttack attack) => FaceToFace(boss, attack) ? boss.Stand : boss.IsSecond && attack.Base.Joint && attack.Shape == AttackShape.Beats ? boss.Lead.Position : boss.Position;
+        static Vec2 BeatsFrom(Boss boss, BossAttack attack) => FaceToFace(boss, attack) || TakesRoom(boss, attack) && attack.Shape == AttackShape.Beats ? boss.Stand : boss.IsSecond && attack.Base.Joint && attack.Shape == AttackShape.Beats ? boss.Lead.Position : boss.Position;
 
         static bool Slides(BossAttack attack) => attack.Beats.Any(b => b.From == BeatFrom.End && b.Shape == HazardShape.Line);
 
@@ -288,7 +290,7 @@ namespace Game.Core
             return boss.Arena.Keep(boss.Home + way * Math.Min(CircleMost, Math.Max(3, boss.Arena.Reach(way) - CircleInset)) * boss.Lead.CordLeft, boss.Definition.Radius);
         }
 
-        const float CircleMost = 11;
+        const float CircleMost = 7.5f;
 
         // While the cord's line is shown they glide out to its ends; once it is stretched they go round with it.
         void CircleTwins(Boss boss)

@@ -217,6 +217,21 @@ namespace Game.Core.Tests
             Assert.Greater(World.RunningSand.Mouth(3), World.RunningSand.Mouth(2));
         }
 
+        // At most of what it does it is gone under the sand to the side of its pit away from them, and has to be gone round
+        // to. (Its bite and its jet of sand come from where it lies.)
+        [Test]
+        public void AsItStrikesItIsGoneToTheFarSideOfItsPit([Values("drag_bite", "sand_trail")] string attack, [Values(2, 3)] int phase)
+        {
+            var world = Pit(out var boss, out var player, phase);
+            var side = new Vec2(0, -1);
+            boss.Position = boss.Home + side * 3;
+            player.Position = boss.Home + side * 5;
+            float least = 1;
+            Strike(world, boss, attack, 1.5f, () => least = Math.Min(least, Vec2.Dot(boss.Position - boss.Home, side)));
+            Assert.Less(least, -2, attack);
+            Assert.Greater(least, -4.5f, attack);
+        }
+
         [Test]
         public void ItComesUpAtThePlayersSideOfThePitBeforeItStrikesAgain()
         {

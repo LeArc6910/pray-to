@@ -16,12 +16,15 @@ namespace CoreSandbox
 
         sealed class Tally
         {
-            public int Ticks, Reach, Hits, Blows;
+            public int Ticks, Reach, Either, Hits, Blows;
+            public bool Pair;
             // Seconds from the end of a blow (its last landing) to the next one's wind-up, and after one that moved it.
             public readonly List<float> Rests = new List<float>(), Moved = new List<float>();
             public readonly Dictionary<string, int> Finishers = new Dictionary<string, int>();
             // How far each blow took it at more than a run, by name.
             public readonly Dictionary<string, List<float>> Went = new Dictionary<string, List<float>>();
+            // The time of each blow and of the rest after it, and how much of each was in reach.
+            public readonly Dictionary<string, (int Ticks, int Reach, int Idle, int IdleReach, float Gap)> Spent = new Dictionary<string, (int, int, int, int, float)>();
             public readonly List<float> Apart = new List<float>(), First = new List<float>();
         }
 
@@ -38,9 +41,12 @@ namespace CoreSandbox
                 {
                     var t = tallies[i];
                     string Of(List<float> list) => list.Count == 0 ? "-" : $"{list.Min():0.0}/{list.Average():0.0}초";
-                    Console.WriteLine($"  {i + 1}페이즈 닿는 시간 {100f * t.Reach / Math.Max(1, t.Ticks),3:0}% 맞힘 {t.Hits * 60f * World.TicksPerSecond / Math.Max(1, t.Ticks),3:0}/분 평타 {t.Blows * 60f * World.TicksPerSecond / Math.Max(1, t.Ticks),2:0}/분 쉼(최소/평균) {Of(t.Rests)} 이동 뒤 {Of(t.Moved)}"
+                    Console.WriteLine($"  {i + 1}페이즈 닿는 시간 {100f * t.Reach / Math.Max(1, t.Ticks),3:0}%{(t.Pair ? $" (어느 몸이든 {100f * t.Either / Math.Max(1, t.Ticks):0}%)" : "")} 맞힘 {t.Hits * 60f * World.TicksPerSecond / Math.Max(1, t.Ticks),3:0}/분 평타 {t.Blows * 60f * World.TicksPerSecond / Math.Max(1, t.Ticks),2:0}/분 쉼(최소/평균) {Of(t.Rests)} 이동 뒤 {Of(t.Moved)}"
                         + $" | 필살기 첫 {Of(t.First)} 사이 {Of(t.Apart)} " + string.Join(", ", t.Finishers.OrderByDescending(f => f.Value).Select(f => $"{f.Key} {f.Value}")));
                     if (paths) Console.WriteLine("    " + string.Join(", ", t.Went.OrderByDescending(w => w.Value.Average()).Select(w => $"{w.Key} {w.Value.Average():0.0}칸×{w.Value.Count}")));
+                    if (paths)
+                        foreach (var (name, v) in t.Spent.OrderByDescending(v => v.Value.Ticks + v.Value.Idle))
+                            Console.WriteLine($"      {name}: 시간 {100f * (v.Ticks + v.Idle) / Math.Max(1, t.Ticks):0}% 하는 동안 {100f * v.Reach / Math.Max(1, v.Ticks):0}%(거리 {v.Gap / Math.Max(1, v.Ticks):0.0}칸) 쉬는 동안 {100f * v.IdleReach / Math.Max(1, v.Idle):0}% (쉼 몫 {100f * v.Idle / Math.Max(1, t.Ticks):0}%)");
                 }
             }
         }
@@ -60,6 +66,7 @@ namespace CoreSandbox
             {
                 var tally = tallies[phase - 1];
                 long began = world.Tick, last = -1;
+                string after = "-";
                 bool settled = phase == 1;
                 for (int left = World.Ticks(seconds), most = World.Ticks(seconds + 90); left > 0 && most > 0; most--)
                 {
@@ -83,6 +90,17 @@ namespace CoreSandbox
                     {
                         tally.Ticks++;
                         if (player.Attacking) tally.Reach++;
+                        tally.Pair |= bodies.Count > 1;
+                        // Of a pair, either body: the bot goes after the one with more health, a player strikes the nearer.
+                        if (bodies.Any(b => b.State != BossState.Down && Vec2.Distance(b.Position, player.Position) - b.Definition.Radius - World.PlayerRadius <= FightSim.Reach(player))) tally.Either++;
+                        // Of a pair, the first's.
+                        string by = boss.Attack?.Base.Name ?? "-";
+                        bool resting = boss.State == BossState.Approach || boss.State == BossState.Recover && !(boss.VolleysLeft > 0 || boss.RepeatNext || boss.LungeNext || boss.Score != null && world.Tick < boss.Score.Ends);
+                        if (boss.State == BossState.Approach) by = after;
+                        else after = by;
+                        tally.Spent.TryGetValue(by, out var so);
+                        float gap = bodies.Min(b => Vec2.Distance(b.Position, player.Position) - b.Definition.Radius) - World.PlayerRadius;
+                        tally.Spent[by] = resting ? (so.Ticks, so.Reach, so.Idle + 1, so.IdleReach + (player.Attacking ? 1 : 0), so.Gap) : (so.Ticks + 1, so.Reach + (player.Attacking ? 1 : 0), so.Idle, so.IdleReach, so.Gap + gap);
                         tally.Hits += hits;
                     }
                     foreach (var body in bodies)
@@ -113,9 +131,9 @@ namespace CoreSandbox
                         else if (body.State == BossState.Telegraph || body.State == BossState.Charge || body.State == BossState.Scatter || body.State == BossState.Announce || body.VolleysLeft > 0 || body.RepeatNext || body.LungeNext || body.Score != null && world.Tick < body.Score.Ends)
                         {
                             // How far it has gone at more than a run since this blow began.
-                            bool on = busy.TryGetValue(body.Id, out var so) && before != BossState.Approach;
-                            float step = on ? Vec2.Distance(so.At, body.Position) : 0;
-                            busy[body.Id] = (world.Tick, body.Attack, body.Position, on ? so.Fast + (step > FastStep ? step : 0) : 0);
+                            bool on = busy.TryGetValue(body.Id, out var run) && before != BossState.Approach;
+                            float step = on ? Vec2.Distance(run.At, body.Position) : 0;
+                            busy[body.Id] = (world.Tick, body.Attack, body.Position, on ? run.Fast + (step > FastStep ? step : 0) : 0);
                         }
                     }
                 }

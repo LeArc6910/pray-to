@@ -9,7 +9,8 @@ namespace Game.Core
     // the drum, which is not even, and the way the company faces, which holds until the next order. Each attack is another
     // drill of the same company, never the same figure twice. A figure at the end of a beat's name (march2) is that many
     // steps further on.
-    // He himself hardly moves: he raises a hand, points and shouts, and every blow is his men's (Docs/BossPersonality.md).
+    // He himself never strikes: he falls back behind his men, raises a hand, points and shouts, and every blow is theirs
+    // (Docs/BossPersonality.md). The drill over, he walks up again.
     // Where his standard is planted is their camp: they set out from there, not from him. A drummer beats their steps;
     // struck down, whatever of the drill is not yet called comes a beat late, and another takes up the drum by and by.
     public sealed partial class World
@@ -63,7 +64,11 @@ namespace Game.Core
             // From his place to past the last corner of the gorge, whichever way they face: it is longer than his reach.
             const float GorgeEnd = 19;
 
+            // How far from whom he is fighting he gives his orders, and how quick he is back there.
+            const float PostOff = 8, PostPace = 7;
+
             Vec2 _way = new Vec2(1, 0), _pivot;
+            Vec2? _post;
             float _shift;
             int _side = 1;
             GameRandom _roll;
@@ -82,10 +87,30 @@ namespace Game.Core
                 _shift = 0;
                 if (_owed) Late();
                 _owed = false;
+                _post = Post();
+            }
+
+            // Behind his men he gives his orders: as each drill begins he falls back from whom it is called on, and walks up
+            // to them again when it is over (the sheet's close). By his standard he stands his ground.
+            Vec2? Post()
+            {
+                var target = World._players.Find(p => p.Id == Boss.TargetId);
+                if (target == null || Boss.Attack?.Id is "meteors" or "ghost_cavalry" || World.BannerSpot(Boss, Boss.Position) != null) return null;
+                return BackOff(Boss, target.Position, PostOff);
+            }
+
+            void FallBack()
+            {
+                if (Boss.State == BossState.Recover && World.BeatsLeft(Boss) == 0) _post = null;
+                if (!(_post is Vec2 post)) return;
+                var step = (post - Boss.Position).ClampLength(PostPace * TickSeconds);
+                Boss.Position = Collision.Move(World.Map, Boss.Position, Boss.Definition.Radius, step, monster: true);
+                if (Vec2.Distance(Boss.Position, post) < 0.05f) _post = null;
             }
 
             public override void Forget()
             {
+                _post = null;
                 _drumBack = 0;
                 _owed = false;
             }
@@ -93,6 +118,7 @@ namespace Game.Core
             // Every tick of the fight: where no drummer stands, the next takes up the drum when it is time.
             public override void Work(List<Player> fighters)
             {
+                FallBack();
                 if (World.Tick < _drumBack || fighters.Count == 0) return;
                 foreach (var prop in World._props)
                     if (prop.Owner == Boss.Id && prop.Kind == PropKind.Drummer) return;

@@ -318,7 +318,14 @@ namespace Game.Core.Tests
                         if (!finisher) Assert.Less(Vec2.Distance(At(line.ResolveTick - World.SeenLate), Middle(line)), 1.8f, $"{which}: at its middle as it is seen to fall");
                         var near = trail.Where(t => Math.Abs(t.Tick - line.ResolveTick) <= World.Ticks(0.45f)).Select(t => t.At).ToList();
                         Assert.Less(near.Min(a => Vec2.Distance(a, line.Position)), 2.2f, $"{which}: from its start");
-                        Assert.Less(near.Min(a => Vec2.Distance(a, line.Position + line.Direction * line.Size)), 2.2f, $"{which}: to its end");
+                        // Out of a plain cut it comes to a stand close behind the one it went through, not at the far end of it.
+                        if (finisher) Assert.Less(near.Min(a => Vec2.Distance(a, line.Position + line.Direction * line.Size)), 2.2f, $"{which}: to its end");
+                        else
+                        {
+                            float them = Vec2.Dot(player.Position - line.Position, line.Direction);
+                            float past = Math.Min(line.Size - 1, (them > 0 && them < line.Size ? them : line.Size / 2) + 1.5f);
+                            Assert.Greater(near.Max(a => Vec2.Dot(a - line.Position, line.Direction)), past, $"{which}: and out past them, who stand {them} along its {line.Size}");
+                        }
                     }
                     // However quick (twice and twice again, the person's word), it is on its way: never a whole line or the
                     // whole of the way over to the next in a tick. In a finisher the whole of a line is, and no more than that.
@@ -569,23 +576,39 @@ namespace Game.Core.Tests
                 Assert.LessOrEqual(longest, 6, $"{attack}: ticks of sliding");
             }
 
+            // It stays by whom it is after as long as there is time, and is over at the end of the line in a dash: there,
+            // and still but for the last of its skid, for the last quarter of a second before it falls.
             var court = Hall(out var her, out _);
             Hazard first = null;
-            long laid = 0;
             var before = her.Position;
+            int still = 0;
             Strike(court, her, "juji", 3, () =>
             {
-                if (first == null && court.Hazards.Count > 0) (first, laid) = (court.Hazards[0], court.Tick);
+                if (first == null && court.Hazards.Count > 0) first = court.Hazards[0];
                 long left = first == null ? 0 : first.ResolveTick - World.SeenLate - court.Tick;
-                if (first != null && court.Tick >= laid + 8 && left > (first.ResolveTick - laid + 7) / 8 + 1)
+                if (first != null && left > (first.ResolveTick - court.Tick + 7) / 8 + 1 && left <= World.Ticks(0.25f))
                 {
-                    Assert.AreEqual(0, Vec2.Distance(before, her.Position), 1e-3f, "still, and there already");
+                    still++;
+                    Assert.Less(Vec2.Distance(before, her.Position), 0.5f, "there already");
                     Assert.Greater(Math.Abs(Vec2.Dot(her.Position - first.Position, first.Direction) - first.Size / 2), first.Size * 0.4f, "at an end of it");
                     Assert.Greater(Math.Abs(Vec2.Dot(her.Facing.Normalized, first.Direction)), 0.9f, "its front along it");
                 }
                 before = her.Position;
             });
             Assert.IsNotNull(first);
+            Assert.Greater(still, 0);
+        }
+
+        // (The person, 2027-01-01: it is off so much that there is no time to strike it.) The cut reaches as far past them as
+        // ever, but the samurai is within a few steps of them when it is done.
+        [Test]
+        public void OutOfAPlainCutItStandsWithinAFewStepsOfThem([Values("iai", "juji", "sanren")] string attack)
+        {
+            var world = Hall(out var boss, out var player);
+            boss.Phase = 2;
+            Strike(world, boss, attack, 7);
+            Assert.AreEqual(BossState.Recover, boss.State);
+            Assert.Less(Vec2.Distance(boss.Position, player.Position), 5, attack);
         }
 
         // A dash of its own goes so much quicker than the sheet has it as well, and strikes when it did.

@@ -200,6 +200,44 @@ namespace Game.Core.Tests
             Assert.LessOrEqual(rests[rests.Count / 2], 3.5f + 0.1f, all);
         }
 
+        // Those whose blows leave them far off walk up as they rest, so that it is a time to strike; never nearer than that.
+        // The others stay where they are (what the antlion and the rest do there is their own).
+        [Test]
+        public void WhoeverIsToCloseInComesUpAsItRestsAndNoNearer([Values("gate_twins", "shrine_samurai", "mad_general", "lava_titan")] string id)
+        {
+            var (world, boss, player) = Stage(id, 1);
+            float near = boss.Definition.ClosesTo;
+            Assert.AreEqual(id == "lava_titan" ? 0 : id == "gate_twins" ? 2.3f : 2.6f, near);
+            for (int i = 0; i < World.Ticks(20) && (boss.State != BossState.Recover || world.Dangerous(boss)); i++) { Hold(boss); world.Step(); }
+            boss.State = BossState.Recover;
+            boss.StateTicks = World.Ticks(6);
+            boss.Position = boss.Home;
+            player.Position = boss.Home + new Vec2(7, 0);
+            for (int i = 0; i < World.Ticks(5); i++)
+            {
+                Hold(boss);
+                player.Position = boss.Home + new Vec2(7, 0);
+                world.Step();
+                if (boss.State == BossState.Recover && near > 0) Assert.Greater(Vec2.Distance(boss.Position, player.Position), near - 0.3f);
+            }
+            float left = Vec2.Distance(boss.Position, player.Position);
+            if (near > 0) Assert.Less(left, near + 0.5f);
+            else Assert.Greater(left, 6);
+        }
+
+        [TestCase("", 0f)]
+        [TestCase("2.6", 2.6f)]
+        [TestCase("0.5", -1f)]
+        [TestCase("7", -1f)]
+        public void HowNearABossComesAsItRestsIsReadFromTheSheet(string cell, float near)
+        {
+            var data = Bosses.Parse(
+                Bosses.BossesHeader.TrimEnd('\n') + ",close\n" + "dummy,허수아비,100000,50,0,2,1,66|33,1,3,10," + cell + "\n",
+                Bosses.AttacksHeader + "dummy,slam,내려찍기,,circle,nearest,0.8,30,2,,,,1,,,0.1,1,\n");
+            Assert.AreEqual(near >= 0, data.Success, string.Join(" ", data.Errors));
+            if (near >= 0) Assert.AreEqual(near, data.Find("dummy").ClosesTo);
+        }
+
         [TestCase("", 2f, 2.5f)]
         [TestCase("3|3.5", 3f, 3.5f)]
         [TestCase("3", -1f, -1f)]

@@ -38,6 +38,14 @@ namespace Game.Core
         // a whole line is no longer than that now: so its body is that much ahead, and is seen on the middle as it falls.
         public const int SeenLate = 2;
         const float Skid = 1.4f, LastSkid = 2.6f, SkidSeconds = 0.13f;
+        // How far past the middle of its last line it comes to a stand, and at the least past whoever stands further along it.
+        const float StandsPast = 2.4f, StandsBehind = 2;
+        // How far past them the run it makes along a plain line goes: nearer, and its body would be well short of the middle of
+        // that line as it falls.
+        const float RunsPast = 3.2f;
+        // Before a line it is coiled at its start for this long, in seconds. Whatever more there is it stays by whom it is
+        // after: that is when a blade reaches it.
+        const float Coiled = 0.35f;
         // Over to where a line begins it goes as it dashes (the person: "직선 패턴 돌진하기 위해 위치 이동할 때도 빠르게"): so many
         // tiles a tick, however long there is until that line falls, and what is left of it it stands there coiled. In no
         // less than two ticks where it is any way at all, for the eye to follow it over and not find it gone.
@@ -155,6 +163,9 @@ namespace Game.Core
                 _heart = Boss.Position;
                 if (attack.Id == Ougi) _turn = new GameRandom(World._forageSeed + (ulong)World.Tick, stream: 9100 + (ulong)Boss.Id).NextFloat() * 2 * MathF.PI;
             }
+
+            // Of so many ticks to spare, those it does not go over yet. In a finisher it is there at once.
+            float Stays(float spare) => Finishing ? 0 : Math.Max(0, MathF.Floor(spare - Coiled * TicksPerSecond));
 
             // How many ticks it takes over to there, on whole ones.
             float Over(float far) => Math.Max(far > CrossSeen ? 2 : 1, MathF.Ceiling(far / (CrossPace * (Finishing ? FinisherQuicker : 1))));
@@ -329,8 +340,15 @@ namespace Game.Core
                     if (run == 0 && !Back(beat)) _turn = Off(_heart);
                     return Through(_heart, Vec2.FromAngle(_turn + MathF.PI / beat.Again * (run + (Back(beat) ? 0.5f : 0))), beat.Size);
                 }
+                // The cut goes on past them as far as ever; the samurai itself comes to a stand close behind them. Not where its
+                // waning moon is to come from, nor in a finisher, which it runs from end to end.
                 var on = target.Position - Tip;
-                return Run(Tip, Tip + (on.LengthSquared > 0.01f ? on.Normalized : Boss.Facing) * Math.Clamp(on.Length + StrokePast, LeastStroke, beat.Size));
+                var cuts = on.LengthSquared > 0.01f ? on.Normalized : Boss.Facing;
+                var from = Tip;
+                var stroke = Run(from, from + cuts * Math.Clamp(on.Length + StrokePast, LeastStroke, beat.Size));
+                float stands = on.Length + RunsPast;
+                if (!Finishing && Boss.Attack?.Id != "getsuei" && stands < stroke.Size) _tip = stroke.At + stroke.Way * stands;
+                return stroke;
             }
 
             // Which of the flower's six it is, counted round from the first line.
@@ -383,7 +401,11 @@ namespace Game.Core
                 var middle = Vec2.Lerp(from, to, 0.5f);
                 var inside = Boss.Arena.Keep(middle, Boss.Definition.Radius) - middle;
                 (from, to) = (from + inside, to + inside);
+                var way = (to - from).Normalized;
                 (from, to) = (Kept(from, to), Kept(to, from));
+                // Nothing of it left, along a wall in a corner: a short one that way still, into the room, and not wherever it
+                // happens to look, which is along the last one.
+                if (Vec2.Distance(from, to) < 1) to = from + way * (Vec2.Dot(Boss.Home - from, way) < 0 ? -2 : 2);
                 return _tip == null ? turned ? Run(to, from) : Run(from, to) : Vec2.Distance(Tip, to) < Vec2.Distance(Tip, from) ? Run(to, from) : Run(from, to);
             }
 
@@ -424,16 +446,23 @@ namespace Game.Core
                 }
                 if (Is(beat, "petal")) _petals.Add((hazard.Position, hazard.Size));
                 if (hazard.Shape == HazardShape.Arc) _tip = hazard.Position;
-                if (hazard.Shape == HazardShape.Line) Go(hazard.Position, hazard.Position + hazard.Direction * hazard.Size, hazard.ResolveTick);
+                if (hazard.Shape == HazardShape.Line) Go(hazard.Position, !Finishing && _tip is Vec2 tip && Vec2.Dot(tip - hazard.Position, hazard.Direction) > 1 && Vec2.Distance(hazard.Position, tip) < hazard.Size ? tip : hazard.Position + hazard.Direction * hazard.Size, hazard.ResolveTick);
                 // What it does where it stands it is there for; and as the blossom is blown on it goes from flower to flower.
                 else if (hazard.Shape == HazardShape.Arc || beat.From == BeatFrom.Boss || beat.From == BeatFrom.Device && !Is(beat, "gustp")) Go(hazard.Position, hazard.Position, hazard.ResolveTick);
-                else if (Is(beat, "gustp") && hazard.Order == 0 && _petals.Count > 0 && Vec2.Distance(hazard.Position, _petals[run * 2 % _petals.Count].At + Wind.Normalized * Blown(beat, run)) < 0.05f)
+                else if (Is(beat, "gustp") && hazard.Order == 0 && _petals.Count > 0 && Vec2.Distance(hazard.Position, Flower(Wind.Normalized * Blown(beat, run))) < 0.05f)
                     Go(hazard.Position, hazard.Position, hazard.ResolveTick);
                 if (Opens(beat) && _next != null)
                 {
                     _next.Opened = hazard.Id;
                     _next = null;
                 }
+            }
+
+            // Of the blossom blown so far, the flower nearest whom it is after.
+            Vec2 Flower(Vec2 blown)
+            {
+                var near = World._players.Find(p => p.Id == Boss.TargetId)?.Position ?? Boss.Position;
+                return _petals.Select(p => p.At + blown).OrderBy(p => (p - near).LengthSquared).First();
             }
 
             // Back in the middle of its flower at once, and still there until the blade is home.
@@ -494,8 +523,10 @@ namespace Game.Core
                     else if (over < Skid) Settle(last.Tick, last.Middle, last.Tick + past, last.End, lands - into, from);
                     else
                     {
+                        float stays = last.Tick + past + Stays(gap - past - across - into);
                         if (past > 0) _path.Add((last.Tick + past, last.End));
-                        Settle(last.Tick + past, last.End, last.Tick + past + across, from, lands - into, from);
+                        if (stays > last.Tick + past) _path.Add((stays, last.End));
+                        Settle(stays, last.End, stays + across, from, lands - into, from);
                     }
                 }
                 else
@@ -510,13 +541,24 @@ namespace Game.Core
                 _path.Add((lands, middle));
                 if (half > 0.01f)
                 {
-                    // Out of the last of them on past the line's end, quick at first and long in coming to a stand.
-                    float slide = SlideSeconds * TicksPerSecond;
-                    _path.Add((lands + slide * 0.35f / DashQuicker, Vec2.Lerp(middle, to, 0.9f)));
-                    _path.Add((lands + slide * 0.5f, to + (to - middle) * (LastSkid * 0.6f / half)));
-                    _path.Add((lands + slide * 1.2f, to + (to - middle) * (LastSkid / half)));
+                    // Out of the last of them, quick at first and long in coming to a stand: the cut goes on to the line's end,
+                    // and the samurai stops with its back to the one it went through, within a step of them.
+                    float slide = SlideSeconds * TicksPerSecond, stands = Math.Min(Math.Max(StandsPast, Beyond(from, to) + StandsBehind - half), half + LastSkid);
+                    Vec2 Out(float part) => middle + (to - middle) * (stands * part / half);
+                    _path.Add((lands + slide * 0.35f / DashQuicker, Out(0.6f)));
+                    _path.Add((lands + slide * 0.5f, Out(0.84f)));
+                    _path.Add((lands + slide * 1.2f, Out(1)));
                 }
                 _stroke = (lands, middle, to);
+            }
+
+            // How far along that line whom it is after stands; nought, if not beside it.
+            float Beyond(Vec2 from, Vec2 to)
+            {
+                var them = World._players.Find(p => p.Id == Boss.TargetId);
+                if (them == null) return 0;
+                float along = Vec2.Dot(them.Position - from, (to - from).Normalized);
+                return along > 0 && along < Vec2.Distance(from, to) ? along : 0;
             }
 
             // The same in a finisher, in half the time: the whole of the line in the tick before it falls, at its end as it
@@ -597,7 +639,9 @@ namespace Game.Core
                 if (early) _path.Clear();
                 _path.Insert(0, (now, Boss.Position));
                 if (!early) return;
-                Settle(now, Boss.Position, now + takes, at, by, at);
+                float stays = World.Tick > _readies ? now + Stays(by - now - takes) : now;
+                if (stays > now) _path.Add((stays, Boss.Position));
+                Settle(stays, Boss.Position, stays + takes, at, by, at);
                 _path.AddRange(rest);
             }
 

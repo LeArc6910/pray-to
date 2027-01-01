@@ -21,7 +21,7 @@ namespace Game.Core
     // drink with a way through: whoever is in the square of the door that burns as it lands comes out of its pair.
     public sealed partial class World
     {
-        const string EventCollapse = "event_collapse", BlackHoles = "black_holes";
+        const string EventHorizon = "event_horizon", EventCollapse = "event_collapse", BlackHoles = "black_holes";
 
         static partial void VoidLordUltimates(UltimateBook book)
         {
@@ -35,7 +35,9 @@ namespace Game.Core
             // Round the middle from the way to whoever he is after, in degrees to one side, and how far out in tiles (in the
             // open between the altar's ring of rock and its outer walls): a pair is the door by that player and the one he
             // throws into.
-            static readonly (float Turn, float Reach)[] Stands = { (48, 7.4f), (152, 8.6f), (-58, 8.3f), (-128, 7f) };
+            static readonly (float Turn, float Reach)[] Near = { (30, 7.2f), (152, 8.6f), (-34, 7.8f), (-128, 7f) };
+            // For what comes on and on, or drinks half the altar, they are further round: there has to be a way to walk.
+            static readonly (float Turn, float Reach)[] Wide = { (48, 7.4f), (152, 8.6f), (-58, 8.3f), (-128, 7f) };
             const float Sway = 12;
             // A mark starts this much inside its door, so that the door itself is in it and what is behind is not.
             const float Sill = 0.4f;
@@ -104,7 +106,8 @@ namespace Game.Core
                 var target = World._players.FirstOrDefault(p => p.Id == Boss.TargetId);
                 // What follows on another attack comes through the doors that one used.
                 if (attack.Weight > 0 || !_moved) Set((target?.Position ?? Boss.Position + Boss.Facing * 4) - Boss.Home);
-                Slip(Way(Doors, 0).In, target);
+                // Where the whole altar is drunk he is in the door that drinks first, in the square that is left.
+                Slip(attack.Id == EventHorizon ? Way(Doors, 2).In : Way(Doors, 0).In, target);
                 if (attack.Shape != AttackShape.Rewind) return;
                 // It is their own steps that come back, not his blows.
                 Boss.Echoes.Clear();
@@ -189,7 +192,8 @@ namespace Game.Core
                 if (name == "behind" || name == "road" && Hops) Slip(Way(doors, step).Out, target);
                 else if (first) Slip(Way(doors, 0).Out, target);
                 // The altar comes back out with him.
-                else if (name == "spit") Slip(Way(doors, step).In, target);
+                // And on into the next door that drinks, if it has begun to.
+                else if (name == "spit") Slip(doors.FirstOrDefault(d => d.Lit) ?? Way(doors, step).In, target);
             }
 
             // Whoever is in the square round the door as it drinks goes through it. The marks still strike, so they are only
@@ -250,10 +254,11 @@ namespace Game.Core
                 var roll = new GameRandom(World._forageSeed + (ulong)World.Tick, stream: 9800 + (ulong)Boss.Id);
                 float way = (toward.LengthSquared > 0.25f ? toward : Boss.Facing).Angle * 180 / MathF.PI;
                 int side = roll.NextFloat() < 0.5f ? -1 : 1;
+                var stands = Boss.Attack?.Id is "void_ring" or "star_fall" or BlackHoles or EventCollapse ? Wide : Near;
                 for (int i = 0; i < wanted; i++)
                 {
-                    float turn = way + side * Stands[i].Turn + (roll.NextFloat() * 2 - 1) * Sway;
-                    var at = Collision.Resolve(World.Map, Boss.Home + Vec2.FromAngle(turn * MathF.PI / 180) * Stands[i].Reach, GateRadius);
+                    float turn = way + side * stands[i].Turn + (roll.NextFloat() * 2 - 1) * Sway;
+                    var at = Collision.Resolve(World.Map, Boss.Home + Vec2.FromAngle(turn * MathF.PI / 180) * stands[i].Reach, GateRadius);
                     if (i < doors.Count) doors[i].Position = at;
                     else World._props.Add(new BossProp(World._nextId++, Boss.Id, PropKind.Gate, at, GateRadius, 0));
                 }
@@ -267,7 +272,8 @@ namespace Game.Core
             {
                 int pairs = doors.Count / 2;
                 int pair = (_first + step) % pairs;
-                bool back = step / pairs % 2 == 1;
+                // Their own steps go back into the door by them, not into the far one.
+                bool back = (step / pairs % 2 == 1) != (Boss.Attack?.Shape == AttackShape.Rewind);
                 var near = doors[pair * 2];
                 var far = doors[pair * 2 + 1];
                 return back ? (near, far) : (far, near);

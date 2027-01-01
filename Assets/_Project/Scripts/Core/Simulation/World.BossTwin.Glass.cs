@@ -27,9 +27,21 @@ namespace Game.Core
 
         static bool FaceToFace(Boss boss, BossAttack attack) => boss.Twin != null && attack.Id == GlassCut;
 
+        // What they lay from a way off, and how far that is: too near, its marks leave no walking out of them. Come up to
+        // whoever they are after as they rested (CloseIn), they leap back to there as they begin.
+        static bool TakesRoom(Boss boss, BossAttack attack) => boss.Twin != null && attack.Id is "mirror_step" or "ember_sweep" or "ember_spiral";
+        const float TwinRoom = 5, FarRoom = 8;
+
         // Each to its own side of the one between them, in the hall.
         void TakeStand(Boss boss, BossAttack attack, BeatScore score)
         {
+            if (TakesRoom(boss, attack))
+            {
+                boss.Stand = BackOff(boss, FindPlayer(boss.TargetId)?.Position ?? boss.Position, attack.Shape == AttackShape.Swap && boss.IsSecond ? FarRoom : TwinRoom);
+                score.End = boss.Stand;
+                if (Vec2.Distance(boss.Stand, boss.Position) > 0.05f) boss.Rides.Add(new TwinRide { From = boss.Position, To = boss.Stand, Starts = Tick, Lands = Tick + Ticks(GlassLeap) });
+                return;
+            }
             if (!FaceToFace(boss, attack)) return;
             float radius = boss.Definition.Radius;
             if (!boss.IsSecond)

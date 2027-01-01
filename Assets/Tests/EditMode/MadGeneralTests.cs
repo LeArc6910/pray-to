@@ -215,13 +215,13 @@ namespace Game.Core.Tests
 
         // The charge is the lancers', not his: he stands, they ride down the lane from him, and come again across it.
         [Test]
-        public void TheLancersRideAndHeStands([Values(1ul, 5ul, 9ul)] ulong seed)
+        public void TheLancersRideAndHeOnlyFallsBack([Values(1ul, 5ul, 9ul)] ulong seed)
         {
             var world = Camp(out var boss, out var player, 1, seed);
             var from = boss.Position;
             var prey = player.Position;
             var marks = Strike(world, boss, "war_charge", 5);
-            Assert.Less((boss.Position - from).Length, 0.1f);
+            Assert.Greater(Vec2.Distance(boss.Position, prey), Vec2.Distance(from, prey) + 2, "behind his men, not with them");
             var lances = Steps(marks, "lance");
             Assert.AreEqual(2, lances.Count);
             Assert.IsTrue(In(lances[0].Single(), prey));

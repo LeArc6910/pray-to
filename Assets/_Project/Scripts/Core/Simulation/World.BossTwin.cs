@@ -226,7 +226,7 @@ namespace Game.Core
             var twin = boss.Twin;
             if (attack.Shape == AttackShape.Swap)
             {
-                AddHazard(boss, cause, HazardShape.Circle, boss.Position, boss.Facing, attack.Radius, 0, attack.Damage, resolve);
+                AddHazard(boss, cause, HazardShape.Circle, TakesRoom(boss, attack) ? boss.Stand : boss.Position, boss.Facing, attack.Radius, 0, attack.Damage, resolve);
                 return;
             }
             // One line between the two: the first's. They glide out to its ends as it shows (CircleTwins).

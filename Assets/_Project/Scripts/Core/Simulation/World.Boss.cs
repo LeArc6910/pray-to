@@ -281,7 +281,11 @@ namespace Game.Core
                         // Held (an electromancer's), it waits a moment before it winds up (World.BossControl.cs).
                         if (HeldBack(boss)) break;
                         // One of a pair waits its turn, and for the other before what they lay together (World.BossTwin.cs).
-                        if (TwinWaits(boss)) break;
+                        if (TwinWaits(boss))
+                        {
+                            CloseIn(boss);
+                            break;
+                        }
                         // A finisher is named first and laid a moment after (Announce).
                         if (boss.Attack.Warning == AttackWarning.Strong) Announce(boss, target);
                         else StartTelegraph(boss, target, fighters);
@@ -357,6 +361,8 @@ namespace Game.Core
                         Volley(boss, boss.Attack, boss.VolleyAngle);
                         _events.Add(new SimEvent(SimEventType.Attack, boss.Id, direction: Vec2.FromAngle(boss.VolleyAngle)));
                     }
+                    // Some come up to whoever they are after as they rest (bosses.csv close).
+                    if (boss.State == BossState.Recover) CloseIn(boss);
                     // Slowed, it rests longer (World.BossControl.cs).
                     if (boss.State == BossState.Recover && Lags(boss)) break;
                     if (--boss.StateTicks > 0) break;
@@ -406,6 +412,37 @@ namespace Game.Core
         // A step in one tick at more than this speed (tiles a second) is a dash, and this far of it in one blow is one that
         // moved it.
         const float DashPace = 8, DashFar = 2.5f;
+
+        // Spent, it does not stand where its blow left it: at its own walk it comes on, and stops this near to the one it is
+        // after, so that its rest is theirs to strike in and not to run after it in (bosses.csv close). Not while anything of
+        // its blow is still to come, nor one of a pair whom the other calls to the middle.
+        void CloseIn(Boss boss)
+        {
+            float near = boss.Definition.ClosesTo;
+            if (near <= 0 || !Free(boss) || boss.Twin?.State == BossState.Announce) return;
+            var target = FindPlayer(boss.TargetId);
+            if (target == null || target.IsDead || target.Held) return;
+            var way = target.Position - boss.Position;
+            if (way.Length <= near) return;
+            boss.Facing = way.Normalized;
+            MoveBoss(boss, boss.Facing * Math.Min(way.Length - near, boss.Definition.Speed * MoveTempo(boss.Phase) * GaitFactor(boss) * TwinGait(boss) * SlowFactor(boss) * TickSeconds) + ApartFromTwin(boss));
+        }
+
+        // So far off from there, or where it stands if it is that far already. Into the rock behind it, it does not back:
+        // along it, whichever way is the freer.
+        static Vec2 BackOff(Boss boss, Vec2 from, float far)
+        {
+            var off = boss.Position - from;
+            if (off.Length >= far) return boss.Position;
+            var away = off.LengthSquared > 0.09f ? off.Normalized : boss.Facing * -1;
+            var best = boss.Position;
+            foreach (int turn in new[] { 0, 45, -45, 90, -90 })
+            {
+                var at = boss.Arena.Keep(from + Vec2.FromAngle(away.Angle + turn * MathF.PI / 180) * far, boss.Definition.Radius);
+                if (Vec2.Distance(at, from) > Vec2.Distance(best, from) + 0.5f) best = at;
+            }
+            return best;
+        }
 
         // Each tick, before it acts: how far this blow has carried it, and until when it stands after it.
         void NoteRest(Boss boss, List<Player> fighters)

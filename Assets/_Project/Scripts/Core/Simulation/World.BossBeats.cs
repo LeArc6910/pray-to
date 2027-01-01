@@ -129,7 +129,7 @@ namespace Game.Core
                 if (Strides(boss, beat)) Stride(boss, score, at, lands);
                 if (beat.Shape == HazardShape.Line && Tints(boss) && Slides(score.Attack) && beat.From != BeatFrom.Glass)
                 {
-                    size = ToWall(boss, at, way, size);
+                    size = ToWall(boss, at, way, Math.Min(size, Vec2.Dot(target.Position - at, way) + SlidePast));
                     score.End = at + way * size;
                     boss.Rides.Add(new TwinRide { From = at, To = score.End, Starts = lands - Ticks(RideSeconds), Lands = lands });
                 }

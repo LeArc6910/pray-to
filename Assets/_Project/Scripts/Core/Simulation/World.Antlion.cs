@@ -48,7 +48,7 @@ namespace Game.Core
 
             // How far from its middle the pit reaches: what the drain takes, and as far as the antlion ever comes.
             public static float Mouth(int phase) => phase <= 1 ? 4.5f : phase == 2 ? 6 : 7.5f;
-            static float Lurks(int phase) => Mouth(phase) - 2;
+            static float Lurks(int phase) => phase <= 1 ? 3 : phase == 2 ? 4.3f : Mouth(phase) - 2;
 
             // Shuts: a wave whose outer rim is past the room's; only its inner one goes.
             enum Way { Turns, Closes, Swept, Shuts }
@@ -88,7 +88,8 @@ namespace Game.Core
                 _settled = false;
                 if (_goal is Vec2 goal) Boss.Position = goal;
                 // All of the floor is its own for these: it goes down into the very middle.
-                _goal = attack.Id is "quicksand" or "maw" or "swallow" ? Boss.Home : (Vec2?)null;
+                // What it strikes at somebody with its own jaws it does from where it lies; for the rest it is off under the sand.
+                _goal = attack.Id is "quicksand" or "maw" or "swallow" ? Boss.Home : target != null && !(attack.Id is "bite" or "sand_jet") ? Across(target.Position) : (Vec2?)null;
                 BeginsUltimate();
             }
 
@@ -305,6 +306,12 @@ namespace Game.Core
                 Lurk(fighters);
                 SlideBrood();
             }
+
+            // No further than it is still seen to be fought from the other side.
+            const float AcrossMost = 4.3f;
+
+            // The side of its pit away from there: it goes under as it strikes, and has to be gone round to.
+            Vec2 Across(Vec2 from) => Boss.Home + Uphill(from) * -Math.Min(AcrossMost, Lurks(Boss.Phase));
 
             // It never climbs out: under the sand from one side of its pit to another.
             void Lurk(List<Player> fighters)

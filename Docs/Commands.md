@@ -118,7 +118,7 @@ DevTools/CoreSandbox/boss-pace.sh 4 cave_warden antlion
 dotnet run --project DevTools/ArtPreview -- --only tired [보스]
 # 그로기 웹 점검: PC에서 22종, 휴대폰에서 셋. 지친 자세와 그 뒤 사진 groggy-*. TIRED=cave_warden,antlion으로 보스를, --profile로 화면을 좁힌다
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only groggy
-# 보스를 때릴 틈과 필살기 시간(2026-12-27, Docs/BossRework.md 2절 "때릴 틈"·Docs/BossFinishers.md 8절): 걸어서 붙어 있는 사람이 닿는 시간의 몫, 공격 뒤 쉼, 필살기 첫 발·사이·종류별 횟수를 페이즈마다. 뒤 숫자는 시드 수와 페이즈마다 볼 초. all은 오래 걸리니 보스를 나눠 함께 돌린다. --paths는 공격마다 옮긴 거리도
+# 보스를 때릴 틈과 필살기 시간(2026-12-27, Docs/BossRework.md 2절 "때릴 틈"·Docs/BossFinishers.md 8절): 걸어서 붙어 있는 사람이 닿는 시간의 몫, 공격 뒤 쉼, 필살기 첫 발·사이·종류별 횟수를 페이즈마다. 뒤 숫자는 시드 수와 페이즈마다 볼 초. all은 오래 걸리니 보스를 나눠 함께 돌린다. 짝 보스는 봇이 노리는 몸과 "어느 몸이든" 둘 다 적는다. --paths는 공격마다 옮긴 거리와, 그 공격을 하는 동안·쉬는 동안 닿는 시간의 몫도
 dotnet run --project DevTools/CoreSandbox -c Release -- --openings shrine_samurai 3 90
 # 엔드게임 보스 봇 20판씩(늘 구름·20% 놓침·40% 놓침), 기준 장비로. 난이도 판정이 아니라 참고 지표다(Docs/BossRework.md 2절)
 dotnet build DevTools/CoreSandbox -c Release
