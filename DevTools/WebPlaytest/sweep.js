@@ -11843,17 +11843,21 @@ async function roll(browser) {
     for (let i = 1; i <= 3; i++) {
       await quick();
       await game.wait(1500);
-      if (i < 3) await game.shot(`roll-charges-${3 - i}`, `${i}번 구른 뒤: 남은 칸 ${3 - i}`);
+      // Pictured on a clock slower still: on a slow machine the pictures took longer than a charge.
+      await game.send('timescale 0.05');
+      if (i < 3) {
+        await game.shot(`roll-charges-${3 - i}`, `${i}번 구른 뒤: 남은 칸 ${3 - i}`);
+        await game.send('timescale 0.4');
+      }
     }
     let charge = await game.state();
     check(charge.rolls === begun.rolls + 3 && charge.rollsReady === 0 && charge.rollsReadyClient === 0, `${name}: 세 번 이어서 구르면 칸이 빈다 (${charge.rolls - begun.rolls}번, 호스트 ${charge.rollsReady}, 화면 ${charge.rollsReadyClient})`);
-    await game.send('timescale 0.05');
     await game.shot('roll-charges-0', '세 번 구른 뒤: 빈 칸과 그늘, 첫 칸이 차는 중');
-    // Slower still: the pictures above took longer than a charge on a slow machine, and the fourth was a real one.
     charge = await game.state();
     await quick();
     await game.wait(1500);
-    check(charge.rollsReady === 0 && (await game.state()).rolls === begun.rolls + 3, `${name}: 칸이 비면 넷째는 구르지 않는다`);
+    const fourth = await game.state();
+    check(charge.rollsReady === 0 && fourth.rolls === begun.rolls + 3, `${name}: 칸이 비면 넷째는 구르지 않는다 (누르기 전 ${charge.rollsReady}칸, 다음까지 ${charge.rollRecharge}틱, 구른 횟수 ${fourth.rolls - begun.rolls}, 누른 뒤 ${fourth.rollsReady}칸)`);
     await game.send('timescale 1');
     charge = await game.until(t => t.rollsReady === 1, 4000);
     check(!!charge && charge.rollRecharge > 60, `${name}: 한 칸이 돌아오고 다음 칸이 처음부터 찬다 (${charge ? `${charge.rollsReady}칸, 다음까지 ${charge.rollRecharge}틱` : '돌아오지 않음'})`);
@@ -11956,7 +11960,8 @@ async function roll(browser) {
       // Learnt first and put in their slots after: an order leaves out what is not learnt yet, and slot 0 would then
       // hold the class's first skill.
       const order = [at, ...[0, 1, 2, 3].filter(k => k !== at)].slice(0, 4).join(',');
-      await game.send(`classes ${owner}; teach 2; classes ${owner} ${order}; heal; mana 1000; scene roll; face 1 0${foe ? '; spawn slime 4 0' : ''}`);
+      // The one with a foe goes back to the wild: the rolls before it end up in the village, where no monster stays.
+      await game.send(`classes ${owner}; teach 2; classes ${owner} ${order}; heal; mana 1000${foe ? '; goto wild' : ''}; scene roll; face 1 0${foe ? '; spawn slime 4 0' : ''}`);
       await game.wait(900);
       await still(label, () => game.send('skill 0'));
       if (foe) await game.send('clear');
@@ -18106,7 +18111,8 @@ async function skillrows(browser) {
 
     // In a fight: the summon calls itself, and a set will not load.
     // Asked at once, while the slimes are still there (the spirits soon clear them, and the fight is over).
-    await game.send('scene summoner; monsters hold; mana 1000');
+    // In the wild again: a skill of row B may have carried the hero into the village, where no monster stays.
+    await game.send('goto wild; scene summoner; monsters hold; mana 1000');
     const reply = await game.send('skillset load 1');
     check(/error/.test(reply || ''), `${name}: 싸우는 중에는 세트를 불러올 수 없다 (${reply})`);
     let s = await game.until(t => t.minions >= 2, 5000);
