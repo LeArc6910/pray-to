@@ -109,6 +109,7 @@ namespace Game.Client
 
         void MarshalExtras(Body body, EntityView view)
         {
+            (_readsBoss, _readsBossAt) = (body, Time.time);
             bool puff = Time.time >= body.DustAt;
             if (puff) body.DustAt = Time.time + 0.1f;
             var feet = body.Position;

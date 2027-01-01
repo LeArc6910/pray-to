@@ -81,6 +81,9 @@ namespace Game.Client
         SamuraiFan, SamuraiEdge, SamuraiPoint, SamuraiRail, SamuraiCross, SamuraiFirst, SamuraiSecond, SamuraiThird, SamuraiTurn,
         SamuraiMoon, SamuraiMoonRoad, SamuraiWhirl, SamuraiWhirlRoad, SamuraiLens, SamuraiShut, SamuraiPetal, SamuraiFlower, SamuraiStamen,
         SamuraiTwo, SamuraiLoose, SamuraiWane, SamuraiWater, SamuraiBrush, SamuraiBlot, SamuraiWind,
+        // The kingdom colossus's (WarnReadArt.Colossus.cs), the hero Kyle's (.Kyle.cs) and the plague marshal's (.Plague.cs), a
+        // hundred to each, named in those files as steps from here.
+        Colossus = 400, Kyle = 500, Plague = 600,
     }
 
     // The warnings of the lava titan and the void lord drawn so that one screen of many tells its order (the external review of
@@ -419,7 +422,10 @@ namespace Game.Client
                     var spot = new Spot(field, 1, true, i, true, 999, wx, wy, u, v, length, half, rim, hole);
                     if (fill < WarnFill.Knight) GeneralStrike(spot, fill, seed, ref arrives, ref weight);
                     else if (fill < WarnFill.Samurai) KnightStrike(spot, fill, seed, ref arrives, ref weight);
-                    else SamuraiStrike(spot, fill, seed, ref arrives, ref weight);
+                    else if (fill < WarnFill.Colossus) SamuraiStrike(spot, fill, seed, ref arrives, ref weight);
+                    else if (fill < WarnFill.Kyle) ColossusStrike(spot, fill, seed, ref arrives, ref weight);
+                    else if (fill < WarnFill.Plague) KyleStrike(spot, fill, seed, ref arrives, ref weight);
+                    else PlagueStrike(spot, fill, seed, ref arrives, ref weight);
                     break;
             }
         }
@@ -643,7 +649,9 @@ namespace Game.Client
                 default:
                     if (fill < WarnFill.General) return plain;
                     var spot = new Spot(field, p, next, i, come, behind, wx, wy, u, v, length, half, rim, hole);
-                    return fill < WarnFill.Knight ? GeneralMark(spot, fill, out own) : fill < WarnFill.Samurai ? KnightMark(spot, fill, out own) : SamuraiMark(spot, fill, out own);
+                    return fill < WarnFill.Knight ? GeneralMark(spot, fill, out own) : fill < WarnFill.Samurai ? KnightMark(spot, fill, out own)
+                        : fill < WarnFill.Colossus ? SamuraiMark(spot, fill, out own) : fill < WarnFill.Kyle ? ColossusMark(spot, fill, out own)
+                        : fill < WarnFill.Plague ? KyleMark(spot, fill, out own) : PlagueMark(spot, fill, out own);
             }
         }
     }
