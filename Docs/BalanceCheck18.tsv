@@ -1,0 +1,592 @@
+열쇠	지금	새값
+item_bases.abyssal_harpoon.implicit	Damage+125~147;ColdDamage+37~48;CritChance+3	Damage+106~125;ColdDamage+31~41;CritChance+3
+item_bases.antlion_cannon.implicit	Damage+49~56;CritChance+4	Damage+54~62;CritChance+4
+item_bases.antlion_crossbow.implicit	Damage+57~67;CritChance+4	Damage+60~70;CritChance+4
+item_bases.antlion_gauntlet.implicit	Damage+16~19;CritChance+4	Damage+17~20;CritChance+4
+item_bases.antlion_greatsword.implicit	Damage+54~63;CritChance+4	Damage+57~66;CritChance+4
+item_bases.antlion_mandible.implicit	Damage+19~23;CritChance+13;AttackSpeed+10%	Damage+20~24;CritChance+13;AttackSpeed+10%
+item_bases.antlion_spear.implicit	Damage+37~42;CritChance+4	Damage+39~44;CritChance+4
+item_bases.beetle_weapon_wand.implicit	Damage+2~3;Magic:Damage+32%	Damage+1~2;Magic:Damage+10%
+item_bases.black_hydra_gun.implicit	Damage+279~324;CritChance+11	Damage+313~364;CritChance+11
+item_bases.black_knight_cannon.implicit	Damage+399~464;Armor+50~60	Damage+439~510;Armor+50~60
+item_bases.black_knight_crossbow.implicit	Damage+475~552;Armor+50~60	Damage+556~646;Armor+50~60
+item_bases.cave_warden_cannon.implicit	Damage+19~22;Armor+8~10	Damage+21~24;Armor+8~10
+item_bases.cave_warden_crossbow.implicit	Damage+23~26;Armor+8~10	Damage+24~27;Armor+8~10
+item_bases.cave_warden_dagger.implicit	Damage+7~9;CritChance+8;Armor+8~10	Damage+7~10;CritChance+8;Armor+8~10
+item_bases.cave_warden_gauntlet.implicit	Damage+6~8;Armor+8~10	Damage+6~9;Armor+8~10
+item_bases.cave_warden_greatsword.implicit	Damage+21~25;Armor+8~10	Damage+22~26;Armor+8~10
+item_bases.cave_warden_gun.implicit	Damage+8~10;CritChance+6;Armor+8~10	Damage+6~9;CritChance+6;Armor+8~10
+item_bases.cave_warden_lute.implicit	Damage+8~10;Magic:Damage+35%;AttackSpeed-15%;Armor+8~10	Damage+6~8;Magic:Damage+35%;AttackSpeed-15%;Armor+8~10
+item_bases.cave_warden_orb.implicit	Damage+12~14;Magic:Damage+35%;Armor+8~10	Damage+9~11;Magic:Damage+35%;Armor+8~10
+item_bases.cave_warden_spear.implicit	Damage+15~17;Armor+8~10	Damage+16~18;Armor+8~10
+item_bases.cave_warden_staff.implicit	Damage+10~12;Magic:Damage+35%;AttackSpeed-15%;Armor+8~10	Damage+8~9;Magic:Damage+35%;AttackSpeed-15%;Armor+8~10
+item_bases.cave_warden_sword.implicit	Damage+13~15;Armor+8~10	Damage+14~16;Armor+8~10
+item_bases.cave_warden_wand.implicit	Damage+5~6;Magic:Damage+35%;Armor+8~10	Damage+3~3;Magic:Damage+10%;Armor+8~10
+item_bases.claw_blade.implicit	Damage+28~33	Damage+29~35
+item_bases.comet_weapon_cannon.implicit	Damage+299~347	Damage+329~382
+item_bases.comet_weapon_crossbow.implicit	Damage+356~413	Damage+417~483
+item_bases.copper_wand.implicit	Damage+1~3;Magic:Damage+30%	Damage+1~2;Magic:Damage+10%
+item_bases.corona_weapon.implicit	Damage+241~283;Magic:Damage+60%;AttackSpeed-15%	Damage+225~265;Magic:Damage+60%;AttackSpeed-15%
+item_bases.corona_weapon_cannon.implicit	Damage+448~520	Damage+493~572
+item_bases.corona_weapon_crossbow.implicit	Damage+534~621	Damage+737~856
+item_bases.corona_weapon_gun.implicit	Damage+191~223;CritChance+6	Damage+233~273;CritChance+6
+item_bases.crab_weapon.implicit	Damage+48~55	Damage+50~58
+item_bases.crab_weapon_cannon.implicit	Damage+38~45	Damage+42~49
+item_bases.crab_weapon_crossbow.implicit	Damage+45~53	Damage+47~56
+item_bases.crab_weapon_dagger.implicit	Damage+15~18;CritChance+8	Damage+16~19;CritChance+8
+item_bases.crab_weapon_gauntlet.implicit	Damage+13~15	Damage+13~16
+item_bases.crab_weapon_greatsword.implicit	Damage+43~49	Damage+45~51
+item_bases.crab_weapon_gun.implicit	Damage+17~19;CritChance+6	Damage+15~17;CritChance+6
+item_bases.crab_weapon_spear.implicit	Damage+29~33	Damage+30~35
+item_bases.crab_weapon_sword.implicit	Damage+25~29	Damage+26~30
+item_bases.crown_scepter.implicit	Damage+348~405;Fire:Damage+75%;AttackSpeed-12%;MaxMana+40	Damage+394~460;Fire:Damage+75%;AttackSpeed-12%;MaxMana+40
+item_bases.crown_wraith_bow.implicit	Damage+56~65;AttackSpeed+5%;CritChance+4	Damage+45~53;AttackSpeed+5%;CritChance+4
+item_bases.crown_wraith_gun.implicit	Damage+44~51;CritChance+10	Damage+33~39;CritChance+10
+item_bases.crown_wraith_orb.implicit	Damage+67~78;Magic:Damage+45%;CritChance+4	Damage+54~63;Magic:Damage+45%;CritChance+4
+item_bases.elite15_cannon.implicit	Damage+43~51	Damage+47~56
+item_bases.elite15_crossbow.implicit	Damage+51~60	Damage+54~63
+item_bases.elite15_dagger.implicit	Damage+18~20;CritChance+8	Damage+19~21;CritChance+8
+item_bases.elite15_gauntlet.implicit	Damage+14~17	Damage+15~18
+item_bases.elite15_greatsword.implicit	Damage+48~56	Damage+50~59
+item_bases.elite15_gun.implicit	Damage+18~22;CritChance+6	Damage+16~19;CritChance+6
+item_bases.elite15_hammer.implicit	Damage+54~62	Damage+57~65
+item_bases.elite15_spear.implicit	Damage+32~38	Damage+34~40
+item_bases.elite1_gun.implicit	Damage+3~5;CritChance+6	Damage+3~4;CritChance+6
+item_bases.elite1_wand.implicit	Damage+2~3;Magic:Damage+35%	Damage+1~2;Magic:Damage+10%
+item_bases.elite25_bow.implicit	Damage+48~55;AttackSpeed+5%	Damage+39~44;AttackSpeed+5%
+item_bases.elite25_cannon.implicit	Damage+88~102	Damage+78~91
+item_bases.elite25_crossbow.implicit	Damage+105~121	Damage+89~103
+item_bases.elite25_gun.implicit	Damage+37~44;CritChance+6	Damage+28~33;CritChance+6
+item_bases.elite25_lute.implicit	Damage+38~45;Magic:Damage+50%;AttackSpeed-15%	Damage+31~36;Magic:Damage+50%;AttackSpeed-15%
+item_bases.elite25_orb.implicit	Damage+57~67;Magic:Damage+50%	Damage+46~54;Magic:Damage+50%
+item_bases.elite25_throwing.implicit	Damage+41~47	Damage+33~38
+item_bases.elite25_wand.implicit	Damage+23~26;Magic:Damage+50%	Damage+19~21;Magic:Damage+50%
+item_bases.elite35_cannon.implicit	Damage+173~201	Damage+154~179
+item_bases.elite35_crossbow.implicit	Damage+206~240	Damage+175~204
+item_bases.elite35_gun.implicit	Damage+74~86;CritChance+6	Damage+56~65;CritChance+6
+item_bases.elite35_lute.implicit	Damage+76~88;Magic:Damage+55%;AttackSpeed-15%	Damage+62~71;Magic:Damage+55%;AttackSpeed-15%
+item_bases.elite35_orb.implicit	Damage+112~131;Magic:Damage+55%	Damage+91~106;Magic:Damage+55%
+item_bases.elite35_staff.implicit	Damage+94~109;Magic:Damage+55%;AttackSpeed-15%	Damage+76~88;Magic:Damage+55%;AttackSpeed-15%
+item_bases.elite35_throwing.implicit	Damage+80~92	Damage+65~75
+item_bases.elite35_wand.implicit	Damage+46~53;Magic:Damage+55%	Damage+37~43;Magic:Damage+55%
+item_bases.elite45_cannon.implicit	Damage+338~393	Damage+372~432
+item_bases.elite45_crossbow.implicit	Damage+402~468	Damage+470~548
+item_bases.elite55_cannon.implicit	Damage+506~589	Damage+557~648
+item_bases.elite55_crossbow.implicit	Damage+604~701	Damage+833~967
+item_bases.elite55_gun.implicit	Damage+216~252;CritChance+6	Damage+264~308;CritChance+6
+item_bases.elite55_staff.implicit	Damage+274~319;Magic:Damage+60%;AttackSpeed-15%	Damage+251~292;Magic:Damage+60%;AttackSpeed-15%
+item_bases.elite5_cannon.implicit	Damage+18~22	Damage+20~24
+item_bases.elite5_crossbow.implicit	Damage+22~26	Damage+23~27
+item_bases.elite5_dagger.implicit	Damage+7~9;CritChance+8	Damage+7~10;CritChance+8
+item_bases.elite5_gauntlet.implicit	Damage+6~8	Damage+6~9
+item_bases.elite5_greatsword.implicit	Damage+21~25	Damage+22~26
+item_bases.elite5_gun.implicit	Damage+8~10;CritChance+6	Damage+6~9;CritChance+6
+item_bases.elite5_hammer.implicit	Damage+24~28	Damage+25~30
+item_bases.elite5_lute.implicit	Damage+8~10;Magic:Damage+40%;AttackSpeed-15%	Damage+6~8;Magic:Damage+40%;AttackSpeed-15%
+item_bases.elite5_orb.implicit	Damage+12~14;Magic:Damage+40%	Damage+9~11;Magic:Damage+40%
+item_bases.elite5_spear.implicit	Damage+14~17	Damage+15~18
+item_bases.elite5_staff.implicit	Damage+10~12;Magic:Damage+40%;AttackSpeed-15%	Damage+8~9;Magic:Damage+40%;AttackSpeed-15%
+item_bases.elite5_sword.implicit	Damage+12~15	Damage+13~16
+item_bases.elite5_wand.implicit	Damage+4~6;Magic:Damage+40%	Damage+2~4;Magic:Damage+10%
+item_bases.fallen_apostle_bow.implicit	Damage+352~409;AttackSpeed+5%;CritChance+5	Damage+301~350;AttackSpeed+5%;CritChance+5
+item_bases.flame_blade.implicit	Damage+17~21;FireDamage+7~9	Damage+18~22;FireDamage+7~10
+item_bases.frost_staff.implicit	Damage+7~10;Magic:Damage+30%;AttackSpeed-15%	Damage+5~8;Magic:Damage+30%;AttackSpeed-15%
+item_bases.frostwolf_weapon_cannon.implicit	Damage+17~19	Damage+19~21
+item_bases.frostwolf_weapon_crossbow.implicit	Damage+20~23	Damage+21~24
+item_bases.frostwolf_weapon_dagger.implicit	Damage+6~8;CritChance+8	Damage+6~9;CritChance+8
+item_bases.frostwolf_weapon_gauntlet.implicit	Damage+6~7	Damage+6~8
+item_bases.frostwolf_weapon_greatsword.implicit	Damage+18~22	Damage+19~23
+item_bases.frostwolf_weapon_gun.implicit	Damage+7~9;CritChance+6	Damage+6~7;CritChance+6
+item_bases.frostwolf_weapon_hammer.implicit	Damage+21~25	Damage+22~26
+item_bases.frostwolf_weapon_lute.implicit	Damage+7~9;Magic:Damage+37%;AttackSpeed-15%	Damage+5~7;Magic:Damage+37%;AttackSpeed-15%
+item_bases.frostwolf_weapon_orb.implicit	Damage+11~12;Magic:Damage+37%	Damage+8~10;Magic:Damage+37%
+item_bases.frostwolf_weapon_spear.implicit	Damage+13~15	Damage+14~16
+item_bases.frostwolf_weapon_staff.implicit	Damage+9~11;Magic:Damage+37%;AttackSpeed-15%	Damage+7~8;Magic:Damage+37%;AttackSpeed-15%
+item_bases.frostwolf_weapon_sword.implicit	Damage+11~13	Damage+11~14
+item_bases.frostwolf_weapon_wand.implicit	Damage+4~5;Magic:Damage+37%	Damage+2~3;Magic:Damage+10%
+item_bases.gate_twins_crossbow.implicit	Damage+710~825;CritChance+5	Damage+831~965;CritChance+5
+item_bases.general_blade.implicit	Damage+58~68;FireDamage+22~29;CritDamage+20;AttackSpeed-10%	Damage+61~71;FireDamage+23~30;CritDamage+20;AttackSpeed-10%
+item_bases.iron_cannon.implicit	Damage+13~18	Damage+14~20
+item_bases.iron_crossbow.implicit	Damage+15~22	Damage+16~23
+item_bases.iron_dagger.implicit	Damage+5~7;CritChance+8	Damage+5~8;CritChance+8
+item_bases.iron_gauntlet.implicit	Damage+5~6	Damage+5~7
+item_bases.iron_greatsword.implicit	Damage+15~20	Damage+16~21
+item_bases.iron_gun.implicit	Damage+6~8;CritChance+6	Damage+5~6;CritChance+6
+item_bases.iron_hammer.implicit	Damage+17~23	Damage+18~24
+item_bases.iron_lute.implicit	Damage+6~8;Magic:Damage+35%;AttackSpeed-15%	Damage+5~6;Magic:Damage+35%;AttackSpeed-15%
+item_bases.iron_orb.implicit	Damage+8~12;Magic:Damage+35%	Damage+6~9;Magic:Damage+35%
+item_bases.iron_pickaxe.implicit	Damage+5~6;MiningSpeed+60%	Damage+5~7;MiningSpeed+60%
+item_bases.iron_spear.implicit	Damage+10~14	Damage+10~15
+item_bases.iron_staff.implicit	Damage+7~10;Magic:Damage+35%;AttackSpeed-15%	Damage+5~8;Magic:Damage+35%;AttackSpeed-15%
+item_bases.iron_sword.implicit	Damage+9~12	Damage+9~13
+item_bases.iron_wand.implicit	Damage+3~5;Magic:Damage+35%	Damage+1~3;Magic:Damage+10%
+item_bases.lava_titan_cannon.implicit	Damage+103~119;Armor+22~28	Damage+92~106;Armor+22~28
+item_bases.lava_titan_wand.implicit	Damage+27~31;Magic:Damage+45%;Armor+22~28	Damage+22~25;Magic:Damage+45%;Armor+22~28
+item_bases.lord_scepter.implicit	Damage+55~65;Magic:Damage+60%;Lightning:Damage+30%	Damage+45~52;Magic:Damage+60%;Lightning:Damage+30%
+item_bases.mad_general_gun.implicit	Damage+20~24;CritChance+6;CritDamage+20	Damage+18~21;CritChance+6;CritDamage+20
+item_bases.mad_general_hammer.implicit	Damage+58~68;CritDamage+20	Damage+61~71;CritDamage+20
+item_bases.mad_general_sword.implicit	Damage+31~36;CritDamage+20	Damage+32~38;CritDamage+20
+item_bases.mithril_cannon.implicit	Damage+32~40	Damage+35~44
+item_bases.mithril_crossbow.implicit	Damage+37~48	Damage+39~50
+item_bases.mithril_dagger.implicit	Damage+13~16;CritChance+8	Damage+13~17;CritChance+8
+item_bases.mithril_gauntlet.implicit	Damage+11~13	Damage+11~14
+item_bases.mithril_greatsword.implicit	Damage+36~44	Damage+38~46
+item_bases.mithril_gun.implicit	Damage+14~17;CritChance+6	Damage+12~15;CritChance+6
+item_bases.mithril_hammer.implicit	Damage+40~49	Damage+42~51
+item_bases.mithril_pickaxe.implicit	Damage+9~11;MiningSpeed+120%	Damage+9~12;MiningSpeed+120%
+item_bases.mithril_spear.implicit	Damage+24~30	Damage+25~32
+item_bases.mithril_sword.implicit	Damage+21~26	Damage+22~27
+item_bases.nebula_weapon_cannon.implicit	Damage+299~347	Damage+329~382
+item_bases.nebula_weapon_crossbow.implicit	Damage+356~413	Damage+417~483
+item_bases.obsidian_boomerang.implicit	Damage+31~37	Damage+25~30
+item_bases.obsidian_bow.implicit	Damage+36~43;AttackSpeed+5%	Damage+29~35;AttackSpeed+5%
+item_bases.obsidian_cannon.implicit	Damage+67~79	Damage+60~70
+item_bases.obsidian_crossbow.implicit	Damage+79~95	Damage+67~81
+item_bases.obsidian_gun.implicit	Damage+28~34;CritChance+6	Damage+21~26;CritChance+6
+item_bases.obsidian_lute.implicit	Damage+29~35;Magic:Damage+45%;AttackSpeed-15%	Damage+23~29;Magic:Damage+45%;AttackSpeed-15%
+item_bases.obsidian_orb.implicit	Damage+43~52;Magic:Damage+45%	Damage+35~42;Magic:Damage+45%
+item_bases.obsidian_staff.implicit	Damage+36~43;Magic:Damage+45%;AttackSpeed-15%	Damage+29~35;Magic:Damage+45%;AttackSpeed-15%
+item_bases.obsidian_wand.implicit	Damage+17~21;Magic:Damage+45%	Damage+14~17;Magic:Damage+45%
+item_bases.orichalcum_cannon.implicit	Damage+388~454	Damage+427~499
+item_bases.orichalcum_crossbow.implicit	Damage+462~542	Damage+637~748
+item_bases.orichalcum_gun.implicit	Damage+166~194;CritChance+6	Damage+203~237;CritChance+6
+item_bases.orichalcum_staff.implicit	Damage+210~246;Magic:Damage+60%;AttackSpeed-15%	Damage+196~230;Magic:Damage+60%;AttackSpeed-15%
+item_bases.red_dragon_cannon.implicit	Damage+630~733;CritDamage+30	Damage+693~806;CritDamage+30
+item_bases.rift_bow.implicit	Damage+162~188;AttackSpeed+5%;CritChance+6;CritDamage+40	Damage+131~152;AttackSpeed+5%;CritChance+6;CritDamage+40
+item_bases.rift_cannon.implicit	Damage+299~347;CritChance+6;CritDamage+40	Damage+266~310;CritChance+6;CritDamage+40
+item_bases.rift_crossbow.implicit	Damage+356~413;CritChance+6;CritDamage+40	Damage+337~390;CritChance+6;CritDamage+40
+item_bases.rift_deep_cannon.implicit	Damage+78~90;CritChance+5;CritDamage+25	Damage+86~99;CritChance+5;CritDamage+25
+item_bases.rift_deep_crossbow.implicit	Damage+92~108;CritChance+5;CritDamage+25	Damage+95~110;CritChance+5;CritDamage+25
+item_bases.rift_deep_dagger.implicit	Damage+31~35;CritChance+13;CritDamage+25	Damage+32~37;CritChance+13;CritDamage+25
+item_bases.rift_deep_gauntlet.implicit	Damage+25~30;CritChance+5;CritDamage+25	Damage+26~32;CritChance+5;CritDamage+25
+item_bases.rift_deep_greatsword.implicit	Damage+86~101;CritChance+5;CritDamage+25	Damage+90~106;CritChance+5;CritDamage+25
+item_bases.rift_deep_gun.implicit	Damage+33~38;CritChance+11;CritDamage+25	Damage+27~31;CritChance+11;CritDamage+25
+item_bases.rift_deep_hammer.implicit	Damage+97~113;CritChance+5;CritDamage+25	Damage+102~119;CritChance+5;CritDamage+25
+item_bases.rift_deep_lute.implicit	Damage+34~40;Magic:Damage+45%;AttackSpeed-15%;CritChance+5;MaxMana+20	Damage+29~33;Magic:Damage+45%;AttackSpeed-15%;CritChance+5;MaxMana+20
+item_bases.rift_deep_orb.implicit	Damage+50~59;Magic:Damage+45%;CritChance+5;MaxMana+20	Damage+47~55;Magic:Damage+45%;CritChance+5;MaxMana+20
+item_bases.rift_deep_spear.implicit	Damage+59~69;CritChance+5;CritDamage+25	Damage+62~72;CritChance+5;CritDamage+25
+item_bases.rift_deep_staff.implicit	Damage+42~49;Magic:Damage+45%;AttackSpeed-15%;CritChance+5;MaxMana+20	Damage+25~29;Magic:Damage+45%;AttackSpeed-15%;CritChance+5;MaxMana+20
+item_bases.rift_deep_sword.implicit	Damage+51~59;CritChance+5;CritDamage+25	Damage+54~62;CritChance+5;CritDamage+25
+item_bases.rift_deep_wand.implicit	Damage+20~24;Magic:Damage+45%;CritChance+5;MaxMana+20	Damage+17~20;Magic:Damage+45%;CritChance+5;MaxMana+20
+item_bases.rift_first_cannon.implicit	Damage+17~19;CritChance+3;CritDamage+15	Damage+19~21;CritChance+3;CritDamage+15
+item_bases.rift_first_crossbow.implicit	Damage+20~23;CritChance+3;CritDamage+15	Damage+21~24;CritChance+3;CritDamage+15
+item_bases.rift_first_dagger.implicit	Damage+6~8;CritChance+11;CritDamage+15	Damage+6~9;CritChance+11;CritDamage+15
+item_bases.rift_first_gauntlet.implicit	Damage+6~7;CritChance+3;CritDamage+15	Damage+6~8;CritChance+3;CritDamage+15
+item_bases.rift_first_greatsword.implicit	Damage+18~22;CritChance+3;CritDamage+15	Damage+19~23;CritChance+3;CritDamage+15
+item_bases.rift_first_gun.implicit	Damage+7~9;CritChance+9;CritDamage+15	Damage+6~7;CritChance+9;CritDamage+15
+item_bases.rift_first_hammer.implicit	Damage+21~25;CritChance+3;CritDamage+15	Damage+22~26;CritChance+3;CritDamage+15
+item_bases.rift_first_lute.implicit	Damage+7~9;Magic:Damage+35%;AttackSpeed-15%;CritChance+3;MaxMana+10	Damage+5~7;Magic:Damage+35%;AttackSpeed-15%;CritChance+3;MaxMana+10
+item_bases.rift_first_orb.implicit	Damage+11~12;Magic:Damage+35%;CritChance+3;MaxMana+10	Damage+8~10;Magic:Damage+35%;CritChance+3;MaxMana+10
+item_bases.rift_first_spear.implicit	Damage+13~15;CritChance+3;CritDamage+15	Damage+14~16;CritChance+3;CritDamage+15
+item_bases.rift_first_staff.implicit	Damage+9~11;Magic:Damage+35%;AttackSpeed-15%;CritChance+3;MaxMana+10	Damage+7~8;Magic:Damage+35%;AttackSpeed-15%;CritChance+3;MaxMana+10
+item_bases.rift_first_sword.implicit	Damage+11~13;CritChance+3;CritDamage+15	Damage+11~14;CritChance+3;CritDamage+15
+item_bases.rift_first_wand.implicit	Damage+4~5;Magic:Damage+35%;CritChance+3;MaxMana+10	Damage+2~3;Magic:Damage+10%;CritChance+3;MaxMana+10
+item_bases.rift_gun.implicit	Damage+128~148;CritChance+12;CritDamage+40	Damage+92~107;CritChance+12;CritDamage+40
+item_bases.rift_lute.implicit	Damage+130~152;Magic:Damage+55%;AttackSpeed-15%;CritChance+6;MaxMana+30	Damage+105~123;Magic:Damage+55%;AttackSpeed-15%;CritChance+6;MaxMana+30
+item_bases.rift_scepter.implicit	Damage+218~256;Magic:Damage+55%;CritChance+5	Damage+183~215;Magic:Damage+55%;CritChance+5
+item_bases.rift_split_cannon.implicit	Damage+38~45;CritChance+4;CritDamage+20	Damage+42~49;CritChance+4;CritDamage+20
+item_bases.rift_split_crossbow.implicit	Damage+45~53;CritChance+4;CritDamage+20	Damage+47~56;CritChance+4;CritDamage+20
+item_bases.rift_split_dagger.implicit	Damage+15~18;CritChance+12;CritDamage+20	Damage+16~19;CritChance+12;CritDamage+20
+item_bases.rift_split_gauntlet.implicit	Damage+13~15;CritChance+4;CritDamage+20	Damage+13~16;CritChance+4;CritDamage+20
+item_bases.rift_split_greatsword.implicit	Damage+43~49;CritChance+4;CritDamage+20	Damage+45~51;CritChance+4;CritDamage+20
+item_bases.rift_split_gun.implicit	Damage+17~19;CritChance+10;CritDamage+20	Damage+15~17;CritChance+10;CritDamage+20
+item_bases.rift_split_hammer.implicit	Damage+47~55;CritChance+4;CritDamage+20	Damage+49~58;CritChance+4;CritDamage+20
+item_bases.rift_split_spear.implicit	Damage+29~33;CritChance+4;CritDamage+20	Damage+30~35;CritChance+4;CritDamage+20
+item_bases.rift_split_sword.implicit	Damage+25~29;CritChance+4;CritDamage+20	Damage+26~30;CritChance+4;CritDamage+20
+item_bases.rift_staff.implicit	Damage+162~188;Magic:Damage+55%;AttackSpeed-15%;CritChance+6;MaxMana+30	Damage+141~164;Magic:Damage+55%;AttackSpeed-15%;CritChance+6;MaxMana+30
+item_bases.rift_star_cannon.implicit	Damage+448~520;CritChance+7;CritDamage+50	Damage+493~572;CritChance+7;CritDamage+50
+item_bases.rift_star_crossbow.implicit	Damage+534~621;CritChance+7;CritDamage+50	Damage+625~726;CritChance+7;CritDamage+50
+item_bases.rift_star_staff.implicit	Damage+242~282;Magic:Damage+60%;AttackSpeed-15%;CritChance+7;MaxMana+40	Damage+274~320;Magic:Damage+60%;AttackSpeed-15%;CritChance+7;MaxMana+40
+item_bases.rift_throwing.implicit	Damage+137~159;CritChance+6;CritDamage+40	Damage+111~129;CritChance+6;CritDamage+40
+item_bases.rift_twisted_bow.implicit	Damage+83~96;AttackSpeed+5%;CritChance+5;CritDamage+30	Damage+67~78;AttackSpeed+5%;CritChance+5;CritDamage+30
+item_bases.rift_twisted_cannon.implicit	Damage+153~178;CritChance+5;CritDamage+30	Damage+136~159;CritChance+5;CritDamage+30
+item_bases.rift_twisted_crossbow.implicit	Damage+182~212;CritChance+5;CritDamage+30	Damage+155~180;CritChance+5;CritDamage+30
+item_bases.rift_twisted_gun.implicit	Damage+65~76;CritChance+11;CritDamage+30	Damage+49~57;CritChance+11;CritDamage+30
+item_bases.rift_twisted_lute.implicit	Damage+67~78;Magic:Damage+50%;AttackSpeed-15%;CritChance+5;MaxMana+25	Damage+54~63;Magic:Damage+50%;AttackSpeed-15%;CritChance+5;MaxMana+25
+item_bases.rift_twisted_orb.implicit	Damage+99~116;Magic:Damage+50%;CritChance+5;MaxMana+25	Damage+80~94;Magic:Damage+50%;CritChance+5;MaxMana+25
+item_bases.rift_twisted_staff.implicit	Damage+83~96;Magic:Damage+50%;AttackSpeed-15%;CritChance+5;MaxMana+25	Damage+67~78;Magic:Damage+50%;AttackSpeed-15%;CritChance+5;MaxMana+25
+item_bases.rift_twisted_throwing.implicit	Damage+70~82;CritChance+5;CritDamage+30	Damage+57~66;CritChance+5;CritDamage+30
+item_bases.rift_twisted_wand.implicit	Damage+40~47;Magic:Damage+50%;CritChance+5;MaxMana+25	Damage+32~38;Magic:Damage+50%;CritChance+5;MaxMana+25
+item_bases.rift_wand.implicit	Damage+79~91;Magic:Damage+55%;CritChance+6;MaxMana+30	Damage+91~106;Magic:Damage+55%;CritChance+6;MaxMana+30
+item_bases.rift_weapon.implicit	Damage+83~97;Magic:Damage+52%;AttackSpeed-15%	Damage+67~79;Magic:Damage+52%;AttackSpeed-15%
+item_bases.rift_weapon_bow.implicit	Damage+83~96;AttackSpeed+5%	Damage+67~78;AttackSpeed+5%
+item_bases.rift_weapon_cannon.implicit	Damage+153~178	Damage+136~159
+item_bases.rift_weapon_crossbow.implicit	Damage+182~212	Damage+155~180
+item_bases.rift_weapon_gun.implicit	Damage+65~76;CritChance+6	Damage+49~57;CritChance+6
+item_bases.rift_weapon_lute.implicit	Damage+67~78;Magic:Damage+52%;AttackSpeed-15%	Damage+54~63;Magic:Damage+52%;AttackSpeed-15%
+item_bases.rift_weapon_orb.implicit	Damage+99~116;Magic:Damage+52%	Damage+80~94;Magic:Damage+52%
+item_bases.rift_weapon_staff.implicit	Damage+83~96;Magic:Damage+52%;AttackSpeed-15%	Damage+67~78;Magic:Damage+52%;AttackSpeed-15%
+item_bases.rift_weapon_throwing.implicit	Damage+70~82	Damage+57~66
+item_bases.rift_weapon_wand.implicit	Damage+40~47;Magic:Damage+52%	Damage+32~38;Magic:Damage+52%
+item_bases.riftfang_bow.implicit	Damage+93~110;AttackSpeed+5%	Damage+75~89;AttackSpeed+5%
+item_bases.salamander_weapon_cannon.implicit	Damage+38~45	Damage+42~49
+item_bases.salamander_weapon_crossbow.implicit	Damage+45~53	Damage+47~56
+item_bases.salamander_weapon_dagger.implicit	Damage+15~18;CritChance+8	Damage+16~19;CritChance+8
+item_bases.salamander_weapon_gauntlet.implicit	Damage+13~15	Damage+13~16
+item_bases.salamander_weapon_greatsword.implicit	Damage+43~49	Damage+45~51
+item_bases.salamander_weapon_gun.implicit	Damage+17~19;CritChance+6	Damage+15~17;CritChance+6
+item_bases.salamander_weapon_hammer.implicit	Damage+47~55	Damage+49~58
+item_bases.salamander_weapon_spear.implicit	Damage+29~33	Damage+30~35
+item_bases.salamander_weapon_sword.implicit	Damage+25~29	Damage+26~30
+item_bases.scorpion_weapon.implicit	Damage+9~11;Magic:Damage+37%;AttackSpeed-15%	Damage+7~8;Magic:Damage+37%;AttackSpeed-15%
+item_bases.scorpion_weapon_cannon.implicit	Damage+17~19	Damage+19~21
+item_bases.scorpion_weapon_crossbow.implicit	Damage+20~23	Damage+21~24
+item_bases.scorpion_weapon_dagger.implicit	Damage+6~8;CritChance+8	Damage+6~9;CritChance+8
+item_bases.scorpion_weapon_gauntlet.implicit	Damage+6~7	Damage+6~8
+item_bases.scorpion_weapon_greatsword.implicit	Damage+18~22	Damage+19~23
+item_bases.scorpion_weapon_gun.implicit	Damage+7~9;CritChance+6	Damage+6~7;CritChance+6
+item_bases.scorpion_weapon_hammer.implicit	Damage+21~25	Damage+22~26
+item_bases.scorpion_weapon_lute.implicit	Damage+7~9;Magic:Damage+37%;AttackSpeed-15%	Damage+5~7;Magic:Damage+37%;AttackSpeed-15%
+item_bases.scorpion_weapon_orb.implicit	Damage+11~12;Magic:Damage+37%	Damage+8~10;Magic:Damage+37%
+item_bases.scorpion_weapon_spear.implicit	Damage+13~15	Damage+14~16
+item_bases.scorpion_weapon_staff.implicit	Damage+9~11;Magic:Damage+37%;AttackSpeed-15%	Damage+7~8;Magic:Damage+37%;AttackSpeed-15%
+item_bases.scorpion_weapon_sword.implicit	Damage+11~13	Damage+11~14
+item_bases.scorpion_weapon_wand.implicit	Damage+4~5;Magic:Damage+37%	Damage+2~3;Magic:Damage+10%
+item_bases.shadow_weapon.implicit	Damage+42~49;AttackSpeed+5%	Damage+34~40;AttackSpeed+5%
+item_bases.shadow_weapon_cannon.implicit	Damage+78~90	Damage+69~81
+item_bases.shadow_weapon_crossbow.implicit	Damage+92~108	Damage+78~92
+item_bases.shadow_weapon_gun.implicit	Damage+33~38;CritChance+6	Damage+25~28;CritChance+6
+item_bases.shadow_weapon_lute.implicit	Damage+34~40;Magic:Damage+47%;AttackSpeed-15%	Damage+28~32;Magic:Damage+47%;AttackSpeed-15%
+item_bases.shadow_weapon_orb.implicit	Damage+50~59;Magic:Damage+47%	Damage+40~48;Magic:Damage+47%
+item_bases.shadow_weapon_staff.implicit	Damage+42~49;Magic:Damage+47%;AttackSpeed-15%	Damage+34~40;Magic:Damage+47%;AttackSpeed-15%
+item_bases.shadow_weapon_throwing.implicit	Damage+36~42	Damage+29~34
+item_bases.shadow_weapon_wand.implicit	Damage+20~24;Magic:Damage+47%	Damage+16~20;Magic:Damage+47%
+item_bases.shrine_samurai_bow.implicit	Damage+111~129;AttackSpeed+5%;CritChance+5	Damage+90~104;AttackSpeed+5%;CritChance+5
+item_bases.shrine_samurai_gun.implicit	Damage+88~102;CritChance+11	Damage+66~77;CritChance+11
+item_bases.shrine_samurai_lute.implicit	Damage+90~104;Magic:Damage+50%;AttackSpeed-15%;CritChance+5	Damage+73~84;Magic:Damage+50%;AttackSpeed-15%;CritChance+5
+item_bases.shrine_samurai_throwing.implicit	Damage+94~109;CritChance+5	Damage+76~88;CritChance+5
+item_bases.shrine_samurai_wand.implicit	Damage+54~63;Magic:Damage+50%;CritChance+5	Damage+44~51;Magic:Damage+50%;CritChance+5
+item_bases.silk_weapon.implicit	Damage+83~97;Magic:Damage+52%;AttackSpeed-15%	Damage+67~79;Magic:Damage+52%;AttackSpeed-15%
+item_bases.silk_weapon_bow.implicit	Damage+83~96;AttackSpeed+5%	Damage+67~78;AttackSpeed+5%
+item_bases.silk_weapon_cannon.implicit	Damage+153~178	Damage+136~159
+item_bases.silk_weapon_crossbow.implicit	Damage+182~212	Damage+155~180
+item_bases.silk_weapon_gun.implicit	Damage+65~76;CritChance+6	Damage+49~57;CritChance+6
+item_bases.silk_weapon_lute.implicit	Damage+67~78;Magic:Damage+52%;AttackSpeed-15%	Damage+54~63;Magic:Damage+52%;AttackSpeed-15%
+item_bases.silk_weapon_orb.implicit	Damage+99~116;Magic:Damage+52%	Damage+80~94;Magic:Damage+52%
+item_bases.silk_weapon_staff.implicit	Damage+83~96;Magic:Damage+52%;AttackSpeed-15%	Damage+67~78;Magic:Damage+52%;AttackSpeed-15%
+item_bases.silk_weapon_throwing.implicit	Damage+70~82	Damage+57~66
+item_bases.silk_weapon_wand.implicit	Damage+40~47;Magic:Damage+52%	Damage+32~38;Magic:Damage+52%
+item_bases.slime_weapon_wand.implicit	Damage+2~3;Magic:Damage+32%	Damage+1~2;Magic:Damage+10%
+item_bases.star_breath_staff.implicit	Damage+341~397;Magic:Damage+75%;AttackSpeed-12%;MaxMana+40	Damage+319~371;Magic:Damage+75%;AttackSpeed-12%;MaxMana+40
+item_bases.stardust_cannon.implicit	Damage+259~303	Damage+285~333
+item_bases.stardust_crossbow.implicit	Damage+308~361	Damage+360~423
+item_bases.starlion_weapon_cannon.implicit	Damage+448~520	Damage+520~603
+item_bases.starlion_weapon_crossbow.implicit	Damage+534~621	Damage+738~855
+item_bases.starlion_weapon_gun.implicit	Damage+191~223;CritChance+6	Damage+234~272;CritChance+6
+item_bases.starlion_weapon_staff.implicit	Damage+242~282;Magic:Damage+60%;AttackSpeed-15%	Damage+226~264;Magic:Damage+60%;AttackSpeed-15%
+item_bases.tentacle_staff.implicit	Damage+47~55;Magic:Damage+50%;AttackSpeed-15%	Damage+38~45;Magic:Damage+50%;AttackSpeed-15%
+item_bases.tide_serpent_lute.implicit	Damage+45~52;Magic:Damage+45%;AttackSpeed-15%;CritChance+4	Damage+36~43;Magic:Damage+45%;AttackSpeed-15%;CritChance+4
+item_bases.tide_serpent_throwing.implicit	Damage+48~55;CritChance+4	Damage+39~45;CritChance+4
+item_bases.titan_cinder.implicit	Damage+68~80;Magic:Damage+50%;Fire:Damage+25%	Damage+55~65;Magic:Damage+50%;Fire:Damage+25%
+item_bases.vein_eater_crossbow.implicit	Damage+123~142;MiningSpeed+40%	Damage+105~120;MiningSpeed+40%
+item_bases.vein_staff.implicit	Damage+55~65;Magic:Damage+54%;AttackSpeed-15%;MiningSpeed+40%	Damage+45~53;Magic:Damage+54%;AttackSpeed-15%;MiningSpeed+40%
+item_bases.void_boomerang.implicit	Damage+61~71	Damage+49~58
+item_bases.void_bow.implicit	Damage+72~84;AttackSpeed+5%	Damage+58~68;AttackSpeed+5%
+item_bases.void_cannon.implicit	Damage+133~155	Damage+119~138
+item_bases.void_crossbow.implicit	Damage+158~185	Damage+134~158
+item_bases.void_gun.implicit	Damage+57~66;CritChance+6	Damage+43~50;CritChance+6
+item_bases.void_lord_cannon.implicit	Damage+203~236;CritChance+6	Damage+181~210;CritChance+6
+item_bases.void_lord_crossbow.implicit	Damage+241~281;CritChance+6	Damage+205~239;CritChance+6
+item_bases.void_lord_orb.implicit	Damage+132~153;Magic:Damage+50%;CritChance+6	Damage+107~124;Magic:Damage+50%;CritChance+6
+item_bases.void_lord_staff.implicit	Damage+110~128;Magic:Damage+50%;AttackSpeed-15%;CritChance+6	Damage+89~104;Magic:Damage+50%;AttackSpeed-15%;CritChance+6
+item_bases.void_lute.implicit	Damage+58~68;Magic:Damage+50%;AttackSpeed-15%	Damage+47~55;Magic:Damage+50%;AttackSpeed-15%
+item_bases.void_orb.implicit	Damage+86~101;Magic:Damage+50%	Damage+70~81;Magic:Damage+50%
+item_bases.void_staff.implicit	Damage+72~84;Magic:Damage+50%;AttackSpeed-15%	Damage+58~68;Magic:Damage+50%;AttackSpeed-15%
+item_bases.void_wand.implicit	Damage+35~41;Magic:Damage+50%	Damage+28~34;Magic:Damage+50%
+item_bases.voideye_weapon.implicit	Damage+42~49;Magic:Damage+47%;AttackSpeed-15%	Damage+34~40;Magic:Damage+47%;AttackSpeed-15%
+item_bases.voideye_weapon_bow.implicit	Damage+42~49;AttackSpeed+5%	Damage+34~40;AttackSpeed+5%
+item_bases.voideye_weapon_cannon.implicit	Damage+78~90	Damage+69~81
+item_bases.voideye_weapon_crossbow.implicit	Damage+92~108	Damage+78~92
+item_bases.voideye_weapon_gun.implicit	Damage+33~38;CritChance+6	Damage+25~28;CritChance+6
+item_bases.voideye_weapon_lute.implicit	Damage+34~40;Magic:Damage+47%;AttackSpeed-15%	Damage+28~32;Magic:Damage+47%;AttackSpeed-15%
+item_bases.voideye_weapon_orb.implicit	Damage+50~59;Magic:Damage+47%	Damage+40~48;Magic:Damage+47%
+item_bases.voideye_weapon_throwing.implicit	Damage+36~42	Damage+29~34
+item_bases.voideye_weapon_wand.implicit	Damage+20~24;Magic:Damage+47%	Damage+16~20;Magic:Damage+47%
+item_bases.warden_maul.implicit	Damage+25~28;Armor+8~10;AttackSpeed-10%	Damage+26~30;Armor+8~10;AttackSpeed-10%
+item_bases.wraith_staff.implicit	Damage+28~33;Magic:Damage+54%;MaxMana+20	Damage+23~26;Magic:Damage+54%;MaxMana+20
+skills.absolute_zero.damage	4000	4550
+skills.acid_flask.damage	25	8
+skills.acid_flask.fork_a	name=진한 산;rule=strong_acid	name=진한 산;rule=strong_acid;damage=40
+skills.acid_flask.fork_b	name=끈적한 산;rule=sticky_acid	name=끈적한 산;rule=sticky_acid;damage=40
+skills.aging.damage	60	970
+skills.aging.fork_a	name=넓은 노화;rule=wide_aging	name=넓은 노화;rule=wide_aging;damage=-20
+skills.aging.fork_b	name=시듦;rule=wither	name=시듦;rule=wither;damage=-20
+skills.army_of_dead.damage	100	90
+skills.arrow_rain.damage	760	725
+skills.arrow_rain.fork_a	name=불화살 비;rule=fire_rain	name=불화살 비;rule=fire_rain;damage=20
+skills.arrow_rain.fork_b	name=모인 비;radius=1.8;damage=60	name=모인 비;radius=1.8;damage=90
+skills.arrow_storm.damage	2150	1400
+skills.assassinate.damage	1300	300
+skills.assassinate.fork_a	name=사신의 칼;rule=reaper	name=사신의 칼;rule=reaper;damage=-30
+skills.assassinate.fork_b	name=그림자 귀환;rule=vanish_again	name=그림자 귀환;rule=vanish_again;damage=-30
+skills.ball_lightning.damage	120	95
+skills.barrage.damage	195	715
+skills.battery.damage	40	45
+skills.bear_trap.damage	450	195
+skills.bear_trap.fork_a	name=녹슨 톱니;rule=rusty_teeth	name=녹슨 톱니;rule=rusty_teeth;damage=-5
+skills.bear_trap.fork_b	name=큰 곰덫;rule=big_trap;radius=2;damage=-10	name=큰 곰덫;rule=big_trap;radius=2;damage=-15
+skills.beast_call.damage	35	135
+skills.beast_call.fork_a	name=가시 가죽;rule=thorn_hide	name=가시 가죽;rule=thorn_hide;damage=-20
+skills.beast_call.fork_b	name=울부짖음;rule=howl	name=울부짖음;rule=howl;damage=-20
+skills.berserk_whirl.damage	145	115
+skills.berserk_whirl.fork_a	name=피바람;rule=blood_wind;duration=3	name=피바람;rule=blood_wind;duration=3;damage=5
+skills.berserk_whirl.fork_b	name=칼날 폭풍;rule=blade_finale	name=칼날 폭풍;rule=blade_finale;damage=5
+skills.blast_trap.damage	450	405
+skills.blast_trap.fork_a	name=연쇄 폭발;rule=chain_blast	name=연쇄 폭발;rule=chain_blast;damage=55
+skills.blast_trap.fork_b	name=불붙은 덫;zone=3	name=불붙은 덫;zone=3;damage=55
+skills.blast_vial.damage	95	45
+skills.blast_vial.fork_a	name=연쇄 반응;rule=chain_reaction	name=연쇄 반응;rule=chain_reaction;damage=20
+skills.blast_vial.fork_b	name=산성 시약;rule=acid_vial	name=산성 시약;rule=acid_vial;damage=20
+skills.blood_slash.damage	65	14
+skills.blossom_cut.damage	200	335
+skills.blossom_cut.fork_a	name=만개;radius=3.5	name=만개;radius=3.5;damage=-5
+skills.blossom_cut.fork_b	name=꽃보라;rule=petal_storm	name=꽃보라;rule=petal_storm;damage=-5
+skills.bouncing_vial.damage	180	400
+skills.bouncing_vial.fork_a	name=더 튕기기;count=8	name=더 튕기기;count=8;damage=-5
+skills.bouncing_vial.fork_b	name=섞인 약병;rule=mixed_vial	name=섞인 약병;rule=mixed_vial;damage=-5
+skills.buckshot.damage	350	235
+skills.buckshot.fork_a	name=철갑 산탄;rule=armor_buck	name=철갑 산탄;rule=armor_buck;damage=-10
+skills.buckshot.fork_b	name=넓은 산탄;rule=wide_buck;radius=4.5	name=넓은 산탄;rule=wide_buck;radius=4.5;damage=-10
+skills.burning_ground.damage	150	240
+skills.chain_lightning.damage	490	350
+skills.chain_lightning.fork_a	name=긴 사슬;rule=long_chain	name=긴 사슬;rule=long_chain;damage=35
+skills.chain_lightning.fork_b	name=굵은 번개;rule=heavy_bolt;damage=80	name=굵은 번개;rule=heavy_bolt;damage=140
+skills.chain_pull.damage	420	630
+skills.chain_pull.fork_b	name=처형 사슬;rule=execution_chain	name=처형 사슬;rule=execution_chain;damage=15
+skills.chase_arrows.damage	72	59
+skills.chase_arrows.fork_a	name=나눠 쫓기;rule=split_chase;count=7;damage=-15	name=나눠 쫓기;rule=split_chase;count=7;damage=-5
+skills.chase_arrows.fork_b	name=거두는 화살;rule=reap_chase	name=거두는 화살;rule=reap_chase;damage=10
+skills.claw.fork_a	name=네 번 할퀴기;count=4	name=네 번 할퀴기;count=4;damage=10
+skills.claw.fork_b	name=찢는 발톱;rule=rending_claw	name=찢는 발톱;rule=rending_claw;damage=10
+skills.collapse_fist.damage	685	205
+skills.collapse_fist.fork_a	name=깊은 기;rule=deep_ki	name=깊은 기;rule=deep_ki;damage=-25
+skills.collapse_fist.fork_b	name=진각;rule=stomp_step	name=진각;rule=stomp_step;damage=-25
+skills.combustion.damage	1300	1650
+skills.combustion.fork_a	name=큰 불;rule=more_stacks	name=큰 불;rule=more_stacks;damage=15
+skills.combustion.fork_b	name=태워 없애기;rule=consume	name=태워 없애기;rule=consume;damage=15
+skills.command.damage	200	70
+skills.command.fork_a	name=흩어지는 명령;rule=scatter_command	name=흩어지는 명령;rule=scatter_command;damage=-30
+skills.command.fork_b	name=처형 명령;rule=execute	name=처형 명령;rule=execute;damage=-30
+skills.corpse_explosion.damage	190	73
+skills.corpse_explosion.fork_a	name=연쇄 폭발;count=5	name=연쇄 폭발;count=5;damage=-25
+skills.corpse_explosion.fork_b	name=역병 시체;rule=plague_corpse	name=역병 시체;rule=plague_corpse;damage=-25
+skills.counter_strike.damage	320	380
+skills.counter_strike.fork_a	name=응징;rule=retribution	name=응징;rule=retribution;damage=5
+skills.counter_strike.fork_b	name=넓은 반격;rule=wide_counter;radius=2.4;damage=-25	name=넓은 반격;rule=wide_counter;radius=2.4;damage=-20
+skills.crush.damage	170	165
+skills.crush.fork_b	name=뼈 부수기;rule=bone_break;cooldown=3	name=뼈 부수기;rule=bone_break;cooldown=3;damage=5
+skills.current_chain.damage	280	245
+skills.decisive_shot.damage	3500	2700
+skills.decoy.damage	360	320
+skills.decoy.fork_a	name=폭발 미끼;rule=blast_decoy	name=폭발 미끼;rule=blast_decoy;damage=10
+skills.decoy.fork_b	name=덫 미끼;rule=trap_decoy	name=덫 미끼;rule=trap_decoy;damage=10
+skills.discord.damage	295	125
+skills.drive_hunt.damage	2700	5750
+skills.echo.damage	515	630
+skills.entangling_roots.damage	220	180
+skills.entangling_roots.fork_a	name=넓은 뿌리;radius=3.5	name=넓은 뿌리;radius=3.5;damage=-5
+skills.entangling_roots.fork_b	name=가시 뿌리;rule=thorn_roots	name=가시 뿌리;rule=thorn_roots;damage=-5
+skills.explosive_arrow.damage	330	115
+skills.explosive_arrow.fork_a	name=파편 화살;rule=shards	name=파편 화살;rule=shards;damage=-5
+skills.explosive_arrow.fork_b	name=불타는 땅;zone=3	name=불타는 땅;zone=3;damage=-5
+skills.fan_of_knives.damage	55	36
+skills.fan_of_knives.fork_a	name=칼날 비;count=8;damage=-30	name=칼날 비;count=8;damage=-45
+skills.fan_of_knives.fork_b	name=독 칼날;rule=poison_blades	name=독 칼날;rule=poison_blades;damage=-15
+skills.fire_mission.damage	130	365
+skills.fire_mission.fork_a	name=한 점 포격;rule=tight_mission	name=한 점 포격;rule=tight_mission;damage=10
+skills.fire_mission.fork_b	name=열 발;count=10;damage=-25	name=열 발;count=10;damage=-15
+skills.fire_pillar.damage	2700	570
+skills.fire_pillar.fork_a	name=기둥 셋;rule=line;damage=-40	name=기둥 셋;rule=line;damage=-70
+skills.fire_pillar.fork_b	name=빨아들이는 기둥;rule=pull	name=빨아들이는 기둥;rule=pull;damage=-50
+skills.fire_ring.damage	85	140
+skills.fireball.damage	30	31
+skills.flame_burst.damage	295	400
+skills.flame_burst.fork_a	name=부채 다섯;count=5;damage=-30	name=부채 다섯;count=5;damage=-25
+skills.flame_burst.fork_b	name=따라가는 불;rule=homing;damage=-15	name=따라가는 불;rule=homing;damage=-5
+skills.flame_shield.damage	40	41
+skills.flash_round.damage	210	170
+skills.flash_round.fork_a	name=눈부신 섬광;duration=0.8;radius=2.6	name=눈부신 섬광;duration=0.8;radius=2.6;damage=10
+skills.flash_round.fork_b	name=드러난 급소;rule=bare_flash	name=드러난 급소;rule=bare_flash;damage=10
+skills.flurry_fist.damage	70	61
+skills.flurry_fist.fork_a	name=오연타;count=5	name=오연타;count=5;damage=30
+skills.flurry_fist.fork_b	name=기 모으기;rule=gather_ki	name=기 모으기;rule=gather_ki;damage=30
+skills.flying_swallow.damage	200	245
+skills.flying_swallow.fork_a	name=쌍연;count=2	name=쌍연;count=2;damage=10
+skills.flying_swallow.fork_b	name=꿰뚫는 제비;pierce=3;damage=20	name=꿰뚫는 제비;pierce=3;damage=30
+skills.foresight.damage	275	375
+skills.frost_spear.damage	1050	940
+skills.frost_spirit.damage	150	115
+skills.frost_spirit.fork_a	name=정령 둘;count=2;damage=-35	name=정령 둘;count=2;damage=-40
+skills.frost_spirit.fork_b	name=얼음 거인;damage=60;rule=ice_giant	name=얼음 거인;rule=ice_giant;damage=40
+skills.gale_slash.damage	220	375
+skills.gale_slash.fork_a	name=바람 길;radius=9	name=바람 길;radius=9;damage=5
+skills.gale_slash.fork_b	name=지나간 자리;rule=gale_wake	name=지나간 자리;rule=gale_wake;damage=5
+skills.grand_transmutation.damage	110	140
+skills.ground_rift.damage	3600	3750
+skills.ground_slam.damage	1850	810
+skills.ground_slam.fork_a	name=여진;rule=aftershock	name=여진;rule=aftershock;damage=-5
+skills.ground_slam.fork_b	name=균열;rule=fissure;damage=30	name=균열;rule=fissure;damage=20
+skills.guardian.damage	205	51
+skills.guardian.fork_a	name=두 수호;count=2;damage=-35	name=두 수호;count=2;damage=-50
+skills.guardian.fork_b	name=막아서는 정령;rule=interpose	name=막아서는 정령;rule=interpose;damage=-25
+skills.gun_turret.damage	32	25
+skills.gun_turret.fork_a	name=쌍열 포탑;rule=twin_turret	name=쌍열 포탑;rule=twin_turret;damage=-10
+skills.gun_turret.fork_b	name=긴 포신;rule=long_turret;pierce=2	name=긴 포신;rule=long_turret;pierce=2;damage=-10
+skills.healing_flask.damage	4	3
+skills.heavens_grace.damage	1100	1300
+skills.holy_bolt.damage	250	295
+skills.holy_bolt.fork_a	name=꿰뚫는 빛;rule=piercing_light;pierce=99;damage=-20	name=꿰뚫는 빛;rule=piercing_light;pierce=99;damage=-5
+skills.holy_bolt.fork_b	name=빛의 구;rule=light_orb;radius=1.5;damage=-20	name=빛의 구;rule=light_orb;radius=1.5;damage=-5
+skills.holy_nova.damage	1450	885
+skills.holy_nova.fork_a	name=심판;rule=judgement;damage=20	name=심판;rule=judgement
+skills.holy_nova.fork_b	name=빛의 고리;rule=ring_of_light	name=빛의 고리;rule=ring_of_light;damage=-20
+skills.hundred_fists.damage	550	1200
+skills.hunters_shot.damage	140	85
+skills.hunters_shot.fork_a	name=모아 쏘기;rule=focus;damage=-10	name=모아 쏘기;rule=focus;damage=-30
+skills.hunters_shot.fork_b	name=거두는 사격;rule=hook_shot	name=거두는 사격;rule=hook_shot;damage=-10
+skills.hunting_hawk.damage	50	53
+skills.iaido.damage	55	34
+skills.ice_bolt.damage	100	130
+skills.ice_field.damage	325	560
+skills.ice_field.fork_a	name=미끄러운 얼음;damage=100	name=미끄러운 얼음;damage=110
+skills.ice_field.fork_b	name=솟는 가시;rule=end_spikes	name=솟는 가시;rule=end_spikes;damage=5
+skills.ignite.damage	510	330
+skills.ignite.fork_a	name=번지는 점화;rule=spread	name=번지는 점화;rule=spread;damage=-15
+skills.ignite.fork_b	name=남는 불;rule=keep_half;damage=-30	name=남는 불;rule=keep_half;damage=-40
+skills.inferno.damage	950	850
+skills.iron_mountain.damage	220	260
+skills.issen.damage	4800	7650
+skills.judgement_sword.damage	4400	5900
+skills.ki_burst.damage	100	125
+skills.ki_wave.damage	290	145
+skills.ki_wave.fork_a	name=먼 파동;radius=10	name=먼 파동;radius=10;damage=-25
+skills.ki_wave.fork_b	name=밀어내는 파동;rule=pushing_wave	name=밀어내는 파동;rule=pushing_wave;damage=-25
+skills.leap_strike.damage	35	10
+skills.life_drain.damage	430	190
+skills.life_drain.fork_a	name=굶주린 흡수;rule=hungry_drain	name=굶주린 흡수;rule=hungry_drain;damage=-10
+skills.life_drain.fork_b	name=긴 흡수;radius=12	name=긴 흡수;radius=12;damage=-10
+skills.lightning_leap.damage	20	17
+skills.lightning_rod.damage	1620	5500
+skills.lightning_rod.fork_a	name=두 개;rule=two_rods;cooldown=6	name=두 개;rule=two_rods;cooldown=6;damage=25
+skills.lightning_rod.fork_b	name=끌어오는 침;rule=drawing_rod	name=끌어오는 침;rule=drawing_rod;damage=25
+skills.maul.damage	220	230
+skills.meteor.damage	270	260
+skills.meteor_shower.damage	18800	22500
+skills.mortar_turret.damage	64	29
+skills.move_turrets.damage	120	95
+skills.nature_wrath.damage	2200	2250
+skills.nature_wrath.fork_a	name=넓은 분노;radius=5.5	name=넓은 분노;radius=5.5;damage=-20
+skills.nature_wrath.fork_b	name=긴 분노;duration=2	name=긴 분노;duration=2;damage=-20
+skills.net_throw.damage	210	115
+skills.overload.damage	60	9
+skills.overload.fork_a	name=연쇄 과부하;rule=chain_overload	name=연쇄 과부하;rule=chain_overload;damage=-20
+skills.overload.fork_b	name=쌓아 두기;rule=stored_charge	name=쌓아 두기;rule=stored_charge;damage=-20
+skills.pack_hunt.damage	140	110
+skills.pack_hunt.fork_a	name=큰 무리;count=3	name=큰 무리;count=3;damage=-20
+skills.pack_hunt.fork_b	name=긴 사냥;duration=10	name=긴 사냥;duration=10;damage=-20
+skills.phantom_call.damage	55	20
+skills.phantom_call.fork_a	name=날개 환수;rule=winged;damage=-48	name=날개 환수;rule=winged;damage=-60
+skills.phantom_call.fork_b	name=거대 환수;radius=3;damage=40;cooldown=15	name=거대 환수;radius=3;cooldown=15;damage=10
+skills.piercing_arrow.damage	510	340
+skills.piercing_arrow.fork_a	name=모이는 힘;rule=gathering	name=모이는 힘;rule=gathering;damage=-10
+skills.piercing_arrow.fork_b	name=갈래 화살;rule=split	name=갈래 화살;rule=split;damage=-10
+skills.plague.damage	100	85
+skills.plague.fork_a	name=짙은 역병;rule=thick_plague	name=짙은 역병;rule=thick_plague;damage=5
+skills.plague.fork_b	name=영혼 역병;rule=soul_plague	name=영혼 역병;rule=soul_plague;damage=5
+skills.powder_keg.damage	560	88
+skills.powder_keg.fork_a	name=연쇄 화약;rule=chain_keg	name=연쇄 화약;rule=chain_keg;damage=-15
+skills.powder_keg.fork_b	name=기름통;zone=4	name=기름통;zone=4;damage=-15
+skills.power_shot.damage	300	470
+skills.power_shot.fork_a	name=관통;rule=pierce_shot;pierce=3	name=관통;rule=pierce_shot;pierce=3;damage=-30
+skills.power_shot.fork_b	name=조준;rule=aimed	name=조준;rule=aimed;damage=-30
+skills.quick_shot.damage	90	62
+skills.quick_shot.fork_a	name=마무리 탄;rule=last_round	name=마무리 탄;rule=last_round;damage=-15
+skills.quick_shot.fork_b	name=다섯 발;count=5;damage=-25	name=다섯 발;count=5;damage=-35
+skills.raise_skeleton.damage	35	42
+skills.raise_skeleton.fork_a	name=뼈 전사;rule=bone_warrior	name=뼈 전사;rule=bone_warrior;damage=-10
+skills.raise_skeleton.fork_b	name=둘 일으키기;count=2	name=둘 일으키기;count=2;damage=-10
+skills.recall_wards.damage	90	31
+skills.recall_wards.fork_a	name=넓은 거둠;radius=3	name=넓은 거둠;radius=3;damage=15
+skills.recall_wards.fork_b	name=알뜰한 거둠;rule=thrifty_recall	name=알뜰한 거둠;rule=thrifty_recall;damage=15
+skills.recoil_leap.damage	240	195
+skills.recoil_leap.fork_a	name=장전하며 물러나기;rule=leap_reload	name=장전하며 물러나기;rule=leap_reload;damage=-20
+skills.recoil_leap.fork_b	name=큰 반동;rule=big_recoil	name=큰 반동;rule=big_recoil;damage=-20
+skills.rend.damage	375	170
+skills.rend.fork_a	name=찢어발기기;rule=lacerate	name=찢어발기기;rule=lacerate;damage=-25
+skills.rend.fork_b	name=피 터뜨리기;rule=hemorrhage	name=피 터뜨리기;rule=hemorrhage;damage=-25
+skills.requiem.damage	550	820
+skills.retreat_slash.damage	180	120
+skills.ricochet.damage	340	335
+skills.rime_ring.damage	155	270
+skills.scatter_turret.damage	56	33
+skills.shadow_clone.damage	95	165
+skills.shadow_clone.fork_a	name=어둠 속으로;rule=clone_vanish	name=어둠 속으로;rule=clone_vanish;damage=20
+skills.shadow_clone.fork_b	name=두 분신;count=2	name=두 분신;count=2;damage=20
+skills.shadow_execution.damage	3600	5650
+skills.shatter.damage	650	405
+skills.shield_bash.damage	440	250
+skills.shield_bash.fork_a	name=방패 강타;rule=shield_slam;damage=40	name=방패 강타;rule=shield_slam;damage=10
+skills.shield_bash.fork_b	name=넓은 밀치기;rule=wide_bash;radius=2	name=넓은 밀치기;rule=wide_bash;radius=2;damage=-20
+skills.siege_cannon.damage	270	370
+skills.skeleton_mage.damage	120	170
+skills.skeleton_mage.fork_a	name=마법사 둘;count=2	name=마법사 둘;count=2;damage=-10
+skills.skeleton_mage.fork_b	name=서리 마법사;rule=frost_mage	name=서리 마법사;rule=frost_mage;damage=-10
+skills.sky_piercer.damage	4100	5400
+skills.smoke_bomb.damage	85	100
+skills.smoke_bomb.fork_a	name=짙은 연기;rule=thick_smoke	name=짙은 연기;rule=thick_smoke;damage=-20
+skills.smoke_bomb.fork_b	name=독 연기;rule=toxic_smoke	name=독 연기;rule=toxic_smoke;damage=-20
+skills.smoke_storm.damage	995	2200
+skills.snare.damage	200	160
+skills.snare.fork_a	name=질긴 올가미;rule=tough_snare	name=질긴 올가미;rule=tough_snare;damage=-10
+skills.snare.fork_b	name=끌어당기는 올가미;rule=drag_snare	name=끌어당기는 올가미;rule=drag_snare;damage=-10
+skills.snipe.damage	600	225
+skills.snipe.fork_a	name=급소 저격;rule=vital_snipe	name=급소 저격;rule=vital_snipe;damage=-5
+skills.snipe.fork_b	name=빠른 저격;rule=fast_snipe;damage=-20;cooldown=-1.5	name=빠른 저격;rule=fast_snipe;cooldown=-1.5;damage=-20
+skills.snowstorm.damage	725	540
+skills.snowstorm.fork_a	name=움직이는 눈보라;rule=follow;damage=-20	name=움직이는 눈보라;rule=follow;damage=-25
+skills.snowstorm.fork_b	name=빙하기;rule=end_freeze	name=빙하기;rule=end_freeze;damage=-5
+skills.soul_bolt.damage	165	435
+skills.soul_bolt.fork_a	name=쌍화살;count=2;damage=-30	name=쌍화살;count=2;damage=-10
+skills.soul_bolt.fork_b	name=영혼 사냥;rule=soul_hunt	name=영혼 사냥;rule=soul_hunt;damage=20
+skills.soul_harvest.damage	10450	5550
+skills.sound_note.damage	90	72
+skills.sound_note.fork_a	name=세 음표;count=3	name=세 음표;count=3;damage=5
+skills.sound_note.fork_b	name=꿰뚫는 음;pierce=2	name=꿰뚫는 음;pierce=2;damage=5
+skills.spirit_blast.damage	180	200
+skills.spirit_horde.damage	10	11
+skills.spirit_legion.damage	160	120
+skills.spirits.damage	15	14
+skills.spirits.fork_a	name=불꽃 정령;count=3;damage=-20;rule=fire_spirits	name=불꽃 정령;count=3;rule=fire_spirits;damage=-30
+skills.spirits.fork_b	name=머무는 정령;duration=15;damage=-15	name=머무는 정령;duration=15;damage=-25
+skills.thorn_fence.damage	95	55
+skills.thorn_fence.fork_a	name=긴 울타리;rule=long_fence	name=긴 울타리;rule=long_fence;damage=-25
+skills.thorn_fence.fork_b	name=독가시;rule=poison_fence	name=독가시;rule=poison_fence;damage=-25
+skills.thorn_vine.damage	140	32
+skills.thorn_vine.fork_a	name=넓은 덩굴;radius=2.2	name=넓은 덩굴;radius=2.2;damage=15
+skills.thorn_vine.fork_b	name=질긴 덩굴;duration=1	name=질긴 덩굴;duration=1;damage=15
+skills.thunder_god.damage	4480	9500
+skills.thunderclap.damage	110	38
+skills.thunderfall.damage	155	185
+skills.thunderfall.fork_a	name=모인 낙뢰;rule=gathered	name=모인 낙뢰;rule=gathered;damage=-5
+skills.thunderfall.fork_b	name=폭풍 구름;rule=storm_cloud	name=폭풍 구름;rule=storm_cloud;damage=-5
+skills.time_bolt.damage	105	140
+skills.time_bolt.fork_a	name=세 화살;count=3	name=세 화살;count=3;damage=-60
+skills.time_bolt.fork_b	name=꿰뚫는 화살;pierce=2	name=꿰뚫는 화살;pierce=2;damage=-60
+skills.triple_draw.damage	175	190
+skills.vital_stab.damage	350	435
+skills.vital_stab.fork_a	name=연속 찌르기;rule=twin_stab;damage=-30	name=연속 찌르기;rule=twin_stab;damage=-45
+skills.vital_stab.fork_b	name=약점 노리기;rule=weak_spot	name=약점 노리기;rule=weak_spot;damage=-35
+skills.volley.damage	45	130
+skills.volley.fork_a	name=집중 사격;rule=focus;damage=-20	name=집중 사격;rule=focus;damage=-25
+skills.volley.fork_b	name=넓은 부채;count=8;damage=-30	name=넓은 부채;count=8;damage=-35
+skills.waning_moon.damage	40	31
+skills.ward_bolt.damage	295	110
+skills.ward_bolt.fork_a	name=두터운 탄;rule=thick_bolt	name=두터운 탄;rule=thick_bolt;damage=65
+skills.ward_bolt.fork_b	name=되돌림;rule=bolt_return	name=되돌림;rule=bolt_return;damage=135
+skills.ward_burst.damage	915	1000
+skills.ward_burst.fork_a	name=연쇄 폭발;rule=chain_burst	name=연쇄 폭발;rule=chain_burst;damage=-25
+skills.ward_burst.fork_b	name=남는 불씨;rule=ember_ward	name=남는 불씨;rule=ember_ward;damage=-25
+skills.whirlwind.damage	250	195
+skills.whirlwind.fork_a	name=회오리;rule=cyclone_spin	name=회오리;rule=cyclone_spin;damage=-15
+skills.whirlwind.fork_b	name=결의 베기;rule=resolve_cleave	name=결의 베기;rule=resolve_cleave;damage=-15
+skills.whirlwind_kick.damage	160	115
