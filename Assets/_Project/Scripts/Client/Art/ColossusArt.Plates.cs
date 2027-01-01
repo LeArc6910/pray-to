@@ -340,7 +340,14 @@ namespace Game.Client
                 }
             image = image.Outlined(Rim);
             if (hand == 2) return image;
-            // The lens at the root of the arm in a brass socket.
+            bool front = InFront(turn, lift);
+            int padX = c + (hand == 0 ? PadLX - 45 : PadRX - 110), padY = c + (hand == 0 ? PadLY - 48 : PadRY - 43);
+            var pad = WornPiece(hand == 0 ? "PadL" : "PadR");
+            float lip = 0;
+            for (float d = 0; d < 34; d += 0.5f)
+                if (pad.Inside((int)(c + ux * d) - padX, (int)(c + uy * d) - padY) && pad.IsSet((int)(c + ux * d) - padX, (int)(c + uy * d) - padY)) lip = d;
+            JointArm(image, hand, ux, uy, reach, length, lip, hot);
+            // The lens at its elbow in a brass socket.
             int lx = (int)(c + ux * reach * 0.36), ly = (int)(c + uy * reach * 0.36);
             for (int y = -4; y <= 4; y++)
                 for (int x = -4; x <= 4; x++)
@@ -350,11 +357,7 @@ namespace Game.Client
                     image[lx + x, ly + y] = r > 12 ? (x + y < 0 ? WornBrass[6] : WornBrass[1]) : r > 8 ? (x + y < 0 ? WornBrass[1] : WornBrass[4])
                         : x < 0 && y < 0 && r < 5 ? Rgba.White : (hot ? Gold : Eye).Scale(x + y > 2 ? 0.95f : y > 0 ? 0.55f : 0.8f);
                 }
-            if (InFront(turn, lift))
-            {
-                var pad = WornPiece(hand == 0 ? "PadL" : "PadR");
-                image.Draw(pad, c + (hand == 0 ? PadLX - 45 : PadRX - 110), c + (hand == 0 ? PadLY - 48 : PadRY - 43));
-            }
+            if (front) image.Draw(pad, padX, padY);
             return image;
         }
     }
