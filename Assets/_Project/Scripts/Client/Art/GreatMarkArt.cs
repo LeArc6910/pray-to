@@ -15,6 +15,8 @@ namespace Game.Client
         Silk,
         // Frost's: slanted needles of rime.
         Rime,
+        // The fallen apostle's: none here, each attack draws its own (FallenApostleArt.Reads.cs).
+        Feathers,
         // The crown wraith's own beats (GreatMarkArt.Crown.cs), last.
         Nails, Blade, Steps, Flakes, Hem, Pool,
     }
@@ -62,6 +64,8 @@ namespace Game.Client
 
         static bool Lit(HazardField field, int x, int y, float far, GreatStuff stuff, bool band, out bool bright)
         {
+            bright = false;
+            if (stuff == GreatStuff.Feathers) return false;
             if (IsCrown(stuff)) return CrownLit(field, x, y, far, stuff, out bright);
             float wx = x + 0.5f - field.OriginX, wy = field.OriginY - (y + 0.5f);
             float along = wx * field.Cos + wy * field.Sin, across = -wx * field.Sin + wy * field.Cos;
@@ -69,7 +73,6 @@ namespace Game.Client
             float u = band ? across : (float)Math.Atan2(across, along) * Math.Max(12, (float)Math.Sqrt(wx * wx + wy * wy));
             int part = (int)Math.Floor(u / 11);
             float own = PixelNoise.Value(part, 3, 71);
-            bright = false;
             switch (stuff)
             {
                 case GreatStuff.Embers:

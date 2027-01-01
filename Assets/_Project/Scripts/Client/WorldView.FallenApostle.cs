@@ -279,6 +279,8 @@ namespace Game.Client
             Vector3 At(float x, float y) => new Vector3((turned ? -x : x) / Ppu, y / Ppu, 0);
             _apostleHead = At(joints.HeadX, joints.HeadY);
             _apostleTip = At(joints.TipX, joints.TipY);
+            _apostleHand = At(joints.HandX, joints.HandY);
+            _apostleFeet = body.Position;
             _apostleWingRight = At(joints.WingRightX, joints.WingRightY);
             _apostleWingLeft = At(joints.WingLeftX, joints.WingLeftY);
         }
@@ -467,9 +469,20 @@ namespace Game.Client
 
         // ---- The guard: the arc its shut wings hold, faint as they close and bright once nothing passes ----
 
+        readonly List<SpriteRenderer> _guardPlumes = new List<SpriteRenderer>();
+        float _guardShut;
+        int _guardDrawn;
+
         void GuardWings(Body body, EntityView view, float since)
         {
             bool on = since >= 0;
+            // Shut exactly while nothing passes: drawn over the breast as it raises them, thrown open as soon as it ends.
+            _guardShut = on ? Mathf.Clamp01(since / World.GuardRaise) : Mathf.MoveTowards(_guardShut, 0, Time.deltaTime / 0.14f);
+            if (_guardDrawn != Time.frameCount)
+            {
+                _guardDrawn = Time.frameCount;
+                ShutPlumes(body, view);
+            }
             if (!on)
             {
                 if (_apostleGuard != null) _apostleGuard.enabled = _apostleGuardRim.enabled = false;
@@ -479,12 +492,12 @@ namespace Game.Client
             {
                 _apostleGuard = Renderer(_root.transform, "Apostle's guard", null, Color.clear);
                 _apostleGuardRim = Renderer(_root.transform, "Apostle's guard", null, Color.clear);
-                _apostleGuard.sortingOrder = 19498;
-                _apostleGuardRim.sortingOrder = 19499;
+                // Over the lines on the floor, the next one's too.
+                _apostleGuard.sortingOrder = OverSignOrder - 3;
+                _apostleGuardRim.sortingOrder = OverSignOrder - 2;
             }
             int degrees = Mathf.Clamp(Mathf.RoundToInt(body.BossAttack.Angle / 10f) * 10, 30, 340);
-            int near = Mathf.RoundToInt(1.35f * Ppu), far = near + 4;
-            float shut = Mathf.Clamp01(since / World.GuardRaise);
+            int near = Mathf.RoundToInt(1.35f * Ppu);
             float struck = body.Countered ? Mathf.Clamp01(1 - (Time.time - body.CueAt) / 0.25f) : 0;
             void Lay(SpriteRenderer arc, int radius, Color color)
             {
@@ -495,10 +508,38 @@ namespace Game.Client
                 arc.transform.localScale = Vector3.one * (1 + 0.12f * struck);
                 arc.color = color;
             }
-            bool closed = shut >= 1;
-            float pulse = Settings.ReduceMotion ? 0 : 0.12f * Mathf.Sin(Time.time * 9);
-            Lay(_apostleGuard, near, Faded(Color.Lerp(ApostleViolet, Color.white, struck), closed ? 0.8f + pulse : 0.3f * shut));
-            Lay(_apostleGuardRim, far, Faded(ApostleLilac, closed ? 0.45f - pulse + 0.5f * struck : 0.15f * shut));
+            bool closed = _guardShut >= 1;
+            float pulse = Settings.ReduceMotion ? 0 : 0.14f * Mathf.Sin(Time.time * 9);
+            // Two lines against each other, the inner one the lighter: thick where it holds.
+            Lay(_apostleGuard, near + 2, Faded(Color.Lerp(ApostleViolet, Color.white, struck), closed ? 1 : 0.35f * _guardShut));
+            Lay(_apostleGuardRim, near, Faded(Color.Lerp(ApostleLilac, Color.white, 0.5f + 0.5f * struck), closed ? 0.85f + pulse : 0.2f * _guardShut));
+        }
+
+        // Two rows of long feathers before the pale body, crossed on its breast while shut and swung out to both sides as they open.
+        void ShutPlumes(Body body, EntityView view)
+        {
+            const int rows = 2, each = 4;
+            bool shows = body != null && _guardShut > 0.02f;
+            for (int i = 0; i < rows * each; i++)
+            {
+                if (!shows)
+                {
+                    if (i < _guardPlumes.Count) _guardPlumes[i].enabled = false;
+                    continue;
+                }
+                int side = i % rows == 0 ? 1 : -1, one = i / rows;
+                var plume = Part(_guardPlumes, i, body.Shape.sortingOrder + 1);
+                float shut = Mathf.SmoothStep(0, 1, _guardShut), droop = Mathf.Lerp(-4 - 14 * one, -112 - 9 * one, shut);
+                plume.sortingOrder = body.Shape.sortingOrder + 1 + (each - one);
+                plume.sprite = Sprites.Centered("fx/apostleplume/33/False", () => FallenApostleArt.Plume(33, false));
+                float degrees = side > 0 ? droop : 180 - droop;
+                var way = Quaternion.Euler(0, 0, degrees) * Vector3.right;
+                var root = body.Position + new Vector3(side * (0.62f - 0.1f * one), 1.75f - 0.24f * one, 0);
+                plume.transform.localPosition = root + way * 0.95f;
+                plume.transform.localRotation = Quaternion.Euler(0, 0, degrees);
+                plume.transform.localScale = new Vector3(1, side > 0 ? 1.25f : -1.25f, 1);
+                plume.color = Faded(Color.white, Mathf.Clamp01(_guardShut * 3) * body.Shape.color.a);
+            }
         }
 
         // His strokes are feathers, straight or swept round (BossStrokeArt).
@@ -877,6 +918,7 @@ namespace Game.Client
                 _apostleDoor.sprite = Sprites.Get($"fx/apostledoor/{open}", () => FallenApostleArt.Door(open), new Vector2(0.5f, 0));
             }
             PointToLamps();
+            DrawApostleReads();
             DrawApostleNight();
         }
 

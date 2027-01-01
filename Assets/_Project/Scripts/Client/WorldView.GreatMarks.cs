@@ -40,10 +40,10 @@ namespace Game.Client
         static bool IsGreat(string boss) => boss == WhaleId || boss == DragonId || boss == HydraId || IsQuieted(boss);
 
         // Those whose landed blows make way for the marks still to come.
-        static bool IsQuieted(string boss) => boss == CrownWraithId || boss == SilkMotherId || IsGateTwin(boss);
+        static bool IsQuieted(string boss) => boss == CrownWraithId || boss == SilkMotherId || boss == ApostleId || IsGateTwin(boss);
 
         static GreatStuff StuffOf(string boss) => boss == WhaleId ? GreatStuff.Stars : boss == DragonId ? GreatStuff.Embers
-            : boss == CrownWraithId ? GreatStuff.Souls : boss == SilkMotherId ? GreatStuff.Silk
+            : boss == CrownWraithId ? GreatStuff.Souls : boss == SilkMotherId ? GreatStuff.Silk : boss == ApostleId ? GreatStuff.Feathers
             : boss == EmberId ? GreatStuff.Embers : boss == FrostId ? GreatStuff.Rime : GreatStuff.Water;
 
         static bool IsGreatMark(HazardState hazard) =>

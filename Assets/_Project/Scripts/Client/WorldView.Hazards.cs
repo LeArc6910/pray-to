@@ -141,6 +141,7 @@ namespace Game.Client
         {
             foreach (var mark in _marks.Values) Free(mark.Warn);
             FreeGreatMarks();
+            FreeKeptRims();
             foreach (var blast in _blasts) Free(blast.Layer);
             foreach (var scar in _scars) Free(scar.Layer);
             _blasts.Clear();
@@ -202,6 +203,7 @@ namespace Game.Client
             RimeEdge(layer, hazard);
             PaintGreatMark(layer, hazard, step / (float)HazardArt.FillSteps, blink);
             EaseTwinMark(layer, hazard, step / (float)HazardArt.FillSteps, blink);
+            PaintApostleMark(layer, hazard, step / (float)HazardArt.FillSteps);
             PaintHydraGround(layer, hazard, step / (float)HazardArt.FillSteps);
             if (half != 0) CutHalfShade(layer, hazard);
             Upload(layer);

@@ -345,9 +345,15 @@ namespace Game.Client
                         float along = Vec2.Dot(off, other.Direction), aside = Mathf.Abs(other.Direction.X * off.Y - other.Direction.Y * off.X);
                         inside = Mathf.Max(inside, Mathf.Min(Mathf.Min(along, other.Size - along), other.Width / 2 - aside));
                     }
-                    if (inside < 0) buffer[at + 3] = 0;
-                    else if (inside * per < 1) (buffer[at], buffer[at + 1], buffer[at + 2], buffer[at + 3]) = (232, 255, 224, 250);
-                    else buffer[at + 3] = (byte)Mathf.Min(255, buffer[at + 3] * 1.7f);
+                    if (inside < 0)
+                    {
+                        buffer[at + 3] = 0;
+                        continue;
+                    }
+                    // Only what is truly spared is closed round: in from its own line or from the other's, whichever is nearer.
+                    int depth = field.Depth[(field.Height - 1 - row) * field.Width + x];
+                    var own = here - mark.Position;
+                    FallenApostleArt.Spared(buffer, at, Mathf.Min(depth - 0.5f, inside * per), Vec2.Dot(own, mark.Direction) * Ppu, (mark.Direction.X * own.Y - mark.Direction.Y * own.X) * Ppu, false);
                 }
         }
 
@@ -392,7 +398,7 @@ namespace Game.Client
             // A feather's shade is no blow.
             if (hazard.Warning == AttackWarning.Safe)
             {
-                if (hazard.Shape == HazardShape.Line) HoldShade(hazard);
+                if (hazard.Shape == HazardShape.Line && HalfShadeOf(hazard) == 0) HoldShade(hazard);
                 return true;
             }
             string kind = BeatOf(hazard)?.Id ?? "";
@@ -410,18 +416,20 @@ namespace Game.Client
             {
                 if (once) Hear(sound, where, volume);
             }
-            void Plain(FxRamp ramp, float strength = 1, bool chunks = false) => BlastLanded(hazard, ramp, sparks: false, chunks: chunks && once, light: false, wave: false, strength: strength);
+            void Plain(FxRamp ramp, float strength = 1, bool chunks = false) => BlastLanded(hazard, ramp, sparks: false, chunks: chunks && once, light: false, wave: false, strength: strength * ApostleBlast);
 
+            // Its edge stays until the blow shows, and round a ring while the feathers go round it.
+            KeepRim(hazard, id == "feather_ring" && form == HazardForm.Donut || form == HazardForm.Gapped ? 0.38f : 0.16f);
             if (kind.StartsWith("judge"))
             {
                 var burns = JudgeLamp(BeatOf(hazard), at);
                 Plain(FxRamp.Holy, 0.7f);
                 ThrowRays(burns, Vector3.right, 24, 360, JudgeGold);
-                AddFlash(burns + new Vector3(0, 1.1f, 0), 2.6f, JudgeGold, FlashKind.Burst);
+                AddFlash(burns + new Vector3(0, 1.1f, 0), 2, JudgeGold, FlashKind.Burst);
                 _apostleShone = Time.time;
                 ApostleJudged++;
                 bool first = kind == "judge1";
-                ScreenFlash(new Color(0.86f, 0.76f, 1f, first ? 0.42f : 0.28f), 0.3f);
+                ScreenFlash(new Color(0.86f, 0.76f, 1f, first ? 0.2f : 0.13f), 0.22f);
                 Hear(Sound.ApostleNameRelease, at, first ? 1 : 0.8f);
                 Jolt(first ? 0.6f : 0.4f, first ? 0.12f : 0.06f);
                 return true;
@@ -430,7 +438,6 @@ namespace Game.Client
             {
                 // A small thing beside the light: a feather on its point, and dust.
                 Plain(FxRamp.Violet, 0.8f);
-                AddFlash(at, hazard.Size, ApostleViolet, FlashKind.Ring);
                 Molt(at + new Vector3(0, 0.4f, 0), 1, 1, false);
                 Say(Sound.ApostleQuills, at, 0.8f);
                 Jolt(0.08f);
@@ -443,8 +450,9 @@ namespace Game.Client
                 var lamp = whole ? _apostleLampAt ?? at : at;
                 Plain(FxRamp.Holy, 0.35f);
                 ThrowRays(lamp, along, whole ? 24 : hazard.Size, whole ? 360 : hazard.Width);
-                AddFlash(lamp + new Vector3(0, 1.1f, 0), 2.2f, GlareGold, FlashKind.Burst);
-                ScreenFlash(new Color(1, 0.94f, 0.78f, 0.16f), 0.2f);
+                AddFlash(lamp + new Vector3(0, 1.1f, 0), 1.7f, GlareGold, FlashKind.Burst);
+                ScreenFlash(new Color(1, 0.94f, 0.78f, 0.07f), 0.14f);
+                if (id == "snuff_lamp" && once) DrawEmbers(lamp);
                 Say(Sound.ApostleNameRelease, lamp, 0.5f);
                 Jolt(0.14f);
                 return true;
@@ -454,12 +462,13 @@ namespace Game.Client
                 // Through everything on its way, and in at the lamp.
                 var end = at + along * hazard.Size;
                 Plain(FxRamp.Holy, 0.8f);
-                ApostleLine(at, end, Mathf.Clamp(hazard.Width * 0.6f, 0.8f, 1.4f), ApostleLilac);
+                SpendQuill(at, end, hazard.Width * 0.6f, 0.3f);
+                ApostleLine(end - along * Mathf.Min(2.4f, hazard.Size * 0.4f), end, 0.5f, ApostleLilac);
                 Say(Sound.ApostleRecall, NearestOn(at, along, hazard.Size));
                 if (once)
                 {
                     AddFlash(end + new Vector3(0, 1, 0), 1.4f, ApostleLilac, FlashKind.Vortex);
-                    Molt(end + new Vector3(0, 1, 0), 5, 1.4f, false);
+                    Molt(end + new Vector3(0, 1, 0), 2, 1.2f, false);
                 }
                 Jolt(0.12f);
                 return true;
@@ -467,11 +476,13 @@ namespace Game.Client
             if (FallenApostleArt.Runs(kind))
             {
                 var end = at + along * hazard.Size;
-                Plain(FxRamp.Violet);
-                ApostleLine(at, end, 1.5f, kind == "star" ? ApostleInk : ApostleViolet, 0.06f);
-                ApostleLine(at, end, 0.7f, Color.white);
+                Plain(FxRamp.Violet, 0.6f);
+                // Bright at its front alone; what it has passed is ink, torn thin, and gone at once.
+                SpendQuill(at, end, kind == "star" ? 1.5f : 1.1f, 0.22f, 0.8f);
+                ApostleLine(end - along * 2.6f, end, kind == "star" ? 0.9f : 0.8f, ApostleLilac);
                 Chips(end, along, FxRamp.Dust, 5, 22, 80);
-                Molt(at + along * hazard.Size / 2 + new Vector3(0, 0.6f, 0), 2, 1.2f, false);
+                if (kind == "star") TurnWing(end, along);
+                else SplitFeather(at + along * hazard.Size * 0.5f, along);
                 Hear(Sound.ApostleRush, NearestOn(at, along, hazard.Size), 0.9f);
                 once = true;
                 Jolt(0.18f, 0.02f);
@@ -481,16 +492,29 @@ namespace Game.Client
             {
                 case HazardForm.Band when id == "feather_rain" || id == "fallen_rain":
                     // One great feather down on the length of it.
-                    Plain(FxRamp.Violet, 0.8f);
-                    ApostleLine(at, at + along * Mathf.Min(hazard.Size, 60), 1, ApostleViolet);
+                    Plain(FxRamp.Violet, 0.5f);
+                    if (id == "feather_rain")
+                    {
+                        // Small down shaken loose beside it.
+                        var aside = new Vector3(-along.y, along.x, 0);
+                        for (int i = -1; i <= 1; i += 2) LayPlume(at + along * hazard.Size * (0.45f + 0.2f * i) + aside * hazard.Width * 0.3f * i, 40 * i + 60, 7, 0.6f, FloorSignOrder + 1, false).Spin = 60 * i;
+                    }
                     if (once) ApostleWalls++;
                     Say(Sound.ApostleWall, NearestOn(at, along, hazard.Size));
                     Jolt(id == "fallen_rain" ? 0.24f : 0.15f, id == "fallen_rain" ? 0.03f : 0);
                     return true;
                 case HazardForm.Band:
                     // Thrown, and standing in the stone at its end.
-                    Plain(FxRamp.Violet, 0.8f);
-                    ApostleLine(at + along * 0.8f, at + along * hazard.Size, 0.8f, ApostleViolet);
+                    Plain(FxRamp.Violet, 0.6f);
+                    SpendQuill(at + along * 0.8f, at + along * hazard.Size, hazard.Width * 0.5f, 0.42f);
+                    ApostleLine(at + along * hazard.Size * 0.7f, at + along * hazard.Size, 0.45f, ApostleLilac);
+                    EndNib(at + along * hazard.Size, along);
+                    if (id == "chase_dash" && kind == "pin1")
+                    {
+                        if (Time.time - _roadsAt > 0.3f) _roads.Clear();
+                        _roads.Add((at + along * 0.8f, at + along * hazard.Size));
+                        _roadsAt = Time.time;
+                    }
                     Chips(at + along * hazard.Size, along, FxRamp.Dust, 3, 14, 60);
                     Say(Sound.ApostleFeathers, at, 0.8f);
                     Say(Sound.ApostleQuills, at + along * hazard.Size * 0.6f, 0.8f);
@@ -498,12 +522,8 @@ namespace Game.Client
                     return true;
                 case HazardForm.Cone:
                 {
-                    bool back = kind == "pin2";
-                    Plain(FxRamp.Violet);
-                    ApostleArc(at, along, hazard.Size * 0.96f, hazard.Width, 1.4f, back ? ApostleLilac : ApostleViolet);
-                    ApostleArc(at, along, hazard.Size * 0.66f, hazard.Width * 0.9f, 1.1f, back ? ApostleViolet : ApostleLilac);
-                    ApostleArc(at, along, hazard.Size * 0.36f, hazard.Width * 0.8f, 0.8f, Color.white);
-                    Molt(at + along * 3, 4, 1.6f, false);
+                    Plain(FxRamp.Violet, 0.45f);
+                    SweepSlash(hazard);
                     Say(Sound.Hit, at + along * 2, 0.5f);
                     Jolt(0.2f, 0.03f);
                     return true;
@@ -514,14 +534,19 @@ namespace Game.Client
                     // Both wings round: four sweeps, a feather's edge to each.
                     bool pale = kind.StartsWith("white");
                     float middle = (hazard.Size + hazard.Width) / 2;
-                    Plain(pale ? FxRamp.Holy : FxRamp.Violet);
-                    for (int i = 0; i < 4; i++)
-                    {
-                        var side = Quaternion.Euler(0, 0, 90 * i + 25) * Vector3.right;
-                        ApostleArc(at, side, middle, 84, 1.3f, i % 2 == 0 ? ApostleViolet : ApostleLilac);
-                        Molt(at + side * middle, 1, 1.4f, false);
-                    }
-                    if (once) Shockwave(at, hazard.Size, pale ? Color.white : ApostleLilac);
+                    var lie = GrainOf(hazard, out _);
+                    // Round one way, or drawn in, or thrown out: as the grain of its warning told. The gold is soon gone, so
+                    // that the next mark's line shows through.
+                    Plain(pale ? FxRamp.Holy : FxRamp.Violet, lie == ApostleGrain.Folding ? 0.4f : 0.6f);
+                    RingFeathers(at, lie == ApostleGrain.Opening ? hazard.Width + 1 : lie == ApostleGrain.Folding ? hazard.Size - 1.2f : middle, hazard.Size > 9 ? 12 : 9, lie);
+                    if (lie == ApostleGrain.Turning)
+                        for (int i = 0; i < 4; i++)
+                        {
+                            var side = Quaternion.Euler(0, 0, 90 * i + 25) * Vector3.right;
+                            void Sweep() => ApostleArc(at, side, middle, 70, 0.7f, ApostleInk);
+                            if (i == 0) Sweep();
+                            else Later(0.04f * i, Sweep);
+                        }
                     Say(FallenApostleArt.Pins(kind) ? Sound.ApostleQuills : Sound.ApostleWing, at);
                     Jolt(0.16f);
                     return true;
@@ -530,8 +555,8 @@ namespace Game.Client
                 {
                     if (FallenApostleArt.Pins(kind) || id == "feather_rain")
                     {
-                        Plain(FxRamp.Violet);
-                        AddFlash(at, hazard.Size, ApostleViolet, FlashKind.Ring);
+                        Plain(FxRamp.Violet, 0.6f);
+                        if (kind == "wing") RingFeathers(at, 1.4f, 9, ApostleGrain.Opening);
                         Say(Sound.ApostleQuills, at, 0.9f);
                         Jolt(0.1f);
                         return true;
@@ -539,23 +564,28 @@ namespace Game.Client
                     if (kind.StartsWith("fall") || kind == "slam")
                     {
                         // A feather come down on its point, and burst.
-                        Plain(FxRamp.Violet, 1, chunks: true);
-                        AddFlash(at, hazard.Size, ApostleViolet, FlashKind.Ring);
-                        AddFlash(at + new Vector3(0, 0.5f, 0), hazard.Size * 0.6f, ApostleLilac, FlashKind.Impact);
-                        Chips(at, Vector3.up, FxRamp.Dust, 7, 24, 150);
+                        Plain(FxRamp.Violet, 0.7f, chunks: true);
+                        AddFlash(at + new Vector3(0, 0.5f, 0), hazard.Size * 0.4f, ApostleLilac, FlashKind.Impact);
+                        Chips(at, Vector3.up, FxRamp.Dust, 5, 24, 150);
                         Say(Sound.ApostleWall, at, 0.9f);
                         Jolt(0.18f, 0.02f);
                         return true;
                     }
                     // Down on it out of the air, or the sword driven into the court.
                     bool great = hazard.Size > 6;
-                    Plain(FxRamp.Violet, 1, chunks: true);
-                    Shockwave(at, hazard.Size * 1.15f, ApostleLilac, bold: true);
-                    AddFlash(at, hazard.Size * 0.8f, ApostleViolet, FlashKind.Burst);
-                    float reach = hazard.Size * 0.9f;
-                    ApostleLine(at + new Vector3(0, reach, 0), at + new Vector3(0, -reach * 0.7f, 0), 1.3f, ApostleViolet);
-                    ApostleLine(at + new Vector3(-reach, 0, 0), at + new Vector3(reach, 0, 0), 1.3f, ApostleLilac);
-                    Molt(at + new Vector3(0, 0.8f, 0), great ? 10 : 6, 2.2f, false);
+                    Plain(FxRamp.Violet, great ? 0.8f : 0.5f, chunks: true);
+                    if (kind == "wing") RingFeathers(at, 1.4f, 9, ApostleGrain.Opening);
+                    if (kind == "land1") PressLamp(at);
+                    else
+                    {
+                        // A cross as thin as the blade, short of the hands over it.
+                        float reach = hazard.Size * (great ? 0.8f : 0.55f);
+                        AddFlash(at, hazard.Size * 0.35f, ApostleViolet, FlashKind.Burst);
+                        ApostleLine(at + new Vector3(0, -0.4f, 0), at + new Vector3(0, -reach * 0.8f, 0), 0.6f, ApostleViolet);
+                        ApostleLine(at + new Vector3(-reach, 0, 0), at + new Vector3(reach, 0, 0), 0.5f, ApostleViolet);
+                    }
+                    if (great) Shockwave(at, hazard.Size * 1.15f, ApostleLilac, bold: true);
+                    Molt(at + new Vector3(0, 0.8f, 0), great ? 6 : 3, 1.8f, false);
                     once = true;
                     Hear(Sound.ApostleLand, at, great ? 1 : 0.85f);
                     Jolt(great ? 0.34f : 0.22f, great ? 0.06f : 0.03f);

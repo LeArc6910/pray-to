@@ -43,6 +43,8 @@ namespace Game.Client
                 ("chase_dash", "pin1") => (ApostlePose.FanAim, ApostlePose.Fan),
                 ("chase_dash", "thread") => (ApostlePose.DashAim, ApostlePose.Dash),
                 ("chase_dash", "wing") => (ApostlePose.RingAim, ApostlePose.Ring),
+                // Its wings shut and its blade laid level at the feather it will follow, from the moment that one stands.
+                ("chase_dash", "pin2") => (ApostlePose.DashAim, ApostlePose.White),
                 ("chase_dash", _) => (ApostlePose.WhiteAim, ApostlePose.White),
                 ("triple_slash", "pin2") => (ApostlePose.SlashBackAim, ApostlePose.SlashBack),
                 ("triple_slash", "hop") => (ApostlePose.SlashDownAim, ApostlePose.SlashDown),

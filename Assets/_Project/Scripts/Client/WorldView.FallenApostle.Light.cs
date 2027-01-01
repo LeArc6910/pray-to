@@ -12,7 +12,7 @@ namespace Game.Client
     sealed partial class WorldView
     {
         const int SoftShadeOrder = 34, GreatPlumeOrder = 38, HeldShadeOrder = 19010;
-        const float ShadeTurns = 720, ShadeHolds = 0.4f, GreatFalls = 0.42f, GreatShows = 0.22f, GreatLies = 0.3f, GreatGoes = 0.25f;
+        const float ShadeTurns = 720, ShadeHolds = 0.25f, GreatFalls = 0.42f, GreatShows = 0.08f, GreatLies = 0.14f, GreatGoes = 0.16f;
         const int MostGreatPlumes = 40;
 
         // For the playtests: shades lying on the floor, rays a feather stopped, great feathers that came down.
@@ -75,7 +75,7 @@ namespace Game.Client
         // The shade the light has just broken on, over the glare of it a moment: here, and here only, it did not fall.
         void HoldShade(HazardState mark)
         {
-            var held = Renderer(_root.transform, "A shade that held", Sprites.Centered("fx/apostleshade/6/0", () => FallenApostleArt.ShadeOf(1, 0)), Color.white);
+            var held = Renderer(_root.transform, "A shade that held", Sprites.Centered("fx/apostlesoftshade", FallenApostleArt.SoftShade), Color.white);
             held.transform.localPosition = At3(mark.Position) + At3(mark.Direction) * mark.Size / 2;
             held.transform.localRotation = Quaternion.Euler(0, 0, mark.Direction.Angle * Mathf.Rad2Deg);
             var scale = new Vector3(mark.Size * Ppu / FallenApostleArt.ShadeLength, mark.Width * Ppu / FallenApostleArt.ShadeTall, 1);
@@ -135,8 +135,18 @@ namespace Game.Client
             }
         }
 
+        const float RayNear = 4.2f;
+
         void LayRay(Vector3 lamp, Vector3 toward, float degrees, float from, float to, Color tint)
         {
+            // Bright by the flame, and faint past it: the edges of the shades have to keep their dark.
+            if (from < RayNear && to > RayNear + 0.5f)
+            {
+                LayRay(lamp, toward, degrees, from, RayNear, tint);
+                from = RayNear;
+            }
+            bool near = to <= RayNear;
+            tint = Faded(tint, near ? 0.85f : 0.2f);
             int pixels = Mathf.Clamp(Mathf.RoundToInt((to - from) * Ppu / 32) * 32, 32, 320);
             var ray = Renderer(_root.transform, "A ray of the lamp", Sprites.Centered($"fx/apostleray/{pixels}", () => FallenApostleArt.Ray(pixels)), tint);
             var scale = new Vector3((to - from) * Ppu / pixels, 1, 1);
@@ -144,7 +154,7 @@ namespace Game.Client
             ray.transform.localRotation = Quaternion.Euler(0, 0, degrees);
             ray.transform.localScale = scale;
             ray.sortingOrder = 19500;
-            _bits.Add(new Bit { Renderer = ray, Color = tint, Life = 0.34f, Thin = true, LateFade = true, Scale = scale });
+            _bits.Add(new Bit { Renderer = ray, Color = tint, Life = near ? 0.3f : 0.18f, Thin = true, LateFade = true, Scale = scale });
         }
 
         // ---- The great feathers ----
@@ -165,7 +175,7 @@ namespace Game.Client
             if (_greatPlumes.Count >= MostGreatPlumes) return;
             bool stoops = mark.Shape != HazardShape.Line;
             float length = stoops ? Mathf.Clamp(mark.Size * 1.5f, 3, 7) : mark.Size, wide = stoops ? length * 0.36f : mark.Width;
-            int pixels = Mathf.RoundToInt(length * Ppu / 8) * 8, across = Mathf.RoundToInt(wide * Ppu) | 1;
+            int pixels = Mathf.RoundToInt(length * Ppu / 8) * 8, across = Mathf.RoundToInt(wide * (stoops ? 1 : GreatNarrow) * Ppu) | 1;
             var sprite = Sprites.Centered($"fx/apostlegreatplume/{pixels}/{across}", () => FallenApostleArt.GreatPlume(pixels, across));
             var feather = new GreatFeather
             {
@@ -177,6 +187,18 @@ namespace Game.Client
             feather.Under.sortingOrder = GreatPlumeOrder - 1;
             _greatPlumes.Add(feather);
             ApostleGreatPlumes++;
+        }
+
+        // Narrower than the road it falls on, so that the floor shows at both its sides.
+        const float GreatNarrow = 0.7f;
+
+        // Thinner where it comes down over the player.
+        float OverSelf(GreatFeather one)
+        {
+            if (_self == null || one.Stoops) return 1;
+            var off = _self.Position - one.From;
+            float along = Mathf.Clamp(Vector3.Dot(off, one.Along), 0, one.Length);
+            return Mathf.Lerp(0.5f, 1, Mathf.Clamp01(((off - one.Along * along).magnitude - 0.6f) / 1.2f));
         }
 
         void UpdateGreatPlumes()
@@ -202,11 +224,11 @@ namespace Game.Client
                     }
                     else
                     {
-                        one.Renderer.transform.localPosition = middle + new Vector3(0, (one.Stoops ? one.Length * 0.45f : 0) + 7 * (1 - fallen), 0);
+                        one.Renderer.transform.localPosition = middle + new Vector3(0, (one.Stoops ? one.Length * 0.45f : 0) + (one.Stoops ? 7 : 3.2f) * (1 - fallen), 0);
                         one.Renderer.transform.localRotation = Quaternion.Euler(0, 0, turn + (one.Stoops || Settings.ReduceMotion ? 0 : one.Tilt * (1 - u)));
                         one.Renderer.transform.localScale = Vector3.one;
                     }
-                    one.Renderer.color = Faded(Color.white, Mathf.Clamp01(u * 4));
+                    one.Renderer.color = Faded(Color.white, Mathf.Clamp01(u * 4) * OverSelf(one));
                     // Its shadow, where it will lie, closing in under it.
                     one.Under.transform.localPosition = middle;
                     one.Under.transform.localRotation = Quaternion.Euler(0, 0, one.Stoops ? 0 : turn);
@@ -224,17 +246,19 @@ namespace Game.Client
                     one.Renderer.transform.localPosition = one.Stoops ? middle + new Vector3(0, one.Length * 0.3f, 0) : middle;
                     one.Renderer.sortingOrder = 19400;
                     // One on its point bursts at once: nothing of it may be left standing.
-                    if (one.Stoops) Molt(middle + new Vector3(0, 0.8f, 0), 7, 2.6f, false);
+                    if (one.Stoops) Molt(middle + new Vector3(0, 0.8f, 0), 3, 2, false);
                     else
                         Later(GreatLies, () =>
                         {
-                            for (float d = 1; d < one.Length; d += 2.6f) Molt(one.From + one.Along * d, 1, 0.9f, false);
+                            // Its shaft is left in the floor a moment, and hardly a feather.
+                            SpendQuill(one.From, one.From + one.Along * one.Length, 0.7f, 0.45f, 0.75f);
+                            Molt(one.From + one.Along * one.Length * 0.7f, 1, 0.9f, false);
                         });
                 }
                 // Over the burst it lands in for a moment, so it is a feather that is seen to land; then under everyone's feet.
                 if (!one.Stoops && lain > GreatShows) one.Renderer.sortingOrder = GreatPlumeOrder;
                 float gone = one.Stoops ? lain / 0.1f : (lain - GreatLies) / GreatGoes;
-                one.Renderer.color = Faded(Color.white, 1 - Mathf.Clamp01(gone));
+                one.Renderer.color = Faded(Color.white, (1 - Mathf.Clamp01(gone)) * (lain < GreatShows ? OverSelf(one) : 1));
                 if (gone < 1) continue;
                 Object.Destroy(one.Renderer.gameObject);
                 Object.Destroy(one.Under.gameObject);

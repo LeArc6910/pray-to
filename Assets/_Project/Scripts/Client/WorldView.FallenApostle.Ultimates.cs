@@ -202,6 +202,7 @@ namespace Game.Client
                 }
                 Rim(light);
                 Posts(seen);
+                if (seen > 0.5f) View._apostleWhiteAt = Time.frameCount;
                 if (_disc == null)
                 {
                     _disc = Renderer(View._root.transform, "The light drawn in", Disc(), Color.clear);
