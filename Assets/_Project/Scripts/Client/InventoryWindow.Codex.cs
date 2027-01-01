@@ -210,8 +210,10 @@ namespace Game.Client
             Write(new Rect(x, row.y, 30, height), "찾기", InkDark);
             x += 32;
             float end = row.xMax - (any ? 56 : 0);
-            var field = new Rect(x, row.y + (height - 26) / 2, Mathf.Min(260, end - x), 26);
-            string typed = WebText.Field(field, CodexWords, CodexSearchMost, CodexSearchControl, GUI.skin.textField);
+            // As tall as the buttons for a finger.
+            float tall = Controls.UsingTouch ? height : 26;
+            var field = new Rect(x, row.y + (height - tall) / 2, Mathf.Min(260, end - x), tall);
+            string typed = TitleDraw.Field(field, CodexWords, CodexSearchMost, CodexSearchControl);
             if (GUI.GetNameOfFocusedControl() == CodexSearchControl && Event.current.type == EventType.KeyDown && Event.current.keyCode == KeyCode.Escape)
             {
                 GUIUtility.keyboardControl = 0;
@@ -559,7 +561,7 @@ namespace Game.Client
             if (found != World.ElementTags) PageLine("그 속성으로 때려 보거나 한 번 쓰러뜨리면 약점과 저항이 적힌다.", InkFaint);
             var elements = codex.Elements(page);
             const float gap = 4, height = 30;
-            int columns = Mathf.Clamp(Mathf.FloorToInt((_textWidth + gap) / 124), 1, elements.Count);
+            int columns = Mathf.Clamp(Mathf.FloorToInt((_textWidth + gap) / 140), 1, elements.Count);
             float width = (_textWidth - gap * (columns - 1)) / columns;
             width = Mathf.Min(width, 160);
             var area = Room((elements.Count + columns - 1) / columns * (height + gap) + 2);

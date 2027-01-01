@@ -43,6 +43,18 @@ namespace Game.Core.Tests
         }
 
         [Test]
+        public void AFoeOfAnElementNamesTheTonicAgainstIt()
+        {
+            foreach (var page in Foes)
+            {
+                var tonics = Shipped.Tactics(page).Where(l => Shipped.Item(l.Page)?.Consumable?.IsTonic == true).ToList();
+                var element = Shipped.ElementOf(page);
+                Assert.That(tonics.Count, element == SkillTag.None ? Is.Zero : Is.GreaterThan(0), page.Id);
+                Assert.That(tonics.All(l => Shipped.Item(l.Page).Consumable.Buff.Any(m => (m.Tags & element) != 0)), page.Id);
+            }
+        }
+
+        [Test]
         public void EveryItemSaysWhereItComesFrom()
         {
             // What the sheets give nowhere, as their pages say: the uniques of the void band's elites (no monster that leads

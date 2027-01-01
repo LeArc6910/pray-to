@@ -13819,7 +13819,10 @@ async function codexPages(game, shot, records, fits) {
   await fits('도감 몬스터 쪽');
 
   // ---- 드랍 → 아이템 → 그 몬스터 ----
-  const drops = (await shown('도감 줄')).filter(b => b.enabled);
+  const links = (await shown('도감 줄')).filter(b => b.enabled);
+  const tonic = links.find(b => / 공격 대비: /.test(b.label));
+  check(!!tonic, `공략에 공격 속성을 견디는 물약 (${tonic ? tonic.label : '없음'})`);
+  const drops = links.filter(b => b !== tonic);
   check(drops.length > 0, `드랍 줄을 누를 수 있다 (${drops.slice(0, 5).map(b => b.label).join(', ')})`);
   if (drops.length > 0) {
     const drop = (drops.find(b => b.label === '얼음 결정') || drops[0]).label;

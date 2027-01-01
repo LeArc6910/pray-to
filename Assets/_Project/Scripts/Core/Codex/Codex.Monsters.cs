@@ -254,11 +254,15 @@ namespace Game.Core
             _ => "",
         };
 
-        // What to do about it, line by line: its body first, then each of its attacks.
+        // What to do about it, line by line: the potion against its element, its body, then each of its attacks.
         public IReadOnlyList<CodexLine> Tactics(CodexRef page)
         {
             var lines = new List<CodexLine>();
             void Say(string text, string note = "") => lines.Add(new CodexLine(text, note: note));
+            // What is drunk against its element: first, for a boss's list is long and folded.
+            var element = ElementOf(page);
+            foreach (var tonic in Items.Where(i => i.Consumable?.IsTonic == true && i.Consumable.Buff.Any(m => m.Stat == StatType.Resistance && (m.Tags & element) != 0)))
+                lines.Add(new CodexLine($"{StatText.TagNames(element)} 공격 대비: {tonic.Name}", tonic.Page));
             if (page.Kind == CodexKind.Monster && Monster(page.Id) is MonsterDefinition monster)
             {
                 foreach (var trait in monster.Traits)
