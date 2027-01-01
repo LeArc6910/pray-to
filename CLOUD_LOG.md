@@ -135,7 +135,8 @@
   - 검은 날개의 사도(`Docs/EffectReview/fallen_apostle.md`, 모션+이펙트): 공격마다 다른 깃 무늬, 곧 닿을 자리만 밝은 선, 섬광 위에 남는 발밑 고리, 몸이 먼저 움직이고 검과 깃이 늦게 따라오는 몸짓. 새 파일 `WorldView.FallenApostle.Reads.cs`, `Art/FallenApostleArt.Reads.cs`
   - 옛 마왕(`Docs/EffectReview/old_demon_king.md`, 모션+이펙트): 공격마다 다른 예고 무늬, 다음에 터질 표시만 진하게, 터진 면은 둘레만 짧게 빛남, 관·얼굴·싸우는 사람이 불 위에 보임. dawn에서는 카메라가 등불과 플레이어 가운데로 옮기고 최대 1.5배 물러난다(움직임 줄이기 설정을 따른다). 새 파일 `WorldView.OldDemonKing.Reads.cs`, `Art/OldDemonKingArt.Reads.cs`, `Art/GreatMarkArt.OldDemonKing.cs`
   - 검은 성 문지기 잿불(`Docs/EffectReview/gate_twins_ember.md`, 이펙트만): fire_wall에서 안전한 틈을 위험한 띠로 잘못 그리던 것을 없애고 틈을 흰 꺾쇠로 짚는다. 표식이 바뀌는 순간 발밑 테두리가 0.36초 켜진다(서리 공격에도). 새 파일 `WorldView.GateTwins.Embers.cs`, `Art/GateTwinsArt.Embers.cs`
-- **결과**: 고치기 전과 뒤에 찍은 영상에서 보스의 상태·시각·위치가 모두 같다(사도 18개, 옛 마왕 17개, 잿불 6개). Unity·WebGL 컴파일 경고 0·오류 0, 직업 동작·이펙트 검사 통과. Core는 바꾸지 않았다. 시험 3945개 가운데 실패 4(건너뜀 5)였는데, 도는 도중에 새 main으로 옮겨 시트가 바뀐 탓이라 그 시험들만 다시 돌려 통과했다. 전체는 Core tests로 다시 본다. 웹 점검은 배포 뒤 `twins,apostle,shadow,bossmotion` 구역
+- **결과**: 고치기 전과 뒤에 찍은 영상에서 보스의 상태·시각·위치가 모두 같다(사도 18개, 옛 마왕 17개, 잿불 6개). Unity·WebGL 컴파일 경고 0·오류 0, 직업 동작·이펙트 검사 통과. Core는 바꾸지 않았다. 시험 3945개 가운데 실패 4(건너뜀 5)였는데, 도는 도중에 새 main으로 옮겨 시트가 바뀐 탓이라 그 시험들만 다시 돌려 통과했다. 전체는 Core tests로 다시 본다. Core tests는 `bb6d16a4`에서 통과했다
+- **웹 점검**(배포 뒤): `twins,apostle,shadow` PC·휴대폰 세로·가로 통과 553·실패 2, `bossmotion`(사도·옛 마왕, PC) 통과 8·실패 0. 사진을 열어 봤고 그림은 의도대로다. 실패 둘은 마지막 새벽(dawn)의 등불 확인이고, 다시 돌리니 실패하는 화면이 가로에서 세로로 바뀌었다. 점검이 실제 시간으로 기다려서, 느린 시험 브라우저가 사진을 찍는 동안 밤이 끝나 버린 것이다. 게임은 그대로 두고 `sweep.js`가 새벽 사진을 찍는 동안 게임을 거의 멈추게 고쳤다. 새벽만 세 화면에서 두 번 다시 돌려 156개 모두 통과
 - **요청 대조**:
   - 사도 모션·이펙트 지적: [상]·[중] 모두 됨. 안 한 것은 [하] idle 3·idle 4·feather_fan 4. 세 가지는 다르게 풀었다: 카메라가 튀는 것은 미리보기 도구 탓이라 화면 가장자리의 깃촉으로 대신, triple_slash 5는 빛 세 점을 광륜 위에, lamp_descend 5는 석등 그림자와 낙하선으로. 네모난 끝과 반원 절단면은 실제 판정선이라 남겼다
   - 옛 마왕 모션·이펙트 지적: [상]·[중] 모두 됨. 안 한 것은 [하] walk 4·hurt 4·gesture 5와 idle 1·black_fire 4의 일부

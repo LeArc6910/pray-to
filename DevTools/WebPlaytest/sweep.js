@@ -5025,6 +5025,13 @@ async function shadow(browser) {
       ['lou_face', '루의 모습', 2.6, false, 3], ['past_steps', '지난 걸음', 1.5, false, 3], ['dawn', nameOf(id, 'dawn'), 1.6, true, 3],
     ];
     const slow = 0.3;
+    // The dawn is read by the clock, night by night: taking a picture can last longer than a night, so it all but stops.
+    const held = async (attack, name, text) => {
+      if (attack !== 'dawn') return shot(name, text);
+      await game.send('timescale 0.05');
+      await shot(name, text);
+      await game.send(`timescale ${slow}`);
+    };
     let phase = 1;
     for (const [attack, name, telegraph, strong, from] of uses) {
       if (from > phase) {
@@ -5076,7 +5083,7 @@ async function shadow(browser) {
         check(s.shadow.lantern, `${name}: 루의 등불이 켜졌다 (${s.shadow.lantern})`);
         check(s.shadow.night > 0.1, `${name}: 화면이 어두워진다 (${s.shadow.night})`);
       }
-      await shot(attack, `${name} 전조`);
+      await held(attack, attack, `${name} 전조`);
       if (attack === 'lou_face') {
         await game.send(`boss ${id} strike 4000`);
         const healed = await game.until(t => t.shadow.heals > before.heals, 2500, game.state);
@@ -5086,16 +5093,16 @@ async function shadow(browser) {
       await game.until(t => !has(state(t), `:Telegraph:${attack}`), Math.round(telegraph * 1000 / slow) + 6000, game.state);
       await game.send('heal');
       await game.wait(120);
-      await shot(`${attack}-hit`, `${name} 터진 순간`);
+      await held(attack, `${attack}-hit`, `${name} 터진 순간`);
       if (attack === 'dawn') {
         await game.wait(900);
         s = await game.state();
         check(s.shadow.lantern, `${name}: 밤이 끝날 때까지 등불이 남는다 (${s.shadow.lantern})`);
-        await shot('dawn-later', `${name}: 다음 등불이 다른 자리에 켜졌다`);
+        await held(attack, 'dawn-later', `${name}: 다음 등불이 다른 자리에 켜졌다`);
         await game.wait(Math.round(1500 / slow) - 900);
         s = await game.state();
         check(s.shadow.lantern && s.shadow.night > 0.1, `${name}: 두 번째 밤에도 어둠과 등불이 이어진다 (${s.shadow.night}, ${s.shadow.lantern})`);
-        await shot('dawn-second', `${name}: 두 번째 밤`);
+        await held(attack, 'dawn-second', `${name}: 두 번째 밤`);
       }
       await game.send('timescale 1');
       if (attack !== 'lou_face' && attack !== 'dawn') {
