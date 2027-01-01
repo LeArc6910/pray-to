@@ -13,7 +13,7 @@ namespace Game.Client
     //    gifts, the request, her story) as cards with their price, the bag's things beside them (under them on a phone).
     //  - 상자: the chest's things with [꺼내기] beside the bag's with [넣기] and [상자에 넣기].
     //  - 작업대: the recipes of the stations in reach (workbench, furnace) and by hand as cards with what they take and
-    //    [만들기]·[×N], what is being made over them, the bag's materials beside them.
+    //    [만들기]·[×N], what is being made over them, the bag's materials beside them; and at a workbench [보스 장비].
     //  - 모루: the gear to pick (worn and carried) beside what the anvil does to the picked piece (강화, 강화 옮기기, 분해, 룬
     //    빼기, 접사 다시), and the anvil's own recipes.
     // Each is a window with two panes side by side on a PC and on a phone held sideways, one over the other on a phone held
@@ -27,6 +27,8 @@ namespace Game.Client
         GameScreen _encounterSeen;
         // The station's tab: a station in reach, or null for what is made by hand; the anvil's tab.
         TileType? _stationTab;
+        // Its [보스 장비] beside the workbench's own.
+        bool _stationBosses;
         // False when the station window has just opened: the first tab is the station nearest (null is 손 제작, so
         // a null tab alone cannot mean "not chosen yet").
         bool _stationTabPicked;
@@ -42,6 +44,9 @@ namespace Game.Client
             if (index >= 0) _shopMode = (ShopMode)index;
             _screens.Show(GameScreen.Shop);
         }
+
+        // The workbench's window on the bosses' gear, for the picture tests. The window must have drawn once before.
+        internal void ShowBossGear() => (_stationTab, _stationBosses, _stationTabPicked) = (TileType.Workbench, true, true);
 
         // The shop's tab, for the playtests.
         internal string ShopTab => SmithModeNames[(int)_shopMode];
@@ -630,23 +635,35 @@ namespace Game.Client
                 UiSkin.Bar(new Rect(inside.x, top + bar, inside.width, 10), _client.CraftProgress, "");
                 top += bar + 16;
             }
-            var tabs = stations.Select(s => (TileType?)s).Append(null).ToList();
-            if (!_stationTabPicked || !tabs.Contains(_stationTab)) _stationTab = tabs[0];
+            // The bosses' gear has a tab of its own after the workbench's (InventoryWindow.BossGear.cs).
+            var tabs = new List<(TileType? Station, bool Bosses)>();
+            foreach (var near in stations)
+            {
+                tabs.Add((near, false));
+                if (near == TileType.Workbench) tabs.Add((near, true));
+            }
+            tabs.Add((null, false));
+            if (!_stationTabPicked || !tabs.Contains((_stationTab, _stationBosses))) (_stationTab, _stationBosses) = tabs[0];
             _stationTabPicked = true;
-            var names = tabs.Select(t => t == null ? "손 제작" : StationName(t.Value)).ToArray();
+            var names = tabs.Select(t => t.Bosses ? BossTab : t.Station == null ? "손 제작" : StationName(t.Station.Value)).ToArray();
             // [만들 수 있는 것만] beside the tabs, or under them in a narrow window.
             float toggle = 156;
             bool narrow = inside.width < 520;
             var row = new Rect(inside.x, top, narrow ? inside.width : inside.width - toggle - 6, TabRowHeight);
-            int chosen = RowTabs(row, names, tabs.IndexOf(_stationTab));
-            if (tabs[chosen] != _stationTab)
+            int chosen = RowTabs(row, names, tabs.IndexOf((_stationTab, _stationBosses)));
+            if (tabs[chosen] != (_stationTab, _stationBosses))
             {
-                _stationTab = tabs[chosen];
-                _thingScroll = Vector2.zero;
+                (_stationTab, _stationBosses) = tabs[chosen];
+                _thingScroll = _bagScroll = Vector2.zero;
             }
             var toggleRect = narrow ? new Rect(inside.xMax - toggle, row.yMax + 4, toggle, ButtonHeight) : new Rect(row.xMax + 6, top, toggle, TabRowHeight);
             if (Ui.Button(toggleRect, _craftableOnly ? "모두 보기" : "만들 수 있는 것만")) _craftableOnly = !_craftableOnly;
             var rest = Rect.MinMaxRect(inside.x, Mathf.Max(row.yMax, toggleRect.yMax) + 6, inside.xMax, inside.yMax);
+            if (_stationBosses)
+            {
+                DrawBossGear(rest);
+                return;
+            }
             var (list, bag) = Split(rest, 0.62f);
             PaneTouch(list, bag);
             var station = _stationTab;
@@ -769,7 +786,7 @@ namespace Game.Client
                     Send(_client.RefineCommand(InventoryCommand.TransferUpgrade, item.Id), Sound.Craft);
                 GUI.enabled = enabled;
             }
-            if (worn == null && Ui.LayoutButton($"분해 (정수 +{World.SalvageValue(item)})", Ui.Look.Danger, height)) Send(_client.RefineCommand(InventoryCommand.Salvage, item.Id), Sound.Break);
+            if (worn == null && Ui.LayoutButton($"분해 (정수 +{World.SalvageValue(item)}{string.Concat(_client.Forge.SalvageOf(item.Base).Select(t => $", {t.Material.Name} +{t.Count}"))})", Ui.Look.Danger, height)) Send(_client.RefineCommand(InventoryCommand.Salvage, item.Id), Sound.Break);
             if (item.Sockets.Any(r => r != null))
             {
                 GUI.enabled = enabled && have >= World.UnsocketEssence;

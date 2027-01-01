@@ -1475,6 +1475,7 @@ namespace Game.Client
         internal bool Rereading => _inventory != null && _inventory.Rereading;
         internal bool TalkMerchantNear() => _storyScreen != null && _storyScreen.TalkMerchantNear();
         internal string ShopTab => _inventory?.ShopTab ?? "";
+        internal void ShowBossGear() => _inventory?.ShowBossGear();
         // The growth screens' state for the playtests (U4): the tree's zoom, pan, sky and picked point, the picked skill,
         // a phone's sheet, the drawer, the skill waiting for a slot.
         internal InventoryWindow.GrowthState Growth => _inventory?.Growth ?? default;

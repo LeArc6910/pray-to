@@ -107,6 +107,8 @@ namespace Game.Client
     //   goto chest                by the end chest;   goto stone   by the rest room's shortcut stone
     //   scene dungeon             on the nearest dungeon gate, the monsters held
     //   enchant <element|none>    the weapon in hand given that element at once (4.4 of Docs/ElementRework.md)
+    //   scene bossgear            a workbench east, an anvil two tiles north, materials for two pieces of boss gear;
+    //   scene bossbeaten          every boss with gear beaten once
     //   scene enchant             an iron sword in hand, an anvil two tiles north, essence and every element's materials
     //   scene encounter           (U3) a chest west, a workbench east, an anvil two north, stone, ore, essence and bars
     //   traps                     JSON: the nearest trap room: phase, band, wave, the grates down on host and screen, who is
@@ -2695,6 +2697,21 @@ namespace Game.Client
                         if (World.EnchantCost(player.Equipment[ItemSlot.Weapon], element, loot) is var (_, needed, each))
                             player.Inventory.AddMaterial(needed, each * 2);
                     player.InventoryVersion++;
+                    break;
+                // The bosses' gear (Docs/CraftingCombos.md 4.2): a workbench east and an anvil two tiles north, and what one
+                // weapon of the gate's two keepers and one armour piece of the cave's keeper take, no boss beaten yet.
+                case "bossgear":
+                    for (int dx = -3; dx <= 3; dx++)
+                        for (int dy = -2; dy <= 2; dy++)
+                            if (dx != 0 || dy != 0) Lay((px + dx, py + dy, TileType.Floor));
+                    Lay((px + 1, py, TileType.Workbench), (px, py + 2, TileType.Anvil));
+                    foreach (var wanted in new[] { world.Forge.Of("gate_twins").First(g => g.Item.Slot == ItemSlot.Weapon), world.Forge.Of("cave_warden").First(g => g.Item.Slot != ItemSlot.Weapon) })
+                        foreach (var (material, count) in wanted.Recipe.Ingredients) player.Inventory.AddMaterial(material, count);
+                    player.InventoryVersion++;
+                    break;
+                // Every boss that leaves gear beaten once: the fullest that window gets.
+                case "bossbeaten":
+                    foreach (var beaten in world.Forge.Bosses) world.ForceRecord(player, RecordKind.Boss, beaten.Id);
                     break;
                 // On the nearest dungeon gate with the monsters held (묶음 5a): its button shows over it.
                 case "dungeon":

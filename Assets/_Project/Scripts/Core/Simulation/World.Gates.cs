@@ -53,7 +53,7 @@ namespace Game.Core
         public static string SealText(string bossName) => $"봉인됨: {bossName}{Object(bossName)} 쓰러뜨리면 풀림";
 
         // 을 after a closed syllable, 를 after an open one (or anything not Hangul).
-        static string Object(string word)
+        internal static string Object(string word)
         {
             char last = string.IsNullOrEmpty(word) ? ' ' : word[word.Length - 1];
             return last >= '\uAC00' && last <= '\uD7A3' && (last - 0xAC00) % 28 != 0 ? "을" : "를";

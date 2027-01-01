@@ -74,6 +74,8 @@ namespace Game.Core
             if (item == null || worn || EssenceMaterial == null) return false;
             player.Inventory.Remove(item);
             player.Inventory.AddMaterial(EssenceMaterial, SalvageWith(SalvageValue(item), LifeBonus(player, LifeEffect.SalvageBonus)));
+            // A boss's piece also gives some of what its like is made from (BossForge).
+            foreach (var (material, count) in Forge?.SalvageOf(item.Base) ?? Array.Empty<(MaterialDefinition, int)>()) player.Inventory.AddMaterial(material, count);
             foreach (var rune in item.TakeRunes()) player.Inventory.AddRune(rune);
             Refined(player, false);
             return true;

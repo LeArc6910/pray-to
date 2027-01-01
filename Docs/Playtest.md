@@ -289,6 +289,8 @@ node DevTools/WebPlaytest/sweep.js --only menu,npc,touch
 
 전체 점검(`sweep.js`)의 부분: `enchant`(2027-01-02, `Docs/ElementRework.md` 4.4절: 마을 대장장이 강철의 [인첸트] 탭과 모루의 [다듬기]에서 속성 붙이기·바꾸기·지우기, 장비 카드의 줄과 무기의 빛, 맞은 숫자의 색, 여섯 속성의 무기. 장면 `scene enchant`, 명령 `enchant <fire|cold|lightning|poison|dark|holy|none>`과 시험장의 `test enchant <속성|none>`, 상태의 `enchant`·`shownEnchant`. 사진 `enchant-*`)
 
+전체 점검(`sweep.js`)의 부분: `bossgear`(2027-01-02, `Docs/Crafting.md`의 "보스 장비": 작업대의 [보스 장비] 탭에서 잡기 전의 안내, 잡은 보스와 조각 고르기, 만들기와 줄어든 재료, [만들 수 있는 것만], 모루의 분해로 돌려받는 재료. PC와 휴대폰 세로·가로. 장면 `scene bossgear`(작업대·모루와 두 벌의 재료), `scene bossbeaten`(장비가 있는 보스를 모두 잡은 기록). 사진 `bossgear-*`)
+
 결과는 `DevTools/WebPlaytest/out/`에 사진(`<화면>-<장면>.png`)과 `report.md`(확인 항목마다 통과·실패, 브라우저가 본 에러)로 남는다(커밋하지 않는다). 클라우드는 사진을 열어 보고, 사람에게는 사진과 숫자로 알 수 없는 것만 맡긴다.
 
 ## 무엇을 해 보는지

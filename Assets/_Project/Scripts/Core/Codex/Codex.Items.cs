@@ -144,6 +144,13 @@ namespace Game.Core
                 lines.Add(new CodexLine(at.Length > 0 ? $"{at}에서 만들기" : "맨손으로 만들기", default, 100, recipe.Count, recipe.Count));
                 foreach (var (material, count) in recipe.Ingredients) lines.Add(Thing(material.Kind, 0, count, count, "재료"));
             }
+            // A boss's piece made from what it leaves (BossForge), once it has been beaten.
+            foreach (var gear in item.Gear == null ? Array.Empty<BossGear>() : _forge.Of(item.Gear.Legendary))
+            {
+                if (gear.Item != item.Gear) continue;
+                lines.Add(new CodexLine($"{StationName(gear.Recipe.Station)}의 [보스 장비]에서 만들기", CodexRef.Of(gear.Boss), 100, note: $"{gear.Boss.Name}{LevelGates.Object(gear.Boss.Name)} 쓰러뜨린 뒤"));
+                foreach (var (material, count) in gear.Recipe.Ingredients) lines.Add(Thing(material.Kind, 0, count, count, "재료"));
+            }
             return lines;
         }
 
@@ -276,6 +283,9 @@ namespace Game.Core
                 Add("장비 분해", note: "등급이 높을수록 많이 나온다");
                 Add("방어전 보상");
             }
+            foreach (var boss in _forge.Bosses)
+                foreach (var (trophy, count) in _forge.SalvageOf(_forge.Of(boss.Id)[0].Item))
+                    if (trophy == material) Add($"{boss.Name}의 장비 분해", 0, count, count, "정수와 함께 나온다");
             if (material.Id == "stardust_ore") Add(Place(_story, World.StarfallPlace), note: "별이 떨어진 뒤 깊은 던전과 심연의 금고에서도");
             if (material.Id == "orichalcum_ore") Add(Place(_story, World.GreatStarPlace), note: "큰 별이 떨어진 뒤 깊은 던전과 심연의 금고에서도");
             return lines;
@@ -351,6 +361,10 @@ namespace Game.Core
                 int need = recipe.Ingredients.Where(i => i.Material.Kind == material).Sum(i => i.Count);
                 if (need > 0) lines.Add(Thing(MadeBy(recipe), 0, 1, 1, $"{need}개 들어감{(StationName(recipe.Station) is string at && at.Length > 0 ? $" · {at}" : "")}"));
             }
+            // A boss's whole gear in one line, each boss's material going into nothing else like it.
+            foreach (var boss in _forge.Bosses)
+                if (_forge.TrophiesOf(boss.Id).Any(t => t.Material == material))
+                    lines.Add(new CodexLine($"{boss.Name}의 장비 {_forge.Of(boss.Id).Count}가지", CodexRef.Of(boss), note: "작업대의 [보스 장비] · 쓰러뜨린 뒤 원하는 것을 골라 만든다"));
             return lines;
         }
 

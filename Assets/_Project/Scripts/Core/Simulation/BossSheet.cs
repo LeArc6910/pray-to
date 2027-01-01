@@ -763,6 +763,12 @@ namespace Game.Core
         // A material from materials.csv, and how many for each player in the fight.
         public string MaterialId { get; }
         public int MaterialCount { get; }
+        // What only it leaves (bosses.csv trophy), one a fight for each fighter on top of its material: what its gear is
+        // made from (BossForge). One whose own material already is that says nothing there, and leaves that many a fight.
+        public string TrophyId { get => _trophy ?? MaterialId; internal set => _trophy = value; }
+        public int TrophyCount => _trophy != null ? 1 : MaterialCount;
+        public bool HasTrophy => _trophy != null;
+        string _trophy;
         // The character level the fight is made for (bosses.csv level, 2026-11-09; 0 when not given), shown on the
         // boss bar.
         public int Level { get; internal set; }
@@ -983,7 +989,7 @@ namespace Game.Core
                         Edge = BossTerrainSheet.Edge(row["edge"], thresholds.Count + 1), PropsByPhase = BossTerrainSheet.Props(row["props"], thresholds.Count + 1),
                         RageByPhase = BossTerrainSheet.Rage(row["rage"], thresholds.Count + 1), Interlude = BossTerrainSheet.Interlude(row["interlude"], thresholds.Count + 1), Awakenings = Awakenings(row),
                         LeastRest = Rest(row["rest"]).Least, MostRest = Rest(row["rest"]).Most,
-                        ClosesTo = Closes(row["close"]) });
+                        ClosesTo = Closes(row["close"]), TrophyId = row["trophy"].Length == 0 ? null : row["trophy"] });
                     if (row["twin"].Length > 0) twins.Add((id, row["twin"]));
                 });
             }

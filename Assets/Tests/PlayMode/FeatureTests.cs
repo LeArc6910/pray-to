@@ -496,7 +496,17 @@ namespace Game.Client.Tests
                 _root.ShowScreen(GameScreen.Station);
                 yield return new WaitForSecondsRealtime(0.6f);
                 yield return Screens.Take("encounter-station-touch");
+
+                // The workbench's [보스 장비]: a boss beaten once, with the trophies for a piece.
+                string boss = World.Forge.Bosses[0].Id;
+                World.ForceRecord(Player, RecordKind.Boss, boss);
+                foreach (var (material, count) in World.Forge.Of(boss)[0].Recipe.Ingredients) Give(material.Id, count);
+                _root.ShowBossGear();
+                yield return new WaitForSecondsRealtime(0.6f);
+                yield return Screens.Take("encounter-bossgear-touch");
                 Controls.ForceTouch(false);
+                yield return new WaitForSecondsRealtime(0.6f);
+                yield return Screens.Take("encounter-bossgear");
                 _root.ShowScreen(GameScreen.None);
 
                 // The merchant at a stall of her own away from the rest: walking off the chest shuts its window.

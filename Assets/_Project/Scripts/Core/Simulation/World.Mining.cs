@@ -275,11 +275,25 @@ namespace Game.Core
             return true;
         }
 
+        // The gear made from what the bosses leave (the host gives it with its sheets), or null.
+        public BossForge Forge { get; set; }
+
+        // A boss's gear is made only by who has beaten that boss.
+        static bool MayMake(Player player, Recipe recipe) =>
+            recipe.Boss == null || player.Records.TryGetValue((RecordKind.Boss, recipe.Boss), out int beaten) && beaten > 0;
+
+        // The recipe's number for messages: the sheet's recipes, then the boss gear after them; -1 for neither.
+        internal int CraftIndex(Recipe recipe)
+        {
+            int index = Loot?.Recipes.ToList().IndexOf(recipe) ?? -1;
+            return index >= 0 || Forge == null || Forge.IndexOf(recipe) < 0 ? index : Loot.Recipes.Count + Forge.IndexOf(recipe);
+        }
+
         // Whether the player could make one now: by the station, the ingredients in the bag and the chests near, room
         // for an item.
         bool CanMake(Player player, Recipe recipe)
         {
-            if (recipe.Hidden) return false;
+            if (recipe.Hidden || !MayMake(player, recipe)) return false;
             if (recipe.Station != null && !Map.Near(player.Position, recipe.Station.Value, StationReach)) return false;
             if (recipe.Item != null && (player.Inventory.IsFull || _lootGenerator == null)) return false;
             var chests = ChestsNear(player.Position);
@@ -299,7 +313,7 @@ namespace Game.Core
             }
             if (++job.Done < job.Ticks) return;
             int made = CraftMany(player.Id, job.Recipe, 1);
-            _events.Add(new SimEvent(SimEventType.Crafted, player.Id, amount: made, target: (Loot?.Recipes.ToList().IndexOf(job.Recipe) ?? -1) + 1));
+            _events.Add(new SimEvent(SimEventType.Crafted, player.Id, amount: made, target: CraftIndex(job.Recipe) + 1));
             job.Left--;
             job.Done = 0;
             if (made == 0 || job.Left <= 0) player.Crafting = null;
@@ -308,7 +322,7 @@ namespace Game.Core
         public int CraftMany(int playerId, Recipe recipe, int times)
         {
             var player = FindPlayer(playerId);
-            if (player == null || player.IsDead || recipe == null || recipe.Hidden || MadeByMachine(recipe)) return 0;
+            if (player == null || player.IsDead || recipe == null || recipe.Hidden || MadeByMachine(recipe) || !MayMake(player, recipe)) return 0;
             if (recipe.Station != null && !Map.Near(player.Position, recipe.Station.Value, StationReach)) return 0;
             var chests = ChestsNear(player.Position);
             int made = 0;
@@ -332,7 +346,13 @@ namespace Game.Core
                     }
                 }
                 int ingredients = recipe.Ingredients.Sum(i => i.Count);
-                if (recipe.Item != null)
+                if (recipe.Boss != null)
+                {
+                    // Just as the boss would have dropped it. It teaches as the metal in it does, not the pile of what the boss left.
+                    player.Inventory.TryAdd(Register(_lootGenerator.RollLegendary(recipe.Item, _random)));
+                    GainLifeExperience(player, LifeSkill.Smithing, 4 + BossForge.Bars(recipe.Item));
+                }
+                else if (recipe.Item != null)
                 {
                     // Gear teaches smithing, and the smith's hand now and then makes it magic.
                     var rarity = LifeChance(player, LifeEffect.CraftRarity) ? Rarity.Uncommon : Rarity.Common;

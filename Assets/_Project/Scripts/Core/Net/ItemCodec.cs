@@ -162,10 +162,11 @@ namespace Game.Core
         static void WriteStacks<T>(BinaryWriter w, IReadOnlyDictionary<T, int> stacks, IReadOnlyList<T> sheet) where T : class
         {
             var ordered = stacks.OrderBy(pair => Index(sheet, pair.Key)).ToList();
-            w.Write((byte)ordered.Count);
+            // Two bytes each: the materials went past what one holds (0.219.0).
+            w.Write((ushort)ordered.Count);
             foreach (var pair in ordered)
             {
-                w.Write((byte)Index(sheet, pair.Key));
+                w.Write((ushort)Index(sheet, pair.Key));
                 w.Write((ushort)System.Math.Min(pair.Value, ushort.MaxValue));
             }
         }
@@ -173,7 +174,7 @@ namespace Game.Core
         static List<(T, int)> ReadStacks<T>(BinaryReader r, IReadOnlyList<T> sheet)
         {
             var stacks = new List<(T, int)>();
-            for (int kinds = r.ReadByte(); kinds > 0; kinds--) stacks.Add((At(sheet, r.ReadByte()), r.ReadUInt16()));
+            for (int kinds = r.ReadUInt16(); kinds > 0; kinds--) stacks.Add((At(sheet, r.ReadUInt16()), r.ReadUInt16()));
             return stacks;
         }
 
@@ -341,6 +342,8 @@ namespace Game.Core
         // At an anvil or the smith's stall: puts an element (Index, World.ElementBits; 0 takes it off) on the weapon Item
         // (World.EnchantItem), 0.217.0.
         Enchant,
+        // Makes piece Index of the boss gear (BossForge.All) at a workbench, 0.219.0.
+        CraftBossGear,
     }
 
     // A player asking the host to change their gear, use a consumable, craft or build. Item is an item id; Slot is

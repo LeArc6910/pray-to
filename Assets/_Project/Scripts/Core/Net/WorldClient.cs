@@ -369,6 +369,7 @@ namespace Game.Core
             _monsters = monsters ?? throw new ArgumentNullException(nameof(monsters));
             _bosses = bosses;
             _loot = loot;
+            Forge = new BossForge(loot, bosses);
             _classes = classes;
             _tiles = tiles;
             ChosenClasses = (chosenClasses ?? Enumerable.Empty<string>()).ToList();
@@ -2467,6 +2468,28 @@ namespace Game.Core
             return new InventoryCommandMessage(InventoryCommand.Place, 0, index: ItemCodec.Index(_loot.Materials, material)).Encode();
         }
 
+        // ---- Boss gear (BossForge, Docs/CraftingCombos.md 4.2) ----
+
+        // What can be made from what the bosses leave, the host's own list worked out from the same sheets.
+        public BossForge Forge { get; }
+
+        // The bosses this player has beaten that have gear to make, in the order of the sheet.
+        public IEnumerable<BossDefinition> ForgeBosses => Forge.Bosses.Where(b => Beaten(b.Id));
+
+        public bool Beaten(string bossId) => Records.TryGetValue((RecordKind.Boss, bossId), out int count) && count > 0;
+
+        public byte[] CraftCommand(BossGear gear) =>
+            new InventoryCommandMessage(InventoryCommand.CraftBossGear, 0, index: Forge.IndexOf(gear.Recipe)).Encode();
+
+        // World.CraftIndex back: the sheet's recipes, then the boss gear.
+        Recipe RecipeAt(int index)
+        {
+            if (index < 0 || _loot == null) return null;
+            if (index < _loot.Recipes.Count) return _loot.Recipes[index];
+            index -= _loot.Recipes.Count;
+            return index < Forge.All.Count ? Forge.All[index].Recipe : null;
+        }
+
         // Whether the bag holds everything the recipe takes, and room for an item it makes.
         public bool CanCraft(Recipe recipe) => CraftableTimes(recipe) > 0;
 
@@ -2474,7 +2497,7 @@ namespace Game.Core
         // WorldHost.MaxCraftAtOnce: 0 when something is missing, the station is out of reach or an item has no room.
         public int CraftableTimes(Recipe recipe)
         {
-            if (MissingStation(recipe) != null) return 0;
+            if (MissingStation(recipe) != null || recipe.Boss != null && !Beaten(recipe.Boss)) return 0;
             int times = WorldHost.MaxCraftAtOnce;
             foreach (var (material, count) in recipe.Ingredients) times = Math.Min(times, Available(material) / count);
             if (recipe.Item != null) times = Math.Min(times, Inventory.Capacity - Bag.Items.Count);
@@ -2900,7 +2923,7 @@ namespace Game.Core
             SelfStatus = self.Status;
             SelfMarks = self.Marks;
             Bed = self.BedX >= 0 && self.BedY >= 0 ? (self.BedX, self.BedY) : ((int, int)?)null;
-            Crafting = self.CraftRecipe >= 0 && _loot != null && self.CraftRecipe < _loot.Recipes.Count ? _loot.Recipes[self.CraftRecipe] : null;
+            Crafting = RecipeAt(self.CraftRecipe);
             CraftProgress = self.CraftProgress;
             CraftLeft = self.CraftLeft;
             _clock = snapshot.Clock;

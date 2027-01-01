@@ -189,6 +189,7 @@ namespace Game.Core
         readonly StoryData _story;
         readonly GuideData _guide;
         readonly LootGenerator _generator;
+        readonly BossForge _forge;
         readonly LootConfig _config = new LootConfig();
         readonly Dictionary<CodexRef, CodexItem> _items = new Dictionary<CodexRef, CodexItem>();
 
@@ -198,6 +199,7 @@ namespace Game.Core
             _order = (bosses ?? Enumerable.Empty<BossDefinition>()).Where(b => !b.IsSecond).Distinct().ToList();
             _bosses = _order.OrderBy(b => b.Level).ToList();
             _loot = loot;
+            _forge = new BossForge(loot, bosses);
             _tiles = tiles;
             _npcs = npcs;
             _story = story;

@@ -6,7 +6,7 @@
 //
 //   node DevTools/WebPlaytest/sweep.js [--wait [SHA]] [--only menu,basics,...] [--profile pc] [--url URL] [--out DIR]
 //
-// Sections: classfx bossmotion elements resists enchant bosscard bosswords wordsclear sidequests endings apostlestory fxink menu gates gimmick bosscall bosscontrol title ultimate pyromancer cryomancer electromancer knightclass rogue samuraiclass necromancer druid monk wardenclass bardclass chronoclass gunner hunter artillery alchemist summoner skillrows forks testground cornerbuttons hunt harvest zones towns time difficulty basics first firstphone hour bag combat hero roll weapons bossweapons arts bosses patterns tempo finishers groggy finisherturns finishersongs reviewb review2 review3 review4 ground props forces order veineater samurai knight bosstalk warden antlion serpent titan voidlord wraith queen general spider bossplain clues talkbox arenas world farm life npc factory defense riftdef riftbuild riftmachines gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs starfall
+// Sections: classfx bossmotion elements resists enchant bossgear bosscard bosswords wordsclear sidequests endings apostlestory fxink menu gates gimmick bosscall bosscontrol title ultimate pyromancer cryomancer electromancer knightclass rogue samuraiclass necromancer druid monk wardenclass bardclass chronoclass gunner hunter artillery alchemist summoner skillrows forks testground cornerbuttons hunt harvest zones towns time difficulty basics first firstphone hour bag combat hero roll weapons bossweapons arts bosses patterns tempo finishers groggy finisherturns finishersongs reviewb review2 review3 review4 ground props forces order veineater samurai knight bosstalk warden antlion serpent titan voidlord wraith queen general spider bossplain clues talkbox arenas world farm life npc factory defense riftdef riftbuild riftmachines gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs starfall
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -11263,6 +11263,91 @@ async function enchant(browser) {
   }
 }
 
+// ---------------------------------------------------------------- 보스 장비 (Docs/CraftingCombos.md 4.2)
+// The workbench's [보스 장비]: empty before a boss is beaten, then every boss's pieces; the twin keepers' weapon made
+// from both their materials and broken down again at the anvil, and the cave keeper's armour made; on a PC and a phone
+// held both ways.
+async function bossgear(browser) {
+  const lines = {};
+  await Promise.all(['pc', 'phone', 'phone-wide'].filter(p => !profile || p === profile).map(async screen => {
+    const game = await open(browser, run, Profiles[screen], url);
+    const said = lines[screen] = [];
+    const say = (ok, text) => said.push([!!ok, `${screen} ${text}`]);
+    const { width } = Profiles[screen].context.viewport;
+    const fits = async (where, which) => {
+      const mine = (await game.buttons()).filter(b => which.test(b.label) && b.shown !== false);
+      const out = mine.filter(b => b.rect[0] < -0.5 || b.rect[0] + b.rect[2] > width + 0.5);
+      const small = game.touch ? mine.filter(b => b.rect[3] < 40 - 0.5) : [];
+      say(mine.length > 0 && out.length === 0 && small.length === 0, `${where}: 단추 ${mine.length}개가 화면 안${game.touch ? '이고 손가락 크기' : ''} (${[...out, ...small].map(b => b.label).join(', ') || '모두'})`);
+    };
+    const made = base => game.until(i => (i.items || []).some(item => item.base === base), 15000, game.inventory);
+    const spent = (before, after, prices) => Object.entries(prices).every(([id, price]) => count(before, id) - count(after, id) === price);
+    try {
+      await game.startSolo();
+      await game.wait(1000);
+      await game.send('still; clear; clock 12; goto wild; clear; monsters hold; scene bossgear');
+      await game.wait(800);
+      say(await meet(game, '작업대'), '[작업대 열기]');
+      await fits('작업대의 탭', /^(작업대|보스 장비|손 제작|만들 수 있는 것만)$/);
+      say(await game.press('보스 장비'), '[보스 장비] 탭을 누른다');
+      await game.wait(300);
+      say(/아직 쓰러뜨린 보스가 없다/.test(await game.allText()), '잡은 보스가 없으면 그렇게 적혀 있다');
+      await game.shot(`bossgear-none-${screen}`, `보스를 잡기 전의 [보스 장비] (${screen})`);
+      await game.send('scene bossbeaten');
+      await game.wait(800);
+      const bosses = (await game.find(/^보스 (?!장비)/)).length;
+      say(bosses === 21, `잡은 보스가 모두 나온다 (${bosses}칸)`);
+      await game.shot(`bossgear-all-${screen}`, `보스를 모두 잡은 뒤 (${screen})`);
+
+      say(await game.press(/^보스 검은 성 문지기/), '검은 성 문지기 쌍둥이를 고른다');
+      say(await game.press('두 문지기의 쌍날'), '[두 문지기의 쌍날]을 고른다');
+      await game.wait(300);
+      const words = await game.allText();
+      say(/문지기의 흰 조각 15\/15/.test(words) && /문지기의 잿빛 조각 15\/15/.test(words), '재료 줄에 두 조각이 15/15로 나온다');
+      await game.shot(`bossgear-piece-${screen}`, `고른 무기와 재료 (${screen})`);
+      let before = await game.inventory();
+      say(await game.press('만들기', undefined), '[만들기]를 누른다');
+      let after = await made('twin_keepers_blade');
+      say(after && spent(before, after, { warder_white_shard: 15, warder_ash_shard: 15, orichalcum_bar: 4, essence: 28 }), '쌍날이 가방에 들어오고 두 조각 15개씩, 주괴 4개, 정수 28개가 줄어든다');
+      await game.wait(600);
+      say((await game.find('만들기')).every(b => !b.enabled), '재료를 다 쓰면 [만들기]가 꺼진다');
+      await game.shot(`bossgear-made-${screen}`, `만든 뒤 (${screen})`);
+
+      say(await game.press('만들 수 있는 것만'), '[만들 수 있는 것만]');
+      await game.wait(300);
+      const left = (await game.find(/^보스 (?!장비)/)).map(b => b.label);
+      say(left.length === 1 && left[0] === '보스 동굴 수호자', `재료가 있는 보스만 남는다 (${left.join(', ')})`);
+      before = await game.inventory();
+      const had = new Set((before.items || []).map(i => i.id));
+      say(await game.press('만들기', undefined), '동굴 수호자의 방어구를 만든다');
+      after = await game.until(i => (i.items || []).some(item => !had.has(item.id)), 15000, game.inventory);
+      say(after, `만들어졌다 (${((after || {}).items || []).filter(i => !had.has(i.id)).map(i => i.base).join(', ')})`);
+      await game.press('모두 보기', undefined, { quiet: true });
+      await game.send('screen off');
+      await game.until(s => !s.window, 2000);
+
+      say(await meet(game, '모루'), '[모루 열기]');
+      say(await game.press('다듬기', /쌍날/), '모루에서 쌍날의 [다듬기]를 누른다');
+      await game.wait(300);
+      await fits('모루', /^분해 \(정수/);
+      const scrap = (await game.find(/^분해 \(정수/))[0];
+      say(scrap && /조각 \+2, .*조각 \+2/.test(scrap.label), `분해 단추에 돌려받을 재료가 적혀 있다 (${(scrap || {}).label})`);
+      await game.shot(`bossgear-anvil-${screen}`, `모루의 분해 단추 (${screen})`);
+      before = await game.inventory();
+      say(await game.press(/^분해 \(정수/), '[분해]를 누른다');
+      after = await game.until(i => !(i.items || []).some(item => item.base === 'twin_keepers_blade'), 4000, game.inventory);
+      say(after && spent(before, after, { warder_white_shard: -2, warder_ash_shard: -2 }), '분해하면 두 조각을 2개씩 돌려받는다');
+    } catch (e) {
+      say(false, `중단: ${e.message.split('\n')[0]}`);
+    }
+    await game.context.close();
+  }));
+  for (const [screen, said] of Object.entries(lines)) {
+    note(`\n## 보스 장비 (${screen})\n`);
+    for (const [ok, text] of said) check(ok, text);
+  }
+}
+
 async function bosscard(browser) {
   // BOSSES=boss,boss narrows the list; --profile one screen.
   const bosses = CardBosses.filter(([id]) => !process.env.BOSSES || process.env.BOSSES.split(',').includes(id));
@@ -18869,7 +18954,7 @@ async function cornerbuttons(browser) {
   }
 }
 
-const Sections = { classfx, bossmotion, elements, resists, enchant, bosscard, bosswords, wordsclear, alertroom, endings, apostlestory, fxink, menu, twins, dial, echo, swarm, devourer, hydra, dragon, apostle, shadow, gates, gimmick, clues, cluesall, cluesasked, talkbox, sidequests, bosscall, bosscontrol, title, ultimate, pyromancer, cryomancer, electromancer, knightclass, rogue, samuraiclass, necromancer, druid, monk, wardenclass, bardclass, chronoclass, gunner, hunter, artillery, alchemist, ranger, priest, berserker, summoner, forks, testground, cornerbuttons, hunt, harvest, zones, towns, time, difficulty, basics, first, firstphone, hour, bag, bagdrag, shopdrag, combat, hero, roll, weapons, bossweapons, arts, bosses, patterns, tempo, finishers, groggy, finisherturns, finishersongs, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, bossplain, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, riftmachines, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, lifeskills, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall, skillrows, hints };
+const Sections = { classfx, bossmotion, elements, resists, enchant, bossgear, bosscard, bosswords, wordsclear, alertroom, endings, apostlestory, fxink, menu, twins, dial, echo, swarm, devourer, hydra, dragon, apostle, shadow, gates, gimmick, clues, cluesall, cluesasked, talkbox, sidequests, bosscall, bosscontrol, title, ultimate, pyromancer, cryomancer, electromancer, knightclass, rogue, samuraiclass, necromancer, druid, monk, wardenclass, bardclass, chronoclass, gunner, hunter, artillery, alchemist, ranger, priest, berserker, summoner, forks, testground, cornerbuttons, hunt, harvest, zones, towns, time, difficulty, basics, first, firstphone, hour, bag, bagdrag, shopdrag, combat, hero, roll, weapons, bossweapons, arts, bosses, patterns, tempo, finishers, groggy, finisherturns, finishersongs, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, bossplain, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, riftmachines, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, lifeskills, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall, skillrows, hints };
 
 (async () => {
   fs.mkdirSync(out, { recursive: true });

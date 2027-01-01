@@ -56,7 +56,7 @@ namespace Game.Core
         // Host and client must run the same rules and sheets, so a different version is refused (Docs/CrossPlay.md 버전 정책:
         // every change to the rules, the sheets or a message goes up; PC, phone and web of the same version play together).
         // The file VERSION, the game's own version, starts with the same two numbers (Docs/Updates.md; VersionTests).
-        public const string Version = "0.218.0";
+        public const string Version = "0.219.0";
 
         // Why a joiner of another version is refused, and who has to update: the older side.
         public static string VersionRefusal(string theirs)
@@ -916,7 +916,7 @@ namespace Game.Core
                 w.Write((ushort)m.Y);
                 w.Write((byte)m.Kind);
                 w.Write((byte)(m.Direction | (m.On ? 0 : Machine.OffBit) | (m.Powered ? PoweredBit : 0)));
-                w.Write((byte)(m.Carried + 1));
+                w.Write((ushort)(m.Carried + 1));
                 w.Write((byte)Math.Clamp((int)MathF.Round(m.Progress * 255), 0, 255));
                 w.Write((ushort)(m.Setting + 1));
                 w.Write((byte)Math.Clamp(m.Holding, 0, 255));
@@ -936,7 +936,7 @@ namespace Game.Core
                 int y = r.ReadUInt16();
                 var kind = (TileType)r.ReadByte();
                 int direction = r.ReadByte();
-                int carried = r.ReadByte() - 1;
+                int carried = r.ReadUInt16() - 1;
                 float progress = r.ReadByte() / 255f;
                 int setting = r.ReadUInt16() - 1;
                 int holding = r.ReadByte();

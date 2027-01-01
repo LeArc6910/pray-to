@@ -416,6 +416,8 @@ namespace Game.Core
         public string Name => Item?.Name ?? Consumable?.Name ?? Material.Name;
         // Seconds the sheet sets for making it by hand (recipes.csv seconds), or -1 to go by CraftRules.Seconds.
         public float Seconds { get; internal set; } = -1;
+        // The boss whose drop this makes (BossForge), or null for a recipe of the sheet: only who has beaten it may.
+        public string Boss { get; internal set; }
     }
 
     // How long making a thing by hand takes (2026-11-09, Docs/Crafting.md 제작 시간): gear 3 seconds and half a second

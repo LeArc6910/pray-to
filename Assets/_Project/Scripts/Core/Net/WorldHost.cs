@@ -180,6 +180,7 @@ namespace Game.Core
             // The places first: some people keep shop in them.
             if (story != null) World.SetStory(story, _generated.Places);
             // The boss gates of the bosses this world has (World.Gates.cs, XP2).
+            World.Forge = new BossForge(_loot, bosses);
             if (bosses != null) World.KnowBosses(bosses.Bosses.Where(b => !b.IsSecond).Select(b => b.Id));
             if (npcs != null) World.SetNpcs(npcs);
             // A world of rooms keeps its monsters in packs in its pack rooms (World.Packs.cs).
@@ -639,6 +640,9 @@ namespace Game.Core
                     // Things that take time are made one after another while the player stays (World.StartCrafting).
                     if (command.Index < _loot.Recipes.Count) World.StartCrafting(player.Id, _loot.Recipes[command.Index], Math.Clamp(command.Item, 1, MaxCraftAtOnce));
                     break;
+                case InventoryCommand.CraftBossGear:
+                    if (command.Index < World.Forge.All.Count) World.StartCrafting(player.Id, World.Forge.All[command.Index].Recipe, 1);
+                    break;
                 case InventoryCommand.StopCraft:
                     World.StopCrafting(player.Id);
                     break;
@@ -929,7 +933,7 @@ namespace Game.Core
                 World.BedOf(viewer)?.Y ?? -1,
                 viewer.Mana,
                 viewer.Stats.MaxMana,
-                viewer.Crafting == null ? -1 : IndexOf(_loot?.Recipes, viewer.Crafting.Recipe),
+                viewer.Crafting == null ? -1 : World.CraftIndex(viewer.Crafting.Recipe),
                 viewer.Crafting?.Progress ?? 0,
                 viewer.Crafting?.Left ?? 0,
                 World.ArtTicksLeft(viewer, viewer.Stats.Kind),

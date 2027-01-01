@@ -229,6 +229,10 @@ namespace Game.Core
                 if (owner != null && Loot.Materials.FirstOrDefault(m => m.Id == RiftShard) is MaterialDefinition shard)
                     for (int i = 0; i < ShardsForFighter(definition.Level); i++) DropMaterial(shard, Scatter(boss.Position, 2));
                 DropCoins(definition.DropLevel * BossCoinsPerLevel, Scatter(boss.Position, 2));
+                // What only it leaves, for its gear at a workbench (BossForge); from both of a pair.
+                foreach (var one in new[] { definition, definition.Twin })
+                    if (one != null && one.HasTrophy && Loot.FindMaterial(one.TrophyId) is MaterialDefinition trophy)
+                        for (int i = 0; i < one.TrophyCount; i++) DropMaterial(trophy, Scatter(boss.Position, 2));
                 Own(before, owner, long.MaxValue);
             }
         }

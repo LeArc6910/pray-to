@@ -1987,6 +1987,192 @@ namespace Game.Client
             ".....d....b.",
         }).Outlined(Outline);
 
+        // A tooth of the vein eater: bone at the root, the metals it ate in bands down to the point.
+        static readonly PixelImage VeinFang = PixelImage.FromRows(new Dictionary<char, Rgba>
+        {
+            ['L'] = Rgba.Hex("#F6EBD0"), ['M'] = Rgba.Hex("#D8C49A"), ['m'] = Rgba.Hex("#A58A62"), ['d'] = Rgba.Hex("#6E5640"),
+            ['C'] = Rgba.Hex("#F09A5A"), ['c'] = Rgba.Hex("#B8602E"), ['S'] = Rgba.Hex("#D4E4F4"), ['s'] = Rgba.Hex("#7E98B4"),
+            ['V'] = Rgba.Hex("#9AF0EE"), ['v'] = Rgba.Hex("#3E9CA8"),
+        }, new[]
+        {
+            ".mMMm.......",
+            "mLLMMmd.....",
+            "MLLLMMmd....",
+            "MCCCcccmd...",
+            ".LLLMMMmmd..",
+            ".MLLLMMMmd..",
+            "..SSSSssssd.",
+            "..MLLMMMmmd.",
+            "...LLLMMmmd.",
+            "....VVVvvvd.",
+            ".....LLMmmd.",
+            "......LLMmd.",
+            ".......LLmd.",
+            "........LMd.",
+            ".........Ld.",
+        }).Outlined(Outline);
+
+        // A petal off the swordsman's blade that has become an edge itself: pink at the root, steel along the cut.
+        static readonly PixelImage PetalBlade = PixelImage.FromRows(new Dictionary<char, Rgba>
+        {
+            ['w'] = Rgba.Hex("#FFFFFF"), ['S'] = Rgba.Hex("#DCE6F4"), ['P'] = Rgba.Hex("#FFC4DA"), ['p'] = Rgba.Hex("#F088B0"),
+            ['r'] = Rgba.Hex("#C04E82"), ['d'] = Rgba.Hex("#7A2E5A"),
+        }, new[]
+        {
+            "............ww",
+            "..........wwS.",
+            "........wwSP..",
+            "......wwSPPp..",
+            ".....wSPPPpp..",
+            "....wSPPPpprd.",
+            "...wSPPPpppr..",
+            "...wPPPppprd..",
+            "..wSPPpppr....",
+            "..wPPppprd....",
+            "..wPpprrd.....",
+            "..Sprrd.......",
+            ".rrd..........",
+            "rd............",
+        }).Outlined(Outline);
+
+        // A stud off the black knight's plate: dark iron, its rim caught by a cold light, a red stone gone dull.
+        static readonly PixelImage BlackIronBadge = PixelImage.FromRows(new Dictionary<char, Rgba>
+        {
+            ['L'] = Rgba.Hex("#A4B0CC"), ['M'] = Rgba.Hex("#5A6480"), ['m'] = Rgba.Hex("#3A4158"), ['d'] = Rgba.Hex("#242838"),
+            ['R'] = Rgba.Hex("#F0808A"), ['r'] = Rgba.Hex("#B82E44"), ['k'] = Rgba.Hex("#6A1830"),
+        }, new[]
+        {
+            "......LM......",
+            ".....LMMm.....",
+            "..L..LMmd..m..",
+            "..LMLMMMmmmd..",
+            "...LMmmmdmd...",
+            ".LLMmdRrdmmmm.",
+            "LMMMmRrrkdMmmd",
+            "MMmmmrrrkdmmdd",
+            ".mmdmdrkddmdd.",
+            "...MmdddMmd...",
+            "..MmdmMmmdmd..",
+            "..m..MMmd..d..",
+            ".....mmmd.....",
+            "......md......",
+        }).Outlined(Outline);
+
+        // The mother's spool: pale silk wound fat on dark wood, its end still hanging.
+        static readonly PixelImage MotherSpool = PixelImage.FromRows(new Dictionary<char, Rgba>
+        {
+            ['B'] = Rgba.Hex("#B07A54"), ['b'] = Rgba.Hex("#7A4A38"), ['k'] = Rgba.Hex("#4A2A2A"),
+            ['w'] = Rgba.Hex("#FFFFFF"), ['W'] = Rgba.Hex("#E8F0D0"), ['s'] = Rgba.Hex("#B4C890"), ['d'] = Rgba.Hex("#6E8A5A"),
+        }, new[]
+        {
+            ".BBBBBBBBbb..",
+            "BBbbbbbbbbkk.",
+            ".kkkkkkkkkk..",
+            "..wWWsWWsd...",
+            ".wWWsWWWssd..",
+            ".wWsWWWsWsd..",
+            ".wsWWWsWWsdW.",
+            ".wWWWsWWssd.W",
+            ".wWWsWWsWsd.W",
+            "..wsWWsWsd.W.",
+            ".BBBBBBBBbbW.",
+            "BBbbbbbbbbkkW",
+            ".kkkkkkkkkk.W",
+        }).Outlined(Outline);
+
+        // A spring out of the colossus: a flat coil of royal brass with its hook, still tight.
+        static readonly PixelImage ColossusSpring = PixelImage.FromRows(new Dictionary<char, Rgba>
+        {
+            ['L'] = Rgba.Hex("#FFF0B0"), ['M'] = Rgba.Hex("#E8BC54"), ['m'] = Rgba.Hex("#A8742C"), ['d'] = Rgba.Hex("#64401E"),
+            ['c'] = Rgba.Hex("#7CE8F0"),
+        }, new[]
+        {
+            "....LLLMMm.....",
+            "..LLMMMMMMmm...",
+            ".LMMm....mMmd..",
+            ".LMd..LLm..Mmd.",
+            "LMm.LLMMMm.mMd.",
+            "LMd.LMd.dMm.Mmd",
+            "MMd.Mm.c.Mm.Mmd",
+            "MMd.Mm.ccMm.Mmd",
+            "MMm.mMm.mMd.Mmd",
+            ".MMd.mMMMd.mMd.",
+            ".mMm..ddd.mMmd.",
+            "..mMmm...mMmd..",
+            "...mMMMMMMmd.LM",
+            ".....mmmmMMMMMm",
+            "..........mmmd.",
+        }).Outlined(Outline);
+
+        // A broken plate off one of the gate's two keepers: the white one's with frost along the break, the ashen one's with embers.
+        static PixelImage WarderShard(Ramp plate, Rgba glow, Rgba spark) => PixelImage.FromRows(new Dictionary<char, Rgba>
+        {
+            ['L'] = plate.Light, ['M'] = plate.Main, ['m'] = plate.Shade, ['d'] = plate.Dark, ['g'] = glow, ['w'] = spark,
+        }, new[]
+        {
+            "....LLLL......",
+            "..LLMMMMLL....",
+            ".LMMMMMMMMmm..",
+            ".LMmmmmmmMMmd.",
+            "LMMmLMMMdmMMmd",
+            "LMMmMgwMdmMmmd",
+            "LMMmMwgMdmMmg.",
+            ".MMmmMMddmMgw.",
+            ".LMMmmmdmMgg..",
+            "..MMMMMMMgw...",
+            "..mMMMgMggd...",
+            "...mMgwgd.....",
+            "....mgd..w....",
+            ".....d........",
+        }).Outlined(Outline);
+
+        // The hero's crest on its ribbon: the blue washed out, the gold worn to brass, the sun on it still to be made out.
+        static readonly PixelImage FadedCrest = PixelImage.FromRows(new Dictionary<char, Rgba>
+        {
+            ['B'] = Rgba.Hex("#A8BCD8"), ['b'] = Rgba.Hex("#7088AC"), ['n'] = Rgba.Hex("#465878"),
+            ['L'] = Rgba.Hex("#F4E4B4"), ['M'] = Rgba.Hex("#C8A868"), ['m'] = Rgba.Hex("#8E7044"), ['d'] = Rgba.Hex("#584430"), ['w'] = Rgba.Hex("#FFFBEA"),
+        }, new[]
+        {
+            "..BBb...bbn..",
+            "..BBbb.bbnn..",
+            "...BBbbbnn...",
+            "....LMMm.....",
+            "..LLMLMMmm...",
+            ".LMMmLMmMMmd.",
+            ".LMmMwLMmMmd.",
+            "LLLLwwwLMMmmd",
+            ".MMmMwLMmMmd.",
+            ".MMMmLMmMMmd.",
+            "..mMMMMMmmd..",
+            "...mmMmmd....",
+            ".....md......",
+        }).Outlined(Outline);
+
+        // The old king's sceptre snapped in two: a violet stone in claws of old gold, still lit, splinters at the break.
+        static readonly PixelImage BrokenScepter = PixelImage.FromRows(new Dictionary<char, Rgba>
+        {
+            ['w'] = Rgba.Hex("#FFF0FF"), ['V'] = Rgba.Hex("#D890FF"), ['v'] = Rgba.Hex("#8A3ED8"), ['k'] = Rgba.Hex("#4A1E86"),
+            ['L'] = Rgba.Hex("#FFE08A"), ['M'] = Rgba.Hex("#C8943A"), ['m'] = Rgba.Hex("#7E5426"),
+            ['S'] = Rgba.Hex("#7A6C8C"), ['s'] = Rgba.Hex("#4A4060"), ['d'] = Rgba.Hex("#2E2640"),
+        }, new[]
+        {
+            ".........L.....",
+            "........LVVvM..",
+            ".......LVwVvvM.",
+            ".......MVVvvkm.",
+            ".......MvvvkkmM",
+            "......LMMvkkmm.",
+            ".....LSsMMMmm..",
+            "....MSSsdmm....",
+            "....mSsd.......",
+            "...w.sd........",
+            ".....V..w......",
+            ".SS.....V......",
+            "SSsd...........",
+            "LMsd...........",
+            ".Mm............",
+        }).Outlined(Outline);
+
         // A black pinion the apostle left in the court: a pale quill down a dark vane, violet where the light catches it.
         static readonly PixelImage Feather = PixelImage.FromRows(new Dictionary<char, Rgba>
         {
@@ -2162,6 +2348,16 @@ namespace Game.Client
                 case "apostle_feather": return Feather;
                 case "dragon_scale": return DragonScale;
                 case "hydra_scale": return HydraScale;
+                // What the other bosses leave, for their gear (BossForge, Docs/CraftingCombos.md).
+                case "vein_fang": return VeinFang;
+                case "petal_blade": return PetalBlade;
+                case "black_iron_badge": return BlackIronBadge;
+                case "mother_spool": return MotherSpool;
+                case "colossus_spring": return ColossusSpring;
+                case "warder_white_shard": return WarderShard(Ramp.Of("#DCE8F4"), Rgba.Hex("#8CE0FF"), Rgba.Hex("#F4FDFF"));
+                case "warder_ash_shard": return WarderShard(Ramp.Of("#6E646C"), Rgba.Hex("#F0702E"), Rgba.Hex("#FFD27A"));
+                case "faded_crest": return FadedCrest;
+                case "broken_scepter": return BrokenScepter;
                 case "rat_pelt": return Ramped(Pelt, Ramp.Of("#9A7A5A"));
                 case "frost_pelt": return Ramped(Pelt, Ramp.Of("#D8ECF4"));
                 case "beetle_shell": return Ramped(Carapace, Ramp.Of("#6E8A4A"));
