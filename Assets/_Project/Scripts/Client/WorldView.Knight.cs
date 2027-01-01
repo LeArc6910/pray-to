@@ -72,11 +72,10 @@ namespace Game.Client
             }
             else if (body.BossState == BossState.Stun)
             {
-                // Down over the hammer stuck in the floor, and breathing there until he has it out.
-                pose = KnightPose.Broken;
-                float down = KnightArt.BrokenFall * KnightArt.FrameSeconds(pose, 0);
-                frame = since < down ? Mathf.FloorToInt(since / KnightArt.FrameSeconds(pose, 0))
-                    : KnightArt.BrokenFall + Mathf.FloorToInt((since - down) / KnightArt.FrameSeconds(pose, KnightArt.BrokenFall)) % (KnightArt.FramesOf(pose) - KnightArt.BrokenFall);
+                // His knees give and he hangs on the hammer stuck in the floor; before it is over he is on his feet again behind
+                // it. He hauls it back only once he is let go (KnightGetsUp).
+                float up = StaysDown(body, World.StunSeconds) ? -1 : since - (World.StunSeconds - KnightArt.RiseStood * KnightArt.RiseSeconds);
+                (pose, frame) = KnightArt.WornAt(since, up < 0 ? -1 : Mathf.Min(KnightArt.RiseStood + 0.5f, up / KnightArt.RiseSeconds) / KnightArt.RiseFrames);
             }
             else if (KnightTakesPlace(body, since, ref pose, ref frame))
             {
@@ -88,15 +87,19 @@ namespace Game.Client
                 frame = Mathf.FloorToInt(m.Ran / KnightRunTiles) % KnightArt.FramesOf(pose);
                 m.Free = Time.time;
             }
-            else if (!(body.BossState == BossState.Telegraph && attack?.Shape == AttackShape.Charge) && body.BossState != BossState.Dormant && KnightStrokePose(m, ref sector, ref pose, ref frame))
+            else if (!(body.BossState == BossState.Telegraph && attack?.Shape == AttackShape.Charge) && body.BossState != BossState.Dormant && KnightBlowGoes(m, walks, ref sector, ref pose, ref frame))
             {
                 // The hammer up and down again for every beat (WorldView.BlackKnight.cs).
             }
             else if (walks && (body.BossState == BossState.Approach || body.BossState == BossState.Recover || body.BossState == BossState.Dormant))
             {
                 // Slow, heavy, a stride as long as the floor it covers.
-                pose = KnightPose.Walk;
-                frame = Mathf.FloorToInt(m.Ran / KnightArt.StrideTiles * KnightArt.FramesOf(pose)) % KnightArt.FramesOf(pose);
+                bool on = m.Pose == (int)KnightPose.Walk || m.Pose == (int)KnightPose.SetOff;
+                if (!on || m.Ran < m.SetOffAt) m.SetOffAt = m.Ran;
+                float strode = (m.Ran - m.SetOffAt) / KnightArt.StrideTiles * KnightArt.FramesOf(KnightPose.Walk);
+                // From a stand, or from his last blow, his weight goes onto one foot first and the other is brought up.
+                if (m.Pose != (int)KnightPose.Walk && strode < KnightArt.SetOffTo) (pose, frame) = (KnightPose.SetOff, Mathf.FloorToInt(strode / KnightArt.SetOffTo * KnightArt.SetOffFrames));
+                else (pose, frame) = (KnightPose.Walk, Mathf.FloorToInt(strode) % KnightArt.FramesOf(KnightPose.Walk));
             }
             else if (body.BossState == BossState.Telegraph && attack != null)
             {
@@ -154,6 +157,9 @@ namespace Game.Client
                 }
             }
 
+            if (pose == KnightPose.Idle && !dead) KnightGetsUp(m, ref pose, ref frame);
+            else if (pose == KnightPose.Rise) m.Up = frame;
+
             // The body turns with the motion: away from the viewer as the hammer goes back, round toward the viewer as a
             // sweep comes across (KnightArt.TwistOf).
             int twist = KnightArt.TwistOf(pose, frame);
@@ -165,35 +171,15 @@ namespace Game.Client
             // In the swing he comes round as fast as the hammer does, and by the strike he faces where it lands.
             if (dead) sector = Mathf.Max(0, m.Shown);
             else if (pose == KnightPose.Enter || struck && m.Pose == (int)pose && m.Frame < KnightArt.StrikeFrame(pose)) m.Shown = sector;
+            else if (pose == KnightPose.Rise) sector = m.Shown < 0 ? m.Shown = sector : m.Shown;
+            else if (pose == KnightPose.Idle) sector = KnightStands(body, m, sector, ref pose, ref frame);
             else sector = TurnTo(m, sector, blows || pose == KnightPose.Charge || pose == KnightPose.Leap ? 0 : pose == KnightPose.Haul ? 0.1f : 1);
 
-            if (pose == KnightPose.Idle && !dead)
-            {
-                if (m.TurningSince >= 0 || Time.time < m.TurnsOn)
-                {
-                    // Turning on the spot: his feet go round under him, two frames of the stride to a view.
-                    pose = KnightPose.Walk;
-                    bool on = m.Pose == (int)KnightPose.Walk;
-                    frame = on ? m.Frame : 0;
-                    if (on && Time.time - m.JointSince >= TurnSeconds / 2) frame = (frame + 1) % KnightArt.FramesOf(pose);
-                    if (frame != m.Frame || !on) m.JointSince = Time.time;
-                    m.Joints = 0;
-                }
-                else
-                {
-                    // Breathing: hard after a blow, then slower. The first breath begins from where he comes to rest.
-                    frame = Mathf.FloorToInt(Breathes(m, m.Pose == (int)KnightPose.Idle, Time.time - m.StruckAt < KnightPants ? 1.05f : 1.9f) * KnightArt.FramesOf(pose)) % KnightArt.FramesOf(pose);
-                    // A blow felt while he stands open: rocked on his heels, not at every one of them.
-                    int felt = body.BossState == BossState.Dormant ? KnightArt.FlinchFrames : Mathf.FloorToInt(SinceFlinch(m, body, KnightFlinchEvery) / 0.055f);
-                    if (felt < KnightArt.FlinchFrames)
-                    {
-                        (pose, frame) = (KnightPose.Flinch, felt);
-                    }
-                }
-            }
+            if (pose != KnightPose.Turn) m.Turns = KnightTurn.Not;
 
             var (view, turned) = BossSectors[sector];
-            int phase = Mathf.Clamp(body.BossPhase, 1, 3);
+            // He looks another only in his last phase (KnightArt.Render).
+            int phase = body.BossPhase >= 3 ? 3 : 1;
             m.Phase = phase;
             m.Feet = body.Feet;
             var last = (KnightPose)m.Pose;
@@ -222,7 +208,7 @@ namespace Game.Client
         }
 
         // The floor a frame of his run covers; how long he breathes hard after a blow; how often a blow rocks him.
-        const float KnightRunTiles = 0.7f, KnightPants = 3, KnightFlinchEvery = 1.6f;
+        const float KnightRunTiles = 0.7f, KnightPants = 3, KnightFlinchEvery = 0.7f;
 
         // What he remembers of his own.
         sealed class KnightMotion : BossMotion
@@ -236,7 +222,101 @@ namespace Game.Client
             public int Phase = 1;
             // How far under his middle he stands: his fall is drawn there too.
             public float Feet;
+            // The floor he had covered when he set off; how far up from his knee he is (frames of KnightPose.Rise).
+            public float SetOffAt, Up;
+            // Turning on his feet: what he is at, since when, and which way round the views (1 or -1).
+            public KnightTurn Turns;
+            public float TurnedAt;
+            public int TurnWay;
         }
+
+        enum KnightTurn
+        {
+            Not,
+            Leaves,
+            Passes,
+            Settles,
+        }
+
+        // Let go with nothing else to do: on his feet with the hammer still before him, he hauls it back to where it lies.
+        // Anything else he does goes before it.
+        static void KnightGetsUp(KnightMotion m, ref KnightPose pose, ref int frame)
+        {
+            if (m.Pose == (int)KnightPose.Broken) m.Up = 0;
+            else if (m.Pose != (int)KnightPose.Rise) return;
+            m.Up += Time.deltaTime / (m.Up < KnightArt.RiseStood ? KnightArt.RiseSeconds * 0.7f : KnightArt.RiseTakesUp);
+            if (m.Up < KnightArt.RiseFrames) (pose, frame) = (KnightPose.Rise, (int)m.Up);
+        }
+
+        // Stood still: a blow felt, turning on his feet, or breathing. Hands back the view he is seen in.
+        int KnightStands(Body body, KnightMotion m, int goal, ref KnightPose pose, ref int frame)
+        {
+            if (m.Shown < 0) m.Shown = goal;
+            m.TurningSince = -1;
+            int by = ViewsBetween(m.Shown, goal);
+            // Every blow that lights him rocks him, but not before he is up from the last; from there he may turn again.
+            int felt = body.BossState == BossState.Dormant ? KnightArt.FlinchFrames : Mathf.FloorToInt(SinceFlinch(m, body, KnightFlinchEvery) / KnightArt.FlinchSeconds);
+            if (felt < (by != 0 ? KnightArt.FlinchOver : KnightArt.FlinchFrames))
+            {
+                (pose, frame) = (KnightPose.Flinch, felt);
+                return m.Shown;
+            }
+            float now = Time.time;
+            // With a blow of his coming he hurries.
+            float one = _knightStrokes.Count > 0 ? 0.022f : 0.035f;
+            void Into(KnightTurn turns) => (m.Turns, m.TurnedAt) = (turns, now);
+            void Next()
+            {
+                m.TurnWay = by > 0 ? 1 : -1;
+                m.Shown = (m.Shown + m.TurnWay + 8) % 8;
+                Into(m.Shown == goal ? KnightTurn.Settles : KnightTurn.Passes);
+            }
+            float since = now - m.TurnedAt;
+            int at = 0;
+            switch (m.Turns)
+            {
+                case KnightTurn.Not when by != 0:
+                    m.TurnWay = by > 0 ? 1 : -1;
+                    Into(KnightTurn.Leaves);
+                    break;
+                case KnightTurn.Leaves:
+                    if (by == 0) Into(KnightTurn.Not);
+                    else if (since >= one * KnightArt.TurnLeaves) Next();
+                    else at = Mathf.FloorToInt(since / one);
+                    break;
+                case KnightTurn.Passes:
+                    at = Mathf.FloorToInt(since / one);
+                    if (at < KnightArt.TurnPasses) break;
+                    at = 0;
+                    if (by == 0) Into(KnightTurn.Settles);
+                    else Next();
+                    break;
+                case KnightTurn.Settles:
+                    at = Mathf.FloorToInt(since / KnightTurnSettles);
+                    // Both feet down before he goes on round.
+                    if (by != 0 && at >= 2)
+                    {
+                        m.TurnWay = by > 0 ? 1 : -1;
+                        Into(KnightTurn.Leaves);
+                        at = 0;
+                    }
+                    else if (at >= KnightArt.TurnSettles) Into(KnightTurn.Not);
+                    break;
+            }
+            if (m.Turns != KnightTurn.Not)
+            {
+                at += m.Turns == KnightTurn.Settles ? KnightArt.TurnLeaves + KnightArt.TurnPasses : m.Turns == KnightTurn.Passes ? KnightArt.TurnLeaves : 0;
+                // A mirrored picture goes round the other way.
+                (pose, frame) = (KnightPose.Turn, KnightArt.TurnFrame(BossSectors[m.Shown].Item2 ? -m.TurnWay : m.TurnWay, at));
+                return m.Shown;
+            }
+            // Breathing: hard after a blow, then slower. The first breath begins from where he comes to rest.
+            frame = Mathf.FloorToInt(Breathes(m, m.Pose == (int)KnightPose.Idle, now - m.StruckAt < KnightPants ? 1.5f : 2.4f) * KnightArt.IdleFrames) % KnightArt.IdleFrames;
+            return m.Shown;
+        }
+
+        // A frame of his coming to rest after a turn.
+        const float KnightTurnSettles = 0.05f;
 
         // The frame between two poses to draw now (1 and up), or 0 for the pose itself. A blow on its way down is never
         // held up by one.
@@ -245,21 +325,57 @@ namespace Game.Client
             var was = (KnightPose)m.Pose;
             bool held = swings || pose == KnightPose.Enter || pose == KnightPose.Leap || pose == KnightPose.Charge;
             if (held) m.Joints = 0;
-            bool runsOn = held || pose == was && (frame == m.Frame || pose == KnightPose.Walk || pose == KnightPose.Idle || pose == KnightPose.Roar || frame > m.Frame)
-                || pose == KnightPose.Haul && was != KnightPose.Idle && was != KnightPose.Walk || pose != KnightPose.Haul && was == KnightPose.Haul && (pose == KnightPose.Raise || pose == KnightPose.Wind)
-                || (pose == KnightPose.Idle || pose == KnightPose.Flinch) && (was == KnightPose.Idle || was == KnightPose.Flinch);
-            return JointStep(m, (int)pose, frame, runsOn, KnightLeaves(was, m.Frame), pose == KnightPose.Walk ? frame / 3 * 3 : frame, KnightJoints);
+            bool runsOn = held || (pose == was ? frame >= m.Frame || pose == KnightPose.Walk || pose == KnightPose.Idle || pose == KnightPose.Roar || pose == KnightPose.Turn : KnightGoesOn(was, pose))
+                || pose == KnightPose.Haul && was != KnightPose.Idle && was != KnightPose.Walk || pose != KnightPose.Haul && was == KnightPose.Haul && (pose == KnightPose.Raise || pose == KnightPose.Wind);
+            return JointStep(m, (int)pose, frame, runsOn, KnightLeaves(was, m.Frame), KnightLeaves(pose, frame), KnightJoints);
         }
+
+        // The last frames of a blow, the hammer already on its way back to his side.
+        const int KnightGathers = 6;
+
+        // His blow as it goes (WorldView.BlackKnight.cs), until he walks on out of it: he takes the hammer back on the move,
+        // the hind foot coming up under him, rather than slid along on planted feet.
+        bool KnightBlowGoes(KnightMotion m, bool walks, ref int sector, ref KnightPose pose, ref int frame)
+        {
+            var (toward, blow, at) = (sector, pose, frame);
+            if (!KnightStrokePose(m, ref toward, ref blow, ref at)) return false;
+            bool gathers = m.Stroke.Lands <= Time.time && blow != KnightPose.Haul && KnightArt.FramesOf(blow) - at <= KnightGathers;
+            if (gathers && (walks || (KnightPose)m.Pose is KnightPose.SetOff or KnightPose.Walk or KnightPose.Idle)) return false;
+            (sector, pose, frame) = (toward, blow, at);
+            return true;
+        }
+
+        // Poses whose frames follow on from another's by themselves.
+        static bool KnightGoesOn(KnightPose was, KnightPose pose) => pose switch
+        {
+            KnightPose.Idle => was == KnightPose.Flinch || was == KnightPose.Turn || was == KnightPose.Rise,
+            KnightPose.Flinch => was == KnightPose.Idle,
+            KnightPose.Turn => was == KnightPose.Idle,
+            KnightPose.SetOff => was == KnightPose.Idle,
+            KnightPose.Walk => was == KnightPose.SetOff,
+            _ => false,
+        };
 
         static readonly System.Func<int, int, int, int, int> KnightJoints = (from, at, to, then) => KnightArt.JointsBetween((KnightPose)from, at, (KnightPose)to, then);
 
-        // The frame a pose is left from: a few of a walk's and one of rest, so there are not too many pictures to keep.
-        static int KnightLeaves(KnightPose pose, int frame) => pose == KnightPose.Idle ? 0 : pose == KnightPose.Walk ? frame / 3 * 3 : frame;
+        // The frame a pose is left from and come to: a few of each, so there are not too many pictures to keep.
+        static int KnightLeaves(KnightPose pose, int frame) => pose switch
+        {
+            KnightPose.Idle => 0,
+            KnightPose.Walk => frame / 3 * 3,
+            KnightPose.SetOff => frame / 3 * 3,
+            KnightPose.Flinch => frame < 3 ? 0 : frame < 6 ? 4 : KnightArt.FlinchFrames - 1,
+            KnightPose.Broken => frame < KnightArt.BrokenFall ? frame / 4 * 4 : KnightArt.BrokenFall,
+            KnightPose.Rise => frame / 5 * 5,
+            KnightPose.Turn => frame / KnightArt.TurnFrames * KnightArt.TurnFrames + (frame % KnightArt.TurnFrames < KnightArt.TurnLeaves + KnightArt.TurnPasses ? 3 : KnightArt.TurnFrames - 1),
+            _ => frame,
+        };
 
-        // ---- His fall (Docs/BossMotion.md): staggered back by the last blow, he catches himself on the hammer, his knees
-        // give and come down with a thud; he tries to rise once more, and goes over it. The iron greys and fades. ----
+        // ---- His fall (Docs/BossMotion.md): staggered back by the last blow, he catches himself on the hammer and a knee comes
+        // down with a thud; the other leg goes out from under him, his arm gives, and he goes over; the haft comes down after
+        // him. The iron greys and fades. ----
 
-        const float KnightFallLie = 1.3f, KnightFallFade = 1.0f;
+        const float KnightFallLie = 1.3f - KnightArt.FallHaft, KnightFallFade = 1.0f;
 
         partial void KnightFalls(int id, Vector3 at, ref BossFall fall)
         {

@@ -85,7 +85,7 @@ namespace Game.Client
             (SamuraiPose.Broken, Down(at, SamuraiArt.BrokenFall, SamuraiArt.FrameSeconds(SamuraiPose.Broken, 0), SamuraiArt.FramesOf(SamuraiPose.Broken) - SamuraiArt.BrokenFall));
 
         public static (KnightPose, int) BlackKnight(At at) =>
-            (KnightPose.Broken, Down(at, KnightArt.BrokenFall, KnightArt.FrameSeconds(KnightPose.Broken, 0), KnightArt.FramesOf(KnightPose.Broken) - KnightArt.BrokenFall));
+            KnightArt.WornAt(at.Since, at.Up(KnightArt.RiseFrames * KnightArt.RiseSeconds), at.Lay);
 
         // Her feet under her again by frames of her own.
         public static (SpiderPose, int) SilkMother(At at)

@@ -32,6 +32,10 @@ namespace Game.Client
         Haul,
         Flinch,
         Fall,
+        // By his own weight (KnightArt.Weight.cs): up again from his knee, into his stride, and round on his feet.
+        Rise,
+        SetOff,
+        Turn,
     }
 
     // The black knight of the hero's hut (2026-11-12): a hulking knight in dark plate with a great helm and a torn blue
@@ -662,6 +666,9 @@ namespace Game.Client
             // The sweep's wind-up seen from the front or behind: the hammer held out to the side at its full length, where
             // drawn back behind him it would be hidden by his body (0 to 1; Docs/BossRedesign.md 9).
             public float Aside;
+            // Folded at his joints (KnightArt.Rig.cs) instead of leaned and squashed whole, and how.
+            public bool Folds;
+            public Bend Bend;
         }
 
         // ---- The frames (2026-11-13, the person: "more frames, so the motion is natural; check every frame's body, the
@@ -674,7 +681,7 @@ namespace Game.Client
         // How many frames each pose has: a wind-up through its telegraph, a blow through its swing and recovery, a loop.
         public static int FramesOf(KnightPose pose) => pose switch
         {
-            KnightPose.Idle => 8,
+            KnightPose.Idle => IdleFrames,
             KnightPose.Walk => 12,
             KnightPose.Raise => 12,
             KnightPose.Wind => 12,
@@ -687,10 +694,13 @@ namespace Game.Client
             KnightPose.Leap => 14,
             KnightPose.Roar => RoarRise + 4,
             KnightPose.Enter => EnterFrames.Length,
-            KnightPose.Broken => BrokenFall + 8,
+            KnightPose.Broken => BrokenFall + BrokenHangs,
             KnightPose.Haul => 6 * HaulFrames,
             KnightPose.Flinch => FlinchFrames,
             KnightPose.Fall => FallFrames,
+            KnightPose.Rise => RiseFrames,
+            KnightPose.SetOff => SetOffFrames,
+            KnightPose.Turn => 2 * TurnFrames,
             _ => 4,
         };
 
@@ -727,7 +737,7 @@ namespace Game.Client
         // How long a blow's frame is shown (seconds); 0 for anything else.
         public static float FrameSeconds(KnightPose pose, int frame)
         {
-            if (pose == KnightPose.Broken) return frame < BrokenFall ? 0.06f : 0.16f;
+            if (pose == KnightPose.Broken) return frame < BrokenFall ? BrokenSeconds : HangSeconds;
             var stages = StagesOf(pose);
             return stages == null ? 0 : StageSeconds(stages[System.Math.Max(0, System.Math.Min(stages.Length - 1, frame))]);
         }
@@ -743,7 +753,7 @@ namespace Game.Client
         public static int StrikeFrame(KnightPose pose) => System.Array.IndexOf(StagesOf(pose) ?? new Stage[0], Stage.Strike);
 
         // The floor one walking loop (a step with each foot) covers, and the frames each foot comes down on.
-        public const float StrideTiles = 1.3f;
+        public const float StrideTiles = 1.9f;
         public static bool StepsDown(int frame) => frame == 3 || frame == 9;
 
         // How the body turns with the motion, a step of the eight views: away from the viewer (-1) as the hammer goes up
@@ -756,9 +766,6 @@ namespace Game.Client
             KnightPose.Sweep => frame == 0 ? -1 : frame <= StrikeFrame(pose) ? 1 : 0,
             _ => 0,
         };
-
-        // The frames he takes to go down, before he breathes there (frames BrokenFall.. loop).
-        public const int BrokenFall = 8;
 
         // The frames a roar takes to lift the hammer overhead, before it shakes there (frames RoarRise.. loop).
         public const int RoarRise = 12;
@@ -784,6 +791,7 @@ namespace Game.Client
                 LiftA = L(a.LiftA, b.LiftA), StepB = L(a.StepB, b.StepB), LiftB = L(a.LiftB, b.LiftB), Lean = L(a.Lean, b.Lean),
                 Stretch = L(a.Stretch, b.Stretch), Lift = L(a.Lift, b.Lift), Shove = L(a.Shove, b.Shove), Drop = L(a.Drop, b.Drop),
                 Angle = L(a.Angle, b.Angle), Foreshorten = L(a.Foreshorten, b.Foreshorten), Aside = L(a.Aside, b.Aside),
+                Folds = a.Folds || b.Folds, Bend = Bend.Lerp(a.Bend, b.Bend, u),
             };
         }
 
@@ -877,34 +885,44 @@ namespace Game.Client
             (Stage.DragStart, 8, P(5, 4, -90, lean: 2, together: 0.7f, stepA: 2, stepB: -1, shove: 2, fore: 0.5f)),
             (Stage.Drag, 8, P(0, -2, RestAngle)));
 
-        // The entrance. Down on one knee, both hands on the haft of the hammer stood head up before it (-275 is the
-        // same way as 85, a little back from straight up, on the turn that comes down behind to rest at -150).
-        static readonly Pose Kneeling = P(6, 5, -275, lean: 6, stretch: -0.2f, together: 1, stepA: 5, stepB: -5, drop: 4);
-
-        static Pose Fallen(float breath) => P(-2 + 0.8f * breath, 9, -404, lean: 9 - breath, stretch: -0.27f + 0.035f * breath, together: 1, stepA: 6, stepB: -6, drop: 5);
+        // The entrance. Down on one knee, both hands on the haft of the hammer stood head up before it, leant to one
+        // shoulder so that the helm shows beside it (-305 is the same way as 55, on the turn that comes down behind to rest
+        // at -150). Folded at his joints (KnightArt.Rig.cs), the blow too.
+        static readonly Pose Kneeling = Bends(5, 3, -305, new Bend { Sink = 11.5f, Hip = -3, Bow = 6, HeadX = 1, Nod = 2, HeelA = 62, Elbow = 0.8f }, -9, 6, together: 1);
 
         static readonly (Pose[] Frames, Stage[] Stages) Entrance = Expand(Kneeling,
-            // Up off the knee, leaning on the hammer; then the hammer let go back over the shoulder to the floor behind.
-            (Stage.Slow, 6, P(8, 4, -268, lean: 3, stretch: -0.07f, together: 1, stepA: 3, stepB: -3, drop: 1)),
-            (Stage.Slow, 4, P(6, 0, -215, lean: 0, stretch: 0.01f, together: 0.8f, stepA: 1, stepB: -1)),
-            (Stage.Slow, 6, Rest),
-            // Two strides: a foot lifted and brought through, then planted with the body sinking onto it.
-            (Stage.Slow, 3, P(0, -3, -152, lean: 2, stepA: 2, stepB: -1, shove: 1, liftA: 2)),
-            (Stage.Slow, 2, P(0, -3, -150, lean: 1, stretch: -0.03f, stepA: 4, stepB: -3, drop: 1.2f, shove: 2)),
-            (Stage.Slow, 3, P(0, -3, -152, lean: 2, stepA: 2, stepB: 1, shove: 3, liftB: 2)),
-            (Stage.Slow, 2, P(0, -3, -150, lean: 1, stretch: -0.03f, stepA: -2, stepB: 3, drop: 1.2f, shove: 4)),
-            // Hauled up from the floor behind it, over the shoulder, overhead.
-            (Stage.Slow, 4, P(5, -1, -178, lean: 0.5f, stretch: -0.03f, together: 0.8f, stepA: 1, stepB: -1, drop: 1, shove: 4)),
-            (Stage.Slow, 5, P(17, -3, -206, lean: -2.5f, stretch: 0.04f, together: 0.95f, stepA: 3, stepB: -3, shove: 4)),
-            (Stage.Slow, 4, P(26, -5, -226, lean: -5, stretch: 0.08f, together: 0.95f, stepA: 3, stepB: -3, shove: 4)),
-            // And down on the floor at its feet, as the pound.
-            (Stage.Swing, 4, P(5, 6, -360, lean: 4, stretch: -0.08f, together: 1, stepA: 4, stepB: -4, drop: 2, shove: 4)),
-            (Stage.Strike, 1, P(-2, 9, -405, lean: 6, stretch: -0.17f, together: 1, stepA: 4, stepB: -4, drop: 4, shove: 4)),
-            (Stage.Rebound, 1, P(0, 9, -400, lean: 5, stretch: -0.12f, together: 1, stepA: 4, stepB: -4, drop: 3, shove: 4)),
-            (Stage.Held, 3, P(-1, 8, -404, lean: 4, stretch: -0.11f, together: 0.95f, stepA: 4, stepB: -4, drop: 2, shove: 4)),
-            (Stage.Haul, 2, P(1, 6, -420, lean: 2, stretch: -0.04f, together: 0.85f, stepA: 3, stepB: -3, drop: 1, shove: 3)),
-            (Stage.DragStart, 4, P(5, 3, -450, lean: 1, together: 0.7f, stepA: 2, stepB: -2, fore: 0.5f, shove: 1.5f)),
-            (Stage.Drag, 6, Rested));
+            // Up off the knee, leaning on the hammer; then the hammer carried past his shoulder, the elbow well out, and let
+            // down to the floor behind.
+            (Stage.Slow, 6, Bends(5, 3, -292, new Bend { Sink = 5, Hip = -4, Bow = 17, HeadX = 2, Nod = -10, HeelA = 30, Elbow = 1.2f }, -7, 5, together: 1)),
+            (Stage.Slow, 4, Bends(15, 0, -236, new Bend { Sink = 1, Hip = -1, Bow = -5, Nod = -2, Twist = 3.5f, Elbow = 2.6f, HeelA = 14 }, StandA, StandB, together: 0.9f)),
+            (Stage.Slow, 3, Bends(9, -4, -192, new Bend { Sink = 2, Hip = -1, Bow = -1, Twist = 4.5f, Elbow = 2.4f, HeelA = 6 }, StandA, StandB, together: 0.75f)),
+            (Stage.Slow, 3, StandsAt(RestAngle)),
+            // Two strides: a foot lifted and brought through, then planted with the body sinking onto it. The foot he stands
+            // on stays where it is (shove).
+            (Stage.Slow, 3, Bends(1, -3.5f, -152, new Bend { Sink = 1, Hip = 2, Bow = 10, HeadX = 1.5f, Nod = -5, Sway = -2, HeelA = 22, Elbow = 0.4f }, 1, StandB - 1, shove: 1, liftA: 3.6f)),
+            (Stage.Slow, 2, Bends(1, -5, -146, new Bend { Sink = 4.5f, Hip = 2, Bow = 15, HeadX = 1.5f, HeadY = 1, Twist = 3, Sway = 1, HeelB = 12, Elbow = 0.4f }, 6, StandB - 2, shove: 2)),
+            (Stage.Slow, 3, Bends(1, -2, -154, new Bend { Sink = 1, Hip = 2, Bow = 10, HeadX = 1.5f, Nod = -5, Sway = 2, HeelB = 22, Elbow = 0.4f }, 5, 2, shove: 3, liftB: 3.6f)),
+            (Stage.Slow, 2, Bends(1, -2, -152, new Bend { Sink = 4.5f, Hip = 1, Bow = 14, HeadX = 1.5f, HeadY = 1, Twist = -3, Sway = -1, HeelA = 12, Elbow = 0.4f }, 4, 6, shove: 4)),
+            // Hauled up from the floor behind it, over the shoulder, overhead; there he bends back under its weight and
+            // stands against it on both feet.
+            (Stage.Slow, 3, Bends(5, -2, -178, new Bend { Sink = 4.5f, Hip = -2, Bow = 5, Twist = 3, Elbow = 1.2f, HeelA = 20 }, -3, 6, together: 0.8f, shove: 4, liftA: 1)),
+            (Stage.Slow, 4, Bends(17, -3, -208, new Bend { Sink = 1.5f, Hip = 0, Bow = -5, Nod = 4, Twist = 1, Elbow = 1.6f }, -5, 6, together: 0.95f, shove: 4)),
+            (Stage.Slow, 2, Bends(25, -5, -228, new Bend { Sink = 0, Hip = 1.5f, Bow = -12, HeadX = -1, Nod = 2, Elbow = 1 }, -5, 6, together: 0.95f, shove: 4)),
+            (Stage.Slow, 2, Bends(25, -6, -220, new Bend { Sink = 2, Hip = 3, Bow = -19, HeadX = -1, Nod = 4, Elbow = 1.3f }, -5, 6, together: 0.95f, shove: 4)),
+            (Stage.Slow, 2, Bends(25, -6, -221, new Bend { Sink = 2.6f, Hip = 3, Bow = -19, HeadX = -1, Nod = 6, Elbow = 1.3f }, -5, 6, together: 0.95f, shove: 4)),
+            // And down on the floor at its feet, as the pound: the shoulders first, the hammer after them.
+            (Stage.Swing, 1, Bends(25, -3, -236, new Bend { Sink = 2, Hip = 1, Bow = 2, HeadX = 1, Nod = 12, Elbow = 1 }, -5, 6, together: 0.95f, shove: 4)),
+            (Stage.Swing, 3, Bends(7, 8, -350, new Bend { Sink = 5, Hip = -2, Bow = 20, HeadX = 1, Nod = 6 }, -5, 6, together: 1, shove: 4)),
+            (Stage.Strike, 1, Bends(0, 3, -405, new Bend { Sink = 8.5f, Hip = -4, Bow = 38, HeadX = 1, HeadY = 2, Nod = 8, HeelA = 20, Plant = 1, PlantX = EnterStuck }, -6, 6, together: 1, shove: 4)),
+            (Stage.Rebound, 1, Bends(0, 3, -399, new Bend { Sink = 7, Hip = -3, Bow = 31, HeadX = 1, Nod = 0, HeelA = 14, Plant = 0.85f, PlantX = EnterStuck }, -6, 6, together: 1, shove: 4)),
+            (Stage.Held, 3, Bends(0, 3, -405, new Bend { Sink = 8, Hip = -3, Bow = 35, HeadX = 1, HeadY = 1, Nod = 6, HeelA = 16, Plant = 1, PlantX = EnterStuck }, -6, 6, together: 1, shove: 4)),
+            // Out of the floor by his whole weight: the hip back first, then the knees, and his shoulders last.
+            (Stage.Haul, 2, Bends(0, 2, -411, new Bend { Sink = 9, Hip = -9, Bow = 37, HeadX = 2, Nod = -10, Plant = 1, PlantX = EnterStuck }, -6, 6, together: 1, shove: 3.5f)),
+            (Stage.DragStart, 4, Bends(4, 2, -452, new Bend { Sink = 2, Hip = -5, Bow = 27, HeadX = 1, Nod = -6, Elbow = 0.8f }, -5, 5, together: 0.8f, fore: 0.55f, shove: 2)),
+            (Stage.Drag, 6, StandsAt(RestAngle - 360)));
+
+        // How far ahead of his feet the entrance's blow goes into the floor (pixels).
+        const float EnterStuck = 27;
 
         // The kneeling pose it sleeps in is the entrance's start, held: one more frame before the first of the rise.
         static readonly Pose[] EnterFrames = new[] { Kneeling }.Concat(Entrance.Frames).ToArray();
@@ -939,7 +957,8 @@ namespace Game.Client
         static Pose[] SweepFrames => Sweep.Frames;
         static Stage[] SweepStages => Sweep.Stages;
 
-        static Pose PoseOf(KnightPose pose, int frame)
+        // view: only turning round is another pose in each.
+        static Pose PoseOf(KnightPose pose, int frame, BossView view = BossView.Side)
         {
             int count = FramesOf(pose);
             int f = ((frame % count) + count) % count;
@@ -949,18 +968,15 @@ namespace Game.Client
             switch (pose)
             {
                 case KnightPose.Idle:
-                {
-                    // Breathing over the hammer resting behind it: the plates of his shoulders heaving up and settling, his
-                    // weight going over onto the hammer's haft as they do.
-                    float b = 0.5f - 0.5f * c;
-                    return P(1.8f * b, -2 - 0.6f * b, RestAngle + 3 * b, lean: -1.2f * b, stretch: 0.045f * b);
-                }
+                    return IdlePose(f);
                 case KnightPose.Walk:
-                    // One stride each way per loop: the foot coming forward lifted, the body sinking as each lands
-                    // (StepsDown), the hammer's head dragged behind and wobbling with the steps. His stride is as long as the
-                    // floor that goes by under it (StrideTiles), so his feet do not slide.
-                    return P(0, -3 + 0.6f * s, RestAngle - 2 + 2 * s, lean: 2 + 0.8f * System.Math.Abs(c), stretch: -0.035f * (1 - System.Math.Abs(c)), stepA: 5 * s, stepB: -5 * s,
-                        drop: 1.4f * (1 - System.Math.Abs(c)), liftA: 2.6f * System.Math.Max(0, c), liftB: 2.6f * System.Math.Max(0, -c));
+                    return WalkPose(f);
+                case KnightPose.Rise:
+                    return RisePose(f);
+                case KnightPose.SetOff:
+                    return SetOffPose(f);
+                case KnightPose.Turn:
+                    return TurnPose(view, f);
                 case KnightPose.Raise:
                     // Hauled up from the floor behind it, over the shoulder, high overhead: the body dips as it heaves, then
                     // rises tall and leans back onto the back foot.
@@ -1016,13 +1032,7 @@ namespace Game.Client
                             (1, P(22, 0, -270, lean: -3, stretch: 0.05f, together: 1, stepA: 3, stepB: -3)));
                     return P(22 + s, 0, -270 + 3 * s, lean: -3, stretch: 0.05f, together: 1, stepA: 3, stepB: -3);
                 case KnightPose.Broken:
-                    // A pull at the hammer that does not come, and down over it; then his shoulders going with his breath.
-                    if (f < BrokenFall)
-                        return Keys(f / (float)(BrokenFall - 1),
-                            (0, P(-1, 8, -404, lean: 4, stretch: -0.11f, together: 0.95f, stepA: 4, stepB: -4, drop: 2)),
-                            (0.45f, P(1, 6, -404, lean: -3, stretch: 0.02f, together: 0.95f, stepA: 5, stepB: -4)),
-                            (1, Fallen(0)));
-                    return Fallen(0.5f - 0.5f * (float)System.Math.Cos((f - BrokenFall) / 8f * 2 * System.Math.PI));
+                    return BrokenPose(f);
                 case KnightPose.Haul:
                     return HaulPose(f);
                 case KnightPose.Flinch:
@@ -1309,13 +1319,14 @@ namespace Game.Client
             return joints;
         }
 
-        static PixelImage Render(BossView view, KnightPose pose, int frame, int phase, out Joints joints) => Render(view, pose, PoseOf(pose, frame), phase, out joints);
+        static PixelImage Render(BossView view, KnightPose pose, int frame, int phase, out Joints joints) => Render(view, pose, PoseOf(pose, frame, view), phase, out joints, pose == KnightPose.Turn ? TurnHelm(view, frame) : null);
 
-        static PixelImage Render(BossView view, KnightPose pose, Pose p, int phase, out Joints joints)
+        static PixelImage Render(BossView view, KnightPose pose, Pose p, int phase, out Joints joints, (BossView View, bool Flipped)? helm = null)
         {
             joints = new Joints { Top = int.MaxValue, Left = int.MaxValue, Bottom = -1, Right = -1 };
             bool side = view != BossView.Front && view != BossView.Back;
-            var body = Compose(view, p, phase >= 3, out var hands);
+            (float X, float Y) hands;
+            var body = p.Folds ? ComposeBent(view, p, phase >= 3, helm, out hands, out _) : Compose(view, p, phase >= 3, out hands);
             float lean = p.Lean, stretch = p.Stretch, shove = p.Shove, drop = p.Drop;
             if (!side)
             {
@@ -1350,6 +1361,14 @@ namespace Game.Client
                 way = (way.X + (outward - way.X) * p.Aside, way.Y + (0.42f - way.Y) * p.Aside);
                 hx += outward * 8 * p.Aside;
             }
+            if (p.Bend.Set > 0)
+            {
+                // Carried round with him as he turns.
+                double set = p.Bend.Way * System.Math.PI / 180;
+                way = (way.X + ((float)System.Math.Cos(set) - way.X) * p.Bend.Set, way.Y + ((float)System.Math.Sin(set) - way.Y) * p.Bend.Set);
+            }
+            // Out of both hands, and he over it.
+            if (p.Bend.LooseA > 0.5f && p.Bend.LooseB > 0.5f) behind = true;
             float seen = (float)System.Math.Sqrt(way.X * way.X + way.Y * way.Y);
             // Held out to the side his hands are at the haft's end: all of it shows.
             float fore = p.Foreshorten * (view == BossView.Front || view == BossView.Back ? 1 + 0.3f * p.Aside : 1);
