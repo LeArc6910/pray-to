@@ -255,7 +255,8 @@ namespace Game.Client
                     switch (kind)
                     {
                         case 0: Put(buffer, at, ramp[2], wash); break;
-                        case 1: Put(buffer, at, ramp[2], ((x + y) & 3) == 0 ? hot + 0.1f : hot); break;
+                        // (The colossus's floor is a dial of lines already: what is reached of it is even, without stripes.)
+                        case 1: Put(buffer, at, ramp[2], fill >= WarnFill.Colossus && fill < WarnFill.Kyle ? hot + 0.025f : ((x + y) & 3) == 0 ? hot + 0.1f : hot); break;
                         case 2: Put(buffer, at, ramp[1], next ? 0.7f : 0.3f); break;
                         case 4: Put(buffer, at, ramp[3], next ? 0.1f : 0.05f); break;
                         case 5: Put(buffer, at, own ?? ramp[1], 0.38f); break;
