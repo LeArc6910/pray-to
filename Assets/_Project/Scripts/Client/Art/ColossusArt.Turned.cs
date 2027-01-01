@@ -31,8 +31,11 @@ namespace Game.Client
         // How far a row of it at a height over its collar leans aside (dots).
         static int Tipped(float tip, int y) => (int)Math.Round(tip * Math.Max(0, Base - y) / 80f);
 
-        // The crown turned on its head. Its points stand free: each keeps its own width, where a drum would draw the last of
-        // them out into a slab.
+        // Where on the flat picture (-1 to 1 across it) what shows at a place of the turned one is taken from. The two
+        // edges stay where they were and nothing is folded, so an outline is never drawn out into a slab.
+        static float Round(float n, float turn) => n - turn * (1 - n * n);
+
+        // The crown turned on its head. Its points stand free: each goes round whole and keeps its own width.
         static PixelImage Crowned(PixelImage flat, float by)
         {
             if (Math.Abs(by) < 0.02f) return flat;
@@ -42,19 +45,34 @@ namespace Game.Client
                 for (int x = 0; x < flat.Width; x++)
                     if (flat[x, y].A > 0) (left, right) = (Math.Min(left, x), Math.Max(right, x));
             if (right < 0) return flat;
-            float mid = (left + right + 1) / 2f, half = (right - left + 1) / 2f;
+            float mid = (left + right + 1) / 2f, half = (right - left + 1) / 2f, turn = (float)Math.Sin(by);
+            // Where a column of the flat crown has gone to (Round, the other way about).
+            int Goes(float from)
+            {
+                int best = left;
+                for (int x = left; x <= right; x++)
+                    if (Math.Abs(mid + half * Round((x + 0.5f - mid) / half, turn) - from) < Math.Abs(mid + half * Round((best + 0.5f - mid) / half, turn) - from)) best = x;
+                return best;
+            }
             for (int y = 0; y < flat.Height; y++)
             {
                 int filled = 0;
                 for (int x = left; x <= right; x++) filled += flat[x, y].A > 0 ? 1 : 0;
-                bool band = filled > (right - left) * 0.7f;
+                if (filled > (right - left) * 0.7f)
+                {
+                    for (int x = left; x <= right; x++)
+                        image[x, y] = x == left || x == right || flat[x, y].A == 0 ? flat[x, y] : flat[(int)Math.Floor(mid + half * Round((x + 0.5f - mid) / half, turn)), y];
+                    continue;
+                }
                 for (int x = left; x <= right; x++)
                 {
-                    float n = (x + 0.5f - mid) / half, at = (float)Math.Asin(n) - by, from = (float)Math.Sin(Math.Max(-1.5f, Math.Min(1.5f, at)));
-                    if (!band && Math.Abs(from) > 0.84f && Math.Abs(n) < 0.84f) continue;
-                    var c = flat[Math.Max(left, Math.Min(right, (int)Math.Floor(mid + half * from))), y];
-                    if (c.A > 0) image[x, y] = c;
-                    else if (band && (x == left || x == right)) image[x, y] = flat[x, y];
+                    if (flat[x, y].A == 0) continue;
+                    int end = x;
+                    while (end < right && flat[end + 1, y].A > 0) end++;
+                    int aside = x == left || end == right ? 0 : Goes((x + end + 1) / 2f) - (x + end) / 2;
+                    for (int k = x; k <= end; k++)
+                        if (image.Inside(k + aside, y)) image[k + aside, y] = flat[k, y];
+                    x = end;
                 }
             }
             return image;
@@ -67,31 +85,52 @@ namespace Game.Client
             return ((int)Math.Round((right ? -1 : 1) * (near > 0 ? 5 : 3) * far), (int)Math.Round(near * 2.6f));
         }
 
-        // A picture wrapped round an upright drum and turned by so much (radians, plus to the right of the screen).
-        static PixelImage Wrapped(PixelImage flat, float by)
+        // A picture wrapped round an upright drum and turned by so much (radians, plus to the right of the screen). Each
+        // stretch of a row that hangs together goes round by itself. rim: so many dots at either side only go along as they
+        // are (the chains down its flanks).
+        static PixelImage Wrapped(PixelImage flat, float by, int rim = 2)
         {
             if (Math.Abs(by) < 0.02f) return flat;
             var image = new PixelImage(flat.Width, flat.Height);
+            float turn = Math.Max(-0.46f, Math.Min(0.46f, (float)Math.Sin(by)));
             for (int y = 0; y < flat.Height; y++)
-            {
-                int x0 = 0, x1 = flat.Width - 1;
-                while (x0 <= x1 && flat[x0, y].A == 0) x0++;
-                while (x1 >= x0 && flat[x1, y].A == 0) x1--;
-                if (x1 < x0) continue;
-                float mid = (x0 + x1 + 1) / 2f, half = (x1 - x0 + 1) / 2f;
-                for (int x = x0; x <= x1; x++)
+                for (int x0 = 0; x0 < flat.Width; x0++)
                 {
-                    float n = (x + 0.5f - mid) / half, at = (float)Math.Asin(Math.Max(-1, Math.Min(1, n))) - by;
-                    // Round the back of it there is nothing drawn: the last of the side, folded over and in the shade.
-                    const float Side = (float)Math.PI / 2;
-                    bool behind = at < -Side || at > Side;
-                    if (at < -Side) at = -2 * Side - at;
-                    else if (at > Side) at = 2 * Side - at;
-                    var c = x == x0 || x == x1 ? flat[x, y] : flat[Math.Max(x0, Math.Min(x1, (int)Math.Floor(mid + half * (float)Math.Sin(at)))), y];
-                    image[x, y] = behind && c.A > 0 ? c.Scale(0.72f) : c;
+                    if (flat[x0, y].A == 0) continue;
+                    int x1 = x0;
+                    while (x1 + 1 < flat.Width && flat[x1 + 1, y].A > 0) x1++;
+                    float mid = (x0 + x1 + 1) / 2f, half = (x1 - x0 + 1) / 2f - rim;
+                    for (int x = x0; x <= x1; x++)
+                        image[x, y] = half < 10 || x - x0 < rim || x1 - x < rim ? flat[x, y] : flat[(int)Math.Floor(mid + half * Round((x + 0.5f - mid) / half, turn)), y];
+                    x0 = x1;
                 }
-            }
             return image;
+        }
+
+        // The chest in front of its own left shoulder: the plain sheet the plate always covered is cut away to the chain.
+        static PixelImage Flanked(PixelImage torso)
+        {
+            const int To = 7, Down = 36;
+            var image = new PixelImage(torso.Width, torso.Height);
+            for (int y = 0; y < torso.Height; y++)
+                for (int x = 0; x < torso.Width; x++)
+                {
+                    // Round at its top and foot, so that it bulges before the plate.
+                    int from = y >= Down ? 0 : To + (y < 14 ? (14 - y) / 3 : 0);
+                    if (x >= from) image[x, y] = x == from && y < Down && torso[x, y].A > 0 ? Rim : torso[x, y];
+                }
+            return image;
+        }
+
+        // The stem of the key, seen behind the neck once the head is turned from before it.
+        static void KeyStem(PixelImage image, int cx, int cy)
+        {
+            for (int y = -4; y <= 4; y++)
+                for (int x = -13; x <= 13; x++)
+                {
+                    if (!image.Inside(cx + x, cy + y)) continue;
+                    image[cx + x, cy + y] = Math.Abs(y) == 4 ? Rim : Tone(WornBronze, 0.5f - y * 0.09f + (x % 5 == 0 ? -0.14f : 0)).Scale(0.7f);
+                }
         }
 
         // The crown, askew (degrees, plus over to the right) about the middle of its band.
@@ -193,7 +232,9 @@ namespace Game.Client
             bool behindL = p.Swing < -0.35f, behindR = p.Swing > 0.35f;
             if (behindL) Pad(false);
             if (behindR) Pad(true);
-            Put(image, Wrapped(Piece("Torso"), 0.34f * p.Yaw), x + TorsoX, y + TorsoY);
+            var torso = Wrapped(Piece("Torso"), 0.34f * p.Yaw, 10);
+            if (behindL) torso = Flanked(torso);
+            Put(image, torso, x + TorsoX, y + TorsoY);
             if (turned) Hoop(image, x + DialX + 5.5f * p.Yaw, y + DialY, p.Yaw);
             Dial(image, x + DialX + 7.5f * p.Yaw, y + DialY, p, phase, 1 - 0.24f * Math.Abs(p.Yaw));
             if (!behindL) Pad(false);
