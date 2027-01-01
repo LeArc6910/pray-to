@@ -248,6 +248,7 @@ namespace Game.Client
                 bool held = sweep.Held;
                 Lay(hand, line.Position, line.Position + way * line.Size, $"fx/clockhand/{kind}/{broad}/{run}/{held}", 8, px => ColossusArt.FloorHand(kind, px, broad, run, held));
                 hand.color = new Color(1, 1, 1, sweep.Live ? held ? 0.8f : 1 : 0.45f);
+                ColossusHandExtras(parts, line, kind, way);
             }
             else if (sweep.Live)
             {

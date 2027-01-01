@@ -201,37 +201,134 @@ namespace Game.Client
         {
             var image = new PixelImage(length, wide);
             var edge = held ? Eye : new Rgba(255, 92, 48);
-            var hot = held ? new Rgba(200, 244, 255) : new Rgba(255, 214, 140);
+            var hot = held ? new Rgba(200, 244, 255) : new Rgba(255, 224, 150);
             float mid = (wide - 1) / 2f;
             for (int x = 0; x < length; x++)
             {
-                float t = (x + 0.5f) / length;
-                float half = mid * (kind == 0 ? t < 0.62f ? 0.52f : t < 0.68f ? 0.52f + (t - 0.62f) * 5 : 0.82f * (1 - (t - 0.68f) / 0.32f) + 0.02f
-                    : kind == 1 ? t > 0.55f && t < 0.67f ? 0.78f : t > 0.67f ? 0.55f * (1 - (t - 0.67f) / 0.33f) + 0.03f : 0.5f - 0.1f * t
-                    : t > 0.1f && t < 0.16f ? 0.8f : t > 0.9f ? 0.45f * (1 - (t - 0.9f) / 0.1f) + 0.05f : 0.34f);
-                // The light running out along it.
-                float run = (t * 3 - frame / (float)HandFrames + 1) % 1;
+                float t = (x + 0.5f) / length, end = length - x - 1;
+                // The hour's short and broad, all of it in its spade; the minute's two long thin bars with a ring; the second's a wire.
+                float half = mid * (kind == 0 ? t < 0.5f ? 0.34f : t < 0.6f ? 0.34f + (t - 0.5f) * 6 : 0.94f * (float)Math.Pow(1 - (t - 0.6f) / 0.4f, 0.8f) + 0.03f
+                    : kind == 1 ? t > 0.6f && t < 0.68f ? 0.72f : t > 0.86f ? 0.52f * (1 - (t - 0.86f) / 0.14f) + 0.05f : 0.5f
+                    : t > 0.1f && t < 0.15f ? 0.7f : end < 16 ? 0.62f * end / 16 + 0.08f : 0.16f);
                 for (int y = 0; y < wide; y++)
                 {
                     float n = y - mid, side = Math.Abs(n);
-                    // What it strikes: a thin glow out to the edge, the edge itself bright.
-                    Rgba color = y == 0 || y == wide - 1 ? edge.Mix(hot, run > 0.75f ? 0.8f : 0).WithAlpha(235)
-                        : edge.WithAlpha((int)(56 + 60 * side / Math.Max(1, mid)));
+                    bool line = y == 0 || y == wide - 1 || end < 1;
+                    // What it strikes: its edge bright all the way (fainter at the root, under its body), the floor in it nearly bare.
+                    Rgba color = line ? edge.Mix(hot, kind == 2 ? 0 : 0.25f).WithAlpha(t < 0.1f ? 120 : 240) : edge.WithAlpha(kind == 0 ? 40 : kind == 1 ? 20 : 26);
+                    // The strokes of the minutes run out from the middle between its two sides; the hour's light lies in its joints.
+                    if (!line && kind == 1 && (x - frame * 24 / HandFrames + 24) % 24 < 2 && side > mid * 0.5f) color = hot.WithAlpha(150);
                     if (side <= half)
                     {
                         bool rim = side > half - 1;
-                        bool eyeHole = kind == 1 && t > 0.585f && t < 0.635f && side < half * 0.45f || kind == 2 && t > 0.115f && t < 0.145f && side < half * 0.5f;
-                        var ramp = kind == 2 ? Brass : Bronze;
-                        color = rim ? Black : n < -half * 0.45f ? ramp[4] : n < half * 0.3f ? ramp[3] : ramp[2];
-                        if (!rim && kind < 2 && x % 22 < 3 && t > 0.05f && t < 0.6f) color = Brass[x % 22 == 0 ? 1 : 4];
-                        if (!rim && t > 0.68f) color = Brass[n < 0 ? 4 : 2];
-                        if (!rim && side < 1 && run > 0.6f) color = held ? hot : Brass[5];
-                        if (!rim && PixelNoise.Value(x / 5, y / 3, 61 + kind) > 0.82f) color = color.Mix(Patina, 0.5f);
-                        if (eyeHole) color = edge.WithAlpha(110);
+                        bool hole = kind == 1 && t > 0.615f && t < 0.665f && side < half * 0.5f;
+                        color = rim ? Black : n < -half * 0.3f ? Bronze[4] : n < half * 0.3f ? Bronze[3] : Bronze[2];
+                        if (kind == 0)
+                        {
+                            if (t > 0.56f) color = rim ? Black : side > half - 2.5f ? hot : Brass[n < 0 ? 4 : 3];
+                            else if (!rim && x % 20 < 4) color = Brass[x % 20 == 0 ? 1 : 5];
+                        }
+                        else if (kind == 1)
+                        {
+                            // Two bars of bare steel side by side, a dark slot between them, pinned together every five minutes.
+                            bool slot = side < Math.Max(0.6f, half * 0.24f);
+                            color = rim ? Black : slot ? x % 24 < 3 ? Brass[4] : Bronze[0] : held ? hot : n < 0 ? new Rgba(214, 228, 238) : new Rgba(168, 188, 204);
+                            if (!rim && t > 0.86f) color = Brass[n < 0 ? 5 : 3];
+                        }
+                        else
+                        {
+                            // The wire under its light, a broken spark of it near the point; the point itself red.
+                            color = rim && half > 1.5f ? Black : end < 16 ? held ? Eye : new Rgba(255, 66, 46) : t > 0.75f && (x + frame * 3) % 9 < 3 ? hot : Brass[3];
+                            if (end < 5 && side < 1.6f) color = Rgba.White;
+                        }
+                        if (hole) color = edge.WithAlpha(40);
                     }
                     image[x, y] = color;
                 }
             }
+            return image;
+        }
+
+        // What a hand leaves behind it as it turns, its root at the left edge: the hour's a short thick piece of its spade, the
+        // minute's a long thread, the second's the strokes of where it stood.
+        public static PixelImage HandTrail(int kind, int length, int wide)
+        {
+            var image = new PixelImage(length, wide);
+            float mid = (wide - 1) / 2f;
+            for (int x = 0; x < length; x++)
+                for (int y = 0; y < wide; y++)
+                {
+                    float t = (x + 0.5f) / length, side = Math.Abs(y - mid) / mid;
+                    if (kind == 0 && t > 0.56f && side < 0.95f * (1 - (t - 0.56f) / 0.44f)) image[x, y] = Gold.WithAlpha(150);
+                    else if (kind == 1 && Math.Abs(y - mid) < 1.1f && t > 0.15f) image[x, y] = new Rgba(226, 236, 244, (int)(190 * t));
+                    else if (kind == 2 && Math.Abs(y - mid) < 1.1f && x % 10 < 3 && t > 0.1f) image[x, y] = new Rgba(255, 110, 76, 210);
+                }
+            return image;
+        }
+
+        // Where a hand comes to stand: its end and a little of both its sides, its point at the right edge.
+        public static PixelImage HandGoal(int wide)
+        {
+            const int length = 30;
+            var image = new PixelImage(length, wide + 2);
+            for (int y = 0; y < wide + 2; y++)
+                for (int x = 0; x < length; x++)
+                {
+                    bool side = y < 2 || y >= wide, end = x >= length - 2, corner = x > length - 9;
+                    if (!(side && (corner || x % 5 < 3) || end)) continue;
+                    image[x, y] = (y == 0 || y == wide + 1 || x == length - 1 ? Black : new Rgba(255, 214, 120)).WithAlpha(60 + 190 * x / length);
+                }
+            return image;
+        }
+
+        // A stroke of the arc a hand goes round by, and the light that runs down one before it goes.
+        public static PixelImage ArcStroke()
+        {
+            var image = new PixelImage(9, 4);
+            for (int x = 0; x < 9; x++)
+                for (int y = 0; y < 4; y++) image[x, y] = y == 0 || y == 3 ? Black.WithAlpha(160) : new Rgba(255, 236, 190);
+            return image;
+        }
+
+        public static PixelImage HandLight(int kind)
+        {
+            int half = kind == 0 ? 8 : 6;
+            var image = new PixelImage(half * 2 + 1, half * 2 + 1);
+            for (int x = -half; x <= half; x++)
+                for (int y = -half; y <= half; y++)
+                {
+                    float far = (Math.Abs(x) * (kind == 0 ? 1 : 0.7f) + Math.Abs(y) * (kind == 0 ? 1 : 1.6f)) / half;
+                    if (far <= 1) image[x + half, y + half] = far < 0.4f ? Rgba.White : far < 0.7f ? new Rgba(255, 232, 160) : new Rgba(255, 190, 84, 150);
+                }
+            return image;
+        }
+
+        // Which way a hand goes: a hard chevron, pointing right.
+        public static PixelImage HandHead()
+        {
+            var image = new PixelImage(10, 13);
+            for (int y = 0; y < 13; y++)
+                for (int x = 0; x < 10; x++)
+                {
+                    int off = x - (8 - Math.Abs(y - 6));
+                    if (off < -4 || off > 1) continue;
+                    image[x, y] = off == 1 || off == -4 || y == 0 || y == 12 ? Black : off == 0 ? Rgba.White : new Rgba(255, 206, 104);
+                }
+            return image;
+        }
+
+        // The metal rim of a number's plate, lit by itself (tinted where it is drawn).
+        public static PixelImage PlateRim()
+        {
+            const int radius = 17;
+            var image = new PixelImage(radius * 2 + 1, radius * 2 + 1);
+            for (int x = -radius; x <= radius; x++)
+                for (int y = -radius; y <= radius; y++)
+                {
+                    float far = (float)Math.Sqrt(x * x + y * y);
+                    if (far > radius || far < radius - 3.2f) continue;
+                    image[x + radius, y + radius] = far > radius - 1 || far < radius - 2.6f ? new Rgba(255, 255, 255, 130) : Rgba.White;
+                }
             return image;
         }
 
