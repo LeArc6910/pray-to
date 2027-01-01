@@ -84,6 +84,7 @@ namespace Game.Core
         {
             // Its traits first (a split, shards, a cloud); a small one a split left drops nothing.
             MonsterDied(enemy);
+            Felt(enemy.Definition, ElementTags);
             if (enemy.Small) return;
             // A corpse and souls for the necromancers (World.Necromancer.cs).
             NecromancerDeath(enemy, killer);

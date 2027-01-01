@@ -27,6 +27,9 @@ namespace Game.Core
             StatType.FireDamage => "화염 추가 피해",
             StatType.ColdDamage => "냉기 추가 피해",
             StatType.LightningDamage => "번개 추가 피해",
+            StatType.PoisonDamage => "독 추가 피해",
+            StatType.DarkDamage => "암흑 추가 피해",
+            StatType.HolyDamage => "신성 추가 피해",
             _ => stat.ToString(),
         };
 
@@ -40,6 +43,8 @@ namespace Game.Core
             SkillTag.Cold => "냉기",
             SkillTag.Lightning => "번개",
             SkillTag.Holy => "신성",
+            SkillTag.Poison => "독",
+            SkillTag.Dark => "암흑",
             _ => tag.ToString(),
         };
 

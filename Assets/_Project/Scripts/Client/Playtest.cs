@@ -85,6 +85,7 @@ namespace Game.Client
     //   answer <n>, memory, skiptalk   (EB7) an answer of the talk by its number; the rift's memory; the talk or scene over
     //   rumors                    JSON (묶음 4c): the menu's two choices, the rumours heard, how well the way to where the story
     //                             leads and to each arena is known, and the goal list's story line
+    //   element <element> <damage> [boss]          the player's blow of that element on the nearest monster or boss (▲, ▼)
     //   clue <boss> [minutes <n>] [forget] [felled]   JSON: what the player has found out of how the boss is woken (boss_hints.csv),
     //                             first with so long spent in its arena, or back to nothing heard; with the line shown over
     //                             it, what the player says to themselves (think), whose heads have a "!" (marked), what
@@ -621,6 +622,23 @@ namespace Game.Client
                     return null;
                 case "drink":
                     return world.UseConsumable(player.Id, Consumable(loot, words[1])) ? null : $"error drink {words[1]}: refused";
+                case "element":
+                {
+                    // element <fire|cold|lightning|poison|dark|holy> <damage> [boss]: the player's blow of that element lands
+                    // on the nearest monster, or on the boss whose ground they stand on (Docs/ElementRework.md, sweep.js
+                    // "elements": ▲ and ▼ on the number).
+                    if (!Enum.TryParse<SkillTag>(words[1], true, out var struck)) return $"no element '{words[1]}'";
+                    if (words.Length > 3)
+                    {
+                        var near = world.Bosses.OrderBy(b => Vec2.Distance(b.Position, player.Position)).First();
+                        world.Hurt(near, player, Float(words[2]), struck);
+                        return $"ok element {near.Definition.Id}";
+                    }
+                    var nearest = world.Enemies.Where(m => !m.IsDead).OrderBy(m => Vec2.Distance(m.Position, player.Position)).FirstOrDefault();
+                    if (nearest == null) return "no monster near";
+                    world.Hurt(nearest, player, Float(words[2]), struck);
+                    return $"ok element {nearest.Definition.Id}";
+                }
                 case "spawn":
                     var enemy = world.SpawnEnemy(root.MonsterSheet.Find(words[1]) ?? throw new ArgumentException($"no monster '{words[1]}'"),
                         player.Position + new Vec2(Float(words[2]), Float(words[3])));
@@ -3517,6 +3535,10 @@ namespace Game.Client
             json.Field("growth", new Json('{').Field("zoom", growth.Zoom).Field("panX", growth.Pan.x).Field("panY", growth.Pan.y)
                 .Field("sky", Rect(growth.Sky)).Field("passive", growth.Passive ?? "").Field("skill", growth.Skill ?? "")
                 .Field("sheet", growth.Sheet).Field("drawer", growth.Drawer).Field("placing", growth.Placing ?? "").Raw('}'));
+            // The elements (sweep.js "elements"): the icon by the monster faced ("slime:fire", "slime:?"), how many numbers came
+            // with ▲ and ▼, and the boss bar's marks: where they are and the card's text while it is up.
+            json.Field("elements", new Json('{').Field("weakness", root.View?.WeaknessShown).Field("weak", root.View?.WeakNumbersShown ?? 0).Field("resist", root.View?.ResistNumbersShown ?? 0)
+                .Field("marks", Rect(root.BossShown ? GameRoot.BossMarksShown : default)).Field("card", root.BossShown ? GameRoot.BossMarksText : null).Raw('}'));
             // The records (U5): the journal's section, the bestiary's group and picked entry, what the goal list follows
             // (ScreenStack.Tracked); the full map's zoom (points a tile), middle tile and view (points), the legend's hidden
             // toggles, the mark whose card shows, and the spot the journal asked the map to show.

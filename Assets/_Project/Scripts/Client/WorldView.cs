@@ -78,6 +78,8 @@ namespace Game.Client
             public int SwingDiameter;
             public int AuraDiameter;
             public BodyKind Kind;
+            // How a boss takes each element (its sheet's resist).
+            public ElementResists Takes;
             // The entity it draws (0 the player's own).
             public int EntityId;
             public string Id;
@@ -402,6 +404,8 @@ namespace Game.Client
             public float Age;
             // A crit's or a finisher's number, drawn larger (2026-11-19).
             public bool Big;
+            // A resisted hit's number, drawn smaller (Docs/ElementRework.md 4.3).
+            public bool Small;
             // A skill's name goes with its effects (WorldView.FxInk.cs); None for words and numbers that tell something.
             public FxBy By;
             // A damage number (E7, WorldView.HitFx.cs): the body it came off, its place among that body's numbers
@@ -1355,8 +1359,16 @@ namespace Game.Client
                 Place(body, view.Position, view.Facing, minionBar ? view.MinionHealth : view.Health, minionBar ? 1 : view.MaxHealth, tint, glow, deltaTime, pulse,
                     showHealth: view.Kind != EntityKind.Boss && (view.Kind != EntityKind.Minion || minionBar),
                     weapon: view.Weapon, shield: view.Shield);
-                if (view.Kind == EntityKind.Boss) BossExtras(body, view);
-                if (view.Kind == EntityKind.Monster) MonsterExtras(body, view);
+                if (view.Kind == EntityKind.Boss)
+                {
+                    body.Takes ??= view.Boss.Resists;
+                    BossExtras(body, view);
+                }
+                if (view.Kind == EntityKind.Monster)
+                {
+                    MonsterExtras(body, view);
+                    AimAt(body, view);
+                }
                 if (view.IsPlayer)
                 {
                     _buffBits[view.Id] = view.State;
@@ -1364,6 +1376,7 @@ namespace Game.Client
                 }
             }
 
+            ShowWeakness();
             // A pair of which only the second is in sight: the bar and the music go by it.
             ActiveBoss ??= ActiveTwin;
             _gone.Clear();
@@ -2818,7 +2831,13 @@ namespace Game.Client
                     // A finisher's blow: the hitter is a player still in the strike of the combo's last step.
                     bool heavy = hitter != null && hitter.Kind == BodyKind.Player && hitter.Combo == World.ComboSteps - 1 && hitter.StrikeTime > 0;
                     // A weapon's elemental hit (World.AddElements) in its element's colour, a little aside of the blow's own number.
+                    // Any other hit of an element too, and ▲ or ▼ with it for how the one struck takes it (ElementMarks).
                     var element = World.ElementOfCause(e.Cause);
+                    if (element == SkillTag.None) element = World.ElementsOf(e.Tags);
+                    float taken = hurtsMe ? 1 : TakenBy(target, element);
+                    string sign = ElementMarks.Sign(taken);
+                    if (sign == ElementMarks.Weak) WeakNumbersShown++;
+                    if (sign == ElementMarks.Resist) ResistNumbersShown++;
                     var color = hurtsMe ? HurtNumber : element != SkillTag.None ? Palette.Of(element) : e.Critical ? CritNumber : Color.white;
                     // A blow a guard turned (the Guarded event comes just before its hit): its number is grey and never big.
                     // (within a moment of it: on the web the two can be handled a frame apart)
@@ -2835,8 +2854,8 @@ namespace Game.Client
                     // The striker's weapon kind's feel (WeaponFeel): a heavy one knocks further, stops longer, shakes more.
                     var blowFeel = hitter != null && hitter.Kind == BodyKind.Player ? WeaponFeel.Of(hitter.Gear.Style) : WeaponFeel.Sword;
                     // The number pops, leans away from the blow and stands beside the others off the same body (E7).
-                    AddNumber(target.Id == DragonId ? DragonMet(target, new Vector2(e.Direction.X, e.Direction.Y)) : target.Id == HydraId ? HydraMet(target, new Vector2(e.Direction.X, e.Direction.Y)) : target.Position, e.Target, e.Critical && !guarded ? e.Amount + "!" : e.Amount.ToString(), color, (e.Critical || heavy) && !guarded,
-                        away.sqrMagnitude > 1e-4f ? away.normalized.x : 0);
+                    AddNumber(target.Id == DragonId ? DragonMet(target, new Vector2(e.Direction.X, e.Direction.Y)) : target.Id == HydraId ? HydraMet(target, new Vector2(e.Direction.X, e.Direction.Y)) : target.Position, e.Target, sign + (e.Critical && !guarded ? e.Amount + "!" : e.Amount.ToString()), color, (e.Critical || heavy || taken > 1.001f) && !guarded,
+                        away.sqrMagnitude > 1e-4f ? away.normalized.x : 0, small: taken < 0.999f);
                     if (away.sqrMagnitude > 1e-4f)
                     {
                         target.Knock = away.normalized;
@@ -4316,7 +4335,7 @@ namespace Game.Client
             else at = from + way * World.RollDistance;
             var held = body.Gear.Kind;
             var tags = GrantedTags(playerId);
-            var ramp = (tags & SkillTag.Fire) != 0 ? FxRamp.Fire : (tags & SkillTag.Cold) != 0 ? FxRamp.Cold : (tags & SkillTag.Lightning) != 0 ? FxRamp.Bolt : FxRamp.Mist;
+            var ramp = SkillFx.RampOf(tags) ?? FxRamp.Mist;
             var fx = AddFx(FxProgram.Cast, held == HeroWeapon.Bow ? SkillFx.RollSlide : held == HeroWeapon.Staff && body.Gear.Style != HeroStyle.Spear ? SkillFx.RollBlink : SkillFx.Roll, feet,
                 new FxContext { Dir = way.Angle, Length = Vec2.Distance(from, at) * Sprites.PixelsPerUnit, Main = ramp }, mine);
             if (fx != null) fx.Ghost = body.Shape.sprite;

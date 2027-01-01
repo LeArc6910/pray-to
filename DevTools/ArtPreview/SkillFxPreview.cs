@@ -195,7 +195,7 @@ namespace Game.Client
             };
             float radius = skill.Radius > 0 ? (skill.Radius + World.PlayerRadius) * Tile : 0;
             bool fire = (skill.Tags & SkillTag.Fire) != 0, cold = (skill.Tags & SkillTag.Cold) != 0, lightning = (skill.Tags & SkillTag.Lightning) != 0;
-            scene.Context = new FxContext { Radius = radius, Dir = 0, Seed = 7, Main = SkillFx.MainOf(skill.Id, false, false, false) };
+            scene.Context = new FxContext { Radius = radius, Dir = 0, Seed = 7, Main = SkillFx.MainOf(skill.Id) };
             switch (skill.Kind)
             {
                 case SkillKind.Projectile:

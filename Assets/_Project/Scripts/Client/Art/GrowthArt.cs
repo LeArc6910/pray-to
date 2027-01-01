@@ -139,14 +139,15 @@ namespace Game.Client
         {
             if (node.IsStart || node.Modifiers.Count == 0) return Other;
             var first = node.Modifiers[0];
-            const SkillTag spells = SkillTag.Magic | SkillTag.Fire | SkillTag.Cold | SkillTag.Lightning | SkillTag.Summon;
+            const SkillTag spells = SkillTag.Magic | World.ElementTags | SkillTag.Summon;
             if ((first.Tags & spells) != 0) return Magic;
             return first.Stat switch
             {
                 StatType.MaxHealth or StatType.HealthRegen or StatType.Armor => Defence,
                 StatType.Damage or StatType.AttackSpeed or StatType.CritChance or StatType.CritDamage => Attack,
                 StatType.SkillRank => (first.Tags & (SkillTag.Melee | SkillTag.Ranged)) != 0 ? Attack : Magic,
-                StatType.MaxMana or StatType.ManaRegen or StatType.FireDamage or StatType.ColdDamage or StatType.LightningDamage => Magic,
+                StatType.MaxMana or StatType.ManaRegen or StatType.FireDamage or StatType.ColdDamage or StatType.LightningDamage
+                    or StatType.PoisonDamage or StatType.DarkDamage or StatType.HolyDamage => Magic,
                 _ => Other,
             };
         }
@@ -172,6 +173,9 @@ namespace Game.Client
             if (stat == StatType.FireDamage || (tags & SkillTag.Fire) != 0) return Flame;
             if (stat == StatType.ColdDamage || (tags & SkillTag.Cold) != 0) return Snow;
             if (stat == StatType.LightningDamage || (tags & SkillTag.Lightning) != 0) return Bolt;
+            if (stat == StatType.PoisonDamage || (tags & SkillTag.Poison) != 0) return Venom;
+            if (stat == StatType.DarkDamage || (tags & SkillTag.Dark) != 0) return Crescent;
+            if (stat == StatType.HolyDamage || (tags & SkillTag.Holy) != 0) return Sun;
             if ((tags & SkillTag.Summon) != 0) return Spirit;
             return stat switch
             {
@@ -196,6 +200,9 @@ namespace Game.Client
             if (glyph == Flame) return Rgba.Hex("#FF9440");
             if (glyph == Snow) return Rgba.Hex("#A8E8FF");
             if (glyph == Bolt) return Rgba.Hex("#FFE860");
+            if (glyph == Venom) return Rgba.Hex("#9CE860");
+            if (glyph == Crescent) return Rgba.Hex("#C08CFF");
+            if (glyph == Sun) return Rgba.Hex("#FFF0B4");
             if (glyph == Spirit) return Rgba.Hex("#7AF0D8");
             if (glyph == UiIcons.Heart) return Rgba.Hex("#FF6070");
             return KindOf(node).Mix(Rgba.White, 0.3f);
@@ -206,6 +213,10 @@ namespace Game.Client
         public static readonly string[] Flame = { "...#...", "..##...", "..#o#..", ".#oo#.#", ".#ooo##", "#oooo##", ".#####." };
         public static readonly string[] Snow = { "...#...", ".#.#.#.", "..###..", "###o###", "..###..", ".#.#.#.", "...#..." };
         public static readonly string[] Bolt = { "...###", "..##..", ".##...", "#####.", "..##..", ".##...", "##...." };
+        // Poison: two drops falling, apart from mana's one (Drop). Dark: a crescent moon. Holy: a sun with its rays.
+        public static readonly string[] Venom = { ".#.....", "###..#.", "#o#.###", "###.#o#", ".#.##o#", "....###", ".....#." };
+        public static readonly string[] Crescent = { "..###..", ".##....", "##.....", "#o.....", "##....#", ".##..##", "..####." };
+        public static readonly string[] Sun = { "#..#..#", "..###..", ".#ooo#.", "##ooo##", ".#ooo#.", "..###..", "#..#..#" };
         public static readonly string[] Shield = { "#######", "#ooo###", "#ooo###", "#ooo###", ".#oo##.", "..###..", "...#..." };
         public static readonly string[] Drop = { "...#...", "..###..", ".##o##.", ".#ooo#.", "#ooo###", ".#####.", "..###.." };
         public static readonly string[] Boot = { "..###..", "..###..", "..###..", "..####.", ".######", "#######", "xxxxxxx" };

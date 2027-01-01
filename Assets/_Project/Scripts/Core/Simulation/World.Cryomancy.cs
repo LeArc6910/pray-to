@@ -132,7 +132,7 @@ namespace Game.Core
                     continue;
                 }
                 HitEnemy(player, enemy, damage, critical, player.Position, tags, cause, knockback: false);
-                if (enemy.IsDead || enemy.Definition.Resist(SkillTag.Cold) >= Immune) continue;
+                if (enemy.IsDead) continue;
                 float seconds = FreezeByStacks[Math.Clamp(stacks, 1, Afflictions.MaxFrost)] + (deep ? DeepFreezeSeconds : 0);
                 enemy.Afflictions.Freeze(Ticks(seconds), Ticks(ThawSeconds), deep ? ShatterShare : 0);
                 _events.Add(new SimEvent(SimEventType.Burst, player.Id, amount: cause - 1, position: enemy.Position));
@@ -186,7 +186,6 @@ namespace Game.Core
         {
             foreach (var enemy in EnemiesNear(at, radius))
             {
-                if (enemy.Definition.Resist(SkillTag.Cold) >= Immune) continue;
                 enemy.Afflictions.Freeze(Math.Max(1, ticks), Ticks(ThawSeconds));
             }
             foreach (var boss in BossesNear(at, radius)) SlowBoss(boss, bossShare, bossSeconds, sure);
@@ -256,7 +255,6 @@ namespace Game.Core
             foreach (var enemy in EnemiesNear(player.Position, radius))
             {
                 if (!InFront(player.Position, facing, enemy.Position)) continue;
-                if (enemy.Definition.Resist(SkillTag.Cold) >= Immune) continue;
                 enemy.Afflictions.Freeze(Math.Max(1, ticks), Ticks(ThawSeconds));
             }
             var cells = new List<(int X, int Y)>();
@@ -365,7 +363,7 @@ namespace Game.Core
                 return;
             }
             foreach (var enemy in EnemiesNear(player.Position, radius))
-                if (enemy.Definition.Resist(SkillTag.Cold) < Immune) Frost(player, enemy, cause);
+                Frost(player, enemy, cause);
         }
 
         float SpikeDamage(Player player, SkillDefinition skill)

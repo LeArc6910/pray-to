@@ -381,5 +381,31 @@ namespace Game.Core.Tests
             Assert.AreEqual(SkillTag.Fire | SkillTag.Cold, back.Events[1].Tags);
             Assert.AreEqual(SkillTag.None, back.Events[2].Tags);
         }
+
+        [Test]
+        public void EveryElementSurvivesTheWireOnABlowAndOnAShot()
+        {
+            var self = new SelfState(0, new Vec2(10, 10), 100, 100, 5, new List<int>(), new List<int>(), 0, -1, 0, 0, 0, -1, -1, 0, 0, -1, 0, 0);
+            var order = World.ElementOrder;
+            Assert.AreEqual(6, order.Length);
+            var projectiles = order.Select((e, i) => new ProjectileState(i + 1, new Vec2(10, 11), new Vec2(8, 0), 0.3f, i % 2 == 0, SkillTag.Ranged | e)).ToList();
+            var events = order.Select((e, i) => new SimEvent(SimEventType.Hit, 1, 6, 12, i % 2 == 0, cause: World.ElementalCause + i, tags: SkillTag.Melee | e)).ToList();
+            // One that carries no elements after them: the byte more is only on the blows.
+            events.Add(new SimEvent(SimEventType.Burst, 1, amount: 2, position: new Vec2(12.5f, 13.25f)));
+            events.Add(new SimEvent(SimEventType.Hit, 1, 6, 9, tags: World.ElementTags));
+            var back = SnapshotMessage.Decode(new SnapshotMessage(1, self, new List<EntityState>(), projectiles, new List<HazardState>(), events).Encode());
+
+            for (int i = 0; i < order.Length; i++)
+            {
+                Assert.AreEqual(SkillTag.Ranged | order[i], back.Projectiles[i].Tags);
+                Assert.AreEqual(i % 2 == 0, back.Projectiles[i].Friendly);
+                Assert.AreEqual(order[i], back.Events[i].Tags);
+                Assert.AreEqual(order[i], World.ElementOfCause(back.Events[i].Cause));
+                Assert.AreEqual(i % 2 == 0, back.Events[i].Critical);
+            }
+            Assert.AreEqual(SimEventType.Burst, back.Events[6].Type);
+            Assert.AreEqual(12.5f, back.Events[6].Position.X, 0.05f);
+            Assert.AreEqual(World.ElementTags, back.Events[7].Tags);
+        }
     }
 }

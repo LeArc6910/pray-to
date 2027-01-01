@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Game.Core;
 
 namespace Game.Client
 {
@@ -105,11 +106,9 @@ namespace Game.Client
         };
 
         // The colours of a skill with no element of its own.
-        public static FxRamp MainOf(string skill, bool fire, bool cold, bool lightning)
+        public static FxRamp MainOf(string skill, SkillTag tags = SkillTag.None)
         {
-            if (fire) return FxRamp.Fire;
-            if (cold) return FxRamp.Cold;
-            if (lightning) return FxRamp.Bolt;
+            if (RampOf(tags) is FxRamp element) return element;
             switch (HeroArt.ClassOfSkill(skill))
             {
                 case "priest": return FxRamp.Holy;
@@ -125,6 +124,18 @@ namespace Game.Client
                 case "artillery": return FxRamp.Brass;
                 default: return FxRamp.Steel;
             }
+        }
+
+        // The colours of the first element among the tags, or null for none. Poison takes the healing green's ramp, dark the void's.
+        public static FxRamp? RampOf(SkillTag tags)
+        {
+            if ((tags & SkillTag.Fire) != 0) return FxRamp.Fire;
+            if ((tags & SkillTag.Cold) != 0) return FxRamp.Cold;
+            if ((tags & SkillTag.Lightning) != 0) return FxRamp.Bolt;
+            if ((tags & SkillTag.Poison) != 0) return FxRamp.Heal;
+            if ((tags & SkillTag.Dark) != 0) return FxRamp.Violet;
+            if ((tags & SkillTag.Holy) != 0) return FxRamp.Holy;
+            return null;
         }
 
         // Adds this moment's pieces to the list. False once the effect is over (a Shot or a Loop never is).

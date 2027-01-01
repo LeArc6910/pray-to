@@ -768,6 +768,9 @@ namespace Game.Core
         public int Level { get; internal set; }
         // The element of every attack (bosses.csv element): fire burns whoever it hits, cold slows them.
         public SkillTag Element { get; }
+        // How much less damage it takes from each element (bosses.csv resist), negative for a weakness.
+        public ElementResists Resists { get; internal set; } = ElementResists.None;
+        public int Resist(SkillTag element) => Resists.Of(element);
         public IReadOnlyList<BossAttack> Attacks => _attacks;
         // What its arena is made to look like and how it comes in (arenas.csv, ArenaSheet), or null with no row.
         public ArenaDefinition Arena { get; internal set; }
@@ -976,7 +979,7 @@ namespace Game.Core
                         Whole(row, "potion_count"),
                         row["material"],
                         Whole(row, "material_count"),
-                        row["element"].Length == 0 ? SkillTag.None : BossElement(row["element"])) { Level = Whole(row, "level"), Place = row["place"].Length == 0 ? null : row["place"], GateBiome = GateOf(row["place"]), GatePlace = GatePlaceOf(row["place"]), GateFollows = GateFollowsOf(row["place"]), Bursts = Gait(row["gait"]), Floats = row["gait"] == "float", TelegraphTempo = Tempo(row["tempo"]),
+                        row["element"].Length == 0 ? SkillTag.None : ElementResists.Element(row["element"])) { Resists = ElementResists.Parse(row["resist"], ElementResists.BossCap), Level = Whole(row, "level"), Place = row["place"].Length == 0 ? null : row["place"], GateBiome = GateOf(row["place"]), GatePlace = GatePlaceOf(row["place"]), GateFollows = GateFollowsOf(row["place"]), Bursts = Gait(row["gait"]), Floats = row["gait"] == "float", TelegraphTempo = Tempo(row["tempo"]),
                         Edge = BossTerrainSheet.Edge(row["edge"], thresholds.Count + 1), PropsByPhase = BossTerrainSheet.Props(row["props"], thresholds.Count + 1),
                         RageByPhase = BossTerrainSheet.Rage(row["rage"], thresholds.Count + 1), Interlude = BossTerrainSheet.Interlude(row["interlude"], thresholds.Count + 1), Awakenings = Awakenings(row),
                         LeastRest = Rest(row["rest"]).Least, MostRest = Rest(row["rest"]).Most,
@@ -1555,13 +1558,5 @@ namespace Game.Core
 
         static float Positive(float value, string label) =>
             value > 0 ? value : throw new FormatException($"{label}는 0보다 커야 합니다.");
-
-        static SkillTag BossElement(string cell)
-        {
-            var tag = SheetValues.ParseEnum<SkillTag>(cell, "element");
-            return tag == SkillTag.Fire || tag == SkillTag.Cold || tag == SkillTag.Lightning
-                ? tag
-                : throw new FormatException($"element '{cell}'는 fire, cold, lightning 중 하나입니다.");
-        }
     }
 }

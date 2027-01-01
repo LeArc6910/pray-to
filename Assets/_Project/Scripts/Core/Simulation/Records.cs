@@ -16,6 +16,10 @@ namespace Game.Core
         Dungeon,
         // Rift defense (World.RiftDefense.cs): "clears" counts the runs beaten, "stage" holds the highest stage beaten.
         Rift,
+        // Which elements a monster, and a boss, were seen struck by (bits of World.ElementBits): what the screens may
+        // tell of its weaknesses and resistances (Docs/ElementRework.md 4.3). Felling one tells all.
+        Felt,
+        FeltBoss,
     }
 
     // The groups the bestiary shows and the achievements count in.
@@ -123,6 +127,19 @@ namespace Game.Core
         public static int Needed(Achievement achievement, IReadOnlyList<(RecordKind Kind, string Id, string Name)> entries) =>
             achievement.Need > 0 ? achievement.Need : Math.Max(1, entries.Count);
 
+        // The elements whose effect on a monster or boss is known: those it was struck by, all once one was felled (of
+        // the gate's pair, either's fall is both's).
+        public static SkillTag ElementsKnown(IReadOnlyDictionary<(RecordKind Kind, string Id), int> records, MonsterDefinition monster) =>
+            Count(records, RecordKind.Kill, monster.Id) > 0 ? World.ElementTags : World.ElementsFromBits(Count(records, RecordKind.Felt, monster.Id));
+
+        public static SkillTag ElementsKnown(IReadOnlyDictionary<(RecordKind Kind, string Id), int> records, BossDefinition boss) =>
+            Count(records, RecordKind.Boss, boss.Id) > 0 || boss.Twin != null && Count(records, RecordKind.Boss, boss.Twin.Id) > 0
+                ? World.ElementTags
+                : World.ElementsFromBits(Count(records, RecordKind.FeltBoss, boss.Id));
+
+        static int Count(IReadOnlyDictionary<(RecordKind Kind, string Id), int> records, RecordKind kind, string id) =>
+            records.TryGetValue((kind, id), out int count) ? count : 0;
+
         public static string RewardText(Achievement achievement, LootData loot) =>
             string.Join(" · ", achievement.Rewards.Select(r => $"{loot?.Materials.FirstOrDefault(m => m.Id == r.Material)?.Name ?? r.Material} {r.Count}"));
     }
@@ -146,6 +163,23 @@ namespace Game.Core
             player.Records[key] = count + 1;
             player.RecordsVersion++;
             CheckAchievements(player);
+        }
+
+        // What an element does to a monster or boss, once seen, everyone in the room knows.
+        void Felt(MonsterDefinition monster, SkillTag tags) => Felt(RecordKind.Felt, monster.Id, tags);
+        void Felt(BossDefinition boss, SkillTag tags) => Felt(RecordKind.FeltBoss, boss.Id, tags);
+
+        void Felt(RecordKind kind, string id, SkillTag tags)
+        {
+            int bits = ElementBits(tags);
+            if (bits == 0) return;
+            foreach (var player in _players)
+            {
+                player.Records.TryGetValue((kind, id), out int known);
+                if ((known | bits) == known) continue;
+                player.Records[(kind, id)] = known | bits;
+                player.RecordsVersion++;
+            }
         }
 
         // Materials and gear the player holds now that they had not held before join the records.

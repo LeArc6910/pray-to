@@ -79,7 +79,8 @@ namespace Game.Client
         }
 
         static HitElement HitElementOf(SkillTag tags) =>
-            (tags & SkillTag.Fire) != 0 ? HitElement.Fire : (tags & SkillTag.Cold) != 0 ? HitElement.Cold : (tags & SkillTag.Lightning) != 0 ? HitElement.Bolt : HitElement.Plain;
+            (tags & SkillTag.Fire) != 0 ? HitElement.Fire : (tags & SkillTag.Cold) != 0 ? HitElement.Cold : (tags & SkillTag.Lightning) != 0 ? HitElement.Bolt
+            : (tags & SkillTag.Poison) != 0 ? HitElement.Poison : (tags & SkillTag.Dark) != 0 ? HitElement.Void : (tags & SkillTag.Holy) != 0 ? HitElement.Holy : HitElement.Plain;
 
         static HitElement HitElementOf(MobLook look) => look switch
         {
@@ -139,7 +140,7 @@ namespace Game.Client
         // A number off a struck body. Several within a moment off one body take places side by side (the middle,
         // right, left, further right, further left) instead of lying over each other. side: which way the blow
         // travelled across the screen (-1 to 1), for the lean.
-        void AddNumber(Vector3 at, int target, string text, Color color, bool big, float side)
+        void AddNumber(Vector3 at, int target, string text, Color color, bool big, float side, bool small = false)
         {
             if (!Feel.Numbers) return;
             int taken = 0;
@@ -149,7 +150,7 @@ namespace Game.Client
             }
             int slot = 0;
             while (slot < NumberPlaces - 1 && (taken & (1 << slot)) != 0) slot++;
-            _floating.Add(new Floating { Position = at, Text = text, Color = color, Big = big, Number = true, Target = target, Slot = slot, Side = Mathf.Clamp(side, -1, 1) });
+            _floating.Add(new Floating { Position = at, Text = text, Color = color, Big = big, Small = small && !big, Number = true, Target = target, Slot = slot, Side = Mathf.Clamp(side, -1, 1) });
         }
 
         const float NumberCrowdSeconds = 0.3f;
@@ -164,6 +165,7 @@ namespace Game.Client
         {
             float t = text.Age / FloatSeconds;
             float size = text.Big ? (text.Age < 0.08f ? 1.6f : 1.35f) : text.Age < 0.06f ? 1.25f : 1;
+            if (text.Small) size *= 0.8f;
             float lean = text.Side * 0.45f * (1 - (1 - t) * (1 - t));
             Vector3 screen = _camera.WorldToScreenPoint(text.Position + new Vector3(lean, 0.6f + t * 0.8f, 0));
             if (screen.z < 0) return;
@@ -214,7 +216,8 @@ namespace Game.Client
             AddHitFx(place, element, HitFx.RampOf(element), added ? (FxRamp?)null : mine ? FxRamp.Danger : strong ? FxRamp.Gold : FxRamp.Steel, degrees, strong, 1);
             _by = FxBy.None;
             if (amount <= 0) return;
-            var tag = element == HitElement.Fire ? SkillTag.Fire : element == HitElement.Cold ? SkillTag.Cold : element == HitElement.Bolt ? SkillTag.Lightning : SkillTag.None;
+            var tag = element == HitElement.Fire ? SkillTag.Fire : element == HitElement.Cold ? SkillTag.Cold : element == HitElement.Bolt ? SkillTag.Lightning
+                : element == HitElement.Poison ? SkillTag.Poison : element == HitElement.Void ? SkillTag.Dark : element == HitElement.Holy ? SkillTag.Holy : SkillTag.None;
             var color = mine ? HurtNumber : added && tag != SkillTag.None ? Palette.Of(tag) : strong ? CritNumber : Color.white;
             AddNumber(place, -1000 - Mathf.RoundToInt(at.X * 4) * 1000 - Mathf.RoundToInt(at.Y * 4), strong ? amount + "!" : amount.ToString(), color, strong, Mathf.Cos(degrees * Mathf.Deg2Rad));
         }

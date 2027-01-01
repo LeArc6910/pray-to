@@ -3803,7 +3803,8 @@ namespace Game.Client
             const float pip = 8;
             float pips = phases * (pip + 3);
             var skull = UiSkin.IconSize(MapIcons.Skull);
-            float room = Mathf.Max(40, width - skull.x - 8 - pips - 8);
+            float marks = BossMarksWidth(boss.Boss);
+            float room = Mathf.Max(40, width - skull.x - 8 - marks - 6 - pips - 8);
             // Its name and how the fight stands on a line each where one does not hold both: the label by itself broke
             // "페이즈" and "권장 Lv 27" in the middle (2026-12-29).
             var title = new GUIContent(Ui.WrapParts(_bossTitle, room, called, state));
@@ -3834,6 +3835,7 @@ namespace Game.Client
             GUI.color = new Color(1f, 0.88f, 0.8f, shade.a);
             GUI.Label(words, title, _bossTitle);
             GUI.color = shade;
+            DrawBossMarks(new Rect(line.xMax - 4 - pips - 6 - marks, top, marks, titleHeight), boss.Boss);
             var bar = new Rect(x, top + titleHeight, width, 18);
             if (boss.Boss.Twin == null) UiSkin.Bar(bar, boss.MaxHealth > 0 ? Mathf.Clamp01(boss.Health / boss.MaxHealth) : 0, "", boss: true);
             else DrawTwinBars(boss, twin, bar);

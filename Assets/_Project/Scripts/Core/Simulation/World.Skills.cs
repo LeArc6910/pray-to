@@ -645,6 +645,7 @@ namespace Game.Core
             // An execution takes just the health that is left, past armor and resistance: what grows with the damage dealt
             // (poison, leeching, burning) goes by that.
             if (execute) damage = amount = (int)MathF.Ceiling(enemy.Health);
+            Felt(enemy.Definition, tags);
             enemy.Health -= amount;
             enemy.LastTags = tags;
             if (knockback) enemy.Knockback = Knock(enemy, (enemy.Position - from).Normalized, KnockbackSpeed * push);
@@ -672,7 +673,7 @@ namespace Game.Core
             else if (!thorns)
             {
                 GearAfterHit(player, enemy.Afflictions, amount, critical);
-                if (CritFrosts(player, critical, amount) && enemy.Definition.Resist(SkillTag.Cold) < Immune) Frost(player, enemy, 0);
+                if (CritFrosts(player, critical, amount)) Frost(player, enemy, 0);
                 MarkHit(player, enemy.Id, enemy.Afflictions, tags);
             }
             if (!thorns) Electrify(player, enemy, damage, critical, tags, cause, chained);
@@ -706,7 +707,8 @@ namespace Game.Core
             else if (_deathMarks.TryGetValue(boss.Id, out var marked)) damage *= 1 + marked.Share;
             damage *= CurseFactor(boss.Id);
             damage *= TimeTaken(boss.Id) * CaughtFactor(boss.Id);
-            int amount = Combat.Mitigate(damage, DiscordArmor(boss.Id, RoaredArmor(boss.Id, SunderedArmor(boss.Id, CrackedArmor(boss.Id, AcidArmor(boss.Id, boss.Definition.Armor))))));
+            int amount = Combat.Mitigate(damage * ElementFactor(boss.Definition, tags), DiscordArmor(boss.Id, RoaredArmor(boss.Id, SunderedArmor(boss.Id, CrackedArmor(boss.Id, AcidArmor(boss.Id, boss.Definition.Armor))))));
+            Felt(boss.Definition, tags);
             DamageBoss(boss, player.Id, amount, critical, cause, tags);
             // Struck in its noto stance, it answers (World.Counter); a thorn's sting is not a blow.
             if (!thorns) Counter(boss, player);

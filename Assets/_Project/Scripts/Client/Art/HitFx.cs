@@ -26,6 +26,8 @@ namespace Game.Client
         Water,
         // Dark lumps drifting off and points of starlight.
         Void,
+        // Short rays standing out all round, and motes of light that rise.
+        Holy,
     }
 
     // The effect on a body that was struck, as a function of time that adds pieces to a list (the same pieces as
@@ -37,7 +39,7 @@ namespace Game.Client
         // The most pieces one blow lays at once, and how long the longest lasts.
         public const int Most = 12;
         public const float Longest = 0.4f;
-        public const int Elements = (int)HitElement.Void + 1;
+        public const int Elements = (int)HitElement.Holy + 1;
 
         // An element's own colours when the striker brings none.
         public static FxRamp RampOf(HitElement element) => element switch
@@ -51,6 +53,7 @@ namespace Game.Client
             HitElement.Stone => FxRamp.Dust,
             HitElement.Water => FxRamp.Spirit,
             HitElement.Void => FxRamp.Violet,
+            HitElement.Holy => FxRamp.Holy,
             _ => FxRamp.Steel,
         };
 
@@ -171,6 +174,21 @@ namespace Game.Client
                         if ((((int)(t / 0.05f) + i) & 1) == 1) continue;
                         float angle = dir + (Rnd(seed, i, 82) - 0.5f) * 200, far = reach * (0.4f + 0.6f * Rnd(seed, i, 83));
                         SkillFx.Put(o, FxShape.Glint, ramp, p < 0.5f ? 5 : 3, 0, SkillFx.Cos(angle) * far, SkillFx.Sin(angle) * far * 0.9f, Fade(p));
+                    }
+                    break;
+                case HitElement.Holy:
+                    for (int i = 0, n = N(strong ? 6 : 4, thin); i < n; i++)
+                    {
+                        // Rays at even places round the blow, standing still a little way out and drawing in.
+                        float angle = dir + 360f * i / n + 20, far = reach * (0.45f + 0.35f * SkillFx.Out(p));
+                        int length = (p < 0.3f ? 8 : p < 0.6f ? 6 : 4) + (strong ? 2 : 0);
+                        SkillFx.Put(o, FxShape.Streak, ramp, length, 1, SkillFx.Cos(angle) * far, SkillFx.Sin(angle) * far * 0.9f, Fade(p), angle);
+                    }
+                    for (int i = 0, n = N(strong ? 5 : 3, thin); i < n; i++)
+                    {
+                        float x = (Rnd(seed, i, 85) - 0.5f) * 2 * reach, y = (Rnd(seed, i, 86) - 0.6f) * reach + 14 * p;
+                        if (i == 0) SkillFx.Put(o, FxShape.Glint, ramp, p < 0.5f ? 5 : 3, 0, x, y, Fade(p));
+                        else SkillFx.Put(o, FxShape.Dot, ramp, p < 0.6f ? 2 : 1, 2 + (i & 1), x, y, Fade(p));
                     }
                     break;
                 default:

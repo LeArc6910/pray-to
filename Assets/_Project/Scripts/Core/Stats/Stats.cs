@@ -27,6 +27,9 @@ namespace Game.Core
         FireDamage,
         ColdDamage,
         LightningDamage,
+        PoisonDamage,
+        DarkDamage,
+        HolyDamage,
     }
 
     // Weapons and skills carry tags. Class combinations come from modifiers that only count for some tags.
@@ -41,8 +44,10 @@ namespace Game.Core
         Fire = 1 << 4,
         Cold = 1 << 5,
         Lightning = 1 << 6,
-        // Light (the priest's): not an element, it only grows with faith (World.Priest.cs).
+        // Light (the priest's), which also grows with faith (World.Priest.cs).
         Holy = 1 << 7,
+        Poison = 1 << 8,
+        Dark = 1 << 9,
     }
 
     public enum ModifierKind

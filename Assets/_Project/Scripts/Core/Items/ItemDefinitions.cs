@@ -110,10 +110,9 @@ namespace Game.Core
         // (WeaponKind.HiddenEverywhere, the boomerang): it does not drop, is not made and is not sold. A set's, a boss's, an elite's or a rift's of the same kind is had like any other (Docs/WeaponTable.md),
         // but for the old elemental ones, which wait for the elements' rework.
         public bool IsHidden => Kind?.Hidden == true && (Kind.HiddenEverywhere || IsElemental || !IsLegendary && SetId.Length == 0);
-        // A weapon of fire, cold or lightning: by its tags or by what it adds.
-        public bool IsElemental => Slot == ItemSlot.Weapon && ((Tags & AnyElement) != 0 || Implicits.Any(m => (m.Tags & AnyElement) != 0
-            || m.Stat == StatType.FireDamage || m.Stat == StatType.ColdDamage || m.Stat == StatType.LightningDamage));
-        const SkillTag AnyElement = SkillTag.Fire | SkillTag.Cold | SkillTag.Lightning;
+        // A weapon of an element: by its tags or by what it adds.
+        public bool IsElemental => Slot == ItemSlot.Weapon && ((Tags & World.ElementTags) != 0
+            || Implicits.Any(m => (m.Tags & World.ElementTags) != 0 || World.ElementOfAdded(m.Stat) != SkillTag.None));
         // The boss that drops this as a legendary, or empty for an ordinary base; and the chance (%) each fighter
         // gets one when it falls, to a tenth (12.5).
         public string Legendary { get; }

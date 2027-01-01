@@ -1711,6 +1711,7 @@ namespace Game.Core
             if (boss.Definition.Swarms) boss.Frayed += amount;
             if (boss.IsDead)
             {
+                Felt(boss.Definition, ElementTags);
                 // One of a pair only goes down while the other stands (World.BossTwin.cs).
                 if (boss.Twin != null)
                 {

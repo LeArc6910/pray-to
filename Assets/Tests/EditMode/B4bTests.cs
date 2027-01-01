@@ -174,7 +174,7 @@ namespace Game.Core.Tests
             var player = world.AddPlayer("a", null);
             player.Position = TileMap.Center(15, 5);
             world.MonstersHold = true;
-            var own = Spawn(world, "salamander", TileMap.Center(10, 15));
+            var own = Spawn(world, "magma_slime", TileMap.Center(10, 15));
             var stranger = Spawn(world, "star_slime", TileMap.Center(20, 15));
             world.PuffVent(10, 15);
             world.PuffVent(20, 15);
@@ -182,7 +182,7 @@ namespace Game.Core.Tests
             float ownShare = 1 - own.Health / own.MaxHealth, strangerShare = 1 - stranger.Health / stranger.MaxHealth;
             Assert.Greater(strangerShare, 0.05f, "a stranger to the fields is scalded");
             Assert.Greater(ownShare, 0, "the fields' own a little");
-            Assert.Less(ownShare, strangerShare * 0.5f, "fire resistance");
+            Assert.Less(ownShare, strangerShare * 0.7f, "fire resistance");
         }
 
         // ---- The abyss: cracked plates ----

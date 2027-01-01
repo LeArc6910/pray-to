@@ -178,7 +178,7 @@ namespace Game.Client
             var elements = new List<(string[], string, string)>();
             foreach (var element in World.ElementOrder)
                 elements.Add((GrowthArt.GlyphOf(StatType.Damage, element), $"{StatText.TagName(element)} 추가 피해", stats.AddedFor(element) > 0 ? $"+{stats.AddedFor(element):0.#}" : "-"));
-            foreach (var tag in new[] { SkillTag.Melee, SkillTag.Ranged, SkillTag.Fire, SkillTag.Cold, SkillTag.Lightning, SkillTag.Summon })
+            foreach (var tag in new[] { SkillTag.Melee, SkillTag.Ranged }.Concat(World.ElementOrder).Append(SkillTag.Summon))
             {
                 int ranks = stats.SkillRankFor(tag);
                 if (ranks > 0) elements.Add((GrowthArt.Rank, $"{StatText.TagName(tag)} 스킬 단계", $"+{ranks}"));

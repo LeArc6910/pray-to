@@ -50,6 +50,8 @@ namespace Game.Client
             if ((tags & SkillTag.Fire) != 0) return Rgba.Hex("#FF8026");
             if ((tags & SkillTag.Cold) != 0) return Rgba.Hex("#8CD9FF");
             if ((tags & SkillTag.Lightning) != 0) return Rgba.Hex("#FFF266");
+            if ((tags & SkillTag.Poison) != 0) return Rgba.Hex("#80E04D");
+            if ((tags & SkillTag.Dark) != 0) return Rgba.Hex("#B36BF2");
             if ((tags & SkillTag.Summon) != 0) return Rgba.Hex("#73E6CC");
             if ((tags & SkillTag.Holy) != 0) return Rgba.Hex("#FFF0B4");
             if ((tags & SkillTag.Magic) != 0) return Rgba.Hex("#BF8CFF");

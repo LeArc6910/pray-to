@@ -1034,11 +1034,13 @@ namespace Game.Client
                         lines.Add($"Lv {monster.Level} · 생명력 {monster.Health} · 피해 {monster.Damage}");
                         if (monster.Biome is Biome biome) lines.Add($"사는 곳: {BiomeMap.Name(biome)}");
                     }
+                    if (monster != null) lines.AddRange(ElementMarks.Lines(monster.Element, monster.Resists, Records.ElementsKnown(_client.Records, monster)));
                     lines.Add(known ? $"잡은 수 {count}" : "아직 잡지 못했다");
                     break;
                 }
                 case RecordKind.Boss:
                     lines.Add(known ? $"쓰러뜨린 수 {count}" : "아직 쓰러뜨리지 못했다");
+                    if (_client.BossKind(entry.Id) is BossDefinition boss) lines.AddRange(ElementMarks.Lines(boss.Element, boss.Resists, Records.ElementsKnown(_client.Records, boss)));
                     if (_client.HintsOf(entry.Id) is BossHints hints && _client.ClueOf(entry.Id) is BossClue clue && clue.Open) lines.Add($"깨우는 법: {hints.Known}");
                     break;
                 case RecordKind.Gear:

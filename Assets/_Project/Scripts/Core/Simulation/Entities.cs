@@ -699,6 +699,7 @@ namespace Game.Core
             Position = position;
             Health = definition.Health;
             MaxHealth = definition.Health;
+            Afflictions.FireTaken = definition.Resists.Factor(SkillTag.Fire);
         }
 
         public int Id { get; }
@@ -1105,6 +1106,9 @@ namespace Game.Core
         // skill's projectile long after the cast still shows that skill's element.
         public SkillTag Tags { get; }
 
+        // A player's hit that tells its elements to clients (a byte more on the wire).
+        public static bool HasElements(SimEventType type) => type == SimEventType.Hit || type == SimEventType.ShotSpent;
+
         public static bool HasPosition(SimEventType type) =>
             type == SimEventType.Burst || type == SimEventType.Dug || type == SimEventType.Harvested || type == SimEventType.Watered
             || type == SimEventType.Recall || type == SimEventType.Fishing || type == SimEventType.Rift || type == SimEventType.Npc
@@ -1162,6 +1166,7 @@ namespace Game.Core
             Position = arena.Middle;
             Health = definition.Health;
             MaxHealth = definition.Health;
+            Afflictions.FireTaken = definition.Resists.Factor(SkillTag.Fire);
         }
 
         public Afflictions Afflictions { get; } = new Afflictions();

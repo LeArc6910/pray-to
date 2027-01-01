@@ -112,6 +112,9 @@ namespace Game.Core
             FireAdded = Added(StatType.FireDamage, SkillTag.Fire);
             ColdAdded = Added(StatType.ColdDamage, SkillTag.Cold);
             LightningAdded = Added(StatType.LightningDamage, SkillTag.Lightning);
+            PoisonAdded = Added(StatType.PoisonDamage, SkillTag.Poison);
+            DarkAdded = Added(StatType.DarkDamage, SkillTag.Dark);
+            HolyAdded = Added(StatType.HolyDamage, SkillTag.Holy);
 
             // The flat damage of the element, grown by whatever grows the basic attack and that element's attacks.
             float Added(StatType stat, SkillTag element)
@@ -125,12 +128,18 @@ namespace Game.Core
         public float FireAdded { get; }
         public float ColdAdded { get; }
         public float LightningAdded { get; }
+        public float PoisonAdded { get; }
+        public float DarkAdded { get; }
+        public float HolyAdded { get; }
 
         public float AddedFor(SkillTag element) => element switch
         {
             SkillTag.Fire => FireAdded,
             SkillTag.Cold => ColdAdded,
             SkillTag.Lightning => LightningAdded,
+            SkillTag.Poison => PoisonAdded,
+            SkillTag.Dark => DarkAdded,
+            SkillTag.Holy => HolyAdded,
             _ => 0,
         };
 
@@ -305,7 +314,8 @@ namespace Game.Core
         public static bool IsAttackStat(StatType stat) => stat switch
         {
             StatType.Damage or StatType.AttackSpeed or StatType.CritChance or StatType.CritDamage or StatType.MiningSpeed
-                or StatType.FireDamage or StatType.ColdDamage or StatType.LightningDamage => true,
+                or StatType.FireDamage or StatType.ColdDamage or StatType.LightningDamage
+                or StatType.PoisonDamage or StatType.DarkDamage or StatType.HolyDamage => true,
             _ => false,
         };
     }

@@ -190,7 +190,6 @@ namespace Game.Core
             foreach (var other in _enemies)
             {
                 if (other.IsDead || other.Id == id || Vec2.Distance(other.Position, at) > radius + other.Definition.Radius) continue;
-                if (other.Definition.Resist(SkillTag.Fire) >= Immune) continue;
                 Pass(other.Afflictions);
             }
             foreach (var other in _bosses)
@@ -293,7 +292,7 @@ namespace Game.Core
             {
                 float bite = StackBiteOf(player);
                 var enemy = FindEnemy(source);
-                if (enemy != null && !enemy.IsDead && enemy.Definition.Resist(SkillTag.Fire) < Immune)
+                if (enemy != null && !enemy.IsDead)
                     enemy.Afflictions.Stack(ShieldStacks, bite, Ticks(StackSeconds), player.Id);
                 var boss = enemy == null ? FindBoss(source) : null;
                 if (boss != null && !boss.IsDead) boss.Afflictions.Stack(ShieldStacks, bite, Ticks(StackSeconds), player.Id);
@@ -457,7 +456,6 @@ namespace Game.Core
             foreach (var enemy in _enemies)
             {
                 if (enemy.IsDead || enemy.Away || DistanceToLine(enemy.Position, zone.Centre, end) > radius + enemy.Definition.Radius) continue;
-                if (enemy.Definition.Resist(SkillTag.Fire) >= Immune) continue;
                 enemy.Afflictions.Stack(1, bite, Ticks(StackSeconds), owner.Id);
             }
             foreach (var boss in _bosses)

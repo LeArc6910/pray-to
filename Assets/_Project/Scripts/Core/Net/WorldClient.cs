@@ -1235,6 +1235,8 @@ namespace Game.Core
         public BossAttack BossAttackOf(string boss, string attack) =>
             _bosses?.Bosses.FirstOrDefault(b => b.Id == boss)?.Attacks.FirstOrDefault(a => a.Id == attack);
 
+        public BossDefinition BossKind(string id) => _bosses?.Bosses.FirstOrDefault(b => b.Id == id);
+
         public string BossName(string id) => _bosses?.Bosses.FirstOrDefault(b => b.Id == id)?.Name ?? id;
         public PlaceSite SiteOf(PlaceDefinition place) => place == null ? null : Places.FirstOrDefault(p => p.Definition == place);
         // The person as they are for this player now: their name, look and place after the ending they chose. What the screens
@@ -1557,8 +1559,8 @@ namespace Game.Core
                         {
                             string id = kind switch
                             {
-                                RecordKind.Kill => index < _monsters.Monsters.Count ? _monsters.Monsters[index].Id : null,
-                                RecordKind.Boss => _bosses != null && index < _bosses.Bosses.Count ? _bosses.Bosses[index].Id : null,
+                                RecordKind.Kill or RecordKind.Felt => index < _monsters.Monsters.Count ? _monsters.Monsters[index].Id : null,
+                                RecordKind.Boss or RecordKind.FeltBoss => _bosses != null && index < _bosses.Bosses.Count ? _bosses.Bosses[index].Id : null,
                                 RecordKind.Found => _loot != null && index < _loot.Materials.Count ? _loot.Materials[index].Id : null,
                                 RecordKind.Dungeon => DungeonSheet.KeyOfIndex(index),
                                 RecordKind.Rift => index < World.RiftRecordIds.Length ? World.RiftRecordIds[index] : null,

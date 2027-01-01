@@ -125,7 +125,7 @@ namespace Game.Client
         static FxRamp MainRamp(SkillDefinition skill, SkillTag granted)
         {
             var tags = skill.Tags | skill.Grants | granted;
-            return SkillFx.MainOf(skill.Id, (tags & SkillTag.Fire) != 0, (tags & SkillTag.Cold) != 0, (tags & SkillTag.Lightning) != 0);
+            return SkillFx.MainOf(skill.Id, tags);
         }
 
         Fx AddFx(FxProgram program, string skill, Vector3 at, FxContext context, bool mine, Body follow = null, float light = 0)
@@ -298,7 +298,7 @@ namespace Game.Client
             AddFx(FxProgram.Cast, skill, new Vector3(at.X, at.Y, 0), new FxContext
             {
                 Radius = radius > 0 ? (radius + World.PlayerRadius) * Sprites.PixelsPerUnit : 0, Dir = dir, Length = 4.5f * Sprites.PixelsPerUnit,
-                Main = SkillFx.MainOf(skill, false, false, false),
+                Main = SkillFx.MainOf(skill),
             }, mine);
 
         // Lightning's jump between two bodies, or the priest's chain of light binding them (holy).

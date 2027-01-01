@@ -49,6 +49,8 @@ namespace Game.Client
             if ((tags & SkillTag.Fire) != 0) return new Color(1f, 0.5f, 0.15f);
             if ((tags & SkillTag.Cold) != 0) return new Color(0.55f, 0.85f, 1f);
             if ((tags & SkillTag.Lightning) != 0) return new Color(1f, 0.95f, 0.4f);
+            if ((tags & SkillTag.Poison) != 0) return new Color(0.5f, 0.88f, 0.3f);
+            if ((tags & SkillTag.Dark) != 0) return new Color(0.7f, 0.42f, 0.95f);
             if ((tags & SkillTag.Summon) != 0) return new Color(0.45f, 0.9f, 0.8f);
             // Holy before magic: the priest's bolts are both, and they are light, not arcane violet.
             if ((tags & SkillTag.Holy) != 0) return new Color(1f, 0.94f, 0.7f);

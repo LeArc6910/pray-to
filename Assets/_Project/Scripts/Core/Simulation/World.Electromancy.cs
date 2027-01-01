@@ -131,7 +131,7 @@ namespace Game.Core
         // A chance of paralysis, more with 천둥의 사슬; never twice in the guard's time.
         bool TryParalyze(Player player, Enemy enemy, float chance)
         {
-            if (enemy.IsDead || enemy.Afflictions.ParalyzeGuard > 0 || enemy.Definition.Resist(SkillTag.Lightning) >= Immune) return false;
+            if (enemy.IsDead || enemy.Afflictions.ParalyzeGuard > 0) return false;
             float more = player.Stats.Effects.ParalyzeMore;
             if (!_random.Chance(chance * (1 + more / 100f))) return false;
             Paralyze(enemy, Ticks(ParalyzeSeconds));

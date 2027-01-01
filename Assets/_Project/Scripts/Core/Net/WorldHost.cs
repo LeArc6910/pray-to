@@ -497,8 +497,8 @@ namespace Game.Core
             {
                 int index = pair.Key.Kind switch
                 {
-                    RecordKind.Kill => IndexOf(_monsters.Monsters, _monsters.Monsters.FirstOrDefault(m => m.Id == pair.Key.Id)),
-                    RecordKind.Boss => IndexOf(_bosses?.Bosses, _bosses?.Bosses.FirstOrDefault(b => b.Id == pair.Key.Id)),
+                    RecordKind.Kill or RecordKind.Felt => IndexOf(_monsters.Monsters, _monsters.Monsters.FirstOrDefault(m => m.Id == pair.Key.Id)),
+                    RecordKind.Boss or RecordKind.FeltBoss => IndexOf(_bosses?.Bosses, _bosses?.Bosses.FirstOrDefault(b => b.Id == pair.Key.Id)),
                     RecordKind.Found => IndexOf(_loot?.Materials, _loot?.Materials.FirstOrDefault(m => m.Id == pair.Key.Id)),
                     RecordKind.Dungeon => World.Tiles?.Terrain?.Dungeons?.IndexOfKey(pair.Key.Id) ?? -1,
                     RecordKind.Rift => Array.IndexOf(World.RiftRecordIds, pair.Key.Id),

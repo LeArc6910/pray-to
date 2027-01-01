@@ -615,6 +615,9 @@ namespace Game.Client
                 {
                     StatType.FireDamage => (Rgba.Hex("#FF9A3C"), Rgba.Hex("#C8401A")),
                     StatType.ColdDamage => (Rgba.Hex("#A8E8FF"), Rgba.Hex("#3E8CC8")),
+                    StatType.PoisonDamage => (Rgba.Hex("#A0F060"), Rgba.Hex("#3C8A2A")),
+                    StatType.DarkDamage => (Rgba.Hex("#B878F0"), Rgba.Hex("#4E2490")),
+                    StatType.HolyDamage => (Rgba.Hex("#FFFBE0"), Rgba.Hex("#D8B868")),
                     _ => (Rgba.Hex("#FFF06A"), Rgba.Hex("#C8A020")),
                 };
             }
@@ -626,10 +629,11 @@ namespace Game.Client
         static StatType ElementOf(ItemBase item)
         {
             if (item.Slot != ItemSlot.Weapon) return default;
-            var adds = item.Implicits.Select(m => m.Stat).FirstOrDefault(s => s == StatType.FireDamage || s == StatType.ColdDamage || s == StatType.LightningDamage);
+            var adds = item.Implicits.Select(m => m.Stat).FirstOrDefault(s => World.ElementOfAdded(s) != SkillTag.None);
             if (adds != default) return adds;
             return (item.Tags & SkillTag.Fire) != 0 ? StatType.FireDamage : (item.Tags & SkillTag.Cold) != 0 ? StatType.ColdDamage
-                : (item.Tags & SkillTag.Lightning) != 0 ? StatType.LightningDamage : default;
+                : (item.Tags & SkillTag.Lightning) != 0 ? StatType.LightningDamage : (item.Tags & SkillTag.Poison) != 0 ? StatType.PoisonDamage
+                : (item.Tags & SkillTag.Dark) != 0 ? StatType.DarkDamage : (item.Tags & SkillTag.Holy) != 0 ? StatType.HolyDamage : default;
         }
 
         // The marks that tell apart pieces the slot's one drawing and the tier's metal drew pixel for pixel alike

@@ -73,6 +73,24 @@ namespace Game.Core.Tests
         }
 
         [Test]
+        public void EachOfTheSixElementsHasItsNameItsStatAndItsPlaceInTheSheets()
+        {
+            CollectionAssert.AreEqual(new[] { "화염", "냉기", "번개", "독", "암흑", "신성" }, World.ElementOrder.Select(StatText.TagName));
+            foreach (var element in World.ElementOrder)
+            {
+                Assert.AreEqual(element, World.ElementsFromBits(World.ElementBits(element | SkillTag.Magic)));
+                var adds = System.Enum.GetValues(typeof(StatType)).Cast<StatType>().Single(s => World.ElementOfAdded(s) == element);
+                Assert.AreEqual(StatText.TagName(element) + " 추가 피해", StatText.Name(adds));
+                // A monster may strike with any of them.
+                string word = element.ToString().ToLowerInvariant();
+                var sheet = MonsterSheet.Parse(Monsters.Header.Replace("weight\n", "weight,element\n") + "odd,낯선것,1,30,0,0,1,0.4,0,0.5,0.5,1,1," + word + "\n");
+                Assert.AreEqual(element, sheet.Find("odd").Element);
+            }
+            var wrong = MonsterSheet.Parse(Monsters.Header.Replace("weight\n", "weight,element\n") + "odd,낯선것,1,30,0,0,1,0.4,0,0.5,0.5,1,1,melee\n");
+            Assert.IsTrue(wrong.Errors.Any(e => e.Contains("element")), string.Join("\n", wrong.Errors));
+        }
+
+        [Test]
         public void ABurnThatKillsCountsAsThePlayersKill()
         {
             var weak = MonsterSheet.Parse(Monsters.Header.Replace("weight\n", "weight,drop_chance\n") + "weak,약골,1,30,0,0,1,0.4,0,0.5,0.5,1,1,100\n");
@@ -150,28 +168,94 @@ namespace Game.Core.Tests
         [Test]
         public void MonstersResistOrAreWeakToElements()
         {
-            Assert.AreEqual(75, IceSlime.Resist(SkillTag.Cold));
+            Assert.AreEqual(50, IceSlime.Resist(SkillTag.Cold));
             Assert.AreEqual(-25, IceSlime.Resist(SkillTag.Fire));
-            Assert.AreEqual(0.25f, World.ElementFactor(IceSlime, SkillTag.Magic | SkillTag.Cold), 0.001f);
+            Assert.AreEqual(0.5f, World.ElementFactor(IceSlime, SkillTag.Magic | SkillTag.Cold), 0.001f);
             Assert.AreEqual(1.25f, World.ElementFactor(IceSlime, SkillTag.Magic | SkillTag.Fire), 0.001f);
             Assert.AreEqual(1.25f, World.ElementFactor(IceSlime, SkillTag.Cold | SkillTag.Fire), 0.001f, "the weakest resistance counts");
             Assert.AreEqual(1, World.ElementFactor(IceSlime, SkillTag.Melee), 0.001f);
 
-            // Ice slimes shrug off the chill too.
+            // No one is immune (Docs/ElementRework.md 3.1): the cold takes hold of an ice slime, for half the damage.
             var world = Room();
             var player = Learned(world.AddPlayer("a", Gear.Wearing("copper_sword"), Cryomancer));
             var slime = world.SpawnEnemy(IceSlime, player.Position + new Vec2(1.5f, 0));
             world.UseSkill(player.Id, Slot(player, "rime_ring"), Vec2.Zero);
             Assert.Less(slime.Health, IceSlime.Health);
-            Assert.IsFalse(slime.Afflictions.Chilled, "immune at 75");
+            Assert.IsTrue(slime.Afflictions.Chilled, "what an element leaves behind does not ask the resistance");
 
             var data = MonsterSheet.Parse(Monsters.Header.Replace("weight\n", "weight,resist,element\n") +
                 "a,가,1,1,0,0,1,0.3,0,0.5,0.5,1,1,water:10,\n" +
-                "b,나,1,1,0,0,1,0.3,0,0.5,0.5,1,1,fire:150,\n" +
+                "b,나,1,1,0,0,1,0.3,0,0.5,0.5,1,1,fire:51,\n" +
                 "c,다,1,1,0,0,1,0.3,0,0.5,0.5,1,1,,magic\n");
             Assert.IsTrue(data.Errors.Any(e => e.Contains("2행") && e.Contains("water")), string.Join("\n", data.Errors));
-            Assert.IsTrue(data.Errors.Any(e => e.Contains("3행") && e.Contains("100")), string.Join("\n", data.Errors));
+            Assert.IsTrue(data.Errors.Any(e => e.Contains("3행") && e.Contains("50")), string.Join("\n", data.Errors));
             Assert.IsTrue(data.Errors.Any(e => e.Contains("4행") && e.Contains("element")), string.Join("\n", data.Errors));
+        }
+
+        // Docs/ElementRework.md 3: every boss has one weakness and one resistance, every monster at most one of each
+        // and no more than half off; every element is someone's weakness.
+        [Test]
+        public void EveryKindsWeaknessesAndResistancesStayInTheirBounds()
+        {
+            foreach (var boss in Bosses.Shipped.Bosses)
+            {
+                Assert.AreEqual(1, boss.Resists.Weaknesses.Count(), boss.Id);
+                Assert.AreEqual(1, boss.Resists.Resistances.Count(), boss.Id);
+                Assert.AreEqual(1.2f, World.ElementFactor(boss, boss.Resists.Weaknesses.Single()), 0.001f, boss.Id);
+                Assert.AreEqual(0.75f, World.ElementFactor(boss, boss.Resists.Resistances.Single()), 0.001f, boss.Id);
+            }
+            foreach (var monster in Monsters.Shipped.Monsters)
+            {
+                Assert.AreEqual(1, monster.Resists.Weaknesses.Count(), monster.Id);
+                Assert.LessOrEqual(monster.Resists.Resistances.Count(), 1, monster.Id);
+                Assert.IsTrue(World.ElementOrder.All(e => monster.Resist(e) <= ElementResists.MonsterCap), monster.Id);
+            }
+            foreach (var element in World.ElementOrder)
+            {
+                Assert.IsTrue(Bosses.Shipped.Bosses.Any(b => b.Resist(element) < 0), $"a boss weak to {element}");
+                Assert.IsTrue(Monsters.Shipped.Monsters.Any(m => m.Resist(element) < 0), $"a monster weak to {element}");
+            }
+        }
+
+        // A burn stack bites by its lighter's fire damage, so the bearer's resistance cuts it there.
+        [Test]
+        public void BurnStacksAreCutByFireResistanceAndGrownByItsWeakness()
+        {
+            var world = Room();
+            var magma = world.SpawnEnemy(Monsters.Shipped.Find("magma_slime"), new Vec2(10, 10));
+            var spores = world.SpawnEnemy(Monsters.Shipped.Find("spore_shooter"), new Vec2(12, 10));
+            foreach (var enemy in new[] { magma, spores }) enemy.Afflictions.Stack(2, 1, 30, 1);
+            Assert.AreEqual(1f, magma.Afflictions.BurnPerTick, 0.001f, "two stacks at half");
+            Assert.AreEqual(2.5f, spores.Afflictions.BurnPerTick, 0.001f, "two stacks at a quarter more");
+        }
+
+        // What a blow shows of a monster is known to everyone in the room, and felling it tells the rest (4.3); an
+        // element of no use to know is a discovery too. The save and the wire keep it.
+        [Test]
+        public void WhatAnElementDoesIsLearnedByStrikingAndFellingAndSharedByTheRoom()
+        {
+            var world = Room();
+            var player = Learned(world.AddPlayer("a", Gear.Wearing("copper_sword"), Cryomancer));
+            var friend = world.AddPlayer("b", null);
+            var slime = world.SpawnEnemy(IceSlime, player.Position + new Vec2(1.5f, 0));
+            Assert.AreEqual(SkillTag.None, Records.ElementsKnown(player.Records, IceSlime));
+            world.UseSkill(player.Id, Slot(player, "rime_ring"), Vec2.Zero);
+            Assert.AreEqual(SkillTag.Cold, Records.ElementsKnown(player.Records, IceSlime));
+            Assert.AreEqual(SkillTag.Cold, Records.ElementsKnown(friend.Records, IceSlime), "the room shares it");
+
+            slime.Health = 0.5f;
+            slime.Afflictions.Burn(30, 30, friend.Id);
+            Run(world, 1);
+            Assume.That(slime.IsDead);
+            Assert.AreEqual(World.ElementTags, Records.ElementsKnown(player.Records, IceSlime), "felled: all of it");
+            var kept = player.Records.Select(r => (r.Key.Kind.ToString(), r.Key.Id, r.Value)).ToList();
+            World.RestoreRecords(friend, kept, null);
+            Assert.AreEqual(World.ElementTags, Records.ElementsKnown(friend.Records, IceSlime));
+
+            // One of the gate's pair tells of both.
+            var pair = Bosses.Shipped.Bosses.Single(b => b.Id == "gate_twins");
+            World.RestoreRecords(friend, new[] { (nameof(RecordKind.Boss), pair.Id, 1) }, null);
+            Assert.AreEqual(World.ElementTags, Records.ElementsKnown(friend.Records, pair.Twin));
         }
 
         [Test]

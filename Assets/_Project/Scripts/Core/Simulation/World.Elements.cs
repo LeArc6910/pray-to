@@ -44,6 +44,9 @@ namespace Game.Core
         public const int MaxStacks = 5;
         public int BurnStacks { get; internal set; }
         internal float StackBite { get; set; }
+        // The share of fire's damage its bearer takes (ElementResists): the stacks bite by their lighter's fire damage,
+        // not by a hit already cut, so they are cut here.
+        internal float FireTaken { get; set; } = 1;
         // A cryomancer's frost stacks (W1, Docs/ClassW1/cryomancer.md 냉기 누적): 0 to MaxFrost, gone FrostStackSeconds after
         // the last cold hit. The third freezes (FrozenTicks), after which ThawTicks keep it from freezing again by stacks.
         public const int MaxFrost = 3;
@@ -140,7 +143,7 @@ namespace Game.Core
         internal void Stack(int add, float perStack, int ticks, int source)
         {
             BurnStacks = Math.Clamp(BurnStacks + Math.Max(0, add), 0, MaxStacks);
-            StackBite = perStack;
+            StackBite = perStack * FireTaken;
             BurnPerTick = BurnStacks * StackBite;
             BurnTicks = ticks;
             BurnSource = source;
@@ -236,8 +239,8 @@ namespace Game.Core
     }
 
     // Fire burns for a share of the hit over a few seconds, cold slows, lightning jumps to enemies nearby. A monster
-    // resists or is weak to each (monsters.csv resist); one that resists an element by Immune or more takes none of
-    // its effect. Bosses burn and pass lightning on but are never slowed. Monsters whose attacks carry an element
+    // or boss resists or is weak to each (monsters.csv and bosses.csv resist, ElementResists): that scales the damage,
+    // what burning deals included, and never keeps the effect off (Docs/ElementRework.md 3.1). Bosses burn and pass lightning on but are never slowed. Monsters whose attacks carry an element
     // (monsters.csv element) burn or chill the players they hit.
     public sealed partial class World
     {
@@ -260,37 +263,38 @@ namespace Game.Core
         public const float ChainShare = 0.5f;
         public const float ChainRange = 3.5f;
         public const int ChainTargets = 2;
-        public const int Immune = 75;
         // Burn damage is reported as one hit this often.
         const int ReportTicks = World.TicksPerSecond / 2;
 
-        public static SkillTag Elements(SkillTag tags) => tags & (SkillTag.Fire | SkillTag.Cold | SkillTag.Lightning);
-
         // How much of a hit with these tags the monster takes: its weakest resistance among the hit's elements.
-        public static float ElementFactor(MonsterDefinition monster, SkillTag tags)
-        {
-            var elements = Elements(tags);
-            if (elements == SkillTag.None) return 1;
-            float factor = 0;
-            foreach (var element in new[] { SkillTag.Fire, SkillTag.Cold, SkillTag.Lightning })
-            {
-                if ((elements & element) != 0) factor = Math.Max(factor, 1 - monster.Resist(element) / 100f);
-            }
-            return factor;
-        }
+        public static float ElementFactor(MonsterDefinition monster, SkillTag tags) => monster.Resists.Factor(tags);
+        public static float ElementFactor(BossDefinition boss, SkillTag tags) => boss.Resists.Factor(tags);
 
         // A weapon's added elemental damage (PlayerStats.FireAdded and the others, 2026-11-09): after a basic attack's
         // own hit, each element it adds strikes the same target again as that element alone, so the target's
         // resistance, burning, slowing and chaining follow that element's rules. It does not knock back. Its hit carries
         // ElementalCause + the element's place in Elements, so the screen shows its number in the element's colour.
         public const int ElementalCause = 100;
-        public static readonly SkillTag[] ElementOrder = { SkillTag.Fire, SkillTag.Cold, SkillTag.Lightning };
+        // The six elements (Docs/ElementRework.md 2), in the order the screens list them.
+        public static readonly SkillTag[] ElementOrder = { SkillTag.Fire, SkillTag.Cold, SkillTag.Lightning, SkillTag.Poison, SkillTag.Dark, SkillTag.Holy };
 
-        // The elements among a hit's tags, which is what the wire carries of them (three bits, ElementBits).
-        public const SkillTag ElementTags = SkillTag.Fire | SkillTag.Cold | SkillTag.Lightning;
+        // The elements among a hit's tags, which is what the wire carries of them (six bits, ElementBits).
+        public const SkillTag ElementTags = SkillTag.Fire | SkillTag.Cold | SkillTag.Lightning | SkillTag.Holy | SkillTag.Poison | SkillTag.Dark;
         public static SkillTag ElementsOf(SkillTag tags) => tags & ElementTags;
         public static int ElementBits(SkillTag tags) => (int)ElementsOf(tags) >> 4;
-        public static SkillTag ElementsFromBits(int bits) => (SkillTag)((bits & 7) << 4);
+        public static SkillTag ElementsFromBits(int bits) => (SkillTag)((bits & 63) << 4);
+
+        // The element a stat of added damage adds, or none.
+        public static SkillTag ElementOfAdded(StatType stat) => stat switch
+        {
+            StatType.FireDamage => SkillTag.Fire,
+            StatType.ColdDamage => SkillTag.Cold,
+            StatType.LightningDamage => SkillTag.Lightning,
+            StatType.PoisonDamage => SkillTag.Poison,
+            StatType.DarkDamage => SkillTag.Dark,
+            StatType.HolyDamage => SkillTag.Holy,
+            _ => SkillTag.None,
+        };
 
         public static SkillTag ElementOfCause(int cause) =>
             cause >= ElementalCause && cause < ElementalCause + ElementOrder.Length ? ElementOrder[cause - ElementalCause] : SkillTag.None;
@@ -313,9 +317,8 @@ namespace Game.Core
         void Afflict(Player player, Enemy enemy, SkillTag tags, int dealt, float damage, bool critical, int cause, bool chained)
         {
             if (enemy.IsDead) return;
-            var definition = enemy.Definition;
-            if ((tags & SkillTag.Fire) != 0 && definition.Resist(SkillTag.Fire) < Immune) Scorch(player, enemy.Afflictions, dealt, cause);
-            if ((tags & SkillTag.Cold) != 0 && definition.Resist(SkillTag.Cold) < Immune) Frost(player, enemy, cause);
+            if ((tags & SkillTag.Fire) != 0) Scorch(player, enemy.Afflictions, dealt, cause);
+            if ((tags & SkillTag.Cold) != 0) Frost(player, enemy, cause);
             if ((tags & SkillTag.Lightning) != 0 && !chained) Chain(player, enemy.Id, enemy.Position, damage, critical, tags, cause);
         }
 

@@ -363,13 +363,14 @@ namespace Game.Core
         void TurretStrike(Enemy target, Vec2 push, float damage, SkillTag tags)
         {
             int amount = Combat.Mitigate(damage * ElementFactor(target.Definition, tags), target.Definition.Armor);
+            Felt(target.Definition, tags);
             target.Health -= amount;
             target.Knockback = Knock(target, push, KnockbackSpeed * 0.5f);
             _events.Add(new SimEvent(SimEventType.Hit, 0, target.Id, amount));
             if (!target.IsDead)
             {
-                if ((tags & SkillTag.Fire) != 0 && target.Definition.Resist(SkillTag.Fire) < Immune) target.Afflictions.Burn(amount * BurnShare, Ticks(BurnSeconds), 0);
-                if ((tags & SkillTag.Cold) != 0 && target.Definition.Resist(SkillTag.Cold) < Immune)
+                if ((tags & SkillTag.Fire) != 0) target.Afflictions.Burn(amount * BurnShare, Ticks(BurnSeconds), 0);
+                if ((tags & SkillTag.Cold) != 0)
                     target.Afflictions.ChillTicks = Math.Max(target.Afflictions.ChillTicks, Ticks(ChillSeconds));
                 return;
             }

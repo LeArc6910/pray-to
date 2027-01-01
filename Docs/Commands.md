@@ -476,6 +476,8 @@ FINISHERS_F3=1 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only finishe
 ENTRANCES=black_knight node DevTools/WebPlaytest/sweep.js --wait <커밋> --only arenas
 # 보스 이름 카드와 체력 막대의 글: 모든 보스(각성 포함)를 휴대폰 세로·가로와 작은 PC 창에서(세 화면이 동시에 돈다). BOSSES=id,id로 보스를, --profile phone으로 화면을 좁힌다
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only bosscard
+# 속성의 약점·저항(2027-01-02): ▲▼ 숫자, 바라보는 몬스터의 약점 아이콘, 보스 막대의 속성 카드. PC·휴대폰 세로·가로
+node DevTools/WebPlaytest/sweep.js --wait <커밋> --only elements
 # 보스의 말이 가리지 않는지: 말하는 보스의 모든 대사(등장, 공격 때, 쓰러질 때)를 휴대폰 세로 둘·가로 둘과 작은 PC 창에서. BOSSES=id,id로 보스를, --profile phone-wide로 화면을 좁힌다
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only bosswords
 # 화면 위의 다른 글(내 필살기 이름, 보스 필살기 이름 글자, 뱃속 안내, 주민의 한마디, 혼잣말)이 가리지 않는지와, 필살기 이름이 뜬 동안 작은 이름표가 숨었다가 돌아오는지: 휴대폰 가로 둘(--profile phone, pc-small도). PART=cut,town,thought,names,belly로 글을, BOSSES=로 필살기 보스를 좁힌다
