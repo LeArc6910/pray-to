@@ -11192,7 +11192,9 @@ async function enchant(browser) {
     const fits = async where => {
       const mine = (await game.buttons()).filter(b => /인첸트/.test(b.label) && b.shown !== false);
       const out = mine.filter(b => b.rect[0] < -0.5 || b.rect[0] + b.rect[2] > width + 0.5);
-      const small = game.touch ? mine.filter(b => b.rect[3] < 40 - 0.5) : [];
+      // A row the list's edge cuts through is whole once scrolled to.
+      const cut = b => b.pane && b.pane[3] > 0 && (b.rect[1] <= b.pane[1] + 0.5 || b.rect[1] + b.rect[3] >= b.pane[1] + b.pane[3] - 0.5);
+      const small = game.touch ? mine.filter(b => b.rect[3] < 40 - 0.5 && !cut(b)) : [];
       say(mine.length > 0 && out.length === 0 && small.length === 0, `${where}: 인첸트 단추 ${mine.length}개가 화면 안${game.touch ? '이고 손가락 크기' : ''} (${[...out, ...small].map(b => b.label).join(', ') || '모두'})`);
     };
     const shut = async () => {

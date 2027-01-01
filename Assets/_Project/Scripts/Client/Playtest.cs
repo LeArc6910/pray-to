@@ -2688,7 +2688,8 @@ namespace Game.Client
                         for (int dy = -2; dy <= 2; dy++)
                             if (dx != 0 || dy != 0) Lay((px + dx, py + dy, TileType.Floor));
                     Lay((px, py + 2, TileType.Anvil));
-                    player.Equip(Plain(loot, "iron_sword", Rarity.Rare, 0));
+                    // Numbered as the world's own pieces are: 0 reads as nothing picked at the anvil.
+                    world.WearForTest(player, Plain(loot, "iron_sword", Rarity.Rare, 0));
                     player.Inventory.AddMaterial(loot.FindMaterial(World.Essence), 40);
                     foreach (var element in World.ElementOrder)
                         if (World.EnchantCost(player.Equipment[ItemSlot.Weapon], element, loot) is var (_, needed, each))

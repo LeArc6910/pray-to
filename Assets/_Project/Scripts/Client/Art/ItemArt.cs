@@ -479,6 +479,85 @@ namespace Game.Client
             "....g.gGg.g.",
         };
 
+        // Plain weapons the ore's drawing in the ore's metal would repeat pixel for pixel (the art lint's twins): each drawn as
+        // what its name says. They took the place of the weapons that came with an element (Docs/ElementRework.md 4.5).
+        static readonly Dictionary<string, ((char Key, string Hex)[] Colours, string[] Rows)> PlainOnes = new Dictionary<string, ((char, string)[], string[])>
+        {
+            // A crooked branch with its leaves still on.
+            ["oak_staff"] = (new[] { ('g', "#8CCB54"), ('G', "#4A8A34"), ('h', "#B07A44"), ('H', "#74482A") }, new[]
+            {
+                ".....hh...",
+                "....hH.hgg",
+                "....h..HgG",
+                "....hh.H..",
+                ".gg..hHH..",
+                ".Gg.hH....",
+                "..GhH.....",
+                "..hH......",
+                ".hH.......",
+                "hH........",
+            }),
+            // A light bow with its hawk's feathers tied at the grip.
+            ["falconer_bow"] = (new[] { ('w', "#F4EBD8"), ('g', "#C89A62"), ('G', "#7A5230"), ('r', "#B8453A") }, new[]
+            {
+                ".....Ls...",
+                "....hHs...",
+                "...hH.s...",
+                "..hH..s...",
+                ".wrr..s...",
+                "wgrr..s...",
+                "gGhH..s...",
+                "G.ghH.s...",
+                "..GghHs...",
+                "...G.Ls...",
+            }),
+            // A broad knife, teeth all down its edge.
+            ["serrated_blade"] = (new[] { ('r', "#6E4630") }, new[]
+            {
+                "........LL",
+                ".......LMM",
+                "......LMmL",
+                ".....LMM..",
+                "....LMmL..",
+                ".y.LMM....",
+                "..yMmL....",
+                "..ryy.....",
+                ".rr..y....",
+                "rr........",
+            }),
+            // Two ram's horns bound at the grip, ringed and thick at the root.
+            ["horn_bow"] = (new[] { ('w', "#F2E6C8"), ('h', "#D2B684"), ('H', "#8E6C44"), ('M', "#7FB0D8") }, new[]
+            {
+                "....ww.s..",
+                ".....hws..",
+                "....Hh.s..",
+                "...hhH.s..",
+                "..HhH..s..",
+                "..MrM..s..",
+                "..HhH..s..",
+                "...hhH.s..",
+                "....Hh.s..",
+                ".....hws..",
+                "....ww.s..",
+            }),
+            // A pilgrim's staff: a great silver ring, and small ones that chime on it.
+            ["silver_ring_staff"] = (new[] { ('L', "#F4F8FF"), ('M', "#BCC8DC"), ('m', "#7C8AA6") }, new[]
+            {
+                "......LLM..",
+                ".....L...M.",
+                "....L..g..M",
+                "....M.gwg.M",
+                "....M..g..m",
+                ".....M...m.",
+                "....LhMmm..",
+                "...L.H.L.M.",
+                "...MhM..M..",
+                "...hH......",
+                "..hH.......",
+                ".hH........",
+            }),
+        };
+
         // One of her fangs on a haft of black bone, bound in hide: water still runs out of the hollow of it.
         static readonly string[] MotherFang =
         {
@@ -773,6 +852,11 @@ namespace Game.Client
             {
                 (colors['h'], colors['H'], colors['R'], colors['r'], colors['y']) = (Rgba.Hex("#4D6664"), Rgba.Hex("#22302F"), Rgba.Hex("#2A7A66"), Rgba.Hex("#173A34"), Rgba.Hex("#7FE0BE"));
                 return PixelImage.FromRows(colors, MotherFang).Outlined(Outline);
+            }
+            if (PlainOnes.TryGetValue(item.Id, out var own))
+            {
+                foreach (var (key, hex) in own.Colours) colors[key] = Rgba.Hex(hex);
+                return PixelImage.FromRows(colors, own.Rows).Outlined(Outline);
             }
             if (item.SetId == "black_water")
             {
