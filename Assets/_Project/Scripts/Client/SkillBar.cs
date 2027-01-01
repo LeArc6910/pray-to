@@ -28,7 +28,7 @@ namespace Game.Client
 
         static GUIStyle _nameStyle;
         static GUIStyle _timeStyle;
-        static GUIStyle _keyStyle;
+        static GUIStyle _keyStyle, _rankStyle;
 
         // How many skill slots the bar lays out: one row of four at most (2026-12-03: eight slots in rows A and B, one
         // shown at a time).
@@ -168,7 +168,10 @@ namespace Game.Client
                 padding = new RectOffset(0, 0, 0, 0),
                 wordWrap = false,
             };
+            // Against the right edge, clear of a row B key's two letters (우Q).
+            _rankStyle ??= new GUIStyle(_keyStyle) { alignment = TextAnchor.UpperRight };
             Ui.Text(_nameStyle, 12);
+            Ui.Text(_rankStyle, 12, bold: true);
             Ui.Text(_timeStyle, 20, bold: true);
             Ui.Text(_keyStyle, 12, bold: true);
 
@@ -206,7 +209,7 @@ namespace Game.Client
                 Sprites.DrawInGui(IconArea(area), Sprites.Icon(skill));
                 GUI.color = previous;
                 int rank = client.PowerOf(skill);
-                if (rank > 1) GUI.Label(new Rect(area.xMax - Inner - 26, area.y + Inner, 24, 18), RankMark(rank), _keyStyle);
+                if (rank > 1) GUI.Label(new Rect(area.xMax - Inner - 26, area.y + Inner, 24, 18), RankMark(rank), _rankStyle);
                 if (!Controls.UsingTouch) GUI.Label(KeyArea(area), Controls.SkillKeyName(slot), _keyStyle);
 
                 Shade(area, cooldown, skill.Cooldown);
@@ -396,7 +399,13 @@ namespace Game.Client
             float icon = SkillArt.Size * 2;
             Sprites.DrawInGui(new Rect(area.center.x - icon / 2, area.y + Inner + (area.height - Inner * 2 - 6 - icon) / 2, icon, icon), Sprites.RollIcon);
             GUI.color = previous;
-            if (!Controls.UsingTouch) GUI.Label(KeyArea(area), Controls.RollKeyName, _keyStyle);
+            if (!Controls.UsingTouch)
+            {
+                // A long name (LShift) would cover this small slot's picture: it stands on top of the slot instead, where
+                // the taller slots beside it leave room.
+                string key = Controls.RollKeyName;
+                GUI.Label(key.Length > 2 ? new Rect(area.x, area.y - 17, area.width, 18) : KeyArea(area), key, _keyStyle);
+            }
             if (charges.Ready == 0) Fill(new Rect(area.x, area.y, area.width, area.height * (1 - charges.Pip(0))), new Color(0, 0, 0, 0.5f));
             DrawRolls(charges, new Rect(area.x + Inner + 1, area.yMax - Inner - 8, area.width - Inner * 2 - 2, 7));
 
@@ -409,10 +418,13 @@ namespace Game.Client
         static void DrawRolls(RollCharges charges, Rect area)
         {
             Fill(area, new Color(0, 0, 0, 0.7f));
-            float step = (area.width - 1) / World.MostRolls;
+            // Whole points, two between the marks: at fractions of a point some gaps were drawn over.
+            const float gap = 2;
+            float step = (area.width - 2 + gap) / World.MostRolls;
             for (int i = 0; i < World.MostRolls; i++)
             {
-                var mark = new Rect(area.x + 1 + i * step, area.y + 1, step - 1, area.height - 2);
+                float from = Mathf.Round(area.x + 1 + i * step);
+                var mark = new Rect(from, area.y + 1, Mathf.Round(area.x + 1 + (i + 1) * step - gap) - from, area.height - 2);
                 float full = charges.Pip(i);
                 Fill(mark, RoundOut);
                 if (full > 0) Fill(new Rect(mark.x, mark.y, mark.width * full, mark.height), full >= 1 ? RollIn : RollFilling);

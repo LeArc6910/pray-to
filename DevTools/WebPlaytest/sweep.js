@@ -388,7 +388,8 @@ async function menu(browser) {
     ['Roll=B SkillRow=LeftAlt', 'B,LAlt,V', '직접 고른 키는 그대로'],
     ['Skill1=LeftShift SkillRow=H', 'Z,H,V', '왼쪽 Shift를 다른 데 쓰면 구르기는 Z 그대로'],
   ]) {
-    await game.send(`keys saved ${saved}`);
+    const sent = await game.send(`keys saved ${saved}`);
+    check(!/error/.test(sent || ''), `키 옮기기, ${what}: 옛 키를 넣는다 (${sent})`);
     await game.send('solo playtest');
     await game.until(t => t.playing, 25000);
     const keys = (await game.state()).keys;
@@ -11843,10 +11844,13 @@ async function roll(browser) {
     }
     let charge = await game.state();
     check(charge.rolls === begun.rolls + 3 && charge.rollsReady === 0 && charge.rollsReadyClient === 0, `${name}: 세 번 이어서 구르면 칸이 빈다 (${charge.rolls - begun.rolls}번, 호스트 ${charge.rollsReady}, 화면 ${charge.rollsReadyClient})`);
+    await game.send('timescale 0.05');
     await game.shot('roll-charges-0', '세 번 구른 뒤: 빈 칸과 그늘, 첫 칸이 차는 중');
+    // Slower still: the pictures above took longer than a charge on a slow machine, and the fourth was a real one.
+    charge = await game.state();
     await quick();
-    await game.wait(700);
-    check((await game.state()).rolls === begun.rolls + 3, `${name}: 칸이 비면 넷째는 구르지 않는다`);
+    await game.wait(1500);
+    check(charge.rollsReady === 0 && (await game.state()).rolls === begun.rolls + 3, `${name}: 칸이 비면 넷째는 구르지 않는다`);
     await game.send('timescale 1');
     charge = await game.until(t => t.rollsReady === 1, 4000);
     check(!!charge && charge.rollRecharge > 60, `${name}: 한 칸이 돌아오고 다음 칸이 처음부터 찬다 (${charge ? `${charge.rollsReady}칸, 다음까지 ${charge.rollRecharge}틱` : '돌아오지 않음'})`);
@@ -11877,6 +11881,7 @@ async function roll(browser) {
     // Twice in a row, quicker than the gap between two rolls (half a second): one roll.
     await game.wait(600);
     const twice = await game.state();
+    await game.send('timescale 0.4');
     if (game.touch) {
       // Two taps straight on each other where the button is: game.press looks the button up and waits for the game
       // to draw after each press, which on a slow machine takes longer than the gap itself.
@@ -11890,8 +11895,9 @@ async function roll(browser) {
       await press();
       await press();
     }
-    await game.wait(300);
+    await game.wait(1000);
     const once = await game.state();
+    await game.send('timescale 1');
     check(once.rolls === twice.rolls + 1, `${name}: 연속 간격(0.5초) 안의 둘째 누름은 구르지 않는다 (${once.rolls - twice.rolls}번)`);
 
     // Into the wall: the hero stops against it. (About 6.4 tiles gone; the wall's face is 7.5 from where they began.)
@@ -18083,6 +18089,11 @@ async function skillrows(browser) {
     // Out of a fight: the wild's monsters gone and held, so the loaded set is allowed.
     await game.send('monsters hold; clear; autoskill spirits off');
     await game.wait(800);
+    // One that came up in the meantime goes too.
+    for (let i = 0; i < 3 && (await game.inventory()).inCombat; i++) {
+      await game.send('clear');
+      await game.wait(800);
+    }
     check(!(await game.inventory()).inCombat, `${name}: 둘레에 몬스터가 없어 싸우는 중이 아니다`);
     check(await game.press('세트 불러오기 1'), `${name}: 싸움 밖에서 [세트 불러오기 1]을 누른다`);
     await game.wait(500);

@@ -281,6 +281,12 @@ namespace Game.Client
                     return "texts " + Texts(root);
                 case "report":
                     return "report " + Report(root);
+                // keys saved Roll=Z SkillRow=LeftShift: this device's keys as a game before the keys' version 2 left them
+                // (the ones named, no others), then read again as at the start; keys default: every key as it comes.
+                case "keys":
+                    if (words[1] == "default") KeyBindings.ResetAll();
+                    else KeyBindings.ReadAsSavedBefore(words.Skip(2).Select(w => w.Split('=')).ToDictionary(w => w[0], w => w[1]));
+                    return null;
                 case "quests" when words.Length > 1:
                     if (root.Playing || root.Loading) return "error quests: only on the title";
                     return UseQuests(root, words[1] == "test" ? TestQuests : null);
@@ -780,12 +786,6 @@ namespace Game.Client
                 // taken inside a short moment (the finisher's big card, F1); timescale 1 back.
                 case "timescale":
                     Time.timeScale = Mathf.Clamp(Float(words[1]), 0.05f, 4);
-                    return null;
-                // keys saved Roll=Z SkillRow=LeftShift: this device's keys as a game before the keys' version 2 left them
-                // (the ones named, no others), then read again as at the start; keys default: every key as it comes.
-                case "keys":
-                    if (words[1] == "default") KeyBindings.ResetAll();
-                    else KeyBindings.ReadAsSavedBefore(words.Skip(2).Select(w => w.Split('=')).ToDictionary(w => w[0], w => w[1]));
                     return null;
                 case "drop":
                     Drop(root, words);
