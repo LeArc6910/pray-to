@@ -87,9 +87,9 @@ namespace Game.Client
                     if (deep < 5 && Tooth(s)) return bright;
                     return s.Come && Math.Abs(s.R - s.Rim * 0.55f) < 1 && Frac(Round(s) * 12) < 0.4f ? 6 : plain;
                 case ColossusRoad:
-                    // Where the weight hangs from, the middle it goes through and where it comes out light up; a stroke for each
-                    // tooth down the line between.
-                    if (deep > 3 && deep < 40 && (s.R > 20 && s.R < 24 || Math.Abs(s.R - s.Rim * 0.5f) < 2 && s.Dv < 26 || Math.Abs(s.R - s.Rim + 8) < 2 && s.Dv < 60)) { own = ClockGilt; return bright; }
+                    // Where the weight hangs from and where it comes out light up (not the middle: its own body stands there); a
+                    // stroke for each tooth down the line between.
+                    if (deep > 3 && deep < 40 && (s.R > 20 && s.R < 24 || Math.Abs(s.R - s.Rim + 8) < 2 && s.Dv < 60)) { own = ClockGilt; return bright; }
                     return s.Come && s.Dv < 5 && Frac(s.R / 20) < 0.12f ? 6 : plain;
                 case ColossusThrown:
                     if (s.Dv < 1.2f) { own = ClockGilt; return bright; }
