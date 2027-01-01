@@ -11209,6 +11209,7 @@ async function enchant(browser) {
       await game.send('still; clear; clock 12; goto wild; clear; monsters hold; scene enchant');
       await game.wait(800);
       say(await meet(game, '모루'), '[모루 열기]');
+      say(await pick(game, /철 검/, '착용'), '모루에서 입은 철 검을 고른다');
       say(await game.press('다듬기', '철 검'), '모루에서 철 검의 [다듬기]를 누른다');
       await game.wait(300);
       say(/속성 인첸트: 없음/.test(await game.allText()), '인첸트 없는 무기는 "속성 인첸트: 없음"');
