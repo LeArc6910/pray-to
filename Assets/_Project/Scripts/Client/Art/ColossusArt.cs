@@ -234,7 +234,9 @@ namespace Game.Client
             int x = OffX + (int)Math.Round(p.Lean) + Jolt(p, frame), y = OffY - (int)Math.Round(p.Rise);
             int pads = (int)Math.Round(p.Pads);
             Stood(image, false, p);
-            Key(image, x + 78 - (int)Math.Round(5 * p.Yaw) + Tipped(p.Tip, y + 27), y + 27, p.Key);
+            int keyX = x + 78 - (int)Math.Round(3 * p.Yaw) + Tipped(p.Tip, y + 27);
+            if (Math.Abs(p.Yaw) > 0.05f || Math.Abs(p.Look) > 0.05f) KeyStem(image, keyX, y + 27);
+            Key(image, keyX, y + 27, p.Key);
             Lay(image, Body(p, x, y, phase), p.Tip);
             Stood(image, true, p);
             if (p.Dim > 0.02f) Dim(image, p.Dim);
