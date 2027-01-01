@@ -5054,6 +5054,9 @@ async function shadow(browser) {
       await game.send(`heal; clear; goto boss ${id}`);
       await rest(900);
       await quiet();
+      // A finisher used by the playtest leaves the marks of a finisher before it on the floor (only plain blows' are
+      // cleared), and the last of those would end the new one's place: one he began himself is waited out.
+      if (strong) await game.until(t => !t.scene && !t.warningSign, 30000, game.state);
       const start = await game.state(), before = start.shadow;
       // Those that come out of their own footprints: a real walk past him first (a jump by goto leaves none).
       const walks = pc && ['echo_tide', 'my_shade'].includes(attack);
