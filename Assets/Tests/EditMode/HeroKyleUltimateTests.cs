@@ -166,7 +166,8 @@ namespace Game.Core.Tests
                 var toward = (kyle.Position - player.Position).Normalized;
                 var to = way == RollHabit.Toward ? toward : way == RollHabit.Left ? new Vec2(-toward.Y, toward.X) : way == RollHabit.Right ? new Vec2(toward.Y, -toward.X) : toward * -1;
                 Assert.IsTrue(world.Roll(player.Id, to));
-                Run(world, 1.2f, () => { if (player.Rolling) player.Position += player.RollDirection * World.RollSpeed * World.TickSeconds; });
+                // A roll comes back before the next: the third on, each waits for the one it spends.
+                Run(world, World.RollChargeSeconds + 0.1f, () => { if (player.Rolling) player.Position += player.RollDirection * World.RollSpeed * World.TickSeconds; });
             }
         }
 

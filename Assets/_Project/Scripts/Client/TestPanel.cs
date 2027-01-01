@@ -300,7 +300,7 @@ namespace Game.Client
             });
             // The weapon's own art (Docs/Weapons.md 묶음 C): used from here, and every kind's cooldown cleared.
             var art = player.Stats.Kind?.Art;
-            Heading($"무기 기술 ({Controls.ArtKeyName}·오른쪽 클릭): {(art == null ? "없음" : $"{art.Name} {art.Power:0}% · {art.Cooldown:0.#}초")}");
+            Heading($"무기 기술 ({Controls.ArtKeyName}): {(art == null ? "없음" : $"{art.Name} {art.Power:0}% · {art.Cooldown:0.#}초")}");
             Grid("무기 기술", width, 120, new[]
             {
                 Cell("기술 쓰기", false, () => Run(root, "test art")),

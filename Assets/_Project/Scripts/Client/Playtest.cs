@@ -778,6 +778,12 @@ namespace Game.Client
                 case "timescale":
                     Time.timeScale = Mathf.Clamp(Float(words[1]), 0.05f, 4);
                     return null;
+                // keys saved Roll=Z SkillRow=LeftShift: this device's keys as a game before the keys' version 2 left them
+                // (the ones named, no others), then read again as at the start; keys default: every key as it comes.
+                case "keys":
+                    if (words[1] == "default") KeyBindings.ResetAll();
+                    else KeyBindings.ReadAsSavedBefore(words.Skip(2).Select(w => w.Split('=')).ToDictionary(w => w[0], w => w[1]));
+                    return null;
                 case "drop":
                     Drop(root, words);
                     return null;
@@ -3610,6 +3616,12 @@ namespace Game.Client
                 // How long the view went on after the hero stood still, in seconds, since "viewlate" last forgot it.
                 json.Field("viewLate", root.ViewLate);
                 json.Field("dodgesShown", root.DodgesShown);
+                // The rolls stored (RollCharges): the host's and the client's, and the ticks until the next one comes.
+                json.Field("rollsReady", player.RollCharges.Ready);
+                json.Field("rollRecharge", player.RollCharges.Recharge);
+                json.Field("rollsReadyClient", root.LocalClient?.RollCharges.Ready ?? -1);
+                // The keys of the roll, the second row of skills and the weapon art, as the slots write them.
+                json.Field("keys", KeyBindings.Name(KeyAction.Roll) + "," + KeyBindings.Name(KeyAction.SkillRow) + "," + KeyBindings.Name(KeyAction.WeaponArt));
                 json.Field("weapon", player.Equipment[ItemSlot.Weapon]?.Base.Id);
                 // The second weapon and the kind in hand (Docs/Weapons.md).
                 json.Field("spare", player.Equipment.Spare?.Base.Id);

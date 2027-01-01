@@ -171,6 +171,13 @@ async function playPc(browser, profile) {
   check(cast.mana < before.maxMana, `Q 키로 스킬을 쓰면 마나가 준다 (${before.mana} → ${cast.mana})`);
   await shot(game, profile, 'skill', 'Q 스킬(회전베기)');
 
+  // The roll: left Shift, one of three stored (2027-01-01). The second row of skills: the right mouse button, held.
+  await game.page.keyboard.press('ShiftLeft');
+  await game.page.waitForTimeout(700);
+  const rolled = await state(game);
+  check(rolled.rolls === cast.rolls + 1 && rolled.rollsReady === 2, `왼쪽 Shift로 구르고 세 칸 가운데 하나를 쓴다 (${cast.rolls} → ${rolled.rolls}번, 남은 칸 ${rolled.rollsReady})`);
+  await shot(game, profile, 'roll', '구른 뒤 구르기 칸(둘 남고 하나 차는 중)');
+
   await send(game, 'mana 5');
   await game.page.waitForTimeout(400);
   await shot(game, profile, 'low-mana', '마나 5: 마나가 모자란 스킬 칸이 어둡다');
@@ -696,6 +703,19 @@ async function playPhone(browser, profile) {
   await game.page.waitForTimeout(600);
   const cast = await state(game);
   check(cast.mana < start.maxMana, `스킬 단추를 누르면 스킬이 나간다 (마나 ${start.mana} → ${cast.mana})`);
+
+  // The roll button, where the game says it drew it: one of three stored rolls.
+  const drawn = JSON.parse((await send(game, 'buttons')).join('').replace(/^[^{]*/, ''));
+  const rollButton = drawn.buttons.find(b => b.label === 'roll' && b.shown);
+  check(!!rollButton, '구르기 단추가 그려진다');
+  if (rollButton) {
+    const [x, y, w, h] = rollButton.rect;
+    await game.page.touchscreen.tap(((x + w / 2) * width) / drawn.width, ((y + h / 2) * height) / drawn.height);
+    await game.page.waitForTimeout(700);
+    const rolled = await state(game);
+    check(rolled.rolls === cast.rolls + 1 && rolled.rollsReady === 2, `구르기 단추로 구르고 세 칸 가운데 하나를 쓴다 (${cast.rolls} → ${rolled.rolls}번, 남은 칸 ${rolled.rollsReady})`);
+    await shot(game, profile, 'roll', '구른 뒤 구르기 단추(둘 남고 하나 차는 중)');
+  }
 
   await send(game, 'spawn slime 1.2 0 5000; spawn slime -1.2 0 5000');
   await drag(game, width * 0.8, height * 0.4, -50, 0);

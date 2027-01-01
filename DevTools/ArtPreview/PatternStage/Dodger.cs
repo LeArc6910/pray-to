@@ -104,12 +104,14 @@ namespace Game.Client
             if (landings.Count == 0 && move.LengthSquared > 0) return null;
             Vec2? best = null;
             float least = float.MaxValue;
+            var after = _player.RollCharges;
+            after.Spend();
             for (int i = 0; i < 16; i++)
             {
                 var way = Vec2.FromAngle(i * MathF.PI / 8);
                 var to = _player.Position + way * World.RollDistance;
                 if (!Open(_player.Position, to)) continue;
-                float cost = Least(to, up, landings, _world.Tick + World.RollCooldownTicks, null).Cost;
+                float cost = Least(to, up, landings, _world.Tick + after.Wait, null).Cost;
                 if (cost < least - 0.01f) (best, least) = (way, cost);
             }
             return best;

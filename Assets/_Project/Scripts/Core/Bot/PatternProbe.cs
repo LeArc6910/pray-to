@@ -512,8 +512,10 @@ namespace Game.Core
             float walk = _player.Stats.MoveSpeed * World.TickSeconds * Stride / Cell;
             var near = Offsets(walk);
             var roll = Offsets(World.RollDistance / Cell);
-            int landing = Math.Max(1, World.Ticks(World.RollSeconds) / Stride), rest = World.Ticks(World.RollCooldownSeconds) / Stride;
-            // Where one can stand at each step having rolled so often; a roll sets down landing steps later and the next waits out its rest.
+            int landing = Math.Max(1, World.Ticks(World.RollSeconds) / Stride), gap = World.RollGapTicks / Stride, rest = World.RollChargeTicks / Stride;
+            // Where one can stand at each step having rolled so often; a roll sets down landing steps later and the next waits out
+            // its gap. Past the charges one begins with, each waits for a whole charge (World.RollCharges: some of it has come
+            // back by then, so this asks a little more than the game does).
             var reach = new bool[steps + landing + rest + 1][];
             reach[0] = new bool[cells];
             reach[0][start] = true;
@@ -521,28 +523,46 @@ namespace Game.Core
             {
                 var after = new bool[steps + landing + rest + 1][];
                 bool[] now = null;
+                // Those still waiting for the next roll, by the steps left of it (the first step one may roll again at is
+                // now's). Nobody waits before the first.
+                int waits = rolls == 0 ? 0 : Math.Max(0, (rolls < World.MostRolls ? gap : rest) - landing);
+                var waiting = new bool[waits + 1][];
                 for (int s = 0; s < steps; s++)
                 {
-                    var next = new bool[cells];
                     bool any = false;
-                    for (int i = 0; i < cells; i++)
+                    bool[] Walk(bool[] from)
                     {
-                        bool from = now != null && now[i];
-                        if (from) foreach (var (dx, dy) in near) any |= Reach(next, danger[s], i, dx, dy);
-                        if (reach[s] != null && reach[s][i] && !danger[s][i]) any = next[i] = true;
+                        if (from == null) return null;
+                        bool[] to = null;
+                        for (int i = 0; i < cells; i++)
+                            if (from[i]) foreach (var (dx, dy) in near) any |= Reach(to ??= new bool[cells], danger[s], i, dx, dy);
+                        return to;
+                    }
+                    var next = Walk(now) ?? new bool[cells];
+                    for (int w = 1; w <= waits; w++)
+                    {
+                        var walked = Walk(waiting[w]);
+                        waiting[w] = null;
+                        if (w > 1) waiting[w - 1] = walked;
+                        else if (walked != null) for (int i = 0; i < cells; i++) next[i] |= walked[i];
+                    }
+                    if (reach[s] != null)
+                    {
+                        var into = waits == 0 ? next : waiting[waits] = new bool[cells];
+                        for (int i = 0; i < cells; i++) if (reach[s][i] && !danger[s][i]) any = into[i] = true;
                     }
                     // A roll begun now: unhurt while it goes, down on ground that is safe as it lands.
                     if (rolls < MostRolls)
                     {
                         var land = after[s + landing] ??= new bool[cells];
                         for (int i = 0; i < cells; i++)
-                            if (now != null && now[i] || reach[s] != null && reach[s][i])
+                            if (now != null && now[i] || waits == 0 && reach[s] != null && reach[s][i])
                                 foreach (var (dx, dy) in roll) if (s + landing < steps) Reach(land, danger[s + landing], i, dx, dy); else Reach(land, null, i, dx, dy);
                     }
                     now = next;
                     if (!any && reach.Skip(s + 1).All(r => r == null)) break;
                 }
-                if (now != null && now.Any(n => n)) return rolls;
+                if (now != null && now.Any(n => n) || waiting.Any(w => w != null && w.Any(n => n))) return rolls;
                 for (int s = steps; s < reach.Length; s++) if (reach[s] != null && reach[s].Any(n => n)) return rolls;
                 reach = after;
             }

@@ -465,11 +465,12 @@ namespace Game.Core
         // Rides taken since joining, for the sims.
         public int Rides { get; internal set; }
 
-        // The dodge roll (World.Roll.cs): ticks of the roll left, ticks left in which blows pass through, ticks until the
-        // next may begin, and the way it goes. Rolls and Dodges count them since joining, for the sims.
+        // The dodge roll (World.Roll.cs): ticks of the roll left, ticks left in which blows pass through, the rolls
+        // ready with the ticks until the next may begin, and the way it goes. Rolls and Dodges count them since joining, for the sims.
         public int RollTicks { get; internal set; }
         public int DodgeTicks { get; internal set; }
-        public int RollCooldown { get; internal set; }
+        public RollCharges RollCharges { get; internal set; } = RollCharges.Full;
+        public int RollCooldown => RollCharges.Wait;
         public Vec2 RollDirection { get; internal set; }
         public bool Rolling => RollTicks > 0;
         public bool Dodging => DodgeTicks > 0;

@@ -3,8 +3,8 @@ using System;
 namespace Game.Core
 {
     // The dodge roll (Docs/Combat.md 구르기, Docs/WorldRework.md 4단계). Every class rolls by the same rules: RollDistance
-    // tiles in RollSeconds the way the player is moving (or faces), unhurt by blows for the first DodgeSeconds, and again
-    // RollCooldownSeconds after it began. It costs nothing. The owning client moves itself with PlayerMotor.Roll, as it
+    // tiles in RollSeconds the way the player is moving (or faces), unhurt by blows for the first DodgeSeconds. Up to
+    // MostRolls are kept ready (RollCharges), to be saved for the blows that matter. The owning client moves itself with PlayerMotor.Roll, as it
     // does when walking (World.MovePlayer); the host is told the roll began (World.Roll), gives the unhurt ticks, and
     // takes the faster steps for as long as the roll lasts.
     public sealed partial class World
@@ -12,10 +12,16 @@ namespace Game.Core
         public const float RollDistance = 3.2f;
         public const float RollSeconds = 0.3f;
         public const float DodgeSeconds = 0.2f;
-        public const float RollCooldownSeconds = 0.9f;
+        // 사용자 결정, 2027-01-01: three rolls kept at most, one back every three seconds, one after another.
+        public const int MostRolls = 3;
+        public const float RollChargeSeconds = 3;
+        // The least between the beginnings of two rolls: well past the unhurt ticks with the host's slack, so three in a
+        // row leave gaps a blow can land in.
+        public const float RollGapSeconds = 0.5f;
         public static readonly int RollTicks = Ticks(RollSeconds);
         public static readonly int DodgeTicks = Ticks(DodgeSeconds);
-        public static readonly int RollCooldownTicks = Ticks(RollCooldownSeconds);
+        public static readonly int RollChargeTicks = Ticks(RollChargeSeconds);
+        public static readonly int RollGapTicks = Ticks(RollGapSeconds);
         // Tiles a second: the distance spread evenly over the roll's ticks.
         public static readonly float RollSpeed = RollDistance / (RollTicks * TickSeconds);
         // The host hears of a roll a little after the client began it, and its ticks do not line up with the client's:
@@ -26,17 +32,19 @@ namespace Game.Core
         public static float RollSlow(bool chilled, bool snared) => (chilled ? PlayerChillSpeed : 1) * (snared ? PlayerSnareSpeed : 1);
 
         // The player begins a roll along direction (the way they face if it is nothing). Returns false, changing
-        // nothing, when they are fallen or rolled too recently. It ends the recovery of a basic attack, so a roll comes
+        // nothing, when they are fallen, rolled too recently or have no roll left. It ends the recovery of a basic attack, so a roll comes
         // out at once after a swing; the combo goes on if the next attack is soon enough after.
         public bool Roll(int id, Vec2 direction)
         {
             var player = FindPlayer(id);
-            if (player == null || player.IsDead || player.SwallowedBy != 0 || player.RollCooldown > RollSlackTicks) return false;
+            if (player == null || player.IsDead || player.SwallowedBy != 0) return false;
+            var charges = player.RollCharges;
+            if (!charges.Spend(RollSlackTicks)) return false;
+            player.RollCharges = charges;
             if (!direction.IsFinite || direction.LengthSquared < 1e-6f) direction = player.Facing;
             player.RollDirection = direction.Normalized;
             player.RollTicks = RollTicks;
             player.DodgeTicks = DodgeTicks + RollSlackTicks;
-            player.RollCooldown = RollCooldownTicks;
             player.Dodged = false;
             player.Rolls++;
             player.AttackCooldown = 0;
@@ -49,7 +57,9 @@ namespace Game.Core
 
         void UpdateRoll(Player player)
         {
-            if (player.RollCooldown > 0) player.RollCooldown--;
+            var charges = player.RollCharges;
+            charges.Tick();
+            player.RollCharges = charges;
             if (player.RollTicks > 0 && --player.RollTicks == 0)
             {
                 player.RolledTo = player.Position;

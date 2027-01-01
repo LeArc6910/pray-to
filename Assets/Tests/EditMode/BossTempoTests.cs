@@ -48,8 +48,8 @@ namespace Game.Core.Tests
                         Assert.AreEqual(attack.Damage, copy.Damage, "a phase hits no harder");
                         if (copy.Repeat > 0)
                         {
-                            Assert.GreaterOrEqual(copy.AgainSeconds + BossAttack.RepeatGapSeconds, World.RollCooldownSeconds - 1e-4f,
-                                $"{boss.Id}.{attack.Id}: a repeat lands no sooner than the roll is back");
+                            Assert.GreaterOrEqual(copy.AgainSeconds + BossAttack.RepeatGapSeconds, BossAttack.RepeatBeatSeconds - 1e-4f,
+                                $"{boss.Id}.{attack.Id}: a repeat leaves time for a roll of its own");
                             Assert.Less(copy.RepeatForm.Damage, copy.Damage, "a repeat hits for a share");
                         }
                     }
@@ -135,7 +135,7 @@ namespace Game.Core.Tests
             Assert.AreEqual((int)System.MathF.Round(30 * BossAttack.RepeatShare), landed[1].Damage);
             Assert.AreEqual(landed[1].Damage, landed[2].Damage);
             for (int i = 1; i < 3; i++)
-                Assert.GreaterOrEqual(landed[i].Tick - landed[i - 1].Tick, World.Ticks(World.RollCooldownSeconds) - 1, "a roll is ready for each");
+                Assert.GreaterOrEqual(landed[i].Tick - landed[i - 1].Tick, World.Ticks(BossAttack.RepeatBeatSeconds) - 1, "a stored roll for each");
             Assert.AreEqual(0, boss.RepeatsLeft);
         }
 

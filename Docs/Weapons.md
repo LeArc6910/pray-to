@@ -207,7 +207,7 @@
 - **규칙**: 클래스 스킬과 따로, 손에 든 무기의 기술. 마나 없음. 피해는 손에 든 무기의 한 방(`PlayerStats`)×%, 태그는 무기의 태그(갈래 패시브가 붙는다), 원소 추가 피해도 %만큼. 곡괭이·맨손은 없음. 쓰는 동안(구체 빼고) 기본 공격과 다른 기술이 멈추고, 구르는 중에는 쓸 수 없다. 무기를 바꾸면 하던 것(막기·모으기·조준·들어 올림·던지기·탄막)이 끊긴다(구체는 남는다). 쓰러지면 끊긴다
 - **대기**: 종류마다 따로(`Player.ArtReady`, 종류 id → 준비되는 틱). 바꿔 든 무기는 제 대기만 보고, 바꿔도 이어진다. 저장하지 않는다(접속마다 0)
 - **시트**: `weapon_kinds.csv`의 `art,art_name,art_power,art_low,art_cooldown,art_reach,art_radius,art_arc,art_time,art_count,art_stun,art_description`(시트 머리 주석). 종류에 필요한 열이 비면 오류
-- **조작**: PC **V**(키 바꾸기 "무기 기술")와 마우스 오른쪽(UI 위는 빼고), 기술 칸 클릭. 휴대폰은 무기 칸 바로 위 56점 단추(휴대폰에는 고정 공격 단추가 없고 오른쪽 절반이 공격 스틱이라 엄지가 닿는 가장 가까운 자리). 대검은 누르고 있는 동안 모은다(키·단추·손가락·오른쪽 단추를 떼면 벤다). 겨냥은 스킬과 같다(PC 마우스, 휴대폰 스틱, 없으면 가까운 적)
+- **조작**: PC **V**(키 바꾸기 "무기 기술", 여기에 오른쪽 단추를 넣을 수도 있다)와 기술 칸 클릭(2027-01-01부터 마우스 오른쪽은 스킬 B줄이다). 휴대폰은 무기 칸 바로 위 56점 단추(휴대폰에는 고정 공격 단추가 없고 오른쪽 절반이 공격 스틱이라 엄지가 닿는 가장 가까운 자리). 대검은 누르고 있는 동안 모은다(키·단추·손가락을 떼면 벤다). 겨냥은 스킬과 같다(PC 마우스, 휴대폰 스틱, 없으면 가까운 적)
 - **HUD**: `SkillBar.DrawArt`: PC는 무기 칸 왼쪽, 휴대폰은 무기 칸 위. 아이콘(`SkillArt.WeaponArt`, 칼은 강철·쏘는 것은 나무금빛·마법은 보라), 대기 그늘, 대검은 모으는 막대. 마우스를 올리면 이름·설명·대기·보조 무기의 기술과 대기. 기술 없는 무기는 "기술 없음"
 - **통신**(0.118.0): 스킬 명령의 특별 칸 `SkillCommandMessage.ArtPress`(250)·`ArtRelease`(251), 내 상태에 손·보조 무기의 기술 대기와 모으는 틱(`SelfState.ArtCooldown`·`SpareArtCooldown`·`ArtAge`), 사건 `SimEventType.Art`(종류 + 단계×16, 단계 `ArtPhase`: 시작·타격·막음·끝, 자리와 방향). 타격의 원인은 `World.ArtCause`(50)
 - **이펙트**: `SkillFx.Arts.cs`(프로그램 `art_<종류>`, `_start`, `_blocked`), 화면 `WorldView.Arts.cs`(오래가는 시작 이펙트는 그 사람의 다음 타격·끝에서 지운다, 몸짓·흔들림·소리). 망치 타격은 전사의 대지 강타 그림을 망치 범위로 쓴다. 화살·탄은 무기의 탄 모양 그대로
@@ -238,6 +238,6 @@
 - 미리보기 `ArtPreview --only weaponarts`(`out/weapon_arts.png`, 실제 이펙트 프로그램을 종류마다 네 순간)
 - 시험장 시험판 [장비]의 "무기 기술": [기술 쓰기]·[대기 비우기](`test art`, `test artready`)
 - Playtest 명령 `art`(V·단추와 같은 길), `art up`(모으기 떼기), `art ready`(대기 비우기), 상태 `art`·`artTicks`·`artClientSeconds`·`artGoing`·`artsShown`·`lastArt`, 단추 목록 `art`
-- 웹 점검 `sweep.js --only arts`(PC·휴대폰 세로·가로: 칸 자리·겹침, V·탭으로 쓰면 대기, 바꾸면 단검 기술은 준비됨, PC 오른쪽 클릭, PC에서 11종 모두 슬라임에 닿는지와 사진 `arts-<종류>`)
+- 웹 점검 `sweep.js --only arts`(PC·휴대폰 세로·가로: 칸 자리·겹침, V·탭으로 쓰면 대기, 바꾸면 단검 기술은 준비됨, PC 기술 칸 클릭과 오른쪽 클릭이 기술을 쓰지 않는지, PC에서 11종 모두 슬라임에 닿는지와 사진 `arts-<종류>`)
 - PlayMode `FeatureTests.TheWeaponArtsDraw`(사진 `arts`, `arts-slam-lifted`, `arts-slam`, `arts-orb`, `arts-charge`, `arts-cleave`, `arts-touch`)
 - 손맛·소리·휴대폰에서 누르고 있기는 사람에게

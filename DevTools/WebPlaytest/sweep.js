@@ -362,7 +362,41 @@ async function menu(browser) {
     }
     await game.press('처음 키로');
     check((await game.find('Q', '스킬 1')).length === 1, '[처음 키로]로 Q로 돌아온다');
+
+    // The right mouse button among the keys (2027-01-01): the second row of skills has it, and it can be given to another
+    // action (the two swap) and back; the roll is left Shift.
+    const keyOf = async action => ((await game.find(/.+/, action))[0] || {}).label;
+    check((await keyOf('구르기')) === 'LShift' && (await keyOf('스킬 B줄')) === '우클릭', `처음 키: 구르기 LShift, 스킬 B줄 우클릭 (${await keyOf('구르기')}, ${await keyOf('스킬 B줄')})`);
+    await game.shot('menu-keys-right', '키 목록: 구르기 LShift, 스킬 B줄 우클릭');
+    const rightOn = async action => {
+      await game.press(await keyOf(action), action);
+      const box = await game.canvas();
+      await game.page.mouse.click(box.left + box.width / 2, box.top + box.height / 2, { button: 'right' });
+      await game.wait(400);
+    };
+    await rightOn('무기 기술');
+    check((await keyOf('무기 기술')) === '우클릭' && (await keyOf('스킬 B줄')) === 'V', `오른쪽 단추를 무기 기술에 주면 B줄이 V를 받는다 (${await keyOf('무기 기술')}, ${await keyOf('스킬 B줄')})`);
+    await rightOn('스킬 B줄');
+    check((await keyOf('무기 기술')) === 'V' && (await keyOf('스킬 B줄')) === '우클릭', `다시 B줄에 주면 되돌아온다 (${await keyOf('무기 기술')}, ${await keyOf('스킬 B줄')})`);
+    await game.press('처음 키로');
   }
+
+  // Keys saved by an older game: the old defaults move once, chosen keys stay, and no action is left without one.
+  for (const [saved, want, what] of [
+    ['', 'LShift,우클릭,V', '바꾼 적 없는 키'],
+    ['Roll=Z SkillRow=LeftShift', 'LShift,우클릭,V', '옛 처음 키를 저장해 둔 것'],
+    ['Roll=B SkillRow=LeftAlt', 'B,LAlt,V', '직접 고른 키는 그대로'],
+    ['Skill1=LeftShift SkillRow=H', 'Z,H,V', '왼쪽 Shift를 다른 데 쓰면 구르기는 Z 그대로'],
+  ]) {
+    await game.send(`keys saved ${saved}`);
+    await game.send('solo playtest');
+    await game.until(t => t.playing, 25000);
+    const keys = (await game.state()).keys;
+    check(keys === want, `키 옮기기, ${what}: ${keys}`);
+    await leaveGame(game);
+    await game.until(t => !t.playing, 8000);
+  }
+  await game.send('keys default');
 
   // Online without a cloud project: a plain message.
   // [함께 하기] picks a character first since T3, then [온라인 방 만들기] picks the world and [방 열기] opens it.
@@ -8361,7 +8395,7 @@ async function firstRun(browser, profile, hourLong) {
   };
   // Mines a tunnel: the nearest wall beside, else a step toward open floor, until `enough` says stop.
   // With `prefer` (a tile type) it digs that first, and with none beside it goes to the next one (`onNone`).
-  // The dodge roll toward (dx, dy): the way held and the roll pressed (PC: Z, Shift is the second row of skills since 2026-12-03; phone: the roll button).
+  // The dodge roll toward (dx, dy): the way held and the roll pressed (PC: left Shift; phone: the roll button).
   const roll = async (dx, dy) => {
     const d = Math.hypot(dx, dy) || 1;
     if (game.touch) {
@@ -8375,7 +8409,7 @@ async function firstRun(browser, profile, hourLong) {
     if (Math.abs(dx) > d * 0.38) keys.push(key[`${Math.sign(dx)},0`]);
     if (Math.abs(dy) > d * 0.38) keys.push(key[`0,${Math.sign(dy)}`]);
     for (const k of keys) await game.page.keyboard.down(k);
-    await game.page.keyboard.press('KeyZ');
+    await game.page.keyboard.press('ShiftLeft');
     await game.wait(350);
     for (const k of keys) await game.page.keyboard.up(k);
   };
@@ -11583,13 +11617,13 @@ async function weapons(browser) {
 }
 
 // Each weapon kind's own art (Docs/Weapons.md 묶음 C): its slot above the weapons' slot on a phone (drawn, on screen,
-// on no other button) and left of it on the PC bar; used by V and the right mouse button on the PC and by a tap on a
-// phone; its cooldown starts and is each kind's own through a swap; and on the PC every kind's art against slimes in a
+// on no other button) and left of it on the PC bar; used by V and a click on its slot on the PC and by a tap on a
+// phone (the right mouse button is the second row of skills since 2027-01-01); its cooldown starts and is each kind's own through a swap; and on the PC every kind's art against slimes in a
 // row, with a picture of each (a greatsword's held with V down, then let go).
 async function arts(browser) {
   for (const name of ['pc', 'phone', 'phone-wide']) {
     const profile = Profiles[name];
-    note(`\n## 무기 기술 (${name === 'pc' ? 'PC, V·오른쪽 클릭' : name === 'phone' ? '휴대폰 세로, 단추' : '휴대폰 가로, 단추'})\n`);
+    note(`\n## 무기 기술 (${name === 'pc' ? 'PC, V·칸 누르기' : name === 'phone' ? '휴대폰 세로, 단추' : '휴대폰 가로, 단추'})\n`);
     const game = await open(browser, run, profile, url);
     if (game.touch) {
       await game.startThroughMenu();
@@ -11633,13 +11667,16 @@ async function arts(browser) {
     check(!!s && s.art === 'Vital' && s.artTicks === 0, `${name}: 단검으로 바꾸면 단검 기술은 준비됨 (${s ? `${s.art} ${s.artTicks}` : '바뀌지 않음'})`);
 
     if (name === 'pc') {
-      // The right mouse button does it too (a sword again, its cooldown cleared).
+      // A click on its slot does it too (a sword again, its cooldown cleared); the right mouse button does not.
       await game.send('equip iron_sword; art ready');
       await game.wait(400);
       const box = await game.canvas();
       await game.page.mouse.click(box.left + box.width * 0.6, box.top + box.height * 0.4, { button: 'right' });
+      await game.wait(700);
+      check((await game.state()).artTicks === 0, `${name}: 오른쪽 클릭은 무기 기술을 쓰지 않는다`);
+      await game.press('art');
       s = await game.until(t => t.artTicks > 0, 3000);
-      check(!!s, `${name}: 오른쪽 클릭으로도 쓴다`);
+      check(!!s, `${name}: 기술 칸을 눌러도 쓴다`);
 
       await clearRoom(game, 4, 4);
       // The slimes stand still: a first-level hero falls to them before they have all gone round, and a fall cuts an
@@ -11680,9 +11717,9 @@ async function arts(browser) {
 }
 
 async function roll(browser) {
-  for (const name of ['pc', 'phone', 'phone-wide']) {
+  for (const name of ['pc', 'phone', 'phone-wide', 'pc-small']) {
     const profile = Profiles[name];
-    note(`\n## 구르기 (${name === 'pc' ? 'PC, Z' : name === 'phone' ? '휴대폰 세로, 단추' : '휴대폰 가로, 단추'})\n`);
+    note(`\n## 구르기 (${{ pc: 'PC, 왼쪽 Shift', phone: '휴대폰 세로, 단추', 'phone-wide': '휴대폰 가로, 단추', 'pc-small': '작은 PC 창, 왼쪽 Shift' }[name]})\n`);
     const game = await open(browser, run, profile, url);
     if (game.touch) {
       await game.startThroughMenu();
@@ -11701,9 +11738,11 @@ async function roll(browser) {
     await game.wait(600);
     const press = async () => {
       if (game.touch) return game.press('roll');
-      await game.page.keyboard.press('KeyZ');
+      await game.page.keyboard.press('ShiftLeft');
       return true;
     };
+    // Every charge back, on the host and the screen.
+    const full = () => game.until(t => t.rollsReady === 3 && t.rollsReadyClient === 3, 15000);
 
     // The button: drawn, on the screen, and on no other button.
     const buttons = (await game.buttons()).filter(b => b.shown);
@@ -11716,7 +11755,44 @@ async function roll(browser) {
       check(over.length === 0, `${name}: 구르기 단추가 다른 단추와 겹치지 않는다${over.length ? ` (겹침: ${over.map(b => b.label).join(', ')})` : ''}`);
       if (game.touch) check(Math.abs(w - 48) < 0.5 && Math.abs(h - 48) < 0.5, `${name}: 단추는 48점이다 (${w}×${h})`);
     }
-    await game.shot('roll-button', '구르기 단추와 스킬 단추');
+    await game.shot('roll-button', '구르기 단추(세 칸이 찼다)와 스킬 단추');
+
+    // Three in a row, then none until one comes back (2027-01-01). On a slowed clock, so that the presses fall where they
+    // should however slowly the pages draw: 0.6 seconds of the game apart.
+    const spot = (await game.find('roll')).find(b => b.shown && b.enabled);
+    const quick = async () => {
+      if (game.touch) await game.tapAt(spot.cx, spot.cy);
+      else await game.page.keyboard.press('ShiftLeft');
+    };
+    const begun = await game.state();
+    check(begun.rollsReady === 3 && begun.rollsReadyClient === 3, `${name}: 처음에 세 칸이 차 있다 (호스트 ${begun.rollsReady}, 화면 ${begun.rollsReadyClient})`);
+    check(begun.keys === 'LShift,우클릭,V', `${name}: 처음 키 (${begun.keys})`);
+    await game.send('timescale 0.4');
+    for (let i = 1; i <= 3; i++) {
+      await quick();
+      await game.wait(1500);
+      if (i < 3) await game.shot(`roll-charges-${3 - i}`, `${i}번 구른 뒤: 남은 칸 ${3 - i}`);
+    }
+    let charge = await game.state();
+    check(charge.rolls === begun.rolls + 3 && charge.rollsReady === 0 && charge.rollsReadyClient === 0, `${name}: 세 번 이어서 구르면 칸이 빈다 (${charge.rolls - begun.rolls}번, 호스트 ${charge.rollsReady}, 화면 ${charge.rollsReadyClient})`);
+    await game.shot('roll-charges-0', '세 번 구른 뒤: 빈 칸과 그늘, 첫 칸이 차는 중');
+    await quick();
+    await game.wait(700);
+    check((await game.state()).rolls === begun.rolls + 3, `${name}: 칸이 비면 넷째는 구르지 않는다`);
+    await game.send('timescale 1');
+    charge = await game.until(t => t.rollsReady === 1, 4000);
+    check(!!charge && charge.rollRecharge > 60, `${name}: 한 칸이 돌아오고 다음 칸이 처음부터 찬다 (${charge ? `${charge.rollsReady}칸, 다음까지 ${charge.rollRecharge}틱` : '돌아오지 않음'})`);
+    const since = Date.now();
+    charge = await full();
+    const took = (Date.now() - since) / 1000;
+    check(!!charge && took > 4.5 && took < 8.5, `${name}: 나머지 두 칸은 차례로, 3초씩 (${took.toFixed(1)}초)`);
+    // The small window is for the look only: the rest is the same as the large one's.
+    if (name === 'pc-small') {
+      await game.context.close();
+      continue;
+    }
+    await game.send('scene roll; face 1 0');
+    await game.wait(800);
 
     // It moves the hero its distance (3.2 tiles), the way they face.
     const before = await game.state();
@@ -11730,12 +11806,12 @@ async function roll(browser) {
     check(moved > 2.9 && moved < 3.5 && Math.abs(after.y - before.y) < 0.2, `${name}: 바라보는 쪽으로 3.2칸쯤 간다 (${moved.toFixed(2)}칸)`);
     check(after.rollsShown > before.rollsShown, `${name}: 화면이 구르기 모션을 시작했다`);
 
-    // Twice in a row, quicker than the cooldown: one roll.
+    // Twice in a row, quicker than the gap between two rolls (half a second): one roll.
     await game.wait(600);
     const twice = await game.state();
     if (game.touch) {
       // Two taps straight on each other where the button is: game.press looks the button up and waits for the game
-      // to draw after each press, which on a slow machine takes longer than the cooldown itself.
+      // to draw after each press, which on a slow machine takes longer than the gap itself.
       const at = (await game.find('roll')).find(b => b.shown && b.enabled);
       if (at) {
         await game.tapAt(at.cx, at.cy);
@@ -11748,7 +11824,7 @@ async function roll(browser) {
     }
     await game.wait(300);
     const once = await game.state();
-    check(once.rolls === twice.rolls + 1, `${name}: 다시 쓰기 시간(0.9초) 안의 둘째 누름은 구르지 않는다 (${once.rolls - twice.rolls}번)`);
+    check(once.rolls === twice.rolls + 1, `${name}: 연속 간격(0.5초) 안의 둘째 누름은 구르지 않는다 (${once.rolls - twice.rolls}번)`);
 
     // Into the wall: the hero stops against it. (About 6.4 tiles gone; the wall's face is 7.5 from where they began.)
     await game.wait(1100);
@@ -11762,7 +11838,7 @@ async function roll(browser) {
     // The unhurt moment: a blow three host ticks into the roll goes through, and one twelve ticks in (the roll and
     // its unhurt ticks over) lands. The blow is armed first and the roll is the real key or tap.
     await game.send('face -1 0; heal');
-    await game.wait(1200);
+    await full();
     const whole = await game.state();
     await game.send('rollhit 10 3');
     await press();
@@ -11813,6 +11889,7 @@ async function roll(browser) {
 
     // The look with each weapon (a tumble, a slide, a gliding step), on the PC.
     if (!game.touch) {
+      await full();
       // Back and forth along the lane, so each has room.
       for (const [weapon, look, way] of [['copper_sword', '구르기', 1], ['copper_bow', '미끄러지기', -1], ['copper_staff', '잔상 걸음', 1]]) {
         await game.send(`equip ${weapon}; face ${way} 0`);
@@ -17853,7 +17930,7 @@ async function bagdrag(browser) {
 }
 
 // The eight skill slots (2026-12-03, Docs/Design.md 스킬 칸 여덟): two rows of four, one shown at a time. PC: holding
-// left Shift shows row B with ↑ keys, the wheel flips the row; phone: the [A→B] button ("스킬 줄") above the skills flips
+// the right mouse button shows row B with 우 before its keys (left Shift and ↑ until 2027-01-01), the wheel flips the row; phone: the [A→B] button ("스킬 줄") above the skills flips
 // it. The [스킬] window: eight slots in rows A and B, [자동 켜기] for a summon, the three sets (saved any time, loaded
 // out of a fight only). A summon on auto calls itself once slimes come near.
 async function skillrows(browser) {
@@ -17873,7 +17950,7 @@ async function skillrows(browser) {
     await game.wait(800);
     let inv = await game.inventory();
     check((inv.skills || '').split(',').length === 8, `${name}: 다 배운 소환사의 칸이 여덟 (${inv.skills})`);
-    check(/^Q,E,R,F,↑Q,↑E,↑R,↑F$/.test(inv.skillKeys || ''), `${name}: 칸 글쇠 Q E R F / ↑Q ↑E ↑R ↑F (${inv.skillKeys})`);
+    check(/^Q,E,R,F,우Q,우E,우R,우F$/.test(inv.skillKeys || ''), `${name}: 칸 글쇠 Q E R F / 우Q 우E 우R 우F (${inv.skillKeys})`);
     check(!inv.skillRowB, `${name}: 처음은 A줄`);
     await game.shot(`skillrows-a-${name}`, '스킬바: A줄 넷(정령 부르기부터), 옆이나 위에 [A→B] 단추');
 
@@ -17881,15 +17958,32 @@ async function skillrows(browser) {
       check(await game.press('스킬 줄'), `${name}: [A→B] 단추를 누른다`);
     } else {
       await game.page.mouse.move(profile.context.viewport.width * 0.6, profile.context.viewport.height * 0.4);
-      await game.page.keyboard.down('ShiftLeft');
+      // The browser's own menu must not come up over the game.
+      await game.page.evaluate(() => {
+        window.__menus = [];
+        window.addEventListener('contextmenu', e => window.__menus.push(e.defaultPrevented));
+      });
+      await game.page.mouse.down({ button: 'right' });
       await game.wait(300);
       inv = await game.inventory();
-      check(!!inv.skillRowB, `${name}: Shift를 누르는 동안 B줄`);
-      await game.shot(`skillrows-shift-${name}`, '스킬바: Shift를 누른 동안 B줄 넷, 글쇠가 ↑Q ↑E ↑R ↑F');
-      await game.page.keyboard.up('ShiftLeft');
+      check(!!inv.skillRowB, `${name}: 오른쪽 단추를 누르는 동안 B줄`);
+      await game.shot(`skillrows-right-${name}`, '스킬바: 오른쪽 단추를 누른 동안 B줄 넷, 글쇠가 우Q 우E 우R 우F');
+      // A skill of row B with the button held: mana goes, and the weapon's art stays ready.
+      const held = await game.state();
+      let cast = held;
+      for (const k of ['q', 'e', 'r', 'f']) {
+        await game.page.keyboard.press(k);
+        await game.wait(500);
+        cast = await game.state();
+        if (cast.mana < held.mana - 5) break;
+      }
+      check(cast.mana < held.mana - 5 && cast.artTicks === 0, `${name}: 오른쪽 단추 + 스킬 키로 B줄 스킬이 나가고 무기 기술은 그대로 (마나 ${held.mana} → ${cast.mana}, 기술 대기 ${cast.artTicks}틱)`);
+      await game.page.mouse.up({ button: 'right' });
       await game.wait(200);
       inv = await game.inventory();
-      check(!inv.skillRowB, `${name}: Shift를 떼면 A줄로`);
+      check(!inv.skillRowB, `${name}: 오른쪽 단추를 떼면 A줄로`);
+      const menus = await game.page.evaluate(() => window.__menus);
+      check(menus.length > 0 && menus.every(Boolean), `${name}: 브라우저의 오른쪽 단추 메뉴가 뜨지 않는다 (${menus.length}번 모두 막음)`);
       await game.page.mouse.wheel(0, 120);
     }
     await game.wait(300);

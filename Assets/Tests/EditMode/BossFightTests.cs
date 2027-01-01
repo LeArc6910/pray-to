@@ -68,7 +68,7 @@ namespace Game.Core.Tests
             Assert.AreEqual(slam.Position, ring.Position, "around the same spot");
             Assert.AreEqual(World.Ticks(0.5f), ring.ResolveTick - slam.ResolveTick);
             Assert.Greater(ring.ResolveTick - slam.ResolveTick, World.DodgeTicks + World.RollSlackTicks, "past a roll's unhurt ticks");
-            Assert.Less(ring.ResolveTick - slam.ResolveTick, World.RollCooldownTicks, "before the next roll");
+            Assert.Less(ring.ResolveTick - slam.ResolveTick, World.Ticks(BossAttack.RepeatBeatSeconds), "one combo, closer than the beats of a repeat");
         }
 
         // 2026-11-28: a follow-up comes only in its own phases, so the shipped rings (2|3) leave phase 1 one pattern.

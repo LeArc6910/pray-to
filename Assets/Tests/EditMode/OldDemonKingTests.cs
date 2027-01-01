@@ -316,7 +316,7 @@ namespace Game.Core.Tests
         [Test]
         public void TheDawnSparesOnlyTheLightOfTheLantern()
         {
-            Assert.Less(World.NightGap * (World.NightWaves - 1) - World.DodgeSeconds, World.RollCooldownSeconds);
+            Assert.Less(World.NightGap * (World.NightWaves - 1) - World.DodgeSeconds, World.RollGapSeconds + World.DodgeSeconds, "two rolls do not carry one through all of it");
             Assert.Greater(World.NightGap, World.DodgeSeconds, "a roll slips one of its waves, not all");
             for (ulong seed = 1; seed <= 6; seed++)
             {

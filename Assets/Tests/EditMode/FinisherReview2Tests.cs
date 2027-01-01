@@ -76,7 +76,8 @@ namespace Game.Core.Tests
 
         // Remade (Docs/BossRemake.md 4): it no longer draws the player in. The funnel's walls come down in turn onto its
         // middle, which caves in twice, for near nine seconds.
-        static float HurtByTheMaw(Vec2 at, Vec2 way, bool roll = false)
+        // `every`: a roll that way each so many seconds from the second given, as long as one is ready, and a walk between.
+        static float HurtByTheMaw(Vec2 at, Vec2 way, float every = 0, float from = 0)
         {
             var (world, boss, player) = Awake(Bosses.Shipped.Find("antlion"), Home + at);
             boss.Phase = 3;
@@ -87,7 +88,8 @@ namespace Game.Core.Tests
             {
                 if (boss.State == BossState.Recover) boss.StateTicks = World.Ticks(5);
                 float before = player.Health;
-                if (roll && i % World.Ticks(1.3f) == World.Ticks(1.2f)) Roll(world, player, way);
+                int due = i - World.Ticks(from);
+                if (every > 0 && due >= 0 && due % World.Ticks(every) == 0 && player.RollCharges.Ready > 0) Roll(world, player, way);
                 else if (way.X == 0 && way.Y == 0) world.Step();
                 else Step(world, player, way);
                 hurt += System.Math.Max(0, before - player.Health);
@@ -107,7 +109,9 @@ namespace Game.Core.Tests
         [Test]
         public void RollsKeptForTheMawAreNotEnoughByThemselves([Values(-9f, -5f, -1f)] float down)
         {
-            Assert.Greater(HurtByTheMaw(new Vec2(0, down), new Vec2(0, -1), roll: true), 0, "rolling straight out as each comes down");
+            Assert.Greater(HurtByTheMaw(new Vec2(0, down), new Vec2(0, -1), 1.3f, 1.2f), 0, "rolling straight out as each comes down");
+            foreach (float from in new[] { 0f, 0.6f, 1.2f, 1.8f, 2.4f })
+                Assert.Greater(HurtByTheMaw(new Vec2(0, down), new Vec2(0, -1), World.RollGapSeconds + World.TickSeconds, from), 0, $"all three at once from {from} seconds in");
         }
 
         [Test]

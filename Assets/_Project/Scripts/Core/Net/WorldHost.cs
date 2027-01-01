@@ -939,7 +939,8 @@ namespace Game.Core
                 World.NextGate(viewer),
                 viewer.SealedExperience,
                 World.LoadedOf(viewer),
-                World.ReloadTicksLeft(viewer));
+                World.ReloadTicksLeft(viewer),
+                viewer.RollCharges);
             // A player's type is the weapon in their hands (its base's index plus one) and their elite field the shield on
             // their arm, the same way, so others can draw them.
             var players = World.Players.Select(p => new EntityState(

@@ -139,6 +139,8 @@ dotnet run --project DevTools/CoreSandbox -- --dungeon geode_heart 1,2,3 --gear 
 dotnet run --project DevTools/CoreSandbox -- --dungeon sunken_aqueduct 1,2,3 --gear mithril_sword,mithril_armor,mithril_helmet,mithril_boots --classes warrior --level 20
 dotnet run --project DevTools/CoreSandbox -- --dungeon ember_forge 1,2,3 --gear mithril_sword,mithril_armor,mithril_helmet,mithril_boots --classes warrior --level 25
 dotnet run --project DevTools/CoreSandbox -- --dungeon broken_gate 1,2,3 --gear obsidian_sword,obsidian_armor,obsidian_helmet,obsidian_boots --classes warrior --level 32
+# 구르기 세 칸(2027-01-01): 봇은 걸어서 먼저 나가고 4틱 안에 맞을 때만 구르며 칸을 있는 대로 쓴다. --roll-save 0.25를 더하면 마지막 한 칸은 센 공격 앞에서만 쓴다(최대 체력의 25%보다 세거나 힘을 모으는 보스이거나 쓰러질 때). 구르기 규칙을 바꾸면 --boss를 전후로 견준다
+# 웹 점검 구역 roll(PC·작은 PC 창·휴대폰 세로·가로): 세 번 이어 구르기, 넷째 거절, 한 칸씩 차기. 키 바꾸기와 옛 키 옮기기는 구역 menu
 # 둘이서(--players 2, 봇마다 같은 장비·클래스, 줄 끝에 사람마다 분당 경험치)와 사람처럼 늦게 피하기(--reaction 0.5, --roll-miss 0.3). 들판은 --fight 300 <시드> --rooms <생물군계>(--players 2도). Docs/BiomeRework.md B5a
 dotnet run --project DevTools/CoreSandbox -- --dungeon abandoned_mine 1,2,3 --gear copper_sword,copper_armor --classes warrior --level 5 --players 2
 dotnet run --project DevTools/CoreSandbox -- --dungeon abandoned_mine 1,2,3 --gear copper_sword,copper_armor --classes warrior --level 5 --reaction 0.5
@@ -525,7 +527,7 @@ node DevTools/WebPlaytest/sweep.js --wait <커밋> --only riftbuild
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only cornerbuttons --profile phone-wide
 # 웹 점검 구역 riftmachines(PC·휴대폰, D4): 장면 `scene riftmachines`(레벨 50 균열 탑 둘레에 박격포·포탑 세 등급·수리 기둥·발전기, 도전), 포탄·탄환이 줄어드는지(`riftShells`·`riftAmmo`), 그리고 `scene riftcross|riftcanyon|riftislands|riftring` 모양 넷 사진(`riftShape`, 50레벨 `riftBiome` Crystal)
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only riftmachines
-# 웹 점검 구역 skillrows(PC·휴대폰, 스킬 칸 여덟 2026-12-03): 여덟 칸 글쇠 Q E R F ↑Q ↑E ↑R ↑F, PC는 Shift 누르는 동안 B줄·휠로 바꿈, 휴대폰은 [A→B], [스킬] 창의 [자동 켜기]·세트 저장·불러오기, 소환술사 정령 자동 소환, 싸우는 중 세트 불러오기 거절. Playtest 명령 `skillrow a|b`, `autoskill <id> on|off`, `skillset save|load <1-3>`
+# 웹 점검 구역 skillrows(PC·휴대폰, 스킬 칸 여덟 2026-12-03): 여덟 칸 글쇠 Q E R F 우Q 우E 우R 우F, PC는 마우스 오른쪽 단추를 누르는 동안 B줄·휠로 바꿈, 휴대폰은 [A→B], [스킬] 창의 [자동 켜기]·세트 저장·불러오기, 소환술사 정령 자동 소환, 싸우는 중 세트 불러오기 거절. Playtest 명령 `skillrow a|b`, `autoskill <id> on|off`, `skillset save|load <1-3>`
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only skillrows
 # 웹 점검 구역 sidequests: 장마다의 곁이야기(받기, 살펴보기, 고르기, 모아 주기, 세기, 일지, 지도)
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only sidequests

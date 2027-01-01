@@ -1104,7 +1104,7 @@ namespace Game.Core
         public static bool RollsThrough(float speed, bool rolling) => rolling && speed >= PlayerStats.BaseMoveSpeed;
 
         // Within a roll's ticks since it began, its last too (the owning client is not dragged on that one either).
-        static bool InRoll(Player player) => player.RollTicks > 0 || player.RollCooldown > 0 && player.RollCooldown >= RollCooldownTicks - RollTicks;
+        static bool InRoll(Player player) => player.RollTicks > 0 || player.RollCharges.Gap > 0 && player.RollCharges.Gap >= RollGapTicks - RollTicks;
 
         // A hazard that has not landed yet: a pull drags, an armed trap watches for a step.
         void Pending(Hazard hazard)

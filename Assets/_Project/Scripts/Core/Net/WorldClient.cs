@@ -1682,10 +1682,16 @@ namespace Game.Core
         // door): the screen carries the eye over each (SelfGlide).
         public int Corrections => _seenCorrections;
 
-        // The player's own dodge roll (World.Roll.cs), begun here first like their walking: ticks of it left, ticks
-        // until the next may begin, the way it goes, and how many have begun (for the screen to play each once).
+        // The player's own dodge roll (World.Roll.cs), begun here first like their walking: ticks of it left, the
+        // rolls ready and the ticks until the next may begin, the way it goes, and how many have begun (for the screen to play each once).
         public int RollTicks { get; private set; }
-        public int RollCooldown { get; private set; }
+        public RollCharges RollCharges => _rollCharges;
+        RollCharges _rollCharges = RollCharges.Full;
+        public int RollCooldown => _rollCharges.Wait;
+        // The input the last roll began with. The host hears of a roll late, so its count of them is taken only this long
+        // after one, and only when it is off by half a charge: a roll it never took, or one it took that is not known here.
+        int _rolledAt = -RollSettleTicks;
+        const int RollSettleTicks = World.TicksPerSecond;
         public Vec2 RollDirection { get; private set; }
         public int Rolls { get; private set; }
         public bool Rolling => RollTicks > 0;
@@ -1693,8 +1699,6 @@ namespace Game.Core
         // (PlayerMotor.Step).
         public Vec2 Velocity { get; private set; }
         public bool CanRoll => Status == ClientStatus.Playing && !IsDead && RollCooldown == 0;
-        // How much of the cooldown is left, 1 to 0, for the button.
-        public float RollCooldownShare => RollCooldown / (float)World.RollCooldownTicks;
 
         // One fixed tick of the local player. Returns the input message to send to the host, or null before joining.
         // roll: the roll key or button was pressed this tick; it goes the way of move, or the way the player faces.
@@ -1702,7 +1706,7 @@ namespace Game.Core
         {
             if (Status != ClientStatus.Playing) return null;
             PreviousPosition = Position;
-            if (RollCooldown > 0) RollCooldown--;
+            _rollCharges.Tick();
             if (IsDead)
             {
                 RollTicks = 0;
@@ -1727,11 +1731,11 @@ namespace Game.Core
             else
             {
                 if (aim.LengthSquared > 1e-6f) Facing = aim.Normalized;
-                if (roll && CanRoll)
+                if (roll && CanRoll && _rollCharges.Spend())
                 {
                     RollDirection = move.LengthSquared > 1e-6f ? move.Normalized : Facing;
                     RollTicks = World.RollTicks;
-                    RollCooldown = World.RollCooldownTicks;
+                    _rolledAt = _sequence;
                     Rolls++;
                 }
                 if (Rolling)
@@ -2838,6 +2842,9 @@ namespace Game.Core
             NextGate = self.NextGate;
             SealedExperience = self.SealedExperience;
             if (buffsChanged) RefreshStats();
+            bool rose = Health <= 0 && self.Health > 0;
+            if (rose || _sequence - _rolledAt >= RollSettleTicks && Math.Abs(self.Rolls.Charged - _rollCharges.Charged) >= World.RollChargeTicks / 2)
+                _rollCharges = new RollCharges(self.Rolls.Ready, self.Rolls.Recharge, rose ? 0 : _rollCharges.Gap);
             Health = self.Health;
             MaxHealth = self.MaxHealth;
             Mana = self.Mana;

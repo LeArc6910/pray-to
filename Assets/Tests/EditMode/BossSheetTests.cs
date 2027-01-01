@@ -71,8 +71,8 @@ namespace Game.Core.Tests
                 Assert.IsTrue(data.Errors.Any(e => e.Contains("boss_attacks.csv") && e.Contains(expected)), string.Join("\n", data.Errors));
         }
 
-        // The shipped follow-ups (B5b): each gap lies between a roll's unhurt ticks (with the host's slack) and its
-        // cooldown, and a row that is never chosen by itself (weight 0) is there to follow something. The remade bosses
+        // The shipped follow-ups (B5b): each gap lies between a roll's unhurt ticks (with the host's slack) and the
+        // beat of a repeated blow, and a row that is never chosen by itself (weight 0) is there to follow something. The remade bosses
         // carry theirs in their beats, so there may be no row that follows; the quiet ones are looked at all the same.
         [Test]
         public void ShippedFollowUpsLandBetweenTwoRolls()
@@ -87,7 +87,7 @@ namespace Game.Core.Tests
                     if (attack.Shape == AttackShape.Feathers) continue;
                     int gap = World.Ticks(attack.FollowDelay);
                     Assert.Greater(gap, World.DodgeTicks + World.RollSlackTicks, $"{boss.Id}.{attack.Id}");
-                    Assert.Less(gap, World.RollCooldownTicks, $"{boss.Id}.{attack.Id}");
+                    Assert.Less(gap, World.Ticks(BossAttack.RepeatBeatSeconds), $"{boss.Id}.{attack.Id}");
                 }
                 // The clock's hands and its bell come by themselves (World.RoyalColossus.cs), and so do the heaps' blows
                 // (World.PlagueMarshal.cs), and an answer to being struck in a stance, <stance>_answer (World.HeroKyle.cs).

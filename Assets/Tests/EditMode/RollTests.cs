@@ -17,7 +17,10 @@ namespace Game.Core.Tests
         {
             Assert.AreEqual(9, World.RollTicks);
             Assert.AreEqual(6, World.DodgeTicks);
-            Assert.AreEqual(27, World.RollCooldownTicks);
+            Assert.AreEqual(3, World.MostRolls);
+            Assert.AreEqual(90, World.RollChargeTicks, "a charge is three seconds");
+            Assert.AreEqual(15, World.RollGapTicks, "half a second between two rolls");
+            Assert.Greater(World.RollGapTicks - World.RollSlackTicks, World.DodgeTicks + World.RollSlackTicks, "rolls in a row leave a moment to be hit between them");
             Assert.AreEqual(3.2f, World.RollSpeed * World.RollTicks * World.TickSeconds, 1e-4f);
         }
 
@@ -107,14 +110,14 @@ namespace Game.Core.Tests
         }
 
         [Test]
-        public void TheNextRollWaitsForTheCooldown()
+        public void TheNextRollWaitsForTheGap()
         {
             var world = Room();
             var player = world.AddPlayer("a", null);
 
             Assert.IsTrue(world.Roll(player.Id, East));
             Assert.IsFalse(world.Roll(player.Id, East));
-            for (int i = 0; i < World.RollCooldownTicks - World.RollSlackTicks - 1; i++)
+            for (int i = 0; i < World.RollGapTicks - World.RollSlackTicks - 1; i++)
             {
                 world.Step();
                 Assert.IsFalse(world.Roll(player.Id, East), $"tick {i}");
@@ -122,6 +125,95 @@ namespace Game.Core.Tests
             world.Step();
             Assert.IsTrue(world.Roll(player.Id, East), "the slack lets a client whose ticks run a little ahead roll");
             Assert.AreEqual(2, player.Rolls);
+        }
+
+        static void Steps(World world, int ticks)
+        {
+            for (int i = 0; i < ticks; i++) world.Step();
+        }
+
+        // 사용자 결정, 2027-01-01: three rolls stored, one back every three seconds.
+        [Test]
+        public void ThreeRollsAreStoredAndTheFourthWaitsForACharge()
+        {
+            var world = Room();
+            var player = world.AddPlayer("a", null);
+            Assert.AreEqual(3, player.RollCharges.Ready);
+            for (int i = 0; i < 3; i++)
+            {
+                Assert.IsTrue(world.Roll(player.Id, East), $"roll {i + 1}");
+                Steps(world, World.RollGapTicks);
+            }
+            Assert.AreEqual(0, player.RollCharges.Ready);
+            Assert.IsFalse(world.Roll(player.Id, East), "none left");
+            // The first has been coming back since the first roll.
+            Steps(world, World.RollChargeTicks - 3 * World.RollGapTicks);
+            Assert.AreEqual(1, player.RollCharges.Ready);
+            Assert.IsTrue(world.Roll(player.Id, East));
+            Assert.AreEqual(4, player.Rolls);
+        }
+
+        [Test]
+        public void ChargesComeBackOneAfterAnother()
+        {
+            var charges = RollCharges.Full;
+            for (int i = 0; i < 3; i++)
+            {
+                Assert.IsTrue(charges.Spend());
+                for (int t = 0; t < World.RollGapTicks; t++) charges.Tick();
+            }
+            int spent = 3 * World.RollGapTicks;
+            var back = new List<int>();
+            for (int t = 1, ready = 0; t <= 4 * World.RollChargeTicks; t++)
+            {
+                charges.Tick();
+                if (charges.Ready > ready) back.Add(t + spent);
+                ready = charges.Ready;
+            }
+            CollectionAssert.AreEqual(new[] { World.RollChargeTicks, 2 * World.RollChargeTicks, 3 * World.RollChargeTicks }, back);
+            Assert.AreEqual(3, charges.Ready, "three at most");
+            Assert.AreEqual(0, charges.Recharge);
+        }
+
+        [Test]
+        public void ThePipsShowTheReadyOnesAndTheOneComing()
+        {
+            var charges = new RollCharges(1, World.RollChargeTicks / 2);
+            Assert.AreEqual(1, charges.Pip(0), 1e-4f);
+            Assert.AreEqual(0.5f, charges.Pip(1), 1e-4f);
+            Assert.AreEqual(0, charges.Pip(2), 1e-4f);
+            for (int i = 0; i < 3; i++) Assert.AreEqual(1, RollCharges.Full.Pip(i), 1e-4f);
+        }
+
+        // The host lets a roll begin a little early (RollSlackTicks): what it took early is owed, not given.
+        [Test]
+        public void RollingEarlyAgainAndAgainWinsNothing()
+        {
+            var charges = new RollCharges(0, World.RollChargeTicks);
+            int rolls = 0;
+            for (int t = 0; t < 10 * World.RollChargeTicks; t++)
+            {
+                charges.Tick();
+                if (charges.Spend(World.RollSlackTicks)) rolls++;
+            }
+            Assert.AreEqual(10, rolls);
+        }
+
+        [Test]
+        public void ThePlayerRisesWithEveryRollAndKeepsTheSpentOnesOnTheWay()
+        {
+            var world = Room();
+            var player = world.AddPlayer("a", null);
+            Assert.IsTrue(world.Roll(player.Id, East));
+            Steps(world, World.RollGapTicks);
+            Assert.IsTrue(world.Roll(player.Id, East));
+            Steps(world, World.RollGapTicks);
+            player.Position += new Vec2(5, 0);
+            world.Step();
+            Assert.AreEqual(1, player.RollCharges.Ready, "another place does not fill them");
+            world.Hurt(player, 100000);
+            Assert.IsTrue(player.IsDead);
+            Assert.AreEqual(3, player.RollCharges.Ready);
         }
 
         [Test]

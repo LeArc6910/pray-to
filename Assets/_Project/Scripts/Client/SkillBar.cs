@@ -173,7 +173,7 @@ namespace Game.Client
             Ui.Text(_keyStyle, 12, bold: true);
 
             int count = client.Skills.Count;
-            // The row shown (A, or B while Shift is held or after [A→B]); its four go in the bar's four places.
+            // The row shown (A, or B while the row key is held or after [A→B]); its four go in the bar's four places.
             int start = count > ClassRules.RowSlots ? Controls.SkillRowStart : 0;
             for (int place = 0; place < Shown(count); place++)
             {
@@ -289,7 +289,7 @@ namespace Game.Client
         static Color ToColor(Rgba c) => new Color(c.R / 255f, c.G / 255f, c.B / 255f, c.A / 255f);
 
         // The art of the weapon in hand: its icon, shaded while it cools (each kind its own), a bar filling while a
-        // greatsword gathers; pressed by V, the right mouse button, a click or a tap (held to gather). Dim with none.
+        // greatsword gathers; pressed by V, a click or a tap (held to gather). Dim with none.
         static void DrawArt(WorldClient client, Rect area)
         {
             var art = client.Art;
@@ -325,7 +325,7 @@ namespace Game.Client
                 string spareLine = spare == null ? "" : $"\n보조 무기: {spare.Name}" + (client.SpareArtCooldownLeft > 0 ? $" ({Mathf.CeilToInt(client.SpareArtCooldownLeft)}초 뒤)" : " (준비됨)");
                 DrawTooltip(art == null
                     ? "무기 기술 없음\n곡괭이와 맨손에는 기술이 없다. 무기마다 고유 기술이 있다" + spareLine
-                    : $"{art.Name} ({Controls.ArtKeyName} · 오른쪽 클릭)\n{art.Description}\n마나 없이 {art.Cooldown:0.#}초마다. 무기 종류마다 재사용 대기시간이 따로다"
+                    : $"{art.Name} ({Controls.ArtKeyName})\n{art.Description}\n마나 없이 {art.Cooldown:0.#}초마다. 무기 종류마다 재사용 대기시간이 따로다"
                       + (art.Holds ? "\n누르고 있는 동안 모으고, 떼면 벤다" : "") + spareLine, area);
             }
         }
@@ -379,8 +379,11 @@ namespace Game.Client
             for (int i = 0; i < client.Magazine; i++) Fill(new Rect(inside.x + i * step + 0.5f, inside.y, step - 1, inside.height), i < loaded ? RoundIn : RoundOut);
         }
 
-        // The dodge roll: its picture, dim and shaded while it cannot be used again yet. Tapped or clicked through
-        // Controls, like the potion, so it works while both sticks are held.
+        static readonly Color RollIn = new Color(0.62f, 0.95f, 1f), RollFilling = new Color(0.33f, 0.55f, 0.66f);
+
+        // The dodge roll: its picture over three marks, one for each roll that can be stored (World.MostRolls), bright
+        // when it is ready and filling from the left while it comes back. The picture is dim and the slot shaded only
+        // with none left. Tapped or clicked through Controls, like the potion, so it works while both sticks are held.
         static void DrawRoll(WorldClient client, Rect area)
         {
             Controls.Block(area);
@@ -388,17 +391,31 @@ namespace Game.Client
             Panel(area, Palette.Roll);
 
             var previous = GUI.color;
-            GUI.color = client.CanRoll ? Color.white : new Color(1, 1, 1, 0.45f);
+            var charges = client.RollCharges;
+            GUI.color = charges.Ready > 0 && !client.IsDead ? Color.white : new Color(1, 1, 1, 0.45f);
             float icon = SkillArt.Size * 2;
             Sprites.DrawInGui(new Rect(area.center.x - icon / 2, area.y + Inner + (area.height - Inner * 2 - 6 - icon) / 2, icon, icon), Sprites.RollIcon);
             GUI.color = previous;
             if (!Controls.UsingTouch) GUI.Label(KeyArea(area), Controls.RollKeyName, _keyStyle);
-            float share = client.RollCooldownShare;
-            if (share > 0) Fill(new Rect(area.x, area.y, area.width, area.height * share), new Color(0, 0, 0, 0.5f));
+            if (charges.Ready == 0) Fill(new Rect(area.x, area.y, area.width, area.height * (1 - charges.Pip(0))), new Color(0, 0, 0, 0.5f));
+            DrawRolls(charges, new Rect(area.x + Inner + 1, area.yMax - Inner - 8, area.width - Inner * 2 - 2, 7));
 
             if (!Controls.UsingTouch && area.Contains(Event.current.mousePosition))
             {
-                DrawTooltip($"구르기 ({Controls.RollKeyName})\n움직이는 쪽으로 {World.RollDistance:0.#}칸을 구른다. 구르는 앞 {World.DodgeSeconds:0.#}초 동안은 공격이 지나간다. {World.RollCooldownSeconds:0.#}초 뒤에 다시 쓸 수 있다", area);
+                DrawTooltip($"구르기 ({Controls.RollKeyName})\n움직이는 쪽으로 {World.RollDistance:0.#}칸을 구른다. 구르는 앞 {World.DodgeSeconds:0.#}초 동안은 공격이 지나간다.\n{World.MostRolls}번까지 모아 두고, 하나에 {World.RollChargeSeconds:0.#}초씩 차례로 찬다 (지금 {charges.Ready}/{World.MostRolls})", area);
+            }
+        }
+
+        static void DrawRolls(RollCharges charges, Rect area)
+        {
+            Fill(area, new Color(0, 0, 0, 0.7f));
+            float step = (area.width - 1) / World.MostRolls;
+            for (int i = 0; i < World.MostRolls; i++)
+            {
+                var mark = new Rect(area.x + 1 + i * step, area.y + 1, step - 1, area.height - 2);
+                float full = charges.Pip(i);
+                Fill(mark, RoundOut);
+                if (full > 0) Fill(new Rect(mark.x, mark.y, mark.width * full, mark.height), full >= 1 ? RollIn : RollFilling);
             }
         }
 

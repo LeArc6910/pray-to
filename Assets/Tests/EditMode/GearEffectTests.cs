@@ -127,7 +127,7 @@ namespace Game.Core.Tests
             Assert.Less(player.Ward, ward);
             for (int i = 0; i < World.Ticks(2); i++) world.Step();
             Assert.AreEqual(0, player.Ward, 0.01f, "it fades after its time");
-            for (int i = 0; i < World.RollCooldownTicks + 2; i++) world.Step();
+            for (int i = 0; i < World.RollGapTicks + 2; i++) world.Step();
             Assert.IsTrue(world.Roll(player.Id, new Vec2(0, 1)));
             Assert.AreEqual(0, player.Ward, 0.01f, "not again within five seconds");
         }

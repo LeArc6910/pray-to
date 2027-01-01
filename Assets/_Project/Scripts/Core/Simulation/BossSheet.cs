@@ -507,17 +507,19 @@ namespace Game.Core
         public BossBeat BeatAt(int index) => index >= 1 && index <= _beats.Count ? _beats[index - 1] : null;
 
         // Seconds a run after the first winds up for, the same on the host and the screen. A charge's later run is
-        // quick (a share of a hit, Docs/Difficulty.md); a repeated blow lands no sooner after the last than a roll is
-        // ready again (World.RollCooldownSeconds), so each one can be rolled through.
+        // quick (a share of a hit, Docs/Difficulty.md); a repeated blow lands no sooner than RepeatBeatSeconds after
+        // the last, so there is time to walk out of it or to roll through it (World.RollGapSeconds).
         public float AgainSeconds => Shape == AttackShape.Charge || Shape == AttackShape.Pass
             ? Math.Max(Telegraph * Again, Math.Min(Telegraph, LeastAgainTelegraph))
             // A mound that comes again chases a moment before it stops (R3).
             : Chases ? Math.Max(Telegraph * Again, World.MoundStop + LeastChase)
-            : Math.Max(Telegraph * Again, World.RollCooldownSeconds - RepeatGapSeconds);
+            : Math.Max(Telegraph * Again, RepeatBeatSeconds - RepeatGapSeconds);
 
         // The least a mound chases before it stops (R3).
         public const float LeastChase = 0.5f;
 
+        // The least between a blow and its repeat landing.
+        public const float RepeatBeatSeconds = 0.9f;
         // The pause between a blow and its repeat: the follow-through, then the next wind-up (World.UpdateBoss).
         public const float RepeatGapSeconds = 0.15f;
 
@@ -1204,10 +1206,11 @@ namespace Game.Core
         }
 
         // The gap a follow-up lands after the first (follow column): past a roll's unhurt ticks with the host's slack
-        // (World.DodgeSeconds + World.RollSlackTicks), and short of its cooldown (World.RollCooldownSeconds).
+        // (World.DodgeSeconds + World.RollSlackTicks), and short of a repeat's (RepeatBeatSeconds). From World.RollGapSeconds
+        // on a second roll gets through it, for a second charge.
         public const float LeastFollowDelay = 0.3f;
         // The strongest pull a roll still gets out of (two rolls in a row from its middle: World.RollDistance each,
-        // dragged back between them for the roll's cooldown).
+        // dragged back between them. Set when they were 0.9 s apart; at World.RollGapSeconds there is more room).
         public const float MostRollPull = 8;
         // How long a web that stays until it bursts (pool web:burst) lies: past any fight.
         public const float BurstWebSeconds = 3600;

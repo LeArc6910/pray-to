@@ -1,6 +1,7 @@
 using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.Controls;
 
 namespace Game.Client
 {
@@ -304,23 +305,29 @@ namespace Game.Client
         Character,
         // The weapon in hand for the spare (Docs/Weapons.md, 무기 두 벌).
         SwapWeapon,
-        // The weapon's own art (Docs/Weapons.md 묶음 C); the right mouse button does it too.
+        // The weapon's own art (Docs/Weapons.md 묶음 C): V, or a click on its slot. The right mouse button is the skill row's.
         WeaponArt,
         // The ultimate slot (Docs/ClassW0.md W0b): T, since V is the weapon art.
         Ultimate,
-        // Held, the skill keys press row B (slots 5 to 8, 2026-12-03): left Shift, so the roll went to Z.
+        // Held, the skill keys press row B (slots 5 to 8, 2026-12-03): the right mouse button, since left Shift is the
+        // roll's (the person's keys of 2027-01-01).
         SkillRow,
     }
 
     // Which key does what, changed in the menu and kept on this device (Prefs, by key name). Every action has
-    // one key and no key does two things: giving an action a key another one has swaps them.
+    // one key and no key does two things: giving an action a key another one has swaps them. The right mouse button can
+    // be given to an action like a key.
     static class KeyBindings
     {
+        // The right mouse button among the keys: a number no key of the keyboard has, saved under its own name.
+        public const Key MouseRight = (Key)9001;
+        const string MouseRightName = "MouseRight";
+
         public static readonly KeyAction[] Actions = (KeyAction[])Enum.GetValues(typeof(KeyAction));
         static readonly Key[] Defaults =
         {
-            Key.Q, Key.E, Key.R, Key.F, Key.C, Key.Tab, Key.M, Key.Digit1, Key.Digit2, Key.Digit3, Key.Digit4, Key.Digit5, Key.Digit6, Key.G, Key.Z,
-            Key.K, Key.P, Key.J, Key.U, Key.X, Key.V, Key.T, Key.LeftShift,
+            Key.Q, Key.E, Key.R, Key.F, Key.C, Key.Tab, Key.M, Key.Digit1, Key.Digit2, Key.Digit3, Key.Digit4, Key.Digit5, Key.Digit6, Key.G, Key.LeftShift,
+            Key.K, Key.P, Key.J, Key.U, Key.X, Key.V, Key.T, MouseRight,
         };
         static readonly Key[] Fixed =
         {
@@ -345,17 +352,25 @@ namespace Game.Client
         // Whether the action's key is down now (the skill row key is held). Nothing counts while a key is being chosen.
         public static bool Held(KeyAction action)
         {
-            var keyboard = Keyboard.current;
-            var key = KeyFor(action);
-            return keyboard != null && Capturing == null && !Controls.Typing && key != Key.None && keyboard[key].isPressed;
+            return Capturing == null && !Controls.Typing && ButtonOf(KeyFor(action)) is { isPressed: true };
         }
 
         // Whether the action's key went down this frame. Nothing counts while a key is being chosen.
         public static bool Pressed(KeyAction action)
         {
-            var keyboard = Keyboard.current;
             var key = KeyFor(action);
-            return keyboard != null && Capturing == null && !Controls.Typing && key != Key.None && keyboard[key].wasPressedThisFrame;
+            // A right click on a button or a panel is the screen's, not the world's.
+            if (key == MouseRight && Controls.MouseOverUi) return false;
+            return Capturing == null && !Controls.Typing && ButtonOf(key) is { wasPressedThisFrame: true };
+        }
+
+        // What is pressed for the key: a key of the keyboard or the right mouse button; null without it (and for the
+        // mouse right after a touch, which comes as the mouse too).
+        static ButtonControl ButtonOf(Key key)
+        {
+            if (key == Key.None) return null;
+            if (key == MouseRight) return Controls.MouseNow?.rightButton;
+            return Keyboard.current?[key];
         }
 
         public static string ActionName(KeyAction action) => action switch
@@ -380,9 +395,10 @@ namespace Game.Client
             _ => $"퀵슬롯 {action - KeyAction.Hotbar1 + 1}",
         };
 
-        // Short enough for a skill slot's corner: "1" for Digit1, "Num1", "LShift".
+        // Short enough for a skill slot's corner: "1" for Digit1, "Num1", "LShift", "우클릭" for the right mouse button.
         public static string KeyName(Key key)
         {
+            if (key == MouseRight) return "우클릭";
             string name = key.ToString();
             if (name.StartsWith("Digit")) return name.Substring(5);
             if (name.StartsWith("Numpad")) return "Num" + name.Substring(6);
@@ -397,10 +413,17 @@ namespace Game.Client
             Message = "";
         }
 
-        // Once per Update: while an action waits for a key, the next key pressed becomes its key. Esc stops waiting.
+        // Once per Update: while an action waits for a key, the next key pressed (or the right mouse button, wherever it
+        // is clicked) becomes its key. Esc stops waiting.
         public static void Poll()
         {
             if (Capturing is not KeyAction action) return;
+            if (Mouse.current != null && Mouse.current.rightButton.wasPressedThisFrame)
+            {
+                Bind(action, MouseRight);
+                Capturing = null;
+                return;
+            }
             var keyboard = Keyboard.current;
             if (keyboard == null) return;
             foreach (var control in keyboard.allKeys)
@@ -428,6 +451,7 @@ namespace Game.Client
             Capturing = null;
             _keys = (Key[])Defaults.Clone();
             foreach (var action in Actions) Save(action);
+            Prefs.Set(VersionKey, Version);
             Message = "처음 키로 돌렸다";
         }
 
@@ -440,13 +464,55 @@ namespace Game.Client
             {
                 Keys[other] = old;
                 Save(Actions[other]);
-                Message = old == Key.None ? $"{ActionName(Actions[other])}은 키가 없어졌다" : $"{ActionName(Actions[other])}은 {KeyName(old)}로 바꿨다";
+                Message = old == Key.None ? $"{ActionName(Actions[other])}은 키가 없어졌다" : $"{ActionName(Actions[other])}은 {KeyName(old)}{(old == MouseRight ? "으로" : "로")} 바꿨다";
             }
             Keys[(int)action] = key;
             Save(action);
         }
 
-        static void Save(KeyAction action) => Prefs.Set("keys." + action, Keys[(int)action].ToString());
+        static void Save(KeyAction action) => Save(action, Keys[(int)action]);
+
+        static void Save(KeyAction action, Key key) => Prefs.Set("keys." + action, key == MouseRight ? MouseRightName : key.ToString());
+
+        // The default keys' version. 2 (2027-01-01): the roll is left Shift, not Z, and the skill row the right mouse
+        // button, not left Shift.
+        const string VersionKey = "keys.version";
+        const int Version = 2;
+
+        // Keys saved before version 2, once: an action still on its old default moves to its new one, and what the player
+        // chose stays. Where a chosen key already is the new default, the old one stays instead, so no action is left
+        // without its key. Keys never changed are not in the file and simply read as the new defaults.
+        static void MoveToNewDefaults(Key[] keys)
+        {
+            if (Prefs.Get(VersionKey, 1) >= Version) return;
+            const int roll = (int)KeyAction.Roll, row = (int)KeyAction.SkillRow;
+            if (Saved(KeyAction.SkillRow) is null or Key.LeftShift) keys[row] = MouseRight;
+            if (Saved(KeyAction.Roll) is null or Key.Z)
+            {
+                keys[roll] = Key.Z;
+                if (Array.IndexOf(keys, Key.LeftShift) < 0) keys[roll] = Key.LeftShift;
+            }
+            Save(KeyAction.Roll, keys[roll]);
+            Save(KeyAction.SkillRow, keys[row]);
+            Prefs.Set(VersionKey, Version);
+        }
+
+        // The keys saved by a game before version 2, then read as it starts (Playtest: keys saved).
+        internal static void ReadAsSavedBefore(System.Collections.Generic.IReadOnlyDictionary<string, string> saved)
+        {
+            foreach (var action in Actions) Prefs.Delete("keys." + action);
+            Prefs.Delete(VersionKey);
+            foreach (var pair in saved) Prefs.Set("keys." + pair.Key, pair.Value);
+            _keys = null;
+        }
+
+        // The action's key in the file, or null for none, an unknown one or a fixed one.
+        static Key? Saved(KeyAction action)
+        {
+            string saved = Prefs.Get("keys." + action, "");
+            if (saved == MouseRightName) return MouseRight;
+            return Enum.TryParse(saved, out Key key) && key != Key.None && Enum.IsDefined(typeof(Key), key) && Array.IndexOf(Fixed, key) < 0 ? key : (Key?)null;
+        }
 
         // Saved keys, or the defaults for any missing, unknown or fixed. An action whose key an earlier one already has
         // (a key chosen for a skill before the quick slots took the digits, say) is left without one ("-") until the
@@ -454,12 +520,8 @@ namespace Game.Client
         static Key[] Load()
         {
             var keys = new Key[Actions.Length];
-            for (int i = 0; i < keys.Length; i++)
-            {
-                string saved = Prefs.Get("keys." + Actions[i], "");
-                bool known = Enum.TryParse(saved, out Key key) && key != Key.None && Array.IndexOf(Fixed, key) < 0;
-                keys[i] = known ? key : Defaults[i];
-            }
+            for (int i = 0; i < keys.Length; i++) keys[i] = Saved(Actions[i]) ?? Defaults[i];
+            MoveToNewDefaults(keys);
             for (int i = 0; i < keys.Length; i++)
             {
                 if (keys[i] != Key.None && Array.IndexOf(keys, keys[i]) != i) keys[i] = Key.None;

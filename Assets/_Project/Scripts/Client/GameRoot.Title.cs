@@ -1389,7 +1389,9 @@ namespace Game.Client
         // A row per changeable key: what it does and its key. Pressing the key's item waits for the next key pressed.
         void DrawKeys()
         {
-            PageNote(Strings.T("menu.keys_note", "키 바꾸기: 버튼을 누른 뒤 쓸 키를 누른다. 다른 일에 쓰던 키면 서로 바뀐다. Esc는 그만두기"));
+            // The right button is a key to choose here (KeyBindings.Poll), not a press of what is under it.
+            if (Event.current.isMouse && Event.current.button == 1) Event.current.Use();
+            PageNote(Strings.T("menu.keys_note", "키 바꾸기: 버튼을 누른 뒤 쓸 키나 마우스 오른쪽 단추를 누른다. 다른 일에 쓰던 키면 서로 바뀐다. Esc는 그만두기"));
             foreach (var action in KeyBindings.Actions)
             {
                 string name = KeyBindings.ActionName(action);

@@ -60,6 +60,10 @@ namespace Game.Client
         static readonly List<int> _hotbarTaps = new List<int>();
         // The mouse is over the UI (a quick slot, the minimap…), so its button is not an attack.
         static bool _mouseOverUi;
+
+        // The mouse, or null right after a touch, when what it says is the finger's.
+        internal static Mouse MouseNow => Time.unscaledTime - _lastTouch < MouseQuietSeconds ? null : Mouse.current;
+        internal static bool MouseOverUi => _mouseOverUi;
         static readonly List<Rect> _potionButtons = new List<Rect>();
         static bool _potionTapped;
         static readonly List<Rect> _rollButtons = new List<Rect>();
@@ -150,7 +154,7 @@ namespace Game.Client
                 else if (!_ignored.Contains(id)) Begin(id, point);
             }
             // The mouse, as the last frame's UI left things: a click on a quick slot uses it and is no attack.
-            var mouse = Time.unscaledTime - _lastTouch < MouseQuietSeconds ? null : Mouse.current;
+            var mouse = MouseNow;
             _mouseOverUi = false;
             if (mouse != null)
             {
@@ -182,8 +186,6 @@ namespace Game.Client
             }
             // The wheel flips the skill rows (2026-12-03), anywhere but over the UI.
             if (mouse != null && !Typing && !_mouseOverUi && Mathf.Abs(mouse.scroll.ReadValue().y) > 0.01f) _rowWheel = true;
-            // The right button is the weapon art (Docs/Weapons.md 묶음 C), anywhere but over the UI.
-            if (mouse != null && !Typing && mouse.rightButton.wasPressedThisFrame && !_mouseOverUi) _artTapped = true;
             if (mouse == null || !mouse.leftButton.isPressed) _artClicked = false;
             _blocked.Clear();
             _skillButtons.Clear();
@@ -277,7 +279,7 @@ namespace Game.Client
             return pressed;
         }
 
-        // Whether the art was asked for this frame: its key (V), the right mouse button, or its button.
+        // Whether the art was asked for this frame: its key (V), or a click or a tap on its button.
         public static bool TakeArtPress()
         {
             bool pressed = _artTapped || KeyBindings.Pressed(KeyAction.WeaponArt);
@@ -291,11 +293,8 @@ namespace Game.Client
             get
             {
                 if (_artFinger >= 0 && Held(_artFinger)) return true;
-                var mouse = Time.unscaledTime - _lastTouch < MouseQuietSeconds ? null : Mouse.current;
-                if (mouse != null && (mouse.rightButton.isPressed || _artClicked && mouse.leftButton.isPressed)) return true;
-                var keyboard = Typing ? null : Keyboard.current;
-                var key = KeyBindings.KeyFor(KeyAction.WeaponArt);
-                return keyboard != null && key != Key.None && keyboard[key].isPressed;
+                if (_artClicked && MouseNow is { } mouse && mouse.leftButton.isPressed) return true;
+                return KeyBindings.Held(KeyAction.WeaponArt);
             }
         }
 
@@ -324,7 +323,7 @@ namespace Game.Client
         }
 
         // The key letter for a skill slot, for the skill bar: Q E R F for row A, and with the row key's mark for row B
-        // (↑Q while the row key is left Shift, 2026-12-03).
+        // (우Q while the row key is the right mouse button).
         public static string SkillKeyName(int slot)
         {
             if (slot < 0 || slot >= ClassRules.SkillSlots) return "";
@@ -332,19 +331,21 @@ namespace Game.Client
             return slot < ClassRules.RowSlots ? key : RowKeyMark + key;
         }
 
-        // What row B's slots carry before their letter: ↑ for a Shift key, else the key's own name and a plus.
+        // What row B's slots carry before their letter: 우 for the right mouse button, ↑ for a Shift key,
+        // else the key's own name and a plus. Short, since a slot's corner holds two letters.
         public static string RowKeyMark
         {
             get
             {
                 var key = KeyBindings.KeyFor(KeyAction.SkillRow);
                 if (key == UnityEngine.InputSystem.Key.None) return "B";
+                if (key == KeyBindings.MouseRight) return "우";
                 return key == UnityEngine.InputSystem.Key.LeftShift || key == UnityEngine.InputSystem.Key.RightShift ? "↑" : KeyBindings.Name(KeyAction.SkillRow) + "+";
             }
         }
 
         // ---- The two rows of four skill slots (ClassRules.RowSlots, Docs/Classes.md 스킬 칸, 2026-12-03) ----
-        // Row B shows while the row key is held (left Shift) and flips over with the mouse wheel or the [A→B] button,
+        // Row B shows while the row key is held (the right mouse button) and flips over with the mouse wheel or the [A→B] button,
         // which on touch screens sits over the skill buttons. The host keeps all eight; this only picks which four the
         // bar shows and the keys press.
         static bool _rowFlipped;
@@ -394,7 +395,7 @@ namespace Game.Client
         {
             // The stick only says which way: always one long, so that a half pull is not taken for a spot by the player's feet.
             if (_aim.Held) return AimPulled ? _aim.Direction.Normalized : Vec2.Zero;
-            var mouse = Time.unscaledTime - _lastTouch < MouseQuietSeconds ? null : Mouse.current;
+            var mouse = MouseNow;
             return mouse != null ? Toward(camera, mouse.position.ReadValue(), player) : Vec2.Zero;
         }
 
@@ -405,7 +406,7 @@ namespace Game.Client
         public static (Vec2 Move, Vec2 Aim, bool Attack) Read(Camera camera, Vec2 player)
         {
             var keyboard = Typing ? null : Keyboard.current;
-            var mouse = Time.unscaledTime - _lastTouch < MouseQuietSeconds ? null : Mouse.current;
+            var mouse = MouseNow;
 
             float x = 0;
             float y = 0;

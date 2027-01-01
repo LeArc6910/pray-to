@@ -357,8 +357,52 @@ namespace Game.Core.Tests
             Assert.AreEqual(0, player.Corrections);
         }
 
+        // Three rolls stored (2027-01-01): the client's own count and the host's go together, and the fourth waits for both.
         [Test]
-        public void AClientCannotRollAgainBeforeTheCooldownAndTheHostRefusesOneThatTries()
+        public void TheClientAndTheHostCountTheSameRolls()
+        {
+            var session = new Session();
+            var alice = session.Join(1, "앨리스");
+            session.Tick(4);
+            var player = session.Host.World.FindPlayer(alice.PlayerId);
+            Assert.AreEqual(3, alice.RollCharges.Ready);
+
+            for (int i = 0; i < World.RollChargeTicks - 5; i++)
+            {
+                session.Host.Receive(1, alice.Step(new Vec2(i / 20 % 2 == 0 ? 1 : -1, 0), Vec2.Zero, false, roll: true));
+                session.Host.Tick();
+                session.Deliver();
+            }
+            Assert.AreEqual(3, alice.Rolls, "asked every tick, three came of it");
+            Assert.AreEqual(3, player.Rolls);
+            Assert.AreEqual(0, player.Corrections);
+            Assert.AreEqual(0, alice.RollCharges.Ready);
+            for (int i = 0; i < 10; i++)
+            {
+                session.Host.Receive(1, alice.Step(Vec2.Zero, Vec2.Zero, false, roll: true));
+                session.Host.Tick();
+                session.Deliver();
+            }
+            Assert.AreEqual(4, alice.Rolls, "the first one is back");
+            Assert.AreEqual(4, player.Rolls);
+        }
+
+        // A count that went apart (a roll the host never heard of) comes back to the host's once no roll is on its way.
+        [Test]
+        public void TheClientsRollsComeBackToTheHosts()
+        {
+            var session = new Session();
+            var alice = session.Join(1, "앨리스");
+            session.Tick(4);
+            var player = session.Host.World.FindPlayer(alice.PlayerId);
+            player.RollCharges = new RollCharges(0, World.RollChargeTicks);
+            session.Tick(4);
+            Assert.AreEqual(0, alice.RollCharges.Ready);
+            Assert.AreEqual(player.RollCharges.Charged, alice.RollCharges.Charged, 4);
+        }
+
+        [Test]
+        public void AClientCannotRollAgainBeforeTheGapAndTheHostRefusesOneThatTries()
         {
             var session = new Session();
             var alice = session.Join(1, "앨리스");

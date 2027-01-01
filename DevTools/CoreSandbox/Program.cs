@@ -19,6 +19,7 @@ namespace CoreSandbox
     // add --players <n> and --reaction <seconds> to --boss, as well as --gear and --no-dodge
     // add --no-roll to --fight or --boss for bots that do not use the dodge roll (as before it was made), or
     // --roll-miss <0..1> for bots that fumble that share of their rolls
+    // --roll-save <0..1> for bots that keep their last stored roll for a blow of that share of their life
     // --tell-delay <seconds> for bots that walk out of a blow with no floor mark (warn none) that much later
     // add --classes <class,class> to --fight or --boss to give the bots classes; they use every skill when it is ready
     // dotnet run -- --farm [minutes] [crop]          a plot of soil kept by a sprinkler and a harvester: harvest an hour
@@ -201,6 +202,12 @@ namespace CoreSandbox
             {
                 RollBot.Miss = float.Parse(args[missFlag + 1], System.Globalization.CultureInfo.InvariantCulture);
                 args = args.Where((_, i) => i != missFlag && i != missFlag + 1).ToArray();
+            }
+            int saveFlag = Array.IndexOf(args, "--roll-save");
+            if (saveFlag >= 0)
+            {
+                RollBot.Save = float.Parse(args[saveFlag + 1], System.Globalization.CultureInfo.InvariantCulture);
+                args = args.Where((_, i) => i != saveFlag && i != saveFlag + 1).ToArray();
             }
 
             int tellFlag = Array.IndexOf(args, "--tell-delay");
@@ -405,7 +412,7 @@ namespace CoreSandbox
                     Console.WriteLine("usage: dotnet run -- --item [level] [seed] | --loot [level] [count] [seed] | --progression [count] [seed]");
                     Console.WriteLine("       add --rarity <percent> to --item or --loot");
                     Console.WriteLine("       dotnet run -- --fight [seconds] [seed] [--gear copper_sword,copper_armor] [--classes warrior,fire_mage] [--no-dodge]");
-                    Console.WriteLine("       dotnet run -- --boss [seconds] [seed] [--players 2] [--reaction 0.25] [--gear ...] [--classes ...] [--no-dodge] [--no-roll] [--roll-miss 0.3] [--boss-id crystal_queen]");
+                    Console.WriteLine("       dotnet run -- --boss [seconds] [seed] [--players 2] [--reaction 0.25] [--gear ...] [--classes ...] [--no-dodge] [--no-roll] [--roll-miss 0.3] [--roll-save 0.3] [--boss-id crystal_queen]");
                     Console.WriteLine("       dotnet run -- --farm [minutes] [crop]");
                     Console.WriteLine("       dotnet run -- --rift [level] [stages] [seed] [--players 2] [--gear ...] [--classes ...] [--turrets N] [--kit] [--maze N] [--better 1-3] [--guard R]");
                     Console.WriteLine("       dotnet run -- --economy");

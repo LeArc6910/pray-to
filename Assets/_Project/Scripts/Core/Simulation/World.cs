@@ -826,6 +826,8 @@ namespace Game.Core
 
             player.Health = 0;
             EndRoll(player);
+            // Up again, they have all their rolls.
+            player.RollCharges = RollCharges.Full;
             player.Art = null;
             ClearTrait(player);
             player.Attacking = false;

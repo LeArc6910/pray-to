@@ -31,6 +31,11 @@
       window.addEventListener("keydown", function (e) {
         if (e.key === "Tab") e.preventDefault();
       });
+      // The right button is a key of the game's (the second row of skills while it is held): no menu of the browser's over
+      // it, wherever on the page it is let go. Unity stops it on the canvas only.
+      window.addEventListener("contextmenu", function (e) {
+        e.preventDefault();
+      });
       // While the game's text box has the keys (a name being typed on a PC, Plugins/WebGL/Display.jslib), they are the
       // box's: Unity's own key listener, added on the window after this one, would otherwise stop every letter
       // reaching it. Enter, Esc and Tab end the typing; the game reads which (gameKey). Added before the game starts so
