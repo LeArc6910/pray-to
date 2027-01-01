@@ -13,7 +13,7 @@ namespace Game.Client
         const uint GunnerFar = 0xB4BED2u, GunnerDeep = 0x8E9AB4u, GunnerShade = 0x646E8Cu;
 
         // From the breath to the shot, in seconds: the great shot's aim (skills.csv), and how long the lesser takes.
-        const float GunnerDraws = 1.5f, GunnerSights = 0.6f;
+        const float GunnerDraws = 1.5f;
 
         // ---- the class's pieces ----
 

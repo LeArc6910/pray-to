@@ -15,7 +15,10 @@ namespace Game.Client
         {
             switch (program)
             {
-                case FxProgram.Cast: life = GunnerCast(skill, c, t, o); break;
+                case FxProgram.Cast:
+                    life = GunnerCast(skill, c, t, o);
+                    if (skill == "powder_keg" || skill == "rapid_stance") Heels(o, GunnerDust, c, t);
+                    break;
                 case FxProgram.Hit: life = GunnerHit(skill, c, t, o); break;
                 case FxProgram.Later: life = GunnerLater(skill, c, t, o); break;
                 case FxProgram.Shot: life = GunnerShot(skill, c, t, o); break;
@@ -203,21 +206,21 @@ namespace Game.Client
                     // The top row still: grit off it, and the gun laid over it.
                     Fly(o, FxShape.Chunk, GunnerDust, 2, 4, 6, t, 0.3f, 0.3f, 4, 20, seed, 4, 0, wx, wy + 6, false, 360);
                     if (In(t, 0.42f, 0.62f)) Put(o, FxShape.Glint, GunnerPowder, t < 0.5f ? 9 : 7, 1, dx * 17, Body + 4 + dy * 17, 1 - U(t, 0.5f, 0.62f));
-                    return 0.75f;
+                    return 0.64f;
                 }
                 case "snipe":
                 {
                     // One round laid in behind the breech and driven home. The line it will take is the aim's (MarkAim).
                     const float home = 0.26f;
                     float stay = GunnerStood(c);
-                    if (stay <= 0.03f) return GunnerSights + 0.1f;
+                    if (stay <= 0.03f) return home + 0.1f;
                     if (t < home + 0.08f)
                     {
                         float at = -36 + 26 * Out(U(t, 0, home));
                         GunnerPiece(o, SkillFxArt.GunRound, 0, 32, dx * at, Body + 1 + dy * at, face, U(t, 0, 0.05f) * (1 - U(t, home, home + 0.08f)) * stay, 0, 0, GunnerFar, false);
                     }
                     if (In(t, home, home + 0.1f)) Put(o, FxShape.Glint, GunnerPowder, 7, 2, -dx * 3, Body + 2 - dy * 3, stay * (1 - U(t, home, home + 0.1f)));
-                    return GunnerSights + 0.1f;
+                    return home + 0.1f;
                 }
                 case "flash_round":
                     GunnerTongue(o, t, 0, 0.1f, 28, hx, hy + 1, face, 5, 1, false);
@@ -228,7 +231,7 @@ namespace Game.Client
                     // The keg itself comes down where the host stands it, which may be tiles away (MarkKeg); here only the
                     // dust off the boot that stepped after the swing.
                     Puffs(o, GunnerDust, 3, t, 0.06f, 0.36f, 2, 9, seed, 5, 0.5f, dx * 6, dy * 6 - 3, 2);
-                    return 0.4f;
+                    return 0.36f;
                 case "rapid_stance":
                 {
                     // The feet go down one and the other; the carriage itself is what stays on (the loop below).

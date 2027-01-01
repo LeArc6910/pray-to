@@ -263,6 +263,11 @@ namespace Game.Client
             }
         }
 
+        // The weight going on to the back foot before the body moves: a little dust low behind the heels, gone before the act
+        // itself. For a skill whose first stroke comes late, so the press of the key is answered at once.
+        static void Heels(List<FxStamp> o, FxRamp ramp, in FxContext c, float t) =>
+            Puffs(o, ramp, 2, t, 0, 0.18f, 1, 5, c.Seed, 4, 0.5f, -(float)Math.Cos(c.Dir) * 5, -(float)Math.Sin(c.Dir) * 4 - 1, 1);
+
         // A bolt from one point to another, a new one every 1/25 s.
         static void Zap(List<FxStamp> o, float t, float x0, float y0, float x1, float y1, int seed, bool thick = false, float alpha = 1, FxRamp ramp = FxRamp.Bolt, bool halo = false)
         {

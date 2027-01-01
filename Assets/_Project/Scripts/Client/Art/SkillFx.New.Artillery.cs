@@ -18,7 +18,10 @@ namespace Game.Client
         {
             switch (program)
             {
-                case FxProgram.Cast: life = skill == "siege_cannon" ? ArtillerySiege(c, t, o) : skill == "battery" ? ArtilleryBattery(c, t, o) : ArtilleryCast(skill, c, t, o); break;
+                case FxProgram.Cast:
+                    life = skill == "siege_cannon" ? ArtillerySiege(c, t, o) : skill == "battery" ? ArtilleryBattery(c, t, o) : ArtilleryCast(skill, c, t, o);
+                    if (life > 0 && skill != "shell_shot" && skill != "gunnery" && skill != "fire_mission") Heels(o, ArtyDust, c, t);
+                    break;
                 case FxProgram.Later: life = ArtilleryLater(skill, c, t, o); break;
                 case FxProgram.Hit: life = ArtilleryHit(skill, c, t, o); break;
                 case FxProgram.Shot: life = ArtilleryShot(skill, c, t, o); break;
@@ -197,7 +200,7 @@ namespace Game.Client
                         }
                     }
                     if (In(t, thrown, thrown + 0.08f)) Put(o, FxShape.Glint, ArtyIron, 9, 1, hx, hy);
-                    return 1f;
+                    return 0.78f;
                 }
                 case "scatter_turret":
                 {
@@ -206,7 +209,7 @@ namespace Game.Client
                     ArtyPush(o, ArtyDust, 5, t, blow, 0.35f, dx * 9, dy * 7, face, 110, 3, 20, seed, 6, 0.65f);
                     ArtySparks(o, 5, t, blow, dx * 12, 6 + dy * 10, face, 90, 24, seed);
                     if (In(t, blow, blow + 0.07f)) Put(o, FxShape.Glint, ArtyFire, 9, 1, dx * 12, 6 + dy * 10);
-                    return 1.15f;
+                    return 0.71f;
                 }
                 case "focus_fire":
                 {
@@ -220,7 +223,7 @@ namespace Game.Client
                         if (u >= 0 && u < 1) Put(o, FxShape.Streak, ArtyFire, 11 - 2 * i, 2, hx + dx * (8 + 34 * u), hy + dy * (8 + 34 * u), 1 - u, face);
                     }
                     ArtyPush(o, ArtyDust, 3, t, chop, 0.3f, 0, 0, 90, 360, 3, 13, seed, 5, 0.55f);
-                    return 1.3f;
+                    return 0.76f;
                 }
                 case "ammo_crate":
                 {
@@ -229,7 +232,7 @@ namespace Game.Client
                     ArtyPush(o, ArtyDust, 4, t, 0.16f, 0.32f, dx * 8, dy * 6, face, 280, 3, 14, seed, 5, 0.6f);
                     if (In(t, lid, lid + 0.1f)) Put(o, FxShape.Glint, ArtyBrass, 9, 1, hx, hy);
                     ArtySparks(o, 3, t, lid, hx, hy, 90, 80, 16, seed);
-                    return 1.35f;
+                    return 0.8f;
                 }
                 case "bunker_field":
                 {
@@ -239,7 +242,7 @@ namespace Game.Client
                     ArtySparks(o, 5, t, drive, dx * 10, 4 + dy * 8, 90, 150, 22, seed);
                     FxLayers.Rubble(o, ArtyDust, 2, t, drive, 14, seed, dx * 9, dy * 7);
                     if (In(t, locked, locked + 0.1f)) Put(o, FxShape.Glint, ArtyBrass, 9, 1, hx, hy);
-                    return 1.5f;
+                    return 0.8f;
                 }
                 case "gunnery":
                 {
@@ -270,7 +273,7 @@ namespace Game.Client
                         }
                     }
                     Quake(o, t, push, 0.1f);
-                    return 1.25f;
+                    return 0.46f;
                 }
                 case "fire_mission":
                 {
@@ -286,7 +289,7 @@ namespace Game.Client
                     }
                     ArtyFlare(o, t, 0.035f, 0.32f, 1.1f, dx * 5, Body + 12, 0, 84, 40, seed);
                     ArtyPush(o, ArtyDust, 3, t, order, 0.3f, 0, 0, 90, 360, 3, 13, seed, 5, 0.55f);
-                    return 1.75f;
+                    return 1.11f;
                 }
             }
             return -1;
@@ -332,7 +335,7 @@ namespace Game.Client
             ArtyPush(o, ArtyDust, 5, t, 0.05f, 0.35f, 0, 0, 90, 360, 6, 20, seed, 6, 0.55f);
             if (In(t, order, order + 0.09f)) Put(o, FxShape.Glint, ArtyFire, 11, 1, hx, hy + 4);
             ArtyPush(o, ArtyDust, 4, t, order, 0.3f, 0, 0, 90, 360, 4, 15, seed + 1, 5, 0.55f);
-            return 1.8f;
+            return 1.63f;
         }
 
         // ---- in flight ----

@@ -15,7 +15,10 @@ namespace Game.Client
         {
             switch (program)
             {
-                case FxProgram.Cast: life = HunterCast(skill, c, t, o); break;
+                case FxProgram.Cast:
+                    life = HunterCast(skill, c, t, o);
+                    if (skill is "decoy" or "blast_trap" or "hunting_instinct" or "trap_volley" or "hunting_field" or "drive_hunt") Heels(o, HunterDust, c, t);
+                    break;
                 case FxProgram.Hit: life = HunterHit(skill, c, t, o); break;
                 case FxProgram.Shot: life = HunterShot(skill, c, t, o); break;
                 case FxProgram.Loop: life = HunterLoop(skill, c, t, o); break;
@@ -132,7 +135,7 @@ namespace Game.Client
                 case "decoy":
                     HunterBits(o, 3, t, 0.08f, 0.34f, 3, 16, seed, hx, hy, 9, 90, face, 6);
                     HunterLow(o, t, 0.1f, dx * 6, dy * 6, 9, seed);
-                    return 0.6f;
+                    return 0.5f;
                 case "hunter_roll":
                 {
                     // Short scuffs along the way it went and dust that thins back to where it began; nothing ahead of it, no ring
@@ -190,7 +193,7 @@ namespace Game.Client
                     // Three ropes part in the hand; each is then its own trap's.
                     for (int i = -1; i <= 1; i++) Slash(o, HunterHide, t, 0.06f, 0.16f, 20, 2, hx + Cos(face + 35 * i) * 12, hy + Sin(face + 35 * i) * 12, face + 35 * i);
                     HunterLow(o, t, 0.13f, -dx * 4, -dy * 4, 9, seed, 3);
-                    return 0.6f;
+                    return 0.42f;
                 case "hunting_field":
                 {
                     // Both fists to the ground, then three hauls on the ropes.
