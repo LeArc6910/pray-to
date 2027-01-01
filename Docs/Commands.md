@@ -97,6 +97,8 @@ dotnet run --project DevTools/CoreSandbox -c Release --no-build -- --balance-tab
 # 성장 요소 표의 "1초 걸러 움직임"은 1초씩 번갈아 걷고 설 때의 배율이다(제자리 화력인 총사를 잰다)
 # 찾은 빌드에서 무기만 얻는 곳(광석·사냥 세트·정예·균열·보스)마다 바꿔 끼워 견준다. 칸: 직업·단계·적을 파일·쓰는 순서를 다시 찾는 횟수
 dotnet run --project DevTools/CoreSandbox -c Release --no-build -- --balance-sources all all sources.jsonl 30 --from better.jsonl
+# 찾은 빌드의 장비를 파밍 수준 다섯(막 옴·보통·거의 끝·끝·끝+최대 굴림)으로 바꿔 끼워 다시 싸운다. 수준마다의 기준은 Docs/BalanceCheck.md 17절. 칸: 직업·단계·적을 파일·쓰는 순서를 다시 찾는 횟수. 스무 직업 네 단계가 4코어로 40분쯤
+dotnet run --project DevTools/CoreSandbox -c Release --no-build -- --balance-farm all all farm.jsonl 20 --from better.jsonl
 # 찾은 빌드로 게임의 진짜 보스(생명력·국면·장치 그대로)를 몇 초에 쓰러뜨리나. 보스에게 안 맞고 피하지도 않으니 가장 빠른 값이다
 dotnet run --project DevTools/CoreSandbox -c Release --no-build -- --balance-kill all all --from better.jsonl
 # 같은 직업을 종이로(시트 계수·대기·장치). 셋째 칸이 0이면 종이만(몇 초), 60쯤이면 같은 빌드로 싸워 본 값과 견준다

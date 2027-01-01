@@ -303,6 +303,10 @@ namespace CoreSandbox
                 case "--balance-sources":
                     BalanceSim.RunSources(data, LoadClassData(), args.Length > 1 ? args[1] : "all", args.Length > 2 ? args[2] : "all", args.Length > 3 ? args[3] : "sources.jsonl", Number(4, 30));
                     break;
+                // --balance-farm [직업|all] [단계|all] [file] [tries] --from <--balance의 결과>: those builds in gear farmed for a shorter or a longer while.
+                case "--balance-farm":
+                    BalanceSim.RunFarm(data, LoadClassData(), args.Length > 1 ? args[1] : "all", args.Length > 2 ? args[2] : "all", args.Length > 3 ? args[3] : "farm.jsonl", Number(4, 20));
+                    break;
                 // --balance-kill [직업|all] [단계|all] --from <--balance의 결과>: how soon those builds fell the game's bosses of the level.
                 case "--balance-kill":
                     var preyMonsters = LoadMonsters();
