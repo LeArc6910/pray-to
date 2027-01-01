@@ -555,8 +555,8 @@ namespace Game.Client
             return p;
         }
 
-        // walks: how much of the hem of its cape is rats.
-        static PixelImage Paint(BossView view, Pose p, float beat, MarshalPose pose, int frame, int phase, float walks, out Joints joints)
+        // walks: how much of the hem of its cape is rats. bare: without the arm that holds the spear, and nobody in the plates.
+        static PixelImage Paint(BossView view, Pose p, float beat, MarshalPose pose, int frame, int phase, float walks, out Joints joints, bool bare = false)
         {
             var s = new Sheet(view) { Wave = Math.Min(2.2f, p[J.Writhe] * 0.42f), Beat = beat };
             if (p[J.Shake] > 0.05f) s.ShiftX = (frame & 1) == 0 ? p[J.Shake] : -p[J.Shake];
@@ -583,12 +583,12 @@ namespace Game.Client
             Trunk(s, b.Hip, b.Chest, b.Twist, rot, frame);
             Cape(s, b.Chest, b.Twist, p[J.Cape], beat, p[J.Heel], p[J.Wrap] * 0.01745f, knee * Math.Max(0, b.Chest.F - b.Hip.F + 3), b.Hip.U);
             Arm(s, right, b.HandR, true, ArmRight, rot, salt + 2, p[J.Elbow]);
-            Arm(s, left, b.HandL, false, ArmLeft, rot, salt + 3, p[J.Elbow]);
+            if (!bare) Arm(s, left, b.HandL, false, ArmLeft, rot, salt + 3, p[J.Elbow]);
             Pad(s, right + new V3(0, 0, 2.5f - sag * 0.4f), true, PadRight, rot);
             Pad(s, left + new V3(0, 0, 2.5f - sag * 0.4f), false, PadLeft, rot);
             Cowl(s, b.Neck, b.Twist);
             Head(s, b.Head, b.Ahead, p[J.Jaw], p[J.Glow], phase, rot);
-            Spear(s, b.Grip, b.Dir, p[J.Glow], p[J.Trail], p[J.Flag], beat);
+            if (!bare) Spear(s, b.Grip, b.Dir, p[J.Glow], p[J.Trail], p[J.Flag], beat);
 
             PixelImage image;
             if (Is(Trait.Light))
@@ -598,11 +598,82 @@ namespace Game.Client
             }
             else image = Inked(s);
             Parted(image, s);
+            if (bare) Nobody(image, s);
             if (p[J.Trail] > 0.5f && pose != MarshalPose.Gather && pose != MarshalPose.Build) Smear(image, s, b, pose);
             if (walks > 0.2f) Unravel(image, s, frame, walks);
             if (pose == MarshalPose.Tic) Climber(image, s, b, frame);
             if (p[J.Apart] > 0.01f) image = CameApart(image, s, p[J.Apart], p[J.Gone], frame, pose, p[J.Roll]);
             return image;
+        }
+
+        // Its own swarm runs for it: the arm with the spear reaches out (the first steps), goes to rats from the hand up, and what is
+        // left standing are plates with nobody in them.
+        public const int Empties = 6;
+        const int EmptyReaches = 2;
+
+        public static PixelImage DrawEmptied(BossView view, int step, int frame, int phase)
+        {
+            float reach = Math.Min(1, step / (float)EmptyReaches), gone = Clamp01((step - EmptyReaches) / (float)(Empties - EmptyReaches));
+            var p = With(Level(view, MarshalPose.Idle, frame), (J.HandF, 7 * reach), (J.HandU, 3 * reach), (J.BladeF, 0.35f * reach), (J.Lean, 2 * reach));
+            float beat = BeatOf(MarshalPose.Idle, frame);
+            var bare = gone > 0 ? Paint(view, p, beat, MarshalPose.Idle, frame, phase, 0, out _, true) : null;
+            if (gone >= 1) return bare;
+            var whole = Paint(view, p, beat, MarshalPose.Idle, frame, phase, 0, out _);
+            if (bare == null) return whole;
+            // In clumps the size of a rat, fur where it is just going.
+            var image = new PixelImage(Width, Height);
+            for (int y = 0; y < Height; y++)
+                for (int x = 0; x < Width; x++)
+                {
+                    bool had = whole.IsSet(x, y), has = bare.IsSet(x, y), same = had == has && (!had || whole[x, y].Equals(bare[x, y]));
+                    float late = 0.7f * PixelNoise.Value(x / 4, y / 3, 641) + 0.3f * PixelNoise.Value(x, y, 642);
+                    if (!same && late > gone) image[x, y] = late < gone + 0.22f && had ? FurAt(x * 0.5f, y * 0.5f, 0.45f, 99 + step) : whole[x, y];
+                    else if (has) image[x, y] = bare[x, y];
+                }
+            return image;
+        }
+
+        // The dark inside its plates: in the breastplate, behind the eyes, under the helm, and where the other arm should join its plates.
+        static void Nobody(PixelImage image, Sheet s)
+        {
+            int left = Width, right = 0, top = Height, low = 0;
+            for (int y = 0; y < Height; y++)
+                for (int x = 0; x < Width; x++)
+                {
+                    byte part = s.Part[y * Width + x];
+                    if (part == EyePart) image[x, y] = Ink;
+                    if (part != BodyPart) continue;
+                    (left, right, top, low) = (Math.Min(left, x), Math.Max(right, x), Math.Min(top, y), Math.Max(low, y));
+                }
+            int above = Height, below = 0;
+            for (int y = 0; y < Height; y++)
+                for (int x = 0; x < Width; x++)
+                    if (s.Part[y * Width + x] == ArmRight) (above, below) = (Math.Min(above, y), Math.Max(below, y));
+            for (int y = 6; y < Height; y++)
+                for (int x = 0; x < Width; x++)
+                {
+                    byte part = s.Part[y * Width + x];
+                    if (part == CowlPart)
+                    {
+                        bool under = false;
+                        for (int k = 1; k <= 5 && !under; k++) under = s.Part[(y - k) * Width + x] is HeadPart or BeakPart;
+                        if (under) image[x, y] = Ink;
+                    }
+                    else if (part == ArmRight)
+                    {
+                        float down = (y - above) / (float)Math.Max(1, below - above);
+                        if (Math.Abs(down - 0.3f) < 0.07f || Math.Abs(down - 0.68f) < 0.06f) image[x, y] = Ink;
+                    }
+                }
+            if (right <= left) return;
+            float cx = (left + right) / 2f, cy = top + (low - top) * 0.45f, w = (right - left) * 0.36f, h = (low - top) * 0.34f;
+            for (int y = top; y <= low; y++)
+                for (int x = left; x <= right; x++)
+                {
+                    if (s.Part[y * Width + x] != BodyPart) continue;
+                    float dx = (x - cx) / w, dy = (y - cy) / h, far = dx * dx + dy * dy + 0.5f * (PixelNoise.Value(x / 2, y / 2, 643) - 0.5f);
+                    if (far < 1) image[x, y] = far > 0.72f && dy > 0 ? Brass[3] : far > 0.72f ? Brass[0] : Ink;
+                }
         }
 
         // Dark lines where one part passes before another, and round the whole.

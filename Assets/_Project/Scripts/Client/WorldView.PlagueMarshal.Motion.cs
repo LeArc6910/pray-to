@@ -198,6 +198,10 @@ namespace Game.Client
                 if (pose == MarshalPose.Idle && (m.Joints == 0 || m.Pose == (int)MarshalPose.Flinch) && flinch < PlagueMarshalArt.FramesOf(MarshalPose.Flinch)) (pose, frame) = (MarshalPose.Flinch, flinch);
             }
 
+            // Its own swarm is out on a run: it stands there in plates with nobody in them, and does not feel a blow.
+            int emptied = rests && !dead && seen ? MarshalEmptied() : 0;
+            if (emptied > 0 && pose != MarshalPose.Idle) (pose, frame) = (MarshalPose.Idle, 0);
+
             m.Apart = elsewhere && !seen;
             _marshalApart = !seen;
             body.Shape.enabled = body.Glow.enabled = seen;
@@ -216,7 +220,15 @@ namespace Game.Client
             System.Func<PixelImage> draw;
             string key;
             int code;
-            if (step > 0)
+            if (emptied > 0)
+            {
+                // Going it is drawn at a few points of a breath only.
+                int at = emptied < PlagueMarshalArt.Empties ? frame / 4 * 4 : frame / 2 * 2;
+                key = $"marshal/{view}/H/{emptied}/{at}/{phase}";
+                draw = () => PlagueMarshalArt.DrawEmptied(view, emptied, at, phase);
+                code = JointCode(key) + (turned ? 1 : 0);
+            }
+            else if (step > 0)
             {
                 var (from, fromFrame, to, toFrame, joints) = ((MarshalPose)m.From, m.FromFrame, (MarshalPose)m.To, m.ToFrame, m.Joints);
                 key = $"marshal/{view}/J/{from}/{fromFrame}/{to}/{toFrame}/{step}of{joints}/{phase}";

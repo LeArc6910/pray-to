@@ -239,8 +239,6 @@ namespace Game.Client
             }
         }
 
-        // What matters most of what stands on its ground stays seen through all of it: each banner from its foot up, and the helmet on the
-        // heap that is he.
         // Beaten down: little rats' feet go round over its helm, until it gets up.
         void StunReads()
         {
@@ -261,6 +259,8 @@ namespace Game.Client
                 }
         }
 
+        // What matters most of what stands on its ground stays seen through all of it: each banner from its foot up, and the helmet on the
+        // heap that is he.
         void StandingReads()
         {
             foreach (var thing in _plagueThings.Values)
