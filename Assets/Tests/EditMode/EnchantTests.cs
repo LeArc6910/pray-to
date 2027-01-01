@@ -224,6 +224,29 @@ namespace Game.Core.Tests
             }
         }
 
+        // What gear gives an element is for attacks that are of it by themselves: with a prefix of fire damage already on, a
+        // fire enchant on a plain sword would be that much more damage for nothing (Docs/BalanceCheck.md 19).
+        [Test]
+        public void GearsElementDamageIsNotForAnElementTheEnchantLends()
+        {
+            var blazing = Gear.Data.FindAffix("blazing").Tiers[0];
+            Equipment Sword(SkillTag enchant)
+            {
+                var sword = Gear.Plain("mithril_sword", 0, Rarity.Rare,
+                    new ItemAffix(blazing, new Modifier(StatType.Damage, ModifierKind.Increased, 30, SkillTag.Fire)));
+                sword.Enchant = enchant;
+                var equipment = new Equipment();
+                equipment.Equip(sword);
+                return equipment;
+            }
+            PlayerStats plain = PlayerStats.From(Sword(SkillTag.None)), fire = PlayerStats.From(Sword(SkillTag.Fire));
+            Assert.AreEqual(SkillTag.Fire, World.ElementsOf(fire.AttackTags));
+            Assert.AreEqual(plain.Damage, fire.Damage, 0.01f);
+            foreach (var skill in Warrior.Skills.Where(s => World.ElementsOf(s.Tags) == SkillTag.None && PlayerStats.TakesEnchant(s)))
+                Assert.AreEqual(plain.SkillDamageFor(plain.ContextFor(skill)), fire.SkillDamageFor(fire.ContextFor(skill)), 0.01f, skill.Id);
+            Assert.AreEqual(1.3f, fire.SkillDamageFor(SkillTag.Melee | SkillTag.Fire) / fire.SkillDamageFor(SkillTag.Melee), 0.01f, "a fire skill still grows by it");
+        }
+
         // ---- saves
 
         static byte[] Bytes(Action<BinaryWriter> write)

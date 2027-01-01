@@ -341,7 +341,7 @@ mother_ring,어미의 반지,ring,50,,MaxHealth+232~276;ManaRegen+3,1,0,,silk_mo
 gate_helm,문지기의 가면,helmet,55,,Armor+243~286;CritChance+4,2,0,,gate_twins,12.5,,gatekeeper
 gate_plate,문지기의 판금,chest,55,,Armor+418~487;MaxHealth+368~455;HealthRegen+3,2,0,,gate_twins,12.5,,gatekeeper
 gate_boots,문지기의 장화,boots,55,,Armor+166~200;MoveSpeed+8%,2,0,,gate_twins,12.5,,gatekeeper
-twin_keepers_blade,두 문지기의 쌍날,weapon,55,melee,Damage+425~499;AttackSpeed+15%,3,0,,gate_twins,5,,,first_strike:60;kill_heal:30,,,,,yes
+twin_keepers_blade,두 문지기의 쌍날,weapon,55,melee,Damage+440~517;AttackSpeed+15%,3,0,,gate_twins,5,,,first_strike:60;kill_heal:30,,,,,yes
 whale_helm,별고래의 눈,helmet,60,,Armor+267~312;CritChance+5,2,0,,void_devourer,12.5,,starwhale
 whale_mantle,별고래의 외투,chest,60,,Armor+452~530;MaxHealth+431~533;HealthRegen+4,2,0,,void_devourer,12.5,,starwhale
 whale_ring,별고래의 반지,ring,60,,MaxHealth+407~483;ManaRegen+4,1,0,,void_devourer,12.5,,starwhale
@@ -377,7 +377,7 @@ scale_cleaver,용 비늘을 가른 대검,weapon,60,melee,Damage+441~510;Melee:D
 black_water_mail,검은 물 갑옷,chest,60,,Armor+429~501;MaxHealth+477~579;Damage+7%,2,0,,black_hydra,12.5,,black_water
 black_water_hood,세 갈래 뿔 두건,helmet,60,,Armor+231~279;MaxHealth+294~357;CritChance+5,2,0,,black_hydra,12.5,,black_water
 black_water_boots,호수 밑을 걷는 장화,boots,60,,Armor+171~207;MoveSpeed+9%,2,0,,black_hydra,12.5,,black_water
-nine_heads_spear,아홉 머리의 창,weapon,60,melee,Damage+500~578;AttackSpeed+8%,3,0,,black_hydra,5,,,kill_heal:30;roll_ward:12/3/5,,,,spear,yes
+nine_heads_spear,아홉 머리의 창,weapon,60,melee,Damage+509~588;AttackSpeed+12%;CritDamage+25,3,0,,black_hydra,5,,,kill_heal:30;roll_ward:12/3/5,,,,spear,yes
 spring_eye,마르지 않는 샘의 눈,amulet,60,,Damage+37~43%;Poison:Damage+16%,1,0
 # >>> weapon table (DevTools/WeaponTable/make_weapons.py)
 # 사냥 세트: 세트마다 15종 가운데 하나를 골라 만든다. 세트 효과는 같다

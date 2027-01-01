@@ -107,7 +107,7 @@ namespace Game.Core
             Armor = (float)sheet.Get(StatType.Armor);
             MoveSpeed = (float)sheet.Get(StatType.MoveSpeed, BaseMoveSpeed);
             Damage = DamageFor(AttackTags);
-            AttacksPerSecond = (float)sheet.Get(StatType.AttackSpeed, BaseAttacksPerSecond * Kind.Speed, AttackTags);
+            AttacksPerSecond = (float)sheet.Get(StatType.AttackSpeed, BaseAttacksPerSecond * Kind.Speed, _plain);
             CritChance = CritChanceFor(AttackTags);
             CritDamage = CritDamageFor(AttackTags);
             // The sheets write item rarity as "+N%", an increase, so it is worked out on a base of 100 and given
@@ -207,14 +207,17 @@ namespace Game.Core
         public static bool TakesEnchant(SkillDefinition skill) =>
             (skill.Tags & SkillTag.Summon) == 0 && skill.Kind != SkillKind.Summon && !World.IsTurretRule(skill.Rule);
 
-        // Damage, crit chance and crit damage for an attack or skill with these tags.
-        public float DamageFor(SkillTag context) => (float)_sheet.Get(StatType.Damage, _armed ? 0 : 1, context) * _share;
+        // Damage, crit chance and crit damage for an attack or skill with these tags. What gear and growth give an element
+        // is for attacks that are of it by themselves: an element lent by the enchant only says what resists the blow, or
+        // one prefix of fire damage would make the fire enchant a tenth to a third more damage for nothing
+        // (Docs/ElementRework.md 4.4, measured in Docs/BalanceCheck.md 19).
+        public float DamageFor(SkillTag context) => (float)_sheet.Get(StatType.Damage, _armed ? 0 : 1, World.OwnElements(context)) * _share;
 
         // What a class's skill with these tags takes its percent of (Docs/Weapons.md, 스킬이 힘을 받는 규칙): as
         // DamageFor, but the weapon's own hit counts by the second, times its kind's pace. Quick light weapons and slow
         // heavy ones then give skills the same. Affixes and runes count as they are, and attack speed from gear does not.
         public float SkillDamageFor(SkillTag context) =>
-            (float)_sheet.Get(StatType.Damage, (_armed ? 0 : 1) + _weaponHit * (Kind.Pace - 1), context) * _share;
+            (float)_sheet.Get(StatType.Damage, (_armed ? 0 : 1) + _weaponHit * (Kind.Pace - 1), World.OwnElements(context)) * _share;
 
         // The numbers a class's skill draws on (Docs/Weapons.md, 스킬이 힘을 받는 규칙): the worn weapon of the class's
         // branch (ClassDefinition.Weapon), the one in hand first; with neither, the stronger of the two at
@@ -233,9 +236,9 @@ namespace Game.Core
         // Whether a class of this branch has a weapon of it worn (else its skills draw at OffBranchShare).
         public bool Wields(SkillTag branch) => branch == SkillTag.None || Kind.Branch == branch || Spare?.Kind.Branch == branch;
 
-        public float CritChanceFor(SkillTag context) => (float)_sheet.Get(StatType.CritChance, BaseCritChance, context);
+        public float CritChanceFor(SkillTag context) => (float)_sheet.Get(StatType.CritChance, BaseCritChance, World.OwnElements(context));
 
-        public float CritDamageFor(SkillTag context) => (float)_sheet.Get(StatType.CritDamage, BaseCritDamage, context);
+        public float CritDamageFor(SkillTag context) => (float)_sheet.Get(StatType.CritDamage, BaseCritDamage, World.OwnElements(context));
 
         // What the passive tree and gear add to a skill with these tags: ranks over the ones learned, percent faster
         // cooldowns and percent longer buffs and spirits (SkillRules).

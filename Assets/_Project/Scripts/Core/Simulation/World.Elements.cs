@@ -391,7 +391,7 @@ namespace Game.Core
         public const int EnchantChainTargets = 1;
 
         // A hit's tags less an element that came from the weapon's enchant: what the classes' own gauges look at.
-        static SkillTag OwnElements(SkillTag tags) => (tags & SkillTag.Enchanted) != 0 ? tags & ~(ElementTags | SkillTag.Enchanted) : tags;
+        internal static SkillTag OwnElements(SkillTag tags) => (tags & SkillTag.Enchanted) != 0 ? tags & ~(ElementTags | SkillTag.Enchanted) : tags;
 
         // How much of a player's hit gets through a monster's or boss's resistances. A hit with an element of its own goes
         // half by the enchant of the weapon in hand, when that is the better for it (Docs/ElementRework.md 4.4): how a class

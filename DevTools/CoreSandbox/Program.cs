@@ -312,6 +312,10 @@ namespace CoreSandbox
                     var preyMonsters = LoadMonsters();
                     BalanceSim.RunKills(data, LoadClassData(), LoadBosses(preyMonsters), preyMonsters, args.Length > 1 ? args[1] : "all", args.Length > 2 ? args[2] : "all", args.Length > 3 ? args[3] : "none");
                     break;
+                // --balance-again [직업|all] [단계|all] --from <--balance의 결과>: those builds fought again under the rules as they are now.
+                case "--balance-again":
+                    BalanceSim.RunAgain(data, LoadClassData(), args.Length > 1 ? args[1] : "all", args.Length > 2 ? args[2] : "all");
+                    break;
                 // --balance-enchant [직업|all] [단계] --from <--balance의 결과>: those builds with each element on the weapon, against what resists them or is weak to them.
                 case "--balance-enchant":
                     BalanceSim.RunEnchants(data, LoadClassData(), args.Length > 1 ? args[1] : "all", args.Length > 2 ? args[2] : "최종");

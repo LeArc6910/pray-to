@@ -57,7 +57,7 @@ namespace Game.Core
         }
 
         // What an enchant does, for the card and the smith's window (Docs/ElementRework.md 4.4).
-        public const string EnchantHelp = "무기 하나에 속성 하나. 평타와 제 속성이 없는 스킬이 그 속성이 되고, 제 속성이 있는 스킬은 그대로지만 상대가 그 속성에 강하면 인첸트 속성이 절반을 덜어 준다. 새 무기는 늘 무속성이다.";
+        public const string EnchantHelp = "무기 하나에 속성 하나. 평타와 제 속성이 없는 스킬이 그 속성이 되고, 제 속성이 있는 스킬은 그대로지만 상대가 그 속성에 강하면 인첸트 속성이 절반을 덜어 준다. 새 무기는 늘 무속성이다. 장비의 \"화염 피해 +%\" 같은 줄은 인첸트로 얻은 속성에는 붙지 않는다.";
 
         public static string EnchantLine(SkillTag enchant) => $"{StatText.TagName(enchant)} 인첸트: 평타와 제 속성 없는 스킬이 {StatText.TagName(enchant)} 피해를 준다";
 

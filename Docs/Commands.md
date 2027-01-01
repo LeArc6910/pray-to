@@ -105,6 +105,8 @@ dotnet run --project DevTools/CoreSandbox -c Release --no-build -- --balance-kil
 dotnet run --project DevTools/CoreSandbox -c Release --no-build -- --balance-kill all 최종 best --from better.jsonl
 # 찾은 빌드가 제 속성을 막는 상대에게 얼마나 잃고 인첸트로 얼마나 되찾나(Docs/ElementRework.md 4.4, Docs/BalanceCheck.md 19절). 칸: 직업·단계
 dotnet run --project DevTools/CoreSandbox -c Release --no-build -- --balance-enchant all 최종 --from better.jsonl
+# 규칙이나 시트를 바꾼 뒤, 전에 찾아 둔 빌드를 그대로 다시 때려 전과 견준다(빌드 찾기의 흔들림이 안 섞인다). 적힌 값이 1.00. 칸: 직업·단계
+dotnet run --project DevTools/CoreSandbox -c Release --no-build -- --balance-again all 최종 --from before.jsonl
 # 같은 직업을 종이로(시트 계수·대기·장치). 셋째 칸이 0이면 종이만(몇 초), 60쯤이면 같은 빌드로 싸워 본 값과 견준다
 dotnet run --project DevTools/CoreSandbox -c Release --no-build -- --balance-theory all 최종 0
 # 고칠 안 시험: --edit 시트.아이디.칸=값(또는 *배)은 시트 파일을 고치지 않고 이번 실행에서만 바꿔 읽는다. 여러 번 쓸 수 있고 @직업은 그 직업의 줄 모두.
