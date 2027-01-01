@@ -4597,23 +4597,26 @@ async function groggy(browser) {
       check(!!woke, `${id}: 깨어난다 (${state(await game.state())})`);
       if (!woke) continue;
       await game.wait(1500);
+      const before = await game.state();
       await game.send(`heal 100000; clear; boss ${id} groggy`);
       const sagged = await game.until(t => /:Groggy/.test(state(t)) && t.bossTired > 0, 3000, game.state);
       check(!!sagged, `${id}: 지쳐 늘어진다 (${state(await game.state())})`);
       if (!sagged) continue;
       await game.until(t => t.tick - sagged.tick > 45, 8000, game.state);
       await shot('worn', '필살기 뒤 지친 자세');
-      let breaths = 0, last = sagged, marks = 0;
+      let breaths = 0, last = sagged, over = null, marks = 0;
       for (const end = Date.now() + 15000; Date.now() < end;) {
         const t = await game.state();
-        if (!/:Groggy/.test(state(t))) break;
+        if (!/:Groggy/.test(state(t))) { over = t; break; }
         breaths = Math.max(breaths, t.bossBreaths || 0);
         marks = Math.max(marks, t.marksShown || 0);
         last = t;
         await game.wait(60);
       }
-      const held = (last.tick - sagged.tick) / 30;
-      check(held > 3.2 && held < 4.2, `${id}: 4초쯤 지쳐 있다 (${held.toFixed(1)}초)`);
+      // The page tells its state about twice a second, so the spell is only known to lie between what was seen of it and the
+      // looks just before and just after.
+      const seen = (last.tick - sagged.tick) / 30, most = over ? (over.tick - before.tick) / 30 : 99;
+      check(seen > 2.8 && seen < 4.2 && most > 3.9 && most < 5.5, `${id}: 4초쯤 지쳐 있다 (${seen.toFixed(1)}~${most.toFixed(1)}초 사이)`);
       check(breaths >= 2 && marks === 0, `${id}: 숨을 몰아쉬고, 그동안 예고가 없다 (숨 ${breaths}번, 예고 ${marks})`);
       await shot('after', '그로기가 끝나고 일어선다');
     }
