@@ -156,7 +156,7 @@ item_bases.rift_bow.implicit	Damage+162~188;AttackSpeed+5%;CritChance+6;CritDama
 item_bases.rift_cannon.implicit	Damage+299~347;CritChance+6;CritDamage+40	Damage+266~310;CritChance+6;CritDamage+40
 item_bases.rift_crossbow.implicit	Damage+356~413;CritChance+6;CritDamage+40	Damage+337~390;CritChance+6;CritDamage+40
 item_bases.rift_deep_cannon.implicit	Damage+78~90;CritChance+5;CritDamage+25	Damage+86~99;CritChance+5;CritDamage+25
-item_bases.rift_deep_crossbow.implicit	Damage+92~108;CritChance+5;CritDamage+25	Damage+95~110;CritChance+5;CritDamage+25
+item_bases.rift_deep_crossbow.implicit	Damage+92~108;CritChance+5;CritDamage+25	Damage+78~92;CritChance+5;CritDamage+25
 item_bases.rift_deep_dagger.implicit	Damage+31~35;CritChance+13;CritDamage+25	Damage+32~37;CritChance+13;CritDamage+25
 item_bases.rift_deep_gauntlet.implicit	Damage+25~30;CritChance+5;CritDamage+25	Damage+26~32;CritChance+5;CritDamage+25
 item_bases.rift_deep_greatsword.implicit	Damage+86~101;CritChance+5;CritDamage+25	Damage+90~106;CritChance+5;CritDamage+25
@@ -193,7 +193,7 @@ item_bases.rift_split_gun.implicit	Damage+17~19;CritChance+10;CritDamage+20	Dama
 item_bases.rift_split_hammer.implicit	Damage+47~55;CritChance+4;CritDamage+20	Damage+49~58;CritChance+4;CritDamage+20
 item_bases.rift_split_spear.implicit	Damage+29~33;CritChance+4;CritDamage+20	Damage+30~35;CritChance+4;CritDamage+20
 item_bases.rift_split_sword.implicit	Damage+25~29;CritChance+4;CritDamage+20	Damage+26~30;CritChance+4;CritDamage+20
-item_bases.rift_staff.implicit	Damage+162~188;Magic:Damage+55%;AttackSpeed-15%;CritChance+6;MaxMana+30	Damage+141~164;Magic:Damage+55%;AttackSpeed-15%;CritChance+6;MaxMana+30
+item_bases.rift_staff.implicit	Damage+162~188;Magic:Damage+55%;AttackSpeed-15%;CritChance+6;MaxMana+30	Damage+150~174;Magic:Damage+55%;AttackSpeed-15%;CritChance+6;MaxMana+30
 item_bases.rift_star_cannon.implicit	Damage+448~520;CritChance+7;CritDamage+50	Damage+493~572;CritChance+7;CritDamage+50
 item_bases.rift_star_crossbow.implicit	Damage+534~621;CritChance+7;CritDamage+50	Damage+625~726;CritChance+7;CritDamage+50
 item_bases.rift_star_staff.implicit	Damage+242~282;Magic:Damage+60%;AttackSpeed-15%;CritChance+7;MaxMana+40	Damage+274~320;Magic:Damage+60%;AttackSpeed-15%;CritChance+7;MaxMana+40
@@ -305,9 +305,7 @@ item_bases.voideye_weapon_wand.implicit	Damage+20~24;Magic:Damage+47%	Damage+16~
 item_bases.warden_maul.implicit	Damage+25~28;Armor+8~10;AttackSpeed-10%	Damage+26~30;Armor+8~10;AttackSpeed-10%
 item_bases.wraith_staff.implicit	Damage+28~33;Magic:Damage+54%;MaxMana+20	Damage+23~26;Magic:Damage+54%;MaxMana+20
 skills.absolute_zero.damage	4000	4550
-skills.acid_flask.damage	25	8
-skills.acid_flask.fork_a	name=진한 산;rule=strong_acid	name=진한 산;rule=strong_acid;damage=40
-skills.acid_flask.fork_b	name=끈적한 산;rule=sticky_acid	name=끈적한 산;rule=sticky_acid;damage=40
+skills.acid_flask.damage	25	13
 skills.aging.damage	60	970
 skills.aging.fork_a	name=넓은 노화;rule=wide_aging	name=넓은 노화;rule=wide_aging;damage=-20
 skills.aging.fork_b	name=시듦;rule=wither	name=시듦;rule=wither;damage=-20
@@ -316,52 +314,46 @@ skills.arrow_rain.damage	760	725
 skills.arrow_rain.fork_a	name=불화살 비;rule=fire_rain	name=불화살 비;rule=fire_rain;damage=20
 skills.arrow_rain.fork_b	name=모인 비;radius=1.8;damage=60	name=모인 비;radius=1.8;damage=90
 skills.arrow_storm.damage	2150	1400
-skills.assassinate.damage	1300	300
-skills.assassinate.fork_a	name=사신의 칼;rule=reaper	name=사신의 칼;rule=reaper;damage=-30
-skills.assassinate.fork_b	name=그림자 귀환;rule=vanish_again	name=그림자 귀환;rule=vanish_again;damage=-30
+skills.assassinate.damage	1300	650
 skills.ball_lightning.damage	120	95
-skills.barrage.damage	195	715
+skills.barrage.damage	195	650
 skills.battery.damage	40	45
 skills.bear_trap.damage	450	195
 skills.bear_trap.fork_a	name=녹슨 톱니;rule=rusty_teeth	name=녹슨 톱니;rule=rusty_teeth;damage=-5
 skills.bear_trap.fork_b	name=큰 곰덫;rule=big_trap;radius=2;damage=-10	name=큰 곰덫;rule=big_trap;radius=2;damage=-15
-skills.beast_call.damage	35	135
-skills.beast_call.fork_a	name=가시 가죽;rule=thorn_hide	name=가시 가죽;rule=thorn_hide;damage=-20
-skills.beast_call.fork_b	name=울부짖음;rule=howl	name=울부짖음;rule=howl;damage=-20
-skills.berserk_whirl.damage	145	115
-skills.berserk_whirl.fork_a	name=피바람;rule=blood_wind;duration=3	name=피바람;rule=blood_wind;duration=3;damage=5
-skills.berserk_whirl.fork_b	name=칼날 폭풍;rule=blade_finale	name=칼날 폭풍;rule=blade_finale;damage=5
+skills.beast_call.damage	35	105
+skills.beast_call.fork_a	name=가시 가죽;rule=thorn_hide	name=가시 가죽;rule=thorn_hide;damage=-30
+skills.beast_call.fork_b	name=울부짖음;rule=howl	name=울부짖음;rule=howl;damage=-30
+skills.berserk_whirl.damage	145	95
 skills.blast_trap.damage	450	405
 skills.blast_trap.fork_a	name=연쇄 폭발;rule=chain_blast	name=연쇄 폭발;rule=chain_blast;damage=55
 skills.blast_trap.fork_b	name=불붙은 덫;zone=3	name=불붙은 덫;zone=3;damage=55
-skills.blast_vial.damage	95	45
-skills.blast_vial.fork_a	name=연쇄 반응;rule=chain_reaction	name=연쇄 반응;rule=chain_reaction;damage=20
-skills.blast_vial.fork_b	name=산성 시약;rule=acid_vial	name=산성 시약;rule=acid_vial;damage=20
-skills.blood_slash.damage	65	14
+skills.blast_vial.damage	95	39
+skills.blast_vial.fork_a	name=연쇄 반응;rule=chain_reaction	name=연쇄 반응;rule=chain_reaction;damage=55
+skills.blast_vial.fork_b	name=산성 시약;rule=acid_vial	name=산성 시약;rule=acid_vial;damage=55
+skills.blood_slash.damage	65	33
 skills.blossom_cut.damage	200	335
 skills.blossom_cut.fork_a	name=만개;radius=3.5	name=만개;radius=3.5;damage=-5
 skills.blossom_cut.fork_b	name=꽃보라;rule=petal_storm	name=꽃보라;rule=petal_storm;damage=-5
-skills.bouncing_vial.damage	180	400
-skills.bouncing_vial.fork_a	name=더 튕기기;count=8	name=더 튕기기;count=8;damage=-5
-skills.bouncing_vial.fork_b	name=섞인 약병;rule=mixed_vial	name=섞인 약병;rule=mixed_vial;damage=-5
-skills.buckshot.damage	350	235
-skills.buckshot.fork_a	name=철갑 산탄;rule=armor_buck	name=철갑 산탄;rule=armor_buck;damage=-10
-skills.buckshot.fork_b	name=넓은 산탄;rule=wide_buck;radius=4.5	name=넓은 산탄;rule=wide_buck;radius=4.5;damage=-10
-skills.burning_ground.damage	150	240
-skills.chain_lightning.damage	490	350
-skills.chain_lightning.fork_a	name=긴 사슬;rule=long_chain	name=긴 사슬;rule=long_chain;damage=35
-skills.chain_lightning.fork_b	name=굵은 번개;rule=heavy_bolt;damage=80	name=굵은 번개;rule=heavy_bolt;damage=140
-skills.chain_pull.damage	420	630
-skills.chain_pull.fork_b	name=처형 사슬;rule=execution_chain	name=처형 사슬;rule=execution_chain;damage=15
+skills.bouncing_vial.damage	180	445
+skills.buckshot.damage	350	225
+skills.buckshot.fork_a	name=철갑 산탄;rule=armor_buck	name=철갑 산탄;rule=armor_buck;damage=-40
+skills.buckshot.fork_b	name=넓은 산탄;rule=wide_buck;radius=4.5	name=넓은 산탄;rule=wide_buck;radius=4.5;damage=-40
+skills.burning_ground.damage	150	165
+skills.chain_lightning.damage	490	270
+skills.chain_lightning.fork_a	name=긴 사슬;rule=long_chain	name=긴 사슬;rule=long_chain;damage=55
+skills.chain_lightning.fork_b	name=굵은 번개;rule=heavy_bolt;damage=80	name=굵은 번개;rule=heavy_bolt;damage=180
+skills.chain_pull.damage	420	1050
+skills.chain_pull.fork_a	name=갈고리 회전;rule=hook_spin;radius=4;damage=-50	name=갈고리 회전;rule=hook_spin;radius=4;damage=-40
+skills.chain_pull.fork_b	name=처형 사슬;rule=execution_chain	name=처형 사슬;rule=execution_chain;damage=40
 skills.chase_arrows.damage	72	59
 skills.chase_arrows.fork_a	name=나눠 쫓기;rule=split_chase;count=7;damage=-15	name=나눠 쫓기;rule=split_chase;count=7;damage=-5
 skills.chase_arrows.fork_b	name=거두는 화살;rule=reap_chase	name=거두는 화살;rule=reap_chase;damage=10
+skills.claw.damage	135	120
 skills.claw.fork_a	name=네 번 할퀴기;count=4	name=네 번 할퀴기;count=4;damage=10
 skills.claw.fork_b	name=찢는 발톱;rule=rending_claw	name=찢는 발톱;rule=rending_claw;damage=10
-skills.collapse_fist.damage	685	205
-skills.collapse_fist.fork_a	name=깊은 기;rule=deep_ki	name=깊은 기;rule=deep_ki;damage=-25
-skills.collapse_fist.fork_b	name=진각;rule=stomp_step	name=진각;rule=stomp_step;damage=-25
-skills.combustion.damage	1300	1650
+skills.collapse_fist.damage	685	340
+skills.combustion.damage	1300	1550
 skills.combustion.fork_a	name=큰 불;rule=more_stacks	name=큰 불;rule=more_stacks;damage=15
 skills.combustion.fork_b	name=태워 없애기;rule=consume	name=태워 없애기;rule=consume;damage=15
 skills.command.damage	200	70
@@ -373,10 +365,11 @@ skills.corpse_explosion.fork_b	name=역병 시체;rule=plague_corpse	name=역병
 skills.counter_strike.damage	320	380
 skills.counter_strike.fork_a	name=응징;rule=retribution	name=응징;rule=retribution;damage=5
 skills.counter_strike.fork_b	name=넓은 반격;rule=wide_counter;radius=2.4;damage=-25	name=넓은 반격;rule=wide_counter;radius=2.4;damage=-20
-skills.crush.damage	170	165
-skills.crush.fork_b	name=뼈 부수기;rule=bone_break;cooldown=3	name=뼈 부수기;rule=bone_break;cooldown=3;damage=5
-skills.current_chain.damage	280	245
-skills.decisive_shot.damage	3500	2700
+skills.crush.damage	170	125
+skills.crush.fork_a	name=갑옷 부수기;rule=armor_break;damage=-20	name=갑옷 부수기;rule=armor_break;damage=-30
+skills.crush.fork_b	name=뼈 부수기;rule=bone_break;cooldown=3	name=뼈 부수기;rule=bone_break;cooldown=3;damage=-5
+skills.current_chain.damage	280	205
+skills.decisive_shot.damage	3500	2610
 skills.decoy.damage	360	320
 skills.decoy.fork_a	name=폭발 미끼;rule=blast_decoy	name=폭발 미끼;rule=blast_decoy;damage=10
 skills.decoy.fork_b	name=덫 미끼;rule=trap_decoy	name=덫 미끼;rule=trap_decoy;damage=10
@@ -395,21 +388,19 @@ skills.fan_of_knives.fork_b	name=독 칼날;rule=poison_blades	name=독 칼날;r
 skills.fire_mission.damage	130	365
 skills.fire_mission.fork_a	name=한 점 포격;rule=tight_mission	name=한 점 포격;rule=tight_mission;damage=10
 skills.fire_mission.fork_b	name=열 발;count=10;damage=-25	name=열 발;count=10;damage=-15
-skills.fire_pillar.damage	2700	570
-skills.fire_pillar.fork_a	name=기둥 셋;rule=line;damage=-40	name=기둥 셋;rule=line;damage=-70
-skills.fire_pillar.fork_b	name=빨아들이는 기둥;rule=pull	name=빨아들이는 기둥;rule=pull;damage=-50
-skills.fire_ring.damage	85	140
-skills.fireball.damage	30	31
-skills.flame_burst.damage	295	400
+skills.fire_pillar.damage	2700	1400
+skills.fire_ring.damage	85	105
+skills.fireball.damage	30	28
+skills.flame_burst.damage	295	385
 skills.flame_burst.fork_a	name=부채 다섯;count=5;damage=-30	name=부채 다섯;count=5;damage=-25
 skills.flame_burst.fork_b	name=따라가는 불;rule=homing;damage=-15	name=따라가는 불;rule=homing;damage=-5
 skills.flame_shield.damage	40	41
-skills.flash_round.damage	210	170
-skills.flash_round.fork_a	name=눈부신 섬광;duration=0.8;radius=2.6	name=눈부신 섬광;duration=0.8;radius=2.6;damage=10
-skills.flash_round.fork_b	name=드러난 급소;rule=bare_flash	name=드러난 급소;rule=bare_flash;damage=10
-skills.flurry_fist.damage	70	61
-skills.flurry_fist.fork_a	name=오연타;count=5	name=오연타;count=5;damage=30
-skills.flurry_fist.fork_b	name=기 모으기;rule=gather_ki	name=기 모으기;rule=gather_ki;damage=30
+skills.flash_round.damage	210	85
+skills.flash_round.fork_a	name=눈부신 섬광;duration=0.8;radius=2.6	name=눈부신 섬광;duration=0.8;radius=2.6;damage=-10
+skills.flash_round.fork_b	name=드러난 급소;rule=bare_flash	name=드러난 급소;rule=bare_flash;damage=-10
+skills.flurry_fist.damage	70	58
+skills.flurry_fist.fork_a	name=오연타;count=5	name=오연타;count=5;damage=-10
+skills.flurry_fist.fork_b	name=기 모으기;rule=gather_ki	name=기 모으기;rule=gather_ki;damage=-10
 skills.flying_swallow.damage	200	245
 skills.flying_swallow.fork_a	name=쌍연;count=2	name=쌍연;count=2;damage=10
 skills.flying_swallow.fork_b	name=꿰뚫는 제비;pierce=3;damage=20	name=꿰뚫는 제비;pierce=3;damage=30
@@ -421,18 +412,16 @@ skills.frost_spirit.fork_b	name=얼음 거인;damage=60;rule=ice_giant	name=얼�
 skills.gale_slash.damage	220	375
 skills.gale_slash.fork_a	name=바람 길;radius=9	name=바람 길;radius=9;damage=5
 skills.gale_slash.fork_b	name=지나간 자리;rule=gale_wake	name=지나간 자리;rule=gale_wake;damage=5
-skills.grand_transmutation.damage	110	140
-skills.ground_rift.damage	3600	3750
+skills.grand_transmutation.damage	110	145
+skills.ground_rift.damage	3600	2200
 skills.ground_slam.damage	1850	810
 skills.ground_slam.fork_a	name=여진;rule=aftershock	name=여진;rule=aftershock;damage=-5
 skills.ground_slam.fork_b	name=균열;rule=fissure;damage=30	name=균열;rule=fissure;damage=20
-skills.guardian.damage	205	51
-skills.guardian.fork_a	name=두 수호;count=2;damage=-35	name=두 수호;count=2;damage=-50
-skills.guardian.fork_b	name=막아서는 정령;rule=interpose	name=막아서는 정령;rule=interpose;damage=-25
+skills.guardian.damage	205	100
 skills.gun_turret.damage	32	25
 skills.gun_turret.fork_a	name=쌍열 포탑;rule=twin_turret	name=쌍열 포탑;rule=twin_turret;damage=-10
 skills.gun_turret.fork_b	name=긴 포신;rule=long_turret;pierce=2	name=긴 포신;rule=long_turret;pierce=2;damage=-10
-skills.healing_flask.damage	4	3
+skills.healing_flask.damage	4	2
 skills.heavens_grace.damage	1100	1300
 skills.holy_bolt.damage	250	295
 skills.holy_bolt.fork_a	name=꿰뚫는 빛;rule=piercing_light;pierce=99;damage=-20	name=꿰뚫는 빛;rule=piercing_light;pierce=99;damage=-5
@@ -440,7 +429,7 @@ skills.holy_bolt.fork_b	name=빛의 구;rule=light_orb;radius=1.5;damage=-20	nam
 skills.holy_nova.damage	1450	885
 skills.holy_nova.fork_a	name=심판;rule=judgement;damage=20	name=심판;rule=judgement
 skills.holy_nova.fork_b	name=빛의 고리;rule=ring_of_light	name=빛의 고리;rule=ring_of_light;damage=-20
-skills.hundred_fists.damage	550	1200
+skills.hundred_fists.damage	550	1400
 skills.hunters_shot.damage	140	85
 skills.hunters_shot.fork_a	name=모아 쏘기;rule=focus;damage=-10	name=모아 쏘기;rule=focus;damage=-30
 skills.hunters_shot.fork_b	name=거두는 사격;rule=hook_shot	name=거두는 사격;rule=hook_shot;damage=-10
@@ -454,75 +443,83 @@ skills.ignite.damage	510	330
 skills.ignite.fork_a	name=번지는 점화;rule=spread	name=번지는 점화;rule=spread;damage=-15
 skills.ignite.fork_b	name=남는 불;rule=keep_half;damage=-30	name=남는 불;rule=keep_half;damage=-40
 skills.inferno.damage	950	850
-skills.iron_mountain.damage	220	260
+skills.iron_mountain.damage	220	200
+skills.iron_mountain.fork_a	name=산 무너뜨리기;rule=mountain_fall	name=산 무너뜨리기;rule=mountain_fall;damage=-5
+skills.iron_mountain.fork_b	name=기 실린 몸;rule=ki_body	name=기 실린 몸;rule=ki_body;damage=-5
 skills.issen.damage	4800	7650
 skills.judgement_sword.damage	4400	5900
-skills.ki_burst.damage	100	125
-skills.ki_wave.damage	290	145
+skills.ki_burst.damage	100	160
+skills.ki_burst.fork_a	name=큰 폭발;radius=5	name=큰 폭발;radius=5;damage=5
+skills.ki_burst.fork_b	name=되돌아오는 기;rule=returning_ki	name=되돌아오는 기;rule=returning_ki;damage=5
+skills.ki_wave.damage	290	130
 skills.ki_wave.fork_a	name=먼 파동;radius=10	name=먼 파동;radius=10;damage=-25
 skills.ki_wave.fork_b	name=밀어내는 파동;rule=pushing_wave	name=밀어내는 파동;rule=pushing_wave;damage=-25
-skills.leap_strike.damage	35	10
+skills.leap_strike.damage	35	18
 skills.life_drain.damage	430	190
 skills.life_drain.fork_a	name=굶주린 흡수;rule=hungry_drain	name=굶주린 흡수;rule=hungry_drain;damage=-10
 skills.life_drain.fork_b	name=긴 흡수;radius=12	name=긴 흡수;radius=12;damage=-10
-skills.lightning_leap.damage	20	17
+skills.lightning_leap.damage	20	10
+skills.lightning_leap.fork_a	name=두 번 도약;rule=double_blink	name=두 번 도약;rule=double_blink;damage=-15
+skills.lightning_leap.fork_b	name=남는 전류;rule=static_trail	name=남는 전류;rule=static_trail;damage=-15
 skills.lightning_rod.damage	1620	5500
-skills.lightning_rod.fork_a	name=두 개;rule=two_rods;cooldown=6	name=두 개;rule=two_rods;cooldown=6;damage=25
-skills.lightning_rod.fork_b	name=끌어오는 침;rule=drawing_rod	name=끌어오는 침;rule=drawing_rod;damage=25
-skills.maul.damage	220	230
-skills.meteor.damage	270	260
-skills.meteor_shower.damage	18800	22500
+skills.lightning_rod.fork_a	name=두 개;rule=two_rods;cooldown=6	name=두 개;rule=two_rods;cooldown=6;damage=40
+skills.lightning_rod.fork_b	name=끌어오는 침;rule=drawing_rod	name=끌어오는 침;rule=drawing_rod;damage=40
+skills.maul.damage	220	370
+skills.maul.fork_a	name=큰 내려찍기;radius=3.5	name=큰 내려찍기;radius=3.5;damage=15
+skills.maul.fork_b	name=깊은 내려찍기;duration=1	name=깊은 내려찍기;duration=1;damage=15
+skills.meteor.damage	270	250
+skills.meteor_shower.damage	18800	24800
 skills.mortar_turret.damage	64	29
 skills.move_turrets.damage	120	95
-skills.nature_wrath.damage	2200	2250
-skills.nature_wrath.fork_a	name=넓은 분노;radius=5.5	name=넓은 분노;radius=5.5;damage=-20
-skills.nature_wrath.fork_b	name=긴 분노;duration=2	name=긴 분노;duration=2;damage=-20
+skills.nature_wrath.damage	2200	2400
+skills.nature_wrath.fork_a	name=넓은 분노;radius=5.5	name=넓은 분노;radius=5.5;damage=-15
+skills.nature_wrath.fork_b	name=긴 분노;duration=2	name=긴 분노;duration=2;damage=-15
 skills.net_throw.damage	210	115
-skills.overload.damage	60	9
-skills.overload.fork_a	name=연쇄 과부하;rule=chain_overload	name=연쇄 과부하;rule=chain_overload;damage=-20
-skills.overload.fork_b	name=쌓아 두기;rule=stored_charge	name=쌓아 두기;rule=stored_charge;damage=-20
-skills.pack_hunt.damage	140	110
+skills.overload.damage	60	30
+skills.pack_hunt.damage	140	115
 skills.pack_hunt.fork_a	name=큰 무리;count=3	name=큰 무리;count=3;damage=-20
 skills.pack_hunt.fork_b	name=긴 사냥;duration=10	name=긴 사냥;duration=10;damage=-20
 skills.phantom_call.damage	55	20
 skills.phantom_call.fork_a	name=날개 환수;rule=winged;damage=-48	name=날개 환수;rule=winged;damage=-60
 skills.phantom_call.fork_b	name=거대 환수;radius=3;damage=40;cooldown=15	name=거대 환수;radius=3;cooldown=15;damage=10
+skills.phantom_king.damage	230	265
 skills.piercing_arrow.damage	510	340
 skills.piercing_arrow.fork_a	name=모이는 힘;rule=gathering	name=모이는 힘;rule=gathering;damage=-10
 skills.piercing_arrow.fork_b	name=갈래 화살;rule=split	name=갈래 화살;rule=split;damage=-10
 skills.plague.damage	100	85
 skills.plague.fork_a	name=짙은 역병;rule=thick_plague	name=짙은 역병;rule=thick_plague;damage=5
 skills.plague.fork_b	name=영혼 역병;rule=soul_plague	name=영혼 역병;rule=soul_plague;damage=5
-skills.powder_keg.damage	560	88
-skills.powder_keg.fork_a	name=연쇄 화약;rule=chain_keg	name=연쇄 화약;rule=chain_keg;damage=-15
-skills.powder_keg.fork_b	name=기름통;zone=4	name=기름통;zone=4;damage=-15
+skills.powder_keg.damage	560	280
 skills.power_shot.damage	300	470
 skills.power_shot.fork_a	name=관통;rule=pierce_shot;pierce=3	name=관통;rule=pierce_shot;pierce=3;damage=-30
 skills.power_shot.fork_b	name=조준;rule=aimed	name=조준;rule=aimed;damage=-30
-skills.quick_shot.damage	90	62
-skills.quick_shot.fork_a	name=마무리 탄;rule=last_round	name=마무리 탄;rule=last_round;damage=-15
-skills.quick_shot.fork_b	name=다섯 발;count=5;damage=-25	name=다섯 발;count=5;damage=-35
+skills.quick_shot.damage	90	60
+skills.quick_shot.fork_a	name=마무리 탄;rule=last_round	name=마무리 탄;rule=last_round;damage=-10
+skills.quick_shot.fork_b	name=다섯 발;count=5;damage=-25	name=다섯 발;count=5;damage=-30
 skills.raise_skeleton.damage	35	42
 skills.raise_skeleton.fork_a	name=뼈 전사;rule=bone_warrior	name=뼈 전사;rule=bone_warrior;damage=-10
 skills.raise_skeleton.fork_b	name=둘 일으키기;count=2	name=둘 일으키기;count=2;damage=-10
 skills.recall_wards.damage	90	31
 skills.recall_wards.fork_a	name=넓은 거둠;radius=3	name=넓은 거둠;radius=3;damage=15
 skills.recall_wards.fork_b	name=알뜰한 거둠;rule=thrifty_recall	name=알뜰한 거둠;rule=thrifty_recall;damage=15
-skills.recoil_leap.damage	240	195
-skills.recoil_leap.fork_a	name=장전하며 물러나기;rule=leap_reload	name=장전하며 물러나기;rule=leap_reload;damage=-20
-skills.recoil_leap.fork_b	name=큰 반동;rule=big_recoil	name=큰 반동;rule=big_recoil;damage=-20
+skills.recoil_leap.damage	240	210
+skills.recoil_leap.fork_a	name=장전하며 물러나기;rule=leap_reload	name=장전하며 물러나기;rule=leap_reload;damage=-30
+skills.recoil_leap.fork_b	name=큰 반동;rule=big_recoil	name=큰 반동;rule=big_recoil;damage=-30
+skills.redirect.damage	200	160
+skills.redirect.fork_a	name=연속 받아넘기기;count=3	name=연속 받아넘기기;count=3;damage=-5
+skills.redirect.fork_b	name=무거운 되돌림;rule=heavy_return	name=무거운 되돌림;rule=heavy_return;damage=-5
 skills.rend.damage	375	170
-skills.rend.fork_a	name=찢어발기기;rule=lacerate	name=찢어발기기;rule=lacerate;damage=-25
-skills.rend.fork_b	name=피 터뜨리기;rule=hemorrhage	name=피 터뜨리기;rule=hemorrhage;damage=-25
+skills.rend.fork_a	name=찢어발기기;rule=lacerate	name=찢어발기기;rule=lacerate;damage=-10
+skills.rend.fork_b	name=피 터뜨리기;rule=hemorrhage	name=피 터뜨리기;rule=hemorrhage;damage=-10
 skills.requiem.damage	550	820
 skills.retreat_slash.damage	180	120
-skills.ricochet.damage	340	335
+skills.ricochet.damage	340	305
 skills.rime_ring.damage	155	270
 skills.scatter_turret.damage	56	33
-skills.shadow_clone.damage	95	165
+skills.shadow_clone.damage	95	170
 skills.shadow_clone.fork_a	name=어둠 속으로;rule=clone_vanish	name=어둠 속으로;rule=clone_vanish;damage=20
 skills.shadow_clone.fork_b	name=두 분신;count=2	name=두 분신;count=2;damage=20
-skills.shadow_execution.damage	3600	5650
+skills.shadow_execution.damage	3600	6800
 skills.shatter.damage	650	405
 skills.shield_bash.damage	440	250
 skills.shield_bash.fork_a	name=방패 강타;rule=shield_slam;damage=40	name=방패 강타;rule=shield_slam;damage=10
@@ -532,10 +529,10 @@ skills.skeleton_mage.damage	120	170
 skills.skeleton_mage.fork_a	name=마법사 둘;count=2	name=마법사 둘;count=2;damage=-10
 skills.skeleton_mage.fork_b	name=서리 마법사;rule=frost_mage	name=서리 마법사;rule=frost_mage;damage=-10
 skills.sky_piercer.damage	4100	5400
-skills.smoke_bomb.damage	85	100
+skills.smoke_bomb.damage	85	95
 skills.smoke_bomb.fork_a	name=짙은 연기;rule=thick_smoke	name=짙은 연기;rule=thick_smoke;damage=-20
 skills.smoke_bomb.fork_b	name=독 연기;rule=toxic_smoke	name=독 연기;rule=toxic_smoke;damage=-20
-skills.smoke_storm.damage	995	2200
+skills.smoke_storm.damage	995	2000
 skills.snare.damage	200	160
 skills.snare.fork_a	name=질긴 올가미;rule=tough_snare	name=질긴 올가미;rule=tough_snare;damage=-10
 skills.snare.fork_b	name=끌어당기는 올가미;rule=drag_snare	name=끌어당기는 올가미;rule=drag_snare;damage=-10
@@ -552,30 +549,27 @@ skills.soul_harvest.damage	10450	5550
 skills.sound_note.damage	90	72
 skills.sound_note.fork_a	name=세 음표;count=3	name=세 음표;count=3;damage=5
 skills.sound_note.fork_b	name=꿰뚫는 음;pierce=2	name=꿰뚫는 음;pierce=2;damage=5
-skills.spirit_blast.damage	180	200
-skills.spirit_horde.damage	10	11
+skills.spirit_horde.damage	10	14
+skills.spirit_horde.fork_a	name=큰 무리;count=6;damage=-30	name=큰 무리;count=6;damage=-25
+skills.spirit_horde.fork_b	name=흩어지는 무리;rule=scatter	name=흩어지는 무리;rule=scatter;damage=10
 skills.spirit_legion.damage	160	120
 skills.spirits.damage	15	14
-skills.spirits.fork_a	name=불꽃 정령;count=3;damage=-20;rule=fire_spirits	name=불꽃 정령;count=3;rule=fire_spirits;damage=-30
-skills.spirits.fork_b	name=머무는 정령;duration=15;damage=-15	name=머무는 정령;duration=15;damage=-25
+skills.spirits.fork_a	name=불꽃 정령;count=3;damage=-20;rule=fire_spirits	name=불꽃 정령;count=3;rule=fire_spirits;damage=-35
+skills.spirits.fork_b	name=머무는 정령;duration=15;damage=-15	name=머무는 정령;duration=15;damage=-30
 skills.thorn_fence.damage	95	55
 skills.thorn_fence.fork_a	name=긴 울타리;rule=long_fence	name=긴 울타리;rule=long_fence;damage=-25
 skills.thorn_fence.fork_b	name=독가시;rule=poison_fence	name=독가시;rule=poison_fence;damage=-25
-skills.thorn_vine.damage	140	32
-skills.thorn_vine.fork_a	name=넓은 덩굴;radius=2.2	name=넓은 덩굴;radius=2.2;damage=15
-skills.thorn_vine.fork_b	name=질긴 덩굴;duration=1	name=질긴 덩굴;duration=1;damage=15
-skills.thunder_god.damage	4480	9500
+skills.thorn_vine.damage	140	70
+skills.thunder_god.damage	4480	7600
 skills.thunderclap.damage	110	38
-skills.thunderfall.damage	155	185
-skills.thunderfall.fork_a	name=모인 낙뢰;rule=gathered	name=모인 낙뢰;rule=gathered;damage=-5
-skills.thunderfall.fork_b	name=폭풍 구름;rule=storm_cloud	name=폭풍 구름;rule=storm_cloud;damage=-5
+skills.thunderfall.damage	155	190
 skills.time_bolt.damage	105	140
 skills.time_bolt.fork_a	name=세 화살;count=3	name=세 화살;count=3;damage=-60
 skills.time_bolt.fork_b	name=꿰뚫는 화살;pierce=2	name=꿰뚫는 화살;pierce=2;damage=-60
 skills.triple_draw.damage	175	190
-skills.vital_stab.damage	350	435
-skills.vital_stab.fork_a	name=연속 찌르기;rule=twin_stab;damage=-30	name=연속 찌르기;rule=twin_stab;damage=-45
-skills.vital_stab.fork_b	name=약점 노리기;rule=weak_spot	name=약점 노리기;rule=weak_spot;damage=-35
+skills.vital_stab.damage	350	425
+skills.vital_stab.fork_a	name=연속 찌르기;rule=twin_stab;damage=-30	name=연속 찌르기;rule=twin_stab;damage=-55
+skills.vital_stab.fork_b	name=약점 노리기;rule=weak_spot	name=약점 노리기;rule=weak_spot;damage=-45
 skills.volley.damage	45	130
 skills.volley.fork_a	name=집중 사격;rule=focus;damage=-20	name=집중 사격;rule=focus;damage=-25
 skills.volley.fork_b	name=넓은 부채;count=8;damage=-30	name=넓은 부채;count=8;damage=-35
@@ -589,4 +583,6 @@ skills.ward_burst.fork_b	name=남는 불씨;rule=ember_ward	name=남는 불씨;r
 skills.whirlwind.damage	250	195
 skills.whirlwind.fork_a	name=회오리;rule=cyclone_spin	name=회오리;rule=cyclone_spin;damage=-15
 skills.whirlwind.fork_b	name=결의 베기;rule=resolve_cleave	name=결의 베기;rule=resolve_cleave;damage=-15
-skills.whirlwind_kick.damage	160	115
+skills.whirlwind_kick.damage	160	70
+skills.whirlwind_kick.fork_a	name=넓은 바람;radius=3	name=넓은 바람;radius=3;damage=-15
+skills.whirlwind_kick.fork_b	name=두 바퀴;count=2	name=두 바퀴;count=2;damage=-15
