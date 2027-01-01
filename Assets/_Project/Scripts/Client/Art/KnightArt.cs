@@ -1073,12 +1073,20 @@ namespace Game.Client
             var canvas = new PixelImage(w + 2 * Margin, h + Headroom);
             var vacated = new bool[canvas.Width, canvas.Height];
             bool moved(Part part) => part == Part.ArmA ? ax != 0 || ay != 0 : part == Part.ArmB ? bx != 0 || by != 0 : part == Part.LegA ? la != 0 || lay != 0 : part == Part.LegB ? lb != 0 || lby != 0 : false;
+            // An arm far enough off to be drawn anew (Arm below) leaves the trunk behind it bare, whatever lay on it.
+            bool Far(int dx, int dy) => System.Math.Abs(dx) >= 4 || System.Math.Abs(dy) >= 4;
+            var trunk = TrunkOf(view, bare);
             for (int y = 0; y < h; y++)
             {
                 bool Body(int x) => image[x, y].A > 0 && parts[x, y] == Part.Body;
                 for (int x = 0; x < w; x++)
                 {
                     var c = image[x, y];
+                    if (trunk != null && trunk[x, y].A > 0 && (parts[x, y] == Part.Body || c.A == 0 ? Far(ax, ay) : moved(parts[x, y])))
+                    {
+                        canvas[x + Margin, y + Headroom] = trunk[x, y];
+                        continue;
+                    }
                     if (c.A == 0) continue;
                     if (parts[x, y] == Part.Body || !moved(parts[x, y]))
                     {
@@ -1107,7 +1115,7 @@ namespace Game.Client
             // the hand, and the gauntlet (the bottom of the box) closed round the haft there.
             void Arm(Part part, Box box, int dx, int dy)
             {
-                if (System.Math.Abs(dx) < 4 && System.Math.Abs(dy) < 4)
+                if (!Far(dx, dy))
                 {
                     Lay(part, dx, dy);
                     return;

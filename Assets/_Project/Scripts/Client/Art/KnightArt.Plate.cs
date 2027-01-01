@@ -37,6 +37,7 @@ namespace Game.Client
             if (_finishedWith != Traits)
             {
                 Finished.Clear();
+                Trunks.Clear();
                 _finishedWith = Traits;
             }
             if (Finished.TryGetValue((view, bare), out var known)) return known;
@@ -104,6 +105,88 @@ namespace Game.Client
                     if (only) parts[x, y] = limb;
                 }
             return FinishedParts[view] = parts;
+        }
+
+        // ---- His trunk under the arms. ----
+        // The pictures from the side have an arm painted across his belly and nothing behind it, so an arm that moved off
+        // left him a waist as thin as that arm (2027-01-02). What is behind is painted here: where his back and his front
+        // are at some rows, and the rows it is painted on.
+        static readonly (float Y, float Back, float Front)[] SideTrunk = { (12, 24, 41), (18, 23, 42), (26, 21, 43), (30, 23, 42.4f), (35, 25, 40), (38, 25, 40.4f), (41, 24.6f, 42), (44, 24, 43) };
+        static readonly (float Y, float Back, float Front)[] FrontSideTrunk = { (16, 24, 44), (21, 22, 46), (27, 21, 46), (31, 22.5f, 44.5f), (36, 24, 42), (40, 23.6f, 42.4f), (45, 23, 44) };
+
+        static readonly Dictionary<(BossView, bool), PixelImage> Trunks = new Dictionary<(BossView, bool), PixelImage>();
+
+        // The trunk of a view that needs one, clear where the picture's own pixel is to stay; null for the others.
+        // A black pixel of the picture inside it that is no longer his edge is painted over too.
+        static PixelImage TrunkOf(BossView view, bool bare)
+        {
+            if (Traits == PlateWork.Trait.None || view != BossView.Side && view != BossView.FrontSide) return null;
+            if (Trunks.TryGetValue((view, bare), out var known)) return known;
+            bool side = view == BossView.Side;
+            var rows = side ? SideTrunk : FrontSideTrunk;
+            var image = FinishedView(view, bare).Image;
+            var parts = FinishedPartsOf(view);
+            var (helmLeft, helmTop, helm) = BareHeadOf(view);
+            bool Helm(int x, int y) => y >= helmTop && y < helmTop + helm.Length && x >= helmLeft && x < helmLeft + helm[y - helmTop].Length && helm[y - helmTop][x - helmLeft] != '.';
+            var pad = FrameOf(view).PadA;
+            bool Pad(int x, int y)
+            {
+                float ox = (x - pad.X) / pad.Rx, oy = (y - pad.Y) / pad.Ry;
+                return ox * ox + oy * oy <= 1;
+            }
+            // The cloth that hangs from his belt before him, which the arm's box takes in.
+            bool Hung(int x, int y) => side && y >= 37 && x >= 37 && image[x, y].A > 0;
+            // The arm painted over his belly, which the picture counts as his body.
+            bool Painted(int x, int y) => side && y >= 28 && !Pad(x, y);
+            var trunk = new PixelImage(image.Width, image.Height);
+            int first = (int)rows[0].Y, last = (int)rows[rows.Length - 1].Y;
+            (float Back, float Front) Wide(float y)
+            {
+                int i = 0;
+                while (i < rows.Length - 2 && y > rows[i + 1].Y) i++;
+                float u = Math.Max(0, Math.Min(1, (y - rows[i].Y) / (rows[i + 1].Y - rows[i].Y)));
+                return (rows[i].Back + (rows[i + 1].Back - rows[i].Back) * u, rows[i].Front + (rows[i + 1].Front - rows[i].Front) * u);
+            }
+            for (int y = first; y <= last; y++)
+            {
+                var (back, front) = Wide(y);
+                for (int x = (int)Math.Round(back); x <= (int)Math.Round(front); x++)
+                {
+                    if (Helm(x, y) || Hung(x, y)) continue;
+                    if (image[x, y].A > 0 && parts[x, y] == Part.Body && !Painted(x, y)) continue;
+                    trunk[x, y] = x == (int)Math.Round(back) || x == (int)Math.Round(front) ? Ink.Mix(IronRamp[2], 0.25f) : BellyAt(x, y, (x - back) / (front - back), side);
+                }
+            }
+            for (int y = first; y <= last; y++)
+                for (int x = 0; x < image.Width; x++)
+                    if (Hung(x, y)) trunk[x, y] = image[x, y];
+            return Trunks[(view, bare)] = trunk;
+        }
+
+        // His trunk at a pixel: so far from his back to his front (0 to 1). A breastplate rounded to the light, three
+        // plates lapping down over the belly under it, the belt over the lowest.
+        static Rgba BellyAt(int x, int y, float u, bool side)
+        {
+            float middle = side ? 0.58f : 0.5f, off = (u - middle) / Math.Max(middle, 1 - middle);
+            float v = 0.5f - 0.3f * off * off;
+            // A plate's lip sags at the middle of him.
+            float down = y - 2.2f * (1 - off * off);
+            const float breast = 29, lap = 4;
+            if (down < breast)
+            {
+                // Under the plate of his shoulder, and turning in to its lower lip.
+                v -= 0.02f + 0.016f * Math.Max(0, down - 23);
+                if (down > breast - 1.1f) v += 0.2f;
+            }
+            else
+            {
+                float into = (down - breast) % lap;
+                v -= 0.05f;
+                if (into < 1) v -= 0.15f;
+                else if (into < 2 && Math.Abs(off) < 0.7f) v += 0.07f;
+                else if (into >= 3) v -= 0.05f;
+            }
+            return PlateWork.Tone(IronRamp, Math.Max(0.1f, v));
         }
 
         // An arm he has moved, at a pixel: so far along it (0 the shoulder, 1 the wrist) and to the side of its middle (-1

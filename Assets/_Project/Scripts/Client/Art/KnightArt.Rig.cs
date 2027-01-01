@@ -333,10 +333,12 @@ namespace Game.Client
             var roundA = Round(bend.Twist);
             var roundB = Round(-bend.Twist);
             int waist = (int)of.Waist.Y + 1;
+            var trunk = TrunkOf(view, bare);
             Rgba TrunkAt(int x, int y)
             {
                 if (y > waist || Helm(x, y) && y < of.Neck.Y - 1) return Rgba.Clear;
                 var c = image[x, y];
+                if (trunk != null && trunk[x, y].A > 0) return trunk[x, y];
                 if (c.A == 0) return c;
                 if (Helm(x, y)) return Shade;
                 if (parts[x, y] != Part.Body)
