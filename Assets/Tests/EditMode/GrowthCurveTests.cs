@@ -111,8 +111,11 @@ namespace Game.Core.Tests
         public void BossesGrowWithTheirLevel()
         {
             // A pair is one fight: both of its healths together. All grew half as much again, but those of level 60,
-            // long already, only by a quarter (a person's choice, 2027-01-01): the ladder is that of the healths before.
-            static float Whole(BossDefinition boss) => (boss.Health + (boss.Twin?.Health ?? 0)) / (boss.Level >= 60 ? World.LongHealthGrown : World.HealthGrown);
+            // long already, only by a quarter, and the old demon king by a tenth, to be no more than they are (a person's
+            // choices, 2027-01-01): the ladder is that of the healths before.
+            static float Whole(BossDefinition boss) => (boss.Health + (boss.Twin?.Health ?? 0))
+                / (boss.Id == "old_demon_king" ? World.KingHealthGrown : boss.Level >= 60 ? World.LongHealthGrown : World.HealthGrown);
+            Assert.LessOrEqual(Bosses.Shipped.Find("old_demon_king").Health, Bosses.Shipped.Bosses.Where(b => b.Level >= 60).Min(b => b.Health));
             var ladder = Bosses.Shipped.Fights.OrderBy(b => b.Level).ToList();
             for (int i = 1; i < ladder.Count; i++)
             {

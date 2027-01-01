@@ -150,7 +150,7 @@ namespace Game.Core.Tests
                 if (chosen && last != null && last.Warning != AttackWarning.Strong)
                 {
                     float rest = (world.Tick - busy) * World.TickSeconds;
-                    Assert.GreaterOrEqual(rest, World.LeastRest - 0.05f, $"after {last.Id}");
+                    Assert.GreaterOrEqual(rest, boss.Definition.LeastRest - 0.05f, $"after {last.Id}");
                 }
                 if (boss.State == BossState.Announce && before != BossState.Announce) casts.Add(boss.Attack.Base.Id);
                 if (boss.State is BossState.Roar or BossState.Stun or BossState.Interlude or BossState.Down) last = null;

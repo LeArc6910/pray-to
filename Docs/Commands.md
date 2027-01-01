@@ -478,7 +478,7 @@ node DevTools/WebPlaytest/sweep.js --wait <커밋> --only bosscard
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only bosswords
 # 화면 위의 다른 글(내 필살기 이름, 보스 필살기 이름 글자, 뱃속 안내, 주민의 한마디, 혼잣말)이 가리지 않는지와, 필살기 이름이 뜬 동안 작은 이름표가 숨었다가 돌아오는지: 휴대폰 가로 둘(--profile phone, pc-small도). PART=cut,town,thought,names,belly로 글을, BOSSES=로 필살기 보스를 좁힌다
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only wordsclear
-# 필살기가 시간으로 번갈아(Docs/BossFinishers.md 8절): 시구레를 내버려 두고 2·3페이즈의 첫 필살기·사이·번갈아 나옴을 시계로 본다. PC, 사진 finisherturns-*. 5분쯤
+# 필살기가 시간으로 번갈아(Docs/BossFinishers.md 8절): 시구레를 내버려 두고 2·3페이즈의 첫 필살기·사이·번갈아 나옴과 일반 공격 뒤의 쉼(3~3.5초)을 시계로 본다. PC, 사진 finisherturns-*. 5분쯤
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only finisherturns
 # 필살기 개선 B(Docs/BossFinishers.md 개선 B): 연화 삼섬 길 하나씩·표시 없는 돌진, 오의 천섬 두 겹, 전령 분신·차례 창, 번개 낙인 웅덩이. PC, 사진 reviewb-*. Playtest 명령 `boss <id> heralds [n]`
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only reviewb

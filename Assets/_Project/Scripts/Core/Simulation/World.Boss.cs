@@ -397,11 +397,12 @@ namespace Game.Core
 
         // ---- An opening after every blow (2026-12-27, Docs/BossRework.md 2; 1 s → 2 s 2027-01-01, Docs/BossPace.md):
         // whatever the sheet's cooldown and the phase's tempo leave, the boss stands LeastRest seconds after the last of a
-        // blow (its dashes, beats and volleys, a repeat among them), and no less than AfterWalk more than the walk to where a
-        // blow that carried it off fast stopped, up to MostRest, so there is time left to strike it. A blow's own parts are
-        // not spaced; they are the pattern. ----
+        // blow (its dashes, beats and volleys, a repeat among them), and after a blow that carried it off fast the walk to
+        // where it stopped and as long again to strike it as is left of LeastRest past a second's walk, up to MostRest. A
+        // blow's own parts are not spaced; they are the pattern. A boss's own rest (bosses.csv, BossDefinition.LeastRest)
+        // stands in for both: the shrine samurai is off so often that it has longer. ----
         public const float LeastRest = 2f, MostRest = 2.5f;
-        const float AfterWalk = 1f;
+        const float UsualWalk = 1f;
         // A step in one tick at more than this speed (tiles a second) is a dash, and this far of it in one blow is one that
         // moved it.
         const float DashPace = 8, DashFar = 2.5f;
@@ -414,9 +415,10 @@ namespace Game.Core
             if (boss.State != BossState.Approach && boss.State != BossState.Announce && step > DashPace * TickSeconds) boss.Dashed += step;
             if (!Striking(boss)) return;
             // (Two that strike in turn leave less between them than each of them stands: each stands the longer.)
-            float rest = Standing(boss.Twin) ? MostRest : LeastRest;
+            float least = boss.Definition.LeastRest, most = boss.Definition.MostRest;
+            float rest = Standing(boss.Twin) ? most : least;
             if (boss.Dashed >= DashFar && fighters.Count > 0)
-                rest = Math.Max(rest, Math.Min(MostRest, AfterWalk + fighters.Min(p => Vec2.Distance(p.Position, boss.Position)) / PlayerStats.BaseMoveSpeed));
+                rest = Math.Max(rest, Math.Min(most, least - UsualWalk + fighters.Min(p => Vec2.Distance(p.Position, boss.Position)) / PlayerStats.BaseMoveSpeed));
             // What a misread roll won (World.HeroKyle.Feet.cs) comes on top.
             if (boss.Score != null && boss.Score.Misread && !boss.Score.Opens) rest += MisreadSeconds;
             boss.RestsUntil = Tick + Ticks(rest);
@@ -591,7 +593,8 @@ namespace Game.Core
         // How much more the bosses have had since 2027-01-01 (bosses.csv, Docs/BossPace.md), and the level-60 ones whose
         // fights were long already. What must be struck down within a time (a crystal, a vein, a banner, a heart) is given as
         // a share of its boss's health: divided by these, it takes as long as it did.
-        internal const float HealthGrown = 1.5f, LongHealthGrown = 1.25f;
+        // (The old demon king, of level 57, a tenth: level with the least of those of 60, not over them all.)
+        internal const float HealthGrown = 1.5f, LongHealthGrown = 1.25f, KingHealthGrown = 1.1f;
         // What its last stroke takes to play out before it sags.
         public const float FollowThrough = 0.4f;
         // The breath between a finisher and plain blows where no groggy comes between them, and before a finisher's telegraph

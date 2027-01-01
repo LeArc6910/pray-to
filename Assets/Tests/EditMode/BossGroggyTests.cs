@@ -162,9 +162,59 @@ namespace Game.Core.Tests
                 if (boss.State is BossState.Roar or BossState.Stun or BossState.Interlude or BossState.Groggy) plain = false;
             }
             Assert.IsNotEmpty(rests);
-            Assert.GreaterOrEqual(rests.Min(), World.LeastRest - 0.3f, string.Join(" ", rests.Select(r => r.ToString("0.0"))));
+            Assert.GreaterOrEqual(rests.Min(), boss.Definition.LeastRest - 0.3f, string.Join(" ", rests.Select(r => r.ToString("0.0"))));
             rests.Sort();
-            Assert.LessOrEqual(rests[rests.Count / 2], World.MostRest + 0.3f, string.Join(" ", rests.Select(r => r.ToString("0.0"))));
+            Assert.LessOrEqual(rests[rests.Count / 2], boss.Definition.MostRest + 0.3f, string.Join(" ", rests.Select(r => r.ToString("0.0"))));
+        }
+
+        // The shrine samurai is off across the floor with nearly every blow, so it alone stands three to three and a half
+        // seconds after one (the person, 2027-01-01), in every phase; every other boss the usual two to two and a half.
+        [Test]
+        public void TheShrineSamuraiAloneStandsThreeSecondsAndMoreAfterAPlainBlow([Values(1, 2, 3)] int phase)
+        {
+            foreach (var other in Bosses.Shipped.Bosses)
+            {
+                bool samurai = other.Id == "shrine_samurai";
+                Assert.AreEqual(samurai ? 3f : World.LeastRest, other.LeastRest, other.Id);
+                Assert.AreEqual(samurai ? 3.5f : World.MostRest, other.MostRest, other.Id);
+            }
+            var (world, boss, _) = Stage("shrine_samurai", phase);
+            var rests = new List<float>();
+            long busy = -1;
+            bool plain = false;
+            for (int i = 0; i < World.Ticks(120); i++)
+            {
+                Hold(boss);
+                var before = boss.State;
+                world.Step();
+                // (A finisher's name ends the rest as a telegraph does.)
+                bool begins = boss.State is BossState.Telegraph or BossState.Announce && before is BossState.Approach or BossState.Recover;
+                if (begins && busy >= 0 && plain && world.Tick - busy > 1) rests.Add((world.Tick - busy) * World.TickSeconds);
+                if (world.Dangerous(boss)) (busy, plain) = (world.Tick, boss.FinisherOn == null);
+                if (boss.State is BossState.Roar or BossState.Stun or BossState.Interlude or BossState.Groggy) plain = false;
+            }
+            string all = string.Join(" ", rests.Select(r => r.ToString("0.0")));
+            Assert.Greater(rests.Count, 5, all);
+            Assert.GreaterOrEqual(rests.Min(), 3 - 0.05f, all);
+            rests.Sort();
+            Assert.LessOrEqual(rests[rests.Count / 2], 3.5f + 0.1f, all);
+        }
+
+        [TestCase("", 2f, 2.5f)]
+        [TestCase("3|3.5", 3f, 3.5f)]
+        [TestCase("3", -1f, -1f)]
+        [TestCase("3.5|3", -1f, -1f)]
+        [TestCase("1|2", -1f, -1f)]
+        [TestCase("3|9", -1f, -1f)]
+        public void TheRestOfABossIsReadFromTheSheet(string cell, float least, float most)
+        {
+            var data = Bosses.Parse(
+                Bosses.BossesHeader.TrimEnd('\n') + ",rest\n" + "dummy,허수아비,100000,50,0,2,1,66|33,1,3,10," + cell + "\n",
+                Bosses.AttacksHeader + "dummy,slam,내려찍기,,circle,nearest,0.8,30,2,,,,1,,,0.1,1,\n");
+            Assert.AreEqual(least > 0, data.Success, string.Join(" ", data.Errors));
+            if (least < 0) return;
+            Assert.AreEqual(least, data.Find("dummy").LeastRest);
+            Assert.AreEqual(most, data.Find("dummy").MostRest);
         }
     }
 }

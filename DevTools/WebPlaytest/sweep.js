@@ -1916,11 +1916,19 @@ async function finisherturns(browser) {
   const watch = async (phase, seconds) => {
     await game.until(t => t.bossPhase === phase && t.bossState !== 'Roar', 20000);
     const start = (await game.state()).tick;
-    const named = [];
-    let on = false, s;
+    const named = [], rests = [];
+    let on = false, quiet = -1, s;
     do {
       s = await game.state();
       const now = s.bossState === 'Announce' && (s.finisher || '') !== '';
+      // How long it stands with nothing on the floor after a plain blow (its groggy is a state of its own). Shorter ones
+      // lie between the beats of one blow.
+      const rest = s.bossState === 'Recover' && !(s.marksShown > 0);
+      if (rest && quiet < 0) quiet = s.tick;
+      if (!rest && quiet >= 0) {
+        if (s.tick - quiet > 45) rests.push((s.tick - quiet) / 30);
+        quiet = -1;
+      }
       if (now && !on) {
         named.push({ name: s.finisher, at: (s.tick - start) / 30 });
         await game.shot(`finisherturns-p${phase}-${named.length}`, `${phase}페이즈 ${named.length}번째 필살기 「${s.finisher}」`);
@@ -1932,6 +1940,9 @@ async function finisherturns(browser) {
     check(named.length > 0 && named[0].at < 12, `${phase}페이즈 첫 필살기는 포효 뒤 5초쯤(하던 공격을 마치면) (${named.length ? named[0].at.toFixed(1) : '없음'}초)`);
     const gaps = named.slice(1).map((n, i) => n.at - named[i].at);
     check(gaps.length > 0 && gaps.every(g => g > 23 && g < 36), `${phase}페이즈 필살기 사이는 25~30초 (${gaps.map(g => g.toFixed(1)).join(', ')}초)`);
+    rests.sort((a, b) => a - b);
+    const middle = rests[Math.floor(rests.length / 2)];
+    check(rests.length > 2 && middle > 2.4 && middle < 4.3, `${phase}페이즈 일반 공격 뒤 3~3.5초 서 있다 (중앙 ${middle ? middle.toFixed(1) : '없음'}초: ${rests.map(r => r.toFixed(1)).join(', ')})`);
     return named.map(n => n.name);
   };
   await game.send('heal; clear; boss shrine_samurai hurt 0.36');

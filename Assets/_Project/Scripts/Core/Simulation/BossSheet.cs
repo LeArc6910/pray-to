@@ -796,6 +796,10 @@ namespace Game.Core
         // How far it can be called back awakened once felled (bosses.csv awaken, EB6 N19, World.BossAwaken.cs): 0 for not
         // at all.
         public int Awakenings { get; internal set; }
+
+        // How long it stands after a plain blow, and after one that carried it far (bosses.csv rest; World.NoteRest).
+        public float LeastRest { get; internal set; } = World.LeastRest;
+        public float MostRest { get; internal set; } = World.MostRest;
         // Its own table of awakenings (boss_awaken.csv, BossAwakenSheet), the first step first; empty for the rift
         // defence's (rift_stages.csv).
         public IReadOnlyList<BossAwakenStep> AwakenSteps { get; internal set; } = Array.Empty<BossAwakenStep>();
@@ -887,6 +891,17 @@ namespace Game.Core
 
         static string GateFollowsOf(string place) => GatePlaceOf(place) != null && place.Split(':') is { Length: 3 } parts ? parts[2] : null;
 
+        // bosses.csv rest: "3|3.5", the seconds after a plain blow and the most after one that carried it far; empty, the usual.
+        static (float Least, float Most) Rest(string cell)
+        {
+            if (cell.Length == 0) return (World.LeastRest, World.MostRest);
+            var parts = cell.Split('|');
+            if (parts.Length != 2) throw new FormatException($"rest는 '3|3.5'처럼 적습니다('{cell}').");
+            float least = SheetValues.ParseDecimal(parts[0], "rest"), most = SheetValues.ParseDecimal(parts[1], "rest");
+            if (least < World.LeastRest || most < least || most > 6) throw new FormatException($"rest는 {World.LeastRest:0.#}초 이상 6초 이하이고 작은 수부터 적습니다('{cell}').");
+            return (least, most);
+        }
+
         // bosses.csv awaken: the highest awakening, up to the rows of rift_stages.csv it is worked out from (or its own of boss_awaken.csv).
         static int Awakenings(CsvRow row)
         {
@@ -952,7 +967,8 @@ namespace Game.Core
                         Whole(row, "material_count"),
                         row["element"].Length == 0 ? SkillTag.None : BossElement(row["element"])) { Level = Whole(row, "level"), Place = row["place"].Length == 0 ? null : row["place"], GateBiome = GateOf(row["place"]), GatePlace = GatePlaceOf(row["place"]), GateFollows = GateFollowsOf(row["place"]), Bursts = Gait(row["gait"]), Floats = row["gait"] == "float", TelegraphTempo = Tempo(row["tempo"]),
                         Edge = BossTerrainSheet.Edge(row["edge"], thresholds.Count + 1), PropsByPhase = BossTerrainSheet.Props(row["props"], thresholds.Count + 1),
-                        RageByPhase = BossTerrainSheet.Rage(row["rage"], thresholds.Count + 1), Interlude = BossTerrainSheet.Interlude(row["interlude"], thresholds.Count + 1), Awakenings = Awakenings(row) });
+                        RageByPhase = BossTerrainSheet.Rage(row["rage"], thresholds.Count + 1), Interlude = BossTerrainSheet.Interlude(row["interlude"], thresholds.Count + 1), Awakenings = Awakenings(row),
+                        LeastRest = Rest(row["rest"]).Least, MostRest = Rest(row["rest"]).Most });
                     if (row["twin"].Length > 0) twins.Add((id, row["twin"]));
                 });
             }
