@@ -29,8 +29,8 @@ namespace Game.Client
             J.Lean or J.Side or J.Rise or J.Drop or J.Twist or J.Knee => Goes.Body,
             J.RightF or J.RightR or J.RightU => Goes.Right,
             J.LeftF or J.LeftR or J.LeftU => Goes.Left,
-            J.HandF or J.HandR or J.HandU or J.FreeF or J.FreeR or J.FreeU or J.Bow or J.Look => Goes.Arm,
-            J.BladeF or J.BladeR or J.BladeU or J.Cape => Goes.Edge,
+            J.HandF or J.HandR or J.HandU or J.FreeF or J.FreeR or J.FreeU or J.Bow or J.Look or J.Hold or J.Above or J.Elbow or J.Sag or J.Fold => Goes.Arm,
+            J.BladeF or J.BladeR or J.BladeU or J.Cape or J.Heel or J.Wrap => Goes.Edge,
             _ => Goes.Whole,
         };
 
@@ -98,7 +98,8 @@ namespace Game.Client
         static Pose Breath(float round)
         {
             float At(float late) => Sin(round - late);
-            return P(2 + Cos(round) * 0.6f, drop: 2.6f - At(0) * 1.4f, twist: 6 + Cos(round) * 2, hand: (13, -14, -9 + At(0.7f) * 0.9f), free: (1, 5 + At(2) * 0.6f, -25 + At(0.9f) * 0.7f), cape: 1 + At(1.4f) * 1.2f, bow: 0.5f + At(1.1f) * 0.9f, writhe: 1.3f);
+            // The hand on the spear comes to rest well after the shoulders; the boots and the butt of the shaft stay where they are.
+            return P(2 + Cos(round) * 0.6f, drop: 2.6f - At(0) * 1.4f, twist: 6 + Cos(round) * 2, hand: (13, -14, -9 - At(0) * 0.5f + At(1.3f) * 1.3f), free: (1, 6 + At(2) * 0.6f, -25 + At(0.9f) * 0.7f), cape: 1 + At(1.6f) * 1.5f, bow: 0.5f + At(1.1f) * 0.9f, writhe: 1.3f, elbow: 1 + At(0.4f) * 0.15f, sag: -At(0.5f) * 0.5f);
         }
 
         // The rat on its shoulders: the frames it runs from one to the other, and the helm after it. It snaps, late.
@@ -109,7 +110,10 @@ namespace Game.Client
             float[] looks = { -10, -26, -34, -34, -22, -4, 16, 34, 42, 44, 42, 40, 24, 8 };
             float jaw = frame == 8 || frame == 10 ? 1.1f : frame == 7 || frame == 9 ? 0.45f : 0;
             float runs = Clamp01((frame - TicRuns) / (float)(TicGone - TicRuns)), on = frame >= TicRuns && frame < TicGone ? 1 : 0;
-            return P(2.4f, side: (runs - 0.5f) * 2 * on, drop: 2.6f + 0.6f * on, twist: 6 + looks[frame] * 0.1f, bow: jaw > 1 ? 2.5f : 0.8f, jaw: jaw, look: looks[frame], writhe: 1.3f);
+            // The back bends before the neck does, and is straight again before the beak comes up.
+            float[] leans = { 2.4f, 2.4f, 2.4f, 2.6f, 3.2f, 4.4f, 5.8f, 6.6f, 6.8f, 6.4f, 5.6f, 4.2f, 3, 2.4f };
+            float[] bows = { 0.8f, 0.8f, 0.8f, 0.8f, 0.8f, 1, 1.4f, 2, 3, 2.6f, 3, 2.7f, 2, 1.2f };
+            return P(leans[frame], side: (runs - 0.5f) * 2 * on, drop: 2.6f + 0.6f * on, twist: 6 + looks[frame] * 0.1f, hand: (13 - (leans[frame] - 2.4f) * 0.7f, -14, -9), free: (1, 6, -25), bow: bows[frame], jaw: jaw, look: looks[frame], writhe: 1.3f, elbow: 1);
         }
 
         // Where the rat is: up out of one armpit, behind the cowl and down into the other.
@@ -132,10 +136,59 @@ namespace Game.Client
                 }
         }
 
+        const int FlinchFrames = 10;
+
+        // Struck: the shoulder driven in and the other hand clapped to the shaft; the boots stay. The heavy helm swings
+        // once, late; the elbows are still bent when the rest of it is over, and only then let go.
         static Pose Flinched(int frame)
         {
-            float back = frame == 0 ? 1 : frame == 1 ? 0.8f : frame == 2 ? 0.25f : -0.15f;
-            return P(2 - 2.2f * back, drop: 2.6f + 0.8f * back, twist: 6 + 4 * back, bow: 0.5f - 1.6f * back, jaw: 0.5f * Math.Max(0, back), hand: (13 - back, -14, -9 - 0.8f * back), cape: 1 + 2 * back, writhe: 1.3f + back);
+            float[] hit = { 0.8f, 1, 0.9f, 0.7f, 0.5f, 0.32f, 0.2f, 0.1f, 0.03f, 0 };
+            float[] arms = { 0.7f, 1, 1, 1, 0.95f, 0.88f, 0.75f, 0.5f, 0.24f, 0.06f };
+            float[] nods = { -1.5f, -2.6f, -1, 2.4f, 4.6f, 3.6f, 1.4f, 0, -0.4f, 0 };
+            float h = hit[frame], a = arms[frame];
+            return P(2 - 5 * h, side: -2.5f * h, drop: 2.6f + 4 * h, twist: 6 - 26 * h, hand: (13 - 6 * a, -14 + 5 * a, -9 + 3 * a), hold: 0.63f * a, free: (1, 6, -25), bow: 0.5f + nods[frame] * 1.3f, jaw: 0.7f * h, cape: 1 + 4 * h, writhe: 1.3f + h, elbow: 1 + 0.9f * a, sag: 2.2f * h, fold: 1.3f * h);
+        }
+
+        // Going down on one knee: the legs and hips so far, the rest of it so far behind them.
+        static Pose Buckled(float legs, float rest) => Stepped(RoarTop, Kneeling, legs, legs, legs, rest, rest * rest, 1);
+
+        // Turning where it stands. cross: how far the hand with the spear has come over before its chest (0 to 1: between two
+        // views that show it on different sides); wound: how far the cape is still behind the turn (-1 to 1).
+        static Pose Turning(MarshalPose pose, int frame, float cross, float wound)
+        {
+            var p = With(PoseOf(pose, frame), (J.Wrap, wound * 38));
+            p[J.HandR] += (1 - p[J.HandR]) * cross;
+            p[J.HandF] += 2 * cross;
+            p[J.HandU] += 2.5f * cross;
+            // The point comes after the hand.
+            p[J.BladeR] += 0.34f * cross;
+            p[J.Elbow] += 0.5f * cross;
+            if (pose != MarshalPose.Walk)
+            {
+                // Round on the toe of one boot, the other lifted after it.
+                float steps = Math.Max(cross, Math.Abs(wound) * 0.7f);
+                p[J.RightU] += 3.2f * steps;
+                p[J.RightF] += 3 * steps;
+                p[J.RightR] -= 2 * steps;
+                p[J.Heel] = Math.Max(p[J.Heel], steps);
+            }
+            return p;
+        }
+
+        // In steps few enough to keep: cross in thirds, wound in halves.
+        public static PixelImage DrawTurn(BossView view, MarshalPose pose, int frame, int thirds, int halves, int phase)
+        {
+            var p = Turning(pose, frame, thirds / 3f, halves / 2f);
+            Levels(p, view, 1);
+            return Paint(view, p, BeatOf(pose, frame), pose, frame, phase, pose == MarshalPose.Walk ? 1 : 0, out _);
+        }
+
+        // From the front the hand on the spear would hang lower than from any other side.
+        static bool Easy(MarshalPose pose) => pose is MarshalPose.Idle or MarshalPose.Tic or MarshalPose.Flinch or MarshalPose.Walk;
+
+        static void Levels(Pose p, BossView view, float share)
+        {
+            if (view == BossView.Front) p[J.HandU] += 4 * share;
         }
 
         // Built again from the floor up: first the rats come together on the spot, then they climb and it with them.
@@ -154,8 +207,14 @@ namespace Game.Client
         static bool Stacks(MarshalPose pose) => pose is MarshalPose.Build or MarshalPose.Rise or MarshalPose.Gather or MarshalPose.Enter;
 
         // How much of it still lies there when each part has come to its place: the greaves first, the helm last.
-        static float StackOf(byte part) => part switch
+        static float StackOf(byte part, bool enters) => part switch
         {
+            // Coming in, it is out of the heap on its elbows first, and the helm after them.
+            ArmLeft or ArmRight when enters => 0.4f,
+            PadLeft or PadRight when enters => 0.34f,
+            SpearPart when enters => 0.3f,
+            CowlPart when enters => 0.12f,
+            HeadPart or BeakPart or EyePart when enters => 0.08f,
             LegFar => 0.42f,
             LegNear => 0.4f,
             BodyPart => 0.3f,
@@ -172,7 +231,8 @@ namespace Game.Client
         // What the plates close round: rats up one another in the shape of it, higher than the plates have come.
         static void Climbs(PixelImage image, Sheet s, float apart, int frame)
         {
-            float high = Clamp01((1 - apart) * 1.35f) * (BodyHeight + 4);
+            // Even before the first of them climb, what lies there is bedded in them.
+            float high = Math.Max(13, Clamp01((1 - apart) * 1.35f) * (BodyHeight + 4));
             for (int y = 0; y < Height; y++)
                 for (int x = 0; x < Width; x++)
                 {
@@ -227,9 +287,12 @@ namespace Game.Client
             Far(J.Look, 0.16f);
             Far(J.Apart, 30);
             Far(J.Flag, 10);
+            Far(J.Above, 0.3f);
             float free = 1 - Clamp01(Math.Max(a[J.Hold], b[J.Hold]) * 1.6f);
             Far(J.FreeF, free * 0.7f);
             Far(J.FreeU, free * 0.7f);
+            // The last step of a walk is stood on, the cape and the spear coming after; up off the knee it takes its time.
+            if (to == MarshalPose.Idle && from is MarshalPose.Walk or MarshalPose.Stun) return 9;
             // Nothing hurries it back to rest.
             return Math.Min(to is MarshalPose.Idle or MarshalPose.Walk ? 6 : AimOf(to) != null ? 5 : 4, (int)(most / 2.2f));
         }
@@ -241,7 +304,24 @@ namespace Game.Client
             var (a, b) = (PoseOf(from, fromFrame), PoseOf(to, toFrame));
             bool slow = joints > 3;
             var p = Stepped(a, b, Smooth(Math.Min(1, u * 1.15f)), Smooth(slow ? Clamp01(u / 0.6f) : u), Smooth(slow ? Clamp01((u - 0.35f) / 0.6f) : u), Smooth(u), u * u * (2 - u));
+            if (from == MarshalPose.Walk && to == MarshalPose.Idle)
+            {
+                // The foot set down last stays where it is until all else has come to it.
+                float stands = Smooth(Clamp01((u - 0.62f) / 0.38f)), comes = Smooth(Clamp01(u / 0.5f));
+                bool left = a[J.LeftF] > a[J.RightF];
+                p = Stepped(a, b, Smooth(Clamp01(u / 0.45f)), left ? comes : stands, left ? stands : comes, Smooth(Clamp01((u - 0.1f) / 0.6f)), Smooth(Clamp01((u - 0.3f) / 0.7f)), 2);
+            }
+            if (from == MarshalPose.Stun && to == MarshalPose.Idle)
+            {
+                // A new hold higher up the spear, and then the back and the knees.
+                float back = Smooth(Clamp01((u - 0.32f) / 0.68f)), lets = Smooth(Clamp01((u - 0.7f) / 0.3f));
+                p = Stepped(a, b, back, back, Smooth(Clamp01((u - 0.5f) / 0.5f)), back, back);
+                p[J.HandU] += 6 * Sin(Clamp01(u / 0.8f) * 3.1416f);
+                (p[J.Hold], p[J.Above]) = (a[J.Hold] * (1 - lets), a[J.Above]);
+                p[J.Bow] = a[J.Bow] + (b[J.Bow] - a[J.Bow]) * Smooth(u);
+            }
             p[J.Trail] = 0;
+            Levels(p, view, (Easy(from) ? 1 - u : 0) + (Easy(to) ? u : 0));
             float beat = BeatOf(from, fromFrame), by = (BeatOf(to, toFrame) - beat) % 6.2832f;
             if (by > 3.1416f) by -= 6.2832f;
             if (by < -3.1416f) by += 6.2832f;

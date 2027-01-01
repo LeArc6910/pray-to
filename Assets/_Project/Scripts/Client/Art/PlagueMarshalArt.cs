@@ -66,11 +66,14 @@ namespace Game.Client
         // hand holds (Hold, 0 to 1; at 0 that hand is where Free says); the cape streamed back; the head bowed; the
         // beak open; the eyes and the throat alight; how much the rats inside writhe; a shake; the rotten cloth
         // unrolled on the spear; how far it has come apart (0 to 1); the smear the spear leaves; one knee down; the helm
-        // turned by itself (degrees); how much of what lies there has run off (0 to 1). ----
+        // turned by itself (degrees); how much of what lies there has run off (0 to 1); the elbows held off its sides; the
+        // hem of the cape caught up behind and the heels with it; how far above the spear hand the other one leans on the
+        // shaft; the shoulder plates sunk; its right shoulder struck in; the spear out of its hand and going over (0 to 1);
+        // the helm rolling (0 to 1); the cape still wound the way it came round (degrees). ----
         enum J : byte
         {
             Lean, Side, Rise, Drop, Twist, RightF, RightR, RightU, LeftF, LeftR, LeftU, HandF, HandR, HandU, BladeF, BladeR, BladeU, Hold, FreeF, FreeR, FreeU,
-            Cape, Bow, Jaw, Glow, Writhe, Shake, Flag, Apart, Trail, Knee, Look, Gone, Count,
+            Cape, Bow, Jaw, Glow, Writhe, Shake, Flag, Apart, Trail, Knee, Look, Gone, Elbow, Heel, Above, Sag, Fold, Loose, Roll, Wrap, Count,
         }
 
         sealed class Pose
@@ -81,7 +84,8 @@ namespace Game.Client
 
         static Pose P(float lean = 2, float side = 0, float rise = 0, float drop = 2, float twist = 6, (float F, float R, float U)? right = null, (float F, float R, float U)? left = null,
             (float F, float R, float U)? hand = null, (float F, float R, float U)? blade = null, float hold = 0, (float F, float R, float U)? free = null, float cape = 1, float bow = 0,
-            float jaw = 0, float glow = 0, float writhe = 1, float shake = 0, float flag = 0, float apart = 0, float trail = 0, float knee = 0, float look = 0, float gone = 0)
+            float jaw = 0, float glow = 0, float writhe = 1, float shake = 0, float flag = 0, float apart = 0, float trail = 0, float knee = 0, float look = 0, float gone = 0,
+            float elbow = 0.5f, float heel = 0, float above = 0, float sag = 0, float fold = 0, float loose = 0, float roll = 0)
         {
             var r = right ?? (-3f, 7f, 0f);
             var l = left ?? (3f, -7f, 0f);
@@ -89,7 +93,7 @@ namespace Game.Client
             var b = blade ?? (0.04f, -0.1f, 1f);
             var f = free ?? (1f, 5f, -25f);
             var p = new Pose();
-            float[] all = { lean, side, rise, drop, twist, r.F, r.R, r.U, l.F, l.R, l.U, h.F, h.R, h.U, b.F, b.R, b.U, hold, f.F, f.R, f.U, cape, bow, jaw, glow, writhe, shake, flag, apart, trail, knee, look, gone };
+            float[] all = { lean, side, rise, drop, twist, r.F, r.R, r.U, l.F, l.R, l.U, h.F, h.R, h.U, b.F, b.R, b.U, hold, f.F, f.R, f.U, cape, bow, jaw, glow, writhe, shake, flag, apart, trail, knee, look, gone, elbow, heel, above, sag, fold, loose, roll, 0 };
             all.CopyTo(p.At, 0);
             return p;
         }
@@ -255,18 +259,23 @@ namespace Game.Client
 
         // ---- The way in, the end, and what goes on as long as it must. ----
 
-        static readonly Pose Heaped = With(Collapsed, (J.Writhe, -4), (J.Jaw, -1));
+        static readonly Pose Heaped = With(Collapsed, (J.Writhe, -4), (J.Jaw, -1), (J.Loose, 1));
         static readonly Pose Standing = P(-2, rise: 1, drop: 0, twist: 0, hand: (12, -8, 2), free: (3, 9, -20), cape: 5, bow: -3, jaw: 1, glow: 1, writhe: 4, shake: 0.6f);
         static readonly (Pose[] Frames, Stage[] Stages) Entrance = Expand(Heaped,
             (Stage.Long, 5, Heaped),
             // They run in and climb one another; the plates come up with them.
-            (Stage.Slow, 14, P(4, drop: 7, twist: 0, right: (-3, 9, 0), left: (3, -9, 0), hand: (9, -10, -13), blade: (0.15f, -0.25f, 1), free: (4, 10, -19), bow: 5, writhe: 6, apart: 0.12f)),
-            (Stage.Slow, 5, P(0, drop: 2, twist: 0, hand: (11, -8, -9), bow: 4, writhe: 4)),
+            // The elbows first, over a helm still bowed to the floor, and the helm lifted after them.
+            (Stage.Slow, 8, P(13, drop: 15, twist: 0, right: (-4, 9, 0), left: (4, -9, 0), hand: (13, -12, -8), blade: (-0.16f, -0.3f, 1), free: (9, 14, -14), bow: 11, writhe: 6, apart: 0.34f, elbow: 1.5f)),
+            (Stage.Slow, 6, P(9, drop: 12, twist: 0, right: (-4, 9, 0), left: (5, -9, 0), hand: (14, -9, -9), blade: (-0.14f, -0.14f, 1), hold: 0.5f, bow: 6, writhe: 6, apart: 0.1f, elbow: 1.3f, sag: 1)),
+            // The butt of the spear is on the floor: it pushes itself up on that, the shoulders pressed down as the knees go straight.
+            (Stage.Slow, 5, P(3, drop: 4, twist: 0, right: (-3, 8, 0), left: (4, -8, 0), hand: (14, -7, -14), blade: (-0.05f, -0.08f, 1), hold: 0.55f, bow: 5, writhe: 4, elbow: 1.2f, sag: 3.4f)),
             // The helm last: it looks up, and calls.
             (Stage.Slow, 4, Standing),
             (Stage.Held, 5, Standing),
-            (Stage.Strike, 1, P(5, drop: 7, hand: (13, -7, -14), free: (8, 10, -14), cape: 9, bow: 1, glow: 1, writhe: 3, shake: 1)),
-            (Stage.Held, 4, P(4, drop: 6, hand: (13, -7, -13), cape: 2, glow: 0.6f)),
+            // Down with it, the knees giving and straightening again.
+            (Stage.Strike, 1, P(6, drop: 10, right: (-6, 8, 0), left: (7, -8, 0), hand: (13, -7, -14), free: (8, 10, -14), cape: 9, bow: 1, glow: 1, writhe: 3, shake: 1, elbow: 1)),
+            (Stage.Held, 2, P(7, drop: 12, right: (-6, 8, 0), left: (7, -8, 0), hand: (13, -8, -12), free: (4, 9, -17), cape: 2, bow: 2, glow: 0.8f, elbow: 1, sag: 2)),
+            (Stage.Held, 2, P(4, drop: 5, right: (-4, 7, 0), left: (5, -7, 0), hand: (13, -11, -11), free: (2, 7, -22), cape: 0, bow: 1, glow: 0.5f, elbow: 0.8f)),
             (Stage.Recover, 6, Rest));
 
         // The frames of the entrance: the first run in, it stands, it looks up, the spear's butt comes down.
@@ -275,18 +284,26 @@ namespace Game.Client
         public static int EnterCalls => 26;
         public static int EnterStrikes => System.Array.IndexOf(Entrance.Stages, Stage.Strike);
 
-        static readonly Pose Kneeling = P(11, drop: 17, twist: 6, right: (-12, 7, 0), left: (10, -8, 0), hand: (12, -5, 0), blade: (0.05f, 0, 1), hold: 0.3f, bow: 7, jaw: 0.5f, glow: -1, writhe: 2.5f, apart: 0.07f, knee: 1);
+        // Beaten down but not out: one knee, a boot square under the other, both hands on the spear and all its weight on
+        // them, the upper palm pressing down on the shaft.
+        static readonly Pose Kneeling = P(14, drop: 15, twist: 4, right: (-8, 7, 0), left: (19, -5, 0), hand: (15, -6, -8), blade: (-0.13f, 0.04f, 1), hold: 0.63f, bow: 7, jaw: 0.5f, glow: -1, writhe: 2.5f, apart: 0.07f, knee: 1, elbow: 1.2f, above: 24, sag: 1.5f);
+        // The end: both knees, the arms hanging, the spear out of its hand.
+        static readonly Pose Sinking = P(12, drop: 18, twist: 0, right: (-13, 7, 0), left: (-9, -7, 0), hand: (10, -13, -20), blade: (0.05f, -0.1f, 1), free: (9, 12, -21), cape: 1, bow: 9, jaw: 0.7f, glow: -1, writhe: 4, apart: 0.03f, knee: 1, elbow: 0.8f, sag: 3, loose: 1);
         static readonly (Pose[] Frames, Stage[] Stages) End = Expand(Rest,
-            (Stage.Strike, 1, P(-9, 2, drop: 5, twist: 22, right: (-12, 8, 0), hand: (12, -13, -2), blade: (0.3f, -0.6f, 0.8f), free: (6, 15, -8), cape: -5, bow: -5, jaw: 1.2f, glow: -1, writhe: 6, shake: 1)),
-            (Stage.Slow, 7, Kneeling),
-            (Stage.Long, 3, With(Kneeling, (J.Bow, 5), (J.Lean, 2), (J.HandU, -3), (J.Jaw, -0.4f), (J.Writhe, 2))),
-            // The rats leave: the plates go down one after another.
-            (Stage.Slow, 12, With(Collapsed, (J.Glow, -1))),
-            (Stage.Long, 2, With(Collapsed, (J.Glow, -1))));
+            // The hand flies open at the blow: the spear stands on its butt by itself, and goes over as the knees do.
+            (Stage.Strike, 1, P(-9, 2, drop: 5, twist: 22, right: (-12, 8, 0), hand: (9, -18, 1), blade: (0.05f, -0.1f, 1), free: (6, 15, -8), cape: -5, bow: -5, jaw: 1.2f, glow: -1, writhe: 6, shake: 1, elbow: 1, loose: 0.12f)),
+            (Stage.Slow, 4, With(Lerp(Rest, Sinking, 0.5f), (J.Loose, 0.05f), (J.Glow, -0.5f), (J.Sag, 0.5f), (J.Lean, -4))),
+            (Stage.Slow, 3, Sinking),
+            (Stage.Long, 3, With(Sinking, (J.Bow, 4), (J.Lean, 3), (J.HandU, -2), (J.FreeU, -2), (J.Jaw, -0.5f), (J.Writhe, 2), (J.Sag, 2))),
+            // The rats leave: the plates they have run through go down one after another, the shoulders first.
+            (Stage.Slow, 12, With(Collapsed, (J.Glow, -1), (J.Loose, 1))),
+            // The helm rolls over once, and lies.
+            (Stage.Slow, 6, With(Collapsed, (J.Glow, -1), (J.Loose, 1), (J.Roll, 1), (J.Writhe, -4))));
 
         // The frames of the end: down on its knee, the rats leaving, only the plates left.
         public static int FallKneels => 8;
         public static int FallLeaves => 11;
+        public static int FallPlates => 19;
         public static int FallEmpty => 23;
 
         const int RoarRise = 6;
@@ -335,7 +352,7 @@ namespace Game.Client
             MarshalPose.Idle => 16,
             MarshalPose.Walk or MarshalPose.Rise => 12,
             MarshalPose.Build or MarshalPose.Tic => 14,
-            MarshalPose.Flinch => 4,
+            MarshalPose.Flinch => FlinchFrames,
             MarshalPose.Asleep or MarshalPose.Charge or MarshalPose.Stun or MarshalPose.Herd => 8,
             _ => AimFrames,
         };
@@ -349,7 +366,7 @@ namespace Game.Client
                 MarshalPose.Idle => 0.15f,
                 MarshalPose.Tic => 0.075f,
                 MarshalPose.Rise => 0.045f,
-                MarshalPose.Flinch => 0.034f,
+                MarshalPose.Flinch => 0.05f,
                 _ => 0.11f,
             };
 
@@ -427,19 +444,21 @@ namespace Game.Client
             {
                 case MarshalPose.Walk:
                 {
-                    // Glides more than it steps: carried on what is under it. A foot on the floor goes back as fast as the body
-                    // goes on (WalkTiles); the one in the air is brought round.
+                    // A foot on the floor goes back as fast as the body goes on (WalkTiles), its heel coming up at the last; the
+                    // one in the air is brought round. The weight goes over onto the foot just set down, and the shoulders sink
+                    // after it, once.
                     (float F, float U) Foot(float at)
                     {
                         at -= (float)System.Math.Floor(at);
-                        if (at < 0.5f) return (WalkReach * (1 - at * 4), 0);
+                        if (at < 0.5f) return (WalkReach * (1 - at * 4), 2.6f * Smooth(Clamp01((at - 0.34f) / 0.16f)));
                         float over = at * 2 - 1;
-                        return (WalkReach * (2 * Smooth(over) - 1), 3.2f * Sin(over * 3.1416f));
+                        return (WalkReach * (2 * Smooth(over) - 1), 2.6f * (1 - over) + 3.2f * Sin(over * 3.1416f));
                     }
                     var (rf, ru) = Foot(frame / (float)frames + 0.5f);
                     var (lf, lu) = Foot(frame / (float)frames);
-                    return P(5 + 0.6f * Cos(round * 2), cos * 1f, rise: 0.6f - 0.6f * Cos(round * 2), drop: 3, twist: 6 - cos * 7, right: (rf, 7, ru), left: (lf, -7, lu), hand: (13 - cos, -14, -8 + 0.6f * Sin(round * 2)), blade: (0.12f - 0.03f * Sin(round * 2), -0.05f, 1),
-                        free: (1 + cos * 6, 6, -24), cape: 5 + 0.8f * Sin(round * 2), bow: 1 + 0.6f * Sin(round * 2), writhe: 2.2f);
+                    float Sinks(float late) => (float)System.Math.Pow(Clamp01(0.5f + 0.5f * Cos(round * 2 - late)), 3);
+                    return P(5 + 1.2f * Sinks(0.5f), -2.6f * Cos(round - 0.45f), rise: 1.4f - 1.4f * Sinks(0), drop: 3 + 2.2f * Sinks(0.5f), twist: 6 - cos * 9, right: (rf, 7, ru), left: (lf, -7, lu), hand: (13 - cos, -14, -8 - 1.2f * Sinks(1.6f)), blade: (0.12f - 0.03f * Sin(round * 2), -0.05f, 1),
+                        free: (1 + cos * 11, 8, -23 + 2.5f * System.Math.Abs(cos)), cape: 5 + 1.2f * Sin(round * 2 - 0.6f), bow: 1 + 1.4f * Sinks(1.9f), writhe: 2.2f, heel: 1, sag: 2.6f * Sinks(1.2f));
                 }
                 case MarshalPose.Charge:
                 {
@@ -453,10 +472,12 @@ namespace Game.Client
                     // Up and back, held an instant, then down hard and a little past where it comes to rest.
                     return frame < 3 ? Flung(Rest, RoarTop, (frame + 1) / 3f)
                         : frame == 3 ? With(RoarTop, (J.Lean, -7), (J.Shake, 1.2f))
-                        : frame < 7 ? Flung(RoarTop, Kneeling, (frame - 3) / 3f)
-                        : frame == 7 ? With(Kneeling, (J.Bow, 3), (J.Drop, 0.8f), (J.Shake, 0.6f))
-                        : Kneeling;
-                case MarshalPose.Stun: return With(Kneeling, (J.Side, sin * 1.5f), (J.Bow, cos), (J.Lean, sin));
+                        // The knee strikes the floor first; the shoulders and the beak come down after it, and sink once more.
+                        : frame < 6 ? Buckled(frame == 4 ? 0.62f : 1, frame == 4 ? 0.2f : 0.62f)
+                        : frame == 6 ? With(Kneeling, (J.Bow, -2), (J.Sag, -1), (J.Shake, 0.8f))
+                        : frame == 7 ? With(Kneeling, (J.Bow, 4), (J.Sag, 3), (J.Lean, 1.5f), (J.Drop, 0.8f))
+                        : With(Kneeling, (J.Bow, 1.5f), (J.Sag, 1));
+                case MarshalPose.Stun: return With(Kneeling, (J.Side, sin * 1.2f), (J.Bow, cos), (J.Lean, sin), (J.Sag, 0.8f * sin), (J.HandU, -0.6f * sin));
                 case MarshalPose.Roar:
                     return frame < RoarRise ? Settled(Rest, RoarTop, (frame + 1) / (float)RoarRise) : With(RoarTop, (J.Jaw, (frame & 1) * 0.3f), (J.HandU, (frame & 1) * 1f), (J.FreeU, (frame & 1) * -1f));
                 case MarshalPose.Build: return Stacked((frame + 1) / (float)frames, Raised);

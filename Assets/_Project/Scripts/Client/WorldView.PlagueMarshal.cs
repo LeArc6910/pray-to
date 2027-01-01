@@ -123,6 +123,9 @@ namespace Game.Client
             {
                 _marshalRatAt = Time.time + 0.18f;
                 LooseRats(feet + new Vector3(0, 0, 0), view.Health < _marshalHealth - view.MaxHealth * 0.01f ? 3 : 1, 3.2f, 0.8f, 1.6f);
+                // Sparks off the plate, on the side it is struck from.
+                float from = _self.Position.x < feet.x ? -1 : 1;
+                Chips(feet + new Vector3(0.75f * from, 2.1f, 0), new Vector3(from, 0.25f, 0), FxRamp.Steel, 4, 13, 34);
             }
             _marshalHealth = view.Health;
 
@@ -246,7 +249,7 @@ namespace Game.Client
                     return;
                 case "call_rats":
                     Hear(Sound.MarshalCall, feet, 1);
-                    AddFlash(feet, 1.8f, MarshalRot, FlashKind.Ring);
+                    AddFlash(feet, 1.1f, MarshalBrass, FlashKind.Ring);
                     return;
                 case "spore_breath":
                     Hear(Sound.MarshalInhale, feet, 1);
@@ -303,9 +306,15 @@ namespace Game.Client
             if (Reached(PlagueMarshalArt.EnterStrikes))
             {
                 Hear(Sound.BannerPlant, feet, 1);
-                Shockwave(feet, 3.2f, MarshalRot, true);
-                Explode(feet, 1.5f, FxRamp.Dust);
-                LooseRats(feet, 12, 6.5f, 0.9f);
+                var floor = feet - new Vector3(0, body.Feet, 0);
+                Shockwave(floor, 2.4f, MarshalBrass);
+                // The dust goes out to both sides of its boots, the knees clear of it; the rats shaken out stay about them.
+                foreach (float side in new[] { -1f, 1f })
+                {
+                    Explode(floor + new Vector3(1.35f * side, 0.1f, 0), 0.55f, FxRamp.Dust);
+                    Chips(floor + new Vector3(0.9f * side, 0.1f, 0), new Vector3(side, 0.15f, 0), FxRamp.Dust, 5, 18, 30);
+                    LooseRats(floor + new Vector3(0.5f * side, 0, 0), 2, 1.6f, 0.5f, 0, new Vector3(side, 0, 0));
+                }
                 if (Settings.ScreenShake) _shake = Mathf.Max(_shake, 0.4f);
             }
         }

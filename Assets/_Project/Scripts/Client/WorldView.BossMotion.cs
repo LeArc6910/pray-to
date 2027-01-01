@@ -153,7 +153,7 @@ namespace Game.Client
             return Vector3.Lerp(_lootFrom + front, drop.Position, Mathf.Clamp01((Time.time - _lootLies) / LootFlies));
         }
 
-        Vector3 LootFrom(Drop drop, float shown) => shown >= 1 ? LootRests(drop)
+        Vector3 LootFrom(Drop drop, float shown) => MarshalLeaves(drop) ? MarshalLeft(drop, shown) : shown >= 1 ? LootRests(drop)
             : Vector3.Lerp(_lootFrom + new Vector3(Mathf.Clamp(drop.Position.x - _lootFrom.x, -_lootAside, _lootAside), 0.3f, 0), LootRests(drop), shown) + new Vector3(0, 1.6f * shown * (1 - shown), 0);
 
         readonly Dictionary<string, int> _jointCodes = new Dictionary<string, int>();

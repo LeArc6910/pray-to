@@ -223,16 +223,34 @@ namespace Game.Client
             return image;
         }
 
-        public static PixelImage RatFeet()
+        public static PixelImage RatFeet() => Feet(new Rgba(232, 176, 120), default);
+
+        // The same over a helm, against whatever is behind it: pale, with an edge.
+        public static PixelImage RatFeetLit() => Feet(new Rgba(255, 224, 168), Ink);
+
+        static PixelImage Feet(Rgba color, Rgba edge)
         {
-            var image = new PixelImage(9, 7);
+            var image = new PixelImage(11, 9);
             void Foot(int x, int y)
             {
-                image[x, y] = image[x + 2, y] = image[x + 1, y + 1] = image[x + 1, y] = new Rgba(232, 176, 120);
+                image[x, y] = image[x + 2, y] = image[x + 1, y + 1] = image[x + 1, y] = color;
             }
-            Foot(0, 0);
-            Foot(6, 4);
-            return image;
+            Foot(1, 1);
+            Foot(7, 5);
+            if (edge.A == 0) return image;
+            var lit = new PixelImage(11, 9);
+            for (int y = 0; y < 9; y++)
+                for (int x = 0; x < 11; x++)
+                {
+                    bool near = image[x, y].A > 0;
+                    for (int i = 0; i < 4 && !near; i++)
+                    {
+                        int nx = x + (i == 0 ? 1 : i == 1 ? -1 : 0), ny = y + (i == 2 ? 1 : i == 3 ? -1 : 0);
+                        near = nx >= 0 && ny >= 0 && nx < 11 && ny < 9 && image[nx, ny].A > 0;
+                    }
+                    if (near) lit[x, y] = image[x, y].A > 0 ? image[x, y] : edge;
+                }
+            return lit;
         }
 
         public static PixelImage Glint()

@@ -24,6 +24,9 @@ namespace Game.Client
         {
             // How long each frame of the pose is shown now, and how long until its blow lands (0: neither).
             public float Pace, Left;
+            // The view it was drawn in before this one, since when it is drawn in this, and which way round it came.
+            public int Was = -1, Before = -1, Came;
+            public float TurnedAt = -9;
             // For its fall to go on from: where its feet are under its middle, its phase, and whether it was in pieces.
             public float Feet;
             public int Phase = 1;
@@ -191,7 +194,8 @@ namespace Game.Client
                 float at = Mathf.Repeat(rested, breaths + run * tic);
                 (pose, frame) = at < breaths ? (MarshalPose.Idle, Mathf.FloorToInt(at / each) % breath) : (MarshalPose.Tic, Mathf.Min(tic - 1, Mathf.FloorToInt((at - breaths) / run)));
                 int flinch = Mathf.FloorToInt(hurt / PlagueMarshalArt.FrameSeconds(MarshalPose.Flinch, 0));
-                if (pose == MarshalPose.Idle && m.Joints == 0 && flinch < PlagueMarshalArt.FramesOf(MarshalPose.Flinch)) (pose, frame) = (MarshalPose.Flinch, flinch);
+                // Once begun it goes through: the frames that led into it are not a reason to leave it.
+                if (pose == MarshalPose.Idle && (m.Joints == 0 || m.Pose == (int)MarshalPose.Flinch) && flinch < PlagueMarshalArt.FramesOf(MarshalPose.Flinch)) (pose, frame) = (MarshalPose.Flinch, flinch);
             }
 
             m.Apart = elsewhere && !seen;
@@ -200,7 +204,9 @@ namespace Game.Client
             // In pieces it has no way to face: built again, it is turned at once.
             if (!seen) m.Shown = -1;
             bool swings = PlagueMarshalArt.StrikeFrame(pose) >= 0 && frame <= PlagueMarshalArt.StrikeFrame(pose);
+            int goal = sector;
             sector = TurnTo(m, sector, swings ? 0 : m.Left);
+            var (thirds, halves) = MarshalTurns(m, sector, goal, !dead && seen && pose is MarshalPose.Idle or MarshalPose.Walk);
             if (!dead) _marshalFaced[body.EntityId] = sector;
             var (view, turned) = BossSectors[sector];
             int phase = m.Phase = Mathf.Clamp(body.BossPhase, 1, 3);
@@ -215,6 +221,15 @@ namespace Game.Client
                 var (from, fromFrame, to, toFrame, joints) = ((MarshalPose)m.From, m.FromFrame, (MarshalPose)m.To, m.ToFrame, m.Joints);
                 key = $"marshal/{view}/J/{from}/{fromFrame}/{to}/{toFrame}/{step}of{joints}/{phase}";
                 draw = () => PlagueMarshalArt.DrawJoint(view, from, fromFrame, to, toFrame, step, joints, phase);
+                code = JointCode(key) + (turned ? 1 : 0);
+            }
+            else if (thirds != 0 || halves != 0)
+            {
+                // Turning it stands as at the start of a breath: few pictures to keep.
+                int at = pose == MarshalPose.Walk ? frame : 0;
+                if (turned) halves = -halves;
+                key = $"marshal/{view}/T/{pose}/{at}/{thirds}/{halves}/{phase}";
+                draw = () => PlagueMarshalArt.DrawTurn(view, pose, at, thirds, halves, phase);
                 code = JointCode(key) + (turned ? 1 : 0);
             }
             else
@@ -232,11 +247,41 @@ namespace Game.Client
             body.Glow.flipX = turned;
             body.Top = -body.Feet + PlagueMarshalArt.BodyHeight / (float)Sprites.PixelsPerUnit;
             var held = PlagueMarshalArt.JointsOf(view, pose, frame);
-            Vector3 At(float x, float y) => new Vector3((turned ? -x : x) / Ppu, y / Ppu, 0);
+            // From its middle: its feet are drawn that far under it.
+            Vector3 At(float x, float y) => new Vector3((turned ? -x : x) / Ppu, y / Ppu - body.Feet, 0);
             _marshalHead = At(held.HeadX, held.HeadY);
             _marshalBeak = At(held.BeakX, held.BeakY);
             _marshalTip = At(held.TipX, held.TipY);
             _marshalButt = At(held.ButtX, held.ButtY);
+        }
+
+        // How long after a view is turned to the spear is still on its way over, and the cape comes to rest.
+        const float MarshalCrosses = 0.13f, MarshalUnwinds = 0.34f;
+
+        // Seen from the front or from behind the spear is on one side of it, and in the next view on the other: how far the
+        // hand is over before its chest for that (thirds), and how far behind the turn the cape is (halves, by the way round).
+        static (int, int) MarshalTurns(MarshalMotion m, int sector, int goal, bool free)
+        {
+            float now = Time.time;
+            if (m.Was != sector)
+            {
+                if (m.Was >= 0) (m.TurnedAt, m.Came) = (now, ViewsBetween(m.Was, sector) > 0 ? 1 : -1);
+                else (m.TurnedAt, m.Came) = (-9, 0);
+                (m.Before, m.Was) = (m.Was, sector);
+            }
+            if (!free) return (0, 0);
+            static bool Over(int a, int b) => a >= 0 && (a, b) is (5, 6) or (6, 5) or (2, 3) or (3, 2);
+            float since = now - m.TurnedAt, cross = 0, wound = 0;
+            if (Over(m.Before, sector)) cross = 1 - since / MarshalCrosses;
+            int by = ViewsBetween(sector, goal);
+            if (by != 0 && Over(sector, (sector + (by > 0 ? 1 : 7)) % 8)) cross = Mathf.Max(cross, 1 - Mathf.Max(0, m.TurnsOn - now) / TurnSeconds);
+            if (m.Came != 0 && since < MarshalUnwinds)
+            {
+                // Dragged behind, past where it hangs, and back.
+                float u = since / MarshalUnwinds;
+                wound = by != 0 || u < 0.4f ? 1 : u < 0.65f ? 0.5f : u < 0.9f ? -0.5f : 0;
+            }
+            return (Mathf.Clamp(Mathf.CeilToInt(cross * 3), 0, 3), Mathf.RoundToInt(wound * 2) * m.Came);
         }
 
         // The frame between two poses to draw, or 0 for the pose itself. free: nothing goes before this frame. same: the
@@ -250,7 +295,7 @@ namespace Game.Client
             // A wind-up goes on while the frames between are drawn: they come to where it will be by then.
             if (PlagueMarshalArt.WindsUp(pose) && m.Pace > 0) to = Mathf.Min(PlagueMarshalArt.FramesOf(pose) - 1, (frame + Mathf.CeilToInt(4.5f * JointSeconds / m.Pace)) / 2 * 2);
             // Few of the frames it may leave are told apart, so there are not too many pictures to keep.
-            int from = last is MarshalPose.Idle or MarshalPose.Flinch or MarshalPose.Stun or MarshalPose.Herd ? 0 : last == MarshalPose.Walk || PlagueMarshalArt.WindsUp(last) ? m.Frame / 2 * 2 : m.Frame;
+            int from = last == MarshalPose.Flinch ? m.Frame / 3 * 3 : last is MarshalPose.Idle or MarshalPose.Stun or MarshalPose.Herd ? 0 : last == MarshalPose.Walk || PlagueMarshalArt.WindsUp(last) ? m.Frame / 2 * 2 : m.Frame;
             return JointStep(m, (int)pose, frame, follows, from, to, MarshalJoints);
         }
 
@@ -365,8 +410,29 @@ namespace Game.Client
             MarshalFallen++;
             Hear(Sound.MarshalEnds, at, 1);
             LooseRats(at, 5, 4, 0.8f, 1.4f);
+            // What it leaves is not seen before the plates are down, and then at either side of them.
+            _marshalLeft = at;
+            _marshalLefts.Clear();
+            HoldLoot(at, PlagueMarshalArt.Seconds(MarshalPose.Fall), 1.6f, MarshalLies + MarshalGoes * 0.7f);
             if (Settings.ScreenShake) _shake = Mathf.Max(_shake, 0.4f);
             if (Settings.ScreenShake && Feel.HitStop) _hitStop = Mathf.Max(_hitStop, 0.15f);
+        }
+
+        // What he leaves lies at either side of the heap of plates while that is there (only its picture: where it is picked up stays).
+        Vector3 _marshalLeft = new Vector3(0, -9999, 0);
+        readonly Dictionary<Drop, int> _marshalLefts = new Dictionary<Drop, int>();
+
+        bool MarshalLeaves(Drop drop) => _lootFrom == _marshalLeft && Time.time <= _lootLies + LootFlies && (drop.Position - _lootFrom).sqrMagnitude <= 9;
+
+        Vector3 MarshalLeft(Drop drop, float shown)
+        {
+            // One to the left, the next to the right, and out of the heap's own shade (they lie lower than it does).
+            if (!_marshalLefts.TryGetValue(drop, out int which)) _marshalLefts[drop] = which = _marshalLefts.Count;
+            float side = which % 2 == 0 ? -1 : 1;
+            var beside = _lootFrom + new Vector3(side * (1.5f + 0.75f * (which / 2)), -1.75f, 0);
+            var inner = new Vector3(beside.x - side * 0.5f, beside.y, 0);
+            var rests = Vector3.Lerp(beside, drop.Position, Mathf.Clamp01((Time.time - _lootLies) / LootFlies));
+            return Vector3.Lerp(inner, rests, shown) + new Vector3(0, 1.2f * shown * (1 - shown), 0);
         }
 
         bool UpdateMarshalFall(Fall fall)
@@ -383,6 +449,10 @@ namespace Game.Client
             // Dead in pieces, there is nothing left to stand: the plates lie where it would have been one again.
             if (fell.Apart) frame = Mathf.Max(frame, PlagueMarshalArt.FallEmpty);
             int step = 1 + Mathf.FloorToInt(age / JointSeconds), shown = step <= fell.Joints ? -1 - step : frame;
+            // The rings of the last blow go out behind it: what the hand does as it lets go is seen.
+            if (age < 0.8f)
+                foreach (var wave in _waves)
+                    if ((wave.Renderer.transform.localPosition - fall.Renderer.transform.localPosition).sqrMagnitude < 0.01f) wave.Renderer.sortingOrder = fall.Renderer.sortingOrder - 1;
             if (shown != fell.Shown)
             {
                 fell.Shown = shown;
@@ -398,12 +468,20 @@ namespace Game.Client
                 if (last < PlagueMarshalArt.FallKneels && frame >= PlagueMarshalArt.FallKneels)
                 {
                     Hear(Sound.Thump, at, 0.7f);
-                    Chips(at, Vector3.up, FxRamp.Dust, 6, 14, 160);
+                    foreach (float side in new[] { -1f, 1f }) Chips(at + new Vector3(0.5f * side, 0, 0), new Vector3(side, 0.3f, 0), FxRamp.Dust, 3, 12, 40);
                 }
                 if (frame >= PlagueMarshalArt.FallLeaves && frame < PlagueMarshalArt.FallEmpty)
                 {
-                    LooseRats(at, 4, 5, 1.1f, 0.4f);
-                    Chips(at, Vector3.up, FxRamp.Dust, 2, 12, 140);
+                    // Outward only, to both sides; the plates are seen to come down between them.
+                    float side = (frame & 1) == 0 ? 1 : -1;
+                    LooseRats(at + new Vector3(0.7f * side, 0, 0), 3, 5, 1.1f, 0, new Vector3(side, -0.1f, 0));
+                }
+                // The shoulder plates strike the floor, and the helm.
+                if (last < PlagueMarshalArt.FallPlates && frame >= PlagueMarshalArt.FallPlates || last < PlagueMarshalArt.FallEmpty - 1 && frame >= PlagueMarshalArt.FallEmpty - 1)
+                {
+                    bool helm = frame >= PlagueMarshalArt.FallEmpty - 1;
+                    Hear(Sound.Thump, at, helm ? 0.35f : 0.5f);
+                    foreach (float side in new[] { -1f, 1f }) Chips(at + new Vector3(helm ? 0.2f * side : 1.1f * side, 0, 0), new Vector3(side, 0.4f, 0), FxRamp.Dust, helm ? 1 : 3, 10, 50);
                 }
                 if (last < PlagueMarshalArt.FallEmpty && frame >= PlagueMarshalArt.FallEmpty) AddFlash(at + new Vector3(0, 0.5f, 0), 0.9f, MarshalBrass, FlashKind.Sparkles);
             }
