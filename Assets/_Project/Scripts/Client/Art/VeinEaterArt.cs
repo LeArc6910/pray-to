@@ -39,10 +39,13 @@ namespace Game.Client
         Broken,
         // At a vein of ore, biting it out with one drill and then the other (광맥 먹기).
         Gnaw,
-        // A blow felt: drawn in for a moment.
+        // A blow felt: the shoulder driven back, the head after it, drawn in and straightening again.
         Flinch,
-        // His end: he stabs the floor to hold himself up, it gives way under him, and the earth has him (VeinFalls).
+        // His end: he catches himself on his drills, an arm gives and he is down, and the earth has him (VeinFalls).
         Fall,
+        // The end of a walk, and turning where he stands (2027-01-01).
+        Halt,
+        Turn,
     }
 
     // The vein eater of the mining village (2026-11-12): a hulking armoured mole with drill claws and orange ore
@@ -507,6 +510,9 @@ namespace Game.Client
             // How far the earth's waves have run through the mound (a wave a whole turn), and whether it trails off behind
             // him in heaves as he digs along (0 to 1); how hot his ore is lit.
             public float Wave, Trails, Heat;
+            // Drawn with his body bent and not squashed whole (VeinEaterArt.Body.cs), and how.
+            public bool Own;
+            public Bend Bend;
         }
 
         static VPose V(float raise = 0, float reach = 0, float spread = 0, float lean = 0, float stretch = 0, float stepA = 0, float stepB = 0,
@@ -529,6 +535,7 @@ namespace Game.Client
                 Rock = L(a.Rock, b.Rock), MoundHalf = L(a.MoundHalf, b.MoundHalf), MoundHeight = L(a.MoundHeight, b.MoundHeight),
                 Ahead = u < 0.5f ? a.Ahead : b.Ahead,
                 Wave = b.Wave, Trails = L(a.Trails, b.Trails), Heat = L(a.Heat, b.Heat),
+                Own = u < 0.5f ? a.Own : b.Own, Bend = Lerp(a.Bend, b.Bend, u),
             };
         }
 
@@ -586,9 +593,6 @@ namespace Game.Client
         static readonly VPose Reared = V(14, -8, spread: 10, lean: -7, stretch: -0.28f, stepA: -2);
         static readonly VPose Lifted = V(11, -1, lean: -3, stretch: 0.06f, rock: 1);
         static readonly VPose Slammed = V(15, 0, spread: 3, lean: -2, stretch: 0.12f);
-        static readonly VPose Sunk = V(sink: 39, raise: 2, reach: 3, mound: 18, moundHeight: 7);
-        // Asleep under the floor: nothing to see but a low mound.
-        static readonly VPose Buried = V(sink: 39, raise: 2, reach: 3, mound: 11, moundHeight: 3);
         static readonly VPose Sprung = V(7, 0, stretch: 0.08f, lift: 70, liftA: 3, liftB: 3);
 
         // How he goes along half in the ground, in the middle of it: what the way in ends in and the way out starts from.
@@ -643,30 +647,27 @@ namespace Game.Client
         // How many frames each pose has.
         public static int FramesOf(VeinPose pose) => BlowOf(pose).Frames?.Length ?? pose switch
         {
-            VeinPose.Idle => 16,
-            VeinPose.Walk => 8,
+            VeinPose.Idle => RestFrames,
+            VeinPose.Walk => StrideFrames,
+            VeinPose.Halt => 2 * HaltFrames,
+            VeinPose.Turn => 2 * (TurnWays + TurnSettles),
             VeinPose.Rush => 8,
             VeinPose.Dig => 16,
             VeinPose.Pant => 12,
-            VeinPose.Broken => BrokenFall + 12,
+            VeinPose.Broken => BrokenFall + BrokenHold + BrokenRise,
             VeinPose.Gnaw => 8,
-            VeinPose.Flinch => 1,
-            VeinPose.Fall => 22,
+            VeinPose.Flinch => FlinchFrames,
+            VeinPose.Fall => FallFrames,
             VeinPose.Leap => LeapGone + 3,
             VeinPose.Roar => RoarRise + 4,
-            VeinPose.Emerge => 32,
+            VeinPose.Emerge => EmergeFrames,
             _ => 12,
         };
 
-        // The frames in which it goes down as it breaks, before it only heaves for breath there.
-        public const int BrokenFall = 8;
-
         // The entrance's frames: the whole of it, or seen before, from where it bursts up.
-        public static (int From, int To) EnterFrames(bool again) => (again ? 12 : 0, FramesOf(VeinPose.Emerge) - 1);
-        // The frame of the entrance in which it breaks the floor (dust, a shake).
-        public const int EmergeBreak = 14;
+        public static (int From, int To) EnterFrames(bool again) => (again ? EmergeAgain : 0, FramesOf(VeinPose.Emerge) - 1);
         // The frames in which it comes up through the floor, fast.
-        public static bool Emerging(int frame) => frame >= 12 && frame <= 24;
+        public static bool Emerging(int frame) => frame >= EmergeAgain && frame <= EmergeStands;
 
         // The frames a roar takes to rear up, before it shakes there.
         public const int RoarRise = 8;
@@ -674,6 +675,14 @@ namespace Game.Client
         // How long a blow's frame is shown (seconds); 0 for anything else.
         public static float FrameSeconds(VeinPose pose, int frame)
         {
+            switch (pose)
+            {
+                case VeinPose.Flinch: return FlinchTimes[System.Math.Max(0, System.Math.Min(FlinchFrames - 1, frame))];
+                case VeinPose.Halt: return HaltSeconds;
+                case VeinPose.Turn: return frame < 2 * TurnWays ? 0.04f : SettleSeconds;
+                case VeinPose.Fall: return FallSeconds(frame);
+                case VeinPose.Broken: return frame < BrokenFall ? BrokenSeconds : frame < BrokenFall + BrokenHold ? BrokenBreath : RiseSeconds / BrokenRise;
+            }
             var stages = BlowOf(pose).Stages;
             return stages == null ? 0 : StageSeconds(stages[System.Math.Max(0, System.Math.Min(stages.Length - 1, frame))]);
         }
@@ -737,19 +746,15 @@ namespace Game.Client
                 case VeinPose.Gnaw:
                     return Gnawing(f);
                 case VeinPose.Flinch:
-                    return V(-1, -2, lean: -2, stretch: -0.05f);
+                    return Flinching(f);
+                case VeinPose.Halt:
+                    return Halting(f);
+                case VeinPose.Turn:
+                    return Turning(f);
                 case VeinPose.Fall:
                     return Falling(f);
                 case VeinPose.Broken:
-                {
-                    if (f < BrokenFall)
-                        return Keys(f / (float)(BrokenFall - 1), (0, V(6, -3, spread: 5, lean: -5, stretch: 0.06f)), (0.45f, V(-6, 6, lean: 10, stretch: -0.34f)),
-                            (0.7f, V(-5, 5, spread: 2, lean: 6, stretch: -0.19f, stepB: -2)), (1, V(-7, 5, spread: 3, lean: 7, stretch: -0.24f, stepB: -2)));
-                    // Heaving for breath, and one drill trying the floor.
-                    float turn = (f - BrokenFall) / (float)(count - BrokenFall) * 2 * (float)System.Math.PI;
-                    float breath = 0.5f - 0.5f * (float)System.Math.Cos(turn), tries = System.Math.Max(0, (float)System.Math.Sin(turn - 2.2f));
-                    return V(-7 + breath, 5, spread: 3, lean: 7 - 2 * breath, stretch: -0.24f + 0.09f * breath, stepB: -2, raiseB: -7 + breath + 2 * tries, reachB: 5 + 2 * tries);
-                }
+                    return Breaking(f);
                 case VeinPose.Sink:
                 {
                     return Delving(t);
@@ -775,19 +780,7 @@ namespace Game.Client
                         return Keys(f / (float)(RoarRise - 1), (0, V(-1, 1, lean: 1, stretch: -0.04f)), (0.35f, V(-3, 2, lean: 4, stretch: -0.14f, mound: 12, moundHeight: 1)), (0.85f, V(8, -1, spread: 7, lean: -6, stretch: 0.12f)), (1, V(6, 0, spread: 5, lean: -4, stretch: 0.08f)));
                     return V(6 + (f & 1) * 1.5f, 0, spread: 5 + (f & 1), lean: f % 4 < 2 ? -4 : -5.5f, stretch: 0.08f + 0.03f * s, mound: 12, moundHeight: 1);
                 case VeinPose.Emerge:
-                    // Buried, the mound over it low; the mound heaves twice; up through it; tall, the drills thrown
-                    // wide in a roar; and down to rest.
-                    return Keys(t,
-                        (0, Buried),
-                        (0.14f, V(sink: 39, raise: 2, reach: 3, mound: 16, moundHeight: 6)),
-                        (0.22f, V(sink: 39, raise: 2, reach: 3, mound: 13, moundHeight: 4)),
-                        (0.36f, Sunk),
-                        (0.54f, V(9, 0, spread: 2, stretch: 0.06f, sink: 8, mound: 18, moundHeight: 4)),
-                        (0.62f, V(11, 0, spread: 3, stretch: 0.12f, lift: 3, mound: 18, moundHeight: 3)),
-                        (0.7f, V(2, 2, spread: 2, lean: 3, stretch: -0.12f, mound: 17, moundHeight: 2)),
-                        (0.82f, V(8, -1, spread: 7, lean: -6, stretch: 0.12f, mound: 14, moundHeight: 1)),
-                        (0.92f, V(6, 0, spread: 5, lean: -4, stretch: 0.08f)),
-                        (1, Rest));
+                    return Emerging(t);
                 default:
                     return Rest;
             }
@@ -827,6 +820,7 @@ namespace Game.Client
         // The picture with each part at its place for the pose, on a canvas with room above and to the sides.
         static PixelImage Compose(BossView view, VPose pose)
         {
+            if (pose.Own) return Bent(view, pose);
             var image = ViewOf(view);
             // The colours laid on the canvas; which part and what stuff a pixel is stays with the picture above.
             var look = Detailed ? HideOf(view) : image;
@@ -1031,6 +1025,15 @@ namespace Game.Client
                 float row = ground - (tall - 1) + sink + y * tall / h;
                 float up = (ground - row + sink) / (tall - 1);
                 return (left + x * wide / w + lean * up, row);
+            }
+            if (p.Own)
+            {
+                var build = Builds[view];
+                var (near, far) = ArmsOf(build, p);
+                var (nearHung, farHung) = (Hung(build, p, build.Near, p.Bend.PlantA), Hung(build, p, build.Far, p.Bend.PlantB));
+                moves = new Moves { ArmAX = near.X + nearHung.X, ArmAY = near.Y + nearHung.Y, ArmBX = far.X + farHung.X, ArmBY = far.Y + farHung.Y };
+                // From behind and from the side his right arm is the other of the two found in the picture.
+                if (view == BossView.Side || view == BossView.Back) moves = new Moves { ArmAX = moves.ArmBX, ArmAY = moves.ArmBY, ArmBX = moves.ArmAX, ArmBY = moves.ArmAY };
             }
             (joints.AX, joints.AY) = Place(middle0.AX + Margin + moves.ArmAX, middle0.AY + Headroom + moves.ArmAY);
             (joints.BX, joints.BY) = Place(middle0.BX + Margin + moves.ArmBX, middle0.BY + Headroom + moves.ArmBY);

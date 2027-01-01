@@ -11,8 +11,11 @@ namespace Game.Client
     {
         // What his drawing remembers (WorldView.BossMotion.cs): the picture meant last, and the one he is on his way from,
         // for so many frames drawn between, each shown for so long; since when he digs, and how far his drills have turned.
-        sealed class VeinMotion : BossMotion
+        sealed class VeinMotion : AfterMotion
         {
+            // The view he stood in when his head began to turn, and the frame of the turn he is in since when (-1: in none).
+            public int Led, Tread = -1;
+            public float TreadSince;
             public VeinLook Look, Left;
             public bool Drawn, Ate;
             public float Each, DugSince = -1, DugLast = -9, Dug, Feet;
@@ -23,14 +26,23 @@ namespace Game.Client
             public bool HeavedLeft;
         }
 
-        const float VeinBreath = 3.2f, VeinFlinchEvery = 0.6f, VeinStaysUnder = 0.6f;
+        const float VeinBreath = 4.8f, VeinFlinchEvery = 0.9f, VeinStaysUnder = 0.6f;
         // A bite of ore: how long he tears at the vein once he has reached it, and how long before that he is up out of the
         // ground to do it.
         const float VeinGnaws = 1.1f, VeinBites = 0.62f;
+        // How long he is down when his own finisher is broken: in the earth, and with the mine come down. The same as
+        // DownSeconds of the two in Core (World.VeinEater.Ultimates.cs), which has no name for them.
+        const float VeinEarthBroken = 3, VeinMineBroken = 5;
+
+        static float VeinBroken(Body body) => body.BossTook?.Id == "burrow" ? VeinEarthBroken : body.BossTook?.Id == "cave_in" ? VeinMineBroken : 0;
+
+        // Standing open: what he does there runs on from one to the other, each begun and ended at his rest.
+        static bool VeinStands(VeinPose pose) => pose == VeinPose.Idle || pose == VeinPose.Flinch || pose == VeinPose.Turn || pose == VeinPose.Halt;
 
         // Whether this picture follows on from the last by itself.
         static bool VeinFollows(VeinLook last, VeinLook now)
         {
+            if (VeinStands(now.Pose) && (VeinStands(last.Pose) || last.Pose == VeinPose.Walk && now.Pose != VeinPose.Idle)) return true;
             if (last.Pose == now.Pose)
                 switch (now.Pose)
                 {
@@ -76,7 +88,8 @@ namespace Game.Client
             var state = body.BossState;
             float now = Time.time, since = now - body.BossSince, lands = 99;
             int facingSector = Steady(m, facing), goal = facingSector;
-            bool walks = Walks(body, m, moving), rests = false, digs = false, rage = false;
+            bool walks = Walks(body, m, moving), turning = false, rests = false, digs = false, rage = false;
+            float halted = SinceHalt(m, walks);
             var look = new VeinLook(VeinPose.Idle, 0);
             VeinLook Through(VeinPose p, float progress) => new VeinLook(p, Mathf.Clamp(Mathf.FloorToInt(progress * VeinEaterArt.FramesOf(p)), 0, VeinEaterArt.FramesOf(p) - 1));
             VeinLook Roars()
@@ -125,9 +138,11 @@ namespace Game.Client
             }
             else if (state == BossState.Stun)
             {
-                // Broken by his own finisher: down, then heaving for breath until the stun lets go.
-                int fell = Mathf.FloorToInt(since / 0.05f);
-                look = new VeinLook(VeinPose.Broken, fell < VeinEaterArt.BrokenFall ? fell : VeinEaterArt.BrokenFall + Mathf.FloorToInt((since - VeinEaterArt.BrokenFall * 0.05f) / 0.12f) % (VeinEaterArt.FramesOf(VeinPose.Broken) - VeinEaterArt.BrokenFall));
+                // Broken: the knees, the drills, the neck; then low over them until the stun lets go, and up again at the end.
+                int fell = Mathf.FloorToInt(since / VeinEaterArt.BrokenSeconds);
+                float up = GetsUp(body, since, VeinEaterArt.RiseSeconds, VeinBroken(body));
+                look = new VeinLook(VeinPose.Broken, up >= 0 ? VeinEaterArt.BrokenFall + VeinEaterArt.BrokenHold + Mathf.Min(VeinEaterArt.BrokenRise - 1, Mathf.FloorToInt(up * VeinEaterArt.BrokenRise))
+                    : fell < VeinEaterArt.BrokenFall ? fell : VeinEaterArt.BrokenFall + Mathf.FloorToInt((since - VeinEaterArt.BrokenFall * VeinEaterArt.BrokenSeconds) / VeinEaterArt.BrokenBreath) % VeinEaterArt.BrokenHold);
             }
             else if ((state == BossState.Recover || state == BossState.Approach || state == BossState.Telegraph && attack?.Shape == AttackShape.Beats)
                      && VeinStrokePose(ref goal, ref look, ref lands))
@@ -269,23 +284,23 @@ namespace Game.Client
                 Heaves(body, m);
             }
             else m.DugSince = -1;
-            float breath = Breathes(m, rests, VeinBreath);
-            if (rests)
-            {
-                int count = VeinEaterArt.FramesOf(VeinPose.Idle);
-                look = SinceFlinch(m, body, VeinFlinchEvery) < 0.12f ? new VeinLook(VeinPose.Flinch, 0) : new VeinLook(VeinPose.Idle, Mathf.FloorToInt(breath * count) % count);
-            }
             DrawHeaves(body);
 
             // Which way: round through the views between, there by the time he strikes.
             int struck = look.Pose == VeinPose.Plunge ? VeinEaterArt.FramesOf(VeinPose.Plunge) - 1 : VeinEaterArt.StrikeFrame(look.Pose);
             bool strikes = struck > 0 && look.Frame >= struck && look.Frame <= struck + 1, begins = !look.Equals(m.Look);
             if (strikes && begins && (goal != facingSector || look.Pose == VeinPose.Swipe)) m.Shown = goal;
+            // Where he stands open his head goes round before the rest of him.
+            if (rests) turning = TurnsHeadFirst(m, goal);
             int sector = TurnTo(m, goal, struck > 0 && look.Frame < struck ? 0 : lands > 1 ? 1 : lands);
+
+            if (rests) look = VeinStanding(body, m, sector, turning, halted);
+            else (m.Tread, m.Breath) = (-1, 0);
+            begins = !look.Equals(m.Look);
 
             // The way from the last picture to this one, when it does not follow on; never past the moment he strikes.
             if (!m.Drawn || dead) (m.Drawn, m.Joints) = (true, 0);
-            else if (begins && !VeinFollows(m.Look, look) && look.Pose != VeinPose.Flinch && m.Look.Pose != VeinPose.Flinch)
+            else if (begins && !VeinFollows(m.Look, look))
             {
                 // Not halfway there yet, he starts from where he started from.
                 bool early = m.Joints > 0 && (now - m.JointSince) / m.Each < m.Joints * 0.5f;
@@ -294,7 +309,8 @@ namespace Game.Client
                 m.Joints = VeinEaterArt.JointsBetween(m.Left, look);
                 m.Each = Mathf.Min(JointSeconds, lands / (m.Joints + 1));
             }
-            if (strikes) m.Joints = 0;
+            // A blow throws him out of whatever he was settling into.
+            if (strikes || look.Pose == VeinPose.Flinch) m.Joints = 0;
             m.Look = look;
             int step = m.Joints == 0 ? 0 : 1 + Mathf.FloorToInt((now - m.JointSince) / m.Each), joints = m.Joints;
             if (step > joints) (step, m.Joints) = (0, 0);
@@ -311,6 +327,37 @@ namespace Game.Client
             body.Glow.flipX = turned;
             // The name and the warning sign sit over the body, not over the room left above it for a leap.
             body.Top = -body.Feet + VeinEaterArt.BodyHeight / (float)Sprites.PixelsPerUnit;
+        }
+
+        // Open to them: turning to where they are, feeling a blow, coming to a stop, or at his rest.
+        VeinLook VeinStanding(Body body, VeinMotion m, int sector, bool turning, float halted)
+        {
+            float settled = SinceTurn(m, turning), felt = SinceBlow(m, body, VeinFlinchEvery, VeinEaterArt.FlinchBack, VeinEaterArt.FlinchSeconds);
+            var (view, mirrored) = BossSectors[sector];
+            // Which way his face goes in the picture as it is drawn: to the other side where his back is seen, and drawn in
+            // where he starts from the side.
+            bool led = settled <= 0 && m.Tread < 0 || m.Led == sector;
+            int way = view == BossView.Side ? led && settled <= 0 ? -1 : 1 : (mirrored ? -m.Way : m.Way) * (view == BossView.Back || view == BossView.BackSide ? -1 : 1);
+            if (settled <= 0)
+            {
+                // The head, and with every view he comes round to a foot carried over, the one and then the other.
+                m.Breath = 0;
+                if (m.Tread < 0) (m.Tread, m.Led, m.TreadSince) = (0, sector, Time.time);
+                else if (m.Tread == 0 && sector != m.Led || m.Tread > 0 && Time.time - m.TreadSince >= TurnSeconds / 2)
+                    (m.Tread, m.TreadSince) = (1 + m.Tread % VeinEaterArt.TurnSteps, Time.time);
+                return new VeinLook(VeinPose.Turn, (way > 0 ? 0 : VeinEaterArt.TurnWays) + m.Tread);
+            }
+            m.Tread = -1;
+            if (felt < VeinEaterArt.FlinchSeconds)
+            {
+                m.Breath = 0;
+                return new VeinLook(VeinPose.Flinch, VeinEaterArt.FlinchAt(felt));
+            }
+            if (settled < VeinEaterArt.TurnSettles * VeinEaterArt.SettleSeconds)
+                return new VeinLook(VeinPose.Turn, 2 * VeinEaterArt.TurnWays + (way > 0 ? 0 : VeinEaterArt.TurnSettles) + Mathf.FloorToInt(settled / VeinEaterArt.SettleSeconds));
+            if (halted < VeinEaterArt.HaltFrames * VeinEaterArt.HaltSeconds)
+                return new VeinLook(VeinPose.Halt, VeinEaterArt.HaltOf(m.HaltedRan / VeinEaterArt.Stride % 1) + Mathf.FloorToInt(halted / VeinEaterArt.HaltSeconds));
+            return new VeinLook(VeinPose.Idle, Mathf.FloorToInt(Breathes(m, true, VeinBreath) * VeinEaterArt.RestFrames) % VeinEaterArt.RestFrames);
         }
 
         // The name of a picture of him, and what draws it. His phase shows in nothing but the ore.
@@ -369,8 +416,8 @@ namespace Game.Client
         // How long he lies before he is gone, and how long that takes.
         const float VeinFallLies = 0.7f, VeinFallFades = 0.6f;
 
-        // Thrown back, he drives his drills into the floor to hold himself up, and tries to go where he has always gone; the
-        // earth opens, and halfway down his strength is out. His ore goes dark, and the earth closes over him.
+        // His head drops and he falls after it, onto both drills; they hold him for a moment, and one gives. He is down on
+        // that shoulder, and then the earth comes up round him and takes him in. His ore goes dark, and it closes over him.
         partial void VeinFalls(int id, Vector3 at, ref BossFall fall)
         {
             var m = MotionLeft<VeinMotion>(id) ?? new VeinMotion();
@@ -415,6 +462,16 @@ namespace Game.Client
                         Bits(at + new Vector3(0, 0.2f, 0), Vector3.up, DirtColor, 6);
                         if (Settings.ScreenShake) _shake = Mathf.Max(_shake, 0.25f);
                         Hear(Sound.Thump, at, 1);
+                    }
+                    // The one drill slides away from under him; then all of his weight, the shoulder first.
+                    if (shown < VeinEaterArt.FallGives && frame >= VeinEaterArt.FallGives) Bits(at + new Vector3(turned ? 0.7f : -0.7f, 0.1f, 0), turned ? Vector3.right : Vector3.left, DirtColor, 4);
+                    if (shown < VeinEaterArt.FallDrops && frame >= VeinEaterArt.FallDrops)
+                    {
+                        Impact(at, 0.9f);
+                        Bits(at + new Vector3(0, 0.1f, 0), Vector3.up, DirtColor, 8);
+                        if (Settings.ScreenShake) _shake = Mathf.Max(_shake, 0.4f);
+                        Hear(Sound.Thump, at, 1);
+                        Hear(Sound.Heavy, at, 0.9f);
                     }
                     if (shown < VeinEaterArt.FallSinks && frame >= VeinEaterArt.FallSinks) Hear(Sound.Tunnel, at, 0.8f);
                     if (frame >= VeinEaterArt.FallSinks && frame < last)

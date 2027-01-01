@@ -58,6 +58,7 @@ namespace Game.Client
             // His fall is drawn on its own (GeneralFalls), from the pose he was in.
             if (dead && body.Frame >= 0 && m.Shown >= 0) return;
             bool walks = Walks(body, m, moving);
+            float halted = SinceHalt(m, walks);
             int sector = Steady(m, facing);
             var pose = GeneralPose.Idle;
             int frame = 0;
@@ -98,10 +99,12 @@ namespace Game.Client
             }
             else if (body.BossState == BossState.Stun)
             {
-                // Down over his sword, the finisher broken (GeneralArt.Beats.cs).
+                // Down over his sword, the finisher broken (GeneralArt.Beats.cs); up on it again in the last of the stun.
                 pose = GeneralPose.Broken;
+                float up = GetsUp(body, since, GeneralArt.RiseSeconds, body.BossTook?.Id == "ghost_cavalry" ? World.CavalryBrokenSeconds : body.BossTook?.Id == "meteors" ? World.VolleyBrokenSeconds : 0);
                 int fallen = Mathf.FloorToInt(since / 0.055f);
-                frame = fallen < GeneralArt.BrokenFall ? fallen : GeneralArt.BrokenFall + Mathf.FloorToInt((since - 0.055f * GeneralArt.BrokenFall) / 0.15f) % GeneralArt.BrokenHold;
+                frame = up >= 0 ? GeneralArt.BrokenFall + GeneralArt.BrokenHold + Mathf.Min(GeneralArt.BrokenRise - 1, Mathf.FloorToInt(up * GeneralArt.BrokenRise))
+                    : fallen < GeneralArt.BrokenFall ? fallen : GeneralArt.BrokenFall + Mathf.FloorToInt((since - 0.055f * GeneralArt.BrokenFall) / 0.15f) % GeneralArt.BrokenHold;
             }
             else if (body.BossState == BossState.Charge)
             {
@@ -169,14 +172,23 @@ namespace Game.Client
             sector = spins ? (sector + frame) % 8 : Twist(sector, GeneralArt.TwistOf(pose, frame));
             bool blows = pose == GeneralPose.Cleave || pose == GeneralPose.Command || pose == GeneralPose.Stab || pose == GeneralPose.Plant || pose == GeneralPose.Spin || pose == GeneralPose.Stamp || pose == GeneralPose.About;
             bool struck = blows && frame >= GeneralArt.StrikeFrame(pose);
+            // Setting out another way than he faces, he goes round on his feet first.
+            bool rounds = !dead && pose == GeneralPose.Walk && m.Shown >= 0 && (ViewsApart(m.Shown, sector) > 1
+                || m.Pose == (int)GeneralPose.Turn && m.Frame % GeneralArt.TurnWays < 1 + GeneralArt.TurnSteps + GeneralPlants);
+            bool turning = false;
             // In the swing he comes round as fast as the sword does, and by the strike he faces where he points.
             if (dead) sector = Mathf.Max(0, m.Shown);
             else if (pose == GeneralPose.Enter || spins || struck && m.Pose == (int)pose && m.Frame < GeneralArt.StrikeFrame(pose)) m.Shown = sector;
-            else sector = TurnTo(m, sector, blows || pose == GeneralPose.Charge ? 0 : 1);
-
-            if (pose == GeneralPose.Idle && !dead) GeneralStands(m, body, ref pose, ref frame);
+            else
+            {
+                if (pose == GeneralPose.Idle || rounds) turning = TurnsHeadFirst(m, sector);
+                sector = TurnTo(m, sector, blows || pose == GeneralPose.Charge ? 0 : 1);
+            }
 
             var (view, turned) = BossSectors[sector];
+            if (rounds) GeneralRounds(m, sector, turned, SinceTurn(m, turning), ref pose, ref frame);
+            else if (pose == GeneralPose.Idle && !dead) GeneralStands(m, body, sector, turned, SinceTurn(m, turning), halted, ref pose, ref frame);
+
             // He is drawn two ways: himself, and mad (from the third phase).
             int phase = body.BossPhase >= 3 ? 3 : 1;
             m.Phase = phase;
@@ -220,9 +232,16 @@ namespace Game.Client
         // something of his own, and between one such thing and the next.
         const float GeneralBreath = 2.2f, GeneralPant = 1.3f, GeneralFlinchEvery = 1.6f, GeneralIdles = 1.6f, GeneralIdlesAgain = 4.5f, GeneralHabitFrame = 0.07f;
 
+        // How many frames of his weight coming down the new way are seen before he walks on, and how far he must have walked
+        // to have a stop to make.
+        const int GeneralPlants = 2;
+        const float GeneralHalts = 0.3f;
+
         // What he remembers of his own.
-        sealed class GeneralMotion : BossMotion
+        sealed class GeneralMotion : AfterMotion
         {
+            // The view he stood in when his head began to turn.
+            public int Led;
             // The order he is winding up for, when he began to, and whether straight from the last one.
             public GeneralStroke Stroke;
             public float Began;
@@ -235,20 +254,46 @@ namespace Game.Client
             public float Feet;
         }
 
-        // Nothing to do: his feet go round under him where he turns on the spot; or he breathes, and now and then raps his
-        // sword on the floor or waves up men who are not there.
-        void GeneralStands(GeneralMotion m, Body body, ref GeneralPose pose, ref int frame)
+        // Going round on his feet (GeneralArt.TurnPose), this long since he came round (under nothing: still on his way): his
+        // head, his feet one after the other, and his weight down on the one set the new way. Which way is as his picture is
+        // drawn.
+        static void GeneralTreads(GeneralMotion m, int sector, bool turned, float settled, ref GeneralPose pose, ref int frame)
+        {
+            pose = GeneralPose.Turn;
+            int from = (turned ? -m.Way : m.Way) > 0 ? 0 : GeneralArt.TurnWays;
+            if (settled > 0)
+            {
+                frame = from + 1 + GeneralArt.TurnSteps + Mathf.Min(GeneralArt.TurnSettles - 1, Mathf.FloorToInt(settled / GeneralArt.SettleSeconds));
+                return;
+            }
+            bool on = m.Pose == (int)GeneralPose.Turn && m.Frame % GeneralArt.TurnWays <= GeneralArt.TurnSteps;
+            int tread = on ? m.Frame % GeneralArt.TurnWays : 0;
+            if (!on) (m.Led, m.JointSince) = (sector, Time.time);
+            else if (tread == 0 && sector != m.Led || tread > 0 && Time.time - m.JointSince >= TurnSeconds / 2)
+                (tread, m.JointSince) = (1 + tread % GeneralArt.TurnSteps, Time.time);
+            frame = from + tread;
+            m.Joints = 0;
+        }
+
+        // Setting out another way: round on his feet, his weight on the foot set there, and then his first step.
+        static void GeneralRounds(GeneralMotion m, int sector, bool turned, float settled, ref GeneralPose pose, ref int frame)
+        {
+            if (settled < GeneralPlants * GeneralArt.SettleSeconds) GeneralTreads(m, sector, turned, settled, ref pose, ref frame);
+            else frame = 0;
+            m.Ran = 0;
+        }
+
+        // Nothing to do: he turns where he stands, is rocked by a blow, comes to a stand out of his walk; or he breathes, and
+        // now and then raps his sword on the floor, waves up men who are not there or glares at somebody.
+        void GeneralStands(GeneralMotion m, Body body, int sector, bool turned, float settled, float halted, ref GeneralPose pose, ref int frame)
         {
             float now = Time.time;
             var was = (GeneralPose)m.Pose;
-            if (m.TurningSince >= 0 || now < m.TurnsOn)
+            // A blow felt while he stands open, not every one of them: one on top of it rocks him again from there.
+            float felt = body.BossState == BossState.Dormant ? 99 : SinceBlow(m, body, GeneralFlinchEvery, GeneralArt.FlinchBack, GeneralArt.FlinchSeconds);
+            if (settled <= 0)
             {
-                pose = GeneralPose.Walk;
-                bool on = was == GeneralPose.Walk;
-                frame = on ? m.Frame : 0;
-                if (on && now - m.JointSince >= TurnSeconds / 2) frame = (frame + 1) % GeneralArt.FramesOf(pose);
-                if (frame != m.Frame || !on) m.JointSince = now;
-                m.Joints = 0;
+                GeneralTreads(m, sector, turned, settled, ref pose, ref frame);
                 m.HabitSince = -1;
                 return;
             }
@@ -258,10 +303,19 @@ namespace Game.Client
                 m.HabitSince = -1;
                 m.HabitNext = Mathf.Max(m.HabitNext, now + GeneralIdles);
             }
-            int felt = body.BossState == BossState.Dormant ? GeneralArt.FlinchFrames : Mathf.FloorToInt(SinceFlinch(m, body, GeneralFlinchEvery) / 0.055f);
-            if (felt < GeneralArt.FlinchFrames)
+            if (felt < GeneralArt.FlinchSeconds)
             {
-                (pose, frame) = (GeneralPose.Flinch, felt);
+                (pose, frame) = (GeneralPose.Flinch, GeneralArt.FlinchAt(felt));
+                return;
+            }
+            if (settled < GeneralArt.TurnSettles * GeneralArt.SettleSeconds)
+            {
+                GeneralTreads(m, sector, turned, settled, ref pose, ref frame);
+                return;
+            }
+            if (halted < GeneralArt.HaltFrames * GeneralArt.HaltSeconds && m.HaltedRan > GeneralHalts)
+            {
+                (pose, frame) = (GeneralPose.Halt, GeneralArt.HaltOf(m.HaltedRan / GeneralArt.StrideTiles % 1) + Mathf.FloorToInt(halted / GeneralArt.HaltSeconds));
                 return;
             }
             float breath = Breathes(m, was == GeneralPose.Idle, body.BossPhase >= 3 ? GeneralPant : GeneralBreath);
@@ -270,7 +324,7 @@ namespace Game.Client
             if (m.HabitSince < 0 && rests && now > m.HabitNext && frame == 0)
             {
                 m.HabitSince = now;
-                m.Habit = 1 - m.Habit;
+                m.Habit = (m.Habit + 1) % GeneralArt.HabitKinds;
             }
             if (m.HabitSince < 0) return;
             int does = Mathf.FloorToInt((now - m.HabitSince) / GeneralHabitFrame);
@@ -278,7 +332,8 @@ namespace Game.Client
             else
             {
                 m.HabitSince = -1;
-                m.HabitNext = now + GeneralIdlesAgain;
+                // Nobody came when he waved: a breath later he glares about for them.
+                m.HabitNext = now + (m.Habit == 1 ? GeneralIdles : GeneralIdlesAgain);
             }
         }
 
@@ -292,11 +347,15 @@ namespace Game.Client
             var was = (GeneralPose)m.Pose;
             bool held = swings || pose == GeneralPose.Enter || pose == GeneralPose.Charge;
             if (held) m.Joints = 0;
-            bool rounds = pose == GeneralPose.Walk || pose == GeneralPose.Idle || pose == GeneralPose.Roar || pose == GeneralPose.Rally || pose == GeneralPose.Broken;
+            bool rounds = pose == GeneralPose.Walk || pose == GeneralPose.Idle || pose == GeneralPose.Roar || pose == GeneralPose.Rally || pose == GeneralPose.Broken || pose == GeneralPose.Turn || pose == GeneralPose.Flinch;
+            // One thing he does standing into another: each begins from about where the last left him.
+            static bool Stands(GeneralPose p) => p == GeneralPose.Idle || p == GeneralPose.Flinch || p == GeneralPose.Turn || p == GeneralPose.Halt;
             bool runsOn = held || pose == was && (rounds || frame >= m.Frame || pose == GeneralPose.Hold && frame / GeneralArt.HoldFrames == m.Frame / GeneralArt.HoldFrames)
                 || pose == GeneralPose.Idle && was == GeneralPose.Habit && m.Frame % GeneralArt.HabitFrames >= GeneralArt.HabitFrames - 2
-                || pose == GeneralPose.Habit && was == GeneralPose.Idle || pose == GeneralPose.Flinch && was == GeneralPose.Idle || pose == GeneralPose.Idle && was == GeneralPose.Flinch;
-            return JointStep(m, (int)pose, frame, runsOn, GeneralLeaves(was, m.Frame), pose == GeneralPose.Walk ? frame / 3 * 3 : frame, GeneralJoints);
+                || pose == GeneralPose.Habit && was == GeneralPose.Idle || Stands(pose) && Stands(was) || pose == GeneralPose.Halt && was == GeneralPose.Walk;
+            // Down from whatever he was doing, not by way of standing straight first.
+            int to = pose == GeneralPose.Walk ? frame / 4 * 4 : pose == GeneralPose.Broken && frame < 2 ? 2 : frame;
+            return JointStep(m, (int)pose, frame, runsOn, GeneralLeaves(was, m.Frame), to, GeneralJoints);
         }
 
         static readonly System.Func<int, int, int, int, int> GeneralJoints = (from, at, to, then) => GeneralArt.JointsBetween((GeneralPose)from, at, (GeneralPose)to, then);
@@ -305,9 +364,10 @@ namespace Game.Client
         static int GeneralLeaves(GeneralPose pose, int frame) => pose switch
         {
             GeneralPose.Idle => 0,
-            GeneralPose.Walk or GeneralPose.Charge => frame / 3 * 3,
+            GeneralPose.Walk => frame / 4 * 4,
+            GeneralPose.Charge => frame / 3 * 3,
             GeneralPose.Hold => frame / GeneralArt.HoldFrames * GeneralArt.HoldFrames,
-            GeneralPose.Broken when frame >= GeneralArt.BrokenFall => GeneralArt.BrokenFall,
+            GeneralPose.Broken when frame >= GeneralArt.BrokenFall && frame < GeneralArt.BrokenFall + GeneralArt.BrokenHold => GeneralArt.BrokenFall,
             GeneralPose.Rally when frame >= GeneralArt.RallyRise => GeneralArt.RallyRise + (frame - GeneralArt.RallyRise) / 2 * 2,
             GeneralPose.Roar when frame >= GeneralArt.RoarRise => GeneralArt.RoarRise,
             GeneralPose.Habit => frame / 3 * 3,

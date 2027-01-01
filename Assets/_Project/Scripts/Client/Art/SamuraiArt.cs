@@ -44,6 +44,10 @@ namespace Game.Client
         Flinch,
         Homing,
         Fall,
+        // The walk ended, the front foot half a step on and the other drawn up to it (either foot); turning on the spot, the
+        // head first, and the feet put right after it.
+        Halt,
+        Turn,
     }
 
     // The samurai of the forgotten shrine (2026-11-12): a ronin in crimson lacquered armour and a straw hat, a katana
@@ -443,16 +447,23 @@ namespace Game.Client
 
         struct SPose
         {
+            // Chest: the breast alone sunk (under 0: risen) while the rest is not yet; Duck: the head drawn down between the
+            // shoulders; Tilt: the hat aslant, its front up; Kneel: the rear leg folded, its shin on the floor.
+            public float Chest, Duck, Tilt, Kneel;
+            // The head turned on to the next view before the body (1 to its left as drawn, -1 to its right).
+            public int Look;
             public float Grip, Ahead, Side, Up, Yaw, Pitch, Scabbard, Out, StepA, LiftA, StepB, LiftB, Lean, Shove, Drop, Nod, Head, Glint, Trail, Flick, Saya;
             public int Smear;
         }
 
         static SPose P(float lean = 0, float shove = 0, float drop = 0, float stepA = 0, float stepB = 0, float liftA = 0, float liftB = 0, float nod = 0, float head = 0,
             float grip = 0, float ahead = 0, float side = 0, float up = 0, float yaw = 0, float pitch = 0, float scabbard = 1, float outOf = 0, float glint = 0,
-            int smear = 0, float trail = 0, float flick = 0, float saya = 0) => new SPose
+            int smear = 0, float trail = 0, float flick = 0, float saya = 0,
+            float chest = 0, float duck = 0, float tilt = 0, float kneel = 0, int look = 0) => new SPose
         {
             Lean = lean, Shove = shove, Drop = drop, StepA = stepA, StepB = stepB, LiftA = liftA, LiftB = liftB, Nod = nod, Head = head, Grip = grip,
             Ahead = ahead, Side = side, Up = up, Yaw = yaw, Pitch = pitch, Scabbard = scabbard, Out = outOf, Glint = glint, Smear = smear, Trail = trail, Flick = flick, Saya = saya,
+            Chest = chest, Duck = duck, Tilt = tilt, Kneel = kneel, Look = look,
         };
 
         static SPose Lerp(SPose a, SPose b, float u)
@@ -463,7 +474,8 @@ namespace Game.Client
                 Grip = L(a.Grip, b.Grip), Ahead = L(a.Ahead, b.Ahead), Side = L(a.Side, b.Side), Up = L(a.Up, b.Up), Yaw = L(a.Yaw, b.Yaw), Pitch = L(a.Pitch, b.Pitch),
                 Scabbard = L(a.Scabbard, b.Scabbard), Out = L(a.Out, b.Out), StepA = L(a.StepA, b.StepA), LiftA = L(a.LiftA, b.LiftA), StepB = L(a.StepB, b.StepB),
                 LiftB = L(a.LiftB, b.LiftB), Lean = L(a.Lean, b.Lean), Shove = L(a.Shove, b.Shove), Drop = L(a.Drop, b.Drop), Nod = L(a.Nod, b.Nod), Head = L(a.Head, b.Head),
-                Glint = L(a.Glint, b.Glint), Trail = L(a.Trail, b.Trail), Saya = L(a.Saya, b.Saya), Flick = u < 0.5f ? a.Flick : b.Flick, Smear = u < 0.5f ? a.Smear : b.Smear,
+                Glint = L(a.Glint, b.Glint), Trail = L(a.Trail, b.Trail), Saya = L(a.Saya, b.Saya), Chest = L(a.Chest, b.Chest), Duck = L(a.Duck, b.Duck), Tilt = L(a.Tilt, b.Tilt),
+                Kneel = L(a.Kneel, b.Kneel), Look = u < 0.5f ? a.Look : b.Look, Flick = u < 0.5f ? a.Flick : b.Flick, Smear = u < 0.5f ? a.Smear : b.Smear,
             };
         }
 
@@ -585,11 +597,13 @@ namespace Game.Client
             SamuraiPose.Kiai => KiaiRise + 4,
             SamuraiPose.Seiza => 30,
             SamuraiPose.Sheathe => SheatheSettle + SheatheHold,
-            SamuraiPose.Broken => BrokenFall + BrokenHold,
+            SamuraiPose.Broken => BrokenFall + BrokenHold + BrokenRise,
             SamuraiPose.Habit => HabitFrames,
             SamuraiPose.Flinch => FlinchFrames,
             SamuraiPose.Homing => HomingFrames.Length,
             SamuraiPose.Fall => FallFrames,
+            SamuraiPose.Halt => 2 * HaltFrames,
+            SamuraiPose.Turn => TurnFrames,
             _ => 4,
         };
 
@@ -609,9 +623,12 @@ namespace Game.Client
         public const int SheatheSettle = 6;
         const int SheatheHold = 8;
 
-        // The collapse: the frames that go down, then the frames of the loop it heaves in (played as the counter's are).
-        public const int BrokenFall = 9;
-        const int BrokenHold = 6;
+        // The collapse: the frames that go down, the frames of the loop it heaves in (played as the counter's are), and the
+        // frames that push it up off the blade and take the blade home.
+        public const int BrokenFall = 12;
+        public const int BrokenHold = 8;
+        public const int BrokenRise = 15;
+        public const float RiseSeconds = BrokenRise * 0.045f;
 
         // The frames the shout takes to draw and raise the blade, before it shakes there.
         public const int KiaiRise = 24;
@@ -628,7 +645,7 @@ namespace Game.Client
             // Down into the wait in a fifth of a second; then a slow breath (1.6 s a round).
             SamuraiPose.Sheathe => frame < SheatheSettle ? 0.035f : 0.2f,
             // Down in under half a second; then short, hard breaths (0.9 s a round).
-            SamuraiPose.Broken => frame < BrokenFall ? 0.05f : 0.15f,
+            SamuraiPose.Broken => frame < BrokenFall ? 0.04f : frame < BrokenFall + BrokenHold ? 0.14f : 0.045f,
             _ => 0,
         };
 
@@ -644,12 +661,22 @@ namespace Game.Client
         // down over the face, the scabbard turned out a little by the left hand.
         static readonly SPose Waiting = P(lean: 7, shove: -2, drop: 6, stepA: 7, stepB: -6, nod: 3, grip: 1, glint: 2, saya: 2);
 
-        // Broken: thrown back, then down on a knee, bent over the blade stood in the ground ahead of it.
-        static readonly SPose Thrown = P(lean: -4, shove: -4, drop: 1, stepA: 3, stepB: -5, liftA: 2, nod: -1, head: -1, grip: 1, ahead: 3, side: 5, up: 7, yaw: -30, pitch: 40, scabbard: 0, outOf: 1);
-        static readonly SPose Fallen = P(lean: 9, shove: 2, drop: 10, stepA: 6, stepB: -6, nod: 5, head: 3, grip: 1, ahead: 8, side: 2, up: 14, yaw: -8, pitch: -70, scabbard: 0, outOf: 0.8f);
-        static readonly SPose Heaved = P(lean: 8, shove: 2, drop: 8.6f, stepA: 6, stepB: -6, nod: 4, head: 2, grip: 1, ahead: 8, side: 2, up: 14, yaw: -8, pitch: -70, scabbard: 0, outOf: 0.8f);
-        static readonly SPose[] BrokenFrames = Tween(Rest, Thrown, 3).Concat(Tween(Thrown, Fallen, BrokenFall - 3))
-            .Concat(Tween(Fallen, Heaved, BrokenHold / 2)).Concat(Tween(Heaved, Fallen, BrokenHold - BrokenHold / 2)).ToArray();
+        // Broken: thrown back, the blade caught in the ground ahead of her, one knee down behind it, and a moment after that
+        // the shoulders sink once more. She breathes over it with the point where it was: the hand comes up by as much as
+        // the body goes down.
+        static readonly SPose Thrown = P(lean: -5, shove: -4, drop: 2, stepA: 3, stepB: -5, liftA: 2, nod: -1, head: -2, tilt: 2, grip: 1, ahead: 4, side: 4, up: 8, yaw: -20, pitch: -42, scabbard: 0, outOf: 0.7f);
+        static readonly SPose Caught = P(lean: 5, drop: 6, stepA: 6, stepB: -4, nod: 1, head: 1, grip: 1, ahead: 9, side: 2, up: 10.5f, yaw: -8, pitch: -74, scabbard: 0, outOf: 0.8f, kneel: 0.6f);
+        static readonly SPose Fallen = P(lean: 8, shove: 1, drop: 10, stepA: 7, stepB: -4, nod: 3, head: 2, grip: 1, ahead: 7, side: 2, up: 14.5f, yaw: -8, pitch: -74, scabbard: 0, outOf: 0.8f, kneel: 1);
+        static readonly SPose Slumped = P(lean: 10, shove: 1, drop: 11.4f, stepA: 7, stepB: -4, nod: 5, head: 3, duck: 1, grip: 1, ahead: 6, side: 2, up: 16, yaw: -8, pitch: -74, scabbard: 0, outOf: 0.8f, kneel: 1, chest: 1);
+        static readonly SPose Heaved = P(lean: 8, shove: 1, drop: 10.4f, stepA: 7, stepB: -4, nod: 4, head: 2, grip: 1, ahead: 7, side: 2, up: 15, yaw: -8, pitch: -74, scabbard: 0, outOf: 0.8f, kneel: 1);
+        // Up off it: the weight on the blade, the knee off the floor, upright with the bare blade, and the blade home.
+        static readonly SPose Pushed = P(lean: 7, shove: 2, drop: 6, stepA: 6, stepB: -4, nod: 3, head: 1, grip: 1, ahead: 7, side: 2, up: 10.5f, yaw: -8, pitch: -78, scabbard: 0, outOf: 0.8f, kneel: 0.4f);
+        static readonly SPose Stood = P(lean: 2, shove: 1, drop: 2, stepA: 5, stepB: -3, nod: 1, grip: 1, ahead: 6, side: 3, up: 6, yaw: 24, pitch: 40, scabbard: 0, outOf: 1);
+        static readonly SPose Upright = P(lean: 1, shove: 1, drop: 1, stepA: 4, stepB: -3, nod: 1, grip: 1, ahead: 5, side: 2, up: 6, yaw: 30, pitch: 82, scabbard: 0, outOf: 1);
+        static readonly SPose Mouthed = P(lean: 2, drop: 2, stepA: 4, stepB: -3, nod: 1, grip: 1, yaw: 30, pitch: 82, outOf: 0.8f);
+        static readonly SPose[] BrokenFrames = Tween(Rest, Thrown, 3).Concat(Tween(Thrown, Caught, 3)).Concat(Tween(Caught, Fallen, 2)).Concat(Tween(Fallen, Slumped, BrokenFall - 8))
+            .Concat(Tween(Slumped, Heaved, BrokenHold / 2)).Concat(Tween(Heaved, Slumped, BrokenHold - BrokenHold / 2))
+            .Concat(Tween(Slumped, Pushed, 5)).Concat(Tween(Pushed, Stood, 3)).Concat(Tween(Stood, Upright, 2)).Concat(Tween(Upright, Mouthed, 2)).Concat(Tween(Mouthed, Set, 2)).Concat(new[] { Lerp(Set, Rest, 0.5f) }).ToArray();
 
         static SPose PoseOf(SamuraiPose pose, int frame)
         {
@@ -672,6 +699,10 @@ namespace Game.Client
                     return HomingFrames[f];
                 case SamuraiPose.Fall:
                     return FallPose(f);
+                case SamuraiPose.Halt:
+                    return HaltPose(f);
+                case SamuraiPose.Turn:
+                    return TurnPose(f);
                 case SamuraiPose.Stance:
                     // The hand goes to the hilt first; then the body sinks over a widening base, the hat dipping over the
                     // eyes, lower the longer it holds, and the thumb eases the guard (the glint brightening).
@@ -711,15 +742,20 @@ namespace Game.Client
                     return P(lean: 8, shove: 3, drop: System.Math.Abs(s) > 0.7f ? 4 : 3, stepA: 6 * s, stepB: -6 * s, liftA: 3 * System.Math.Max(0, c), liftB: 3 * System.Math.Max(0, -c),
                         nod: 2, head: 1, grip: 1, glint: 2);
                 case SamuraiPose.Seiza:
+                    // One knee up and the foot set down; pushed up off it, the back still bent; the back straight and the
+                    // shoulders coming down after it; the hand to the hilt; and last the hat comes up, slowly, and she
+                    // stays so.
                     return Keys(t,
                         (0, Seated),
-                        (0.12f, Seated),
-                        (0.24f, P(lean: 1, drop: 11, nod: 1)),
-                        (0.48f, P(lean: 4, drop: 7, stepA: 3, nod: 1)),
-                        (0.66f, P(lean: 2, drop: 2, stepA: 3, stepB: -2)),
-                        (0.8f, Set),
-                        (0.9f, P(lean: 3, drop: 2, stepA: 3, stepB: -3, nod: 2, grip: 1, glint: 3)),
-                        (1, Rest));
+                        (0.1f, Seated),
+                        (0.28f, P(lean: 4, drop: 10, stepA: 5, stepB: -2, nod: 3, duck: 1, kneel: 1)),
+                        (0.36f, P(lean: 6, drop: 9, stepA: 5, stepB: -3, nod: 3, duck: 1, kneel: 1)),
+                        (0.52f, P(lean: 6, shove: 1, drop: 2, stepA: 4, stepB: -3, nod: 3, duck: 1)),
+                        (0.64f, P(lean: 1, shove: 1, drop: 0, stepA: 4, stepB: -3, nod: 3, duck: 1, chest: -1)),
+                        (0.72f, P(lean: 2, drop: 2, stepA: 4, stepB: -3, nod: 3, duck: 1, chest: 1)),
+                        (0.8f, P(lean: 2, drop: 1, stepA: 3, stepB: -2, nod: 2, duck: 1, grip: 1, glint: 2)),
+                        (0.92f, P(lean: 1, drop: 1, stepA: 2, stepB: -2, grip: 1, glint: 3)),
+                        (1, P(lean: 1, drop: 1, stepA: 2, stepB: -2, grip: 1, glint: 1)));
                 case SamuraiPose.Sheathe:
                 {
                     if (f < SheatheSettle) return Lerp(Rest, Waiting, Ease((f + 1) / (float)SheatheSettle));
@@ -808,6 +844,24 @@ namespace Game.Client
             return joints;
         }
 
+        // The view a step round from this one to the left (or right) as it is drawn, and whether that one is mirrored.
+        static (BossView View, bool Mirrored) NextView(BossView view, int way)
+        {
+            int at = System.Array.FindIndex(Sectors, s => s.View == view && !s.Mirrored);
+            return Sectors[(at + way + 8) % 8];
+        }
+
+        // The middle column of the hat in a view's picture.
+        static int HatMiddle(BossView view)
+        {
+            var art = ViewOf(view);
+            int left = art.Width, right = 0;
+            for (int y = 0; y < Rigs[view].Brim; y++)
+                for (int x = 0; x < art.Width; x++)
+                    if (art[x, y].A != 0) (left, right) = (System.Math.Min(left, x), System.Math.Max(right, x));
+            return (left + right) / 2;
+        }
+
         static int R(float v) => (int)System.Math.Round(v);
 
         static float Turn(float degrees)
@@ -848,8 +902,10 @@ namespace Game.Client
             int drop = R(p.Drop + System.Math.Max(0, -lean.Y) * 0.25f);
             int bow = R(System.Math.Max(0, lean.Y) * 0.7f + System.Math.Max(0, head.Y));
             int nod = System.Math.Max(0, R(p.Nod * rig.Nod));
+            // The breast sinks before the rest of the trunk, and rises before it.
+            int chest = R(p.Chest), breast = (rig.Neck + rig.Waist) / 2, duck = R(p.Duck);
             int Shift(int y) => R(lean.X * System.Math.Min(1, System.Math.Max(0, (rig.Waist - y) / (float)(rig.Waist - rig.Neck)))) + (y < rig.Neck ? R(head.X) : 0);
-            int Sink(int y) => drop + (y < rig.Neck ? bow : 0) + (y < rig.Brim ? nod : 0);
+            int Sink(int y) => drop + (y < breast ? chest : 0) + (y < rig.Neck ? bow + duck : 0) + (y < rig.Brim ? nod : 0);
             (int X, int Y) Place(int x, int y) => (ox + x + Shift(y), oy + y + Sink(y));
             bool In((int X0, int Y0, int X1, int Y1) box, int x, int y) => x >= box.X0 && x <= box.X1 && y >= box.Y0 && y <= box.Y1;
 
@@ -861,7 +917,7 @@ namespace Game.Client
             // The legs: each from the hip to where its foot stands, the far one first.
             // Seen along its aim (from the front or behind) a wide base shows as the feet apart to either side.
             float wide = (System.Math.Abs(p.StepA) + System.Math.Abs(p.StepB)) * 0.2f * System.Math.Abs(sin);
-            void Leg((int X0, int Y0, int X1, int Y1) box, float step, float lift, bool far)
+            void Leg((int X0, int Y0, int X1, int Y1) box, float step, float lift, bool far, float kneel = 0)
             {
                 // A step toward the viewer shows as a longer leg, one away as a shorter: less than the ground's own
                 // measure, or the near leg reads as a stilt and the far one is lost under the trunk.
@@ -887,6 +943,23 @@ namespace Game.Client
                         drawn.Add((ox + x + dx, y));
                     }
                 }
+                if (kneel > 0.3f)
+                {
+                    // The shin back along the floor from under the knee, the foot on its toes behind.
+                    var back = Screen(-9 * kneel, 0, 0);
+                    int kx = ox + (box.X0 + box.X1) / 2 + R(foot.X), ky = oy + box.Y0 - R(lift) + rows - 1, n = System.Math.Max(1, R(System.Math.Max(System.Math.Abs(back.X), System.Math.Abs(back.Y))));
+                    for (int k = 0; k <= n; k++)
+                    {
+                        int x = kx + R(back.X * k / n), y = System.Math.Min(ky, ky + R(back.Y * k / n));
+                        for (int r = 0; r < 3; r++)
+                        {
+                            var c = art[(box.X0 + box.X1) / 2, box.Y1 - 6 + r];
+                            if (c.A == 0) c = painted;
+                            body[x, y - r] = far ? Tone(c).Scale(0.7f) : Tone(c);
+                            drawn.Add((x, y - r));
+                        }
+                    }
+                }
                 foreach (var (x, y) in drawn)
                 {
                     if (!body.IsSet(x - 1, y)) body[x - 1, y] = Ink;
@@ -897,11 +970,18 @@ namespace Game.Client
             // The leg that stands further along the aim on the screen takes the step ahead, so the feet never cross
             // under a trunk turned across its aim.
             bool crossed = !rig.OneLeg && cos * (rig.B.X0 + rig.B.X1 - rig.A.X0 - rig.A.X1) > 1 && System.Math.Abs(cos) > 0.3f;
-            Leg(rig.B, crossed ? p.StepA : p.StepB, crossed ? p.LiftA : p.LiftB, rig.OneLeg);
-            Leg(rig.A, crossed ? p.StepB : p.StepA, crossed ? p.LiftB : p.LiftA, false);
+            Leg(rig.B, crossed ? p.StepA : p.StepB, crossed ? p.LiftA : p.LiftB, rig.OneLeg, crossed ? 0 : p.Kneel);
+            Leg(rig.A, crossed ? p.StepB : p.StepA, crossed ? p.LiftB : p.LiftA, false, crossed ? p.Kneel : 0);
 
+            // The hat's front is the side it aims to; from before or behind, it slants to her left.
+            float tiltWay = System.Math.Abs(cos) > 0.3f ? cos : sin;
             int saya = R(p.Saya), tailWay = System.Math.Cos(rig.Scabbard * Rad) >= 0 ? 1 : -1;
             // The trunk, then the head, then the hat: each may come down over the one below.
+            // Turning, the head and the hat are already those of the next view.
+            var (headOf, headFlip) = p.Look == 0 ? (view, false) : NextView(view, p.Look);
+            var headArt = p.Look == 0 ? art : plated ? FinishedView(headOf) : ViewOf(headOf);
+            int headRise = Rigs[headOf].Neck - rig.Neck, headBrim = Rigs[headOf].Brim - headRise;
+            int headSide = p.Look == 0 ? 0 : HatMiddle(view) - (headFlip ? art.Width - 1 - HatMiddle(headOf) : HatMiddle(headOf));
             for (int part = 0; part < 3; part++)
             {
                 var laid = plated ? new bool[Width, Height] : null;
@@ -910,6 +990,17 @@ namespace Game.Client
                 {
                     for (int x = 0; x < art.Width; x++)
                     {
+                        if (part > 0 && p.Look != 0)
+                        {
+                            int from = x - headSide, row = y + headRise;
+                            if (headFlip) from = art.Width - 1 - from;
+                            var h = from < 0 || from >= headArt.Width || row < 0 || part == 1 != row >= Rigs[headOf].Brim ? Rgba.Clear : headArt[from, row];
+                            if (h.A == 0) continue;
+                            var on = Place(x, y);
+                            body[on.X, on.Y] = Tone(h);
+                            if (laid != null && body.Inside(on.X, on.Y)) laid[on.X, on.Y] = true;
+                            continue;
+                        }
                         var c = art[x, y];
                         if (c.A == 0 || In(rig.A, x, y) || In(rig.B, x, y)) continue;
                         // The picture's own hilt goes with the hand that has taken it, and its own right hand is
@@ -918,6 +1009,9 @@ namespace Game.Client
                         else if (armed && OfHand(rig, raw, art, x, y)) c = painted;
                         if (c.A == 0) continue;
                         var at = Place(x, y);
+                        if (part == 2 && p.Tilt != 0) at.Y -= R(p.Tilt * tiltWay * (x - 20) / 9f);
+                        // The row the breast leaves open as it rises first.
+                        if (chest < 0 && y == breast) for (int k = 1; k <= -chest; k++) body[at.X, at.Y - k] = Tone(c);
                         if (saya > 0 && In(rig.Tail, x, y))
                         {
                             // Sayabiki: the tail moves out along its line, the stretch it leaves filled from its root.
@@ -975,6 +1069,13 @@ namespace Game.Client
             joints.TipX = held ? handX + bx * shown : handX;
             joints.TipY = held ? handY + bY * shown : handY;
 
+            if (armed && p.Kneel > 0.5f && p.Scabbard < 0.5f)
+            {
+                // Down on a knee over the blade, the other arm hangs with nothing in its hand.
+                var beside = Screen(3, 7, 0);
+                int sx = shoulder.X + R(beside.X), sy = shoulder.Y + R(beside.Y) + 1;
+                Arm(Away(3, 7) > 2 ? under : over, body, sx, sy, sx + 2, System.Math.Min(sy + 12, Height - Foot - 2), rig.Elbow, true);
+            }
             if (armed)
             {
                 Arm(handAway > 2 ? under : over, body, shoulder.X, shoulder.Y, hx, hy, rig.Elbow, !held);

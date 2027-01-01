@@ -11,7 +11,7 @@ namespace Game.Client
     // (antlion_continuity.txt).
     static partial class Motions
     {
-        static readonly string[] AntlionRows = { "walk", "bite", "sand_jet", "pit", "sand_trail", "burrow", "quicksand", "sandstorm", "sand_cross", "sinkholes", "slides", "roar", "enter" };
+        static readonly string[] AntlionRows = { "walk", "bite", "sand_jet", "pit", "sand_trail", "burrow", "quicksand", "sandstorm", "sand_cross", "sinkholes", "slides", "roar", "enter", "idle", "turn", "hurt", "stun", "fall" };
 
         static (AntlionPose, int, float)[][] AntlionSequences()
         {
@@ -25,9 +25,12 @@ namespace Game.Client
             var rest = new[] { (AntlionPose.Idle, 0, 0.4f) };
             (AntlionPose, int, float)[] Attack(AntlionPose blow, float windUp) =>
                 rest.Concat(Run(AntlionArt.WindUpOf(blow), windUp / AntlionArt.FramesOf(AntlionArt.WindUpOf(blow)))).Concat(Blow(blow)).ToArray();
+            int cycle = AntlionArt.WalkSets, halt = cycle + AntlionArt.WalkCycle, treads = 1 + AntlionArt.TurnTreads, lies = AntlionArt.BrokenFall, rises = lies + AntlionArt.BrokenHold;
             return new[]
             {
-                Run(AntlionPose.Walk, 0.09f).Concat(Run(AntlionPose.Walk, 0.09f)).ToArray(),
+                // Set off, twice round, and stood again with the hind leg that is behind there.
+                rest.Concat(Run(AntlionPose.Walk, 0.07f, 0, cycle - 1)).Concat(Run(AntlionPose.Walk, 0.07f, cycle, halt - 1)).Concat(Run(AntlionPose.Walk, 0.07f, cycle, halt - 1))
+                    .Concat(Run(AntlionPose.Walk, AntlionArt.HaltSeconds, halt, halt + AntlionArt.HaltFrames - 1)).Concat(rest).ToArray(),
                 Attack(AntlionPose.Snap, 0.4f),
                 Attack(AntlionPose.Flick, 0.5f),
                 Attack(AntlionPose.Toss, 0.7f),
@@ -40,6 +43,12 @@ namespace Game.Client
                 Attack(AntlionPose.Heave, 1.1f),
                 rest.Concat(Run(AntlionPose.Roar, 0.06f, 0, AntlionArt.RoarRise - 1)).Concat(Run(AntlionPose.Roar, 0.08f, AntlionArt.RoarRise)).Concat(Run(AntlionPose.Roar, 0.08f, AntlionArt.RoarRise)).ToArray(),
                 new[] { (AntlionPose.Enter, 0, 0.6f) }.Concat(Blow(AntlionPose.Enter)).Concat(rest).ToArray(),
+                // A round of lying in wait.
+                Enumerable.Range(0, 120).Select(i => (AntlionPose.Idle, AntlionArt.WaitFrame(i / 120f), 7 / 120f)).ToArray(),
+                rest.Concat(Run(AntlionPose.Shuffle, 0.043f, 0, treads - 1)).Concat(Run(AntlionPose.Shuffle, AntlionArt.SettleSeconds, treads, AntlionArt.TurnWay - 1)).Concat(rest).ToArray(),
+                rest.Concat(Run(AntlionPose.Flinch, 0.055f, 0, AntlionArt.FlinchFrames - 1)).Concat(rest).Concat(Run(AntlionPose.Flinch, 0.055f, AntlionArt.FlinchFrames)).Concat(rest).ToArray(),
+                rest.Concat(Run(AntlionPose.Broken, AntlionArt.BrokenSeconds, 0, lies - 1)).Concat(Run(AntlionPose.Broken, 1 / 6f, lies, rises - 1)).Concat(Run(AntlionPose.Broken, AntlionArt.RiseSeconds / AntlionArt.BrokenRise, rises)).Concat(rest).ToArray(),
+                rest.Concat(Run(AntlionPose.Die, 0.055f)).ToArray(),
             };
         }
 

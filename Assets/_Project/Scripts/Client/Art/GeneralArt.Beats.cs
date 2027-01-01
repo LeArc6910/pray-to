@@ -38,14 +38,52 @@ namespace Game.Client
             (0.5f, P(80, lean: -2, stretch: 0.04f, stepA: -1, stepB: 1).A(20, -2, -0.2f).B(8, 8, 0.4f)),
             (1, CrossTop));
 
-        // Broken: thrown back with the blade flying up, then down over it, and there the shoulders heave.
-        public const int BrokenFall = 9, BrokenHold = 8;
-        static readonly Pose Thrown = P(120, lean: -8, stretch: 0.05f, stepA: -3, stepB: 2, shove: -4).A(14, -8, -0.2f).B(16, -6, 0.5f);
-        static readonly Pose Sunk = P(-90, lean: 8, stretch: -0.28f, stepA: 4, stepB: -4, drop: 9, shove: 2).A(2, 9, 0.45f).B(2, 9, 0.45f);
-        static readonly Pose Heaved = P(-90, lean: 6, stretch: -0.23f, stepA: 4, stepB: -4, drop: 8, shove: 2).A(5, 8, 0.45f).B(5, 8, 0.45f);
+        // Broken: knocked back, the sword's weight brings its point down in an arc before him and it is on the floor first; he
+        // hangs on its hilt, his knees come down, his shoulders sink once more after them, and there he breathes, less than he
+        // would: his chin on his chest and the free arm hanging by his knee. He gets up by it again: his elbow straightens over
+        // the sword, one knee comes up, and when he is on his feet the sword comes out of the floor.
+        public const int BrokenFall = 12, BrokenHold = 8, BrokenRise = 12;
+        public const float RiseSeconds = 0.85f;
 
-        static Pose BrokenPose(int f) => f < BrokenFall
-            ? Keys(f / (float)(BrokenFall - 1), (0, Rest), (0.3f, Thrown.Flies(12)), (0.8f, Sunk.Flies(16)), (1, Sunk.Flies(9)))
-            : Keys((f - BrokenFall) / (float)BrokenHold, (0, Sunk.Flies(9)), (0.45f, Heaved.Flies(6)), (0.6f, Heaved.Flies(7)), (1, Sunk.Flies(9)));
+        static Pose Kneeling(float stretch, float drop, float bend, float fold, float nod)
+        {
+            var p = P(-90, lean: 6, stretch: stretch, drop: drop, shove: 2).Steps(4, -4).Bends(bend, fold).Heads(nod);
+            p.Hem = 0.3f;
+            return p;
+        }
+
+        static readonly Pose Sunk = Kneeling(-0.24f, 9, 5, 3, 26).A(1, 9, 0.45f).B(-5, 1).Flies(9);
+        static readonly Pose Heaved = Kneeling(-0.22f, 9, 4.4f, 2.2f, 23).A(2, 9, 0.45f).B(-4, 1).Flies(7);
+
+        static Pose BrokenPose(int f)
+        {
+            Pose Feet(Pose p, float a, float b, float liftA = 0)
+            {
+                p = p.Steps(a, b, liftA);
+                p.Hem = 0.3f;
+                return p;
+            }
+            if (f < BrokenFall)
+                return Keys(f / (float)(BrokenFall - 1), (0, Rest),
+                    (0.16f, Feet(P(35, lean: -5, shove: -2).A(12, 2).B(10, -3).Bends(-7, 2).Heads(10).Hairs(4, 1).Flies(12), -1, -4)),
+                    (0.34f, Feet(P(-25, lean: 0).A(9, 10, 0.2f).B(5, 2).Bends(1, 1, 1).Heads(8).Hairs(-1, 1).Flies(4), 3, -4)),
+                    (0.48f, Feet(P(-80, lean: 4, stretch: -0.03f).A(4, 11, 0.45f).B(2, 6, 0.3f).Bends(5, 2, 3).Heads(14).Hairs(-3, 2).Flies(-4), 4, -4)),
+                    (0.72f, Kneeling(-0.18f, 8, 4, 1, 14).A(6, 9, 0.45f).B(2, 2).Hairs(-2, 3).Flies(10)),
+                    (0.86f, Kneeling(-0.28f, 9, 7, 5, 32).A(1, 9, 0.45f).B(-6, 1).Hairs(1, -1).Flies(18)),
+                    (1, Sunk));
+            f -= BrokenFall;
+            if (f < BrokenHold)
+                return Keys(f / (float)BrokenHold, (0, Sunk), (0.45f, Heaved.Hairs(0, 0.5f)), (0.6f, Heaved.Hairs(0, 0.8f)), (1, Sunk));
+            return Keys((f - BrokenHold + 1) / (float)BrokenRise, (0, Sunk),
+                // His weight on the sword, both hands to it, and the elbows straight.
+                (0.14f, Kneeling(-0.25f, 9, 6, 3, 20).A(3, 9, 0.45f).B(4, 9, 0.45f).Flies(4)),
+                (0.34f, Kneeling(-0.13f, 8, 4, -0.5f, 12).A(-1, 9, 0.45f).B(-1, 9, 0.45f).Flies(-3)),
+                // One knee up, the foot under it.
+                (0.52f, Feet(P(-90, lean: 5, stretch: -0.1f, drop: 5, shove: 2).A(2, 9, 0.45f).B(2, 9, 0.45f).Bends(5, 1).Heads(10).Flies(5), 7, -4, 1.5f)),
+                (0.7f, Feet(P(-90, lean: 2, stretch: -0.02f).A(4, 9, 0.45f).B(4, 9, 0.45f).Bends(3, 0, 2).Heads(5).Flies(-4), 5, -4)),
+                // The sword out of the floor and back to his side.
+                (0.84f, StandAt(-1.5f).A(9, 7, 0.1f).B(3, 3).Blade(-74, 0.3f).Hairs(1, 0).Flies(3)),
+                (1, Stand));
+        }
     }
 }

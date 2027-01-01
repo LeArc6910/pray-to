@@ -914,6 +914,9 @@ namespace Game.Client
                     .Select(f => S(pose, f, VeinEaterArt.FrameSeconds(pose, f), phase, false,
                         f == VeinEaterArt.StrikeFrame(pose) ? (fromStrike ? MotionCheck.Kind.Cut : MotionCheck.Kind.Strike) : VeinEaterArt.Swinging(pose, f) ? (pose == VeinPose.Rise ? MotionCheck.Kind.Air : MotionCheck.Kind.Swing) : MotionCheck.Kind.Normal));
             IEnumerable<MotionCheck.Step> Rest(int phase = 1) => new[] { S(VeinPose.Idle, 0, 0.4f, phase) };
+            // Each frame for as long as it is shown; where his weight drops or he is thrown, as fast as a blow.
+            IEnumerable<MotionCheck.Step> Own(VeinPose pose) => Enumerable.Range(0, VeinEaterArt.FramesOf(pose)).Select(f => S(pose, f, VeinEaterArt.FrameSeconds(pose, f), 1, false,
+                pose == VeinPose.Flinch && f == 0 ? MotionCheck.Kind.Strike : pose == VeinPose.Flinch || pose == VeinPose.Turn || pose == VeinPose.Fall && f <= VeinEaterArt.FallDrops + 1 || pose == VeinPose.Broken && f <= VeinEaterArt.BrokenLands ? MotionCheck.Kind.Swing : MotionCheck.Kind.Normal));
             MotionCheck.Step Hidden(MotionCheck.Step step, int i)
             {
                 if (i == 0) step.Kind = MotionCheck.Kind.Cut;
@@ -921,7 +924,7 @@ namespace Game.Client
             }
             var rows = new[]
             {
-                Run(VeinPose.Walk, 0.1f).Concat(Run(VeinPose.Walk, 0.1f)),
+                Run(VeinPose.Walk, 0.07f).Concat(Run(VeinPose.Walk, 0.07f)),
                 Rest().Concat(Run(VeinPose.Rear, 0.06f)).Concat(Blow(VeinPose.Swipe)).Concat(Rest()),
                 Rest().Concat(Run(VeinPose.Lift, 0.07f)).Concat(Blow(VeinPose.Throw)).Concat(Rest()),
                 Rest().Concat(Run(VeinPose.Crouch, 0.08f)).Concat(Run(VeinPose.Rush, 0.05f)).Concat(Run(VeinPose.Rush, 0.05f))
@@ -937,14 +940,21 @@ namespace Game.Client
                     .Concat(Enumerable.Range(VeinEaterArt.RoarRise, 4).Select(f => S(VeinPose.Roar, f, 0.1f, 3))),
                 // The entrance (arenas.csv, 3.2 s): asleep under its mound, then up through the floor.
                 new[] { S(VeinPose.Emerge, 0, 0.6f) }.Concat(Enumerable.Range(0, VeinEaterArt.FramesOf(VeinPose.Emerge))
-                    .Select(f => S(VeinPose.Emerge, f, 0.1f, 1, false, VeinEaterArt.Emerging(f) ? MotionCheck.Kind.Air : MotionCheck.Kind.Normal))).Concat(Rest()),
+                    .Select(f => S(VeinPose.Emerge, f, 3.2f / VeinEaterArt.EmergeFrames, 1, false, VeinEaterArt.Emerging(f) ? MotionCheck.Kind.Air : MotionCheck.Kind.Normal))).Concat(Rest()),
                 // Under the floor most of the time (out of sight at both ends of it), and out of breath where he comes out (2026-12-24).
                 Rest().Concat(Run(VeinPose.Sink, 0.1f, kind: MotionCheck.Kind.Air)).Concat(Run(VeinPose.Dig, 0.08f).Select(Hidden)).Concat(Run(VeinPose.Dig, 0.08f)).Concat(Blow(VeinPose.Rise).Select(Hidden)).Concat(Rest()),
                 Rest().Concat(Run(VeinPose.Pant, 0.18f)).Concat(Run(VeinPose.Pant, 0.18f)).Concat(Rest()),
-                // Broken by a finisher that struck nobody.
-                Rest().Concat(Run(VeinPose.Broken, 0.08f)).Concat(Rest()),
+                // Broken by a finisher that struck nobody: down, a breath there, and up again at the end of it.
+                Rest().Concat(Own(VeinPose.Broken)).Concat(Rest()),
+                // Two breaths; a blow felt; the walk stopped, on the one foot and on the other; the turn to either side with the
+                // leaning out of it after; his end.
+                Run(VeinPose.Idle, 0.15f).Concat(Rest()),
+                Rest().Concat(Own(VeinPose.Flinch)).Concat(Rest()),
+                Own(VeinPose.Halt).Concat(Rest()),
+                Own(VeinPose.Turn).Concat(Rest()),
+                Rest().Concat(Own(VeinPose.Fall)),
             };
-            MotionCheck.Write(folder, "vein_eater", new[] { "walk", "claw", "throw", "rush", "burrow", "cavein", "spikes", "spin", "quake", "roar", "enter", "dig", "pant", "broken" },
+            MotionCheck.Write(folder, "vein_eater", new[] { "walk", "claw", "throw", "rush", "burrow", "cavein", "spikes", "spin", "quake", "roar", "enter", "dig", "pant", "broken", "idle", "flinch", "halt", "turn", "fall" },
                 rows.Select(r => r.ToList()).ToArray(), arena, VeinEaterArt.Width, VeinEaterArt.Height, 8);
         }
 
@@ -1263,16 +1273,20 @@ namespace Game.Client
                 rest.Concat(Enumerable.Range(0, SamuraiArt.KiaiRise).Select(f => S(SamuraiPose.Kiai, f, 0.035f))).Concat(Enumerable.Range(SamuraiArt.KiaiRise, 4).Select(f => S(SamuraiPose.Kiai, f, 0.12f))),
                 // The entrance (arenas.csv, 3.6 s): up from sitting on its heels, the hand to the hilt.
                 new[] { S(SamuraiPose.Seiza, 0, 0.6f) }.Concat(Run(SamuraiPose.Seiza, 0.12f)).Concat(rest),
-                // The collapse after its finisher: down on a knee, two breaths.
-                rest.Concat(Run(SamuraiPose.Broken, 0.05f)).Concat(Enumerable.Range(SamuraiArt.BrokenFall, SamuraiArt.FramesOf(SamuraiPose.Broken) - SamuraiArt.BrokenFall).Select(f => S(SamuraiPose.Broken, f, 0.15f))),
+                // The collapse after its finisher: down on a knee, a breath, and up again on the blade.
+                rest.Concat(Enumerable.Range(0, SamuraiArt.FramesOf(SamuraiPose.Broken)).Select(f => S(SamuraiPose.Broken, f, SamuraiArt.FrameSeconds(SamuraiPose.Broken, f), f > SamuraiArt.BrokenFall + SamuraiArt.BrokenHold ? MotionCheck.Kind.Swing : MotionCheck.Kind.Normal))).Concat(rest),
                 // The small thing it does standing, the blade going home after a cut, and its death. A bare blade turning
                 // over in the hand is a swing: the point goes fast and the body stands still. (From home back to standing the
                 // game draws the frames between, SamuraiArt.DrawJoint.)
                 rest.Concat(Run(SamuraiPose.Habit, 0.08f)).Concat(rest),
                 Enumerable.Range(0, SamuraiArt.FramesOf(SamuraiPose.Homing)).Select(f => S(SamuraiPose.Homing, f, 0.04f, MotionCheck.Kind.Swing)),
                 rest.Concat(Enumerable.Range(0, SamuraiArt.FallFrames).Select(f => S(SamuraiPose.Fall, f, SamuraiArt.FallSeconds(f), f < SamuraiArt.FallClicks ? MotionCheck.Kind.Swing : MotionCheck.Kind.Normal))),
+                // A blow felt, the walk stopped, and the turn to either side with the feet put right after it.
+                rest.Concat(Enumerable.Range(0, SamuraiArt.FlinchFrames).Select(f => S(SamuraiPose.Flinch, f, f < 2 ? 0.03f : 0.05f, f == 0 ? MotionCheck.Kind.Strike : MotionCheck.Kind.Normal))).Concat(rest),
+                Run(SamuraiPose.Halt, SamuraiArt.HaltSeconds).Concat(rest),
+                Run(SamuraiPose.Turn, 0.05f).Concat(rest),
             };
-            MotionCheck.Write(folder, "samurai", new[] { "walk", "iai", "dash", "chain", "kiri", "whirl", "rush", "kiai", "enter", "broken", "habit", "homing", "fall" }, rows.Select(r => r.ToList()).ToArray(), arena,
+            MotionCheck.Write(folder, "samurai", new[] { "walk", "iai", "dash", "chain", "kiri", "whirl", "rush", "kiai", "enter", "broken", "habit", "homing", "fall", "flinch", "halt", "turn" }, rows.Select(r => r.ToList()).ToArray(), arena,
                 SamuraiArt.Width, SamuraiArt.Height, 7);
         }
 

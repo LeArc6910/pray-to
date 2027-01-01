@@ -534,7 +534,7 @@ namespace Game.Client
                         }
                         if (Settings.ScreenShake) _shake = Mathf.Max(_shake, 0.02f + 0.04f * frame / VeinEaterArt.EmergeBreak);
                     }
-                    if (Reached(2) || Reached(8)) Hear(Sound.Dig, feet, 0.8f);
+                    if (Reached(VeinEaterArt.EmergeStirs) || Reached(VeinEaterArt.EmergeStirsAgain)) Hear(Sound.Dig, feet, 0.8f);
                     if (Reached(VeinEaterArt.EmergeBreak))
                     {
                         Impact(feet, 0.8f);
@@ -542,7 +542,7 @@ namespace Game.Client
                         Hear(Sound.Break, feet, 1);
                         Hear(Sound.Boom, feet, 0.8f);
                     }
-                    if (Reached(26)) HearRoar(body.Id, feet, 1);
+                    if (Reached(VeinEaterArt.EmergeRoars)) HearRoar(body.Id, feet, 1);
                     break;
 
                 case BossEntrance.Thread:

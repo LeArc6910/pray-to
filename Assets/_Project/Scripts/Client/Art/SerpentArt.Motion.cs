@@ -36,6 +36,7 @@ namespace Game.Client
         {
             Pose first = Lerp(a, b, head), then = Lerp(a, b, coils);
             (then.HeadAhead, then.HeadUp, then.Flare, then.Throat, then.Glow, then.Spray) = (first.HeadAhead, first.HeadUp, first.Flare, first.Throat, first.Glow, first.Spray);
+            then.Bent = Bend.Led(first.Bent, then.Bent);
             return then;
         }
 
@@ -102,25 +103,115 @@ namespace Game.Client
             return p;
         }
 
-        // At rest: a breath swelling from the throat down into the loops, the head riding up on it; near the end of it a
-        // shiver through the frills.
+        // At rest, its head high: a slow breath lifts the neck and swells from the throat down it, then goes on round the
+        // coil as one broad swelling; the neck leans a little and the head comes after it. The lowest loop lies still, and
+        // so does the hollow the coil lies round. Near the end of a breath a shiver goes through the frills.
         static Pose Resting(int f)
         {
-            float u = f / (float)FramesOf(SerpentPose.Idle), s = (float)Math.Sin(u * Turn), c = (float)Math.Cos(u * Turn);
+            float u = f / (float)FramesOf(SerpentPose.Idle), s = (float)Math.Sin(u * Turn), late = (float)Math.Sin(u * Turn - 0.9f);
             float shiver = f >= 11 && f <= 13 ? (f & 1) == 0 ? 1.8f : 0.7f : 0;
-            var p = P(0.6f * (1 - c), 1.3f * s, 0.6f + 0.4f * s + shiver, 0.5f * Math.Max(0, s), 0.012f * (1 - c), writhe: 1);
-            (p.Wave, p.Bulge, p.Ripple) = (u * Turn, 1.8f * (float)Math.Sin(u * Math.PI), u * 1.1f);
+            var p = With(P(0.3f + 1.1f * late, 1.6f + 1.4f * s, 0.6f + 0.4f * s + shiver, 0.5f * Math.Max(0, s)), bow: 0.8f + 1.2f * (float)Math.Sin(u * Turn + 0.3f), aside: 1.3f * late, limp: 0.6f, tilt: 0.05f * late, roll: 0.05f * late, round: 1.2f);
+            p.Wave = u * Turn;
+            if (u < 0.5f) (p.Bulge, p.Ripple) = (1.7f * (float)Math.Sin(u * Turn), u * 0.5f);
             return p;
         }
 
-        // Over dry floor: the coils stay where they lie while the head goes on ahead, then are drawn up after it.
+        // The pose the rest begins and ends in: what the others come back to.
+        static Pose Rested => Resting(0);
+
+        // Where the back of the coil is in a crawl, from where the body stands (pixels): left lying on the floor as the body
+        // goes on over it, then drawn up.
+        static float Left(float at)
+        {
+            const float reach = Crawl * 16 * Planted / 2;
+            return at < Planted ? reach * (1 - 2 * at / Planted) : reach * (2 * Smooth((at - Planted) / (1 - Planted)) - 1);
+        }
+
+        // Over dry floor, slowly, loop after loop: the back of the coil stays where it lies while the head and the front of the
+        // loop go on ahead and the coil is drawn out long, then the back is drawn up into the place they made.
         static Pose Crawling(int f)
         {
-            float u = f / (float)FramesOf(SerpentPose.Walk), at = (u + Planted / 2) % 1, reach = Crawl * 16 * Planted / 2;
-            float shove = at < Planted ? reach * (1 - 2 * at / Planted) : reach * (2 * Smooth((at - Planted) / (1 - Planted)) - 1);
+            float u = f / (float)FramesOf(SerpentPose.Walk), at = (u + Planted / 2) % 1, back = Left(at);
             float drawn = at < Planted ? 0 : (float)Math.Sin(Math.PI * (at - Planted) / (1 - Planted));
-            var p = P(3.2f - 1.6f * drawn, 1.6f * drawn - 1.4f * (1 - drawn) * (float)Math.Sin(Math.PI * Clamp01(at / Planted)), 0.5f + 0.5f * drawn, squash: 0.05f * drawn - 0.035f * (1 - drawn), writhe: 2);
-            (p.Shove, p.Wave, p.Bulge, p.Ripple) = (shove, u * Turn, 1.8f * drawn, Clamp01((at - Planted) / (1 - Planted)));
+            float front = 6.5f - 0.35f * back, s = (float)Math.Sin(u * Turn);
+            var p = Stretched(back, front, 2.2f * s);
+            p.HeadUp += 2.2f * drawn;
+            p.Squash += 0.05f * drawn;
+            p.Bent.Round = 2.2f * drawn;
+            (p.Wave, p.Bulge, p.Ripple) = (Math.Max(0, at - Planted) / (1 - Planted) * Turn * 0.8f, 1.6f * drawn, 0.3f * Clamp01((at - Planted) / (1 - Planted)));
+            return p;
+        }
+
+        // Drawn out along the floor: the back of the coil here, the front of it there, the neck leaning out over the front.
+        static Pose Stretched(float back, float front, float sway)
+        {
+            float longer = Clamp01((front - back + 5) / 23);
+            return With(P(12.5f + 4 * longer, -1.5f - 4 * longer, 0.5f, squash: -0.04f * longer), bow: 0.8f * sway - 1.5f, aside: sway, limp: 0.7f, tilt: 0.04f - 0.12f * longer, roll: 0.06f * sway,
+                reach: front - back, flat: 0.14f * longer, shove: back);
+        }
+
+        // Setting off: the head goes out ahead first, low, while the coils lie where they lay; then as it crawls (Crawling 4).
+        public const int StartFrames = 4;
+        public const float StartTiles = Crawl / 4;
+
+        static Pose Starting(int f)
+        {
+            float k = (f + 1f) / StartFrames, head = Smooth(k * 1.7f);
+            float back = -16 * StartTiles * (f + 0.5f) / StartFrames;
+            var p = Lerp(Rested, Stretched(back, 9 * Smooth(k), 1.5f * k), head);
+            (p.Shove, p.Bent.Reach) = (back, 9 * Smooth(k) - back);
+            p.HeadAhead += 2.5f * (float)Math.Sin(Math.PI * k);
+            return p;
+        }
+
+        // Coming to a stop: the head draws back up over the coil, and the back of the coil comes round after it, a little too
+        // far, and lies still. From where it was left behind, and from where it was drawn up already.
+        public const int HaltFrames = 7;
+        public const float HaltSeconds = 0.05f;
+        public static int HaltOf(float crawl) => Left((crawl + Planted / 2) % 1) < 0 ? 0 : HaltFrames;
+
+        static Pose Halting(int f)
+        {
+            float from = f < HaltFrames ? -7 : 5, k = (f % HaltFrames + 1f) / (HaltFrames + 1);
+            float back = from * (1 - Smooth((k - 0.12f) * 1.5f)) + 2 * (float)Math.Sin(Math.PI * Clamp01((k - 0.55f) / 0.45f)), front = (6.5f - 0.35f * from) * (1 - Smooth(k * 1.35f));
+            var p = Lerp(Stretched(back, front, 0), Rested, Smooth(k * 1.4f));
+            float over = (float)Math.Sin(Math.PI * Clamp01((k - 0.4f) / 0.6f));
+            p.HeadAhead -= 2.4f * over;
+            p.HeadUp += 0.8f * over;
+            (p.Shove, p.Bent.Reach, p.Bent.Flat) = (back, front - back, 0);
+            p.Bent.Bow += 1.5f * over;
+            (p.Bent.Round, p.Wave) = (2.4f * (float)Math.Sin(Math.PI * k), Turn * (0.25f + 0.75f * k));
+            return p;
+        }
+
+        // Turning where it lies: the head goes round first, its snout down toward the way it goes; then view by view, the
+        // foot of the neck coming after in a short arc inside the coil; and the coil last of all. The first half to its
+        // left, the second to its right; in each, two with the head gone ahead, two in a view just come to, and the end of it.
+        public const int TurnLeads = 2, TurnPasses = 2, TurnSettles = 5, TurnWays = TurnLeads + TurnPasses + TurnSettles;
+        public const float SettleSeconds = 0.05f;
+
+        static Pose Turning(int f)
+        {
+            float way = f < TurnWays ? 1 : -1;
+            f %= TurnWays;
+            var p = Rested;
+            void Set(float ahead, float aside, float root, float roll, float loose, float round, float wave)
+            {
+                p.HeadAhead += ahead;
+                (p.Bent.Aside, p.Bent.Root, p.Bent.Roll, p.Bent.Loose, p.Bent.Round, p.Wave, p.Bent.Limp) = (p.Bent.Aside + aside * way, root * way, roll * way, loose, round, wave * way, 0.8f);
+            }
+            switch (f)
+            {
+                case 0: Set(1, 3, 0, 0.16f, 0, 1, 0); break;
+                case 1: Set(2, 5.5f, 0.5f, 0.28f, 0.1f, 1.5f, 0.6f); break;
+                case 2: Set(1, 2.5f, -7, 0.24f, 0.25f, 2.4f, 1.4f); break;
+                case 3: Set(1, 2.5f, -3.5f, 0.2f, 0.3f, 2.6f, 2.4f); break;
+                case 4: Set(0.5f, 1.5f, -2, 0.1f, 0.25f, 2.6f, 3.3f); break;
+                case 5: Set(0, 0, 0.5f, 0, 0.15f, 2.4f, 4.2f); break;
+                case 6: Set(-0.5f, -1.2f, 1.2f, -0.05f, 0.05f, 2, 5); break;
+                case 7: Set(0, -0.5f, 0.5f, 0, 0, 1.8f, 5.7f); break;
+                default: Set(0, 0, 0, 0, 0, 1.6f, 6.1f); break;
+            }
             return p;
         }
 
@@ -147,34 +238,96 @@ namespace Game.Client
             return p;
         }
 
-        static readonly Pose Felt = P(-2, -1.5f, 1.4f, squash: -0.03f, glow: 0.4f);
+        // A blow felt at rest: the top of the neck snaps back with the chin up and the frills laid flat, the foot of it gives
+        // and the coils draw tight; held so a moment, let go slowly, the head a little past where it was, still there, and up.
+        static readonly float[] FlinchTimes = { 0.03f, 0.04f, 0.06f, 0.09f, 0.055f, 0.055f, 0.055f, 0.055f, 0.06f, 0.09f, 0.06f };
+        // Where it is at its farthest back, and the whole of it.
+        public const float FlinchBack = 0.07f, FlinchSeconds = 0.65f;
+        public static int FlinchAt(float since)
+        {
+            int f = 0;
+            while (f < FlinchTimes.Length - 1 && since >= FlinchTimes[f]) since -= FlinchTimes[f++];
+            return f;
+        }
 
-        // ---- Its fall: thrown up with its frills spread, it sways, the strength goes out of it from the head down; the head
-        // strikes the floor and lifts once more, the coils slacken loop by loop, and the last of it runs out at the tail. ----
+        static Pose Feeling(int f) => Keys(f,
+            (0, With(P(-5, 2.5f, 1.5f, squash: -0.02f, glow: 0.5f), bow: 2.5f, tilt: 0.5f, fold: 0.5f)),
+            (1, With(P(-9, 3, 0, squash: -0.04f, glow: 0.6f), bow: 5, tilt: 1, fold: 1, reach: -1.5f, loose: -0.08f)),
+            (2, With(P(-9.5f, 1, 0, squash: -0.06f, glow: 0.5f), bow: 2, arch: -1, tilt: 0.92f, fold: 1, reach: -2.6f, loose: -0.17f, shove: -1)),
+            (3, With(P(-9, 0.5f, 0, squash: -0.07f, glow: 0.4f), bow: 1, arch: -1.5f, tilt: 0.85f, fold: 1, reach: -3, loose: -0.2f, shove: -1.5f)),
+            (7, With(P(0, 0.5f, 0, squash: -0.02f), bow: -1.5f, tilt: 0.12f, fold: 0.3f, reach: -1, loose: -0.06f)),
+            (8, With(P(3.2f, -0.8f, 0.8f), bow: -2, tilt: -0.16f, round: 1)),
+            (9, With(P(3, -0.6f, 0.8f), bow: -1.8f, tilt: -0.14f, round: 1.3f)),
+            (10, With(P(1.2f, 0.8f, 0.7f), bow: -0.5f, limp: 0.7f, tilt: -0.05f, round: 1.5f)));
+
+        // ---- Stunned, and worn out: its coils stay wound tight, and the neck lies bent over them with the chin out past the
+        // edge. It comes down, the loop under it gives, it bounces once; the end of the neck stirs and now and then the chin
+        // lifts; and at the end the chin is up first, then the neck straight, then the head back where it was. ----
+
+        public const int BrokenFall = 8, BrokenBreath = 10, BrokenRise = 10;
+        public const float BrokenSeconds = 0.055f, RiseSeconds = 0.75f;
+
+        static Pose Slumped(float headAhead = 0, float headUp = 0, float tilt = 0, float flat = 0, float squash = 0, float arch = 0) =>
+            With(P(headAhead, headUp, 0, squash: -0.05f + squash, glow: 0.05f), bow: -8, arch: 5.5f + arch, limp: 0.85f, tilt: -0.12f + tilt, roll: -0.35f, fold: 0.6f, reach: -3, flat: 0.08f + flat, loose: -0.4f, over: 1);
+
+        static Pose Breaking(int f)
+        {
+            if (f < BrokenFall)
+                return Keys(f,
+                    (0, With(P(-5, 4, 2, glow: 0.8f), bow: 3, tilt: 0.45f)),
+                    (1, With(P(-3, 6, 1.5f, squash: 0.03f, glow: 0.5f), bow: 4, tilt: 0.25f)),
+                    (2, With(P(4, 4, 1, glow: 0.3f), bow: 0, arch: 2, aside: 2, tilt: -0.15f, fold: 0.2f)),
+                    (3, With(P(0, 5, 0, glow: 0.15f), bow: 0, arch: 4, tilt: -0.35f, roll: -0.3f, fold: 0.2f, loose: -0.2f, over: 0.6f)),
+                    (4, Slumped(tilt: -0.2f, flat: 0.34f, squash: -0.05f)),
+                    (5, Slumped(0.5f, 4, 0.18f, 0.12f, arch: 1)),
+                    (6, Slumped(tilt: -0.1f, flat: 0.2f, squash: -0.02f)),
+                    (7, Slumped()));
+            f -= BrokenFall;
+            if (f < BrokenBreath)
+            {
+                float u = f / (float)BrokenBreath, s = (float)Math.Sin(u * Turn), lifts = f == 5 || f == 6 ? 1 : f == 4 || f == 7 ? 0.5f : 0;
+                var p = Slumped(1.2f * s, 1.6f * lifts, 0.3f * lifts, squash: 0.012f * (1 - (float)Math.Cos(u * Turn)), arch: -0.8f * s);
+                p.Bent.Aside += 0.8f * s;
+                (p.Bent.Round, p.Wave) = (1.3f, u * Turn);
+                return p;
+            }
+            return Keys((f - BrokenBreath + 1f) / BrokenRise,
+                (0, Slumped()),
+                (0.18f, Slumped(0, 2, 0.6f)),
+                (0.4f, With(P(-1, 7, 0, squash: -0.04f, glow: 0.1f), bow: -1, arch: 6, limp: 0.3f, tilt: 0.5f, roll: -0.2f, fold: 0.3f, loose: -0.35f, over: 0.7f)),
+                (0.62f, With(P(-5, 6, 0, squash: -0.03f, glow: 0.15f), bow: 2, arch: 1, tilt: 0.45f, roll: -0.1f, fold: 0.1f, loose: -0.3f, over: 0.5f)),
+                (0.8f, With(P(-3, 4, 0.5f, glow: 0.3f), bow: 1, tilt: 0.3f, fold: 0.15f, loose: -0.1f, over: 0.18f)),
+                (0.91f, With(P(-1.5f, 4, 1.2f, glow: 0.4f), bow: 1.5f, tilt: 0.1f, round: 1)),
+                (1, Rested));
+        }
+
+        // ---- Its fall: thrown up with its frills spread, it sways; the head comes down first, past the coils onto the floor,
+        // and the neck and the coils after it. The coil is pulled the way it falls and comes loose from the outermost loop
+        // in, its tail sliding out of the back of it in a curve along the floor; and the chin never leaves the floor again. ----
 
         public const int FallHead = 10;
-        public static float FallSeconds(int frame) => frame < 3 ? 0.05f : frame < 6 ? 0.07f : frame < FallHead ? 0.045f : frame < 16 ? 0.06f : 0.075f;
+        public static float FallSeconds(int frame) => frame < 3 ? 0.05f : frame < 6 ? 0.065f : frame < FallHead ? 0.045f : frame < 16 ? 0.06f : 0.07f;
 
         static Pose Falling(int f)
         {
             float t = f;
+            int last = FramesOf(SerpentPose.Fall) - 1;
             var p = Keys(t,
-                (0, P(-3, 4, 3, 1, squash: 0.02f, glow: 1)),
-                (2, P(-6, 14, 5, 1.5f, squash: 0.1f, writhe: 3, glow: 1)),
-                (4, P(-3, 12, 3, 0.5f, squash: 0.06f, writhe: 3.5f, glow: 0.7f)),
-                (6, P(2, 9, 2, squash: 0.02f, writhe: 3, glow: 0.5f)),
-                (8, P(8, 0, 1, squash: -0.04f, writhe: 2.5f, glow: 0.4f)),
-                (FallHead, P(12, -14, 0, squash: -0.12f, writhe: 2.5f, glow: 0.25f)),
-                (12, P(12, -10, 1, squash: -0.06f, writhe: 2.2f, glow: 0.15f)),
-                (14, P(13, -14, 0, squash: -0.12f, swell: 0.03f, writhe: 1.8f, glow: 0.05f)),
-                (18, P(13, -14.5f, 0, squash: -0.2f, swell: 0.08f, writhe: 1.2f, glow: 0)),
-                (FramesOf(SerpentPose.Fall) - 1, P(13, -15, 0, squash: -0.26f, swell: 0.11f, writhe: 0.8f, glow: 0)));
-            p.Wave = t * 0.75f;
+                (0, With(P(-6, 5, 2, 1, glow: 1), bow: 3, tilt: 0.7f, fold: 0.4f)),
+                (2, With(P(-8, 14, 5, 1.5f, squash: 0.07f, glow: 1), bow: 4, tilt: 0.8f)),
+                (4, With(P(-4, 13, 3, 0.5f, squash: 0.05f, glow: 0.7f), bow: -2, tilt: 0.4f, loose: 0.05f)),
+                (6, With(P(4, 9, 2, glow: 0.5f), bow: -5, arch: 1, tilt: -0.1f, reach: 2, loose: 0.1f, shove: 0.5f)),
+                (8, With(P(16, 0, 1, squash: -0.02f, glow: 0.4f), bow: -2, arch: 7, tilt: -0.5f, roll: 0.2f, reach: 4, loose: 0.18f, drop: 0.3f, shove: 1.5f)),
+                (FallHead, With(P(16, -14, 0, squash: -0.05f, glow: 0.25f), bow: 1, arch: 8, tilt: -0.3f, roll: 0.3f, fold: 0.3f, reach: 5, flat: 0.3f, loose: 0.3f, drop: 1, shove: 1)),
+                (12, With(P(16, -14, 0, squash: -0.06f, glow: 0.15f), bow: 1, arch: 9, tilt: 0.05f, roll: 0.25f, fold: 0.5f, reach: 5, flat: 0.16f, loose: 0.55f, drop: 0.88f, shove: 1)),
+                (14, With(P(16, -14, 0, squash: -0.1f, glow: 0.05f), bow: 1, arch: 6, tilt: -0.16f, roll: 0.3f, fold: 0.7f, reach: 5, flat: 0.28f, loose: 0.8f, drop: 1, shove: 1)),
+                (18, With(P(16, -14, 0, squash: -0.17f, swell: 0.04f, glow: 0), bow: 1, arch: 4, tilt: -0.1f, roll: 0.3f, fold: 0.9f, reach: 5, flat: 0.3f, loose: 1, drop: 1, shove: 1)),
+                (last, With(P(16, -14, 0, squash: -0.22f, swell: 0.08f, glow: 0), bow: 1, arch: 2.5f, tilt: -0.08f, roll: 0.3f, fold: 1, reach: 5, flat: 0.34f, loose: 1.1f, drop: 1, shove: 1)));
             // The swelling that goes down through it as each loop gives way.
-            if (f > FallHead) (p.Bulge, p.Ripple) = (3 * Clamp01((FramesOf(SerpentPose.Fall) - 2 - f) / 3f), (f - FallHead) / 11f);
-            // Last the tail slides out of the coil along the floor and stays there.
-            float slid = Smooth((t - 12) / 8);
-            if (slid > 0) (p.Tail, p.Swing) = (0.62f * slid, 1);
+            (p.Bent.Round, p.Wave) = (3 * (float)Math.Sin(Math.PI * Clamp01((t - 4) / (last - 5))), (t - 4) * 0.5f);
+            // The tail, from while the neck is still on its way down.
+            float slid = Smooth((t - 5) / 15);
+            if (slid > 0) (p.Tail, p.Bent.Curl) = (0.14f + 0.45f * slid, 0.55f + 0.45f * slid);
             return p;
         }
 
@@ -184,7 +337,7 @@ namespace Game.Client
         public static SerpentLook Kept(SerpentLook look)
         {
             int count = FramesOf(look.Pose);
-            int step = look.Pose == SerpentPose.Fin ? 6 : look.Pose == SerpentPose.Idle || look.Pose == SerpentPose.Walk ? 4 : 3;
+            int step = look.Pose == SerpentPose.Fin ? 6 : look.Pose == SerpentPose.Idle || look.Pose == SerpentPose.Walk ? 4 : look.Pose == SerpentPose.Turn || look.Pose == SerpentPose.Start ? 2 : 3;
             if (StrikeFrame(look.Pose) > 0 && look.Pose != SerpentPose.Enter)
             {
                 if (look.Frame >= count) return new SerpentLook(look.Pose, count + (look.Frame - count) / 4 * 4);
@@ -208,6 +361,19 @@ namespace Game.Client
             Of(a.Deep, b.Deep, 7);
             Of(a.Tail, b.Tail, 0.16f);
             if (a.Tail > 0.05f && b.Tail > 0.05f) Of(a.Swing, b.Swing, 0.2f);
+            Bend c = a.Bent, d = b.Bent;
+            Of(c.Bow, d.Bow, 3.5f);
+            Of(c.Arch, d.Arch, 4);
+            Of(c.Aside, d.Aside, 3.5f);
+            Of(c.Root, d.Root, 3.5f);
+            Of(c.Tilt, d.Tilt, 0.3f);
+            Of(c.Roll, d.Roll, 0.3f);
+            Of(c.Fold, d.Fold, 0.4f);
+            Of(c.Reach, d.Reach, 5);
+            Of(c.Flat, d.Flat, 0.12f);
+            Of(c.Loose, d.Loose, 0.3f);
+            Of(c.Drop, d.Drop, 0.25f);
+            Of(c.Over, d.Over, 0.25f);
             return Math.Min(6, (int)Math.Ceiling(most) - 1);
         }
 

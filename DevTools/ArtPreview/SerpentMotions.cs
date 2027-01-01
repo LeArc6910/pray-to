@@ -11,7 +11,7 @@ namespace Game.Client
     // (serpent_continuity.txt).
     static partial class Motions
     {
-        static readonly string[] SerpentRows = { "walk", "tail_sweep", "water_jet", "bubble_burst", "tidal_trail", "whirlpool", "deep_share", "tidal_cross", "spray_rain", "bubble_spiral", "roar", "enter", "swim" };
+        static readonly string[] SerpentRows = { "walk", "tail_sweep", "water_jet", "bubble_burst", "tidal_trail", "whirlpool", "deep_share", "tidal_cross", "spray_rain", "bubble_spiral", "roar", "enter", "swim", "idle", "flinch", "turn", "broken", "fall" };
 
         static (SerpentPose, int, float)[][] SerpentSequences()
         {
@@ -27,7 +27,9 @@ namespace Game.Client
                 rest.Concat(Run(SerpentArt.WindUpOf(blow), windUp / SerpentArt.FramesOf(SerpentArt.WindUpOf(blow)))).Concat(Blow(blow)).ToArray();
             return new[]
             {
-                Run(SerpentPose.Walk, 0.09f).Concat(Run(SerpentPose.Walk, 0.09f)).ToArray(),
+                // Setting off, two lengths of the crawl, and coming to a stop from where that leaves it.
+                rest.Concat(Run(SerpentPose.Start, 0.05f)).Concat(Run(SerpentPose.Walk, 0.05f, SerpentArt.FramesOf(SerpentPose.Walk) / 4)).Concat(Run(SerpentPose.Walk, 0.05f))
+                    .Concat(Run(SerpentPose.Halt, SerpentArt.HaltSeconds, SerpentArt.HaltOf(0), SerpentArt.HaltOf(0) + SerpentArt.HaltFrames - 1)).Concat(rest).ToArray(),
                 Attack(SerpentPose.Lash, 0.6f),
                 Attack(SerpentPose.Spit, 0.7f),
                 Attack(SerpentPose.Burst, 0.5f),
@@ -40,6 +42,15 @@ namespace Game.Client
                 rest.Concat(Run(SerpentPose.Roar, 0.06f, 0, SerpentArt.RoarRise - 1)).Concat(Run(SerpentPose.Roar, 0.08f, SerpentArt.RoarRise)).Concat(Run(SerpentPose.Roar, 0.08f, SerpentArt.RoarRise)).ToArray(),
                 new[] { (SerpentPose.Enter, 0, 0.6f) }.Concat(Blow(SerpentPose.Enter)).Concat(rest).ToArray(),
                 Run(SerpentPose.Fin, 0.09f).Concat(Run(SerpentPose.Fin, 0.09f)).ToArray(),
+                Run(SerpentPose.Idle, 3.4f / SerpentArt.FramesOf(SerpentPose.Idle)),
+                // A blow felt, each frame for as long as it is held.
+                rest.Concat(Enumerable.Range(0, (int)(SerpentArt.FlinchSeconds / 0.01f)).Select(k => SerpentArt.FlinchAt(k * 0.01f)).GroupBy(f => f).Select(g => (SerpentPose.Flinch, g.Key, g.Count() * 0.01f))).Concat(rest).ToArray(),
+                // Round to its left, then to its right (the views it passes are the game's own).
+                rest.Concat(Run(SerpentPose.Turn, SerpentArt.SettleSeconds, 0, SerpentArt.TurnWays - 1)).Concat(rest).Concat(Run(SerpentPose.Turn, SerpentArt.SettleSeconds, SerpentArt.TurnWays)).Concat(rest).ToArray(),
+                // Down over its own coils, a breath there, and up again; and down for good.
+                rest.Concat(Run(SerpentPose.Broken, SerpentArt.BrokenSeconds, 0, SerpentArt.BrokenFall - 1)).Concat(Run(SerpentPose.Broken, 0.17f, SerpentArt.BrokenFall, SerpentArt.BrokenFall + SerpentArt.BrokenBreath - 1))
+                    .Concat(Run(SerpentPose.Broken, SerpentArt.RiseSeconds / SerpentArt.BrokenRise, SerpentArt.BrokenFall + SerpentArt.BrokenBreath)).Concat(rest).ToArray(),
+                rest.Concat(Enumerable.Range(0, SerpentArt.FramesOf(SerpentPose.Fall)).Select(f => (SerpentPose.Fall, f, SerpentArt.FallSeconds(f)))).Concat(new[] { (SerpentPose.Fall, SerpentArt.FramesOf(SerpentPose.Fall) - 1, 0.7f) }).ToArray(),
             };
         }
 
@@ -130,7 +141,8 @@ namespace Game.Client
                         {
                             float head = Distance(j.HeadX - l.HeadX, j.HeadY - l.HeadY);
                             int top = Math.Abs(j.Top - l.Top), bottom = Math.Abs(j.Bottom - l.Bottom);
-                            bool swing = SerpentArt.Swinging(step.Item1, step.Item2);
+                            // Thrown back by a blow, or coming down, it goes as fast as in a swing of its own.
+                            bool swing = SerpentArt.Swinging(step.Item1, step.Item2) || step.Item1 == SerpentPose.Flinch || step.Item1 == SerpentPose.Broken || step.Item1 == SerpentPose.Fall;
                             bool strike = step.Item2 == SerpentArt.StrikeFrame(step.Item1);
                             // A lunge or a burst up out of the sand is too fast to see: the body may move far in it.
                             bool jump = head > (swing ? 14 : 5) || bottom > (swing ? 16 : 4) || top > (swing ? 16 : 6);

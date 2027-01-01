@@ -13,7 +13,7 @@ namespace Game.Client
                 (BossView.Side, SerpentPose.Coil, Last(SerpentPose.Coil), 1), (BossView.Side, SerpentPose.Lash, SerpentArt.StrikeFrame(SerpentPose.Lash), 1),
                 (BossView.FrontSide, SerpentPose.Puff, Last(SerpentPose.Puff), 1), (BossView.FrontSide, SerpentPose.Roar, Last(SerpentPose.Roar), 2),
                 (BossView.FrontSide, SerpentPose.Idle, 0, 2), (BossView.FrontSide, SerpentPose.Idle, 0, 3),
-                (BossView.Side, SerpentPose.Broken, Last(SerpentPose.Broken), 3), (BossView.Side, SerpentPose.Fall, 12, 3),
+                (BossView.Side, SerpentPose.Broken, SerpentArt.BrokenFall, 3), (BossView.Side, SerpentPose.Fall, 12, 3),
             }) shots.State(At(view, pose, frame, phase));
             // Its body run out along the floor or the water: the loop, the knot and the ridge of its back.
             shots.State(SerpentArt.Loop(SerpentArt.LoopFrames / 2, 1));
@@ -22,7 +22,9 @@ namespace Game.Client
             shots.State(SerpentArt.Back(SerpentArt.BackLayer.Scales, 0, 0, SerpentArt.BackSteps - 1, 0, 1));
             void Clip(string name, params SerpentPose[] poses) => Motion(shots, name, SerpentArt.FramesOf, SerpentArt.FrameSeconds, (v, p, f) => At(v, p, f), poses);
             Clip("idle", SerpentPose.Idle);
-            Clip("walk", SerpentPose.Walk);
+            Clip("walk", SerpentPose.Start, SerpentPose.Walk);
+            Clip("halt", SerpentPose.Halt);
+            Clip("turn", SerpentPose.Turn);
             Clip("lash", SerpentPose.Coil, SerpentPose.Lash);
             Clip("spit", SerpentPose.Draw, SerpentPose.Spit);
             Clip("burst", SerpentPose.Puff, SerpentPose.Burst);

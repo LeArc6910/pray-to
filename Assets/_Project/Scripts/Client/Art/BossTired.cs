@@ -65,11 +65,24 @@ namespace Game.Client
             return (VoidLordPose.Broken, Down(at, VoidLordArt.BrokenFall, VoidLordArt.BrokenSeconds, VoidLordArt.BrokenBreath));
         }
 
-        public static (SerpentPose, int) Serpent(At at) => (SerpentPose.Broken, Down(at, SerpentArt.BrokenFall, 0.06f, SerpentArt.BrokenBreath));
+        // The chin, the neck, then the head back up, by frames of its own.
+        public static (SerpentPose, int) Serpent(At at)
+        {
+            if (at.Up(SerpentArt.RiseSeconds) is float up && up >= 0) return (SerpentPose.Broken, SerpentArt.BrokenFall + SerpentArt.BrokenBreath + Rises(up, SerpentArt.BrokenRise));
+            return (SerpentPose.Broken, Down(at, SerpentArt.BrokenFall, SerpentArt.BrokenSeconds, SerpentArt.BrokenBreath, oneBreath: 1.6f));
+        }
 
-        public static (AntlionPose, int) Antlion(At at) => (AntlionPose.Broken, Down(at, AntlionArt.BrokenFall, 0.05f, AntlionArt.FramesOf(AntlionPose.Broken) - AntlionArt.BrokenFall));
+        public static (AntlionPose, int) Antlion(At at)
+        {
+            if (at.Up(AntlionArt.RiseSeconds) is float up && up >= 0) return (AntlionPose.Broken, AntlionArt.BrokenFall + AntlionArt.BrokenHold + Rises(up, AntlionArt.BrokenRise));
+            return (AntlionPose.Broken, Down(at, AntlionArt.BrokenFall, AntlionArt.BrokenSeconds, AntlionArt.BrokenHold));
+        }
 
-        public static (GeneralPose, int) General(At at) => (GeneralPose.Broken, Down(at, GeneralArt.BrokenFall, 0.055f, GeneralArt.BrokenHold));
+        public static (GeneralPose, int) General(At at)
+        {
+            if (at.Up(GeneralArt.RiseSeconds) is float up && up >= 0) return (GeneralPose.Broken, GeneralArt.BrokenFall + GeneralArt.BrokenHold + Rises(up, GeneralArt.BrokenRise));
+            return (GeneralPose.Broken, Down(at, GeneralArt.BrokenFall, 0.055f, GeneralArt.BrokenHold));
+        }
 
         public static (CrownWraithPose, int) CrownWraith(At at)
         {
@@ -79,10 +92,17 @@ namespace Game.Client
                 : (CrownWraithPose.Stun, (int)((at.Since - falls) / Breath * CrownWraithArt.FramesOf(CrownWraithPose.Stun)) % CrownWraithArt.FramesOf(CrownWraithPose.Stun));
         }
 
-        public static (VeinPose, int) VeinEater(At at) => (VeinPose.Broken, Down(at, VeinEaterArt.BrokenFall, 0.05f, VeinEaterArt.FramesOf(VeinPose.Broken) - VeinEaterArt.BrokenFall));
+        public static (VeinPose, int) VeinEater(At at)
+        {
+            if (at.Up(VeinEaterArt.RiseSeconds) is float up && up >= 0) return (VeinPose.Broken, VeinEaterArt.BrokenFall + VeinEaterArt.BrokenHold + Rises(up, VeinEaterArt.BrokenRise));
+            return (VeinPose.Broken, Down(at, VeinEaterArt.BrokenFall, VeinEaterArt.BrokenSeconds, VeinEaterArt.BrokenHold));
+        }
 
-        public static (SamuraiPose, int) ShrineSamurai(At at) =>
-            (SamuraiPose.Broken, Down(at, SamuraiArt.BrokenFall, SamuraiArt.FrameSeconds(SamuraiPose.Broken, 0), SamuraiArt.FramesOf(SamuraiPose.Broken) - SamuraiArt.BrokenFall));
+        public static (SamuraiPose, int) ShrineSamurai(At at)
+        {
+            if (at.Up(SamuraiArt.RiseSeconds) is float up && up >= 0) return (SamuraiPose.Broken, SamuraiArt.BrokenFall + SamuraiArt.BrokenHold + Rises(up, SamuraiArt.BrokenRise));
+            return (SamuraiPose.Broken, Down(at, SamuraiArt.BrokenFall, SamuraiArt.FrameSeconds(SamuraiPose.Broken, 0), SamuraiArt.BrokenHold));
+        }
 
         public static (KnightPose, int) BlackKnight(At at) =>
             KnightArt.WornAt(at.Since, at.Up(KnightArt.RiseFrames * KnightArt.RiseSeconds), at.Lay);

@@ -24,10 +24,9 @@ namespace Game.Client
             {
                 (BossView.FrontSide, GeneralPose.Wind, Last(GeneralPose.Wind), 1), (BossView.FrontSide, GeneralPose.Cleave, GeneralArt.FramesOf(GeneralPose.Cleave) / 2, 1), (BossView.FrontSide, GeneralPose.Order, Last(GeneralPose.Order), 1),
                 (BossView.Front, GeneralPose.Idle, 0, 2), (BossView.Front, GeneralPose.Idle, 0, 3), (BossView.Front, GeneralPose.Roar, GeneralArt.RoarRise, 3),
-                (BossView.FrontSide, GeneralPose.Broken, Last(GeneralPose.Broken), 1), (BossView.FrontSide, GeneralPose.Fall, Last(GeneralPose.Fall), 1),
+                (BossView.FrontSide, GeneralPose.Broken, GeneralArt.BrokenFall, 1), (BossView.FrontSide, GeneralPose.Fall, Last(GeneralPose.Fall), 1),
             }) shots.State(At(view, pose, frame, phase));
-            var broken = Enumerable.Range(0, GeneralArt.FramesOf(GeneralPose.Broken)).Select(f => (GeneralPose.Broken, f, 0.1f)).ToArray();
-            foreach (var (name, steps) in Motions.GeneralShots().Append(("broken", broken)))
+            foreach (var (name, steps) in Motions.GeneralShots())
                 shots.Clip(name, steps.Select(s => (new[] { At(BossView.FrontSide, s.Item1, s.Item2), At(Motions.GeneralTurn(s.Item1, s.Item2), s.Item1, s.Item2), At(BossView.Back, s.Item1, s.Item2) }, s.Item3)));
         }
     }

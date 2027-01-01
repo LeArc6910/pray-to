@@ -11,7 +11,7 @@ namespace Game.Client
     // body move from each frame to the next (general_continuity.txt).
     static partial class Motions
     {
-        static readonly string[] GeneralRows = { "walk", "cleave", "command", "stab", "plant", "spin", "charge", "rally", "roar", "enter", "stamp", "about", "idle", "habit", "flinch", "again", "fall" };
+        static readonly string[] GeneralRows = { "walk", "cleave", "command", "stab", "plant", "spin", "charge", "rally", "roar", "enter", "stamp", "about", "idle", "habit", "flinch", "again", "fall", "halt", "turn", "broken" };
 
         static (GeneralPose, int, float)[][] GeneralSequences()
         {
@@ -23,11 +23,14 @@ namespace Game.Client
             (GeneralPose, int, float)[] Blow(GeneralPose pose) =>
                 Enumerable.Range(0, GeneralArt.FramesOf(pose)).Select(f => (pose, f, GeneralArt.FrameSeconds(pose, f))).ToArray();
             var rest = new[] { (GeneralPose.Idle, 0, 0.4f) };
+            // A blow felt from "from" to "to" seconds after it landed.
+            (GeneralPose, int, float)[] Felt(float from, float to) =>
+                Enumerable.Range(0, (int)Math.Round((to - from) * 100)).GroupBy(k => GeneralArt.FlinchAt(from + (k + 0.5f) / 100)).Select(g => (GeneralPose.Flinch, g.Key, g.Count() / 100f)).ToArray();
             (GeneralPose, int, float)[] Attack(GeneralPose blow, float windUp) =>
                 rest.Concat(Run(GeneralArt.WindUpOf(blow), windUp / GeneralArt.FramesOf(GeneralArt.WindUpOf(blow)))).Concat(Blow(blow)).ToArray();
             return new[]
             {
-                Run(GeneralPose.Walk, 0.1f).Concat(Run(GeneralPose.Walk, 0.1f)).ToArray(),
+                Run(GeneralPose.Walk, 0.055f).Concat(Run(GeneralPose.Walk, 0.055f)).ToArray(),
                 Attack(GeneralPose.Cleave, 0.7f),
                 Attack(GeneralPose.Command, 1.1f),
                 Attack(GeneralPose.Stab, 0.9f),
@@ -41,14 +44,21 @@ namespace Game.Client
                 Attack(GeneralPose.Stamp, 0.6f),
                 Attack(GeneralPose.About, 0.6f),
                 Run(GeneralPose.Idle, 0.22f).Concat(Run(GeneralPose.Idle, 0.22f)).ToArray(),
-                rest.Concat(Run(GeneralPose.Habit, 0.07f, 0, GeneralArt.HabitFrames - 1)).Concat(rest).Concat(Run(GeneralPose.Habit, 0.07f, GeneralArt.HabitFrames)).ToArray(),
-                rest.Concat(Run(GeneralPose.Flinch, 0.03f)).Concat(rest).ToArray(),
+                Enumerable.Range(0, GeneralArt.HabitKinds).SelectMany(k => rest.Concat(Run(GeneralPose.Habit, 0.07f, k * GeneralArt.HabitFrames, (k + 1) * GeneralArt.HabitFrames - 1))).ToArray(),
+                // A blow felt; then two, the second while he is still on his way up from the first.
+                rest.Concat(Felt(0, GeneralArt.FlinchSeconds)).Concat(rest).Concat(Felt(0, 0.2f)).Concat(Felt(GeneralArt.FlinchBack, GeneralArt.FlinchSeconds)).Concat(rest).ToArray(),
                 // An order, held at the top, given, and straight from it into the next.
                 rest.Concat(Run(GeneralPose.Order, 0.08f)).Concat(Run(GeneralPose.Hold, 0.06f, GeneralArt.HoldOf(GeneralPose.Order), GeneralArt.HoldOf(GeneralPose.Order) + GeneralArt.HoldFrames - 1))
                     .Concat(Blow(GeneralPose.Command).Take(GeneralArt.LeavesFrame(GeneralPose.Command)))
                     .Concat(Run(GeneralPose.Again, 0.06f, GeneralArt.AgainOf(GeneralPose.Command, GeneralPose.Order), GeneralArt.AgainOf(GeneralPose.Command, GeneralPose.Order) + GeneralArt.AgainFrames - 1))
                     .Concat(Blow(GeneralPose.Command)).ToArray(),
                 rest.Concat(Enumerable.Range(0, GeneralArt.FallFrames).Select(f => (GeneralPose.Fall, f, GeneralArt.FallSeconds(f)))).ToArray(),
+                // A walk out of either foot and the stop after it; round one way and the other; broken, breathing, and up again.
+                Run(GeneralPose.Walk, 0.055f, 0, 7).Concat(Run(GeneralPose.Halt, GeneralArt.HaltSeconds, GeneralArt.HaltFrames)).Concat(rest)
+                    .Concat(Run(GeneralPose.Walk, 0.055f, 8)).Concat(Run(GeneralPose.Halt, GeneralArt.HaltSeconds, 0, GeneralArt.HaltFrames - 1)).Concat(rest).ToArray(),
+                rest.Concat(Run(GeneralPose.Turn, GeneralArt.SettleSeconds, 0, GeneralArt.TurnWays - 1)).Concat(rest).Concat(Run(GeneralPose.Turn, GeneralArt.SettleSeconds, GeneralArt.TurnWays)).Concat(rest).ToArray(),
+                rest.Concat(Run(GeneralPose.Broken, 0.055f, 0, GeneralArt.BrokenFall - 1)).Concat(Run(GeneralPose.Broken, 0.2f, GeneralArt.BrokenFall, GeneralArt.BrokenFall + GeneralArt.BrokenHold - 1))
+                    .Concat(Run(GeneralPose.Broken, GeneralArt.RiseSeconds / GeneralArt.BrokenRise, GeneralArt.BrokenFall + GeneralArt.BrokenHold)).Concat(rest).ToArray(),
             };
         }
 

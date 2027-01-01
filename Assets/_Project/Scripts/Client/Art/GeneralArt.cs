@@ -36,7 +36,7 @@ namespace Game.Client
         Cross,
         About,
         // His finisher broken: down on a knee over the sword stood in the ground, the banner fallen forward, heaving for
-        // breath. The first BrokenFall frames go down; the rest loop.
+        // breath. The first BrokenFall frames go down, the next BrokenHold loop, and the last BrokenRise get up.
         Broken,
         // Between the others (GeneralArt.Motion.cs): straining at the top of each wind-up, the last order's arm brought
         // round to the next, a blow felt, what he does standing about, and his end.
@@ -45,6 +45,9 @@ namespace Game.Client
         Flinch,
         Habit,
         Fall,
+        // Coming to a stand out of a walk, and turning where he stands.
+        Halt,
+        Turn,
     }
 
     // The mad general Morg of the demon nest (2026-11-27): a crimson-skinned horned demon warlord with a wild white mane,
@@ -548,13 +551,30 @@ namespace Game.Client
         // point down, 180 behind); how far the banner is out of its place on his back (0) and into
         // his hand (1). ----
 
-        struct Pose
+        partial struct Pose
         {
             public float RaiseA, AheadA, InA, RaiseB, AheadB, InB;
             public float StepA, LiftA, StepB, LiftB, Lean, Stretch, Lift, Shove, Drop, Sword, Banner;
             // How far the banner's top leans over its foot (degrees, ahead), and how much of a step shows as up and down the
             // screen where he walks toward the viewer or away.
             public float Flag, Tread;
+            // Bent (GeneralArt.Bend.cs).
+            // The chest carried ahead over the belt (pixels at the neck, behind under nothing), the shoulders folded in toward
+            // the breastbone (opened under nothing), the body let down between feet that stay on the floor, and how much of a
+            // step the hem and the thigh under it go along with.
+            public float Bend, Fold, Sink, Hem;
+            // The head (degrees): chin to the chest, or up under nothing; cocked to a side; and turned a view ahead of the body
+            // (1 toward his back as he is drawn facing right, -1 toward his face).
+            public float Nod, Cock, Look;
+            // The tail of his mane: its end carried ahead and up (pixels), and how many views behind the body it still is (as
+            // Look); and the same of the sword.
+            public float Hair, HairUp, Mane, Yaw;
+            // The sword's point turned out from his side where he is seen from the front or from behind.
+            public float Out;
+            // A knee pushed ahead and a heel off the floor (a toe, under nothing), in pixels.
+            public float KneeA, HeelA, KneeB, HeelB;
+            // The sword lies on the floor, no longer in his hand.
+            public bool Dropped;
 
             public Pose A(float raise, float ahead, float inward = 0)
             {
@@ -599,7 +619,7 @@ namespace Game.Client
         static Pose Lerp(Pose a, Pose b, float u)
         {
             float L(float x, float y) => x + (y - x) * u;
-            return new Pose
+            var p = new Pose
             {
                 RaiseA = L(a.RaiseA, b.RaiseA), AheadA = L(a.AheadA, b.AheadA), InA = L(a.InA, b.InA),
                 RaiseB = L(a.RaiseB, b.RaiseB), AheadB = L(a.AheadB, b.AheadB), InB = L(a.InB, b.InB),
@@ -608,6 +628,8 @@ namespace Game.Client
                 Drop = L(a.Drop, b.Drop), Sword = L(a.Sword, b.Sword), Banner = L(a.Banner, b.Banner),
                 Flag = L(a.Flag, b.Flag), Tread = L(a.Tread, b.Tread),
             };
+            LerpBent(ref p, a, b, u);
+            return p;
         }
 
         // Key poses at times 0..1, eased in and out between each pair.
@@ -738,21 +760,31 @@ namespace Game.Client
         // ---- The entrance: kneeling before his sword planted point-down, head bowed; woken, he rises, pulls the sword
         // from the floor and raises it with a roar. ----
 
-        static readonly Pose Kneel = P(-90, lean: 5, stretch: -0.24f, stepA: 3, stepB: -3, drop: 7).A(4, 8, 0.45f).B(4, 8, 0.45f);
-        static readonly Pose Stood = P(-90).A(4, 8, 0.45f).B(4, 8, 0.45f);
+        static readonly Pose Kneel = P(-90, lean: 5, stretch: -0.24f, stepA: 3, stepB: -3, drop: 7).A(4, 8, 0.45f).B(4, 8, 0.45f).Heads(14);
+        static readonly Pose Stood = P(-90, stepA: 3, stepB: -3).A(4, 8, 0.45f).B(4, 8, 0.45f);
 
         static readonly (Pose[] Frames, Stage[] Stages) Entrance = Expand(Kneel,
             // A shudder through the shoulders.
-            (Stage.Slow, 3, P(-90, lean: 4, stretch: -0.22f, stepA: 3, stepB: -3, drop: 6).A(5, 8, 0.45f).B(5, 8, 0.45f)),
+            (Stage.Slow, 3, P(-90, lean: 4, stretch: -0.22f, stepA: 3, stepB: -3, drop: 6).A(5, 8, 0.45f).B(5, 8, 0.45f).Heads(12)),
             (Stage.Slow, 3, Kneel),
-            // Up off his knee, onto his feet.
-            (Stage.Slow, 10, Stood),
-            // The sword pulled from the floor and raised high.
-            (Stage.Slow, 8, RoarTop),
-            // The roar.
-            (Stage.Slow, 6, P(85, lean: -6, stretch: 0.1f, stepA: 2, stepB: -2).A(27, 0, -0.3f).B(15, -2, -0.8f)),
-            // The sword brought down to his side, ready.
-            (Stage.Slow, 10, Rest));
+            // Up off his knee from his hands: the elbows straight over the sword, his hips, his waist, and his head last.
+            (Stage.Slow, 3, P(-90, lean: 5, stretch: -0.15f, stepA: 3, stepB: -3, drop: 7).A(-1, 9, 0.45f).B(-1, 9, 0.45f).Bends(3, -1).Heads(18).Hairs(0, -1)),
+            (Stage.Slow, 3, P(-90, lean: 4, stretch: -0.1f, stepA: 3, stepB: -3, drop: 1).A(0, 9, 0.45f).B(0, 9, 0.45f).Bends(6, 1, 2).Heads(20).Hairs(-2, 1).Flies(8)),
+            (Stage.Slow, 2, P(-90, lean: 1, stretch: -0.01f, stepA: 3, stepB: -3).A(3, 8, 0.45f).B(3, 8, 0.45f).Bends(1).Heads(16).Hairs(-1, 1).Flies(-4)),
+            (Stage.Slow, 2, Stood),
+            // He gets down to it, shoulders low over the hilt; his back straightens and the sword is out of the floor; raised high.
+            (Stage.Slow, 2, P(-90, lean: 3, stretch: -0.06f, stepA: 4, stepB: -4).A(0, 8, 0.45f).B(0, 8, 0.45f).Bends(5, 3, 3.5f).Heads(12).Hairs(1, 1).Flies(7)),
+            (Stage.Slow, 2, P(-80, lean: -2, stretch: 0.02f, stepA: 4, stepB: -4).A(13, 8, 0.4f).B(12, 8, 0.4f).Bends(-3, -1).Heads(4).Hairs(-2, -1).Flies(-8)),
+            (Stage.Slow, 4, RoarTop),
+            // The roar: his chin thrown up and his chest further back than a sane man's, and shaking there.
+            (Stage.Slow, 2, P(85, lean: -6, stretch: 0.1f, stepA: 3, stepB: -3).A(27, 0, -0.3f).B(15, -2, -0.8f).Bends(-5, -2).Heads(-20, -4).Hairs(-2, -2).Flies(-7)),
+            (Stage.Slow, 1, P(90, lean: -7, stretch: 0.1f, stepA: 3, stepB: -3).A(28, 1, -0.3f).B(14, -3, -0.9f).Bends(-6, -2.5f).Heads(-25, 4).Hairs(1, -1).Flies(-3)),
+            (Stage.Slow, 1, P(81, lean: -6, stretch: 0.11f, stepA: 3, stepB: -3).A(27, -1, -0.3f).B(15, -2, -0.8f).Bends(-5, -2).Heads(-20, -5).Hairs(-2, -1).Flies(-7)),
+            (Stage.Slow, 2, P(88, lean: -7, stretch: 0.1f, stepA: 3, stepB: -3).A(28, 1, -0.3f).B(14, -3, -0.9f).Bends(-6, -2.5f).Heads(-24, 3).Flies(-2)),
+            // His eyes come down first, then the sword, across before him, to his side.
+            (Stage.Slow, 3, P(66, lean: -3, stretch: 0.05f, stepA: 3, stepB: -3).A(24, 4, 0).B(8, -1, -0.5f).Bends(-1).Heads(8).Hairs(1, 1).Flies(3)),
+            (Stage.Slow, 4, P(-15, lean: 1, stretch: -0.02f, stepA: 3, stepB: -3).A(7, 9, 0.5f).B(2, 2, -0.1f).Bends(3, 1, 2).Heads(8).Hairs(-2, 1).Flies(-6)),
+            (Stage.Slow, 3, Stand));
 
         static readonly Pose[] EnterFrames = new[] { Kneel }.Concat(Entrance.Frames).ToArray();
         static readonly Stage[] EnterStages = new[] { Stage.Slow }.Concat(Entrance.Stages).ToArray();
@@ -801,7 +833,7 @@ namespace Game.Client
         public static int FramesOf(GeneralPose pose) => pose switch
         {
             GeneralPose.Idle => 10,
-            GeneralPose.Walk => 12,
+            GeneralPose.Walk => WalkFrames,
             GeneralPose.Wind => 12,
             GeneralPose.Order => 14,
             GeneralPose.Heft => 12,
@@ -814,11 +846,13 @@ namespace Game.Client
             GeneralPose.Rally => RallyRise + RallyWave,
             GeneralPose.Roar => RoarRise + RoarShake,
             GeneralPose.Enter => EnterFrames.Length,
-            GeneralPose.Broken => BrokenFall + BrokenHold,
+            GeneralPose.Broken => BrokenFall + BrokenHold + BrokenRise,
             GeneralPose.Hold => HoldKinds * HoldFrames,
             GeneralPose.Again => HoldKinds * HoldKinds * AgainFrames,
             GeneralPose.Flinch => FlinchFrames,
-            GeneralPose.Habit => 2 * HabitFrames,
+            GeneralPose.Habit => HabitKinds * HabitFrames,
+            GeneralPose.Halt => 2 * HaltFrames,
+            GeneralPose.Turn => 2 * TurnWays,
             GeneralPose.Fall => FallFrames,
             _ => BlowOf(pose)?.Frames.Length ?? 4,
         };
@@ -922,6 +956,10 @@ namespace Game.Client
                     return HabitPose(f);
                 case GeneralPose.Fall:
                     return FallPose(f);
+                case GeneralPose.Halt:
+                    return HaltPose(f);
+                case GeneralPose.Turn:
+                    return TurnPose(f);
                 case GeneralPose.Rally:
                     // The banner hauled up over his head, then waved back and forth.
                     if (f < RallyRise)
@@ -979,9 +1017,16 @@ namespace Game.Client
         const float BladeLength = 29;
 
         // The sword's hilt and tip for a pose (canvas pixels), from the hand holding it.
-        static ((float X, float Y) Hilt, (float X, float Y) Tip) SwordOf(BossView view, float angle, (float X, float Y) hand)
+        static ((float X, float Y) Hilt, (float X, float Y) Tip) SwordOf(BossView view, float angle, (float X, float Y) hand, float outward = 0, float yaw = 0)
         {
             var (fx, fy) = Ahead(view);
+            if (outward != 0 && (view == BossView.Front || view == BossView.Back)) (fx, fy) = (fx - 0.5f * outward, fy * (1 - 0.5f * outward));
+            if (yaw != 0)
+            {
+                // Still pointing where the body did so many views ago.
+                double at = RoundOf(view) * System.Math.PI / 4, was = at + yaw * System.Math.PI / 4;
+                (fx, fy) = (fx + (float)(System.Math.Sin(was) - System.Math.Sin(at)), fy + 0.4f * (float)(System.Math.Cos(was) - System.Math.Cos(at)));
+            }
             double a = angle * System.Math.PI / 180;
             float dx = (float)(fx * System.Math.Cos(a)), dy = (float)(fy * System.Math.Cos(a) - System.Math.Sin(a));
             return (hand, (hand.X + dx * BladeLength, hand.Y + dy * BladeLength));
@@ -1127,14 +1172,25 @@ namespace Game.Client
             float stepScale = view == BossView.Side ? 1 : side ? 0.7f : 0;
             // Toward the viewer the foot ahead is the lower one on the screen, away from the viewer the higher.
             float tread = view == BossView.Side ? 0 : (back ? -1 : 1) * (side ? 0.75f : 1) * pose.Tread;
-            fistA = (Margin + armA.Fist.X + ax, Headroom + armA.Fist.Y + ay);
-            fistB = armB.Empty ? (Margin + armA.Fist.X + bx - 4, Headroom + armA.Fist.Y + by - 1) : (Margin + armB.Fist.X + bx, Headroom + armB.Fist.Y + by);
-            var sword = SwordOf(view, pose.Sword, fistA);
+            // The shoulders, and the arms on them, go with the chest (GeneralArt.Bend.cs).
+            bool bent = pose.Bent;
+            var (sax, say) = ShoulderShift(view, pose, armA);
+            var (sbx, sby) = ShoulderShift(view, pose, farBox);
+            fistA = (Margin + armA.Fist.X + ax + sax, Headroom + armA.Fist.Y + ay + say);
+            fistB = armB.Empty ? (Margin + armA.Fist.X + bx - 4 + sbx, Headroom + armA.Fist.Y + by - 1 + sby) : (Margin + armB.Fist.X + bx + sbx, Headroom + armB.Fist.Y + by + sby);
+            var sword = SwordOf(view, pose.Sword, fistA, pose.Out, pose.Yaw);
             tip = sword.Tip;
             // The banner between its place on his back and his hand: the pole through the hand, the cloth flying behind him.
             float taken = System.Math.Max(0, System.Math.Min(1, pose.Banner));
             bool held = taken > 0.5f;
             var worn = BackBanner(view);
+            if (bent)
+            {
+                var low = Moves(view, pose, 31, 30);
+                var high = Moves(view, pose, 31, 20);
+                worn.Foot = (worn.Foot.X + low.X, worn.Foot.Y + low.Y);
+                worn.Top = (worn.Top.X + high.X + 1.6f * (high.X - low.X), worn.Top.Y + high.Y);
+            }
             int flies = !held ? worn.Behind : view == BossView.Front || view == BossView.Back ? 1 : -1;
             var foot = (X: worn.Foot.X + (fistB.X - (side ? 2 : 0) - worn.Foot.X) * taken, Y: worn.Foot.Y + (fistB.Y + 10 - worn.Foot.Y) * taken);
             var top = (X: worn.Top.X + (fistB.X + (side ? 3 : 0) - worn.Top.X) * taken, Y: worn.Top.Y + (fistB.Y - 26 - worn.Top.Y) * taken);
@@ -1156,12 +1212,16 @@ namespace Game.Client
             // Behind him: the banner on his back seen from ahead, the sword when he is seen from behind, and seen from the
             // side the far arm and the far leg, which come out from behind him.
             if (!held && !back) DrawBanner(canvas, foot, top, flies, wave);
-            if (back) DrawSword(canvas, sword.Hilt, sword.Tip, frame, mad);
+            if (back && !pose.Dropped) DrawSword(canvas, sword.Hilt, sword.Tip, frame, mad);
             if (held && back) DrawBanner(canvas, foot, top, flies, wave);
-            if (armB.Empty) DrawArm(canvas, image, parts, Part.ArmA, armA, view, true, (-4, -1), (bx, by), 0.55f);
-            if (!armB.Empty) DrawArm(canvas, image, parts, Part.ArmB, armB, view, false, (0, 0), (bx, by), 1, behind: true);
-            if (legB.Empty && (pose.StepB != 0 || pose.LiftB != 0)) DrawLeg(canvas, image, parts, Part.LegA, legA, pose.StepB * stepScale, -pose.LiftB, 0.55f);
-            bool Moved(Part part) => part == Part.ArmA ? ax != 0 || ay != 0 : part == Part.ArmB ? bx != 0 || by != 0 : part == Part.LegA ? pose.StepA != 0 || pose.LiftA != 0 : part == Part.LegB ? pose.StepB != 0 || pose.LiftB != 0 : false;
+            if (armB.Empty) DrawArm(canvas, image, parts, Part.ArmA, armA, view, true, (-4 + sbx, -1 + sby), (bx, by), 0.55f);
+            if (!armB.Empty) DrawArm(canvas, image, parts, Part.ArmB, armB, view, false, (sbx, sby), (bx, by), 1, behind: true, joined: bent && !side);
+            if (bent && !side && !back) DrawArm(canvas, image, parts, Part.ArmA, armA, view, true, (sax, say), (ax, ay), 1, behind: true, joined: true);
+            // Let down between his feet the whole of him goes down (Render), so the feet are drawn that much higher.
+            float sunk = pose.Sink;
+            if (legB.Empty && (pose.StepB != 0 || pose.LiftB != 0 || sunk != 0)) DrawLeg(canvas, image, parts, Part.LegA, legA, pose.StepB * stepScale, -pose.LiftB - sunk, 0.55f, pose.Hem, side ? pose.KneeB : 0, side ? pose.HeelB : 0);
+            bool Moved(Part part) => part == Part.ArmA ? bent || ax != 0 || ay != 0 : part == Part.ArmB ? bent || bx != 0 || by != 0 : part == Part.LegA ? bent || sunk != 0 || pose.StepA != 0 || pose.LiftA != 0 : part == Part.LegB ? bent || sunk != 0 || pose.StepB != 0 || pose.LiftB != 0 : false;
+            var trunk = bent ? new PixelImage(canvas.Width, canvas.Height) : canvas;
             for (int y = 0; y < h; y++)
             {
                 bool Body(int x) => image[x, y].A > 0 && parts[x, y] == Part.Body;
@@ -1171,7 +1231,7 @@ namespace Game.Client
                     if (c.A == 0) continue;
                     if (parts[x, y] == Part.Body || !Moved(parts[x, y]))
                     {
-                        canvas[x + Margin, y + Headroom] = c;
+                        trunk[x + Margin, y + Headroom] = c;
                         continue;
                     }
                     // Where a part has moved away from inside the body, the body behind it in shade.
@@ -1181,12 +1241,13 @@ namespace Game.Client
                     if (left >= 0 && right >= 0)
                     {
                         // The body's own texture mirrored in from the nearer side (2026-11-27, not a flat shade).
-                        canvas[x + Margin, y + Headroom] = image.MirrorInto(x, y, x - left <= right - x ? left : right, Body);
+                        trunk[x + Margin, y + Headroom] = image.MirrorInto(x, y, x - left <= right - x ? left : right, Body);
                     }
                 }
             }
-            if (!legB.Empty) DrawLeg(canvas, image, parts, Part.LegB, legB, pose.StepB * stepScale, -pose.LiftB + pose.StepB * tread, 1);
-            DrawLeg(canvas, image, parts, Part.LegA, legA, pose.StepA * stepScale, -pose.LiftA + pose.StepA * tread, 1);
+            if (bent) LayBent(canvas, trunk, view, pose);
+            if (!legB.Empty) DrawLeg(canvas, image, parts, Part.LegB, legB, pose.StepB * stepScale, -pose.LiftB + pose.StepB * tread - sunk, 1, pose.Hem, side ? 0.7f * pose.KneeB : 0, side ? pose.HeelB : 0);
+            DrawLeg(canvas, image, parts, Part.LegA, legA, pose.StepA * stepScale, -pose.LiftA + pose.StepA * tread - sunk, 1, pose.Hem, side ? pose.KneeA : 0, side ? pose.HeelA : 0);
             // What lies over him throws its shadow on him (finished).
             var before = plated ? canvas.Copy() : null;
             void Lay(float strength)
@@ -1195,12 +1256,12 @@ namespace Game.Client
                 PlateWork.Cast(canvas, PlateWork.Changed(before, canvas), CastShade, strength);
                 before = canvas.Copy();
             }
-            if (!armB.Empty) DrawArm(canvas, image, parts, Part.ArmB, armB, view, false, (0, 0), (bx, by), 1);
+            if (!armB.Empty) DrawArm(canvas, image, parts, Part.ArmB, armB, view, false, (sbx, sby), (bx, by), 1);
             if (bx != 0 || by != 0) Lay(0.4f);
             if (held && !back) DrawBanner(canvas, foot, top, flies, wave);
-            if (!back) DrawSword(canvas, sword.Hilt, sword.Tip, frame, mad);
+            if (!back && !pose.Dropped) DrawSword(canvas, sword.Hilt, sword.Tip, frame, mad);
             Lay(0.4f);
-            DrawArm(canvas, image, parts, Part.ArmA, armA, view, true, (0, 0), (ax, ay), 1);
+            DrawArm(canvas, image, parts, Part.ArmA, armA, view, true, (sax, say), (ax, ay), 1);
             if (ax != 0 || ay != 0) Lay(0.4f);
             if (plated) PlateWork.Edge(canvas, image, finished.Study, Margin, Headroom, Ink);
             if (!held && back) DrawBanner(canvas, foot, top, flies, wave);
@@ -1258,7 +1319,7 @@ namespace Game.Client
             int wide = System.Math.Max(4, R(w * (1 - stretch * 0.5f)));
             var image = new PixelImage(Width, Height);
             int left = (Width - wide) / 2 + R(shove);
-            int ground = Height - 1 - Floor - (int)p.Lift + R(drop);
+            int ground = Height - 1 - Floor - (int)p.Lift + R(drop) + R(p.Sink);
             tall -= R(System.Math.Max(0, drop));
             (float X, float Y) Place(float x, float y)
             {

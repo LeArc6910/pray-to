@@ -16,13 +16,15 @@ namespace Game.Client
             shots.State(At(BossView.Side, VeinPose.Dig, 4));
             shots.State(At(BossView.FrontSide, VeinPose.Idle, 0, 3));
             shots.State(At(BossView.FrontSide, VeinPose.Idle, 0, 3, true));
-            shots.State(At(BossView.FrontSide, VeinPose.Broken, Last(VeinPose.Broken), 3));
-            shots.State(At(BossView.FrontSide, VeinPose.Fall, 8, 3));
+            shots.State(At(BossView.FrontSide, VeinPose.Broken, VeinEaterArt.BrokenFall, 3));
+            shots.State(At(BossView.FrontSide, VeinPose.Fall, 17, 3));
             foreach (var ore in new[] { VeinOre.Iron, VeinOre.Crystal, VeinOre.Coal }) shots.State(At(BossView.BackSide, VeinPose.Idle, 0, 1, false, ore));
             shots.State(At(BossView.BackSide, VeinPose.Slam, Last(VeinPose.Slam)));
             void Clip(string name, params VeinPose[] poses) => Motion(shots, name, VeinEaterArt.FramesOf, VeinEaterArt.FrameSeconds, (v, p, f) => At(v, p, f), poses);
             Clip("idle", VeinPose.Idle);
             Clip("walk", VeinPose.Walk, VeinPose.Walk);
+            Clip("halt", VeinPose.Halt);
+            Clip("turn", VeinPose.Turn);
             Clip("claw", VeinPose.Rear, VeinPose.Swipe);
             Clip("throw", VeinPose.Lift, VeinPose.Throw);
             Clip("rush", VeinPose.Crouch, VeinPose.Rush, VeinPose.Rush);

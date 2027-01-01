@@ -15,6 +15,7 @@ namespace Game.Client
             // Her end is drawn on its own (SamuraiFalls), from the pose she was in.
             if (dead && body.Frame >= 0 && m.Shown >= 0) return;
             bool walks = Walks(body, m, moving);
+            float halted = SinceHalt(m, walks);
             int sector = Steady(m, facing);
             var pose = SamuraiPose.Idle;
             int frame = 0;
@@ -59,8 +60,10 @@ namespace Game.Client
                 // Its own flower fell on it (World.SamuraiBrokenSeconds): down on a knee over its own blade.
                 pose = SamuraiPose.Broken;
                 float down = SamuraiArt.BrokenFall * SamuraiArt.FrameSeconds(pose, 0);
-                frame = since < down ? Mathf.FloorToInt(since / SamuraiArt.FrameSeconds(pose, 0)) : SamuraiArt.BrokenFall
-                    + Mathf.FloorToInt((since - down) / SamuraiArt.FrameSeconds(pose, SamuraiArt.BrokenFall)) % (SamuraiArt.FramesOf(pose) - SamuraiArt.BrokenFall);
+                // At the end of it she pushes herself up on the blade and takes it home.
+                float up = GetsUp(body, since, SamuraiArt.RiseSeconds, body.BossTook?.Id == "ougi" ? World.SamuraiBrokenSeconds : body.BossTook?.Id == "renka" ? World.RenkaBrokenSeconds : 0);
+                frame = up >= 0 ? SamuraiArt.BrokenFall + SamuraiArt.BrokenHold + Mathf.Min(SamuraiArt.BrokenRise - 1, Mathf.FloorToInt(up * SamuraiArt.BrokenRise)) : since < down ? Mathf.FloorToInt(since / SamuraiArt.FrameSeconds(pose, 0)) : SamuraiArt.BrokenFall
+                    + Mathf.FloorToInt((since - down) / SamuraiArt.FrameSeconds(pose, SamuraiArt.BrokenFall)) % SamuraiArt.BrokenHold;
             }
             else if (stroke)
             {
@@ -133,36 +136,50 @@ namespace Game.Client
 
             // Round to where she means to face through the views between: at her leisure, or as fast as the time left to the
             // cut asks; the cut itself is always where it lands.
+            bool turning = false;
             bool cuts = pose == SamuraiPose.Draw || pose == SamuraiPose.Sweep || pose == SamuraiPose.Whirl || pose == SamuraiPose.Kiri;
             if (cuts || pose == SamuraiPose.Dash || pose == SamuraiPose.Seiza || dead)
             {
                 m.Shown = sector;
                 m.TurningSince = -1;
             }
-            else sector = TurnTo(m, sector, pose == SamuraiPose.Rush ? 0
+            else
+            {
+                if (pose == SamuraiPose.Idle) turning = TurnsHeadFirst(m, sector);
+                sector = TurnTo(m, sector, pose == SamuraiPose.Rush ? 0
                 : body.BossState == BossState.Telegraph && attack != null ? TelegraphOf(body, attack) - WindSince(body, attack, Time.time - body.BossSince) - 0.1f : 1);
+            }
 
             if (pose == SamuraiPose.Idle && !dead)
             {
-                if (m.TurningSince >= 0 || Time.time < m.TurnsOn)
+                float settled = SinceTurn(m, turning);
+                // A blow felt while she stands open, not every one of them: one on top of it rocks her again from there.
+                float felt = body.BossState == BossState.Dormant ? 99 : SinceBlow(m, body, SamuraiFlinchEvery, SamuraiArt.FlinchBack, SamuraiArt.FlinchSeconds);
+                if (settled <= 0)
                 {
-                    // Turning where she stands: her feet go round under her, two frames of the walk to a view.
-                    pose = SamuraiPose.Walk;
-                    bool on = m.Pose == (int)SamuraiPose.Walk;
-                    frame = on ? m.Frame : 0;
-                    if (on && Time.time - m.JointSince >= TurnSeconds / 2) frame = (frame + 1) % SamuraiArt.FramesOf(pose);
-                    if (frame != m.Frame || !on) m.JointSince = Time.time;
+                    // Turning where she stands: the head, then the body with the one foot and the other carried round.
+                    pose = SamuraiPose.Turn;
+                    // Which way, as her picture is drawn.
+                    int way = SamuraiArt.Facing(sector, pose, 0).Mirrored ? -m.Way : m.Way, from = way > 0 ? 0 : SamuraiArt.TurnWays;
+                    bool on = m.Pose == (int)SamuraiPose.Turn && m.Frame < 2 * SamuraiArt.TurnWays;
+                    int tread = on ? m.Frame % SamuraiArt.TurnWays : 0;
+                    if (!on) (m.Led, m.JointSince) = (sector, Time.time);
+                    else if (tread == 0 && sector != m.Led || tread > 0 && Time.time - m.JointSince >= TurnSeconds / 2)
+                        (tread, m.JointSince) = (1 + tread % SamuraiArt.TurnSteps, Time.time);
+                    frame = from + tread;
                     m.Joints = 0;
                 }
+                else if (felt < SamuraiArt.FlinchSeconds) (pose, frame) = (SamuraiPose.Flinch, SamuraiArt.FlinchAt(felt));
+                else if (settled < SamuraiArt.TurnSettles * SamuraiArt.SettleSeconds)
+                    (pose, frame) = (SamuraiPose.Turn, 2 * SamuraiArt.TurnWays + Mathf.FloorToInt(settled / SamuraiArt.SettleSeconds));
+                else if (halted < SamuraiArt.HaltFrames * SamuraiArt.HaltSeconds)
+                    (pose, frame) = (SamuraiPose.Halt, SamuraiArt.HaltOf(m.HaltedRan / SamuraiArt.StrideTiles % 1) + Mathf.FloorToInt(halted / SamuraiArt.HaltSeconds));
                 else
                 {
                     // Breathing; every third breath the hand goes to the hilt and off it again.
                     float breath = Breathes(m, m.Pose == (int)SamuraiPose.Idle || m.Pose == (int)SamuraiPose.Habit, SamuraiBreath);
                     if (Mathf.FloorToInt(breath) % 3 == 2) pose = SamuraiPose.Habit;
                     frame = Through(pose, breath % 1);
-                    // A blow felt while she stands open, not every one of them.
-                    int felt = body.BossState == BossState.Dormant ? SamuraiArt.FlinchFrames : Mathf.FloorToInt(SinceFlinch(m, body, SamuraiFlinchEvery) / 0.04f);
-                    if (felt < SamuraiArt.FlinchFrames) (pose, frame) = (SamuraiPose.Flinch, felt);
                 }
             }
 
@@ -204,8 +221,10 @@ namespace Game.Client
         const float SamuraiBreath = 2.6f, SamuraiFlinchEvery = 1.4f;
 
         // What her drawing remembers of its own: when her dash began, when the turning draw did, and her armour.
-        sealed class SamuraiMotion : BossMotion
+        sealed class SamuraiMotion : AfterMotion
         {
+            // The view she stood in when her head began to turn.
+            public int Led;
             public float DartedAt, SpunAt;
             public int Phase = 1;
             // How far under her middle she stands: her end is drawn there too.
@@ -227,12 +246,12 @@ namespace Game.Client
             var was = (SamuraiPose)m.Pose;
             bool held = cuts || pose == SamuraiPose.Dash || pose == SamuraiPose.Seiza;
             if (held) m.Joints = 0;
-            bool loops = pose == SamuraiPose.Walk || pose == SamuraiPose.Idle || pose == SamuraiPose.Habit || pose == SamuraiPose.Flinch || pose == SamuraiPose.Rush
+            bool loops = pose == SamuraiPose.Walk || pose == SamuraiPose.Idle || pose == SamuraiPose.Habit || pose == SamuraiPose.Flinch || pose == SamuraiPose.Turn || pose == SamuraiPose.Rush
                 || pose == SamuraiPose.Kiai || pose == SamuraiPose.Sheathe || pose == SamuraiPose.Broken;
-            bool stands = was == SamuraiPose.Idle || was == SamuraiPose.Habit || was == SamuraiPose.Flinch;
-            bool runsOn = held || pose == was && (loops || frame >= m.Frame) || stands && (pose == SamuraiPose.Idle || pose == SamuraiPose.Habit || pose == SamuraiPose.Flinch);
+            bool stands = was == SamuraiPose.Idle || was == SamuraiPose.Habit || was == SamuraiPose.Flinch || was == SamuraiPose.Turn || was == SamuraiPose.Halt;
+            bool runsOn = held || pose == was && (loops || frame >= m.Frame) || (stands || was == SamuraiPose.Walk && pose == SamuraiPose.Halt) && (pose == SamuraiPose.Idle || pose == SamuraiPose.Habit || pose == SamuraiPose.Flinch || pose == SamuraiPose.Turn || pose == SamuraiPose.Halt);
             // Down from whatever she was doing, not by way of standing straight first.
-            int to = pose == SamuraiPose.Walk ? frame / 3 * 3 : pose == SamuraiPose.Broken && frame < 2 ? 2 : pose == SamuraiPose.Sheathe ? Mathf.Clamp(frame, 3, SamuraiArt.SheatheSettle) : frame;
+            int to = pose == SamuraiPose.Walk ? frame / 4 * 4 : pose == SamuraiPose.Broken && frame < 2 ? 2 : pose == SamuraiPose.Sheathe ? Mathf.Clamp(frame, 3, SamuraiArt.SheatheSettle) : frame;
             return JointStep(m, (int)pose, frame, runsOn, SamuraiLeaves(was, m.Frame), to, SamuraiJoints);
         }
 
@@ -242,14 +261,14 @@ namespace Game.Client
         static int SamuraiLeaves(SamuraiPose pose, int frame) => pose switch
         {
             SamuraiPose.Idle => 0,
-            SamuraiPose.Walk => frame / 3 * 3,
+            SamuraiPose.Walk => frame / 4 * 4,
             SamuraiPose.Rush or SamuraiPose.Dash => frame / 2 * 2,
             _ => frame,
         };
 
-        // ---- Her end (Docs/BossMotion.md): thrown back, she goes down on a knee over the blade; then she draws it up and
-        // slides it home as after every fight, the guard clicks, the hand comes away, the hat goes down, and she comes
-        // apart into blossom from the hat down. ----
+        // ---- Her end (Docs/BossMotion.md): thrown back, she catches herself on the blade; then she draws it up and slides it
+        // home as after every fight, the guard clicks, the hand comes away, one knee gives and the hat goes down, and she
+        // comes apart into blossom from the hat down. ----
 
         const float SamuraiFallLie = 0.5f, SamuraiFallFade = 1.5f;
 
@@ -307,7 +326,7 @@ namespace Game.Client
                         if (Settings.ScreenShake) _shake = Mathf.Max(_shake, 0.12f);
                         Petals(at + new Vector3(0, 0.1f, 0), Vector3.zero, 6, 2.4f, 1, 0.5f);
                     }
-                    if (Reached(SamuraiArt.FallKneels + 6)) Hear(Sound.SamuraiSlide, at, 0.8f);
+                    if (Reached(SamuraiArt.FallCatches + 9)) Hear(Sound.SamuraiSlide, at, 0.8f);
                     if (Reached(SamuraiArt.FallClicks))
                     {
                         AddFlash(guard, 0.45f, Color.white, FlashKind.Impact);

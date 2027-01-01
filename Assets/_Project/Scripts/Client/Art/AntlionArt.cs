@@ -64,6 +64,11 @@ namespace Game.Client
         // How far above its feet row its shadow's middle lies, under the middle of its body (2026-11-29: at the feet it
         // lay under the tail, and the body looked to hover); where the sand closes over it as it goes under.
         public const int ShadowRise = 14;
+        // Rolled over dead, the sand stays at the height it lies at and it goes down through it: risen with it, the sand would
+        // heave the body up once more before taking it.
+        const int DeadRise = 8;
+
+        static int RiseOf(Pose p) => p.More != null && p.More[Roll] < -15 ? DeadRise : ShadowRise;
 
         // Room round the picture for the head thrust out and reared up.
         const int Margin = 16;
@@ -81,6 +86,8 @@ namespace Game.Client
             JawB,
             LegA,
             LegB,
+            // A leg set down on the edge of its hollow, over the sand and not in it.
+            Claw,
         }
 
         // What it knows about a view: its colours and parts, which way it faces on the screen (from tail to jaws), the
@@ -210,6 +217,9 @@ namespace Game.Client
         struct Pose
         {
             public float HeadAhead, HeadUp, Open, AbdAhead, AbdUp, Swell, StepA, StepB, Lift, Stretch, Sink, Shake, Sand, Tip, Heap;
+            // What its own motions move beside (AntlionArt.Shell.cs): each leg, the two jaws, its ends to one side. None
+            // for its blows. Never written to once made: poses share it.
+            public float[] More;
         }
 
         static Pose P(float headAhead = 0, float headUp = 0, float open = 0, float abdAhead = 0, float abdUp = 0, float swell = 0,
@@ -228,6 +238,12 @@ namespace Game.Client
         static Pose Lerp(Pose a, Pose b, float u)
         {
             float L(float x, float y) => x + (y - x) * u;
+            if (a.More != null || b.More != null)
+            {
+                float[] from = Values(a), to = Values(b);
+                for (int i = 0; i < from.Length; i++) from[i] = L(from[i], to[i]);
+                return Posed(from);
+            }
             return P(L(a.HeadAhead, b.HeadAhead), L(a.HeadUp, b.HeadUp), L(a.Open, b.Open), L(a.AbdAhead, b.AbdAhead), L(a.AbdUp, b.AbdUp),
                 L(a.Swell, b.Swell), L(a.StepA, b.StepA), L(a.StepB, b.StepB), L(a.Lift, b.Lift), L(a.Stretch, b.Stretch), L(a.Sink, b.Sink),
                 L(a.Shake, b.Shake), L(a.Sand, b.Sand), L(a.Tip, b.Tip), L(a.Heap, b.Heap));
@@ -310,8 +326,6 @@ namespace Game.Client
         static readonly Pose Spreaded = P(-2, 1, 54, abdAhead: -1, swell: 0.04f, stepA: -1, stepB: 1, stretch: -0.02f, sink: 9, tip: 6);
         // Gone under entirely.
         static readonly Pose Submerged = P(0, 2, 6, sink: 44, shake: 0.5f, heap: 0.2f);
-        // Flat on the sand, the legs out to both sides, the jaws hanging open.
-        static readonly Pose Fallen = P(4, -5, 36, abdAhead: 1, abdUp: -1, swell: 0.05f, stepA: 3, stepB: -3, stretch: -0.12f);
         static readonly Pose RoarTop = P(-2, 9, 48, abdAhead: -2, swell: 0.06f, lift: 1, stretch: 0.08f, shake: 0.6f, sand: 0.3f, sink: 5, tip: 13);
 
         // Out of the wind-up: a lunge too fast to see, the jaws snapping shut on the sand ahead and clamped there. Each
@@ -428,14 +442,21 @@ namespace Game.Client
             (Stage.Slow, 2, PeekFlick),
             (Stage.Slow, 4, Peek),
             (Stage.Slow, 2, PeekFlick),
-            (Stage.Slow, 6, P(2, 0, 8, sink: 41, shake: 1, tip: 12)),
-            (Stage.Swing, 3, P(3, 8, 36, sink: 14, tip: 15)),
-            (Stage.Strike, 1, P(2, 12, 30, lift: 3, stretch: 0.1f, tip: 14, sand: 1)),
-            (Stage.Rebound, 3, P(1, 6, 14, lift: 1, stretch: 0.03f, sink: 2, tip: 8, sand: 0.5f)),
-            (Stage.Slow, 6, P(0, 2, 6, shake: 1, sink: 6, tip: 5)),
-            (Stage.Slow, 3, P(-1, 3, 38, sink: 8, tip: 8)),
-            (Stage.Strike, 1, P(5, -1, -8, abdAhead: 1, stretch: -0.05f, sink: 9, tip: 0)),
-            (Stage.Slow, 8, Rest));
+            // The tips of the jaws first, then the claws of its forelegs over the edge of the hollow; the rest of it after.
+            (Stage.Slow, 3, P(7, 10, 34, sink: 28, shake: 0.6f, tip: 24, sand: 0.3f).Set((TailUp, -11), (HangA, -17), (HangB, -17))),
+            (Stage.Slow, 1, P(7, 10, 38, sink: 26, tip: 24).Steps(Fore, 2, 3, 3).Set((TailUp, -11), (HangA, -17), (HangB, -17), (Grips, 1))),
+            (Stage.Slow, 2, P(6, 10, 32, sink: 24, tip: 23, sand: 0.2f).Steps(Fore, 2, 3).Set((TailUp, -10), (HangA, -15), (HangB, -15), (Grips, 1))),
+            (Stage.Swing, 3, P(3, 8, 44, sink: 14, tip: 15).Steps(Fore, 2, 3).Set((TailUp, -4), (HangA, -5), (HangB, -5), (Grips, 1))),
+            (Stage.Strike, 1, P(2, 12, 58, lift: 3, stretch: 0.1f, tip: 14, sand: 1).Steps(Fore, 3, 3, 3)),
+            // Down on its forelegs, bent deep under it, and the jaws brought in; held there, and then the abdomen up first.
+            (Stage.Rebound, 3, P(4, -4, -6, abdUp: -2, stretch: -0.07f, sink: 10, tip: 0, sand: 0.5f).Steps(Fore, 1, 4, 0, 0.75f).Steps(Hind, 0, 2, 0, 0.5f).Set((Grips, 3))),
+            (Stage.Slow, 2, P(4, -4.5f, -4, abdUp: -2.5f, stretch: -0.07f, sink: 10.5f, tip: 0).Steps(Fore, 1, 4, 0, 0.8f).Steps(Hind, 0, 2, 0, 0.5f).Set((Grips, 3))),
+            (Stage.Slow, 3, P(3, -3, 0, abdUp: 2, sink: 9.5f, tip: 0).Steps(Fore, 1, 3, 0, 0.5f).Steps(Hind, -1, 1).Set((TailUp, 2), (Grips, 3))),
+            // Its legs under it, and only then the jaws.
+            (Stage.Slow, 2, P(0, 2, 4, sink: 8.5f, tip: 7).Steps(Fore, 1, 2).Set((Grips, 3))),
+            (Stage.Slow, 2, P(-1, 3, 40, sink: 8, tip: 8).Steps(Fore, 1, 2).Set((Grips, 3))),
+            (Stage.Strike, 1, P(5, -1, -8, abdAhead: 1, stretch: -0.05f, sink: 9, tip: 0).Steps(Fore, 1, 2, 0, 0.3f).Set((Grips, 3))),
+            (Stage.Slow, 8, Lies));
 
         static readonly Pose[] EnterFrames = Prepend(Buried, Entrance.Frames);
         static readonly Stage[] EnterStages = Prepend(Stage.Slow, Entrance.Stages);
@@ -453,7 +474,6 @@ namespace Game.Client
         public static int EnterBurst => 1 + System.Array.IndexOf(Entrance.Stages, Stage.Strike);
         public static int EnterSnap => System.Array.LastIndexOf(EnterStages, Stage.Strike);
         public static int RoarRise => 12;
-        public const int BrokenFall = 10;
 
         // The frame of the entrance a share of the way through it (a return visit plays only the burst on).
         public static int EnterFrameAt(float progress, bool again)
@@ -468,7 +488,7 @@ namespace Game.Client
         public static int FramesOf(AntlionPose pose) => pose switch
         {
             AntlionPose.Idle => IdleFrames,
-            AntlionPose.Walk => 8,
+            AntlionPose.Walk => WalkFrames,
             AntlionPose.Gape => 12,
             AntlionPose.Scoop => 10,
             AntlionPose.Dig => 12,
@@ -480,10 +500,10 @@ namespace Game.Client
             AntlionPose.Spread => 11,
             AntlionPose.Submerge => 14,
             AntlionPose.Haul => HaulFrames,
-            AntlionPose.Broken => BrokenFall + 6,
-            AntlionPose.Flinch => 4,
-            AntlionPose.Shuffle => 4,
-            AntlionPose.Die => 28,
+            AntlionPose.Broken => BrokenFall + BrokenHold + BrokenRise,
+            AntlionPose.Flinch => 2 * FlinchFrames,
+            AntlionPose.Shuffle => TurnFrames,
+            AntlionPose.Die => DieFrames,
             AntlionPose.Roar => RoarRise + 4,
             _ => BlowOf(pose)?.Frames.Length ?? 4,
         };
@@ -531,8 +551,7 @@ namespace Game.Client
                 case AntlionPose.Idle:
                     return Waiting(f);
                 case AntlionPose.Walk:
-                    // The legs either side stepping in turn, the body carried between them.
-                    return P(1 + 0.5f * c, 0.5f * s, 4 + 2 * c, abdAhead: 0.5f * s, stepA: 2.5f * s, stepB: -2.5f * s, lift: System.Math.Abs(s));
+                    return Walking(f);
                 case AntlionPose.Dive:
                     return Going(t);
                 case AntlionPose.Burrow:
@@ -540,17 +559,11 @@ namespace Game.Client
                 case AntlionPose.Flinch:
                     return Struck(f);
                 case AntlionPose.Shuffle:
-                    // The legs either side pushing in turn, a little of the sand going with it.
-                    return P(0, 0.5f, 15 + 3 * c, stepA: 2.5f * s, stepB: -2.5f * s, sink: IdleSink + 0.5f, tip: 4 + c, sand: 0.1f);
+                    return Turning(f);
                 case AntlionPose.Die:
-                    return Dying(t);
+                    return Dying(f);
                 case AntlionPose.Broken:
-                {
-                    if (f < BrokenFall) return Keys(f / (float)(BrokenFall - 1), (0, P(-3, 8, 40, abdAhead: -2, lift: 3, stretch: 0.08f, tip: 8, sand: 0.8f)), (0.35f, P(-1, 5, 46, lift: 4, shake: 0.6f)), (0.75f, P(5, -6, 30, abdAhead: 2, abdUp: -1, stepA: 3, stepB: -3, stretch: -0.15f, sand: 0.7f)), (1, Fallen));
-                    // Heaving for breath, the abdomen going and the head not.
-                    float breath = (float)System.Math.Sin((f - BrokenFall) / 6f * 2 * System.Math.PI);
-                    return P(4, -5, 36 + 2 * breath, abdAhead: 1, abdUp: -1, swell: 0.05f + 0.05f * breath, stepA: 3, stepB: -3, stretch: -0.12f);
-                }
+                    return Breaking(f);
                 case AntlionPose.Roar:
                     if (f < RoarRise) return Through((f + 1) / (float)RoarRise, new[] { (0, Rest), (0.3f, P(3, -3, 2, stretch: -0.05f, sink: 14, tip: -4)), (1, RoarTop) });
                     return Lerp(RoarTop, P(-2, 9 + s, 40 + 6 * s, abdAhead: -2, swell: 0.06f, lift: 1, stretch: 0.08f, shake: 1, sand: 0.3f, sink: 5, tip: 13 + s), 1);
@@ -639,6 +652,11 @@ namespace Game.Client
                         y = p.StepB * ay - p.Lift * 0.5f;
                         break;
                 }
+                if (p.More != null && !(part == Part.LegA || part == Part.LegB))
+                {
+                    float aside = p.More[part == Part.Abdomen ? TailAside : HeadAside];
+                    (x, y) = (x - data.AheadY * aside, y + data.AheadX * Flat * aside);
+                }
                 return (R(x) + shake, R(y + tip * Tipped(part)) - lift);
             }
             // The thorax gives between the two it joins: its fore end goes with the head and its hind end with the abdomen,
@@ -648,12 +666,17 @@ namespace Game.Client
                 float along = (x * data.AheadX + y * data.AheadY - data.HindAt) / System.Math.Max(1, data.ForeAt - data.HindAt);
                 float hx = head * ax, hy = head * ay - up + stays + tip * Tipped(Part.Head);
                 float tx = p.AbdAhead * ax, ty = p.AbdAhead * ay - p.AbdUp + tip * Tipped(Part.Abdomen);
+                if (p.More != null)
+                {
+                    (hx, hy) = (hx - data.AheadY * p.More[HeadAside], hy + data.AheadX * Flat * p.More[HeadAside]);
+                    (tx, ty) = (tx - data.AheadY * p.More[TailAside], ty + data.AheadX * Flat * p.More[TailAside]);
+                }
                 return (R(tx + (hx - tx) * along) + shake, R(ty + (hy - ty) * along) - lift);
             }
             // The sand is a floor seen from above: what lies nearer the viewer goes into it lower on the screen, and the
             // jaws lie on it.
-            int sunk = R(p.Sink), buried = System.Math.Min(sunk, ShadowRise);
-            int sandLine = ground - buried, down = System.Math.Max(0, sunk - ShadowRise);
+            int sunk = R(p.Sink), rise = RiseOf(p), buried = System.Math.Min(sunk, rise);
+            int sandLine = ground - buried, down = System.Math.Max(0, sunk - rise);
             float bury = buried / (float)ShadowRise;
             int LineOf(Part part) => sandLine + R(bury * (part switch
             {
@@ -664,7 +687,7 @@ namespace Game.Client
                 _ => 0,
             }));
             // Seen from the front or the side, the jaws (and from the front the head) come out over the near edge of the hollow.
-            bool Over(Part part) => (part == Part.JawA || part == Part.JawB) && data.AheadY > -0.3f ||
+            bool Over(Part part) => part == Part.Claw || (part == Part.JawA || part == Part.JawB) && data.AheadY > -0.3f ||
                 p.Heap <= 0.05f && (part == Part.Head && data.AheadY > 0.3f || part == Part.Thorax && data.AheadY > 0.6f);
             var parts = new Part[Width, Height];
             var painting = Part.None;
@@ -769,9 +792,12 @@ namespace Game.Client
                 for (int y = 0; y < Height; y++)
                     for (int x = 0; x < Width; x++)
                         if (canvas[x, y].A > 0 && (parts[x, y] == Part.Thorax || parts[x, y] == Part.Abdomen || parts[x, y] == Part.Head && data.AheadY > 0.3f)) low = y;
-                down = System.Math.Max(down, sandLine + 2 - low);
+                // With its weight still on its legs it goes in by and by; rolled over it lies in it on its side.
+                float settles = sandLine + 2 - low;
+                if (p.More != null) settles = (settles + 0.2f * System.Math.Abs(p.More[Roll])) * System.Math.Min(1, p.Sink / 6);
+                down = System.Math.Max(down, R(settles));
             }
-            if (Traits != Trait.None) Armoured(canvas, parts, view, data, p, phase, stretch, ground, Offset, Bend);
+            if (Traits != Trait.None) Armoured(canvas, parts, view, data, p, phase, stretch, ground, down, Offset, Bend);
             var result = new PixelImage(Width, Height);
             joints.HeadY += down;
             float middle = data.MiddleX + Margin + shake;
@@ -787,7 +813,8 @@ namespace Game.Client
                     {
                         var c = canvas[x, y];
                         if (c.A == 0 || Over(parts[x, y]) != over) continue;
-                        int to = y + down, line = LineOf(parts[x, y]);
+                        // A leg set on the edge of the hollow stays there, whatever the body does.
+                        int to = y + down, line = parts[x, y] == Part.Claw ? Height : LineOf(parts[x, y]);
                         if (to >= Height || p.Sink > 0.5f && to > line) continue;
                         result[x, to] = c;
                         // The sand lies up against what goes into it out here.

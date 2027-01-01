@@ -59,6 +59,8 @@ namespace Game.Client
         {
             public readonly Cell[] Cells = new Cell[64 * 64];
             public readonly List<Bristle> Bristles = new List<Bristle>();
+            // Where its abdomen begins and ends, back along the body (HindShare).
+            public float TailFrom, TailTo;
         }
 
         [ThreadStatic] static Cell[] cells;
@@ -459,7 +461,7 @@ namespace Game.Client
 
         // The body, legs and jaws where the pose has them, over what the picture left on the canvas; parts gets the part
         // each pixel belongs to, for the sand line.
-        static void Armoured(PixelImage canvas, Part[,] parts, BossView view, ViewData data, Pose p, int phase, float stretch, int ground, Func<Part, (int X, int Y)> offset, Func<int, int, (int X, int Y)> bend)
+        static void Armoured(PixelImage canvas, Part[,] parts, BossView view, ViewData data, Pose p, int phase, float stretch, int ground, int down, Func<Part, (int X, int Y)> offset, Func<int, int, (int X, int Y)> bend)
         {
             var shell = ShellOf(view, data);
             var frame = FrameOf(view);
@@ -474,7 +476,13 @@ namespace Game.Client
                 Part.Abdomen => behind ? 6 : 0,
                 _ => 0,
             };
-            (float X, float Y) At(float x, float y) => (x + Margin, ground - (ground - (y + Headroom)) * stretch);
+            float turned = p.More == null ? 0 : p.More[Roll] * (float)Math.PI / 180 * (0.4f + 0.6f * Math.Abs(data.AheadY)), cos = (float)Math.Cos(turned), sin = (float)Math.Sin(turned);
+            (float X, float Y) At(float x, float y)
+            {
+                // Fallen over to one side: turned about where its belly lies.
+                if (turned != 0) (x, y) = (data.MiddleX + (x - data.MiddleX) * cos - (y - RollsAbout) * sin, RollsAbout + (x - data.MiddleX) * sin + (y - RollsAbout) * cos);
+                return (x + Margin, ground - (ground - (y + Headroom)) * stretch);
+            }
 
             // The neck and waist under the plates, so that nothing shows through where they part.
             {
@@ -490,13 +498,17 @@ namespace Game.Client
                 }
                 if (hn > 0 && tn > 0)
                 {
-                    var a = At(tx / tn + tail.X, ty / tn + tail.Y);
+                    var a = At(tx / tn + tail.X, ty / tn + tail.Y - (p.More == null ? 0 : (p.More[TailUp] < 0 ? 0.9f : 0.35f) * p.More[TailUp]));
                     var b = At(hx / hn + head.X, hy / hn + head.Y);
                     Tube(into, a.X, a.Y, -2, b.X, b.Y, -2, 6, 4.2f, -0.9f, Hue.Brown, Part.Thorax, 0);
                 }
             }
 
-            foreach (var leg in frame.Legs) Limb(into, leg, data, p, offset, bend, At, side);
+            for (int i = 0; i < frame.Legs.Length; i++)
+            {
+                if (p.More == null) Limb(into, frame.Legs[i], data, p, offset, bend, At, side);
+                else Stepped(into, frame.Legs, i, data, p, down, offset, bend, At);
+            }
 
             // The body itself.
             float swellX = 0, swellY = 0;
@@ -508,6 +520,8 @@ namespace Game.Client
             {
                 var (dx, dy) = part == Part.Thorax ? bend((int)Math.Round(x), (int)Math.Round(y)) : offset(part);
                 if (part == Part.Abdomen && p.Swell != 0) (x, y) = (swellX + (x - swellX) * (1 + p.Swell), swellY + (y - swellY) * (1 + p.Swell));
+                // The tail end of it raised on its own, ring after ring.
+                if (part == Part.Abdomen && p.More != null && p.More[TailUp] != 0) y -= p.More[TailUp] * HindShare(shell, data, x, y);
                 return At(x + dx, y + dy);
             }
             void Put(int x, int y, in Cell cell)
@@ -529,8 +543,9 @@ namespace Game.Client
                     var under = cell;
                     under.Z -= 0.6f;
                     if (under.Hue == Hue.Eye) (under.Hue, under.Tone) = (Hue.Brown, -2);
-                    if (stretch > 1.005f || cell.Part == Part.Thorax || cell.Part == Part.Abdomen && p.Swell > 0.02f) Put(cx, cy + 1, under);
-                    if (cell.Part == Part.Abdomen && p.Swell > 0.02f) Put(cx + 1, cy, under);
+                    if (stretch > 1.005f || cell.Part == Part.Thorax || cell.Part == Part.Abdomen && (p.Swell > 0.02f || p.More != null)) Put(cx, cy + 1, under);
+                    if (cell.Part == Part.Abdomen && p.Swell > 0.02f || turned != 0) Put(cx + 1, cy, under);
+                    if (turned != 0) Put(cx, cy + 1, under);
                 }
 
             Horned(into, frame.JawA, Part.JawA, data, p, phase, behind, offset, At);
@@ -581,21 +596,86 @@ namespace Game.Client
             var (hx, hy) = at(leg.HipX + root.X, leg.HipY + root.Y);
             var (kx, ky) = at(leg.KneeX + root.X * 0.45f + step.X * 0.55f, leg.KneeY + root.Y * 0.45f + step.Y * 0.55f);
             var (fx, fy) = at(leg.FootX + step.X, leg.FootY + step.Y);
-            float z = leg.Far ? -5 : 1.5f, tone = leg.Far ? -1.3f : -0.5f;
-            Tube(into, hx, hy, z, kx, ky, z + 1, 1.8f, 1.25f, tone, Hue.Brown, leg.Side, 0.5f);
+            LimbOf(into, leg.Side, leg.Far, data, hx, hy, kx, ky, fx, fy);
+        }
+
+        static void LimbOf(Cell[] into, Part part, bool far, ViewData data, float hx, float hy, float kx, float ky, float fx, float fy)
+        {
+            float z = far ? -5 : 1.5f, tone = far ? -1.3f : -0.5f;
+            Tube(into, hx, hy, z, kx, ky, z + 1, 1.8f, 1.25f, tone, Hue.Brown, part, 0.5f);
             float tx = fx - kx, ty = fy - ky;
             float ax = kx + tx * 0.62f, ay = ky + ty * 0.62f;
-            Tube(into, kx, ky, z + 1, ax, ay, z, 1.1f, 0.75f, tone + 0.35f, Hue.Brown, leg.Side, 0);
-            Tube(into, ax, ay, z, fx, fy, z - 0.5f, 0.75f, 0.45f, tone + 0.6f, Hue.Horn, leg.Side, 0);
+            Tube(into, kx, ky, z + 1, ax, ay, z, 1.1f, 0.75f, tone + 0.35f, Hue.Brown, part, 0);
+            Tube(into, ax, ay, z, fx, fy, z - 0.5f, 0.75f, 0.45f, tone + 0.6f, Hue.Horn, part, 0);
             // The knee.
-            Tube(into, kx, ky, z + 1.4f, kx + 0.1f, ky + 0.1f, z + 1.4f, 1.3f, 1.3f, tone + 0.7f, Hue.Horn, leg.Side, 0);
-            if (Is(Trait.Rough) && !leg.Far)
+            Tube(into, kx, ky, z + 1.4f, kx + 0.1f, ky + 0.1f, z + 1.4f, 1.3f, 1.3f, tone + 0.7f, Hue.Horn, part, 0);
+            if (Is(Trait.Rough) && !far)
             {
                 // Spurs behind the shin, for raking sand.
                 float length = Math.Max(1, (float)Math.Sqrt(tx * tx + ty * ty)), nx = -ty / length, ny = tx / length;
                 float back = nx * data.AheadX + ny * data.AheadY > 0 ? -1 : 1;
-                Tube(into, kx + tx * 0.38f, ky + ty * 0.38f, z, kx + tx * 0.5f + nx * back * 1.7f, ky + ty * 0.5f + ny * back * 1.7f, z, 0.55f, 0.4f, tone + 0.6f, Hue.Horn, leg.Side, 0);
+                Tube(into, kx + tx * 0.38f, ky + ty * 0.38f, z, kx + tx * 0.5f + nx * back * 1.7f, ky + ty * 0.5f + ny * back * 1.7f, z, 0.55f, 0.4f, tone + 0.6f, Hue.Horn, part, 0);
             }
+        }
+
+        // ---- What its own motions move beside the rest (Pose.More). Side A is its left, as it is drawn, and B its right; the
+        // pairs are counted from the head. For each leg: the foot ahead, out from the body and up (pixels), and how far it is
+        // folded under (0 to 1, the knee up and the claw in). Then the head and the tail to its right, the tail end of the
+        // abdomen raised, the body rolled over (degrees), each jaw hanging, and the claws set over the edge of the hollow. ----
+
+        const int SideA = 0, SideB = 1, Fore = 0, Mid = 1, Hind = 2;
+        const int HeadAside = 24, TailAside = 25, TailUp = 26, Roll = 27, HangA = 28, HangB = 29, Grips = 30, Extras = 31;
+        // How much of a way across the body shows, seen from its side; and the height it rolls about (pixels of its picture).
+        const float Flat = 0.55f, RollsAbout = 38;
+
+        // How far towards the tail end of the abdomen this lies, 0 where it joins the thorax.
+        static float HindShare(Shell shell, ViewData data, float x, float y)
+        {
+            if (shell.TailTo <= shell.TailFrom)
+            {
+                (shell.TailFrom, shell.TailTo) = (float.MaxValue, float.MinValue);
+                for (int i = 0; i < shell.Cells.Length; i++)
+                {
+                    if (shell.Cells[i].Hue == Hue.None || shell.Cells[i].Part != Part.Abdomen) continue;
+                    float at = -(i % 64 * data.AheadX + i / 64 * data.AheadY);
+                    (shell.TailFrom, shell.TailTo) = (Math.Min(shell.TailFrom, at), Math.Max(shell.TailTo, at));
+                }
+            }
+            float u = Math.Max(0, Math.Min(1, (-(x * data.AheadX + y * data.AheadY) - shell.TailFrom) / Math.Max(1, shell.TailTo - shell.TailFrom)));
+            return u * (0.4f + 0.6f * u);
+        }
+
+        // A leg that goes its own way: stepped, reached out, lifted or folded, each by itself.
+        static void Stepped(Cell[] into, Leg[] legs, int index, ViewData data, Pose p, int down, Func<Part, (int X, int Y)> offset, Func<int, int, (int X, int Y)> bend, Func<float, float, (float X, float Y)> at)
+        {
+            var leg = legs[index];
+            // Which of its side's three it is, counted from the head.
+            int pair = 0;
+            foreach (var other in legs)
+                if (other.Side == leg.Side && other.HipX * data.AheadX + other.HipY * data.AheadY > leg.HipX * data.AheadX + leg.HipY * data.AheadY + 0.01f) pair++;
+            int first = ((leg.Side == Part.LegA ? SideA : SideB) * 3 + pair) * 4;
+            float ahead = p.More[first], outward = p.More[first + 1], raised = p.More[first + 2], fold = p.More[first + 3];
+            bool grips = p.More[Grips] > pair + 0.5f;
+            float side = leg.Side == Part.LegA ? -1 : 1, ox = -data.AheadY * side, oy = data.AheadX * Flat * side;
+            var step = offset(leg.Side);
+            var root = bend((int)leg.HipX, (int)leg.HipY);
+            float sx = data.AheadX * ahead + ox * outward, sy = data.AheadY * Flat * ahead + oy * outward - raised;
+            float hx = leg.HipX + root.X, hy = leg.HipY + root.Y;
+            float fx = leg.FootX + step.X + sx, fy = leg.FootY + step.Y + sy - (grips ? down : 0);
+            // The knee stands out between them, and up as the foot is drawn in under it.
+            float kx = leg.KneeX + root.X * 0.45f + step.X * 0.55f + sx * 0.5f + ox * 2 * fold, ky = leg.KneeY + root.Y * 0.45f + step.Y * 0.55f + sy * 0.5f - (grips ? down * 0.2f : 0) - 3 * fold;
+            // Out of the sand over the edge of the hollow: nothing of it is seen deeper than the sand.
+            float shows = Ground - Math.Min(p.Sink, RiseOf(p)) - down;
+            if (grips && hy > shows)
+            {
+                fy = Math.Max(shows - 10, Math.Min(shows + 10, fy));
+                (hy, kx, ky) = (shows, (hx + fx) / 2, Math.Min(shows, fy) - 4);
+            }
+            (fx, fy) = (fx + (hx * 0.4f + kx * 0.6f - fx) * fold * 0.85f, fy + (Math.Max(hy, ky) + 3 - fy) * fold * 0.85f);
+            var (ax, ay) = at(hx, hy);
+            var (bx, by) = at(kx, ky);
+            var (cx, cy) = at(fx, fy);
+            LimbOf(into, grips ? Part.Claw : leg.Side, leg.Far, data, ax, ay, bx, by, cx, cy);
         }
 
         // One jaw: a sickle from its root in the head, thick there and dark, amber and thin at the tip, with teeth of three
@@ -606,10 +686,13 @@ namespace Game.Client
             float wx = first ? data.AwayAX : data.AwayBX, wy = first ? data.AwayAY : data.AwayBY, spread = p.Open / 40f * 9;
             var (dx, dy) = offset(part);
             var own = jaw;
+            // Hanging from its root with no strength in it: seen from the side it has the furthest to fall. Below 0 the tip is held up.
+            float hangs = p.More == null ? 0 : p.More[first ? HangA : HangB];
+            hangs *= hangs > 0 ? 1 - 0.6f * Math.Abs(data.AheadY) : 1 + (data.AheadY > 0 ? 1.2f : 0.7f) * data.AheadY;
             (float X, float Y) Along(float u)
             {
                 float v = 1 - u, push = spread * u * u;
-                return at(own.RootX * v * v + 2 * own.BendX * u * v + own.TipX * u * u + dx + wx * push, own.RootY * v * v + 2 * own.BendY * u * v + own.TipY * u * u + dy + wy * push);
+                return at(own.RootX * v * v + 2 * own.BendX * u * v + own.TipX * u * u + dx + wx * push, own.RootY * v * v + 2 * own.BendY * u * v + own.TipY * u * u + dy + wy * push + hangs * u);
             }
             float Deep(float t) => behind ? -1.5f : 3 + 10 * Math.Min(1, t * 4.5f);
             const int Pieces = 14;
