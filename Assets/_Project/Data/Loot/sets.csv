@@ -35,35 +35,35 @@ warden,동굴 수호자,2,Armor+15%
 warden,,3,,roll_ward:15/3/6;ward_damage:25,warrior,MaxHealth+10%
 antlion,개미귀신,2,MoveSpeed+8%
 antlion,,3,,first_strike:60;kill_heal:4
-queen,수정 거미 여왕,2,CritChance+5
+queen,수정 거미 여왕,2,CritChance+5;Holy:Resistance+15
 queen,,3,,vs_chilled:30;first_strike:40,archer|gunner|hunter|artillery|alchemist,Ranged:Damage+20%
-general,미쳐 버린 장군,2,Fire:Damage+20%
+general,미쳐 버린 장군,2,Fire:Damage+20%;Fire:Resistance+15
 general,,3,,crit_burn:40;low_health:40/30/20,warrior,Melee:Damage+20%
-serpent,파도 뱀,2,Cold:Damage+20%
+serpent,파도 뱀,2,Cold:Damage+20%;Cold:Resistance+15
 serpent,,3,,vs_chilled:35;roll_ward:12/3/6,archer|gunner|hunter|artillery|alchemist,Ranged:Damage+20%;Cold:Damage+20%
-wraith,왕관의 망령,2,MaxMana+40
+wraith,왕관의 망령,2,MaxMana+40;Dark:Resistance+15
 wraith,,3,,kill_mana:8;ward_damage:20,summoner,Summon:Damage+30%
-titan,용암 거인,2,Fire:Damage+25%
+titan,용암 거인,2,Fire:Damage+25%;Fire:Resistance+15
 titan,,3,,vs_burning:35;thorns:40,fire_mage,Fire:Damage+30%
 vein,광맥 포식자,2,Armor+15%
 vein,,3,,thorns:60;kill_heal:3,summoner,Summon:Damage+30%;MaxHealth+10%
 samurai,벚꽃 검귀,2,AttackSpeed+10%
 samurai,,3,,first_strike:80;roll_ward:12/2/5,warrior,Melee:Damage+25%
-voidlord,공허의 군주,2,Lightning:Damage+25%
+voidlord,공허의 군주,2,Lightning:Damage+25%;Dark:Resistance+15
 voidlord,,3,,kill_mana:10;vs_chilled:30,storm_caller,Lightning:Damage+30%;Cold:Damage+30%
 knight,흑철 기사,2,Armor+15%
 knight,,3,,roll_ward:20/3/6;low_health:50/40/25,warrior,Melee:Damage+20%;MaxHealth+15%
-mother,실 잣는 어미,2,Summon:Damage+20%
+mother,실 잣는 어미,2,Summon:Damage+20%;Poison:Resistance+15
 mother,,3,,kill_heal:4;kill_mana:6,summoner,Summon:Damage+30%;MaxHealth+10%
-gatekeeper,검은 성 문지기,2,Cold:Damage+20%;Fire:Damage+20%
+gatekeeper,검은 성 문지기,2,Cold:Damage+20%;Fire:Damage+20%;Cold:Resistance+15;Fire:Resistance+15
 gatekeeper,,3,,vs_chilled:35;vs_burning:35,warrior,Melee:Damage+25%;MaxHealth+10%
-starwhale,별고래,2,Damage+22%;MaxHealth+12%
+starwhale,별고래,2,Damage+22%;MaxHealth+12%;Dark:Resistance+15
 starwhale,,3,,first_strike:70,cryomancer,Magic:Damage+30%;Cold:Damage+20%
-dawn_hero,새벽 용사,2,AttackSpeed+8%;MoveSpeed+5%
+dawn_hero,새벽 용사,2,AttackSpeed+8%;MoveSpeed+5%;Holy:Resistance+15
 dawn_hero,,3,,roll_ward:18/3/6;first_strike:60,warrior,Melee:Damage+25%;MaxHealth+10%
-plague,역병 군단,2,CritChance+6;CritDamage+20
+plague,역병 군단,2,CritChance+6;CritDamage+20;Poison:Resistance+15
 plague,,3,,crit_burn:60;kill_heal:3,summoner,Summon:Damage+30%;MaxHealth+10%
-blackwing,검은 날개,2,Damage+14%;AttackSpeed+8%
+blackwing,검은 날개,2,Damage+14%;AttackSpeed+8%;Holy:Resistance+15
 blackwing,,3,,roll_ward:16/3/6;ward_damage:35,archer|gunner|hunter|artillery|alchemist,Ranged:Damage+30%;CritChance+6
 comet,혜성 조각,2,Melee:Damage+15%;Armor+8%
 comet,,4,,low_health:40/40/25
@@ -77,11 +77,11 @@ starlion,,6,CritChance+8,,berserker,Melee:Damage+30%;MaxHealth+10%
 corona,해무리 비단,2,Magic:Damage+15%;MaxMana+40
 corona,,4,,ward_damage:40;roll_ward:14/3/6
 corona,,6,CooldownRecovery+8%,,priest,Magic:Damage+30%;MaxHealth+10%
-colossus,왕국 거신,2,Armor+20%;MaxHealth+8%
+colossus,왕국 거신,2,Armor+20%;MaxHealth+8%;Lightning:Resistance+15
 colossus,,3,,thorns:90;block_reflect:3,storm_caller,Lightning:Damage+30%;MaxHealth+10%
-old_throne,옛 왕좌,2,Damage+10%;MaxHealth+6%
+old_throne,옛 왕좌,2,Damage+10%;MaxHealth+6%;Dark:Resistance+15
 old_throne,,3,,vs_burning:20;low_health:40/40/0,fire_mage,Fire:Damage+30%;MaxHealth+10%
-red_star,붉은 별,2,Fire:Damage+16%;MaxHealth+8%
+red_star,붉은 별,2,Fire:Damage+16%;MaxHealth+8%;Fire:Resistance+15
 red_star,,3,Fire:Damage+24%;CritChance+6,vs_burning:35
-black_water,검은 물,2,Cold:Damage+16%;MaxHealth+8%
+black_water,검은 물,2,Cold:Damage+16%;MaxHealth+8%;Poison:Resistance+15
 black_water,,3,Cold:Damage+24%;CritChance+6,vs_chilled:35

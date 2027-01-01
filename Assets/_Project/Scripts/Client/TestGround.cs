@@ -88,7 +88,8 @@ namespace Game.Client
         {
             if (!hit.Armored) return $"  방어 무시 · 원래 {hit.Raw:0}";
             string zone = hit.ZoneLevels > 0 ? $" · 구역 +{hit.ZoneLevels * World.ZonePowerStep * 100:0}%" : "";
-            return $"  원래 {hit.Raw:0} · 방어 {hit.Armor:0}/{hit.BandArmor:0}({DamageBands.BandNames[DamageBands.Clamp(hit.Band) - 1]}) → {hit.Share * 100:0}% 들어옴{zone}";
+            string resist = hit.Resist > 0 ? $" · {StatText.TagName(hit.Element)} 저항 -{hit.Resist}%" : "";
+            return $"  원래 {hit.Raw:0} · 방어 {hit.Armor:0}/{hit.BandArmor:0}({DamageBands.BandNames[DamageBands.Clamp(hit.Band) - 1]}) → {hit.Share * 100:0}% 들어옴{zone}{resist}";
         }
 
         // Where the log was drawn in the last repaint and what it said, for the banners to keep off and the playtests.

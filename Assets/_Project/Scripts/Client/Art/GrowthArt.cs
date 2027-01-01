@@ -143,7 +143,7 @@ namespace Game.Client
             if ((first.Tags & spells) != 0) return Magic;
             return first.Stat switch
             {
-                StatType.MaxHealth or StatType.HealthRegen or StatType.Armor => Defence,
+                StatType.MaxHealth or StatType.HealthRegen or StatType.Armor or StatType.Resistance => Defence,
                 StatType.Damage or StatType.AttackSpeed or StatType.CritChance or StatType.CritDamage => Attack,
                 StatType.SkillRank => (first.Tags & (SkillTag.Melee | SkillTag.Ranged)) != 0 ? Attack : Magic,
                 StatType.MaxMana or StatType.ManaRegen or StatType.FireDamage or StatType.ColdDamage or StatType.LightningDamage
@@ -181,7 +181,7 @@ namespace Game.Client
             {
                 StatType.MaxHealth => UiIcons.Heart,
                 StatType.HealthRegen => Plus,
-                StatType.Armor => Shield,
+                StatType.Armor or StatType.Resistance => Shield,
                 StatType.MaxMana or StatType.ManaRegen => Drop,
                 StatType.MoveSpeed => Boot,
                 StatType.AttackSpeed => Speed,

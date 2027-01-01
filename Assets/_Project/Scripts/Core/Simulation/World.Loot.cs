@@ -393,6 +393,12 @@ namespace Game.Core
                 player.Eat(consumable, LifeBonus(player, LifeEffect.FoodTime));
                 _events.Add(new SimEvent(SimEventType.Ate, player.Id, amount: Loot?.Consumables.ToList().IndexOf(consumable) ?? -1));
             }
+            // A resistance potion: beside the food, for its time.
+            if (consumable.IsTonic)
+            {
+                player.Drink(consumable);
+                _events.Add(new SimEvent(SimEventType.Ate, player.Id, amount: Loot?.Consumables.ToList().IndexOf(consumable) ?? -1));
+            }
             if (consumable.RestoresMana)
             {
                 float before = player.Mana;

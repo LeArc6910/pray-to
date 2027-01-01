@@ -436,7 +436,15 @@ namespace Game.Core
         void BurnInLava(Player player)
         {
             if (player.IsDead || Map[TileMap.Cell(player.Position.X), TileMap.Cell(player.Position.Y)] != TileType.Lava) return;
-            player.Afflictions.Burn(LavaBurn, TicksPerSecond, 0);
+            player.Afflictions.Burn(LavaBurn * player.Stats.ResistShare(SkillTag.Fire), TicksPerSecond, 0);
+        }
+
+        // A blow less the player's resistance to its element, at least 1. A boss's ultimate counts half the resistance
+        // (Docs/ElementRework.md 4.1).
+        static int Resisted(Player player, int amount, SkillTag element, HitKind kind)
+        {
+            if (element == SkillTag.None || amount <= 1) return amount;
+            return Math.Max(1, (int)MathF.Round(amount * player.Stats.ResistShare(element, kind == HitKind.Ultimate || kind == HitKind.Doom)));
         }
     }
 }

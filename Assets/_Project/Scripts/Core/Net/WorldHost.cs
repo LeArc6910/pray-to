@@ -940,7 +940,9 @@ namespace Game.Core
                 viewer.SealedExperience,
                 World.LoadedOf(viewer),
                 World.ReloadTicksLeft(viewer),
-                viewer.RollCharges);
+                viewer.RollCharges,
+                viewer.Tonic == null ? -1 : IndexOf(_loot?.Consumables, viewer.Tonic),
+                viewer.TonicTicks);
             // A player's type is the weapon in their hands (its base's index plus one) and their elite field the shield on
             // their arm, the same way, so others can draw them.
             var players = World.Players.Select(p => new EntityState(

@@ -261,7 +261,7 @@ namespace Game.Core
         // What a food adds to its eater's stats, and for how long. Empty for a plain potion. See Docs/Farming.md.
         public IReadOnlyList<Modifier> Buff { get; }
         public float BuffSeconds { get; }
-        public bool IsFood => Buff.Count > 0;
+        public bool IsFood => Buff.Count > 0 && !IsTonic;
         // Something else it does (consumables.csv effect): "recall" takes its user home; "map" marks a thing to find on
         // its reader's map; "mana" gives back mana
         // instead of health, its Heal percent of the most at once. Empty for none.
@@ -274,6 +274,9 @@ namespace Game.Core
         // find they have not seen yet.
         public bool ReadsMap => Effect == MapEffect;
         public const string MapEffect = "map";
+        // "tonic": a resistance potion (Docs/ElementRework.md 4.1). Its buff goes on beside a food's rather than in its place.
+        public bool IsTonic => Effect == TonicEffect;
+        public const string TonicEffect = "tonic";
         // Whether it is any use at full health.
         public bool UsableAtFullHealth => IsFood || Effect.Length > 0;
         public int BuffTicks => World.Ticks(BuffSeconds);

@@ -336,6 +336,8 @@ namespace Game.Client
             Grid("룬 빼기", width, 120, new[] { Cell("룬 모두 빼기", false, () => Run(root, "test runes clear")) });
             Heading("음식 (먹으면 버프)");
             Grid("음식", width, 104, loot.Consumables.Where(c => c.IsFood).Select(c => Cell(c.Name, false, () => Run(root, $"test eat {c.Id}"))));
+            Heading("속성 저항 물약 (음식과 함께 걸린다)");
+            Grid("저항 물약", width, 120, loot.Consumables.Where(c => c.IsTonic).Select(c => Cell(c.Name, false, () => Run(root, $"test eat {c.Id}"))));
         }
 
         // The band a piece is worn in: its level's (the last band's 45 too).

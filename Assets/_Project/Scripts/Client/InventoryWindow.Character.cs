@@ -174,7 +174,7 @@ namespace Game.Client
                 (GrowthArt.Hourglass, "스킬 재사용 속도", $"+{stats.CooldownRecoveryFor(SkillTag.None):0}%"),
                 (GrowthArt.Hourglass, "스킬 지속 시간", $"+{stats.SkillDurationFor(SkillTag.None):0}%"),
             };
-            // The elements (the game has no resistances): what each adds to a blow, and the skill ranks the tree and gear add.
+            // The elements: what each adds to a blow, and the skill ranks the tree and gear add.
             var elements = new List<(string[], string, string)>();
             foreach (var element in World.ElementOrder)
                 elements.Add((GrowthArt.GlyphOf(StatType.Damage, element), $"{StatText.TagName(element)} 추가 피해", stats.AddedFor(element) > 0 ? $"+{stats.AddedFor(element):0.#}" : "-"));
@@ -182,6 +182,13 @@ namespace Game.Client
             {
                 int ranks = stats.SkillRankFor(tag);
                 if (ranks > 0) elements.Add((GrowthArt.Rank, $"{StatText.TagName(tag)} 스킬 단계", $"+{ranks}"));
+            }
+            // How much less each element hurts, as it counts (never more than the cap).
+            var resists = new List<(string[], string, string)>();
+            foreach (var element in World.ElementOrder)
+            {
+                int percent = stats.ResistFor(element);
+                resists.Add((GrowthArt.GlyphOf(StatType.Damage, element), $"{StatText.TagName(element)} 저항", percent >= PlayerStats.ResistCap ? $"{percent}% (최대)" : $"{percent}%"));
             }
             var other = new List<(string[], string, string)>
             {
@@ -194,7 +201,8 @@ namespace Game.Client
                 ("공격", ToColor(GrowthArt.Attack), attack),
                 ("방어", ToColor(GrowthArt.Defence), defence),
                 ("마나·스킬", ToColor(GrowthArt.Magic), mana),
-                ("원소", new Color(1f, 0.6f, 0.3f), elements),
+                ("속성 피해", new Color(1f, 0.6f, 0.3f), elements),
+                ($"속성 저항 (최대 {PlayerStats.ResistCap}%)", ToColor(GrowthArt.Defence), resists),
                 ("이동·기타", ToColor(GrowthArt.Other), other),
             };
             // Two columns where the pane is wide enough, the taller group first in each pair.

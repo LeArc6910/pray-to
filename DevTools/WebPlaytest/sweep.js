@@ -6,7 +6,7 @@
 //
 //   node DevTools/WebPlaytest/sweep.js [--wait [SHA]] [--only menu,basics,...] [--profile pc] [--url URL] [--out DIR]
 //
-// Sections: classfx bossmotion elements bosscard bosswords wordsclear sidequests endings apostlestory fxink menu gates gimmick bosscall bosscontrol title ultimate pyromancer cryomancer electromancer knightclass rogue samuraiclass necromancer druid monk wardenclass bardclass chronoclass gunner hunter artillery alchemist summoner skillrows forks testground cornerbuttons hunt harvest zones towns time difficulty basics first firstphone hour bag combat hero roll weapons bossweapons arts bosses patterns tempo finishers groggy finisherturns finishersongs reviewb review2 review3 review4 ground props forces order veineater samurai knight bosstalk warden antlion serpent titan voidlord wraith queen general spider bossplain clues talkbox arenas world farm life npc factory defense riftdef riftbuild riftmachines gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs starfall
+// Sections: classfx bossmotion elements resists bosscard bosswords wordsclear sidequests endings apostlestory fxink menu gates gimmick bosscall bosscontrol title ultimate pyromancer cryomancer electromancer knightclass rogue samuraiclass necromancer druid monk wardenclass bardclass chronoclass gunner hunter artillery alchemist summoner skillrows forks testground cornerbuttons hunt harvest zones towns time difficulty basics first firstphone hour bag combat hero roll weapons bossweapons arts bosses patterns tempo finishers groggy finisherturns finishersongs reviewb review2 review3 review4 ground props forces order veineater samurai knight bosstalk warden antlion serpent titan voidlord wraith queen general spider bossplain clues talkbox arenas world farm life npc factory defense riftdef riftbuild riftmachines gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs starfall
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -11121,6 +11121,45 @@ async function elements(browser) {
   }
 }
 
+// A player's own resistances (Docs/ElementRework.md 4.1): a potion's icon and its share on the character window, and the
+// card of the fallen telling the element that did it.
+async function resists(browser) {
+  const lines = {};
+  await Promise.all(['pc', 'phone', 'phone-wide'].filter(p => !profile || p === profile).map(async screen => {
+    const game = await open(browser, run, Profiles[screen], url);
+    const said = lines[screen] = [];
+    const say = (ok, text) => said.push([!!ok, `${screen} ${text}`]);
+    try {
+      await game.startSolo();
+      await game.wait(1000);
+      await game.send('still; clear; clock 12; goto spawn; potion cold_tonic 1');
+      await game.wait(200);
+      say(!/error/.test(JSON.stringify(await game.send('drink cold_tonic'))), '냉기 저항 물약을 마신다');
+      await game.wait(600);
+      await game.shot(`resists-tonic-${screen}`, `저항 물약의 버프 아이콘 (${screen})`);
+      say(await openScreen(game, '캐릭터'), '[캐릭터]를 연다');
+      await game.wait(500);
+      const text = await game.allText();
+      say(/속성 저항 \(최대 50%\)/.test(text) && /15%/.test(text), '[캐릭터]에 속성 저항 묶음과 냉기 15%');
+      await game.shot(`resists-character-${screen}`, `[캐릭터]의 속성 저항 묶음 (${screen})`);
+      if (game.touch) await game.press('창 닫기'); else await game.page.keyboard.press('Escape');
+      await game.wait(400);
+      await game.send('goto spawn; spawn ice_slime 1.2 0 5000; heal 1');
+      const fell = await game.until(s => s.dead && s.deathElement, 15000);
+      say(fell && /냉기 공격 · 내 냉기 저항 15%/.test(fell.deathElement), `쓰러진 까닭에 속성과 내 저항 (${fell ? fell.deathElement : '없음'})`);
+      await game.wait(400);
+      await game.shot(`resists-fallen-${screen}`, `쓰러진 카드의 속성 줄 (${screen})`);
+    } catch (e) {
+      say(false, `중단: ${e.message.split('\n')[0]}`);
+    }
+    await game.context.close();
+  }));
+  for (const [screen, said] of Object.entries(lines)) {
+    note(`\n## 내 속성 저항 (${screen})\n`);
+    for (const [ok, text] of said) check(ok, text);
+  }
+}
+
 async function bosscard(browser) {
   // BOSSES=boss,boss narrows the list; --profile one screen.
   const bosses = CardBosses.filter(([id]) => !process.env.BOSSES || process.env.BOSSES.split(',').includes(id));
@@ -18723,7 +18762,7 @@ async function cornerbuttons(browser) {
   }
 }
 
-const Sections = { classfx, bossmotion, elements, bosscard, bosswords, wordsclear, alertroom, endings, apostlestory, fxink, menu, twins, dial, echo, swarm, devourer, hydra, dragon, apostle, shadow, gates, gimmick, clues, cluesall, cluesasked, talkbox, sidequests, bosscall, bosscontrol, title, ultimate, pyromancer, cryomancer, electromancer, knightclass, rogue, samuraiclass, necromancer, druid, monk, wardenclass, bardclass, chronoclass, gunner, hunter, artillery, alchemist, ranger, priest, berserker, summoner, forks, testground, cornerbuttons, hunt, harvest, zones, towns, time, difficulty, basics, first, firstphone, hour, bag, bagdrag, shopdrag, combat, hero, roll, weapons, bossweapons, arts, bosses, patterns, tempo, finishers, groggy, finisherturns, finishersongs, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, bossplain, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, riftmachines, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, lifeskills, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall, skillrows, hints };
+const Sections = { classfx, bossmotion, elements, resists, bosscard, bosswords, wordsclear, alertroom, endings, apostlestory, fxink, menu, twins, dial, echo, swarm, devourer, hydra, dragon, apostle, shadow, gates, gimmick, clues, cluesall, cluesasked, talkbox, sidequests, bosscall, bosscontrol, title, ultimate, pyromancer, cryomancer, electromancer, knightclass, rogue, samuraiclass, necromancer, druid, monk, wardenclass, bardclass, chronoclass, gunner, hunter, artillery, alchemist, ranger, priest, berserker, summoner, forks, testground, cornerbuttons, hunt, harvest, zones, towns, time, difficulty, basics, first, firstphone, hour, bag, bagdrag, shopdrag, combat, hero, roll, weapons, bossweapons, arts, bosses, patterns, tempo, finishers, groggy, finisherturns, finishersongs, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, bossplain, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, riftmachines, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, lifeskills, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall, skillrows, hints };
 
 (async () => {
   fs.mkdirSync(out, { recursive: true });

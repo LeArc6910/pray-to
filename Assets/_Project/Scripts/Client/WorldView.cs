@@ -1147,6 +1147,7 @@ namespace Game.Client
         public static Rect BannerShown { get; private set; }
 
         string _hurtBy;
+        SkillTag _hurtByElement;
         float _hurtByAt = -100;
 
         void NoteHurtBy(int source)
@@ -1157,6 +1158,7 @@ namespace Game.Client
                 string name = view.Kind == EntityKind.Boss ? view.Boss?.Name : view.Kind == EntityKind.Monster ? view.Monster?.Name : view.IsPlayer ? view.Name : null;
                 if (string.IsNullOrEmpty(name)) return;
                 _hurtBy = name;
+                _hurtByElement = view.Boss?.Element ?? view.Monster?.Element ?? SkillTag.None;
                 _hurtByAt = Time.time;
                 return;
             }
@@ -1164,6 +1166,9 @@ namespace Game.Client
 
         // What felled the player, when a blow came within a few seconds of falling: its name, or "".
         public string DeathCause => _client.IsDead && _hurtBy != null && Time.time - _hurtByAt < 12 ? _hurtBy : "";
+
+        // The element of its blows, or none.
+        public SkillTag DeathElement => DeathCause.Length > 0 ? _hurtByElement : SkillTag.None;
 
         public void Dispose()
         {

@@ -375,6 +375,14 @@ corona_armor,corona_armor,1,orichalcum_bar:5|star_ember:2|corona_silk:6,Workbenc
 corona_boots,corona_boots,1,orichalcum_bar:3|star_ember:2|corona_silk:4,Workbench
 corona_ring,corona_ring,1,orichalcum_bar:3|star_ember:2|corona_silk:3,Workbench
 corona_amulet,corona_amulet,1,orichalcum_bar:3|star_ember:2|corona_silk:3,Workbench
+# 속성 저항 물약과 모든 저항 요리(Docs/ElementRework.md 4.1)
+fire_tonic,fire_tonic,1,fire_pepper:1|slime_gel:2,
+cold_tonic,cold_tonic,1,frost_berry:1|slime_gel:2,
+lightning_tonic,lightning_tonic,1,copper_wire:2|glow_spore:1,
+poison_tonic,poison_tonic,1,mushroom_spore:3|slime_gel:2,
+dark_tonic,dark_tonic,1,moon_grape:1|slime_gel:2,
+holy_tonic,holy_tonic,1,glow_cap:1|slime_gel:2,
+rainbow_stew,rainbow_stew,1,snow_cabbage:1|crystal_radish:1|lotus_root:1,Furnace
 # >>> weapon table (DevTools/WeaponTable/make_weapons.py)
 beetle_weapon_dagger,beetle_weapon_dagger,1,copper_bar:3|stone:2|beetle_shell:5,Workbench
 beetle_weapon_gauntlet,beetle_weapon_gauntlet,1,copper_bar:3|stone:2|beetle_shell:5,Workbench

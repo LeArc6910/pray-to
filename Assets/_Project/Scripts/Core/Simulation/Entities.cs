@@ -438,6 +438,9 @@ namespace Game.Core
         // The last food eaten while its buff lasts, and the ticks it has left. Falling does not end it.
         public ConsumableDefinition Food { get; private set; }
         public int FoodTicks { get; private set; }
+        // The resistance potion at work, beside the food (ConsumableDefinition.IsTonic).
+        public ConsumableDefinition Tonic { get; private set; }
+        public int TonicTicks { get; private set; }
         // A shrine's blessing while it lasts (World.Pois.cs): the shrine's row and the ticks left. A new one replaces it.
         public PoiDefinition Blessing { get; private set; }
         public int BlessingTicks { get; private set; }
@@ -602,6 +605,14 @@ namespace Game.Core
             RefreshStats();
         }
 
+        // A new one's buff replaces the one before.
+        internal void Drink(ConsumableDefinition tonic)
+        {
+            Tonic = tonic;
+            TonicTicks = tonic.BuffTicks;
+            RefreshStats();
+        }
+
         internal void Bless(PoiDefinition shrine, int ticks)
         {
             Blessing = shrine;
@@ -625,6 +636,11 @@ namespace Game.Core
             if (FoodTicks > 0 && --FoodTicks == 0)
             {
                 Food = null;
+                expired = true;
+            }
+            if (TonicTicks > 0 && --TonicTicks == 0)
+            {
+                Tonic = null;
                 expired = true;
             }
             if (UltimateCooldown > 0) UltimateCooldown--;
@@ -668,7 +684,7 @@ namespace Game.Core
             if (Graces.Count > 0) blessing = (blessing ?? Enumerable.Empty<Modifier>()).Concat(Graces.SelectMany(g => g.Modifiers)).ToList();
             // A druid's form (World.Druid.cs): its numbers, and its own basic attack.
             if (Form != 0) blessing = (blessing ?? Enumerable.Empty<Modifier>()).Concat(DruidForms.ModifiersFor(this)).ToList();
-            Stats = PlayerStats.From(Equipment, Classes, buffs, Food, Level, Passives, Pet == null ? null : Pets.ModifiersAt(Pet, PetLevel), blessing);
+            Stats = PlayerStats.From(Equipment, Classes, buffs, Food, Level, Passives, Pet == null ? null : Pets.ModifiersAt(Pet, PetLevel), blessing, Tonic);
             if (Form != 0) DruidForms.Strike(this, Stats);
             if (!IsDead) Health = healthShare * Stats.MaxHealth;
             Mana = manaShare * Stats.MaxMana;

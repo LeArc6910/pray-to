@@ -30,6 +30,7 @@ namespace Game.Core
             StatType.PoisonDamage => "독 추가 피해",
             StatType.DarkDamage => "암흑 추가 피해",
             StatType.HolyDamage => "신성 추가 피해",
+            StatType.Resistance => "저항",
             _ => stat.ToString(),
         };
 
@@ -55,6 +56,7 @@ namespace Game.Core
         {
             string subject = Name(modifier.Stat);
             if (modifier.Tags != SkillTag.None) subject = TagNames(modifier.Tags) + " " + subject;
+            else if (modifier.Stat == StatType.Resistance) subject = "모든 속성 " + subject;
 
             int value = modifier.Value;
             switch (modifier.Kind)
@@ -80,7 +82,7 @@ namespace Game.Core
         }
 
         // These stats are percentages themselves, so a flat +3 reads as +3%.
-        static bool IsPercentPoint(StatType stat) => stat == StatType.CritChance || stat == StatType.CritDamage;
+        static bool IsPercentPoint(StatType stat) => stat == StatType.CritChance || stat == StatType.CritDamage || stat == StatType.Resistance;
     }
 
     public static class SkillText

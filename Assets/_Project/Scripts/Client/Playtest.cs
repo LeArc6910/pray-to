@@ -3516,6 +3516,7 @@ namespace Game.Client
             // The HUD (U7): the buffs' names, what felled the player (when known).
             json.Field("buffs", GameRoot.BuffNames);
             json.Field("deathCause", root.DeathCause);
+            json.Field("deathElement", root.DeathElement);
             json.Field("talking", root.TalkText != null);
             // The talk box (U3): its line still being typed, the portrait ("merchant:Happy", "" without one), which line of
             // how many ("2/5"); the shop's tab, and the stall keeper in reach (her name, "" for none). Where the box was

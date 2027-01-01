@@ -149,7 +149,7 @@ namespace Game.Client
                     player.ConsumableCooldown = 0;
                     player.InventoryVersion++;
                     if (!world.UseConsumable(player.Id, food)) throw new InvalidOperationException($"could not eat {food.Id}");
-                    return Done("eat", $"{food.Name}을(를) 먹었다");
+                    return Done("eat", $"{food.Name}을(를) {(food.IsFood ? "먹었다" : "마셨다")}");
                 }
                 case "gender":
                 {

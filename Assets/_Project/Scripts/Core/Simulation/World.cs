@@ -755,6 +755,9 @@ namespace Game.Core
         // For the tests: a blow of the monster's on the player, through their armor weighed against its band.
         internal int Hurt(Player player, Enemy from, float damage) => HurtPlayer(player, from.Id, damage, dodge: false);
 
+        // For the tests: a blow of the boss's, of its attack by number (from 1).
+        internal int Hurt(Player player, Boss from, int attack, float damage) => HurtPlayer(player, from.Id, damage, attack, dodge: false);
+
         // For the playtests and tests: the player's hit on the monster, as a blow of theirs would land.
         internal void Hurt(Enemy enemy, Player by, float damage, SkillTag tags = SkillTag.None) => HitEnemy(by, enemy, damage, false, by.Position, tags);
 
@@ -791,6 +794,9 @@ namespace Game.Core
             // An endgame boss's, and any boss's in a hard world: the difficulty alone never makes it more than a full bar outlasts.
             if (armor && damage > onEasy && FindBoss(source) is Boss striker && DamageBands.Spares(striker.Definition.Level, Difficulty))
                 amount = DamageBands.Spared(amount, DamageBands.Taken(onEasy, player.Stats.Armor, BandOf(source, player), HitKindOf(source, cause)), player.Stats.MaxHealth);
+            // The player's resistance to the attacker's element (Docs/ElementRework.md 4.1). A burn has it already, as a
+            // share of the blow that lit it.
+            if (armor) amount = Resisted(player, amount, ElementOf(source), HitKindOf(source, cause));
             // Gear's ward, low-health guard and thorns (World.GearEffects.cs); nothing for a hit that is no attack.
             if (armor) amount = GearTaken(player, source, amount);
             if (armor && source != 0) TraitHurt(player);
@@ -891,8 +897,9 @@ namespace Game.Core
             DamageBands.BandOf(Biomes[Math.Clamp(TileMap.Cell(position.X), 0, Map.Width - 1), Math.Clamp(TileMap.Cell(position.Y), 0, Map.Height - 1)]);
 
         // A hit of the band that comes as a burn or a poison's bites rather than a blow: as much as armor would let
-        // through, unrounded.
-        float Through(Player player, float damage, int source) => DamageBands.Through(damage, player.Stats.Armor, BandOf(source, player), HitKindOf(source, 0));
+        // through, unrounded, less the player's resistance to what it is (fire or poison).
+        float Through(Player player, float damage, int source, SkillTag element) =>
+            DamageBands.Through(damage, player.Stats.Armor, BandOf(source, player), HitKindOf(source, 0)) * player.Stats.ResistShare(element);
 
         static float Gap(Enemy enemy, Player player) =>
             Vec2.Distance(enemy.Position, player.Position) - enemy.Definition.Radius - PlayerRadius;

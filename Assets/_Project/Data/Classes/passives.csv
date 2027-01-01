@@ -201,3 +201,10 @@ br_gs3,지키는 정령,1,-11,br_gs2|sum15,Summon:Damage+8%;HealthRegen+1,notabl
 br_si1,불 정령,6,-4,sum5|int3,Summon:Damage+5%;Fire:Damage+6%,,,
 br_si2,부르는 주문,9,-6,sum13,Magic:Damage+5%;SkillDuration+6%,,,
 br_si3,정령 마법,10,-5,br_si2|int9,Summon:Damage+8%;Magic:Damage+8%,notable,,
+# 속성 저항 여섯 점(Docs/ElementRework.md 4.1). 생성기가 만든 점이 아니라 손으로 붙였다
+int_rf,불길 견디기,3,-1,int1,Fire:Resistance+5,,,
+int_rc,추위 견디기,3,1,int1,Cold:Resistance+5,,,
+int_rl,벼락 견디기,4,-2,int2,Lightning:Resistance+5,,,
+str_rp,독 견디기,-3,-1,str1,Poison:Resistance+5,,,
+str_rd,어둠 견디기,-3,1,str1,Dark:Resistance+5,,,
+str_rh,빛 견디기,-4,-2,str2,Holy:Resistance+5,,,

@@ -1,5 +1,7 @@
 # Builds Assets/_Project/Data/Classes/passives.csv: six branches spread round the start, keystones at the strand
 # ends, bridge points between neighbouring branches, suggested paths (Docs/ClassW0.md P1, P1b).
+# The six resistance points at the end of the sheet (int_rf int_rc int_rl str_rp str_rd str_rh, 2027-01-02) were added
+# by hand and are not made here: keep those lines when the sheet is written again.
 # python3 DevTools/PassiveTree/build.py Assets/_Project/Data/Classes/passives.csv [preview.png]
 import math, sys
 

@@ -2493,6 +2493,10 @@ namespace Game.Core
         // The food whose buff is on, or null, and the seconds it has left, counting down between snapshots.
         public ConsumableDefinition Food { get; private set; }
         int _foodTicks;
+        // The resistance potion at work, beside the food.
+        public ConsumableDefinition Tonic { get; private set; }
+        int _tonicTicks;
+        public float TonicLeft => Tonic == null ? 0 : (float)Math.Max(0, (_tonicTicks - (HostTick - _skillsTick)) / World.TicksPerSecond);
         public float FoodLeft => Food == null ? 0 : (float)Math.Max(0, (_foodTicks - (HostTick - _skillsTick)) / World.TicksPerSecond);
 
         public float ConsumableCooldownLeft => (float)Math.Max(0, (_consumableCooldown - (HostTick - _skillsTick)) / World.TicksPerSecond);
@@ -2570,7 +2574,7 @@ namespace Game.Core
         void RefreshStats()
         {
             var buffs = Enumerable.Range(0, Math.Min(Skills.Count, _buffs.Length)).Where(slot => _buffs[slot] > 0).Select(slot => Skills[slot]);
-            Stats = PlayerStats.From(Equipment, Classes, buffs, Food, Level, Passives, Pet?.Modifiers);
+            Stats = PlayerStats.From(Equipment, Classes, buffs, Food, Level, Passives, Pet?.Modifiers, tonic: Tonic);
         }
 
         // The passive tree points taken, as the host last said (World.Passives.cs), and the tree itself.
@@ -2845,6 +2849,10 @@ namespace Game.Core
             buffsChanged |= food != Food;
             Food = food;
             _foodTicks = self.FoodTicks;
+            var tonic = self.Tonic >= 0 && _loot != null && self.Tonic < _loot.Consumables.Count ? _loot.Consumables[self.Tonic] : null;
+            buffsChanged |= tonic != Tonic;
+            Tonic = tonic;
+            _tonicTicks = self.TonicTicks;
             _skillsTick = snapshot.Tick;
             buffsChanged |= Leveling.LevelFor(self.Experience) != Level;
             var me = snapshot.Entities.FirstOrDefault(e => e.Id == PlayerId);

@@ -29,6 +29,9 @@ namespace Game.Core
         public float Armor { get; internal set; }
         public int Band { get; internal set; }
         public float BandArmor { get; internal set; }
+        // The attack's element and how much of it the player's resistance took off, in percent.
+        public SkillTag Element { get; internal set; }
+        public int Resist { get; internal set; }
         public float Share { get; internal set; }
         // Zones past the first the monster was made in (World.ToughenForZone: +35% a zone); 0 for a boss.
         public int ZoneLevels { get; internal set; }
@@ -115,6 +118,8 @@ namespace Game.Core
                 Armor = player.Stats.Armor,
                 Band = band,
                 BandArmor = DamageBands.ArmorOf(band),
+                Element = armor ? ElementOf(source) : SkillTag.None,
+                Resist = armor ? (int)MathF.Round((1 - player.Stats.ResistShare(ElementOf(source), HitKindOf(source, cause) is HitKind.Ultimate or HitKind.Doom)) * 100) : 0,
                 Share = armor ? DamageBands.Share(player.Stats.Armor, band, HitKindOf(source, cause)) : 1,
                 ZoneLevels = zone,
                 Saved = saved,

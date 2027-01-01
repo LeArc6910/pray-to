@@ -95,6 +95,21 @@ namespace Game.Client
                 Directory.CreateDirectory(Path.Combine(folder, "out"));
                 return ArtLint.Run(LoadLoot(), MonsterSheet.Parse(File.ReadAllText(Path.Combine(beasts, MonsterSheet.File)), File.ReadAllText(Path.Combine(beasts, MonsterAttackSheet.File))), folder, Path.Combine(folder, "out")) ? 0 : 1;
             }
+            if (args.Length > 2 && args[0] == "--only" && args[1] == "items")
+            {
+                // --only items <id ...>: the icons of those pieces, materials, runes and consumables in a row, in the
+                // order given (out/items.png).
+                var sheet = LoadLoot();
+                PixelImage Icon(string id) => sheet.Bases.FirstOrDefault(b => b.Id == id) is { } piece ? ItemArt.Gear(piece)
+                    : sheet.Materials.FirstOrDefault(m => m.Id == id) is { } material ? ItemArt.Material(material)
+                    : sheet.Runes.FirstOrDefault(r => r.Id == id) is { } rune ? ItemArt.Rune(rune)
+                    : sheet.Consumables.FirstOrDefault(c => c.Id == id) is { } drink ? ItemArt.Consumable(drink)
+                    : throw new ArgumentException($"no item '{id}'");
+                string folder = Path.Combine(FindFolder(Path.Combine("DevTools", "ArtPreview")), "out");
+                Directory.CreateDirectory(folder);
+                Save(Row(args.Skip(2).Select(Icon).ToList()), Path.Combine(folder, "items.png"), 6);
+                return 0;
+            }
             if (args.Length == 2 && args[0] == "--only" && args[1] == "title")
             {
                 // --only title: the title rework's art (out/title/, TitlePreview, Docs/TitleRework.md 묶음 T2).
@@ -410,7 +425,7 @@ namespace Game.Client
                 "berry_juice", "moon_wine", "milk", "lotus_tea", "hoe", "watering_can" };
             Save(Row(loot.Bases.Where(b => b.IsPickaxe).Select(ItemArt.Gear)
                 .Concat(loot.Materials.Where(m => imported.Any(id => m.Id == id || id.StartsWith("_") && m.Id.EndsWith(id))).Select(ItemArt.Material))
-                .Concat(loot.Consumables.Where(c => c.Id == "healing_potion" || c.Id == "mana_potion" || c.Id == "recall_scroll" || c.Id == "grilled_fish").Select(ItemArt.Consumable))
+                .Concat(loot.Consumables.Where(c => c.Id == "healing_potion" || c.Id == "mana_potion" || c.Id == "recall_scroll" || c.Id == "grilled_fish" || c.Id == "rainbow_stew" || c.IsTonic).Select(ItemArt.Consumable))
                 .ToList()), Path.Combine(output, "imported.png"), 5);
             // The newest pieces one by one, for a closer look (2026-11-09).
             var pieces = Directory.CreateDirectory(Path.Combine(output, "pieces")).FullName;

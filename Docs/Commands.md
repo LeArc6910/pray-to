@@ -235,6 +235,8 @@ dotnet run --project DevTools/ArtPreview -- --only portraits
 dotnet run --project DevTools/ArtPreview -- --only people
 # 시작화면 개편의 그림만(out/title/: looks.png 주인공 외형(머리 모양·색·피부·눈·옷, 기본 외형과 옛 그림 비교), looks_moves.png 무작위 외형의 모션, logo.png·logo_glint.png 로고와 반짝임, buttons.png 글자 단추·판·목록 줄, biome_icons.png, loading_<생물군계>.png 로딩 장면, T3 화면 시안 screens_pc.png·screens_phone.png·screens_phonewide.png와 화면마다 screen_<크기>_<title|characters|make|worlds|loading|hub>.png. Docs/TitleRework.md T2·T3)
 dotnet run --project DevTools/ArtPreview -- --only title
+# 아이템 그림 몇 개만 나란히(장비·재료·룬·소모품의 id, out/items.png)
+dotnet run --project DevTools/ArtPreview -- --only items fire_tonic cold_tonic rainbow_stew
 # 무기 종류를 주인공이 든 모습(out/weapons_held.png), 종류마다 연타 1·2·3단 다섯 장씩(out/weapons_combo.png, 시간도 출력), 종류마다 탄(out/weapons_shots.png), 총·대포·석궁의 쏘기·장전 크게(out/weapons_ranged.png). Docs/Weapons.md 묶음 B. 아이콘 줄은 --only gear의 out/weapons.png
 dotnet run --project DevTools/ArtPreview -- --only weapons
 # 무기 점검: 무기마다 연타 1~3단의 호·탄 그림, 휘두르기·맞힘 소리, 손에 든 그림, 종류의 동작·느낌(out/weapon_audit.md, 빠지면 실패). Docs/WeaponAudit.md
@@ -478,6 +480,8 @@ ENTRANCES=black_knight node DevTools/WebPlaytest/sweep.js --wait <커밋> --only
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only bosscard
 # 속성의 약점·저항(2027-01-02): ▲▼ 숫자, 바라보는 몬스터의 약점 아이콘, 보스 막대의 속성 카드. PC·휴대폰 세로·가로
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only elements
+# 속성 저항: 저항 물약의 아이콘, [캐릭터]의 저항 묶음, 쓰러진 까닭의 속성
+node DevTools/WebPlaytest/sweep.js --wait <커밋> --only resists
 # 보스의 말이 가리지 않는지: 말하는 보스의 모든 대사(등장, 공격 때, 쓰러질 때)를 휴대폰 세로 둘·가로 둘과 작은 PC 창에서. BOSSES=id,id로 보스를, --profile phone-wide로 화면을 좁힌다
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only bosswords
 # 화면 위의 다른 글(내 필살기 이름, 보스 필살기 이름 글자, 뱃속 안내, 주민의 한마디, 혼잣말)이 가리지 않는지와, 필살기 이름이 뜬 동안 작은 이름표가 숨었다가 돌아오는지: 휴대폰 가로 둘(--profile phone, pc-small도). PART=cut,town,thought,names,belly로 글을, BOSSES=로 필살기 보스를 좁힌다

@@ -2628,7 +2628,7 @@ namespace Game.Client
         internal static Rect DeathCardArea()
         {
             float width = Mathf.Min(380, Ui.Width - 24);
-            const float height = 150;
+            const float height = 168;
             float y = Ui.Short ? Ui.Height - height - 10 : Mathf.Round(Ui.Height * 0.62f - height / 2);
             return new Rect(Mathf.Round((Ui.Width - width) / 2), Mathf.Clamp(y, 10, Ui.Height - height - 10), width, height);
         }
@@ -2636,6 +2636,17 @@ namespace Game.Client
         // Where the card was drawn in the last repaint (zero when not), for the playtests.
         internal static Rect DeathShown { get; private set; }
         internal string DeathCause => _view?.DeathCause ?? "";
+
+        // Under it: the element of what felled the player and how much of it they resist, so they know what to bring.
+        internal string DeathElement
+        {
+            get
+            {
+                var element = _view?.DeathElement ?? SkillTag.None;
+                if (element == SkillTag.None || _client?.Stats == null) return "";
+                return $"{StatText.TagName(element)} 공격 · 내 {StatText.TagName(element)} 저항 {_client.Stats.ResistFor(element)}%";
+            }
+        }
 
         static GUIStyle _deathTitle, _deathLine;
 
@@ -2674,7 +2685,7 @@ namespace Game.Client
             string when = together ? $"동료가 곁에 {World.ReviveSeconds:0}초 서 있으면 이 자리에서 일어난다 · {DownLeft()}초 뒤 {(dungeon ? "던전 입구" : "집")}에서"
                 : dungeon ? "잠시 후 던전 입구에서 일어난다"
                 : _client.LastCamp != null ? "잠시 후 마지막에 쉰 야영지에서 일어난다" : "잠시 후 집에서 일어난다";
-            string words = (cause.Length > 0 ? $"{cause}에게 당했다\n" : "") + when;
+            string words = (cause.Length > 0 ? $"{cause}에게 당했다\n" : "") + (DeathElement.Length > 0 ? DeathElement + "\n" : "") + when;
             GUI.Label(new Rect(x, title.yMax + 2, width, card.yMax - 56 - title.yMax), Ui.Wrap(words, _deathLine, width), _deathLine);
             float button = Mathf.Min(220, width);
             var rise = new Rect(card.center.x - button / 2, card.yMax - 52, button, 44);
@@ -2845,6 +2856,11 @@ namespace Game.Client
                     {
                         int left = Mathf.CeilToInt(_client.FoodLeft);
                         all.Add(($"{Whole(_client.Food.Name)} {left / 60}:{left % 60:00}", false));
+                    }
+                    if (_client.Tonic != null)
+                    {
+                        int left = Mathf.CeilToInt(_client.TonicLeft);
+                        all.Add(($"{Whole(_client.Tonic.Name)} {left / 60}:{left % 60:00}", false));
                     }
                     if (_client.Blessing != null)
                     {
@@ -3210,6 +3226,8 @@ namespace Game.Client
             }
             if (_client.Food != null)
                 buffs.Add(new Buff { Name = _client.Food.Name, Time = Clock(_client.FoodLeft), Tip = _client.Food.Description, Icon = Sprites.Icon(_client.Food), Color = Color.white });
+            if (_client.Tonic != null)
+                buffs.Add(new Buff { Name = _client.Tonic.Name, Time = Clock(_client.TonicLeft), Tip = _client.Tonic.Description, Icon = Sprites.Icon(_client.Tonic), Color = Color.white });
             if (_client.Blessing != null)
                 buffs.Add(new Buff { Name = $"{_client.Blessing.Name}의 축복", Time = Clock(_client.BlessingSeconds), Tip = PoiText.BlessingLine(_client.Blessing), Glyph = MapIcons.Shrine, Color = new Color(1f, 0.85f, 0.4f) });
             if (_client.RestedSeconds > 0)

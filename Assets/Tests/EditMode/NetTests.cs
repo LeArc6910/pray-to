@@ -851,6 +851,20 @@ namespace Game.Core.Tests
             Assert.AreEqual(soup.BuffSeconds, alice.FoodLeft, 0.5f);
             Assert.AreEqual(before * 1.15f, alice.Stats.MaxHealth, 0.01f, "the client works its stats out with the food");
             Assert.IsTrue(alice.TakeEvents().Any(e => e.Type == SimEventType.Ate && e.Amount == Gear.Data.Consumables.ToList().IndexOf(soup)));
+
+            // A resistance potion goes on beside the food (Docs/ElementRework.md 4.1).
+            var tonic = Gear.Data.FindConsumable("fire_tonic");
+            player.Inventory.AddConsumable(tonic);
+            player.Unequip(ItemSlot.Helmet);
+            session.Tick(World.Ticks(soup.Cooldown) + 2);
+            byte[] drink = alice.UseConsumableCommand(tonic);
+            Assert.IsNotNull(drink);
+            session.Send(1, drink);
+            session.Tick(4);
+            Assert.AreSame(tonic, alice.Tonic);
+            Assert.AreSame(soup, alice.Food);
+            Assert.AreEqual(tonic.BuffSeconds, alice.TonicLeft, 0.5f);
+            Assert.AreEqual(15, alice.Stats.ResistFor(SkillTag.Fire));
         }
 
         [Test]

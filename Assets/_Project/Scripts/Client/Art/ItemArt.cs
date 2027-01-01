@@ -896,6 +896,42 @@ namespace Game.Client
                 ['R'] = Rgba.Hex("#4A7CE8"),
             }, HeartJar);
 
+        // A resistance potion: the same jar filled with its element's colour, and the element's own mark in it, so the six
+        // are told apart by shape too (Docs/ElementRework.md 4.3).
+        static PixelImage Tonic(ConsumableDefinition consumable)
+        {
+            var element = consumable.Buff.Count > 0 ? consumable.Buff[0].Tags : SkillTag.None;
+            string[] mark = element switch
+            {
+                SkillTag.Fire => new[] { "dRddd", "dRRdd", "RRRdR", "RRRRR", "dRRRd" },
+                SkillTag.Cold => new[] { "RdRdR", "dRRRd", "RRRRR", "dRRRd", "RdRdR" },
+                SkillTag.Lightning => new[] { "ddRRd", "dRRdd", "RRRRR", "ddRRd", "dRRdd" },
+                SkillTag.Poison => new[] { "ddRdd", "dRRRd", "RRRRR", "RRRRR", "dRRRd" },
+                SkillTag.Dark => new[] { "dRRRd", "RRddd", "RRddd", "RRddR", "dRRRd" },
+                _ => new[] { "ddRdd", "ddRdd", "RRRRR", "ddRdd", "ddRdd" },
+            };
+            var color = SkillArt.ColorOf(element);
+            return PixelImage.FromRows(new Dictionary<char, Rgba>
+            {
+                ['o'] = Rgba.Hex("#15100E"),
+                ['c'] = Rgba.Hex("#C8CCD8"),
+                ['g'] = Rgba.Hex("#F2EAF1"),
+                ['R'] = color,
+                ['d'] = color.Mix(Rgba.Hex("#15100E"), 0.68f),
+            },
+            "..ooooo..",
+            ".occccco.",
+            "og" + "ddddd" + "go",
+            "og" + mark[0] + "go",
+            "og" + mark[1] + "go",
+            "og" + mark[2] + "go",
+            "og" + mark[3] + "go",
+            "og" + mark[4] + "go",
+            "og" + "ddddd" + "go",
+            "ogggggggo",
+            ".ooooooo.");
+        }
+
         static readonly Dictionary<char, Rgba> FoodColors = new Dictionary<char, Rgba>(Common)
         {
             ['L'] = Rgba.Hex("#E8A866"),
@@ -1043,7 +1079,7 @@ namespace Game.Client
             return Dish(FoodColors, SkewerRows, new Dictionary<char, Rgba> { ['L'] = ramp.Light, ['M'] = ramp.Main, ['m'] = ramp.Shade });
         }
 
-        public static PixelImage Consumable(ConsumableDefinition consumable) => consumable.Id switch
+        public static PixelImage Consumable(ConsumableDefinition consumable) => consumable.IsTonic ? Tonic(consumable) : consumable.Id switch
         {
             "roasted_mushroom" => RoastedMushroom,
             "spicy_fry" => SpicyFry,
@@ -1065,6 +1101,7 @@ namespace Game.Client
             "steamed_crab" => Soup("#F07850"),
             "fried_shrimp" => Fry("#F08870", "#F2D04A"),
             "warm_milk" => Soup("#F6F2E8"),
+            "rainbow_stew" => Soup("#B8E070"),
             _ => Potion,
         };
 

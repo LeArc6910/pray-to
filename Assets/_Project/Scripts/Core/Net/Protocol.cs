@@ -56,7 +56,7 @@ namespace Game.Core
         // Host and client must run the same rules and sheets, so a different version is refused (Docs/CrossPlay.md 버전 정책:
         // every change to the rules, the sheets or a message goes up; PC, phone and web of the same version play together).
         // The file VERSION, the game's own version, starts with the same two numbers (Docs/Updates.md; VersionTests).
-        public const string Version = "0.214.0";
+        public const string Version = "0.215.0";
 
         // Why a joiner of another version is refused, and who has to update: the older side.
         public static string VersionRefusal(string theirs)
@@ -1651,8 +1651,12 @@ namespace Game.Core
             int sealedExperience = 0,
             int rounds = 0,
             int reloadTicks = 0,
-            RollCharges? rolls = null)
+            RollCharges? rolls = null,
+            int tonic = -1,
+            int tonicTicks = 0)
         {
+            Tonic = tonic;
+            TonicTicks = tonicTicks;
             Rolls = rolls ?? RollCharges.Full;
             Rounds = rounds;
             ReloadTicks = reloadTicks;
@@ -1705,6 +1709,9 @@ namespace Game.Core
         // The sheet index of the food whose buff is on (-1 for none), and the ticks it has left.
         public int Food { get; }
         public int FoodTicks { get; }
+        // The same for a resistance potion's.
+        public int Tonic { get; }
+        public int TonicTicks { get; }
         // The tile of the player's bed, or -1 (World.BedOf), so the client can offer to sleep beside it.
         public int BedX { get; }
         public int BedY { get; }
@@ -1829,6 +1836,8 @@ namespace Game.Core
             w.Write(Protocol.Ticks(Self.ConsumableCooldown));
             w.Write((ushort)(Self.Food + 1));
             w.Write(Self.FoodTicks);
+            w.Write((ushort)(Self.Tonic + 1));
+            w.Write(Protocol.Ticks(Self.TonicTicks));
             w.Write(Self.Status);
             w.Write(Self.Experience);
             w.Write((short)Math.Clamp(Self.BedX, -1, short.MaxValue));
@@ -2009,6 +2018,8 @@ namespace Game.Core
             int consumableCooldown = r.ReadUInt16();
             int food = r.ReadUInt16() - 1;
             int foodTicks = r.ReadInt32();
+            int tonic = r.ReadUInt16() - 1;
+            int tonicTicks = r.ReadUInt16();
             byte status = r.ReadByte();
             int experience = r.ReadInt32();
             int bedX = r.ReadInt16();
@@ -2031,7 +2042,7 @@ namespace Game.Core
             var rolls = new RollCharges(rollsReady, r.ReadUInt16());
             var self = new SelfState(corrections, position, health, maxHealth, moveSpeed, cooldowns, buffs, consumableCooldown, food, foodTicks, status, experience,
                 bedX, bedY, mana, maxMana, craftRecipe, craftProgress, craftLeft, artCooldown, spareArtCooldown, artAge, ultimateCooldown, guardTicks, mechanic,
-                gatePassed, nextGate, sealedExperience, rounds, reloadTicks, rolls);
+                gatePassed, nextGate, sealedExperience, rounds, reloadTicks, rolls, tonic, tonicTicks);
 
             int entityCount = r.ReadUInt16();
             var entities = new List<EntityState>(entityCount);

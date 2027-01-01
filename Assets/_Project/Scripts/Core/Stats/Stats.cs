@@ -30,6 +30,9 @@ namespace Game.Core
         PoisonDamage,
         DarkDamage,
         HolyDamage,
+        // Percent less damage taken from an element (2027-01, Docs/ElementRework.md 4.1): "Fire:Resistance+6" for one,
+        // "Resistance+2" for all six. Capped at PlayerStats.ResistCap.
+        Resistance,
     }
 
     // Weapons and skills carry tags. Class combinations come from modifiers that only count for some tags.

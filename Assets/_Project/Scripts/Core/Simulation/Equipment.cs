@@ -116,6 +116,9 @@ namespace Game.Core
             DarkAdded = Added(StatType.DarkDamage, SkillTag.Dark);
             HolyAdded = Added(StatType.HolyDamage, SkillTag.Holy);
 
+            foreach (var element in World.ElementOrder)
+                _resists[element] = Math.Clamp((int)Math.Round(sheet.Get(StatType.Resistance, 0, element)), 0, ResistCap);
+
             // The flat damage of the element, grown by whatever grows the basic attack and that element's attacks.
             float Added(StatType stat, SkillTag element)
             {
@@ -229,7 +232,8 @@ namespace Game.Core
             int level = 1,
             IEnumerable<PassiveNode> passives = null,
             IEnumerable<Modifier> pet = null,
-            IEnumerable<Modifier> blessing = null)
+            IEnumerable<Modifier> blessing = null,
+            ConsumableDefinition tonic = null)
         {
             var common = new List<Modifier>();
             if (pet != null) common.AddRange(pet);
@@ -270,6 +274,8 @@ namespace Game.Core
                 }
             }
             if (food != null) common.AddRange(food.Buff);
+            // A resistance potion goes on beside the food (Docs/ElementRework.md 4.1).
+            if (tonic != null) common.AddRange(tonic.Buff);
             float share = ClassRules.PassiveShare(picked.Count);
             foreach (var chosen in picked)
             {
@@ -309,6 +315,17 @@ namespace Game.Core
                 return attack ? all : all.Where(m => !IsAttackStat(m.Stat));
             }
         }
+
+        // How much less an element hurts the player, in percent (Docs/ElementRework.md 4.1): from gear, runes, sets,
+        // passive points, food and potions, never more than ResistCap. A boss's ultimate counts half of it.
+        public const int ResistCap = 50;
+        public const float UltimateResistShare = 0.5f;
+        readonly Dictionary<SkillTag, int> _resists = new Dictionary<SkillTag, int>();
+        public int ResistFor(SkillTag element) => _resists.TryGetValue(element, out int percent) ? percent : 0;
+
+        // The share of a blow of the element that comes through the player's resistance.
+        public float ResistShare(SkillTag element, bool ultimate = false) =>
+            1 - ResistFor(element) / 100f * (ultimate ? UltimateResistShare : 1);
 
         // The stats a weapon gives only to the attacks made with it (and to the skills that draw on it).
         public static bool IsAttackStat(StatType stat) => stat switch
