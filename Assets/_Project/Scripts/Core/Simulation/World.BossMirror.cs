@@ -335,7 +335,7 @@ namespace Game.Core
         // CageCrystalShare of its boss's health to break (the boss's whole health, so more with more players).
         public const float CageBurst = 3;
         public const float CageBurstShare = 0.75f;
-        public const float CageCrystalShare = 0.07f;
+        public const float CageCrystalShare = 0.07f / HealthGrown;
 
         // The crystal queen's prison: crystals rise in a wide ring round the arena's middle as its blow lands (turned by
         // chance), each bursting out of the floor where it was marked through the wind-up, and stand the pool's seconds,

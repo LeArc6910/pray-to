@@ -30,7 +30,7 @@ namespace Game.Client
         {
             float now = Time.time;
             bool landed = false;
-            if (body.BossState == BossState.Approach || body.BossState == BossState.Stun) _dragonStrokes.Clear();
+            if (body.BossState == BossState.Approach || body.BossState == BossState.Stun || body.BossState == BossState.Groggy) _dragonStrokes.Clear();
             foreach (var view in _client.Hazards())
             {
                 var hazard = view.State;

@@ -120,7 +120,6 @@ namespace Game.Core
             boss.PlainLanded = Math.Max(boss.PlainLanded, twin.PlainLanded);
             if (twin.FinisherLanded <= boss.FinisherLanded) return;
             boss.FinisherLanded = twin.FinisherLanded;
-            boss.BreathSeconds = twin.BreathSeconds;
             boss.Breathing = true;
         }
 
@@ -133,6 +132,7 @@ namespace Game.Core
             if (!Standing(twin)) return false;
             if (!keepMarks) ClearLaid(twin);
             twin.StateTicks = 0;
+            Over(twin);
             ChooseAttack(twin, Fighters(twin));
             return true;
         }
@@ -326,6 +326,8 @@ namespace Game.Core
             if (called)
             {
                 ClearLaid(twin);
+                // Broken off, it has worn no one out.
+                Over(twin);
                 ChooseAttack(twin, Fighters(twin));
             }
             TwinPhase(boss);
@@ -376,8 +378,6 @@ namespace Game.Core
                     body.OpensPhase = true;
                     continue;
                 }
-                // A finisher broken off by the roar is over.
-                Over(body);
                 var roar = EnterPhase(body, phase, told);
                 told = false;
                 if (roar == null) continue;

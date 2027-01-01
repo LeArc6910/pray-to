@@ -23,9 +23,9 @@ namespace Game.Core
         public const float DragonFlat = 0.64f, DragonRise = 0.77f;
         // Shut away behind its scales in its last phase, its chest takes this much of a blow.
         const float ChestShut = 0.4f;
-        const float DrawSeconds = 12, DrawAlone = 18, DrawSpine = 2, DrawNeeds = 0.22f, DrawBlast = 6;
+        const float DrawSeconds = 12, DrawAlone = 18, DrawSpine = 2, DrawNeeds = 0.22f / LongHealthGrown, DrawBlast = 6;
         public const float PartStun = 3, NovaStun = 5;
-        const float NovaNeeds = 0.15f;
+        const float NovaNeeds = 0.15f / LongHealthGrown;
         const float DragonTurn = 90, DragonTurnFast = 210;
 
         // Where a part is from the middle of the body: ahead, to its left, up; and its round. With its head low, or up.
@@ -128,10 +128,12 @@ namespace Game.Core
             public bool Broken(DragonPart part) => _left[(int)part] <= 0;
             public int Count => _left.Take((int)DragonPart.Chest).Count(l => l <= 0);
             public int Lit => _lit;
-            // Its head down within reach of a sword: stunned, or getting over a blow it stooped for.
-            public bool Low => Boss.State == BossState.Stun || (Boss.State == BossState.Recover || Boss.State == BossState.Telegraph && Boss.Score != null)
+            // Its head down within reach of a sword: stunned, worn out, or getting over a blow it stooped for.
+            public bool Low => Boss.State == BossState.Stun || Boss.State == BossState.Groggy || (Boss.State == BossState.Recover || Boss.State == BossState.Telegraph && Boss.Score != null)
                 && Boss.Attack?.Id is string id && (id == DragonClaw || id == DragonBreath || id == DragonHeart || id == StarRain);
-            public bool Open => Boss.Phase >= 3 && (Boss.State == BossState.Stun || Boss.Attack?.Id == DragonHeart || Boss.Attack?.Id == RedNova);
+            // (Worn out after its nova its chest stays as bare as the blow left it.)
+            public bool Open => Boss.Phase >= 3 && (Boss.State == BossState.Stun || Boss.Attack?.Id == DragonHeart || Boss.Attack?.Id == RedNova
+                || Boss.State == BossState.Groggy && Boss.FinisherOn?.Id == RedNova);
 
             static bool Is(BossBeat beat, string name) => beat.Id.StartsWith(name, StringComparison.Ordinal);
             Vec2 On(float ahead, float side) => Boss.Position + DragonOnGround(Boss.BodyWay, ahead, side);
@@ -488,7 +490,7 @@ namespace Game.Core
                 }
                 else if (Boss.State != BossState.Dormant && Boss.State != BossState.Enter) Boss.Position = Within(Boss.Position, 5);
                 if (Boss.Score == null && Boss.State != BossState.Telegraph) (_aim, _star) = (null, -1);
-                if (Boss.State != BossState.Stun) Turn(_aim ?? Boss.Facing, _aim != null ? DragonTurnFast : DragonTurn);
+                if (Boss.State != BossState.Stun && Boss.State != BossState.Groggy) Turn(_aim ?? Boss.Facing, _aim != null ? DragonTurnFast : DragonTurn);
                 Place();
                 if (Flown) return;
                 foreach (var player in fighters)

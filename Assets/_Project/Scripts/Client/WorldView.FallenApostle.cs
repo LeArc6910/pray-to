@@ -143,6 +143,8 @@ namespace Game.Client
                 body.EnterFrame = there ? frame : -1;
                 seen = there ? Mathf.Clamp01(share * 12) : 0;
             }
+            // Worn out by its finisher (BossTired): down, fighting for breath, and up again at the end of it.
+            else if (body.BossState == BossState.Groggy) (pose, frame) = BossTired.FallenApostle(TiredOf(body));
             else if (body.BossState == BossState.Roar)
             {
                 pose = ApostlePose.Roar;

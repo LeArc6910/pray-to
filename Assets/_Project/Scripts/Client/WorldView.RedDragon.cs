@@ -174,7 +174,9 @@ namespace Game.Client
             float delta = Time.deltaTime, since = Time.time - body.BossSince;
             ReadDragonParts(body, dragon, facing);
             var motion = dragon.Motion;
-            motion.Do(body.BossState, body.EntersAgain, body.EnterSeconds, Time.time - dragon.StunTold < 0.6f ? dragon.StunFor : World.StunSeconds);
+            // (Stunned out of its finisher it gets its head up only once it is worn out no more: BossState.Groggy.)
+            float stunned = Time.time - dragon.StunTold < 0.6f ? dragon.StunFor : World.StunSeconds;
+            motion.Do(body.BossState, body.EntersAgain, body.EnterSeconds, StaysDown(body, stunned) ? stunned / 0.62f : stunned, body.TiredFor);
             if (body.BossState == BossState.Dormant) body.EnterFrame = -1;
             // Met again, it is on its feet by the time it is looked at.
             if (body.BossState == BossState.Enter)

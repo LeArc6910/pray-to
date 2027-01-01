@@ -54,6 +54,7 @@ namespace Game.Client
     //   spawn <monster> <dx> <dy> [health]                         boss <id> hurt <fraction of its health> | use <attack> | strike
     //   bosses hold|wake          (asleep whoever walks in)        boss <id> sleep | enter [again]   (its entrance, arenas.csv)
     //                             boss <id> gimmick <steps> [clue]   (BE2: its wake a gimmick of these steps, asleep at the first)
+    //                             boss <id> groggy   (worn out now, as after a finisher, Docs/BossPace.md)
     //                             boss <id> echoes   (EB2: the bosses its echoes come from count as felled, so it uses them)
     //                             boss <id> breakrats [n]   (EB4: n of the heaps the plague marshal scattered into broken)
     //                             boss <id> breaknests [n] | breakbanner   (EB4: n of its rat nests broken; one of its banners)
@@ -631,6 +632,8 @@ namespace Game.Client
                     else if (words[2] == "rage") world.Enrage(boss);
                     // boss <id> stun: it stands stunned now, its core bare (R2b); breakveins: its veins are broken.
                     else if (words[2] == "stun") world.ForceStun(boss);
+                    // boss <id> groggy: worn out now, as after a finisher (2027-01-01, Docs/BossPace.md).
+                    else if (words[2] == "groggy" && !world.ForceGroggy(boss)) throw new ArgumentException($"'{words[1]}' is not fighting");
                     else if (words[2] == "breakveins") world.ForceBreakVeins(boss);
                     // boss <id> breakcrystals [n]: n of its crystals (all without n) broken as blows would (finisher review 2).
                     else if (words[2] == "breakcrystals")
@@ -3978,6 +3981,9 @@ namespace Game.Client
                 // boss glows its tell as it winds up.
                 json.Field("bossPlain", fighting == null ? "" : string.Join(",", fighting.Definition.Attacks.Where(a => a.Warning != AttackWarning.Strong && a.Weight > 0).Select(a => a.Id)));
                 json.Field("bossTell", root.BossTellShown);
+                // How many bosses in view are worn out by their finisher, and the breaths drawn over them (Docs/BossPace.md).
+                json.Field("bossTired", root.BossTiredShown);
+                json.Field("bossBreaths", root.BossBreathsShown);
                 json.Field("bossTelegraph", fighting?.Attack?.Telegraph ?? 0);
                 json.Field("bossChargesLeft", fighting?.ChargesLeft ?? 0);
                 // R1b (2026-11-28): how much longer than its telegraph the boss's last mark waits (a late blow), whether its

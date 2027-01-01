@@ -117,6 +117,12 @@ namespace Game.Client
                 if (body.BossState == BossState.Dormant) up = Mathf.RoundToInt(1 - Mathf.Cos(now * Mathf.PI * 2 / VeinBreath));
                 look = new VeinLook(VeinPose.Emerge, up);
             }
+            // Worn out by his finisher (BossTired): down, fighting for breath, and up again at the end of it.
+            else if (state == BossState.Groggy)
+            {
+                var (tired, at) = BossTired.VeinEater(TiredOf(body));
+                look = new VeinLook(tired, at);
+            }
             else if (state == BossState.Stun)
             {
                 // Broken by his own finisher: down, then heaving for breath until the stun lets go.

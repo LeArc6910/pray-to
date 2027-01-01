@@ -16,7 +16,7 @@ namespace Game.Core
         // Heralds: how often one more forms, what share of the boss's health one takes to break, how near a player or
         // the boss it does not form, and the most standing with many players.
         public const float HeraldEvery = 5;
-        public const float HeraldShare = 0.02f;
+        public const float HeraldShare = 0.02f / HealthGrown;
         const float HeraldRoom = 2.5f;
         public const int MostHeralds = 5;
         // Procession: seconds between two throws, how long each lance is marked, and what a herald's lance hits for of

@@ -125,6 +125,14 @@ namespace Game.Client
                 int rise = Mathf.FloorToInt(since / 0.06f);
                 look = new SerpentLook(SerpentPose.Roar, rise < SerpentArt.RoarRise ? rise : SerpentArt.RoarRise + Mathf.FloorToInt(now * 10) % 4);
             }
+            // Worn out by its finisher (BossTired), to a side as when it is stunned.
+            else if (body.BossState == BossState.Groggy)
+            {
+                int away = SectorOf(facing);
+                if (away >= 1 && away <= 3) facing = new Vec2(away < 3 ? 1 : -1, 0);
+                var (tired, at) = BossTired.Serpent(TiredOf(body));
+                look = new SerpentLook(tired, at);
+            }
             else if (body.BossState == BossState.Stun)
             {
                 // Its finisher spent on nobody (UltimateRule): it lies where its head came down, and breathes.

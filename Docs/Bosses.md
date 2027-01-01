@@ -1,5 +1,7 @@
 # 보스
 
+> **2027-01-01 체력 1.5배**: 모든 보스의 체력이 1.5배(60레벨 넷은 1.25배)가 됐다. 지금 값은 `bosses.csv`와 `Docs/BossPace.md`의 표다. 아래 절에 적힌 체력과 처치 시간은 그때의 기록이다.
+
 M3에서 만든 보스전 규칙과 시트 작성법이다. 코드는 `Assets/_Project/Scripts/Core/Simulation/World.Boss.cs`와 `BossSheet.cs`, 데이터는 `Assets/_Project/Data/Bosses/`에 있다.
 
 > **2026-11-17 계단식 성장**: 레벨과 장비 단계의 간격을 넓히면서 모든 보스의 체력과 공격 피해를 다시 맞췄다. 지금 값은 시트와 아래 "계단식 성장 (2026-11-17)" 절의 표가 기준이다. 보스마다의 절에 적힌 체력·피해·샌드박스 숫자 가운데 그 전에 적은 것은 옛 곡선의 기록이다(패턴, 전조 시간, 모양은 그대로다).
@@ -16,7 +18,7 @@ M3에서 만든 보스전 규칙과 시트 작성법이다. 코드는 `Assets/_P
 4. **공격 고르기**: 지금 페이즈에서 쓸 수 있는 공격 중 `weight` 비율로 하나를 고른다. 필살기는 뽑지 않고 시간으로 온다(`Docs/BossFinishers.md` 8절, 2026-12-27). 사거리가 필요한 공격(부채꼴, 직선, 돌진)이면 대상에게 다가가고, 3초 안에 닿지 못하면 그 자리에서 쓴다.
 5. **예고**: `telegraph`초 동안 바닥에 맞을 곳을 표시하고 보스는 멈춰서 빛난다. 원형은 대상이 **그때 서 있던 곳**에 생기므로 움직이면 피할 수 있다.
 6. **발동**: 예고가 끝나면 표시된 곳 안의 플레이어가 맞는다. 투사체는 날아가고, 돌진은 표시된 길을 달린다.
-7. **휴식**: `cooldown`초(뒤 페이즈는 더 짧게) 쉰 뒤 다시 4번으로 간다. 아무리 짧아도 **1초**(`World.LeastRest`), 보스를 빠르게 멀리 옮긴 기술 뒤에는 1.5~3초 서 있다(`Docs/BossRework.md` 2절 "때릴 틈", 2026-12-27).
+7. **휴식**: `cooldown`초(뒤 페이즈는 더 짧게) 쉰 뒤 다시 4번으로 간다. 한 패턴이 끝나고 다음 예고까지 **2~2.5초**(`World.LeastRest`·`MostRest`)가 빈다. 필살기 뒤에는 그 대신 **그로기 4초**(`World.GroggySeconds`, `BossState.Groggy`): 지친 자세로 서서 움직이지도 공격하지도 않는다. 추가 피해는 없다(`Docs/BossPace.md`, 2027-01-01).
 8. **페이즈 전환**: 체력이 `phases`에 적힌 비율 아래로 떨어지면 다음 페이즈로 넘어간다. `roar`초 동안 포효하며 피해를 받지 않고, 끝날 때 주변 `roar_radius` 안을 `roar_damage`로 친다. 붙어 있던 플레이어는 물러나야 한다.
 9. **전멸과 초기화**: 아레나 근처(아레나 반지름 + 6칸)에 살아 있는 플레이어가 5초 동안 없으면 보스가 처음 상태로 돌아가 다시 잠든다. 혼자 하다 쓰러지면 부활 지점이 멀어서 사실상 다시 도전해야 한다.
 10. **처치**: 보상을 떨어뜨리고 사라진다. 진행 레벨이 올라가서 이후 드랍이 다음 단계 장비가 된다(`Docs/Loot.md`의 드랍 절). `BossRespawnSeconds`(지금 120초) 뒤 다시 아레나에 나타난다.
@@ -117,13 +119,13 @@ M3에서 만든 보스전 규칙과 시트 작성법이다. 코드는 `Assets/_P
 
 ## boss_attacks.csv
 
-한 줄이 공격 하나다. 열은 `boss, id, name, phases, shape, target, telegraph, damage, radius, length, angle, width, count, spread, speed, cooldown, weight, summon, warn, pool, follow, boost, pull, after, breath`이다.
+한 줄이 공격 하나다. 열은 `boss, id, name, phases, shape, target, telegraph, damage, radius, length, angle, width, count, spread, speed, cooldown, weight, summon, warn, pool, follow, boost, pull, after, groggy`이다.
 
 - `pull`(2026-11-28 R3, 선택): 예고 동안 끌거나 미는 칸/초. 0보다 크면 그 공격의 가운데(원·고리는 그 가운데, 부채꼴·줄·돌진은 보스) 쪽으로 아레나 전체를 끈다. 0보다 작으면 고리(또는 원)의 안쪽에서 바깥으로 민다(`ring`·`circle`만). 걸음(5)의 80%보다 느려야 한다(거슬러 걸을 수 있게). 예외(2026-11-29 필살기 2차): `circle`의 뒤집히지 않는 끌기는 걸음 이상 `BossSheet.MostRollPull`(8) 이하도 된다. 걸어서는 못 빠지고, **구르는 동안은 걸음보다 센 끌림에 끌리지 않는다**(`World.RollsThrough`, 호스트와 클라이언트가 같게). 개미지옥의 입 7.8(`Docs/FinisherReview2.md`). `circle`·`cone`·`line`·`ring`·`charge`에만. `boost`의 `pull`로 페이즈마다 바꾼다. (2026-11-29) `2.8>-3.8`처럼 `a>b`로 적으면 예고의 앞 절반(`World.PullFlipShare`)은 a, 뒤 절반은 b로 **힘이 뒤집힌다**(`BossAttack.PullThen`, 부호가 달라야 한다). 뒤집힌 힘은 같은 가운데에서 아레나 전체에 미친다(`World.Flip`). 사건의 지평선·검은 구멍(`Docs/FinisherFixesA.md`). `pool` `pit:초`는 모래 구덩이(가운데로 끌림, 가운데 0.7칸에서 0.5초마다 물림). 아래 "끌기·숨기·벽"
 
 - `follow`(2026-11-25, 선택): 비우거나 `whirlpool:0.5`처럼 같은 보스의 다른 공격 id와 초. 이 공격을 예고할 때 그 공격도 **같은 대상에게 함께 표시**하고, 이 공격이 떨어지고 그 초 뒤에 떨어뜨린다(`BossAttack.FollowUp`·`FollowDelay`, `World.StartTelegraph`). 초는 0.3~0.8이다: 구르기의 무적(0.2초와 호스트의 덤 2틱)보다 길고 연타의 박자(0.9초)보다 짧다. 2027-01-01 전에는 첫 공격을 구르기로 넘긴 사람이 둘째를 구르기로 넘기지 못했지만, 구르기가 세 칸이 된 뒤에는 0.5초를 넘는 사이면 칸을 하나 더 써서 넘길 수 있다(지금 이 열을 쓰는 보스 공격은 없다). 앞 공격은 바닥에 떨어지는 모양(`circle`, `cone`, `line`, `ring`, `cross`, `trail`, `burrow`, `leap`), 이어지는 공격은 앞의 여섯 가지 가운데 하나이고 그 공격의 `follow`는 비어 있어야 한다(한 단계만). 이어지는 공격은 **제 `phases`에서만** 깔린다(2026-11-28: 시트의 고리는 모두 `2|3`이라 1페이즈에는 고리가 따라오지 않는다. 아래 "페이즈 배치"). `weight`가 0이면 혼자서는 고르지 않고 이어질 때만 쓴다(시험 `ShippedFollowUpsLandBetweenTwoRolls`가 그런 줄은 무언가를 잇는지 본다). 몬스터 시트의 `then`(끝난 뒤 이어서 예고)과 다르다
 - `after`(2026-11-29, 선택): 비우거나 같은 보스의 다른 필살기 id. 이 필살기(`warn` `strong`)는 그 필살기가 **이것이 마지막으로 쓰인 뒤 한 번 쓰였고**, 그것이 남긴 것(`pool pillar` 기둥, `pool cage` 수정, `pool web` 거미줄, 어느 공격이 깔았든)이 **아직 하나라도 있을 때만** 고른다(`BossAttack.After`, `World.FinisherReady`). 남긴 것이 사라지면 앞 필살기부터 다시. 두 줄 모두 필살기여야 한다. 지금: 동굴 수호자 `core_burst` ← `rockfall`, 수정 여왕 `shard_hail` ← `prison`, 아라네 `web_burst` ← `thread_drop`(`Docs/BossFinishers.md` 결정)
-- `breath`(2026-11-29 필살기 4차, 선택): 필살기(`warn` `strong`·`doom`)만. 그 필살기의 마지막 판정이 떨어진 뒤 새 일반 공격 예고를 깔지 않는 초이자, 앞 일반 공격의 마지막 판정 뒤 그 필살기 예고를 깔기까지의 초(`BossAttack.Breath`, 이름 뒤 1초가 그 안에 듦, 그동안 이동·추적은 함). 비우면 `World.FinisherBreath` 1.5초, 0보다 크고 5초 이하. 지금: 모두 비움(`Docs/FinisherReview4.md`)
+- `groggy`(2027-01-01, 선택. 옛 열 `breath`를 대신한다): 필살기(`warn` `strong`·`doom`)만. 그 필살기의 마지막 타격 뒤 보스가 지쳐 서 있는 초(`BossAttack.Groggy`). 비우면 `World.GroggySeconds` 4초, 0보다 크고 8초 이하. 지금: 모두 비움(`Docs/BossPace.md`). 앞 일반 공격의 마지막 판정 뒤 필살기 예고까지의 1.5초(`World.FinisherBreath`)는 그대로 모든 필살기에 같다
 
 - `pool`(2026-11-13, 선택): 비우거나 `web:7`, `venom:5`처럼 남길 것과 초(30초까지). `web:burst`(2026-11-29 필살기 2차)는 시간으로 사라지지 않고 `pluck`(실의 폭풍)이 터뜨릴 때까지 남는 거미줄(보스마다 땅 여섯까지, 넘으면 오래된 것부터, `BossSheet.BurstWebSeconds`). 원으로 떨어지는 모양에만 쓴다. `none`을 포함한 다른 값은 오류(2026-12-03부터 보스 공격은 모두 경고를 보인다)(위의 "바닥에 남는 것"). 2026-11-28 R2: `lava`·`water`·`crack`·`rock`도 되고, 셋째 값은 처음 남기는 페이즈(`lava:5:2`). 땅(용암·물·균열·바위)은 `charge`(달린 길)·`cross`(팔마다)에도 쓴다. `boost`의 `linger`로 페이즈마다 초를 바꾼다(아래 "지형·물체·분노")
 

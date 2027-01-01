@@ -24,9 +24,9 @@ namespace Game.Core
         // A broken banner leaves its boss staggering this long (as stunned: World.StunTakenShare).
         public const float BannerStunSeconds = 1.5f;
         // What share of its boss's health a crystal, an egg and a banner take to break.
-        public const float CrystalShare = 0.015f;
-        public const float EggShare = 0.02f;
-        public const float BannerShare = 0.04f;
+        public const float CrystalShare = 0.015f / HealthGrown;
+        public const float EggShare = 0.02f / HealthGrown;
+        public const float BannerShare = 0.04f / HealthGrown;
         // How long the legion waits before its first charge.
         const float LegionFirst = 1.5f;
 

@@ -144,6 +144,8 @@ namespace Game.Client
                 // In the roof it is not there to see; it comes into sight as it comes down.
                 alpha = body.BossState == BossState.Dormant ? 0 : Mathf.Clamp01(since / 0.3f);
             }
+            // Worn out by its finisher (BossTired): down, fighting for breath, and up again at the end of it.
+            else if (body.BossState == BossState.Groggy) (pose, frame) = BossTired.SilkMother(TiredOf(body));
             else if (body.BossState == BossState.Roar)
             {
                 pose = SpiderPose.Screech;

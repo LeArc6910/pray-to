@@ -17,7 +17,7 @@ namespace Game.Core
         // How far past its body the shaking where it will come out of the wall reaches.
         public const float OrbitMark = 0.4f;
         // What share of the boss's health a vein takes to break.
-        public const float VeinShare = 0.03f;
+        public const float VeinShare = 0.03f / HealthGrown;
         // How far inside a pillar's edge the way to a spot must pass for the spot to be in its shadow (no longer used by
         // the shadow itself; kept for what reads it).
         public const float ShadeMargin = 0.15f;

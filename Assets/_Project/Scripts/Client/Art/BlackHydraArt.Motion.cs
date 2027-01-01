@@ -17,7 +17,7 @@ namespace Game.Client
     // Seconds are its own clock's, angles are degrees, places are tiles from the middle of its body as it faces.
     sealed partial class HydraMotion
     {
-        public enum Whole { None, Asleep, Enter, Roar, Stun, Regrow, Fall }
+        public enum Whole { None, Asleep, Enter, Roar, Stun, Tired, Regrow, Fall }
 
         // From one stance to the next: gathering speed, losing it, both, a little past it and back, or all at one pace.
         enum Ease { Both, In, Out, Over, Line }
@@ -296,11 +296,12 @@ namespace Game.Client
                     if (cut >= 0) Severed(cut);
                     else Reels();
                     break;
+                case Whole.Tired: Droops(); break;
                 case Whole.Regrow: Cowers(); break;
                 case Whole.Fall: Falls(); break;
             }
             // Out of the middle of a blow a neck may be far from where this has it first.
-            if (whole != Whole.Stun && whole != Whole.Roar && whole != Whole.Regrow && whole != Whole.Fall) return;
+            if (whole != Whole.Stun && whole != Whole.Roar && whole != Whole.Tired && whole != Whole.Regrow && whole != Whole.Fall) return;
             foreach (var head in _heads) Carries(head, Ahead, Side, Up, whole == Whole.Stun ? 47 : 26);
             Carries(_body, (int)HydraJoint.Ahead, (int)HydraJoint.Aside, (int)HydraJoint.Up, 13);
         }
@@ -567,6 +568,32 @@ namespace Game.Client
             }
         }
 
+        // Worn out by its finisher (BossState.Groggy): still on its feet, squat on them, its three necks hanging out over the mud
+        // with their mouths open, heaving for breath one after another. They come up again in the last of it, the tough one first.
+        void Droops()
+        {
+            float s = 1 / _wholeFor, end = 1 - MathF.Min(0.3f, 0.7f * s);
+            At(0.2f * s, B((HydraJoint.Up, 0.1f), (HydraJoint.Pitch, 4), (HydraJoint.Breath, 3)), Ease.Out);
+            At(0.55f * s, B((HydraJoint.Up, -1.0f), (HydraJoint.Pitch, -7), (HydraJoint.Breath, -2), (HydraJoint.TailLift, -3)), Ease.In);
+            // One breath after another, half of it in and half of it out.
+            const float Half = 0.7f;
+            bool full = true;
+            for (float at = 0.55f + Half; at * s < end; at += Half, full = !full)
+                At(at * s, B((HydraJoint.Up, full ? -0.6f : -0.92f), (HydraJoint.Pitch, full ? -4 : -7), (HydraJoint.Breath, full ? 5 : -2), (HydraJoint.TailLift, -3)));
+            At(1, BodyRest);
+            for (int i = 0; i < 3; i++)
+            {
+                float late = i == Sly ? 0 : i == Fierce ? 0.1f : 0.22f, low = i == Drowsy ? 1.25f : i == Sly ? 2.5f : 1.9f, side = 1 - i;
+                var worn = With(Rests[i], (Ahead, 5.4f), (Side, side * 2.7f), (Up, low), (Pitch, -30), (Yaw, side * 10), (Roll, side * 8), (Jaw, 22));
+                At(i, (0.22f + late) * s, With(Rests[i], (Up, Rests[i][Up] + 0.5f), (Pitch, 12), (Jaw, 34)), Ease.Out);
+                At(i, (0.62f + late) * s, With(worn, (Up, low - 0.45f), (Pitch, -38)), Ease.In);
+                full = true;
+                for (float at = 0.62f + late + Half; at * s < end - 0.12f * s; at += Half, full = !full)
+                    At(i, at * s, full ? With(worn, (Up, low + 0.55f), (Pitch, -20), (Jaw, 32)) : With(worn, (Up, low - 0.1f), (Pitch, -34), (Jaw, 14)));
+                At(i, MathF.Min(1, end + (i == Fierce ? 0.4f : 0.62f) * s), With(Rests[i], (Up, Rests[i][Up] + 0.3f)), Ease.Both);
+            }
+        }
+
         void Cowers()
         {
             // It draws in all its breath and squats over the stump, away from it; as the neck shoots out it is pushed down and
@@ -715,7 +742,7 @@ namespace Game.Client
             pose[Up] += 1.9f * spring - 2.6f * shrunk;
             pose[Ahead] += 0.9f * spring - 0.5f * shrunk;
             pose[Bow] = lash * 2.6f;
-            if (Doing == Whole.Stun || Doing == Whole.Fall) pose[Up] -= 2.2f * MathF.Min(1, WholeShare * 3);
+            if (Doing == Whole.Stun || Doing == Whole.Tired || Doing == Whole.Fall) pose[Up] -= 2.2f * MathF.Min(1, WholeShare * 3);
             pose[Pin] = 0;
         }
 
@@ -832,7 +859,7 @@ namespace Game.Client
             {
                 float want = i == Drowsy ? 0.4f : 0;
                 if (Doing == Whole.Asleep) want = watch >= i && watch < i + 0.35f ? 0.5f : 1;
-                else if (Doing == Whole.Stun) want = 0.65f;
+                else if (Doing == Whole.Stun || Doing == Whole.Tired && WholeShare < 0.85f) want = Doing == Whole.Stun ? 0.65f : 0.5f;
                 else if (Doing == Whole.Fall && _poses[i][Up] < 1.4f && WholeShare > 0.2f) want = 1;
                 else if ((Clock + i * 1.3f) % (i == Fierce ? 4.3f : i == Sly ? 6.1f : 2.9f) < (i == Drowsy ? 0.3f : 0.12f)) want = 1;
                 _lids[i] += (want - _lids[i]) * (1 - MathF.Exp(-seconds * (Doing == Whole.Asleep || i == Drowsy ? 9 : 30)));

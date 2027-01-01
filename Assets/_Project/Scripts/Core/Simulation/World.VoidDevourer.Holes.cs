@@ -18,7 +18,7 @@ namespace Game.Core
         // What falling in does of its first attack's damage.
         const float HoleShare = 0.3f;
         // A light's share of its health, how many put out bring it down, and for how long.
-        public const float BellyShare = 0.012f;
+        public const float BellyShare = 0.012f / LongHealthGrown;
         public const int LightsToFell = 3;
         public const float FelledSeconds = 6;
         // Where the lights are along the body from the head.

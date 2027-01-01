@@ -89,6 +89,12 @@ namespace Game.Client
                 act.Frame = rise < top ? rise : top + Mathf.FloorToInt(Time.time * 10) % (HeroKyleArt.FramesOf(KylePose.Roar) - top);
                 act.Loops = rise >= top;
             }
+            // Worn out by his finisher (BossTired): over his sword, fighting for breath.
+            else if (state == BossState.Groggy)
+            {
+                (act.Pose, act.Frame) = BossTired.HeroKyle(TiredOf(body));
+                act.Loops = true;
+            }
             else if (state != BossState.Stun && KyleRollPose(body, m, ref act)) stroke = true;
             // Every stroke on its landing, whatever attack it is of.
             else if (state != BossState.Stun && KyleStrokePose(body, ref act)) stroke = true;

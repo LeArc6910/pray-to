@@ -161,6 +161,8 @@ namespace Game.Client
                 frame = body.BossState == BossState.Dormant ? 0 : WardenArt.EnterFrameAt((Time.time - body.BossSince) / body.EnterSeconds, body.EntersAgain);
                 body.EnterFrame = body.BossState == BossState.Dormant ? -1 : frame;
             }
+            // Worn out by its finisher (BossTired): down, fighting for breath, and up again at the end of it.
+            else if (body.BossState == BossState.Groggy) (pose, frame) = BossTired.Warden(TiredOf(body));
             else if (body.BossState == BossState.Roar || body.BossState == BossState.Telegraph && attack != null && attack.Shape == AttackShape.Summon)
             {
                 // The arms flung open, then shaking there.
@@ -176,7 +178,7 @@ namespace Game.Client
                 int hit = Mathf.FloorToInt(since / HitSeconds);
                 frame = hit < WardenArt.StunHit ? hit : WardenArt.StunHit + Mathf.FloorToInt((since - WardenArt.StunHit * HitSeconds) * 9) % WardenArt.StunLoop;
                 // Its last moments: the core goes dark, the eyes come on, and it lifts its head (WardenPose.Revive).
-                float wakes = since - (m.StunFor - WardenRevives);
+                float wakes = StaysDown(body, m.StunFor) ? -1 : since - (m.StunFor - WardenRevives);
                 if (wakes >= 0 && hit >= WardenArt.StunHit) (pose, frame) = (WardenPose.Revive, Mathf.Min(WardenArt.ReviveFrames - 1, Mathf.FloorToInt(wakes / WardenRevives * WardenArt.ReviveFrames)));
             }
             else if (body.BossState == BossState.Charge)

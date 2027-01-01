@@ -71,6 +71,8 @@ namespace Game.Client
                     body.EnterFrame = frame;
                 }
             }
+            // Worn out by its finisher (BossTired): down, fighting for breath, and up again at the end of it.
+            else if (body.BossState == BossState.Groggy) (pose, frame) = BossTired.OldDemonKing(TiredOf(body));
             else if (body.BossState == BossState.Roar)
             {
                 pose = DemonKingPose.Roar;

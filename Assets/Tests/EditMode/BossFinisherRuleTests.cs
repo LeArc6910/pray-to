@@ -79,18 +79,18 @@ namespace Game.Core.Tests
         };
 
         [Test]
-        public void FinishersComeAboutEveryFifteenSecondsFromCastToCast()
+        public void FinishersComeEveryTwentyFiveToThirtySecondsFromCastToCast()
         {
-            Assert.AreEqual(15, World.FinisherEvery);
+            Assert.AreEqual(27, World.FinisherEvery);
             Assert.AreEqual(5, World.FirstFinisher);
             var (world, boss, player) = Awake(Dummy(TwoFinishers));
             boss.Phase = 2;
-            var casts = Watch(world, boss, player, 120);
+            var casts = Watch(world, boss, player, 200);
             Assert.GreaterOrEqual(casts.Count, 7, "it keeps coming");
             for (int i = 1; i < casts.Count; i++)
             {
                 float apart = (casts[i].Start - casts[i - 1].Start) * World.TickSeconds;
-                Assert.That(apart, Is.InRange(World.FinisherEvery - World.FinisherEarly - 0.1f, World.FinisherEvery + 4), "about fifteen seconds");
+                Assert.That(apart, Is.InRange(World.FinisherEvery - World.FinisherEarly - 0.1f, World.FinisherEvery + 4), "twenty five to thirty seconds");
                 Assert.GreaterOrEqual(casts[i].Start - casts[i - 1].End, World.Ticks(World.FinisherGap) - 1, "a breath after the last was over");
             }
         }
@@ -100,7 +100,7 @@ namespace Game.Core.Tests
         {
             var (world, boss, player) = Awake(Dummy(TwoFinishers));
             boss.Phase = 3;
-            var casts = Watch(world, boss, player, 120);
+            var casts = Watch(world, boss, player, 200);
             Assert.GreaterOrEqual(casts.Count, 6);
             Assert.AreEqual("two", casts[0].Id, "its own first");
             for (int i = 1; i < casts.Count; i++) Assert.AreNotEqual(casts[i - 1].Id, casts[i].Id, "in turn");
@@ -127,8 +127,8 @@ namespace Game.Core.Tests
             && b.Attacks.Count(a => a.Warning == AttackWarning.Strong && a.Weight > 0) == 2).Select(b => b.Id);
 
         // Every shipped boss in its own arena, held in its third phase: its two finishers in turn, neither crowding the other
-        // out (the samurai's own came 99 times of 108), and a rest of a second after every plain blow, more after one that
-        // carried it off fast.
+        // out (the samurai's own came 99 times of 108), and a rest of two seconds after every plain blow (one that
+        // carried it off fast up to two and a half, by the walk there).
         [TestCaseSource(nameof(Fights))]
         public void InTheThirdPhaseBothFinishersAreSeenAndEveryBlowIsRested(string id)
         {
@@ -142,8 +142,6 @@ namespace Game.Core.Tests
             var before = boss.State;
             long busy = -1;
             BossAttack last = null;
-            Vec2 at = boss.Position;
-            float gone = 0;
             for (int i = 0; i < World.Ticks(90); i++)
             {
                 boss.Health = (int)(boss.MaxHealth * 0.2f);
@@ -153,18 +151,11 @@ namespace Game.Core.Tests
                 {
                     float rest = (world.Tick - busy) * World.TickSeconds;
                     Assert.GreaterOrEqual(rest, World.LeastRest - 0.05f, $"after {last.Id}");
-                    if (gone > 4) Assert.GreaterOrEqual(rest, World.LeastRest + World.LeastWalk - 0.05f, $"after {last.Id}, which carried it {gone:0.0} tiles");
                 }
                 if (boss.State == BossState.Announce && before != BossState.Announce) casts.Add(boss.Attack.Base.Id);
-                float step = Vec2.Distance(at, boss.Position);
-                at = boss.Position;
-                if (chosen) gone = 0;
                 if (boss.State is BossState.Roar or BossState.Stun or BossState.Interlude or BossState.Down) last = null;
                 else if (boss.State is BossState.Telegraph or BossState.Charge or BossState.Scatter || boss.VolleysLeft > 0 || boss.RepeatNext || boss.LungeNext || boss.Score != null && world.Tick < boss.Score.Ends)
-                {
-                    if (step > 8 * World.TickSeconds) gone += step;
                     (busy, last) = (world.Tick, boss.Attack);
-                }
                 before = boss.State;
             }
             string all = string.Join(", ", casts);
@@ -173,7 +164,7 @@ namespace Game.Core.Tests
         }
 
         [Test]
-        public void ABlowIsRestedASecondWhateverTheSheetAndTheTempoLeave()
+        public void ABlowIsRestedTwoSecondsWhateverTheSheetAndTheTempoLeave()
         {
             var (world, boss, player) = Awake(Dummy("slam,내려찍기,,circle,nearest,0.8,30,2,,,,1,,,0.1,1,,,,,,,"));
             boss.Phase = 3;

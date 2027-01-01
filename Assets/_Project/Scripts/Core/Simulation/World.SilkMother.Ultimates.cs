@@ -27,7 +27,7 @@ namespace Game.Core
         public const int DropPegs = 4;
         public const float WindReach = 0.75f;
         // The net's ways round are its cells' (WebWays). How far out on one a cocoon hangs, and what it takes to cut open.
-        public const float SacOut = 5.5f, SacRadius = 0.6f, SacShare = 0.01f;
+        public const float SacOut = 5.5f, SacRadius = 0.6f, SacShare = 0.01f / HealthGrown;
         // The web one is left standing in as the net is spun, and the one she leaves where she came down.
         const float FootWeb = 2f, FootWebSeconds = 2.4f, DropWeb = 2.4f;
 

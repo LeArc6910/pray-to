@@ -69,7 +69,8 @@ namespace Game.Core.Tests
         static void Cut(World world, Boss boss, Player by, World.HydraHead head, float share = 1)
         {
             float before = Body(boss).LeftOf(head);
-            for (int i = 0; i < 400 && before - Body(boss).LeftOf(head) < share - 1e-3f && !boss.IsDead; i++)
+            // A whole head until it falls: a sliver of it left is not a fallen head.
+            for (int i = 0; i < 400 && (share >= 1 ? !Body(boss).Gone(head) : before - Body(boss).LeftOf(head) < share - 1e-3f) && !boss.IsDead; i++)
             {
                 // Rearing up for a new phase it takes nothing.
                 while (boss.State == BossState.Roar) Run(world, 0.1f);

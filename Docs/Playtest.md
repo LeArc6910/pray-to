@@ -483,6 +483,7 @@ dotnet run --project DevTools/CoreSandbox -- --hour 60 1,2,3,4,5,6,7,8
 | `drop item <베이스> [등급] [소켓]\|rune\|potion <id>\|material <id>`, `inventory` | 발밑에 떨어뜨리고, 가방을 읽는다 |
 | `speed <틱>` | 혼자 하기 월드를 한 걸음에 그만큼 돌린다(0은 멈춤, 최대 60). 2026-11-21까지 0이 1로 잘려 멈추지 않던 것을 고쳤다 |
 | `mob <id> use <공격>`, `mob <id> kill [구역]`, `mob <id> hurt <비율>`, `mob <id> melt`, `mob <id> low <비율>`, `monsters hold\|go` | 가까운 그 종(없으면 바라보는 쪽 3칸 앞에 하나 놓는다)이 `monster_attacks.csv`의 그 공격을 지금 예고한다. 그 구역의 몬스터처럼 쓰러뜨린다(갈라짐은 구역 2부터). 다치게 한다. 화염으로 쓰러뜨린다(얼음 슬라임은 파편 없이 녹는다). 생명력을 그 비율로 둔다(불 박쥐는 0.3 아래면 자폭한다). 몬스터가 스스로는 알아차리지도 공격하지도 않게 한다. 상태 보고의 `mobBlows`(보인 터짐 수), `mobBuried`·`mobMounds`(땅속의 몬스터와 그린 흙무더기), `mobLinks`(대열 이음줄), `explosions`(자폭), `guardedNumbers`(회색 숫자), `poisoned` |
+| `boss <id> groggy` | 그 보스를 바로 그로기(지친 자세 4초)로. JSON `bossTired`(지금 지친 자세로 그려지는 보스 수)·`bossBreaths`(헐떡임 수). 웹 점검 구역 `groggy` |
 | `boss <id> echoes` | 그 보스의 메아리가 나온 보스들을 쓰러뜨린 것으로 친다. 용사 카일이 메아리를 쓰게 한다 |
 | `boss <id> awaken <n>` | 서 있는 보스를 각성 n단계로 바꾸고 체력을 다시 채운다(각성이 있는 보스만). 이어서 `boss <id> fell`을 하면 그 단계를 깬 기록이 남아 다음 단계를 부를 수 있다 |
 | `hurt <양>`, `boss <id> hurt <비율>`, `xp <양>`, `heal`, `clear`, `equip <베이스...>`, `face <x> <y>\|off` | 싸움과 같은 길로 다치고, 레벨을 올리고, 바라본다 |

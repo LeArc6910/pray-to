@@ -118,7 +118,7 @@ namespace Game.Client
                 else if (Time.time - WindowFrom > 1 && _windowWas - share > 0.02f)
                 {
                     float all = (Time.time - WindowFrom) / (_windowWas - share);
-                    if (all < 14) WindowFor = all < (World.HydraWindow + World.HydraWindowAlone) / 2 ? World.HydraWindow : World.HydraWindowAlone;
+                    if (all < World.HydraWindowAlone + 2) WindowFor = all < (World.HydraWindow + World.HydraWindowAlone) / 2 ? World.HydraWindow : World.HydraWindowAlone;
                 }
                 Window = share;
             }
@@ -239,7 +239,7 @@ namespace Game.Client
             float since = Time.time - body.BossSince;
             ReadHydraParts(body, hydra, facing);
             var motion = hydra.Motion;
-            hydra.Gait.Takes(body.BossState, body.EntersAgain, body.EnterSeconds, HydraCutLately);
+            hydra.Gait.Takes(body.BossState, body.EntersAgain, body.EnterSeconds, HydraCutLately, body.TiredFor);
             if (body.BossState == BossState.Dormant) body.EnterFrame = -1;
             // Met again, it is out of the water by the time it is looked at.
             if (body.BossState == BossState.Enter) body.EnterFrame = Mathf.FloorToInt((body.EntersAgain ? 0.8f + 0.2f * Mathf.Clamp01(since / body.EnterSeconds) : Mathf.Clamp01(since / body.EnterSeconds)) * 100);

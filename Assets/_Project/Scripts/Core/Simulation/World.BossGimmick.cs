@@ -26,7 +26,7 @@ namespace Game.Core
         // How near a lamp a player must stand to light it.
         public const float LampReach = 1.5f;
         // What a bell takes to ring: a little of its boss's health (a few blows).
-        public const float BellShare = 0.01f;
+        public const float BellShare = 0.01f / HealthGrown;
         // Blows of a pickaxe a wedge takes.
         public const int WedgeBlows = 3;
         // How far out its things stand: a share of its ground's reach.

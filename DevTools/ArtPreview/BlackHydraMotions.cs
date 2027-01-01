@@ -28,7 +28,7 @@ namespace Game.Client
 
         static readonly string[] HydraFilms =
         {
-            "idle", "sleep", "enter", "walk", "turn", "roar", "stun", "cut", "regrow", "fall", "hydra_bite", "hydra_jets", "black_rain", "hydra_sweep",
+            "idle", "sleep", "enter", "walk", "turn", "roar", "stun", "tired", "cut", "regrow", "fall", "hydra_bite", "hydra_jets", "black_rain", "hydra_sweep",
             "hydra_dive", "hydra_rope", "hydra_quarrel", "black_pillar", "mother_tide",
         };
 
@@ -86,6 +86,7 @@ namespace Game.Client
                 case "enter": (state, lasts) = (BossState.Enter, enters); length = 6; break;
                 case "roar": (state, lasts) = (BossState.Roar, HydraGait.Roars); length = 2.8f; break;
                 case "stun": (state, lasts) = (BossState.Stun, World.StunSeconds); length = 3; break;
+                case "tired": (state, lasts) = (BossState.Groggy, World.GroggySeconds); length = 4.8f; break;
                 case "cut": (state, from, lasts) = (BossState.Stun, 0.6f, World.HydraReel); length = 4; break;
                 case "regrow": length = 3.4f; break;
                 case "fall": length = HydraGait.Falls + 0.2f; break;

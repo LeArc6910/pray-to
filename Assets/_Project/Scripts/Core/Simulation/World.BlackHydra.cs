@@ -21,7 +21,7 @@ namespace Game.Core
         // breast, by which a client knows which way it lies.
         public const int HydraFirst = 10, HydraTailMark = 13, HydraBreastMark = 14;
         // From the first head cut off until they grow back: with others about, and alone. What of a head grows back.
-        public const float HydraWindow = 8, HydraWindowAlone = 12, HydraGrown = 0.3f;
+        public const float HydraWindow = 8 * LongHealthGrown, HydraWindowAlone = 12 * LongHealthGrown, HydraGrown = 0.3f;
         public const float HydraReel = 2;
         // How long ago the slow head saw one where it strikes.
         const float DrowsyBehind = 1.4f;
@@ -616,7 +616,7 @@ namespace Game.Core
                 }
                 else if (Boss.State != BossState.Dormant && Boss.State != BossState.Enter) Boss.Position = Within(Boss.Position, 5);
                 if (Boss.Score == null && Boss.State != BossState.Telegraph) _aim = null;
-                if (Boss.State != BossState.Stun) Turn(_aim ?? Boss.Facing, _aim != null ? DragonTurnFast : DragonTurn);
+                if (Boss.State != BossState.Stun && Boss.State != BossState.Groggy) Turn(_aim ?? Boss.Facing, _aim != null ? DragonTurnFast : DragonTurn);
                 for (int i = 0; i < HydraHeads; i++) Move(i);
                 Place();
                 if (Sunk) return;
@@ -658,9 +658,9 @@ namespace Game.Core
                     (head.Off, head.Up) = (DragonOnGround(Boss.BodyWay, NeckRoot[i].Ahead, NeckRoot[i].Side), NeckRoot[i].Up);
                     return;
                 }
-                if (Boss.State == BossState.Stun)
+                if (Boss.State == BossState.Stun || Boss.State == BossState.Groggy)
                 {
-                    // Reeling, its heads hang down in front of it.
+                    // Reeling or worn out, its heads hang down in front of it.
                     (rest, up) = (DragonOnGround(Boss.BodyWay, HeadRest[i].Ahead - 0.4f, HeadRest[i].Side * 1.1f), 0.7f);
                 }
                 else if (Sunk && World.Tick < _there - Ticks(0.2f)) (rest, up) = (Vec2.Zero, 0);

@@ -36,7 +36,7 @@ namespace Game.Client
         {
             float now = Time.time;
             bool landed = false;
-            if (body.BossState == BossState.Approach || body.BossState == BossState.Stun)
+            if (body.BossState == BossState.Approach || body.BossState == BossState.Stun || body.BossState == BossState.Groggy)
             {
                 _hydraStrokes.Clear();
                 _hydraGrown.Clear();

@@ -15,8 +15,9 @@ namespace Game.Client
         float _growsTill = -1;
 
         // The state it is in. again: met before, it is out of the water by the time it is looked at. enter: how long it has to
-        // come. cutLately: it is stunned for a neck cut through.
-        public void Takes(BossState state, bool again, float enter, bool cutLately)
+        // come. cutLately: it is stunned for a neck cut through. tired: how long it
+        // is worn out by its finisher.
+        public void Takes(BossState state, bool again, float enter, bool cutLately, float tired = World.GroggySeconds)
         {
             switch (state)
             {
@@ -24,6 +25,7 @@ namespace Game.Client
                 case BossState.Enter: Motion.Begin(again ? HydraMotion.Whole.Roar : HydraMotion.Whole.Enter, enter); break;
                 case BossState.Roar: Motion.Begin(HydraMotion.Whole.Roar, Roars); break;
                 case BossState.Stun: Motion.Begin(HydraMotion.Whole.Stun, cutLately ? World.HydraReel : World.StunSeconds); break;
+                case BossState.Groggy: Motion.Begin(HydraMotion.Whole.Tired, tired); break;
                 // It bends over what grows out of it, if it has nothing else to do.
                 case BossState.Approach when Motion.Clock < _growsTill: Motion.Begin(HydraMotion.Whole.Regrow, Grows); break;
                 default: Motion.Begin(HydraMotion.Whole.None, 1); break;

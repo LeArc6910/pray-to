@@ -110,6 +110,8 @@ namespace Game.Client
                 frame = body.BossState == BossState.Dormant ? 0 : VoidLordArt.EnterFrameAt((Time.time - body.BossSince) / body.EnterSeconds, body.EntersAgain);
                 body.EnterFrame = body.BossState == BossState.Dormant ? -1 : frame;
             }
+            // Worn out by its finisher (BossTired): down, fighting for breath, and up again at the end of it.
+            else if (body.BossState == BossState.Groggy) (pose, frame) = BossTired.VoidLord(TiredOf(body));
             else if (body.BossState == BossState.Roar || body.BossState == BossState.Telegraph && attack != null && attack.Shape == AttackShape.Summon)
             {
                 // Arms and cape spread, rising, then shaking there.
@@ -127,7 +129,7 @@ namespace Game.Client
             {
                 // What he had begun is broken: down on the floor.
                 pose = VoidLordPose.Broken;
-                float down = VoidLordArt.BrokenFall * VoidLordArt.BrokenSeconds, up = since - (World.StunSeconds - VoidLordArt.BrokenRise * VoidLordArt.RiseSeconds);
+                float down = VoidLordArt.BrokenFall * VoidLordArt.BrokenSeconds, up = StaysDown(body, World.StunSeconds) ? -1 : since - (World.StunSeconds - VoidLordArt.BrokenRise * VoidLordArt.RiseSeconds);
                 // On his feet again by the time it is over.
                 frame = up >= 0 ? VoidLordArt.BrokenFall + VoidLordArt.BrokenBreath + Mathf.Min(VoidLordArt.BrokenRise - 1, Mathf.FloorToInt(up / VoidLordArt.RiseSeconds))
                     : since < down ? Mathf.FloorToInt(since / VoidLordArt.BrokenSeconds)

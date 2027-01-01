@@ -20,7 +20,7 @@ namespace Game.Core
         const string WardenTemple = "rockfall", WardenCore = "core_burst";
         public const float TempleBrokenSeconds = 3, CoreBrokenSeconds = 5;
         // What a cooled core's burst still reaches, and how much of its life the pillar that cools it takes to break.
-        public const float CooledReach = 3.2f, WardenKeyShare = 0.028f;
+        public const float CooledReach = 3.2f, WardenKeyShare = 0.028f / HealthGrown;
         // Where the pillars that can be broken stand, from the middle.
         const float KeyOut = 7.2f, KeyLineOut = 5.5f;
         // How far from the middle the last line lies, and how far apart the feet of its two are.

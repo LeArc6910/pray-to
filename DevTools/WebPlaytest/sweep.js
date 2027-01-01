@@ -6,7 +6,7 @@
 //
 //   node DevTools/WebPlaytest/sweep.js [--wait [SHA]] [--only menu,basics,...] [--profile pc] [--url URL] [--out DIR]
 //
-// Sections: classfx bossmotion bosscard bosswords wordsclear sidequests endings apostlestory fxink menu gates gimmick bosscall bosscontrol title ultimate pyromancer cryomancer electromancer knightclass rogue samuraiclass necromancer druid monk wardenclass bardclass chronoclass gunner hunter artillery alchemist summoner skillrows forks testground cornerbuttons hunt harvest zones towns time difficulty basics first firstphone hour bag combat hero roll weapons bossweapons arts bosses patterns tempo finishers finisherturns finishersongs reviewb review2 review3 review4 ground props forces order veineater samurai knight bosstalk warden antlion serpent titan voidlord wraith queen general spider bossplain clues talkbox arenas world farm life npc factory defense riftdef riftbuild riftmachines gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs starfall
+// Sections: classfx bossmotion bosscard bosswords wordsclear sidequests endings apostlestory fxink menu gates gimmick bosscall bosscontrol title ultimate pyromancer cryomancer electromancer knightclass rogue samuraiclass necromancer druid monk wardenclass bardclass chronoclass gunner hunter artillery alchemist summoner skillrows forks testground cornerbuttons hunt harvest zones towns time difficulty basics first firstphone hour bag combat hero roll weapons bossweapons arts bosses patterns tempo finishers groggy finisherturns finishersongs reviewb review2 review3 review4 ground props forces order veineater samurai knight bosstalk warden antlion serpent titan voidlord wraith queen general spider bossplain clues talkbox arenas world farm life npc factory defense riftdef riftbuild riftmachines gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs starfall
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -1930,13 +1930,13 @@ async function finisherturns(browser) {
     note(`- ${phase}페이즈: ${named.map(n => `${n.name} ${n.at.toFixed(1)}초`).join(', ')}`);
     check(named.length > 0 && named[0].at < 12, `${phase}페이즈 첫 필살기는 포효 뒤 5초쯤(하던 공격을 마치면) (${named.length ? named[0].at.toFixed(1) : '없음'}초)`);
     const gaps = named.slice(1).map((n, i) => n.at - named[i].at);
-    check(gaps.length > 0 && gaps.every(g => g > 11 && g < 30), `${phase}페이즈 필살기 사이는 15초 안팎 (${gaps.map(g => g.toFixed(1)).join(', ')}초)`);
+    check(gaps.length > 0 && gaps.every(g => g > 23 && g < 36), `${phase}페이즈 필살기 사이는 25~30초 (${gaps.map(g => g.toFixed(1)).join(', ')}초)`);
     return named.map(n => n.name);
   };
   await game.send('heal; clear; boss shrine_samurai hurt 0.36');
-  await watch(2, 45);
+  await watch(2, 65);
   await game.send('heal; clear; boss shrine_samurai hurt 0.4');
-  const third = await watch(3, 75);
+  const third = await watch(3, 95);
   const both = [nameOf('shrine_samurai', 'renka'), nameOf('shrine_samurai', 'ougi')];
   check(both.every(n => third.includes(n)) && third.every((n, i) => i === 0 || n !== third[i - 1]), `3페이즈에는 두 필살기가 번갈아 나온다 (${third.join(' → ')})`);
   await game.context.close();
@@ -2074,8 +2074,8 @@ async function review4(browser) {
     await game.send('heal 100000');
     await game.wait(150);
   }
-  check(s.breaths > before && s.lastBreath >= 1.5 - 0.05, `코어 폭주 뒤 첫 일반 공격 예고까지 1.5초 이상 (${s.lastBreath}초, 센 횟수 ${before} → ${s.breaths})`);
-  await game.shot('review4-breath', '코어 폭주가 떨어지고 1.5초 뒤에야 다음 일반 공격 예고');
+  check(s.breaths > before && s.lastBreath >= 4.3, `코어 폭주 뒤 첫 일반 공격 예고까지 그로기 4초 이상 (${s.lastBreath}초, 센 횟수 ${before} → ${s.breaths})`);
+  await game.shot('review4-breath', '코어 폭주가 떨어지고 그로기 4초가 지나서야 다음 일반 공격 예고');
   // The other way round: the warden fights on by itself until it names a finisher after a plain blow.
   const leadsBefore = s.leads;
   for (let i = 0; i < 200; i++) {
@@ -4564,6 +4564,74 @@ async function bossmotion(browser) {
       await game.send('timescale 1');
       await game.context.close();
     }
+  }
+}
+
+// ---------------------------------------------------------------- 필살기 뒤 그로기 (2027-01-01, Docs/BossPace.md)
+// Every boss worn out: its finisher over, it sags in a pose of its own for about four seconds, breath by breath, and neither moves
+// nor strikes; its next telegraph comes after. PC all of them (two pictures each: worn out, getting up), phones three. One of them
+// by its own finisher, from its name to the groggy and the blow after it. TIRED=boss,boss narrows the list.
+async function groggy(browser) {
+  const all = [...new Set(CardBosses.map(([id]) => id))];
+  for (const profileName of ['pc', 'phone', 'phone-wide']) {
+    if (profile && profileName !== profile) continue;
+    const pc = profileName === 'pc';
+    const few = pc ? all : ['cave_warden', 'shrine_samurai', 'red_dragon'];
+    const bosses = process.env.TIRED ? all.filter(id => process.env.TIRED.split(',').includes(id)) : few;
+    note(`\n## 필살기 뒤 그로기 (${profileName})\n`);
+    const game = await open(browser, run, Profiles[profileName], url);
+    for (let i = 0; i < 20 && !(await game.find('게임 시작')).length; i++) await game.wait(300);
+    await game.toWorldList({ name: 'playtest', newCharacter: true });
+    await game.press('시험장');
+    await game.press('시험장 들어가기');
+    await game.until(r => r.playing && r.testground, 45000);
+    await game.wait(1000);
+    await game.send('test undying on; test hits hide; xp 2000000; equip void_sword void_helmet void_armor void_boots; journey 60 taken; bosses wake');
+    const ready = /:(Approach|Recover|Telegraph|Strike)/;
+    for (const id of bosses) {
+      const state = t => ((t.bosses || '').split(' ').find(b => b.startsWith(id)) || '');
+      const shot = (name, text) => game.shot(`groggy-${id}-${name}${pc ? '' : `-${profileName}`}`, `${id}: ${text}`);
+      await game.send(`heal 100000; clear; goto boss ${id}; boss ${id} enter`);
+      const woke = await game.until(t => ready.test(state(t)), 25000, game.state);
+      check(!!woke, `${id}: 깨어난다 (${state(await game.state())})`);
+      if (!woke) continue;
+      await game.wait(1500);
+      await game.send(`heal 100000; clear; boss ${id} groggy`);
+      const sagged = await game.until(t => /:Groggy/.test(state(t)) && t.bossTired > 0, 3000, game.state);
+      check(!!sagged, `${id}: 지쳐 늘어진다 (${state(await game.state())})`);
+      if (!sagged) continue;
+      await game.until(t => t.tick - sagged.tick > 45, 8000, game.state);
+      await shot('worn', '필살기 뒤 지친 자세');
+      let breaths = 0, last = sagged, marks = 0;
+      for (const end = Date.now() + 15000; Date.now() < end;) {
+        const t = await game.state();
+        if (!/:Groggy/.test(state(t))) break;
+        breaths = Math.max(breaths, t.bossBreaths || 0);
+        marks = Math.max(marks, t.marksShown || 0);
+        last = t;
+        await game.wait(60);
+      }
+      const held = (last.tick - sagged.tick) / 30;
+      check(held > 3.2 && held < 4.2, `${id}: 4초쯤 지쳐 있다 (${held.toFixed(1)}초)`);
+      check(breaths >= 2 && marks === 0, `${id}: 숨을 몰아쉬고, 그동안 예고가 없다 (숨 ${breaths}번, 예고 ${marks})`);
+      await shot('after', '그로기가 끝나고 일어선다');
+    }
+    if (pc && !process.env.TIRED) {
+      // By its own finisher: named, cast, worn out, and only then the next telegraph.
+      const id = 'cave_warden', state = t => ((t.bosses || '').split(' ').find(b => b.startsWith(id)) || '');
+      await game.send(`heal 100000; clear; goto boss ${id}; boss ${id} hurt 0.4`);
+      await game.until(t => /:p2:/.test(state(t)) && !/:Roar/.test(state(t)), 15000, game.state);
+      const named = await game.until(t => /:Announce/.test(state(t)), 30000, game.state);
+      const worn = named && await game.until(t => /:Groggy/.test(state(t)), 30000, game.state);
+      check(!!worn, `${id}: 제 필살기를 쓰고 지친다 (${named ? named.finisher : '필살기 없음'})`);
+      if (worn) {
+        await game.shot(`groggy-${id}-finisher`, `${id}: 필살기 뒤 그로기`);
+        const next = await game.until(t => /:(Telegraph|Announce)/.test(state(t)), 20000, game.state);
+        const gap = next ? (next.tick - worn.tick) / 30 : 0;
+        check(gap > 3.5, `${id}: 그로기가 끝난 뒤에야 다음 예고가 나온다 (${gap.toFixed(1)}초)`);
+      }
+    }
+    await game.context.close();
   }
 }
 
@@ -18472,7 +18540,7 @@ async function cornerbuttons(browser) {
   }
 }
 
-const Sections = { classfx, bossmotion, bosscard, bosswords, wordsclear, alertroom, endings, apostlestory, fxink, menu, twins, dial, echo, swarm, devourer, hydra, dragon, apostle, shadow, gates, gimmick, clues, cluesall, cluesasked, talkbox, sidequests, bosscall, bosscontrol, title, ultimate, pyromancer, cryomancer, electromancer, knightclass, rogue, samuraiclass, necromancer, druid, monk, wardenclass, bardclass, chronoclass, gunner, hunter, artillery, alchemist, ranger, priest, berserker, summoner, forks, testground, cornerbuttons, hunt, harvest, zones, towns, time, difficulty, basics, first, firstphone, hour, bag, bagdrag, shopdrag, combat, hero, roll, weapons, bossweapons, arts, bosses, patterns, tempo, finishers, finisherturns, finishersongs, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, bossplain, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, riftmachines, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, lifeskills, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall, skillrows, hints };
+const Sections = { classfx, bossmotion, bosscard, bosswords, wordsclear, alertroom, endings, apostlestory, fxink, menu, twins, dial, echo, swarm, devourer, hydra, dragon, apostle, shadow, gates, gimmick, clues, cluesall, cluesasked, talkbox, sidequests, bosscall, bosscontrol, title, ultimate, pyromancer, cryomancer, electromancer, knightclass, rogue, samuraiclass, necromancer, druid, monk, wardenclass, bardclass, chronoclass, gunner, hunter, artillery, alchemist, ranger, priest, berserker, summoner, forks, testground, cornerbuttons, hunt, harvest, zones, towns, time, difficulty, basics, first, firstphone, hour, bag, bagdrag, shopdrag, combat, hero, roll, weapons, bossweapons, arts, bosses, patterns, tempo, finishers, groggy, finisherturns, finishersongs, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, bossplain, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, riftmachines, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, lifeskills, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall, skillrows, hints };
 
 (async () => {
   fs.mkdirSync(out, { recursive: true });

@@ -16,7 +16,7 @@ namespace Game.Core
     {
         // What share of his health the drummer takes to fell, how long until another takes up the drum, and how much later
         // the next step comes without him.
-        public const float DrummerShare = 0.012f;
+        public const float DrummerShare = 0.012f / HealthGrown;
         public const float DrummerBack = 18, DrumLate = 0.7f;
 
         // How long he is down when nobody more than half the party fell to it (Docs/BossUltimate.md 3).

@@ -24,7 +24,7 @@ namespace Game.Client
 
         static readonly string[] DragonFilms =
         {
-            "enter", "idle", "walk", "turn", "roar", "stun", "fall", "dragon_claw", "dragon_tail", "dragon_breath", "star_draw", "dragon_dive",
+            "enter", "idle", "walk", "turn", "roar", "stun", "tired", "fall", "dragon_claw", "dragon_tail", "dragon_breath", "star_draw", "dragon_dive",
             "dragon_meteor", "star_chain", "dragon_heart", "star_rain", "red_nova",
         };
 
@@ -55,6 +55,7 @@ namespace Game.Client
                 case "enter": moves.Begin(DragonMotion.Whole.Asleep, 1); moves.Begin(DragonMotion.Whole.Enter, 4.6f); length = 5.2f; break;
                 case "roar": moves.Begin(DragonMotion.Whole.Roar, 1.6f); length = 2.2f; break;
                 case "stun": moves.Begin(DragonMotion.Whole.Stun, 5); length = 5.4f; break;
+                case "tired": moves.Begin(DragonMotion.Whole.Tired, Game.Core.World.GroggySeconds); length = 4.6f; break;
                 case "fall": moves.Begin(DragonMotion.Whole.Fall, 4); length = 4.4f; break;
                 case "idle": length = 9; break;
                 case "walk": walked = 2.6f; length = 2.6f; break;
@@ -74,7 +75,7 @@ namespace Game.Client
                     var tell = tells[told_++];
                     moves.Tell(tell.Beat, tell.Run, tell.Lands, tell.Way);
                 }
-                if ((name == "roar" || name == "stun" || name == "enter") && moves.Doing != DragonMotion.Whole.None && moves.WholeShare >= 1) moves.Begin(DragonMotion.Whole.None, 1);
+                if ((name == "roar" || name == "stun" || name == "tired" || name == "enter") && moves.Doing != DragonMotion.Whole.None && moves.WholeShare >= 1) moves.Begin(DragonMotion.Whole.None, 1);
                 moves.Step(step, walked * step, turned * step, 0, walked > 0);
                 yaw += turned * step;
                 PixelImage Shot(float way)

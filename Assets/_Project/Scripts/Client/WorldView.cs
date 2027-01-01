@@ -163,6 +163,13 @@ namespace Game.Client
             // (WorldView.Bosses.cs).
             public BossAttack BossAttack;
             public float BossSince;
+            // Worn out by its finisher (BossTired): the last attack it was on, when it was stunned last and till when, how
+            // long it is worn out for, and whether it was down already when that began.
+            public BossAttack BossTook;
+            public float StunnedAt = -99, StunnedTill = -99;
+            public float TiredFor = World.GroggySeconds;
+            public bool TiredLay;
+            public int TiredBreaths;
             // Its entrance (WorldView.Entrance.cs): whether it has a motion of its own, the short way or the whole, how
             // long it takes, the frame of it shown (-1 asleep) and the last frame whose sounds and dust were made.
             public bool OwnEntrance;

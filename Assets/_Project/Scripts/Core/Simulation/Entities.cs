@@ -1146,6 +1146,9 @@ namespace Game.Core
         // EB4 N3 (AttackShape.Swarm, World.PlagueMarshal.cs): fallen apart into heaps of rats that bite by themselves; out
         // of reach itself until they come together again, but the heaps can be struck.
         Scatter,
+        // A finisher of its is over (2027-01-01, Docs/BossPace.md): worn out, it stands where it is for World.GroggySeconds
+        // and does nothing. It takes no more harm than at other times; the time is the opening.
+        Groggy,
     }
 
     public sealed class Boss
@@ -1452,11 +1455,10 @@ namespace Game.Core
         // How many times a finisher's telegraph was laid over a plain blow's marks still to land, or the other way
         // round (finisher review 3: none while World.KeepClear).
         internal int MarkOverlaps { get; set; }
-        // Finisher review 4: the last tick a finisher of its was still named, being laid or had marks to land; no plain
-        // blow's telegraph before World.FinisherBreath (or the finisher's breath) after it. Breathing: a finisher has
-        // been on since the last plain telegraph, so the next one's wait is counted (Breaths, seconds, for the sandbox).
+        // Finisher review 4: the last tick a finisher of its was still named, being laid, or had anything of it to come; it is
+        // groggy from there (World.GroggySeconds). Breathing: a finisher has been on since the last plain telegraph, so the
+        // next one's wait is counted (Breaths, seconds, for the sandbox).
         internal long FinisherLanded { get; set; } = -1;
-        internal float BreathSeconds { get; set; }
         internal bool Breathing { get; set; }
         internal List<float> Breaths { get; } = new List<float>();
         // The other way round: the last tick a plain blow was being laid or had marks to land, and the seconds from it

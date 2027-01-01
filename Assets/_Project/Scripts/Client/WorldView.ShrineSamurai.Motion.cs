@@ -22,7 +22,7 @@ namespace Game.Client
             if (!dead && body.BossState != BossState.Dormant) _samuraiThere = Time.time;
             TrackSamuraiBlows();
             // Asked also while it runs its lines: the sheathing clicks on the way (WorldView.ShrineSamurai.cs).
-            bool stroke = !dead && body.BossState != BossState.Roar && body.BossState != BossState.Stun && body.BossState != BossState.Charge && !Entering(body) && SamuraiStrokePose(body, facing, ref sector, ref pose, ref frame);
+            bool stroke = !dead && body.BossState != BossState.Roar && body.BossState != BossState.Stun && body.BossState != BossState.Groggy && body.BossState != BossState.Charge && !Entering(body) && SamuraiStrokePose(body, facing, ref sector, ref pose, ref frame);
             int Through(SamuraiPose p, float progress) => Mathf.Clamp(Mathf.FloorToInt(progress * SamuraiArt.FramesOf(p)), 0, SamuraiArt.FramesOf(p) - 1);
             if (dead)
             {
@@ -33,6 +33,8 @@ namespace Game.Client
                 // Sat on its heels; woken, it rises and its hand goes to the hilt (SamuraiPose.Seiza).
                 (pose, frame) = (SamuraiPose.Seiza, EnterFrame(body, SamuraiArt.EnterFrames(body.EntersAgain)));
             }
+            // Worn out by its finisher (BossTired): down, fighting for breath, and up again at the end of it.
+            else if (body.BossState == BossState.Groggy) (pose, frame) = BossTired.ShrineSamurai(TiredOf(body));
             else if (body.BossState == BossState.Roar)
             {
                 // The blade drawn and raised, then shaking with the shout (2026-11-13, more frames: SamuraiArt).

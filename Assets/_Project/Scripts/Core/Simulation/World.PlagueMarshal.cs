@@ -42,7 +42,7 @@ namespace Game.Core
 
         public const float NestRadius = 0.8f;
         // A heap takes this share of his health to break.
-        public const float NestShare = 0.004f;
+        public const float NestShare = 0.004f / HealthGrown;
         // The most that stand, and the most sound caps.
         public const int MostNests = 5;
         public const int MostCaps = 4;
@@ -52,7 +52,7 @@ namespace Game.Core
         // ---- The body in packs ----
 
         // All its packs together take this share of its health to break.
-        public const float HeapShare = 0.06f;
+        public const float HeapShare = 0.06f / HealthGrown;
         // How long before the end of the scattering the spot they run together on is marked, and how long after the landing
         // the ring round it comes.
         public const float SwarmGather = 1;
@@ -80,7 +80,7 @@ namespace Game.Core
         const float FrayReach = 4.6f;
 
         // Each of its banners takes this share of its health to break.
-        public const float PlagueBannerShare = 0.006f;
+        public const float PlagueBannerShare = 0.006f / HealthGrown;
 
         // ---- The rot at work ----
 

@@ -164,6 +164,8 @@ namespace Game.Client
                 frame = body.BossState == BossState.Dormant ? 0 : AntlionArt.EnterFrameAt((Time.time - body.BossSince) / body.EnterSeconds, body.EntersAgain);
                 body.EnterFrame = body.BossState == BossState.Dormant ? -1 : frame;
             }
+            // Worn out by its finisher (BossTired): down, fighting for breath, and up again at the end of it.
+            else if (body.BossState == BossState.Groggy) (pose, frame) = BossTired.Antlion(TiredOf(body));
             else if (body.BossState == BossState.Roar || winding && attack.Shape == AttackShape.Summon)
             {
                 // The jaws thrown high and wide, then shaking there.

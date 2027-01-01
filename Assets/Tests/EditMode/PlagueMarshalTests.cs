@@ -394,7 +394,7 @@ namespace Game.Core.Tests
             world.DamageBoss(marshal, player.Id, (int)(marshal.MaxHealth * World.FrayShare) + 1, false);
             Assert.AreEqual(BossState.Recover, marshal.State, "not out of the opening it has left");
             var from = marshal.Position;
-            Until(world, () => marshal.State == BossState.Scatter, World.LeastRest + World.MostWalk + 0.5f, "it comes apart before its next blow, once those it fights have had their opening");
+            Until(world, () => marshal.State == BossState.Scatter, World.MostRest + 0.5f, "it comes apart before its next blow, once those it fights have had their opening");
             Assert.IsEmpty(Of(world, marshal, PropKind.Rats), "no packs to break: it is only on its way");
             long apart = world.Tick;
             Run(world, World.FraySeconds + World.TickSeconds);

@@ -272,9 +272,9 @@ namespace Game.Core.Tests
 
         // Finisher review 4 (2026-11-29, Docs/FinisherReview4.md): in the same clip a falling-rock mark and a sweep came
         // 0.7 seconds after the burst had landed, while the player was still coming out of the pillar's shade. Chosen in
-        // a fight, the burst now leaves a breath (World.FinisherBreath) before any plain blow's telegraph.
+        // a fight, the burst now leaves it groggy (2027-01-01, World.GroggySeconds) before any plain blow's telegraph.
         [Test]
-        public void TheCoreBurstLeavesABreathBeforeThePlainBlowAfterIt()
+        public void TheCoreBurstLeavesItGroggyBeforeThePlainBlowAfterIt()
         {
             foreach (bool breathe in new[] { true, false })
             {
@@ -299,8 +299,8 @@ namespace Game.Core.Tests
                 Assert.GreaterOrEqual(landed, 0, "the burst was laid");
                 Assert.GreaterOrEqual(next, 0, "a plain blow came after it");
                 float gap = (next - landed) / (float)World.TicksPerSecond;
-                if (breathe) Assert.GreaterOrEqual(gap, World.FinisherBreath, "a breath after the burst before the next blow is marked");
-                else Assert.Less(gap, World.FinisherBreath, "before: the next blow came at once");
+                if (breathe) Assert.GreaterOrEqual(gap, World.GroggySeconds, "worn out after the burst before the next blow is marked");
+                else Assert.Less(gap, World.LeastRest + 1, "before: the next blow came after its rest alone");
             }
         }
 
@@ -334,20 +334,20 @@ namespace Game.Core.Tests
             }
         }
 
-        // Its length is the sheet's (breath column), only on a finisher, no longer than five seconds.
+        // Its length is the sheet's (groggy column), only on a finisher, no longer than eight seconds.
         [Test]
-        public void ABreathIsOnlyForAFinisherAndNoLongerThanFiveSeconds()
+        public void GroggyIsOnlyForAFinisherAndNoLongerThanEightSeconds()
         {
-            string Sheet(string warn, string breath) =>
-                Bosses.AttacksHeader.TrimEnd('\n') + ",warn,pool,follow,boost,pull,after,breath\n"
-                + $"dummy,a,a,,circle,nearest,1,10,1,,,,1,,,1,10,,{warn},,,,,,{breath}\n";
+            string Sheet(string warn, string groggy) =>
+                Bosses.AttacksHeader.TrimEnd('\n') + ",warn,pool,follow,boost,pull,after,groggy\n"
+                + $"dummy,a,a,,circle,nearest,1,10,1,,,,1,,,1,10,,{warn},,,,,,{groggy}\n";
             string bosses = Bosses.BossesHeader.TrimEnd('\n') + "\n" + "dummy,허수아비,100000,50,0,2,1,66|33,1,3,100\n";
             var parsed = Bosses.Parse(bosses, Sheet("strong", "2.5"));
             Assert.IsTrue(parsed.Success);
-            Assert.AreEqual(2.5f, parsed.Find("dummy").Attacks[0].Breath, 1e-4f);
+            Assert.AreEqual(2.5f, parsed.Find("dummy").Attacks[0].Groggy, 1e-4f);
             Assert.IsFalse(Bosses.Parse(bosses, Sheet("", "2")).Success, "not on a plain blow");
-            Assert.IsFalse(Bosses.Parse(bosses, Sheet("strong", "6")).Success, "not longer than five seconds");
-            Assert.IsTrue(Bosses.Shipped.Bosses.SelectMany(b => b.Attacks).All(a => a.Breath == 0), "every boss at World.FinisherBreath for now");
+            Assert.IsFalse(Bosses.Parse(bosses, Sheet("strong", "9")).Success, "not longer than eight seconds");
+            Assert.IsTrue(Bosses.Shipped.Bosses.SelectMany(b => b.Attacks).All(a => a.Groggy == 0), "every boss at World.GroggySeconds for now");
         }
 
         // ---- 7. Wider puddles and a brand twice as wide still leave dry floor ----

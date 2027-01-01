@@ -313,6 +313,12 @@ namespace Game.Client
                 frame = f < rise ? f : rise + (f - rise) % (frames - rise);
                 return true;
             }
+            // Run down by its finisher (BossTired): sunk on its dial, letting off steam, and wound up again at the end of it.
+            if (body.BossState == BossState.Groggy)
+            {
+                (pose, frame) = BossTired.RoyalColossus(TiredOf(body));
+                return true;
+            }
             if (body.BossState == BossState.Stun)
             {
                 pose = ColossusPose.Broken;

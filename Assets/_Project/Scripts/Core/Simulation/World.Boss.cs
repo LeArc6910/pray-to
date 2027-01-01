@@ -226,13 +226,15 @@ namespace Game.Core
             RainDown(boss, fighters);
             KeepHeralds(boss, fighters);
             Seep(boss, fighters);
-            Landing(boss);
+            Landing(boss, fighters);
             WorkApostle(boss, fighters);
             WorkOldKing(boss, fighters);
             WorkKyle(boss);
             WorkBeats(boss, fighters);
 
             NoteRest(boss, fighters);
+            // Its finisher over, it is worn out as soon as it has followed through.
+            if (boss.State == BossState.Recover && WornOut(boss) && !StillComing(boss)) StartGroggy(boss);
             switch (boss.State)
             {
                 case BossState.Down:
@@ -250,6 +252,14 @@ namespace Game.Core
                 case BossState.Spent:
                 case BossState.Stun:
                     if (--boss.StateTicks <= 0) ChooseAttack(boss, fighters);
+                    break;
+
+                case BossState.Groggy:
+                    if (--boss.StateTicks > 0) break;
+                    Over(boss);
+                    // A rage that ran out meanwhile was slept off with it.
+                    if (boss.SpendNext) CoolRage(boss);
+                    ChooseAttack(boss, fighters);
                     break;
 
                 case BossState.Approach when Frays(boss, fighters):
@@ -385,13 +395,13 @@ namespace Game.Core
             }
         }
 
-        // ---- An opening after every blow (2026-12-27, Docs/BossRework.md 2): whatever the sheet's cooldown and the phase's
-        // tempo leave, the boss stands LeastRest seconds after the last of a blow (its dashes, beats and volleys, a repeat
-        // among them), and after one that carried it off fast, longer still: the walk to where it stopped, so there is
-        // time left to strike it. A blow's own parts are not spaced; they are the pattern. ----
-        public const float LeastRest = 1f;
-        // The walk back added after a blow that moved it, in seconds: no less, no more.
-        public const float LeastWalk = 0.5f, MostWalk = 2f;
+        // ---- An opening after every blow (2026-12-27, Docs/BossRework.md 2; 1 s → 2 s 2027-01-01, Docs/BossPace.md):
+        // whatever the sheet's cooldown and the phase's tempo leave, the boss stands LeastRest seconds after the last of a
+        // blow (its dashes, beats and volleys, a repeat among them), and no less than AfterWalk more than the walk to where a
+        // blow that carried it off fast stopped, up to MostRest, so there is time left to strike it. A blow's own parts are
+        // not spaced; they are the pattern. ----
+        public const float LeastRest = 2f, MostRest = 2.5f;
+        const float AfterWalk = 1f;
         // A step in one tick at more than this speed (tiles a second) is a dash, and this far of it in one blow is one that
         // moved it.
         const float DashPace = 8, DashFar = 2.5f;
@@ -402,16 +412,22 @@ namespace Game.Core
             float step = Vec2.Distance(boss.Position, boss.WasAt);
             boss.WasAt = boss.Position;
             if (boss.State != BossState.Approach && boss.State != BossState.Announce && step > DashPace * TickSeconds) boss.Dashed += step;
-            bool busy = boss.State == BossState.Telegraph || boss.State == BossState.Charge || boss.State == BossState.Scatter
-                || boss.State == BossState.Recover && (boss.VolleysLeft > 0 && boss.Attack?.Shape == AttackShape.Spiral || boss.RepeatNext || boss.LungeNext || BeatsLeft(boss) > 0);
-            if (!busy) return;
-            float rest = LeastRest;
+            if (!Striking(boss)) return;
+            // (Two that strike in turn leave less between them than each of them stands: each stands the longer.)
+            float rest = Standing(boss.Twin) ? MostRest : LeastRest;
             if (boss.Dashed >= DashFar && fighters.Count > 0)
-                rest += Math.Max(LeastWalk, Math.Min(MostWalk, fighters.Min(p => Vec2.Distance(p.Position, boss.Position)) / PlayerStats.BaseMoveSpeed));
+                rest = Math.Max(rest, Math.Min(MostRest, AfterWalk + fighters.Min(p => Vec2.Distance(p.Position, boss.Position)) / PlayerStats.BaseMoveSpeed));
             // What a misread roll won (World.HeroKyle.Feet.cs) comes on top.
             if (boss.Score != null && boss.Score.Misread && !boss.Score.Opens) rest += MisreadSeconds;
             boss.RestsUntil = Tick + Ticks(rest);
         }
+
+        // Whether a blow is under way: wound up, run, or parts of it (beats, volleys, a repeat) still to come.
+        bool Striking(Boss boss) => boss.State == BossState.Telegraph || boss.State == BossState.Charge || boss.State == BossState.Scatter
+            || boss.State == BossState.Recover && (boss.VolleysLeft > 0 && boss.Attack?.Shape == AttackShape.Spiral || boss.RepeatNext || boss.LungeNext || BeatsLeft(boss) > 0);
+
+        // For the sandbox: a blow under way, or a mark of one still to land (the other's of a pair too).
+        internal bool Dangerous(Boss boss) => Striking(boss) || MarksLeft(boss, finisher: true) || MarksLeft(boss, finisher: false);
 
         // ---- Phases (2026-11-09): each phase is felt, not only its health bar. The attacks a phase brings come
         // first after its roar and come up most often in it; the ones from before fade; the boss rests less between
@@ -453,6 +469,18 @@ namespace Game.Core
                 boss.StateTicks = 1;
                 return;
             }
+            // A finisher cast is never followed by a blow at once: it stands until the last of it is over, then it is groggy
+            // (up from a stagger that broke the finisher, for what that has left of the time).
+            if (WornOut(boss))
+            {
+                if (StillComing(boss))
+                {
+                    boss.State = BossState.Recover;
+                    boss.StateTicks = 1;
+                    return;
+                }
+                if (StartGroggy(boss)) return;
+            }
             // Its rage spent, it cowers first (R2).
             if (Spend(boss)) return;
             // A vein to eat only while one of its own stands (R2b).
@@ -491,7 +519,9 @@ namespace Game.Core
         // with an after (boss_attacks.csv) only once that one has been cast since it last came and what that one leaves
         // (pillars, crystals, webs) still stands. Named, it stands still AnnounceSeconds with its name up before its
         // telegraph is laid. ----
-        public const float FinisherEvery = 15;
+        // (15 → 27, 2027-01-01, Docs/BossPace.md: 25 to 30 seconds from one to the next as they come in a fight, FinisherEarly
+        // sooner or a plain blow later.)
+        public const float FinisherEvery = 27;
         public const float FirstFinisher = 5;
         public const float FinisherGap = 3;
         public const float AnnounceSeconds = 1;
@@ -550,22 +580,86 @@ namespace Game.Core
         // Off only for the sandbox's before-and-after count (CoreSandbox --no-clear).
         internal bool KeepClear { get; set; } = true;
 
-        // ---- A breath after a finisher (finisher review 4, 2026-11-29): once a finisher's last mark has landed (its
-        // blast, its last rock, its last shot), no plain blow's telegraph is laid for FinisherBreath seconds (or the
-        // finisher's own breath column), so whoever hid from it (behind a pillar, out of its ring) has a moment to come
-        // out and see what comes next. The boss may move and close in meanwhile. Apart from FinisherGap (between two
-        // finishers). 1.5 s: a reaction (0.5 s, the bots' and a person's) and the walk out of a pillar's shade
-        // (ShadeLength 3.5 tiles at 5 tiles a second, 0.7 s), and a moment for the blast's flash (0.3 s). ----
+        // ---- Groggy after a finisher (2027-01-01, Docs/BossPace.md; in place of finisher review 4's breath of 1.5 s): once
+        // the last of a finisher is over (its blast, its last rock, its last shot, its last beat) and the boss has followed
+        // through, it is worn out (BossState.Groggy) for GroggySeconds (or the finisher's own groggy column): it neither
+        // moves nor strikes, and takes no more harm than at any time. A stagger won by breaking the finisher counts towards
+        // it, and a rage run out is slept off in it, so no two rests stand one behind the other. A new phase's roar, and the
+        // fall of one of a pair, end it: what comes after them is their own. ----
+        public const float GroggySeconds = 4;
+
+        // How much more the bosses have had since 2027-01-01 (bosses.csv, Docs/BossPace.md), and the level-60 ones whose
+        // fights were long already. What must be struck down within a time (a crystal, a vein, a banner, a heart) is given as
+        // a share of its boss's health: divided by these, it takes as long as it did.
+        internal const float HealthGrown = 1.5f, LongHealthGrown = 1.25f;
+        // What its last stroke takes to play out before it sags.
+        public const float FollowThrough = 0.4f;
+        // The breath between a finisher and plain blows where no groggy comes between them, and before a finisher's telegraph
+        // (Gathering). 1.5 s: a reaction (0.5 s, the bots' and a person's) and the walk out of a pillar's shade (ShadeLength
+        // 3.5 tiles at 5 tiles a second, 0.7 s), and a moment for the blast's flash (0.3 s).
         public const float FinisherBreath = 1.5f;
 
-        // Off only for the sandbox's before-and-after count (CoreSandbox --no-breath).
+        // Off only for the sandbox's before-and-after count (CoreSandbox --no-breath): neither the groggy nor the breath.
         internal bool Breathe { get; set; } = true;
 
-        // Each tick: while a finisher is named, being laid or has marks still to land, its breath starts over from now.
-        void Landing(Boss boss)
+        // Whether it has a finisher behind it that it is still to be worn out by.
+        bool WornOut(Boss boss) => Breathe && boss.FinisherOn != null && boss.FinisherLanded >= 0 && !boss.OpensPhase;
+
+        // Whether anything of a finisher cast is still to come: its marks, its beats, its follow-through, what it is judged by.
+        bool StillComing(Boss boss) =>
+            MarksLeft(boss, finisher: true) || Striking(boss) || boss.Twin != null && boss.Twin.State != BossState.Down && Joined(boss) && Striking(boss.Twin)
+            || boss.Ultimate != null && boss.Ultimate.Ends > 0
+            || boss.State == BossState.Recover && Tick < boss.FinisherLanded + Ticks(FollowThrough);
+
+        static bool Joined(Boss boss) => boss.FinisherOn?.Joint == true;
+
+        // Worn out from now, the other of a pair with it if it did its part. False when its time is over already.
+        bool StartGroggy(Boss boss)
+        {
+            float seconds = boss.FinisherOn.Groggy > 0 ? boss.FinisherOn.Groggy : GroggySeconds;
+            int ticks = (int)Math.Min(Ticks(seconds), boss.FinisherLanded + Ticks(FollowThrough) + Ticks(seconds) - Tick);
+            if (boss.SpendNext) ticks = Math.Max(ticks, CoolRage(boss));
+            if (ticks <= 0)
+            {
+                Over(boss);
+                return false;
+            }
+            Sag(boss, ticks);
+            // The two of a pair share the marks of a finisher, and the rest after it.
+            if (Standing(boss.Twin) && boss.Twin.FinisherOn == null && !Striking(boss.Twin) && boss.Twin.State != BossState.Roar) Sag(boss.Twin, ticks);
+            return true;
+        }
+
+        static void Sag(Boss boss, int ticks)
+        {
+            boss.Attack = null;
+            boss.VolleysLeft = 0;
+            boss.RepeatsLeft = 0;
+            boss.RepeatNext = false;
+            boss.State = BossState.Groggy;
+            boss.StateTicks = ticks;
+        }
+
+        // For the playtests: it is worn out now, as after a finisher.
+        internal bool ForceGroggy(Boss boss)
+        {
+            if (boss.IsDead || boss.State == BossState.Dormant || boss.State == BossState.Down) return false;
+            foreach (var body in boss.Twin == null ? new[] { boss } : new[] { boss, boss.Twin })
+            {
+                if (body.State == BossState.Down) continue;
+                ClearLaid(body);
+                body.Score = null;
+                Sag(body, Ticks(GroggySeconds));
+            }
+            return true;
+        }
+
+        // Each tick: while a finisher is named, being laid or has anything still to come, its breath starts over from now.
+        void Landing(Boss boss, List<Player> fighters)
         {
             var on = boss.FinisherOn;
-            bool busy = on != null && (boss.State == BossState.Announce || boss.State == BossState.Telegraph || boss.State == BossState.Charge);
+            // (Everyone swallowed by it, there is nobody to have the opening yet.)
+            bool busy = on != null && (boss.State == BossState.Announce || boss.State != BossState.Groggy && (Striking(boss) || fighters.All(p => p.Held)));
             // A plain blow being laid or with marks still to land: a finisher's telegraph waits its breath after it.
             var attack = boss.Attack;
             bool plain = attack != null && attack.Warning != AttackWarning.Strong
@@ -574,24 +668,22 @@ namespace Game.Core
             ShareLandings(boss);
             if (!busy && !MarksLeft(boss, finisher: true)) return;
             boss.FinisherLanded = Tick;
-            boss.BreathSeconds = on != null && on.Breath > 0 ? on.Breath : FinisherBreath;
             boss.Breathing = true;
         }
 
         // Whether a plain blow still waits for its breath after a finisher.
-        bool Catching(Boss boss) => Breathe && boss.FinisherLanded >= 0 && Tick < boss.FinisherLanded + Ticks(boss.BreathSeconds);
+        bool Catching(Boss boss) => Breathe && boss.FinisherLanded >= 0 && Tick < boss.FinisherLanded + Ticks(FinisherBreath);
 
         // The other way round (finisher review 4, the person's second ask): a finisher named holds its name up until a
         // breath after the plain blows before it have landed, so whoever dodged them has the same moment to see it and
         // make for its refuge. Its name's AnnounceSeconds count towards it: only a blow landing late in (or after) the
-        // announce makes the name stay up longer. The same breath (FinisherBreath, or the finisher's breath column).
+        // announce makes the name stay up longer. The same breath (FinisherBreath).
         internal bool BreatheBefore { get; set; } = true;
 
         bool Gathering(Boss boss)
         {
             if (!BreatheBefore || boss.PlainLanded < 0 || boss.Attack == null) return false;
-            float breath = boss.Attack.Base.Breath > 0 ? boss.Attack.Base.Breath : FinisherBreath;
-            return Tick < boss.PlainLanded + Ticks(breath);
+            return Tick < boss.PlainLanded + Ticks(FinisherBreath);
         }
 
         // Whether marks of the boss's finishers (or of its plain blows) are still to land; a pair's are one boss's.
@@ -1623,6 +1715,8 @@ namespace Game.Core
             var definition = boss.Definition;
             boss.Phase = phase;
             boss.Attack = null;
+            // A finisher broken off by the roar is over, and its groggy with it.
+            Over(boss);
             boss.RepeatsLeft = 0;
             boss.RepeatNext = false;
             boss.Cues = false;

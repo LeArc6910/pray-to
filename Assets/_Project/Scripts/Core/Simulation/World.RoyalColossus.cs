@@ -53,7 +53,7 @@ namespace Game.Core
         public const float MeetWide = 50, MeetTell = 1.1f, MeetShare = 0.8f;
         // Its bared heart: what it takes, how long it gives them, the share of its health that must go in that time, and how
         // much faster its rage turns its hands.
-        public const float HeartShare = 1.5f, HeartSeconds = 12, HeartHurt = 0.06f, HeartPace = 1.3f;
+        public const float HeartShare = 1.5f, HeartSeconds = 12, HeartHurt = 0.06f / HealthGrown, HeartPace = 1.3f;
 
         internal static bool IsClock(Boss boss) => boss.Definition.Arena?.Kind == ArenaKind.Clock;
 
@@ -316,10 +316,10 @@ namespace Game.Core
             boss.ClockHeat = 0;
         }
 
-        // Hurt enough in time, its time starts over; not, it rages. No time runs while it rages, cowers or roars.
+        // Hurt enough in time, its time starts over; not, it rages. No time runs while it rages, cowers, is groggy or roars.
         void BeatHeart(Boss boss)
         {
-            if (boss.Raging || boss.SpendNext || boss.State == BossState.Spent || boss.State == BossState.Roar || boss.ClockHeat >= HeartHurt * boss.MaxHealth)
+            if (boss.Raging || boss.SpendNext || boss.State == BossState.Spent || boss.State == BossState.Groggy || boss.State == BossState.Roar || boss.ClockHeat >= HeartHurt * boss.MaxHealth)
             {
                 RestartHeart(boss);
                 return;

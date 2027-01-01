@@ -41,7 +41,7 @@ namespace Game.Core
         // Standing stones: how far apart, how wide the lane one falls along, how long one stands, and its share of his health.
         const float SlabApart = 3.1f;
         public const float SlabSeconds = 12;
-        const float SlabShare = 0.003f;
+        const float SlabShare = 0.003f / HealthGrown;
         public const float SlabRadius = 0.9f;
 
         internal sealed class KnightCrack

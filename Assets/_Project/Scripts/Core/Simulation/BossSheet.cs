@@ -404,9 +404,9 @@ namespace Game.Core
         // Finisher review 3 (boost band=tiles, a star cross: the lava titan's rift): a ring from this many tiles out to
         // the arms' length lands with them (World.LayHazards), struck once with the arms.
         public float Band { get; private set; }
-        // Finisher review 4 (breath column): seconds after this finisher's last mark has landed before a plain blow's
-        // telegraph may be laid; 0 for World.FinisherBreath.
-        public float Breath { get; internal set; }
+        // The groggy column (Docs/BossPace.md): how many seconds the boss is worn out after this finisher; 0 for
+        // World.GroggySeconds.
+        public float Groggy { get; internal set; }
         // Finisher review B (warn doom, the black knight's judgement): a finisher that is easy to read and so hurts past
         // a full bar (HitKind.Doom). Warned as strong.
         public bool Doom { get; internal set; }
@@ -1030,7 +1030,7 @@ namespace Game.Core
                         Warning(row["warn"]),
                         pool.Kind,
                         pool.Seconds,
-                        PullPart(row["pull"], 0)) { PoolFrom = pool.From, Cage = pool.Cage, PullThen = PullPart(row["pull"], 1), AwakenFrom = AwakenPart(row["awaken"], 0), AwakenTo = AwakenPart(row["awaken"], 1), Doom = row["warn"] == "doom", Breath = Breath(row) };
+                        PullPart(row["pull"], 0)) { PoolFrom = pool.From, Cage = pool.Cage, PullThen = PullPart(row["pull"], 1), AwakenFrom = AwakenPart(row["awaken"], 0), AwakenTo = AwakenPart(row["awaken"], 1), Doom = row["warn"] == "doom", Groggy = Groggy(row) };
                     Validate(attack);
                     boosts[attack] = Boosts(row["boost"], boss.PhaseCount, shape);
                     boss.Add(attack);
@@ -1487,15 +1487,14 @@ namespace Game.Core
 
         static float Number(CsvRow row, string column) => row[column].Length == 0 ? 0 : SheetValues.ParseDecimal(row[column], column);
 
-        // A finisher's own breath after it (finisher review 4): seconds, only on a strong-warned attack, no longer than
-        // MostBreath.
-        const float MostBreath = 5;
-        static float Breath(CsvRow row)
+        // A finisher's own groggy time after it: seconds, only on a strong-warned attack, no longer than MostGroggy.
+        const float MostGroggy = 8;
+        static float Groggy(CsvRow row)
         {
-            if (row["breath"].Length == 0) return 0;
-            float seconds = SheetValues.ParseDecimal(row["breath"], "breath");
-            if (!(row["warn"] == "strong" || row["warn"] == "doom")) throw new FormatException("breath는 필살기(warn strong, doom)에만 씁니다.");
-            if (seconds <= 0 || seconds > MostBreath) throw new FormatException($"breath는 0보다 크고 {MostBreath}초 이하여야 합니다.");
+            if (row["groggy"].Length == 0) return 0;
+            float seconds = SheetValues.ParseDecimal(row["groggy"], "groggy");
+            if (!(row["warn"] == "strong" || row["warn"] == "doom")) throw new FormatException("groggy는 필살기(warn strong, doom)에만 씁니다.");
+            if (seconds <= 0 || seconds > MostGroggy) throw new FormatException($"groggy는 0보다 크고 {MostGroggy}초 이하여야 합니다.");
             return seconds;
         }
 

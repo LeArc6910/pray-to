@@ -243,7 +243,7 @@ namespace Game.Core.Tests
             for (int i = 1; i < hours.Count; i++)
             {
                 Assert.AreEqual(hours[i - 1] % 12 + 1, hours[i], "an hour on");
-                Assert.AreEqual(World.TurnsToMeet * World.ClockBeat(1), (at[i] - at[i - 1]) * World.TickSeconds, World.ClockBeat(1), "as long each time");
+                Assert.AreEqual(World.TurnsToMeet * World.ClockBeat(1), (at[i] - at[i - 1]) * World.TickSeconds, 2 * World.ClockBeat(1) + World.TickSeconds, "as long each time, but for what its attacks move the beat by (at most half a beat each, four of them)");
             }
         }
 

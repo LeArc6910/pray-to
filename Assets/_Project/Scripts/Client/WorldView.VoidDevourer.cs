@@ -191,6 +191,7 @@ namespace Game.Client
                     break;
                 case BossState.Roar: (motion, at) = (WhaleMotion.Roar, Mathf.Clamp01(since / 1.6f)); break;
                 case BossState.Stun: motion = WhaleMotion.Stun; break;
+                case BossState.Groggy: motion = WhaleMotion.Spent; break;
                 case BossState.Charge: (motion, at) = (WhaleMotion.Pass, since); break;
                 // What it does beat by beat, in the attacks its body goes on fighting through.
                 case BossState.Telegraph when attack != null && WhaleStrokePose(out var stroke, out float struck): (motion, at) = (stroke, struck); break;

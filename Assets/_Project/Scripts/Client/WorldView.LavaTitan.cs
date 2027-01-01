@@ -130,6 +130,12 @@ namespace Game.Client
                 Is(LavaTitanPose.Enter, body.BossState == BossState.Dormant ? 0 : LavaTitanArt.EnterFrameAt((Time.time - body.BossSince) / body.EnterSeconds, body.EntersAgain));
                 body.EnterFrame = body.BossState == BossState.Dormant ? -1 : frame;
             }
+            // Worn out by its finisher (BossTired): down, fighting for breath, and up again at the end of it.
+            else if (body.BossState == BossState.Groggy)
+            {
+                var (tired, at) = BossTired.LavaTitan(TiredOf(body));
+                Is(tired, at);
+            }
             else if (body.BossState == BossState.Roar || body.BossState == BossState.Telegraph && attack != null && attack.Shape == AttackShape.Summon)
             {
                 // The arms flung wide and the head back, the flames roaring, then shaking there.
@@ -147,7 +153,7 @@ namespace Game.Client
                 int fell = Mathf.FloorToInt(since / 0.05f);
                 Is(LavaTitanPose.Broken, fell < LavaTitanArt.BrokenFall ? fell : LavaTitanArt.BrokenFall + Mathf.FloorToInt((since - LavaTitanArt.BrokenFall * 0.05f) * 6) % (LavaTitanArt.FramesOf(LavaTitanPose.Broken) - LavaTitanArt.BrokenFall));
                 // The heart takes again before the rest of it: it is about to be up.
-                float up = since - (World.StunSeconds - LavaTitanArt.RiseSeconds);
+                float up = StaysDown(body, World.StunSeconds) ? -1 : since - (World.StunSeconds - LavaTitanArt.RiseSeconds);
                 if (up >= 0) Is(LavaTitanPose.Rise, Mathf.Min(LavaTitanArt.RiseFrames - 1, Mathf.FloorToInt(up / LavaTitanArt.RiseSeconds * LavaTitanArt.RiseFrames)));
             }
             else if (body.BossState == BossState.Recover && attack != null && attack.Shape == AttackShape.Charge && since < TitanBrakes)

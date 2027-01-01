@@ -17,7 +17,7 @@ namespace Game.Core
         const string Earth = "burrow", Mine = "cave_in", Rises = "rise", Quakes = "stormquake";
         // The three veins of the cut earth: when the first is bare and how long after each other, till when they can still be
         // broken, how far from the middle they lie, and what each takes to break (of what he has).
-        public const float SeamFirst = 0.9f, SeamEvery = 0.6f, SeamsShut = 5, SeamsOut = 2.7f, SeamShare = 0.02f;
+        public const float SeamFirst = 0.9f, SeamEvery = 0.6f, SeamsShut = 5, SeamsOut = 2.7f, SeamShare = 0.02f / HealthGrown;
         // How long the layers are that slip, and how long he takes to come up.
         const float LayerLong = 60, UpSeconds = 0.45f, RockSize = 0.4f;
 

@@ -65,12 +65,21 @@ namespace Game.Client
                     body.BossAgain = body.BossState == BossState.Charge
                         || body.BossState == BossState.Recover && body.BossAttack != null && view.BossAttack != null
                            && body.BossAttack.Base == view.BossAttack.Base && view.BossAttack.Repeat > 0 && Time.time - body.BossSince < World.RepeatGap + 0.2f;
+                if (view.BossState == BossState.Stun && body.BossState != BossState.Stun) body.StunnedAt = Time.time;
+                if (body.BossState == BossState.Stun && view.BossState != BossState.Stun) body.StunnedTill = Time.time;
+                if (view.BossState == BossState.Groggy && body.BossState != BossState.Groggy)
+                {
+                    // Stunned out of its finisher, that counts toward it (World.StartGroggy).
+                    body.TiredLay = Time.time - body.StunnedTill < 0.3f;
+                    body.TiredFor = TiredSeconds(body) - (body.TiredLay ? Time.time - body.StunnedAt - World.FollowThrough : 0);
+                }
                 body.BossSince = Time.time;
                 // A new wind-up: its counter not struck yet (WorldView.Cues.cs).
                 if (view.BossState == BossState.Telegraph) body.Countered = false;
             }
             body.BossState = view.BossState;
             body.BossAttack = view.BossAttack;
+            if (view.BossAttack != null) body.BossTook = view.BossAttack;
             body.BossPhase = view.Phase;
             // How it comes in (arenas.csv, WorldView.Entrance.cs): its own motion or the common one, the whole of it
             // or the short way, and for how long.
@@ -79,6 +88,15 @@ namespace Game.Client
             body.EntersAgain = view.EntersAgain;
             body.EnterSeconds = arena == null ? 1 : Mathf.Max(0.1f, view.EntersAgain ? arena.Again : arena.Seconds);
         }
+
+        static float TiredSeconds(Body body) => body.BossTook != null && body.BossTook.Groggy > 0 ? body.BossTook.Groggy : World.GroggySeconds;
+
+        // How far into being worn out by its finisher it is, for its pose (Art/BossTired.cs).
+        static BossTired.At TiredOf(Body body) => new BossTired.At(Time.time - body.BossSince, body.TiredFor, body.TiredLay);
+
+        // Stunned out of its finisher for less than it is worn out by it: it stays down till that is over too.
+        static bool StaysDown(Body body, float stunned) =>
+            body.BossState == BossState.Stun && body.BossTook != null && body.BossTook.Warning == AttackWarning.Strong && stunned < TiredSeconds(body) + World.FollowThrough;
 
         // The second of a pair shares the first's arena and entrance.
         static ArenaDefinition ArenaOf(BossDefinition boss) => boss.Arena ?? (boss.IsSecond ? boss.Twin.Arena : null);
@@ -94,6 +112,7 @@ namespace Game.Client
             ShowBadge(body, view);
             RunLater();
             EntranceExtras(body, view);
+            TiredExtras(body, view);
             if (body.Id == "vein_eater") VeinEaterExtras(body, view);
             else if (body.Mound != null) body.Mound.enabled = false;
             if (body.Id == "shrine_samurai") SamuraiExtras(body, view);

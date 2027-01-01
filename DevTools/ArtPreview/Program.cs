@@ -31,6 +31,12 @@ namespace Game.Client
                 TellsCheck.Write(anim);
                 return 0;
             }
+            if (args.Length >= 2 && args[0] == "--only" && args[1] == "tired")
+            {
+                // --only tired [boss ...]: every boss worn out after its finisher (out/anim/tired/, TiredPreview, Docs/BossPace.md).
+                TiredPreview.Draw(Path.Combine(FindFolder(Path.Combine("DevTools", "ArtPreview")), "out", "anim", "tired"), args[2..]);
+                return 0;
+            }
             if (args.Length >= 2 && args[0] == "--only" && args[1] == "void_devourer")
             {
                 // --only void_devourer [sketch|sheet|gif|clips|fx|sound]: the void devourer, its motions, effects and sounds (out/anim/void_devourer/, VoidDevourerMotions).

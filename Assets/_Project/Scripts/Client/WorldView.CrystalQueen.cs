@@ -99,6 +99,8 @@ namespace Game.Client
                 // Asleep in its cocoon of crystal; woken, the cocoon cracks with light and bursts (CrystalQueenPose.Enter).
                 (pose, frame) = (CrystalQueenPose.Enter, EnterFrame(body, CrystalQueenArt.EnterFrames(body.EntersAgain)));
             }
+            // Worn out by its finisher (BossTired): down, fighting for breath, and up again at the end of it.
+            else if (body.BossState == BossState.Groggy) (pose, frame) = BossTired.CrystalQueen(TiredOf(body));
             else if (body.BossState == BossState.Roar)
             {
                 pose = CrystalQueenPose.Screech;
@@ -110,7 +112,7 @@ namespace Game.Client
             {
                 pose = CrystalQueenPose.Broken;
                 int fell = Mathf.FloorToInt(since / 0.055f);
-                float up = since - (m.StunFor - QueenRises);
+                float up = StaysDown(body, m.StunFor) ? -1 : since - (m.StunFor - QueenRises);
                 if (up >= 0) (pose, frame) = (CrystalQueenPose.Rise, Through(CrystalQueenPose.Rise, Mathf.Min(0.99f, up / QueenRises)));
                 else frame = fell < CrystalQueenArt.BrokenFall ? fell : CrystalQueenArt.BrokenFall + Mathf.FloorToInt((since - CrystalQueenArt.BrokenFall * 0.055f) * 7) % (CrystalQueenArt.FramesOf(pose) - CrystalQueenArt.BrokenFall);
             }

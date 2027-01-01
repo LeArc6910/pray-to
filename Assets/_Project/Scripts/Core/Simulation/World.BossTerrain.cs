@@ -308,7 +308,8 @@ namespace Game.Core
             var rage = boss.Definition.RageIn(boss.Phase);
             if (rage == null || rage.Hurt <= 0 || boss.Raging || boss.SpendNext || boss.State == BossState.Spent) return;
             boss.RageHurt += amount;
-            if (boss.RageHurt >= rage.Hurt * boss.MaxHealth) Enrage(boss);
+            // Groggy after a finisher, it flares up once it is on its feet again.
+            if (boss.RageHurt >= rage.Hurt * boss.MaxHealth && boss.State != BossState.Groggy) Enrage(boss);
         }
 
         // Starts its rage (hurt enough, or a vein eaten: R2b).
@@ -331,13 +332,18 @@ namespace Game.Core
         bool Spend(Boss boss)
         {
             if (!boss.SpendNext) return false;
-            boss.SpendNext = false;
-            var rage = boss.Definition.RageIn(boss.Phase);
             boss.Attack = null;
             boss.State = BossState.Spent;
-            boss.StateTicks = Math.Max(1, Ticks(rage?.Rest ?? 0));
-            _events.Add(new SimEvent(SimEventType.Rage, boss.Id, amount: 0));
+            boss.StateTicks = Math.Max(1, CoolRage(boss));
             return true;
+        }
+
+        // Its rage is over, told once; how long it would cower by itself.
+        int CoolRage(Boss boss)
+        {
+            boss.SpendNext = false;
+            _events.Add(new SimEvent(SimEventType.Rage, boss.Id, amount: 0));
+            return Ticks(boss.Definition.RageIn(boss.Phase)?.Rest ?? 0);
         }
 
         // A raging boss walks faster.

@@ -36,7 +36,7 @@ namespace Game.Core
         // The night of the dawn comes down so many times over, so far apart: longer than a roll's unhurt moment (EB5).
         public const int NightWaves = 3;
         public const float NightGap = 0.25f;
-        public const float LouFlicker = 0.6f, LouHeals = 0.02f;
+        public const float LouFlicker = 0.6f, LouHeals = 0.02f / HealthGrown;
         public const int CueLou = 12;
         // Between two samples of a fighter's walk.
         const int WalkEvery = 3;

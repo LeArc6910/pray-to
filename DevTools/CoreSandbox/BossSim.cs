@@ -113,6 +113,7 @@ namespace CoreSandbox
             // earlier attack left shows here whether anything was left (2026-12-25, the queen's constellation).
             var laid = new List<(string Name, string Standing, int Marks)>();
             int dealt = 0;
+            var pace = new PaceWatch();
 
             for (int tick = 0; tick < seconds * World.TicksPerSecond && killedAt == null; tick++)
             {
@@ -129,6 +130,7 @@ namespace CoreSandbox
                 world.Step();
                 foreach (var b in world.Bosses)
                 {
+                    pace.Watch(world, b);
                     overlaps[b.Id] = b.MarkOverlaps;
                     breaths[b.Id] = b.Breaths;
                     leads[b.Id] = (b.NameLeads, b.Leads);
@@ -197,6 +199,7 @@ namespace CoreSandbox
             string Spread(List<float> list) => list.Count == 0 ? "없음" : $"평균 {list.Average():0.00}초, 가장 짧은 {list.Min():0.00}초, {list.Count}번";
             Console.WriteLine("  일반 공격 뒤 필살기 이름까지: " + Spread(leads.Values.SelectMany(l => l.Name).ToList())
                 + " / 예고까지: " + Spread(leads.Values.SelectMany(l => l.Telegraph).ToList()) + (NoLead ? " (--no-lead)" : ""));
+            pace.Print();
             if (diedIn.Count > 0) Console.WriteLine("  쓰러진 페이즈: " + string.Join(", ", diedIn.GroupBy(d => d).Select(g => $"{g.Key} {g.Count()}번")));
             foreach (var bot in bots) Console.WriteLine($"  {bot.Player.Name}: 사망 {bot.Deaths}, 받은 피해 {bot.Taken}, 마신 물약 {bot.Skills.Drunk}개, 구르기 {bot.Player.Rolls}번(흘린 타격 {bot.Player.Dodges}), 준 피해 {bot.Skills.Summary()}");
             Console.WriteLine("  받은 피해 출처:");

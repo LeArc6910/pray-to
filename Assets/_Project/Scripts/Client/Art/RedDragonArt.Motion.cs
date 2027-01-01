@@ -145,7 +145,7 @@ namespace Game.Client
 
         // ---- What it does apart from its blows: a whole of so many seconds from when it began ----
 
-        public enum Whole { None, Asleep, Enter, Roar, Stun, Rise, Fall }
+        public enum Whole { None, Asleep, Enter, Roar, Stun, Tired, Rise, Fall }
 
         Whole _whole;
         float _wholeFor = 1;
@@ -171,8 +171,9 @@ namespace Game.Client
 
         public const float RoarSeconds = 1.6f;
 
-        // `again` when it was fought before and only greets, and how long it takes to come in and how long it is stunned for.
-        public void Do(BossState state, bool again, float enters, float stunned)
+        // `again` when it was fought before and only greets, and how long it takes to come in and how long it is stunned
+        // or worn out (BossState.Groggy) for.
+        public void Do(BossState state, bool again, float enters, float stunned, float tired = World.GroggySeconds)
         {
             switch (state)
             {
@@ -180,6 +181,12 @@ namespace Game.Client
                 case BossState.Enter: Begin(again ? Whole.Roar : Whole.Enter, enters); break;
                 case BossState.Roar: Begin(Whole.Roar, RoarSeconds); break;
                 case BossState.Stun: Begin(Whole.Stun, stunned); break;
+                case BossState.Groggy:
+                    bool lay = _whole == Whole.Stun, begins = _whole != Whole.Tired;
+                    Begin(Whole.Tired, tired);
+                    // Down already (stunned out of its finisher): it does not sink once more, but gets as far up as it can.
+                    if (begins && lay) (_wholeFor, _started) = (_wholeFor * 1.25f, _clock - _wholeFor * 0.25f);
+                    break;
                 default: Begin(Whole.None, 1); break;
             }
         }
@@ -256,6 +263,24 @@ namespace Game.Client
 
         // As it lies stunned: one wing given way further than the other.
         static readonly DragonPose Slack = One(Down.Copy(), 0, -20, 40, 0.72f, 4, 28, 0.86f);
+
+        // Worn out by its finisher: on its feet still, but low on them, its neck hanging out before it with the jaw open, its
+        // wings let down till the tips drag and its tail along the ground. It heaves for breath (Live), its head sinks lower,
+        // it tries to get it up once, and by the end of it its head and then its wings come back up.
+        static readonly DragonPose Worn = Wings(With(DragonPose.Guard(), (Joint.Up, -0.72f), (Joint.Pitch, -8), (Joint.HeadAhead, 5.3f), (Joint.HeadUp, 1.75f), (Joint.HeadPitch, -24), (Joint.Jaw, 20), (Joint.Breath, -0.8f), (Joint.TailLift, -5), (Joint.TailOn, 12), (Joint.TailCurl, 18)), -16, 42, 0.62f);
+
+        static readonly (float, DragonPose, Sway)[] Tireds =
+        {
+            (0.05f, Wings(With(DragonPose.Guard(), (Joint.HeadUp, 5.2f), (Joint.HeadPitch, 6), (Joint.Jaw, 30), (Joint.Breath, 0.6f)), 34, 26, 0.8f), Sway.Out),
+            (0.15f, Wings(With(Worn, (Joint.Up, -0.95f), (Joint.HeadUp, 1.3f), (Joint.HeadPitch, -32)), -22, 44, 0.66f), Sway.In),
+            (0.20f, With(Worn, (Joint.Up, -0.62f), (Joint.HeadUp, 2.0f)), Sway.Out),
+            (0.42f, Worn, Sway.Both),
+            (0.54f, With(Worn, (Joint.Up, -0.55f), (Joint.HeadUp, 2.9f), (Joint.HeadPitch, -8), (Joint.HeadSide, 0.5f), (Joint.HeadRoll, 5)), Sway.Both),
+            (0.62f, With(Worn, (Joint.Up, -0.85f), (Joint.HeadUp, 1.4f), (Joint.HeadPitch, -30)), Sway.In),
+            (0.84f, With(Worn, (Joint.HeadUp, 1.6f)), Sway.Both),
+            (0.93f, Wings(With(DragonPose.Guard(), (Joint.Up, -0.3f), (Joint.HeadUp, 4.6f), (Joint.HeadAhead, 4.9f), (Joint.Jaw, 10)), 4, 38, 0.66f), Sway.Both),
+            (1, DragonPose.Guard(), Sway.Both),
+        };
 
         static readonly (float, DragonPose, Sway)[] Stuns =
         {
@@ -439,7 +464,7 @@ namespace Game.Client
             return _keys[count - 1].Pose[joint];
         }
 
-        static (float, DragonPose, Sway)[] Keys(Whole whole) => whole == Whole.Enter ? Enters : whole == Whole.Roar ? Roars : whole == Whole.Stun ? Stuns : whole == Whole.Fall ? Falls : null;
+        static (float, DragonPose, Sway)[] Keys(Whole whole) => whole == Whole.Enter ? Enters : whole == Whole.Roar ? Roars : whole == Whole.Stun ? Stuns : whole == Whole.Tired ? Tireds : whole == Whole.Fall ? Falls : null;
 
         static readonly DragonPose Ready = DragonPose.Guard(), Hovers = Glide(0);
 
@@ -554,7 +579,8 @@ namespace Game.Client
             float still = dead ? MathF.Max(0, 1 - (WholeShare - 0.3f) * 8) : 1;
             // Slow, in quicker than out; its trunk is lifted by it, and its neck and its wings go with that a little later.
             // Integrate the rate so a change of gait cannot restart a long breath.
-            _breathPhase += seconds * (lying ? 1.5f : 1.9f + 0.6f * _walk);
+            bool worn = _whole == Whole.Tired && WholeShare < 0.9f;
+            _breathPhase += seconds * (lying ? 1.5f : worn ? 4.4f : 1.9f + 0.6f * _walk);
             float t = _breathPhase, rest = still * (0.35f + 0.65f * _free);
             float breath = MathF.Sin(t + 0.35f * MathF.Sin(t));
             pose[Joint.Breath] += breath * (lying ? 1.2f * still : 0.35f * still + 0.75f * rest);
@@ -562,6 +588,15 @@ namespace Game.Client
             pose[Joint.HeadUp] += MathF.Sin(t - 1.1f) * 0.17f * rest;
             pose[Joint.HeadPitch] += MathF.Sin(t - 1.4f) * 2.2f * rest;
             pose[Joint.HeadAhead] += MathF.Sin(t * 0.5f) * 0.07f * rest;
+            if (worn)
+            {
+                // Its whole trunk heaves with it, and its jaw and its wing tips go along.
+                pose[Joint.Breath] += breath * 1.3f;
+                pose[Joint.Up] += MathF.Sin(t - 0.35f) * 0.13f;
+                pose[Joint.HeadUp] += MathF.Sin(t - 1.1f) * 0.24f;
+                pose[Joint.Jaw] += MathF.Sin(t - 0.7f) * 7;
+                for (int s = 0; s < 2; s++) pose[Joint.WingUp0 + s * 3] += MathF.Sin(t - 0.9f) * 5;
+            }
             for (int s = 0; s < 2; s++)
             {
                 pose[Joint.WingUp0 + s * 3] += MathF.Sin(t - 0.9f - 0.3f * s) * 3.6f * rest;
@@ -799,7 +834,7 @@ namespace Game.Client
         void Burn(float seconds, DragonPose pose)
         {
             float want = MathF.Max(0, MathF.Min(1, (pose[Joint.Breath] - 0.9f) / 1.6f));
-            if (pose[Joint.Jaw] > 30 && _whole != Whole.Stun && _whole != Whole.Fall) want = 1;
+            if (pose[Joint.Jaw] > 30 && _whole != Whole.Stun && _whole != Whole.Tired && _whole != Whole.Fall) want = 1;
             if (_whole == Whole.Asleep) want = 0;
             Fire += (want - Fire) * (1 - MathF.Exp(-seconds * (want > Fire ? 9 : 4)));
             float heat = _whole == Whole.Fall ? 0 : MathF.Max(0, (pose[Joint.Breath] - 2.2f) / 1.4f);

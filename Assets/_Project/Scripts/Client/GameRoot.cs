@@ -117,6 +117,8 @@ namespace Game.Client
         internal int SkillFxLights => _view?.SkillFxLights ?? 0;
         internal int SkillShotsDrawn => _view?.SkillShotsDrawn ?? 0;
         internal bool WarningShown => _view != null && _view.WarningShown;
+        internal int BossTiredShown => _view != null ? _view.TiredShown : 0;
+        internal int BossBreathsShown => _view != null ? _view.TiredBreathsShown : 0;
         internal bool BossTellShown => _view != null && _view.BossTellShown;
         // R1b (WorldView.Cues.cs): cues and signs seen, a late blow's mark as drawn, helmets dropped.
         internal int CuesSeen => _view?.CuesSeen ?? 0;

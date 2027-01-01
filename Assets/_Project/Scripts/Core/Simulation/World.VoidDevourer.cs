@@ -94,7 +94,7 @@ namespace Game.Core
         // What being snapped up itself does of the attack's damage; the rest comes if nobody gets them out in time.
         const float SnapShare = 0.35f;
         // The scales over its throat: what a companion must do to them to have it spit out whoever is inside.
-        const float ThroatShare = 0.015f;
+        const float ThroatShare = 0.015f / LongHealthGrown;
 
         // Caught in the snap (UpdateHazards): in, unless it holds as many as it can already.
         void Swallow(Boss boss, Player player, int most, int damage, int cause)

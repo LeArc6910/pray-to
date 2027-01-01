@@ -112,6 +112,12 @@ python3 DevTools/WeaponTable/make_weapons.py
 # 보스 패턴의 난이도를 네 요소(위험 범위·해야 하는 행동·속도·겹침)로 재서 쉬움/보통/어려움을 매긴다(점수표는 Docs/BossRework.md 2절). new = 엔드게임 일곱. --md는 문서에 붙일 표(시드를 꼭 적는다)
 dotnet run --project DevTools/CoreSandbox -- --patterns old_demon_king 1
 dotnet run --project DevTools/CoreSandbox -- --patterns new 1 --md
+# 보스전의 호흡(Docs/BossPace.md): 처치 시간, 예고 간격, 일반·필살기 뒤 빈 시간, 필살기 간격·횟수, 표시 겹침을 보스마다 한 줄로. 먼저 `dotnet build DevTools/CoreSandbox -c Release`. 뒤는 시드 수와 보스들(비우면 모두, 시드 4개에 몇 분). DLL=은 따로 둔 옛 빌드, OUT=은 판마다의 출력 폴더, EXTRA="--players 2"처럼 더할 것
+DevTools/CoreSandbox/boss-pace.sh 4 cave_warden antlion
+# 그로기의 지친 자세(보스마다, 보스를 비우면 모두): out/anim/tired/. 붉은 용과 히드라는 제 몸으로 `--only red_dragon tired`, `--only black_hydra tired`
+dotnet run --project DevTools/ArtPreview -- --only tired [보스]
+# 그로기 웹 점검: PC에서 22종, 휴대폰에서 셋. 지친 자세와 그 뒤 사진 groggy-*. TIRED=cave_warden,antlion으로 보스를, --profile로 화면을 좁힌다
+node DevTools/WebPlaytest/sweep.js --wait <커밋> --only groggy
 # 보스를 때릴 틈과 필살기 시간(2026-12-27, Docs/BossRework.md 2절 "때릴 틈"·Docs/BossFinishers.md 8절): 걸어서 붙어 있는 사람이 닿는 시간의 몫, 공격 뒤 쉼, 필살기 첫 발·사이·종류별 횟수를 페이즈마다. 뒤 숫자는 시드 수와 페이즈마다 볼 초. all은 오래 걸리니 보스를 나눠 함께 돌린다. --paths는 공격마다 옮긴 거리도
 dotnet run --project DevTools/CoreSandbox -c Release -- --openings shrine_samurai 3 90
 # 엔드게임 보스 봇 20판씩(늘 구름·20% 놓침·40% 놓침), 기준 장비로. 난이도 판정이 아니라 참고 지표다(Docs/BossRework.md 2절)
@@ -472,7 +478,7 @@ node DevTools/WebPlaytest/sweep.js --wait <커밋> --only bosscard
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only bosswords
 # 화면 위의 다른 글(내 필살기 이름, 보스 필살기 이름 글자, 뱃속 안내, 주민의 한마디, 혼잣말)이 가리지 않는지와, 필살기 이름이 뜬 동안 작은 이름표가 숨었다가 돌아오는지: 휴대폰 가로 둘(--profile phone, pc-small도). PART=cut,town,thought,names,belly로 글을, BOSSES=로 필살기 보스를 좁힌다
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only wordsclear
-# 필살기가 시간으로 번갈아(Docs/BossFinishers.md 8절): 시구레를 내버려 두고 2·3페이즈의 첫 필살기·사이·번갈아 나옴을 시계로 본다. PC, 사진 finisherturns-*. 3분쯤
+# 필살기가 시간으로 번갈아(Docs/BossFinishers.md 8절): 시구레를 내버려 두고 2·3페이즈의 첫 필살기·사이·번갈아 나옴을 시계로 본다. PC, 사진 finisherturns-*. 5분쯤
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only finisherturns
 # 필살기 개선 B(Docs/BossFinishers.md 개선 B): 연화 삼섬 길 하나씩·표시 없는 돌진, 오의 천섬 두 겹, 전령 분신·차례 창, 번개 낙인 웅덩이. PC, 사진 reviewb-*. Playtest 명령 `boss <id> heralds [n]`
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only reviewb

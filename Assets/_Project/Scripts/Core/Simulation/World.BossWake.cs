@@ -110,9 +110,9 @@ namespace Game.Core
         }
 
         // What each takes to break: a little of its boss's health (a few blows).
-        public const float TriggerShare = 0.02f;
+        public const float TriggerShare = 0.02f / HealthGrown;
         // The hero's dummies are straw, and all of them must be down before the dawn is over: a few blows each.
-        public const float StrawShare = 0.005f;
+        public const float StrawShare = 0.005f / HealthGrown;
 
         // How many of its things are left standing, for the screen's "1/3".
         public int TriggersLeft(Boss boss) => _props.Count(p => p.Owner == boss.Id && p.Wakes);
