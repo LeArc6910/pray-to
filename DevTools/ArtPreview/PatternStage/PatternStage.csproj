@@ -19,7 +19,7 @@
     <Compile Include="../Gif.cs;../Png.cs" />
     <Compile Include="$(Client)/Art/**/*.cs" />
     <Compile Include="$(Client)/WorldView*.cs" />
-    <Compile Include="$(Client)/Sprites.cs;$(Client)/Shapes.cs;$(Client)/PropAtlas.cs;$(Client)/WeaponFeel.cs;$(Client)/Feel.cs;$(Client)/Palette.cs;$(Client)/MonsterLook.cs;$(Client)/Strings.cs;$(Client)/GameSheets.cs;$(Client)/Recordings.cs" />
+    <Compile Include="$(Client)/Sprites.cs;$(Client)/Shapes.cs;$(Client)/PropAtlas.cs;$(Client)/WeaponFeel.cs;$(Client)/Feel.cs;$(Client)/Palette.cs;$(Client)/ElementMarks.cs;$(Client)/MonsterLook.cs;$(Client)/Strings.cs;$(Client)/GameSheets.cs;$(Client)/Recordings.cs" />
     <ProjectReference Include="../../Game.Core/Game.Core.csproj" />
   </ItemGroup>
 
