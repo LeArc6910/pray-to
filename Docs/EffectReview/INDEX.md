@@ -43,7 +43,7 @@ tide_serpent부터 gate_twins까지 9종은 "범위를 좁혀 이펙트만 받�
 | gate_twins_ember | 검은 성 문지기 잿불 | 이펙트만 [받음](gate_twins_ember.md). 모션은 못 그림(아래 "못 그린 것") |
 | royal_colossus | 왕국 거신 아스트라 | [받음](royal_colossus.md)(모션+이펙트) |
 | hero_kyle | 용사 카일 | [받음](hero_kyle.md)(모션+이펙트) |
-| plague_marshal | 역병 군단장 모르비스 | 안 받음(모션+이펙트 둘 다 필요) |
+| plague_marshal | 역병 군단장 모르비스 | [받음](plague_marshal.md)(모션+이펙트) |
 | fallen_apostle | 검은 날개의 사도 | 안 받음(모션+이펙트 둘 다 필요) |
 | old_demon_king | 옛 마왕 | 안 받음(모션+이펙트 둘 다 필요) |
 
