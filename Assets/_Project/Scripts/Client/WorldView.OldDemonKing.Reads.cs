@@ -132,13 +132,33 @@ namespace Game.Client
             return way;
         }
 
-        // Whether a mark of his has become the next to land, or stopped being it: its picture is another then.
+        // Whether it breaks a half of the hall.
+        bool IsHalfHall(HazardState hazard) => BlowOf(hazard) == (DemonKingId, "mirror_crown") && BeatOf(hazard)?.Id is "split" or "other";
+
+        // How strongly a mark of his stands, in tenths: the next to land whole, those after it low, and each comes up over
+        // the quarter second before its last half second, whatever lands before it. A half of the hall is the widest there
+        // is and stands from the moment it is laid, the one that breaks later a little lower.
+        bool DemonStands(HazardState hazard, out float now)
+        {
+            now = 0;
+            if (BlowOf(hazard).Boss != DemonKingId) return false;
+            float left = hazard.TicksLeft * World.TickSeconds;
+            if (IsHalfHall(hazard))
+            {
+                bool second = false;
+                foreach (var other in _greatLive) second |= other.Id != hazard.Id && other.TicksLeft < hazard.TicksLeft && IsHalfHall(other);
+                now = second ? 0.7f : Mathf.Lerp(0.8f, 1, Mathf.InverseLerp(0.6f, 0.3f, left));
+            }
+            else now = hazard.TicksLeft <= _greatNext + GreatTogether ? 1 : 0.7f * Mathf.InverseLerp(0.75f, 0.5f, left);
+            now = Mathf.Round(now * 10) / 10;
+            return true;
+        }
+
+        // Whether a mark of his stands otherwise than it was drawn.
         bool TurnDemonMark(GreatMark great, HazardState hazard)
         {
-            if (BlowOf(hazard).Boss != DemonKingId) return false;
-            bool next = hazard.TicksLeft <= _greatNext + GreatTogether;
-            if (great.Inked && next == great.Next) return false;
-            great.Next = next;
+            if (!DemonStands(hazard, out float now) || great.Inked && now == great.Now) return false;
+            great.Now = now;
             return true;
         }
 
@@ -153,7 +173,7 @@ namespace Game.Client
                 great.Inked = true;
             }
             float per = Ppu / (float)field.Scale, fx = (_self.Position.x - hazard.Position.X) * per + field.OriginX, fy = field.OriginY - (_self.Position.y - _self.Feet - hazard.Position.Y) * per;
-            GreatMarkArt.Demon(field, HazardArt.Tone(ToneOf(hazard)), progress, blink, great.Next, hazard.Shape == HazardShape.Line, great.Ink, fx, fy, great.Join, layer.Buffer);
+            GreatMarkArt.Demon(field, HazardArt.Tone(ToneOf(hazard)), progress, blink, great.Now, IsHalfHall(hazard), hazard.Shape == HazardShape.Line, great.Ink, fx, fy, great.Join, layer.Buffer);
             return true;
         }
 
@@ -303,7 +323,7 @@ namespace Game.Client
                 case "past_steps" when hazard.Shape == HazardShape.Circle:
                     AddDemonSign(DemonSignKind.Burnt, at, 2.2f, PrintWay(hazard, hazard.Direction.Angle) * Mathf.Rad2Deg);
                     return;
-                case "mirror_crown" when BeatOf(hazard)?.Id is "split" or "other":
+                case "mirror_crown" when IsHalfHall(hazard):
                     AddDemonSign(DemonSignKind.Edge, at, 0.75f, TurnOf(new Vector3(-along.y, along.x, 0)));
                     return;
             }
@@ -590,7 +610,7 @@ namespace Game.Client
                     case "mirror_crown" when beat?.Id is "split" or "other":
                     {
                         // Its edge from wall to wall stands from the first; how long is left is told inside it only.
-                        float half = World.DreamHalf, strong = next ? 1 : 0.5f;
+                        float half = World.DreamHalf, strong = DemonStands(hazard, out float stands) ? stands : 1;
                         DemonLine(key, at - across * half, at + across * half, 3, DemonSlit, 0.85f * strong);
                         DemonLine(key + 1, at - across * half, at + across * half, 1, DemonPale, strong);
                         float u = (p - 0.55f) / 0.45f;

@@ -28,9 +28,10 @@ namespace Game.Client
             // For each pixel: 0 as it is, 1 left to another mark that lies there, 2 an edge inside another mark.
             public byte[] Join;
             public int JoinKey;
-            // The old demon king's (WorldView.OldDemonKing.Reads.cs): what is inked inside it, and whether it is the next to land.
+            // The old demon king's (WorldView.OldDemonKing.Reads.cs): what is inked inside it, and how strongly it stands (DemonStands).
             public byte[] Ink;
-            public bool Inked, Next;
+            public bool Inked;
+            public float Now;
         }
 
         readonly Dictionary<int, GreatMark> _greatMarks = new Dictionary<int, GreatMark>();
@@ -108,7 +109,7 @@ namespace Game.Client
             if (!sunk)
             {
                 bool next = hazard.TicksLeft <= _greatNext + GreatTogether;
-                layer.Renderer.color = new Color(1, 1, 1, next ? 1 : GreatLater);
+                layer.Renderer.color = new Color(1, 1, 1, DemonStands(hazard, out float stands) ? Mathf.Lerp(GreatLater, 1, stands) : next ? 1 : GreatLater);
             }
             bool turned = TurnDemonMark(great, hazard);
             int key = 17;
@@ -173,6 +174,7 @@ namespace Game.Client
             bool next = IsGreatLive(hazard.Id) && hazard.TicksLeft <= _greatNext + GreatTogether && !TakesCrater(hazard) && progress > 0;
             float strength = next ? CrownRimStrength(hazard) : 1;
             bool early = !next && CrownKeepsRim(hazard, out strength);
+            if (!next && !early && DemonStands(hazard, out float stands) && stands > 0 && progress > 0) (early, strength) = (true, stands);
             next |= early;
             if (great.Rim != null) great.Rim.Renderer.enabled = next;
             if (!next) return;

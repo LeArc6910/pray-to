@@ -34,11 +34,18 @@ namespace Game.Client
     {
         static readonly Rgba DemonSoot = new Rgba(24, 9, 38), DemonChar = new Rgba(14, 6, 22), DemonRust = new Rgba(96, 40, 92);
 
-        // Over what HazardArt.Warn wrote (rows upwards). fx, fy is where one's own feet are in the picture.
-        public static void Demon(HazardField field, Rgba[] tone, float progress, bool blink, bool next, bool blades, byte[] ink, float fx, float fy, byte[] join, byte[] buffer)
+        static float Mix(float low, float high, float part) => low + (high - low) * part;
+
+        // Over what HazardArt.Warn wrote (rows upwards). now is how strongly it stands, from 0 (others
+        // land first) to 1 (the next); a wide one shows its whole ground before it has filled. fx, fy is where one's own feet
+        // are in the picture.
+        public static void Demon(HazardField field, Rgba[] tone, float progress, bool blink, float now, bool wide, bool blades, byte[] ink, float fx, float fy, byte[] join, byte[] buffer)
         {
             int w = field.Width, h = field.Height, filled = (int)(progress * 255), front = Math.Max(1, blades ? field.Front * 2 / 5 : field.Front);
             float near = 20f / field.Scale;
+            bool inked = now > 0 && ink != null;
+            float full = Mix(0.1f, wide ? 0.34f : 0.26f, now), bare = Mix(0.05f, wide ? 0.26f : 0.1f, now);
+            if (blink) full = Mix(full, 0.4f, now);
             for (int y = 0; y < h; y++)
             {
                 int row = (h - 1 - y) * w * 4;
@@ -50,31 +57,32 @@ namespace Game.Client
                     bool filling = progress > 0 && behind >= 0, leads = filling && behind < front;
                     if (joined == 1)
                     {
-                        if (leads) Put(buffer, at, tone[1], next ? 0.3f : 0.15f);
+                        if (leads) Put(buffer, at, tone[1], Mix(0.15f, 0.3f, now));
                         else buffer[at + 3] = 0;
                         continue;
                     }
                     if (depth <= 2 && joined == 0)
                     {
-                        if (!next && depth == 2) Put(buffer, at, tone[3], 0.35f);
+                        if (now < 1 && depth == 2) Put(buffer, at, tone[3], 0.35f);
                         continue;
                     }
                     float dx = x - fx, dy = (y - fy) * 1.3f, d = (dx * dx + dy * dy) / (near * near), clear = d >= 1 ? 1 : 0.35f + 0.65f * d;
                     if (leads)
                     {
-                        Put(buffer, at, tone[1], (next ? 0.7f : 0.34f) * (0.6f + 0.4f * clear));
+                        Put(buffer, at, tone[1], Mix(0.34f, 0.7f, now) * (0.6f + 0.4f * clear));
                         continue;
                     }
-                    float alpha = blink && next ? 0.4f : filling ? next ? 0.26f : 0.1f : next ? 0.1f : 0.05f;
+                    float alpha = filling ? full : bare;
                     var color = tone[2];
-                    if (next && ink != null)
+                    if (inked)
                         switch (ink[i])
                         {
-                            case 1: (color, alpha) = (DemonSoot, filling ? 0.46f : 0.24f); break;
-                            case 2: if (filling) (color, alpha) = (tone[1], 0.5f); break;
-                            case 3: if (filling) (color, alpha) = (tone[0], 0.62f); break;
-                            case 4: alpha += 0.09f; break;
-                            case 5: (color, alpha) = (DemonSoot, 0.2f); break;
+                            case 1: (color, alpha) = (DemonSoot, (filling ? 0.46f : 0.24f) * now); break;
+                            case 2: if (filling || wide) (color, alpha) = (tone[1], (filling ? 0.5f : 0.3f) * now); break;
+                            case 3: if (filling) (color, alpha) = (tone[0], 0.62f * now); break;
+                            case 4: alpha += 0.09f * now; break;
+                            // In a wide one a piece of dark floor would pass for safe ground: it is only a duller red.
+                            case 5: if (wide) alpha *= 0.66f; else (color, alpha) = (DemonSoot, 0.2f * now); break;
                         }
                     Put(buffer, at, color, alpha * clear);
                 }
