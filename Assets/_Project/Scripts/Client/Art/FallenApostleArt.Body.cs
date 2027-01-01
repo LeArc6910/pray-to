@@ -413,17 +413,73 @@ namespace Game.Client
         // The thin black ring over the head, its upper edge lit: laid last, so nothing lines it.
         static void Ring(PixelImage image, Sheet s, V3 head, in Pose p, float stirs)
         {
-            float bob = (float)Math.Sin(stirs) * 0.5f, crack = p.Halo;
-            var centre = head + new V3(-1.2f, 0, 10.5f + bob);
+            float bob = (float)Math.Sin(stirs) * 0.5f, crack = p.Halo, tip = p.Tip * (float)Math.PI / 180, sin = (float)Math.Sin(tip), cos = (float)Math.Cos(tip);
+            var centre = head + new V3(-1.2f + 2.4f * sin, 3.2f * sin, 10.5f + bob - p.Sunk);
             for (float a = 0; a < 6.2832f; a += 0.07f)
             {
-                var at = centre + new V3((float)Math.Cos(a) * 6.4f, (float)Math.Sin(a) * 6.4f, (float)Math.Cos(a) * -1.2f);
+                float f = (float)Math.Cos(a) * 6.4f, r = (float)Math.Sin(a) * 6.4f, u = f * -0.19f - (r * 0.85f + f * 0.5f) * sin;
+                if (p.Split > 0.02f)
+                {
+                    // In two at its sides: one half slides down ahead, the other back, and a little is lost at both breaks.
+                    float off = Math.Min(Math.Abs(a - 1.15f), Math.Abs(a - 4.35f));
+                    if (off < 0.1f + 0.22f * p.Split) continue;
+                    bool near = a < 1.15f || a > 4.35f;
+                    r += (near ? 2.6f : -2.6f) * p.Split;
+                    u += (near ? -3.4f : 0.6f) * p.Split + (near ? -0.28f : 0.2f) * r * p.Split;
+                }
+                var at = centre + new V3(f, r * cos, u);
                 var (x, y, z) = s.At(at);
                 int px = (int)Math.Floor(x), py = (int)Math.Floor(y);
                 if (px < 1 || py < 2 || px >= Width - 1 || py >= Height - 1 || s.Near[py * Width + px] > z) continue;
                 image[px, py] = new Rgba(12, 10, 20);
                 if (!image.IsSet(px, py - 1)) image[px, py - 1] = crack > 0.4f ? new Rgba(206, 150, 255) : new Rgba(126, 112, 184);
             }
+        }
+
+        // The wings gone to loose feathers, from their ends in (gone: 0 whole, 1 nothing left): a ragged edge comes up them, and
+        // flecks of what it has passed hang over it.
+        static void Scatter(PixelImage image, Sheet s, in Rig rig, float gone)
+        {
+            var (rx, ry, _) = s.At(rig.Right);
+            var (lx, ly, _) = s.At(rig.Left);
+            const float Far = 62;
+            var was = new PixelImage(Width, Height);
+            Array.Copy(image.Pixels, was.Pixels, was.Pixels.Length);
+            for (int y = 1; y < Height - 1; y++)
+                for (int x = 1; x < Width - 1; x++)
+                {
+                    int i = y * Width + x;
+                    byte part = s.Part[i];
+                    if (part == 0)
+                        foreach (int j in new[] { i - 1, i + 1, i - Width, i + Width })
+                            if (s.Part[j] != 0) { part = s.Part[j]; if (!IsWing(part)) break; }
+                    if (!IsWing(part)) continue;
+                    float dx = x - (part == WingRight ? rx : lx), dy = y - (part == WingRight ? ry : ly);
+                    // (Ragged along the feathers, not across them.)
+                    float far = (float)Math.Sqrt(dx * dx + dy * dy) / Far + 0.34f * PixelNoise.Value(x / 2, y / 5, 7) - 0.1f, left = 1.28f * (1 - gone);
+                    if (far < left) continue;
+                    image[x, y] = new Rgba(0, 0, 0, 0);
+                    if (far > left + 0.42f || PixelNoise.Value(x / 2, y / 3, 23) < 0.8f) continue;
+                    int up = y - 3 - (int)((far - left) * 22);
+                    if (up > 0 && !image.IsSet(x, up)) image[x, up] = was[x, y];
+                }
+        }
+
+        // Where a blow came from: a thin light along the ends of what is on that side (1: the right of the picture), a pixel in, so
+        // its dark line and all the rest of it stay as they are.
+        public static PixelImage Struck(BossView view, ApostlePose pose, int frame, int side)
+        {
+            var image = Draw(view, pose, frame);
+            var made = new PixelImage(Width, Height);
+            for (int y = 1; y < Height - 1; y++)
+                for (int x = 5; x < Width - 5; x++)
+                {
+                    if (!image.IsSet(x, y) || !image.IsSet(x + side, y) || (x - Width / 2) * side < -2) continue;
+                    bool near = !image.IsSet(x + 2 * side, y), next = !image.IsSet(x + 3 * side, y), over = !image.IsSet(x, y - 2);
+                    if (near || over) made[x, y] = new Rgba(255, 255, 255);
+                    else if (next || !image.IsSet(x + 4 * side, y) && ((x + y) & 1) == 0) made[x, y] = new Rgba(226, 206, 255);
+                }
+            return made;
         }
 
         // ---- The sword. ----
@@ -497,7 +553,7 @@ namespace Game.Client
         static Rig RigOf(in Pose p)
         {
             var rig = new Rig { Twist = p.Twist * (float)Math.PI / 180 };
-            rig.Hip = new V3(p.Lean * 0.25f, p.Side * 0.3f, HipHigh - p.Drop + p.Rise);
+            rig.Hip = new V3(p.Lean * 0.25f + p.Push, p.Side * 0.3f, HipHigh - p.Drop + p.Rise);
             float over = (float)Math.Sqrt(Math.Max(9, ShoulderHigh * ShoulderHigh - p.Lean * p.Lean - p.Side * p.Side));
             rig.Chest = rig.Hip + new V3(p.Lean, p.Side, over);
             rig.Right = rig.Chest + rig.Turned(new V3(0, 5.4f, -1.2f));
@@ -510,7 +566,7 @@ namespace Game.Client
             rig.Hand = Reach(rig.Right, new V3(p.HandF, p.HandR, p.HandU));
             rig.Off = p.Both > 0.5f ? rig.Hand + rig.Turned(new V3(p.BladeF, p.BladeR, p.BladeU).Unit * -3.2f) : Reach(rig.Left, new V3(p.OffF, p.OffR, p.OffU));
             rig.Blade = rig.Turned(new V3(p.BladeF, p.BladeR, p.BladeU).Unit);
-            rig.Head = rig.Chest + new V3(p.Lean * 0.2f + 0.4f + p.Bow * 0.8f, p.Side * 0.2f, 7.6f - p.Bow);
+            rig.Head = rig.Chest + new V3(p.Lean * 0.2f + 0.4f + p.Bow * 0.8f + p.Chin, p.Side * 0.2f, 7.6f - p.Bow);
             return rig;
         }
 
@@ -539,6 +595,7 @@ namespace Game.Client
             float shift = p.Shake > 0.3f ? ((frame & 1) == 0 ? 1 : -1) * p.Shake : 0;
             var s = Traits == Trait.None ? Pieced(view, rig, p, stirs, shift) : Woven(view, rig, p, stirs, shift);
             var image = Lined(s);
+            if (p.Ash > 0.01f) Scatter(image, s, rig, p.Ash);
             Ring(image, s, rig.Head, p, stirs);
             var tint = p.White > 0.5f ? Rgba.White : Violet;
             if (p.Glow > 0.3f) Lit(image, s, tint, p.Glow);

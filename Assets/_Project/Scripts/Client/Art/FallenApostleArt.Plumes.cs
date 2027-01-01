@@ -40,12 +40,14 @@ namespace Game.Client
                     if (shape && row > 0) at = Clamp01(at + (any - 0.5f) * 0.02f);
                     var across = Mix(b.Out, b.OutHand, Clamp01(at * 2 - 0.5f)).Unit;
                     float grown = at * at * (3 - 2 * at), sway = MathF.Sin(stirs + k * 0.9f) * 1.2f;
-                    float turn = w.Trail + (w.Fan - w.Trail) * MathF.Pow(at, power) + sway, length = shortest + (longest - shortest) * grown, bend = 0, wide = half;
+                    float turn = w.Trail + (w.Fan - w.Trail) * MathF.Pow(at, power) + sway + w.Sway * (row == 0 ? 0.35f + 0.65f * at : row == 1 ? 0.5f * at : 0.2f * at), length = shortest + (longest - shortest) * grown, bend = 0, wide = half;
                     if (shape)
                     {
                         turn += (other - 0.5f) * (row == 0 ? 2.5f + 2.5f * fold : 3.5f);
                         length *= row == 0 ? 1f + 0.1f * any - 0.13f * (k % 3 == 1 ? 1 : 0) + 0.1f * fold * Rise(0.6f, 0.9f, at) : 0.91f + 0.18f * any;
                         bend = (row == 0 ? 0.035f : 0.06f) * (0.6f + 0.8f * other);
+                        // (Where the arm came from: the end of a long one is still on its way after it.)
+                        if (row < 2) bend -= w.Sway * (row == 0 ? 0.005f : 0.002f);
                         wide *= 0.92f + 0.18f * other;
                     }
                     else length *= 0.95f + 0.1f * PixelNoise.Value(k, row, 17);

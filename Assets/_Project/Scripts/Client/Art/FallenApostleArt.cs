@@ -90,10 +90,11 @@ namespace Game.Client
         // ---- A wing: how far back of straight out to the side it stands (Yaw, degrees; below 0 is before the body),
         // the way of its arm and of its hand (degrees above level), the way of the feathers nearest the back and of the
         // last one at the tip, the hand turned ahead of the arm (Curl), the feathers laid back along the body instead of
-        // hanging (Flat, 0 to 1), and how long they are. ----
+        // hanging (Flat, 0 to 1), how long they are, and how far the long feathers are still turned the way they came from
+        // (Sway, degrees: they are the last to follow the arm). ----
         struct Wing
         {
-            public float Yaw, Lift, Hand, Trail, Fan, Curl, Flat, Long;
+            public float Yaw, Lift, Hand, Trail, Fan, Curl, Flat, Long, Sway;
         }
 
         static Wing W(float yaw, float lift, float hand, float trail, float fan, float curl = 0, float flat = 0, float size = 1)
@@ -102,7 +103,7 @@ namespace Game.Client
         static Wing Mix(Wing a, Wing b, float u)
         {
             float L(float x, float y) => x + (y - x) * u;
-            return new Wing { Yaw = L(a.Yaw, b.Yaw), Lift = L(a.Lift, b.Lift), Hand = L(a.Hand, b.Hand), Trail = L(a.Trail, b.Trail), Fan = L(a.Fan, b.Fan), Curl = L(a.Curl, b.Curl), Flat = L(a.Flat, b.Flat), Long = L(a.Long, b.Long) };
+            return new Wing { Yaw = L(a.Yaw, b.Yaw), Lift = L(a.Lift, b.Lift), Hand = L(a.Hand, b.Hand), Trail = L(a.Trail, b.Trail), Fan = L(a.Fan, b.Fan), Curl = L(a.Curl, b.Curl), Flat = L(a.Flat, b.Flat), Long = L(a.Long, b.Long), Sway = L(a.Sway, b.Sway) };
         }
 
         static readonly Wing Shut = W(28, 54, -42, -106, -82, size: 0.92f);
@@ -121,17 +122,20 @@ namespace Game.Client
         // chest turned (degrees); the feet (ahead, right, up); the left knee to the ground; the sword hand and the free
         // one from their shoulders and the way the blade points; both hands on the grip; the robe streamed back; the
         // head bowed (pixels) and turned (views); the ring's light, the eyes open, the blade's glow, a halo, how white
-        // the feathers have gone, a shake, thinned away, the smear the blade leaves; and the wings. ----
+        // the feathers have gone, a shake, thinned away, the smear the blade leaves; the ring's tilt (degrees), sunk toward
+        // the head (pixels) and broken in two (0 to 1), the wings gone to loose feathers from their ends (Ash), the chin
+        // put out and the whole of it pushed (pixels); and the wings. ----
         struct Pose
         {
             public float Lean, Side, Rise, Drop, Twist, RightF, RightR, RightU, LeftF, LeftR, LeftU, Knee, HandF, HandR, HandU, BladeF, BladeR, BladeU, OffF, OffR, OffU, Both, Flow, Bow, Look, Halo,
-                Eye, Glow, Pulse, White, Shake, Fade, Trail;
+                Eye, Glow, Pulse, White, Shake, Fade, Trail, Tip, Sunk, Split, Ash, Chin, Push;
             public Wing Right, Left;
         }
 
         static Pose P(Wing wings, Wing? left = null, float lean = 0.5f, float side = 0, float rise = 0, float drop = 0.6f, float twist = -6, (float F, float R, float U)? r = null, (float F, float R, float U)? l = null,
             float knee = 0, (float F, float R, float U)? hand = null, (float F, float R, float U)? blade = null, (float F, float R, float U)? off = null, float both = 0, float flow = 0.6f, float bow = 0,
-            float look = 0, float halo = 0, float eye = 0, float glow = 0, float pulse = 0, float white = 0, float shake = 0, float fade = 0, float trail = 0)
+            float look = 0, float halo = 0, float eye = 0, float glow = 0, float pulse = 0, float white = 0, float shake = 0, float fade = 0, float trail = 0,
+            float tip = 0, float sunk = 0, float split = 0, float ash = 0)
         {
             var rf = r ?? (-1.2f, 2.6f, 0f);
             var lf = l ?? (1.6f, -2.6f, 0f);
@@ -142,7 +146,7 @@ namespace Game.Client
             {
                 Right = wings, Left = left ?? wings, Lean = lean, Side = side, Rise = rise, Drop = drop, Twist = twist, RightF = rf.F, RightR = rf.R, RightU = rf.U, LeftF = lf.F, LeftR = lf.R, LeftU = lf.U,
                 Knee = knee, HandF = h.F, HandR = h.R, HandU = h.U, BladeF = b.F, BladeR = b.R, BladeU = b.U, OffF = o.F, OffR = o.R, OffU = o.U, Both = both, Flow = flow, Bow = bow, Look = look,
-                Halo = halo, Eye = eye, Glow = glow, Pulse = pulse, White = white, Shake = shake, Fade = fade, Trail = trail,
+                Halo = halo, Eye = eye, Glow = glow, Pulse = pulse, White = white, Shake = shake, Fade = fade, Trail = trail, Tip = tip, Sunk = sunk, Split = split, Ash = ash,
             };
         }
 
@@ -158,7 +162,7 @@ namespace Game.Client
                 Knee = L(a.Knee, b.Knee), HandF = L(a.HandF, b.HandF), HandR = L(a.HandR, b.HandR), HandU = L(a.HandU, b.HandU), BladeF = L(a.BladeF, b.BladeF), BladeR = L(a.BladeR, b.BladeR),
                 BladeU = L(a.BladeU, b.BladeU), OffF = L(a.OffF, b.OffF), OffR = L(a.OffR, b.OffR), OffU = L(a.OffU, b.OffU), Both = L(a.Both, b.Both), Flow = L(a.Flow, b.Flow), Bow = L(a.Bow, b.Bow),
                 Look = L(a.Look, b.Look), Halo = L(a.Halo, b.Halo), Eye = L(a.Eye, b.Eye), Glow = L(a.Glow, b.Glow), Pulse = L(a.Pulse, b.Pulse), White = L(a.White, b.White), Shake = L(a.Shake, b.Shake),
-                Fade = L(a.Fade, b.Fade), Trail = L(a.Trail, b.Trail),
+                Fade = L(a.Fade, b.Fade), Trail = L(a.Trail, b.Trail), Tip = L(a.Tip, b.Tip), Sunk = L(a.Sunk, b.Sunk), Split = L(a.Split, b.Split), Ash = L(a.Ash, b.Ash), Chin = L(a.Chin, b.Chin), Push = L(a.Push, b.Push),
             };
         }
 
@@ -327,29 +331,71 @@ namespace Game.Client
             (Stage.Recover, 4, Rest)));
 
         static readonly Pose Falling = P(Wide, lean: 0, rise: 3, drop: 0, twist: 0, r: (-2, 2, 3), l: (0, -2, 1), hand: (1, 8, -8), blade: (0.1f, 0.5f, -0.8f), off: (1, -8, -8), flow: -0.6f, bow: 1.5f);
-        static readonly (Pose[] Frames, Stage[] Stages) Entrance = Expand(P(High, lean: 0, rise: 6, drop: 0, twist: 0, r: (-2, 2, 6), l: (0, -2, 4), hand: (1, 7, -9), blade: (0.1f, 0.4f, -0.85f), off: (1, -7, -9), flow: -0.6f, bow: 1.5f),
+        // Hung in the night before it comes down; and gathered for it, lower, its wings drawn in over its back.
+        static readonly Pose Hung = P(High, lean: 0, rise: 6, drop: 0, twist: 0, r: (-2, 2, 6), l: (0, -2, 4), hand: (1, 7, -9), blade: (0.1f, 0.4f, -0.85f), off: (1, -7, -9), flow: -0.6f, bow: 1.5f);
+        static readonly Pose Poised = P(W(42, 70, 30, -74, 30), lean: 1.5f, rise: 3, drop: 2.6f, twist: 0, r: (-2.6f, 2, 5), l: (-0.6f, -2, 3), hand: (2, 5.5f, -10), blade: (0.15f, 0.3f, -0.9f), off: (2, -5.5f, -10), flow: 0.2f, bow: 3.5f);
+        static readonly (Pose[] Frames, Stage[] Stages) Entrance = Trailing(Expand(Poised,
             (Stage.Slow, 3, Falling), (Stage.Slow, 3, P(High, lean: 0, rise: 3, drop: 0, twist: 0, r: (-2, 2, 3), l: (0, -2, 1), hand: (1, 7, -9), blade: (0.1f, 0.4f, -0.85f), off: (1, -7, -9), flow: -0.4f, bow: 1.5f)),
             (Stage.Through, 3, P(Low, lean: 3, drop: 7, twist: 0, r: (3, 3.5f, 0), l: (-4, -3, 1), knee: 0.5f, hand: (3, 7, -9), blade: (0.4f, 0.4f, -0.7f), off: (4, -5, -11), flow: 1.6f, bow: 2)),
             (Stage.Long, 4, P(Half, lean: 3, drop: 7.5f, twist: 0, r: (3, 3.5f, 0), l: (-4, -3, 1), knee: 0.5f, hand: (3, 6, -10), blade: (0.4f, 0.4f, -0.7f), off: (4, -4, -12), flow: 0.6f, bow: 3)),
-            (Stage.Slow, 6, P(Half, lean: 0, drop: 0.6f, bow: 0.5f, eye: 0)),
+            // Up off the floor: the body first, the feet and the hem left hanging under it, and opened by the air they come through.
+            (Stage.Slow, 3, P(W(18, 30, -4, -98, -40), lean: 1, rise: 1, drop: 1, r: (-0.6f, 4.2f, -1), l: (0.6f, -4.2f, -1.6f), bow: 1.6f, flow: -1.6f)),
+            (Stage.Slow, 3, P(Half, lean: 0, drop: 0.6f, r: (-1, 3.6f, 0), l: (1, -3.6f, 0), bow: 0.5f, eye: 0)),
             (Stage.Slow, 3, P(Half, lean: 0, drop: 0.4f, bow: -0.5f, halo: 1, eye: 1)), (Stage.Long, 4, P(Half, lean: 0, drop: 0.4f, bow: -0.5f, halo: 1, eye: 1, glow: 0.6f)),
-            (Stage.Slow, 5, Rest));
+            // The wrist is kept off the robe while the wings fold, so the blade is seen to its point.
+            (Stage.Slow, 3, P(Mix(Half, Shut, 0.6f), hand: (2.2f, 6.2f, -11.4f), blade: (0.4f, 0.46f, -0.8f))), (Stage.Slow, 2, Rest)));
 
-        static readonly Pose Knelt = P(Limp, lean: 4, drop: 12.5f, twist: 0, r: (-3, 3, 1), l: (-4, -3, 1), knee: 1, hand: (5, 4, -11), blade: (0.8f, 0.4f, -0.2f), off: (5, -4, -11), flow: 0.4f, bow: 4);
-        static readonly (Pose[] Frames, Stage[] Stages) End = Expand(Rest,
-            (Stage.Through, 3, P(High, lean: -5, drop: 2, twist: 10, r: (-5, 3, 0), l: (3, -3, 0), hand: (1, 10, 0), blade: (0.3f, 0.7f, 0.5f), off: (4, -9, 0), flow: -3, bow: -3, halo: 1, eye: 1, shake: 0.6f, pulse: 0.8f)),
-            (Stage.Slow, 6, P(Half, lean: 1, drop: 6, twist: 4, r: (-4, 3, 0), l: (2, -3, 0), knee: 0.4f, hand: (4, 5, -10), blade: (0.6f, 0.3f, -0.6f), off: (5, -4, -9), flow: 0, bow: 1, eye: 0.5f)),
-            (Stage.Slow, 5, Knelt), (Stage.Long, 4, Knelt),
-            (Stage.Long, 5, P(W(26, -20, -70, -100, -86), lean: 6, drop: 13, twist: 0, r: (-3, 3, 1), l: (-4, -3, 1), knee: 1, hand: (6, 4, -11), blade: (0.9f, 0.4f, -0.1f), off: (5, -3, -11), flow: 0.4f, bow: 5, white: 0.5f)),
-            (Stage.Long, 7, P(W(26, -26, -74, -100, -88), lean: 6.5f, drop: 13, twist: 0, r: (-3, 3, 1), l: (-4, -3, 1), knee: 1, hand: (6, 4, -11), blade: (0.9f, 0.4f, -0.1f), off: (5, -3, -11), flow: 0.4f, bow: 5, white: 1, pulse: 0.6f, fade: 1)));
+        // The same frames with what hangs on the arms of the wings late: the hand a frame, its feathers two, and the long ones
+        // still bent the way they came from.
+        static (Pose[] Frames, Stage[] Stages) Trailing((Pose[] Frames, Stage[] Stages) blow)
+        {
+            var late = (Pose[])blow.Frames.Clone();
+            for (int f = 0; f < late.Length; f++)
+            {
+                Pose one = blow.Frames[Math.Max(0, f - 1)], two = blow.Frames[Math.Max(0, f - 2)];
+                Wing Late(Wing now, in Wing was, in Wing before)
+                {
+                    float came = was.Lift + was.Hand * 0.6f + before.Fan * 0.4f - now.Lift - now.Hand * 0.6f - now.Fan * 0.4f;
+                    now.Hand = now.Hand + (was.Hand - now.Hand) * 0.7f;
+                    now.Fan = now.Fan + (before.Fan - now.Fan) * 0.6f;
+                    now.Trail = now.Trail + (was.Trail - now.Trail) * 0.5f;
+                    now.Sway = Math.Max(-20, Math.Min(20, came * 0.35f));
+                    return now;
+                }
+                late[f].Right = Late(late[f].Right, one.Right, two.Right);
+                late[f].Left = Late(late[f].Left, one.Left, two.Left);
+            }
+            return (late, blow.Stages);
+        }
 
-        // Flat among its wings, this far into a breath.
-        static Pose Lain(float breath) => P(W(30, -26 + 3 * breath, -74, -100, -88), lean: 5.5f - breath, drop: 13 - 0.4f * breath, twist: 0, r: (-3, 3, 1), l: (-4, -3, 1), knee: 1, hand: (6, 4, -11), blade: (0.9f, 0.4f, -0.1f), off: (5, -3, -11), flow: 0.4f, bow: 5 - 0.8f * breath, eye: 0);
+        static readonly Pose Knelt = P(Limp, lean: 4.5f, drop: 12.5f, twist: 0, r: (-3, 3, 1), l: (-4, -3, 1), knee: 1, hand: (5, 4, -10), blade: (0.84f, 0.4f, -0.2f), off: (5, -4, -11), flow: 0.4f, bow: 5, tip: 26, sunk: 3);
+
+        // Its end is no stun (Broken): the first wave throws its chest open and its wings back, the knees give, and it goes down
+        // over its own sword with its wings folded in a heap behind it, its ring in two.
+        static readonly Wing Heaped = W(60, 8, -52, -112, -84, flat: 0.34f, size: 0.88f), Heap = W(62, -8, -66, -118, -92, flat: 0.44f, size: 0.84f);
+        static readonly (Pose[] Frames, Stage[] Stages) End = Trailing(Expand(Rest,
+            (Stage.Through, 3, P(W(60, 30, 44, -76, 20), lean: -6.5f, side: -1, drop: 1.5f, twist: 12, r: (-5, 3, 0), l: (3, -3, 0), hand: (-3, 10, -5), blade: (-0.2f, 0.7f, -0.5f), off: (-3, -10, -4), flow: -3, bow: -4, tip: -16, eye: 1, shake: 0.6f)),
+            (Stage.Slow, 6, P(W(60, 24, -14, -104, -50), lean: 2, side: 1, drop: 8, twist: 6, r: (-4, 3, 0), l: (2, -3, 0), knee: 0.55f, hand: (2, 7, -12), blade: (0.35f, 0.55f, -0.75f), off: (3, -6, -11), flow: 0.6f, bow: 1.5f, tip: 14, split: 0.1f, eye: 0.4f)),
+            (Stage.Slow, 4, P(Heaped, lean: 8.5f, side: 2, drop: 13, twist: -6, r: (-4, 3, 1), l: (-5, -3, 1), knee: 1, hand: (6, 6, -12), blade: (0.72f, 0.5f, -0.4f), off: (8, -4, -12), flow: 0.4f, bow: 6.5f, tip: 20, sunk: 1, split: 0.55f)),
+            (Stage.Slow, 1, P(Heaped, lean: 9, side: 2.2f, drop: 13, twist: -8, r: (-4, 3, 1), l: (-5, -3, 1), knee: 1, hand: (6, 7, -12.6f), blade: (0.7f, 0.56f, -0.36f), off: (9, -4, -12.6f), flow: 0.4f, bow: 7, tip: 22, sunk: 2, split: 0.8f)),
+            (Stage.Long, 4, P(Heap, lean: 9.5f, side: 2.4f, drop: 13.4f, twist: -8, r: (-4, 3, 1), l: (-5, -3, 1), knee: 1, hand: (6, 7.4f, -13), blade: (0.68f, 0.6f, -0.34f), off: (9.5f, -4, -13), flow: 0.4f, bow: 7.5f, tip: 24, sunk: 4, split: 1, ash: 0.12f)),
+            (Stage.Long, 5, P(Heap, lean: 10, side: 2.4f, drop: 13.4f, twist: -8, r: (-4, 3, 1), l: (-5, -3, 1), knee: 1, hand: (6, 7.4f, -13), blade: (0.68f, 0.6f, -0.34f), off: (9.5f, -4, -13), flow: 0.4f, bow: 8, tip: 28, sunk: 7, split: 1, ash: 0.6f)),
+            (Stage.Long, 7, P(Heap, lean: 10, side: 2.4f, drop: 13.4f, twist: -8, r: (-4, 3, 1), l: (-5, -3, 1), knee: 1, hand: (6, 7.4f, -13), blade: (0.68f, 0.6f, -0.34f), off: (9.5f, -4, -13), flow: 0.4f, bow: 8, tip: 30, sunk: 9, split: 1, ash: 1, pulse: 0.6f, fade: 1))));
+
+        // Flat among its wings, this far into a breath, its ring swinging low over the bowed head.
+        static Pose Lain(float breath) => P(W(30, -26 + 3 * breath, -74, -100, -88), lean: 5.5f - breath, drop: 13 - 0.4f * breath, twist: 0, r: (-3, 3, 1), l: (-4, -3, 1), knee: 1, hand: (5, 5, -12.4f), blade: (0.76f, 0.44f, -0.46f), off: (5, -3, -11), flow: 0.4f, bow: 6 - 0.8f * breath, eye: 0, tip: 16 + 18 * breath, sunk: 4.5f - breath);
+        // No blow of its own looks like it: nothing is raised and nothing lights. The neck goes, and the ring with it; the
+        // shoulders, and the wings come loose; the knees; then the elbow once more, and the point swings down to the floor.
         static readonly (Pose[] Frames, Stage[] Stages) BrokenBlow = Expand(Rest,
-            (Stage.Slow, 3, P(High, lean: -5, drop: 2, twist: 10, r: (-5, 3, 0), l: (3, -3, 0), hand: (1, 10, 0), blade: (0.3f, 0.7f, 0.5f), off: (4, -9, 0), flow: -3, bow: -3, halo: 1, eye: 1, shake: 0.6f, pulse: 0.8f)),
-            (Stage.Slow, 5, Knelt), (Stage.Slow, 4, Lain(0)), (Stage.Slow, 8, Lain(1)), (Stage.Slow, 8, Lain(0)));
+            (Stage.Slow, 2, P(W(28, 48, -46, -106, -84, size: 0.94f), lean: 2, side: 0.6f, drop: 1.4f, twist: 2, hand: (2.5f, 4, -12), off: (3, -2.4f, -12), flow: 0.4f, bow: 5.5f, tip: 24, sunk: 1.5f)),
+            (Stage.Slow, 3, P(W(32, 30, -54, -106, -90), lean: 4, side: 0.4f, drop: 7, twist: 0, r: (-3, 3, 0), l: (0, -3, 0), knee: 0.45f, hand: (4, 4.4f, -11), blade: (0.7f, 0.4f, -0.5f), off: (4, -3.4f, -12), flow: -0.6f, bow: 6.5f, tip: 34, sunk: 2)),
+            (Stage.Slow, 3, Knelt),
+            (Stage.Slow, 2, P(W(30, -18, -70, -102, -90), lean: 6, drop: 13.2f, twist: 0, r: (-3, 3, 1), l: (-4, -3, 1), knee: 1, hand: (5, 5.4f, -13.4f), blade: (0.72f, 0.46f, -0.54f), off: (5, -3.4f, -12), flow: 0.4f, bow: 6.8f, tip: 10, sunk: 5)),
+            (Stage.Slow, 2, Lain(0)), (Stage.Slow, 8, Lain(1)), (Stage.Slow, 8, Lain(0)));
         public const int BrokenFall = 12;
         public static float BrokenStep => StageSeconds(Stage.Slow);
+        // Hung in the night, waiting to come in: from level (0) to gathered for it, numbered after the entrance's own frames.
+        public const int EnterWaits = 40, EnterGathers = 8;
 
         // The frames others go by: it touches the ground, gets up, and its halo lights; it is down on its knees, goes to
         // white, and is gone.
@@ -391,7 +437,7 @@ namespace Game.Client
         public static int FramesOf(ApostlePose pose) => pose switch
         {
             ApostlePose.Idle => IdleFrames,
-            ApostlePose.Walk => BeatFrames,
+            ApostlePose.Walk => FlyFrames,
             ApostlePose.Spent => SpentFrames,
             ApostlePose.Start => FlinchFrames,
             ApostlePose.LeapAir => 8,
@@ -498,7 +544,7 @@ namespace Game.Client
                 ApostlePose.Spent => 0,
                 ApostlePose.Enter => Clamp01((frame - EnterRise) / 6f),
                 ApostlePose.Death => 1 - Clamp01(frame / 5f),
-                ApostlePose.Broken => 1 - Clamp01(frame / 3f),
+                ApostlePose.Broken => 1 - Clamp01((frame - 1) / 4f),
                 _ => 1,
             };
             return Hover * share * (1 - p.Knee) * (1 - Clamp01((p.Drop - 7) / 4));
@@ -512,8 +558,9 @@ namespace Game.Client
             if (lift <= 0) return p;
             p.Rise += lift;
             // One foot hangs under the other, both clear of the floor.
-            p.RightU += lift;
-            p.LeftU += lift + 1.4f * lift / Hover;
+            float hangs = pose == ApostlePose.Enter ? LiftOf(pose, frame - 2, p) : lift;
+            p.RightU += hangs;
+            p.LeftU += hangs + 1.4f * hangs / Hover;
             return p;
         }
 
@@ -522,6 +569,7 @@ namespace Game.Client
         {
             int count = FramesOf(pose);
             var blow = BlowOf(pose);
+            if (pose == ApostlePose.Enter && frame >= EnterWaits) return Lerp(Hung, Poised, (frame - EnterWaits) / (float)EnterGathers);
             if (blow.HasValue) return blow.Value.Frames[Math.Max(0, Math.Min(count - 1, frame))];
             int f = ((frame % count) + count) % count;
             float t = count > 1 ? f / (float)(count - 1) : 0, cycle = f / (float)count * 2 * (float)Math.PI;
