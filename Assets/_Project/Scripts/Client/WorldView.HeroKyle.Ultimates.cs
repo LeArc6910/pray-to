@@ -231,7 +231,7 @@ namespace Game.Client
                 float held = _set < 0 ? strength : Mathf.Max(strength, _whole ? 1 - Mathf.Clamp01((since - Dusk) / 0.8f) : 0);
                 _air.enabled = held > 0;
                 _air.transform.localPosition = Middle;
-                var air = Color.Lerp(new Color(1, 0.66f, 0.36f, 0.24f), new Color(0.07f, 0.035f, 0.15f, 0.62f), dusk);
+                var air = Color.Lerp(new Color(1, 0.7f, 0.42f, 0.13f), new Color(0.07f, 0.035f, 0.15f, 0.62f), dusk);
                 _air.color = new Color(air.r, air.g, air.b, air.a * held);
                 if (!on) return;
                 View.HurryKyleScars();
