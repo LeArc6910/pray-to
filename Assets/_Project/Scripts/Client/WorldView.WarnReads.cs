@@ -272,6 +272,7 @@ namespace Game.Client
                 foreach (var other in _others.Values) if (other.Kind == BodyKind.Player) KeepOver(other, marked ? 1 : EffectsOver(other), true);
                 if (_readsBoss?.Shape != null && Time.time - _readsBossAt < 0.2f) KeepOver(_readsBoss, marked && !BossHides ? 0.78f : 0, false);
             }
+            else KeepDemonPeopleOver();
             _oversGone.Clear();
             foreach (var pair in _overs) if (!pair.Value.Seen) _oversGone.Add(pair.Key);
             foreach (var body in _oversGone)

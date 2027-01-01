@@ -220,7 +220,7 @@ namespace Game.Client
             _drawBack = Mathf.MoveTowards(_drawBack, target, cut ? 1 : deltaTime * 3);
             LeanToRift(deltaTime);
             if (FinisherStage == FinisherBeat.None && _drawBack <= 0) _finisherFocused = false;
-            ViewScale = Mathf.Max(Mathf.Max(WhaleFit(deltaTime), DragonFit(deltaTime), HydraFit(deltaTime)), Mathf.Lerp(1, DrawBackFit(), _drawBack));
+            ViewScale = Mathf.Max(Mathf.Max(WhaleFit(deltaTime), DragonFit(deltaTime), HydraFit(deltaTime)), Mathf.Max(DemonFit(deltaTime), Mathf.Lerp(1, DrawBackFit(), _drawBack)));
 
             // The boss glows white as it gathers itself.
             if (FinisherStage == FinisherBeat.Gather && active is EntityView glowing && _others.TryGetValue(glowing.Id, out var body) && body.Glow != null && body.FlashTime <= 0)

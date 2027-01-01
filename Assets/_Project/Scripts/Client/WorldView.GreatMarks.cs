@@ -28,6 +28,9 @@ namespace Game.Client
             // For each pixel: 0 as it is, 1 left to another mark that lies there, 2 an edge inside another mark.
             public byte[] Join;
             public int JoinKey;
+            // The old demon king's (WorldView.OldDemonKing.Reads.cs): what is inked inside it, and whether it is the next to land.
+            public byte[] Ink;
+            public bool Inked, Next;
         }
 
         readonly Dictionary<int, GreatMark> _greatMarks = new Dictionary<int, GreatMark>();
@@ -40,7 +43,7 @@ namespace Game.Client
         static bool IsGreat(string boss) => boss == WhaleId || boss == DragonId || boss == HydraId || IsQuieted(boss);
 
         // Those whose landed blows make way for the marks still to come.
-        static bool IsQuieted(string boss) => boss == CrownWraithId || boss == SilkMotherId || boss == ApostleId || IsGateTwin(boss);
+        static bool IsQuieted(string boss) => boss == CrownWraithId || boss == SilkMotherId || boss == ApostleId || boss == DemonKingId || IsGateTwin(boss);
 
         static GreatStuff StuffOf(string boss) => boss == WhaleId ? GreatStuff.Stars : boss == DragonId ? GreatStuff.Embers
             : boss == CrownWraithId ? GreatStuff.Souls : boss == SilkMotherId ? GreatStuff.Silk : boss == ApostleId ? GreatStuff.Feathers
@@ -57,7 +60,7 @@ namespace Game.Client
             foreach (var view in _client.Hazards())
             {
                 var hazard = view.State;
-                if (hazard.FromMonster || IsForce(hazard) || IsPool(hazard) || !IsGreatMark(hazard) || !IsGreat(BlowOf(hazard).Boss)) continue;
+                if (hazard.FromMonster || IsForce(hazard) || IsPool(hazard) || !IsGreatMark(hazard) || !IsGreat(BlowOf(hazard).Boss) || IsDemonNight(hazard)) continue;
                 _greatLive.Add(hazard);
                 _greatNext = Mathf.Min(_greatNext, hazard.TicksLeft);
             }
@@ -107,11 +110,12 @@ namespace Game.Client
                 bool next = hazard.TicksLeft <= _greatNext + GreatTogether;
                 layer.Renderer.color = new Color(1, 1, 1, next ? 1 : GreatLater);
             }
+            bool turned = TurnDemonMark(great, hazard);
             int key = 17;
             if (!TakesCrater(hazard))
                 foreach (var other in _greatLive)
                     if (JoinsWith(hazard, other)) key = key * 31 + other.Id;
-            if (key == great.JoinKey) return false;
+            if (key == great.JoinKey) return turned;
             great.JoinKey = key;
             great.Join = key == 17 ? null : JoinOf(layer.Field, hazard);
             return true;
@@ -157,7 +161,8 @@ namespace Game.Client
         // rim over the effects while it is the next to land.
         void PaintGreatMark(ShapeLayer layer, HazardState hazard, float progress, bool blink)
         {
-            if (!IsGreatLive(hazard.Id) || !_greatMarks.TryGetValue(hazard.Id, out var great)) return;
+            if (PaintLouMark(layer, hazard) || !IsGreatLive(hazard.Id) || !_greatMarks.TryGetValue(hazard.Id, out var great)) return;
+            if (PaintDemonMark(layer, hazard, great, progress, blink)) return;
             GreatMarkArt.Trail(layer.Field, HazardArt.Tone(ToneOf(hazard)), progress, BlowOf(hazard).Boss == CrownWraithId ? CrownStuff(hazard) : StuffOf(BlowOf(hazard).Boss), great.Join, layer.Buffer);
             PaintSilk(layer, hazard, progress);
         }
@@ -177,7 +182,7 @@ namespace Game.Client
             int shown = lit | (blink ? 256 : 0) | (great.JoinKey << 9);
             if (great.Rim.Shown == shown) return;
             great.Rim.Shown = shown;
-            GreatMarkArt.Rim(great.Rim.Field, HazardArt.Tone(ToneOf(hazard)), lit, blink, great.Join, great.Rim.Buffer);
+            GreatMarkArt.Rim(great.Rim.Field, HazardArt.Tone(ToneOf(hazard)), IsDemonLine(hazard) ? 0 : lit, blink, great.Join, great.Rim.Buffer);
             GlassRim(great.Rim, hazard, blink);
             Upload(great.Rim);
         }

@@ -77,7 +77,8 @@ namespace Game.Client
         void SurgeWarns(HazardState hazard, float progress)
         {
             var beat = BeatOf(hazard);
-            if (beat == null || !WallCircleSparks(hazard, ref progress)) return;
+            // The old demon king's marks are inked with his own stuff, and nothing gathers over them.
+            if (beat == null || BlowOf(hazard).Boss == DemonKingId || !WallCircleSparks(hazard, ref progress)) return;
             var c = SurgeContext(hazard, beat);
             c.Progress = progress;
             _bossDraws.Add((BossFx.SurgeGather, c, new Vector3(hazard.Position.X, hazard.Position.Y, 0)));
@@ -95,7 +96,7 @@ namespace Game.Client
             if (beat.Repeats) RepeatsShown++;
             var at = new Vector3(hazard.Position.X, hazard.Position.Y, 0);
             var c = SurgeContext(hazard, beat);
-            AddBossFx(BossFx.SurgeBurst, at, c, alpha: IsGateTwin(BlowOf(hazard).Boss) ? TwinBurst : BlowOf(hazard).Boss == ApostleId ? ApostleBurst : soft ? Press(SoftFx) : 1);
+            AddBossFx(BossFx.SurgeBurst, at, c, alpha: IsGateTwin(BlowOf(hazard).Boss) ? TwinBurst : BlowOf(hazard).Boss == ApostleId ? ApostleBurst : BlowOf(hazard).Boss == DemonKingId ? DemonBurst : soft ? Press(SoftFx) : 1);
             // The wider it is the harder it shakes; several at once count as the widest of them.
             float wide = Mathf.Clamp01((c.Form == HazardForm.Band ? hazard.Width * 2 : hazard.Size) / 10);
             if (Settings.ScreenShake)
@@ -134,6 +135,7 @@ namespace Game.Client
             }
             // The gate twins' floor keeps its tiles: only their own cracks are left on it (TwinScar).
             if ((IsGateTwin(boss) || boss == ApostleId) && !ash.Big) return;
+            if (boss == DemonKingId) return;
             if (_ashes.Count >= MostAshes) _ashes.RemoveAt(0);
             _ashes.Add(new BossEffect { Fx = BossFx.SurgeAsh, Context = ash, At = at, Age = -0.35f });
         }

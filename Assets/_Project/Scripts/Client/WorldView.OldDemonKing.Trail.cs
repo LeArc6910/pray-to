@@ -16,8 +16,9 @@ namespace Game.Client
         const float PrintLit = 2.2f;
         // How long the prints of a shadow itself stay: not a walk he remembers, only the way it came.
         const float ShadePrint = 2.5f;
-        // The shadows and the hands that strike stand over every mark and burst (FxOverOrder), under safe ground.
-        const int HandOrder = FxOverOrder + 513, ShadeOrder = FxOverOrder + 516;
+        // The shadows and the hands that strike stand over every mark and burst (FxOverOrder), under whoever fights (ReadsBodyOrder)
+        // and the edge of the next mark.
+        const int HandOrder = FxOverOrder + 509, ShadeOrder = FxOverOrder + 512;
 
         sealed class Print
         {

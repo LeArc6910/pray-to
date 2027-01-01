@@ -236,6 +236,7 @@ namespace Game.Client
             // What comes again across the hall or where it fell is only the likeness of a blow: violet under his own
             // pictures (WorldView.Surge.cs lays what every beat has).
             bool echo = BeatOf(hazard)?.Repeats == true;
+            DemonSigns(hazard, id, at, along);
             void Blast(FxRamp ramp) => BlastLanded(hazard, echo ? FxRamp.Violet : ramp, sparks: false, chunks: false, light: false, wave: false);
             if (hazard.Warning == AttackWarning.Safe) return true;
             DemonBlowsShown++;
@@ -243,7 +244,8 @@ namespace Game.Client
             {
                 case "black_fire":
                     Blast(FxRamp.Blackfire);
-                    if (!echo) AddBossFx(BossFx.DemonFire, at, c);
+                    c.Count = echo ? 1 : 0;
+                    AddBossFx(BossFx.DemonFire, at, c);
                     Jolt(0.16f);
                     Hear(Sound.DemonFire, at, 0.9f);
                     return true;
@@ -284,6 +286,7 @@ namespace Game.Client
                     return true;
                 case "my_shade":
                     Blast(FxRamp.Smoke);
+                    c.Count = 1;
                     if (hazard.Shape == HazardShape.Line) AddBossFx(BossFx.DemonSpear, at, c);
                     else
                     {
@@ -319,7 +322,13 @@ namespace Game.Client
                     return true;
                 case "past_steps":
                     Blast(FxRamp.Blackfire);
-                    AddBossFx(BossFx.DemonFire, at, c);
+                    // A wave of his own runs over the hall; only a place trodden burns.
+                    if (hazard.Shape == HazardShape.Ring)
+                    {
+                        c.Count = BeatOf(hazard)?.Id == "back" ? 1 : 0;
+                        AddBossFx(BossFx.DemonTide, at, c);
+                    }
+                    else AddBossFx(BossFx.DemonFire, at, c);
                     Jolt(0.1f);
                     Hear(Sound.DemonStep, at, 0.8f);
                     return true;
@@ -329,6 +338,7 @@ namespace Game.Client
                     if (BeatOf(hazard) != null)
                     {
                         Blast(FxRamp.Blackfire);
+                        if (hazard.Shape == HazardShape.Line) c.Form = HazardForm.Band;
                         AddBossFx(BossFx.DemonFire, hazard.Shape == HazardShape.Line ? at + along * hazard.Size * 0.5f : at, c);
                         ScarPrints(hazard);
                         Jolt(0.1f);
@@ -348,7 +358,7 @@ namespace Game.Client
                     if (_demonNightFell >= 0 && Time.time - _demonNightFell < 0.9f) return true;
                     _demonNightFell = Time.time;
                     _demonNightsFell++;
-                    AddBossFx(BossFx.DemonNight, at, new BossContext { Ramp = FxRamp.Blackfire, Size = World.DreamHalf * Ppu, Width = World.DreamHalf * Ppu, Seed = hazard.Id });
+                    AddBossFx(BossFx.DemonNight, at, DemonNightContext(at, hazard.Id));
                     Jolt(0.3f, 0.05f);
                     Hear(Sound.DemonNight, at, 0.8f + 0.1f * _demonNightsFell);
                     return true;
@@ -369,7 +379,9 @@ namespace Game.Client
                 int row = i / each;
                 var at = middle + new Vector3(((i % each) * 2f / (each - 1) - 1) * wide, (row * 2f / (each - 1) - 1) * up, 0);
                 if (Vector2.Dot(at - foot, into) < 0.5f) continue;
-                AddBossFx(BossFx.DemonGlass, at, new BossContext { Ramp = FxRamp.Violet, Size = 2.6f * Ppu });
+                // From the corner that glints first, along the edge of the half and then into it.
+                float later = 0.012f * (at - foot).magnitude + 0.05f * (i % each) / (each - 1);
+                AddBossFx(BossFx.DemonGlass, at, new BossContext { Ramp = FxRamp.Violet, Size = 2.2f * Ppu }, -later);
             }
         }
 
@@ -484,6 +496,7 @@ namespace Game.Client
             }
             DrawCrownMarks();
             DrawFirePools(hall != null);
+            DemonReads();
             DrawPrints();
             DrawHands();
             DrawNight();
@@ -686,7 +699,10 @@ namespace Game.Client
             var owner = PlayerBody(prop.Order);
             look.Body.sprite = owner.Shape.sprite;
             look.Body.flipX = owner.Shape.flipX;
-            look.Body.color = DemonShadeColor;
+            // One that stands on whoever plays is smoke they are seen through.
+            float thin = ShadeThin(at);
+            look.Body.color = Faded(DemonShadeColor, DemonShadeColor.a * thin);
+            look.Smoke.color = Faded(Color.white, thin);
             look.Body.transform.localPosition = at + owner.Shape.transform.localPosition;
             // Dark on a dark floor it would be lost: a rim of violet smoke stands round it, and it looks back.
             look.Smoke.sprite = Sprites.Get($"fx/dream/shade/{pool}", () => OldDemonKingArt.ShadeSmoke(pool), new Vector2(0.5f, 0.06f));
@@ -773,7 +789,7 @@ namespace Game.Client
                 if (count == _crownMarks.Count)
                 {
                     var made = Renderer(_root.transform, "Mirror crown", null, Color.white);
-                    made.sortingOrder = DarkOrder + 12;
+                    made.sortingOrder = DemonReadOrder + 1; // over the fire and the glass, or nobody knows whose it is
                     _crownMarks.Add(made);
                 }
                 var mark = _crownMarks[count++];
@@ -862,7 +878,10 @@ namespace Game.Client
             var at = new Vector3(lamp.X, lamp.Y, 0);
             _demonLantern.sprite = Sprites.Get($"fx/dream/lantern/{frame}", () => OldDemonKingArt.Lantern(frame), new Vector2(0.5f, 0));
             _demonLantern.transform.localPosition = at;
-            _demonLights.Add(new LightSource(lamp, _demonLampLit + 2.6f, 1, new Rgba(255, 214, 120), tints: true));
+            // It goes out with the last of what it keeps off (LampGlow); the wick alone is left for the morning.
+            float glow = LampGlow();
+            _demonLantern.color = Color.Lerp(new Color(0.42f, 0.36f, 0.5f), Color.white, glow);
+            _demonLights.Add(new LightSource(lamp, 1.4f + (_demonLampLit + 1.2f) * glow, 0.35f + 0.65f * glow, new Rgba(255, 214, 120), tints: true));
             if (_demonLouSaid) return;
             _demonLouSaid = true;
             AddFlash(at + new Vector3(0, 0.9f, 0), 1.6f, DemonLamp, FlashKind.Ring);

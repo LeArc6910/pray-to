@@ -49,116 +49,151 @@ namespace Game.Client
             }
         }
 
-        // Black fire standing up all over a circle: from its rim in, so that where it ends is seen first.
+        // Black fire out of one tile of the floor: it takes root there and climbs, low along the rim, and embers of every
+        // size open where its front has gone by. Count 1 is what comes again on burnt ground, char and smoke and no wick.
         static float DemonFire(in BossContext c, float t, List<FxStamp> o)
         {
-            const float life = 0.85f;
-            float R = Math.Max(14, c.Size);
-            if (t < 0.05f) FxLayers.Light(o, Black, R * 1.4f, 1, 0, 0, 3);
-            FxLayers.Light(o, Black, R * 1.2f, 0.7f * (1 - t / life), 0, 0, 2);
+            const float life = 0.8f;
+            bool old = c.Count == 1, band = c.Form == HazardForm.Band;
+            float R = Math.Max(14, c.Size), dx = Cos(c.Dir), dy = Sin(c.Dir), half = c.Width / 2;
+            FxLayers.Light(o, Black, (band ? R / 2 : R) * 1.2f, 0.6f * (1 - t / life), 0, 0, 2);
             int from = o.Count;
-            Put(o, FxShape.Scorch, Black, Even(2 * R * Out(U(t, 0, 0.1f))), c.Seed & 3, 0, 0, 0.75f * (1 - U(t, 0.4f, life)));
-            FxLayers.Shock(o, Black, t, 0, R * 1.15f, 0, 0, 0.7f);
+            if (!band) Put(o, FxShape.Scorch, Black, Even(2 * R * Out(U(t, 0, 0.1f))), c.Seed & 3, 0, 0, 0.55f * (1 - U(t, 0.4f, life)));
             Lower(o, from);
-            int rim = Math.Max(8, (int)(R * 0.42f)), inner = Math.Max(5, (int)(R * 0.3f));
+            // Along its edge, low: where it ends is the line's to say (WorldView.OldDemonKing.Reads.cs).
+            int rim = band ? 6 : Math.Max(7, (int)(R * 0.22f));
             for (int i = 0; i < rim; i++)
             {
-                float a = 360f * i / rim + 9 * Rnd(c.Seed, i, 701);
-                Tongue(o, Cos(a) * (R - 5), Sin(a) * (R - 5) * 0.96f, 11 + 7 * Rnd(c.Seed, i, 702), (t - 0.05f * Rnd(c.Seed, i, 703)) / 0.55f, i);
+                float a = 360f * i / rim + 14 * Rnd(c.Seed, i, 701), x = Cos(a) * (R - 6), y = Sin(a) * (R - 6) * 0.96f;
+                if (band)
+                {
+                    float along = R * ((i / 2 + 0.5f) / 3 - 0.5f), across = (i % 2 == 0 ? 1 : -1) * (half - 5);
+                    (x, y) = (dx * along - dy * across, dy * along + dx * across);
+                }
+                Tongue(o, x, y, 7 + 4 * Rnd(c.Seed, i, 702), (t - 0.12f - 0.08f * Rnd(c.Seed, i, 703)) / 0.42f, i, old ? FxRamp.Shade : FxRamp.Blackflame);
             }
-            for (int i = 0; i < inner; i++)
+            // The root: one tile wide, each higher than the last.
+            int climbs = old ? 3 : band ? 4 : 7;
+            for (int i = 0; i < climbs; i++)
             {
-                (float sa, float sr) = Strewn(c.Seed, i, 704);
-                float far = (R - 9) * (float)Math.Sqrt(sr) * 0.85f;
-                Tongue(o, Cos(sa * 360) * far, Sin(sa * 360) * far, 15 + 11 * Rnd(c.Seed, i, 705), (t - 0.03f - 0.1f * (1 - sr)) / 0.65f, i + 7);
+                float side = (i % 3 - 1) * 5, u = (t - 0.035f * i) / 0.5f;
+                Tongue(o, side, -3 + i * (old ? 2 : 4.5f), (old ? 11 : 22) - 1.8f * i, u, i + 7, old ? FxRamp.Shade : FxRamp.Blackflame);
             }
-            for (int i = 0; i < 12; i++)
+            if (!old && t < 0.34f) Put(o, FxShape.Glint, FxRamp.Holy, Odd(9 - 18 * t), 0, 0, 8 + 60 * t, 1 - t / 0.34f);
+            int embers = band ? 8 : 20;
+            for (int i = 0; i < embers; i++)
             {
                 (float sa, float sr) = Strewn(c.Seed, i, 706);
-                float u = (t - 0.05f) / (0.5f + 0.25f * Rnd(c.Seed, i, 707));
+                float far = (float)Math.Sqrt(sr), u = (t - 0.04f - 0.2f * far) / (0.28f + 0.3f * Rnd(c.Seed, i, 707));
                 if (u < 0 || u >= 1) continue;
-                Put(o, FxShape.Ember, Black, 5, u < 0.5f ? 0 : 1, Cos(sa * 360) * R * sr * (1 + 0.4f * u), Sin(sa * 360) * R * sr + 34 * Out(u), 1 - u, 90);
+                float x = Cos(sa * 360) * R * far * 0.9f, y = Sin(sa * 360) * R * far * 0.9f;
+                if (band) (x, y) = (dx * R * (sa - 0.5f) * 0.9f - dy * (sr - 0.5f) * c.Width * 0.8f, dy * R * (sa - 0.5f) * 0.9f + dx * (sr - 0.5f) * c.Width * 0.8f);
+                Put(o, FxShape.Ember, old ? FxRamp.Shade : Black, 3 + (int)(5 * Rnd(c.Seed, i, 708)), old || u > 0.5f ? 1 : 0, x, y + (old ? 6 : 16) * Out(u), (old ? 0.6f : 1) * (1 - u), 90);
             }
             return life;
         }
 
-        // Lances standing up out of the floor along a line, from the print they are drawn through (its middle) out to both
-        // walls: two staggered files of black blades with a pale spine, up at once, held, and gone to ash from the root.
+        // Lances out of the floor along a line, from the print they are drawn through (its middle) out to both walls: dark
+        // blades with a flash at the root of the first, up at once and drawn back at once; what stays is the slit they
+        // came through. Count 1 is a shade's road: it cracks, and only its two ends burst.
         static float DemonSpear(in BossContext c, float t, List<FxStamp> o)
         {
-            const float life = 0.9f, held = 0.42f;
+            const float life = 0.62f, held = 0.15f;
+            bool road = c.Count == 1;
             float L = Math.Max(32, c.Size), half = Math.Max(5, c.Width / 2), dx = Cos(c.Dir), dy = Sin(c.Dir);
-            FxLayers.Light(o, FxRamp.Violet, 60, 0.9f * (1 - U(t, 0.2f, life)), dx * L / 2, dy * L / 2, 2);
+            FxLayers.Light(o, FxRamp.Violet, 60, 0.8f * (1 - U(t, 0.1f, life)), dx * L / 2, dy * L / 2, 2);
             int from = o.Count;
             float run = L / 2 * Out(U(t, 0, 0.14f)), shut = 1 - U(t, held, life);
             for (int side = -1; side <= 1; side += 2)
-                LineB(o, FxRamp.Violet, dx * L / 2, dy * L / 2, dx * (L / 2 + side * run), dy * (L / 2 + side * run), 3, 0.9f * shut);
+                LineB(o, FxRamp.Shade, dx * L / 2, dy * L / 2, dx * (L / 2 + side * run), dy * (L / 2 + side * run), 3, 0.8f * shut);
             Lower(o, from);
+            if (t < 0.12f) Put(o, FxShape.Glint, FxRamp.Violet, Odd(21 - 90 * t), 2, dx * L / 2, dy * L / 2, 1);
             int lances = Math.Min(34, Math.Max(4, (int)(L / 16)));
             for (int i = 0; i < lances; i++)
             {
                 float along = L * (i + 0.5f) / lances, far = Math.Abs(along - L / 2) / (L / 2), born = 0.13f * far;
-                float up = Out(U(t, born, born + 0.09f)), gone = U(t, held + 0.12f * Rnd(c.Seed, i, 722), life);
+                if (road && far < 0.78f) continue;
+                // The blade goes first, its root after it.
+                float up = Out(U(t, born, born + 0.05f)), gone = U(t, held + born, held + born + 0.13f);
                 if (t < born || gone >= 1) continue;
-                float across = ((i & 1) == 0 ? 1 : -1) * half * (0.3f + 0.3f * Rnd(c.Seed, i, 721)), size = (30 + 12 * Rnd(c.Seed, i, 723)) * up * (1 - 0.5f * gone);
+                float across = ((i & 1) == 0 ? 1 : -1) * half * (0.25f + 0.25f * Rnd(c.Seed, i, 721)), size = (19 + 8 * Rnd(c.Seed, i, 723)) * up * (1 - 0.75f * gone);
                 float x = dx * along - dy * across, y = dy * along + dx * across;
-                Put(o, FxShape.Shard, i % 3 == 0 ? FxRamp.Violet : FxRamp.Blackflame, Even(size), i % 3 == 0 ? 1 : 0, x, y + size * 0.42f, 1 - gone * gone, 90 + 10 * (Rnd(c.Seed, i, 724) - 0.5f));
+                Put(o, FxShape.Shard, i % 4 == 0 ? FxRamp.Violet : FxRamp.Blackflame, Even(size), i % 4 == 0 ? 1 : 0, x, y + size * 0.42f, 1 - 0.5f * gone, 90 + 10 * (Rnd(c.Seed, i, 724) - 0.5f));
             }
-            for (int i = 0; i < 18; i++)
+            for (int i = 0; i < 16; i++)
             {
-                // Splinters as they break the floor, then the ash they go to.
-                float along = L * (i + 0.5f) / 18, u = (t - (i % 3 == 0 ? held : 0.13f * Math.Abs(along - L / 2) / (L / 2))) / 0.42f;
-                if (u < 0 || u >= 1) continue;
-                float across = ((i & 1) == 0 ? 1 : -1) * (half * 0.5f + 12 * Out(u));
+                float along = L * (i + 0.5f) / 16, far = Math.Abs(along - L / 2) / (L / 2), u = (t - 0.13f * far - (road ? 0 : held)) / 0.36f;
+                if (u < 0 || u >= 1 || road && far < 0.6f) continue;
+                float across = ((i & 1) == 0 ? 1 : -1) * half * (0.3f + 0.4f * u);
                 float x = dx * along - dy * across, y = dy * along + dx * across;
-                if (i % 3 == 0) Put(o, FxShape.Smoke, FxRamp.Shade, 10, Math.Min(3, (int)(u * 4)), x, y + 14 * u, 0.8f * (1 - u));
-                else Put(o, FxShape.Shard, FxRamp.Shade, 8, 0, x, y + 20 * u * (1 - u) * 2, 1 - u, c.Dir + 220 * u);
+                // A road's sparks go down into its cracks.
+                if (road) Put(o, FxShape.Ember, Black, 5, u < 0.4f ? 0 : 1, x, y + 8 - 12 * u, 1 - u, c.Dir);
+                else Put(o, i % 2 == 0 ? FxShape.Smoke : FxShape.Shard, FxRamp.Shade, i % 2 == 0 ? 8 : 6, i % 2 == 0 ? Math.Min(3, (int)(u * 4)) : 0, x, y + 9 * u, 0.6f * (1 - u), 90);
             }
             return life;
         }
 
-        // An echo's ring: his crown laid round the floor, a tall point and two low ones all the way about, with the rings
-        // it was a moment ago still faint inside (or outside, Count 1, when it draws in).
+        // An echo's ring: a white crest along its front alone, the points of his crown low upon it; behind that only drops,
+        // and the ring said once more, thinner and darker than any edge that hurts (Count 1 draws in).
         static float DemonTide(in BossContext c, float t, List<FxStamp> o)
         {
             const float life = 0.75f;
-            float R = Math.Max(14, c.Size), fade = 1 - U(t, 0.3f, life);
-            FxLayers.Light(o, FxRamp.Violet, Math.Min(150, R * 1.2f), 0.6f * fade, 0, 0, 2);
+            float R = Math.Max(14, c.Size), fade = 1 - U(t, 0.22f, 0.5f), back = c.Count == 1 ? 1 : -1;
+            FxLayers.Light(o, FxRamp.Violet, Math.Min(150, R * 1.2f), 0.45f * fade, 0, 0, 2);
             int from = o.Count;
-            Front(o, FxRamp.Violet, R - 2, 2, 0.9f * fade, 18);
-            for (int k = 1; k <= 2; k++) Front(o, FxRamp.Shade, R + (c.Count == 1 ? 1 : -1) * (9 * k + 10 * Out(t / life)), 1, 0.6f * fade / k, 12);
+            Front(o, FxRamp.Violet, R - 2, t < 0.1f ? 2 : 1, 0.9f * fade, 18);
+            for (int k = 1; k <= 3; k++) Front(o, FxRamp.Shade, R + back * (7 * k + 16 * Out(t / life)), 1, 0.5f / k * (1 - t / life), 12);
+            Front(o, FxRamp.Shade, (R + back * 10) * (c.Count == 1 ? 1 - 0.25f * U(t, 0.3f, life) : 0.5f + 0.5f * U(t, 0.3f, life)), 1, 0.35f * U(t, 0.3f, 0.36f) * (1 - U(t, 0.5f, life)), 12);
             Lower(o, from);
-            int points = Math.Min(30, Math.Max(9, (int)(R * 0.3f) / 3 * 3));
+            int points = Math.Min(27, Math.Max(9, (int)(R * 0.24f) / 3 * 3));
             for (int i = 0; i < points; i++)
             {
-                float a = 360f * i / points + c.Seed * 7, up = Out(U(t, 0.02f * (i % 3), 0.1f)), size = (i % 3 == 0 ? 26 : 14) * up * (1 - 0.4f * U(t, 0.35f, life));
-                if (i % 3 == 0) Put(o, FxShape.Shard, FxRamp.Blackflame, Even(size), 0, Cos(a) * (R - 6), Sin(a) * (R - 6) + size * 0.4f, fade, 90);
-                else Tongue(o, Cos(a) * (R - 6), Sin(a) * (R - 6), 14, t / 0.6f, i);
+                float a = 360f * i / points + c.Seed * 7, up = Out(U(t, 0.02f * (i % 3), 0.08f)), size = (i % 3 == 0 ? 15 : 9) * up * (1 - 0.6f * U(t, 0.16f, 0.4f));
+                if (t < 0.45f) Put(o, FxShape.Shard, i % 3 == 0 ? FxRamp.Blackflame : FxRamp.Violet, Even(size), i % 3 == 0 ? 0 : 1, Cos(a) * (R - 4), Sin(a) * (R - 4) + size * 0.4f, fade, 90);
+            }
+            int drops = Math.Min(44, Math.Max(14, (int)(R * 0.35f)));
+            for (int i = 0; i < drops; i++)
+            {
+                float u = (t - 0.06f - 0.12f * Rnd(c.Seed, i, 711)) / (0.3f + 0.25f * Rnd(c.Seed, i, 712));
+                if (u < 0 || u >= 1) continue;
+                float a = 360f * (i + Rnd(c.Seed, i, 713)) / drops, far = R + back * (4 + 30 * Rnd(c.Seed, i, 714)) * Out(u);
+                Put(o, FxShape.Dot, i % 4 == 0 ? FxRamp.Violet : FxRamp.Shade, i % 3 == 0 ? 3 : 2, 0, Cos(a) * far, Sin(a) * far + 9 * u * (1 - u), 0.9f * (1 - u));
             }
             return life;
         }
 
-        // The spiral's fire round the comma that stands in it (OldDemonKingArt.Curl): the licks it throws off, the way the
-        // arm turns (Count 1 as angles grow).
+        // The spiral's fire round the comma that stands in it (OldDemonKingArt.Curl): white only where it is now, the licks
+        // it has thrown off burning low behind it, the way the arm turns (Count 1 as angles grow).
         static float DemonCurl(in BossContext c, float t, List<FxStamp> o)
         {
-            const float life = 0.8f;
+            const float life = 0.7f;
             const int licks = 9;
             float R = Math.Max(14, c.Size), way = c.Count == 1 ? 1 : -1, dir = c.Dir;
-            FxLayers.Light(o, Black, R * 1.2f, 0.7f * (1 - t / life), 0, 0, 2);
+            FxLayers.Light(o, Black, R * 1.2f, 0.55f * (1 - t / life), 0, 0, 2);
             int from = o.Count;
-            Put(o, FxShape.Scorch, Black, Even(2 * R * Out(U(t, 0, 0.1f))), c.Seed & 3, 0, 0, 0.7f * (1 - U(t, 0.4f, life)));
+            Put(o, FxShape.Scorch, Black, Even(2 * R * Out(U(t, 0, 0.1f))), c.Seed & 3, 0, 0, 0.5f * (1 - U(t, 0.3f, life)));
+            Lower(o, from);
             (float X, float Y) At(float p)
             {
                 float a = dir + way * (40 - 400 * p) + way * 60 * t, far = (R - 5) * (1 - 0.82f * p);
                 return (Cos(a) * far, Sin(a) * far);
             }
-            Lower(o, from);
+            float head = U(t, 0, 0.24f);
             for (int i = 0; i < licks; i++)
             {
                 float p = (i + 0.5f) / licks;
                 var (x, y) = At(p);
-                Tongue(o, x, y, 20 - 10 * p, (t - 0.14f * p) / 0.6f, i);
+                if (p < head) Tongue(o, x, y, 12 - 5 * p, (t - 0.24f * p) / 0.4f, i);
+            }
+            if (head < 1)
+            {
+                var (x, y) = At(head);
+                Put(o, FxShape.Glint, FxRamp.Holy, Odd(13 - 5 * head), 1, x, y, 1);
+                for (int k = 1; k <= 3; k++)
+                {
+                    var (bx, by) = At(Math.Max(0, head - 0.04f * k));
+                    Put(o, FxShape.Dot, FxRamp.Violet, 4 - k / 2, 0, bx, by, 1 - 0.25f * k);
+                }
             }
             return life;
         }
@@ -187,26 +222,34 @@ namespace Game.Client
             {
                 float a = c.Dir + open * ((i + 0.5f) / 12 - 0.5f), u = (t - 0.01f * i) / 0.4f;
                 if (u < 0 || u >= 1) continue;
-                Put(o, FxShape.Smoke, FxRamp.Shade, 8 + (int)(5 * u), Math.Min(3, (int)(u * 4)), Cos(a) * R * (0.5f + 0.5f * Out(u)), Sin(a) * R * (0.5f + 0.5f * Out(u)), 0.8f * (1 - u));
+                Put(o, FxShape.Smoke, FxRamp.Shade, 7 + (int)(3 * u), Math.Min(3, (int)(u * 4)), Cos(a) * R * (0.5f + 0.5f * Out(u)), Sin(a) * R * (0.5f + 0.5f * Out(u)), 0.5f * (1 - u));
             }
             return life;
         }
 
-        // A likeness that breaks: pale shards that hang where it stood, then fall inward and out.
+        // A likeness that breaks: a glint at one corner of it, the great pieces, and then what they are ground to.
         static float DemonGlass(in BossContext c, float t, List<FxStamp> o)
         {
-            const float life = 0.8f;
+            const float life = 0.85f;
             float R = Math.Max(12, c.Size);
-            FxLayers.Light(o, FxRamp.Violet, R * 1.6f, 0.7f * (1 - t / life), 0, 8, 2);
-            for (int i = 0; i < 26; i++)
+            FxLayers.Light(o, FxRamp.Violet, R * 1.5f, 0.5f * (1 - t / life), 0, 8, 2);
+            if (t < 0.1f) Put(o, FxShape.Glint, FxRamp.Holy, Odd(15 - 80 * t), 1, -R * 0.4f, 12 + R * 0.3f, 1);
+            for (int i = 0; i < 9; i++)
             {
                 (float sa, float sr) = Strewn(c.Seed, i, 731);
-                float u = t / (0.5f + 0.3f * Rnd(c.Seed, i, 732));
-                if (u >= 1) continue;
-                float hang = u < 0.25f ? 0 : Out((u - 0.25f) / 0.75f), far = R * 0.35f + R * (0.2f + 0.8f * sr) * hang;
-                Put(o, FxShape.Shard, i % 3 == 0 ? FxRamp.Violet : i % 3 == 1 ? FxRamp.Steel : FxRamp.Shade, 7 + 3 * (i % 3), i & 1, Cos(sa * 360) * far, Sin(sa * 360) * far * 0.8f + 12 - 26 * hang * u, 1 - u * u, sa * 720 + 220 * hang);
+                float u = (t - 0.05f) / (0.38f + 0.14f * Rnd(c.Seed, i, 732));
+                if (u < 0 || u >= 1) continue;
+                float hang = u < 0.2f ? 0 : Out((u - 0.2f) / 0.8f), far = R * 0.3f + R * (0.2f + 0.7f * sr) * hang;
+                Put(o, FxShape.Shard, i % 3 == 0 ? FxRamp.Violet : i % 3 == 1 ? FxRamp.Steel : FxRamp.Shade, 12 + 3 * (i % 3), i & 1, Cos(sa * 360) * far, Sin(sa * 360) * far * 0.8f + 12 - 26 * hang * u, 1 - u * u * u, sa * 720 + 160 * hang);
             }
-            if (t < 0.16f) Put(o, FxShape.Glint, FxRamp.Violet, Odd(19 - 60 * t), 2, 0, 12, 1);
+            for (int i = 0; i < 20; i++)
+            {
+                (float sa, float sr) = Strewn(c.Seed, i, 733);
+                float u = (t - 0.28f - 0.08f * Rnd(c.Seed, i, 734)) / 0.45f;
+                if (u < 0 || u >= 1) continue;
+                float far = R * (0.3f + 0.9f * (float)Math.Sqrt(sr));
+                Put(o, FxShape.Dot, i % 3 == 0 ? FxRamp.Holy : FxRamp.Steel, 1 + i % 3, 0, Cos(sa * 360) * far, Sin(sa * 360) * far * 0.8f + 4 - 12 * u, 0.9f * (1 - u));
+            }
             return life;
         }
 
@@ -243,23 +286,22 @@ namespace Game.Client
         {
             const float life = 1.05f;
             float R = Math.Max(20, c.Size);
-            if (t < 0.06f) FxLayers.Light(o, Black, R * 2, 1, 0, 0, 4);
+            if (t < 0.06f) FxLayers.Light(o, Black, R * 1.5f, 0.8f, 0, 0, 3);
             FxLayers.Light(o, Black, R * 1.5f, 0.85f * (1 - t / life), 0, 0, 3);
             int from = o.Count;
             Put(o, FxShape.Scorch, Black, Even(2 * R * Out(U(t, 0, 0.08f))), c.Seed & 3, 0, 0, 0.9f * (1 - U(t, 0.6f, life)));
             for (int i = 0; i < 6; i++) Put(o, FxShape.Crack, Black, Even(R * 0.9f), i & 3, Cos(i * 60 + 20) * R * 0.5f, Sin(i * 60 + 20) * R * 0.5f, 1 - U(t, 0.3f, life), i * 60 + 20);
-            FxLayers.Shock(o, Black, t, 0, R * 1.5f, 0, 0, 0.8f);
-            FxLayers.Shock(o, FxRamp.Violet, t, 0.07f, R * 1.15f, 0, 0, 0.6f);
+            FxLayers.Shock(o, Black, t, 0, R, 0, 0, 0.5f);
             Lower(o, from);
             // A pillar where it stands.
-            for (int i = 0; i < 7; i++) Tongue(o, 6 * Sin(i * 71), 6 + i * 9 * Out(U(t, 0, 0.1f)), 24 - 2 * i, (t - 0.012f * i) / 0.55f, i);
-            int rim = Math.Max(12, (int)(R * 0.5f));
+            for (int i = 0; i < 7; i++) Tongue(o, 6 * Sin(i * 71), 6 + i * 9 * Out(U(t, 0, 0.1f)), 18 - 1.6f * i, (t - 0.012f * i) / 0.45f, i);
+            int rim = Math.Max(8, (int)(R * 0.22f));
             for (int i = 0; i < rim; i++)
             {
                 float a = 360f * i / rim, far = (R - 6) * Out(U(t, 0, 0.12f));
-                Tongue(o, Cos(a) * far, Sin(a) * far, 15 + 9 * Rnd(c.Seed, i, 741), (t - 0.06f * Rnd(c.Seed, i, 742)) / 0.7f, i);
+                Tongue(o, Cos(a) * far, Sin(a) * far, 7 + 4 * Rnd(c.Seed, i, 741), (t - 0.06f * Rnd(c.Seed, i, 742)) / 0.45f, i);
             }
-            for (int i = 0; i < 22; i++)
+            for (int i = 0; i < 14; i++)
             {
                 float a = i * 137.5f, u = t / (0.45f + 0.3f * Rnd(c.Seed, i, 743));
                 if (u >= 1) continue;
@@ -314,11 +356,12 @@ namespace Game.Client
             FxLayers.Light(o, FxRamp.Violet, R * 0.8f, 0.3f * (1 - p), 0, 0, 1);
         }
 
-        // One wave of it: a wall of black fire from his feet to the walls, and what it leaves burning.
+        // One wave of it: a wall of black fire from his feet to the walls, and what it leaves burning, low. None of it stands on
+        // the lantern's light (Dir and Width where that is, Inner how wide).
         static float DemonNight(in BossContext c, float t, List<FxStamp> o)
         {
             const float life = 1.0f;
-            float R = Math.Max(48, c.Size), far = 10 + R * U(t, 0, 0.42f);
+            float R = Math.Max(48, c.Size), far = 10 + R * U(t, 0, 0.42f), lampX = Cos(c.Dir) * c.Width, lampY = Sin(c.Dir) * c.Width, lit = c.Inner + 10;
             FxLayers.Light(o, Black, Math.Min(150, far), 0.9f * (1 - t / life), 0, 0, 3);
             int from = o.Count;
             Front(o, Black, far, 3, 1 - U(t, 0.4f, 0.55f));
@@ -331,7 +374,9 @@ namespace Game.Client
                 for (int i = 0; i < many; i++)
                 {
                     float a = 360f * (i + 0.5f * (ring & 1)) / many + 8 * Rnd(c.Seed, ring * 50 + i, 771);
-                    Tongue(o, Cos(a) * at, Sin(a) * at, 26 + 12 * Rnd(c.Seed, ring * 50 + i, 772), (t - born) / 0.45f, i + ring);
+                    float x = Cos(a) * at, y = Sin(a) * at;
+                    if ((x - lampX) * (x - lampX) + (y - lampY) * (y - lampY) < lit * lit) continue;
+                    Tongue(o, x, y, 13 + 8 * Rnd(c.Seed, ring * 50 + i, 772), (t - born) / 0.4f, i + ring);
                 }
             }
             return life;
@@ -342,8 +387,7 @@ namespace Game.Client
         {
             const float life = 3f;
             float R = Math.Max(48, c.Size), u = t / life;
-            if (t < 0.1f) FxLayers.Light(o, FxRamp.Holy, R * 1.3f, 1, 0, 0, 3);
-            FxLayers.Light(o, FxRamp.Holy, R, 0.75f * Math.Min(1, 2.4f - 2.4f * u), 0, 0, 3);
+            FxLayers.Light(o, FxRamp.Holy, R, 0.6f * Math.Min(1, t / 0.3f) * Math.Min(1, 2.4f - 2.4f * u), 0, 0, 3);
             int from = o.Count;
             Front(o, FxRamp.Holy, 10 + R * 1.1f * Out(U(t, 0, 0.7f)), 3, 1 - U(t, 0.3f, 0.7f));
             for (int k = 0; k < 7; k++)

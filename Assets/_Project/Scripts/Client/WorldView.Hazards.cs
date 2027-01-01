@@ -38,6 +38,9 @@ namespace Game.Client
             public SilkMark? Silk;
             // Ember's own four blows burn down in their own way: 1 of fire, 2 of ice (WaneTwinBlast).
             public byte Wane;
+            // The old demon king's, of what was inked inside its mark (GreatMarkArt.OldDemonKing.cs).
+            public bool Demon;
+            public byte[] Ink;
         }
 
         sealed class Scar
@@ -302,7 +305,7 @@ namespace Game.Client
             layer.Renderer.transform.localPosition = at;
             // A finisher's shape is most of the arena: burnt fainter, so its white and pale core do not wash the screen out
             // (F2 시안, WorldView.Finisher.cs).
-            _blasts.Add(new Blast { Layer = layer, Ramp = ramp, Seed = hazard.Id, Strength = finisher ? FinisherBlastStrength : strength ?? Press(SoftBurn), Look = BlastLookOf(hazard), Stars = BlowOf(hazard).Boss == WhaleId, Silk = SilkMarkOf(hazard) });
+            _blasts.Add(new Blast { Layer = layer, Ramp = ramp, Seed = hazard.Id, Strength = finisher ? FinisherBlastStrength : strength ?? Press(SoftBurn), Look = BlastLookOf(hazard), Stars = BlowOf(hazard).Boss == WhaleId, Silk = SilkMarkOf(hazard), Demon = BlowOf(hazard).Boss == DemonKingId, Ink = DemonInkOf(hazard, field) });
             UpdateBlast(_blasts[_blasts.Count - 1], 0);
             pieces++;
 
@@ -341,6 +344,7 @@ namespace Game.Client
                 else if (BlowOf(hazard).Boss == ColossusId) ColossusArt.TickScar(field, hazard.Id, scar.Buffer, true);
                 else if (KyleSlits(hazard)) HazardArt.CutScar(field, hazard.Id, scar.Buffer, true);
                 else if (IsGateTwin(_bossInView?.Id)) TwinScar(field, hazard, element == FxRamp.Fire, scar.Buffer);
+                else if (BlowOf(hazard).Boss == DemonKingId) GreatMarkArt.DemonScar(field, _blasts[_blasts.Count - 1].Ink, scar.Buffer);
                 else if (_bossInView?.Id == ApostleId) HazardArt.FeatherScar(field, hazard.Id, scar.Buffer, true);
                 else HazardArt.Scar(field, stuff, hazard.Id, scar.Buffer, true);
                 Upload(scar);
@@ -482,7 +486,8 @@ namespace Game.Client
             int frame = Mathf.FloorToInt(blast.Age * 30);
             if (frame == blast.Frame) return;
             blast.Frame = frame;
-            bool burns = blast.Silk is SilkMark silk ? SilkBlowArt.Blow(blast.Layer.Field, silk, blast.Age, blast.Strength, blast.Layer.Buffer) : DrawReadBlow(blast) ?? (blast.Stars ? VoidDevourerArt.StarBlast(blast.Layer.Field, blast.Ramp, blast.Age, blast.Seed, blast.Layer.Buffer, true, blast.Strength)
+            bool burns = blast.Demon ? GreatMarkArt.DemonBlow(blast.Layer.Field, blast.Ramp, blast.Age, blast.Strength, blast.Ink, blast.Layer.Buffer)
+                : blast.Silk is SilkMark silk ? SilkBlowArt.Blow(blast.Layer.Field, silk, blast.Age, blast.Strength, blast.Layer.Buffer) : DrawReadBlow(blast) ?? (blast.Stars ? VoidDevourerArt.StarBlast(blast.Layer.Field, blast.Ramp, blast.Age, blast.Seed, blast.Layer.Buffer, true, blast.Strength)
                 : HazardArt.Blast(blast.Layer.Field, blast.Ramp, blast.Age, blast.Seed, blast.Layer.Buffer, true, blast.Strength, blast.Look));
             if (!burns) blast.Age = float.MaxValue;
             else

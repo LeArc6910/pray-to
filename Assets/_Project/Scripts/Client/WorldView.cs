@@ -810,7 +810,7 @@ namespace Game.Client
 
             // The view goes to a boss as it comes in and back again (WorldView.Entrance.cs).
             var seen = new Vector3(selfPosition.X + _glide.Offset.X, selfPosition.Y + _glide.Offset.Y, _cameraTarget.z);
-            var focus = FinisherFocus(EntranceFocus(seen));
+            var focus = LeanToLamp(FinisherFocus(EntranceFocus(seen)));
             _look = Vector3.Lerp(_look, focus - seen, 1 - Mathf.Exp(-12 * deltaTime));
             // How long after the player last moved the view was still coming along (Playtest viewLate; the look aside to a
             // boss is meant to).

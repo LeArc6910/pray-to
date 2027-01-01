@@ -310,8 +310,9 @@ namespace Game.Client
                 if (View._demonMorning < 0) View._demonMorning = Time.time;
                 if (!whole) return;
                 _gone = View._demonBroke = Time.time;
-                View.ScreenFlash(new Color(1, 0.96f, 0.86f, Settings.ReduceMotion ? 0.12f : 0.32f), 0.3f);
-                View.Shockwave(Middle, World.DreamHalf, DemonLamp, bold: true);
+                View.ScreenFlash(new Color(1, 0.96f, 0.86f, Settings.ReduceMotion ? 0.06f : 0.14f), 0.3f);
+                View.DemonWarmth(Middle);
+                View.Shockwave(Middle, World.DreamHalf, DemonLamp);
                 View.Hear(Sound.DemonDawn, View._self.Position, 1);
                 View.AddBossFx(BossFx.DemonDawn, Middle, new BossContext { Ramp = FxRamp.Gold, Size = World.DreamHalf * Ppu, Width = World.DreamHalf * Ppu });
             }

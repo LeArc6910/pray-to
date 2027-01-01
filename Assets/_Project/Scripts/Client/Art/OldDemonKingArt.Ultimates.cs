@@ -65,7 +65,7 @@ namespace Game.Client
         public static void Nightfall(byte[] buffer, int lx, int ly, float lit, float progress, bool blink, int fallen, float black)
         {
             var ramp = HazardArt.Tone(WarnTone.Danger);
-            var dark = new Rgba(30, 10, 40);
+            Rgba dark = new Rgba(30, 10, 40), ash = new Rgba(96, 70, 112);
             float front = lit + (28 * 16 - lit) * (1 - progress), shade = 0.44f - 0.09f * Math.Min(3, fallen);
             const int middle = NightSide / 2;
             for (int y = 0; y < NightSide; y++)
@@ -86,16 +86,26 @@ namespace Game.Client
                         Put(buffer, at, d < lit + 2 ? ramp[0] : new Rgba(8, 4, 18), d < lit + 2 ? black : 0.86f * black);
                         continue;
                     }
+                    float end = Math.Min(1, (middle - Math.Max(Math.Abs(x + 0.5f - middle), Math.Abs(dy + ly))) / 56);
                     if (d < lit + 1) Put(buffer, at, blink ? ramp[0] : ramp[1], 0.95f);
                     else if (d < lit + 2) Put(buffer, at, ramp[3], 0.75f);
-                    else if (d < front) Put(buffer, at, ramp[2], 0.12f);
-                    else if (d < front + 3) Put(buffer, at, ramp[1], 0.8f);
-                    else if (blink) Put(buffer, at, ramp[2], 0.46f);
-                    else if (((x + y) & 7) < 2) Put(buffer, at, ramp[2], 0.5f);
+                    else if (d < front) Put(buffer, at, ramp[2], 0.12f * end);
+                    else if (d < front + 3) Put(buffer, at, ramp[1], 0.8f * end);
+                    // Stripes at its front only; behind it waves of ash, one after another toward the light.
+                    else if (d < front + 12 && ((x + y) & 7) < 2) Put(buffer, at, ramp[2], 0.5f);
+                    else if (Wave(dx, dy, d - front) is var wave && wave < 0.2f && d < front + 150) Put(buffer, at, wave < 0.08f ? ramp[2] : ash, (blink ? 0.42f : 0.34f) * (1 - (d - front) / 170));
+                    else if (blink) Put(buffer, at, ramp[3], 0.26f * end);
                     // Its tongues: thick behind the line, torn further back.
                     else if (d < front + 26 && PixelNoise.Value((int)(MathF.Atan2(dy, dx) * 40) + 200, (int)(d - front) / 9, 617) > (d - front) / 30) Put(buffer, at, dark, 0.72f);
-                    else Put(buffer, at, dark, shade);
+                    else Put(buffer, at, dark, shade * end);
                 }
+            }
+
+            // 0 at the head of a wave, 1 at its end: broken along its length.
+            static float Wave(float dx, float dy, float behind)
+            {
+                float a = MathF.Atan2(dy, dx), at = behind / 26 + 0.22f * MathF.Sin(a * 9) + 0.14f * MathF.Sin(a * 23 + behind * 0.05f);
+                return MathF.Sin(a * 31 + MathF.Floor(at) * 2.4f) > 0.35f ? 1 : at - MathF.Floor(at);
             }
 
             static void Put(byte[] to, int at, Rgba c, float alpha) => (to[at], to[at + 1], to[at + 2], to[at + 3]) = (c.R, c.G, c.B, (byte)(alpha * 255));
