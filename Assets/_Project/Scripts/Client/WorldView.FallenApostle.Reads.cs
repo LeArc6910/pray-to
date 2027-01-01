@@ -341,7 +341,7 @@ namespace Game.Client
         // ---- The lamps to be put out: the flame on each sinks in the order they go ----
 
         int _lampSide = 1, _lampLitWas = -1;
-        float _snuffBegan = -99;
+        float _snuffBegan = -99, _lampTurned = -99;
         readonly List<Vector3> _snuffed = new List<Vector3>();
         readonly List<BossProp> _ringLamps = new List<BossProp>();
 
@@ -359,7 +359,11 @@ namespace Game.Client
             var ring = LampRing(out int lit);
             if (ring.Count == 0 || lit < 0) return;
             int by = _lampLitWas < 0 ? 0 : ((lit - _lampLitWas) % ring.Count + ring.Count) % ring.Count;
-            if (by != 0 && by * 2 != ring.Count) _lampSide = by * 2 < ring.Count ? 1 : -1;
+            if (by != 0 && by * 2 != ring.Count)
+            {
+                _lampSide = by * 2 < ring.Count ? 1 : -1;
+                _lampTurned = Time.time;
+            }
             _lampLitWas = lit;
         }
 
@@ -382,6 +386,9 @@ namespace Game.Client
             // Each glare as it is laid comes from the lamp that burns then; those still to come go on from it two by two.
             while (_snuffed.Count < laid) _snuffed.Add(ring[lit]);
             if (laid > 0 && since - glares[laid - 1].At < 0.1f) _snuffed[laid - 1] = ring[lit];
+            // A light that someone has turned stays where it is as the attack begins, and nothing tells yet which way round it
+            // will go: until it moves, those to come sink alike, none shown before the other.
+            bool turned = laid > 1 || _lampTurned > _snuffBegan - 0.5f;
             for (int i = 0; i < glares.Count; i++)
             {
                 int step = i < laid ? 0 : 2 * (i - Mathf.Max(0, laid - 1)) * _lampSide;
@@ -395,6 +402,7 @@ namespace Game.Client
                     continue;
                 }
                 float size = left / lands;
+                if (!turned && i >= Mathf.Max(1, laid)) size = (glares[glares.Count - 1].At + glares[glares.Count - 1].Tell - since) / (glares[glares.Count - 1].At + glares[glares.Count - 1].Tell);
                 bool next = i == 0 || glares[i - 1].At + glares[i - 1].Tell <= since;
                 int grown = Mathf.Clamp(Mathf.CeilToInt(size * FallenApostleArt.FlameSteps), 0, FallenApostleArt.FlameSteps), beat = Settings.ReduceMotion ? 0 : Mathf.FloorToInt(Time.time * 9) % 2;
                 Sign(Sprites.Centered($"fx/apostleflame/{grown}/{beat}", () => FallenApostleArt.LampFlame(grown, beat)), lamp + new Vector3(0, 1.1f, 0), OverSignOrder, next ? Color.white : new Color(1, 1, 1, 0.75f), 0, next ? 1 : 0.85f);
