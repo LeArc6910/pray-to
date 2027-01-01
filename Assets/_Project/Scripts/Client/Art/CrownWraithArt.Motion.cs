@@ -3,86 +3,16 @@ using System.Collections.Generic;
 
 namespace Game.Client
 {
-    // How the crown wraith gets from one picture to the next (Docs/BossMotion.md): it never stops dancing. It waltzes over
-    // the floor in bars of one long glide and two short ones, its arms round a partner who is not there, and the hem of
-    // it swings half a beat behind the rest. Standing, one hand keeps the time for its crown. The frames between two poses
+    // How the crown wraith gets from one picture to the next (Docs/BossMotion.md): what it does between its blows is in
+    // CrownWraithArt.Acts.cs, its joints in CrownWraithArt.Joints.cs. The frames between two poses
     // that do not follow on are pictures of their own, numbered from JointBase up, so whatever draws it by pose and frame
     // (its images too, WorldView.Mirror.cs) draws them as well.
     static partial class CrownWraithArt
     {
-        // Two bars, the second swaying the other way; the floor one covers (tiles), and the frame each beat begins on.
-        public const int BarFrames = 12, WalkFrames = 2 * BarFrames, IdleFrames = 18, FlinchFrames = 3, SinkFrames = 10;
-        public const float BarTiles = 2;
-        public const float SinkSeconds = 0.05f;
-
         const float Turn = 2 * (float)Math.PI;
 
         static float Sin(float turns) => (float)Math.Sin(turns * Turn);
         static float Cos(float turns) => (float)Math.Cos(turns * Turn);
-
-        // How far through the bar's sway it is (0 to 1): most of it in the long glide, the rest in the two short ones.
-        static float Glide(float bar)
-        {
-            bar -= (float)Math.Floor(bar);
-            if (bar < 0.5f) return 0.66f * Smooth(bar * 2);
-            return bar < 0.75f ? 0.66f + 0.17f * Smooth(bar * 4 - 2) : 0.83f + 0.17f * Smooth(bar * 4 - 3);
-        }
-
-        // From one side to the other in one bar, and back in the next (-1 to 1).
-        static float Swayed(float bars)
-        {
-            float over = 2 * Glide(bars) - 1;
-            return ((int)Math.Floor(bars) & 1) == 0 ? over : -over;
-        }
-
-        // One frame of the waltz: down into the long glide, up on its toes for the two short ones, never off the floor.
-        static Pose Waltz(int f)
-        {
-            float bars = f / (float)BarFrames, bar = bars - (float)Math.Floor(bars);
-            // The long beat pushes it on; the short ones only lift it.
-            float push = bar < 0.5f ? Sin(bar) : 0.25f * Math.Abs(Sin(bar * 2));
-            float up = -Cos(bar - 0.12f);
-            var p = P(3 + 2.2f * push, 0.4f + 0.9f * up, 0.025f * up, 40 + 7 * push, 46 + 6 * up, 15 + 3 * up, 0.3f, glow: 0.35f, writhe: 1.5f);
-            p.Side = 3.2f * Swayed(bars);
-            // Half a beat behind: the hem is still going the old way as the shoulders come back.
-            p.Drift = -4.6f * Swayed(bars - 0.17f);
-            p.Drag = -1.5f - 2.2f * (bar < 0.6f ? Sin(Math.Max(0, bar - 0.1f)) : 0);
-            p.Flow = Turn * 3 * f / WalkFrames;
-            return p;
-        }
-
-        // Standing: one breath, and its hand beating the bar for the crown: down on the long one, two small flicks.
-        static Pose Conducts(int f)
-        {
-            float u = f / (float)IdleFrames, breath = Sin(u - 0.2f);
-            float beat = u < 0.5f ? Sin(u) : 0.45f * Math.Abs(Sin(u * 2));
-            var p = P(0.6f * breath, 0.5f + 0.7f * breath, 0.018f * breath, 2 + 20 * beat, 7 + 3 * breath, 13 * beat, 0.4f * (1 + breath), spark: f == 5 ? 0.35f : 0, glow: 0.3f + 0.1f * breath, writhe: 1.3f);
-            p.Side = 1.1f * Sin(u);
-            p.Drift = -1.8f * Sin(u - 0.12f);
-            p.Flow = Turn * 2 * u;
-            return p;
-        }
-
-        // A blow felt: the chest knocked back a little, the hem left where it was.
-        static Pose Flinches(int f)
-        {
-            var p = f == 0 ? P(-2.2f, 0, -0.03f, -6, 14, 6, glow: 0.8f) : f == 1 ? P(-1.4f, 0.3f, -0.015f, -3, 11, 4, glow: 0.6f) : P(-0.5f, 0.4f, 0, 0, 8, 2, glow: 0.45f);
-            p.Drag = f == 0 ? 2 : f == 1 ? 1.2f : 0.3f;
-            return p;
-        }
-
-        // Struck open: thrown upright, then all of it let go at once, sinking past where it comes to lie over its tail.
-        static Pose Sinks(int f)
-        {
-            float t = (f + 1) / (float)SinkFrames;
-            var low = PoseOf(CrownWraithPose.Stun, 0);
-            var past = low;
-            (past.Lean, past.Rise, past.Squash, past.Swing) = (low.Lean + 1.6f, low.Rise - 1.2f, low.Squash - 0.03f, low.Swing + 14);
-            var p = Keys(t, (0, P(-3, 2, 0.03f, -20, 40, 20, glow: 0.9f, writhe: 2)), (0.2f, P(-4, 3, 0.04f, -28, 48, 24, glow: 1, writhe: 2)), (0.7f, past), (1, low));
-            p.Drag = t < 0.2f ? 1.5f : -4 * (float)Math.Sin(Math.PI * (t - 0.2f) / 0.8f);
-            p.Flow = low.Flow - (1 - t) * 2;
-            return p;
-        }
 
         // ---- What every pose takes: the hem behind the body, and the tail's sway running on by time. ----
 
@@ -97,20 +27,19 @@ namespace Game.Client
                 case CrownWraithPose.Idle: return Conducts(f);
                 case CrownWraithPose.Flinch: return Flinches(f);
                 case CrownWraithPose.Sink: return Sinks(f);
+                case CrownWraithPose.Stun: return Lies(f);
+                case CrownWraithPose.Wake: return Wakes(f);
+                case CrownWraithPose.Wheel: return Wheels(f);
+                case CrownWraithPose.Enter: return Enters(f);
+                case CrownWraithPose.Die: return Falls(f);
             }
             var p = Shaped(pose, f);
-            if (pose == CrownWraithPose.Stun)
-            {
-                p.Flow = Turn * f / count;
-                return p;
-            }
             // How far the hem is behind: it comes after where the body has been, a moment late.
             bool blow = StagesOf(pose) != null;
             float behind = Shaped(pose, 0).Lean, at = 0;
             for (int k = 0; k <= f; k++)
             {
-                // The fall is played at twice the pace its stages are counted in (WorldView.CrownWraith.cs).
-                float lasts = !blow ? 0.9f / count : pose == CrownWraithPose.Die ? FrameSeconds(pose, k) / 2 : FrameSeconds(pose, k);
+                float lasts = blow ? FrameSeconds(pose, k) : 0.9f / count;
                 behind += (Shaped(pose, k).Lean - behind) * (1 - (float)Math.Exp(-lasts / 0.14f));
                 at += lasts;
             }
@@ -156,8 +85,16 @@ namespace Game.Client
             var (a, b) = (PoseOf(from, at), PoseOf(to, then));
             float far = Math.Max(Math.Max(Math.Abs(a.Swing - b.Swing), Math.Abs(a.Spread - b.Spread)) / 26, Math.Max(Math.Abs(a.Lean - b.Lean) / 2.5f, Math.Max(Math.Abs(a.Rise - b.Rise) / 2,
                 Math.Max(Math.Abs(a.Side - b.Side) / 2.5f, Math.Max(Math.Abs(a.Squash - b.Squash) / 0.04f, Math.Max(Math.Abs(a.Drift - b.Drift) / 3, Math.Abs(a.Drag - b.Drag) / 3))))));
-            return far <= 1 ? 0 : Math.Min(to == CrownWraithPose.Stun || from == CrownWraithPose.Stun ? 7 : 5, (int)Math.Ceiling(far) - 1);
+            var (bent, bends) = (a.Bend, b.Bend);
+            far = Math.Max(far, Math.Max(Math.Max(Math.Abs(bent.Nod - bends.Nod) / 9, Math.Abs(bent.Tip - bends.Tip) / 9), Math.Max(Math.Max(Math.Abs(bent.Limp - bends.Limp), Math.Abs(bent.Heart - bends.Heart)) / 0.25f,
+                Math.Max(Math.Abs(bent.Pool - bends.Pool) / 0.25f, Math.Max(Math.Abs(bent.Slump - bends.Slump), Math.Abs(bent.Twist - bends.Twist)) / 2))));
+            if (far <= 1) return 0;
+            // Coming to a stand it takes its time: the chest up, the hands after it, the hem gathering last.
+            bool stops = Stops(from, to), lies = to == CrownWraithPose.Stun || from == CrownWraithPose.Stun;
+            return Math.Min(stops ? 8 : lies ? 7 : 5, Math.Max(stops ? 7 : 1, (int)Math.Ceiling(far) - 1));
         }
+
+        static bool Stops(CrownWraithPose from, CrownWraithPose to) => from == CrownWraithPose.Walk && to == CrownWraithPose.Idle;
 
         // How its light flickers in such a frame: on from the one it left.
         static int JointTick(int frame)
@@ -174,14 +111,30 @@ namespace Game.Client
             var (a, b) = (PoseOf(from, at), PoseOf(to, then));
             // What was in its hands or shook it is gone at once.
             a.Shake = b.Shake = a.Spear = 0;
-            float u = step / (float)(steps + 1), late = Math.Max(0, (u - 0.25f) / 0.75f);
+            float u = step / (float)(steps + 1);
+            bool stops = Stops(from, to), sets = to == CrownWraithPose.Walk && from == CrownWraithPose.Idle;
+            // The share of the way a part has gone that starts and ends so far into it.
+            float Gone(float starts, float ends) => Smooth(Math.Max(0, Math.Min(1, (u - starts) / (ends - starts))));
+            // The body first, the arms after it, the wrists after them, the hem last.
+            float trunk = Gone(0, stops ? 0.6f : 1), head = Gone(0, stops ? 0.5f : 0.7f), arms = stops ? Gone(0.15f, 0.85f) : sets ? Gone(0.2f, 1) : Smooth(u * u * 0.4f + u * 0.6f), wrists = Gone(0.35f, 1), hem = Gone(stops ? 0.4f : 0.25f, 1);
+            float M(float x, float y, float gone) => x + (y - x) * gone;
             var p = Lerp(a, b, Smooth(u));
-            // The body first, the arms after it, the hem last.
-            float arms = Smooth(u * u * 0.4f + u * 0.6f);
-            p.Swing = a.Swing + (b.Swing - a.Swing) * arms;
-            p.Spread = a.Spread + (b.Spread - a.Spread) * arms;
-            p.Drift = a.Drift + (b.Drift - a.Drift) * Smooth(late);
-            p.Drag = a.Drag + (b.Drag - a.Drag) * Smooth(late) - 0.35f * (b.Lean - a.Lean) * (float)Math.Sin(Math.PI * u);
+            (p.Lean, p.Rise, p.Squash) = (M(a.Lean, b.Lean, trunk), M(a.Rise, b.Rise, trunk), M(a.Squash, b.Squash, trunk));
+            (p.Swing, p.Spread, p.Splay) = (M(a.Swing, b.Swing, arms), M(a.Spread, b.Spread, arms), M(a.Splay, b.Splay, arms));
+            p.Drift = M(a.Drift, b.Drift, hem);
+            p.Drag = M(a.Drag, b.Drag, hem) - 0.35f * (b.Lean - a.Lean) * (float)Math.Sin(Math.PI * u);
+            var (bent, bends) = (a.Bend, b.Bend);
+            (p.Bend.Nod, p.Bend.Tip) = (M(bent.Nod, bends.Nod, head), M(bent.Tip, bends.Tip, head));
+            (p.Bend.Heart, p.Bend.Uneven, p.Bend.Limp) = (M(bent.Heart, bends.Heart, arms), M(bent.Uneven, bends.Uneven, arms), M(bent.Limp, bends.Limp, arms));
+            (p.Bend.Wrist, p.Bend.Claw, p.Bend.Trail) = (M(bent.Wrist, bends.Wrist, wrists), M(bent.Claw, bends.Claw, wrists), M(bent.Trail, bends.Trail, wrists));
+            (p.Bend.Hem, p.Bend.Pool) = (M(bent.Hem, bends.Hem, hem), M(bent.Pool, bends.Pool, hem));
+            if (stops)
+            {
+                // Its chest comes up a little past upright, and the hem, still coming, runs on ahead under it and gathers.
+                p.Lean -= 1.4f * (float)Math.Sin(Math.PI * Gone(0.25f, 1));
+                p.Drag += 4 * (float)Math.Sin(Math.PI * Gone(0.35f, 1));
+                p.Bend.Hem += 0.08f * (float)Math.Sin(Math.PI * Gone(0.5f, 1));
+            }
             return p;
         }
 

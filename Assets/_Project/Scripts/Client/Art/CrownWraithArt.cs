@@ -45,6 +45,9 @@ namespace Game.Client
         // A blow felt as it stands, and going down into Stun (CrownWraithArt.Motion.cs).
         Flinch,
         Sink,
+        // Coming round to face another way, and getting up again out of Stun (CrownWraithArt.Acts.cs).
+        Wheel,
+        Wake,
     }
 
     // The crown wraith of the misty harbour (2026-11-28): one picture of the local image models (Z-Image-Turbo with a
@@ -112,6 +115,8 @@ namespace Game.Client
             // The way each arm turns outward in the front and back views (+1 its hand toward +x).
             public int[] Out = new int[2];
             public bool Facing;
+            // Where the neck is, and how high the shoulders are.
+            public float NeckX, NeckY, Shoulder;
         }
 
         static readonly Dictionary<BossView, ViewData> Views = new Dictionary<BossView, ViewData>();
@@ -179,6 +184,7 @@ namespace Game.Client
                 data.Out[k] = pivots[k].X >= data.MiddleX ? 1 : -1;
             }
             data.Facing = view == BossView.Front || view == BossView.Back;
+            FindNeck(data);
             for (int k = 0; k < 2; k++)
             {
                 float dx = data.HandX[k] - data.PivotX[k], dy = data.HandY[k] - data.PivotY[k];
@@ -210,6 +216,8 @@ namespace Game.Client
             // The tail's tip left behind along the way it faces, the body and the tail's tip to the side on the screen (pixels),
             // and where the tail's sway is in its turn (radians): CrownWraithArt.Motion.cs.
             public float Drag, Side, Drift, Flow;
+            // How it is bent at its joints (CrownWraithArt.Joints.cs).
+            public Joint Bend;
         }
 
         static Pose P(float lean = 0, float rise = 0, float squash = 0, float swing = 0, float spread = 0, float splay = 0, float crown = 0, float spark = 0,
@@ -231,6 +239,7 @@ namespace Game.Client
             (p.Drag, p.Side, p.Drift) = (L(a.Drag, b.Drag), L(a.Side, b.Side), L(a.Drift, b.Drift));
             // The sway goes on by the shorter way round.
             p.Flow = a.Flow + (float)System.Math.IEEERemainder(b.Flow - a.Flow, 2 * System.Math.PI) * u;
+            p.Bend = Joint.Lerp(a.Bend, b.Bend, u);
             return p;
         }
 
@@ -407,7 +416,6 @@ namespace Game.Client
             CrownWraithPose.Smite => SmiteBlow,
             CrownWraithPose.Pulse => PulseBlow,
             CrownWraithPose.Enter => (EnterFrames, EnterStages),
-            CrownWraithPose.Die => Fall,
             _ => null,
         };
 
@@ -452,19 +460,6 @@ namespace Game.Client
             return System.Math.Max(from, System.Math.Min(to, from + (int)(progress * (to - from + 1))));
         }
 
-        // ---- The fall. ----
-
-        static readonly (Pose[] Frames, Stage[] Stages) Fall = Expand(Rest,
-            (Stage.Strike, 2, P(-6, 4, 0.04f, -30, 40, 20, 1, crownSpark: 1, glow: 1, writhe: 3)),
-            (Stage.Slow, 6, P(-7, 5, 0.04f, -40, 50, 25, 1, crownSpark: 0.6f, glow: 1, writhe: 3, shake: 0.6f)),
-            (Stage.Slow, 10, P(-4, 3, 0, -10, 30, 10, glow: 0.2f, writhe: 2, shake: 0.4f)),
-            (Stage.Slow, 10, P(2, -3, -0.08f, 20, 10, 0, glow: 0.1f, writhe: 1)),
-            (Stage.Slow, 20, P(3, -4, -0.1f, 25, 10, 0, glow: 0, fade: 0.2f, form: 0, writhe: 1)),
-            (Stage.Slow, 12, P(glow: 0, form: 0, writhe: 0, fallen: 1)));
-
-        // The frame of the fall where the crown hits the floor.
-        public static int FallCrownDown => Fall.Frames.Length - 1;
-
         static Stage[] StagesOf(CrownWraithPose pose) => BlowOf(pose)?.Stages;
 
         public static int FramesOf(CrownWraithPose pose) => pose switch
@@ -483,6 +478,9 @@ namespace Game.Client
             CrownWraithPose.Stun => 16,
             CrownWraithPose.Flinch => FlinchFrames,
             CrownWraithPose.Sink => SinkFrames,
+            CrownWraithPose.Wheel => 4 * WheelFrames,
+            CrownWraithPose.Wake => WakeFrames,
+            CrownWraithPose.Die => 60,
             _ => BlowOf(pose)?.Frames.Length ?? 4,
         };
 
@@ -549,9 +547,6 @@ namespace Game.Client
                 case CrownWraithPose.Roar:
                     if (f < RoarRise) return Keys(f / (float)RoarRise, (0, Rest), (0.5f, P(-1, 3, 0.03f, 70, 70, 15, 1, spark: 0.4f, crownSpark: 0.5f, glow: 0.7f)), (1, RoarTop));
                     return P(-2, 6 + s, 0.06f, 120 + 4 * c, 120 + 4 * s, 30, 3, spark: 0.8f, crownSpark: 1, glow: 1, writhe: 2.5f, shake: 1);
-                case CrownWraithPose.Stun:
-                    // Only its breath left to it, and now and then an eye that comes back.
-                    return P(10 + 0.7f * s, -5 + 0.6f * s, -0.12f, 24 + 3 * c, 6, 0, 0, glow: f == 10 || f == 11 ? 0.3f : 0.04f, fade: 0.14f, writhe: 0.7f);
                 default:
                 {
                     var blow = BlowOf(pose);
@@ -683,8 +678,16 @@ namespace Game.Client
                 if (data.Facing) angle = data.Out[k] * q.Spread;
                 else if (view == BossView.Side) angle = q.Swing + (k == 0 ? 1 : -1) * q.Splay;
                 else angle = 0.75f * q.Swing + 0.25f * data.Out[k] * q.Spread + (k == 0 ? 0.5f : -0.5f) * q.Splay;
-                return angle - data.RestAngle[k] * System.Math.Min(1, System.Math.Abs(angle) / 90);
+                angle -= data.RestAngle[k] * System.Math.Min(1, System.Math.Abs(angle) / 90);
+                return Hangs(data, view, q.Bend, k, angle);
             }
+            var bend = p.Bend;
+            // How far a pixel of an arm is turned past its shoulder's own turn: from the elbow on the wrist has its own.
+            float WristAt(int k, float far) => bend.Wrist == 0 && bend.Claw == 0 && bend.Heart == 0 ? 0 : WristOf(data, view, bend, k, far);
+            // The picture bent at the waist, the shoulders and the neck: where a pixel of it goes, and which one is there.
+            (float X, float Y) PlaceBody(float x, float y) => Place(Moved(data, bend, x, y, out float my), my);
+            (float X, float Y) PlaceHead(float x, float y, bool crown = false) => Place(HeadMoved(data, bend, x, y, crown, out float my), my);
+            bool still = bend.Still;
             // The gathered body: rows below the line have not come out of the mist yet.
             float formed = data.Top + (data.Bottom - data.Top + 3) * p.Form;
             var mask = new bool[Width, Height];
@@ -716,32 +719,46 @@ namespace Game.Client
             foreach (var part in new[] { Part.Tail, Part.Body, Part.Head })
             {
                 near = part == Part.Head ? NearHead : NearBody;
-                for (int y = 0; y < 64; y++)
-                    for (int x = 0; x < 64; x++)
+                for (int y = still ? 0 : -12; y < (still ? 64 : 84); y++)
+                    for (int x = still ? 0 : -16; x < (still ? 64 : 80); x++)
                     {
-                        if (data.Parts[x, y] != part) continue;
+                        // Each place takes the picture's own pixel bent back from it, so a bent body keeps no holes.
+                        int ux = x, uy = y;
+                        if (!still) (ux, uy) = part == Part.Head ? HeadFrom(data, bend, x, y, false) : From(data, bend, x, y);
+                        if (ux < 0 || uy < 0 || ux >= 64 || uy >= 64 || data.Parts[ux, uy] != part) continue;
                         var (px, py) = Place(x, y);
-                        Put(px, py, image[x, y], x, y);
+                        if (bend.Pool > 0 && py > ground - 2)
+                        {
+                            // The hem on the floor: what would go through it lies heaped there, spread out.
+                            float over = (py - ground + 2) * bend.Pool;
+                            px += (x - data.MiddleX) * over * 0.035f;
+                            py += (ground - 2 + over * 0.16f - py) * bend.Pool;
+                        }
+                        Put(px, py, image[ux, uy], ux, uy);
                         // A stretched row leaves no gap under it.
-                        if (stretch > 1.001f) Put(px, py + 1, image[x, y], x, y);
+                        if (stretch > 1.001f) Put(px, py + 1, image[ux, uy], ux, uy);
                     }
             }
             near = NearCrown;
-            var (hx, hy) = Place(data.HeadX, data.HeadY);
+            var (hx, hy) = PlaceHead(data.HeadX, data.HeadY);
             // The crown: lifted off the head, or fallen to the floor (lying where the body stood, a little tilted).
             float fallen = p.Fallen;
             int crownTop = int.MaxValue, crownLeft = int.MaxValue, crownRight = -1;
             float gilt = System.Math.Max(0, System.Math.Min(1, p.Form)) * (1 - System.Math.Max(0, System.Math.Min(1, fallen)));
             var crownPixels = new List<(int X, int Y)>();
-            for (int y = 0; y < 64; y++)
-                for (int x = 0; x < 64; x++)
+            // Down on the floor it lies as it is, whatever the head it was on does.
+            bool sits = !still && fallen < 1;
+            for (int ty = sits ? -24 : 0; ty < (sits ? 84 : 64); ty++)
+                for (int tx = sits ? -24 : 0; tx < (sits ? 88 : 64); tx++)
                 {
-                    if (bare || data.Parts[x, y] != Part.Crown) continue;
-                    var (px, py) = Place(x, y);
+                    int x = tx, y = ty;
+                    if (sits) (x, y) = HeadFrom(data, bend, tx, ty, true);
+                    if (bare || x < 0 || y < 0 || x >= 64 || y >= 64 || data.Parts[x, y] != Part.Crown) continue;
+                    var (px, py) = Place(tx, ty);
                     py -= p.Crown;
                     if (fallen > 0)
                     {
-                        float floorX = x + Margin + (x - data.MiddleX) * 0.1f, floorY = ground - 1 - (data.CrownBottom - y) * 0.75f + (x - data.MiddleX) * 0.12f;
+                        float floorX = x + Margin + (x - data.MiddleX) * 0.1f + bend.Rolls, floorY = ground - 1 - (data.CrownBottom - y) * 0.75f + (x - data.MiddleX) * 0.12f;
                         px += (floorX - px) * fallen;
                         py += (floorY - py) * fallen;
                     }
@@ -775,7 +792,7 @@ namespace Game.Client
                     float flame = p.Form * (1 - p.Fade) * (3 + 11 * (1 - off * off) * (0.55f + 0.45f * PixelNoise.Value(x, frame, 105)));
                     for (int k = 1; k <= R(dome + flame); k++)
                     {
-                        var (px, py) = Place(x, brow + 1 - k);
+                        var (px, py) = PlaceHead(x, brow + 1 - k, true);
                         if (k <= dome) Put(px, py, k > dome - 1 ? skin.Mix(CrownPit, 0.55f) : skin, x, brow, true);
                         else Put(px + System.Math.Sign(off) * -(k - dome) * 0.12f, py, k - dome < flame * 0.35f ? SeaGem[2] : k - dome < flame * 0.75f ? SeaGem[1] : SeaGem[0], x, brow, true);
                     }
@@ -792,7 +809,7 @@ namespace Game.Client
                     for (int x = 0; x < 64; x++)
                     {
                         if (woven.Under[x, y].Stuff == Stuff.Nothing) continue;
-                        var (px, py) = Place(x, y);
+                        var (px, py) = PlaceBody(x, y);
                         Put(px, py, CapeBehind, x, y);
                         if (stretch > 1.001f) Put(px, py + 1, CapeBehind, x, y);
                     }
@@ -810,7 +827,7 @@ namespace Game.Client
                 {
                     var part = data.Parts[x, y];
                     if (part != Part.Arm1 && part != Part.Arm2) continue;
-                    var (px, py) = Place(x, y);
+                    var (px, py) = PlaceBody(x, y);
                     var behind = ((x + y) & 3) == 0 ? CapeFold : CapeBehind;
                     Put(px, py, behind, x, y);
                     if (stretch > 1.001f) Put(px, py + 1, behind, x, y);
@@ -830,18 +847,25 @@ namespace Game.Client
                 float ox = data.PivotX[k], oy = data.PivotY[k];
                 turns[k] = (ca, sa);
                 near = (byte)(NearArm + k);
-                var (sx0, sy0) = Place(ox, oy);
+                var (sx0, sy0) = ShoulderAt(data, bend, k, PlaceBody(ox, oy));
                 int reach = R(data.Reach[k]) + 2;
                 for (int dy = -reach; dy <= reach; dy++)
                     for (int dx = -reach; dx <= reach; dx++)
                     {
                         // Turned back by the angle to the arm's own picture.
-                        int ux = R(ox + dx * ca - dy * sa), uy = R(oy + dx * sa + dy * ca);
+                        float cb = ca, sb = sa, wrist = WristAt(k, (float)System.Math.Sqrt(dx * dx + dy * dy));
+                        if (wrist != 0)
+                        {
+                            float b = a + wrist * (float)System.Math.PI / 180;
+                            (cb, sb) = ((float)System.Math.Cos(b), (float)System.Math.Sin(b));
+                        }
+                        int ux = R(ox + dx * cb - dy * sb), uy = R(oy + dx * sb + dy * cb);
                         if (ux < 0 || uy < 0 || ux >= 64 || uy >= 64 || data.Parts[ux, uy] != arm) continue;
                         Put(sx0 + dx, sy0 + dy, image[ux, uy], ux, uy);
                     }
                 float hdx = data.HandX[k] - ox, hdy = data.HandY[k] - oy;
-                hands[k] = (sx0 + hdx * ca + hdy * sa, sy0 - hdx * sa + hdy * ca);
+                float atHand = a + WristAt(k, data.Reach[k]) * (float)System.Math.PI / 180, ch = (float)System.Math.Cos(atHand), sh = (float)System.Math.Sin(atHand);
+                hands[k] = (sx0 + hdx * ch + hdy * sh, sy0 - hdx * sh + hdy * ch);
             }
             // A view that shows one arm only: the other hand is where the one is.
             if (data.Reach[1] <= 0) hands[1] = hands[0];
@@ -856,7 +880,7 @@ namespace Game.Client
                 for (int x = 0; x < 64; x++)
                 {
                     if (data.Parts[x, y] != Part.Eye) continue;
-                    var (px, py) = Place(x, y);
+                    var (px, py) = PlaceHead(x, y);
                     Put(px, py, p.Form < 0.3f ? image[x, y] : eye, x, y);
                     // A burning eye lights the bone next to it.
                     if (glow > 0.75f && p.Form >= 1)
@@ -877,7 +901,7 @@ namespace Game.Client
                     {
                         var part = data.Parts[x, y];
                         if (part == Part.None || part == Part.Arm1 || part == Part.Arm2 || part == Part.Crown) continue;
-                        var (px, py) = Place(x, y);
+                        var (px, py) = part == Part.Head || part == Part.Eye ? PlaceHead(x, y) : PlaceBody(x, y);
                         int qx = R(px) + shake, qy = R(py);
                         for (int oy = -1; oy <= 1; oy++)
                             if (canvas.Inside(qx, qy + oy)) rest[qx, qy + oy] = true;

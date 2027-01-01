@@ -74,7 +74,7 @@ namespace Game.Client
         public static (CrownWraithPose, int) CrownWraith(At at)
         {
             float up = at.Up(GetsUp), falls = at.Lay ? 0 : CrownWraithArt.SinkFrames * CrownWraithArt.SinkSeconds;
-            if (up >= 0) return (CrownWraithPose.Sink, Rises(1 - up, CrownWraithArt.SinkFrames));
+            if (up >= 0) return (CrownWraithPose.Wake, Rises(up, CrownWraithArt.WakeFrames));
             return at.Since < falls ? (CrownWraithPose.Sink, (int)(at.Since / CrownWraithArt.SinkSeconds))
                 : (CrownWraithPose.Stun, (int)((at.Since - falls) / Breath * CrownWraithArt.FramesOf(CrownWraithPose.Stun)) % CrownWraithArt.FramesOf(CrownWraithPose.Stun));
         }

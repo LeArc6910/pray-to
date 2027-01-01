@@ -145,7 +145,7 @@ namespace Game.Client
             {
                 Image = new PixelImage(64, 64), Parts = (Part[,])plain.Parts.Clone(), AheadX = plain.AheadX, AheadY = plain.AheadY, Top = plain.Top, Base = plain.Base, Bottom = plain.Bottom,
                 MiddleX = plain.MiddleX, HeadX = plain.HeadX, HeadY = plain.HeadY, CrownBottom = plain.CrownBottom, PivotX = plain.PivotX, PivotY = plain.PivotY, HandX = plain.HandX,
-                HandY = plain.HandY, Reach = plain.Reach, RestAngle = plain.RestAngle, Out = plain.Out, Facing = plain.Facing,
+                HandY = plain.HandY, Reach = plain.Reach, RestAngle = plain.RestAngle, Out = plain.Out, Facing = plain.Facing, NeckX = plain.NeckX, NeckY = plain.NeckY, Shoulder = plain.Shoulder,
             };
             for (int y = 0; y < 64; y++)
                 for (int x = 0; x < 64; x++) data.Image[x, y] = plain.Image[x, y];
