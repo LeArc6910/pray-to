@@ -76,6 +76,10 @@ namespace CoreSandbox
         public bool Common;
         // Every other second the player walks about (a step to and fro, never out of place), as a dodging one does.
         public bool Moving;
+        // The element the smith put on the weapon in hand, and what the target resists (ElementResists: "cold:25|fire:-25"). A boss
+        // of the game (BalancePrey) has its own.
+        public SkillTag Enchant;
+        public string Resist;
         // What one switch turns off, to weigh one growth at a time.
         public bool NoForks, NoCrystals, NoUltimate, NoSkills, NoArt, NoBasic;
 
@@ -119,7 +123,7 @@ namespace CoreSandbox
         const float Whole = 0.99f;
         // How often a monster of a pack falls and another takes its place, for the souls and corpses it leaves.
         public const int PackFalls = 60;
-        const string Header = "id,name,level,health,damage,armor,speed,radius,aggro,reach,windup,cooldown,weight\n";
+        const string Header = "id,name,level,health,damage,armor,speed,radius,aggro,reach,windup,cooldown,weight,resist\n";
         // The world's own blow, for the weak one that has to fall whatever the player does.
         static readonly MethodInfo Blow = typeof(World).GetMethod("HitEnemy", BindingFlags.Instance | BindingFlags.NonPublic);
         static MonsterData _dummies;
@@ -138,6 +142,7 @@ namespace CoreSandbox
             var centre = TileMap.Center(prey == null ? 8 : 18, height / 2);
             var world = new World(map, centre, prey?.Monsters ?? _dummies, seed, new WorldConfig { EnemyTarget = 0 }, loot);
             var player = Dress(world, loot, build, plan);
+            if (build.Enchant != SkillTag.None) world.EnchantForTest(player, build.Enchant);
             var forward = new Vec2(build.Far > 0 ? build.Far : plan.Far, 0);
             var target = centre + forward;
             var places = new List<Vec2>();
@@ -155,7 +160,7 @@ namespace CoreSandbox
             }
             else if (!pack && !build.Common)
             {
-                boss = world.PlaceBoss(Bosses[build.Level].Bosses[0], ArenaShape.Round(target, 15));
+                boss = world.PlaceBoss(Target(build.Level, build.Resist), ArenaShape.Round(target, 15));
                 world.Wake(boss);
             }
             else
@@ -171,7 +176,7 @@ namespace CoreSandbox
                     places.Add(target + new Vec2((float)Math.Cos(angle) * 1.8f, (float)Math.Sin(angle) * 1.8f));
                 }
             }
-            var dummies = places.Select((p, i) => world.SpawnEnemy(_dummies.Find((i % 4 == 0 ? "striker" : "dummy") + build.Level), p)).ToList();
+            var dummies = places.Select((p, i) => world.SpawnEnemy(Resisting(build.Resist).Find((i % 4 == 0 ? "striker" : "dummy") + build.Level), p)).ToList();
             var main = dummies.Count > 0 ? dummies[0] : null;
             int mainId = boss?.Id ?? main.Id;
             var ids = new HashSet<int>(dummies.Select(d => d.Id)) { mainId };
@@ -346,21 +351,46 @@ namespace CoreSandbox
             return player;
         }
 
+        // The same targets with resistances, each made once: the boss's and the monsters' caps are their own (ElementResists).
+        static readonly Dictionary<string, MonsterData> Resistings = new Dictionary<string, MonsterData>();
+        static readonly Dictionary<(int, string), BossDefinition> Targets = new Dictionary<(int, string), BossDefinition>();
+
+        static MonsterData Resisting(string resist)
+        {
+            if (string.IsNullOrEmpty(resist)) return _dummies;
+            lock (Resistings) return Resistings.TryGetValue(resist, out var made) ? made : Resistings[resist] = Dummies(resist);
+        }
+
+        static BossDefinition Target(int level, string resist)
+        {
+            if (string.IsNullOrEmpty(resist)) return Bosses[level].Bosses[0];
+            lock (Targets) return Targets.TryGetValue((level, resist), out var made) ? made : Targets[(level, resist)] = BossOf(level, resist).Bosses[0];
+        }
+
         static readonly Dictionary<SupportKind, MaterialDefinition> CrystalOf = new Dictionary<SupportKind, MaterialDefinition>();
 
         public static void Load(LootData loot)
         {
-            _dummies = MonsterSheet.Parse(Header + "weak,쓰러지는 것,1,1,0,0,0.01,0.3,0,0.5,0.5,1,1\n" + string.Concat(Levels.Select(l =>
-                $"dummy{l},허수아비,{l},1000000000,0,{ArmorAt(l)},0.01,0.4,0,0.5,0.5,1,1\nstriker{l},치는 허수아비,{l},1000000000,10,{ArmorAt(l)},0.01,0.4,9,2.2,0.6,2.4,1\n")));
-            if (_dummies.Errors.Count > 0) throw new InvalidOperationException(string.Join("\n", _dummies.Errors));
-            foreach (int level in Levels)
-            {
-                Bosses[level] = BossSheet.Parse("id,name,health,health_per_player,armor,speed,radius,phases,roar,roar_radius,roar_damage,drop_count,drop_level,drop_rarity,rune_count,potion_count,material,material_count,element,level\n"
-                    + $"target,과녁,1000000000,0,{ArmorAt(level)},0,1.3,,1,3,1,0,1,common,0,0,,,,{level}\n",
-                    "boss,id,name,phases,shape,target,telegraph,damage,radius,length,angle,width,count,spread,speed,cooldown,weight,summon\ntarget,slam,내려치기,,circle,nearest,0.8,10,2.5,,,,1,,,2.2,1,\n", _dummies);
-            }
-            foreach (var boss in Bosses.Values) if (boss.Errors.Count > 0) throw new InvalidOperationException(string.Join("\n", boss.Errors));
+            _dummies = Dummies("");
+            foreach (int level in Levels) Bosses[level] = BossOf(level, "");
             foreach (var material in SkillSupports.Ids.Select(loot.FindMaterial).Where(m => m != null)) CrystalOf[SkillSupports.KindOf(material).Value] = material;
+        }
+
+        static MonsterData Dummies(string resist)
+        {
+            var made = MonsterSheet.Parse(Header + "weak,쓰러지는 것,1,1,0,0,0.01,0.3,0,0.5,0.5,1,1,\n" + string.Concat(Levels.Select(l =>
+                $"dummy{l},허수아비,{l},1000000000,0,{ArmorAt(l)},0.01,0.4,0,0.5,0.5,1,1,{resist}\nstriker{l},치는 허수아비,{l},1000000000,10,{ArmorAt(l)},0.01,0.4,9,2.2,0.6,2.4,1,{resist}\n")));
+            if (made.Errors.Count > 0) throw new InvalidOperationException(string.Join("\n", made.Errors));
+            return made;
+        }
+
+        static BossData BossOf(int level, string resist)
+        {
+            var made = BossSheet.Parse("id,name,health,health_per_player,armor,speed,radius,phases,roar,roar_radius,roar_damage,drop_count,drop_level,drop_rarity,rune_count,potion_count,material,material_count,element,level,resist\n"
+                + $"target,과녁,1000000000,0,{ArmorAt(level)},0,1.3,,1,3,1,0,1,common,0,0,,,,{level},{resist}\n",
+                "boss,id,name,phases,shape,target,telegraph,damage,radius,length,angle,width,count,spread,speed,cooldown,weight,summon\ntarget,slam,내려치기,,circle,nearest,0.8,10,2.5,,,,1,,,2.2,1,\n", _dummies);
+            if (made.Errors.Count > 0) throw new InvalidOperationException(string.Join("\n", made.Errors));
+            return made;
         }
 
         static MaterialDefinition Crystal(LootData loot, SupportKind kind) => CrystalOf[kind];

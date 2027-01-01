@@ -307,10 +307,14 @@ namespace CoreSandbox
                 case "--balance-farm":
                     BalanceSim.RunFarm(data, LoadClassData(), args.Length > 1 ? args[1] : "all", args.Length > 2 ? args[2] : "all", args.Length > 3 ? args[3] : "farm.jsonl", Number(4, 20));
                     break;
-                // --balance-kill [직업|all] [단계|all] --from <--balance의 결과>: how soon those builds fell the game's bosses of the level.
+                // --balance-kill [직업|all] [단계|all] [none|원소|best] --from <--balance의 결과>: how soon those builds fell the game's bosses of the level.
                 case "--balance-kill":
                     var preyMonsters = LoadMonsters();
-                    BalanceSim.RunKills(data, LoadClassData(), LoadBosses(preyMonsters), preyMonsters, args.Length > 1 ? args[1] : "all", args.Length > 2 ? args[2] : "all");
+                    BalanceSim.RunKills(data, LoadClassData(), LoadBosses(preyMonsters), preyMonsters, args.Length > 1 ? args[1] : "all", args.Length > 2 ? args[2] : "all", args.Length > 3 ? args[3] : "none");
+                    break;
+                // --balance-enchant [직업|all] [단계] --from <--balance의 결과>: those builds with each element on the weapon, against what resists them or is weak to them.
+                case "--balance-enchant":
+                    BalanceSim.RunEnchants(data, LoadClassData(), args.Length > 1 ? args[1] : "all", args.Length > 2 ? args[2] : "최종");
                     break;
                 case "--supports":
                     SkillSim.RunSupports(data, LoadClassData(), Number(1, 60), gear, rankFlag >= 0 ? SkillBot.Rank : SkillRules.MaxRank);

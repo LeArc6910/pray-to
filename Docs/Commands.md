@@ -101,6 +101,10 @@ dotnet run --project DevTools/CoreSandbox -c Release --no-build -- --balance-sou
 dotnet run --project DevTools/CoreSandbox -c Release --no-build -- --balance-farm all all farm.jsonl 20 --from better.jsonl
 # 찾은 빌드로 게임의 진짜 보스(생명력·국면·장치 그대로)를 몇 초에 쓰러뜨리나. 보스에게 안 맞고 피하지도 않으니 가장 빠른 값이다
 dotnet run --project DevTools/CoreSandbox -c Release --no-build -- --balance-kill all all --from better.jsonl
+# 셋째 칸에 best를 주면 보스마다 여섯 속성 인첸트와 맨 무기를 다 써 보고 가장 빠른 것을(속성 하나만은 fire처럼), 비우면 맨 무기로 잰다
+dotnet run --project DevTools/CoreSandbox -c Release --no-build -- --balance-kill all 최종 best --from better.jsonl
+# 찾은 빌드가 제 속성을 막는 상대에게 얼마나 잃고 인첸트로 얼마나 되찾나(Docs/ElementRework.md 4.4, Docs/BalanceCheck.md 19절). 칸: 직업·단계
+dotnet run --project DevTools/CoreSandbox -c Release --no-build -- --balance-enchant all 최종 --from better.jsonl
 # 같은 직업을 종이로(시트 계수·대기·장치). 셋째 칸이 0이면 종이만(몇 초), 60쯤이면 같은 빌드로 싸워 본 값과 견준다
 dotnet run --project DevTools/CoreSandbox -c Release --no-build -- --balance-theory all 최종 0
 # 고칠 안 시험: --edit 시트.아이디.칸=값(또는 *배)은 시트 파일을 고치지 않고 이번 실행에서만 바꿔 읽는다. 여러 번 쓸 수 있고 @직업은 그 직업의 줄 모두.
