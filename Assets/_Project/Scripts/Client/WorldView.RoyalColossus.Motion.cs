@@ -58,7 +58,6 @@ namespace Game.Client
             public int StepSide = 1, Stepped = -1;
             // The side of the screen it was last hit on, and the blow that was told by it.
             public int HitSide = -1;
-            public float HitAt = -99;
         }
 
         ColossusMotion _colossusMotion;
