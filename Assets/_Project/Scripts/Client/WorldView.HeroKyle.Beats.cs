@@ -258,6 +258,8 @@ namespace Game.Client
             };
             var kyle = _others.Values.FirstOrDefault(b => b.Kind == BodyKind.Boss && b.Id == KyleId);
 
+            // Whose matter it throws up with it (BossEffects.KyleWake).
+            c.Count = black || day ? 0 : id switch { "echo_general" => BossEffects.WakeGeneral, "echo_samurai" => BossEffects.WakeSamurai, "echo_knight" => BossEffects.WakeKnight, "echo_titan" => BossEffects.WakeTitan, "echo_void" => BossEffects.WakeVoid, _ => 0 };
             BlastLanded(hazard, ramp, sparks: false, chunks: heavy && once, light: false, wave: false);
             AddBossFx(BossFx.KyleWake, at, c);
             float strong = flash ? 1.8f : day ? 1.5f : heavy ? 1.3f : 1.1f, hold = flash ? 0.12f : 0;
@@ -272,9 +274,8 @@ namespace Game.Client
                     break;
                 }
                 case HazardForm.Cone:
-                    KyleArc(at, along, hazard.Size * 0.97f, hazard.Width, strong, color);
-                    // (His own is the one bow; the blows he borrows were heavier.)
-                    if (tint != KyleTint.Dawn) KyleArc(at, along, hazard.Size * 0.6f, hazard.Width * 0.85f, strong * 0.8f, color);
+                    // (A hammer's has no bow: KyleHammered.)
+                    if (tint != KyleTint.Knight) KyleArc(at, along, hazard.Size * 0.97f, hazard.Width, strong * 0.8f, color);
                     break;
                 case HazardForm.Donut:
                 case HazardForm.Gapped:
@@ -316,14 +317,25 @@ namespace Game.Client
             return true;
         }
 
-        // Whether a blow is one of his sword's, which parts the grass; the hammer, the fists and the fire he borrows burn
-        // and break it as theirs did.
-        bool KyleSlits(HazardState hazard)
+        // What his blow leaves of itself on the floor (Art/HeroKyleArt.Scars.cs).
+        bool KyleScar(HazardState hazard, HazardField field, byte[] buffer)
         {
             var (boss, id) = BlowOf(hazard);
             if (boss != KyleId) return false;
-            var tint = HeroKyleArt.TintOfBeat(id, KyleBlowOf(hazard, id));
-            return tint == KyleTint.Dawn || tint == KyleTint.Black || tint == KyleTint.Samurai;
+            HeroKyleArt.DrawScar(field, id switch
+            {
+                "noto_answer" => HeroKyleArt.Scar.Cross,
+                "echo_general" => HeroKyleArt.Scar.Arrows,
+                "echo_samurai" => HeroKyleArt.Scar.Petals,
+                "echo_knight" => HeroKyleArt.Scar.Hammer,
+                "echo_titan" => HeroKyleArt.Scar.Groove,
+                "echo_void" => HeroKyleArt.Scar.Sand,
+                "flash" => HeroKyleArt.Scar.Long,
+                "last_day" => HeroKyleArt.Scar.Evening,
+                "shade_thrust" or "shade_cut" => HeroKyleArt.Scar.Shade,
+                _ => HeroKyleArt.Scar.Plain,
+            }, hazard.Id, buffer, true);
+            return true;
         }
 
         void KyleJolt(float most, float stop)
@@ -339,19 +351,23 @@ namespace Game.Client
             if (plain) return;
             switch (tint)
             {
-                case KyleTint.General:
-                    AddBossFx(form == HazardForm.Band ? BossFx.FireBand : BossFx.FireCall, at, c);
-                    break;
                 case KyleTint.Samurai:
-                    Petals(at + along * Mathf.Min(3, hazard.Size * 0.5f) + new Vector3(0, 0.5f, 0), along, once ? 12 : 5, 4.2f, 0.8f, 0.5f);
+                    // They hang till the blade is past, and then part from it both ways.
+                    var hang = at + along * Mathf.Min(form == HazardForm.Band ? hazard.Size * 0.5f : 3, hazard.Size * 0.5f) + new Vector3(0, 0.3f, 0);
+                    var aside = new Vector3(-along.y, along.x, 0);
+                    Later(0.09f, () =>
+                    {
+                        Petals(hang, aside, once ? 7 : 3, 3.4f, 0.8f, 0.7f);
+                        Petals(hang, -aside, once ? 7 : 3, 3.4f, 0.8f, 0.7f);
+                    });
                     break;
                 case KyleTint.Knight:
                     c.Ramp = FxRamp.Smoke;
-                    c.Size = Mathf.Min(c.Size, 2.8f * Ppu);
-                    if (once) AddBossFx(BossFx.Slam, form == HazardForm.Cone ? at + along * (hazard.Size * 0.6f) : at, c);
+                    c.Size = Mathf.Min(c.Size, 2.2f * Ppu);
+                    if (once && form != HazardForm.Band) AddBossFx(BossFx.Slam, form == HazardForm.Cone ? at + along * (hazard.Size * 0.55f) : at, c);
                     break;
                 case KyleTint.Titan:
-                    AddBossFx(form == HazardForm.Band ? BossFx.Fissure : BossFx.FireCall, at, c);
+                    if (form == HazardForm.Band) AddBossFx(BossFx.Fissure, at, c);
                     break;
                 case KyleTint.Void:
                     if (form == HazardForm.Circle) AddBossFx(BossFx.Horizon, at, new BossContext { Ramp = FxRamp.Violet, Size = c.Size, Inner = c.Size * 0.4f, Seed = c.Seed });

@@ -66,8 +66,17 @@ namespace Game.Client
             _ => PosesOf(attack, out _, out var blow) ? blow : KylePose.Idle,
         };
 
-        // Whose light a beat strikes in: its blow's, but a cut of the void's echo stays the void's.
-        public static KyleTint TintOfBeat(string attack, KylePose blow) => attack == "echo_void" ? KyleTint.Void : TintOf(blow);
+        // Whose light a beat strikes in: its blow's, but every cut of an echo stays in the light of the one it is of, or the
+        // general's would end in petals and the titan's in violet (the external review).
+        public static KyleTint TintOfBeat(string attack, KylePose blow) => attack switch
+        {
+            "echo_general" => KyleTint.General,
+            "echo_samurai" => KyleTint.Samurai,
+            "echo_knight" => KyleTint.Knight,
+            "echo_titan" => KyleTint.Titan,
+            "echo_void" => KyleTint.Void,
+            _ => TintOf(blow),
+        };
 
         // Whether a beat is the black Kyle's and not his own: the one from where he stands, and the one across his own.
         public static bool ByShade(string attack, string beat) => (attack, beat) switch
