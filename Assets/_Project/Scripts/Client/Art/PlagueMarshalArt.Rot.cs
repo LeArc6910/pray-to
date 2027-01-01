@@ -86,7 +86,9 @@ namespace Game.Client
 
         public const int NestWidth = 48, NestHeight = 42;
 
-        public static PixelImage Nest(int number, int frame, bool aimed)
+        // told: 1: he is raising his spear, and eyes wake in its mouth before anything is out of it; 2: he has given the sign: all of them
+        // wide open, looking out, and the rats up over the edge.
+        public static PixelImage Nest(int number, int frame, bool aimed, int told = 0)
         {
             const int W = NestWidth, H = NestHeight;
             var image = new PixelImage(W, H);
@@ -111,7 +113,16 @@ namespace Game.Client
                     if (d < 1) image[x, y] = aimed && d < 0.55f ? Rot[0] : Ink;
                     else if (d < 1.4f && image.IsSet(x, y)) image[x, y] = Tone(Hide, dy < 0 ? 0.28f : 0.7f);
                 }
-            for (int k = 0; k < 4; k++)
+            for (int k = 0; told == 2 && k < 5; k++)
+            {
+                int x = (int)(mx - 8 + k * 4), y = (int)(my - 2 + (k * 5 + number) % 4);
+                for (int e = 0; e < 2; e++)
+                {
+                    image[x + e * 2, y] = new Rgba(255, 190, 90);
+                    image[x + e * 2, y + 1] = new Rgba(255, 244, 204);
+                }
+            }
+            for (int k = 0; told != 2 && k < 4; k++)
             {
                 // Eyes, shut now and then.
                 if ((frame + k * 3 + number) % 8 == 0) continue;
@@ -126,7 +137,7 @@ namespace Game.Client
                 image[x, y - 1] = image[x + 5, y - 1] = Brass[4];
             }
             // Rats over the edge of it, more of them as it swells.
-            int rats = aimed ? 7 : 4;
+            int rats = told == 1 ? 2 : aimed ? 7 : 4;
             for (int k = 0; k < rats; k++)
             {
                 float turn = (k + 0.5f) / rats * 3.1416f + (frame / 6f - 0.5f) * (k % 2 == 0 ? 0.3f : -0.3f);
@@ -224,6 +235,20 @@ namespace Game.Client
         }
 
         public static PixelImage RatFeet() => Feet(new Rgba(232, 176, 120), default);
+
+        // One step of a rat just out of its nest, up the picture: the earth its feet throw back (0, 1), and then only where they stood.
+        public static PixelImage Setting(int step)
+        {
+            var image = new PixelImage(11, 16);
+            image.Draw(Feet(new Rgba(206, 160, 112), Ink), 0, 0);
+            if (step > 1) return image;
+            for (int k = 0; k < 7; k++)
+            {
+                int x = 2 + (k * 5 + step) % 8, y = 7 + step * 2 + (k * 3) % (4 + step * 2);
+                if (y < 16) image[x, y] = Hide[k % 3 == 0 ? 4 : 3];
+            }
+            return image;
+        }
 
         // The same over a helm, against whatever is behind it: pale, with an edge.
         public static PixelImage RatFeetLit() => Feet(new Rgba(255, 224, 168), Ink);
