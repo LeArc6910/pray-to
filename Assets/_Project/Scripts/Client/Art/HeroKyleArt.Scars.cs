@@ -134,7 +134,7 @@ namespace Game.Client
                     default:
                         // One deep line for a little over half the sweep; of the rest only the grass shows, bent the way he cut.
                         Cut(t => Bow(0.08f + 0.58f * t, far), sweep * 0.58f, t => (kind == Scar.Evening || kind == Scar.Long ? 3.4f : 2.8f) * Ends(t, 0.3f), t => kind == Scar.Shade ? 1 - 0.6f * t : 0.95f, kind == Scar.Shade ? 0.5f : 0.75f, 1, kind == Scar.Shade ? t => t > 0.85f || t < 0.1f ? 1 : 0 : (Func<float, float>)Grassy);
-                        if (kind == Scar.Evening) { for (int i = 0; i < 7; i++) { var (x, y) = Bow(0.1f + 0.1f * i, far * (i % 2 == 0 ? 0.95f : 1.03f)); Slab(x, y, 7, 4, i); } return; }
+                        if (kind == Scar.Evening) { for (int i = 0; i < 4; i++) { var (x, y) = Bow(0.12f + 0.18f * i, far * (i % 2 == 0 ? 0.95f : 1.03f)); Slab(x, y, 7, 4, i); } return; }
                         for (int i = 0; i < sweep / 9; i++)
                         {
                             float t = N(i, 29), at = far * (t > 0.66f ? 0.93f + 0.1f * N(i, 30) : 0.3f + 0.5f * N(i, 30));
@@ -199,7 +199,7 @@ namespace Game.Client
                     Cut(t => (field.OriginX + ca * long_ * (2 * t - 1), field.OriginY - sa * long_ * (2 * t - 1)), 2 * long_, t => thick * Ends(t, 0.45f), t => 0.95f, 0.5f, i + 1, stone ? null : (Func<float, float>)Grassy);
                 }
                 if (kind == Scar.Petals) for (int i = 0; i < 12; i++) CutPetal(field.OriginX + (N(i, 44) - 0.5f) * 1.5f * far, field.OriginY + (N(i, 45) - 0.5f) * 1.3f * far, i);
-                if (kind == Scar.Evening) for (int i = 0; i < 10; i++) Slab(field.OriginX + (float)Math.Cos(i * 0.63f) * far * (0.55f + 0.4f * N(i, 46)), field.OriginY - (float)Math.Sin(i * 0.63f) * far * (0.55f + 0.4f * N(i, 46)), 8, 4, i);
+                if (kind == Scar.Evening) for (int i = 0; i < 5; i++) Slab(field.OriginX + (float)Math.Cos(i * 1.26f) * far * (0.55f + 0.4f * N(i, 46)), field.OriginY - (float)Math.Sin(i * 1.26f) * far * (0.55f + 0.4f * N(i, 46)), 8, 4, i);
                 if (kind == Scar.Arrows) for (int i = 0; i < 6; i++) Shaft(field.OriginX + (N(i, 47) - 0.5f) * far, field.OriginY + (N(i, 48) - 0.5f) * far, 6, i % 2 == 0);
             }
 
