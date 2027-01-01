@@ -150,6 +150,11 @@ namespace Game.Client
                         foreach (var banner in banners) late = Mathf.Min(late, Vector3.Distance(banner, at) * 0.022f);
                         if (banners.Count == 0) late = 0;
                         int variant = Random.Range(0, PlagueCampArt.Cloths);
+                        // Only out of every other gap that has come open in the boards.
+                        var gap = View.Plague(Time.time + late - Opened, 1.6f, 0.4f, _ => Sprites.Centered($"fx/boardgap/{variant & 1}", () => PlagueMarshalArt.BoardGap(variant & 1)), _ => at);
+                        if (gap == null) return;
+                        gap.Order = 31;
+                        if ((x + y * 3 & 1) != 0) continue;
                         var fx = View.Plague(Time.time + late - Opened, 0.7f, 0.15f, age => PuffOf(variant, Mathf.Min(PlagueCampArt.PuffFrames - 1, Mathf.FloorToInt(age / 0.1f))), age => at + new Vector3(0, age * 0.7f, 0));
                         if (fx == null) return;
                         fx.Order = DarkOrder + 8;

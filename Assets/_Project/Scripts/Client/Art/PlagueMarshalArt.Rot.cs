@@ -153,26 +153,226 @@ namespace Game.Client
 
         public const int PackLength = 46;
 
-        public static PixelImage Pack(int width, int frame)
+        // part 0: those in front, large, their faces up; 1 and 2: backs and tails behind them; 3: the last, no more than eyes in the dust.
+        public static PixelImage Pack(int width, int frame, int part = 1)
         {
             var image = new PixelImage(width, PackLength);
-            for (int y = 3; y < PackLength; y++)
+            if (part == 3)
+            {
+                for (int k = 0; k < 9; k++)
+                {
+                    int x = 2 + (int)(PixelNoise.Value(k, 1, 861) * (width - 6)), y = 4 + (int)(PixelNoise.Value(k, 2, 861) * (PackLength - 16)) + ((frame + k) & 1);
+                    for (int i = -3; i < 6; i++)
+                        for (int j = -2; j < 7; j++)
+                            if (image.Inside(x + i, y + j) && PixelNoise.Hash(x + i, y + j + frame * 3, 862) % 5 < 2) image[x + i, y + j] = new Rgba(96, 72, 52).WithAlpha(150);
+                    if (k % 2 != 0) continue;
+                    image[x, y] = image[Math.Min(width - 1, x + 2), y] = Rot[4];
+                }
+                return image;
+            }
+            int across = Math.Max(1, part == 0 ? width / 15 : width / 11), rows = part == 0 ? 1 : 3;
+            for (int row = rows - 1; row >= 0; row--)
+                for (int k = 0; k < across; k++)
+                {
+                    int step = (frame + k * 3 + row * 2) & 3;
+                    float x = width / 2f + (k - (across - 1) / 2f) * (width - 4f) / across + (PixelNoise.Value(k, row, 848 + part) - 0.5f) * 5;
+                    int y = part == 0 ? 2 + (int)(PixelNoise.Value(k, 3, 849) * 9) : row * 14 + (int)(PixelNoise.Value(k, row, 849 + part) * 9) - ((step & 2) != 0 ? 1 : 0);
+                    if (part == 0) image.Draw(LeadRat(step), (int)(x - LeadWidth / 2f), y);
+                    else Runner(image, (int)(x - 3.5f), y, step, 0, row == 2);
+                }
+            // Low dust out from behind them.
+            for (int y = 18; y < PackLength; y++)
                 for (int x = 0; x < width; x++)
+                    if (image[x, y].A == 0 && PixelNoise.Value(x / 3, (y + frame * 4) / 3, 863) > 0.8f && PixelNoise.Hash(x, y, 864) % 3 != 0) image[x, y] = new Rgba(108, 82, 58).WithAlpha(130);
+            return image;
+        }
+
+        // ---- What is laid over the floor beside its warnings (WorldView.PlagueMarshal.Reads.cs). ----
+
+        public const int LeadWidth = 13;
+        static readonly string[] Lead =
+        {
+            "......p......", ".....k4k.....", "....k343k....", "..ppk343kpp..", "..p3e343e3p..", "..kk33333kk..", "...k32423k...", "..k3324233k..", "..k2324232k..", "..k22g3g22k..",
+            "..k2g232g2k..", "..k2223222k..", "..k1222221k..", "...k12221k...", "....kk1kk....", "......t......", "......tt.....", ".......t.....", "......tt.....", "......t......", ".....tt......", ".....t.......",
+        };
+
+        // One large, from above, its nose up the picture.
+        public static PixelImage LeadRat(int frame)
+        {
+            var image = PixelImage.FromRows(RatColors, Lead);
+            int reach = (frame & 1) == 0 ? 1 : -1;
+            void Leg(int y, int side)
+            {
+                int x = side < 0 ? 1 : LeadWidth - 2;
+                image[x, y] = RatColors['2'];
+                image[x - (side < 0 ? 1 : -1), y - 1] = RatColors['p'];
+            }
+            Leg(6 + reach, -1);
+            Leg(6 - reach, 1);
+            Leg(12 - reach, -1);
+            Leg(12 + reach, 1);
+            return (frame & 2) != 0 ? image.FlippedX().Outlined(Ink) : image.Outlined(Ink);
+        }
+
+        public static PixelImage RatEyes()
+        {
+            var image = new PixelImage(7, 4);
+            for (int y = 0; y < 4; y++)
+                for (int x = 0; x < 7; x++) image[x, y] = Ink.WithAlpha(150);
+            image[1, 1] = image[1, 2] = image[5, 1] = image[5, 2] = Rot[4];
+            return image;
+        }
+
+        public static PixelImage RatFeet()
+        {
+            var image = new PixelImage(9, 7);
+            void Foot(int x, int y)
+            {
+                image[x, y] = image[x + 2, y] = image[x + 1, y + 1] = image[x + 1, y] = new Rgba(232, 176, 120);
+            }
+            Foot(0, 0);
+            Foot(6, 4);
+            return image;
+        }
+
+        public static PixelImage Glint()
+        {
+            var image = new PixelImage(9, 9);
+            for (int i = 0; i < 9; i++) image[i, 4] = image[4, i] = i > 2 && i < 6 ? new Rgba(255, 250, 220) : Brass[4];
+            return image;
+        }
+
+        // A row of teeth, points down, in a dark gum bent up at its two ends.
+        public static PixelImage JawRow()
+        {
+            const int W = 52, H = 20;
+            var image = new PixelImage(W, H);
+            for (int x = 0; x < W; x++)
+            {
+                float u = (x + 0.5f - W / 2f) / (W / 2f), gum = 9 - 8 * (1 - u * u), thick = 7 - 3 * Math.Abs(u);
+                int cell = x / 7;
+                float point = 1 - Math.Abs((x % 7 - 3) / 3.5f), longest = (cell == 3 ? 10 : 7) * (1 - 0.35f * Math.Abs(u));
+                float foot = Math.Max(0, gum) + thick;
+                for (int y = 0; y < H; y++)
                 {
-                    float t = y / (float)PackLength, dx = (x + 0.5f - width / 2f) / (width / 2f), dy = 2 * t - 1;
-                    // Dark between them, and ragged all round.
-                    if (dx * dx + dy * dy * dy * dy > 0.92f - 0.5f * PixelNoise.Value(x / 3, (y + frame * 5) / 4, 846)) continue;
-                    uint h = PixelNoise.Hash(x, y + frame * 3, 847);
-                    image[x, y] = h % 17 == 0 ? Rot[1] : h % 3 == 0 ? Fur[1] : Fur[0];
+                    if (y >= Math.Max(0, gum) && y < foot) image[x, y] = y > foot - 2 ? new Rgba(74, 20, 24) : new Rgba(28, 10, 16);
+                    else if (y >= foot && y < foot + longest * point) image[x, y] = y > foot + longest * point - 3 ? Horn[4] : Horn[1];
                 }
-            int across = Math.Max(2, width / 7);
-            for (int row = 0; row < 5; row++)
-                for (int k = 0; k < across - (row == 0 || row == 4 ? 1 : 0); k++)
+            }
+            return image.Outlined(Ink);
+        }
+
+        public const int SpearRises = 9;
+
+        // Its spear, point up, that much of it out of the heap of them.
+        public static PixelImage SpearRise(int step)
+        {
+            const int W = 11, H = 58;
+            int shown = H * (step + 1) / SpearRises;
+            var image = new PixelImage(W, shown);
+            for (int y = 0; y < shown; y++)
+                for (int x = 0; x < W; x++)
                 {
-                    int step = frame + k * 3 + row * 2, count = across - (row == 0 || row == 4 ? 1 : 0);
-                    float x = width / 2f + (k - (count - 1) / 2f) * (width - 5f) / across + (PixelNoise.Value(k, row, 848) - 0.5f) * 3;
-                    Runner(image, (int)(x - 3.5f), row * 8 + (int)(PixelNoise.Value(k, row, 849) * 4) - ((step & 2) != 0 ? 2 : 0), step & 3, 0, PixelNoise.Value(k, row, 850) < 0.3f);
+                    int dx = x - W / 2;
+                    float half = y < 14 ? 0.4f + 3.6f * y / 14f : y < 17 ? 4.4f - (y - 14) * 1.2f : 1;
+                    if (Math.Abs(dx) > half) continue;
+                    image[x, y] = y < 17 ? (dx == 0 ? Brass[4] : dx < 0 ? Brass[3] : Brass[2]) : y < 20 ? Cloth[2] : dx < 0 ? Brass[3] : dx == 0 ? Brass[2] : Brass[1];
                 }
+            return image.Outlined(Ink);
+        }
+
+        public static PixelImage BeakGlow(int big)
+        {
+            int size = big == 0 ? 3 : big == 1 ? 5 : 9;
+            var image = new PixelImage(size, size);
+            float mid = size / 2f;
+            for (int y = 0; y < size; y++)
+                for (int x = 0; x < size; x++)
+                {
+                    float dx = x + 0.5f - mid, dy = y + 0.5f - mid, far = (float)Math.Sqrt(dx * dx + dy * dy) / mid;
+                    if (far <= 1) image[x, y] = far < 0.45f ? Rot[4] : Rot[3].WithAlpha(190);
+                }
+            return image;
+        }
+
+        // The dark under a banner's pole and the light round the edge of it.
+        public static PixelImage FootShade()
+        {
+            const int W = 34, H = 16;
+            var image = new PixelImage(W, H);
+            for (int y = 0; y < H; y++)
+                for (int x = 0; x < W; x++)
+                {
+                    float dx = (x + 0.5f - W / 2f) / (W / 2f), dy = (y + 0.5f - H / 2f) / (H / 2f), far = dx * dx + dy * dy;
+                    if (far > 1) continue;
+                    image[x, y] = far > 0.78f ? ((x + y) % 3 == 0 ? default : Brass[4].WithAlpha(210)) : Ink.WithAlpha((byte)(190 - 90 * far));
+                }
+            return image;
+        }
+
+        // Its spear's head carried along among them.
+        public static PixelImage BladeAmong()
+        {
+            var image = new PixelImage(9, 24);
+            for (int y = 0; y < 24; y++)
+                for (int x = 0; x < 9; x++)
+                {
+                    int dx = x - 4;
+                    float half = y < 11 ? 0.4f + 3.2f * y / 11f : y < 14 ? 3.4f - (y - 11) : 0.5f;
+                    if (Math.Abs(dx) > half) continue;
+                    image[x, y] = y < 14 ? (dx == 0 ? new Rgba(255, 246, 206) : dx < 0 ? Brass[4] : Brass[3]) : Brass[2];
+                }
+            return image.Outlined(Ink);
+        }
+
+        // A gap come open between two boards, green far down in it.
+        public static PixelImage BoardGap(int number)
+        {
+            const int W = 40, H = 9;
+            var image = new PixelImage(W, H);
+            for (int x = 0; x < W; x++)
+            {
+                float u = Math.Abs(x + 0.5f - W / 2f) / (W / 2f), half = (1 - u) * (2.2f + 2 * PixelNoise.Value(x / 4, number, 865)), off = 1.5f * (PixelNoise.Value(x / 6, number, 866) - 0.5f);
+                for (int y = 0; y < H; y++)
+                {
+                    float d = Math.Abs(y + 0.5f - H / 2f - off);
+                    if (d < half) image[x, y] = d < half * 0.35f && u < 0.6f ? Rot[2] : Ink;
+                    else if (d < half + 1 && PixelNoise.Value(x, y, 867) > 0.4f) image[x, y] = Muck[1].WithAlpha(210);
+                }
+            }
+            return image;
+        }
+
+        public static PixelImage SpearLight()
+        {
+            var image = new PixelImage(3, 14);
+            for (int y = 0; y < 14; y++)
+            {
+                image[1, y] = y < 7 ? new Rgba(255, 246, 206) : Brass[4];
+                if (y > 2 && y < 9) image[0, y] = image[2, y] = Brass[3].WithAlpha(200);
+            }
+            return image;
+        }
+
+        // Where two rows of teeth meet: a white line, thrown out to the corners of the mouth.
+        public static PixelImage TeethMeet(int step)
+        {
+            const int W = 72, H = 13;
+            var image = new PixelImage(W, H);
+            for (int x = 0; x < W; x++)
+            {
+                float u = Math.Abs(x + 0.5f - W / 2f) / (W / 2f);
+                if (step == 0 ? u > 0.75f : u < 0.25f + 0.25f * step || u > 0.97f) continue;
+                float half = (step == 0 ? 1.8f : 1.1f) * (1 - u) + 0.5f, zig = 2.5f * (Math.Abs(x % 8 - 4) / 4f - 0.5f);
+                for (int y = 0; y < H; y++) if (Math.Abs(y + 0.5f - H / 2f - zig) < half) image[x, y] = new Rgba(255, 252, 238);
+            }
+            // Spittle.
+            for (int k = 0; k < 8; k++)
+            {
+                int side = k % 2 == 0 ? -1 : 1, x = (int)(W / 2f + side * (12 + 7 * step + k * 1.6f)), y = (int)(H / 2f - 3 + k % 4 * 2 - step);
+                if (image.Inside(x, y)) image[x, y] = new Rgba(226, 244, 214);
+                if (image.Inside(x + side, y)) image[x + side, y] = new Rgba(200, 226, 180);
+            }
             return image;
         }
 
@@ -252,7 +452,7 @@ namespace Game.Client
             Blob(mid, top + 17, 18, 14, (dx, dy) => FurAt(dx * 5, dy * 3, 0.5f - dx * 0.22f - dy * 0.3f, 853));
             // The mouth: the gullet, green far down.
             float gape = 4 + 20 * open, mouth = top + 37;
-            Blob(mid, mouth + gape * 0.45f, 14, 3 + gape * 0.75f, (dx, dy) => dx * dx + dy * dy < 0.3f ? Rot[1] : dx * dx + dy * dy < 0.6f ? new Rgba(84, 20, 22) : new Rgba(38, 10, 16));
+            Blob(mid, mouth + gape * 0.45f, 14, 3 + gape * 0.75f, (dx, dy) => dx * dx + dy * dy < 0.3f ? new Rgba(8, 4, 8) : dx * dx + dy * dy < 0.66f ? new Rgba(22, 6, 12) : new Rgba(46, 12, 18));
             for (int y = 14; y < 38; y++)
             {
                 // Narrowing to the nose.
@@ -273,7 +473,7 @@ namespace Game.Client
                     {
                         if (i > length - 3 && (j == 0 || j > width - 2)) continue;
                         int px = (int)(x + j), py = (int)(y + i * down);
-                        if (head.Inside(px, py)) head[px, py] = j == 0 ? Horn[4] : j > width - 2 ? Horn[2] : Horn[3];
+                        if (head.Inside(px, py)) head[px, py] = i > length - 5 ? j > width - 2 ? Horn[3] : Horn[4] : j > width - 2 ? Horn[0] : Horn[1];
                     }
             }
             Tooth(mid - 5, top + 40, 5, 13, 1);

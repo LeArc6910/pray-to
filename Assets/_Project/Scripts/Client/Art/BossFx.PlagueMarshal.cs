@@ -64,12 +64,12 @@ namespace Game.Client
                 Creep(c, 12 + (R * 0.85f - 12) * Out(u), c.Seed % 7 + k * 2.1f, t, (1 - u) * Math.Min(1, 6 * u) * (0.25f + 0.45f * p), o);
             }
             // Breath of the floor: low clouds of it that swell and thin.
-            for (int i = 0; i < 26; i++)
+            for (int i = 0; i < 12; i++)
             {
                 (float sa, float sr) = Strewn(c.Seed, i, 701);
                 float u = (t * (0.3f + 0.25f * Rnd(c.Seed, i, 702)) + i * 0.618034f) % 1f, far = R * (float)Math.Sqrt(sr);
                 float alpha = Math.Min(1, 4 * u) * (1 - u) * (0.15f + 0.6f * p);
-                Put(o, FxShape.Wash, FxRamp.Leaf, SkillFxArt.Step4(16 + 26 * u), i & 3, Cos(sa * 360) * far, Sin(sa * 360) * far + 16 * u, alpha);
+                Put(o, FxShape.Wash, FxRamp.Leaf, SkillFxArt.Step4(12 + 14 * u), i & 3, Cos(sa * 360) * far, Sin(sa * 360) * far + 16 * u, alpha);
             }
             Lower(o, from);
             // Spores: slow specks straight up, swaying.
@@ -85,7 +85,7 @@ namespace Game.Client
             for (int i = 0; i < 14; i++)
             {
                 float u = (t * 0.9f + i * 0.0714f) % 1f;
-                Put(o, FxShape.Plume, FxRamp.Leaf, Even(8 + 16 * u * (0.5f + 0.5f * p)), Math.Min(5, (int)(u * 6)), 9 * Sin(i * 131 + t * 80) * u, 6 + (34 + 34 * p) * u, (0.25f + 0.6f * p) * Math.Min(1, 6 * u) * (1 - u));
+                Put(o, FxShape.Plume, FxRamp.Leaf, Even(6 + 8 * u * (0.5f + 0.5f * p)), Math.Min(5, (int)(u * 6)), 9 * Sin(i * 131 + t * 80) * u, 6 + (34 + 34 * p) * u, (0.25f + 0.6f * p) * Math.Min(1, 6 * u) * (1 - u));
             }
             FxLayers.Light(o, FxRamp.Leaf, R * (0.3f + 0.35f * p), 0.15f + 0.45f * p + 0.06f * Sin(t * 500), 0, 12, 1);
         }
@@ -106,20 +106,20 @@ namespace Game.Client
             float wave = R * Out(Math.Min(1, t / 0.6f));
             if (t < 0.65f)
                 Creep(c, wave, c.Seed % 7, t, 0.9f * (1 - t / 0.65f), o);
-            for (int i = 0; i < 40; i++)
+            for (int i = 0; i < 20; i++)
             {
                 (float sa, float sr) = Strewn(c.Seed, i, 711);
                 float far = R * (float)Math.Sqrt(sr), born = 0.5f * far / R, v = (t - born) / 0.55f;
                 if (v < 0 || v >= 1) continue;
-                Put(o, FxShape.Wash, FxRamp.Leaf, SkillFxArt.Step4(18 + 26 * Out(v)), i & 3, Cos(sa * 360) * far, Sin(sa * 360) * far + 10 * v, 0.7f * (1 - v));
+                Put(o, FxShape.Wash, FxRamp.Leaf, SkillFxArt.Step4(14 + 14 * Out(v)), i & 3, Cos(sa * 360) * far, Sin(sa * 360) * far + 10 * v, 0.7f * (1 - v));
             }
             Lower(o, from);
-            for (int i = 0; i < 26; i++)
+            for (int i = 0; i < 14; i++)
             {
                 (float sa, float sr) = Strewn(c.Seed, i, 712);
                 float far = R * 0.95f * (float)Math.Sqrt(sr), born = 0.5f * far / R, v = (t - born) / 0.6f;
                 if (v < 0 || v >= 1) continue;
-                Put(o, FxShape.Smoke, FxRamp.Leaf, Even(8 + 14 * Out(v)), Math.Min(3, (int)(v * 4)), Cos(sa * 360) * far, Sin(sa * 360) * far + 30 * Out(v), 0.85f * (1 - v));
+                Put(o, FxShape.Smoke, FxRamp.Leaf, Even(6 + 8 * Out(v)), Math.Min(3, (int)(v * 4)), Cos(sa * 360) * far, Sin(sa * 360) * far + 30 * Out(v), 0.85f * (1 - v));
             }
             for (int i = 0; i < 22; i++)
             {
@@ -192,7 +192,7 @@ namespace Game.Client
                 float angle = i * 137.5f, own = 0.6f + 0.4f * Rnd(c.Seed, i, 741), v = u / own;
                 if (v >= 1) continue;
                 float far = R * (1 - 0.45f * Out(v) * (0.4f + 0.6f * Rnd(c.Seed, i, 742)));
-                Put(o, FxShape.Wash, i % 3 == 0 ? FxRamp.Leaf : FxRamp.Dust, SkillFxArt.Step4(14 + 24 * v), i & 3, Cos(angle) * far, Sin(angle) * far + 8 * v, 0.7f * (1 - v));
+                Put(o, FxShape.Wash, FxRamp.Dust, SkillFxArt.Step4(12 + 12 * v), i & 3, Cos(angle) * far, Sin(angle) * far + 8 * v, 0.7f * (1 - v));
                 if (i % 3 == 0) Put(o, FxShape.Chunk, FxRamp.Dust, 3 + i % 3, i & 1, Cos(angle) * far * 0.96f, Sin(angle) * far * 0.96f + 60 * v * (1 - v), 1 - v, i * 61);
             }
             Lower(o, from);
@@ -209,7 +209,7 @@ namespace Game.Client
             {
                 (float sa, float sr) = Strewn(c.Seed, i, 751);
                 float far = R * (float)Math.Sqrt(sr);
-                Put(o, FxShape.Wash, FxRamp.Dust, SkillFxArt.Step4(22 + 20 * u), i & 3, Cos(sa * 360) * far + 10 * u, Sin(sa * 360) * far + 6 * u, 0.4f * Math.Min(1, 5 * u) * (1 - u));
+                Put(o, FxShape.Wash, FxRamp.Dust, SkillFxArt.Step4(14 + 10 * u), i & 3, Cos(sa * 360) * far + 10 * u, Sin(sa * 360) * far + 6 * u, 0.4f * Math.Min(1, 5 * u) * (1 - u));
             }
             Lower(o, from);
             for (int i = 0; i < 12; i++)

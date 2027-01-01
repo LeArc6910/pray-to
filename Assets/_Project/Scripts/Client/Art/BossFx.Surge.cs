@@ -232,6 +232,8 @@ namespace Game.Client
                 : Math.PI * (c.Size * c.Size - c.Inner * c.Inner) * (c.Form == HazardForm.Arc ? World.ArcSpan / 360 : 1);
             // The plague marshal's heaps of rats, a ring of them at once: a puff or two each, for the rats are to be seen.
             if (c.Form == HazardForm.Blot && c.Count > 3) return 3;
+            // And its clouds few, for what they come out of is to be seen.
+            if (c.Motif == SurgeMotif.Spore) return Math.Max(3, Math.Min(7, (int)(area / 900)));
             int most = Math.Max(10, SurgeMostPieces - 5 * Math.Max(0, c.Count - 1));
             return Math.Max(8, Math.Min(most, (int)(area / per)));
         }
