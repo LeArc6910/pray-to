@@ -1499,7 +1499,7 @@ namespace Game.Client
             // Its name waits with it (the labels skip what is Hidden), or it would stand over the body by itself.
             drop.Hidden = !bare || shown <= 0;
             drop.Renderer.enabled = !drop.Hidden;
-            if (drop.Glow != null) drop.Glow.enabled = bare && shown >= 1;
+            if (drop.Glow != null) (drop.Glow.enabled, drop.Glow.transform.localPosition) = (bare && shown >= 1, LootRests(drop));
             drop.Renderer.transform.localPosition = LootFrom(drop, shown) + new Vector3(0, bob, 0);
         }
 
@@ -3547,10 +3547,15 @@ namespace Game.Client
                         if (fallenAt is Vector3 felled)
                         {
                             if (Settings.ScreenShake && Feel.HitStop) _hitStop = Mathf.Max(_hitStop, LastBlowStopSeconds);
-                            // The old demon king goes down slowly: a ring still spreading would hide it (WorldView.OldDemonKing.Motion.cs).
-                            bool quiet = _bossKinds.TryGetValue(e.Source, out var slain) && slain.Id == DemonKingId;
-                            Shockwave(felled, quiet ? 2.6f : 6, ImpactWhite, bold: !quiet);
-                            if (!quiet) Shockwave(felled, 3.5f, ImpactGold);
+                            _bossKinds.TryGetValue(e.Source, out var slain);
+                            if (slain?.Id == KyleId) KyleBeatenRings(felled); // The hero is not slain: his are small, at his feet.
+                            else
+                            {
+                                // The old demon king goes down slowly: a ring still spreading would hide it (WorldView.OldDemonKing.Motion.cs).
+                                bool quiet = slain?.Id == DemonKingId;
+                                Shockwave(felled, quiet ? 2.6f : 6, ImpactWhite, bold: !quiet);
+                                if (!quiet) Shockwave(felled, 3.5f, ImpactGold);
+                            }
                             _shake = Mathf.Max(_shake, 0.3f);
                         }
                         // A pair falls together: the first's fall is said for both.

@@ -49,6 +49,19 @@ namespace Game.Client
 
         static V3 Mix(V3 a, V3 b, float t) => a + (b - a) * t;
 
+        // The elbow out and the flat of the blade shown; on his knees, the fist slid down and the sword out of it.
+        static Pose Wrist(this Pose p, float elbow, float flat)
+        {
+            (p.Elbow, p.Flat) = (elbow, flat);
+            return p;
+        }
+
+        static Pose Knelt(this Pose p, float sunk, float topple)
+        {
+            (p.Slip, p.Spread, p.Topple) = (sunk, sunk, topple);
+            return p;
+        }
+
         static Rgba[] Tones(params string[] hex) => System.Array.ConvertAll(hex, Rgba.Hex);
 
         // Dark to light.
@@ -159,9 +172,9 @@ namespace Game.Client
             Limb(s, ankle + new V3(-0.6f, 0, -0.8f), ankle + toe, 1.7f, 1.4f, part, (t, l) => Tone(Leather, l - 0.2f));
         }
 
-        static void Arm(Sheet s, V3 shoulder, V3 hand, bool right, byte part)
+        static void Arm(Sheet s, V3 shoulder, V3 hand, bool right, byte part, float out_ = 0)
         {
-            var elbow = Bend(shoulder, hand, 7.6f, 7.6f, new V3(-0.35f, right ? 0.75f : -0.75f, -0.8f));
+            var elbow = Bend(shoulder, hand, 7.6f, 7.6f, Mix(new V3(-0.35f, right ? 0.75f : -0.75f, -0.8f), new V3(-0.1f, right ? 1.6f : -1.6f, 0), out_));
             // The padded sleeve in rings, a band of leather at the shoulder end, then the bracer and the fist.
             Limb(s, shoulder, elbow, 3f, 2.4f, part, (t, l) => t < 0.16f ? Tone(Trousers, l) : t < 0.3f ? Tone(Leather, l) : Tone(Cream, ((int)(t * 8) & 1) == 0 && t > 0.4f ? l - 0.24f : l));
             Limb(s, elbow, hand, 2.4f, 1.9f, part, (t, l) => t < 0.3f ? Tone(Cream, l - 0.05f) : t < 0.4f || t > 0.84f ? Tone(Leather, l + 0.22f) : Tone(Leather, l - 0.05f), 0.1f);
@@ -223,7 +236,7 @@ namespace Game.Client
         }
 
         // The cape: a cloth hung round the shoulders from the left collarbone about the back to the right, streaming.
-        static void Cape(Sheet s, V3 chest, float twist, float flow, int frame, bool torn, float tuck)
+        static void Cape(Sheet s, V3 chest, in Pose p0, float twist, float flow, int frame, bool torn, float tuck)
         {
             const int Across = 84, Down = 88;
             // (Wound round him as he rolls.)
@@ -244,13 +257,30 @@ namespace Game.Client
                     float fall = v < 0.16f ? v * 14 : 2.24f + (v - 0.16f) * Long * 0.95f;
                     float ripple = (float)System.Math.Sin(a * 7.5f + frame * 0.75f + v * 2.2f) * v * 1.1f;
                     float ox = -back * deep - ripple * 0.8f, oy = side * wide;
+                    if (p0.Wrap != 0)
+                    {
+                        // Turned, he leaves the end of it where it was.
+                        float behind = p0.Wrap * v * (float)System.Math.PI / 180, bc = (float)System.Math.Cos(behind), bn = (float)System.Math.Sin(behind);
+                        (ox, oy) = (ox * bc - oy * bn, ox * bn + oy * bc);
+                    }
                     float stream = fly * v * v * (1.15f - 0.15f * v) * (0.8f + 0.2f * back);
                     float raise = System.Math.Abs(fly) > 1 ? fall - (float)System.Math.Sqrt(System.Math.Max(4, fall * fall - stream * stream * 0.9f)) : 0;
                     var p = new V3(ox * c - oy * n, ox * n + oy * c, 0) + chest;
                     p.F -= stream;
                     p.R += (float)System.Math.Sin(frame * 0.75f - v * 2.6f) * v * (0.4f + System.Math.Abs(fly) * 0.06f);
                     p.U += 1.4f - fall + raise;
-                    if (p.U < 1.2f) p.U = 1.2f;
+                    // Caught up on the side whose heel is off the ground.
+                    float caught = System.Math.Max(0, side * p0.Lift);
+                    p.U += 6.5f * caught * v * v;
+                    p.R -= 1.6f * caught * v * v * p0.Lift;
+                    if (p.U < 1.2f)
+                    {
+                        // What is too long for where he kneels lies out round him.
+                        float lies = (1.2f - p.U) * p0.Spread, far = (float)System.Math.Sqrt(ox * ox + oy * oy);
+                        p.F += (ox * c - oy * n) / far * lies;
+                        p.R += (ox * n + oy * c) / far * lies;
+                        p.U = 1.2f;
+                    }
                     grid[i, j] = p;
                 }
             }
@@ -445,7 +475,7 @@ namespace Game.Client
 
         static float BladeWide(KyleTint tint, float glow) => glow < 0.5f ? 1.55f : tint == KyleTint.Knight ? 2.6f : tint == KyleTint.Titan ? 2.1f : 1.55f;
 
-        static void Sword(Sheet s, in Held held, KyleTint tint, float glow, int frame, bool sheathed)
+        static void Sword(Sheet s, in Held held, KyleTint tint, float glow, int frame, bool sheathed, float flat = 0)
         {
             var (x0, y0, z0, dx, dy, dz) = Seen(s, held, SwordLength);
             // The grip goes back past the hand to the pommel.
@@ -458,7 +488,7 @@ namespace Game.Client
                     s.Put((int)System.Math.Floor(px), (int)System.Math.Floor(py), z0 + dz * 0.085f + 0.9f, System.Math.Abs(g) > 2.6f ? Leather[3] : k == 0 ? Leather[2] : Leather[1], HiltPart);
                 }
             if (sheathed) return;
-            float wide = BladeWide(tint, glow);
+            float wide = BladeWide(tint, glow) + 0.9f * flat;
             var bright = Bright(tint);
             var plain = Plain(tint);
             var deep = Deep(tint);
@@ -497,7 +527,7 @@ namespace Game.Client
         static Rig RigOf(in Pose p)
         {
             var rig = new Rig { Twist = p.Twist * (float)System.Math.PI / 180, Sheathed = p.Sheath > 0.5f };
-            rig.Hip = new V3(0, 0, HipHigh - p.Drop + p.Rise);
+            rig.Hip = new V3(0, p.Hips, HipHigh - p.Drop + p.Rise);
             float stoop = System.Math.Abs(p.Lean) * 0.12f;
             // Drawn up: the back round, the shoulders over the knees.
             rig.Chest = rig.Hip + new V3(p.Lean + 5 * p.Tuck, p.Side, ShoulderHigh - stoop - 6 * p.Tuck);
@@ -511,6 +541,18 @@ namespace Game.Client
             rig.Hand = rig.Right + reach;
             var dir = new V3(p.BladeF * sc - p.BladeR * sn, p.BladeF * sn + p.BladeR * sc, p.BladeU);
             rig.Sword = new Held { Hand = rig.Hand, Dir = dir * (1 / System.Math.Max(0.01f, dir.Length)) };
+            // The fist slid down the grip to the guard; and the sword over on its point, out of the hand, which comes to rest on
+            // the knee it has before it.
+            if (p.Slip > 0) rig.Sword.Hand -= rig.Sword.Dir * (4 * p.Slip);
+            if (p.Topple > 0 && rig.Sword.Dir.U < -0.3f)
+            {
+                float stood = (rig.Sword.Hand.U - 1) / -rig.Sword.Dir.U, over = (float)(System.Math.Pow(p.Topple, 1.5) * System.Math.PI / 2);
+                var point = rig.Sword.Hand + rig.Sword.Dir * stood;
+                float up = (float)System.Math.Cos(over), down = (float)System.Math.Sin(over), from = stood + (SwordLength - stood) * p.Topple;
+                rig.Sword.Dir = new V3(0.6f * down, -0.8f * down, -up);
+                rig.Sword.Hand = point - rig.Sword.Dir * from;
+                rig.Hand = Mix(rig.Hand, new V3(p.RightF + 1.5f, p.RightR + 0.5f, 11.5f), Clamp01(p.Topple * 1.4f));
+            }
             // The scabbard at the left hip, its mouth ahead; round the sword when it is home; held out level at the end.
             rig.Mouth = rig.Hip + new V3(3.5f, -5.2f, 2);
             rig.SheathDir = Mix(new V3(-0.86f, -0.2f, -0.46f), new V3(-0.25f, -0.95f, 0.05f), p.Tuck);
@@ -531,6 +573,7 @@ namespace Game.Client
             rig.OffHand = Mix(rest, grip, Clamp01(p.Off));
             var span = rig.OffHand - rig.Left;
             if (span.Length > 15.4f) rig.OffHand = rig.Left + span * (15.4f / span.Length);
+            if (p.Free > 0) rig.OffHand = Mix(rig.OffHand, rig.Left + new V3(1.5f + 7 * p.Swing, -1.2f, -12 + 2 * System.Math.Abs(p.Swing)), p.Free);
             rig.Head = rig.Chest + new V3(1 + p.Lean * 0.12f + p.Bow * 0.7f, p.Side * 0.2f, 7.8f - System.Math.Max(0, p.Bow) * 0.75f) + new V3(1.5f, 0, -4.5f) * p.Tuck;
             return rig;
         }
@@ -547,12 +590,12 @@ namespace Game.Client
             Leg(s, rig.Hip + new V3(0, 2.5f, -1), new V3(p.RightF, p.RightR, p.RightU), true, 0, LegNear);
             Leg(s, rig.Hip + new V3(0, -2.5f, -1), new V3(p.LeftF, p.LeftR, p.LeftU), false, p.Knee, LegFar);
             Trunk(s, rig.Hip, rig.Chest, rig.Twist, spread);
-            Cape(s, rig.Chest, rig.Twist, p.Cape, frame, phase >= 3, p.Tuck);
-            Arm(s, rig.Right, rig.Hand, true, ArmRight);
+            Cape(s, rig.Chest, p, rig.Twist, p.Cape, frame, phase >= 3, p.Tuck);
+            Arm(s, rig.Right, rig.Hand, true, ArmRight, p.Elbow);
             Arm(s, rig.Left, rig.OffHand, false, ArmLeft);
             Head(s, view, rig.Head, p, phase);
             Scabbard(s, rig.Mouth, rig.SheathDir);
-            Sword(s, rig.Sword, tint, p.Glow, frame, rig.Sheathed);
+            Sword(s, rig.Sword, tint, p.Glow, frame, rig.Sheathed, p.Flat);
 
             if (Is(Trait.Light)) Finish(s);
             else Seams(s);

@@ -40,7 +40,7 @@ namespace Game.Client
             float body = Eased(Clamp01(t * 1.2f)), arms = Eased(t), sword = Eased(Clamp01(t * 1.2f - 0.12f));
             var p = Lerp(a, b, body);
             var arm = Lerp(a, b, arms);
-            (p.HandF, p.HandR, p.HandU, p.Off, p.Turn, p.Lend) = (arm.HandF, arm.HandR, arm.HandU, arm.Off, arm.Turn, arm.Lend);
+            (p.HandF, p.HandR, p.HandU, p.Off, p.Turn, p.Lend, p.Free, p.Swing, p.Wrap) = (arm.HandF, arm.HandR, arm.HandU, arm.Off, arm.Turn, arm.Lend, arm.Free, arm.Swing, arm.Wrap);
             // From one side of him to the other the hands go round in front.
             float across = System.Math.Abs(a.HandR - b.HandR);
             if (across > 8) p.HandF += (across - 8) * 0.45f * 4 * arms * (1 - arms);
@@ -200,14 +200,35 @@ namespace Game.Client
             return (-reach + 2 * reach * Eased(u), high * (float)System.Math.Sin(System.Math.PI * u));
         }
 
-        static Pose Walking(float round)
+        // The frames of one round of the walk; there are three of them, the chest further ahead in each: how he sets off.
+        public const int WalkFrames = 12;
+
+        static Pose Walking(float round, float setsOff)
         {
             var (right, rightUp) = FootAt(round, StrideReach, 3.6f);
             var (left, leftUp) = FootAt(round + 0.5f, StrideReach, 3.6f);
-            // Low with both feet down, up over the standing one, and leant to it; the shoulders go against the hips.
-            float bob = (float)System.Math.Cos(round * 4 * System.Math.PI), sway = (float)System.Math.Cos(round * 2 * System.Math.PI), over = (float)System.Math.Sin(round * 2 * System.Math.PI);
-            return P(2.6f, 0.7f * over, drop: 1.9f + 0.9f * bob, twist: -12 + 7 * sway, right: (right, 3.5f, rightUp), left: (left, -3.5f, leftUp), hand: (7 - 0.7f * sway, -5, -9 + 0.4f * bob),
-                blade: (0.8f, -0.12f - 0.03f * sway, 0.56f + 0.03f * bob), cape: 4.6f + 1.3f * over);
+            // Low as a foot comes down and up over the standing one; the hips over that one, the shoulders against them.
+            float bob = (float)System.Math.Cos(round * 4 * System.Math.PI), sway = (float)System.Math.Cos(round * 2 * System.Math.PI), over = (float)System.Math.Sin((round + 0.07f) * 2 * System.Math.PI);
+            float dip = System.Math.Max(0, bob) * System.Math.Max(0, bob);
+            var p = P(2.6f + 3.2f * setsOff + 0.6f * dip, -0.5f * over, drop: 1.6f + 0.8f * bob + 0.9f * dip, twist: -10 + 9 * sway, right: (right, 3.8f, rightUp), left: (left, -3.8f, leftUp), hand: (7 - 0.9f * sway, -3, -9 + 0.5f * bob - 0.6f * dip),
+                blade: (0.8f, 0.02f - 0.04f * sway, 0.5f + 0.05f * bob), cape: 4.6f + 1.3f * over, bow: 0.8f * setsOff);
+            p.Hips = 1.5f * over;
+            // Up with the heel that comes off the ground (late on the floor, and while it goes through).
+            p.Lift = System.Math.Max(rightUp, 0) / 3.6f - System.Math.Max(leftUp, 0) / 3.6f;
+            // The empty hand goes against the leg of its own side.
+            (p.Free, p.Swing) = (1, sway);
+            return p;
+        }
+
+        // Stopped: the front knee takes it, then the rear foot is drawn up under him and the hand finds the grip.
+        public const int HaltFrames = 7;
+        public const float HaltSeconds = 0.045f;
+
+        static Pose Halting(int f)
+        {
+            Pose taken = P(4.2f, drop: 4.8f, twist: -4, right: (-9, 4, 0.6f), left: (7.5f, -4, 0), hand: (7.5f, -4, -10), blade: (0.85f, -0.05f, 0.35f), off: 0.2f, cape: -1.5f, bow: 0.6f);
+            Pose drawn = P(1.6f, drop: 2.8f, twist: -10, right: (-7, 4.3f, 2.2f), left: (6.8f, -4, 0), hand: (7.2f, -5, -9.4f), blade: (0.8f, -0.1f, 0.5f), off: 0.9f, cape: 0);
+            return Keys(f / (float)HaltFrames, (0, Lerp(Walking(0.5f, 0), taken, 0.5f)), (0.35f, taken), (0.72f, drawn), (1, Rest));
         }
 
         // Round you, his front to you: one foot out, the other after it.
@@ -220,14 +241,43 @@ namespace Game.Client
                 cape: 2.4f + 0.8f * sway);
         }
 
-        // Turning on the spot: the heel of one foot up and round, then the other's.
+        // Turning on the spot, which way he turns and whether the head can show it: to his right, to his left (the head a view
+        // ahead of him), and to his right and his left with the head where it was (out of the views from the front and the back).
+        public const int StepFrames = 4;
+
+        // One foot keeps its toe on the floor and the other opens to the new way, then it comes after; the hands are left
+        // behind at the hip and come round before his belly, and the end of the cape last of all.
         static Pose Stepping(int f)
         {
+            int kind = f / StepFrames;
+            float way = (kind & 1) == 0 ? 1 : -1;
+            f %= StepFrames;
             var p = Rest;
-            p.Drop = 2.6f - 0.5f * (f & 1);
-            if (f == 0) (p.RightU, p.RightF, p.Side) = (2.4f, -4.5f, -0.6f);
-            if (f == 2) (p.LeftU, p.LeftF, p.Side) = (2.4f, 5, 0.6f);
-            p.Cape = 1.6f + (f < 2 ? 0.8f : -0.4f);
+            p.Drop = f == 0 ? 2.4f : f == 1 ? 3.6f : f == 2 ? 2.6f : 3.1f;
+            if (way > 0)
+            {
+                // Round to his right on the left toe.
+                (p.LeftF, p.LeftR) = (5.5f, -3);
+                if (f == 0) (p.RightF, p.RightR, p.RightU) = (-5, 7, 2.6f);
+                else if (f == 1) (p.RightF, p.RightR) = (-3.5f, 8.5f);
+                else if (f == 2) (p.LeftF, p.LeftR, p.LeftU) = (6, -3.5f, 2);
+            }
+            else
+            {
+                (p.RightF, p.RightR) = (-5, 3.5f);
+                if (f == 0) (p.LeftF, p.LeftR, p.LeftU) = (6, -6.5f, 2.6f);
+                else if (f == 1) (p.LeftF, p.LeftR) = (4.5f, -8);
+                else if (f == 2) (p.RightF, p.RightR, p.RightU) = (-5.5f, 4, 2);
+            }
+            p.Hips = f < 2 ? -0.9f * way : 0.7f * way;
+            if (kind < 2) p.Turn = f < 3 ? way : 0;
+            float late = f == 0 ? 1 : f == 1 ? 0.75f : f == 2 ? 0.4f : 0.15f;
+            p.Spin = -24 * way * late;
+            p.HandF -= 2.2f * late;
+            p.HandU -= 0.8f * late;
+            p.BladeU -= 0.12f * late;
+            p.Wrap = -46 * way * (f == 0 ? 0.7f : f == 1 ? 1 : f == 2 ? 0.8f : 0.45f);
+            p.Cape = 1.6f + 1.6f * late;
             return p;
         }
 
@@ -269,8 +319,10 @@ namespace Game.Client
             float round = f / (float)BreathFrames, s = (float)System.Math.Sin(round * 2 * System.Math.PI), c = (float)System.Math.Cos(round * 2 * System.Math.PI), half = (float)System.Math.Sin(round * System.Math.PI);
             float drift = (float)System.Math.Sin(round * System.Math.PI + 0.6f) - 0.56f;
             // On the balls of his feet: the knees give and rise, the shoulders a beat after them, the point draws a small circle.
-            return P(1 + 0.4f * s, -0.9f * half, drop: 2.2f + 0.8f * s, twist: -12 + 2.2f * drift, hand: (7 + 0.4f * c, -5, -9 + 0.6f * (float)System.Math.Sin(round * 2 * System.Math.PI - 0.7f)),
-                blade: (0.78f, -0.12f + 0.06f * c, 0.6f + 0.06f * s), cape: 1.2f + 0.9f * (float)System.Math.Cos(round * 2 * System.Math.PI - 0.5f));
+            // (The wrist after the shoulder: it is still on its way down when that comes up.)
+            float wrist = (float)System.Math.Sin(round * 2 * System.Math.PI - 1.5f);
+            return P(1 + 0.4f * s, -0.9f * half, drop: 2.2f + 0.8f * s, twist: -12 + 2.2f * drift, hand: (7 + 0.5f * c, -5, -9 + 0.9f * wrist),
+                blade: (0.78f, -0.12f + 0.06f * c, 0.6f + 0.05f * wrist), cape: 1.2f + 0.9f * (float)System.Math.Cos(round * 2 * System.Math.PI - 0.5f));
         }
 
         // His habit: he changes his grip. The left hand opens and goes to the scabbard's mouth, the sword turns over once
@@ -281,32 +333,56 @@ namespace Game.Client
         static Pose Regrips(int f)
         {
             float t = f / (float)(HabitFrames - 1);
-            Pose loose = P(0.4f, 0.6f, drop: 1.4f, twist: -4, left: (6, -4, 0), hand: (7.5f, -1.5f, -8), blade: (0.7f, 0.15f, 0.5f), off: 0.25f, cape: 1.6f);
-            Pose low = P(0, 0.9f, drop: 1.2f, twist: 2, left: (4.5f, -4, 2.2f), hand: (8, 1, -9), blade: (0.72f, 0.5f, -0.5f), off: 0, cape: 2, bow: 0.8f);
-            Pose round = P(0.4f, 0.7f, drop: 1.4f, twist: 0, left: (5.5f, -4, 1), hand: (7, 1.5f, -7), blade: (0.05f, 0.6f, 0.3f), off: 0, cape: 1.8f, bow: 0.6f);
-            Pose up = P(1.4f, drop: 2.8f, twist: -8, hand: (7, -2.5f, -7.5f), blade: (0.5f, 0.05f, 0.95f), off: 0.35f, cape: 1.2f);
-            Pose taken = P(1.8f, drop: 3.2f, twist: -13, hand: (7.4f, -5, -10), blade: (0.85f, -0.12f, 0.48f), cape: 0.6f);
-            var p = Keys(t, (0, Rest), (0.18f, loose), (0.36f, low), (0.52f, round), (0.68f, up), (0.84f, taken), (1, Rest));
+            // (The point never down to where a thrust would start from, and the back of the hand comes round softly.)
+            Pose loose = P(0.4f, 0.6f, drop: 1.4f, twist: -4, left: (6, -4, 0), hand: (7.5f, -1.5f, -8), blade: (0.74f, 0.12f, 0.55f), off: 0.25f, cape: 1.6f);
+            Pose low = P(0, 0.9f, drop: 1.3f, twist: 1, left: (4.5f, -4, 2.2f), hand: (7.6f, 0.5f, -8.4f), blade: (0.8f, 0.34f, 0.26f), off: 0, cape: 2, bow: 0.8f);
+            Pose round = P(0.4f, 0.7f, drop: 1.6f, twist: -1, left: (5.5f, -4, 1), hand: (7.2f, 0.5f, -7.6f), blade: (0.62f, 0.44f, 0.42f), off: 0, cape: 1.8f, bow: 0.6f);
+            Pose up = P(1.2f, drop: 2.4f, twist: -7, hand: (7, -2.5f, -7.8f), blade: (0.6f, 0.08f, 0.8f), off: 0.35f, cape: 1.2f);
+            Pose taken = P(1.6f, drop: 2.9f, twist: -13, hand: (7.3f, -5, -9.7f), blade: (0.82f, -0.12f, 0.5f), cape: 0.8f);
+            var p = Keys(t, (0, Rest), (0.18f, loose), (0.38f, low), (0.54f, round), (0.7f, up), (0.85f, taken), (1, Rest));
+            // His chest goes on breathing all through it, into the breath that follows.
+            float breath = (float)System.Math.Sin((t - 1) * 0.6f * 2 * System.Math.PI);
+            p.Drop += 0.7f * breath;
+            p.Lean += 0.35f * breath;
             return p;
         }
 
-        // A blow felt: the shoulder gives a pixel or two and he has himself in hand again.
-        public const int JoltFrames = 3;
+        // A blow felt: the struck shoulder folds and the elbow gives, the sword goes down after them with his weight on the
+        // rear leg; then the trunk is up again, and the wrist a beat after it.
+        public const int JoltFrames = 9;
+        public const float JoltSeconds = 0.045f;
 
         static Pose Jolted(int f)
         {
-            var p = Rest;
-            float u = f == 0 ? 1 : f == 1 ? 0.75f : 0.3f;
-            p.Lean -= 2.4f * u;
-            p.Side += 0.6f * u;
-            p.Drop += 0.7f * u;
-            p.Twist += 9 * u;
-            p.HandF -= 1.4f * u;
-            p.Bow -= 0.8f * u;
-            p.Cape -= 1.4f * u;
-            p.Grit = 1;
-            if (f == 0) p.Eye = -1;
-            return p;
+            Pose hit = P(-3, 1.4f, drop: 3, twist: 10, right: (-7.5f, 5, 0), left: (6.5f, -4, 1), hand: (5.5f, -3.5f, -9.5f), blade: (0.8f, 0, 0.35f), off: 0.7f, cape: -2.2f, bow: -1, eye: -1, grit: 1);
+            Pose folded = P(-2.4f, 1.8f, drop: 5, twist: 14, right: (-7.5f, 5, 0), left: (6.5f, -4, 0), hand: (5, -3, -12), blade: (0.85f, 0, -0.3f), off: 0.4f, cape: -0.5f, bow: 1.8f, eye: -1, grit: 1).Wrist(0.8f, 0);
+            Pose kept = P(-1.4f, 1.2f, drop: 4.4f, twist: 6, right: (-7.5f, 5, 0), hand: (5.5f, -3.5f, -12), blade: (0.85f, 0, -0.34f), off: 0.5f, cape: 1, bow: 1, grit: 1).Wrist(0.6f, 0);
+            Pose stood = P(1, 0.2f, drop: 2.4f, twist: -9, right: (-6.5f, 4.5f, 0), hand: (6.6f, -4.5f, -11.4f), blade: (0.85f, -0.05f, -0.16f), off: 0.8f, cape: 1.4f);
+            return Keys(f / (float)JoltFrames, (0, hit), (0.24f, folded), (0.5f, kept), (0.76f, stood), (1, Rest));
+        }
+
+        // ---- Stunned: in, and out of it again ----
+
+        public const int ReelFrames = 9, RallyFrames = 10;
+        public const float ReelSeconds = 0.045f, RallySeconds = 0.05f;
+
+        static Pose Reeling(int f)
+        {
+            Pose thrown = P(-3, 1, drop: 2.5f, twist: 16, right: (-8, 5.5f, 0), left: (4.5f, -5, 1.6f), hand: (7, -1, -5), blade: (0.7f, 0, -0.35f), off: 0.2f, cape: -2, bow: -1, eye: -1, grit: 1);
+            // The point meets the floor at the end of a straight arm; the wrist gives, and the elbow.
+            Pose meets = Planted(P(1, 0.5f, drop: 2.2f, twist: 4, right: (-7.5f, 6, 0), left: (6, -6, 0), hand: (11, -4, -4), off: 0.4f, cape: 1.5f, bow: 0.5f, eye: -1, grit: 1), SpentAhead, SpentRight);
+            Pose wrist = Planted(P(3.5f, 0.3f, drop: 3, twist: -2, right: (-7, 6, 0), left: (6, -6, 0), hand: (10, -5, -5.5f), off: 0.8f, cape: 1, bow: 1.5f, eye: -1).Wrist(0.2f, 0), SpentAhead, SpentRight);
+            Pose folds = Planted(P(6, drop: 5.6f, twist: -4, right: (-7, 6, 0), left: (6, -6, 0), hand: (8, -5.5f, -4), cape: 0, bow: 4, eye: -1).Wrist(1, 0), SpentAhead, SpentRight);
+            return Keys(f / (float)ReelFrames, (0, thrown), (0.34f, meets), (0.58f, wrist), (0.84f, folds), (1, SpentPose.Wrist(0.8f, 0)));
+        }
+
+        static Pose Rallying(int f)
+        {
+            // The head first; then off the rear foot, the sword still in the floor; then that.
+            Pose looks = Planted(P(4.4f, drop: 4.2f, twist: -4, right: (-7, 6, 0), left: (6, -6, 0), hand: (9, -5.5f, -5), cape: 0, bow: -0.8f).Wrist(0.6f, 0), SpentAhead, SpentRight);
+            Pose pushes = Planted(P(4.5f, drop: 5.4f, twist: -8, right: (-8.5f, 5.5f, 0.8f), left: (6.5f, -5, 0), hand: (9, -5.5f, -4), cape: 1.5f, bow: -0.5f, grit: 1).Wrist(0.3f, 0), SpentAhead, SpentRight);
+            Pose stands = Planted(P(2.5f, drop: 1.8f, twist: -12, right: (-7, 5, 0), left: (6.5f, -4.5f, 0), hand: (9.5f, -5.5f, -6), cape: 2.5f), SpentAhead, SpentRight);
+            return Keys((f + 1) / (float)RallyFrames, (0, SpentPose.Wrist(0.8f, 0)), (0.3f, looks), (0.52f, pushes), (0.74f, stands), (1, Rest));
         }
 
         // A picture turned over by so many degrees (head first, to where he faces) about his middle, resting on the ground.

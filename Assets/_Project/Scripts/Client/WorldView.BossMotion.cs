@@ -129,10 +129,12 @@ namespace Game.Client
         // What a boss drops is not shown before its body is down: from where, until when, and how wide the body lies.
         Vector3 _lootFrom;
         float _lootAt = -99, _lootAside, _lootLies = -99;
+        // Kept at its two sides only, with the floor before it clear.
+        bool _lootApart;
         const float LootFlies = 0.35f;
 
         // lies: how long after that the body still lies there; until then it is kept at its feet, not in it (only its picture).
-        void HoldLoot(Vector3 at, float seconds, float aside, float lies = 0) => (_lootFrom, _lootAt, _lootAside, _lootLies) = (at, Time.time + seconds, aside, lies > 0 ? Time.time + seconds + lies : -99);
+        void HoldLoot(Vector3 at, float seconds, float aside, float lies = 0) => (_lootFrom, _lootAt, _lootAside, _lootLies, _lootApart) = (at, Time.time + seconds, aside, lies > 0 ? Time.time + seconds + lies : -99, false);
 
         // How far out of the body it has come (0: not yet, 1: where it lies).
         float LootShown(Drop drop) => Time.time >= _lootAt + LootFlies || (drop.Position - _lootFrom).sqrMagnitude > 9 ? 1 : Mathf.Clamp01((Time.time - _lootAt) / LootFlies);
@@ -145,8 +147,9 @@ namespace Game.Client
             // In front of it, or out at its sides.
             var (x, y) = (off.x / Wide, -Mathf.Abs(off.y - 0.3f) / Deep);
             float far = Mathf.Sqrt(x * x + y * y);
-            if (far >= 1 && off.y <= 0) return drop.Position;
+            if (far >= 1 && off.y <= 0 && !_lootApart) return drop.Position;
             var front = far < 0.05f ? new Vector3(0, -Deep, 0) : new Vector3(x * Wide, y * Deep, 0) / far;
+            if (_lootApart) front = new Vector3((off.x < 0 ? -1 : 1) * (2f + 0.5f * Mathf.Abs(off.x)), off.y, 0);
             return Vector3.Lerp(_lootFrom + front, drop.Position, Mathf.Clamp01((Time.time - _lootLies) / LootFlies));
         }
 

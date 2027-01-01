@@ -18,8 +18,15 @@ namespace Game.Client
             // How far round his two feet are in a walk (one a whole round, less when he goes back), and whether it is to the side.
             public float Round = 0.5f;
             public bool Aside;
+            // The way he turns on the spot, and since when.
+            public bool TurnsRight;
+            public float StepsAt;
             public float Ahead, Across;
             public float GripAt = -99;
+            // Since when he has been walking and since when he has stood again, when bits last flew off him, and where the mark of
+            // the way you roll is (from his feet).
+            public float WalksAt = -99, HaltAt = -99, SparkedAt = -99, MarkedAt = -99;
+            public Vector3? Mark;
             // The roll: since when, from where to where, how far through it he is (0 to 1), and since when he is there.
             public bool Rolls, RollLeft;
             public float RollAt, RollShare, ThereAt;
@@ -52,7 +59,7 @@ namespace Game.Client
             // The picture is turned over, and his right with it.
             if (turned) across = -across;
             bool begins = m.Pose != (int)KylePose.Walk && m.Pose != (int)KylePose.Sidle;
-            if (begins) (m.Round, m.Ahead, m.Across) = (0.5f, 0, 0);
+            if (begins) (m.Round, m.Ahead, m.Across, m.WalksAt) = (0.5f, 0, 0, Time.time);
             float fade = Mathf.Clamp01(Time.deltaTime / 0.12f);
             m.Ahead += (ahead - m.Ahead) * (begins ? 1 : fade);
             m.Across += (across - m.Across) * (begins ? 1 : fade);
@@ -60,8 +67,11 @@ namespace Game.Client
             m.Aside = begins ? s > a : m.Aside ? s * 1.35f > a : s > a * 1.35f;
             m.Round += (m.Aside ? across : ahead) / HeroKyleArt.StrideTiles(view, m.Aside);
             act.Pose = m.Aside ? KylePose.Sidle : KylePose.Walk;
-            int frames = HeroKyleArt.FramesOf(act.Pose);
+            int frames = m.Aside ? HeroKyleArt.FramesOf(act.Pose) : HeroKyleArt.WalkFrames;
             act.Frame = Mathf.FloorToInt(Mathf.Repeat(m.Round, 1) * frames) % frames;
+            // He sets off chest first and is upright again within two steps.
+            float off = Time.time - m.WalksAt;
+            if (!m.Aside && m.Ahead > 0) act.Frame += off < 0.24f ? 2 * frames : off < 0.36f ? frames : 0;
             act.Loops = true;
         }
 
@@ -80,7 +90,11 @@ namespace Game.Client
                 act.Loops = false;
             }
             else act.Frame = Mathf.FloorToInt(breath * HeroKyleArt.BreathFrames) % HeroKyleArt.FramesOf(KylePose.Idle);
-            int jolt = Mathf.FloorToInt(SinceFlinch(m, body, 1.4f) / 0.04f);
+            // Out of a walk: caught on the front knee, the rear foot drawn up after it.
+            if (m.Pose == (int)KylePose.Walk && m.Ahead > 0 && now - m.WalksAt > 0.2f) m.HaltAt = now;
+            int halt = Mathf.FloorToInt((now - m.HaltAt) / HeroKyleArt.HaltSeconds);
+            if (halt < HeroKyleArt.HaltFrames) (act.Pose, act.Frame, act.Loops) = (KylePose.Halt, halt, false);
+            int jolt = Mathf.FloorToInt(SinceFlinch(m, body, 0.9f) / HeroKyleArt.JoltSeconds);
             if (jolt < HeroKyleArt.JoltFrames) (act.Pose, act.Frame, act.Loops) = (KylePose.Jolt, jolt, false);
         }
 
@@ -96,7 +110,16 @@ namespace Game.Client
             int shown = TurnTo(m, act.Goal, act.Left);
             // On the spot he turns on his feet.
             if ((act.Pose == KylePose.Idle || act.Pose == KylePose.Regrip) && (m.TurningSince >= 0 || Time.time < m.TurnsOn))
-                (act.Pose, act.Frame, act.Loops) = (KylePose.Step, Mathf.FloorToInt(Time.time / (TurnSeconds / 2)) % HeroKyleArt.FramesOf(KylePose.Step), true);
+            {
+                // To his right or his left (a picture turned over, the other way about), and whether his head can be seen to lead.
+                var (view, turned) = BossSectors[shown];
+                float round = Mathf.Repeat(act.Goal - shown + 4, 8) - 4;
+                if (Mathf.Abs(round) > 0.5f) m.TurnsRight = round < 0 != turned;
+                bool leads = view == BossView.Front ? !m.TurnsRight : view != BossView.Back || m.TurnsRight;
+                int kind = (m.TurnsRight ? 0 : 1) + (leads ? 0 : 2);
+                (act.Pose, act.Frame, act.Loops) = (KylePose.Step, kind * HeroKyleArt.StepFrames + Mathf.FloorToInt((Time.time - m.StepsAt) / (TurnSeconds / 2)) % HeroKyleArt.StepFrames, true);
+            }
+            else m.StepsAt = Time.time;
             return shown;
         }
 
