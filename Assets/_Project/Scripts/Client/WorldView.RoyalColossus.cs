@@ -63,6 +63,8 @@ namespace Game.Client
                 body.Shape.sortingOrder = ColossusOverOrder;
                 body.Glow.sortingOrder = ColossusOverOrder + 1;
             }
+            // The plate that is white lies on the one its arm hangs from, and so over the arm.
+            if (body.FlashTime > 0) body.Glow.sortingOrder = body.Shape.sortingOrder + 2;
             float since = Time.time - body.BossSince;
             bool puff = Time.time >= body.DustAt;
             if (puff) body.DustAt = Time.time + 0.1f;

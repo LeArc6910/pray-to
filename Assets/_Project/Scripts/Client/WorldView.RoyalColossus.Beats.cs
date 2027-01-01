@@ -626,7 +626,7 @@ namespace Game.Client
         // ---- What its blows throw up, one thing after another. ----
 
         // The middle of the dial in its chest: so far over the floor its picture stands on.
-        Vector3 ClockChest => (_colossusBody?.Shape == null ? new Vector3(_clockMiddle.X, _clockMiddle.Y - 3.6f, 0) : _colossusBody.Shape.transform.position) + new Vector3(0.22f, 1.78f, 0);
+        Vector3 ClockChest => (_colossusBody?.Shape == null ? new Vector3(_clockMiddle.X, _clockMiddle.Y - 3.6f, 0) : _colossusBody.Shape.transform.position) + _colossusChest;
 
         readonly List<(float At, System.Action Do)> _clockLater = new List<(float, System.Action)>();
 

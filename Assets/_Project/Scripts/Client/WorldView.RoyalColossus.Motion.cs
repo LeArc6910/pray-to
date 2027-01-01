@@ -42,6 +42,23 @@ namespace Game.Client
             public readonly float[] LaidAt = { -9, -9 }, RaisedFor = { -1, -1 }, RaiseSince = new float[2], RaiseTurn = new float[2], RaiseLift = new float[2];
             public int Phase = 1;
             public float Feet;
+            // How far each arm is let down beside the body (1: resting there, whatever its hand on the floor is at), and its
+            // last step on the way.
+            public readonly float[] Low = { 1, 1 }, LowAt = { -9, -9 };
+            // What it is at, its attack or none, so long into it and of how long a wind-up; and since when it winds up no more.
+            public string At = "";
+            public float AtSince, AtWhole = 1;
+            public bool Winds;
+            // The way it last turned to (degrees), the turn it makes now and its side.
+            public float Looked = float.NaN, TurnAt = -9;
+            public int TurnSide = 1;
+            // Straining after who keeps away: since when, to which side, how far off the nearest was at the last tick, and the
+            // frame of it drawn last.
+            public float StepAt = -9, Away;
+            public int StepSide = 1, Stepped = -1;
+            // The side of the screen it was last hit on, and the blow that was told by it.
+            public int HitSide = -1;
+            public float HitAt = -99;
         }
 
         ColossusMotion _colossusMotion;
@@ -187,13 +204,19 @@ namespace Game.Client
                 m.Does = ColossusPose.Idle;
                 return true;
             }
+            // Turning or straining after someone it has no time for its habits.
+            if (ColossusTurning(m) || ColossusStepping(m))
+            {
+                m.Does = ColossusPose.Idle;
+                return true;
+            }
             int at = m.Stood++ % ColossusHabits;
             m.Does = m.Does == ColossusPose.Jam ? ColossusPose.Free : at == ColossusJams ? ColossusPose.Jam : at == ColossusChimes ? ColossusPose.Chime : ColossusPose.Idle;
             return true;
         }
 
         // The tick to come is one that jams: nothing is heard of it.
-        bool ColossusSticks => _colossusMotion is ColossusMotion m && (_colossusPose == ColossusPose.Idle || _colossusPose == ColossusPose.Hurt) && m.Stood % ColossusHabits == ColossusJams;
+        bool ColossusSticks => _colossusMotion is ColossusMotion m && (_colossusPose is ColossusPose.Idle or ColossusPose.Hurt or ColossusPose.HurtR) && m.Stood % ColossusHabits == ColossusJams;
 
         void ColossusStands(ColossusMotion m, Body body, out ColossusPose pose, out int frame)
         {
@@ -215,10 +238,20 @@ namespace Game.Client
                     return;
                 }
             }
-            int felt = Mathf.FloorToInt(SinceFlinch(m, body, ColossusFlinchEvery) / ColossusArt.FrameSeconds(ColossusPose.Hurt));
+            if (ColossusTurning(m))
+            {
+                (pose, frame) = (m.TurnSide > 0 ? ColossusPose.TurnR : ColossusPose.TurnL, TurnFrame(now - m.TurnAt));
+                return;
+            }
+            if (ColossusStepping(m))
+            {
+                (pose, frame) = (m.StepSide > 0 ? ColossusPose.StepR : ColossusPose.StepL, Mathf.FloorToInt((now - m.StepAt) / ColossusArt.FrameSeconds(ColossusPose.StepR)));
+                return;
+            }
+            int felt = Mathf.FloorToInt((now - m.FlinchAt) / ColossusArt.FrameSeconds(ColossusPose.Hurt));
             if (felt < ColossusArt.HurtFrames)
             {
-                (pose, frame) = (ColossusPose.Hurt, felt);
+                (pose, frame) = (m.HitSide < 0 ? ColossusPose.Hurt : ColossusPose.HurtR, felt);
                 return;
             }
             pose = ColossusPose.Idle;
@@ -233,6 +266,104 @@ namespace Game.Client
                 frame = ColossusArt.TickFrames + f;
             }
             frame = Mathf.Min(frame, ColossusArt.BeatFrames - 1) + (m.Ticks & 1) * ColossusArt.BeatFrames;
+        }
+
+        // How long it stands turned before it lets itself back (seconds).
+        const float ColossusTurned = 0.4f;
+        // Turned by less than this it only looks on (degrees).
+        const float ColossusTurns = 50;
+        // Farther off than this and still going, it strains after them (tiles).
+        const float ColossusReaches = 6.2f;
+
+        static bool ColossusTurning(ColossusMotion m) => Time.time - m.TurnAt < ColossusArt.LengthOf(ColossusPose.TurnR) - ColossusArt.TurnedFrames * ColossusArt.FrameSeconds(ColossusPose.TurnR) + ColossusTurned - 0.001f;
+        static bool ColossusStepping(ColossusMotion m) => Time.time - m.StepAt < ColossusArt.LengthOf(ColossusPose.StepR) - 0.001f;
+
+        static int TurnFrame(float s)
+        {
+            float each = ColossusArt.FrameSeconds(ColossusPose.TurnR), there = ColossusArt.TurnedFrom * each;
+            if (s < there) return Mathf.FloorToInt(s / each);
+            s -= there;
+            if (s < ColossusTurned) return ColossusArt.TurnedFrom + Mathf.Min(ColossusArt.TurnedFrames - 1, Mathf.FloorToInt(s / ColossusTurned * ColossusArt.TurnedFrames));
+            return Mathf.Min(ColossusArt.FramesOf(ColossusPose.TurnR) - 1, ColossusArt.TurnedFrom + ColossusArt.TurnedFrames + Mathf.FloorToInt((s - ColossusTurned) / each));
+        }
+
+        // The player nearest to it, from its feet; nobody there, straight before it.
+        Vector2 NearestTo(Body body)
+        {
+            Vector2 best = new Vector2(0, -2);
+            float least = float.MaxValue;
+            void Is(Body other)
+            {
+                if (other == null || other.Kind != BodyKind.Player) return;
+                Vector2 off = other.Position - body.Position;
+                if (off.sqrMagnitude < least) (least, best) = (off.sqrMagnitude, off);
+            }
+            Is(_self);
+            foreach (var other in _others.Values) Is(other);
+            return best;
+        }
+
+        // What it has seen since the last frame: whom it watches gone round it, or going away from it; a blow, and from where.
+        void ColossusSees(ColossusMotion m, Body body, float facing, bool stands, bool ticked)
+        {
+            float now = Time.time, flinched = m.FlinchAt;
+            SinceFlinch(m, body, ColossusFlinchEvery);
+            var nearest = NearestTo(body);
+            if (m.FlinchAt != flinched)
+            {
+                // Hit from above or below it is the other shoulder each time.
+                m.HitSide = Mathf.Abs(nearest.x) > 0.6f ? (nearest.x < 0 ? -1 : 1) : -m.HitSide;
+                // White only on the plate that was hit, and a few bits of brass off it.
+                var plate = body.Shape.transform.position + new Vector3(m.HitSide * 1.9f + 0.1f, 2.7f, 0);
+                Chips(plate, new Vector3(m.HitSide, 0.5f, 0), FxRamp.Steel, 6, 20, 70);
+                Chips(plate, new Vector3(m.HitSide * 0.6f, 1, 0), FxRamp.Gold, 4, 26, 90);
+            }
+            float off = nearest.magnitude, was = m.Away;
+            if (ticked) m.Away = off;
+            if (float.IsNaN(m.Looked) || !stands) m.Looked = facing;
+            if (!stands || ColossusTurning(m) || ColossusStepping(m)) return;
+            if (Mathf.Abs(Mathf.DeltaAngle(m.Looked, facing)) > ColossusTurns)
+            {
+                float to = Mathf.Cos(facing * Mathf.Deg2Rad), from = Mathf.Cos(m.Looked * Mathf.Deg2Rad);
+                m.TurnSide = (Mathf.Abs(to) > 0.3f ? to : to - from) < 0 ? -1 : 1;
+                (m.TurnAt, m.Looked, m.Does) = (now, facing, ColossusPose.Idle);
+            }
+            else if (ticked && was > 0 && off > ColossusReaches && off > was + 0.25f)
+            {
+                m.StepSide = nearest.x < 0 ? -1 : 1;
+                (m.StepAt, m.Stepped, m.Does) = (now, -1, ColossusPose.Idle);
+            }
+        }
+
+        // What its collar does to the floor as it strains after someone: its near teeth bite, steel comes off behind it alone,
+        // and a few short scratches stay where the far ones were dragged.
+        void ColossusScrapes(ColossusMotion m, Body body, ColossusPose pose, int frame)
+        {
+            if (pose is not (ColossusPose.StepL or ColossusPose.StepR) || frame == m.Stepped) return;
+            int last = m.Stepped;
+            m.Stepped = frame;
+            float side = m.StepSide;
+            var at = body.Shape.transform.position;
+            bool Came(int f) => last < f && frame >= f;
+            if (Came(ColossusArt.StepBites))
+            {
+                Chips(at + new Vector3(side * 3.9f, -0.5f, 0), new Vector3(side * 0.3f, 1, 0), FxRamp.Gold, 4, 14, 60);
+                Hear(Sound.ColossusTick, at, 0.5f);
+                for (int i = 0; i < 3; i++)
+                {
+                    var spot = at + new Vector3(-side * (3.55f + 0.28f * i), -0.95f + 0.42f * i, 0);
+                    int length = 9 - 2 * i;
+                    var mark = WhalePut("clock-dragged", 0, Time.time, 0, 2.6f, s => Sprites.Centered($"colossus/dragged/{length}", () => ColossusArt.Dragged(length)), s => spot, WhaleFloorOrder);
+                    mark.FadeOut = 1.4f;
+                }
+            }
+            if (last != frame && frame >= ColossusArt.StepBites - 1 && frame < ColossusArt.StepLands)
+                Chips(at + new Vector3(-side * 3.7f, -0.7f + 0.3f * (frame % 3), 0), new Vector3(-side, 0.35f, 0), FxRamp.Steel, 4, 22, 46);
+            if (Came(ColossusArt.StepLands))
+            {
+                Hear(Sound.ColossusTock, at, 0.7f);
+                Chips(at + new Vector3(side * 3.3f, -0.9f, 0), new Vector3(side, 0.4f, 0), FxRamp.Dust, 5, 16, 80);
+            }
         }
 
         void AnimateColossus(Body body, Vec2 facing, bool dead)
@@ -267,10 +398,15 @@ namespace Game.Client
             {
                 stands = !ColossusActs(body, attack, since, ref pose, ref frame);
                 ticked = ColossusTicks(m, stands);
+                ColossusSees(m, body, facing.Angle * Mathf.Rad2Deg, stands, ticked);
                 if (stands) ColossusStands(m, body, out pose, out frame);
             }
             _colossusPose = pose;
             _colossusFrame = frame;
+            m.Winds = body.BossState == BossState.Telegraph;
+            m.At = attack != null && (m.Winds || body.BossState == BossState.Recover) ? attack.Id : "";
+            (m.AtSince, m.AtWhole) = (since, m.Winds ? TelegraphOf(body, attack) : 1);
+            ColossusScrapes(m, body, pose, frame);
             if (!dead) FollowHands(m, ticked);
 
             bool swings = ColossusBlows(pose) && frame <= ColossusArt.StrikeFrame(pose);
@@ -292,12 +428,16 @@ namespace Game.Client
                 code = JointCode(key);
             }
             PlaceArms(body, m, shown, step > 0 ? step : frame, step > 0 ? step / (m.Joints + 1f) : 1, facing.Angle * Mathf.Rad2Deg);
+            bool struck = body.FlashTime > 0;
+            code = code * 3 + (!struck ? 0 : m.HitSide < 0 ? 1 : 2);
             if (code == body.Frame) return;
             body.Frame = code;
             var pivot = new Vector2(0.5f, ColossusArt.Floor / (float)ColossusArt.Height);
             body.Shape.sprite = Sprites.Get(key, draw, pivot);
-            // Made only when a blow lands on it.
-            body.White = () => Sprites.Get(key + "/white", () => draw().Silhouette(), pivot);
+            // White where a blow lands on it: the plate that was hit and no more. The faint light of its own over it as it
+            // gathers itself lies on the whole of it.
+            int side = struck ? m.HitSide : 0;
+            body.White = () => Sprites.Get($"{key}/white{side}", () => side == 0 ? draw().Silhouette() : ColossusArt.Struck(shown, step > 0 ? step : frame, side), pivot);
             body.Shape.flipX = body.Glow.flipX = false;
             body.Top = -body.Feet + ColossusArt.BodyHeight / (float)Sprites.PixelsPerUnit;
         }
@@ -357,7 +497,7 @@ namespace Game.Client
         }
 
         static bool ColossusBlows(ColossusPose pose) => pose is ColossusPose.BellRing or ColossusPose.SlamDrop or ColossusPose.CogShoot or ColossusPose.WindTurn or ColossusPose.NoonToll or ColossusPose.StopSweep;
-        static bool ColossusHabit(ColossusPose pose) => pose is ColossusPose.Idle or ColossusPose.Hurt or ColossusPose.Chime or ColossusPose.Jam or ColossusPose.Free;
+        static bool ColossusHabit(ColossusPose pose) => pose is ColossusPose.Idle or ColossusPose.Hurt or ColossusPose.HurtR or ColossusPose.Chime or ColossusPose.Jam or ColossusPose.Free or ColossusPose.TurnL or ColossusPose.TurnR or ColossusPose.StepL or ColossusPose.StepR;
 
         // Whether a frame follows the one before it by itself: nothing need be drawn between.
         static bool ColossusRunsOn(ColossusPose was, int last, ColossusPose pose, int frame)
@@ -376,7 +516,7 @@ namespace Game.Client
         // The frame a pose is left from: few of one that goes round and round, so there are not too many pictures to keep.
         static int ColossusLeaves(ColossusPose pose, int frame) => pose switch
         {
-            ColossusPose.Idle or ColossusPose.Hurt or ColossusPose.Jam or ColossusPose.Chime or ColossusPose.Free => ColossusArt.TickFrames - 1,
+            ColossusPose.Idle or ColossusPose.Jam or ColossusPose.Chime or ColossusPose.Free => ColossusArt.TickFrames - 1,
             ColossusPose.Broken when frame >= ColossusArt.BrokenFall => ColossusArt.BrokenFall + (frame - ColossusArt.BrokenFall) / 6 * 6,
             ColossusPose.Roar when frame >= ColossusArt.StrikeFrame(pose) + 3 => ColossusArt.StrikeFrame(pose) + 3,
             ColossusPose.Chained => 0,
@@ -393,6 +533,9 @@ namespace Game.Client
                 for (int hand = 0; hand < 3; hand++) _colossusArms[hand] = Renderer(body.Shape.transform, "Colossus arm", null, Color.white);
             }
             float now = Time.time;
+            var (chestX, chestY) = ColossusArt.Chest(pose, frame);
+            _colossusChest = new Vector3(chestX, chestY, 0) / Sprites.PixelsPerUnit;
+            DrawChestHand(body, m, pose);
             bool slams = _colossusPose is ColossusPose.SlamRaise or ColossusPose.SlamDrop;
             for (int hand = 0; hand < 3; hand++)
             {
@@ -402,6 +545,7 @@ namespace Game.Client
                     var reach = hand == 2 || slams ? default : hand == 0 ? pose.Left : pose.Right;
                     float at = _colossusHands[hand];
                     if (hand < 2 && now - m.SteppedAt[hand] < ColossusPastSeconds) at += m.StepWay[hand] * ColossusPast;
+                    if (hand < 2) at = ColossusRests(m, hand, at);
                     float apart = reach.Own > 0 ? Mathf.DeltaAngle(at, reach.Aimed ? reach.Turn + facing : reach.Turn) : 0;
                     if (m.Held[hand] && reach.Own > 0) apart = m.Apart[hand] + Mathf.DeltaAngle(m.Apart[hand], apart);
                     (m.Held[hand], m.Apart[hand]) = (reach.Own > 0, apart);
@@ -410,11 +554,68 @@ namespace Game.Client
                     if (way < 1 && hand < 2) (turn, lift) = (m.JointTurn[hand] + Mathf.DeltaAngle(m.JointTurn[hand], turn) * way, Mathf.Lerp(m.JointLift[hand], lift, way));
                     (m.Turn[hand], m.Lift[hand]) = (Mathf.Repeat(turn, 360), lift);
                 }
+                else m.Low[hand] = 0;
                 var arm = _colossusArms[hand];
                 arm.enabled = body.Shape.enabled && (hand < 2 || m.Phase >= 3);
                 if (!arm.enabled) continue;
-                DrawColossusArm(arm, hand, m.Turn[hand], m.Lift[hand], hand < 2 && ColossusArt.Hot(pose), ColossusArt.Shoulder(pose, frame, hand), 0, body.Shape);
+                DrawColossusArm(arm, hand, m.Turn[hand], m.Lift[hand], hand < 2 && ColossusLit(m, hand, pose), ColossusArt.Shoulder(pose, frame, hand), 0, body.Shape);
             }
+        }
+
+        // Of its arms only the one whose hand goes round on the floor is out with it, and only while it swings it; the other, and
+        // both of them between its attacks, hang by its sides with the points inside its own width, and go on by a tooth and
+        // back with the tick.
+        static readonly float[] ColossusLow = { 247, 278 };
+        const float ColossusLowStep = 0.25f;
+
+        static int ColossusSwings(ColossusMotion m) => m.At == "hour_hand" ? 0 : m.At == "minute_hand" ? 1 : -1;
+
+        float ColossusRests(ColossusMotion m, int hand, float at)
+        {
+            float now = Time.time, to = ColossusSwings(m) == hand ? 0 : 1;
+            if (m.Low[hand] != to && now - m.LowAt[hand] >= ColossusToothSeconds) (m.Low[hand], m.LowAt[hand]) = (Mathf.MoveTowards(m.Low[hand], to, ColossusLowStep), now);
+            // Drawn back a tooth before it first goes, and again after each of the hour hand's strides.
+            float went = now - m.SteppedAt[hand];
+            if (to == 0 && (m.Winds ? m.AtWhole - m.AtSince is > 0 and < 0.3f : hand == 0 && went is > 0.3f and < 0.48f)) at -= _clockWay * ColossusPast;
+            if (m.Low[hand] <= 0) return at;
+            float ticked = now - m.TickAt, out_ = hand == 0 ? -1 : 1, tooth = (m.Ticks & 1) * ColossusPast;
+            if (ticked < ColossusPastSeconds * 1.5f) tooth = (m.Ticks & 1) == 1 ? ColossusPast * 2 : -ColossusPast;
+            float rest = ColossusLow[hand] + out_ * tooth;
+            return rest + Mathf.DeltaAngle(rest, at) * (1 - m.Low[hand]);
+        }
+
+        // The arm that is to go lights first, and again at each stride; the other stays dull.
+        bool ColossusLit(ColossusMotion m, int hand, ColossusArt.Pose pose)
+        {
+            int swings = ColossusSwings(m);
+            if (swings < 0) return ColossusArt.Hot(pose);
+            return swings == hand && (m.Winds ? m.AtSince > m.AtWhole * 0.3f : Time.time - m.SteppedAt[hand] < 0.16f);
+        }
+
+        // The hand on the clock of its chest, lit while it has something to tell: with the second hand on the floor and in the
+        // same beat, at twelve for noon, backwards as the clock goes back, and alone still going while time stands.
+        SpriteRenderer _chestHand;
+        Vector3 _colossusChest = new Vector3(0.47f, 1.5f, 0);
+
+        void DrawChestHand(Body body, ColossusMotion m, ColossusArt.Pose pose)
+        {
+            float now = Time.time;
+            int kind = m.At == "second_hand" && m.Phase >= 3 ? 0 : m.At == "time_stop" ? 1 : m.At == "noon_bell" ? 2 : m.At == "wind_back" ? 3 : -1;
+            bool shown = kind >= 0 && body.Shape.enabled && Mathf.Abs(pose.Yaw) < 0.3f;
+            if (_chestHand == null)
+            {
+                if (!shown) return;
+                _chestHand = Renderer(body.Shape.transform, "Colossus chest hand", null, Color.white);
+            }
+            _chestHand.enabled = shown;
+            if (!shown) return;
+            // Each tooth a little over and back into its notch.
+            float Teeth(float each) => (Mathf.Floor(now / each) + (now / each % 1 < 0.3f ? 0.5f : 0)) * ColossusTooth;
+            float turn = kind == 0 ? _colossusHands[2] : kind == 1 ? 90 - Teeth(0.1f) : kind == 2 ? 90 : 90 + Teeth(0.06f);
+            int bin = ((Mathf.RoundToInt(turn / 7.5f) % ColossusArt.Turns) + ColossusArt.Turns) % ColossusArt.Turns;
+            _chestHand.sprite = Sprites.Centered($"colossus/chesthand/{kind}/{bin}", () => ColossusArt.ChestHand(kind, bin));
+            _chestHand.transform.localPosition = _colossusChest;
+            _chestHand.sortingOrder = body.Shape.sortingOrder + 1;
         }
 
         // One arm at its shoulder (dots from the feet, which are so far under the picture it hangs on), before or behind it.
@@ -469,22 +670,35 @@ namespace Game.Client
             ScreenFlash(Faded(ColossusBright, 0.3f), 0.18f);
         }
 
-        // Where an arm is so long into its end.
+        // Where an arm is so long into its end: whirled back with the works, its joints gone at the first lift, and never up
+        // again; the left hanging from the first tick, the right still jerked by each and falling back; and let go of.
         (float Turn, float Lift) FallenArm(int hand, float age)
         {
             float first = ColossusArt.LastTicks[0], from = _fallenFrom[hand], way = _clockWay;
             float jolt = Mathf.FloorToInt(age / 0.05f) % 2 == 0 ? ColossusPast : 0;
-            if (age < ColossusArt.RunsBack) return (from + jolt * way, _fallenLift[hand]);
-            // Whirled back the way it came.
-            float back = Mathf.Clamp01((age - ColossusArt.RunsBack) / (first - ColossusArt.RunsBack)), whirl = back * (2 - back);
-            float turn = from - way * (hand == 0 ? 210 : hand == 1 ? 480 : 300) * whirl, lift = _fallenLift[hand] * (1 - back);
-            if (age < first) return (turn, lift);
+            if (age < ColossusArt.RunsBack) return (from + jolt * way, _fallenLift[hand] - 14 * age / ColossusArt.RunsBack);
+            float back = Mathf.Clamp01((age - ColossusArt.RunsBack) / (first - ColossusArt.RunsBack)), whirl = back * (2 - back), hangs = hand == 0 ? 262 : hand == 1 ? 300 : 270;
+            // Backwards, a quarter round at the least, and run out where it hangs.
+            float round = Mathf.Repeat((from - hangs) * way, 360);
+            if (round < 90) round += 360;
+            float turn = from - way * round * whirl, lift = Mathf.Lerp(_fallenLift[hand] - 14, hand == 0 ? -34 : -22, back);
+            if (age < first) return (turn + (hand == 1 ? 8 : -8) * Mathf.Sin(back * 17) * back, lift);
+            turn = hangs;
+            float last = first;
+            int ticks = 0;
             foreach (float tick in ColossusArt.LastTicks)
-                if (age >= tick) turn += way * (ColossusTooth + (age - tick < ColossusPastSeconds ? ColossusPast : 0));
-            if (age < ColossusArt.LetsGo) return (turn + (age - ColossusArt.LastTicks[ColossusArt.LastTicks.Length - 1] > 0.12f ? jolt * way : 0), lift);
+                if (age >= tick) (last, ticks) = (tick, ticks + 1);
+            float since = age - last;
+            if (age < ColossusArt.LetsGo)
+            {
+                // Only the weight of it, swinging; and the right one hauled a little way up by each tick, less each time.
+                if (hand == 0) return (turn + 9 * Mathf.Exp(-(age - first) * 1.6f) * Mathf.Cos((age - first) * 8), -34);
+                float hauled = (26 - 4 * ticks) * (since < ColossusPastSeconds * 2 ? 1 : Mathf.Exp(-(since - ColossusPastSeconds * 2) * 7));
+                return (turn + hauled + (ticks == ColossusArt.LastTicks.Length && since > 0.12f ? jolt * 0.5f : 0), -22 + hauled * 0.4f);
+            }
             // Let go: down to six o'clock, and past it, and back.
             float s = age - ColossusArt.LetsGo;
-            return (270 + Mathf.DeltaAngle(270, turn) * Mathf.Exp(-s * 2.2f) * Mathf.Cos(s * Mathf.PI * 2 / (hand == 0 ? 0.95f : 1.15f)), -30 * Mathf.Clamp01(s / 0.25f));
+            return (270 + Mathf.DeltaAngle(270, turn) * Mathf.Exp(-s * 2.2f) * Mathf.Cos(s * Mathf.PI * 2 / (hand == 0 ? 0.95f : 1.15f)), Mathf.Lerp(hand == 0 ? -34 : -22, -30, s / 0.25f));
         }
 
         // One frame of its fall; false once gone.
@@ -536,7 +750,14 @@ namespace Game.Client
                 {
                     Hear(Sound.ColossusSlam, at, 0.8f);
                     Cracks(at, 3, 6);
-                    AddFlash(at, 3, ColossusGold, FlashKind.Ring);
+                    // Dust from under it to both sides, and no ring of light: there is none left in it.
+                    for (int i = 0; i < 10; i++)
+                    {
+                        float side = i % 2 == 0 ? -1 : 1, off = 2.4f + 0.3f * (i / 2);
+                        Puff(at + new Vector3(side * off, -0.7f + 0.12f * (i / 2), 0), new Color(0.44f, 0.38f, 0.34f, 0.6f), new Vector3(side * (1.5f - 0.2f * (i / 2)), 0.25f, 0), 0.7f + 0.06f * i, 6 + i % 3);
+                    }
+                    Chips(at + new Vector3(-2.6f, -0.5f, 0), new Vector3(-1, 0.6f, 0), FxRamp.Dust, 7, 24, 60);
+                    Chips(at + new Vector3(2.6f, -0.5f, 0), new Vector3(1, 0.6f, 0), FxRamp.Dust, 7, 24, 60);
                     if (Settings.ScreenShake) _shake = Mathf.Max(_shake, 0.3f);
                 }
             }
