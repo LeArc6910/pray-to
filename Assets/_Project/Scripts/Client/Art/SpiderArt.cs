@@ -47,6 +47,10 @@ namespace Game.Client
         // Along a thread with her legs folded under her (SpiderArt.Motion.cs), and hung from the roof, swaying.
         Glide,
         Hang,
+        // Setting off and stopping, and turning where she stands (Docs/EffectReview/silk_mother.md 모션 반영).
+        SetOff,
+        Halt,
+        Turn,
     }
 
     // The silk mother of the forgotten shrine (2026-11-13, Docs/Bosses.md 실 잣는 어미 아라네): a great cave spider, its
@@ -378,7 +382,12 @@ namespace Game.Client
             public float Fwd, Up, Pitch, AbFwd, AbUp, Swell, Fang, Glow, Spin, Thread, Tuck, Curl;
             // The threads its front feet hold, running away ahead along the floor to its webs (0..1: how plain).
             public float Strand;
+            // Aside (to her right), leaned over onto her right side and turned to her right, the feet staying where they
+            // stand; and the abdomen turned and leaned further than the chest it hangs from (degrees).
+            public float Side, Roll, Yaw, AbTurn, AbRoll;
             public readonly float[] F = new float[8], O = new float[8], U = new float[8];
+            // Each leg tucked and curled more (or less) than the rest of them.
+            public readonly float[] T = new float[8], C = new float[8];
             // The frame before a fast one, for the streaks its legs and body leave.
             public Pose Before;
         }
@@ -416,12 +425,15 @@ namespace Game.Client
             {
                 Fwd = L(a.Fwd, b.Fwd), Up = L(a.Up, b.Up), Pitch = L(a.Pitch, b.Pitch), AbFwd = L(a.AbFwd, b.AbFwd), AbUp = L(a.AbUp, b.AbUp), Swell = L(a.Swell, b.Swell),
                 Fang = L(a.Fang, b.Fang), Glow = L(a.Glow, b.Glow), Spin = L(a.Spin, b.Spin), Thread = L(a.Thread, b.Thread), Tuck = L(a.Tuck, b.Tuck), Curl = L(a.Curl, b.Curl), Strand = L(a.Strand, b.Strand),
+                Side = L(a.Side, b.Side), Roll = L(a.Roll, b.Roll), Yaw = L(a.Yaw, b.Yaw), AbTurn = L(a.AbTurn, b.AbTurn), AbRoll = L(a.AbRoll, b.AbRoll),
             };
             for (int i = 0; i < 8; i++)
             {
                 pose.F[i] = L(a.F[i], b.F[i]);
                 pose.O[i] = L(a.O[i], b.O[i]);
                 pose.U[i] = L(a.U[i], b.U[i]);
+                pose.T[i] = L(a.T[i], b.T[i]);
+                pose.C[i] = L(a.C[i], b.C[i]);
             }
             return pose;
         }
@@ -635,7 +647,7 @@ namespace Game.Client
         public static int FramesOf(SpiderPose pose) => pose switch
         {
             SpiderPose.Idle => 24,
-            SpiderPose.Walk => 12,
+            SpiderPose.Walk => 16,
             SpiderPose.Rear => 16,
             SpiderPose.Cock => 16,
             SpiderPose.Spin => 16,
@@ -648,13 +660,16 @@ namespace Game.Client
             SpiderPose.Rise => 16,
             SpiderPose.Splay => 22,
             SpiderPose.Screech => ScreechRise + 4,
-            SpiderPose.Flinch => 5,
+            SpiderPose.Flinch => FlinchFrames * 2,
             SpiderPose.Die => 24,
             SpiderPose.Tug => 26,
             SpiderPose.Descend => 46,
             SpiderPose.Glide => 10,
             SpiderPose.Hang => HangSways * 2,
-            SpiderPose.Broken => BrokenDown + BrokenLies + 5,
+            SpiderPose.Broken => BrokenDown + BrokenLies + 12,
+            SpiderPose.SetOff => SetOffFrames,
+            SpiderPose.Halt => 8,
+            SpiderPose.Turn => TurnFrames * 2,
             _ => BlowOf(pose)?.Frames.Length ?? 1,
         };
 
@@ -701,15 +716,12 @@ namespace Game.Client
                     return Resting(cycle);
                 }
                 case SpiderPose.Walk:
+                    return Walking(cycle);
                 case SpiderPose.Rush:
                 {
-                    // A stride each way per loop. Running it is stretched out low, the strides long, the front pair
-                    // reaching.
-                    bool run = pose == SpiderPose.Rush;
-                    float stride = run ? 6.5f : 5, lift = run ? 5 : 3.5f;
-                    var p = run
-                        ? P(fwd: 6, up: -2 + 0.5f * (float)System.Math.Cos(2 * turn), pitch: -5, abUp: 2 + 0.8f * (float)System.Math.Sin(2 * turn), fang: 0.6f)
-                        : P(up: 0.5f * (float)System.Math.Cos(2 * turn), pitch: 1, abUp: 0.9f * (float)System.Math.Sin(2 * turn - 1), abFwd: 0.4f * s);
+                    // Stretched out low, the strides long, the front pair reaching.
+                    const float stride = 6.5f, lift = 5;
+                    var p = P(fwd: 6, up: -2 + 0.5f * (float)System.Math.Cos(2 * turn), pitch: -5, abUp: 2 + 0.8f * (float)System.Math.Sin(2 * turn), fang: 0.6f);
                     for (int leg = 0; leg < 8; leg++)
                     {
                         float at = (cycle + (FirstSet(leg) ? 0 : 0.5f)) % 1;
@@ -720,13 +732,10 @@ namespace Game.Client
                             p.U[leg] = lift * (float)System.Math.Sin(u * System.Math.PI);
                         }
                         else p.F[leg] = stride - 2 * stride * ((at - 0.5f) / 0.5f);
-                        if (run)
-                        {
-                            // Swept back along the body, but for the front pair.
-                            int pair = leg % 4;
-                            p.F[leg] += pair == 0 ? 6 : pair == 1 ? -1 : pair == 2 ? -4 : -6;
-                            p.O[leg] = pair == 0 ? -2 : -3;
-                        }
+                        // Swept back along the body, but for the front pair.
+                        int pair = leg % 4;
+                        p.F[leg] += pair == 0 ? 6 : pair == 1 ? -1 : pair == 2 ? -4 : -6;
+                        p.O[leg] = pair == 0 ? -2 : -3;
                     }
                     return p;
                 }
@@ -830,47 +839,20 @@ namespace Game.Client
                         (0.94f, Taut),
                         (1, Taut));
                 case SpiderPose.Descend:
-                    // Down the thread at an even pace; the legs open as it nears the floor; onto it low and wide; up on
-                    // the hind legs with the fangs open; and down.
-                    return Swayed(f, Keys(t,
-                        (0, Hauled),
-                        (0.4f, P(up: 26, pitch: -30, abUp: 4, abFwd: 2, tuck: 0.75f, thread: 1)),
-                        (0.52f, P(up: 12, pitch: -26, abUp: 4, abFwd: 1, tuck: 0.4f, thread: 1, p0: (2, 3, 4), p1: (0, 4, 4), p2: (0, 4, 4), p3: (-2, 3, 4))),
-                        (0.6f, P(up: 1, pitch: -10, abUp: 2, tuck: 0.1f, thread: 0.8f, p0: (3, 6, 2), p1: (0, 7, 2), p2: (0, 7, 2), p3: (-3, 6, 2))),
-                        (0.66f, P(up: -4.5f, abUp: -1, swell: 0.06f, thread: 0.3f, p0: (4, 7, 0), p1: (0, 8, 0), p2: (0, 8, 0), p3: (-4, 7, 0))),
-                        (0.82f, P(fwd: -3, up: 6, pitch: 22, fang: 1, glow: 0.4f, p0: (-10, 7, 22), p1: (-3, 5, 9), p2: (0, 1, 0), p3: (-3, 2, 0))),
-                        (0.86f, P(fwd: -3, up: 6.3f, pitch: 23, fang: 1, glow: 0.5f, p0: (-10.5f, 7.5f, 23), p1: (-3, 5, 9.5f), p2: (0, 1, 0), p3: (-3, 2, 0))),
-                        (1, Rest)));
+                    return Swayed(f, Descending(t));
                 case SpiderPose.Broken:
                 {
-                    // Up off her feet, down on her belly with a bounce, and the legs slid out from under her.
-                    var flat = P(fwd: 2, up: -7, pitch: -9, abUp: -3, swell: -0.03f, fang: 0.7f, p0: (6, 9, 0), p1: (1, 11, 0), p2: (-2, 11, 0), p3: (-6, 8, 0));
-                    if (f < BrokenDown)
-                        return Keys(f / (float)(BrokenDown - 1),
-                            (0, P(fwd: -3, up: 5, pitch: 20, abUp: 2, swell: 0.05f, fang: 1, glow: 0.5f, p0: (-8, 8, 24), p1: (-2, 6, 12), p2: (0, 5, 6), p3: (-2, 4, 4))),
-                            (0.45f, P(fwd: 2, up: -8, pitch: -11, abUp: -4, swell: 0.08f, fang: 1, p0: (5, 9, 5), p1: (1, 11, 6), p2: (-2, 11, 6), p3: (-6, 8, 4))),
-                            (0.7f, P(fwd: 2, up: -5.5f, pitch: -6, abUp: 0, swell: 0, fang: 0.8f, p0: (6, 9, 1), p1: (1, 11, 1), p2: (-2, 11, 1), p3: (-6, 8, 1))),
-                            (1, flat));
-                    // Breath in her, and now one leg and now another starting.
                     int beat = f - BrokenDown;
-                    if (beat >= BrokenLies)
-                        return Keys((beat - BrokenLies + 1) / (float)(FramesOf(SpiderPose.Broken) - BrokenDown - BrokenLies + 1),
-                            (0, flat),
-                            (0.35f, P(fwd: 1, up: -6, pitch: -6, abUp: -2, fang: 0.4f, p0: (4, 6, 3), p1: (1, 8, 0), p2: (-2, 8, 3), p3: (-4, 6, 0))),
-                            (0.7f, P(up: -2, pitch: 1, fang: 0.2f, p0: (1, 2, 0), p1: (0, 3, 2), p2: (-1, 3, 0), p3: (-1, 2, 2))),
-                            (1, Rest));
-                    flat.Swell += beat < 3 ? 0.02f * beat : 0.02f * (6 - beat);
-                    if (beat == 1 || beat == 2) flat.U[0] += 2.5f * beat;
-                    if (beat == 4) flat.U[5] += 3;
-                    if (beat == 5) flat.U[2] += 2;
-                    return flat;
+                    return beat < 0 ? Breaking(f / (float)(BrokenDown - 1)) : beat < BrokenLies ? Lying(beat) : GettingUp((beat - BrokenLies + 1) / (float)(count - BrokenDown - BrokenLies));
                 }
+                case SpiderPose.SetOff:
+                    return SettingOff(f);
+                case SpiderPose.Halt:
+                    return Halting(t);
+                case SpiderPose.Turn:
+                    return Turning(f);
                 case SpiderPose.Flinch:
-                    // Knocked back off its front feet, and down again.
-                    return Keys(t,
-                        (0, Rest),
-                        (0.3f, P(fwd: -1.8f, up: -0.8f, pitch: 4, swell: -0.03f, fang: 0.4f, l0: (-1, 1, 2.5f))),
-                        (1, Rest));
+                    return Flinching(f);
                 case SpiderPose.Die:
                     return Dying(t);
                 default:
@@ -892,20 +874,35 @@ namespace Game.Client
             public readonly (float F, float R, float U)[] Hip = new (float F, float R, float U)[8], Knee = new (float F, float R, float U)[8], Foot = new (float F, float R, float U)[8];
         }
 
+        // A way along the floor (ahead, to her right), turned to her right by so many degrees.
+        static (float F, float R) Turned(float f, float r, float degrees)
+        {
+            float c = (float)System.Math.Cos(degrees * System.Math.PI / 180), s = (float)System.Math.Sin(degrees * System.Math.PI / 180);
+            return (f * c - r * s, f * s + r * c);
+        }
+
         static Skeleton Solve(Pose p)
         {
             var body = new Skeleton();
             float pitch = p.Pitch * (float)System.Math.PI / 180;
             float cos = (float)System.Math.Cos(pitch), sin = (float)System.Math.Sin(pitch);
-            var chest = (F: ChestAhead + p.Fwd, R: 0f, U: BodyHigh + p.Up);
-            // A point of the body from the chest's middle, pitched about it.
-            (float F, float R, float U) Carried(float ahead, float right, float up) => (chest.F + ahead * cos - up * sin, chest.R + right, chest.U + ahead * sin + up * cos);
+            float cr = (float)System.Math.Cos(p.Roll * System.Math.PI / 180), sr = (float)System.Math.Sin(p.Roll * System.Math.PI / 180);
+            var (chestF, chestR) = Turned(ChestAhead + p.Fwd, p.Side, p.Yaw);
+            var chest = (F: chestF, R: chestR, U: BodyHigh + p.Up);
+            // A point of the body from the chest's middle: leaned over, pitched about it, and turned.
+            (float F, float R, float U) Carried(float ahead, float right, float up)
+            {
+                float r = right * cr + up * sr, u = up * cr - right * sr;
+                var (f, s) = Turned(ahead * cos - u * sin, r, p.Yaw);
+                return (chest.F + f, chest.R + s, chest.U + ahead * sin + u * cos);
+            }
             body.Chest = chest;
-            var abdomen = Carried(-AbdomenBehind, 0, AbdomenAbove);
-            body.Abdomen = (abdomen.F + p.AbFwd, 0, abdomen.U + p.AbUp);
+            var (abF, abR) = Turned(-AbdomenBehind * cos - AbdomenAbove * sin + p.AbFwd, 0, p.Yaw + p.AbTurn);
+            body.Abdomen = (chest.F + abF, chest.R + abR, chest.U - AbdomenBehind * sin + AbdomenAbove * cos + p.AbUp);
             body.Mouth = Carried(9, 0, -2);
             // The spinnerets: at the abdomen's far end, and brought round to point ahead when it is swung over to spin.
-            body.Spinneret = (body.Abdomen.F + (-9 + 17 * p.Spin) * (1 + p.Swell), 0, body.Abdomen.U - 2 + 4 * p.Spin);
+            var (tipF, tipR) = Turned((-9 + 17 * p.Spin) * (1 + p.Swell), 0, p.Yaw + p.AbTurn);
+            body.Spinneret = (body.Abdomen.F + tipF, body.Abdomen.R + tipR, body.Abdomen.U - 2 + 4 * p.Spin);
             for (int leg = 0; leg < 8; leg++)
             {
                 int pair = leg % 4;
@@ -914,17 +911,18 @@ namespace Game.Client
                 float hipAhead = HipOut * (float)System.Math.Cos(ha), hipOut = HipOut * (float)System.Math.Sin(ha);
                 var hip = Carried(hipAhead, side * hipOut, -1);
                 var foot = (F: ChestAhead + FootOut[pair] * (float)System.Math.Cos(fa) + p.F[leg], R: side * (FootOut[pair] * (float)System.Math.Sin(fa) + p.O[leg]), U: System.Math.Max(0, p.U[leg]));
-                if (p.Tuck > 0)
+                float tuck = System.Math.Max(0, System.Math.Min(1, p.Tuck + p.T[leg])), curl = System.Math.Max(0, System.Math.Min(1, p.Curl + p.C[leg]));
+                if (tuck > 0)
                 {
                     // Under the body, wherever it is.
-                    var under = (F: chest.F + hipAhead * 1.5f, R: side * (hipOut * 1.6f + 2), U: chest.U - 9);
-                    foot = (foot.F + (under.F - foot.F) * p.Tuck, foot.R + (under.R - foot.R) * p.Tuck, foot.U + (under.U - foot.U) * p.Tuck);
+                    var under = (F: chest.F + hipAhead * 1.5f, R: chest.R + side * (hipOut * 1.6f + 2), U: chest.U - 9);
+                    foot = (foot.F + (under.F - foot.F) * tuck, foot.R + (under.R - foot.R) * tuck, foot.U + (under.U - foot.U) * tuck);
                 }
-                if (p.Curl > 0)
+                if (curl > 0)
                 {
                     // Folded up over the body.
-                    var over = (F: chest.F + hipAhead * 1.2f - 3, R: side * (hipOut * 0.9f + 1.5f), U: chest.U + 7);
-                    foot = (foot.F + (over.F - foot.F) * p.Curl, foot.R + (over.R - foot.R) * p.Curl, foot.U + (over.U - foot.U) * p.Curl);
+                    var over = Carried(hipAhead * 1.2f - 3, side * (hipOut * 0.9f + 1.5f), 7);
+                    foot = (foot.F + (over.F - foot.F) * curl, foot.R + (over.R - foot.R) * curl, foot.U + (over.U - foot.U) * curl);
                 }
                 // Two bones: the knee up out of the line from hip to foot.
                 float dx = foot.F - hip.F, dy = foot.R - hip.R, dz = foot.U - hip.U;
@@ -1128,11 +1126,14 @@ namespace Game.Client
             float abX = chest.X + rig.AbOffX + (abdomenNow.X - chest.X) - (abdomenRest.X - chestRest.X);
             float abY = chest.Y + rig.AbOffY + (abdomenNow.Y - chest.Y) - (abdomenRest.Y - chestRest.Y);
             var mouthRest = Put((ChestAhead + 9, 0, BodyHigh - 2));
+            // Where it would be turned as she is, but not pitched.
+            var (facesF, facesR) = Turned(9, 0, p.Yaw);
+            var mouthLevel = Put((ChestAhead + facesF, facesR, BodyHigh - 2));
             var mouthNow = Put(body.Mouth);
             // The head-and-chest picture leans a little with the pitch (a third of what the mouth moves).
             float lean = 0.6f;
-            float thX = chest.X + ((mouthNow.X - chest.X) - (mouthRest.X - chestRest.X)) * lean;
-            float thY = chest.Y + ((mouthNow.Y - chest.Y) - (mouthRest.Y - chestRest.Y)) * lean;
+            float thX = chest.X + ((mouthNow.X - chest.X) - (mouthLevel.X - chestRest.X)) * lean;
+            float thY = chest.Y + ((mouthNow.Y - chest.Y) - (mouthLevel.Y - chestRest.Y)) * lean;
             float mouthX = chest.X + rig.MouthX + (mouthNow.X - chest.X) - (mouthRest.X - chestRest.X);
             float mouthY = chest.Y + rig.MouthY + (mouthNow.Y - chest.Y) - (mouthRest.Y - chestRest.Y);
             var spinNow = Put(body.Spinneret);

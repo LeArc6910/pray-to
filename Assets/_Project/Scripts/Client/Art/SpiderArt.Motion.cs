@@ -42,17 +42,19 @@ namespace Game.Client
 
         static float[] Values(Pose p)
         {
-            var v = new float[37];
+            var v = new float[58];
             (v[0], v[1], v[2], v[3], v[4], v[5], v[6]) = (p.Fwd, p.Up, p.Pitch, p.AbFwd, p.AbUp, p.Swell, p.Fang);
             (v[7], v[8], v[9], v[10], v[11], v[12]) = (p.Glow, p.Spin, p.Thread, p.Tuck, p.Curl, p.Strand);
-            for (int i = 0; i < 8; i++) (v[13 + i], v[21 + i], v[29 + i]) = (p.F[i], p.O[i], p.U[i]);
+            for (int i = 0; i < 8; i++) (v[13 + i], v[21 + i], v[29 + i], v[37 + i], v[45 + i]) = (p.F[i], p.O[i], p.U[i], p.T[i], p.C[i]);
+            (v[53], v[54], v[55], v[56], v[57]) = (p.Side, p.Roll, p.Yaw, p.AbTurn, p.AbRoll);
             return v;
         }
 
         static Pose Posed(float[] v)
         {
             var p = P(v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7], v[8], v[9], v[10], v[11], v[12]);
-            for (int i = 0; i < 8; i++) (p.F[i], p.O[i], p.U[i]) = (v[13 + i], v[21 + i], v[29 + i]);
+            for (int i = 0; i < 8; i++) (p.F[i], p.O[i], p.U[i], p.T[i], p.C[i]) = (v[13 + i], v[21 + i], v[29 + i], v[37 + i], v[45 + i]);
+            (p.Side, p.Roll, p.Yaw, p.AbTurn, p.AbRoll) = (v[53], v[54], v[55], v[56], v[57]);
             return p;
         }
 
@@ -101,20 +103,6 @@ namespace Game.Client
             for (int i = 0; i < 8; i++)
                 if (p.U[i] > 2) p.U[i] += (i < 4 ? 0.7f : -0.7f) * shake;
                 else if (p.Strand > 0.5f && i % 4 == 0) p.F[i] += 0.6f * shake;
-            return p;
-        }
-
-        // Two breaths, still on her feet; in each a leg of its own lifted, and set down, twice.
-        static Pose Resting(float cycle)
-        {
-            float b = 0.5f - 0.5f * (float)Math.Cos(cycle * 4 * Math.PI);
-            var p = P(up: 0.8f * b, abUp: 1.1f * b, swell: 0.035f * b, fang: 0.25f * b);
-            int at = (int)(cycle * 24 + 0.01f), leg = at < 12 ? 0 : 5, tap = at % 12 - 4;
-            if (tap >= 0 && tap < 5)
-            {
-                p.U[leg] = tap switch { 0 => 1.8f, 1 => 3.4f, 2 => 0, 3 => 3, _ => 1.2f };
-                p.F[leg] = tap switch { 0 => 0.6f, 1 => 1.4f, 2 => 1.6f, 3 => 1.2f, _ => 0.4f };
-            }
             return p;
         }
 
@@ -175,25 +163,6 @@ namespace Game.Client
             return sway * 2 + (still && now % 1.7f < 0.12f ? 1 : 0);
         }
 
-        // Up on her hind legs with the last of it, down flat with a bounce, and the legs drawn in over her one after
-        // another; one lets go again, and closes.
-        static Pose Dying(float t)
-        {
-            var p = Through(t, new[]
-            {
-                (0, Rest),
-                (0.15f, P(fwd: -4, up: 4, pitch: 22, swell: 0.05f, fang: 1, glow: 0.4f, p0: (-8, 5, 20), p1: (-2, 3, 7), p3: (-1, 1, 0))),
-                (0.3f, P(fwd: 1, up: -7, pitch: -8, abUp: -3, swell: 0.06f, fang: 0.8f, p0: (3, 7, 3), p1: (0, 8, 2), p2: (0, 8, 2), p3: (-3, 6, 2))),
-                (0.4f, P(fwd: 1, up: -5, pitch: -3, abUp: 0, swell: -0.02f, fang: 0.5f, p0: (3, 6, 1), p1: (0, 7, 3), p2: (0, 7, 3), p3: (-3, 5, 1))),
-                (0.5f, P(up: -6.5f, pitch: -5, abUp: -2, swell: -0.05f, fang: 0.4f, curl: 0.05f, p0: (2, 5, 2), p1: (0, 5, 5), p2: (0, 5, 5), p3: (-2, 4, 2))),
-                (0.82f, P(up: -6.5f, swell: -0.11f, curl: 1)),
-                (0.9f, P(up: -6.5f, swell: -0.11f, curl: 0.86f)),
-                (1, P(up: -6.5f, swell: -0.13f, curl: 1)),
-            });
-            if (t > 0.84f && t < 0.97f) (p.F[0], p.O[0], p.U[0]) = (p.F[0] + 8, p.O[0] + 14, p.U[0] + 6);
-            return p;
-        }
-
         // ---- Between two poses. ----
 
         // How many frames it takes from one to another: few enough apart that the eye goes with it.
@@ -203,7 +172,7 @@ namespace Game.Client
             float most = 0;
             for (int i = 0; i < a.Length; i++)
             {
-                float step = i switch { 0 or 1 => 2.8f, 2 => 8, 3 or 4 => 3, 5 => 0.08f, 6 or 7 or 12 => 0.5f, 8 => 0.3f, 9 => 0.5f, 10 => 0.2f, 11 => 0.25f, _ => i >= 29 ? 6 : 3.6f };
+                float step = i switch { 0 or 1 => 2.8f, 2 => 8, 3 or 4 => 3, 5 => 0.08f, 6 or 7 or 12 => 0.5f, 8 => 0.3f, 9 => 0.5f, 10 => 0.2f, 11 => 0.25f, < 29 => 3.6f, < 37 => 6, < 45 => 0.2f, < 53 => 0.25f, 53 => 2.8f, _ => 12 };
                 most = Math.Max(most, Math.Abs(a[i] - b[i]) / step);
             }
             return most <= 1 ? 0 : Math.Min(5, (int)Math.Ceiling(most) - 1);

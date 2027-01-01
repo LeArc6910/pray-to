@@ -121,12 +121,11 @@ namespace Game.Client
             }
         }
 
-        // A swollen form found by walking each line of sight into it. The middle is where the pose has it; the shift is
-        // how far the picture lays it from there; tilt turns it nose up.
-        static void Form(Cell[] into, Model model, (float F, float R, float U) middle, float shiftX, float shiftY, float tilt, float scale, float around, int part, bool abdomen)
+        // A swollen form found by walking each line of sight into it. It is at where the pose has it; the shift is
+        // how far the picture lays it from there; tilt turns it nose up, and it leans over onto its right.
+        static void Form(Cell[] into, Model model, (float X, float Y, float Z) at, float shiftX, float shiftY, float tilt, float leans, float scale, float around, int part, bool abdomen)
         {
-            var at = model.Put(middle.F, middle.R, middle.U);
-            float ct = (float)Math.Cos(tilt), st = (float)Math.Sin(tilt);
+            float ct = (float)Math.Cos(tilt), st = (float)Math.Sin(tilt), cl = (float)Math.Cos(leans), sl = (float)Math.Sin(leans);
             float cx = at.X + shiftX, cy = at.Y + shiftY, reach = around * scale;
             int x0 = Math.Max(1, (int)(cx - reach)), x1 = Math.Min(Width - 2, (int)(cx + reach + 1)), y0 = Math.Max(1, (int)(cy - reach)), y1 = Math.Min(Height - 2, (int)(cy + reach + 1));
             float Field(float a, float r, float u) => abdomen ? AbdomenField(a, r, u) : ChestField(a, r, u);
@@ -134,6 +133,7 @@ namespace Game.Client
             float dgy = Tall / Sight, dgu = Deep / Sight;
             float df = dgy * model.Sin, dr = dgy * model.Cos;
             float da = df * ct + dgu * st, du = -df * st + dgu * ct;
+            (dr, du) = (dr * cl - du * sl, dr * sl + du * cl);
             for (int y = y0; y <= y1; y++)
                 for (int x = x0; x <= x1; x++)
                 {
@@ -142,6 +142,7 @@ namespace Game.Client
                     float f = gx * model.Cos + gy * model.Sin, r = -gx * model.Sin + gy * model.Cos;
                     float a = (f * ct + gu * st) / scale, u = (-f * st + gu * ct) / scale;
                     r /= scale;
+                    (r, u) = (r * cl - u * sl, r * sl + u * cl);
                     float depth = around;
                     float d = 0;
                     bool hit = false;
@@ -167,6 +168,7 @@ namespace Game.Client
                     na *= n;
                     nr *= n;
                     nu *= n;
+                    (nr, nu) = (nr * cl + nu * sl, nu * cl - nr * sl);
                     float nf = na * ct - nu * st, up = na * st + nu * ct;
                     float ngx = nf * model.Cos - nr * model.Sin, ngy = nf * model.Sin + nr * model.Cos;
                     cell = new Cell { Z = z, X = ngx, Y = (ngy * Deep - up * Tall) / Sight, N = (ngy * Tall + up * Deep) / Sight, Part = (sbyte)part, Coat = abdomen ? Coat.Fur : Coat.Shell };
@@ -349,10 +351,14 @@ namespace Game.Client
             var mouth = model.Put(body.Mouth.F, body.Mouth.R, body.Mouth.U);
             // The abdomen follows half the body's pitch, and turns right over to bring the spinnerets ahead.
             float back = 4.2f * p.Spin;
-            abdomenAt = (abdomenAt.X - model.Cos * back, abdomenAt.Y - model.Sin * back * Deep);
+            // Which way the chest and the abdomen are turned themselves.
+            Model Faced(float turn) => new Model { Cos = (float)Math.Cos(angle + turn * Math.PI / 180), Sin = (float)Math.Sin(angle + turn * Math.PI / 180) };
+            Model headed = Faced(p.Yaw), trails = Faced(p.Yaw + p.AbTurn);
+            float roll = p.Roll * (float)Math.PI / 180, abRoll = (p.Roll + p.AbRoll) * (float)Math.PI / 180;
+            abdomenAt = (abdomenAt.X - trails.Cos * back, abdomenAt.Y - trails.Sin * back * Deep);
             float swing = pitch * 0.45f - p.Spin * 2.95f;
-            Form(into, model, body.Abdomen, abdomenAt.X - abdomen.X, abdomenAt.Y - abdomen.Y, swing, (1 + p.Swell) * 1.07f, 15.5f, BodyPart, true);
-            Form(into, model, body.Chest, chestAt.X - chest.X, chestAt.Y - chest.Y, pitch * 0.75f, 1, 11, HeadPart, false);
+            Form(into, trails, abdomen, abdomenAt.X - abdomen.X, abdomenAt.Y - abdomen.Y, swing, abRoll, (1 + p.Swell) * 1.07f, 15.5f, BodyPart, true);
+            Form(into, headed, chest, chestAt.X - chest.X, chestAt.Y - chest.Y, pitch * 0.75f, roll, 1, 11, HeadPart, false);
             // The waist.
             for (int i = 0; i <= 10; i++)
             {
@@ -391,20 +397,20 @@ namespace Game.Client
             }
             // The jaws the fangs hang from, and the feelers either side of them.
             bool faceHidden = view == BossView.Back || view == BossView.BackSide;
-            float ahead = model.Cos, down = model.Sin * Deep, across = -model.Sin, over = model.Cos * Deep;
+            float ahead = headed.Cos, down = headed.Sin * Deep, across = -headed.Sin, over = headed.Cos * Deep;
             for (int side = -1; side <= 1; side += 2)
             {
                 float wide = side * (1.5f + 0.9f * p.Fang), reach = 1.6f * p.Fang;
                 for (int i = 0; i <= 6; i++)
                 {
                     float u = i / 6f;
-                    Ball(into, mouthAt.X + across * wide + ahead * (reach * u - 1.2f * (1 - u)), mouthAt.Y + over * wide + down * (reach * u - 1.2f * (1 - u)) - 3 + 3.4f * u, mouth.Z + side * model.Cos * 1.3f + model.Sin * 1.2f, 1.75f - 0.45f * u, u > 0.75f ? -1 : 0.2f, 0, Coat.Shell, JawPart);
+                    Ball(into, mouthAt.X + across * wide + ahead * (reach * u - 1.2f * (1 - u)), mouthAt.Y + over * wide + down * (reach * u - 1.2f * (1 - u)) - 3 + 3.4f * u, mouth.Z + side * headed.Cos * 1.3f + headed.Sin * 1.2f, 1.75f - 0.45f * u, u > 0.75f ? -1 : 0.2f, 0, Coat.Shell, JawPart);
                 }
                 float lift = 2.2f * p.Fang, sweep = side * 4.2f;
                 var root = (X: mouthAt.X + across * side * 3.2f - ahead * 2, Y: mouthAt.Y + over * side * 3.2f - down * 2 - 2.5f);
                 var bend = (X: mouthAt.X + across * sweep + ahead * 1.8f, Y: mouthAt.Y + over * sweep + down * 1.8f - 2.8f - lift);
                 var tip = (X: mouthAt.X + across * sweep * 0.8f + ahead * 3.4f, Y: mouthAt.Y + over * sweep * 0.8f + down * 3.4f + 2 - lift);
-                float palm = mouth.Z + side * model.Cos * 3 + model.Sin * 1.5f;
+                float palm = mouth.Z + side * headed.Cos * 3 + headed.Sin * 1.5f;
                 for (int i = 0; i <= 14; i++)
                 {
                     float u = i / 14f;
@@ -417,7 +423,7 @@ namespace Game.Client
             }
 
             Lit(image, into, chest.Z, phase);
-            Bristles(image, into, model, body, p, abdomenAt, abdomen, swing, bends, chest.Z);
+            Bristles(image, into, trails, p, abdomenAt, abdomen, swing, abRoll, bends, chest.Z);
             if (phase >= 3)
                 for (int leg = 0; leg < 8; leg++)
                 {
@@ -429,8 +435,8 @@ namespace Game.Client
                         if (image.Inside(x, y) && into[y * Width + x].Part == leg && into[y * Width + x].Coat == Coat.Limb) image[x, y] = i == 0 ? Venom : VenomRamp[2];
                     }
                 }
-            Eyes(image, into, model, body, chestAt, chest, pitch * 0.75f, phase);
-            if (!faceHidden) Hooks(image, mouthAt.X, mouthAt.Y, model, p, phase);
+            Eyes(image, into, headed, chestAt, chest, pitch * 0.75f, roll, phase);
+            if (!faceHidden) Hooks(image, mouthAt.X, mouthAt.Y, headed, p, phase);
         }
 
         static void Lit(PixelImage image, Cell[] into, float middle, int phase)
@@ -503,10 +509,11 @@ namespace Game.Client
         }
 
         // Hair standing past her edge: tufts round the abdomen thickest behind, bristles down the legs.
-        static void Bristles(PixelImage image, Cell[] into, Model model, Skeleton body, Pose p, (float X, float Y) abdomenAt, (float X, float Y, float Z) abdomen, float swing, (float X, float Y, float Z)[,] bends, float middle)
+        static void Bristles(PixelImage image, Cell[] into, Model model, Pose p, (float X, float Y) abdomenAt, (float X, float Y, float Z) abdomen, float swing, float roll, (float X, float Y, float Z)[,] bends, float middle)
         {
             if (!Is(Trait.Rough)) return;
             float ct = (float)Math.Cos(swing), st = (float)Math.Sin(swing), size = (1 + p.Swell) * 1.07f;
+            float cl = (float)Math.Cos(roll), sl = (float)Math.Sin(roll);
             for (int i = 0; i < 110; i++)
             {
                 // Scattered over the whole of it by turns of the golden angle.
@@ -518,6 +525,7 @@ namespace Game.Client
                 float ha = a * 9.8f, hr = r * 9.9f, hu = u * 9.2f, oa = a * 0.8f - 0.55f, or = r * 0.8f, ou = u * 0.8f - 0.1f;
                 (float X, float Y, float Z) Turn(float la, float lr, float lu)
                 {
+                    (lr, lu) = (lr * cl + lu * sl, lu * cl - lr * sl);
                     var q = model.Put(la * ct - lu * st, lr, la * st + lu * ct);
                     return (q.X - OriginX, q.Y - OriginY, q.Z);
                 }
@@ -563,11 +571,12 @@ namespace Game.Client
         }
 
         // Eight small eyes: the middle pair narrow and lit, the rest only points in the dark of her brow.
-        static void Eyes(PixelImage image, Cell[] into, Model model, Skeleton body, (float X, float Y) chestAt, (float X, float Y, float Z) chest, float tilt, int phase)
+        static void Eyes(PixelImage image, Cell[] into, Model model, (float X, float Y) chestAt, (float X, float Y, float Z) chest, float tilt, float roll, int phase)
         {
-            float ct = (float)Math.Cos(tilt), st = (float)Math.Sin(tilt);
+            float ct = (float)Math.Cos(tilt), st = (float)Math.Sin(tilt), cl = (float)Math.Cos(roll), sl = (float)Math.Sin(roll);
             (int X, int Y, bool Seen) At(float a, float r, float u)
             {
+                (r, u) = (r * cl + u * sl, u * cl - r * sl);
                 var q = model.Put(a * ct - u * st, r, a * st + u * ct);
                 int x = (int)Math.Round(chestAt.X + q.X - OriginX), y = (int)Math.Round(chestAt.Y + q.Y - OriginY);
                 if (!image.Inside(x, y)) return (x, y, false);

@@ -74,20 +74,19 @@ namespace Game.Client
             return false;
         }
 
-        // What she was doing a frame ago (Docs/BossMotion.md).
-        sealed class SpiderMotion : BossMotion
-        {
-            public int Id, Phase = 1, Turns;
-            public float StruckAt = -99, SteppedAt = -99, Feet, Strode, Walked;
-        }
-
         SpiderMotion _spiderMotion;
 
         // The few frames of a pose that others are gone to and from, so that there are not too many pictures between.
         static int SpiderLeaves(SpiderPose pose, int frame) => pose switch
         {
             SpiderPose.Idle => 0,
-            SpiderPose.Walk or SpiderPose.Rush => frame / 3 * 3,
+            SpiderPose.Rush => frame / 3 * 3,
+            SpiderPose.Walk => frame / 4 * 4,
+            SpiderPose.SetOff => frame / 3 * 3,
+            SpiderPose.Halt => frame / 4 * 4,
+            // At the end of a view, or come to rest.
+            SpiderPose.Turn => frame / SpiderArt.TurnFrames * SpiderArt.TurnFrames + (frame % SpiderArt.TurnFrames < SpiderArt.TurnSets + SpiderArt.TurnSteps * 2 ? SpiderArt.TurnSets + SpiderArt.TurnSteps - 1 : SpiderArt.TurnFrames - 1),
+            SpiderPose.Flinch => frame / SpiderArt.FlinchFrames * SpiderArt.FlinchFrames + (frame % SpiderArt.FlinchFrames < 7 ? 3 : SpiderArt.FlinchFrames - 1),
             SpiderPose.Hang => frame / 6 * 6 + 2,
             _ when SpiderArt.WindsUp(pose) && frame < SpiderArt.FramesOf(pose) - 2 => frame / 3 * 3,
             _ => frame,
@@ -101,7 +100,8 @@ namespace Game.Client
             var last = m.Pose < 0 ? pose : (SpiderPose)m.Pose;
             bool windsUp = SpiderArt.WindsUp(pose);
             bool runsOn = held || last == pose && (SpiderArt.GoesRound(pose) || frame >= m.Frame || windsUp && frame >= SpiderArt.FramesOf(pose) - 2 || pose is SpiderPose.Screech or SpiderPose.Broken && frame >= m.Frame - 6)
-                || pose == SpiderPose.Flinch && last == SpiderPose.Idle && m.Frame % 12 < 4 || pose == SpiderPose.Idle && last == SpiderPose.Flinch;
+                || last == SpiderPose.SetOff && pose == SpiderPose.Walk || last == SpiderPose.Idle && pose is SpiderPose.Turn or SpiderPose.SetOff && m.Frame % 12 < 3
+                || pose == SpiderPose.Flinch && last == SpiderPose.Idle || pose == SpiderPose.Idle && last is SpiderPose.Flinch or SpiderPose.Halt or SpiderPose.Turn;
             int step = JointStep(m, (int)pose, frame, runsOn, m.Pose < 0 ? 0 : SpiderLeaves(last, m.Frame), SpiderLeaves(pose, soon), SpiderArt.JointsBetween);
             // No more of them than there is time for before the next thing she does.
             if (!runsOn && m.Joints > room) m.Joints = room;
@@ -159,20 +159,8 @@ namespace Game.Client
                 if (spring < SpiderArt.FramesOf(SpiderPose.Spring)) (pose, frame) = (SpiderPose.Spring, spring);
                 else (pose, frame) = (SpiderPose.Rush, Mathf.FloorToInt(Time.time * 26) % SpiderArt.FramesOf(SpiderPose.Rush));
             }
-            else if (body.BossState == BossState.Stun)
-            {
-                // Her finisher broken: down flat, and lying there twitching.
-                pose = SpiderPose.Broken;
-                int down = Mathf.FloorToInt(since / 0.045f);
-                frame = down < SpiderArt.BrokenDown ? down : SpiderArt.BrokenDown + Mathf.FloorToInt(Time.time * 8) % SpiderArt.BrokenLies;
-                _spiderLay = Time.time;
-            }
-            else if (body.BossState != BossState.Telegraph && Time.time - _spiderLay < 0.25f)
-            {
-                // And her feet under her again.
-                int lies = SpiderArt.BrokenDown + SpiderArt.BrokenLies;
-                (pose, frame) = (SpiderPose.Broken, Mathf.Min(lies + Mathf.FloorToInt((Time.time - _spiderLay) / 0.05f), SpiderArt.FramesOf(SpiderPose.Broken) - 1));
-            }
+            // Her finisher broken: down flat, lying there trembling, and her feet under her again.
+            else if (SpiderStunned(m, body, since, ref pose, ref frame)) { }
             else if ((body.BossState != BossState.Telegraph || attack?.Shape == AttackShape.Beats) && body.BossState != BossState.Dormant && SilkStrokePose(ref sector, ref pose, ref frame))
             {
                 // Drawn back and let go again for every beat (WorldView.SilkMother.cs).
@@ -181,9 +169,7 @@ namespace Game.Client
             else if (walks && (body.BossState == BossState.Approach || body.BossState == BossState.Recover || body.BossState == BossState.Dormant))
             {
                 // Scuttling: a stride each way for as far as her feet reach.
-                pose = SpiderPose.Walk;
-                if (m.Pose != (int)pose) m.Strode = 0;
-                frame = Mathf.FloorToInt(m.Strode * SpiderArt.FramesOf(pose)) % SpiderArt.FramesOf(pose);
+                (pose, frame) = SpiderStrides(m);
             }
             else if (body.BossState == BossState.Telegraph && attack != null)
             {
@@ -258,25 +244,28 @@ namespace Game.Client
             // Round to it a sector at a time; at once only where a blow is already falling.
             if (dead) sector = Mathf.Max(0, m.Shown);
             else if (body.BossState == BossState.Dormant || pose == SpiderPose.Descend || m.Shown < 0) m.Shown = sector;
-            else sector = TurnTo(m, sector, blows || onThread || pose is SpiderPose.Spring or SpiderPose.Rush ? 0 : 1);
+            // Turning where she stands, on her feet and not on a spindle.
+            else if (pose == SpiderPose.Idle && SpiderTurns(m, sector, ref pose, ref frame)) sector = m.Shown;
+            else if (pose != SpiderPose.Idle || m.Shown != sector)
+            {
+                int shown = m.Shown;
+                sector = TurnTo(m, sector, blows || onThread || pose is SpiderPose.Spring or SpiderPose.Rush ? 0 : 1);
+                if (sector != shown && pose is SpiderPose.Walk or SpiderPose.SetOff) m.TurnsOn = Time.time + SpiderWalkTurns;
+            }
+            if (pose != SpiderPose.Turn) m.Turning = 0;
             bool rests = pose == SpiderPose.Idle && !dead;
             float breath = Breathes(m, rests, Time.time - m.StruckAt < 2.6f ? 2.4f : 4.2f);
             if (rests)
             {
-                if (m.TurningSince >= 0 || Time.time < m.TurnsOn)
-                {
-                    // Turning where she stands, on her feet and not on a spindle.
-                    pose = SpiderPose.Walk;
-                    if (Time.time - m.SteppedAt >= TurnSeconds / 2) (m.Turns, m.SteppedAt) = (m.Turns + 1, Time.time);
-                    frame = m.Turns % SpiderArt.FramesOf(pose);
-                }
-                else
-                {
-                    frame = Mathf.FloorToInt(breath * SpiderArt.FramesOf(pose)) % SpiderArt.FramesOf(pose);
-                    int knocked = Mathf.FloorToInt(SinceFlinch(m, body, 1.7f) / 0.03f);
-                    if (body.BossState != BossState.Dormant && knocked < SpiderArt.FramesOf(SpiderPose.Flinch)) (pose, frame) = (SpiderPose.Flinch, knocked);
-                }
+                // The weight run on over her feet as she stops, or a blow felt; then her breaths, from the first.
+                if ((SpiderPose)m.Pose == SpiderPose.Walk) m.HaltedAt = Time.time;
+                int halts = Mathf.FloorToInt((Time.time - m.HaltedAt) / SpiderHaltSeconds), flinches = body.BossState == BossState.Dormant ? -1 : SpiderFlinches(m, body, BossSectors[sector].Left);
+                if (flinches >= 0) (pose, frame) = (SpiderPose.Flinch, flinches);
+                else if (halts < SpiderArt.FramesOf(SpiderPose.Halt)) (pose, frame) = (SpiderPose.Halt, halts);
+                else frame = Mathf.FloorToInt(breath * SpiderArt.FramesOf(pose)) % SpiderArt.FramesOf(pose);
+                if (pose != SpiderPose.Idle) m.Breath = 0;
             }
+            else m.HaltedAt = -99;
 
             var (view, turned) = BossSectors[sector];
             _spiderSector = sector;
@@ -293,6 +282,7 @@ namespace Game.Client
                     for (int n = 1; n <= 5 && SpiderArt.StrokeFrame(_silkStrokes, Time.time + n * JointSeconds, out var next, out int at, out _, out _) && next == pose && (struck || !blows || at < strikes); n++) (soon, room) = (at, n);
                 }
                 else if (pose == SpiderPose.Walk) soon = frame + 3;
+                else if (pose is SpiderPose.SetOff or SpiderPose.Halt or SpiderPose.Turn) room = 1;
                 else if (SpiderArt.WindsUp(pose)) soon = Mathf.Min(frame + 4, SpiderArt.FramesOf(pose) - 3);
             }
             int step = dead ? 0 : SpiderJoint(m, pose, frame, blows && !struck && !hurried || pose == SpiderPose.Descend, soon % SpiderArt.FramesOf(pose), room);
@@ -301,10 +291,10 @@ namespace Game.Client
             int code = step > 0 ? JointCode(key) + (turned ? 1 : 0) : 600000 + ((((int)pose * 8 + (int)view) * 64 + frame) * 4 + phase) * 2 + (turned ? 1 : 0);
             if (code == body.Frame) return;
             // A foot coming down as it scuttles: a dry tick, now and then a puff.
-            if (pose == SpiderPose.Walk && frame % 3 == 0 && body.SpiderStep != frame)
+            if (pose == SpiderPose.Walk && frame % 4 == 0 && body.SpiderStep != frame)
             {
                 Hear(Sound.Skitter, body.Position, 0.5f);
-                if (frame % 6 == 0) Kick(body.Position + new Vector3(UnityEngine.Random.Range(-1f, 1f), -0.3f, 0), Vector3.up * 0.3f, DustColor, 1);
+                if (frame % 8 == 0) Kick(body.Position + new Vector3(UnityEngine.Random.Range(-1f, 1f), -0.3f, 0), Vector3.up * 0.3f, DustColor, 1);
             }
             body.SpiderStep = pose == SpiderPose.Walk ? frame : -1;
             // The swing begins.
@@ -728,7 +718,6 @@ namespace Game.Client
         // ---- Where its blows land. ----
 
         float _spiderSlamAt = -10;
-        float _spiderLay = -10;
         float _spiderBurstAt = -10;
 
         // A point driven into the floor: a white star, grit, a crack or two.
