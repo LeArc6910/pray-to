@@ -18,6 +18,10 @@ namespace Game.Client
             public float Feet;
             // When the beat of a finisher he last swung for lands or landed, and when he was last in a finisher.
             public float Lands = -100, Orders = -100;
+            // The side he was last drawn from, which way he last turned (to his right) and when; and when he was last stunned.
+            public int Side = -1;
+            public bool Right;
+            public float TurnedAt = -100, Dazed = -100;
         }
 
         // Breaths of 2.4 seconds; after three of them, the fire in his palm.
@@ -134,17 +138,27 @@ namespace Game.Client
             }
             else if (body.BossState == BossState.Stun)
             {
-                pose = DemonKingPose.Dazzled;
-                frame = Mathf.FloorToInt(since * 5) % OldDemonKingArt.FramesOf(pose);
+                // The strength out of him: his hands hang and the crown leans, swaying so until it is over.
+                pose = DemonKingPose.Stunned;
+                int f = Mathf.FloorToInt(since / OldDemonKingArt.StunSeconds);
+                frame = f < OldDemonKingArt.StunFall ? f : OldDemonKingArt.StunFall + Mathf.FloorToInt((since - OldDemonKingArt.StunFall * OldDemonKingArt.StunSeconds) / OldDemonKingArt.StunSways) % OldDemonKingArt.StunLoop;
+                m.Dazed = now;
+            }
+            else if (goes && now - m.Dazed < OldDemonKingArt.StunSeconds * OldDemonKingArt.StunRise)
+            {
+                // The head up first, the hands off him, and the fire back in them last.
+                pose = DemonKingPose.Stunned;
+                frame = OldDemonKingArt.StunFall + OldDemonKingArt.StunLoop + Mathf.Min(OldDemonKingArt.StunRise - 1, Mathf.FloorToInt((now - m.Dazed) / OldDemonKingArt.StunSeconds));
+            }
+            // The end of a glide lasts until he sends his shadow ahead for the next.
+            else if (body.BossState == BossState.Approach && DemonBeckons(Mathf.Min(stood, since), out int beckons))
+            {
+                (pose, frame) = (DemonKingPose.Beckon, beckons);
             }
             else if (goes && m.MovedAt >= 0 && stood - DemonStopped < OldDemonKingArt.HaltSeconds * OldDemonKingArt.FramesOf(DemonKingPose.Halt))
             {
                 pose = DemonKingPose.Halt;
                 frame = Mathf.Clamp(Mathf.FloorToInt((stood - DemonStopped) / OldDemonKingArt.HaltSeconds), 0, OldDemonKingArt.FramesOf(pose) - 1);
-            }
-            else if (body.BossState == BossState.Approach && DemonBeckons(Mathf.Min(stood, since), out int beckons))
-            {
-                (pose, frame) = (DemonKingPose.Beckon, beckons);
             }
             else rests = true;
 
@@ -162,7 +176,11 @@ namespace Game.Client
 
             int lands = OldDemonKingArt.StrikeFrame(pose);
             bool swings = lands >= 0 && frame <= lands;
+            int goal = sector;
             sector = TurnTo(m, sector, swings ? 0 : m.Left);
+            int by = m.Side < 0 ? 0 : ViewsBetween(m.Side, sector);
+            if (by != 0) (m.Right, m.TurnedAt) = (by < 0, now);
+            m.Side = sector;
             if (!dead) _demonFaced[body.EntityId] = sector;
             var (view, turned) = BossSectors[sector];
             int step = DemonJoint(m, pose, frame, dead || swings || pose == DemonKingPose.Enter || pose == DemonKingPose.Asleep || pose == DemonKingPose.Hurt);
@@ -175,6 +193,15 @@ namespace Game.Client
                 var (from, fromFrame, to, toFrame, joints) = ((DemonKingPose)m.From, m.FromFrame, (DemonKingPose)m.To, m.ToFrame, m.Joints);
                 key = $"demonking/{view}/J/{from}/{fromFrame}/{to}/{toFrame}/{step}of{joints}";
                 draw = () => OldDemonKingArt.DrawJoint(view, from, fromFrame, to, toFrame, step, joints);
+                code = JointCode(key) + (turned ? 1 : 0);
+            }
+            else if ((pose == DemonKingPose.Idle || pose == DemonKingPose.Glide) && now - m.TurnedAt < OldDemonKingArt.TurnSteps * OldDemonKingArt.TurnStepSeconds)
+            {
+                // His face is round first; the shoulders, then the cloak and the hair, come after it. In a mirror his right is his left.
+                int turns = Mathf.FloorToInt((now - m.TurnedAt) / OldDemonKingArt.TurnStepSeconds), basis = pose == DemonKingPose.Glide ? frame / 5 * 5 : 0;
+                bool right = m.Right != turned, on = goal != sector;
+                key = $"demonking/{view}/T/{pose}/{basis}/{(right ? "right" : "left")}{(on ? "on" : "")}/{turns}";
+                draw = () => OldDemonKingArt.DrawTurn(view, pose, basis, right, on, turns);
                 code = JointCode(key) + (turned ? 1 : 0);
             }
             else
@@ -307,8 +334,13 @@ namespace Game.Client
             // Drawn at once: the body is gone from this frame on.
             UpdateDemonFall(fall);
             Hear(Sound.DemonFall, at, 1);
+            // What he drops is not seen while he sinks: it comes when his cloak has spread and he is on his way out, from the
+            // sides of where he lay.
+            HoldLoot(at, DemonLootComes, 1.9f);
             DemonFallen++;
         }
+
+        const float DemonLootComes = 3.5f;
 
         bool UpdateDemonFall(Fall fall)
         {
@@ -333,6 +365,14 @@ namespace Game.Client
             int last = fall.Frame;
             fall.Frame = frame;
             var at = fall.Renderer.transform.localPosition;
+            // His hand finds the floor; and the weight of him after it, the cloth spilling out on both sides.
+            if (last < 12 && frame >= 12) Chips(at + new Vector3(fall.Turned ? -0.6f : 0.6f, 0.1f, 0), Vector3.up, FxRamp.Dust, 5, 50, 30);
+            if (last < 18 && frame >= 18)
+            {
+                Chips(at + new Vector3(-0.9f, 0.05f, 0), new Vector3(-1, 0.35f, 0), FxRamp.Dust, 9, 40, 60);
+                Chips(at + new Vector3(0.9f, 0.05f, 0), new Vector3(1, 0.35f, 0), FxRamp.Dust, 9, 40, 60);
+                _shake = Mathf.Max(_shake, 0.12f);
+            }
             if (last < 8 && frame >= 8) Chips(at + new Vector3(0, 3.6f, 0), Vector3.up, FxRamp.Smoke, 8, 16, 80);
             if (frame >= DemonUnravels)
             {

@@ -3537,8 +3537,10 @@ namespace Game.Client
                         if (fallenAt is Vector3 felled)
                         {
                             if (Settings.ScreenShake && Feel.HitStop) _hitStop = Mathf.Max(_hitStop, LastBlowStopSeconds);
-                            Shockwave(felled, 6, ImpactWhite, bold: true);
-                            Shockwave(felled, 3.5f, ImpactGold);
+                            // The old demon king goes down slowly: a ring still spreading would hide it (WorldView.OldDemonKing.Motion.cs).
+                            bool quiet = _bossKinds.TryGetValue(e.Source, out var slain) && slain.Id == DemonKingId;
+                            Shockwave(felled, quiet ? 2.6f : 6, ImpactWhite, bold: !quiet);
+                            if (!quiet) Shockwave(felled, 3.5f, ImpactGold);
                             _shake = Mathf.Max(_shake, 0.3f);
                         }
                         // A pair falls together: the first's fall is said for both.

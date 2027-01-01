@@ -210,16 +210,19 @@ namespace Game.Client
 
         // The gown from his waist to the floor, wider as it falls, drawn back by the way he goes: a dark front with a
         // gold edge and the mark on it, violet folds round the rest.
-        static void Skirt(Sheet s, V3 hip, float twist, float stream, float frame)
+        static void Skirt(Sheet s, V3 hip, float twist, in Pose p, float frame)
         {
             float high = System.Math.Max(4, hip.U);
             // Seen from behind, the gown stays under the cloak however he bends.
+            float stream = p.Stream, calm = Calm(p);
             float under = Is(Trait.Rough) && s.DeepOf(new V3(-1, 0, 0)) > 0.3f ? -6 : 0;
             for (float h = 0.6f; h <= high + 0.5f; h += 0.42f)
             {
                 float v = 1 - System.Math.Min(1, h / high), wide = System.Math.Min(1.35f, 0.75f + 0.25f * HipHigh / high);
                 float a = 5.4f + 5.6f * (float)System.Math.Pow(v, 1.25) * wide, b = 4.3f + 5f * (float)System.Math.Pow(v, 1.25) * wide;
-                var centre = new V3(hip.F * (1 - v * 0.7f) - stream * 0.62f * v * v, hip.R * (1 - v * 0.7f), h);
+                float press = 1 + 0.55f * p.Hem * v * v * v;
+                (a, b) = (a * press, b * press);
+                var centre = new V3(hip.F * (1 - v * 0.7f) - stream * 0.62f * v * v - p.Train * 0.45f * v * v * v, hip.R * (1 - v * 0.7f) + p.Swing * 0.4f * v * v, h);
                 float turn = twist * 0.3f * (1 - v), c = (float)System.Math.Cos(turn), n = (float)System.Math.Sin(turn);
                 for (float ang = -3.1416f; ang < 3.1416f; ang += 0.05f)
                 {
@@ -229,7 +232,7 @@ namespace Game.Client
                     var off = new V3(ahead * c - side * n, ahead * n + side * c, 0);
                     if (s.DeepOf(off) < -0.6f) continue;
                     // The hem lifts and falls a little, like smoke at the edge.
-                    if (h < 1.2f + 1.3f * PixelNoise.Value(Round(ang * 6) + 40, (int)frame / 2 & 3, 17)) continue;
+                    if (h < 1.2f + 1.3f * PixelNoise.Value(Round(ang * 6) + 40, calm > 0.5f ? 0 : (int)frame / 2 & 3, 17)) continue;
                     float face = -s.XOf(off) / a, l = 0.5f + face * 0.26f + fold * 0.2f - v * 0.04f;
                     (s.Along, s.Across) = (ang, v);
                     s.Put(centre + off, under, SkirtColor(ang, v, l), GownPart);
@@ -342,11 +345,15 @@ namespace Game.Client
 
         // The cloak: a cloth hung round the shoulders, longer than he is tall, so the end of it lies along the floor
         // behind him; streamed back by the way he goes and thrown wide by his arms.
-        static void Cloak(Sheet s, V3 chest, float twist, float stream, float spread, float frame)
+        // How still his cloth lies: 1 while he stands, 0 when it streams.
+        static float Calm(in Pose p) => 1 - Clamp01(System.Math.Abs(p.Stream) / 4);
+
+        static void Cloak(Sheet s, V3 chest, float twist, in Pose p, float frame)
         {
             const int Across = 132, Down = 122;
             const float Long = 62;
             var grid = new V3[Across + 1, Down + 1];
+            float stream = p.Stream, spread = p.Spread, calm = Calm(p);
             float c = (float)System.Math.Cos(twist * 0.7f), n = (float)System.Math.Sin(twist * 0.7f);
             float high = chest.U + 1.5f, lean = System.Math.Max(-0.3f, System.Math.Min(0.75f, stream * 0.05f));
             float open = 1.72f - System.Math.Min(0.35f, spread * 0.12f);
@@ -360,7 +367,12 @@ namespace Game.Client
                     float v = j / (float)Down;
                     float over = System.Math.Min(1, v / 0.13f);
                     float wide = 5.6f + 4.6f * over + (7.4f + 9 * spread) * v * (1.25f - 0.25f * v), deep = 3.6f + 3f * over + (3.6f + 2.4f * spread) * v;
-                    float ripple = (float)System.Math.Sin(a * 10 + frame * 0.62f + v * 2.2f) * v * 1.1f;
+                    float end = v * v * v;
+                    wide += p.Hem * 10 * end + p.Broad * 7 * over * (1 - v);
+                    deep += p.Hem * 6 * end;
+                    // Where he stands the end of it lies still on the floor; only what hangs stirs.
+                    float still = 1 - 0.9f * calm * Clamp01((v - 0.55f) / 0.3f);
+                    float ripple = (float)System.Math.Sin(a * 10 + frame * 0.62f * still + v * 2.2f) * v * 1.1f;
                     float step = Long / Down;
                     if (j > 0)
                     {
@@ -372,7 +384,7 @@ namespace Game.Client
                         if (fall < 0.6f) { out0 += (0.6f - fall) * 0.8f * (0.35f + 0.65f * System.Math.Max(0, back)); fall = 0.6f; }
                     }
                     float ox = -back * deep - ripple * 0.7f, oy = side * wide + ripple * 0.3f;
-                    grid[i, j] = new V3(chest.F * (1 - 0.5f * v) + ox * c - oy * n - out0, chest.R * (1 - 0.5f * v) + ox * n + oy * c + (float)System.Math.Sin(frame * 0.62f - v * 2.4f) * v * 0.5f, fall + ripple * (fall < 1 ? 0.3f : 0));
+                    grid[i, j] = new V3(chest.F * (1 - 0.5f * v) + ox * c - oy * n - out0 - p.Train * 1.7f * end, chest.R * (1 - 0.5f * v) + ox * n + oy * c + p.Swing * 1.3f * v * v + (float)System.Math.Sin(frame * 0.62f - v * 2.4f) * v * 0.5f * still, fall + ripple * (fall < 1 ? 0.3f : 0));
                 }
             }
             for (int i = 0; i < Across; i++)
@@ -388,7 +400,7 @@ namespace Game.Client
                     var (xr, yr, _) = s.At(grid[i + 1, j]);
                     var (xd, yd, _) = s.At(grid[i, j + 1]);
                     bool outside = (xr - x) * (yd - y) - (yr - y) * (xd - x) > 0;
-                    float fold = (float)System.Math.Sin(a * 10 + 1.1f + frame * 0.62f + v * 2.2f);
+                    float fold = (float)System.Math.Sin(a * 10 + 1.1f + frame * 0.62f * (1 - 0.9f * calm * Clamp01((v - 0.55f) / 0.3f)) + v * 2.2f);
                     float across = s.XOf(grid[i, j] - chest) / 12;
                     float l = 0.52f + fold * (0.1f + 0.22f * v) - across * 0.12f - v * 0.04f;
                     var color = outside ? Tone(CloakOut, l) : Tone(CloakIn, l - 0.16f);
@@ -491,12 +503,29 @@ namespace Game.Client
             },
         };
 
+        // A point of his head tipped with it: ahead by nod and to his right by tilt (radians), about the middle of it.
+        static V3 Tipped(V3 v, float nod, float tilt)
+        {
+            float c = (float)System.Math.Cos(nod), n = (float)System.Math.Sin(nod);
+            v = new V3(v.F * c + v.U * n, v.R, v.U * c - v.F * n);
+            (c, n) = ((float)System.Math.Cos(tilt), (float)System.Math.Sin(tilt));
+            return new V3(v.F, v.R * c + v.U * n, v.U * c - v.R * n);
+        }
+
         static void Head(Sheet s, BossView view, V3 at, in Pose p)
         {
-            int side = System.Math.Max(0, System.Math.Min(4, (int)view - Round(p.Turn)));
+            // Turned past his front or his back it is the next side's picture, seen in a mirror.
+            int side = (int)view - Round(p.Turn);
+            bool mirrored = side < 0 || side > 4;
+            side = System.Math.Max(0, System.Math.Min(4, side < 0 ? -side : side > 4 ? 8 - side : side));
             var rows = Is(Trait.Face) ? Faces[side] : Heads[side];
             var (cx, cy, cz) = s.At(at);
             int left = (int)System.Math.Floor(cx) - (side == 2 || side == 1 ? 5 : 6), top = Round(cy) - 7;
+            var (ax, ay) = AheadOf(view);
+            float lean = p.Nod * ax - p.Tilt * ay;
+            if (mirrored || System.Math.Abs(lean) >= 7) rows = Leaning(rows, lean, mirrored, ref left, ref top);
+            // Bowed toward the eye the face goes down under the crown; thrown back, up.
+            top += Round(p.Nod * ay * 0.05f);
             bool shut = p.Eye < -0.3f;
             for (int y = 0; y < rows.Length; y++)
                 for (int x = 0; x < rows[y].Length; x++)
@@ -507,7 +536,7 @@ namespace Game.Client
                     {
                         '1' => Hair[0],
                         '2' => Hair[1],
-                        '3' => x < 5 && y < 5 ? Hair[3] : Hair[2],
+                        '3' => x < 5 && y < 5 && System.Math.Abs(lean) < 7 ? Hair[3] : Hair[2],
                         'q' => Skin[1],
                         'b' => new Rgba(66, 58, 92),
                         'e' => shut ? Skin[1] : new Rgba(66, 34, 48),
@@ -517,15 +546,42 @@ namespace Game.Client
                         _ => Skin[2],
                     };
                     (s.Along, s.Across) = (x, y);
-                    s.Put(left + x, top + y, cz + 4.6f - (y > 10 ? 1 : 0), color, HeadPart);
+                    s.Put(left + x, top + y, cz + 4.6f - (y > 10 && System.Math.Abs(lean) < 7 ? 1 : 0), color, HeadPart);
                 }
         }
 
+        // A head's picture leant over on the screen (degrees, above 0 to the right) about the middle of its jaw.
+        static string[] Leaning(string[] rows, float degrees, bool mirrored, ref int left, ref int top)
+        {
+            const int Edge = 4;
+            int high = rows.Length + Edge * 2, wide = rows[0].Length + Edge * 2;
+            float a = degrees * (float)System.Math.PI / 180, c = (float)System.Math.Cos(a), n = (float)System.Math.Sin(a), mx = (rows[0].Length - 1) / 2f, my = 7;
+            var made = new string[high];
+            for (int y = 0; y < high; y++)
+            {
+                var row = new char[wide];
+                for (int x = 0; x < wide; x++)
+                {
+                    float dx = x - Edge - mx, dy = y - Edge - my;
+                    int fx = Round(mx + dx * c + dy * n), fy = Round(my - dx * n + dy * c);
+                    if (mirrored) fx = rows[0].Length - 1 - fx;
+                    row[x] = fy < 0 || fy >= rows.Length || fx < 0 || fx >= rows[fy].Length ? '.' : rows[fy][fx];
+                }
+                made[y] = new string(row);
+            }
+            left -= Edge;
+            top -= Edge;
+            return made;
+        }
+
         // The long hair: down the back outside the collar, and a lock down each side of the chest.
-        static void LongHair(Sheet s, V3 head, V3 chest, float twist, float stream, float frame)
+        static void LongHair(Sheet s, V3 head, V3 chest, float twist, in Pose p, float frame)
         {
             float c = (float)System.Math.Cos(twist * 0.6f), n = (float)System.Math.Sin(twist * 0.6f);
             const float Long = 25;
+            float stream = p.Stream + p.Tress, nod = p.Nod * (float)System.Math.PI / 180, tilt = p.Tilt * (float)System.Math.PI / 180;
+            // Bowed low, it leaves his back and hangs from the head.
+            float hangs = Clamp01((System.Math.Abs(p.Nod) - 14) / 30);
             for (float a = -1; a <= 1; a += 0.02f)
             {
                 float back = (float)System.Math.Cos(a * 1.15f), side = (float)System.Math.Sin(a * 1.15f);
@@ -535,8 +591,11 @@ namespace Game.Client
                 {
                     float over = Clamp01(v / 0.36f), deep = 5 + 5.4f * (float)System.Math.Sin(System.Math.Min(1, over) * 1.5708f), wide = 5.6f + 4.2f * over - 2.4f * System.Math.Max(0, v - 0.5f);
                     float sway = (float)System.Math.Sin(frame * 0.62f - v * 3) * v * 0.8f;
-                    float ox = -back * deep - System.Math.Max(0, stream) * 0.5f * v * v, oy = side * wide + sway;
-                    var at = Mix(head, new V3(chest.F, chest.R, head.U), Clamp01(v * 2)) + new V3(ox * c - oy * n, ox * n + oy * c, 4 - v * Long + System.Math.Max(0, stream) * 0.35f * v * v);
+                    float ox = -back * deep - (stream > 0 ? stream * 0.5f : stream * 0.8f) * v * v, oy = side * wide + sway + p.Swing * 0.9f * v * v;
+                    // The roots go with the head, the length of it with its own weight.
+                    var root = Tipped(new V3(ox * c - oy * n, ox * n + oy * c, 4), nod * (1 - v), tilt * (1 - v));
+                    var at = Mix(head, new V3(chest.F, chest.R, head.U), Clamp01(v * 2) * (1 - 0.75f * hangs)) + root + new V3(0, 0, -v * Long + System.Math.Max(0, stream) * 0.35f * v * v);
+                    if (at.U < 0.8f) at.U = 0.8f;
                     float strand = (float)System.Math.Sin(a * 17 + v * 1.4f);
                     (s.Along, s.Across) = (a, v);
                     s.Put(at, 0.9f, Tone(Hair, 0.58f + 0.26f * strand - s.XOf(at - head) * 0.018f - v * 0.14f), HairPart);
@@ -544,14 +603,15 @@ namespace Game.Client
             }
             for (int side = -1; side <= 1; side += 2)
             {
-                var a = head + new V3(-1.5f * c - side * 5.6f * n, -1.5f * n + side * 5.6f * c, -3);
+                var a = head + Tipped(new V3(-1.5f * c - side * 5.6f * n, -1.5f * n + side * 5.6f * c, -3), nod, tilt);
                 var b = chest + new V3(5.4f * c - side * 6 * n, 5.4f * n + side * 6 * c, -5 + 0.4f * (float)System.Math.Sin(frame * 0.62f + side));
+                b = Mix(b, a + new V3(1 + System.Math.Max(0, -stream) * 0.5f, 0, -11), hangs);
                 Limb(s, a, b, 1.7f, 0.9f, HairPart, (t, l) => Tone(Hair, l + 0.1f - t * 0.2f), 2.4f);
             }
         }
 
         // The crown: a band set with a red stone, spikes round it, the tallest in front.
-        static void Crown(Sheet s, V3 head, float twist)
+        static void Crown(Sheet s, V3 head, float twist, float nod, float tilt)
         {
             float c = (float)System.Math.Cos(twist), n = (float)System.Math.Sin(twist);
             for (float ang = -3.1416f; ang < 3.1416f; ang += 0.05f)
@@ -570,7 +630,7 @@ namespace Game.Client
                 {
                     float r = 4.7f + h * 0.2f;
                     float ahead = (float)System.Math.Cos(ang) * r, side = (float)System.Math.Sin(ang) * r;
-                    var off = new V3(ahead * c - side * n, ahead * n + side * c, 7.6f + h);
+                    var off = Tipped(new V3(ahead * c - side * n, ahead * n + side * c, 7.6f + h), nod, tilt);
                     float deep = s.DeepOf(off), l = 0.62f - s.XOf(off) * 0.05f + (deep < 0 ? -0.35f : 0);
                     var color = deep > 0 && w < 0.2f && h > 0.6f && h < 2.4f ? new Rgba(255, 82, 60) : h < 0.5f || h > 1.7f && h < 2.1f ? Tone(Copper, l + 0.25f) : Tone(Copper, l);
                     (s.Along, s.Across) = (ang, h);
@@ -600,13 +660,13 @@ namespace Game.Client
             return new V3(-2 - 4.5f * (float)System.Math.Sin(t * 2.7f), side * o, u);
         }
 
-        static void Horn(Sheet s, V3 head, float twist, float side)
+        static void Horn(Sheet s, V3 head, float twist, float side, float nod, float tilt)
         {
             float c = (float)System.Math.Cos(twist), n = (float)System.Math.Sin(twist);
             V3 At(float t)
             {
                 var p = HornAt(t, side);
-                return head + new V3(p.F * c - p.R * n, p.F * n + p.R * c, p.U);
+                return head + Tipped(new V3(p.F * c - p.R * n, p.F * n + p.R * c, p.U), nod, tilt);
             }
             const int Steps = 26;
             for (int i = 0; i < Steps; i++)
@@ -620,11 +680,11 @@ namespace Game.Client
         // ---- The black fire. ----
 
         // How much of a flame (0 to 1, the heart 1) lies at a place: right and up from its root, its width there about r.
-        static float FlameAt(float x, float y, float r, float frame, int salt)
+        static float FlameAt(float x, float y, float r, float frame, int salt, float sway = 1)
         {
             float high = r * 3.6f, v = (y + r * 0.8f) / high;
             if (v < 0 || v > 1.1f) return 0;
-            x -= (float)System.Math.Sin(v * 5.5f - frame * 0.9f + salt) * v * r * 0.42f;
+            x -= (float)System.Math.Sin(v * 5.5f - frame * 0.9f + salt) * v * r * 0.42f * sway;
             float wide = r * (v < 0.25f ? (float)System.Math.Sqrt(v / 0.25f) : (float)System.Math.Pow(1 - (v - 0.25f) / 0.85f, 0.9));
             // The upper half splits into tongues.
             wide *= 1 - System.Math.Max(0, v - 0.35f) * 0.9f * (0.5f + 0.5f * (float)System.Math.Sin(x * 2.4f / r * 2 + frame * 1.3f + salt * 2));
@@ -637,7 +697,7 @@ namespace Game.Client
 
         public static Rgba FlameTone(float heat) => FlameTones[System.Math.Max(0, System.Math.Min(5, (int)(heat * 7.4f)))];
 
-        static void Flame(PixelImage image, Sheet s, V3 at, float size, float r, float frame, int salt, float lift)
+        static void Flame(PixelImage image, Sheet s, V3 at, float size, float r, float frame, int salt, float lift, float sway = 1, float bent = 0)
         {
             if (size < 0.08f) return;
             var (cx, cy, cz) = s.At(at);
@@ -646,7 +706,7 @@ namespace Game.Client
             for (int y = -reach; y <= (int)r + 1; y++)
                 for (int x = -(int)(r * 1.8f) - 1; x <= (int)(r * 1.8f) + 1; x++)
                 {
-                    float f = FlameAt(x, -y, r, frame, salt);
+                    float f = FlameAt(x + bent * System.Math.Max(0, -y), -y, r, frame, salt, sway);
                     if (f < 0.06f) continue;
                     int px = (int)System.Math.Floor(cx) + x, py = (int)System.Math.Floor(cy) + y;
                     if (px < 0 || py < 0 || px >= Width || py >= Height) continue;
@@ -668,11 +728,12 @@ namespace Game.Client
         {
             var rig = new Rig { Twist = p.Twist * (float)System.Math.PI / 180 };
             rig.Hip = new V3(p.Lean * 0.15f, p.Side * 0.2f, HipHigh - p.Drop + p.Rise);
-            rig.Chest = rig.Hip + new V3(p.Lean * 0.85f, p.Side * 0.8f, ShoulderHigh - System.Math.Abs(p.Lean) * 0.1f - System.Math.Max(0, p.Bow - 3) * 0.3f);
+            rig.Chest = rig.Hip + new V3(p.Lean * 0.85f, p.Side * 0.8f, ShoulderHigh - System.Math.Abs(p.Lean) * 0.1f - System.Math.Max(0, p.Bow - 3) * 0.3f + p.Shrug * 0.4f);
             float c = (float)System.Math.Cos(rig.Twist), n = (float)System.Math.Sin(rig.Twist);
             V3 Turned(float f, float r, float u) => new V3(f * c - r * n, f * n + r * c, u);
-            rig.Right = rig.Chest + Turned(0, ShoulderWide, -1);
-            rig.Left = rig.Chest + Turned(0, -ShoulderWide, -1);
+            float wide = ShoulderWide * (1 + p.Broad);
+            rig.Right = rig.Chest + Turned(0, wide, -1 + p.Shrug * 0.6f - p.Slump);
+            rig.Left = rig.Chest + Turned(0, -wide, -1 + p.Shrug * 0.6f + p.Slump * 0.35f);
             // The hands go by where he looks, half turned with the chest.
             float hc = (float)System.Math.Cos(rig.Twist * 0.35f), hn = (float)System.Math.Sin(rig.Twist * 0.35f);
             V3 Hand(float f, float r, float u)
@@ -684,6 +745,8 @@ namespace Game.Client
             rig.HandR = rig.Right + Hand(p.RF, p.RO, p.RU);
             rig.HandL = rig.Left + Hand(p.LF, -p.LO, p.LU);
             rig.Head = rig.Chest + new V3(0.8f + p.Bow * 0.7f, p.Side * 0.2f, 9.4f - System.Math.Max(0, p.Bow) * 0.7f);
+            // It tips about the neck, not about its own middle.
+            rig.Head += Tipped(new V3(0, 0, 6), p.Nod * (float)System.Math.PI / 180, p.Tilt * (float)System.Math.PI / 180) - new V3(0, 0, 6);
             return rig;
         }
 
@@ -692,40 +755,42 @@ namespace Game.Client
         {
             var rig = RigOf(p);
             var s = new Sheet(view) { ShiftX = p.Shake > 0.3f ? ((frame & 1) == 0 ? 1 : -1) * 0.7f : 0 };
-            float headTurn = rig.Twist * 0.15f;
+            float headTurn = rig.Twist * 0.15f + p.Turn * 0.6f, nod = p.Nod * (float)System.Math.PI / 180, tilt = p.Tilt * (float)System.Math.PI / 180;
 
-            Skirt(s, rig.Hip, rig.Twist, p.Stream, beat);
+            Skirt(s, rig.Hip, rig.Twist, p, beat);
             Trunk(s, rig.Hip, rig.Chest, rig.Twist);
-            Cloak(s, rig.Chest, rig.Twist, p.Stream, p.Spread, beat);
+            Cloak(s, rig.Chest, rig.Twist, p, beat);
             FurRing(s, rig.Chest, rig.Twist, beat);
             Collar(s, rig.Chest, rig.Twist);
             Arm(s, rig.Right, rig.HandR, 1, true, p.WristR);
             Arm(s, rig.Left, rig.HandL, -1, false, p.WristL);
             Plate(s, rig.Right, (rig.Right - rig.Chest) * 1, true);
             Plate(s, rig.Left, (rig.Left - rig.Chest) * 1, false);
-            LongHair(s, rig.Head, rig.Chest, rig.Twist, p.Stream, beat);
+            LongHair(s, rig.Head, rig.Chest, rig.Twist, p, beat);
             Head(s, view, rig.Head, p);
-            Crown(s, rig.Head, headTurn);
-            Horn(s, rig.Head, headTurn, 1);
-            Horn(s, rig.Head, headTurn, -1);
+            Crown(s, rig.Head, headTurn, nod, tilt);
+            Horn(s, rig.Head, headTurn, 1, nod, tilt);
+            Horn(s, rig.Head, headTurn, -1, nod, tilt);
 
             if (Is(Trait.Light)) Finish(s);
             else Seams(s);
             var image = Is(Trait.Rough) ? BodyFinish.Rimmed(s.Image, Ink, 0.34f) : s.Image.Outlined(Ink);
-            // The fires: one over each palm, a small one on each horn's point.
-            Flame(image, s, PalmOf(rig.Right, rig.HandR, 1, p.WristR), p.FireR, 4.6f, beat, 1, 6);
-            Flame(image, s, PalmOf(rig.Left, rig.HandL, -1, p.WristL), p.FireL, 4.6f, beat, 4, 6);
+            // The fires: one over each palm, a small one on each horn's point; upright while he stands, blown back as he goes.
+            float sway = 1 - 0.65f * Calm(p), bent = AheadOf(view).X * Clamp01((p.Stream - 2) / 8) * 0.55f;
+            Flame(image, s, PalmOf(rig.Right, rig.HandR, 1, p.WristR), p.FireR, 4.6f, beat, 1, 6, sway, bent);
+            Flame(image, s, PalmOf(rig.Left, rig.HandL, -1, p.WristL), p.FireL, 4.6f, beat, 4, 6, sway, bent);
             float tc = (float)System.Math.Cos(headTurn), tn = (float)System.Math.Sin(headTurn);
             for (int side = -1; side <= 1; side += 2)
             {
                 var tip = HornAt(1, side);
-                Flame(image, s, rig.Head + new V3(tip.F * tc - tip.R * tn, tip.F * tn + tip.R * tc, tip.U + 0.4f), p.Crown, 2f, beat, 7 + side, 8);
+                Flame(image, s, rig.Head + Tipped(new V3(tip.F * tc - tip.R * tn, tip.F * tn + tip.R * tc, tip.U + 0.4f), nod, tilt), p.Crown, 2f, beat, 7 + side, 8, sway, bent);
             }
             if (p.Pulse > 0.05f) Halo(image, new Rgba(168, 60, 150), 3, p.Pulse);
             if (p.Dark > 0.01f) Darkened(image, p.Dark);
             if (p.Gone > 0.01f) image = ComeApart(image, p.Gone, frame, end);
             if (p.Smoke > 0.05f) Smoke(image, rig, p.Smoke, beat);
             if (p.Size < 0.99f) image = Shrunk(image, p.Size);
+            if (p.Dark > 0.5f) HornEmbers(image, s, rig.Head, p, headTurn, nod, tilt);
             if (p.Lou > 0.02f) LouOver(image, p.Lou, beat);
             return image;
         }
@@ -783,6 +848,25 @@ namespace Game.Client
                     float height = (GroundRow - y) / 70f, part = Clamp01((amount * 1.4f - (1 - height)) * 4 + 0.2f);
                     image[x, y] = c.Mix(dark, amount >= 0.99f ? 1 : part).WithAlpha(c.A);
                 }
+        }
+
+        // While he is only a shadow: a spark on each horn's point, so that the small dark shape is seen before the lamps.
+        static void HornEmbers(PixelImage image, Sheet s, V3 head, in Pose p, float turn, float nod, float tilt)
+        {
+            float c = (float)System.Math.Cos(turn), n = (float)System.Math.Sin(turn), lit = Clamp01((p.Dark - 0.5f) * 4);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                var tip = HornAt(1, side);
+                var (x, y, _) = s.At(head + Tipped(new V3(tip.F * c - tip.R * n, tip.F * n + tip.R * c, tip.U), nod, tilt));
+                int px = (int)System.Math.Floor((x - Width / 2) * p.Size + Width / 2), py = (int)System.Math.Floor((y - GroundRow) * p.Size + GroundRow);
+                for (int oy = -2; oy <= 2; oy++)
+                    for (int ox = -2; ox <= 2; ox++)
+                    {
+                        int d = System.Math.Abs(ox) + System.Math.Abs(oy);
+                        if (d > 2 || !image.Inside(px + ox, py + oy)) continue;
+                        image.Blend(px + ox, py + oy, (d == 0 ? new Rgba(255, 240, 190) : d == 1 ? new Rgba(255, 150, 70) : new Rgba(200, 50, 60)).WithAlpha((int)(lit * (d == 2 ? 120 : 255))));
+                    }
+            }
         }
 
         // Struck, his edges go to smoke and are back; at the end he comes apart into threads that rise off him.
