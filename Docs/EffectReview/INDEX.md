@@ -33,7 +33,7 @@ tide_serpent부터 gate_twins까지 9종은 "범위를 좁혀 이펙트만 받�
 | void_lord | 공허의 군주 | [받음](void_lord.md), 고침(2026-12-31, 답은 문서 끝) |
 | tide_serpent | 파도 뱀 | [받음](tide_serpent.md)(모션+이펙트), 이펙트 반영함(모션은 아직) |
 | antlion | 개미귀신 | [받음](antlion.md)(모션+이펙트), 이펙트 반영함(모션은 아직) |
-| mad_general | 미쳐 버린 장군 모르그 | 이펙트만 [받음](mad_general.md), 반영함. 모션 안 받음 |
+| mad_general | 미쳐 버린 장군 모르그 | [받음](mad_general.md)(모션+이펙트), 이펙트 반영함(모션은 아직) |
 | crown_wraith | 왕관의 망령 | 이펙트만 [받음](crown_wraith.md), 반영함. 모션 안 받음 |
 | vein_eater | 광맥 포식자 그룸 | [받음](vein_eater.md)(모션+이펙트), 이펙트 반영함(모션은 아직) |
 | shrine_samurai | 벚꽃 검귀 시구레 | 이펙트만 [받음](shrine_samurai.md), 반영함. 모션 안 받음 |
