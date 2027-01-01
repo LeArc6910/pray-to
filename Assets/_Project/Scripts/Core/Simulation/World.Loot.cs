@@ -180,7 +180,8 @@ namespace Game.Core
             return choices.Count == 0 ? null : _random.PickWeighted(choices, c => c.Weight);
         }
 
-        void DropFrom(Boss boss)
+        // Internal for the tests: what the boss leaves, without the fight.
+        internal void DropFrom(Boss boss)
         {
             NecromancerDeath(boss);
             var definition = boss.Definition;
@@ -198,7 +199,7 @@ namespace Game.Core
                 int before = _groundLoot.Count;
                 for (int i = 0; i < definition.DropCount; i++)
                 {
-                    DropItem(_lootGenerator.RollItem(definition.DropLevel, _random, 0, definition.DropRarity), Scatter(boss.Position, 2));
+                    DropItem(_lootGenerator.RollBossItem(definition.DropLevel, _random, definition.DropRarity), Scatter(boss.Position, 2));
                 }
                 for (int i = 0; i < runes; i++)
                 {

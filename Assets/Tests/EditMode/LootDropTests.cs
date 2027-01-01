@@ -327,6 +327,34 @@ namespace Game.Core.Tests
             Assert.AreEqual(health + Leveling.HealthAt(alice.Level), alice.Stats.MaxHealth, 0.01f, "more health a level");
         }
 
+        // Every boss, the pair too, as it first is and awakened: 15% of its gear is Epic and the rest Rare (2027-01-01).
+        [Test]
+        public void EveryBossDropsEpicGearAtItsOwnChance([Values(0, 3)] int awakening)
+        {
+            int all = 0, epic = 0;
+            foreach (var definition in Bosses.Shipped.Bosses)
+            {
+                var world = Room(40);
+                var boss = world.PlaceBoss(definition, TileMap.Center(20, 20), 12);
+                world.ForceAwakening(boss, awakening);
+                int last = 0, mine = 0;
+                for (int i = 0; i < 60; i++)
+                {
+                    world.DropFrom(boss);
+                    // Legendaries have chances of their own. Only what fell this time: the floor keeps 200 things.
+                    var gear = world.GroundLoot.Where(l => l.Id > last && l.Item != null && l.Item.Rarity != Rarity.Legendary).Select(l => l.Item).ToList();
+                    last = world.GroundLoot.Max(l => l.Id);
+                    Assert.AreEqual(definition.DropCount, gear.Count, definition.Id);
+                    Assert.IsTrue(gear.All(item => item.Rarity == Rarity.Rare || item.Rarity == Rarity.Epic), definition.Id);
+                    all += gear.Count;
+                    mine += gear.Count(item => item.Rarity == Rarity.Epic);
+                }
+                Assert.Greater(mine, 0, $"{definition.Id}: none in 60 kills");
+                epic += mine;
+            }
+            Assert.That(epic / (double)all, Is.InRange(0.13, 0.17));
+        }
+
         // XP3a (Docs/LevelCurve.md): the bosses before the rifts give half a level at their own level, at least 150;
         // the later ones keep 30 × drop_level for now.
         [Test]

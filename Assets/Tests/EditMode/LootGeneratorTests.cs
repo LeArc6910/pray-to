@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
 
@@ -84,6 +85,32 @@ namespace Game.Core.Tests
             // 8% without the bonus; 240 / 1600 = 15% with +200%.
             Assert.That(BetterShare(0), Is.InRange(0.07, 0.09));
             Assert.That(BetterShare(200), Is.InRange(0.135, 0.165));
+        }
+
+        // 2027-01-01, "보스 영웅 등급 확률 올려줘": 15% a piece, set by one number (LootConfig), and no other roll moved.
+        [Test]
+        public void ABossRollsEpicAtItsOwnChanceAndNeverUnderItsMinimum()
+        {
+            Dictionary<Rarity, double> Shares(Func<LootGenerator, GameRandom, Item> roll, LootConfig config = null)
+            {
+                var generator = new LootGenerator(Data, config);
+                var random = new GameRandom(17);
+                return Enumerable.Range(0, 20000).Select(_ => roll(generator, random).Rarity).GroupBy(r => r).ToDictionary(g => g.Key, g => g.Count() / 20000.0);
+            }
+
+            Assert.AreEqual(15, new LootConfig().BossEpicPercent);
+            var boss = Shares((g, r) => g.RollBossItem(10, r, Rarity.Rare));
+            Assert.That(boss[Rarity.Epic], Is.InRange(0.14, 0.16));
+            Assert.AreEqual(1, boss[Rarity.Epic] + boss[Rarity.Rare], 1e-9, "rare otherwise");
+
+            var low = Shares((g, r) => g.RollBossItem(10, r, Rarity.Common));
+            Assert.That(low[Rarity.Epic], Is.InRange(0.14, 0.16), "the chance is the same whatever the minimum");
+            Assert.That(low[Rarity.Common] / low[Rarity.Uncommon], Is.InRange(2.9, 3.5), "700 to 220 below it");
+
+            Assert.IsFalse(Shares((g, r) => g.RollBossItem(10, r, Rarity.Rare), new LootConfig { BossEpicPercent = 0 }).ContainsKey(Rarity.Epic), "one number sets it");
+
+            // Leaders, chests and rifts ask the ordinary roll for a minimum: still 1%.
+            Assert.That(Shares((g, r) => g.RollItem(10, r, 0, Rarity.Rare))[Rarity.Epic], Is.InRange(0.006, 0.014));
         }
 
         [Test]

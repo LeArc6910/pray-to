@@ -29,6 +29,8 @@ namespace Game.Core
         public RarityRule Epic { get; set; } = new RarityRule(10, 5, 6, 3);
         // Chance of each further socket, one after another, up to the base's maximum.
         public int SocketChancePercent { get; set; } = 40;
+        // A boss's own chance of an Epic for each piece of gear it drops, in place of the weights' 1% (Docs/Loot.md 보스 보상).
+        public int BossEpicPercent { get; set; } = 15;
 
         public RarityRule RuleFor(Rarity rarity) => rarity switch
         {
@@ -63,7 +65,18 @@ namespace Game.Core
             return RollItem(itemBase, level, rarity < minimum ? minimum : rarity, random);
         }
 
-        // For drops whose base or rarity is already decided, such as boss rewards.
+        // A boss's piece of gear: Epic at BossEpicPercent exactly, and otherwise as the weights below Epic say, raised to
+        // the boss's minimum. What an ordinary roll does is left as it was.
+        public Item RollBossItem(int level, GameRandom random, Rarity minimum)
+        {
+            var itemBase = random.PickWeighted(BasesAt(level), b => b.Weight);
+            var rarity = random.Next(100) < _config.BossEpicPercent
+                ? Rarity.Epic
+                : random.PickWeighted(Rarities, r => r == Rarity.Epic ? 0 : RarityWeight(r, 0));
+            return RollItem(itemBase, level, rarity < minimum ? minimum : rarity, random);
+        }
+
+        // For drops whose base or rarity is already decided, such as crafted gear.
         public Item RollItem(ItemBase itemBase, int level, Rarity rarity, GameRandom random)
         {
             var implicits = itemBase.Implicits.Select(range => range.Roll(random)).ToList();
