@@ -321,7 +321,7 @@ namespace Game.Client
 
         // Leaves of a shade's green only what lies in the other lamp's shade too, with a line round it. The first lamp's
         // marks draw it; the second's would draw the same again.
-        void CutHalfShade(ShapeLayer layer, HazardState mark)
+        void CutHalfShade(ShapeLayer layer, HazardState mark, float progress)
         {
             var field = layer.Field;
             var buffer = layer.Buffer;
@@ -351,9 +351,9 @@ namespace Game.Client
                         continue;
                     }
                     // Only what is truly spared is closed round: in from its own line or from the other's, whichever is nearer.
-                    int depth = field.Depth[(field.Height - 1 - row) * field.Width + x];
+                    int i = (field.Height - 1 - row) * field.Width + x, depth = field.Depth[i];
                     var own = here - mark.Position;
-                    FallenApostleArt.Spared(buffer, at, Mathf.Min(depth - 0.5f, inside * per), Vec2.Dot(own, mark.Direction) * Ppu, (mark.Direction.X * own.Y - mark.Direction.Y * own.X) * Ppu, false);
+                    FallenApostleArt.Spared(buffer, at, Mathf.Min(depth - 0.5f, inside * per), Vec2.Dot(own, mark.Direction) * Ppu, (mark.Direction.X * own.Y - mark.Direction.Y * own.X) * Ppu, progress, field.Fill[i], field.Front);
                 }
         }
 

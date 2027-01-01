@@ -75,7 +75,7 @@ namespace Game.Client
             if (BlowOf(hazard).Boss != ApostleId) return;
             if (hazard.Warning == AttackWarning.Safe)
             {
-                if (IsApostleShade(hazard) && HalfShadeOf(hazard) == 0) SpareShade(layer);
+                if (IsApostleShade(hazard) && HalfShadeOf(hazard) == 0) SpareShade(layer, progress);
                 return;
             }
             var grain = GrainOf(hazard, out float hand);
@@ -87,17 +87,17 @@ namespace Game.Client
         }
 
         // The ground one feather spares, closed round with a line.
-        static void SpareShade(ShapeLayer layer)
+        static void SpareShade(ShapeLayer layer, float progress)
         {
             var field = layer.Field;
             var buffer = layer.Buffer;
-                        for (int y = 0; y < field.Height; y++)
+            for (int y = 0; y < field.Height; y++)
                 for (int x = 0; x < field.Width; x++)
                 {
                     int i = y * field.Width + x, at = ((field.Height - 1 - y) * field.Width + x) * 4;
                     if (field.Depth[i] == 0 || buffer[at + 3] == 0) continue;
                     float wx = (x + 0.5f - field.OriginX) * field.Scale, wy = (field.OriginY - y - 0.5f) * field.Scale;
-                    FallenApostleArt.Spared(buffer, at, field.Depth[i] - 0.5f, wx * field.Cos + wy * field.Sin, -wx * field.Sin + wy * field.Cos, false);
+                    FallenApostleArt.Spared(buffer, at, field.Depth[i] - 0.5f, wx * field.Cos + wy * field.Sin, -wx * field.Sin + wy * field.Cos, progress, field.Fill[i], field.Front);
                 }
         }
 

@@ -250,14 +250,20 @@ namespace Game.Client
         }
 
         // Ground a feather spares from the light: a closed line, pale between two dark ones, and in it the dark of the feather
-        // with its barbs. inside tells how far in from the line a pixel lies, in pixels.
-        public static void Spared(byte[] buffer, int at, float inside, float along, float aside, bool blink)
+        // with its barbs. inside tells how far in from the line a pixel lies, in pixels. The line stands whole from the first;
+        // within it the barbs light up from the feather outward as the warning fills (fill and front as the shared marks have
+        // them), and what is not filled yet is the same shade with its barbs unlit, so it never looks cut off from the rest.
+        public static void Spared(byte[] buffer, int at, float inside, float along, float aside, float progress, byte fill, int front)
         {
+            int filled = (int)(progress * 255);
+            bool full = progress > 0 && fill <= filled, head = full && progress < 1 && fill > filled - front;
+            bool barb = Math.Abs(aside) < 0.9f || Wrap(along - Math.Abs(aside) * 1.5f, 7) < 1.5f;
             if (inside < 1) (buffer[at], buffer[at + 1], buffer[at + 2], buffer[at + 3]) = (10, 22, 26, 255);
-            else if (inside < 2.2f) (buffer[at], buffer[at + 1], buffer[at + 2], buffer[at + 3]) = blink ? ((byte)255, (byte)255, (byte)255, (byte)255) : ((byte)150, (byte)255, (byte)196, (byte)255);
+            else if (inside < 2.2f) (buffer[at], buffer[at + 1], buffer[at + 2], buffer[at + 3]) = (150, 255, 196, 255);
             else if (inside < 3.4f) (buffer[at], buffer[at + 1], buffer[at + 2], buffer[at + 3]) = (10, 22, 26, 255);
-            else if (Math.Abs(aside) < 0.9f || Wrap(along - Math.Abs(aside) * 1.5f, 7) < 1.5f) (buffer[at], buffer[at + 1], buffer[at + 2], buffer[at + 3]) = (76, 168, 138, 190);
-            else (buffer[at], buffer[at + 1], buffer[at + 2], buffer[at + 3]) = (12, 34, 44, 168);
+            else if (head) (buffer[at], buffer[at + 1], buffer[at + 2], buffer[at + 3]) = (124, 226, 176, 220);
+            else if (full) (buffer[at], buffer[at + 1], buffer[at + 2], buffer[at + 3]) = barb ? ((byte)92, (byte)196, (byte)156, (byte)205) : ((byte)16, (byte)58, (byte)58, (byte)180);
+            else (buffer[at], buffer[at + 1], buffer[at + 2], buffer[at + 3]) = barb ? ((byte)34, (byte)78, (byte)78, (byte)176) : ((byte)12, (byte)34, (byte)44, (byte)168);
         }
 
         // A feather spent where it was thrown: its shaft whole from end to end, the barbs broken off shorter and shorter toward
