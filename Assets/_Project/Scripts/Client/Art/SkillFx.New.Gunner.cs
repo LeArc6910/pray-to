@@ -3,21 +3,22 @@ using System.Collections.Generic;
 
 namespace Game.Client
 {
-    // The gunner's effects (Docs/PlayerMotion.md 4): powder and iron. A shot is a tongue of fire one way and a push the
-    // other; what it leaves is brass on the floor and smoke that hangs. Orange for the powder, pale steel for the gun, and
-    // everything heavy: it falls, it bounces and it stays where it fell. The great pieces are in SkillFx.New.Gunner.Grand.cs;
-    // here are the empties, sparks, grit and smoke. The times are the motions' (HeroArt.Skills.Gunner.cs). The round at the
-    // muzzle has its own small flash (SkillFx.Marks.Hunt.cs), so none is drawn here.
+    // The gunner's effects (Docs/PlayerMotion.md 4, Docs/EffectReview/gunner.md): powder and iron, and small. What is seen
+    // is what happens: a short flash at the muzzle, the round itself flying where the host says it is, a chip where it
+    // ends, brass on the floor and a little smoke going up. Nothing rings the body and nothing lies over the way of the
+    // shot, so the reach, those struck and the gunner's own things stay in sight on a telephone as well. The white is the
+    // round's alone. The times are the motions' (HeroArt.Skills.Gunner.cs); the two great ones are in
+    // SkillFx.New.Gunner.Grand.cs, each round's flash at the muzzle in SkillFx.Marks.Hunt.cs.
     static partial class SkillFx
     {
         static partial void GunnerNew(FxProgram program, string skill, in FxContext c, float t, List<FxStamp> o, ref float life)
         {
             switch (program)
             {
-                case FxProgram.Cast: GunnerGrand(skill, c, t, o); life = Math.Max(GunnerCast(skill, c, t, o), GunnerGrandLife(skill)); break;
-                case FxProgram.Hit: GunnerGrandHit(skill, c, t, o); life = GunnerHit(skill, c, t, o); break;
-                case FxProgram.Later: GunnerGrandLater(skill, c, t, o); life = GunnerLater(skill, c, t, o); break;
-                case FxProgram.Shot: GunnerGrandShot(skill, c, t, o); life = GunnerShot(skill, c, t, o); break;
+                case FxProgram.Cast: life = GunnerCast(skill, c, t, o); break;
+                case FxProgram.Hit: life = GunnerHit(skill, c, t, o); break;
+                case FxProgram.Later: life = GunnerLater(skill, c, t, o); break;
+                case FxProgram.Shot: life = GunnerShot(skill, c, t, o); break;
                 case FxProgram.Loop: life = GunnerLoop(skill, c, t, o); break;
             }
         }
@@ -51,6 +52,32 @@ namespace Game.Client
             Fly(o, FxShape.Dot, Gold, 1, 2, count, t, from, 0.36f, 3, far * 0.9f, seed + 5, 7, -10, x, y, false, cone * 1.3f, toward);
         }
 
+        // The round in the air: white at its nose, with a short tail of heat that never reaches back past the muzzle.
+        static void GunnerRound(List<FxStamp> o, in FxContext c, float t, int tail, int nose = 3)
+        {
+            float dx = (float)Math.Cos(c.Dir), dy = (float)Math.Sin(c.Dir), face = c.Dir * Deg;
+            float flown = c.Span > 0 && c.Length > 0 ? t * c.Length / c.Span : tail;
+            int long_ = (int)Math.Min(tail, Math.Max(4, flown));
+            Put(o, FxShape.Streak, GunnerPowder, long_, 1, -dx * long_ / 2, -dy * long_ / 2, 0.55f, face);
+            Put(o, FxShape.Streak, GunnerPowder, Math.Max(4, long_ / 2), 3, -dx * long_ / 4, -dy * long_ / 4, 0.95f, face);
+            Put(o, FxShape.Dot, GunnerPowder, nose, 3, 0, 0);
+        }
+
+        // Where a plain round stops: a chip or two back the way it came, and gone.
+        static void GunnerChip(List<FxStamp> o, in FxContext c, float t, int count, float far)
+        {
+            float face = c.Dir * Deg;
+            // It ran out in the air: a speck of spent light and no more.
+            if (c.Mark <= 0)
+            {
+                if (t < 0.08f) Put(o, FxShape.Dot, GunnerPowder, 1, 2, 0, 0, 0.6f * (1 - t / 0.08f));
+                return;
+            }
+            if (t < 0.06f) Put(o, FxShape.Glint, GunnerPowder, t < 0.03f ? 9 : 5, 2, 0, 0);
+            Fly(o, FxShape.Dot, GunnerPowder, 1, 2, count, t, 0, 0.22f, 2, far, c.Seed, 4, -6, 0, 0, false, 110, face + 180);
+            Fly(o, FxShape.Dot, GunnerDust, 2, 1, count / 2 + 1, t, 0.02f, 0.28f, 1, far * 0.7f, c.Seed + 4, 3, -6, 0, 0, false, 140, face + 180);
+        }
+
         // ---- the moment a skill is used ----
 
         static float GunnerCast(string skill, in FxContext c, float t, List<FxStamp> o)
@@ -62,134 +89,170 @@ namespace Game.Client
             switch (skill)
             {
                 case "quick_shot":
+                {
                     for (int k = 0; k < 3; k++)
                     {
-                        GunnerBrass(o, t, 0.03f + 0.1f * k, 0.85f, dx * 2, Body + 3, side * (12 + 7 * k) + 3 * dy, -3 - 3 * (k % 2) - dy * 4, 20, seed + k);
-                        GunnerGrains(o, 4, t, 0.1f * k, 0.3f, hx, hy, face, 34, 46 + 10 * k, seed + 10 * k);
+                        float at = 0.1f * k;
+                        GunnerTongue(o, t, at, 0.07f, 32, hx, hy, face, k, 1, false);
+                        // The air shoved out at both sides of the muzzle.
+                        if (In(t, at, at + 0.06f))
+                            for (int s = -1; s <= 1; s += 2)
+                                Put(o, FxShape.Streak, GunnerPowder, 6, 2, hx + Cos(face + 90 * s) * (5 + 50 * (t - at)), hy + Sin(face + 90 * s) * (5 + 50 * (t - at)), 0.8f, face + 90 * s);
+                        GunnerBrass(o, t, at + 0.03f, 0.85f, dx * 2, Body + 3, side * (12 + 7 * k) + 3 * dy, -3 - 3 * (k % 2) - dy * 4, 20, seed + k);
+                        GunnerGrains(o, 2, t, at, 0.2f, hx, hy, face, 26, 26, seed + 10 * k);
                     }
+                    Ring(o, GunnerPowder, t, 0, 8, 1, 0.05f, 0.12f, hx, hy);
+                    // Smoke only when the last has gone, and up off the line.
+                    GunnerBanks(o, 2, t, 0.24f, 0.55f, dx * 15, Body + 7 + dy * 15, 3, 2, 24, seed, 18, 0.6f, false, false);
                     return 0.85f;
+                }
                 case "recoil_leap":
-                    GunnerGrains(o, 9, t, 0.01f, 0.4f, hx, hy, face, 60, 88, seed);
-                    GunnerBrass(o, t, 0.06f, 1f, dx * 2, Body + 4, side * 14 - dx * 6, -4, 16, seed);
-                    // Grit off the heels all along the skid.
-                    for (int k = 0; k < 4; k++)
+                {
+                    float gone = (float)Math.Sqrt(c.AwayX * c.AwayX + c.AwayY * c.AwayY), back = gone > 2 ? (float)Math.Atan2(-c.AwayY, -c.AwayX) * Deg : face;
+                    // One tongue, from just ahead of the muzzle, so the arms and the gun are not in it.
+                    GunnerTongue(o, t, 0, 0.16f, 96, dx * 17, Body + dy * 17, face, 1, 1, false);
+                    GunnerGrains(o, 5, t, 0.01f, 0.26f, hx, hy, face, 40, 62, seed);
+                    GunnerBanks(o, 2, t, 0.1f, 0.7f, dx * 30, Body + 6 + dy * 24, 9, 4, 32, seed, 16, 0.6f, false, false);
+                    GunnerBrass(o, t, 0.06f, 1f, dx * 2, Body + 4, side * 12 - dx * 4, -4, 16, seed);
+                    // Two short lines of earth running off the boots as they slide.
+                    if (In(t, 0.04f, 0.36f) && gone > 3)
                     {
-                        float at = 0.12f + 0.05f * k, d = 14 + 13 * k;
-                        Puffs(o, GunnerDust, 2, t, at, at + 0.3f, 1, 7, seed + k, 6, 0.6f, -dx * d, 1 - dy * d, 6);
-                        Fly(o, FxShape.Chunk, GunnerDust, 3, 4 + (k & 3), 2, t, at, 0.3f, 2, 12, seed + 20 + k, 7, 0, -dx * d, -dy * d, false, 120, face + 180);
+                        int long_ = (int)Math.Min(22, gone);
+                        float u = U(t, 0.2f, 0.36f);
+                        for (int s = -1; s <= 1; s += 2)
+                            Put(o, FxShape.Streak, GunnerDust, long_, u < 0.5f ? 2 : 1, c.AwayX - Sin(back) * 4 * s + Cos(back) * (long_ / 2f + 2), c.AwayY + Cos(back) * 3 * s + Sin(back) * (long_ / 2f + 2) - 3, 0.9f * (1 - u), back, true);
                     }
+                    // And the dust of stopping, low, behind the heels alone.
+                    Fly(o, FxShape.Dot, GunnerDust, 2, 2, 9, t, 0.26f, 0.34f, 4, 17, seed + 5, 3, 0, c.AwayX, c.AwayY - 3, false, 140, back + 180);
+                    Puffs(o, GunnerDust, 3, t, 0.26f, 0.62f, 3, 10, seed + 6, 6, 0.55f, c.AwayX - Cos(back) * 5, c.AwayY - 3 - Sin(back) * 4, 4);
                     return 1f;
+                }
                 case "buckshot":
-                    GunnerGrains(o, 14, t, 0.01f, 0.32f, dx * 10, Body + dy * 10, face, 60, 58, seed);
-                    // The big empty, out when the fore-end comes back.
+                {
+                    // Seven lines out of one point at once, and all of them stop at the true reach at once.
+                    float R = Math.Max(16, c.Radius > 0 ? c.Radius : 56), sx = dx * 12, sy = Body + dy * 12;
+                    const float there = 0.1f;
+                    GunnerTongue(o, t, 0, 0.1f, 48, sx, sy, face, 2, 1, false);
+                    if (t < 0.24f)
+                    {
+                        float cone = c.Mark > 0 ? c.Mark / 2 : 30;
+                        for (int k = -3; k <= 3; k++)
+                        {
+                            float a = face + cone * k / 3, ex = Cos(a) * R, ey = Body - 4 + Sin(a) * R, way = (float)Math.Atan2(ey - sy, ex - sx), long_ = (float)Math.Sqrt((ex - sx) * (ex - sx) + (ey - sy) * (ey - sy));
+                            bool edge = k == -3 || k == 3;
+                            float at = long_ * U(t, 0, there), cx = (float)Math.Cos(way), cy = (float)Math.Sin(way);
+                            if (at < 3) continue;
+                            // The two outside lines show the width from the first; those within differ in tail and light.
+                            int tail = (int)Math.Min(at, edge ? long_ : 9 + 6 * Rnd(seed, k + 3, 738));
+                            float pale = t < there ? 1 : 1 - U(t, there, edge ? 0.22f : 0.15f);
+                            if (pale <= 0) continue;
+                            for (int done = 0; done < tail; done += 20)
+                            {
+                                int piece = Math.Min(20, tail - done);
+                                float mid = at - done - piece / 2f;
+                                Put(o, FxShape.Streak, GunnerPowder, Math.Max(3, piece), edge ? (done == 0 ? 3 : 2) : k % 2 == 0 ? 2 : 1, sx + cx * mid, sy + cy * mid, pale * (edge ? 1 : 0.85f), way * Deg);
+                            }
+                            Put(o, FxShape.Dot, GunnerPowder, edge ? 3 : 2, 3, sx + cx * at, sy + cy * at, pale);
+                            if (t >= there) Put(o, FxShape.Glint, GunnerPowder, edge ? 7 : 5, 1, ex, ey, pale);
+                        }
+                    }
+                    // What it pushes: a few sparks on, past where it stopped.
+                    Fly(o, FxShape.Dot, GunnerPowder, 1, 2, 8, t, there, 0.22f, R * 0.85f, R + 9, seed + 3, 3, -4, 0, Body - 4, false, 56, face);
+                    Puffs(o, GunnerSmoke, 2, t, 0.1f, 0.6f, 1, 4, seed + 2, 6, 0.55f, hx, hy + 4, 14);
+                    // The big empty, out when the gun comes down.
                     GunnerBrass(o, t, 0.28f, 0.95f, dx * 2, Body + 3, side * 16, -4, 20, seed);
-                    Puffs(o, GunnerSmoke, 3, t, 0.27f, 0.6f, 2, 8, seed + 2, 6, 0.6f, hx * 0.5f, hy, 10);
                     return 0.95f;
+                }
                 case "instant_reload":
                 {
-                    float x = c.AwayX, y = c.AwayY;
-                    // The old ones tipped out as the new go in.
-                    for (int i = 0; i < 5; i++) GunnerBrass(o, t, 0.02f + 0.02f * i, 0.8f, x + side * 3, y + Body, x + side * (8 + 6 * i), y - 2 - 3 * (i % 3), 12, seed + i);
-                    GunnerSparks(o, 9, t, 0.27f, x, y + Body + 6, 90, 360, 60, seed);
-                    Float(o, FxShape.Ember, GunnerPowder, 3, 0, 6, t, 0.32f, 0.95f, 16, 26, seed + 4, x, y + Body);
-                    return 1f;
+                    // The drum at the hand, on the side the brass goes: six in, each bright only as it seats; shut with one
+                    // turn; then it goes dark with the gun's own colour. The six over the head are the count (MarkHot).
+                    const float shut = 0.27f;
+                    float x = c.AwayX + side * 17, y = c.AwayY + Body - 4, pale = 1 - U(t, 0.44f, 0.6f);
+                    int fill = 0;
+                    for (int i = 0; i < 6; i++) if (t >= 0.04f + 0.02f * i) fill++;
+                    float knock = t < shut ? 0 : 2 * (float)(Math.Exp(-(t - shut) * 20) * Math.Cos((t - shut) * 60));
+                    GunnerPiece(o, SkillFxArt.GunDrum, t < shut ? 0 : 1, 24, x - side * knock, y, 0, U(t, 0, 0.03f) * pale, 0, fill, t < shut + 0.06f ? GunnerFar : t < 0.44f ? GunnerDeep : GunnerShade, false);
+                    for (int i = 0; i < 6; i++)
+                    {
+                        float home = 0.04f + 0.02f * i, a = 90 - 60 * i, u = U(t, home - 0.05f, home);
+                        if (In(t, home - 0.05f, home)) Put(o, FxShape.OfGunner, GunnerPowder, 10, SkillFxArt.GunFrame(SkillFxArt.GunRound, 0), x + Cos(a) * (15 - 9 * u * u), y + Sin(a) * (15 - 9 * u * u), 1, a + 180);
+                        if (In(t, home, home + 0.06f)) Put(o, FxShape.Glint, GunnerPowder, 5, 2, x + Cos(a) * 6, y + Sin(a) * 6);
+                    }
+                    // The last of the light is the count's: it runs once along the six as the drum locks.
+                    if (In(t, shut, shut + 0.12f)) Put(o, FxShape.Glint, GunnerPowder, 7, 2, c.AwayX - 12 + 24 * U(t, shut, shut + 0.12f), c.AwayY + HeroArt.Tall + 4, 0.9f);
+                    for (int i = 0; i < 4; i++) GunnerBrass(o, t, 0.02f + 0.02f * i, 0.75f, c.AwayX + side * 3, c.AwayY + Body - 3, c.AwayX + side * (8 + 6 * i), c.AwayY - 2 - 3 * (i % 3), 12, seed + i);
+                    return 0.8f;
                 }
                 case "cover":
                 {
+                    // Where the wall will stand, from its two ends in (the bags themselves are the world's: WorldView).
                     float wx = dx * 21, wy = dy * 21;
-                    FxLayers.Rubble(o, GunnerDust, 7, t, 0.08f, 50, seed, wx, wy);
-                    Puffs(o, GunnerDust, 6, t, 0.08f, 0.6f, 8, 34, seed, 8, 0.65f, wx, wy + 2, 5);
-                    // The weapon laid over the top of it, and the light along its sight.
-                    if (In(t, 0.42f, 0.62f)) Put(o, FxShape.Glint, GunnerPowder, t < 0.5f ? 13 : 9, 1, dx * 17, Body + 4 + dy * 17, 1 - U(t, 0.5f, 0.62f));
-                    return 1.5f;
+                    for (int s = -1; s <= 1; s += 2)
+                    {
+                        float ex = wx - dy * 19 * s, ey = wy + dx * 19 * s;
+                        if (t < 0.16f) Put(o, FxShape.Shard, GunnerPowder, 8, 0, ex, ey + 2, 1 - U(t, 0.1f, 0.16f), 90);
+                        for (int i = 1; i <= 4; i++)
+                        {
+                            float at = 0.02f + 0.012f * i, v = 1 - i / 4.5f;
+                            if (In(t, at, 0.18f)) Put(o, FxShape.Dot, GunnerPowder, 2, 2, wx - dy * 19 * s * v, wy + dx * 19 * s * v, 0.9f, 0, true);
+                        }
+                        // The lowest row down: its dust goes off past both ends, not over the wall.
+                        Puffs(o, GunnerDust, 3, t, 0.08f, 0.46f, 2, 10, seed + s, 7, 0.6f, ex, ey - 1, 3);
+                    }
+                    // The top row still: grit off it, and the gun laid over it.
+                    Fly(o, FxShape.Chunk, GunnerDust, 2, 4, 6, t, 0.3f, 0.3f, 4, 20, seed, 4, 0, wx, wy + 6, false, 360);
+                    if (In(t, 0.42f, 0.62f)) Put(o, FxShape.Glint, GunnerPowder, t < 0.5f ? 9 : 7, 1, dx * 17, Body + 4 + dy * 17, 1 - U(t, 0.5f, 0.62f));
+                    return 0.75f;
                 }
                 case "snipe":
                 {
+                    // One round laid in behind the breech and driven home. The line it will take is the aim's (MarkAim).
+                    const float home = 0.26f;
                     float stay = GunnerStood(c);
-                    if (stay <= 0.03f) return 0.78f;
-                    GunnerSparks(o, 6, t, 0.26f, 0, Body, face + 180, 100, 30, seed);
-                    // The eye's own light coming to a point at the sight.
-                    float u = U(t, 0.3f, GunnerSights);
-                    if (u > 0) Put(o, FxShape.Glint, GunnerPowder, u < 0.5f ? 7 : u < 0.9f ? 9 : 13, u < 0.9f ? 1 : 2, dx * 12, Body + 2 + dy * 12, stay * u);
-                    // Smoke of the match, straight up: nothing here stirs it.
-                    for (int i = 0; i < 4; i++)
+                    if (stay <= 0.03f) return GunnerSights + 0.1f;
+                    if (t < home + 0.08f)
                     {
-                        float v = Frac(t * 1.5f + i * 0.25f);
-                        Put(o, FxShape.Smoke, GunnerSmoke, 6, (int)(v * 3.9f), dx * 6 + (float)Math.Sin(v * 6) * 1.5f, Body + 4 + dy * 6 + 24 * v, 0.55f * stay * (1 - v));
+                        float at = -36 + 26 * Out(U(t, 0, home));
+                        GunnerPiece(o, SkillFxArt.GunRound, 0, 32, dx * at, Body + 1 + dy * at, face, U(t, 0, 0.05f) * (1 - U(t, home, home + 0.08f)) * stay, 0, 0, GunnerFar, false);
                     }
-                    return 0.78f;
+                    if (In(t, home, home + 0.1f)) Put(o, FxShape.Glint, GunnerPowder, 7, 2, -dx * 3, Body + 2 - dy * 3, stay * (1 - U(t, home, home + 0.1f)));
+                    return GunnerSights + 0.1f;
                 }
                 case "flash_round":
-                    GunnerGrains(o, 7, t, 0.01f, 0.36f, hx, hy + 4, 90 - 40 * dx, 70, 44, seed);
+                    GunnerTongue(o, t, 0, 0.1f, 28, hx, hy + 1, face, 5, 1, false);
+                    GunnerBanks(o, 2, t, 0.05f, 0.6f, hx, hy + 6, 4, 3, 24, seed, 16, 0.6f, false, false);
                     GunnerBrass(o, t, 0.06f, 0.95f, 0, Body + 2, side * 15, -4, 16, seed);
-                    Puffs(o, GunnerSmoke, 5, t, 0.02f, 0.6f, 3, 16, seed, 8, 0.65f, hx, hy + 5, 12);
                     return 0.95f;
                 case "powder_keg":
-                    // Powder spilt from the bung all the way, and it is alight.
-                    for (int i = 0; i < 9; i++)
-                    {
-                        float at = 0.1f + 0.05f * i, d = 14 + 12 * i;
-                        if (!In(t, at, at + 0.55f)) continue;
-                        float v = (t - at) / 0.55f;
-                        Put(o, FxShape.Ember, GunnerPowder, v < 0.4f ? 4 : 3, v < 0.5f ? 0 : 1, dx * d + 3 * (Rnd(seed, i, 731) - 0.5f), dy * d + 2 + 7 * v, 1 - v, 90);
-                        if (i % 2 == 0) Put(o, FxShape.Smoke, GunnerSmoke, 8, (int)(v * 3.9f), dx * d, dy * d + 5 + 14 * v, 0.6f * (1 - v));
-                    }
-                    FxLayers.Rubble(o, GunnerDust, 4, t, 0.3f, 26, seed, dx * 72, dy * 72);
-                    return 1.2f;
+                    // The keg itself comes down where the host stands it, which may be tiles away (MarkKeg); here only the
+                    // dust off the boot that stepped after the swing.
+                    Puffs(o, GunnerDust, 3, t, 0.06f, 0.36f, 2, 9, seed, 5, 0.5f, dx * 6, dy * 6 - 3, 2);
+                    return 0.4f;
                 case "rapid_stance":
                 {
+                    // The feet go down one and the other; the carriage itself is what stays on (the loop below).
                     float x = c.AwayX, y = c.AwayY;
-                    FxLayers.Rubble(o, GunnerDust, 8, t, 0.27f, 56, seed, x, y);
-                    GunnerSparks(o, 10, t, 0.58f, x, y + Body + 22, 90, 360, 72, seed);
-                    // Links and empties raining out of the belt.
-                    for (int i = 0; i < 9; i++)
+                    for (int s = -1; s <= 1; s += 2)
                     {
-                        float a = 20 + 140 * Rnd(seed, i, 732), at = 0.6f + 0.055f * i;
-                        GunnerBrass(o, t, at, at + 0.66f, x + Cos(a) * 100, y + 34 + Sin(a) * 88, x + Cos(a) * 116, y - 8 + 12 * (Rnd(seed, i, 733) - 0.5f), 20, seed + i);
+                        float at = s < 0 ? 0.05f : 0.27f;
+                        Puffs(o, GunnerDust, 4, t, at, at + 0.4f, 2, 11, seed + s, 7, 0.6f, x + 22 * s, y - 5, 3);
+                        Fly(o, FxShape.Chunk, GunnerDust, 2, 5, 4, t, at, 0.3f, 2, 12, seed + 3 + s, 5, 0, x + 22 * s, y - 5, false, 150, s > 0 ? 0 : 180);
                     }
-                    return 1.75f;
+                    // The belt's first round home.
+                    if (In(t, 0.58f, 0.7f)) Put(o, FxShape.Glint, GunnerPowder, t < 0.64f ? 11 : 7, 2, x + dx * 4, y + Body + 2, 1 - U(t, 0.64f, 0.7f));
+                    return 0.75f;
                 }
                 case "ricochet":
-                    GunnerGrains(o, 6, t, 0, 0.3f, hx, hy, face, 40, 56, seed);
+                    GunnerTongue(o, t, 0, 0.08f, 32, hx, hy, face, 6, 1, false);
                     GunnerBrass(o, t, 0.05f, 0.9f, 0, Body + 3, side * 14, -4, 16, seed);
-                    for (int k = 0; k < 3; k++)
-                    {
-                        GunnerPlateAt(k, dx, dy, out float x, out float y);
-                        GunnerSparks(o, 7 + k, t, 0.13f + 0.15f * k, x, y, face + (k % 2 == 0 ? -100 : 100), 150, 48 + 10 * k, seed + k);
-                    }
-                    return 1.5f;
+                    return 0.9f;
                 case "barrage":
-                {
-                    float stay = GunnerStood(c);
-                    if (stay <= 0.03f) return 5;
-                    // Brass off the gunner's own weapon the whole while, heaping up round the feet.
-                    for (int i = 0; i < 20; i++)
-                    {
-                        float at = GunnerOpens + 0.17f * i, a = Rnd(seed, i, 734), s = i % 3 == 0 ? -side : side;
-                        GunnerBrass(o, t, at, Math.Min(4.95f, at + 1.5f), 0, Body + 3, s * (10 + 20 * a), -7 + 12 * Rnd(seed, i, 735), 14, seed + i);
-                    }
-                    // Soil thrown up where the feet dig in, and grit off the floor with each third blow.
-                    for (int k = 0; k < GunnerBlows; k += 3) Puffs(o, GunnerDust, 3, t, GunnerOpens + GunnerBeat * k, GunnerOpens + GunnerBeat * k + 0.4f, 4, 14, seed + k, 7, 0.55f, 0, 0, 5);
-                    GunnerGrains(o, 12, t, GunnerAll, 0.5f, dx * 14, Body + dy * 14, face, 70, 170, seed + 2);
-                    FxLayers.Rubble(o, GunnerDust, 7, t, GunnerAll + 0.1f, 110, seed + 1, dx * 70, dy * 70);
-                    Float(o, FxShape.Ember, GunnerPowder, 3, 0, 8, t, GunnerAll + 0.2f, 4.95f, 90, 40, seed + 5, 0, Body + 10);
-                    return 5;
-                }
+                    GunnerBattery(c, t, o);
+                    return GunnerStays;
                 case "decisive_shot":
-                {
-                    float stay = GunnerStood(c);
-                    if (stay <= 0.03f) return GunnerDraws + 0.04f;
-                    // Motes going in until there is nothing left to move; then the one light on the sight.
-                    if (t < 1.18f) Gather(o, GunnerPowder, Frac(t / 0.6f) * 0.6f, 0.6f, 84, 9, seed + (int)(t / 0.6f), 0, Body);
-                    for (int k = 0; k < 4; k++)
-                    {
-                        float joint = (k - 1.4f) / 4 * GunnerLong + GunnerLies;
-                        GunnerSparks(o, 5, t, 0.16f + 0.14f * k, dx * joint, Body + dy * joint, 90, 200, 30 + 5 * k, seed + k);
-                    }
-                    float u = U(t, 1.2f, GunnerDraws);
-                    if (u > 0) Put(o, FxShape.Glint, GunnerPowder, u < 0.3f ? 9 : u < 0.8f ? 13 : 17, u < 0.8f ? 1 : 2, dx * 13, Body + 3 + dy * 13, stay * (0.4f + 0.6f * u));
+                    GunnerGreatAim(c, t, o);
                     return GunnerDraws + 0.04f;
-                }
             }
             return -1;
         }
@@ -202,23 +265,66 @@ namespace Game.Client
             int seed = c.Seed;
             switch (skill)
             {
+                case "quick_shot": GunnerChip(o, c, t, 4, 11); return 0.35f;
+                case "recoil_leap":
+                case "snipe": GunnerChip(o, c, t, 6, 16); return 0.35f;
+                case "barrage": GunnerChip(o, c, t, 5, 14); return 0.35f;
+                case "decisive_shot": GunnerChip(o, c, t, 9, 24); return 0.4f;
                 case "flash_round":
-                    // The true edge of it, on the floor.
-                    Reach(o, GunnerPowder, t, 0, R, 3, 0.5f, true);
-                    FxLayers.Light(o, GunnerPowder, R * 3, 1 - U(t, 0, 0.4f), 0, Body, 3);
-                    GunnerSparks(o, 12, t, 0, 0, Body, 0, 360, R + 30, seed);
-                    Fly(o, FxShape.Glint, GunnerPowder, 7, 1, 7, t, 0.1f, 0.7f, R * 0.4f, R * 1.4f, seed + 1, 8, -6, 0, Body);
-                    return 1.3f;
+                {
+                    // White, once; and how far it truly went. Who is left standing dazed is shown on them (MarkDazed).
+                    if (t < 0.09f) GunnerPiece(o, SkillFxArt.GunFlash, t < 0.05f ? 0 : 1, 72, 0, 6, 0, 1, 0, 0, 0, false);
+                    FxLayers.Light(o, GunnerPowder, R * 2.2f, 1 - U(t, 0.02f, 0.22f), 0, 6, 3);
+                    Reach(o, GunnerPowder, t, 0, R, 3, 0.3f, true);
+                    Puffs(o, GunnerSmoke, 6, t, 0.1f, 0.62f, R * 0.35f, R * 0.85f, seed, 7, 0.4f, 0, 2, 9);
+                    return 0.65f;
+                }
                 case "powder_keg":
-                    FxLayers.Blast(o, t, R, GunnerPowder, seed, 14, 7, true, 1.7f);
-                    Reach(o, GunnerPowder, t, 0.02f, R, 3, 0.42f, true);
-                    Float(o, FxShape.Ember, GunnerPowder, 3, 0, 8, t, 0.5f, 1.65f, R * 1.5f, 44, seed + 5, 0, 8);
-                    return 1.75f;
+                {
+                    // It swells, its staves spring and it opens; the middle clears first and the rim of the blast, at its true
+                    // reach, last. Past the rim only a splinter here and there.
+                    float k = R / 40;
+                    const float open = 0.16f;
+                    if (t < 0.03f) GunnerPiece(o, SkillFxArt.GunKeg, 1, 48 * k, 0, 6, 0, 1, 0, 0, 0, false);
+                    else if (t < open) GunnerPiece(o, SkillFxArt.GunKeg, 2, (64 + 20 * Out(U(t, 0.03f, open))) * k, 0, 4, 0, 1 - 0.5f * U(t, 0.1f, open), 0, 0, 0, false);
+                    FxLayers.Light(o, GunnerPowder, R * 2.4f, 1 - U(t, 0.04f, 0.3f), 0, 4, 3);
+                    if (t < 0.12f) Put(o, FxShape.Rays, GunnerPowder, SkillFxArt.Wide(R * 2), seed & 3, 0, 2, 0.9f * (1 - U(t, 0.05f, 0.12f)));
+                    Reach(o, GunnerPowder, t, 0.02f, R, 3, 0.46f, true);
+                    // The fire runs out to the rim and burns there in separate tongues.
+                    for (int i = 0; i < 10; i++)
+                    {
+                        float a = i * 36 + 20 * Rnd(seed, i, 740), run = Out(U(t, 0.03f, 0.18f)), until = 0.3f + 0.16f * Rnd(seed, i, 741), far = R * (0.35f + 0.55f * run);
+                        if (!In(t, 0.03f, until)) continue;
+                        float w = U(t, 0.16f, until);
+                        Put(o, FxShape.Blob, GunnerPowder, 9 - (int)(5 * w), w < 0.4f ? 2 : 1, Cos(a) * far, Sin(a) * far, 1 - w * w);
+                    }
+                    // Iron hoops go up and come down; the staves are lighter and down sooner.
+                    for (int i = 0; i < 2; i++)
+                    {
+                        float u = U(t, 0.06f, 0.62f + 0.1f * i), s = i == 0 ? -1 : 1;
+                        if (u > 0 && u < 1) Put(o, FxShape.Edge, FxRamp.Steel, 12, 2, s * R * 0.55f * u, 4 + 30 * GunnerHump(u), 1 - U(u, 0.85f, 1), s * 300 * u);
+                    }
+                    Fly(o, FxShape.Shard, FxRamp.Hide, 6, 0, 8, t, 0.05f, 0.34f, 6, R * 1.15f, seed + 2, 10, -6, 0, 2, true);
+                    Fly(o, FxShape.Ember, GunnerPowder, 3, 0, 7, t, 0.1f, 0.5f, R * 0.5f, R * 1.1f, seed + 4, 9, 0, 0, 2);
+                    Puffs(o, GunnerSmoke, 5, t, 0.2f, 0.9f, R * 0.2f, R * 0.6f, seed + 6, 9, 0.42f, 0, 6, 18);
+                    FxLayers.Scorch(o, t, 0.05f, 1f, R * 0.5f, seed, 0, 0);
+                    Quake(o, t, 0.02f, 0.25f, 0.12f);
+                    return 1.05f;
+                }
                 case "ricochet":
-                    GunnerSparks(o, 9, t, 0, 0, Body, face + 180, 150, 40, seed);
-                    if (In(t, 0, 0.14f)) Put(o, FxShape.Glint, GunnerPowder, t < 0.07f ? 17 : 13, 2, 0, Body, 1 - U(t, 0.07f, 0.14f));
-                    Puffs(o, GunnerSmoke, 3, t, 0.05f, 0.5f, 3, 10, seed, 7, 0.55f, 0, Body, 12);
-                    return 0.75f;
+                {
+                    // Only what it struck: the line it came by cooling behind it, and a small cracked hole.
+                    float dx = (float)Math.Cos(c.Dir), dy = (float)Math.Sin(c.Dir);
+                    if (t < 0.2f)
+                    {
+                        float pale = 1 - U(t, 0.04f, 0.2f);
+                        for (int i = 0; i < 2; i++) Put(o, FxShape.Streak, Gold, 20, i == 0 && t < 0.08f ? 2 : 1, -dx * (12 + 20 * i), -dy * (12 + 20 * i), pale * (0.7f - 0.3f * i), face);
+                    }
+                    if (t < 0.07f) Put(o, FxShape.Glint, GunnerPowder, 9, 2, 0, 0);
+                    GunnerSparks(o, 4, t, 0, 0, 0, face + 180, 110, 20, seed);
+                    if (In(t, 0.04f, 0.4f)) Put(o, FxShape.Crack, FxRamp.Steel, 9, seed & 3, 0, 0, 0.8f * (1 - U(t, 0.2f, 0.4f)));
+                    return 0.45f;
+                }
             }
             return -1;
         }
@@ -227,69 +333,74 @@ namespace Game.Client
 
         static float GunnerLater(string skill, in FxContext c, float t, List<FxStamp> o)
         {
-            float dx = (float)Math.Cos(c.Dir), dy = (float)Math.Sin(c.Dir), face = c.Dir * Deg, hx = dx * 13, hy = Body + dy * 13, far = Math.Max(48, c.Length);
-            int seed = c.Seed;
             switch (skill)
             {
                 case "snipe":
-                    GunnerGrains(o, 8, t, 0, 0.4f, hx, hy, face, 40, 96, seed);
-                    // Grit lifted all along the line, just after.
-                    for (int k = 0; k < 6; k++)
-                    {
-                        float at = 0.05f + 0.035f * k, d = far * (k + 0.5f) / 6;
-                        Fly(o, FxShape.Chunk, GunnerDust, 3, 4 + (k & 3), 2, t, at, 0.4f, 2, 13, seed + k, 9, 0, hx + dx * d, dy * d, false, 180, 90);
-                    }
-                    GunnerSparks(o, 9, t, 0.2f, hx + dx * far, hy + dy * far, face + 180, 130, 40, seed + 9);
-                    return 1.25f;
-                case "decisive_shot":
-                    GunnerGrains(o, 14, t, 0, 0.5f, hx, hy, face, 56, 170, seed);
-                    FxLayers.Rubble(o, GunnerDust, 7, t, 0.02f, 60, seed, -dx * 20, -dy * 20);
-                    for (int k = 0; k < 6; k++)
-                    {
-                        float at = 0.56f + 0.06f * k, d = 22 + far * (k + 0.3f) / 6;
-                        Fly(o, FxShape.Chunk, GunnerDust, 4, 4 + (k & 3), 3, t, at, 0.6f, 3, 26, seed + k, 24, 0, dx * d, dy * d);
-                    }
-                    if (In(t, 0.88f, 1.4f)) GunnerSparks(o, 12, t, 0.88f, dx * far, Body + dy * far, 0, 360, 80, seed + 2);
-                    GunnerSparks(o, 10, t, 1.42f, -dx * 84 + (Math.Abs(dx) < 0.3f ? 84 : 0), 2 - dy * 56, 90, 180, 54, seed + 3);
-                    // The barrel smoking, and one last curl of it when all the rest is gone.
+                {
+                    float dx = (float)Math.Cos(c.Dir), dy = (float)Math.Sin(c.Dir), face = c.Dir * Deg, hx = dx * 15, hy = Body + dy * 15, far = Math.Max(48, c.Length);
+                    // One thin white line along the whole of it, once; a ring at the muzzle alone.
+                    Slash(o, GunnerPowder, t, 0, 0.14f, far, 1, hx + dx * far / 2, hy + dy * far / 2, face, 0.95f);
+                    GunnerTongue(o, t, 0, 0.1f, 40, hx, hy, face, 2, 1, false);
+                    Ring(o, GunnerPowder, t, 0, 8, 1, 0.05f, 0.16f, hx, hy);
+                    GunnerGrains(o, 4, t, 0, 0.24f, hx, hy, face, 30, 34, c.Seed);
+                    // The smoke goes up and down off the line, which stays clear at the height of the barrel.
                     for (int i = 0; i < 6; i++)
                     {
-                        float v = Frac(t * 0.9f + i / 6f);
-                        if (t > 0.35f) Put(o, FxShape.Smoke, GunnerSmoke, 8 + (int)(4 * v), (int)(v * 3.9f), c.AwayX + dx * 9 + (float)Math.Sin(v * 6 + i) * 3, c.AwayY + Body + 6 + 34 * v, 0.6f * (1 - v) * U(3.05f - t, 0, 0.4f));
+                        float at = 0.1f + 0.03f * i, d = 8 + (Math.Min(far, 120) - 8) * (i + 0.3f) / 6, u = U(t, at, at + 0.6f);
+                        if (u <= 0 || u >= 1) continue;
+                        float off = (i % 2 == 0 ? 1 : -1) * (6 + 9 * Out(u));
+                        Put(o, FxShape.Smoke, GunnerSmoke, 8, (int)(u * 3.9f), hx + dx * d - dy * off, hy + dy * d + dx * off + 3 * u, 0.5f * (1 - u));
                     }
-                    Float(o, FxShape.Ember, GunnerPowder, 3, 0, 9, t, 1f, 2.95f, 100, 44, seed + 5, dx * 50, Body + dy * 50);
-                    return 3.1f;
+                    GunnerBrass(o, t, 0.16f, 1f, -dx * 2, Body + 3, -dx * 12 + (Math.Abs(dx) < 0.3f ? 12 : 0), -4 - dy * 6, 24, c.Seed);
+                    Quake(o, t, 0, 0.16f);
+                    return 1f;
+                }
+                case "decisive_shot":
+                    GunnerGreatShot(c, t, o);
+                    return 1.95f;
             }
             return -1;
         }
 
-        // ---- a round in the air ----
+        // ---- a round in the air: one for each the host has flying ----
 
         static float GunnerShot(string skill, in FxContext c, float t, List<FxStamp> o)
         {
-            float dx = (float)Math.Cos(c.Dir), dy = (float)Math.Sin(c.Dir), face = c.Dir * Deg;
-            int seed = c.Seed;
             switch (skill)
             {
-                case "ricochet":
-                    // It tumbles, having been struck, and screams: a slug end over end in its own ring of sparks.
-                    for (int k = 4; k >= 1; k--) Put(o, FxShape.Streak, GunnerPowder, 12 - k, k < 3 ? 2 : 1, -dx * (4 + 7 * k), -dy * (4 + 7 * k), 0.95f - 0.18f * k, face);
-                    Put(o, FxShape.OfGunner, GunnerPowder, 24, SkillFxArt.GunFrame(SkillFxArt.GunRound, 2), 0, 0, 1, face + t * 1500);
-                    Put(o, FxShape.Glint, GunnerPowder, (int)(t * 30) % 2 == 0 ? 13 : 9, 1, dx * 3, dy * 3);
-                    for (int i = 0; i < 4; i++)
-                    {
-                        float u = Frac(t * 7 + i * 0.25f), a = face + 180 + (i % 2 == 0 ? 50 : -50) * (0.5f + u);
-                        Put(o, FxShape.Ember, GunnerPowder, 3, u < 0.5f ? 0 : 1, Cos(a) * 16 * u, Sin(a) * 16 * u, 1 - u, a);
-                    }
+                case "quick_shot":
+                case "recoil_leap": GunnerRound(o, c, t, 14); return 1;
+                case "barrage": GunnerRound(o, c, t, 18); return 1;
+                case "snipe": GunnerRound(o, c, t, 22, 4); return 1;
+                case "decisive_shot":
+                {
+                    // The one place where its true width is lit: three quarters of a tile to each side of the slug itself.
+                    float dx = (float)Math.Cos(c.Dir), dy = (float)Math.Sin(c.Dir), face = c.Dir * Deg;
+                    GunnerRound(o, c, t, 30, 5);
+                    for (int s = -1; s <= 1; s += 2)
+                        for (int i = 1; i <= 3; i++)
+                            Put(o, FxShape.Streak, GunnerPowder, 6, i == 3 ? 3 : 2, -dx * (16 - 5 * i) - dy * 4 * i * s, -dy * (16 - 5 * i) + dx * 4 * i * s, 0.95f, face + 35 * s + 180);
+                    FxLayers.Light(o, GunnerPowder, 40, 0.8f, 0, 0, 3);
                     return 1;
+                }
+                case "ricochet":
+                {
+                    // Each bounce is a new round: where it leaves from it throws a few sparks back, and only the stretch it is on
+                    // now shows, thin and brass.
+                    float dx = (float)Math.Cos(c.Dir), dy = (float)Math.Sin(c.Dir), face = c.Dir * Deg, speed = c.Span > 0 ? c.Length / c.Span : 288, flown = t * speed;
+                    for (float d = 12; d < Math.Min(flown, 72); d += 18) Put(o, FxShape.Streak, Gold, 16, 1, -dx * d, -dy * d, 0.55f * (1 - d / 90), face);
+                    GunnerSparks(o, 4, t, 0, -dx * flown, -dy * flown, face + 180, 100, 14, c.Seed);
+                    GunnerRound(o, c, t, 12);
+                    return 1;
+                }
                 case "flash_round":
                 {
-                    // A fat canister lobbed, its fuse fizzing white, with the light of it already showing at the seams.
-                    float span = c.Span > 0 ? c.Span : 0.53f, p = U(t, 0, span), high = 16 * GunnerHump(p);
+                    // A canister lobbed: white, a short tail, its shadow under it.
+                    float dx = (float)Math.Cos(c.Dir), dy = (float)Math.Sin(c.Dir), face = c.Dir * Deg, span = c.Span > 0 ? c.Span : 0.53f, high = 12 * GunnerHump(U(t, 0, span));
                     Put(o, FxShape.Shadow, GunnerSmoke, 8, 0, 0, -6, 0.6f, 0, true);
-                    for (int k = 3; k >= 1; k--) Put(o, FxShape.Smoke, GunnerSmoke, 6 + k, k, -dx * 7 * k, high - dy * 7 * k - 2 * k * (0.5f - p), 0.65f - 0.13f * k);
-                    Put(o, FxShape.OfGunner, GunnerPowder, 24, SkillFxArt.GunFrame(SkillFxArt.GunRound, 0), 0, high, 1, face - t * 900 * (dx < 0 ? -1 : 1));
-                    Put(o, FxShape.Glint, GunnerPowder, 9 + 4 * ((int)(t * 26) & 1) + (p > 0.75f ? 4 : 0), 2, 0, high);
+                    Put(o, FxShape.Streak, GunnerPowder, 12, 1, -dx * 9, high - dy * 9, 0.6f, face);
+                    Put(o, FxShape.OfGunner, GunnerPowder, 16, SkillFxArt.GunFrame(SkillFxArt.GunRound, 0), 0, high, 1, face - t * 900 * (dx < 0 ? -1 : 1));
+                    Put(o, FxShape.Dot, GunnerPowder, 3, 3, 0, high);
                     return 1;
                 }
             }
@@ -298,29 +409,46 @@ namespace Game.Client
 
         // ---- while a stance is held ----
 
+        // The carriage of 연사 자세, held open while it lasts. Span is how long it has been on, Mark 1 while the gun is being
+        // fired: the belt moves only then, so a gunner at rest is at rest.
         static float GunnerLoop(string skill, in FxContext c, float t, List<FxStamp> o)
         {
             if (skill != "rapid_stance") return -1;
-            int seed = c.Seed;
-            // The carriage's legs in the floor under the feet, the belt running in over the shoulders, and links falling.
-            GunnerPiece(o, SkillFxArt.GunSpades, 3, 64, 0, 0, 0, 0.75f, 0, 0, GunnerDeep);
-            GunnerPiece(o, SkillFxArt.GunBelt, (int)(t * 14) & 7, 64, 0, 19, 0, 0.8f, 0, 0, GunnerFar);
-            for (int i = 0; i < 4; i++)
+            float dx = (float)Math.Cos(c.Dir), dy = (float)Math.Sin(c.Dir), age = c.Span > 0 ? c.Span : 9;
+            bool fires = c.Mark > 0;
+            GunnerCarriage(o, age, 0);
+            GunnerFeed(o, dx, dy, fires ? t * 9 : 0, fires, U(age, 0.3f, 0.55f));
+            if (fires)
             {
-                float at = t * 1.6f + i * 0.25f, u = Frac(at), s = i % 2 == 0 ? 1 : -1;
-                int n = (int)at * 4 + i;
-                float far = 13 + 9 * Rnd(seed, n, 736);
-                Put(o, FxShape.OfGunner, GunnerPowder, 16, SkillFxArt.GunFrame(SkillFxArt.GunRound, 1), s * (7 + (far - 7) * u), 9 - 11 * u + 9 * GunnerHump(Math.Min(1, u * 1.3f)), U(1 - u, 0, 0.2f), s * -700 * u);
-            }
-            // Heat coming off it.
-            for (int i = 0; i < 3; i++)
-            {
-                float u = Frac(t * 0.9f + i / 3f);
-                Put(o, FxShape.Smoke, GunnerSmoke, 6 + (int)(4 * u), (int)(u * 3.9f), (i - 1) * 7 + (float)Math.Sin(u * 5 + i) * 2, Body + 8 + 18 * u, 0.4f * (1 - u));
-                float v = Frac(t * 1.3f + i / 3f + 0.2f);
-                Put(o, FxShape.Ember, GunnerPowder, 2, v < 0.5f ? 0 : 1, (Rnd(seed, i + (int)(t * 1.3f + i / 3f + 0.2f) * 3, 737) - 0.5f) * 26, 3 + 22 * v, 0.9f * (1 - v), 90);
+                float side = dx >= 0 ? -1 : 1, u = Frac(t * 3);
+                int n = (int)(t * 3);
+                Put(o, FxShape.OfGunner, GunnerPowder, 12, SkillFxArt.GunFrame(SkillFxArt.GunRound, 1), side * (4 + (9 + 6 * Rnd(c.Seed, n, 736)) * u), Body - 11 * u + 8 * GunnerHump(Math.Min(1, u * 1.3f)), U(1 - u, 0, 0.2f), side * 700 * u);
             }
             return 1;
+        }
+
+        // Its legs under the feet: they open as they come down from wide to their own size, and on leaving (shut, 0 to 1)
+        // close the same way.
+        static void GunnerCarriage(List<FxStamp> o, float age, float shut)
+        {
+            float u = Out(U(age, 0, 0.3f));
+            int step = shut > 0 ? 3 - (int)(3.9f * shut) : age < 0.1f ? 1 : age < 0.2f ? 2 : 3;
+            GunnerPiece(o, SkillFxArt.GunSpades, step, 96 - 32 * u - 16 * shut, 0, -1, 0, 0.9f * (1 - 0.8f * shut), 0, 0, shut > 0 ? GunnerShade : GunnerDeep);
+        }
+
+        // The belt: seven small rounds up from behind the back, over the shoulder and into the breech.
+        static void GunnerFeed(List<FxStamp> o, float dx, float dy, float run, bool hot, float shown)
+        {
+            if (shown <= 0) return;
+            float side = dx >= 0 ? 1 : -1, x0 = -side * 15, y0 = -1, x1 = -side * 9, y1 = Body + 11, x2 = dx * 4, y2 = Body + 1 + dy * 3;
+            for (int i = 0; i < 7; i++)
+            {
+                float u = (i + Frac(run)) / 7, v = 1 - u;
+                if (u > shown) continue;
+                float x = v * v * x0 + 2 * v * u * x1 + u * u * x2, y = v * v * y0 + 2 * v * u * y1 + u * u * y2;
+                float way = (float)Math.Atan2(2 * v * (y1 - y0) + 2 * u * (y2 - y1), 2 * v * (x1 - x0) + 2 * u * (x2 - x1)) * Deg;
+                Put(o, FxShape.OfGunner, GunnerPowder, 12, SkillFxArt.GunFrame(SkillFxArt.GunRound, 0), x, y, U(u, 0, 0.1f) * (hot ? 1 : 0.85f), way + 90, true, hot && u > 0.8f ? 0 : GunnerFar);
+            }
         }
     }
 }

@@ -14,10 +14,18 @@ namespace Game.Client
         // How long the barrel is seen thrown right back, and until it is home again.
         const float RecoilSeconds = 0.06f, RecoilBack = 0.2f;
         const int MostWired = 8;
+        // How long a barrel takes over each step of its turning, and how long it holds still to fire.
+        const float GunTurnSeconds = 0.03f, GunHoldSeconds = 0.1f;
+        // How close to where a detonation goes off the turret stood that went up in it.
+        const float GunUnder = 0.45f;
 
         readonly List<Gun> _guns = new List<Gun>(), _folding = new List<Gun>();
         // Where turrets stood that are gone since a moment: the wires of a detonation still run to them.
-        readonly List<(Vector3 At, int Owner, float Until)> _lostGuns = new List<(Vector3, int, float)>();
+        readonly List<(Vector3 At, int Owner, float Until, int Kind, int Turn)> _lostGuns = new List<(Vector3, int, float, int, int)>();
+        // Where bunkers stand, as of the last picture and of this one: two that overlap do not both raise a wall there.
+        readonly List<Vector3> _bunkers = new List<Vector3>();
+        // The ground of the last fire mission laid: its shells say on its line which side they come down on.
+        (Vector3 At, float Radius, float Until) _missionAt;
         // How the shells just seen in the air will burst (their gun's look), by where they come down.
         readonly List<(Vec2 At, int Look, float Until)> _shellLooks = new List<(Vec2, int, float)>();
         float _gunUpHeard = -1;
@@ -29,7 +37,7 @@ namespace Game.Client
             public int Kind, Owner, Look, Turn;
             public Vector3 At, FlyFrom;
             public float Since, FiredAt = -9, FlyAt = -9, FoldAt, NextTurn, NextFx;
-            public bool Seen, Fed;
+            public bool Seen, Fed, Came;
         }
 
         // For the playtests: what stands now, and what has been seen to happen since the start.
@@ -45,8 +53,85 @@ namespace Game.Client
         {
             foreach (var gun in _guns) gun.Seen = false;
             if (_guns.Count > 0 && Find(_client.PlayerId) is { StrikeTime: > 0 }) _handUntil = Time.time + 0.4f;
+            // (All of them before the first is drawn: two that go up together already share their walls.)
+            _bunkers.Clear();
+            foreach (var mark in _client.Shown())
+                if (mark.Kind == ShownKind.Bunker) _bunkers.Add(new Vector3(mark.At.X, mark.At.Y, 0));
             TurretsShown = CratesShown = BunkersShown = MissionsShown = FocusedShown = 0;
+            ArtilleryHand(_self);
+            foreach (var body in _others.Values) ArtilleryHand(body);
         }
+
+        // Where an artillerist stood and how far they had walked in the last picture.
+        sealed class ArtyTread
+        {
+            public Vector3 At;
+            public float Walked;
+        }
+
+        readonly Dictionary<Body, ArtyTread> _treads = new Dictionary<Body, ArtyTread>();
+
+        // What an artillerist does between skills in a way of their own (HeroArt.Skills.Artillery): a gun fired from the hip,
+        // a roll hugging the wrench even in the middle of a fight, and the dust under a heavy tread.
+        // Only the picture: nothing here waits for it or is held up by it.
+        void ArtilleryHand(Body body)
+        {
+            if (body.Kind != BodyKind.Player || body.ClassId != "artillery") return;
+            var style = body.Gear.Style;
+            if (!_treads.TryGetValue(body, out var was))
+            {
+                if (_treads.Count > 16) _treads.Clear();
+                _treads[body] = was = new ArtyTread { At = body.Position, Walked = body.Walked };
+            }
+            var moved = body.Position - was.At;
+            float walked = was.Walked;
+            was.At = body.Position;
+            was.Walked = body.Walked;
+            bool busy = body.Motion != Motion.None && body.MotionTime > 0;
+            if (body.DownTime >= 0 || HeroArt.OwnMove("artillery", HeroArt.OwnRoll, style) == HeroMove.Stand) return;
+
+            var feet = body.Position - new Vector3(0, body.Feet, 0);
+            bool mine = body == _self;
+            if (busy && body.Motion == Motion.Roll)
+            {
+                body.AtEase = true;
+                float into = body.MotionLength - body.MotionTime;
+                // Down on the shoulder, and out of it on the toes.
+                if (Feel.SkillFx && into >= RollDown && into - Time.deltaTime < RollDown)
+                    AddFx(FxProgram.Later, "gunnery", feet, new FxContext { Main = FxRamp.Powder, Dir = Mathf.Atan2(body.RollWay.Y, body.RollWay.X), Mark = SkillFx.ArtyTumble }, mine);
+                if (Feel.SkillFx && into >= RollOut && into - Time.deltaTime < RollOut)
+                    AddFx(FxProgram.Later, "gunnery", feet, new FxContext { Main = FxRamp.Powder, Dir = Mathf.Atan2(body.RollWay.Y, body.RollWay.X), Mark = SkillFx.ArtyToes }, mine);
+                return;
+            }
+            var fire = HeroArt.OwnMove("artillery", HeroArt.OwnLoose, style);
+            if (fire != HeroMove.Stand)
+            {
+                float into = body.StrikeLength - body.StrikeTime;
+                bool going = busy && body.Motion == Motion.Own && body.OwnMove == fire, last = style == HeroStyle.Cannon && body.Combo == World.ComboSteps - 1;
+                // The third shell of a cannon is knelt behind, as everyone does; the next round begins over the last one's lowering.
+                if (going && body.StrikeTime > 0 && (last || into + 0.05f < body.MotionLength - body.MotionTime)) { body.Motion = Motion.None; busy = going = false; }
+                if (!busy && !last && body.StrikeTime > 0 && into < KickSeconds)
+                {
+                    body.Motion = Motion.Own;
+                    body.OwnMove = fire;
+                    body.MotionLength = HeroArt.SecondsOf(fire, style);
+                    body.MotionTime = body.MotionLength - into;
+                    return;
+                }
+                // The rounds just gone are put back as soon as the last one's kick is over, as with any gun.
+                if (going && body.ReloadTime > 0 && body.MotionLength - body.MotionTime > KickSeconds) body.Motion = Motion.None;
+            }
+            if (busy) return;
+
+            // A puff behind the foot that lands: a quarter and three quarters into the walk (HeroArt.ArtWalk).
+            float stride = HeroArt.WalkFrames * 0.0625f;
+            if (!Feel.SkillFx || moved.sqrMagnitude < 1e-6f || moved.sqrMagnitude > 1) return;
+            int step = Mathf.FloorToInt(body.Walked / stride * 2 + 0.5f);
+            if (body.Walked <= walked || step == Mathf.FloorToInt(walked / stride * 2 + 0.5f)) return;
+            AddFx(FxProgram.Later, "gunnery", feet, new FxContext { Main = FxRamp.Powder, Dir = Mathf.Atan2(moved.y, moved.x), Mark = (step & 1) == 0 ? SkillFx.ArtyTreadRight : SkillFx.ArtyTreadLeft }, mine);
+        }
+
+        const float RollDown = 0.06f, RollOut = 0.24f;
 
         // Before HuntEnd: folded guns still take a view of their own.
         void ArtilleryEnd()
@@ -55,7 +140,7 @@ namespace Game.Client
             for (int i = _guns.Count - 1; i >= 0; i--)
             {
                 if (_guns[i].Seen) continue;
-                _lostGuns.Add((_guns[i].At, _guns[i].Owner, now + GunLostSeconds));
+                _lostGuns.Add((_guns[i].At, _guns[i].Owner, now + GunLostSeconds, _guns[i].Kind, _guns[i].Turn));
                 _guns.RemoveAt(i);
             }
             _lostGuns.RemoveAll(g => now > g.Until);
@@ -131,7 +216,7 @@ namespace Game.Client
                     view.transform.localEulerAngles = Vector3.zero;
                     view.color = new Color(1, 1, 1, blast ? 1 : Mathf.Clamp01(left / 0.25f));
                     view.sortingOrder = FootOrder(spot.y);
-                    if (Beat(mark, SkillFx.MarkSeconds)) Lasting(SkillFx.MarkCrate, at, mark, left, mine, 2.5f);
+                    if (Beat(mark, SkillFx.MarkSeconds)) Lasting(SkillFx.MarkCrate, at, mark, left, mine, 2.5f, GunsOf(mark.Subject, at, mark.Radius));
                     return true;
                 }
                 case ShownKind.Bunker:
@@ -141,10 +226,10 @@ namespace Game.Client
                     Since(mark, 0);
                     if (first && Fresh(mark))
                     {
-                        Laying("bunker_field", at, mark, mark.Value, 0, mine);
+                        Laying("bunker_field", at, mark, mark.Value, 0, mine, OtherBunkers(at, mark.Radius));
                         ThingOf(mark).NextFx = Time.time + 1.05f;
                     }
-                    if (Beat(mark, SkillFx.MarkSeconds)) Lasting(SkillFx.MarkBunker, at, mark, left, mine, mark.Value == 0 ? 0 : 2.5f);
+                    if (Beat(mark, SkillFx.MarkSeconds)) Lasting(SkillFx.MarkBunker, at, mark, left, mine, mark.Value == 0 ? 0 : 2.5f, OtherBunkers(at, mark.Radius));
                     return true;
                 }
                 case ShownKind.FireMission:
@@ -153,6 +238,7 @@ namespace Game.Client
                     bool first = ThingOf(mark) == null;
                     Since(mark, 0);
                     if (!first) return true;
+                    _missionAt = (at, mark.Radius, Time.time + left + 0.5f);
                     if (Fresh(mark)) Laying("fire_mission", at, mark, mark.Value, 0, mine);
                     // One effect for all of it: how long is left is known.
                     if (Feel.SkillFx) Lasting(SkillFx.MarkMission, at, mark, left, mine, mark.Radius);
@@ -172,8 +258,10 @@ namespace Game.Client
                         Main = FxRamp.Brass, Radius = body.Diameter / 2 * Sprites.PixelsPerUnit, MarkY = (body.Feet + body.Top) * Sprites.PixelsPerUnit + 2, Mark = mark.Value,
                     };
                     var by = ByNearest(body.Position);
+                    // At the word the line of every gun of one's own runs in to it.
+                    if (first && by == FxBy.Mine) context.Points = GunsOf(_client.PlayerId, feet);
                     // (A spotter's shell already burst there with its own star.)
-                    var named = first && mark.Value != 1 ? AddFx(FxProgram.Later, "focus_fire", feet, new FxContext { Main = FxRamp.Brass, Mark = mark.Value / 2 }, false, body, 4) : null;
+                    var named = first && mark.Value != 1 ? AddFx(FxProgram.Later, "focus_fire", feet, new FxContext { Main = FxRamp.Brass, Radius = context.Radius, Mark = mark.Value / 2 }, false, body, 4) : null;
                     if (named != null) named.By = by;
                     var fx = AddFx(FxProgram.Cast, SkillFx.MarkFocused, feet, context, false, body);
                     if (fx == null) return true;
@@ -185,22 +273,46 @@ namespace Game.Client
             return false;
         }
 
+        // When a stretch of a bunker was last seen struck, and which way it lay: one blow lights it once.
+        float _bunkerStruckAt = -1, _bunkerStruckWay;
+
+        // A blow on someone standing in a bunker, which took some of it: the plates on the side it came from light up.
+        void BunkerStruck(Body struck, Body by)
+        {
+            if (struck.Kind != BodyKind.Player || by == null || by == struck || !Feel.SkillFx) return;
+            foreach (var mark in _client.Shown())
+            {
+                if (mark.Kind != ShownKind.Bunker) continue;
+                var at = new Vector3(mark.At.X, mark.At.Y, 0);
+                if ((struck.Position - at).magnitude > mark.Radius + World.PlayerRadius) continue;
+                float way = Mathf.Atan2(by.Position.y - at.y, by.Position.x - at.x);
+                if (Time.time - _bunkerStruckAt < 0.12f && Mathf.Abs(Mathf.DeltaAngle(way * Mathf.Rad2Deg, _bunkerStruckWay * Mathf.Rad2Deg)) < 30) return;
+                _bunkerStruckAt = Time.time;
+                _bunkerStruckWay = way;
+                AddFx(FxProgram.Cast, SkillFx.MarkBunkerStruck, at, new FxContext
+                {
+                    Main = FxRamp.Brass, Radius = mark.Radius * Sprites.PixelsPerUnit, Dir = way, Mark = mark.Value, Points = OtherBunkers(at, mark.Radius),
+                }, struck == _self);
+                return;
+            }
+        }
+
         // Just put down, not walked up to.
         static bool Fresh(ShownState mark) => mark.Span <= 0 || mark.Span - mark.Left < World.TicksPerSecond;
 
         // The later part of a skill, where it was laid.
-        void Laying(string skill, Vector3 at, ShownState mark, int look, float dir, bool mine)
+        void Laying(string skill, Vector3 at, ShownState mark, int look, float dir, bool mine, float[] points = null)
         {
             if (!Feel.SkillFx) return;
             AddFx(FxProgram.Later, skill, at, new FxContext
             {
-                Main = FxRamp.Brass, Radius = mark.Radius * Sprites.PixelsPerUnit, Dir = dir, Mark = look, Span = mark.Left / (float)World.TicksPerSecond,
+                Main = FxRamp.Brass, Radius = mark.Radius * Sprites.PixelsPerUnit, Dir = dir, Mark = look, Span = mark.Left / (float)World.TicksPerSecond, Points = points,
             }, mine, light: Mathf.Max(3, mark.Radius + 1.5f));
         }
 
-        void Lasting(string mark, Vector3 at, ShownState state, float left, bool mine, float light)
+        void Lasting(string mark, Vector3 at, ShownState state, float left, bool mine, float light, float[] points = null)
         {
-            var fx = AddFx(FxProgram.Cast, mark, at, new FxContext { Main = FxRamp.Brass, Radius = state.Radius * Sprites.PixelsPerUnit, Mark = state.Value, Span = left }, mine, light: light);
+            var fx = AddFx(FxProgram.Cast, mark, at, new FxContext { Main = FxRamp.Brass, Radius = state.Radius * Sprites.PixelsPerUnit, Mark = state.Value, Span = left, Points = points }, mine, light: light);
             if (fx != null) fx.Floor = StandingFloor;
         }
 
@@ -249,12 +361,24 @@ namespace Game.Client
             gun.Owner = mark.Subject;
             gun.Look = LookOf(mark.Value);
             gun.Fed = (mark.Value & 8) != 0;
-            // The barrel comes round step by step, the shorter way.
-            if (gun.Turn != toward && now >= gun.NextTurn)
+            // The barrel comes round step by step, the shorter way, and holds still while it fires.
+            if (gun.Turn != toward && now >= gun.NextTurn && now - gun.FiredAt > GunHoldSeconds)
             {
                 int way = (toward - gun.Turn + TurretArt.Turns) % TurretArt.Turns;
                 gun.Turn = (gun.Turn + (way <= TurretArt.Turns / 2 ? 1 : TurretArt.Turns - 1)) % TurretArt.Turns;
-                gun.NextTurn = now + 0.02f;
+                gun.NextTurn = now + GunTurnSeconds;
+                gun.Came = true;
+            }
+            // The great one has come round and stopped: for a moment it shows what it looks along.
+            else if (gun.Turn == toward && gun.Came)
+            {
+                gun.Came = false;
+                if (kind == TurretArt.Siege && Feel.SkillFx)
+                {
+                    var (mx, my) = TurretArt.Muzzle(kind, gun.Turn, gun.Look);
+                    var along = TurretWay(gun.Turn);
+                    AddFx(FxProgram.Cast, SkillFx.MarkSight, at, new FxContext { Main = FxRamp.Brass, Dir = Mathf.Atan2(along.y, along.x), MarkX = mx, MarkY = my }, mine);
+                }
             }
 
             float flown = (now - gun.FlyAt) / GunFlySeconds, height = 0;
@@ -264,7 +388,13 @@ namespace Game.Client
             {
                 spot = Vector3.Lerp(gun.FlyFrom, at, flown);
                 height = 4 * flown * (1 - flown) * (0.9f + 0.18f * Vector3.Distance(gun.FlyFrom, at));
-                open = flown < 0.15f || flown > 0.9f ? 1 : 0;
+                // (Its legs are drawn in on the way, never so far that it is no longer known for the gun it is.)
+                open = flown < 0.15f || flown > 0.85f ? 2 : 1;
+                for (int i = 2; i >= 1 && Feel.SkillFx; i--)
+                {
+                    float was = flown - 0.09f * i;
+                    if (was > 0) DrawGun(gun, Vector3.Lerp(gun.FlyFrom, at, was), 4 * was * (1 - was) * (0.9f + 0.18f * Vector3.Distance(gun.FlyFrom, at)), open, 0, 0, false, 0.34f - 0.12f * i, true);
+                }
             }
             else
             {
@@ -283,7 +413,7 @@ namespace Game.Client
             float fired = now - gun.FiredAt;
             int recoil = fired < RecoilSeconds ? 1 : fired < RecoilBack ? 2 : 0;
             bool supplied = (mark.Value & 16) != 0;
-            DrawGun(gun, spot, height, open, open < 3 ? 0 : recoil, gun.Fed ? 1 + ((int)(now * 7) & 1) : 0, supplied && Mathf.Repeat(now * 1.6f, 1) < 0.65f, 1);
+            DrawGun(gun, spot, height, open, open < 3 ? 0 : recoil, gun.Fed ? 1 + ((int)(now * 7) & 1) : 0, supplied && Mathf.Repeat(now * 1.6f, 1) < 0.65f, kind == TurretArt.Siege && Hides(at) ? 0.6f : 1);
 
             if (now < gun.NextFx || !Feel.SkillFx || flown < 1) return;
             gun.NextFx = now + (tired || supplied ? SkillFx.MarkSeconds : 2.3f);
@@ -296,19 +426,29 @@ namespace Game.Client
             if (fx != null) fx.Floor = StandingFloor;
         }
 
+        // Whether somebody stands behind the great gun, where its barrel and shield would hide them.
+        bool Hides(Vector3 at)
+        {
+            bool Under(Body body) => body?.Root != null && Mathf.Abs(body.Position.x - at.x) < 2 && body.Position.y - at.y > 0.1f && body.Position.y - at.y < 3.2f;
+            if (Under(_self)) return true;
+            foreach (var body in _others.Values)
+                if (Under(body)) return true;
+            return false;
+        }
+
         static Vector2 TurretWay(int turn)
         {
             float a = turn * 2 * Mathf.PI / TurretArt.Turns;
             return new Vector2(Mathf.Cos(a), Mathf.Sin(a));
         }
 
-        void DrawGun(Gun gun, Vector3 at, float height, int open, int recoil, int fed, bool supplied, float alpha)
+        void DrawGun(Gun gun, Vector3 at, float height, int open, int recoil, int fed, bool supplied, float alpha, bool trail = false)
         {
             int kind = gun.Kind, turn = gun.Turn, look = gun.Look;
             bool aloft = height > 0.02f;
             var (w, h, x, y) = TurretArt.Frame(kind);
             var foot = new Vector2(x / (float)w, 1 - y / (float)h);
-            if (aloft)
+            if (aloft && !trail)
             {
                 var shade = SetView();
                 shade.sprite = Sprites.Get("turret/shadow/" + kind, () => TurretArt.Shadow(kind), foot);
@@ -343,10 +483,12 @@ namespace Game.Client
             if (Feel.SkillFx)
             {
                 var (x, y) = TurretArt.Muzzle(kind, turn, look);
-                AddFx(FxProgram.Cast, SkillFx.MarkMuzzle, at, new FxContext
+                var flash = AddFx(FxProgram.Cast, SkillFx.MarkMuzzle, at, new FxContext
                 {
                     Main = FxRamp.Powder, Dir = dir, MarkX = x, MarkY = y, Mark = kind, Span = look, Length = (mark.Value & 8) != 0 ? 1 : 0,
                 }, mine, light: kind == TurretArt.Siege ? 7 : kind == TurretArt.Small ? 1.5f : 2.5f);
+                // A battery's four fire on one beat: their flashes run round it one after the other (the eye can count them).
+                if (flash != null && kind == TurretArt.Small) flash.Age = -0.025f * SmallBefore(gun);
             }
             // Its rounds fly in the snapshot as anyone's: this is how they are known for a turret's.
             if (kind == TurretArt.Gun || kind == TurretArt.Small)
@@ -358,6 +500,19 @@ namespace Game.Client
             Hear(kind == TurretArt.Siege ? Sound.TurretSiege : kind == TurretArt.Mortar ? Sound.TurretMortar : kind == TurretArt.Scatter ? Sound.TurretScatter : Sound.TurretShot,
                 at, kind == TurretArt.Siege ? 1 : kind == TurretArt.Small ? 0.3f : kind == TurretArt.Gun ? 0.42f : 0.55f);
             if (kind == TurretArt.Siege) ShakeNear(at, mine, 0.12f);
+        }
+
+        // Which of its battery's four this one is.
+        int SmallBefore(Gun of)
+        {
+            int before = 0;
+            if (of == null) return 0;
+            foreach (var gun in _guns)
+            {
+                if (gun == of) break;
+                if (gun.Kind == TurretArt.Small && gun.Owner == of.Owner) before++;
+            }
+            return before & 3;
         }
 
         void GunThrown(int kind, Vector3 from, Vector3 to, int owner, bool mine)
@@ -373,7 +528,10 @@ namespace Game.Client
             gun.FlyAt = Time.time;
             if (Feel.SkillFx)
             {
-                AddFx(FxProgram.Cast, SkillFx.MarkLift, from, new FxContext { Main = FxRamp.Dust }, mine);
+                AddFx(FxProgram.Cast, SkillFx.MarkLift, from, new FxContext
+                {
+                    Main = FxRamp.Dust, Dir = Mathf.Atan2(to.y - from.y, to.x - from.x), Length = Vector3.Distance(from, to) * Sprites.PixelsPerUnit,
+                }, mine);
                 // Down on its feet as the flight ends (an effect's age may begin below nothing).
                 var landed = AddFx(FxProgram.Cast, SkillFx.MarkLift, to, new FxContext { Main = FxRamp.Dust, Mark = 1 }, mine);
                 if (landed != null) landed.Age = -GunFlySeconds;
@@ -409,10 +567,14 @@ namespace Game.Client
             }
             _shellLooks.Add((mark.To, look, Time.time + left + 0.6f));
             var way = to - from;
+            // (One of a fire mission's knows the ground it belongs to.)
+            bool ordered = kind == 2 && Time.time < _missionAt.Until && Vector3.Distance(_missionAt.At, to) <= _missionAt.Radius + 0.5f;
+            var middle = (_missionAt.At - to) * Sprites.PixelsPerUnit;
             if (Feel.SkillFx)
                 AddFx(FxProgram.Cast, SkillFx.MarkShell, to, new FxContext
                 {
                     Main = FxRamp.Brass, Dir = Mathf.Atan2(way.y, way.x), Length = way.magnitude * Sprites.PixelsPerUnit, Radius = mark.Radius * Sprites.PixelsPerUnit, Span = left, Mark = kind, MarkX = look,
+                    MarkY = ordered ? _missionAt.Radius * Sprites.PixelsPerUnit : 0, Points = ordered ? new[] { middle.x, middle.y } : null,
                 }, mine);
             if (kind == 1 || kind == 2) Hear(Sound.ShellWhistle, to, kind == 1 ? 0.8f : 0.45f);
         }
@@ -425,10 +587,36 @@ namespace Game.Client
         float BurstLook(SkillDefinition skill, Vector3 at, bool mine)
         {
             if (!IsArtillery(skill)) return 0;
+            if (skill.Id == "detonate") Wrecked(at, mine);
+            // (A shell of one's own hand came from where one stands: what it throws up goes on that way.)
+            if (skill.Id == "shell_shot" && mine)
+                return SkillFx.ArtyWay(_client.ForkChoiceOf(skill), Mathf.Atan2(at.y - _self.Position.y, at.x - _self.Position.x) * Mathf.Rad2Deg);
             if (skill.Id != "mortar_turret") return mine ? _client.ForkChoiceOf(skill) : 0;
             foreach (var shell in _shellLooks)
                 if (Vector2.Distance(new Vector2(shell.At.X, shell.At.Y), at) < 0.6f) return shell.Look;
             return 0;
+        }
+
+        // What is left of the turret that was blown up here: its own pieces, whichever gun it was.
+        void Wrecked(Vector3 at, bool mine)
+        {
+            int kind = -1, turn = 0;
+            float nearest = GunUnder;
+            void Ask(Vector3 stood, int of, int turned)
+            {
+                float away = Vector2.Distance(stood, at);
+                if (away > nearest) return;
+                nearest = away;
+                kind = of;
+                turn = turned;
+            }
+            foreach (var gun in _guns) Ask(gun.At, gun.Kind, gun.Turn);
+            foreach (var gun in _lostGuns) Ask(gun.At, gun.Kind, gun.Turn);
+            if (kind < 0) return;
+            var way = TurretWay(turn);
+            // (Where whoever did it stands: nothing heavy is thrown across them.)
+            var self = mine ? _self.Position - at : Vector3.zero;
+            AddFx(FxProgram.Cast, SkillFx.MarkWreck, at, new FxContext { Main = FxRamp.Brass, Mark = kind, Dir = Mathf.Atan2(way.y, way.x), MarkX = self.x * Sprites.PixelsPerUnit, MarkY = self.y * Sprites.PixelsPerUnit }, mine);
         }
 
         // An artillerist's burst is heard as a shell's: the bigger the hole, the lower and louder.
@@ -440,7 +628,8 @@ namespace Game.Client
         }
 
         // Where an artillerist's turrets stand (or stood a moment ago), from their feet in pixels: the wires' ends.
-        float[] GunsOf(int owner, Vector3 feet)
+        // (within, when given: only those standing that near, and only those still standing.)
+        float[] GunsOf(int owner, Vector3 feet, float within = 0)
         {
             var points = new List<float>();
             void Wire(Vector3 at)
@@ -450,9 +639,23 @@ namespace Game.Client
                 points.Add((at.y - feet.y) * Sprites.PixelsPerUnit);
             }
             foreach (var gun in _guns)
-                if (gun.Owner == owner) Wire(gun.At);
+                if (gun.Owner == owner && (within <= 0 || Vector2.Distance(gun.At, feet) <= within)) Wire(gun.At);
             foreach (var gun in _lostGuns)
-                if (gun.Owner == owner) Wire(gun.At);
+                if (gun.Owner == owner && within <= 0) Wire(gun.At);
+            return points.Count == 0 ? null : points.ToArray();
+        }
+
+        // The bunkers standing so near this one that their walls would cross, from its middle in pixels.
+        float[] OtherBunkers(Vector3 at, float radius)
+        {
+            var points = new List<float>();
+            foreach (var other in _bunkers)
+            {
+                var way = other - at;
+                if (way.magnitude < 0.1f || way.magnitude > 2 * radius || points.Count >= 8) continue;
+                points.Add(way.x * Sprites.PixelsPerUnit);
+                points.Add(way.y * Sprites.PixelsPerUnit);
+            }
             return points.Count == 0 ? null : points.ToArray();
         }
     }

@@ -11,7 +11,7 @@ namespace Game.Client
         public const int CoverLooks = 3, StakeLooks = 3, DecoyWounds = 3;
 
         static readonly Ramp Sack = Ramp.Of("#B79A66"), Iron = Ramp.Of("#8E98A6"), Rust = Ramp.Of("#A8663C"), Wood = Ramp.Of("#95673A"), Staves = Ramp.Of("#A05A34"),
-            Rope = Ramp.Of("#D2B27A"), Straw = Ramp.Of("#DDB650"), Cloak = Ramp.Of("#5E7C45"), Bramble = Ramp.Of("#4F7A3C"), Venom = Ramp.Of("#8FCB3E"), Lamp = Ramp.Of("#F08A2C");
+            Rope = Ramp.Of("#D2B27A"), Soil = Ramp.Of("#6E5A44"), Straw = Ramp.Of("#DDB650"), Cloak = Ramp.Of("#5E7C45"), Bramble = Ramp.Of("#4F7A3C"), Venom = Ramp.Of("#8FCB3E"), Lamp = Ramp.Of("#F08A2C");
 
         static void Dot(PixelImage image, int x, int y, Rgba color)
         {
@@ -26,20 +26,22 @@ namespace Game.Client
         // ---- a gunner's ----
 
         // One pile of a cover, three bags high. worn: 0 whole, 1 the top bag slumped and leaking, 2 only the bottom two left.
-        // plated: an iron plate stands before the bags, dented as it wears.
-        public static PixelImage CoverPile(int look, int worn, bool plated)
+        // plated: an iron plate stands before the bags, dented as it wears. rows: how many of the three are laid yet.
+        public static PixelImage CoverPile(int look, int worn, bool plated, int rows = 3)
         {
             var image = new PixelImage(15, 18);
             int shift = look % CoverLooks - 1;
             Bag(image, 1, 12, 12, 5, 0);
-            if (worn < 2) Bag(image, 2 + shift, 8, 11, 5, 1);
+            if (rows < 2) plated = false;
+            else if (worn < 2) Bag(image, 2 + shift, 8, 11, 5, 1);
             else
             {
                 // A split bag, its sand run out over the one beneath.
                 Row(image, 4, 11, 7, Sack.Light);
                 Row(image, 3, 12, 9, Sack.Main);
             }
-            if (worn == 0) Bag(image, 2 - shift, 4, 10, 5, 0);
+            if (rows < 3) plated = false;
+            else if (worn == 0) Bag(image, 2 - shift, 4, 10, 5, 0);
             else if (worn == 1)
             {
                 Bag(image, 4 - shift, 6, 7, 3, 1);
@@ -63,6 +65,12 @@ namespace Game.Client
                     Dot(image, x, y, Iron.Dark);
                     Dot(image, x + 1, y + 1, Iron.Light);
                 }
+            }
+            // Earth trodden up against its foot, never in a straight line.
+            for (int x = 0; x < 15; x++)
+            {
+                int heap = (x * 5 + look * 7) % 4 == 0 || x == 0 || x == 14 ? 1 : (x * 3 + look) % 5 == 0 ? 3 : 2;
+                for (int y = 0; y < heap; y++) Dot(image, x, 17 - y, y == heap - 1 ? Soil.Main : Soil.Shade);
             }
             return image.Outlined((plated ? Iron : Sack).Outline);
         }
@@ -156,8 +164,7 @@ namespace Game.Client
                     Dot(image, cx + side * (rx + i), cy, Rust.Main);
                     Dot(image, cx + side * (rx + i), cy + 1, Rust.Dark);
                 }
-            // The plate that is trodden on, and the cross-piece it hangs from.
-            Row(image, cx - rx + 1, cy, rx * 2 - 1, Iron.Dark);
+            // The plate that is trodden on. Nothing goes across behind the teeth.
             for (int y = -1; y <= 1; y++)
                 for (int x = -(big ? 4 : 2); x <= (big ? 4 : 2); x++)
                     Dot(image, cx + x, cy + y, y < 0 ? Rust.Light : y > 0 ? Rust.Dark : Rust.Main);
@@ -174,6 +181,12 @@ namespace Game.Client
                 if (big) Dot(image, x + 1, far - 1, Iron.Shade);
                 Dot(image, x, near - 1, Iron.Light);
                 Dot(image, x, near - 2, Rgba.White);
+                // The two pairs in the middle are the heavy ones.
+                if (Math.Abs(across) > 0.5f || Math.Abs(across) < 0.05f) continue;
+                int to = across < 0 ? 1 : -1;
+                Dot(image, x + to, far - 1, Iron.Light);
+                Dot(image, x + to, near - 1, Iron.Light);
+                Dot(image, x, far - 3, Rgba.White);
             }
             return image.Outlined(Iron.Outline);
         }
@@ -198,13 +211,13 @@ namespace Game.Client
         }
 
         // A stake of the fence, sharpened, leaning its own way, brambles wound round it. poisoned: its point and thorns wet.
-        public static PixelImage Stake(int look, bool poisoned)
+        public static PixelImage Stake(int look, bool poisoned, int bent = 0)
         {
             var image = new PixelImage(13, 19);
             int lean = look % StakeLooks - 1, high = 16 - (look == 1 ? 0 : 2);
             for (int i = 0; i < high; i++)
             {
-                int y = 17 - i, x = 5 + (int)Math.Round(lean * i / 6f);
+                int y = 17 - i, x = 5 + (int)Math.Round(lean * i / 6f) + (i > 7 ? bent * (i > 11 ? 2 : 1) : 0);
                 bool point = i >= high - 4;
                 if (point)
                 {
@@ -217,35 +230,47 @@ namespace Game.Client
                 Dot(image, x + 1, y, Wood.Main);
                 Dot(image, x + 2, y, Wood.Dark);
             }
-            // The bramble: a band going up across it twice, thorns out to the sides.
+            // The bramble: two stems across it, each climbing steeply to the stake beside it, thorns out to the sides. Pressed
+            // on, the upper one gives and a leaf comes off.
             for (int turn = 0; turn < 2; turn++)
                 for (int x = 1; x < 12; x++)
                 {
-                    int y = 13 - turn * 5 - (int)Math.Round((x - 6) * 0.35f * (turn == 0 ? 1 : -1));
+                    int y = 12 - turn * 4 - (int)Math.Round((x - 6) * 0.62f * ((turn + look) % 2 == 0 ? 1 : -1)) + (bent != 0 && turn == 1 ? 1 + (x - 6) * bent / 3 : 0);
                     Dot(image, x, y, x % 4 == 1 ? Bramble.Light : Bramble.Main);
                     if (x % 4 == 1) Dot(image, x, y - 1, poisoned ? Venom.Light : Rope.Light);
                     if (x % 4 == 3) Dot(image, x, y + 1, poisoned ? Venom.Main : Bramble.Dark);
                 }
+            if (bent != 0)
+            {
+                Dot(image, 6 - bent * 4, 3, Bramble.Light);
+                Dot(image, 6 - bent * 4, 4, Bramble.Main);
+            }
             return image.Outlined(Wood.Outline);
         }
 
         // A man of straw in a hunter's hood on a post, a bell at its neck. wounds: 0 whole, 1 torn, 2 its cloak gone and
         // the straw hanging out.
-        public static PixelImage Decoy(int wounds)
+        public static PixelImage Decoy(int wounds, int sway = 0)
         {
             var image = new PixelImage(21, 27);
             const int cx = 10;
             // The post and the arms.
             for (int y = 17; y < 26; y++)
             {
-                Dot(image, cx - 1, y, Wood.Light);
-                Dot(image, cx, y, Wood.Main);
-                Dot(image, cx + 1, y, Wood.Dark);
+                Dot(image, cx - 1, y, Rope.Light);
+                Dot(image, cx, y, Wood.Light);
+                Dot(image, cx + 1, y, Wood.Shade);
             }
             for (int x = 2; x <= 18; x++)
             {
-                Dot(image, x, 11, Wood.Light);
-                Dot(image, x, 12, Wood.Shade);
+                Dot(image, x, 11, Rope.Light);
+                Dot(image, x, 12, Wood.Main);
+                // The sleeves, hung on the arms and stirring.
+                if (x > 2 && x < 7 || x > 13 && x < 18)
+                {
+                    Dot(image, x + sway, 13, Cloak.Main);
+                    Dot(image, x + sway, 14, x % 2 == 0 ? Cloak.Light : Cloak.Shade);
+                }
             }
             // Straw at the hands.
             foreach (int hand in new[] { 1, 18 })
@@ -277,7 +302,7 @@ namespace Game.Client
                 {
                     bool face = Math.Abs(x) < 3 && y > 3;
                     var ramp = face ? Sack : wounds == 2 && x > 0 ? Straw : Cloak;
-                    image[cx + x, y] = x == -half || y == 1 ? ramp.Light : x == half ? ramp.Dark : face && y == 4 ? Sack.Shade : ramp.Main;
+                    image[cx + x + (y < 3 ? sway : 0), y] = x == -half || y == 1 ? ramp.Light : x == half ? ramp.Dark : face && y == 4 ? Sack.Shade : ramp.Main;
                 }
             }
             Dot(image, cx - 1, 6, Sack.Outline);

@@ -15,6 +15,9 @@ namespace Game.Client
         // let go of is let go in a single frame, or the numbers between would show the other thing.
         const float ArtWrench = 1, ArtFlare = -1, ArtRound = 2, ArtPlunger = -2;
 
+        // What hangs on it, the shell across the back and the head of the wrench, comes down after the body does: how many
+        // pixels lower it still is than where it rests, in Pose.VialTip (only a bottle in the hand reads that otherwise).
+
         // The weapon out of the way: over the left shoulder, or a bow held low behind the hip.
         static void ArtSling(ref Pose p, HeroStyle style)
         {
@@ -33,12 +36,12 @@ namespace Game.Client
         static Pose ArtEase(Pose rest, HeroStyle style) => With(rest, (ref Pose p) =>
         {
             ArtSling(ref p, style);
-            p.HandR = V(5, 3, 6.8f);
+            p.HandR = V(4.8f, 3.2f, 6.4f);
             p.Loose = ArtWrench;
             p.Drop = 0.6f;
-            p.Lean = 0.2f;
-            p.Shift = 0.5f;
-            p.Twist = 8;
+            p.Lean = 0.4f;
+            p.Shift = 1;
+            p.Twist = 12;
             p.FootL = V(-3.6f, 1.6f, 0);
             p.FootR = V(3, -0.8f, 0);
         });
@@ -123,7 +126,7 @@ namespace Game.Client
             var ease = ArtEase(rest, style);
             switch (what)
             {
-                case OwnStand: clip = Standing(ease); break;
+                case OwnStand: clip = ArtStand(ease); break;
                 case OwnWalk: clip = ArtWalk(ease); break;
                 case OwnEase: clip = ArtBuild(rest, ArtHome(rest, style)); break;
                 case OwnHurt:
@@ -140,7 +143,11 @@ namespace Game.Client
                         St(0.14f, ease, Ease.Both, least: 5)));
                     break;
                 }
-                case OwnRoll: clip = Tumbling(rest, HeroWeapon.Bow); break;
+                case OwnRoll: clip = ArtRoll(ease, style); break;
+                // (WorldView.Shown.Artillery plays it.)
+                case OwnLoose: clip = style == HeroStyle.Gun ? ArtFire(rest, style) : style == HeroStyle.Cannon ? ArtBlast(rest) : null; break;
+                case OwnTurnLeft: clip = TurnClip(ease, 1, ArtTurned); break;
+                case OwnTurnRight: clip = TurnClip(ease, -1, ArtTurned); break;
                 case "gun_turret": clip = ArtGun(rest, style); break;
                 case "shell_shot": clip = ArtShell(rest, style); break;
                 case "mortar_turret": clip = ArtMortar(rest, style); break;
@@ -156,8 +163,32 @@ namespace Game.Client
             }
         }
 
-        // A carrier's tread: the trunk bent under the load and swaying from foot to foot, the wrench rising and falling
-        // at the hip half a step late.
+        // Breathing, leaned away from the nose of the shell on the back; the wrench goes down a breath's step after the chest.
+        static Clip ArtStand(Pose ease)
+        {
+            var frames = new List<Pose>();
+            var seconds = new List<float>();
+            var beats = new List<Beat>();
+            float[] breath = { 0, 0, 0.5f, 1, 1, 0.5f };
+            for (int i = 0; i < breath.Length; i++)
+            {
+                float b = breath[i], late = breath[(i + breath.Length - 1) % breath.Length];
+                frames.Add(With(ease, (ref Pose p) =>
+                {
+                    p.Drop -= b;
+                    p.HandR.U += 0.4f * b;
+                    p.HandL.U += 0.5f * b;
+                    p.VialTip = 1.2f * (0.5f - late);
+                }));
+                seconds.Add(0.27f);
+                beats.Add(Beat.Step);
+            }
+            return Finish(frames, seconds, beats, 0, true);
+        }
+
+        // A carrier's tread: a long step onto the heel and the hips let down as it lands, over to that foot and up again; the
+        // shell on the back comes down half a step after them. The wrench hand keeps its place at the hip and only the head
+        // of the wrench nods; the arm that has the weapon goes against the legs.
         static Clip ArtWalk(Pose ease)
         {
             var frames = new List<Pose>();
@@ -165,24 +196,114 @@ namespace Game.Client
             var beats = new List<Beat>();
             for (int i = 0; i < WalkFrames; i++)
             {
-                float phase = i / (float)WalkFrames * 2 * MathF.PI, swing = MathF.Sin(phase), lift = MathF.Cos(phase), late = MathF.Sin(phase - 0.9f);
+                float phase = i / (float)WalkFrames * 2 * MathF.PI, swing = MathF.Sin(phase), lift = MathF.Cos(phase), late = MathF.Sin(phase - 0.8f);
+                float down = MathF.Abs(swing), after = MathF.Abs(late);
                 frames.Add(With(ease, (ref Pose p) =>
                 {
-                    p.FootR = V(2.8f, 3 * swing, MathF.Max(0, lift) * 1.6f);
-                    p.FootL = V(-2.8f, -3 * swing, MathF.Max(0, -lift) * 1.6f);
-                    p.Shift = lift * -1.1f;
-                    p.Twist = 6 - 11 * swing;
-                    p.Lean = 2;
+                    p.FootR = V(2.7f, 4.2f * swing, MathF.Max(0, lift) * 2 + MathF.Max(0, -swing) * 0.7f);
+                    p.FootL = V(-2.7f, -4.2f * swing, MathF.Max(0, -lift) * 2 + MathF.Max(0, swing) * 0.7f);
+                    p.Shift = lift * -1.4f;
+                    p.Twist = 6 - 13 * swing;
+                    p.Lean = 2.2f;
                     p.Nod = 0.3f;
-                    p.Drop = 0.6f + 1.1f * MathF.Abs(swing);
-                    p.HandR.U += 0.7f * late;
-                    p.HandR.F += 0.5f * late;
+                    p.Drop = 0.3f + 2 * down * down;
+                    p.HandR.U += 0.3f * late;
+                    p.HandL.F += 1.3f * swing;
                     p.Pitch += 4 * late;
+                    p.VialTip = 2 * (after * after - 0.5f);
                 }));
                 seconds.Add(0.0625f);
                 beats.Add(Beat.Step);
             }
             return Finish(frames, seconds, beats, 0, true);
+        }
+
+        // Turning, the shoulders and the shell on them come round after the hips, and the wrench is held in by the hip the
+        // whole way: only its head goes round, in a short curve.
+        static void ArtTurned(ref Pose p, int way, float left)
+        {
+            p.Twist += 14 * way * left;
+            p.Shift += 1.2f * way * left;
+            p.HandR.S += (4 - p.HandR.S) * 0.6f * left;
+            p.HandR.F += (3.2f - p.HandR.F) * 0.6f * left;
+            p.VialTip += 1.2f * left;
+        }
+
+        // Thrown over its own load: chin in and the wrench hugged to the chest, over the shoulder with the shell on the back
+        // the highest thing there is, and out of it onto the leading foot with the knees low before anything is picked up.
+        static Clip ArtRoll(Pose ease, HeroStyle style)
+        {
+            var knelt = ArtKnelt(ease, style);
+            var dive = With(ease, (ref Pose p) =>
+            {
+                p.Roll = 42; p.Lean = 3.2f; p.Drop = 6; p.Nod = 4; p.Twist = 0; p.Shift = 0;
+                p.HandR = V(1.4f, 3.6f, 6.4f); p.HandL = V(-3.2f, 2.4f, 6); p.Yaw = knelt.Yaw; p.Pitch = knelt.Pitch;
+                p.FootR = V(2.6f, -3, 0.6f); p.FootL = V(-2.6f, 0.6f, 0);
+            });
+            var back = With(dive, (ref Pose p) => { p.Roll = 120; p.Drop = 8.6f; p.Nod = 5; p.Lean = 1; p.FootR = V(1.6f, 0.8f, 2); p.FootL = V(-1.6f, 0.8f, 2); });
+            var under = With(back, (ref Pose p) => { p.Roll = 220; p.Drop = 9; });
+            var over = With(under, (ref Pose p) => { p.Roll = 312; p.Drop = 8.4f; p.Nod = 3.4f; p.FootL = V(-3, 2.6f, 0.6f); p.FootR = V(2.8f, -1, 0.6f); });
+            var planted = With(ease, (ref Pose p) => { p.Roll = 360; p.Drop = 5.4f; p.Lean = 2.8f; p.Nod = 1; p.HandR = V(3.4f, 4, 4.6f); p.VialTip = 1.6f; p.FootL = V(-3.6f, 5, 0); p.FootR = V(3.6f, -3.8f, 0); });
+            return ArtBuild(ease, ArtPart(
+                St(0.04f, dive, Ease.Out, Beat.Swing, least: 2),
+                St(0.06f, back, Ease.Even, Beat.Swing, least: 2),
+                St(0.06f, under, Ease.Even, Beat.Swing, least: 2),
+                St(0.05f, over, Ease.Even, Beat.Swing, least: 2),
+                St(0.04f, planted, Ease.Out, Beat.Swing, least: 1),
+                St(0.05f, With(ease, (ref Pose p) => { p.Roll = 360; p.Drop = 2.4f; p.Lean = 1.2f; p.VialTip = 0.6f; }), Ease.Both, Beat.Swing, least: 2)));
+        }
+
+        // A round of one's own: the gun pulled up off the hip onto the left palm, the shoulder driven back by it and the
+        // knee behind giving, and only then the muzzle let sink. No blow is marked in it, so the legs run on under it as they
+        // do under any gun's.
+        static Clip ArtFire(Pose rest, HeroStyle style)
+        {
+            var hip = With(rest, (ref Pose p) =>
+            {
+                p.HandR = V(3.6f, 0.6f, 7.4f); p.HandL = V(-2, 5, 7.6f); p.Yaw = 0; p.Pitch = -14; p.Twist = -18; p.Lean = 1.4f; p.Drop = 2;
+                p.FootL = V(-3.4f, 3.6f, 0); p.FootR = V(3.4f, -2.6f, 0);
+            });
+            var aimed = With(hip, (ref Pose p) => { p.HandL = V(-1, 7, 10.4f); p.HandR = V(1.8f, 2.8f, 9.8f); p.Pitch = 0; p.Twist = -22; p.Drop = 1.4f; });
+            var driven = With(aimed, (ref Pose p) => { p.HandL.F -= 2.4f; p.HandR.F -= 2.6f; p.HandL.U += 0.8f; p.Pitch = 18; p.Twist = -36; p.Lean = -2.4f; p.Drop = 1.6f; p.Glow = 1; });
+            var taken = With(aimed, (ref Pose p) => { p.HandL.F -= 1.4f; p.HandR.F -= 1.4f; p.Pitch = 6; p.Twist = -30; p.Lean = -1.4f; p.Drop = 3.6f; p.FootR.F -= 1; p.Glow = 0.4f; });
+            var sunk = With(aimed, (ref Pose p) => { p.HandL.U -= 1.6f; p.HandR.U -= 1; p.Pitch = -12; p.Lean = 0.6f; p.Drop = 2.2f; });
+            return Build(hip,
+                St(0.02f, aimed, Ease.Out, Beat.Swing, least: 1),
+                St(0.025f, driven, Ease.Even, Beat.Swing, chain: true, least: 1),
+                St(0.06f, taken, Ease.Out, Beat.Swing, least: 2),
+                St(0.12f, sunk, Ease.Both, least: 3),
+                St(0.16f, hip, Ease.Both, least: 3),
+                St(0.14f, rest, Ease.Both, least: 4));
+        }
+
+        // A cannon let go of (the first two of its three; the third, knelt behind, is the shared one): hauled up off the
+        // hip with the left hand under the tube, the kick driven into the shoulder and caught on the back knee, and only
+        // then the muzzle sinking. Loaded with the tube stood up against the hip. The feet are never held: it is fired walking.
+        static Clip ArtBlast(Pose rest)
+        {
+            var hip = With(rest, (ref Pose p) =>
+            {
+                p.HandL = V(-5.6f, 4.2f, 7); p.HandR = V(0.4f, 0.6f, 7); p.Yaw = 0; p.Pitch = -12; p.Twist = -8; p.Lean = 1.8f; p.Drop = 2.6f; p.Arrow = 1;
+                p.FootL = V(-3.5f, 3.5f, 0); p.FootR = V(3.5f, -3, 0);
+            });
+            var aimed = With(hip, (ref Pose p) => { p.HandL = V(-6.5f, 5, 9.5f); p.HandR = V(-1.5f, 2, 9.5f); p.Pitch = 0; p.Twist = -16; p.Drop = 1.4f; p.Glow = 0.4f; });
+            var driven = With(aimed, (ref Pose p) => { p.HandL.F -= 3.2f; p.HandR.F -= 3.4f; p.HandL.U += 1.4f; p.HandR.U += 0.6f; p.Pitch = 24; p.Twist = -32; p.Lean = -3.2f; p.Nod = -0.6f; p.Arrow = 0; p.Glow = 1; });
+            var taken = With(aimed, (ref Pose p) => { p.HandL.F -= 2.2f; p.HandR.F -= 2.2f; p.Pitch = 12; p.Twist = -26; p.Lean = -2; p.Drop = 4.6f; p.FootR.F -= 1.6f; p.Arrow = 0; p.Glow = 0.4f; });
+            var sunk = With(aimed, (ref Pose p) => { p.HandL.U -= 2.6f; p.HandR.U -= 1.6f; p.Pitch = -14; p.Lean = 0.8f; p.Drop = 2.8f; p.Arrow = 0; p.Glow = 0; });
+            var stood = With(rest, (ref Pose p) => { p.HandL = V(-1.5f, 4.5f, 5.5f); p.HandR = V(4, 1.5f, 10); p.Yaw = 10; p.Pitch = 74; p.Twist = -8; p.Drop = 1; });
+            var dropped = With(stood, (ref Pose p) => { p.HandR = V(1, 5, 14.5f); p.Twist = 6; p.Drop = 0; p.Arrow = 1; });
+            var rammed = With(stood, (ref Pose p) => { p.HandR = V(0.5f, 5, 11.5f); p.Drop = 2; p.Lean = 1.2f; p.Arrow = 1; });
+            return Build(hip,
+                St(0.03f, aimed, Ease.Out, Beat.Swing, least: 2),
+                St(0.025f, driven, Ease.Even, Beat.Swing, chain: true, least: 2),
+                St(0.09f, taken, Ease.Out, Beat.Swing, least: 3),
+                St(0.13f, sunk, Ease.Both, least: 4),
+                St(0.14f, stood, Ease.Both, least: 4),
+                St(0.12f, dropped, Ease.Both, least: 4),
+                St(0.07f, rammed, Ease.In, least: 3),
+                St(0.06f, With(rammed, (ref Pose p) => { p.HandR.U += 2; p.Drop = 1; }), Ease.Out, least: 2),
+                St(0.06f, rammed, Ease.In, least: 2),
+                St(0.17f, With(rest, (ref Pose p) => p.Arrow = 1), Ease.Both, least: 5));
         }
 
         // 기관 포탑: the folded kit swung off the back and slammed down before the feet, two pulls on its bolt, and a rap on
@@ -495,8 +616,9 @@ namespace Game.Client
             layers.Add((0, -2, belt));
 
             // The shell across the back, brass with an iron nose over the right shoulder.
-            var tail = At(-3.2f, 5.2f, -3.4f);
-            var nose = At(3.4f, -2.8f, -3.4f);
+            float trail = pose.VialTip;
+            var tail = At(-3.2f, 5.2f + 0.7f * trail, -3.4f);
+            var nose = At(3.4f, -2.8f + 0.7f * trail, -3.4f);
             var shell = new PixelImage(Size, Size);
             float sx = nose.X - tail.X, sy = nose.Y - tail.Y;
             Line(shell, tail.X, tail.Y, tail.X + sx * 0.72f, tail.Y + sy * 0.72f, 1.3f, ArtGiltDark);
@@ -523,13 +645,16 @@ namespace Game.Client
             if (MathF.Abs(pose.Loose) < 0.5f) return;
             float dx = rig.HandR.X - rig.ShoulderR.X, dy = rig.HandR.Y - rig.ShoulderR.Y, length = MathF.Sqrt(dx * dx + dy * dy);
             // An arm seen from the end still holds its tool up.
-            if (length < 2.2f) (dx, dy, length) = (rx * 0.5f, -1, MathF.Sqrt(rx * rx * 0.25f + 1));
+            bool end = length < 2.2f;
+            if (end) (dx, dy, length) = (rx * 0.5f, -1, MathF.Sqrt(rx * rx * 0.25f + 1));
             dx /= length;
             dy /= length;
-            // At rest the hand is by the hip: the wrench is carried out ahead and up, clear of the face.
-            if (pose.Loose > 0 && dy > -0.5f && pose.HandR.U < 9 && pose.HandR.F < 4.4f && pose.HandR.F > 0)
+            // Rolling, it is hugged across the chest. At rest the hand is by the hip: the wrench is carried out ahead and a
+            // little up, its head no higher than the chest from any side, and nodding after the step.
+            if (pose.Loose > 0 && Rolls(pose.Roll)) (dx, dy) = (-rx * 0.5f + fx * 0.2f, -0.84f);
+            else if (pose.Loose > 0 && (end || dy > -0.5f) && pose.HandR.U < 9 && pose.HandR.F < 4.4f && pose.HandR.F > 0)
             {
-                (dx, dy) = (rx * 0.5f + fx * 0.9f, -0.62f);
+                (dx, dy) = (rx * 0.5f + fx * 0.9f, -0.3f + 0.16f * trail);
                 float full = MathF.Sqrt(dx * dx + dy * dy);
                 (dx, dy) = (dx / full, dy / full);
             }

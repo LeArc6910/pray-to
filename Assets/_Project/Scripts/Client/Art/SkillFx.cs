@@ -88,16 +88,16 @@ namespace Game.Client
         const float Deg = 180f / (float)Math.PI;
 
         // The dodge roll's three looks (HeroMove.Roll), which are no skill's: a tumble's dust, a slide's scuffed
-        // floor, a gliding step's afterimages. Each starts where the roll begins and stays there, with Dir the way
+        // floor, a gliding step's afterimages (and a tucked roll's, which is only where the boots touch). Each starts where the roll begins and stays there, with Dir the way
         // of the roll and Length how far it goes (a wall cuts it short), so the pieces lie along the way the body goes.
-        public const string Roll = "roll", RollSlide = "roll_slide", RollBlink = "roll_blink";
+        public const string Roll = "roll", RollSlide = "roll_slide", RollBlink = "roll_blink", RollTuck = "roll_tuck";
         // How long the roll takes to go its Length, in seconds (World.RollSeconds).
         const float RollTime = 0.3f;
 
         // A skill without an effect of its own (a new one in the sheet) keeps the plain look of its kind (WorldView).
         public static bool Knows(string skill) => HeroArt.ClassOfSkill(skill) != null || IsArt(skill) || IsTrait(skill) || IsMark(skill) || IsRoll(skill);
 
-        static bool IsRoll(string skill) => skill == Roll || skill == RollSlide || skill == RollBlink;
+        static bool IsRoll(string skill) => skill == Roll || skill == RollSlide || skill == RollBlink || skill == RollTuck;
 
         // The archer's skills that ride the wind; the rest of the archer's are steel.
         static readonly HashSet<string> Windy = new HashSet<string>

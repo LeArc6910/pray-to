@@ -464,6 +464,13 @@ namespace Game.Client
                 Parries.Invoke(World, new object[] { _player, _dummies[0].Id });
                 hold -= 0.42f;
             }
+            if (id == "bunker_field")
+            {
+                // Struck behind it from the side its guns are not firing at: the plates there light up.
+                Play(1.9f, Vec2.Zero, right);
+                ((List<SimEvent>)Told.GetValue(World)).Add(new SimEvent(SimEventType.Hit, _dummies.OrderBy(d => d.Position.X).First().Id, _player.Id, 1));
+                hold -= 1.9f;
+            }
             // What betters the basic attack is seen in the shots after it; one made for running, on the run.
             if (id == "running_shot") Run(right);
             else if (Strikes.Contains(id))

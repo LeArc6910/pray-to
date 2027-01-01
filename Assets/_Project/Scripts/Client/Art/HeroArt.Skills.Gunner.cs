@@ -26,7 +26,7 @@ namespace Game.Client
         {
             (p.HandL, p.HandR, p.Yaw, p.Pitch) = style switch
             {
-                HeroStyle.Gun => (V(-1.2f, 4.8f, 8.4f), V(3.4f, 2.8f, 6), 66f, 38f),
+                HeroStyle.Gun => (V(-2, 4.2f, 7.8f), V(3.4f, 2.8f, 6), 64f, 38f),
                 HeroStyle.Cannon => (V(-3.6f, 3.6f, 10), V(2, 2.6f, 6.4f), 48f, 46f),
                 HeroStyle.Crossbow => (V(-1.4f, 4.8f, 8), V(3.2f, 2.6f, 6), 62f, 36f),
                 _ => (V(-3.6f, 4.8f, 7.6f), V(3.8f, 2.8f, 5.8f), 56f, 30f),
@@ -74,14 +74,15 @@ namespace Game.Client
             }
         });
 
-        // Fired: `kick` degrees of muzzle thrown up, `back` how far the shot shoves the arms and the trunk.
+        // Fired: taken straight back. `back` is how far the shot shoves the arms, the rear shoulder and the trunk; `kick` the
+        // few degrees the muzzle lifts. The muzzle stays on them: thrown up on end, the next round had nowhere to come from.
         static Pose GunnerFired(Pose aimed, HeroStyle style, float kick, float back) => With(aimed, (ref Pose p) =>
         {
             p.Arrow = 0;
             p.Glow = 1;
             p.Pitch += kick;
-            p.Lean -= 1.4f + 1.1f * back;
-            p.Twist -= 5 + 2 * back;
+            p.Lean -= 1.2f + back;
+            p.Twist -= 7 + 3 * back;
             if (style == HeroStyle.Bow)
             {
                 p.Draw = 0;
@@ -91,10 +92,9 @@ namespace Game.Client
                 p.HandL.U += 0.5f * back;
                 return;
             }
-            p.HandL.F -= 1 + 0.8f * back;
-            p.HandR.F -= 1 + 0.8f * back;
-            p.HandL.U += 0.5f + 0.4f * back;
-            p.HandR.U += 0.2f * back;
+            p.HandL.F -= 1.2f + 0.9f * back;
+            p.HandR.F -= 1.2f + 0.9f * back;
+            p.HandL.U += 0.2f;
         });
 
         static Stage[] GunnerPart(params Stage[] stages) => stages;
@@ -103,8 +103,11 @@ namespace Game.Client
         static Stage[] GunnerHome(Pose rest, HeroStyle style, bool slap = true, float slow = 1)
         {
             var ease = GunnerEase(rest, style);
-            if (!slap) return GunnerPart(St(0.22f * slow, ease, Ease.Both, least: 5));
-            var open = With(ease, (ref Pose p) => { p.HandR = V(5.6f, 2.8f, 9.4f); p.Twist = 4; p.Drop = 1.3f; });
+            // The front hand out past the body first, so the barrel comes down inside the knees and not through them.
+            if (!slap) return GunnerPart(
+                St(0.1f * slow, With(ease, (ref Pose p) => { p.HandL.S -= 1.6f; p.HandL.F += 1; p.Yaw *= 0.5f; p.Pitch *= 0.5f; p.Drop = 1.6f; }), Ease.Both, least: 3),
+                St(0.12f * slow, ease, Ease.Both, least: 3));
+            var open = With(ease, (ref Pose p) => { p.HandL.S -= 1; p.HandR = V(5.6f, 2.8f, 9.4f); p.Twist = 4; p.Drop = 1.3f; });
             var shut = With(ease, (ref Pose p) => { p.HandR = V(0.6f, 4.4f, 8); p.Twist = -18; p.Drop = 1.9f; p.Lean = 1; p.Pitch -= 8; });
             return GunnerPart(
                 St(0.15f * slow, open, Ease.Both, least: 5),
@@ -129,7 +132,9 @@ namespace Game.Client
             var ease = GunnerEase(rest, style);
             switch (what)
             {
-                case OwnStand: clip = Standing(ease); break;
+                case OwnStand: clip = GunnerStand(ease); break;
+                case OwnTurnLeft: clip = TurnClip(ease, 1, GunnerTurned); break;
+                case OwnTurnRight: clip = TurnClip(ease, -1, GunnerTurned); break;
                 case OwnWalk: clip = GunnerWalk(ease); break;
                 case OwnEase: clip = GunnerBuild(rest, GunnerHome(rest, style)); break;
                 case OwnHurt:
@@ -147,7 +152,7 @@ namespace Game.Client
                         St(0.13f, ease, Ease.Both, least: 5)));
                     break;
                 }
-                case OwnRoll: clip = Tumbling(rest, HeroWeapon.Bow); break;
+                case OwnRoll: clip = GunnerRoll(ease, style); break;
                 case OwnLoose: clip = GunnerLoose(rest, style); break;
                 case OwnLooseBig: clip = GunnerLooseBig(rest, style); break;
                 case "quick_shot": clip = GunnerQuick(rest, style); break;
@@ -163,6 +168,68 @@ namespace Game.Client
                 case "barrage": clip = GunnerBarrage(rest, style); break;
                 case "decisive_shot": clip = GunnerDecisive(rest, style); break;
             }
+        }
+
+        // Breathing: the trunk hardly moves, and only the muzzle sinks a little as the breath goes out.
+        static Clip GunnerStand(Pose ease)
+        {
+            var frames = new List<Pose>();
+            var seconds = new List<float>();
+            var beats = new List<Beat>();
+            foreach (float b in new[] { 0, 0, 0.5f, 1, 1, 0.5f })
+            {
+                frames.Add(With(ease, (ref Pose p) => { p.Drop -= 0.8f * b; p.Pitch -= 4 * (1 - b); p.Nod = 0.3f * (1 - b); }));
+                seconds.Add(0.27f);
+                beats.Add(Beat.Step);
+            }
+            return Finish(frames, seconds, beats, 0, true);
+        }
+
+        // Turning, the front hand and the muzzle get there before the chest: the butt stays at its shoulder and the weapon
+        // is swung level across the front of them.
+        static void GunnerTurned(ref Pose p, int way, float left)
+        {
+            p.Yaw -= 34 * way * left;
+            p.Pitch -= 16 * left;
+            p.HandL.S -= (1.4f + 1.2f * way) * left;
+            p.HandL.F += 1.4f * left;
+            p.HandR.F -= 0.4f * left;
+        }
+
+        // Over the front shoulder: the chin in, the weapon held flat to the chest all the way, a round back and the heels up
+        // at the lowest of it. Out of it at the height of the front knee with the muzzle level before the body is.
+        static Clip GunnerRoll(Pose ease, HeroStyle style)
+        {
+            void Hug(ref Pose p)
+            {
+                p.Yaw = 70; p.Pitch = 12;
+                p.HandR = V(3, 2.6f, 5.6f);
+                p.HandL = style == HeroStyle.Cannon ? V(-3.4f, 3, 7) : V(-2.4f, 3.4f, 6.8f);
+            }
+            var dive = With(ease, (ref Pose p) =>
+            {
+                Hug(ref p);
+                p.Roll = 55; p.Lean = 3.6f; p.Drop = 6; p.Nod = 2.8f; p.Twist = 16;
+                p.FootL = V(-2.5f, -0.5f, 0); p.FootR = V(2.5f, -3, 0.8f);
+            });
+            var tucked = With(dive, (ref Pose p) =>
+            {
+                p.Roll = 185; p.Lean = 0; p.Drop = 9; p.Nod = 4.5f; p.Hop = 1.2f; p.Twist = 0;
+                p.FootL = V(-1.6f, 1, 2.4f); p.FootR = V(1.6f, 1, 2.4f);
+            });
+            var over = With(tucked, (ref Pose p) =>
+            {
+                p.Roll = 305; p.Drop = 8.5f; p.Hop = 0; p.Nod = 3.5f;
+                p.FootL = V(-2.8f, 2.6f, 0.4f); p.FootR = V(2.6f, -1.4f, 0.4f);
+            });
+            // Roll is counted in whole turns from here on, so the last of it does not unwind.
+            var knee = With(GunnerHip(ease, style, 0.6f), (ref Pose p) => { p.Roll = 360; p.Drop = 5; p.Lean = 2; p.Nod = 0.4f; p.Arrow = 0; p.Draw = 0; });
+            return GunnerBuild(ease, GunnerPart(
+                St(0.05f, dive, Ease.Out, Beat.Swing, least: 2),
+                St(0.09f, tucked, Ease.Even, Beat.Swing, least: 4),
+                St(0.07f, over, Ease.Even, Beat.Swing, least: 4),
+                St(0.05f, knee, Ease.Out, Beat.Swing, least: 3),
+                St(0.04f, With(ease, (ref Pose p) => p.Roll = 360), Ease.Out, Beat.Swing, least: 2)));
         }
 
         // Heavy on the feet: a wide tread that sinks at every step, the shoulders rolling over it and the weapon riding
@@ -182,9 +249,11 @@ namespace Game.Client
                     p.Shift = lift * -0.8f;
                     p.Twist = -10 - 9 * swing;
                     p.Lean = 1.6f;
-                    p.Drop = 0.5f + 1.2f * MathF.Abs(swing);
-                    p.HandL.U += 0.4f * MathF.Abs(swing);
-                    p.Pitch += 3 * swing;
+                    // Lowest where the heel comes down, over a bent knee; the hands do not go with it.
+                    p.Drop = 0.4f + 1.9f * MathF.Abs(swing);
+                    p.HandL.U += 0.9f * MathF.Abs(swing);
+                    p.HandR.U += 0.9f * MathF.Abs(swing);
+                    p.Pitch += swing;
                 }));
                 seconds.Add(0.0625f);
                 beats.Add(Beat.Step);
@@ -192,36 +261,34 @@ namespace Game.Client
             return Finish(frames, seconds, beats, 0, true);
         }
 
-        // Three out of one held stance, a tenth of a second apart: each sits lower and leans harder into the next.
+        // Three out of one held stance, a tenth of a second apart: the back foot does not move for any of them, and each is
+        // leaned into a little harder.
         static Clip GunnerQuick(Pose rest, HeroStyle style)
         {
-            Pose At(int i) => With(GunnerAimed(rest, style, 0.15f + 0.3f * i, 0, 7 - 7 * i), (ref Pose p) => p.Lean += 0.7f * i);
-            Pose Off(int i) => GunnerFired(At(i), style, 13 + 5 * i, 0.6f + 0.6f * i);
+            Pose At(int i) => With(GunnerAimed(rest, style, 0.5f), (ref Pose p) => { p.Lean += 0.5f * i; p.Drop += 0.3f * i; });
+            Pose Off(int i) => GunnerFired(At(i), style, 3 + 2 * i, 0.5f + 0.5f * i);
             return GunnerBuild(At(0), GunnerPart(
                 St(0.025f, Off(0), Ease.Out, Beat.Strike, least: 1),
                 St(0.075f, At(1), Ease.Out, Beat.Swing, least: 3),
                 St(0.025f, Off(1), Ease.Out, Beat.Strike, least: 1),
                 St(0.075f, At(2), Ease.Out, Beat.Swing, least: 3),
                 St(0.025f, Off(2), Ease.Out, Beat.Strike, least: 1),
-                St(0.09f, With(Off(2), (ref Pose p) => { p.Pitch += 8; p.Lean -= 0.8f; p.Glow = 0.6f; }), Ease.Out, least: 3),
+                St(0.09f, With(Off(2), (ref Pose p) => { p.Lean -= 0.6f; p.Glow = 0.6f; }), Ease.Out, least: 3),
                 St(0.08f, With(At(2), (ref Pose p) => { p.Arrow = 0; p.Glow = 0.3f; }), Ease.Both, least: 2)),
                 GunnerHome(rest, style));
         }
 
         // One low shot at the ground ahead and the shooter thrown off their feet by it, folded over the weapon, landing
-        // in a long skid on the back foot with a hand to the floor.
+        // in a long skid on the back foot with the muzzle still on them.
         static Clip GunnerRecoil(Pose rest, HeroStyle style)
         {
             var low = With(GunnerHip(rest, style, 0.8f), (ref Pose p) => { p.Pitch = -14; p.Lean = 3; });
-            var off = With(GunnerFired(low, style, 30, 2.4f), (ref Pose p) => { p.Hop = 3; p.Drop = 0; p.FootL = V(-3, 5.5f, 2.4f); p.FootR = V(3, 4, 1.4f); p.Lean = -4; });
-            var flown = With(off, (ref Pose p) => { p.Hop = 5; p.Lean = -5.2f; p.Nod = 1; p.Pitch += 10; p.FootL = V(-3, 6.6f, 3); p.FootR = V(3, 5.4f, 2); p.Glow = 0.5f; });
-            var skid = With(rest, (ref Pose p) =>
+            var off = With(GunnerFired(low, style, 12, 2.4f), (ref Pose p) => { p.Hop = 3; p.Drop = 0; p.FootL = V(-3, 5.5f, 2.4f); p.FootR = V(3, 4, 1.4f); p.Lean = -4; });
+            var flown = With(off, (ref Pose p) => { p.Hop = 5; p.Lean = -5.2f; p.Nod = 1; p.Pitch = 0; p.FootL = V(-3, 6.6f, 3); p.FootR = V(3, 5.4f, 2); p.Glow = 0.5f; });
+            var skid = With(GunnerHip(rest, style, 0.8f), (ref Pose p) =>
             {
-                GunnerPort(ref p, style);
-                p.HandL.U -= 1.2f;
-                p.Pitch = 36;
-                p.HandR = V(8, -2.5f, 2.6f);
-                p.Drop = 5.6f; p.Lean = 2.4f; p.Twist = -30; p.FootL = V(-4.4f, 6.4f, 0); p.FootR = V(4.6f, -4, 0);
+                p.Arrow = 0; p.Draw = 0;
+                p.Drop = 5.6f; p.Lean = 2.4f; p.Twist = -14; p.FootL = V(-4.4f, 6.4f, 0); p.FootR = V(4.6f, -4, 0);
             });
             return GunnerBuild(low, GunnerPart(
                 St(0.025f, off, Ease.Out, Beat.Strike, least: 1),
@@ -238,13 +305,13 @@ namespace Game.Client
         {
             var low = With(GunnerHip(rest, style, 1, 24), (ref Pose p) => { p.Twist += 16; p.Lean = 2.6f; });
             var off = With(GunnerFired(low, style, 12, 1.8f), (ref Pose p) => { p.Yaw = 8; });
-            var swept = With(off, (ref Pose p) => { p.Yaw = -26; p.Pitch = 62; p.Twist = -38; p.Lean = -2.6f; p.Drop = 2.4f; });
-            var hauled = With(GunnerHip(rest, style, 0.7f, -10), (ref Pose p) => { p.Arrow = 0; p.Draw = 0; p.Pitch = 30; p.HandL.F -= 3.4f; p.HandL.U += 1.4f; p.HandR.F -= 1.6f; p.Twist = -20; p.Lean = -0.8f; p.Glow = 0.4f; });
+            var swept = With(off, (ref Pose p) => { p.Yaw = -22; p.Pitch = 16; p.Twist = -34; p.Lean = -2.6f; p.Drop = 2.4f; });
+            var hauled = With(GunnerHip(rest, style, 0.7f, -10), (ref Pose p) => { p.Arrow = 0; p.Draw = 0; p.Pitch = 16; p.HandL.F -= 3.4f; p.HandL.U += 1.4f; p.HandR.F -= 1.6f; p.Twist = -20; p.Lean = -0.8f; p.Glow = 0.4f; });
             var rammed = With(hauled, (ref Pose p) => { p.HandL.F += 3.8f; p.HandL.U -= 0.8f; p.HandR.F += 2; p.Pitch = 6; p.Lean = 2.2f; p.Drop = 3.4f; p.Twist = 2; p.Glow = 0; });
             return GunnerBuild(low, GunnerPart(
                 St(0.025f, off, Ease.Out, Beat.Strike, least: 1),
                 St(0.075f, swept, Ease.Out, Beat.Swing, least: 4),
-                St(0.11f, With(swept, (ref Pose p) => { p.Pitch = 68; p.Lean = -3.2f; p.Glow = 0.6f; }), Ease.Out, least: 3),
+                St(0.11f, With(swept, (ref Pose p) => { p.Pitch = 20; p.Lean = -3; p.Glow = 0.6f; }), Ease.Out, least: 3),
                 St(0.1f, hauled, Ease.Both, Beat.Swing, least: 4),
                 St(0.05f, rammed, Ease.In, Beat.Swing, least: 2),
                 St(0.08f, With(rammed, (ref Pose p) => p.Drop = 3), Ease.Out, least: 2)),
@@ -313,12 +380,12 @@ namespace Game.Client
         static Clip GunnerLoose(Pose rest, HeroStyle style)
         {
             var knelt = With(GunnerKnelt(rest, style), (ref Pose p) => p.Lean = 2.6f);
-            var off = With(GunnerFired(knelt, style, 20, 2.4f), (ref Pose p) => { p.Drop = 3.4f; p.FootR.F -= 0.8f; });
-            var up = With(off, (ref Pose p) => { p.Pitch = 40; p.Lean = -3.4f; p.Drop = 4; });
+            var off = With(GunnerFired(knelt, style, 7, 2.6f), (ref Pose p) => { p.Drop = 4.2f; p.FootR.F -= 0.8f; });
+            var up = With(off, (ref Pose p) => { p.Pitch = 11; p.Lean = -2.6f; p.Drop = 4.6f; });
             return GunnerBuild(knelt, GunnerPart(
                 St(0.025f, off, Ease.Out, Beat.Strike, least: 1),
                 St(0.08f, up, Ease.Out, Beat.Swing, least: 4),
-                St(0.15f, With(up, (ref Pose p) => { p.Pitch = 34; p.Lean = -2.4f; p.Glow = 0.6f; }), Ease.Both, least: 3),
+                St(0.15f, With(up, (ref Pose p) => { p.Pitch = 8; p.Lean = -1.6f; p.Glow = 0.6f; }), Ease.Both, least: 3),
                 St(0.14f, With(knelt, (ref Pose p) => { p.Arrow = 0; p.Draw = 0; p.Drop = 3.6f; p.Lean = 1; p.Pitch = 6; }), Ease.Both, least: 4)),
                 GunnerHome(rest, style));
         }
@@ -391,14 +458,14 @@ namespace Game.Client
         static Clip GunnerRicochet(Pose rest, HeroStyle style)
         {
             var across = With(GunnerHip(rest, style, 0.4f, -18), (ref Pose p) => { p.Pitch = -26; p.Twist += 34; p.Lean = 2.4f; p.Shift = -1.2f; p.HandL.U += 2.4f; p.HandR.U += 3; });
-            var off = With(GunnerFired(across, style, 34, 1.4f), (ref Pose p) => p.Yaw = 4);
+            var off = With(GunnerFired(across, style, 22, 1.4f), (ref Pose p) => p.Yaw = 4);
             Pose Look(float yaw, float shift) => With(GunnerEase(rest, style), (ref Pose p) =>
             {
                 p.Yaw = yaw; p.Pitch = 20; p.HandL.F += 1.6f; p.Twist = yaw * -0.8f; p.Head = yaw * -0.6f; p.Shift = shift; p.Drop = 2.4f; p.Lean = 1.4f; p.Glow = 0.4f;
             });
             return GunnerBuild(across, GunnerPart(
                 St(0.025f, off, Ease.Out, Beat.Strike, least: 1),
-                St(0.09f, With(off, (ref Pose p) => { p.Pitch += 12; p.Lean -= 0.8f; }), Ease.Out, least: 3),
+                St(0.09f, With(off, (ref Pose p) => { p.Pitch += 4; p.Lean -= 0.6f; }), Ease.Out, least: 3),
                 St(0.09f, Look(34, -1.2f), Ease.Both, Beat.Swing, least: 4), St(0.05f, Look(36, -1.3f), least: 1),
                 St(0.08f, Look(-30, 1.2f), Ease.Both, Beat.Swing, least: 4), St(0.05f, Look(-32, 1.3f), least: 1),
                 St(0.08f, Look(26, -0.8f), Ease.Both, Beat.Swing, least: 4), St(0.06f, Look(27, -0.8f), least: 1)),
@@ -431,18 +498,18 @@ namespace Game.Client
             {
                 float along = i / (shots - 1f), yaw = 22 * MathF.Cos(along * 3 * MathF.PI);
                 var held = With(GunnerHip(rest, style, 0.5f + 0.5f * along, yaw), (ref Pose p) => { p.Lean = 1.8f + 2.4f * along; p.Drop += 1.6f * along; p.Twist -= yaw * 0.5f; p.Glow = 0.4f + 0.4f * along; });
-                var off = GunnerFired(held, style, 9 + 9 * along, 0.6f + along);
+                var off = GunnerFired(held, style, 2 + 3 * along, 0.5f + 0.7f * along);
                 stages.Add(St(0.025f, off, Ease.Out, i % 2 == 0 ? Beat.Strike : Beat.Swing, least: 1));
                 stages.Add(St(0.055f, With(off, (ref Pose p) => { p.Pitch *= 0.6f; p.Lean += 0.6f; }), Ease.Out, least: 1));
                 stages.Add(St(0.0867f, held, Ease.Both, least: 2));
             }
             var empty = With(GunnerHip(rest, style, 1), (ref Pose p) => { p.Drop = 5.6f; p.Lean = 4; p.Nod = 1.4f; p.Glow = 1; });
-            var all = With(GunnerFired(empty, style, 40, 2.6f), (ref Pose p) => { p.Drop = 2.4f; p.Lean = -4.6f; p.Nod = -0.6f; p.FootR = V(4.8f, -6.4f, 0); });
+            var all = With(GunnerFired(empty, style, 14, 2.8f), (ref Pose p) => { p.Drop = 2.4f; p.Lean = -4.6f; p.Nod = -0.6f; p.FootR = V(4.8f, -6.4f, 0); });
             stages.Add(St(0.1f, empty, Ease.Both, least: 3));
             stages.Add(St(0.08f, With(empty, (ref Pose p) => p.Drop = 6), least: 1));
             stages.Add(St(0.03f, all, Ease.Out, Beat.Strike, least: 1));
-            stages.Add(St(0.1f, With(all, (ref Pose p) => { p.Lean = -5.4f; p.Pitch += 6; p.Drop = 3.4f; }), Ease.Out, least: 4));
-            stages.Add(St(0.4f, With(all, (ref Pose p) => { p.Lean = -2.4f; p.Pitch -= 12; p.Drop = 3; p.Glow = 0.5f; }), Ease.Both, least: 5));
+            stages.Add(St(0.1f, With(all, (ref Pose p) => { p.Lean = -4.8f; p.Pitch += 2; p.Drop = 3.4f; }), Ease.Out, least: 4));
+            stages.Add(St(0.4f, With(all, (ref Pose p) => { p.Lean = -2.4f; p.Pitch -= 6; p.Drop = 3; p.Glow = 0.5f; }), Ease.Both, least: 5));
             return GunnerBuild(called, stages.ToArray(), GunnerHome(rest, style, true, 1.3f));
         }
 
@@ -470,23 +537,23 @@ namespace Game.Client
                 GunnerHome(rest, style, false, 1.4f));
         }
 
-        // And it goes: driven back over both heels with the weapon flung up on end, down on one knee with it smoking,
-        // and after a long look the empty thrown out over the shoulder.
+        // And it goes: driven straight back along the floor with the back foot digging in and the long barrel hardly lifting,
+        // down on one knee with it smoking, and after a long look the empty thrown out over the shoulder.
         static Clip GunnerLooseBig(Pose rest, HeroStyle style)
         {
             var dead = With(GunnerDead(rest, style), (ref Pose p) => { p.Drop = 6.6f; p.Lean = 3.6f; });
-            var off = With(GunnerFired(dead, style, 26, 3), (ref Pose p) => { p.Drop = 2.4f; p.Hop = 1.8f; p.Lean = -4; p.FootL = V(-4.4f, 5, 0.8f); p.FootR = V(4.4f, -5, 0.6f); });
-            var flung = With(off, (ref Pose p) => { p.Hop = 0; p.Pitch = 74; p.HandL.U += 1.6f; p.Lean = -6.4f; p.Drop = 3.4f; p.Nod = -1; p.FootL = V(-4.6f, 6.6f, 0); p.FootR = V(4.8f, -7.4f, 0); });
+            var off = With(GunnerFired(dead, style, 8, 3.4f), (ref Pose p) => { p.Drop = 4.4f; p.Lean = -2.6f; p.FootR = V(5, -7, 0); });
+            var flung = With(off, (ref Pose p) => { p.Pitch = 15; p.Lean = -4.4f; p.Drop = 4.2f; p.Nod = -0.4f; p.FootL = V(-4.8f, 6.6f, 0); p.FootR = V(5, -8, 0); });
             var knelt = With(rest, (ref Pose p) =>
             {
                 p.HandL = V(-3, 5.4f, 7.4f); p.HandR = style == HeroStyle.Bow ? V(5, -2, 4) : V(2, 2.6f, 6); p.Yaw = 8; p.Pitch = 26; p.Twist = -14; p.Drop = 6; p.Lean = 1.6f; p.Nod = 0.6f; p.Glow = 0.8f;
                 p.FootL = V(-4, 5, 0); p.FootR = V(4.2f, -5.6f, 0);
             });
-            var tossed = With(knelt, (ref Pose p) => { p.HandR = V(6.4f, -4, 12.6f); p.Pitch = 58; p.Twist = -34; p.Drop = 4.4f; p.Lean = 0; p.Glow = 0.2f; });
+            var tossed = With(knelt, (ref Pose p) => { p.HandR = V(6.4f, -4, 12.6f); p.Pitch = 34; p.Twist = -34; p.Drop = 4.4f; p.Lean = 0; p.Glow = 0.2f; });
             return GunnerBuild(dead, GunnerPart(
                 St(0.025f, off, Ease.Out, Beat.Strike, least: 1),
                 St(0.09f, flung, Ease.Out, Beat.Swing, least: 5),
-                St(0.16f, With(flung, (ref Pose p) => { p.Pitch = 78; p.Lean = -5.6f; }), Ease.Out, least: 3),
+                St(0.16f, With(flung, (ref Pose p) => { p.Pitch = 12; p.Lean = -3.8f; }), Ease.Out, least: 3),
                 St(0.16f, knelt, Ease.In, Beat.Swing, least: 5),
                 St(0.44f, With(knelt, (ref Pose p) => { p.Drop = 6.6f; p.Pitch = 22; }), Ease.Both, least: 4),
                 St(0.09f, tossed, Ease.Both, Beat.Swing, least: 4),
@@ -557,12 +624,32 @@ namespace Game.Client
                 }
             if (any) layers.Add((0, -2, belts));
 
+            // A pale strap over each instep, so which foot is down reads under the skirts.
+            var boots = new PixelImage(Size, Size);
+            foreach (var foot in new[] { rig.FootR, rig.FootL })
+            {
+                Dot(boots, foot.X, foot.Y - 1, GunnerStrap);
+                Dot(boots, foot.X + (rig.Toe == 0 ? 1 : rig.Toe), foot.Y - 1, GunnerStrap);
+            }
+            layers.Add((0, -1, boots));
+
             var flask = At(4, 5.4f, -0.4f);
             var horn = new PixelImage(Size, Size);
             Dot(horn, flask.X, flask.Y, GunnerBrassDark);
             Dot(horn, flask.X, flask.Y + 1, GunnerBrass);
             Dot(horn, flask.X + (rx >= 0 ? 1 : -1), flask.Y + 1, GunnerBrassDark);
             layers.Add((flask.Away > 0.5f ? Behind + 3.5f : 0, -1, horn));
+
+            // One dark line between the cheek and the barrel laid along it: without it the two were one pale shape.
+            if (gear.Kind == HeroWeapon.None || rig.HeadLook == Look.Up || rig.WeaponDepth > Behind || pose.Empty >= 0.99f) return;
+            var gun = new PixelImage(Size, Size);
+            Weapon(gun, gear, rig.Grip.X, rig.Grip.Y, rig.WayX, rig.WayY, rig.Reach, pose, rig.NockX, rig.NockY);
+            var cheek = new PixelImage(Size, Size);
+            int left = HeadX + rig.HeadDx + 1, chin = HeadY + rig.HeadDy + 7;
+            for (int y = chin - 4; y <= chin; y++)
+                for (int x = left; x < left + 10; x++)
+                    if (x >= 0 && x < Size && y >= 0 && y + 1 < Size && gun[x, y + 1].A > 0 && gun[x, y].A == 0) cheek[x, y] = GunnerHideDark;
+            layers.Add((rig.WeaponDepth, -1, cheek));
         }
     }
 }

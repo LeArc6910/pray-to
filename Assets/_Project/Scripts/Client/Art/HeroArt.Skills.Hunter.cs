@@ -40,9 +40,10 @@ namespace Game.Client
                 return;
             }
             p.Twist = 12;
-            p.HandL = V(-6, -0.6f, 4.6f);
-            p.Yaw = 82;
-            p.Pitch = -6;
+            // Down along the thigh and out behind, so its bright end looks out past the arm and the back.
+            p.HandL = V(-6.6f, -1.2f, 5.2f);
+            p.Yaw = 142;
+            p.Pitch = -4;
             p.HandR = V(5, 2.4f, 3.6f);
         });
 
@@ -68,7 +69,8 @@ namespace Game.Client
         {
             var ease = HunterEase(rest, style);
             if (!pouch) return HunterPart(St(0.18f * slow, ease, Ease.Both, least: 5));
-            var hand = HunterPouch(rest, style);
+            // The weight goes onto the foot that stays and what they carry is drawn in to the flank, and from there down.
+            var hand = With(HunterPouch(rest, style), (ref Pose p) => { p.HandL = V(-4.6f, 1.6f, 6.4f); p.Yaw = 96; p.Pitch = 4; p.Shift = -0.9f; });
             return HunterPart(
                 St(0.12f * slow, hand, Ease.Both, least: 4),
                 St(0.06f, With(hand, (ref Pose p) => { p.HandR.U -= 0.8f; p.Nod = 1.5f; }), Ease.Out, least: 1),
@@ -92,6 +94,8 @@ namespace Game.Client
             {
                 case OwnStand: clip = Standing(ease); break;
                 case OwnWalk: clip = HunterWalk(ease, HunterHeavy(style)); break;
+                case OwnTurnLeft: clip = TurnClip(ease, 1, HunterHeavy(style) ? HunterTurnedHeavy : HunterTurned); break;
+                case OwnTurnRight: clip = TurnClip(ease, -1, HunterHeavy(style) ? HunterTurnedHeavy : HunterTurned); break;
                 case OwnEase: clip = HunterBuild(rest, HunterHome(rest, style, !HunterHeavy(style))); break;
                 case OwnHurt:
                 {
@@ -108,7 +112,14 @@ namespace Game.Client
                     break;
                 }
                 case OwnRoll:
-                    clip = HunterBuild(ease, HunterOver(rest, style), HunterPart(St(0.07f, With(ease, (ref Pose p) => p.Roll = 360), Ease.Out, Beat.Swing, least: 3)));
+                    {
+                        // Up onto one knee first; what they carry comes away from the breast a beat after.
+                        var up = With(ease, (ref Pose p) => p.Roll = 360);
+                        var knee = With(up, (ref Pose p) => { p.Drop = 5.8f; p.Lean = 3.6f; p.Nod = 1; p.HandL = V(-3.4f, 3, 5.6f); p.Yaw = 120; p.Pitch = 30; p.FootL = V(-3.4f, 4, 0); p.FootR = V(3.4f, -3.8f, 0); });
+                        clip = HunterBuild(ease, HunterOver(rest, style), HunterPart(
+                            St(0.03f, knee, Ease.Out, Beat.Swing, least: 1),
+                            St(0.04f, With(up, (ref Pose p) => { p.Drop = 4; p.HandL = V(-5, 1.6f, 5.6f); p.Yaw = 128; p.Pitch = 12; }), Ease.Out, Beat.Swing, least: 2)));
+                    }
                     break;
                 case "snare": clip = HunterSnare(rest, style); break;
                 case "bear_trap": clip = HunterBear(rest, style); break;
@@ -125,6 +136,26 @@ namespace Game.Client
             }
         }
 
+        // Turning, the head goes first and the shoulders after it, and the grip is carried past the front of the waist at the
+        // one height, so the bow goes round with them and is not all at once on the other side.
+        static void HunterTurned(ref Pose p, int way, float left)
+        {
+            p.Head -= 14 * way * left;
+            p.Twist += 16 * way * left;
+            p.HandL.S += (-1.8f - p.HandL.S) * left;
+            p.HandL.F += (4.2f - p.HandL.F) * left;
+            p.Yaw += (104 - p.Yaw) * left;
+            p.HandR.F -= 1.4f * left;
+            p.HandR.U += 0.8f * left;
+        }
+
+        static void HunterTurnedHeavy(ref Pose p, int way, float left)
+        {
+            p.Head -= 14 * way * left;
+            p.Twist += 10 * way * left;
+            p.Yaw -= 20 * way * left;
+        }
+
         // A stalk: the back stays level and low, each foot lifted clear and set down ahead, the free hand near the floor.
         static Clip HunterWalk(Pose ease, bool heavy)
         {
@@ -136,17 +167,18 @@ namespace Game.Client
                 float phase = i / (float)WalkFrames * 2 * MathF.PI, swing = MathF.Sin(phase), lift = MathF.Cos(phase);
                 frames.Add(With(ease, (ref Pose p) =>
                 {
-                    p.FootR = V(3.2f, 3.5f * swing, MathF.Max(0, lift) * 2.1f);
-                    p.FootL = V(-3.2f, -3.5f * swing, MathF.Max(0, -lift) * 2.1f);
+                    // Widest where they are lowest; up again as one foot goes by the other.
+                    p.FootR = V(3.2f, 4.3f * swing, MathF.Max(0, lift) * 2.2f);
+                    p.FootL = V(-3.2f, -4.3f * swing, MathF.Max(0, -lift) * 2.2f);
                     p.Lean = 3.8f;
-                    p.Drop = 3 + 0.6f * MathF.Abs(swing);
+                    p.Drop = 0.8f + 1.5f * MathF.Abs(swing);
                     p.Nod = -0.4f;
-                    p.Shift = -0.7f * lift;
+                    p.Shift = -0.9f * lift;
                     p.Twist += -9 * swing;
                     if (heavy) return;
                     p.HandR.F -= swing * 2.6f;
-                    p.HandR.U = 3.2f + 0.5f * MathF.Abs(swing);
-                    p.HandL.F += swing * 1.2f;
+                    p.HandR.U = 4.6f + 0.5f * MathF.Abs(swing);
+                    p.HandL.F += swing * 0.9f;
                     p.Pitch -= swing * 3;
                 }));
                 seconds.Add(0.0625f);
@@ -160,17 +192,17 @@ namespace Game.Client
         {
             var dive = With(rest, (ref Pose p) =>
             {
-                p.Roll = 60; p.Lean = 3; p.Drop = 6; p.Nod = 2.5f; p.HandR = V(3, 5, 2.5f); p.HandL = V(-4, 1, 4.5f); p.Yaw = 170; p.Pitch = 62; p.Twist = 20;
+                p.Roll = 60; p.Lean = 3.6f; p.Drop = 6.4f; p.Nod = 4; p.HandR = V(2.4f, 4.6f, 3.4f); p.HandL = V(-2.6f, 3.4f, 5); p.Yaw = 120; p.Pitch = 58; p.Twist = 20;
                 p.FootR = V(2.6f, -2, 1); p.FootL = V(-2.6f, 0.5f, 0);
             });
             var tucked = With(dive, (ref Pose p) =>
             {
-                p.Roll = 180; p.Lean = 0; p.Drop = 9; p.Nod = 4.5f; p.Hop = 1.4f; p.Twist = 0; p.HandR = V(2.5f, 2.5f, 3); p.HandL = V(-2.8f, 1, 3.4f); p.FootR = V(1.6f, 1, 2); p.FootL = V(-1.6f, 1, 2);
+                p.Roll = 180; p.Lean = 0.8f; p.Drop = 9.4f; p.Nod = 5.4f; p.Hop = 1.2f; p.Twist = 0; p.HandR = V(2, 3.2f, 3.4f); p.HandL = V(-1.8f, 3, 4); p.FootR = V(1.6f, 1, 2); p.FootL = V(-1.6f, 1, 2);
             });
             return HunterPart(
                 St(0.05f, dive, Ease.Out, Beat.Swing, least: 2),
                 St(0.08f, tucked, Ease.Even, Beat.Swing, least: 4),
-                St(0.08f, With(tucked, (ref Pose p) => { p.Roll = 300; p.Drop = 8; p.Hop = 0; p.Nod = 4; p.FootR = V(2.4f, 1.5f, 0.5f); p.FootL = V(-2.4f, 0, 0.5f); }), Ease.Even, Beat.Swing, least: 4));
+                St(0.08f, With(tucked, (ref Pose p) => { p.Roll = 300; p.Drop = 8.4f; p.Hop = 0; p.Nod = 4.8f; p.FootR = V(2.4f, 1.5f, 0.5f); p.FootL = V(-2.4f, 0, 0.5f); }), Ease.Even, Beat.Swing, least: 4));
         }
 
         // ---- Setting things down ----
@@ -482,6 +514,7 @@ namespace Game.Client
 
         // ---- What they wear ----
 
+        static readonly Rgba HunterBootFar = new Rgba(104, 72, 58), HunterBootNear = new Rgba(150, 104, 74), HunterBootToe = new Rgba(178, 126, 88);
         static readonly Rgba HunterFur = new Rgba(126, 92, 62), HunterFurLight = new Rgba(182, 146, 104), HunterFurDark = new Rgba(76, 54, 42),
             HunterRope = new Rgba(222, 192, 132), HunterRopeDark = new Rgba(150, 112, 64), HunterIron = new Rgba(168, 180, 200), HunterIronLight = new Rgba(226, 234, 244), HunterIronDark = new Rgba(74, 82, 100),
             HunterBag = new Rgba(116, 74, 44), HunterBagLight = new Rgba(164, 112, 68), HunterEar = new Rgba(196, 122, 96);
@@ -514,6 +547,8 @@ namespace Game.Client
             // The trap on the back: a round of hide with a hoop of iron about it, the teeth turned in, the rope coiled over.
             var iron = new PixelImage(Size, Size);
             var hub = At(0.2f, 3.6f, 3.4f);
+            // Low as they go, what hangs on them stays at the hip: the two boots are to be seen.
+            hub.Y = MathF.Min(hub.Y, rig.HipY - (rig.HeadLook == Look.Side ? 3 : 1));
             float across = MathF.Max(0.36f, MathF.Abs(rx));
             for (int y = -4; y <= 4; y++)
                 for (int x = -4; x <= 4; x++)
@@ -522,7 +557,10 @@ namespace Game.Client
                     if (d > 4.3f) continue;
                     Dot(iron, hub.X + x, hub.Y + y, d > 3.1f ? y < 0 ? HunterIron : HunterIronDark : ((x + y) & 1) == 0 && d > 2 ? HunterIronLight : d < 1.3f ? HunterRope : HunterBag);
                 }
-            layers.Add((md - fy * 6 + 2.4f, 0, iron));
+            // From the side the bow carried behind lies over it, or its bright end is lost among the teeth.
+            float under = md - fy * 6 + 2.4f;
+            if (rig.HeadLook == Look.Side && !HunterHeavy(gear.Style)) under = MathF.Max(under, rig.WeaponDepth + 0.5f);
+            layers.Add((under, 0, iron));
 
             // The pelt round the shoulders, wider than they are: a pale ruff over dark, its ends hanging on the breast.
             var fur = new PixelImage(Size, Size);
@@ -558,12 +596,50 @@ namespace Game.Client
             // The pouch, with the ends of iron looking out of it, and its strap.
             var bag = new PixelImage(Size, Size);
             var hip = At(3.9f, 7.4f, 0.4f);
+            hip.Y = MathF.Min(hip.Y, rig.HipY - 0.6f);
             Line(bag, hip.X - 0.6f, hip.Y, hip.X + 0.6f, hip.Y, 1.3f, HunterBag);
             Thin(bag, hip.X - 1.2f, hip.Y - 1, hip.X + 1.2f, hip.Y - 1, HunterBagLight);
             Dot(bag, hip.X - 0.8f, hip.Y - 2, HunterIronLight);
             Dot(bag, hip.X + 0.8f, hip.Y - 2, HunterIron);
             Dot(bag, hip.X, hip.Y, HunterRope);
             layers.Add((rig.ShoulderR.Depth - fy * 0.5f - 2, 0, bag));
+
+            // Seen from the side the two boots are one lump: the far one a tone darker, and the toe of the one ahead further out.
+            if (rig.Toe != 0)
+            {
+                var boots = new PixelImage(Size, Size);
+                var (far, near) = rig.FootR.Depth > rig.FootL.Depth ? (rig.FootR, rig.FootL) : (rig.FootL, rig.FootR);
+                int farX = Round(far.X), farY = Round(far.Y) - 1, nearX = Round(near.X), nearY = Round(near.Y) - 1;
+                if (farX != nearX || farY != nearY)
+                    for (int x = farX - 1; x <= farX; x++)
+                        if ((farY != nearY || x < nearX - 1 || x > nearX) && boots.Inside(x, farY)) boots[x, farY] = HunterBootFar;
+                for (int x = nearX - 1; x <= nearX; x++)
+                    if (boots.Inside(x, nearY)) boots[x, nearY] = HunterBootNear;
+                bool farAhead = (farX - nearX) * rig.Toe > 0;
+                int toeX = (farAhead ? farX : nearX) + (rig.Toe > 0 ? 1 : -2), toeY = farAhead ? farY : nearY;
+                if (Math.Abs(farX - nearX) >= 2 && boots.Inside(toeX, toeY)) boots[toeX, toeY] = farAhead ? HunterBootFar : HunterBootToe;
+                layers.Add((Behind, -1, boots));
+            }
+
+            // Drawing: the elbow out behind the back, in hide, so the pull is seen; and one bright feather on the arrow.
+            if (gear.Kind != HeroWeapon.Bow || HunterHeavy(gear.Style) || pose.Empty > 0.5f) return;
+            bool bow = gear.Style == HeroStyle.Bow;
+            if (bow && pose.Draw > 0.35f && MathF.Abs(fx) > 0.5f)
+            {
+                var sleeve = new PixelImage(Size, Size);
+                float ex = rig.ShoulderR.X - MathF.Sign(rig.WayX) * (2.4f + 2 * pose.Draw), ey = rig.ShoulderR.Y - 0.4f;
+                Thin(sleeve, rig.ShoulderR.X, rig.ShoulderR.Y, ex, ey, HunterFur);
+                Dot(sleeve, ex, ey, HunterFurLight);
+                Dot(sleeve, ex, ey + 1, HunterFurDark);
+                layers.Add((-30, 1, sleeve));
+            }
+            if (pose.Arrow > 0.5f)
+            {
+                var feather = new PixelImage(Size, Size);
+                float tail = (bow ? 1.4f : 1.2f) * GearScale * rig.Reach, baseX = bow ? rig.NockX : rig.Grip.X, baseY = bow ? rig.NockY : rig.Grip.Y;
+                Dot(feather, baseX + rig.WayX * tail + rig.WayY * 0.9f, baseY + rig.WayY * tail - rig.WayX * 0.9f, White);
+                layers.Add((bow ? MathF.Min(rig.WeaponDepth, rig.HandR.Depth) : rig.WeaponDepth, 2, feather));
+            }
         }
     }
 }

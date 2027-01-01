@@ -279,6 +279,43 @@ namespace Game.Client
         void ShowBurstFx(SkillDefinition skill, Vector3 at, float radius, bool mine)
         {
             AddFx(FxProgram.Hit, skill.Id, at, new FxContext { Radius = radius * Sprites.PixelsPerUnit, Main = MainRamp(skill, SkillTag.None), Mark = BurstLook(skill, at, mine) }, mine, light: radius + 2.5f);
+            if (skill.Id == "flash_round") Dazed(skill, at, radius);
+        }
+
+        // Whom a flash round blinded, as the host picks them: every monster the burst touches, and no boss. The snapshot
+        // does not say who is stunned, so the stars stay the skill's own time.
+        void Dazed(SkillDefinition skill, Vector3 at, float radius)
+        {
+            if (!Feel.SkillFx || skill.Duration <= 0) return;
+            foreach (var body in _others.Values)
+            {
+                if (body.Kind != BodyKind.Monster || body.Root == null || Vector3.Distance(body.Position, at) > radius + body.Diameter / 2) continue;
+                var fx = AddFx(FxProgram.Cast, SkillFx.MarkDazed, body.Position - new Vector3(0, body.Feet, 0),
+                    new FxContext { Main = FxRamp.Gold, Span = skill.Duration, Lift = (body.Feet + body.Top) * Sprites.PixelsPerUnit + 2 }, false, body);
+                if (fx == null) continue;
+                fx.Floor = StandingFloor;
+                fx.By = ByNearest(body.Position);
+            }
+        }
+
+        // A shot that goes through what it strikes shows it on each body once, as it passes: a little air and a few sparks
+        // out of the far side.
+        void Pierced(SkillShot shot, int id, Vector3 at)
+        {
+            if (shot.Skill.Id != "snipe" && shot.Skill.Id != "decisive_shot") return;
+            float half = shot.Skill.Id == "snipe" ? 0.25f : 0.75f;
+            var way = new Vector3(Mathf.Cos(shot.Dir), Mathf.Sin(shot.Dir), 0);
+            foreach (var pair in _others)
+            {
+                var body = pair.Value;
+                if (body.Root == null || body.Kind != BodyKind.Monster && body.Kind != BodyKind.Boss) continue;
+                // It flies most of a tile in a frame: whatever it has come past since the last one.
+                var off = body.Position - at;
+                float ahead = Vector3.Dot(off, way), aside = Mathf.Abs(off.y * way.x - off.x * way.y);
+                if (ahead > 0.2f || ahead < -1.2f || aside > half + body.Diameter / 2 || !Due("pierce" + id + "/" + pair.Key, 5)) continue;
+                AddFx(FxProgram.Cast, SkillFx.MarkPierce, body.Position - new Vector3(0, body.Feet, 0),
+                    new FxContext { Main = FxRamp.Powder, Dir = shot.Dir, Radius = body.Diameter / 2 * Sprites.PixelsPerUnit }, shot.Mine);
+            }
         }
 
         // How far a skill's burst reaches: the sheet's radius, but for what bursts later at a size of its own (lesser: one of
@@ -357,6 +394,7 @@ namespace Game.Client
                 LandingMark = landing;
                 _landingMarkAt = Time.time;
             }
+            Pierced(shot, projectile.Id, at);
             _fxStamps.Clear();
             SkillFx.Stamps(FxProgram.Shot, shot.Skill.Id, new FxContext
             {
@@ -416,7 +454,23 @@ namespace Game.Client
             if (shot == null) return;
             _skillShots.Remove(id);
             if (!Feel.SkillFx || shot.Skill.Radius > 0) return;
-            AddFx(FxProgram.Hit, shot.Skill.Id, shot.Last, new FxContext { Dir = shot.Dir, Main = shot.Main }, shot.Mine);
+            AddFx(FxProgram.Hit, shot.Skill.Id, shot.Last, new FxContext { Dir = shot.Dir, Main = shot.Main, Mark = Struck(shot.Last, shot.Dir) ? 1 : 0 }, shot.Mine);
+        }
+
+        // Whether something stopped a round that is gone (a body or a wall close ahead) or it only ran out: the second
+        // leaves no splinters (SkillFx.GunnerChip).
+        bool Struck(Vector3 last, float dir)
+        {
+            var ahead = last + new Vector3(Mathf.Cos(dir), Mathf.Sin(dir), 0) * 0.5f;
+            if (_client.Map != null)
+                foreach (var at in new[] { last, ahead })
+                {
+                    int x = Mathf.FloorToInt(at.x), y = Mathf.FloorToInt(at.y);
+                    if (!_client.Map.InBounds(x, y) || _client.Map.IsSolid(x, y)) return true;
+                }
+            foreach (var body in _others.Values)
+                if (body.Root != null && (body.Kind == BodyKind.Monster || body.Kind == BodyKind.Boss) && Vector3.Distance(body.Position, ahead) < 0.8f + body.Diameter / 2) return true;
+            return false;
         }
 
         // Projectiles that went before any skill was known for them: once this frame's events are shown, one whose
@@ -430,7 +484,7 @@ namespace Game.Client
                 if (shot != null)
                 {
                     _skillShots.Remove(-1 - i);
-                    if (Feel.SkillFx && shot.Skill.Radius <= 0) AddFx(FxProgram.Hit, shot.Skill.Id, last, new FxContext { Dir = dir, Main = shot.Main }, shot.Mine);
+                    if (Feel.SkillFx && shot.Skill.Radius <= 0) AddFx(FxProgram.Hit, shot.Skill.Id, last, new FxContext { Dir = dir, Main = shot.Main, Mark = Struck(last, dir) ? 1 : 0 }, shot.Mine);
                 }
                 if (shot != null || Time.time - time > YoungShotSeconds) _pendingGone.RemoveAt(i);
             }
@@ -467,7 +521,9 @@ namespace Game.Client
                     fx.Context.AwayY = (fx.Caster.Position.y - fx.Caster.Feet - fx.At.y) * Sprites.PixelsPerUnit;
                 }
                 _fxStamps.Clear();
-                bool alive = Feel.SkillFx && SkillFx.Stamps(fx.Program, fx.Skill, fx.Context, fx.Age, _fxStamps);
+                // The stars go with the one who saw them.
+                bool left = fx.Skill == SkillFx.MarkDazed && (fx.Follow == null || fx.Follow.Root == null);
+                bool alive = Feel.SkillFx && !left && SkillFx.Stamps(fx.Program, fx.Skill, fx.Context, fx.Age, _fxStamps);
                 if (!alive)
                 {
                     _fx.RemoveAt(i);
@@ -488,6 +544,7 @@ namespace Game.Client
                 {
                     if (pair.Value != 0 && _others.TryGetValue(pair.Key, out var body)) BuffCues(body, pair.Key, pair.Value, false);
                 }
+                FoldStances();
             }
             UpdateHitFx(deltaTime);
             PlayerFxPieces = _fxUsed - first;
@@ -513,9 +570,39 @@ namespace Game.Client
                 if (skill == null || !SkillFx.HasLoop(skill.Id)) continue;
                 var context = new FxContext { Dir = Mathf.Atan2(body.Faced.Y, body.Faced.X), Seed = playerId & 0xFF };
                 if (skill.Id == "spirit_pact") context.Points = SpiritsNear(body, feet);
+                if (skill.Id == "rapid_stance")
+                {
+                    // How long it has been on, and whether the gun is being fired now.
+                    if (!_stances.TryGetValue(playerId, out var stance)) stance = (Time.time, 0);
+                    _stances[playerId] = (stance.Since, Time.time);
+                    context.Span = Mathf.Max(0.001f, Time.time - stance.Since);
+                    context.Mark = body.StrikeTime > 0 ? 1 : 0;
+                }
+                // The string has just been let go: as much of that left as there is.
+                if (skill.Id == "hunting_instinct") context.Mark = Mathf.Clamp01(1 - (Time.time - body.LetGoAt) / 0.16f);
                 _fxStamps.Clear();
                 SkillFx.Stamps(FxProgram.Loop, skill.Id, context, Time.time + playerId * 0.37f, _fxStamps);
                 EmitPlayerFx(feet, mine, null, floor: StandingFloor);
+            }
+        }
+
+        // The firing stances on now: since when, and when last seen.
+        readonly Dictionary<int, (float Since, float Seen)> _stances = new Dictionary<int, (float, float)>();
+        readonly List<int> _stancesOver = new List<int>();
+
+        // A stance that is not on any more is folded up where its gunner stands.
+        void FoldStances()
+        {
+            _stancesOver.Clear();
+            foreach (var pair in _stances)
+                if (pair.Value.Seen < Time.time) _stancesOver.Add(pair.Key);
+            foreach (int id in _stancesOver)
+            {
+                _stances.Remove(id);
+                var body = Find(id);
+                if (body?.Root == null) continue;
+                var fx = AddFx(FxProgram.Cast, SkillFx.MarkFold, body.Position - new Vector3(0, body.Feet, 0), new FxContext { Main = FxRamp.Powder }, id == _client.PlayerId, body);
+                if (fx != null) fx.Floor = StandingFloor;
             }
         }
 

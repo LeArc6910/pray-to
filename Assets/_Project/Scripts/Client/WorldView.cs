@@ -115,6 +115,8 @@ namespace Game.Client
             public float StrikeLength;
             // A player's poses (CreatureArt.Pose): time left in a strike, a cast and a flinch.
             public float StrikeTime;
+            // When its bow last let an arrow go (Time.time).
+            public float LetGoAt = -9;
             public float CastTime;
             // A gun being loaded (SimEventType.Reload): how much of it is left and how long it takes in all.
             public float ReloadTime, ReloadLength;
@@ -131,6 +133,10 @@ namespace Game.Client
             // they were last busy, and what is left of the motion that puts it up.
             public bool AtEase = true;
             public float Idle, EaseTime;
+            // Which of the eight ways they were last drawn (-1: not yet), and the step that brings them round to a new one.
+            public int Sector = -1;
+            public HeroMove TurnMove;
+            public float TurnTime;
             public float MotionTime;
             public float MotionLength;
             public Sprite Holding;
@@ -2820,7 +2826,10 @@ namespace Game.Client
                     if (kind != BasicAttackKind.Swing)
                     {
                         if (Muzzle(attacker, e.Direction.Angle)) break;
-                        if (finisher) AddFlash(attacker.Position + (Vector3)(attacker.Lunge * 0.45f), 0.35f, ImpactWhite, FlashKind.Ring);
+                        // A bow's is a small one at the end of the bow: bigger, it was broader than the arrow going out of it.
+                        bool strung = attacker.Kind == BodyKind.Player && attacker.Gear.Kind == HeroWeapon.Bow;
+                        if (strung) attacker.LetGoAt = Time.time;
+                        if (finisher) AddFlash(attacker.Position + (Vector3)(attacker.Lunge * (strung ? 0.6f : 0.45f)), strung ? 0.16f : 0.35f, ImpactWhite, FlashKind.Ring);
                         break;
                     }
                     attacker.SwingTime = SwingSeconds;
@@ -2838,6 +2847,7 @@ namespace Game.Client
                     target.HurtTime = HurtSeconds;
                     bool hurtsMe = e.Target == _client.PlayerId;
                     var hitter = Find(e.Source);
+                    BunkerStruck(target, hitter);
                     // A finisher's blow: the hitter is a player still in the strike of the combo's last step.
                     bool heavy = hitter != null && hitter.Kind == BodyKind.Player && hitter.Combo == World.ComboSteps - 1 && hitter.StrikeTime > 0;
                     // A weapon's elemental hit (World.AddElements) in its element's colour, a little aside of the blow's own number.
@@ -4279,8 +4289,10 @@ namespace Game.Client
             }
             // A roll is drawn the way it goes, whichever way they aim.
             if (!dead && body.Motion == Motion.Roll && body.MotionTime > 0) facing = body.RollWay;
-            var (look, left) = Sectors[SectorOf(facing)];
+            int sector = SectorOf(facing);
+            var (look, left) = Sectors[sector];
             Settle(body, deltaTime, dead);
+            ComeRound(body, sector, left, deltaTime, dead);
             bool shifted = BeastSettle(body, deltaTime, dead);
             var (move, frame, blink) = HeroPose(body, moving, dead);
             body.RiseTime = Mathf.Max(0, body.RiseTime - deltaTime);
@@ -4328,6 +4340,7 @@ namespace Game.Client
             way = way.Normalized;
             Start(body, Motion.Roll, World.RollSeconds);
             body.RollWay = way;
+            if (Tucks(body)) body.AtEase = true;
             body.CastTime = 0;
             body.HurtTime = 0;
             body.SwingTime = 0;
@@ -4348,13 +4361,39 @@ namespace Game.Client
             var held = body.Gear.Kind;
             var tags = GrantedTags(playerId);
             var ramp = SkillFx.RampOf(tags) ?? FxRamp.Mist;
-            var fx = AddFx(FxProgram.Cast, held == HeroWeapon.Bow ? SkillFx.RollSlide : held == HeroWeapon.Staff && body.Gear.Style != HeroStyle.Spear ? SkillFx.RollBlink : SkillFx.Roll, feet,
+            var fx = AddFx(FxProgram.Cast, held == HeroWeapon.Bow ? Tucks(body) ? SkillFx.RollTuck : SkillFx.RollSlide : held == HeroWeapon.Staff && body.Gear.Style != HeroStyle.Spear ? SkillFx.RollBlink : SkillFx.Roll, feet,
                 new FxContext { Dir = way.Angle, Length = Vec2.Distance(from, at) * Sprites.PixelsPerUnit, Main = ramp }, mine);
             if (fx != null) fx.Ghost = body.Shape.sprite;
         }
 
+        // The gunner, the hunter and the artillerist go over the shoulder in the middle of a fight too, and come up the way
+        // they stand: the shared slide of whoever holds a bow read as a few quick steps with a gun on their arm.
+        static bool Tucks(Body body) => (body.ClassId == "gunner" || body.ClassId == "hunter" || body.ClassId == "artillery") && Has(body, HeroArt.OwnRoll);
+
         // How long after the last blow a class that has a way of its own to stand puts its weapon up.
         const float EaseAfter = 1.2f;
+
+        // At ease and turned to another of the eight ways, a class with a motion for it (HeroArt.OwnTurnLeft) steps round
+        // instead of being the other picture at once. Anything else they begin is over it.
+        static void ComeRound(Body body, int sector, bool left, float deltaTime, bool dead)
+        {
+            int from = body.Sector;
+            body.Sector = sector;
+            body.TurnTime = Mathf.Max(0, body.TurnTime - deltaTime);
+            if (dead || !body.AtEase || body.MotionTime > 0 || body.HurtTime > 0 || body.EaseTime > 0)
+            {
+                body.TurnTime = 0;
+                return;
+            }
+            if (from < 0 || from == sector) return;
+            bool back = (from - sector + 12) % 8 - 4 > 0;
+            var move = HeroArt.OwnMove(body.ClassId, back != left ? HeroArt.OwnTurnLeft : HeroArt.OwnTurnRight, body.Gear.Style);
+            if (move == HeroMove.Stand) return;
+            // Sweeping on through several of them goes on with the step it is in and does not begin it over and over.
+            float whole = HeroArt.SecondsOf(move, body.Gear.Style);
+            body.TurnTime = body.TurnTime > 0 ? Mathf.Max(body.TurnTime, whole * 0.6f) : whole;
+            body.TurnMove = move;
+        }
 
         static bool Has(Body body, string manner) => HeroArt.OwnMove(body.ClassId, manner, body.Gear.Style) != HeroMove.Stand;
 
@@ -4487,6 +4526,11 @@ namespace Game.Client
             {
                 OwnFrame(ease, hand, HeroArt.SecondsOf(ease, hand) - body.EaseTime, moving, body.Walked, out int easing);
                 return (ease, easing, false);
+            }
+            if (body.TurnTime > 0 && HeroArt.Has(body.TurnMove, hand))
+            {
+                OwnFrame(body.TurnMove, hand, HeroArt.SecondsOf(body.TurnMove, hand) - body.TurnTime, moving, body.Walked, out int turning);
+                return (body.TurnMove, turning, false);
             }
             if (moving)
             {

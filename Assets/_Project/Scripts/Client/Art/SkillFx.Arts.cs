@@ -376,7 +376,23 @@ namespace Game.Client
                     // A round let go: a white star at the muzzle for a frame or two, a tongue of fire out of it, sparks
                     // and a curl of smoke. The art's rounds are the hotter: longer tongues to both sides and an empty
                     // thrown from the drum at each.
+                    // The plain round is only a small light at the very muzzle and a short lick towards them, so the gun,
+                    // the hands and whoever is hit stay in sight at five of them a second.
                     bool hot = skill != MuzzleGun;
+                    if (!hot)
+                    {
+                        float mx = dx * 15, my = Body + 1 + dy * 15;
+                        if (In(t, 0, 0.05f))
+                        {
+                            float u = t / 0.05f;
+                            int lick = 7 - (int)(3 * u);
+                            Put(o, FxShape.Streak, FxRamp.Fire, lick, 1, mx + dx * (1 + lick / 2f), my + dy * (1 + lick / 2f), 1 - 0.4f * u, face);
+                            Put(o, FxShape.Glint, FxRamp.Gold, 5 - (int)(2 * u), 1, mx, my);
+                            FxLayers.Light(o, FxRamp.Fire, 14, 0.5f * (1 - u), mx, my, 2);
+                        }
+                        Puffs(o, FxRamp.Smoke, 1, t, 0.05f, 0.24f, 1, 3, seed, 2, 0.35f, mx, my, 5);
+                        return 0.24f;
+                    }
                     float tipX = dx * 15, tipY = Body + (hot ? -2 : 1) + dy * 15, burn = hot ? 0.09f : 0.07f;
                     if (In(t, 0, burn))
                     {

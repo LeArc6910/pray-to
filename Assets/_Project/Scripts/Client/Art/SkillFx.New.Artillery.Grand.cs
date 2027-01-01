@@ -3,11 +3,17 @@ using System.Collections.Generic;
 
 namespace Game.Client
 {
-    // The artillerist's great pieces (Docs/PlayerMotion.md 4): what the floor does where a gun is put up or a skill is laid
-    // over it (Later), what every shell of the battery does where it comes down (Hit), and the two ultimates, a siege gun as
-    // big as a house bolted together blow by blow, and a battery unfolded to the four corners and fired all at once.
+    // What the artillerist's guns do to the ground (Docs/PlayerMotion.md 4): what happens at a gun's own foot where it is put
+    // up or a skill is laid over the floor (Later), and what every shell of the battery does where it comes down (Hit). The
+    // guns themselves are the picture (TurretArt); what is here is sized to them.
     static partial class SkillFx
     {
+        // What stands in shade or further off, darkened by a wash.
+        const uint ArtyFar = 0xB4BED2u, ArtyDeep = 0x8E9AB4u, ArtyShade = 0x646E8Cu;
+
+        // Up and down again over 0 to 1.
+        static float ArtyHump(float u) => 4 * u * (1 - u);
+
         // One of the class's great shapes (SkillFxArt.New.Artillery.cs), breaking up as it goes.
         static void ArtyPiece(List<FxStamp> o, int kind, int step, float size, float x, float y, float angle = 0, float alpha = 1, float gone = 0, int fill = 0, uint tint = 0, bool ground = true, FxRamp? ramp = null)
         {
@@ -18,12 +24,12 @@ namespace Game.Client
 
         static FxRamp ArtyRamp(int kind) => kind switch
         {
-            SkillFxArt.ArtySiege or SkillFxArt.ArtyGun or SkillFxArt.ArtyPlate or SkillFxArt.ArtyMortar or SkillFxArt.ArtyTent => FxRamp.Steel,
+            SkillFxArt.ArtySiege or SkillFxArt.ArtyPlate or SkillFxArt.ArtyTent => FxRamp.Steel,
             SkillFxArt.ArtyBlast or SkillFxArt.ArtyFountain or SkillFxArt.ArtyCrater or SkillFxArt.ArtyFan => FxRamp.Powder,
             _ => FxRamp.Brass,
         };
 
-        // The three-way blast out of a muzzle brake, its root at the muzzle.
+        // The blast out of a muzzle, its root there and its whole length the way the shot goes.
         static void ArtyBlastAt(List<FxStamp> o, float t, float from, float life, float size, float x, float y, float face, int seed, float alpha = 1, bool ground = true)
         {
             if (!In(t, from, from + life)) return;
@@ -57,11 +63,65 @@ namespace Game.Client
         {
             if (!In(t, from, until)) return;
             float u = U(t, from, from + 0.34f), roll = U(t, from + 0.34f, until), px = x + (toX - x) * (0.8f * u + 0.2f * Out(roll));
-            float py = y + (toY - y) * u + (u < 1 ? 16 * GunnerHump(u) : 4 * GunnerHump(U(roll, 0, 0.3f)));
-            ArtyPiece(o, SkillFxArt.ArtyShell, 0, size, px, py, 420 * u + 60 * Out(roll), 1 - U(t, until - 0.2f, until), 0, 0, 0, false);
+            float py = y + (toY - y) * u + (u < 1 ? 16 * ArtyHump(u) : 4 * ArtyHump(U(roll, 0, 0.3f)));
+            ArtyPiece(o, SkillFxArt.ArtyShell, 0, size, px, py, 420 * u + 60 * Out(roll), 1 - U(t, until - 0.2f, until), 0, 0, 0, false, ArtyBrass);
         }
 
         // ---- where a gun goes up, or a skill is laid over the floor ----
+        // (Sized to the gun, never to the screen: a gun's foot is some fourteen pixels off its middle, and everything here
+        // either happens at that foot or is one thin line that says how far it reaches.)
+
+        // What belongs to no skill: shown under the name of the class's passive (an effect is looked up by a skill's), by Mark.
+        public const int ArtyTreadRight = 0, ArtyTreadLeft = 1, ArtyToes = 2, ArtyTumble = 3, ArtyMuzzleGun = 4, ArtyMuzzleCannon = 5, ArtyBurst = 6;
+
+        static float ArtyPlain(int what, in FxContext c, float t, List<FxStamp> o)
+        {
+            float dx = (float)Math.Cos(c.Dir), dy = (float)Math.Sin(c.Dir), face = c.Dir * Deg;
+            int seed = c.Seed;
+            switch (what)
+            {
+                case ArtyToes:
+                case ArtyTumble:
+                {
+                    // A roll. Thick where the shoulder and its load go down, a wisp where the toes leave the floor.
+                    bool down = what == ArtyTumble;
+                    ArtyPush(o, ArtyDust, down ? 7 : 2, t, 0, down ? 0.42f : 0.3f, dx * 4, dy * 4, face + 180, down ? 200 : 50, 3, down ? 19 : 9, seed, down ? 8 : 4, down ? 0.75f : 0.5f);
+                    if (down) FxLayers.Rubble(o, ArtyDust, 3, t, 0, 15, seed, dx * 4, dy * 4);
+                    return down ? 0.6f : 0.3f;
+                }
+                case ArtyMuzzleGun:
+                case ArtyMuzzleCannon:
+                {
+                    // A plain shot let go: a tongue no longer than the barrel and gone at once, a thread of smoke going up off the
+                    // mouth, and a cannon's kick in the dust behind. The one who fired is never lit out.
+                    bool heavy = what == ArtyMuzzleCannon;
+                    float tip = heavy ? 17 : 12, tx = dx * tip, ty = Body + 1 + dy * tip;
+                    ArtyBlastAt(o, t, 0, heavy ? 0.1f : 0.06f, heavy ? 32 : 16, tx, ty, face, seed, 1, false);
+                    ArtySparks(o, heavy ? 4 : 2, t, 0, tx, ty, face, 34, heavy ? 26 : 15, seed);
+                    ArtyRise(o, ArtySmoke, heavy ? 3 : 1, t, 0.06f, heavy ? 0.45f : 0.3f, tx, ty + 2, heavy ? 17 : 11, seed, heavy ? 5 : 4, 0.5f);
+                    if (heavy) ArtyPush(o, ArtyDust, 4, t, 0.02f, 0.4f, -dx * 5, -dy * 4, face + 180, 70, 3, 17, seed, 6, 0.65f);
+                    return heavy ? 0.6f : 0.4f;
+                }
+                case ArtyBurst:
+                {
+                    // Where a plain shell ends: its edge out to what it hits, and low enough to see over. A skill's is the tall one.
+                    ArtyCraterAt(o, t, 0, 0.5f, 32, 0, 0, seed & 1);
+                    Reach(o, ArtyFire, t, 0, c.Radius, 1, 0.22f, true);
+                    ArtyFountainAt(o, t, 0, 0.3f, 40, 0, 0, seed & 1);
+                    for (int side = 0; side < 2; side++) ArtyPush(o, ArtyDust, 2, t, 0.03f, 0.36f, 0, 0, 25 * (seed & 3) + 180 * side, 100, 0.4f * c.Radius, c.Radius, seed + side, 5, 0.6f);
+                    ArtySparks(o, 4, t, 0, 0, 4, 90, 170, 0.9f * c.Radius, seed);
+                    FxLayers.Rubble(o, ArtyDust, 2, t, 0, 0.9f * c.Radius, seed, 0, 0);
+                    return 0.6f;
+                }
+                default:
+                {
+                    // A loaded step: a little dust at the heel that came down, left behind.
+                    float side = what == ArtyTreadRight ? 3 : -3;
+                    ArtyPush(o, ArtyDust, 2, t, 0, 0.32f, -dx * 2 + dy * side, -dy * 2 - dx * side, face + 180, 70, 1, 7, seed, 4, 0.5f);
+                    return 0.32f;
+                }
+            }
+        }
 
         // Mark: the gun's look (TurretArt), the forks. Dir: the way it faces.
         static float ArtilleryLater(string skill, in FxContext c, float t, List<FxStamp> o)
@@ -70,229 +130,253 @@ namespace Game.Client
             int seed = c.Seed, look = (int)c.Mark;
             switch (skill)
             {
+                case "gunnery": return ArtyPlain(look, c, t, o);
                 case "gun_turret":
                 {
-                    // It drops on its turntable, the ring under it bites round and four bolts are struck home.
-                    float gone = U(t, 0.55f, 0.85f);
-                    Aura(o, ArtyBrass, 160, 0, 4, 1f * (1 - U(t, 0.3f, 0.85f)), true);
-                    ArtyPiece(o, SkillFxArt.ArtyGear, (int)(9 * Out(U(t, 0.04f, 0.5f))) & 7, 80, 0, 0, 0, 0.95f, gone, 2);
-                    if (look == TurretArt.Twin) for (int side = -1; side <= 1; side += 2) ArtyPiece(o, SkillFxArt.ArtyGear, (int)(14 * Out(U(t, 0.1f, 0.5f))) & 7, 32, -dy * 34 * side, dx * 26 * side, 0, U(t, 0.08f, 0.14f), gone);
-                    if (look == TurretArt.Long)
-                        for (int i = 0; i < 5; i++)
-                            if (In(t, 0.1f + 0.04f * i, 0.5f + 0.04f * i)) Put(o, FxShape.Edge, ArtyBrass, 9, 2, dx * (44 + 14 * i), dy * (44 + 14 * i), 1 - U(t, 0.3f + 0.04f * i, 0.5f + 0.04f * i), face, true);
+                    // Its four legs splay and each foot bites in turn, iron on iron; the dust of it goes outward, clear of the feet, and
+                    // the thin ring they stood up in is gone as soon as the last one holds.
                     for (int i = 0; i < 4; i++)
                     {
-                        float at = 0.12f + 0.06f * i, a = 45 + 90 * i, x = Cos(a) * 27, y = Sin(a) * 19;
-                        if (In(t, at, at + 0.14f)) Put(o, FxShape.Glint, ArtyBrass, t < at + 0.05f ? 15 : 9, 2, x, y);
-                        ArtySparks(o, 3, t, at, x, y, a, 90, 18, seed + i);
+                        float a = i == 0 ? 40 : i == 1 ? 140 : i == 2 ? 220 : 320, at = 0.08f + 0.07f * i, x = 13 * Cos(a), y = 13 * Sin(a) * 0.62f;
+                        if (In(t, at - 0.08f, at + 0.12f))
+                        {
+                            // Two pieces run together and lock there.
+                            float apart = 9 * (1 - U(t, at - 0.08f, at));
+                            for (int side = -1; side <= 1; side += 2) Put(o, FxShape.Streak, ArtyIron, 6, 3, x + Cos(a + 90) * side * (apart + 2), y + Sin(a + 90) * side * (apart + 2) * 0.7f, 1 - U(t, at + 0.04f, at + 0.12f), a + 90);
+                        }
+                        if (In(t, at, at + 0.07f)) Put(o, FxShape.Glint, ArtyBrass, 7, 1, x, y + 1);
+                        ArtySparks(o, 2, t, at, x, y + 1, a, 80, 14, seed + i);
+                        ArtyPush(o, ArtyDust, 2, t, at, 0.32f, x, y, a, 70, 5, 17, seed + i, 5, 0.6f);
                     }
-                    // The last bolt: it stands.
-                    Flare(o, ArtyBrass, t, 0.3f, 0.26f, 176, 0, 8, seed, 1, true);
-                    Surge(o, ArtyBrass, t, 0.3f, 0.4f, 60);
-                    Surge(o, ArtyDust, t, 0.05f, 0.36f, 44);
-                    Roller(o, ArtyDust, 5, t, 0.05f, 0.5f, 10, 40, 40, seed, 0, 0, 0.75f);
-                    FxLayers.Rubble(o, ArtyDust, 5, t, 0.05f, 32, seed, 0, 0);
-                    ArtySteam(o, 4, t, 0.3f, 0.4f, -dx * 10, 8, dx >= 0 ? 140 : 40, 24, seed);
+                    if (t < 0.4f) Put(o, FxShape.Broken, ArtyBrass, SkillFxArt.Even(12 + 24 * Out(U(t, 0, 0.18f))), SkillFxArt.BrokenFrame(1, 8, (int)(t * 20) & 7), 0, 0, 0.75f * (1 - U(t, 0.22f, 0.4f)), 0, true);
+                    if (look == TurretArt.Long)
+                        // The long gun finds its range: three ticks out along the barrel.
+                        for (int i = 0; i < 3; i++)
+                            if (In(t, 0.3f + 0.05f * i, 0.62f)) Put(o, FxShape.Streak, ArtyBrass, 7 - i, 2, dx * (30 + 9 * i), 8 + dy * (30 + 9 * i), 0.9f * (1 - U(t, 0.5f, 0.62f)), face + 90, true);
+                    if (look == TurretArt.Twin && In(t, 0.36f, 0.46f)) for (int side = -1; side <= 1; side += 2) Put(o, FxShape.Glint, ArtyBrass, 7, 1, dx * 12 - dy * 3 * side, 12 + dy * 12 + dx * 3 * side);
                     return 0.85f;
                 }
                 case "mortar_turret":
                 {
-                    // Heavier: the plate bites into the ground and cracks it; the burning kind already smoulders.
-                    float gone = U(t, 0.65f, 1f);
+                    // The round plate is stamped into the ground: only what was right beside it is thrown up.
                     var hot = look == TurretArt.Charged ? ArtyFire : ArtyBrass;
-                    Aura(o, hot, 144, 0, 6, 0.8f * (1 - U(t, 0.35f, 1f)), true);
-                    ArtyPiece(o, SkillFxArt.ArtyGear, (int)(6 * Out(U(t, 0.04f, 0.4f))) & 7, look == TurretArt.Twin ? 112 : 96, 0, 0, 0, 0.95f, gone, 1);
-                    Surge(o, ArtyDust, t, 0.05f, 0.42f, 58);
-                    Surge(o, hot, t, 0.05f, 0.34f, 44);
-                    FxLayers.Splits(o, hot, look == TurretArt.Twin ? 8 : 6, t, 0.05f, 0.95f, 50, seed, 0, 0);
-                    Roller(o, ArtyDust, 6, t, 0.05f, 0.6f, 12, 50, 48, seed, 0, 0, 0.8f);
-                    FxLayers.Rubble(o, ArtyDust, 7, t, 0.05f, 44, seed, 0, 0);
-                    ArtySparks(o, 7, t, 0.05f, 0, 4, 90, 220, 40, seed);
-                    if (look == TurretArt.Charged) Flames(o, 6, t, 0.08f, 0.95f, 34, seed);
+                    for (int i = 0; i < 8; i++)
+                    {
+                        float u = (t - 0.05f) / 0.4f, a = 45 * i + 20 * Rnd(seed, i, 764), d = 13 + 6 * Out(U(u, 0, 1)) * (0.6f + 0.6f * Rnd(seed, i, 765));
+                        if (u >= 0 && u < 1) Put(o, FxShape.Chunk, ArtyDust, 4 + (i & 1), i & 3, Cos(a) * d, Sin(a) * d * 0.65f + 7 * ArtyHump(u) * (0.5f + 0.5f * Rnd(seed, i, 766)), 1 - U(u, 0.75f, 1), 300 * u);
+                    }
+                    if (In(t, 0.03f, 0.5f)) Put(o, FxShape.Broken, ArtyDust, 32, SkillFxArt.BrokenFrame(3, 6, seed & 7), 0, -1, 0.9f * (1 - U(t, 0.25f, 0.5f)), 0, true);
+                    ArtySparks(o, 5, t, 0.05f, 0, 3, 90, 220, 22, seed);
+                    if (In(t, 0.3f, 0.39f)) Put(o, FxShape.Glint, hot, 9, 1, dx * 5, 17);
+                    if (look == TurretArt.Twin && In(t, 0.38f, 0.47f)) Put(o, FxShape.Glint, hot, 9, 1, dx * 5 + 4, 17);
+                    if (look == TurretArt.Charged) Flames(o, 2, t, 0.1f, 0.9f, 12, seed);
                     return 1f;
                 }
                 case "scatter_turret":
                 {
-                    // It is kicked open and tries its whole fan once on the air: this much of the floor is taken.
+                    // The plates that hide the bell drop off it; then it is open, and clears its throat: one short fan of sparks.
+                    const float at = 0.18f;
                     var ramp = look == TurretArt.Charged ? FxRamp.Cold : ArtyFire;
-                    float gone = U(t, 0.8f, 1.15f), at = 0.18f;
                     bool wide = look == TurretArt.Twin || look == TurretArt.Long;
-                    Night(o, FxRamp.Night, t, 0, 0.06f, 0.55f, 0.4f, 0.42f);
-                    Aura(o, ramp, 232, dx * 40, dy * 40, 0.9f * (1 - U(t, 0.4f, 1.15f)), true);
-                    ArtyPiece(o, SkillFxArt.ArtyGear, (int)(12 * Out(U(t, 0.04f, 0.5f))) & 7, 104, 0, 0, 0, 0.95f, gone);
-                    if (In(t, at, at + 0.42f))
+                    for (int side = -1; side <= 1; side += 2)
                     {
-                        float u = (t - at) / 0.42f;
-                        ArtyPiece(o, SkillFxArt.ArtyFan, (int)(4.9f * u), 144, dx * 72, dy * 72, face, 1 - 0.3f * u, 0, look == TurretArt.Charged ? 2 : wide ? 1 : 0, 0, true, ramp);
+                        float u = (t - 0.04f) / 0.36f;
+                        if (u < 0 || u >= 1) continue;
+                        float d = 5 + 15 * u;
+                        ArtyPiece(o, SkillFxArt.ArtyPlate, 3, 12, dx * 9 - dy * d * side, 9 + dy * 9 + dx * d * side + 9 * ArtyHump(u) - 8 * u, side * 320 * u, 1 - U(u, 0.75f, 1), 0, 0, 0, false);
                     }
-                    Surge(o, ramp, t, at, 0.5f, 120, dx * 30, dy * 30);
-                    Surge(o, ArtyDust, t, 0.05f, 0.4f, 56);
-                    Tide(o, ramp, t, at, 0.5f, 0.28f);
-                    Roller(o, ArtyDust, 7, t, 0.05f, 0.7f, 16, 72, 64, seed, 0, 0, 0.8f);
-                    GunnerBanks(o, 5, t, at + 0.1f, 0.8f, dx * 72, dy * 72, 44, 30, 80, seed, 18, 0.75f, true);
-                    ArtySparks(o, 10, t, at, dx * 10, 6 + dy * 10, face, wide ? 130 : 80, 80, seed);
-                    ArtyNuts(o, 4, t, 0.05f, 0.7f, 0, 4, 52, seed);
+                    if (t < 0.34f) Put(o, FxShape.Broken, ArtyBrass, SkillFxArt.Even(10 + 20 * Out(U(t, 0, 0.14f))), SkillFxArt.BrokenFrame(1, 6, (int)(t * 20) & 7), 0, 0, 0.75f * (1 - U(t, 0.18f, 0.34f)), 0, true);
+                    if (In(t, at, at + 0.2f))
+                    {
+                        float u = (t - at) / 0.2f;
+                        ArtyPiece(o, SkillFxArt.ArtyFan, (int)(4.9f * u), 40, dx * 32, 8 + dy * 32, face, 1 - 0.4f * u, 0, look == TurretArt.Charged ? 2 : wide ? 1 : 0, 0, true, ramp);
+                    }
+                    for (int side = -1; side <= 1; side += 2) if (In(t, at, at + 0.07f)) Put(o, FxShape.Glint, ramp, 7, 1, dx * 15 - dy * 5 * side, 9 + dy * 15 + dx * 5 * side);
+                    ArtySparks(o, 7, t, at, dx * 14, 8 + dy * 14, face, wide ? 110 : 70, 34, seed);
+                    ArtyPush(o, ArtyDust, 5, t, 0.03f, 0.35f, 0, 0, 0, 360, 11, 20, seed, 5, 0.55f);
                     return 1.15f;
                 }
                 case "focus_fire":
                 {
-                    // Round the one that was named the table draws in and its gears lock.
-                    float gone = U(t, 0.75f, 1.1f), lockAt = 0.2f, size = 240 - 112 * Out(U(t, 0, lockAt));
-                    Aura(o, ArtyFire, 192, 0, 8, 0.9f * (1 - U(t, 0.5f, 1.1f)), true);
-                    ArtyPiece(o, SkillFxArt.ArtyTable, 5, size, 0, 0, 120 * (1 - Out(U(t, 0, lockAt))), 0.95f, gone, look == 1 ? 1 : 0);
-                    for (int i = 0; i < 4; i++)
-                    {
-                        float a = 45 + 90 * i, d = 104 - 58 * Out(U(t, 0.02f, lockAt));
-                        ArtyPiece(o, SkillFxArt.ArtyGear, (int)(14 * Out(U(t, 0, 0.4f))) & 7, 40, Cos(a) * d, 6 + Sin(a) * d * 0.72f, 0, 1, gone, i & 1, 0, false);
-                        if (In(t, lockAt, lockAt + 0.12f)) Put(o, FxShape.Glint, ArtyFire, 13, 2, Cos(a) * d, 6 + Sin(a) * d * 0.72f);
-                    }
-                    Surge(o, ArtyFire, t, lockAt, 0.45f, 92);
-                    Flare(o, ArtyFire, t, lockAt, 0.24f, 128, 0, 10, seed);
-                    Tide(o, ArtyFire, t, lockAt, 0.5f, 0.26f);
-                    ArtySparks(o, 10, t, lockAt, 0, 10, 90, 360, 64, seed);
+                    // Four sights far out, once: they close on the one that was named and hand over to the small ones it wears (MarkFocused).
+                    const float lockAt = 0.2f;
+                    float half = Math.Max(13, R), d = 44 + (half - 44) * Out(U(t, 0, lockAt)), left = 1 - U(t, 0.32f, 0.5f);
+                    if (left > 0) ArtySights(o, ArtyFire, 0, 8, d, left, t < lockAt ? 11 : 8, 3);
+                    if (In(t, lockAt, lockAt + 0.08f)) Put(o, FxShape.Broken, ArtyBrass, SkillFxArt.Even(2 * half + 8), SkillFxArt.BrokenFrame(1, 4, 0), 0, 8, 0.9f);
                     if (look == 1)
-                    {
-                        // Its armour, shown as plates about it, gives way when the gears lock.
-                        FxLayers.Splits(o, ArtyFire, 8, t, lockAt, 1.1f, 84, seed, 0, 0);
-                        for (int i = 0; i < 6; i++)
+                        // 무너지는 방어: flakes of its armour come away, and drop.
+                        for (int i = 0; i < 4; i++)
                         {
-                            float a = 60 * i + 30, u = U(t, lockAt, 0.95f), d = 26 + 62 * Out(u);
-                            ArtyPiece(o, SkillFxArt.ArtyPlate, 3, 32, Cos(a) * d, 8 + Sin(a) * d * 0.72f + 18 * GunnerHump(u), 260 * u * (i % 2 == 0 ? 1 : -1), 1, U(t, 0.55f, 1f), 0, 0, Sin(a) > 0 || u > 0.4f);
+                            float u = (t - lockAt - 0.03f * i) / 0.45f, side = i % 2 == 0 ? 1 : -1;
+                            if (u >= 0 && u < 1) ArtyPiece(o, SkillFxArt.ArtyPlate, 3, 12, side * (5 + 17 * u), 12 - 3 * i + 12 * ArtyHump(u) - 8 * u, side * 300 * u, 1 - U(u, 0.75f, 1), 0, 0, 0, false);
                         }
-                    }
-                    if (look == 2)
-                        // Chains flung out six ways from it, a ring at each end for the next to be named.
-                        for (int k = 0; k < 6; k++)
+                    if (look == 2 && In(t, lockAt, 0.7f))
+                        // 이어 겨누기: a short chain whips once round it.
+                        for (int i = 0; i < 9; i++)
                         {
-                            float a = 60 * k + 15, far = 104 * Out(U(t, lockAt, 0.5f));
-                            if (t < lockAt) break;
-                            for (int i = 1; i <= 5; i++)
-                                Put(o, FxShape.Streak, i % 2 == 0 ? ArtyBrass : ArtyIron, 15, 5, Cos(a) * far * i / 6, Sin(a) * far * i / 6 * 0.8f, 1 - gone, a, true);
-                            Put(o, FxShape.Broken, ArtyFire, 32, SkillFxArt.BrokenFrame(1, 6, (int)(t * 12) & 7), Cos(a) * far, Sin(a) * far * 0.8f, 1 - gone, 0, true);
+                            float a = 200 * Out(U(t, lockAt, 0.45f)) - 16 * i;
+                            Put(o, FxShape.Streak, i % 2 == 0 ? ArtyBrass : ArtyIron, 7, 3, Cos(a) * (half + 5), 5 + Sin(a) * (half + 5) * 0.5f, 1 - U(t, 0.5f, 0.7f), a + 90, Sin(a) > 0);
                         }
-                    Roller(o, ArtySmoke, 6, t, lockAt, 0.7f, 26, 78, 56, seed, 0, 0, 0.65f);
                     return 1.1f;
                 }
                 case "ammo_crate":
                 {
-                    // The crate comes down on the spot and the light in it stands up; its reach is run round once.
-                    float gone = U(t, 0.95f, 1.35f), at = 0.16f;
+                    // Down it comes, the catches spring, and the light of what is in it stands up once out of the open lid.
+                    const float at = 0.3f;
                     var ramp = look == 1 ? ArtyFire : ArtyBrass;
-                    Aura(o, ramp, 176, 0, 10, 0.95f * (1 - U(t, 0.5f, 1.35f)), true);
-                    ArtyPiece(o, SkillFxArt.ArtyGear, (int)(12 * Out(U(t, 0.04f, 0.8f))) & 7, SkillFxArt.Wide(2 * R * Out(U(t, 0, 0.24f)) + 24), 0, 0, 0, 0.9f, gone, 2);
-                    Column(o, ramp, t, at, 1.1f, 0, 0, 72, 144, 0.75f);
-                    for (int i = 0; i < 8; i++)
+                    ArtyPush(o, ArtyDust, 6, t, 0.03f, 0.35f, 0, 0, 0, 360, 9, 20, seed, 6, 0.6f);
+                    for (int side = -1; side <= 1; side += 2)
                     {
-                        float from = at + 0.03f * i, a = i * 45 + 22, u = U(t, from, from + 0.4f);
-                        if (u <= 0 || u >= 1) continue;
-                        float d = Math.Min(R, 60) * u;
-                        ArtyPiece(o, SkillFxArt.ArtyShell, look == 1 ? 1 : 0, 28, Cos(a) * d, 8 + Sin(a) * d * 0.7f + 46 * GunnerHump(u), 90 + 500 * u * (i % 2 == 0 ? 1 : -1), 1, 0, 0, 0, false);
+                        if (In(t, at - 0.1f, at - 0.02f)) Put(o, FxShape.Glint, ArtyBrass, 7, 1, side * 6, 5);
+                        ArtySparks(o, 2, t, at - 0.1f, side * 6, 5, side > 0 ? 30 : 150, 60, 14, seed + side);
                     }
-                    Surge(o, ramp, t, at, 0.6f, Math.Max(80, R));
-                    Surge(o, ArtyDust, t, 0.05f, 0.42f, 60);
-                    Roller(o, ArtyDust, 8, t, 0.05f, 0.7f, 20, Math.Max(70, R), 64, seed, 0, 0, 0.75f);
-                    FxLayers.Rubble(o, ArtyDust, 6, t, 0.05f, 48, seed, 0, 0);
-                    ArtySparks(o, 9, t, at, 0, 12, 90, 160, 60, seed);
-                    Drift(o, ramp, SkillFxArt.Motes, t, at, 1.3f, 136, 40, 0, 20, 0.9f);
-                    Quake(o, t, 0.05f, 0.1f);
+                    for (int i = -1; i <= 1; i++)
+                        if (In(t, at, at + 0.25f)) Put(o, FxShape.Streak, ramp, 18 - 5 * Math.Abs(i), 2, i * 5, 19 + 10 * U(t, at, at + 0.25f), 0.85f * (1 - U(t, at + 0.06f, at + 0.25f)), 90 - 12 * i);
+                    FxLayers.Embers(o, ramp, 5, t, at, 20, seed, 0, 12, 100, 90, 0.5f);
+                    // The line it reaches to, run out from the crate once; the mark keeps it.
+                    Reach(o, ramp, t, at, R, 2, 0.34f, true);
                     return 1.35f;
                 }
                 case "bunker_field":
                 {
-                    // Round every gun eight plates come up out of the floor one after another, and lock.
-                    float gone = U(t, 1.0f, 1.4f), lockAt = 0.42f, ring = Math.Max(24, R);
-                    var ramp = look == 1 ? FxRamp.Bolt : look == 2 ? FxRamp.Cold : ArtyBrass;
-                    Aura(o, ramp, 104, 0, 8, 0.9f * (1 - U(t, 0.6f, 1.4f)), true);
-                    ArtyPiece(o, SkillFxArt.ArtyGear, (int)(16 * Out(U(t, 0, 0.6f))) & 7, 2 * ring + 16, 0, 0, 0, 0.95f, gone, 1);
-                    for (int i = 0; i < 8; i++)
+                    // Plate after plate stands up out of the floor along the line, edge to edge, and is stamped fast.
+                    float ring = Math.Max(24, R);
+                    for (int i = 0; i < ArtyWalls; i++)
                     {
-                        float at = 0.04f + 0.04f * i, a = 90 + 45 * i, x = Cos(a) * ring, y = Sin(a) * ring * 0.8f;
-                        if (t < at) continue;
-                        float up = U(t, at, at + 0.14f);
-                        ArtyPiece(o, SkillFxArt.ArtyPlate, Math.Min(3, (int)(up * 3.99f)), 32, x, y + 8 + (up < 1 ? 3 * GunnerHump(up) : 0), 0, 1, gone, look == 1 ? 1 : look == 2 ? 2 : 0);
-                        Puffs(o, ArtyDust, 1, t, at, at + 0.35f, 2, 9, seed + i, 7, 0.6f, x, y, 5);
-                        if (In(t, lockAt, lockAt + 0.12f)) Put(o, FxShape.Glint, ramp, 11, 1, x, y + 16);
-                        if (look == 1 && In(t, lockAt, lockAt + 0.3f)) Zap(o, t, x, y + 14, Cos(a + 45) * ring, Sin(a + 45) * ring * 0.8f + 14, seed + i, i % 2 == 0, 1 - U(t, lockAt + 0.12f, lockAt + 0.3f));
+                        float at = 0.02f + 0.022f * ArtyTurnOf(i), up = Out(U(t, at, at + 0.14f)), a = 360f / ArtyWalls * i;
+                        // (The mark stands in the same place by then.)
+                        if (t < at || t > 1.15f || ArtyShared(c.Points, a, ring)) continue;
+                        ArtyWallAt(o, a, ring, up, look);
+                        if (i % 2 == 0) ArtyPush(o, ArtyDust, 1, t, at + 0.06f, 0.3f, Cos(a) * ring, Sin(a) * ring * 0.86f, a, 40, 3, 11, seed + i, 5, 0.6f);
+                        if (i % 4 == 0 && In(t, at + 0.14f, at + 0.21f)) Put(o, FxShape.Glint, ArtyBrass, 7, 1, Cos(a) * ring, Sin(a) * ring * 0.86f + 9);
                     }
-                    if (look == 2) ArtyPiece(o, SkillFxArt.ArtyTent, Math.Min(3, (int)(3.99f * U(t, 0.2f, lockAt))), 2.5f * ring, 0, 14, 0, 0.85f * U(t, 0.2f, 0.26f), gone, 0, 0, false);
-                    Surge(o, ramp, t, lockAt, 0.5f, 1.8f * ring);
-                    Surge(o, ArtyDust, t, 0.04f, 0.45f, 1.5f * ring);
-                    FxLayers.Splits(o, ramp, 6, t, 0.05f, 1.3f, 1.4f * ring, seed, 0, 0);
-                    ArtySparks(o, 8, t, lockAt, 0, 6, 90, 360, 56, seed);
+                    Reach(o, look == 1 ? FxRamp.Bolt : look == 2 ? FxRamp.Cold : ArtyBrass, t, 0, ring, 2, 0.4f, true);
+                    if (look == 1 && In(t, 0.5f, 0.64f))
+                        for (int i = 0; i < 4; i++) Zap(o, t, Cos(90 * i) * ring, Sin(90 * i) * ring * 0.86f + 10, Cos(90 * i + 45) * ring, Sin(90 * i + 45) * ring * 0.86f + 10, seed + i, i == 0, 0.9f);
                     return 1.4f;
                 }
                 case "fire_mission":
                 {
-                    // The place is laid: a table drawn out over it, its six marks, and the flare's light on the ground.
-                    float gone = U(t, 1.1f, 1.5f), reach = Math.Max(28, R);
-                    Aura(o, ArtyFire, 2.6f * reach, 0, 0, 0.8f * U(t, 0, 0.06f) * (1 - U(t, 0.8f, 1.5f)), true);
-                    ArtyPiece(o, SkillFxArt.ArtyTable, Math.Min(5, (int)(t / 0.07f)), 2 * reach + 8, 0, 0, -40 * (1 - Out(U(t, 0, 0.4f))), 0.95f, gone, 1);
-                    Surge(o, ArtyFire, t, 0.05f, 0.5f, 1.2f * reach);
-                    Flare(o, ArtyFire, t, 0.35f, 0.24f, 144, 0, 0, seed, 0.9f, true);
-                    Surge(o, ArtyBrass, t, 0.35f, 0.5f, 1.4f * reach);
-                    ArtySparks(o, 9, t, 0.35f, 0, 0, 90, 360, reach, seed);
-                    for (int i = 0; i < 6; i++)
-                    {
-                        float a = i * 60 + 20, at = 0.3f + 0.05f * i;
-                        if (In(t, at, at + 0.3f)) Put(o, FxShape.Glint, ArtyFire, t < at + 0.08f ? 15 : 9, 2, Cos(a) * reach * 0.62f, Sin(a) * reach * 0.62f, 1 - U(t, at + 0.15f, at + 0.3f));
-                    }
-                    Drift(o, ArtyFire, SkillFxArt.Falling, t, 0.1f, 1.5f, 2 * reach, -40, 0, 30, 0.9f);
+                    // The ground that is named: one line, run out from the middle to where the shells may still fall.
+                    float reach = Math.Max(28, R);
+                    Reach(o, ArtyFire, t, 0.02f, reach, 2, 0.5f, true);
+                    if (In(t, 0, 0.3f)) Put(o, FxShape.Glint, ArtyFire, t < 0.08f ? 11 : 7, 1, 0, 2, 1 - U(t, 0.15f, 0.3f));
+                    FxLayers.Embers(o, ArtyFire, 4, t, 0.02f, 16, seed, 0, 2, 140, 90, 0.5f);
                     return 1.5f;
                 }
                 case "siege_cannon":
                 {
-                    // The real gun, put down where it was asked for: the floor under it gives.
-                    float gone = U(t, 1.5f, 2f);
-                    Aura(o, ArtyFire, 288, 0, 12, 0.95f * (1 - U(t, 0.8f, 2f)), true);
-                    ArtyPiece(o, SkillFxArt.ArtyGear, (int)(20 * Out(U(t, 0, 1.2f))) & 7, 192, 0, 0, 0, 0.95f, gone, 1);
-                    ArtyPiece(o, SkillFxArt.ArtyGear, 7 - ((int)(28 * Out(U(t, 0, 1.2f))) & 7), 128, 0, 0, 0, 0.95f, gone, 0);
-                    FxLayers.Splits(o, ArtyFire, 9, t, 0.06f, 1.9f, 118, seed, 0, 0);
-                    Surge(o, ArtyDust, t, 0.06f, 0.6f, 124);
-                    Surge(o, ArtyFire, t, 0.06f, 0.45f, 88);
-                    Roller(o, ArtyDust, 9, t, 0.06f, 1f, 24, 110, 88, seed, 0, 0, 0.85f);
+                    // Bolted down on teeth no wider than its own carriage: they turn while it is built and are gone with the last bolt, before it first fires.
+                    const float built = 0.36f;
+                    float gone = U(t, built, built + 0.12f);
+                    ArtyPiece(o, SkillFxArt.ArtyGear, (int)(10 * Out(U(t, 0, built))) & 7, 64, 0, -2, 0, 0.9f, gone, 1);
                     for (int k = 0; k < 4; k++)
                     {
-                        float at = 0.2f + 0.2f * k, a = 45 + 90 * k;
-                        ArtySparks(o, 6, t, at, Cos(a) * 40, 6 + Sin(a) * 26, 90, 140, 46, seed + k);
-                        if (In(t, at, at + 0.14f)) Put(o, FxShape.Glint, ArtyFire, 17, 2, Cos(a) * 40, 6 + Sin(a) * 26);
+                        float at = 0.06f + 0.09f * k, a = 45 + 90 * (k * 3 % 4), x = Cos(a) * 22, y = 2 + Sin(a) * 13;
+                        ArtySparks(o, 4, t, at, x, y, 90, 130, 24, seed + k);
+                        if (In(t, at, at + 0.08f)) Put(o, FxShape.Glint, ArtyBrass, 9, 1, x, y);
+                        ArtyPush(o, ArtyDust, 2, t, at, 0.3f, x, y, a, 80, 4, 15, seed + k, 6, 0.6f);
                     }
-                    ArtyNuts(o, 5, t, 0.06f, 1f, 0, 10, 90, seed, 24);
-                    for (int side = -1; side <= 1; side += 2) ArtySteam(o, 6, t, 0.9f, 0.8f, side * 26, 12, side > 0 ? 25 : 155, 56, seed + side);
-                    FxLayers.Rubble(o, ArtyDust, 7, t, 0.06f, 84, seed, 0, 0);
-                    Quake(o, t, 0.06f, 0.2f, 0.12f);
+                    for (int side = -1; side <= 1; side += 2) ArtySteam(o, 3, t, built - 0.1f, 0.45f, side * 14, 8, side > 0 ? 20 : 160, 20, seed + side);
                     return 2f;
                 }
                 case "battery":
                 {
-                    // One of the four, small: it is up before the dust is.
-                    float gone = U(t, 0.4f, 0.65f);
-                    Aura(o, ArtyBrass, 80, 0, 4, 0.8f * (1 - U(t, 0.2f, 0.65f)), true);
-                    ArtyPiece(o, SkillFxArt.ArtyGear, (int)(10 * Out(U(t, 0, 0.4f))) & 7, 56, 0, 0, 0, 0.95f, gone, 2);
-                    Surge(o, ArtyDust, t, 0.04f, 0.32f, 34);
-                    ArtySparks(o, 6, t, 0.04f, 0, 3, 90, 240, 28, seed);
-                    Puffs(o, ArtyDust, 5, t, 0.04f, 0.5f, 5, 24, seed, 7, 0.65f);
+                    // One small gun down on its square plate: a puff, a glint, and a stroke of brass on the side it looks to.
+                    ArtyPush(o, ArtyDust, 4, t, 0.02f, 0.28f, 0, 0, 45, 360, 7, 14, seed, 5, 0.55f);
+                    ArtySparks(o, 3, t, 0.04f, 0, 3, 90, 200, 14, seed);
+                    for (int i = -1; i <= 1; i++)
+                        if (In(t, 0.1f, 0.5f)) Put(o, FxShape.Streak, ArtyBrass, 6, 2, Cos(face + 24 * i) * 15, 1 + Sin(face + 24 * i) * 15 * 0.8f, 0.95f * (1 - U(t, 0.3f, 0.5f)), face + 24 * i + 90, true);
+                    if (In(t, 0.1f, 0.18f)) Put(o, FxShape.Glint, ArtyBrass, 7, 1, dx * 8, 8 + dy * 8);
                     return 0.65f;
                 }
             }
             return -1;
         }
 
+        // ---- the walls of a bunker ----
+
+        const int ArtyWalls = 16;
+
+        // They come up from both ends at once: the order of the i-th.
+        static int ArtyTurnOf(int i) => Math.Min(i, ArtyWalls - i);
+
+        // Whether another bunker (points, from this one's middle) does away with this one's plate at a: inside another there is no
+        // edge at all, and of two that touch the one further on keeps its plates.
+        static bool ArtyShared(float[] points, float a, float R)
+        {
+            for (int k = 0; points != null && k + 1 < points.Length; k += 2)
+            {
+                float ox = points[k], oy = points[k + 1], ax = Cos(a) * R - ox, ay = (Sin(a) * R * 0.86f - oy) / 0.86f, far = (float)Math.Sqrt(ax * ax + ay * ay);
+                if (far < R - 7 || far < R + 9 && (ox > 0 || ox == 0 && oy > 0)) return true;
+            }
+            return false;
+        }
+
+        // One plate of the ring, set along it and not across: the near ones stand high and catch the light, the far ones are low and
+        // dark behind the guns. up: how much of it is out of the ground. look: 1 live, 2 glass.
+        static void ArtyWallAt(List<FxStamp> o, float a, float ring, float up, int look, float alpha = 1, bool lit = false)
+        {
+            float half = a % 180 / 22.5f;
+            int step = (int)(half + 0.5f) & 7, sunk = 3 - Math.Clamp((int)(up * 3.99f), 0, 3);
+            bool back = Sin(a) > 0.1f;
+            Put(o, FxShape.OfArtillery, look == 1 ? FxRamp.Bolt : look == 2 ? FxRamp.Cold : ArtyBrass, 32, SkillFxArt.ArtyFrame(SkillFxArt.ArtyWall, step, (back ? 1 : 0) + (look == 1 ? 2 : look == 2 ? 4 : 0), sunk),
+                Cos(a) * ring, Sin(a) * ring * 0.86f + 6, alpha, 0, true, back && !lit ? 0xB0B8C8u : 0);
+        }
+
         // ---- where a shell comes down ----
+
+        // The way a shell was going when it burst, put behind the point of Mark by whoever sets the burst going (ArtyWay, WorldView):
+        // the whole part is the look.
+        public static float ArtyWay(int look, float dir)
+        {
+            float round = dir / 360;
+            return look + 0.05f + 0.9f * (round - (float)Math.Floor(round));
+        }
+
+        // Every burst of the class: one line that says how far it bit, a flash no bigger than a man and gone at once, earth or fire
+        // out of the middle, the dust, a few stones. weight: 1 a mortar's, 2 a field gun's, 3 the great one's. way: the way it was
+        // going (the fire and the dust then go on that way), or below 0 straight down.
+        static void ArtyImpact(List<FxStamp> o, float t, float R, float way, int seed, int weight, bool hot = false)
+        {
+            ArtyCraterAt(o, t, 0, 0.55f + 0.2f * weight, weight == 3 ? 64 : weight == 2 ? 48 : 40, 0, 0, seed & 1);
+            Reach(o, ArtyFire, t, 0, R, 1 + Math.Min(2, weight), 0.26f + 0.03f * weight, true);
+            if (t < 0.13f) Aura(o, ArtyFire, 1.1f * R, 0, 4, 0.6f * (1 - U(t, 0.05f, 0.13f)), true);
+            if (t < 0.07f) Put(o, FxShape.Glint, ArtyFire, t < 0.035f ? 11 + 3 * weight : 9, 2, 0, 5, 0.9f);
+            if (way >= 0)
+            {
+                // Torn forward along the way it came in, and the dust swept after it: nothing round about this one.
+                ArtyBlastAt(o, t, 0, 0.3f, 56, -Cos(way) * 12, 4 - Sin(way) * 12, way, seed);
+                ArtyPush(o, ArtyDust, 7, t, 0.03f, 0.55f, 0, 0, way, 110, 8, 1.15f * R, seed, 9, 0.8f);
+                ArtyPush(o, ArtySmoke, 5, t, 0.1f, 0.6f, 0, 4, way, 70, 4, 0.8f * R, seed + 5, 11, 0.7f);
+                ArtySparks(o, 6, t, 0, 0, 4, way, 80, 1.1f * R, seed);
+            }
+            else
+            {
+                float size = weight == 3 ? 112 : weight == 2 ? 80 : 64;
+                ArtyFountainAt(o, t, 0, 0.36f + 0.05f * weight, size, 0, 0, hot ? 4 + (seed & 1) : seed & 1);
+                // Two banks of dust, and a gap between them.
+                for (int side = 0; side < 2; side++) ArtyPush(o, ArtyDust, 2 + weight, t, 0.03f, 0.45f + 0.08f * weight, 0, 0, 25 * (seed & 3) + 180 * side, 120, 0.35f * R, R, seed + side, 6 + weight, 0.7f);
+                ArtySparks(o, 3 + weight, t, 0, 0, 4, 90, 170, 0.9f * R, seed);
+            }
+            FxLayers.Rubble(o, ArtyDust, 2 + 2 * weight, t, 0, 0.9f * R, seed, 0, 0);
+            if (weight > 1) Quake(o, t, 0, 0.04f * weight);
+        }
 
         static float ArtilleryHit(string skill, in FxContext c, float t, List<FxStamp> o)
         {
-            float dx = (float)Math.Cos(c.Dir), dy = (float)Math.Sin(c.Dir), face = c.Dir * Deg, R = c.Radius;
+            float face = c.Dir * Deg, R = c.Radius;
             int seed = c.Seed, look = (int)c.Mark;
+            float behind = c.Mark - look;
             switch (skill)
             {
                 case "gun_turret":
                 case "battery":
                 {
-                    // A turret's round striking: a spark and a pinch of dust, there are hundreds of them.
-                    if (t < 0.09f) Put(o, FxShape.Glint, ArtyFire, t < 0.045f ? 13 : 9, 2, 0, 0);
-                    Aura(o, ArtyFire, 32, 0, 0, 0.8f * (1 - U(t, 0.05f, 0.18f)));
-                    ArtySparks(o, skill == "battery" ? 3 : 5, t, 0, 0, 0, face + 180, 110, 18, seed);
-                    Puffs(o, ArtySmoke, 2, t, 0.03f, 0.3f, 1, 6, seed, 6, 0.6f, 0, 0, 5);
+                    // A round going home. Small, and never white for long: eight guns on one enemy must still leave it to be seen.
+                    if (t < 0.06f) Put(o, FxShape.Glint, ArtyFire, skill == "battery" ? 7 : 9, 1, 0, 0, 0.85f);
+                    ArtySparks(o, skill == "battery" ? 2 : 4, t, 0, 0, 0, face + 180, 110, 15, seed);
+                    ArtyPush(o, ArtySmoke, 1, t, 0.03f, 0.25f, 0, 0, face, 40, 2, 7, seed, 5, 0.5f);
                     return 0.4f;
                 }
                 case "shell_shot":
@@ -300,353 +384,96 @@ namespace Game.Client
                     if (R < 20)
                     {
                         // One of the four small ones it scatters.
-                        Aura(o, ArtyFire, 64, 0, 4, 0.9f * (1 - U(t, 0.1f, 0.4f)), true);
-                        ArtyCraterAt(o, t, 0, 0.7f, 40, 0, 0, seed & 1);
-                        ArtyFountainAt(o, t, 0, 0.5f, 64, 0, 0, seed & 1);
-                        Surge(o, ArtyFire, t, 0, 0.28f, 1.3f * R);
-                        ArtySparks(o, 5, t, 0, 0, 3, 90, 200, 26, seed);
-                        Puffs(o, ArtySmoke, 3, t, 0.08f, 0.7f, 3, 14, seed, 9, 0.7f);
+                        ArtyCraterAt(o, t, 0, 0.6f, 24, 0, 0, seed & 1);
+                        Reach(o, ArtyFire, t, 0, R, 2, 0.24f, true);
+                        ArtyFountainAt(o, t, 0, 0.32f, 40, 0, 0, seed & 1);
+                        ArtySparks(o, 4, t, 0, 0, 3, 90, 200, 20, seed);
+                        FxLayers.Rubble(o, ArtyDust, 2, t, 0, R, seed, 0, 0);
                         return 0.7f;
                     }
-                    ArtyBurst(o, t, R, 128, 88, seed, 1);
+                    ArtyImpact(o, t, R, behind > 0.01f ? 360 * (behind - 0.05f) / 0.9f : 90, seed, 2);
                     if (look == 1)
-                    {
-                        // The spotter's shell leaves a star burning over the place for the battery to see.
-                        Flare(o, ArtyFire, t, 0.06f, 0.3f, 144, 0, 26, seed);
-                        if (In(t, 0.1f, 1f)) Put(o, FxShape.Glint, ArtyFire, (int)(t * 16) % 2 == 0 ? 17 : 13, 2, 0, 26, 1 - U(t, 0.8f, 1f));
-                    }
+                        // The ground stays broken where the heavy one went in.
+                        FxLayers.Splits(o, ArtyFire, 5, t, 0.03f, 1f, 0.9f * R, seed, 0, 0);
                     return 1.05f;
                 }
                 case "mortar_turret":
                 {
-                    ArtyBurst(o, t, R, 128, 96, seed, 1, look == TurretArt.Charged);
-                    if (look == TurretArt.Charged) Flames(o, 9, t, 0.08f, 1.2f, R, seed);
-                    return look == TurretArt.Charged ? 1.2f : 1.05f;
+                    bool fire = look == TurretArt.Charged;
+                    ArtyImpact(o, t, R, -1, seed, 1, fire);
+                    if (fire) Flames(o, 5, t, 0.08f, 1.15f, 0.8f * R, seed);
+                    return fire ? 1.2f : 1.05f;
                 }
                 case "fire_mission":
                 {
-                    // Six or ten in two seconds, so each is lean: the column, the hole and the smoke.
-                    Aura(o, ArtyFire, 96, 0, 8, 0.95f * (1 - U(t, 0.15f, 0.8f)), true);
-                    ArtyCraterAt(o, t, 0, 1f, 80, 0, 0, seed & 1);
-                    Surge(o, ArtyFire, t, 0, 0.36f, 1.5f * R);
-                    if (t < 0.08f) Put(o, FxShape.Glint, ArtyFire, 19, 2, 0, 8);
-                    Roller(o, ArtyDust, 5, t, 0.03f, 0.7f, 12, 1.6f * R, 40, seed, 0, 0, 0.75f);
-                    ArtyFountainAt(o, t, 0, 0.7f, 128, 0, 0, seed & 3);
-                    ArtySparks(o, 6, t, 0, 0, 5, 90, 170, 52, seed);
-                    FxLayers.Rubble(o, ArtyDust, 5, t, 0, 1.6f * R, seed, 0, 0);
-                    GunnerBanks(o, 2, t, 0.25f, 0.75f, 0, 26, 12, 8, 64, seed, 24, 0.7f, true);
-                    Quake(o, t, 0, 0.12f);
+                    // (They come one after another into the same ground: each is over before the next but one.)
+                    ArtyImpact(o, t, R, -1, seed, 2);
                     return 1f;
                 }
                 case "siege_cannon":
                 {
-                    // The siege gun's own shell: the column goes up twice a house's height.
-                    Aura(o, ArtyFire, 288, 0, 14, 1 - U(t, 0.2f, 1.1f), true);
-                    ArtyBurst(o, t, R, 208, 144, seed, 2);
-                    Flare(o, ArtyFire, t, 0, 0.22f, 208, 0, 16, seed);
-                    ArtyFountainAt(o, t, 0.06f, 0.75f, 112, -0.7f * R, -6, 4 + (seed & 3));
-                    ArtyFountainAt(o, t, 0.1f, 0.75f, 112, 0.7f * R, -4, 4 + (seed + 1 & 3));
-                    Tide(o, ArtyFire, t, 0, 0.5f, 0.22f);
-                    ArtyNuts(o, 3, t, 0.02f, 0.9f, 0, 10, 1.6f * R, seed, 16);
-                    Quake(o, t, 0, 0.3f, 0.1f);
+                    ArtyImpact(o, t, R, -1, seed, 3);
+                    FxLayers.Splits(o, ArtyFire, 6, t, 0.02f, 1f, R, seed, 0, 0);
+                    ArtyRise(o, ArtySmoke, 4, t, 0.25f, 0.7f, 0, 8, 40, seed, 9, 0.6f);
                     return 1.25f;
                 }
                 case "ammo_crate":
                 {
-                    // The chest goes up with all that was in it.
-                    ArtyBurst(o, t, R, 144, 104, seed, 2, true);
-                    for (int i = 0; i < 7; i++)
+                    // The crate itself: fire, and what was in it going off as it flies.
+                    ArtyImpact(o, t, R, -1, seed, 2, true);
+                    for (int i = 0; i < 5; i++)
                     {
-                        float a = i * 51 + 14, u = U(t, 0.02f, 0.5f + 0.05f * (i & 1)), d = 1.9f * R * Out(u);
-                        if (u <= 0 || u >= 1) continue;
-                        ArtyPiece(o, SkillFxArt.ArtyShell, 1, 28, Cos(a) * d, 6 + Sin(a) * d * 0.7f + 30 * GunnerHump(u), a + 700 * u * (i % 2 == 0 ? 1 : -1), 1 - U(u, 0.85f, 1), 0, 0, 0, false);
+                        float u = (t - 0.02f) / (0.4f + 0.06f * i), a = 72 * i + 40 * Rnd(seed, i, 767), d = R * (0.5f + 0.5f * Rnd(seed, i, 768)) * u;
+                        if (u >= 0 && u < 1) ArtyPiece(o, SkillFxArt.ArtyShell, 1, 16, Cos(a) * d, 6 + Sin(a) * d * 0.7f + 20 * ArtyHump(u), a + 600 * u * (i % 2 == 0 ? 1 : -1), 1 - U(u, 0.8f, 1), 0, 1, 0, false);
                     }
-                    ArtyNuts(o, 4, t, 0.02f, 0.8f, 0, 6, 1.4f * R, seed);
-                    Quake(o, t, 0, 0.16f);
+                    for (int side = -1; side <= 1; side += 2)
+                    {
+                        float u = (t - 0.02f) / 0.5f;
+                        if (u >= 0 && u < 1) ArtyPiece(o, SkillFxArt.ArtyPart, SkillFxArt.PartCrate, 16, side * 30 * u, 6 + 18 * ArtyHump(u), side * 420 * u, 1 - U(u, 0.8f, 1), 0, 0, 0, false);
+                    }
                     return 1.15f;
                 }
                 case "move_turrets":
                 {
-                    // The battery comes down on its new place; dropped on purpose, it breaks the floor.
+                    // The battery is down on its new ground: one line for how far the blow went; dropped on purpose, the floor gives.
                     bool heavy = look == 1;
-                    float gone = U(t, 0.55f, 0.95f);
-                    Aura(o, heavy ? ArtyFire : ArtyBrass, 160, 0, 6, 0.9f * (1 - U(t, 0.25f, 0.95f)), true);
-                    ArtyPiece(o, SkillFxArt.ArtyGear, (int)(6 * Out(U(t, 0, 0.4f))) & 7, heavy ? 136 : 104, 0, 0, 0, 0.95f, gone, 1);
-                    Surge(o, ArtyDust, t, 0, 0.45f, 1.7f * R);
-                    Surge(o, heavy ? ArtyFire : ArtyBrass, t, 0, 0.36f, 1.2f * R);
-                    if (t < 0.12f) Put(o, FxShape.Glint, ArtyFire, 19, 2, 0, 6);
-                    FxLayers.Splits(o, heavy ? ArtyFire : ArtyBrass, heavy ? 9 : 6, t, 0, 0.95f, (heavy ? 1.8f : 1.2f) * R, seed, 0, 0);
-                    Roller(o, ArtyDust, 7, t, 0.02f, 0.7f, 14, 1.7f * R, 64, seed, 0, 0, 0.8f);
-                    FxLayers.Rubble(o, ArtyDust, heavy ? 10 : 6, t, 0, 1.6f * R, seed, 0, 0);
-                    ArtySparks(o, 9, t, 0, 0, 5, 90, 260, 56, seed);
-                    if (heavy) ArtyFountainAt(o, t, 0, 0.6f, 112, 0, 0, seed & 3);
-                    Quake(o, t, 0, heavy ? 0.18f : 0.1f);
+                    Reach(o, heavy ? ArtyFire : ArtyBrass, t, 0, R, heavy ? 3 : 2, 0.3f, true);
+                    FxLayers.Splits(o, heavy ? ArtyFire : ArtyDust, heavy ? 6 : 4, t, 0, heavy ? 0.9f : 0.6f, (heavy ? 0.95f : 0.7f) * R, seed, 0, 0);
+                    ArtyPush(o, ArtyDust, heavy ? 8 : 6, t, 0, 0.45f, 0, 0, 0, 360, 0.5f * R, R, seed, heavy ? 8 : 6, 0.65f);
+                    FxLayers.Rubble(o, ArtyDust, heavy ? 6 : 3, t, 0, 0.8f * R, seed, 0, 0);
+                    ArtySparks(o, 5, t, 0, 0, 4, 90, 260, 24, seed);
+                    if (heavy) Quake(o, t, 0, 0.12f);
                     return 0.95f;
                 }
                 case "detonate":
                 {
-                    // A gun and all its powder at once: fire as high as a tree, and the gun in pieces.
+                    // One gun and its powder. Its own line, its own column of fire, and the dark left between it and the next one. (The
+                    // pieces of the gun itself, leg and barrel, are thrown by MarkWreck, which knows what stood here.)
                     bool full = look == 2;
-                    // (The flash and the night are the caster's: there may be a gun more than one.)
-                    Aura(o, ArtyFire, full ? 96 : 120, 0, 16, 1 - U(t, 0.25f, 1.3f), true);
-                    ArtyCraterAt(o, t, 0, 1.4f, (full ? 2.2f : 2.7f) * R + 16, 0, 0, seed & 1);
-                    Flare(o, ArtyFire, t, 0, 0.22f, 128, 0, 14, seed);
-                    Surge(o, ArtyFire, t, 0, 0.5f, 2f * R);
-                    Roller(o, ArtyDust, full ? 7 : 8, t, 0.03f, 0.95f, 20, 2.5f * R, full ? 72 : 88, seed, 0, 0, 0.8f);
-                    ArtyFountainAt(o, t, 0, 0.85f, 208, 0, 0, 4 + (seed & 3));
-                    if (full) { ArtyFountainAt(o, t, 0.08f, 0.8f, 112, -36, -8, 5); ArtyFountainAt(o, t, 0.12f, 0.8f, 112, 38, -6, 6); }
-                    ArtyNuts(o, look == 1 ? 6 : 5, t, 0.02f, 1f, 0, 10, 1.9f * R, seed, 24);
+                    ArtyCraterAt(o, t, 0, 1.3f, 40, 0, 0, seed & 1);
+                    Reach(o, ArtyFire, t, 0.02f, R, 3, 0.34f, true);
+                    if (t < 0.16f) Aura(o, ArtyFire, 1.1f * R, 0, 6, 0.8f * (1 - U(t, 0.05f, 0.16f)), true);
+                    if (t < 0.07f) Put(o, FxShape.Glint, ArtyFire, 17, 2, 0, 8);
+                    ArtyFountainAt(o, t, 0, 0.46f, full ? 80 : 64, 0, 0, 4 + (seed & 1));
+                    for (int side = 0; side < 2; side++) ArtyPush(o, ArtySmoke, 3, t, 0.12f, 0.6f, 0, 4, 40 * (seed & 3) + 180 * side, 90, 6, 0.6f * R, seed + side, 9, 0.65f);
+                    // What burns longest is small.
+                    for (int i = 0; i < 6; i++)
+                    {
+                        float u = (t - 0.2f - 0.05f * i) / 0.7f, a = 60 * i + 50 * Rnd(seed, i, 769), d = R * (0.2f + 0.6f * Rnd(seed, i, 770));
+                        if (u >= 0 && u < 1) Put(o, FxShape.Ember, ArtyFire, 3, u < 0.5f ? 0 : 1, Cos(a) * d, Sin(a) * d * 0.8f + 10 * u, 1 - u, 90);
+                    }
                     if (look == 1)
-                        // The good parts come back to the hand that will use them again.
-                        for (int i = 0; i < 5; i++)
+                        // 되쓰는 부품: what can be used again turns round in the air and comes back to one spot.
+                        for (int i = 0; i < 4; i++)
                         {
-                            float at = 0.5f + 0.05f * i, u = U(t, at, at + 0.4f);
-                            if (u > 0 && u < 1) Put(o, FxShape.Glint, ArtyBrass, 11, 1, (i - 2) * 14 * (1 - u), 8 + 90 * u * u, 1 - u * u);
+                            float u = U(t, 0.35f + 0.05f * i, 0.95f), a = 90 * i + 30, d = 0.7f * R * (1 - u * u);
+                            if (t > 0.35f + 0.05f * i && u < 1) Put(o, FxShape.Glint, ArtyBrass, 7, 1, Cos(a) * d, 8 + Sin(a) * d * 0.7f + 14 * ArtyHump(u), 1);
                         }
-                    ArtyPiece(o, SkillFxArt.ArtyWrench, 0, 48, 1.2f * R * Out(U(t, 0.02f, 0.6f)), 10 + 44 * GunnerHump(U(t, 0.02f, 0.6f)), 700 * U(t, 0.02f, 0.6f), 1 - U(t, 0.9f, 1.2f), 0, 0, 0, false, ArtyIron);
-                    ArtySparks(o, 11, t, 0, 0, 10, 90, 260, 96, seed);
-                    FxLayers.Rubble(o, ArtyDust, 8, t, 0, 2.2f * R, seed, 0, 0);
-                    GunnerBanks(o, full ? 3 : 4, t, 0.28f, 1f, 0, 44, 34, 18, full ? 80 : 96, seed, 30, 0.8f, true);
-                    Quake(o, t, 0, 0.22f, 0.1f);
+                    Quake(o, t, 0, 0.1f);
                     return 1.4f;
                 }
             }
             return -1;
-        }
-
-        // The common burst of a shell on the ground: flash, column, hole, ring, dust going out and smoke going up. Weight 1
-        // for a shell, 2 for what shakes the floor.
-        static void ArtyBurst(List<FxStamp> o, float t, float R, float column, float hole, int seed, int weight, bool fire = false)
-        {
-            float life = weight == 2 ? 1.15f : 1.05f;
-            if (weight == 1) Aura(o, ArtyFire, 1.3f * column, 0, 8, 0.95f * (1 - U(t, 0.15f, 0.8f)), true);
-            ArtyCraterAt(o, t, 0, life, hole, 0, 0, seed & 1);
-            if (t < 0.09f) Put(o, FxShape.Glint, ArtyFire, t < 0.045f ? 21 : 15, 2, 0, 8);
-            Surge(o, ArtyFire, t, 0, 0.36f, 1.5f * R);
-            Surge(o, ArtyDust, t, 0.04f, 0.5f, 1.9f * R);
-            Roller(o, ArtyDust, 5 + weight, t, 0.03f, 0.75f, 12, 1.8f * R, 48 + 16 * weight, seed, 0, 0, 0.8f);
-            ArtyFountainAt(o, t, 0, 0.68f + 0.1f * weight, column, 0, 0, (fire ? 4 : 0) + (seed & 3));
-            ArtySparks(o, 5 + 2 * weight, t, 0, 0, 6, 90, 180, 40 + 20 * weight, seed);
-            FxLayers.Rubble(o, ArtyDust, 5 + weight, t, 0, 1.7f * R, seed, 0, 0);
-            FxLayers.Embers(o, ArtyFire, 6, t, 0.05f, 1.8f * R, seed);
-            GunnerBanks(o, 1 + weight, t, 0.25f, life - 0.3f, 0, 28, 8 + 8 * weight, 10, 56 + 16 * weight, seed, 26, 0.75f, true);
-            Quake(o, t, 0, 0.06f * weight);
-        }
-
-        // ---- 거대 공성포: bolted together over four blows of the wrench, loaded, silent, and fired ----
-
-        static float ArtillerySiege(in FxContext c, float t, List<FxStamp> o)
-        {
-            const float life = 4.3f, fire = 2.06f, hush = 1.86f, size = 320;
-            float dx = (float)Math.Cos(c.Dir), way = dx >= 0 ? 1 : -1;
-            int seed = c.Seed, fill = way > 0 ? 0 : 1;
-            float gone = U(t, 3.35f, life), quiet = U(t, hush, hush + 0.06f) * (1 - U(t, fire, fire + 0.02f));
-            // Behind the caster and over them, as a tower is.
-            float kick = t > fire ? 30 * (float)Math.Exp(-(t - fire) * 3.2f) * U(t, fire, fire + 0.05f) : 0;
-            float gx = -way * (18 + kick), gy = 96 - 0.4f * kick, mx = gx + way * 0.40f * size, my = gy + 0.27f * size, muzzle = way > 0 ? 30 : 150;
-
-            Night(o, FxRamp.Night, t, 0, 0.12f, 3.5f, 0.8f, 0.86f + 0.1f * quiet);
-            Aura(o, ArtyFire, 352, 0, 60, 0.95f * U(t, 0, 0.1f) * (1 - quiet) * (1 - U(t, 3.2f, life)), true);
-            // The ground plan: drawn out under everything as the arms go up.
-            float drawn = U(t, 0.05f, 0.55f);
-            ArtyPiece(o, SkillFxArt.ArtyTable, Math.Min(5, (int)(drawn * 5.99f)), 352, 0, 0, -way * 60 * (1 - Out(U(t, 0.05f, 1.5f))), 0.95f * (1 - 0.4f * quiet), U(t, 2.9f, 3.6f), 0);
-            float turn = 40 * Out(U(t, 0.6f, 1.8f)) + 12 * U(t, 2.1f, 3f);
-            if (t > 0.5f) for (int side = -1; side <= 1; side += 2)
-                ArtyPiece(o, SkillFxArt.ArtyGear, side > 0 ? (int)turn & 7 : 7 - ((int)turn & 7), 144, side * 150, 28, 0, U(t, 0.5f, 0.6f) * (1 - 0.5f * quiet), gone, 1, GunnerShade);
-
-            // It is there piece by piece: bed, wheels, breech, barrel; each dropped into place under a blow.
-            int built = t < 0.74f ? -1 : t < 0.98f ? 0 : t < 1.22f ? 1 : t < 1.46f ? 2 : t < 1.6f ? 3 : t < 1.72f ? 4 : t < fire ? 5 : t < fire + 0.3f ? 6 : 7;
-            if (built >= 0)
-            {
-                float last = built <= 3 ? 0.74f + 0.24f * built : 1.46f, drop = built <= 3 ? 26 * (1 - Out(U(t, last, last + 0.07f))) : 0;
-                ArtyPiece(o, SkillFxArt.ArtySiege, built, size, gx, gy + drop, 0, 1, gone, fill, quiet > 0.5f ? GunnerShade : built >= 6 && t < fire + 0.35f ? 0 : GunnerFar);
-            }
-            for (int k = 0; k < 4; k++)
-            {
-                float at = 0.74f + 0.24f * k, bx = gx + way * (-70 + 46 * k), by = 34 + 34 * k;
-                if (!In(t, at, at + 0.7f)) continue;
-                Flare(o, ArtyFire, t, at, 0.2f, 144 + 16 * k, bx, by, seed + k);
-                Surge(o, k == 3 ? ArtyFire : ArtyDust, t, at, 0.42f, 110 + 26 * k, 0, 10);
-                ArtySparks(o, 9, t, at, bx, by, 90, 220, 92, seed + k);
-                ArtyNuts(o, 2, t, at, 0.6f, bx, by, 60, seed + k, 24);
-                Blaze(o, ArtyBrass, t, at, 0.12f, 2);
-                Quake(o, t, at, 0.2f + 0.04f * k);
-            }
-            // The wrench that does it, as long as the gun, down at every blow.
-            if (In(t, 0.56f, 1.72f))
-            {
-                float beat = (t - 0.74f) / 0.24f, f = beat < 0 ? 1 - U(t, 0.62f, 0.74f) : Frac(beat), up = beat < 0 ? f : f < 0.3f ? 0.25f * f / 0.3f : f < 0.7f ? 0.25f + 0.75f * (f - 0.3f) / 0.4f : (float)Math.Pow((1 - f) / 0.3f, 0.6f);
-                if (beat >= 3) up = U(t, 1.5f, 1.7f);
-                float a = way > 0 ? 160 - 62 * up : 20 + 62 * up;
-                ArtyPiece(o, SkillFxArt.ArtyWrench, 0, 208, way * 128 + Cos(a) * 92, 34 + Sin(a) * 92, a, U(t, 0.56f, 0.64f) * (1 - U(t, 1.6f, 1.72f)), 0, 0, 0, false, ArtyIron);
-            }
-            // A crane lets a shell down to the breech.
-            if (In(t, 1.3f, 1.84f))
-            {
-                float u = U(t, 1.3f, 1.74f), hx = gx - way * 84, hy = gy + 190 - 130 * Out(u);
-                ArtyPiece(o, SkillFxArt.ArtyHook, 0, 176, hx, hy + 62, 0, U(t, 1.3f, 1.4f) * (1 - U(t, 1.74f, 1.84f)), 0, 0, GunnerFar, false);
-                if (t < 1.76f) ArtyPiece(o, SkillFxArt.ArtyShell, 1, 104, hx, hy - 26, muzzle, U(t, 1.3f, 1.4f), 0, 0, 0, false);
-            }
-            // Its breath goes in at the muzzle, and then nothing at all for a sixth of a second.
-            Gather(o, ArtyFire, t - 1.5f, hush - 1.5f, 96, 9, seed, mx, my);
-            if (quiet > 0) Put(o, FxShape.Glint, ArtyFire, 13, 1, mx, my, quiet);
-            Drift(o, ArtyBrass, SkillFxArt.Motes, t, 0.15f, hush, 320, 60, 0, 40, 0.9f);
-
-            if (t >= fire)
-            {
-                // The shot: it goes three ways out of the brake and takes the whole field's air with it.
-                Blaze(o, ArtyFire, t, fire, 0.38f, 3);
-                Quake(o, t, fire, 0.75f, 0.12f);
-                ArtyBlastAt(o, t, fire, 0.62f, 320, mx + way * 6, my + 4, muzzle, seed, 1, false);
-                ArtyBlastAt(o, t, fire + 0.05f, 0.5f, 224, mx, my, muzzle + 180, seed + 1, 0.8f);
-                Flare(o, ArtyFire, t, fire, 0.3f, 320, mx, my, seed);
-                for (int k = 0; k < 3; k++) Surge(o, k == 1 ? ArtyDust : ArtyFire, t, fire + 0.07f * k, 0.6f, 230 + 40 * k, 0, 14);
-                Tide(o, ArtyFire, t, fire, 1f, 0.4f);
-                Tide(o, ArtyFire, t, fire + 0.75f, 0.8f, 0.26f);
-                Roller(o, ArtyDust, 11, t, fire, 1.2f, 50, 210, 128, seed, 0, 0, 0.9f);
-                FxLayers.Splits(o, ArtyFire, 10, t, fire, 3.9f, 170, seed, 0, 4);
-                Spray(o, ArtyFire, SkillFxArt.Shards, t, fire, 0.7f, 320, mx, my, seed, 1, false);
-                ArtySparks(o, 16, t, fire, mx, my, muzzle, 110, 200, seed);
-                ArtyCase(o, t, fire + 0.42f, 3.7f, 72, gx - way * 96, gy, -way * 150, -46);
-                ArtyNuts(o, 5, t, fire, 1f, 0, 30, 150, seed, 24);
-                // What it was fired at, far off, one after another.
-                for (int k = 0; k < 5; k++)
-                {
-                    float at = fire + 0.3f + 0.15f * k, x = way * (60 + 34 * k) * (k % 2 == 0 ? 1 : -1), y = 150 - 44 * k + (k % 2 == 0 ? 0 : 26);
-                    if (k == 4) { x = way * 176; y = -40; }
-                    if (!In(t, at, at + 1.5f)) continue;
-                    ArtyCraterAt(o, t, at, at + 1.5f, 112, x, y, k & 1);
-                    ArtyFountainAt(o, t, at, 0.85f, 176 + 16 * (k & 1), x, y, 4 + (k & 3));
-                    Surge(o, ArtyFire, t, at, 0.4f, 84, x, y);
-                    ArtySparks(o, 5, t, at, x, y + 6, 90, 180, 70, seed + 20 + k);
-                    Quake(o, t, at, 0.22f);
-                }
-                GunnerBanks(o, 8, t, fire + 0.14f, 1.7f, way * 40, 80, 170, 80, 144, seed, 36, 0.85f, true);
-                GunnerBanks(o, 4, t, fire + 0.9f, 1.2f, 0, 30, 150, 40, 128, seed + 7, 30, 0.7f);
-                Drift(o, ArtyFire, SkillFxArt.Falling, t, fire + 0.2f, life, 320, -80, 0, 80, 1, 0.9f);
-                // The bore smokes on.
-                for (int i = 0; i < 6; i++)
-                {
-                    float v = Frac((t - fire) * 0.8f + i / 6f);
-                    if (t > fire + 0.4f && t < 4f) Put(o, FxShape.Smoke, ArtySmoke, 10 + (int)(8 * v), (int)(v * 3.9f), mx + way * 14 * v, my + 60 * v, 0.7f * (1 - v) * (1 - gone));
-                }
-            }
-            Surge(o, ArtyDust, t, 0.05f, 0.6f, 150);
-            Roller(o, ArtyDust, 8, t, 0.05f, 0.9f, 40, 150, 96, seed + 3, 0, 0, 0.85f);
-            FxLayers.Rubble(o, ArtyDust, 6, t, 0.05f, 90, seed, 0, 0);
-            Quake(o, t, 0.05f, 0.25f);
-            return life;
-        }
-
-        // ---- 포대 전개: four guns to the four corners, one at each point of the arm, and then all of them ----
-
-        static float ArtilleryBattery(in FxContext c, float t, List<FxStamp> o)
-        {
-            const float life = 4.3f, order = 1.32f, last = 3.0f, size = 176;
-            float dx = (float)Math.Cos(c.Dir), way = dx >= 0 ? 1 : -1;
-            int seed = c.Seed;
-            float gone = U(t, 3.5f, life), hush = U(t, 2.68f, 2.74f) * (1 - U(t, last, last + 0.02f));
-
-            Night(o, FxRamp.Night, t, 0, 0.1f, 3.5f, 0.8f, 0.82f + 0.12f * hush);
-            Aura(o, ArtyFire, 352, 0, 30, 0.95f * U(t, 0, 0.08f) * (1 - hush) * (1 - U(t, 3.2f, life)), true);
-            // One great ring gear under the four, a notch round at each point and running once they fire.
-            float notch = 0;
-            for (int k = 0; k < 4; k++) notch += 3 * Out(U(t, 0.27f + 0.19f * k, 0.37f + 0.19f * k));
-            notch += t > order ? 22 * (t - order) * (1 - U(t, 2.6f, 3.6f) * 0.5f) : 0;
-            ArtyPiece(o, SkillFxArt.ArtyGear, (int)notch & 7, 288, 0, 0, 0, 0.95f * U(t, 0.03f, 0.12f) * (1 - 0.4f * hush), U(t, 3.3f, 4f), 2);
-            ArtyPiece(o, SkillFxArt.ArtyGear, 7 - ((int)notch & 7), 160, 0, 0, 0, 0.95f * U(t, 0.05f, 0.14f) * (1 - 0.4f * hush), U(t, 3.2f, 3.9f), 0);
-
-            for (int k = 0; k < 4; k++)
-            {
-                // Behind first, so those in front stand over them.
-                int spot = k switch { 0 => way > 0 ? 0 : 1, 1 => way > 0 ? 3 : 2, 2 => way > 0 ? 2 : 3, _ => way > 0 ? 1 : 0 };
-                ArtyCorner(spot, out float x, out float y);
-                float at = 0.27f + 0.19f * k, side = x > 0 ? 1 : -1;
-                bool back = y > 0;
-                float fires = -1;
-                if (t >= order && t < order + 0.24f) fires = order;
-                else if (t >= last) fires = last;
-                else if (t >= 1.62f && t < 2.68f)
-                {
-                    // Rolling round the ring, a gun every eighth of a second.
-                    float roll = (t - 1.62f - 0.12f * spot) / 0.48f;
-                    if (roll >= 0) fires = 1.62f + 0.12f * spot + 0.48f * (int)roll;
-                }
-                float since = fires < 0 ? 9 : t - fires, kick = 14 * (float)Math.Exp(-since * 9);
-                float up = U(t, at, at + 0.24f);
-                if (up > 0)
-                {
-                    int step = up < 0.3f ? 0 : up < 0.6f ? 1 : up < 1 ? 2 : since < 0.1f ? 4 : since < 0.5f || t > last ? 5 : 3;
-                    float drop = 40 * (1 - U(t, at, at + 0.06f));
-                    ArtyPiece(o, SkillFxArt.ArtyGun, step, size, x - side * kick, y + drop, 0, 1, gone, side > 0 ? 0 : 1, since < 0.12f ? 0 : hush > 0.5f ? GunnerShade : back ? GunnerDeep : GunnerFar, back);
-                }
-                float mx = x + side * 0.42f * size, my = y + 0.12f * size, face = side > 0 ? (back ? 16 : -6) : (back ? 164 : 186);
-                Surge(o, ArtyDust, t, at + 0.04f, 0.42f, 84, x, y - 34);
-                Flare(o, ArtyBrass, t, at, 0.2f, 128, x, y - 10, seed + k, 1, back);
-                ArtySparks(o, 7, t, at + 0.04f, x, y - 26, 90, 200, 62, seed + k);
-                Quake(o, t, at + 0.04f, 0.2f);
-                if (since < 0.45f)
-                {
-                    bool great = fires >= last || fires == order;
-                    ArtyBlastAt(o, t, fires, great ? 0.45f : 0.24f, great ? 208 : 128, mx, my, face, seed + spot, 1, back);
-                    if (great) Flare(o, ArtyFire, t, fires, 0.24f, 176, mx, my, seed + spot, 1, back);
-                    ArtySparks(o, great ? 8 : 4, t, fires, mx, my, face, 70, great ? 120 : 70, seed + spot + (int)(fires * 50));
-                    if (!great) Puffs(o, ArtySmoke, 2, t, fires + 0.05f, fires + 0.45f, 4, 20, seed + (int)(fires * 60), 11, 0.75f, mx, my, 14);
-                }
-            }
-            Quake(o, t, order, 0.45f, 0.1f);
-            Blaze(o, ArtyFire, t, order, 0.28f, 3);
-            Tide(o, ArtyFire, t, order, 0.7f, 0.32f);
-            Surge(o, ArtyFire, t, order, 0.6f, 230);
-            // What the rolling fire does out there: a column a beat, round and round.
-            for (int i = 0; i < 9; i++)
-            {
-                float at = 1.68f + 0.12f * i, a = 40 + 97 * i, R = 150 + 26 * (i % 3);
-                if (!In(t, at, at + 0.95f)) continue;
-                float x = Cos(a) * R, y = Sin(a) * R * 0.66f;
-                ArtyCraterAt(o, t, at, at + 0.95f, 72, x, y, i & 1);
-                ArtyFountainAt(o, t, at, 0.62f, 112 + 16 * (i & 1), x, y, i & 7, FxRamp.Powder, 1, y > 0);
-                Surge(o, ArtyFire, t, at, 0.3f, 48, x, y);
-                Quake(o, t, at, 0.14f);
-            }
-            // The arms up: everything goes in, and one breath of nothing.
-            Gather(o, ArtyBrass, t - 0.98f, 0.32f, 120, 9, seed);
-            Gather(o, ArtyFire, t - 2.5f, 0.42f, 150, 10, seed + 4);
-            if (hush > 0) for (int i = 0; i < 4; i++) { ArtyCorner(i, out float x, out float y); Put(o, FxShape.Glint, ArtyFire, 13, 1, x + (x > 0 ? 1 : -1) * 0.42f * size, y + 0.12f * size, hush); }
-            Drift(o, ArtyBrass, SkillFxArt.Motes, t, 0.12f, 2.7f, 320, 60, 0, 40, 0.9f);
-            Tide(o, ArtyFire, t, 1.75f, 0.9f, 0.24f);
-
-            if (t >= last)
-            {
-                Blaze(o, ArtyFire, t, last, 0.38f, 3);
-                Quake(o, t, last, 0.75f, 0.12f);
-                Tide(o, ArtyFire, t, last, 1f, 0.4f);
-                for (int k = 0; k < 3; k++) Surge(o, k == 1 ? ArtyDust : ArtyFire, t, last + 0.07f * k, 0.6f, 220 + 44 * k, 0, 6);
-                // A wall of thrown earth right round them.
-                for (int i = 0; i < 10; i++)
-                {
-                    float a = 18 + 36 * i, at = last + 0.06f + 0.018f * (i % 5), x = Cos(a) * 176, y = Sin(a) * 118;
-                    ArtyFountainAt(o, t, at, 0.95f, i % 2 == 0 ? 192 : 144, x, y, i % 2 == 0 ? 4 + (i & 3) : i & 3, FxRamp.Powder, 1, y > 0);
-                    if (i % 2 == 0) ArtyCraterAt(o, t, at, 4.2f, 112, x, y, i & 1);
-                }
-                Roller(o, ArtyDust, 11, t, last + 0.03f, 1.1f, 60, 230, 128, seed + 5, 0, 0, 0.9f);
-                FxLayers.Splits(o, ArtyFire, 10, t, last, 4.2f, 176, seed, 0, 2);
-                Spray(o, ArtyFire, SkillFxArt.Shards, t, last, 0.7f, 320, 0, 20, seed, 1, false);
-                ArtyNuts(o, 6, t, last, 1f, 0, 14, 150, seed, 24);
-                GunnerBanks(o, 8, t, last + 0.2f, 1.1f, 0, 60, 190, 90, 144, seed, 36, 0.85f, true);
-                Drift(o, ArtyFire, SkillFxArt.Falling, t, last + 0.2f, life, 320, -70, 0, 70, 1, 0.8f);
-            }
-            Surge(o, ArtyDust, t, 0.045f, 0.5f, 130);
-            Roller(o, ArtyDust, 7, t, 0.045f, 0.8f, 30, 130, 80, seed + 3, 0, 0, 0.85f);
-            Quake(o, t, 0.045f, 0.22f);
-            return life;
-        }
-
-        // Where the four stand: ahead and up, behind and up, behind and down, ahead and down.
-        static void ArtyCorner(int k, out float x, out float y)
-        {
-            x = k == 0 || k == 3 ? 124 : -124;
-            y = k < 2 ? 78 : -48;
         }
     }
 }

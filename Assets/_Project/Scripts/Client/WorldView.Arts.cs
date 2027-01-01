@@ -182,8 +182,10 @@ namespace Game.Client
         {
             var style = body.Gear.Style;
             if (body.Kind != BodyKind.Player || style != HeroStyle.Gun && style != HeroStyle.Cannon || !Feel.SkillFx) return false;
-            AddFx(FxProgram.Cast, style == HeroStyle.Gun ? SkillFx.MuzzleGun : SkillFx.MuzzleCannon, body.Position - new Vector3(0, body.Feet, 0),
-                new FxContext { Dir = angle, Main = FxRamp.Steel }, body == _self, light: style == HeroStyle.Gun ? 2 : 3);
+            // (An artillerist's own are smaller: their turrets are what has to be seen.)
+            bool own = body.ClassId == "artillery", gun = style == HeroStyle.Gun;
+            AddFx(own ? FxProgram.Later : FxProgram.Cast, own ? "gunnery" : gun ? SkillFx.MuzzleGun : SkillFx.MuzzleCannon, body.Position - new Vector3(0, body.Feet, 0),
+                new FxContext { Dir = angle, Main = FxRamp.Steel, Mark = !own ? 0 : gun ? SkillFx.ArtyMuzzleGun : SkillFx.ArtyMuzzleCannon }, body == _self, light: gun ? 2 : 3);
             MuzzlesShown++;
             return true;
         }
@@ -207,8 +209,9 @@ namespace Game.Client
             float burst = shell ? ShellBurst() : 0;
             if (Feel.SkillFx)
             {
-                var fx = AddFx(FxProgram.Cast, shell ? SkillFx.ShellHit : SkillFx.BulletHit, at,
-                    new FxContext { Dir = degrees * Mathf.Deg2Rad, Radius = burst * Sprites.PixelsPerUnit, Main = FxRamp.Steel }, true, light: burst + 1);
+                bool own = shell && _by == FxBy.Mine && _self.ClassId == "artillery";
+                var fx = AddFx(own ? FxProgram.Later : FxProgram.Cast, own ? "gunnery" : shell ? SkillFx.ShellHit : SkillFx.BulletHit, at,
+                    new FxContext { Dir = degrees * Mathf.Deg2Rad, Radius = burst * Sprites.PixelsPerUnit, Main = FxRamp.Steel, Mark = own ? SkillFx.ArtyBurst : 0 }, true, light: burst + 1);
                 if (fx != null) fx.By = _by;
             }
             else if (shell) AddFlash(at, burst, Palette.Weapons, FlashKind.Burst);

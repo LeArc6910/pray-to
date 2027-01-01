@@ -26,11 +26,23 @@ namespace Game.Client
         {
             public ShownKind Kind;
             public Vec2 At;
-            public float Since, NextFx;
+            public float Since, NextFx, Radius;
             public bool Seen;
         }
 
+        // What has hold of a caught monster, as it was when it was caught: the snapshot says only that it is.
+        sealed class Hold
+        {
+            public int By, Left;
+            public float Since, Seen, Holds;
+        }
+
+        readonly Dictionary<int, Hold> _holds = new Dictionary<int, Hold>();
+        readonly List<float> _lured = new List<float>();
+
         const float SameThing = 0.2f;
+        // How long the hunting ground takes to be made (SkillFx.HunterGroundMade), and how new a thing still counts as just laid.
+        const float GroundSetSeconds = 1.6f, NewSeconds = 0.6f;
         int _setUsed;
 
         // For the playtests: what stands now, and what has been seen to happen since the start.
@@ -59,6 +71,7 @@ namespace Game.Client
         {
             for (int i = _setUsed; i < _setViews.Count; i++) _setViews[i].enabled = false;
             _setThings.RemoveAll(t => !t.Seen);
+            if (_holds.Count > 64) _holds.Clear();
         }
 
         // One of these marks; false for any other kind.
@@ -78,9 +91,16 @@ namespace Game.Client
                     AimingShown++;
                     var body = Find(mark.Subject);
                     float left = mark.Left / (float)World.TicksPerSecond;
-                    if (body?.Root != null && Due("aim" + mark.Subject, left + 0.1f) && Feel.SkillFx)
-                        AddFx(FxProgram.Cast, SkillFx.MarkAim, body.Position - new Vector3(0, body.Feet, 0),
-                            new FxContext { Main = FxRamp.Powder, Span = left, Mark = mark.Value }, mine, body);
+                    if (body?.Root != null && Due("aim" + mark.Subject, SkillFx.MarkAimSeconds) && Feel.SkillFx)
+                    {
+                        // Along the way the body faces now: where the shot would go if it went this moment.
+                        var fx = AddFx(FxProgram.Cast, SkillFx.MarkAim, body.Position - new Vector3(0, body.Feet, 0), new FxContext
+                        {
+                            Main = FxRamp.Powder, Dir = Mathf.Atan2(body.Faced.Y, body.Faced.X), Radius = left, Span = mark.Span > 0 ? Mathf.Clamp01(mark.Left / (float)mark.Span) : 0, Mark = mark.Value,
+                            Length = (_client.SkillNamed(mark.Value == 1 ? "decisive_shot" : "snipe")?.Range ?? 14) * Sprites.PixelsPerUnit,
+                        }, mine, body);
+                        if (fx != null) fx.Floor = StandingFloor;
+                    }
                     return true;
                 }
                 case ShownKind.HotRounds:
@@ -97,11 +117,14 @@ namespace Game.Client
                     var body = Find(mark.Subject);
                     if (body?.Root == null) return true;
                     CaughtShown++;
-                    if (Due("caught" + mark.Subject, SkillFx.MarkSeconds) && Feel.SkillFx)
+                    var hold = HoldOf(mark, body);
+                    if (Due("caught" + mark.Subject + "/" + hold.By + "/" + hold.Since, SkillFx.MarkSeconds) && Feel.SkillFx)
                     {
+                        float held = Time.time - hold.Since;
                         var fx = AddFx(FxProgram.Cast, SkillFx.MarkCaught, body.Position - new Vector3(0, body.Feet, 0), new FxContext
                         {
                             Main = FxRamp.Hide, Radius = body.Diameter / 2 * Sprites.PixelsPerUnit, MarkY = (body.Feet + body.Top) * Sprites.PixelsPerUnit + 2,
+                            Mark = hold.By, Length = held, Span = hold.Holds - held,
                         }, false, body);
                         if (fx != null)
                         {
@@ -116,16 +139,32 @@ namespace Game.Client
                     CoversShown++;
                     bool plated = mark.Value >= 128;
                     int share = mark.Value & 127, worn = share > 66 ? 0 : share > 33 ? 1 : 2;
-                    float since = Since(mark, 1.2f);
-                    Along(at, to, PileGap, (spot, i) => Standing($"trap/cover/{i % TrapArt.CoverLooks}/{worn}/{plated}", () => TrapArt.CoverPile(i, worn, plated), spot, since - i * 0.03f, Leaving(mark)));
+                    float since = Since(mark, 0);
+                    // From both ends in, and at each place the lowest bag first.
+                    int piles = StepsAlong(at, to, PileGap);
+                    Along(at, to, PileGap, (spot, i) =>
+                    {
+                        float laid = since - Mathf.Min(i, piles - 1 - i) * 0.05f;
+                        int rows = laid < 0.09f ? 1 : laid < 0.17f ? 2 : 3;
+                        Standing($"trap/cover/{i % TrapArt.CoverLooks}/{worn}/{plated}/{rows}", () => TrapArt.CoverPile(i, worn, plated, rows), spot, laid, Leaving(mark));
+                    });
+                    Guarded(at, to);
                     return true;
                 }
                 case ShownKind.Fence:
                 {
                     FencesShown++;
                     bool poisoned = mark.Value == 1;
-                    float since = Since(mark, 1.2f);
-                    Along(at, to, StakeGap, (spot, i) => Standing($"trap/stake/{i % TrapArt.StakeLooks}/{poisoned}", () => TrapArt.Stake(i, poisoned), spot, since - i * 0.02f, Leaving(mark)));
+                    bool first = JustLaid(mark);
+                    float since = Since(mark, 0);
+                    // The stake at either end first, then the ones between from both ends to the middle.
+                    int last = StepsAlong(at, to, StakeGap) - 1;
+                    Along(at, to, StakeGap, (spot, i) =>
+                    {
+                        int from = Mathf.Min(i, last - i), bent = BentAt(spot);
+                        Standing($"trap/stake/{i % TrapArt.StakeLooks}/{poisoned}/{bent}", () => TrapArt.Stake(i, poisoned, bent), spot, since - (from == 0 ? 0 : 0.06f + 0.025f * from), Leaving(mark));
+                    });
+                    if (first) LaidFx(mark, (at + to) / 2, SkillFx.LaidFence, mine, to - at);
                     if (poisoned && Beat(mark, SkillFx.MarkSeconds))
                     {
                         var way = to - at;
@@ -138,47 +177,53 @@ namespace Game.Client
                 {
                     KegsShown++;
                     bool small = mark.Value == 1, last = mark.Left < World.TicksPerSecond;
+                    if (!small && ThingOf(mark) == null && Feel.SkillFx)
+                        AddFx(FxProgram.Cast, SkillFx.MarkKeg, at, new FxContext { Main = FxRamp.Powder, Dir = at.x < _self.Position.x ? Mathf.PI : 0 }, mine);
                     // It rattles as the fuse runs out.
                     var spot = at + (last ? new Vector3((mark.Left & 1) == 0 ? 0.06f : 0, 0, 0) : Vector3.zero);
-                    Standing(small ? "trap/keg/small" : "trap/keg", () => TrapArt.Keg(small), spot, Since(mark, 0.5f), 1);
+                    Standing(small ? "trap/keg/small" : "trap/keg", () => TrapArt.Keg(small), spot, Since(mark, small ? 0.5f : 0) - (small || !Feel.SkillFx ? 0 : 0.14f), 1);
                     if (Beat(mark, last && !small ? SkillFx.MarkSeconds : Mathf.Min(SkillFx.MarkSeconds, Mathf.Max(0.1f, mark.Left / (float)World.TicksPerSecond - 1))))
                     {
                         var tip = TrapArt.FuseTip(small);
                         AddFx(FxProgram.Cast, SkillFx.MarkFuse, at, new FxContext
                         {
-                            Main = FxRamp.Powder, MarkX = tip.X, MarkY = tip.Y, Mark = last ? 1 : 0, Radius = (small ? World.SmallKegRadius : KegReach) * Sprites.PixelsPerUnit,
+                            Main = FxRamp.Powder, MarkX = tip.X, MarkY = tip.Y, Mark = last ? 1 : 0, Length = mark.Left / (float)World.TicksPerSecond, Span = Mathf.Max(mark.Span, mark.Left) / (float)World.TicksPerSecond, Radius = (small ? World.SmallKegRadius : KegReach) * Sprites.PixelsPerUnit,
                         }, mine);
                     }
                     return true;
                 }
                 case ShownKind.Snare:
                     TrapsShown++;
-                    Laid("trap/snare", TrapArt.Snare, at, mark);
+                    Laid("trap/snare", TrapArt.Snare, at, mark, SkillFx.LaidSnare, mine);
                     return true;
                 case ShownKind.BearTrap:
                 {
                     TrapsShown++;
                     bool big = mark.Value == 1;
-                    Laid(big ? "trap/bear/big" : "trap/bear", () => TrapArt.BearTrap(big), at, mark);
+                    Laid(big ? "trap/bear/big" : "trap/bear", () => TrapArt.BearTrap(big), at, mark, SkillFx.LaidBear, mine);
                     return true;
                 }
                 case ShownKind.BlastTrap:
                 {
                     TrapsShown++;
                     bool lit = Mathf.Repeat(Time.time * 1.6f + at.x * 0.37f, 1) < 0.3f;
-                    Laid(lit ? "trap/blast/lit" : "trap/blast", () => TrapArt.BlastTrap(lit), at, mark);
+                    Laid(lit ? "trap/blast/lit" : "trap/blast", () => TrapArt.BlastTrap(lit), at, mark, SkillFx.LaidBlast, mine);
                     return true;
                 }
                 case ShownKind.Decoy:
                 {
                     DecoysShown++;
                     int wounds = mark.Value > 66 ? 0 : mark.Value > 33 ? 1 : 2;
-                    // It sways on its post, the bell going.
-                    float swing = Mathf.Sin(Time.time * 7) * 5;
-                    Standing("trap/decoy/" + wounds, () => TrapArt.Decoy(wounds), at, Since(mark, 0.5f), Leaving(mark), swing);
-                    if (Beat(mark, SkillFx.MarkSeconds))
+                    bool first = JustLaid(mark);
+                    float since = Since(mark, 0);
+                    // Struck into the ground it rocks on its post for a moment; after that only its hood and sleeves stir.
+                    float rocks = since < 0.5f ? Mathf.Sin(since * 34) * 7 * (1 - since / 0.5f) : 0;
+                    int sway = Mathf.RoundToInt(Mathf.Sin(Time.time * 5));
+                    Standing($"trap/decoy/{wounds}/{sway}", () => TrapArt.Decoy(wounds, sway), at, since, Leaving(mark), rocks);
+                    if (first) LaidFx(mark, at, SkillFx.LaidDecoy, mine, Vector3.zero);
+                    if (since > 0.4f && Beat(mark, SkillFx.MarkSeconds))
                     {
-                        var fx = AddFx(FxProgram.Cast, SkillFx.MarkBell, at, new FxContext { Main = FxRamp.Hide, Radius = 1.6f * Sprites.PixelsPerUnit }, mine);
+                        var fx = AddFx(FxProgram.Cast, SkillFx.MarkBell, at, new FxContext { Main = FxRamp.Hide, Radius = 1.6f * Sprites.PixelsPerUnit, Mark = sway < 0 ? -1 : 1, Points = LuredTo(at) }, mine);
                         if (fx != null) fx.Floor = StandingFloor;
                     }
                     return true;
@@ -188,8 +233,12 @@ namespace Game.Client
                 {
                     HuntGroundsShown++;
                     bool drive = mark.Kind == ShownKind.DriveHunt;
-                    bool first = ThingOf(mark) == null;
+                    bool first = JustLaid(mark);
                     Since(mark, 0);
+                    var thing = ThingOf(mark);
+                    thing.Radius = mark.Radius;
+                    // What opens it draws all of it while it opens, and a drive to its end; the standing picture comes after.
+                    if (first) thing.NextFx = Time.time + (drive ? mark.Span / (float)World.TicksPerSecond + 1 : GroundSetSeconds);
                     if (first)
                     {
                         // The ultimate's own great layers open where it was put down.
@@ -291,10 +340,105 @@ namespace Game.Client
         // A thing thins out in its last second.
         static float Leaving(ShownState mark) => Mathf.Clamp01(0.25f + mark.Left / (float)World.TicksPerSecond);
 
+        static int StepsAlong(Vector3 from, Vector3 to, float gap) => Mathf.Max(2, Mathf.RoundToInt(Vector3.Distance(from, to) / gap) + 1);
+
         static void Along(Vector3 from, Vector3 to, float gap, System.Action<Vector3, int> put)
         {
-            int count = Mathf.Max(2, Mathf.RoundToInt(Vector3.Distance(from, to) / gap) + 1);
+            int count = StepsAlong(from, to, gap);
             for (int i = 0; i < count; i++) put(Vector3.Lerp(from, to, i / (float)(count - 1)), i);
+        }
+
+        // Every player a wall covers as they stand now (World.CoverReach) has its mark at their feet.
+        void Guarded(Vector3 from, Vector3 to)
+        {
+            if (!Feel.SkillFx) return;
+            Guard(_self, _client.PlayerId, from, to, true);
+            foreach (var pair in _others)
+                if (pair.Value.Kind == BodyKind.Player) Guard(pair.Value, pair.Key, from, to, false);
+        }
+
+        void Guard(Body body, int id, Vector3 from, Vector3 to, bool mine)
+        {
+            if (body?.Root == null) return;
+            var way = to - from;
+            float along = way.sqrMagnitude > 0 ? Mathf.Clamp01(Vector3.Dot(body.Position - from, way) / way.sqrMagnitude) : 0;
+            if (Vector3.Distance(body.Position, from + way * along) > World.CoverReach || !Due("guard" + id, SkillFx.MarkBeatSeconds)) return;
+            AddFx(FxProgram.Cast, SkillFx.MarkGuard, body.Position - new Vector3(0, body.Feet, 0), new FxContext { Main = FxRamp.Steel }, mine, body);
+        }
+
+        // Whether a thing is seen for the first time because it was only now laid, and not because one walked up to it.
+        // Asked before Since, which makes it known.
+        bool JustLaid(ShownState mark) => ThingOf(mark) == null && (mark.Span <= 0 || mark.Span - mark.Left < NewSeconds * World.TicksPerSecond);
+
+        // What is seen once as a hunter's thing is laid, where it really lies, with the rope still in its owner's hand.
+        void LaidFx(ShownState mark, Vector3 at, int kind, bool mine, Vector3 way)
+        {
+            if (!Feel.SkillFx) return;
+            var owner = Find(mark.Subject);
+            var fx = AddFx(FxProgram.Cast, SkillFx.MarkLaid, at, new FxContext { Main = FxRamp.Hide, Mark = kind, Dir = Mathf.Atan2(way.y, way.x), Length = way.magnitude * Sprites.PixelsPerUnit }, mine);
+            if (fx != null && owner?.Root != null) fx.Caster = owner;
+        }
+
+        // Which way a monster pressing on a fence bends the thorns it stands at: -1, 0 or 1.
+        int BentAt(Vector3 spot)
+        {
+            foreach (var body in _others.Values)
+            {
+                if (body.Kind != BodyKind.Monster || body.Root == null) continue;
+                var off = spot - (body.Position - new Vector3(0, body.Feet, 0));
+                if (off.sqrMagnitude < (body.Diameter / 2 + 0.3f) * (body.Diameter / 2 + 0.3f)) return off.x < 0 ? -1 : 1;
+            }
+            return 0;
+        }
+
+        // Where the nearest few monsters about a decoy stand, from it, in pixels.
+        float[] LuredTo(Vector3 at)
+        {
+            const float near = 5;
+            _lured.Clear();
+            foreach (var body in _others.Values)
+            {
+                if (body.Kind != BodyKind.Monster || body.Root == null || _lured.Count >= 6) continue;
+                var off = body.Position - new Vector3(0, body.Feet, 0) - at;
+                if (off.sqrMagnitude > near * near) continue;
+                _lured.Add(off.x * Sprites.PixelsPerUnit);
+                _lured.Add(off.y * Sprites.PixelsPerUnit);
+            }
+            return _lured.ToArray();
+        }
+
+        // What has hold of a caught monster: whatever closed on it as it was caught. Caught anew (its time has gone up
+        // again), it is asked anew.
+        Hold HoldOf(ShownState mark, Body body)
+        {
+            if (!_holds.TryGetValue(mark.Subject, out var hold)) _holds[mark.Subject] = hold = new Hold { Left = -1 };
+            bool anew = hold.Left < 0 || mark.Left > hold.Left + 2 || Time.time - hold.Seen > 0.5f;
+            hold.Left = mark.Left;
+            hold.Seen = Time.time;
+            if (!anew) return hold;
+            int by = SkillFx.HeldNot;
+            float nearest = float.MaxValue;
+            var feet = body.Position - new Vector3(0, body.Feet, 0);
+            foreach (var fx in _fx)
+            {
+                if (fx.Program != FxProgram.Hit || fx.Age > 0.4f) continue;
+                int held = fx.Skill == "snare" ? SkillFx.HeldRope : fx.Skill == "bear_trap" ? SkillFx.HeldJaws : fx.Skill == "net_throw" ? SkillFx.HeldNet
+                    : fx.Skill == "blast_trap" ? SkillFx.HeldFire : fx.Skill == "drive_hunt" ? SkillFx.HeldDrive : SkillFx.HeldNot;
+                float away = Vector3.Distance(fx.At, feet) - fx.Context.Radius / Sprites.PixelsPerUnit - body.Diameter;
+                if (held == SkillFx.HeldNot || away > 0.5f || away >= nearest) continue;
+                nearest = away;
+                by = held;
+            }
+            if (by == SkillFx.HeldNot)
+                foreach (var thing in _setThings)
+                    if (thing.Kind == ShownKind.HuntingField && Vector3.Distance(new Vector3(thing.At.X, thing.At.Y, 0), feet) < thing.Radius + body.Diameter / 2) by = SkillFx.HeldField;
+            // Bitten again by the ground, it goes on being held by it and by nothing new.
+            if (by == SkillFx.HeldNot && hold.By != SkillFx.HeldNot && Time.time - hold.Since < hold.Holds) return hold;
+            hold.By = by;
+            hold.Since = Time.time;
+            hold.Holds = body.Kind == BodyKind.Boss ? 0.5f : by == SkillFx.HeldRope ? World.SnareBindSeconds : by == SkillFx.HeldJaws ? World.BearBindSeconds
+                : by == SkillFx.HeldNet ? World.NetBindSeconds : by == SkillFx.HeldNot || by == SkillFx.HeldFire ? 0 : World.FieldBindSeconds;
+            return hold;
         }
 
         SpriteRenderer SetView()
@@ -316,15 +460,18 @@ namespace Game.Client
             view.sortingOrder = FootOrder(foot.y);
         }
 
-        // A trap: flat on the floor under everyone's feet.
-        void Laid(string key, System.Func<PixelImage> draw, Vector3 at, ShownState mark)
+        // A trap: flat on the floor under everyone's feet. It is there once what lays it has: the rope flown out, the jaws
+        // forced open.
+        void Laid(string key, System.Func<PixelImage> draw, Vector3 at, ShownState mark, int kind, bool mine)
         {
+            bool first = JustLaid(mark);
+            float since = Since(mark, 0), wait = mark.Span - mark.Left > NewSeconds * World.TicksPerSecond ? 0 : kind == SkillFx.LaidSnare ? 0.14f : kind == SkillFx.LaidBear ? 0.2f : 0;
+            if (first) LaidFx(mark, at, kind, mine, Vector3.zero);
             var view = SetView();
             view.sprite = Sprites.Centered(key, draw);
-            float fall = 1 - Mathf.Clamp01(Since(mark, 0.6f) / SetSeconds);
-            view.transform.localPosition = at + new Vector3(0, SetHeight * fall * fall, 0);
+            view.transform.localPosition = at;
             view.transform.localEulerAngles = Vector3.zero;
-            view.color = new Color(1, 1, 1, Leaving(mark));
+            view.color = new Color(1, 1, 1, since < wait ? 0 : Leaving(mark));
             view.sortingOrder = CorpseOrder;
         }
     }

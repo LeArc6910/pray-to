@@ -3,18 +3,20 @@ using System.Collections.Generic;
 
 namespace Game.Client
 {
-    // The hunter's effects (Docs/PlayerMotion.md 4): nothing here is thrown at anyone, it is laid down and waits. Each thing
-    // comes out of the pouch in bits (a link, a tooth, an end of rope), is pressed to the ground, and what holds is drawn
-    // taut: rope and hide in brown, iron in grey. Only the powder under a blast trap burns.
-    // The times are the motions' (HeroArt.Skills.Hunter.cs).
+    // The hunter's effects (Docs/PlayerMotion.md 4, Docs/EffectReview/hunter.md): nothing here is thrown at anyone, it is
+    // laid down and waits. Each thing is pressed to the ground with a little low dust, and what holds is drawn taut. No ring
+    // goes out from a thing that is only laid, nothing is drawn wider than what it does, and each trap has its own picture:
+    // rope for the snare, iron for the bear trap, mesh for the net, thorn for the fence, fire for the blast trap.
+    // What is drawn where a trap really lies comes with the trap (HunterLaid), not with the use of the skill, so it is there
+    // only when one was really laid. The times are the motions' (HeroArt.Skills.Hunter.cs).
     static partial class SkillFx
     {
         static partial void HunterNew(FxProgram program, string skill, in FxContext c, float t, List<FxStamp> o, ref float life)
         {
             switch (program)
             {
-                case FxProgram.Cast: HunterGrand(skill, c, t, o); life = Math.Max(HunterCast(skill, c, t, o), HunterGrandLife(skill)); break;
-                case FxProgram.Hit: HunterGrandHit(skill, c, t, o); life = HunterHit(skill, c, t, o); break;
+                case FxProgram.Cast: life = HunterCast(skill, c, t, o); break;
+                case FxProgram.Hit: life = HunterHit(skill, c, t, o); break;
                 case FxProgram.Shot: life = HunterShot(skill, c, t, o); break;
                 case FxProgram.Loop: life = HunterLoop(skill, c, t, o); break;
                 case FxProgram.Later: life = HunterLater(skill, c, t, o); break;
@@ -22,6 +24,9 @@ namespace Game.Client
         }
 
         const FxRamp HunterHide = FxRamp.Hide, HunterIron = FxRamp.Steel, HunterDust = FxRamp.Dust;
+
+        // Dark blood: nothing like the red of a boss's warning.
+        const uint HunterBlood = 0x8A2A30u;
 
         // Bits out of the pouch, turning over as they go: links, teeth, ends of rope, tufts.
         static void HunterBits(List<FxStamp> o, int count, float t, float from, float life, float near, float far, int seed, float cx = 0, float cy = 0, float hop = 8, float cone = 360, float toward = 0, int size = 8, FxRamp ramp = HunterHide)
@@ -36,14 +41,11 @@ namespace Game.Client
             }
         }
 
-        // Pressed to the ground: dust out from under it, and a stitched ring round where it lies.
-        static void HunterPress(List<FxStamp> o, float t, float at, float x, float y, float R, int seed)
-        {
-            Puffs(o, HunterDust, 6, t, at, at + 0.4f, 2, R, seed, 6, 0.6f, x, y + 1, 3);
-            if (!In(t, at, at + 0.36f)) return;
-            float u = (t - at) / 0.36f;
-            Put(o, FxShape.Broken, HunterHide, SkillFxArt.Even(2 * R * (0.5f + 0.5f * Out(u))), SkillFxArt.BrokenFrame(u < 0.5f ? 2 : 1, 8, 0), x, y, 1 - u * u, 0, true);
-        }
+        // Pressed to the ground: a little dust out from under it that stays low. No ring.
+        static void HunterLow(List<FxStamp> o, float t, float at, float x, float y, float R, int seed, int count = 4, float alpha = 0.5f) =>
+            Puffs(o, HunterDust, count, t, at, at + 0.28f, 1, R, seed, 5, alpha, x, y, 1);
+
+        static void HunterPress(List<FxStamp> o, float t, float at, float x, float y, float R, int seed) => HunterLow(o, t, at, x, y + 1, Math.Min(14, R * 0.7f), seed);
 
         // Prints going off one way, one foot after the other.
         static void HunterTracks(List<FxStamp> o, FxRamp ramp, int count, float t, float from, float each, float stays, float x, float y, float way, float start, float step, float alpha = 1)
@@ -79,145 +81,213 @@ namespace Game.Client
             switch (skill)
             {
                 case "snare":
-                    // Thrown out low; then the end in the hand is hauled, and it lies.
+                    // Only what the hand does: the loop leaves it, and the end left in it is hauled. The rope itself is the trap's.
                     if (t < 0.06f) Put(o, FxShape.Glint, HunterHide, 9, 2, hx, hy - 4, 1);
-                    HunterBits(o, 5, t, 0.04f, 0.42f, 4, 34, seed, hx, hy, 9, 110, face);
-                    HunterPress(o, t, 0.12f, dx * 30, dy * 30, 22, seed);
-                    Slash(o, HunterHide, t, 0.05f, 0.2f, 44, 3, hx + dx * 14, hy - 4 + dy * 14, face);
-                    HunterPress(o, t, 0.26f, 0, 0, 15, seed + 3);
-                    Put(o, FxShape.Glint, HunterHide, 7, 1, hx, hy - 5, In(t, 0.24f, 0.36f) ? 1 : 0);
-                    return 0.72f;
+                    HunterLow(o, t, 0.26f, -dx * 3, -dy * 3, 9, seed, 3);
+                    if (In(t, 0.26f, 0.38f)) Put(o, FxShape.Glint, HunterHide, 7, 1, hx, hy - 5, 1 - U(t, 0.32f, 0.38f));
+                    return 0.56f;
                 case "bear_trap":
-                    HunterBits(o, 6, t, 0.03f, 0.45f, 3, 30, seed, hx, 4 + dy * 8, 12, 200, face);
-                    HunterPress(o, t, 0.05f, dx * 14, dy * 14, 20, seed);
-                    HunterGleam(o, t, 0.1f, 0.18f, dx * 20, dy * 20 + 4, 96, seed);
-                    // The boot on the spring.
-                    HunterPress(o, t, 0.25f, dx * 16, dy * 16, 30, seed + 5);
-                    FxLayers.Embers(o, HunterIron, 7, t, 0.25f, 20, seed, dx * 18, dy * 18 + 4, 360, 0, 0.26f);
-                    return 0.8f;
+                    HunterLow(o, t, 0.05f, dx * 12, dy * 12, 10, seed);
+                    HunterBits(o, 2, t, 0.03f, 0.3f, 3, 14, seed, hx, 5 + dy * 8, 6, 120, face, 6);
+                    // The boot that holds the spring down; it lets go of nothing.
+                    HunterLow(o, t, 0.25f, dx * 13, dy * 13, 10, seed + 5, 3);
+                    return 0.56f;
                 case "hunters_shot":
+                {
+                    // The two outer lines first, thin on the ground, and nothing between the three.
+                    for (int side = -1; side < 2; side += 2)
+                    {
+                        float turn = face + 9 * side, far = 26 + 60 * Out(U(t, 0, 0.1f));
+                        if (t < 0.34f) Put(o, FxShape.Streak, HunterHide, SkillFxArt.Wide(far - 14), 1, Cos(turn) * (14 + far) / 2, 4 + Sin(turn) * (14 + far) / 2, 0.55f * (1 - U(t, 0.14f, 0.34f)), turn, true);
+                        // Two short lines bending forward off the ends of the bow.
+                        for (int k = 0; k < 3; k++)
+                        {
+                            float at = 0.05f + 0.09f * k, u = U(t, at, at + 0.14f);
+                            if (u <= 0 || u >= 1) continue;
+                            float ox = hx - dy * side * 11 + dx * 9 * u, oy = hy + dx * side * 11 + dy * 9 * u;
+                            Put(o, FxShape.Streak, HunterHide, 8, 1, ox, oy, 0.9f * (1 - u), face - 34 * side * (1 - u));
+                        }
+                    }
                     for (int i = 0; i < 3; i++)
                     {
-                        float at = 0.06f + 0.09f * i, turn = face + (i == 0 ? 0 : i == 1 ? 6 : -6);
-                        if (t < at && t > at - 0.05f) Put(o, FxShape.Glint, HunterIron, 7, 1, hx, hy, 1);
-                        Fly(o, FxShape.Streak, HunterHide, 8, 2, 4, t, at, 0.2f, 6, 30 + 6 * i, seed + i, cx: hx, cy: hy, aimed: true, cone: 50, toward: turn);
-                        HunterBits(o, 2, t, at, 0.34f, 2, 20, seed + 7 * i, hx, hy, 7, 120, face + 180, 6);
+                        float at = 0.05f + 0.09f * i, turn = face + (i == 0 ? 0 : i == 1 ? 9 : -9);
+                        if (In(t, at, at + 0.05f)) Put(o, FxShape.Glint, HunterIron, 7, 2, hx + Cos(turn) * 8, hy + Sin(turn) * 8, 1);
                     }
-                    HunterPress(o, t, 0.24f, 0, 0, 16, seed);
-                    return 0.66f;
+                    HunterLow(o, t, 0.24f, -dx * 4, -dy * 4, 8, seed, 3);
+                    return 0.56f;
+                }
                 case "net_throw":
                     // Swung once about the head and let go.
-                    Sweep(o, HunterHide, t, 0, 0.16f, 21, 200, 0, Body + 6, face - 30, true, 0.9f);
-                    HunterBits(o, 5, t, 0.08f, 0.45f, 6, 38, seed, hx, hy, 6, 70, face, 8);
-                    Fly(o, FxShape.Dot, HunterIron, 2, 2, 8, t, 0.09f, 0.3f, 10, 54, seed, 3, 0, hx, hy, false, 70, face);
-                    HunterPress(o, t, 0.09f, 0, 0, 18, seed);
-                    return 0.74f;
+                    Sweep(o, HunterHide, t, 0, 0.14f, 18, 170, 0, Body + 6, face - 30, true, 0.8f);
+                    Slash(o, HunterHide, t, 0.09f, 0.14f, 20, 2, hx + dx * 10, hy + dy * 10, face);
+                    HunterLow(o, t, 0.09f, -dx * 4, -dy * 4, 9, seed, 3);
+                    return 0.56f;
                 case "thorn_fence":
-                {
-                    float x = dx * 32, y = dy * 32;
-                    // The cord pulled out of the pouch between the hands, and at the last the dust and hair coming down along it.
-                    HunterBits(o, 4, t, 0, 0.3f, 3, 22, seed + 5, hx, hy, 9, 160, face);
-                    Puffs(o, HunterDust, 7, t, 0.55f, 1.1f, 10, 62, seed + 6, 7, 0.5f, x, y + 2, 5);
-                    Float(o, FxShape.Dot, HunterHide, 2, 2, 6, t, 0.6f, 1.1f, 52, 12, seed + 7, x, y + 10);
-                    HunterPress(o, t, 0.06f, dx * 10, dy * 10, 18, seed);
-                    FxLayers.Embers(o, HunterIron, 6, t, 0.06f, 14, seed, dx * 12, dy * 12 + 6, 360, 0, 0.2f);
-                    // The line it runs along in the ground before it stands.
-                    if (In(t, 0.08f, 0.5f))
-                        for (int i = -4; i <= 4; i++)
-                            Put(o, FxShape.Crack, HunterHide, 12, i & 3, x - dy * i * 8 * U(t, 0.06f, 0.16f), y + dx * i * 8 * U(t, 0.06f, 0.16f), 1 - U(t, 0.36f, 0.5f), face + 90, true);
-                    for (int i = 0; i < 4; i++) HunterBits(o, 3, t, 0.16f + 0.035f * i, 0.55f, 2, 26, seed + 11 * i, x - dy * (i - 1.5f) * 18, y + dx * (i - 1.5f) * 18, 20, 300, face, 8);
-                    HunterPress(o, t, 0.36f, x, y, 34, seed + 2);
-                    return 1.1f;
-                }
+                    // The cord out of the pouch and the first stake struck by hand; the fence draws itself where it stands.
+                    HunterBits(o, 3, t, 0, 0.3f, 3, 14, seed + 5, hx, hy, 6, 120, face, 6);
+                    if (In(t, 0.06f, 0.16f)) Put(o, FxShape.Glint, HunterHide, 9, 2, dx * 11, dy * 11 + 8, 1 - U(t, 0.1f, 0.16f));
+                    HunterLow(o, t, 0.06f, dx * 10, dy * 10, 9, seed);
+                    HunterLow(o, t, 0.36f, -dx * 3, -dy * 3, 8, seed + 2, 3);
+                    return 0.7f;
                 case "decoy":
-                    HunterBits(o, 6, t, 0.08f, 0.5f, 4, 34, seed, hx, hy, 14, 120, face);
-                    Fly(o, FxShape.Dot, FxRamp.Gold, 2, 1, 8, t, 0.1f, 0.5f, 3, 30, seed, 12, -6, hx, hy, false, 140, face);
-                    HunterPress(o, t, 0.1f, 0, 0, 16, seed);
-                    for (int i = 0; i < 3; i++) if (In(t, 0.24f + 0.24f * i, 0.5f + 0.24f * i)) Put(o, FxShape.Glint, FxRamp.Gold, 7 + 2 * i, 1, dx * 26 + (i % 2 == 0 ? -8 : 8), 52 + dy * 18, 1 - U(t, 0.34f + 0.24f * i, 0.5f + 0.24f * i));
-                    return 1.2f;
+                    HunterBits(o, 3, t, 0.08f, 0.34f, 3, 16, seed, hx, hy, 9, 90, face, 6);
+                    HunterLow(o, t, 0.1f, dx * 6, dy * 6, 9, seed);
+                    return 0.6f;
                 case "hunter_roll":
                 {
+                    // Short scuffs along the way it went and dust that thins back to where it began; nothing ahead of it, no ring
+                    // at either end. Where it lands there are two prints.
                     float L = Math.Max(24, c.Length);
                     for (int i = 0; i < 5; i++)
                     {
-                        // Dust where a shoulder, a hip and a heel went over.
-                        float at = 0.02f + 0.045f * i, far = -L * (1 - i / 4f);
-                        Puffs(o, HunterDust, 3, t, at, at + 0.5f, 2, 14, seed + i, 8, 0.65f, dx * far, dy * far + 2, 7);
+                        float at = 0.02f + 0.05f * i, far = -L * (1 - 0.19f * i) + 4;
+                        if (In(t, at, at + 0.5f)) Put(o, FxShape.Streak, HunterDust, 10 + 2 * (i % 2), 1, dx * far - dy * (i % 2 == 0 ? 3 : -3), dy * far + dx * (i % 2 == 0 ? 3 : -3), 0.75f * (1 - U(t, at + 0.2f, at + 0.5f)), face, true);
+                        Puffs(o, HunterDust, 1 + i / 2, t, at + 0.03f, at + 0.3f, 1, 2 + 1.4f * i, seed + i, 3 + i / 2, 0.3f + 0.05f * i, dx * far, dy * far + 1, 2);
                     }
-                    HunterBits(o, 8, t, 0.04f, 0.55f, 0, 26, seed, -dx * L * 0.7f, -dy * L * 0.7f, 12);
-                    HunterBits(o, 6, t, 0.16f, 0.5f, 0, 24, seed + 9, -dx * L * 0.3f, -dy * L * 0.3f, 12);
-                    HunterPress(o, t, 0.3f, 0, 0, 22, seed);
-                    return 1.0f;
+                    if (In(t, 0.02f, 0.26f))
+                    {
+                        // Behind the shoulder, as long as the body is in the air.
+                        float on = -L * (1 - U(t, 0, 0.27f)) - 9;
+                        for (int k = -1; k < 2; k += 2) Put(o, FxShape.Streak, HunterHide, 12, 1, dx * on - dy * 4 * k, dy * on + dx * 4 * k + 8, 0.7f * (1 - U(t, 0.18f, 0.26f)), face);
+                    }
+                    for (int k = 0; k < 2; k++)
+                        if (In(t, 0.28f + 0.04f * k, 0.9f)) Put(o, Sg, HunterHide, 1, SkillFxArt.SignStep, dx * (3 * k - 5) - dy * (k == 0 ? 4 : -4), dy * (3 * k - 5) + dx * (k == 0 ? 4 : -4), 1 - U(t, 0.55f, 0.9f), face - 90, true);
+                    HunterLow(o, t, 0.28f, -dx * 5, -dy * 5, 7, seed, 3);
+                    return 0.9f;
                 }
                 case "blast_trap":
-                {
-                    float x = dx * 22, y = dy * 22;
-                    HunterPress(o, t, 0.05f, x, y, 26, seed);
-                    HunterBits(o, 6, t, 0.03f, 0.5f, 3, 34, seed, hx, 5, 12, 220, face);
-                    for (int i = 0; i < 2; i++) FxLayers.Embers(o, HunterIron, 9, t, 0.15f + 0.09f * i, 16 + 8 * i, seed + i, x, y + 6, 150, 90, 0.3f);
-                    // The spark gone round the rim, twice, quicker the second time.
-                    if (In(t, 0.26f, 1.0f))
-                    {
-                        float go = U(t, 0.26f, 1.0f), a = 90 - 720 * go * go;
-                        for (int i = 0; i < 5; i++) Put(o, i == 0 ? FxShape.Glint : FxShape.Dot, HunterIron, i == 0 ? 9 : 3 - i / 2, i == 0 ? 2 : 1, x + Cos(a + 9 * i) * 62, y + 4 + Sin(a + 9 * i) * 36, 1 - 0.18f * i);
-                    }
-                    for (int i = 0; i < 4; i++) HunterGleam(o, t, 1.0f, 0.22f, x, y + 4, 60 + 40 * i, seed + i);
-                    return 1.4f;
-                }
+                    HunterLow(o, t, 0.05f, dx * 12, dy * 12, 9, seed);
+                    for (int i = 0; i < 2; i++) FxLayers.Embers(o, FxRamp.Powder, 3, t, 0.15f + 0.09f * i, 7, seed + i, hx + dx * 4, 7 + dy * 8, 90, 90, 0.18f);
+                    return 0.6f;
                 case "hunting_instinct":
                 {
                     float x = c.AwayX, y = c.AwayY;
-                    HunterPress(o, t, 0.05f, x, y, 24, seed);
-                    Fly(o, FxShape.Streak, HunterHide, 8, 1, 10, t, 0.05f, 0.3f, 8, 44, seed, cx: x, cy: y, aimed: true);
-                    // Everything that has gone by here lately, seen all at once.
-                    for (int i = 0; i < 5; i++) HunterTracks(o, HunterHide, 6, t, 0.12f + 0.05f * i, 0.07f, 0.8f, x, y, 20 + 72 * i + 30 * Rnd(seed, i, 821), 20, 15);
-                    Float(o, FxShape.Dot, HunterHide, 2, 2, 12, t, 0.4f, 1.5f, 40, 40, seed, x, y + 4);
-                    return 1.6f;
+                    // One great pad under the feet, pressed once.
+                    if (In(t, 0.05f, 0.6f)) HunterPiece(o, HunterHide, SkillFxArt.HunterPaw, 34, x, y, 0.4f * U(t, 0.05f, 0.1f), U(t, 0.3f, 0.6f), 0, true, HunterDeep);
+                    // The tracks it has read come in to the hunter, left and right by turns, from everywhere but before the bow,
+                    // and they move as the hunter moves.
+                    for (int i = 0; i < 4; i++)
+                    {
+                        float way = face + 75 + 70 * i + 16 * (Rnd(seed, i, 821) - 0.5f);
+                        for (int k = 0; k < 5; k++)
+                        {
+                            float at = 0.1f + 0.05f * i + 0.085f * k, far = 54 - 10 * k, side = (k & 1) == 0 ? 4 : -4;
+                            if (!In(t, at, at + 0.36f)) continue;
+                            Put(o, Sg, HunterHide, 1, SkillFxArt.SignStep, x + Cos(way) * (far + side * 0.5f) - Sin(way) * side, y + Sin(way) * (far + side * 0.5f) + Cos(way) * side, 1 - U(t, at + 0.16f, at + 0.36f), way + 90, true);
+                        }
+                    }
+                    // What they bring stays on the bow and the boots.
+                    float keeps = U(t, 0.5f, 0.62f) * (1 - U(t, 1.2f, 1.5f));
+                    if (keeps > 0)
+                    {
+                        Put(o, FxShape.Glint, FxRamp.Gold, t < 0.74f ? 11 : 7, t < 0.74f ? 2 : 1, x + hx, y + hy, keeps);
+                        for (int k = -1; k < 2; k += 2) Put(o, FxShape.Streak, FxRamp.Gold, 6, 1, x + 4 * k, y + 2, 0.9f * keeps, 0, true);
+                        FxLayers.Light(o, FxRamp.Gold, 14, 0.25f * keeps, x + hx, y + hy);
+                    }
+                    return 1.5f;
                 }
                 case "trap_volley":
-                    HunterBits(o, 9, t, 0.1f, 0.6f, 5, 60, seed, hx, hy, 18, 90, face);
-                    Sweep(o, HunterHide, t, 0.06f, 0.2f, 26, 130, 0, Body, face, true);
-                    HunterPress(o, t, 0.13f, 0, 0, 20, seed);
-                    for (int i = -1; i <= 1; i++)
-                    {
-                        float way = face + 30 * i, at = 0.36f + 0.09f * (i + 1);
-                        HunterPress(o, t, at, Cos(way) * 62, Sin(way) * 62, 30, seed + i);
-                        HunterGleam(o, t, at + 0.06f, 0.2f, Cos(way) * 62, Sin(way) * 62 + 5, 62, seed + i);
-                    }
-                    return 1.4f;
+                    // Three ropes part in the hand; each is then its own trap's.
+                    for (int i = -1; i <= 1; i++) Slash(o, HunterHide, t, 0.06f, 0.16f, 20, 2, hx + Cos(face + 35 * i) * 12, hy + Sin(face + 35 * i) * 12, face + 35 * i);
+                    HunterLow(o, t, 0.13f, -dx * 4, -dy * 4, 9, seed, 3);
+                    return 0.6f;
                 case "hunting_field":
                 {
-                    // Both fists to the ground, and what lies under it hauled up by its chains.
+                    // Both fists to the ground, then three hauls on the ropes.
                     float x = c.AwayX, y = c.AwayY;
-                    HunterPress(o, t, 0.07f, x, y, 26, seed);
-                    HunterBits(o, 8, t, 0.07f, 0.55f, 4, 40, seed, x, y, 14);
-                    for (int i = 0; i < 3; i++) HunterPress(o, t, 0.36f + 0.24f * i, x, y, 20 + 5 * i, seed + i);
-                    HunterPress(o, t, 1.25f, x, y, 42, seed + 9);
-                    HunterBits(o, 12, t, 1.25f, 0.6f, 6, 56, seed + 4, x, y, 20);
-                    FxLayers.Embers(o, HunterIron, 10, t, 1.25f, 30, seed, x, y + 4);
-                    return 2.0f;
+                    HunterLow(o, t, 0.07f, x, y, 13, seed, 5);
+                    for (int i = 0; i < 3; i++) HunterLow(o, t, 0.36f + 0.24f * i, x, y - 2, 9, seed + i, 3, 0.4f);
+                    HunterLow(o, t, 1.25f, x, y - 2, 12, seed + 9);
+                    return 1.55f;
                 }
                 case "drive_hunt":
                 {
                     float x = c.AwayX, y = c.AwayY;
-                    HunterPress(o, t, 0.06f, x, y, 22, seed);
+                    HunterLow(o, t, 0.06f, x, y, 9, seed, 3);
                     for (int i = 0; i < 2; i++)
-                    {
-                        // Breath out of the horn, twice, longer the second time.
-                        float at = 0.06f + 0.34f * i;
                         for (int k = 0; k < 3; k++)
                         {
-                            float from = at + 0.08f * k, u = U(t, from, from + 0.34f);
-                            if (u > 0 && u < 1) Put(o, Sg, HunterHide, 2, SkillFxArt.SignWave, x + 62 + 40 * Out(u), y + 74 + 22 * Out(u), 1 - u, 30);
+                            // Breath out of the horn's mouth, twice, longer the second time.
+                            float from = 0.06f + 0.34f * i + 0.08f * k, u = U(t, from, from + 0.3f), side = dx < 0 ? -1 : 1, far = 13 + (16 + 6 * i) * Out(u);
+                            if (u > 0 && u < 1) Put(o, Sg, HunterHide, 1, SkillFxArt.SignWave, x + side * far, y + Body + 8 + far * 0.4f, 1 - u, side > 0 ? 22 : 158);
                         }
-                    }
-                    HunterTracks(o, HunterHide, 5, t, 0.5f, 0.06f, 0.8f, x, y, face, 16, 14);
-                    HunterPress(o, t, 1.2f, x, y, 34, seed + 5);
-                    HunterBits(o, 8, t, 1.46f, 0.5f, 4, 36, seed, x, y + 10, 12);
-                    return 1.95f;
+                    HunterLow(o, t, 1.46f, x + dx * 6, y + dy * 6, 11, seed + 5);
+                    return 1.8f;
                 }
                 default:
                     return -1;
+            }
+        }
+
+        // ---- laid ----
+
+        public const int LaidSnare = 0, LaidBear = 1, LaidBlast = 2, LaidDecoy = 3, LaidFence = 4;
+
+        // What is seen where a thing is really laid, once: its shadow, what makes it what it is, and low dust under it. The
+        // rope runs from the hunter's hand wherever that is by now (rolling away, it pays out behind).
+        static float HunterLaid(in FxContext c, float t, List<FxStamp> o)
+        {
+            int kind = (int)c.Mark, seed = c.Seed;
+            float ax = c.AwayX, ay = c.AwayY + Body, far = (float)Math.Sqrt(ax * ax + ay * ay);
+            switch (kind)
+            {
+                case LaidSnare:
+                {
+                    // The end flies out, makes its loop where it lands, and the rest is drawn back off the ground.
+                    float fly = Out(U(t, 0, 0.14f)), back = U(t, 0.24f, 0.42f);
+                    if (far > 10 && far < 110 && back < 1) HunterRope(o, ax, ay, 7, 0, 5 * (1 - U(t, 0.1f, 0.3f)), 0.95f, back, fly);
+                    if (t < 0.12f) Put(o, FxShape.Shadow, FxRamp.Smoke, 12, 0, 0, -1, 0.5f * fly, 0, true);
+                    if (In(t, 0.06f, 0.4f)) HunterPiece(o, HunterHide, SkillFxArt.HunterNoose + 1, 19, 0, 0, 1 - U(t, 0.26f, 0.4f), 0, far > 10 ? (float)Math.Atan2(ay, ax) * Deg : 0);
+                    HunterLow(o, t, 0.12f, 0, -1, 9, seed, 4, 0.45f);
+                    if (In(t, 0.2f, 0.34f)) Put(o, FxShape.Glint, HunterHide, 7, 1, 7, 1, 1 - U(t, 0.27f, 0.34f));
+                    return 0.45f;
+                }
+                case LaidBear:
+                    // Forced open against its springs, and there it stays.
+                    HunterJaws(o, HunterHide, t, 0, 0.22f, false, 0.34f, 0.01f, 30, 0, -1, 1 - U(t, 0.26f, 0.34f));
+                    HunterLow(o, t, 0.05f, -12, -2, 7, seed, 3, 0.45f);
+                    HunterLow(o, t, 0.05f, 12, -2, 7, seed + 1, 3, 0.45f);
+                    return 0.4f;
+                case LaidBlast:
+                    // Only the fuse on the pan is lit.
+                    HunterLow(o, t, 0.05f, 0, -1, 9, seed, 4, 0.45f);
+                    for (int i = 0; i < 2; i++) FxLayers.Embers(o, FxRamp.Powder, 3, t, 0.15f + 0.09f * i, 6, seed + i, 0, 4, 80, 90, 0.2f);
+                    if (In(t, 0.24f, 0.8f))
+                    {
+                        Put(o, FxShape.Glint, FxRamp.Powder, (int)(t * 16) % 2 == 0 ? 7 : 5, 1, 0, 4, 1 - U(t, 0.6f, 0.8f));
+                        FxLayers.Light(o, FxRamp.Powder, 12, 0.3f * (1 - U(t, 0.6f, 0.8f)), 0, 4);
+                    }
+                    return 0.85f;
+                case LaidDecoy:
+                    // Its hat comes down last; the dust is over as soon as the post is in.
+                    if (t < 0.24f)
+                    {
+                        float up = 26 * (1 - U(t, 0, 0.16f)), a = 0.8f * (1 - U(t, 0.12f, 0.24f));
+                        Put(o, FxShape.Streak, HunterHide, 18, 2, 0, 23 + up, a);
+                        Put(o, FxShape.Blob, HunterHide, 8, 1, 0, 26 + up, a);
+                    }
+                    HunterLow(o, t, 0.06f, 0, 0, 10, seed, 4, 0.5f);
+                    return 0.36f;
+                default:
+                {
+                    // A fence: a stake at either end, then the briar run in from both to the middle; the dust goes out along the
+                    // feet of it from the middle to its ends, one foot after another.
+                    float half = c.Length / 2, wx = (float)Math.Cos(c.Dir), wy = (float)Math.Sin(c.Dir), run = Out(U(t, 0.05f, 0.24f)), a = 1 - U(t, 0.4f, 0.6f);
+                    for (int side = -1; side < 2; side += 2)
+                    {
+                        float ex = wx * half * side, ey = wy * half * side;
+                        HunterRope(o, ex, ey + 9, 0, 9, 3, a, 0, run, false);
+                        if (In(t, 0.01f, 0.14f)) Put(o, FxShape.Glint, HunterHide, 9, 2, ex, ey + 14, 1 - U(t, 0.07f, 0.14f));
+                        HunterLow(o, t, 0.02f, ex, ey, 6, seed + side, 3, 0.4f);
+                    }
+                    int feet = Math.Max(2, (int)Math.Round(c.Length / 11f));
+                    for (int i = 1; i < feet; i++)
+                    {
+                        float off = (float)i / feet - 0.5f;
+                        HunterLow(o, t, 0.1f + 0.5f * Math.Abs(off), wx * c.Length * off, wy * c.Length * off, 4, seed + i, 2, 0.4f);
+                    }
+                    return 0.7f;
+                }
             }
         }
 
@@ -226,44 +296,34 @@ namespace Game.Client
         static float HunterShot(string skill, in FxContext c, float t, List<FxStamp> o)
         {
             float face = c.Dir * Deg, dx = (float)Math.Cos(c.Dir), dy = (float)Math.Sin(c.Dir), speed = c.Span > 0 ? c.Length / c.Span : 320, come = Math.Max(6, speed * t);
-            int seed = c.Seed;
             switch (skill)
             {
                 case "hunters_shot":
                 {
-                    // An iron barb as long as an arm, and its chain running out behind.
-                    float long_ = Math.Min(64, come);
-                    HunterPiece(o, HunterHide, SkillFxArt.HunterChain + ((int)(t * 30) & 1) * 4, long_, -dx * (6 + long_ / 2), -dy * (6 + long_ / 2), 0.95f, 0, face, false);
-                    Put(o, FxShape.OfHunter, HunterHide, 16, SkillFxArt.HunterScrap + SkillFxArt.ScrapTooth, 0, 0, 1, face);
-                    for (int side = -1; side < 2; side += 2) Put(o, FxShape.Shard, HunterIron, 7, 0, -dx * 5 - dy * side * 3, -dy * 5 + dx * side * 3, 1, face + 180 - 32 * side);
-                    Put(o, FxShape.Streak, HunterHide, 14, 2, -dx * 13, -dy * 13, 0.75f, face);
-                    Aura(o, HunterHide, 24, 0, 0, 0.55f);
+                    // The head is the bright thing: a dark edge about it, so three over one body are still three. The shaft
+                    // behind is short, and its tail goes out from the bow's end first.
+                    Put(o, FxShape.OfHunter, HunterIron, 12, SkillFxArt.HunterScrap + SkillFxArt.ScrapTooth, 0, 0, 1, face);
+                    for (int side = -1; side < 2; side += 2) Put(o, FxShape.Shard, HunterIron, 7, 0, -dx * 4 - dy * side * 3, -dy * 4 + dx * side * 3, 1, face + 180 - 32 * side);
                     for (int i = 0; i < 3; i++)
                     {
-                        float age = Frac(t * 6 + i / 3f), back = 10 + 34 * age;
-                        if (back < come) Put(o, FxShape.Dot, HunterDust, 2, 1, -dx * back + dy * (i - 1) * 4, -dy * back - dx * (i - 1) * 4 - 5 * age, 1 - age);
+                        float back = 11 + 8 * i;
+                        if (back + 4 < come) Put(o, FxShape.Streak, HunterHide, 10 - 2 * i, i == 0 ? 2 : 1, -dx * back, -dy * back, 0.8f - 0.27f * i, face);
                     }
-                    FxLayers.Light(o, HunterHide, 18, 0.35f);
+                    FxLayers.Light(o, HunterIron, 12, 0.25f);
                     return 0;
                 }
                 case "net_throw":
                 {
-                    // It opens as it goes: a bundle, a mouth, and at the end nearly the round it will cover.
-                    float open = U(t, 0.02f, 0.3f), size = 24 + 40 * Out(open);
-                    HunterPiece(o, HunterHide, SkillFxArt.HunterNet + (open < 0.12f ? SkillFxArt.NetRolled : SkillFxArt.NetFlies), size, 0, 2 * Sin(t * 900), 1, 0, face + 5 * Sin(t * 1100), false);
-                    for (int i = 0; i < 4; i++)
+                    // It opens as it goes, narrow: two weights lead it and the mesh is folded behind them. It is only as wide as
+                    // it will be when it is down.
+                    float open = U(t, 0.02f, 0.3f), size = 24 + 20 * Out(open);
+                    HunterPiece(o, HunterHide, SkillFxArt.HunterNet + (open < 0.12f ? SkillFxArt.NetRolled : SkillFxArt.NetFlies), size, 0, 2 * Sin(t * 900), 1, 0, face + 4 * Sin(t * 1100), false);
+                    for (int side = -1; side < 2; side += 2)
                     {
-                        // Its weights drag lines out of the air.
-                        float side = (i - 1.5f) / 1.5f * size * 0.36f, back = 8 + 5 * (i & 1);
-                        if (come > 16) Put(o, FxShape.Streak, HunterHide, 14, 1, -dx * back - dy * side, -dy * back + dx * side, 0.7f, face);
+                        float ahead = size * 0.46f, wide = size * 0.15f;
+                        Put(o, FxShape.Dot, HunterIron, 4, 2, dx * ahead - dy * side * wide, dy * ahead + dx * side * wide, 1);
+                        if (come > 22) Put(o, FxShape.Streak, HunterHide, 10, 1, -dx * (size * 0.5f) - dy * side * 4, -dy * (size * 0.5f) + dx * side * 4, 0.55f, face);
                     }
-                    for (int i = 0; i < 4; i++)
-                    {
-                        float age = Frac(t * 4 + i / 4f), back = size * 0.4f + 26 * age;
-                        if (back < come) Put(o, FxShape.OfHunter, HunterHide, 6, SkillFxArt.HunterScrap + (seed + i & 1) + 2, -dx * back - dy * (i - 1.5f) * 7, -dy * back + dx * (i - 1.5f) * 7 - 6 * age, 1 - age, 500 * age + 90 * i);
-                    }
-                    Aura(o, HunterHide, size * 1.2f, 0, 0, 0.35f);
-                    FxLayers.Light(o, HunterHide, 24, 0.3f);
                     return 0;
                 }
                 default:
@@ -280,100 +340,110 @@ namespace Game.Client
             switch (skill)
             {
                 case "snare":
-                    if (t < 0.05f) Put(o, FxShape.Glint, HunterHide, 9, 2, 0, 2, 1);
-                    HunterPress(o, t, 0, 0, 0, R * 1.2f, seed);
-                    HunterBits(o, 6, t, 0.08f, 0.45f, 4, R * 1.5f, seed, 0, 4, 12);
-                    // Drawn tight: everything in to the middle, and the knot bites.
-                    for (int i = 0; i < 8; i++)
-                    {
-                        float u = U(t, 0.02f, 0.14f), a = i * 45 + 20;
-                        if (u > 0 && u < 1) Put(o, FxShape.Streak, HunterHide, 8, 2, Cos(a) * R * (1.5f - 1.1f * u), 2 + Sin(a) * R * (1.5f - 1.1f * u), 1, a + 180);
-                    }
-                    if (In(t, 0.14f, 0.3f)) Put(o, FxShape.Glint, HunterHide, 13, 2, 0, 4, 1 - U(t, 0.2f, 0.3f));
-                    Ring(o, HunterHide, t, 0.14f, R * 1.1f, 2, ground: true);
-                    return 0.75f;
+                {
+                    // The loop that lay there is drawn tight where it lay, its free end in toward the knot; only dust goes out.
+                    int step = t < 0.04f ? 1 : t < 0.09f ? 2 : 3;
+                    HunterPiece(o, HunterHide, SkillFxArt.HunterNoose + step, 32, 0, 1, 1, U(t, 0.4f, 0.62f), 0, true, t < 0.1f ? 0xFFFFFFu : HunterFar);
+                    // The free end goes in through the knot.
+                    if (t < 0.16f) HunterRope(o, R * (1.5f - 0.6f * U(t, 0, 0.1f)), 1, R * 0.3f, 1, 0, 1 - U(t, 0.1f, 0.16f));
+                    if (In(t, 0.1f, 0.22f)) Put(o, FxShape.Glint, HunterHide, 9, 2, R * 0.55f, 2, 1 - U(t, 0.15f, 0.22f));
+                    HunterLow(o, t, 0.1f, 0, 0, R * 0.9f, seed, 6);
+                    return 0.64f;
+                }
                 case "bear_trap":
-                    HunterPress(o, t, 0.06f, 0, 0, R * 1.3f, seed);
-                    for (int i = 0; i < 8; i++)
-                    {
-                        // Teeth driven in from every side, to where they meet.
-                        float u = U(t, 0, 0.07f), a = i * 45 + 22;
-                        Put(o, FxShape.Shard, HunterIron, 9, 0, Cos(a) * R * (1.4f - 0.75f * u), 5 + Sin(a) * R * (1.2f - 0.7f * u), t < 0.07f ? 1 : 1 - U(t, 0.2f, 0.34f), a + 180);
-                    }
-                    if (In(t, 0.05f, 0.2f)) Put(o, FxShape.Glint, HunterIron, 15, 2, 0, 6, 1 - U(t, 0.12f, 0.2f));
-                    FxLayers.Embers(o, HunterIron, 10, t, 0.06f, R * 1.1f, seed, 0, 6);
-                    HunterBits(o, 6, t, 0.07f, 0.5f, 4, R * 1.7f, seed, 0, 4, 14, size: 8);
-                    Ring(o, HunterIron, t, 0.06f, R * 1.2f, 2, ground: true);
-                    return 0.9f;
+                {
+                    // The two jaws fold up about the hinges at either side and meet, once. No wider than what they bite.
+                    float size = 2 * R * 1.06f, gone = U(t, 0.42f, 0.8f);
+                    HunterStands(o, HunterHide, SkillFxArt.HunterHoop + (t < 0.02f ? 0 : t < 0.04f ? 1 : t < 0.065f ? 2 : 3), size, 0, -3, 1, gone, false, t < 0.16f ? 0xFFFFFFu : HunterFar);
+                    for (int k = -1; k < 2; k += 2) FxLayers.Embers(o, HunterIron, 4, t, 0.065f, 9, seed + k, k * R * 0.95f, 1, 80, k > 0 ? 20 : 160, 0.2f);
+                    if (In(t, 0.06f, 0.14f)) Put(o, FxShape.Glint, HunterIron, 11, 2, 0, R * 0.55f, 1 - U(t, 0.1f, 0.14f));
+                    HunterDrops(o, t, 0.08f, 5, R * 0.6f, 7, seed);
+                    HunterLow(o, t, 0.06f, 0, -2, R, seed, 4);
+                    return 0.82f;
+                }
                 case "hunters_shot":
-                    // Barbed: it goes in and will not come out.
-                    if (t < 0.09f) Put(o, FxShape.Glint, HunterIron, 11, 2, 0, 0, 1);
-                    for (int i = 0; i < 3; i++)
+                    // In, and out on the far side: the feathers go on past the body, and nothing comes back.
+                    if (t < 0.08f) Put(o, FxShape.Glint, HunterIron, 9, 2, 0, 0, 1);
+                    if (t < 0.22f)
                     {
-                        float a = face + 180 + 38 * (i - 1), far = 5 + 9 * Out(U(t, 0, 0.12f));
-                        Put(o, FxShape.Shard, HunterIron, 9, 0, Cos(a) * far, Sin(a) * far, 1 - U(t, 0.2f, 0.36f), a);
+                        float on = 4 + 24 * Out(U(t, 0, 0.22f)), a = 1 - U(t, 0.1f, 0.22f);
+                        Put(o, FxShape.Streak, HunterHide, 10, 2, dx * on, dy * on, a, face);
+                        for (int side = -1; side < 2; side += 2) Put(o, FxShape.Shard, HunterHide, 7, 0, dx * (on - 4) - dy * side * 3, dy * (on - 4) + dx * side * 3, a, face + 180 - 24 * side);
                     }
-                    Slash(o, HunterHide, t, 0, 0.18f, 36, 3, 0, 0, face);
-                    HunterBits(o, 5, t, 0.02f, 0.36f, 3, 24, seed, 0, 0, 7, 200, face + 180, 7);
-                    Ring(o, HunterHide, t, 0, 14, 2);
-                    Puffs(o, HunterDust, 3, t, 0.02f, 0.34f, 2, 12, seed, 5, 0.5f);
-                    FxLayers.Light(o, HunterHide, 24, 0.4f * (1 - U(t, 0, 0.3f)));
-                    return 0.5f;
+                    HunterBits(o, 2, t, 0.02f, 0.28f, 4, 18, seed, 0, 0, 4, 50, face, 6);
+                    return 0.36f;
                 case "net_throw":
-                    // The weights come down all round, one after another, and the round is shut.
+                {
+                    // The weights open from the middle to the real edge and touch down there, and the mesh between them settles after.
+                    const float down = 0.12f;
+                    float open = Out(U(t, 0, down)), size = R * 208 / 92 * (0.35f + 0.65f * open), gone = U(t, 0.6f, 0.92f);
+                    HunterPiece(o, HunterHide, SkillFxArt.HunterNet + (t < 0.3f ? SkillFxArt.NetOpen : SkillFxArt.NetFallen), size, 0, t < down ? 5 * (1 - open) : t < 0.3f ? 2 * (1 - U(t, down, 0.3f)) : 0, 0.95f, gone, 0, true);
                     for (int i = 0; i < 12; i++)
                     {
-                        float at = 0.02f + 0.006f * (i * 5 % 12), a = i * 30 + 15;
-                        if (!In(t, at, at + 0.4f)) continue;
-                        float u = (t - at) / 0.4f;
-                        Put(o, FxShape.Smoke, HunterDust, 8, Math.Min(3, (int)(u * 4)), Cos(a) * R * (1 + 0.2f * u), Sin(a) * R * (1 + 0.2f * u) + 3 * u, 0.7f * (1 - u), 0, true);
+                        float a = i * 30, far = R * (0.35f + 0.65f * open), sink = 2.5f * U(t, 0.5f, 0.62f);
+                        // The heavy things go first when it is taken up, too.
+                        if (t < 0.92f) Put(o, FxShape.Dot, HunterIron, 4, t < 0.2f ? 2 : 1, Cos(a) * far, Sin(a) * far - sink, 1 - U(t, 0.62f, 0.9f), 0, true);
+                        if (i % 2 == 0) HunterLow(o, t, down, Cos(a) * R, Sin(a) * R, 4, seed + i, 2, 0.45f);
                     }
-                    Ring(o, HunterHide, t, 0, R, 3, 0.06f, 0.4f, ground: true);
-                    HunterBits(o, 6, t, 0.04f, 0.45f, R * 0.5f, R * 1.4f, seed, 0, 2, 9);
-                    for (int i = 0; i < 8; i++)
-                    {
-                        float u = U(t, 0.3f, 0.42f), a = i * 45;
-                        if (u > 0 && u < 1) Put(o, FxShape.Streak, HunterHide, 9, 2, Cos(a) * R * (1.1f - 0.6f * u), 2 + Sin(a) * R * (1.1f - 0.6f * u), 1, a + 180);
-                    }
-                    if (In(t, 0.4f, 0.54f)) Put(o, FxShape.Glint, HunterHide, 11, 2, 0, 5, 1 - U(t, 0.46f, 0.54f));
-                    return 0.95f;
+                    return 0.94f;
+                }
                 case "decoy":
                 {
-                    float blast = FxLayers.Blast(o, t, R, HunterHide, seed, 12, 5, true, 1.05f);
-                    Fly(o, FxShape.Streak, FxRamp.Gold, 6, 1, 16, t, 0.02f, 0.7f, 4, R * 1.5f, seed, 20, -12, 0, 8, true);
-                    HunterBits(o, 9, t, 0.02f, 0.7f, 4, R * 1.6f, seed + 3, 0, 8, 22, size: 10);
-                    // Its bell, thrown up, still ringing.
-                    if (In(t, 0.03f, 0.8f))
+                    float blast = FxLayers.Blast(o, t, R, HunterHide, seed, 8, 4, true, 0.9f);
+                    HunterBits(o, 7, t, 0.02f, 0.6f, 4, R * 1.1f, seed + 3, 0, 8, 18);
+                    // Its bell, thrown up.
+                    if (In(t, 0.03f, 0.7f))
                     {
-                        float u = U(t, 0.03f, 0.8f);
-                        Put(o, FxShape.Glint, FxRamp.Gold, 9, (int)(t * 24) & 1, R * 0.5f * u, 14 + 150 * u * (1 - u), 1 - u * u, 700 * u);
+                        float u = U(t, 0.03f, 0.7f);
+                        Put(o, FxShape.Glint, FxRamp.Gold, 7, (int)(t * 24) & 1, R * 0.5f * u, 14 + 120 * u * (1 - u), 1 - u * u, 700 * u);
                     }
-                    Sound(o, FxRamp.Gold, t, 0.03f, R * 1.3f, 0.7f);
-                    Sound(o, FxRamp.Gold, t, 0.25f, R * 1.7f, 0.5f);
-                    return Math.Max(blast, 1.1f);
+                    return Math.Max(blast, 0.9f);
                 }
                 case "blast_trap":
                 {
-                    float blast = FxLayers.Blast(o, t, R, FxRamp.Powder, seed, 16, 7, true, 1.2f);
-                    HunterBits(o, 12, t, 0.02f, 0.75f, 6, R * 2f, seed, 0, 6, 28, size: 10);
-                    FxLayers.Embers(o, FxRamp.Powder, 12, t, 0.12f, R * 1.4f, seed + 5, 0, 6, life: 0.5f);
-                    return Math.Max(blast, 1.4f);
+                    // White, then fire, then smoke. The edge is the real reach, and the fire gets to it in many tongues, not as a band.
+                    FxLayers.Ball(o, FxRamp.Powder, t, 0, R * 0.78f, seed, 0, 2);
+                    HunterTongues(o, t, 0.03f, R, 11, seed);
+                    FxLayers.Embers(o, FxRamp.Powder, 6, t, 0.05f, R * 0.7f, seed, 0, 2, life: 0.26f);
+                    FxLayers.Rubble(o, HunterDust, 3, t, 0.04f, R * 0.7f, seed);
+                    FxLayers.Pall(o, t, 0.2f, R * 0.8f, 0, 4);
+                    FxLayers.Plumes(o, 3, t, 0.3f, R * 0.7f, seed, 0, 6);
+                    FxLayers.Scorch(o, t, 0.12f, 1.2f, R, seed);
+                    if (t < 0.4f) FxLayers.Light(o, FxRamp.Powder, R * 1.5f, 0.8f * (1 - U(t, 0.06f, 0.4f)), 0, 2);
+                    Quake(o, t, 0, 0.3f);
+                    return 1.2f;
                 }
                 case "drive_hunt":
-                {
-                    const float shut = 0.05f;
-                    FxLayers.Embers(o, HunterIron, 16, t, shut, R * 1.2f, seed, 0, 30, life: 0.5f);
-                    HunterBits(o, 16, t, shut, 0.8f, 10, R * 2.6f, seed, 0, 12, 34, size: 12);
-                    HunterPress(o, t, shut, 0, 0, R, seed);
-                    HunterPress(o, t, 0.46f, 0, 0, R * 1.3f, seed + 1);
-                    FxLayers.Embers(o, HunterIron, 12, t, 0.46f, R, seed + 2, 0, 50, life: 0.4f);
-                    // As it comes to pieces.
-                    HunterBits(o, 14, t, 1.24f, 0.8f, 20, R * 2.2f, seed + 7, 0, 40, 12, size: 12);
-                    Ring(o, HunterIron, t, shut, R, 3, 0.05f, 0.4f, ground: true);
-                    return 2.5f;
-                }
+                    HunterBite(t, o, R, seed);
+                    return 0.75f;
                 default:
                     return -1;
+            }
+        }
+
+        // Fire out to the edge in separate tongues, each its own length until all have been as far as the reach; then they
+        // die back from the middle.
+        static void HunterTongues(List<FxStamp> o, float t, float from, float R, int count, int seed)
+        {
+            if (!In(t, from, from + 0.34f)) return;
+            for (int i = 0; i < count; i++)
+            {
+                float way = (i + 0.6f * Rnd(seed, i, 871)) / count * 360, late = 0.05f * Rnd(seed, i, 872), u = U(t, from + late, from + late + 0.1f), cool = U(t, from + 0.14f, from + 0.34f), far = R * Out(u);
+                if (u <= 0) continue;
+                float long_ = Math.Max(8, (far - R * 0.3f) * (1 - cool)), mid = far - long_ / 2;
+                Put(o, FxShape.Streak, FxRamp.Powder, (int)long_, cool < 0.5f ? 2 : 1, Cos(way) * mid, 1 + Sin(way) * mid, 1 - cool, way);
+                Put(o, FxShape.Shard, FxRamp.Powder, cool < 0.5f ? 9 : 6, 1, Cos(way) * (far - 4), 1 + Sin(way) * (far - 4), 1 - cool, way, false, cool < 0.3f ? 0xFFC060u : 0xE07830u);
+            }
+        }
+
+        // Dark drops that fall from where the teeth are in.
+        static void HunterDrops(List<FxStamp> o, float t, float from, int count, float wide, float high, int seed)
+        {
+            for (int i = 0; i < count; i++)
+            {
+                float at = from + 0.05f * i, x = (Rnd(seed, i, 881) - 0.5f) * 2 * wide, u = U(t, at, at + 0.16f);
+                if (!In(t, at, at + 0.5f)) continue;
+                Put(o, FxShape.Dot, HunterIron, u < 1 ? 3 : 2, 2, x, high * (1 - u * u) - 1, 1 - U(t, at + 0.3f, at + 0.5f), 0, u >= 1, HunterBlood);
             }
         }
 
@@ -382,25 +452,18 @@ namespace Game.Client
         static float HunterLoop(string skill, in FxContext c, float t, List<FxStamp> o)
         {
             if (skill != "hunting_instinct") return -1;
-            int seed = c.Seed;
-            // A slow heart: two beats and a wait, close round the feet; prints that come and go, and scent off the ground.
-            float beat = Frac(t / 1.1f) * 1.1f;
-            for (int i = 0; i < 2; i++)
+            // A little gold where a boot has just come down, left and right by turns, and as it leaves the string. Nothing circles.
+            const float stride = 0.34f;
+            int step = (int)(t / stride);
+            float u = Frac(t / stride), side = (step & 1) == 0 ? 4 : -4;
+            Put(o, Sg, HunterHide, 1, SkillFxArt.SignStep, side, -1, 0.8f * (1 - u), 0, true);
+            if (u < 0.5f) Put(o, FxShape.Streak, FxRamp.Gold, 6, 1, side, 1, 0.8f * (1 - 2 * u), 0, true);
+            // Let go: the string's own line in gold across the bow's end, closing on the grip and gone. It stays off the arrow's way.
+            if (c.Mark > 0)
             {
-                float u = U(beat, 0.2f * i, 0.2f * i + 0.4f);
-                if (u > 0 && u < 1) Put(o, FxShape.Broken, HunterHide, SkillFxArt.Even(16 + 16 * Out(u)), SkillFxArt.BrokenFrame(1, 6, 0), 0, 0, 0.6f * (1 - u), 0, true);
+                float way = c.Dir * Deg, far = 11 - 3 * (1 - c.Mark), x = Cos(way) * far, y = Body + Sin(way) * far, half = 2 + 4 * c.Mark;
+                for (int k = -1; k < 2; k += 2) Put(o, FxShape.Streak, FxRamp.Gold, 6, 0, x - Sin(way) * half * k, y + Cos(way) * half * k, 0.9f * c.Mark, way + 90 - 16 * k);
             }
-            for (int i = 0; i < 4; i++)
-            {
-                float at = t * 0.8f + i * 0.25f, u = Frac(at), way = Rnd(seed, (int)at * 4 + i, 831) * 360, far = 15 + 8 * Rnd(seed, (int)at * 4 + i, 832);
-                Put(o, Sg, HunterHide, 1, SkillFxArt.SignStep, Cos(way) * far, Sin(way) * far * 0.8f, 0.75f * (float)Math.Sin(u * Math.PI), way - 90, true);
-            }
-            for (int i = 0; i < 5; i++)
-            {
-                float at = t * 0.7f + i * 0.2f, u = Frac(at), x = (Rnd(seed, (int)at * 5 + i, 833) - 0.5f) * 26;
-                Put(o, FxShape.Dot, HunterHide, 2, i % 2 == 0 ? 2 : 1, x + 2 * Sin(u * 400 + 70 * i), 22 * u, 0.8f * (float)Math.Sin(u * Math.PI));
-            }
-            Aura(o, HunterHide, 32, 0, 2, 0.28f + 0.1f * (1 - U(beat, 0, 0.3f)), true);
             return 0;
         }
     }

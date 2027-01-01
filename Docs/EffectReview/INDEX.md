@@ -49,13 +49,13 @@ tide_serpent부터 gate_twins까지 9종은 "범위를 좁혀 이펙트만 받�
 
 ## 플레이어 스킬 이펙트 (보스 전부 끝난 뒤, 할당량이 남으면)
 
-새 직업(총사·사냥꾼·아틸러리·연금술사)부터, 나머지는 `Docs/ClassSkills.md`·`Docs/ClassW1/README.md`·`Docs/ClassW3/README.md` 순서. 아직 시작 전.
+새 직업(총사·사냥꾼·아틸러리·연금술사)부터, 나머지는 `Docs/ClassSkills.md`·`Docs/ClassW1/README.md`·`Docs/ClassW3/README.md` 순서. 총사·사냥꾼·아틸러리까지 받았다.
 
 | 직업 | 상태 |
 |---|---|
-| 총사 | [받음](gunner.md) |
-| 사냥꾼 | [받음](hunter.md) |
-| 아틸러리 | [받음](artillery.md) |
+| 총사 | [받음](gunner.md), 반영함(2027-01-02, 문서 끝 "반영" 절) |
+| 사냥꾼 | [받음](hunter.md), 반영함(2027-01-02, 문서 끝 "반영" 절) |
+| 아틸러리 | [받음](artillery.md), 반영함(2027-01-02, 문서 끝 "반영" 절) |
 | 연금술사 | 안 받음 |
 | (그 외 전 직업, 평타·무기 기술 포함) | 안 받음 |
 

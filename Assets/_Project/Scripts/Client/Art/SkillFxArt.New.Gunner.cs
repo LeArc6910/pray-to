@@ -9,8 +9,7 @@ namespace Game.Client
     static partial class SkillFxArt
     {
         // What a frame draws, in its upper bits.
-        public const int GunMuzzle = 0, GunTongue = 1, GunDrum = 2, GunRound = 3, GunRifle = 4, GunKeg = 5, GunRampart = 6, GunFan = 7,
-            GunBelt = 8, GunSpades = 9, GunPlate = 10, GunFlash = 11, GunRing = 12, GunFurrow = 13;
+        public const int GunMuzzle = 0, GunTongue = 1, GunDrum = 2, GunRound = 3, GunRifle = 4, GunKeg = 5, GunSpades = 9, GunFlash = 11;
 
         // Step: how far along it is, by kind (0 to 7). Fill: rounds in the drum, or its other state (0 to 7). Worn: 0 whole to
         // 3 in pieces.
@@ -27,14 +26,8 @@ namespace Game.Client
                 case GunRound: image = GunRoundArt(r, size, step, worn); break;
                 case GunRifle: image = GunRifleArt(r, size, step, fill, worn); break;
                 case GunKeg: image = GunKegArt(r, size, step, worn); break;
-                case GunRampart: image = GunRampartArt(r, size, worn); break;
-                case GunFan: image = GunFanArt(r, size, step); break;
-                case GunBelt: image = GunBeltArt(r, size, step, worn); break;
                 case GunSpades: image = GunSpadesArt(r, size, step, worn); break;
-                case GunPlate: image = GunPlateArt(r, size, step, worn); break;
-                case GunFlash: image = GunFlashArt(r, size, step); break;
-                case GunRing: image = GunRingArt(r, size, step); break;
-                default: image = GunFurrowArt(r, size, step, worn); break;
+                default: image = GunFlashArt(r, size, step); break;
             }
         }
 
@@ -259,6 +252,8 @@ namespace Game.Client
                     if (u > 1) continue;
                     // Narrow at the lip, broadest two thirds out, and forked at the tip.
                     float body = 0.16f + 0.8f * (float)Math.Pow(Math.Sin(Math.PI * Math.Min(1, 0.06f + 0.94f * Math.Pow(u, 0.8))), 0.8);
+                    // Off a point at the lip: cut straight across there, it read as a picture laid on the ground.
+                    body *= Math.Min(1, 0.22f + u * 4.2f);
                     float lobes = 0.16f * (float)Math.Sin(u * 17 + variant * 2.1f + Math.Sign(v) * 0.9f) + 0.1f * (float)Math.Sin(u * 31 + variant);
                     float rag = GunLump(x + variant * 91 - step * 5, y + 40, Math.Max(3, size / 34)) - 0.5f, fork = 0.3f * u * u * (1 - Math.Abs((float)Math.Cos(v * 7 + variant)));
                     float off = Math.Abs(v) / Math.Max(0.05f, (body + lobes * body) * (1 - 0.1f * step)) + 0.36f * rag * (0.5f + u) + fork;
@@ -493,106 +488,6 @@ namespace Game.Client
             return image;
         }
 
-        // A field work, looked at from in front and a little above: wicker baskets of earth in a row, two high in the middle, sharpened
-        // stakes leaning out of the foot of it and a gun port. Half as high as it is wide.
-        static PixelImage GunRampartArt(Rgba[] r, int size, int worn)
-        {
-            int high = size / 2;
-            var forge = new GunnerForge(size, high);
-            float s = size / 192f, floor = high - 5 * s;
-            void Basket(float x, float foot, float wide, float tall, float z, float dim)
-            {
-                forge.Tube(x, foot - tall, x, foot, wide, wide * 0.92f, z, GunnerForge.Wood, dim);
-                // Woven: every other rod in front of the withies.
-                for (int row = 0; row < tall / (4 * s); row++)
-                    for (int rod = -3; rod <= 3; rod++)
-                    {
-                        if ((row + rod & 1) != 0) continue;
-                        float a = rod / 3.4f * 1.4f, bx = x + (float)Math.Sin(a) * wide * 0.96f, by = foot - tall + (row + 0.5f) * 4 * s;
-                        forge.Ball(bx, by, 2.5f * s, z + wide * (float)Math.Cos(a), GunnerForge.Wood, dim * 0.5f);
-                    }
-                // Earth heaped over the top.
-                forge.Ball(x, foot - tall + 1 * s, wide * 0.8f, z - 4 * s, GunnerForge.Wood, 0.55f);
-            }
-            for (int i = 0; i < 4; i++) Basket(size / 2f + (i - 1.5f) * 31 * s + (i > 1 ? 7 : -7) * s, floor - 34 * s, 15 * s, 30 * s, -30 * s, 0.35f);
-            for (int i = 0; i < 6; i++) if (i != 2 && i != 3) Basket(size / 2f + (i - 2.5f) * 30 * s, floor - 2 * s, 16 * s, 40 * s, 0, 0.1f);
-            Basket(size / 2f - 20 * s, floor, 14 * s, 26 * s, 0, 0.1f);
-            Basket(size / 2f + 20 * s, floor, 14 * s, 26 * s, 0, 0.1f);
-            // The port, a barrel run out of it.
-            forge.Bore(size / 2f, floor - 32 * s, 12 * s, 14 * s, 0);
-            forge.Rim(size / 2f, floor - 30 * s, 10 * s, 6 * s, 26 * s, GunnerForge.Iron);
-            forge.Bore(size / 2f, floor - 30 * s, 6.4f * s, 30 * s, 0.4f);
-            for (int i = 0; i < 9; i++)
-            {
-                float x = size / 2f + (i - 4) * 21 * s, lean = (i - 4) * 2.6f * s;
-                forge.Tube(x, floor + 2 * s, x + lean * 0.8f, floor - 13 * s, 2.8f * s, 2.6f * s, 34 * s, GunnerForge.Wood);
-                forge.Tube(x + lean * 0.8f, floor - 13 * s, x + lean * 1.3f, floor - 22 * s, 2.6f * s, 0.4f, 34 * s, GunnerForge.Wood, -0.25f);
-            }
-            var image = new PixelImage(size, high);
-            forge.Draw(image, r, GunWorn(worn), 0.92f, 5);
-            return image;
-        }
-
-        // The sixty degrees shot sweeps, its point at the left edge: the shot itself in front, each with its streak, and burnt powder
-        // hanging behind. Step 0 to 3: how far out the shot is, and then only smoke.
-        static PixelImage GunFanArt(Rgba[] r, int size, int step)
-        {
-            var image = new PixelImage(size, size);
-            float front = step == 0 ? 0.55f : step == 1 ? 0.92f : 1;
-            for (int y = 0; y < size; y++)
-                for (int x = 0; x < size; x++)
-                {
-                    float u = x + 0.5f, v = y + 0.5f - size / 2f, far = (float)Math.Sqrt(u * u + v * v) / size;
-                    float angle = (float)(Math.Atan2(v, u) * 180 / Math.PI);
-                    if (far > 1 || Math.Abs(angle) > 30) continue;
-                    // Nineteen streaks, each its own reach.
-                    float lane = (angle + 30) / 60 * 19, off = Math.Abs(lane - (float)Math.Floor(lane) - 0.5f) * 2;
-                    int which = (int)lane;
-                    float reach = front * (0.8f + 0.2f * PixelNoise.Value(which, 0, 341)), tail = reach - 0.34f - 0.22f * PixelNoise.Value(which, 1, 341);
-                    float width = 0.75f - 0.3f * far;
-                    if (step < 3 && far < reach && far > tail && off < width * (float)Math.Sqrt((far - tail) / Math.Max(0.01f, reach - tail)))
-                    {
-                        float hot = (far - tail) / (reach - tail) - 0.5f * off - (step == 2 ? 0.45f : 0);
-                        Soft(image, x, y, hot > 0.6f ? r[0] : hot > 0.35f ? r[1] : hot > 0.05f ? r[2] : r[3], 1);
-                        continue;
-                    }
-                    // Powder: billows thinning toward the edge, holes growing in them.
-                    float puff = PixelNoise.Value((int)(angle / 5 + 40), (int)(far * 13 - step), 342) * 0.6f + PixelNoise.Value(x / 3, y / 3, 343) * 0.4f;
-                    float thick = (front - far * 0.75f) - 0.18f * step - 0.35f * Math.Abs(angle) / 30;
-                    if (far > front || puff > thick + 0.25f) continue;
-                    Soft(image, x, y, puff < thick - 0.3f && step < 2 ? r[2] : puff < thick - 0.05f ? r[3] : r[4], step == 3 ? 0.6f : 0.8f);
-                }
-            return image;
-        }
-
-        // A belt of cartridges running over in an arch, wider than it is high, points outward. Step: an eighth of the way to the next one.
-        static PixelImage GunBeltArt(Rgba[] r, int size, int step, int worn)
-        {
-            int high = Math.Max(16, 2 * (int)(size * 0.31f));
-            var forge = new GunnerForge(size, high);
-            float s = size / 256f, cx = size / 2f, foot = high - 6 * s, Rx = size * 0.4f, Ry = high * 0.72f;
-            const int rounds = 21;
-            for (int i = -1; i <= rounds; i++)
-            {
-                double a = Math.PI * (1 - (i + step / 8.0) / rounds);
-                if (a < -0.02 || a > Math.PI + 0.02) continue;
-                float px = (float)Math.Cos(a), py = -(float)Math.Sin(a), x = cx + px * Rx, y = foot + py * Ry;
-                float nx = px / Rx, ny = py / Ry, n = (float)Math.Sqrt(nx * nx + ny * ny);
-                nx /= n;
-                ny /= n;
-                float wide = 5.2f * s, inside = 15 * s;
-                forge.Tube(x - nx * inside, y - ny * inside, x + nx * 6 * s, y + ny * 6 * s, wide, wide * 0.94f, 8, GunnerForge.Brass, 0.04f);
-                forge.Tube(x - nx * inside, y - ny * inside, x - nx * (inside - 3 * s), y - ny * (inside - 3 * s), wide * 1.14f, wide * 1.14f, 9, GunnerForge.Brass);
-                forge.Tube(x + nx * 6 * s, y + ny * 6 * s, x + nx * 13 * s, y + ny * 13 * s, wide * 0.78f, wide * 0.6f, 7, GunnerForge.Iron);
-                forge.Tube(x + nx * 13 * s, y + ny * 13 * s, x + nx * 19 * s, y + ny * 19 * s, wide * 0.6f, 0.5f, 7, GunnerForge.Iron, -0.1f);
-                // The link that holds it to the next.
-                forge.Tube(x - ny * 6.8f * s, y + nx * 6.8f * s, x + ny * 6.8f * s, y - nx * 6.8f * s, 3 * s, 3 * s, 14, GunnerForge.Iron, 0.25f);
-            }
-            var image = new PixelImage(size, high);
-            forge.Draw(image, r, GunWorn(worn), 0.84f, 5);
-            return image;
-        }
-
         // What a gun is dug in with, looked down on: a riveted ring and four legs splayed from it, each with a spade at its end. Step 0 to
         // 3: how far the legs are run out.
         static PixelImage GunSpadesArt(Rgba[] r, int size, int step, int worn)
@@ -618,54 +513,6 @@ namespace Game.Client
             return image;
         }
 
-        // A plate of armour standing on its corner, riveted, that a ball has just rung off. Step 0: whole; 1: the dent white hot; 2: cooling,
-        // cracked from it.
-        static PixelImage GunPlateArt(Rgba[] r, int size, int step, int worn)
-        {
-            var forge = new GunnerForge(size, size);
-            float s = size / 96f, cx = size / 2f, cy = size / 2f;
-            float X(float x, float y) => cx + (x * 0.94f + y * 0.2f) * s;
-            float Y(float x, float y) => cy + (y * 0.94f - x * 0.26f) * s;
-            void Face(float z, float light, byte stuff, float grow)
-            {
-                float a = 34 + grow, b = 40 + grow, cut = 11;
-                forge.Slab(z, light, stuff, X(-a + cut, -b), Y(-a + cut, -b), X(a - cut, -b), Y(a - cut, -b), X(a, -b + cut), Y(a, -b + cut), X(a, b - cut), Y(a, b - cut), X(a - cut, b), Y(a - cut, b), X(-a + cut, b), Y(-a + cut, b), X(-a, b - cut), Y(-a, b - cut), X(-a, -b + cut), Y(-a, -b + cut));
-            }
-            Face(0, 0.24f, GunnerForge.Iron, 0);
-            Face(1, 0.78f, GunnerForge.Iron, -2.4f);
-            Face(2, 0.3f, GunnerForge.Iron, -8);
-            Face(3, 0.52f, GunnerForge.Iron, -9.4f);
-            // Hammered: broad flat marks a little paler or darker.
-            for (int y = 0; y < size; y++)
-                for (int x = 0; x < size; x++)
-                {
-                    float u = (x + 0.5f - cx) / s, v = (y + 0.5f - cy) / s;
-                    if (Math.Abs(u) + Math.Abs(v) * 0.8f < 34 && PixelNoise.Value((int)(x / (5 * s)), (int)(y / (5 * s)), 345) > 0.55f) forge.Set(x, y, 3.5f, 0.42f + 0.012f * (-u - v), GunnerForge.Iron);
-                }
-            for (int i = 0; i < 10; i++)
-            {
-                float a = i < 5 ? -29 : 29, b = -28 + 14 * (i % 5);
-                forge.Ball(X(a, b), Y(a, b), 2.8f * s, 8, GunnerForge.Brass);
-            }
-            float hx = X(3, -5), hy = Y(3, -5);
-            if (step > 0)
-            {
-                forge.Rim(hx, hy, 15 * s, 8 * s, 6, GunnerForge.Iron, -0.1f);
-                forge.Bore(hx, hy, 10 * s, 30, step == 1 ? 1 : 0.4f);
-                for (int i = 0; i < 6; i++)
-                {
-                    double a = i * Math.PI / 3 + 0.4;
-                    float far = (step == 1 ? 21 : 30) * s * (0.7f + 0.5f * PixelNoise.Value(i, 0, 346)), bend = 0.35f * (PixelNoise.Value(i, 1, 346) - 0.5f);
-                    float mx = hx + (float)Math.Cos(a) * far * 0.55f, my = hy + (float)Math.Sin(a) * far * 0.55f;
-                    forge.Tube(hx + (float)Math.Cos(a) * 8 * s, hy + (float)Math.Sin(a) * 8 * s, mx, my, 1.7f * s, 1.1f * s, 34, GunnerForge.Hot);
-                    forge.Tube(mx, my, hx + (float)Math.Cos(a + bend) * far, hy + (float)Math.Sin(a + bend) * far, 1.1f * s, 0.6f, 34, GunnerForge.Hot);
-                }
-            }
-            var image = new PixelImage(size, size);
-            forge.Draw(image, r, GunWorn(worn), 1, 5);
-            return image;
-        }
-
         // Magnesium: a hard white star with four long and eight short points. Step 0 to 3: it opens, and then only its outline is left, which
         // is what stays in the eye.
         static PixelImage GunFlashArt(Rgba[] r, int size, int step)
@@ -684,7 +531,7 @@ namespace Game.Client
                         return far / (body + (longest - body) * (float)Math.Pow(1 - off, 3.4));
                     }
                     float star = Math.Min(Star(0, 4, open, 0.2f * open), Star(Math.PI / 8, 8, 0.62f * open, 0.26f * open));
-                    float disc = far / (0.34f * open);
+                    float disc = far / (0.24f * open);
                     if (step < 2)
                     {
                         if (disc < 1 || star < 0.72f) Soft(image, x, y, r[0], 1);
@@ -696,50 +543,6 @@ namespace Game.Client
                     float broken = PixelNoise.Value(x / 3, y / 3, 347);
                     if (star > 0.8f && star < (step == 2 ? 1.05f : 0.96f) && broken > (step == 2 ? 0.1f : 0.4f)) Soft(image, x, y, step == 2 ? r[1] : r[2], 1);
                     else if (Math.Abs(far - 0.5f) < (step == 2 ? 0.03f : 0.018f) && broken > 0.3f) Soft(image, x, y, r[2], 0.9f);
-                }
-            return image;
-        }
-
-        // A ring of air burst open by something that went through it along x, seen nearly edge on: tall and thin, ragged. Step 0 to 3.
-        static PixelImage GunRingArt(Rgba[] r, int size, int step)
-        {
-            int wide = Math.Max(6, 2 * (int)(size * 0.17f));
-            var image = new PixelImage(wide, size);
-            float a = wide / 2f - 1, b = size / 2f - 1, thick = 0.34f - 0.07f * step;
-            for (int y = 0; y < size; y++)
-                for (int x = 0; x < wide; x++)
-                {
-                    float u = (x + 0.5f - wide / 2f) / a, v = (y + 0.5f - size / 2f) / b, far = (float)Math.Sqrt(u * u + v * v);
-                    float rag = PixelNoise.Value((int)((Math.Atan2(v, u) + 4) * 6), step, 348);
-                    if (far > 1 - 0.06f * rag || far < 1 - thick * (0.6f + 0.7f * rag)) continue;
-                    if (step > 1 && rag < 0.18f * (step - 1)) continue;
-                    // Bright on the near side, the side that is left behind.
-                    float lit = 0.62f - 0.34f * u - 0.12f * step + 0.2f * (far - 0.8f);
-                    Soft(image, x, y, lit > 0.75f ? r[0] : lit > 0.5f ? r[1] : lit > 0.28f ? r[2] : r[3], 1);
-                }
-            return image;
-        }
-
-        // A furrow ploughed along x: black down the middle, its lips thrown up on both sides, hot at step 0 and cooling to earth by 3.
-        static PixelImage GunFurrowArt(Rgba[] r, int size, int step, int worn)
-        {
-            int high = Math.Max(8, 2 * (int)(size * 0.06f));
-            var image = new PixelImage(size, high);
-            var earth = GunTimber;
-            for (int y = 0; y < high; y++)
-                for (int x = 0; x < size; x++)
-                {
-                    float u = (x + 0.5f) / size, v = Math.Abs(y + 0.5f - high / 2f) / (high / 2f);
-                    float taper = Math.Min(1, Math.Min(u * 7, (1 - u) * 5)), jag = PixelNoise.Value(x / 4, y < high / 2 ? 0 : 1, 349), fine = PixelNoise.Value(x / 2, y / 2, 350);
-                    float half = taper * (0.42f + 0.34f * jag);
-                    if (worn > 0 && PixelNoise.Value(x / 5, y / 3, 351) < worn * 0.26f) continue;
-                    if (v < half * 0.6f)
-                    {
-                        float heat = 1 - step * 0.34f - v / Math.Max(0.05f, half) * 1.1f;
-                        Soft(image, x, y, heat > 0.72f ? r[0] : heat > 0.45f ? r[1] : heat > 0.2f ? r[2] : heat > 0 ? r[3] : earth[4], 0.95f);
-                    }
-                    else if (v < half) Soft(image, x, y, step < 2 && fine > 0.5f ? r[2] : y < high / 2 ? earth[1] : earth[3], 0.95f);
-                    else if (v < half + 0.24f * fine) Soft(image, x, y, earth[fine > 0.7f ? 2 : 4], 0.7f);
                 }
             return image;
         }

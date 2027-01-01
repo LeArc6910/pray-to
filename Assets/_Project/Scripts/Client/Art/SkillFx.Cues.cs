@@ -36,6 +36,22 @@ namespace Game.Client
                     FxLayers.Shock(o, FxRamp.Dust, t, RollTime - 0.03f, 6, fx * L, fy * L, 0.18f, true);
                     return 0.58f;
                 }
+                case RollTuck:
+                {
+                    // Over the shoulder with the boots off the ground between: the floor is marked where they pushed off and
+                    // where they come down, and nowhere along the way. Gone as they stand.
+                    float fx = (float)Math.Cos(c.Dir), fy = (float)Math.Sin(c.Dir), L = c.Length;
+                    for (int end = 0; end < 2; end++)
+                    {
+                        float from = end == 0 ? 0 : RollTime - 0.06f, last = end == 0 ? 0.2f : 0.22f, x = fx * L * end, y = fy * L * end;
+                        if (!In(t, from, from + last)) continue;
+                        float u = U(t, from, from + last);
+                        for (int foot = -1; foot <= 1; foot += 2)
+                            Put(o, FxShape.Streak, FxRamp.Dust, 5, 1, x - fy * 2.5f * foot, 1 + y + fx * 2.5f * foot, 0.7f * (1 - u), face, true);
+                        Puffs(o, FxRamp.Dust, 2, t, from, from + last, 1, 4, seed + end, 4, 0.45f, x, y, 2);
+                    }
+                    return RollTime + 0.18f;
+                }
                 case RollSlide:
                 {
                     float fx = (float)Math.Cos(c.Dir), fy = (float)Math.Sin(c.Dir), L = c.Length;

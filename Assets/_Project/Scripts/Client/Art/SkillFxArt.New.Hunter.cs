@@ -3,14 +3,14 @@ using System;
 namespace Game.Client
 {
     // The hunter's great shapes (Docs/PlayerMotion.md 4): what is laid on the ground for something to walk into, made as
-    // large as the ground itself. A noose, a sprung hoop of iron teeth, a net with its weights, stakes, chain, a wheel of
-    // teeth let into the floor, two iron claws on one hinge, a horn and the hounds it calls. Rope and hide are of the
-    // colours given; iron is always iron. Whatever is thrown or lies along a line points right as drawn.
+    // large as the ground itself. A noose, a sprung hoop of iron teeth, a net with its weights, stakes, chain, and the
+    // hounds that drive. Rope and hide are of the colours given; iron is always iron. Whatever is thrown or lies along a
+    // line points right as drawn.
     static partial class SkillFxArt
     {
         // Frames: which shape and which of its kind (0 to 7), + how far worn away (0 whole to 3) * 8. Size is the picture's
         // width, except of a stake, where it is the height.
-        public const int HunterNoose = 0, HunterHoop = 256, HunterNet = 512, HunterStake = 768, HunterChain = 1024, HunterWheel = 1280, HunterHound = 1536, HunterHorn = 1792, HunterPaw = 2048, HunterScrap = 2304, HunterClaw = 2560, HunterStraw = 2816;
+        public const int HunterNoose = 0, HunterHoop = 256, HunterNet = 512, HunterStake = 768, HunterChain = 1024, HunterHound = 1536, HunterPaw = 2048, HunterScrap = 2304;
 
         // How far a net has opened.
         public const int NetRolled = 0, NetFlies = 1, NetOpen = 2, NetFallen = 3;
@@ -21,7 +21,7 @@ namespace Game.Client
         public static int HunterFrame(int kind, int worn) => kind + 8 * Math.Clamp(worn, 0, 3);
 
         // How far below the middle of its picture the thing touches the ground, as a share of its size.
-        public static float HunterFoot(int kind) => (kind & ~255) == HunterHoop ? 16f / 224 : (kind & ~255) == HunterClaw ? 100f / 448 : (kind & ~255) == HunterStake ? 0.45f : (kind & ~255) == HunterStraw ? 98f / 160 : (kind & ~255) == HunterHound ? 38f / 136 : 0;
+        public static float HunterFoot(int kind) => (kind & ~255) == HunterHoop ? 16f / 224 : (kind & ~255) == HunterStake ? 0.45f : (kind & ~255) == HunterHound ? 38f / 136 : 0;
 
         static partial void HunterArt(ref PixelImage image, Rgba[] r, int size, int frame)
         {
@@ -31,13 +31,9 @@ namespace Game.Client
                 : kind == HunterNet ? HunterDrawNet(r, size, one, worn)
                 : kind == HunterStake ? HunterDrawStake(r, size, one, worn)
                 : kind == HunterChain ? HunterDrawChain(r, size, one, worn)
-                : kind == HunterWheel ? HunterDrawWheel(r, size, one, worn)
                 : kind == HunterHound ? HunterDrawHound(r, size, one, worn)
-                : kind == HunterHorn ? HunterDrawHorn(r, size, one, worn)
                 : kind == HunterPaw ? HunterDrawPaw(r, size, worn)
-                : kind == HunterScrap ? HunterDrawScrap(r, size, one, worn)
-                : kind == HunterClaw ? HunterDrawClaw(r, size, one, worn)
-                : HunterDrawStraw(r, size, one, worn);
+                : HunterDrawScrap(r, size, one, worn);
         }
 
         static Rgba[] HunterIronWork => Ramp5(FxRamp.Steel);
@@ -114,7 +110,8 @@ namespace Game.Client
                     {
                         // Up out of the open hoop; as it shuts the far one's turn down between the near one's.
                         float tall = 16 + 20 * s, rise = near == 1 ? -0.9f * tall : one <= 0 ? -0.9f * tall : one == 1 ? 0.45f * tall : 0.95f * tall;
-                        HunterTooth(trap, x, y, x + c * 5, y + rise, 6.8f, z + (near == 1 ? 6 : 12));
+                        // The two pairs in the middle do the biting, and are seen to.
+                        HunterTooth(trap, x, y, x + c * 5, y + rise, Math.Abs(i - Steps / 2) <= 2 ? 10f : 6.8f, z + (near == 1 ? 6 : 12));
                     }
                     px = x;
                     py = y;
@@ -124,7 +121,6 @@ namespace Game.Client
             trap.Pair(M, M - R, Base, 9, M - R, Base - 4, 7, 30, 0.2f).Pair(M, M - R - 2, Base + 2, 5.5f, 4, Base + 14, 4.5f, 26, 0.1f).Pair(M, M - R - 2, Base - 3, 5.5f, 4, Base - 10, 4.5f, 24, 0.25f);
             if (one < 2)
             {
-                trap.Limb(M - R + 8, Base, 3.4f, M + R - 8, Base, 3.4f, -30, -0.05f);
                 trap.Of(null).Plate(-22, 0.55f, M - 22, Base - 9, M + 22, Base - 9, M + 28, Base, M + 22, Base + 10, M - 22, Base + 10, M - 28, Base).Of(iron);
                 trap.Pair(M, M - 18, Base, 2.6f, M - 18, Base, 2.6f, -8, 0.4f);
             }
@@ -134,7 +130,14 @@ namespace Game.Client
         // Links in a line. One: 0 to 2 how heavy, + 4 moved on by a link.
         static PixelImage HunterDrawChain(Rgba[] r, int size, int one, int worn)
         {
-            int heavy = Math.Min(2, one & 3), high = heavy == 0 ? 8 : heavy == 1 ? 12 : 20;
+            if ((one & 3) == 3)
+            {
+                // Rope: laid from one end to the other, its strands over and under.
+                var rope = new FxSculpture(1);
+                HunterCord(rope, 0, 3, size, 3, 1.7f, 0);
+                return rope.Draw(r, size, 6, 1.1f, 0.8f, worn * 0.27f);
+            }
+            int heavy = one & 3, high = heavy == 0 ? 8 : heavy == 1 ? 12 : 20;
             float link = heavy == 0 ? 7f : heavy == 1 ? 11f : 19f, thick = high * 0.13f, M = high / 2f;
             var chain = new FxSculpture(1);
             chain.Of(HunterIronWork);
@@ -152,103 +155,6 @@ namespace Game.Client
             return chain.Draw(r, size, high, 1.1f, 0.8f, worn * 0.27f);
         }
 
-        // The floor made into a trap: a round of iron let into it, teeth standing all along it, chains drawn in to the pan
-        // in its middle. One: 0 the seam, 1 the teeth half out, 2 all the way, 3 the pan lit too.
-        static PixelImage HunterDrawWheel(Rgba[] r, int size, int one, int worn)
-        {
-            var wheel = new FxSculpture(size / 256f);
-            var iron = HunterIronWork;
-            const float M = 128, Down = 138, R = 104;
-            float tall = one <= 0 ? 5 : one == 1 ? 20 : 38;
-            const int Steps = 40;
-            wheel.Of(iron);
-            float px = 0, py = 0, qx = 0, qy = 0;
-            for (int i = 0; i <= Steps; i++)
-            {
-                double a = Math.PI * 2 * i / Steps;
-                float c = (float)Math.Cos(a), s = (float)Math.Sin(a), x = M + c * R, y = Down + s * R, ix = M + c * (R - 17), iy = Down + s * (R - 17);
-                if (i > 0) wheel.Limb(px, py, 5.6f, x, y, 5.6f, y * 0.4f, i % 4 < 2 ? 0.05f : -0.08f).Limb(qx, qy, 2.6f, ix, iy, 2.6f, y * 0.4f - 6, -0.12f);
-                if (i < Steps && i % 2 == 0)
-                {
-                    // Every other tooth is a great one, leaning in over what is in the round.
-                    float own = i % 4 == 0 ? tall : tall * 0.62f;
-                    HunterTooth(wheel, x, y, x - c * own * 0.3f, y - own, i % 4 == 0 ? 6.4f : 4.8f, y * 0.4f + 4);
-                }
-                px = x;
-                py = y;
-                qx = ix;
-                qy = iy;
-            }
-            if (one > 0)
-            {
-                for (int i = 0; i < 8; i++)
-                {
-                    double a = Math.PI * (i + 0.5) / 4;
-                    float c = (float)Math.Cos(a), s = (float)Math.Sin(a);
-                    for (int k = 0; k < 6; k++)
-                    {
-                        float from = 25 + k * 10.4f, to = from + 9;
-                        if (k % 2 == 0) wheel.Limb(M + c * from, Down + s * from, 2f, M + c * to, Down + s * to, 2f, 10, 0.2f);
-                        else wheel.Limb(M + c * from, Down + s * from, 3.6f, M + c * to, Down + s * to, 3.6f, 4, -0.1f);
-                    }
-                }
-                var pan = new float[16];
-                for (int i = 0; i < 8; i++)
-                {
-                    pan[2 * i] = M + 23 * (float)Math.Cos(Math.PI * (i + 0.5) / 4);
-                    pan[2 * i + 1] = Down + 23 * (float)Math.Sin(Math.PI * (i + 0.5) / 4);
-                }
-                wheel.Of(null).Plate(16, one == 3 ? 1.05f : 0.5f, pan).Of(iron);
-                for (int i = 0; i < 4; i++) wheel.Ball(M + 14 * (float)Math.Cos(Math.PI * (i + 0.5) / 2), Down + 14 * (float)Math.Sin(Math.PI * (i + 0.5) / 2), 2.6f, 22, 0.2f);
-            }
-            return wheel.Draw(r, size, size, 1.1f, 1, worn * 0.27f);
-        }
-
-        // Two iron claws on one hinge, each a half hoop as high as a house with teeth to its middle: they come up out of the
-        // ground spread and shut on each other. One: 0 spread wide to 3 shut.
-        static PixelImage HunterDrawClaw(Rgba[] r, int size, int one, int worn)
-        {
-            var claw = new FxSculpture(size / 448f);
-            var iron = HunterIronWork;
-            const float M = 224, Hinge = 234;
-            double turn = (one <= 0 ? 74 : one == 1 ? 50 : one == 2 ? 24 : 0) * Math.PI / 180;
-            float c = (float)Math.Cos(turn), s = (float)Math.Sin(turn);
-            var way = new (float X, float Y, float R)[] { (14, -8, 12), (46, -20, 15), (74, -48, 17), (86, -84, 17), (84, -120, 16), (72, -154, 14), (50, -184, 11), (24, -204, 7), (4, -214, 2) };
-            claw.Of(iron);
-            for (int side = -1; side < 2; side += 2)
-            {
-                (float X, float Y) At(float x, float y) => (M + side * (x * c - y * s), Hinge + x * s + y * c);
-                for (int i = 1; i < way.Length; i++)
-                {
-                    var (ax, ay) = At(way[i - 1].X, way[i - 1].Y);
-                    var (bx, by) = At(way[i].X, way[i].Y);
-                    claw.Limb(ax, ay, way[i - 1].R, bx, by, way[i].R, side * 2, i % 2 == 0 ? 0.02f : -0.06f);
-                    // The ridge along its back, and a rivet at each joint.
-                    var (ex, ey) = At(way[i - 1].X + 5, way[i - 1].Y);
-                    var (fx, fy) = At(way[i].X + 5, way[i].Y);
-                    if (i > 1) claw.Limb(ex, ey, 3.4f, fx, fy, 3.4f, 14 + side * 2, 0.3f);
-                    if (i > 1 && i < way.Length - 1) claw.Ball(ax, ay, 4.4f, 18, 0.35f);
-                }
-                // Teeth across to the other's, each side's between the other side's.
-                for (int k = 0; k < 6; k++)
-                {
-                    float up = -34 - 29 * k - (side > 0 ? 0 : 14.5f), root = 0;
-                    for (int i = 1; i < way.Length; i++) if (way[i - 1].Y >= up && way[i].Y < up) root = way[i - 1].X + (way[i].X - way[i - 1].X) * (up - way[i - 1].Y) / (way[i].Y - way[i - 1].Y);
-                    if (root < 16) continue;
-                    var (ax, ay) = At(root - 6, up);
-                    var (bx, by) = At(-10, up + 7);
-                    HunterTooth(claw, ax, ay, bx, by, 9.5f, 8 + side * 3);
-                }
-                // The folded spring that throws it, out along the ground.
-                claw.Limb(M + side * 14, Hinge - 2, 9, M + side * 96, Hinge + 8, 6, 20, 0).Limb(M + side * 14, Hinge - 10, 8, M + side * 96, Hinge + 1, 5, 12, 0.22f).Ball(M + side * 97, Hinge + 5, 8, 24, 0.2f);
-            }
-            claw.Ball(M, Hinge - 4, 17, 30, 0.1f).Ball(M, Hinge - 5, 7, 40, 0.42f);
-            // Rope wound round the hinge, in the hunter's own colours.
-            claw.Of(null);
-            for (int k = -1; k < 2; k += 2) claw.Limb(M + k * 24, Hinge - 17, 4.4f, M + k * 20, Hinge + 10, 4.4f, 36, 0.2f).Limb(M + k * 33, Hinge - 15, 4.4f, M + k * 29, Hinge + 10, 4.4f, 34, 0.05f);
-            return claw.Draw(r, size, size * 256 / 448, 1.1f, 1, worn * 0.27f);
-        }
-
         // ---- net, stakes ----
 
         // A cast net, weights along its rim. It flies to the right.
@@ -258,7 +164,7 @@ namespace Game.Client
             var net = new FxSculpture(scale);
             var iron = HunterIronWork;
             const float M = 104, R = 92;
-            float thin = Math.Max(1.9f, 0.72f / scale), cord = Math.Max(3.6f, 0.9f / scale), lead = Math.Max(7.5f, 1.4f / scale);
+            float thin = Math.Max(1.9f, 0.72f / scale), cord = Math.Max(3.6f, 0.9f / scale), lead = Math.Max(8.5f, 1.7f / scale);
             if (one == NetRolled)
             {
                 net.Limb(84, M, 30, 124, M, 26, 0, -0.05f);
@@ -274,21 +180,23 @@ namespace Game.Client
                 float far = Math.Min(1, (float)Math.Sqrt(u * u + v * v)), k = far < 0.001f ? 0 : (float)Math.Sin(far * Math.PI / 2) / far;
                 u *= k;
                 v *= k;
-                if (one == NetFlies) return (M - 10 + 62 * u + 34 * (u * u + v * v), M + 74 * v);
+                if (one == NetFlies) return (M - 10 + 74 * u + 22 * u * u, M + (34 + 40 * (u + 1) / 2) * v);
                 float ragged = one == NetFallen ? 1 + 0.06f * far * (float)Math.Sin(Math.Atan2(v, u) * 5) - 0.06f * far : 1;
                 return (M + R * u * ragged, M + R * v * ragged);
             }
-            const int Half = 5;
+            // Wide meshes: what is caught under them has to be seen, its face above all.
+            const int Half = 3;
+            const float Mesh = 5f;
             for (int i = -2 * Half; i <= 2 * Half; i++)
                 for (int j = -2 * Half; j <= 2 * Half; j++)
                 {
                     if ((i + j & 1) != 0) continue;
-                    float u = i / 8f, v = j / 8f;
+                    float u = i / Mesh, v = j / Mesh;
                     if (u * u + v * v > 1) continue;
                     var (ax, ay) = At(u, v);
                     for (int k = -1; k < 2; k += 2)
                     {
-                        float u2 = (i + 1) / 8f, v2 = (j + k) / 8f, far = (float)Math.Sqrt(u2 * u2 + v2 * v2);
+                        float u2 = (i + 1) / Mesh, v2 = (j + k) / Mesh, far = (float)Math.Sqrt(u2 * u2 + v2 * v2);
                         if (far > 1) { u2 /= far; v2 /= far; }
                         var (bx, by) = At(u2, v2);
                         net.Limb(ax, ay, thin, bx, by, thin, 0, 0.16f);
@@ -308,7 +216,10 @@ namespace Game.Client
                 var (ax, ay) = At((float)Math.Cos(a), (float)Math.Sin(a));
                 var (bx, by) = At((float)Math.Cos(b), (float)Math.Sin(b));
                 net.Limb(ax, ay, cord, bx, by, cord, 8, i % 2 == 0 ? 0.16f : -0.04f);
-                if (i % 2 == 0) net.Of(iron).Ball(ax, ay, lead, 14, 0.12f).Of(null);
+                if (i % 2 != 0) continue;
+                // In the air two of them lead the rest.
+                bool leads = one == NetFlies && (i == 2 || i == Rim - 2);
+                net.Of(iron).Ball(ax + (leads ? 8 : 0), ay, leads ? lead * 1.45f : lead, 14, leads ? 0.3f : 0.16f).Of(null);
             }
             if (one == NetFlies) HunterCord(net, 24, M, 4, M + 6, cord, 0);
             return net.Draw(r, size, size, 1.1f, 1, worn * 0.27f);
@@ -384,51 +295,6 @@ namespace Game.Client
             return hound.Draw(r, size, 2 * (size * 44 / 136), 1.1f, 1, worn * 0.27f);
         }
 
-        // The horn, its bell up to the right. One: 1 as it is blown; + 4 the other way about.
-        static PixelImage HunterDrawHorn(Rgba[] r, int size, int one, int worn)
-        {
-            var horn = new FxSculpture(size / 208f);
-            var iron = HunterIronWork;
-            bool left = (one & 4) != 0, blown = (one & 1) != 0;
-            float X(float x) => left ? 208 - x : x;
-            var way = new (float X, float Y, float R)[] { (18, 40, 3.4f), (24, 62, 5.4f), (40, 86, 8.4f), (64, 104, 12), (94, 110, 16), (124, 100, 20.5f), (148, 78, 25), (164, 48, 30) };
-            for (int i = 1; i < way.Length; i++)
-            {
-                horn.Limb(X(way[i - 1].X), way[i - 1].Y, way[i - 1].R, X(way[i].X), way[i].Y, way[i].R, i, i % 2 == 0 ? 0.04f : -0.04f);
-                if (i > 1 && i % 2 == 0)
-                {
-                    // Iron bands across it.
-                    float dx = way[i].X - way[i - 1].X, dy = way[i].Y - way[i - 1].Y, n = (float)Math.Sqrt(dx * dx + dy * dy), w = way[i].R * 1.02f;
-                    horn.Of(iron).Limb(X(way[i].X - dy / n * w), way[i].Y + dx / n * w, 4.2f, X(way[i].X + dy / n * w), way[i].Y - dx / n * w, 4.2f, way[i].R * 0.6f + 6, 0.12f).Of(null);
-                }
-            }
-            horn.Of(iron).Limb(X(18), 40, 5, X(16), 28, 6.4f, 8, 0.2f).Of(null);
-            // The mouth of it, dark, or full of what it sounds; and the lip round it.
-            var mouth = new float[24];
-            float mx = 171, my = 33;
-            for (int i = 0; i < 12; i++)
-            {
-                double a = Math.PI * i / 6;
-                float a1 = (float)Math.Cos(a) * 33, b1 = (float)Math.Sin(a) * 15;
-                mouth[2 * i] = X(mx + a1 * 0.86f + b1 * 0.5f);
-                mouth[2 * i + 1] = my + a1 * 0.5f - b1 * 0.86f;
-            }
-            horn.Plate(40, blown ? 1.08f : 0.08f, mouth);
-            horn.Of(iron);
-            for (int i = 0; i < 12; i++) horn.Limb(mouth[2 * i], mouth[2 * i + 1], 3.6f, mouth[(2 * i + 2) % 24], mouth[(2 * i + 3) % 24], 3.6f, 44, 0.2f);
-            horn.Of(null);
-            // The cord it hangs by.
-            float px = X(30), py = 72;
-            for (int i = 1; i <= 8; i++)
-            {
-                float u = i / 8f, x = X(30 + 112 * u), y = 72 + 20 * u + 44 * (float)Math.Sin(u * Math.PI);
-                HunterCord(horn, px, py, x, y, 3.4f, -20);
-                px = x;
-                py = y;
-            }
-            return horn.Draw(r, size, size * 152 / 208, 1.1f, 1, worn * 0.27f);
-        }
-
         // The print of something large: a pad, four toes and their claws.
         static PixelImage HunterDrawPaw(Rgba[] r, int size, int worn)
         {
@@ -460,38 +326,6 @@ namespace Game.Client
             }
             else for (int k = -2; k < 3; k++) bit.Limb(6, 16 + k, 2.6f, 27, 16 + 4.5f * k, 0.7f, k, 0.05f + 0.12f * (k & 1));
             return bit.Draw(r, size, size, 1.1f, 0.8f, worn * 0.27f);
-        }
-
-        // The straw man that is dressed as its maker, a bell at its neck. One: 0 to 2 where the bell hangs.
-        static PixelImage HunterDrawStraw(Rgba[] r, int size, int one, int worn)
-        {
-            var man = new FxSculpture(size / 160f);
-            var iron = HunterIronWork;
-            var straw = Ramp5(FxRamp.Gold);
-            const float M = 80;
-            man.Limb(M, 100, 4.6f, M, 204, 5.4f, -20, -0.1f).Limb(8, 82, 4, 152, 78, 4, -14, 0);
-            // Straw out of the sleeves, the neck and the hem.
-            man.Of(straw);
-            for (int k = -2; k < 3; k++)
-            {
-                man.Pair(M, 32, 82 + k, 2.4f, 10, 86 + 6 * k, 0.7f, -6 + k, 0.12f * (k & 1));
-                man.Limb(M + 9 * k, 146, 3, M + 14 * k, 172 - 3 * Math.Abs(k), 0.8f, -6 + k, 0.12f * (k & 1));
-                man.Limb(M + 5 * k, 60, 2.2f, M + 11 * k, 70, 0.7f, 18, 0.1f);
-            }
-            man.Of(null);
-            man.Limb(M, 82, 20, M, 142, 22, 0, -0.08f).Pair(M, 62, 82, 12, 34, 82, 10, -2, 0);
-            man.PlatePair(M, 14, 0.62f, 58, 150, 66, 168, 74, 150).PlatePair(M, 14, 0.4f, 74, 150, 79, 164, 80, 150);
-            man.Limb(58, 120, 3.4f, 102, 120, 3.4f, 22, 0.3f);
-            // The sack of its head, two crosses and a row of stitches, and the eared pelt over it.
-            man.Limb(M, 42, 19, M, 50, 17, 8, 0.18f);
-            man.Limb(M - 22, 30, 9, M + 22, 30, 9, 16, -0.1f).Limb(M, 24, 20, M, 24, 20, 10, -0.06f);
-            man.PlatePair(M, 20, 0.5f, 56, 24, 56, 0, 73, 14).PlatePair(M, 24, 0.18f, 60, 20, 60, 8, 69, 15);
-            man.Of(iron);
-            for (int side = -1; side < 2; side += 2) man.Limb(M + side * 8 - 3, 43, 1.2f, M + side * 8 + 3, 49, 1.2f, 32, -0.5f).Limb(M + side * 8 + 3, 43, 1.2f, M + side * 8 - 3, 49, 1.2f, 32, -0.5f);
-            man.Limb(M - 8, 57, 1, M + 8, 57, 1, 32, -0.5f).Of(straw);
-            float swing = one == 1 ? -13 : one == 2 ? 13 : 0;
-            man.Of(straw).Limb(M, 74, 3, M + swing * 0.5f, 82, 4, 34, 0.1f).Limb(M + swing * 0.5f, 84, 7, M + swing, 102, 13, 30, 0.12f).Limb(M + swing - 14, 105, 3.4f, M + swing + 14, 105, 3.4f, 38, 0.35f).Ball(M + swing * 1.4f, 110, 4.6f, 28, -0.2f);
-            return man.Draw(r, size, size * 208 / 160, 0.94f, 1, worn * 0.27f);
         }
     }
 }

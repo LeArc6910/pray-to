@@ -572,31 +572,32 @@ namespace Game.Client
                 St(0.15f, With(rest, (ref Pose p) => p.Arrow = 0.6f), Ease.Both, least: 4));
         }
 
-        // Gun (0.2 s between rounds, six and then Reloading): from the shoulder, from the hip with the other foot ahead,
-        // and the third leaned into, its muzzle thrown up. It stays aimed a while after each, so a run of shots is one
-        // held stance that jerks and not six raises of the arms; the blow is all in the first two frames.
+        // Gun (0.2 s between rounds, six and then Reloading): all three from the shoulder, each leaned into a little harder.
+        // The butt stays in its shoulder and the front hand under the barrel, and the blow is taken back: the rear shoulder
+        // and elbow go with it, the feet stay and the muzzle hardly lifts. It stays aimed a while after each, so a run of
+        // shots is one held stance that jerks and not six raises of the arms.
         static Clip Fire(Pose rest, int step)
         {
             var aimed = With(rest, (ref Pose p) =>
             {
-                p.HandL = step == 1 ? V(-1.5f, 6.5f, 8.5f) : V(-1, 7, 10.8f);
-                p.HandR = step == 1 ? V(2, 2, 8) : V(1.8f, 2.8f, 10.2f);
+                p.HandL = V(-1, 7, 10.6f);
+                p.HandR = V(1.8f, 2.8f, 10.2f);
                 p.Yaw = 0;
                 p.Pitch = 0;
-                p.Twist = step == 1 ? 12 : -22;
-                p.Lean = step == 2 ? 1.8f : 0.8f;
-                p.Drop = step == 0 ? 0.5f : 1;
-                p.FootL = V(-3, step == 1 ? -2 : 3, 0);
-                p.FootR = V(3, step == 1 ? 3 : -2, 0);
+                p.Twist = -20;
+                p.Lean = 1 + 0.4f * step;
+                p.Drop = 0.8f + 0.3f * step;
+                p.FootL = V(-3.2f, 3, 0);
+                p.FootR = V(3.4f, -2.8f, 0);
             });
-            float kick = step == 2 ? 26 : 13, back = step == 2 ? 2.6f : 1.6f;
+            float kick = step == 2 ? 8 : 4, back = step == 2 ? 2.8f : 2;
             var loosed = With(aimed, (ref Pose p) =>
             {
                 p.HandL.F -= back;
                 p.HandR.F -= back;
-                p.HandL.U += step == 2 ? 1.4f : 0.6f;
                 p.Pitch = kick;
-                p.Lean -= step == 2 ? 3 : 1.6f;
+                p.Twist -= step == 2 ? 12 : 8;
+                p.Lean -= step == 2 ? 2.2f : 1.4f;
                 p.Glow = 1;
             });
             return Build(rest,

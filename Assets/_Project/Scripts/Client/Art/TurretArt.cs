@@ -21,6 +21,12 @@ namespace Game.Client
         static readonly Ramp Timber = new Ramp(Rgba.Hex("#C08A58"), Rgba.Hex("#8C5C38"), Rgba.Hex("#603C28"), Rgba.Hex("#3E261E"));
         static readonly Ramp Hot = new Ramp(Rgba.Hex("#FFF6C8"), Rgba.Hex("#FFC24A"), Rgba.Hex("#F08428"), Rgba.Hex("#A8481C"));
         static readonly Ramp Frost = new Ramp(Rgba.Hex("#F2FCFF"), Rgba.Hex("#A8DCF2"), Rgba.Hex("#6AA6CE"), Rgba.Hex("#3E6A98"));
+        // What tells a kind at a glance whichever way it is turned: the plain gun's bright ash legs, the small gun's pale plate.
+        static readonly Ramp Ash = new Ramp(Rgba.Hex("#E8B67C"), Rgba.Hex("#BE8450"), Rgba.Hex("#885634"), Rgba.Hex("#4E3222"));
+        static readonly Ramp Ember = new Ramp(Rgba.Hex("#FFD08A"), Rgba.Hex("#FF9434"), Rgba.Hex("#DA6420"), Rgba.Hex("#8C3A18"));
+        // (A battery's plates: light enough to count four of them, not so light that they are all one sees.)
+        static readonly Ramp Slab = new Ramp(Rgba.Hex("#A9B4C2"), Rgba.Hex("#8590A0"), Rgba.Hex("#626D7D"), Rgba.Hex("#434B59"));
+        static readonly Ramp Pale = new Ramp(Rgba.Hex("#E6EBF0"), Rgba.Hex("#B4BECA"), Rgba.Hex("#7C8796"), Rgba.Hex("#4A5260"));
         static readonly Rgba Bore = Rgba.Hex("#14121A");
         static readonly Rgba Edge = Rgba.Hex("#1C1822");
 
@@ -46,7 +52,7 @@ namespace Game.Client
                 Scatter => (13f, 8.5f),
                 Siege => (32f, 31f),
                 Small => (11f, 13.5f),
-                _ => (look == Long ? 23f : 17f, 12.5f),
+                _ => (look == Long ? 24f : 20.5f, 13.5f),
             };
             double a = turn * Math.PI * 2 / Turns;
             return ((float)Math.Cos(a) * f, (float)Math.Sin(a) * f * Flat + u * Tall);
@@ -99,19 +105,20 @@ namespace Game.Client
 
         // ---- the models. f forward, s to its left, u up, in pixels; W: from its foot by the compass, not turning ----
 
-        // 기관포: a tripod with a toothed turntable, a slit shield, a drum of rounds at its side and a long brass-ringed barrel.
+        // 기관포: four bright wooden legs thrown out in an X, a small toothed turntable, a slit shield, a drum of rounds at its
+        // side and a barrel long and thin enough to be told from every other gun's.
         static void BuildGun(Bench b, float o, float k, int look, int fed)
         {
             float up = 4 + 6 * o;
-            for (int i = 0; i < 3; i++)
+            for (int i = 0; i < 4; i++)
             {
-                float a = 90 + i * 120;
-                var foot = b.W(a, 3 + 8 * o, 0.4f);
-                b.Rod(b.P(0, 0, up - 1), foot, 1.4f, 1.1f, Timber);
-                b.Ball(foot, 1.7f, Brass);
+                float a = 40 + i * 90 + (i % 2) * 10;
+                var foot = b.W(a, 3 + 10 * o, 0.4f);
+                b.Rod(b.W(a, 1, up - 1), foot, 1.5f, 1.3f, Ash);
+                b.Ball(foot, 1.5f, Iron);
             }
             b.Rod(b.P(0, 0, 1.5f), b.P(0, 0, up), 1.6f, 2, Iron);
-            b.Gear(b.P(0, 0, up), 4.6f, 10, Brass);
+            b.Gear(b.P(0, 0, up), 3.6f, 8, Brass);
             float z = up + 3.2f, back = k * 4;
             // The drum and its belt.
             b.Rod(b.P(-3, -5.5f, z - 0.5f), b.P(2.5f, -5.5f, z - 0.5f), 3.1f, 3.1f, Brass, u => u > 0.42f && u < 0.58f ? Iron : null);
@@ -121,16 +128,16 @@ namespace Game.Client
             b.Ball(b.P(-6.5f - back * 0.4f, 0, z), 2, Brass);
             b.Rod(b.P(-6, 2, z), b.P(-6, 4.4f, z), 0.7f, 0.7f, Iron);
             b.Rod(b.P(-6, 4.4f, z), b.P(-8.5f, 4.4f, z + 1), 0.9f, 0.9f, Timber);
-            float reach = (look == Long ? 22 : 15.5f) * (0.35f + 0.65f * o);
+            float reach = (look == Long ? 24.5f : 20.5f) * (0.35f + 0.65f * o);
             void Barrel(float s, float lift, float r) =>
                 b.Rod(b.P(2 - back, s, z + lift), b.P(reach - back, s, z + lift + reach * 0.06f), r, r, Iron,
-                    u => u > 0.88f || u > 0.4f && u < 0.47f || look == Long && u > 0.64f && u < 0.69f ? Brass : null, true);
+                    u => u > 0.9f || u > 0.44f && u < 0.5f || look == Long && u > 0.64f && u < 0.69f ? Brass : null, true);
             if (look == Twin)
             {
-                Barrel(-2, 0.4f, 1.5f);
-                Barrel(2, 0.4f, 1.5f);
+                Barrel(-1.9f, 0.4f, 1.2f);
+                Barrel(1.9f, 0.4f, 1.2f);
             }
-            else Barrel(0, 0, look == Long ? 1.7f : 1.8f);
+            else Barrel(0, 0, look == Long ? 1.5f : 1.3f);
             if (look == Long)
             {
                 // A brace under the long barrel and a sight along it.
@@ -142,7 +149,7 @@ namespace Game.Client
                 foreach (int side in new[] { -1, 1 })
                 {
                     float lean = 1.5f;
-                    b.Plate(Iron, Brass, b.P(4.5f, side * 1.4f, z - 4), b.P(4.5f - lean, side * 6.6f, z - 3.4f), b.P(3.5f - lean, side * 6.2f, z + 3), b.P(3.5f, side * 1.4f, z + 5.4f));
+                    b.Plate(Iron, Brass, b.P(4.5f, side * 1.4f, z - 4), b.P(4.5f - lean, side * 5.4f, z - 3), b.P(3.5f - lean, side * 5, z + 2.2f), b.P(3.5f, side * 1.4f, z + 4));
                 }
         }
 
@@ -159,7 +166,7 @@ namespace Game.Client
                 b.Rod(foot, top, 1.5f, 1.5f, Brass);
                 b.Ball(new V3(top.X, top.Y, top.Z + 1), 1.4f, fed > 0 && (i + fed) % 2 == 0 ? Hot : Iron);
             }
-            float tilt = (float)Math.PI / 180 * (16 + 46 * o), cos = (float)Math.Cos(tilt), sin = (float)Math.Sin(tilt), slide = k * 4.5f;
+            float tilt = (float)Math.PI / 180 * (34 + 28 * o), cos = (float)Math.Cos(tilt), sin = (float)Math.Sin(tilt), slide = k * 4.5f;
             foreach (int side in new[] { -1, 1 })
             {
                 float s = side * (look == Twin ? 6.6f : 5);
@@ -182,7 +189,8 @@ namespace Game.Client
             else Tube(0, 4);
         }
 
-        // 산탄 포탑: low on four bent legs like a crab, a kettle behind it and a wide flared mouth in front.
+        // 산탄 포탑: low on four bent legs like a crab, a wide copper magazine across its
+        // back and a flared mouth in front with a hot orange lip, both past its sides so they show from any way.
         static void BuildScatter(Bench b, float o, float k, int look, int fed)
         {
             float up = 3 + 4 * o, back = k * 3;
@@ -199,19 +207,20 @@ namespace Game.Client
             b.Gear(b.P(0, 0, up - 1), 5.6f, 0, Brass);
             b.Ball(b.P(-0.5f - back * 0.5f, 0, up + 4.4f), 2, Brass);
             var kettle = look == Charged ? Frost : Copper;
-            b.Rod(b.P(-6 - back * 0.5f, -4, up + 1.8f), b.P(-6 - back * 0.5f, 4, up + 1.8f), 2.8f, 2.8f, kettle, u => u > 0.44f && u < 0.56f ? Brass : null);
+            b.Rod(b.P(-6 - back * 0.5f, -4 - 3.6f * o, up + 2), b.P(-6 - back * 0.5f, 4 + 3.6f * o, up + 2), 2.9f, 2.9f, kettle, u => u < 0.1f || u > 0.9f || u > 0.46f && u < 0.54f ? Brass : null);
             if (fed > 0)
-                for (int i = 0; i < 3; i++) b.Ball(b.P(-6 - back * 0.5f, -3 + i * 3, up + 4.8f), 1.1f, (i + fed) % 2 == 0 ? Hot : Brass);
+                for (int i = 0; i < 3; i++) b.Ball(b.P(-6 - back * 0.5f, -4.4f + i * 4.4f, up + 5), 1.1f, (i + fed) % 2 == 0 ? Hot : Brass);
+            var lip = look == Charged ? Frost : Ember;
             void Horn(float off, float r)
             {
                 double a = off * Math.PI / 180;
                 float f = (float)Math.Cos(a), s = (float)Math.Sin(a), far = 6 + 7.5f * o - back;
                 b.Rod(b.P(3 * f - back, 3 * s, up + 1), b.P(6 * f - back, 6 * s, up + 1.2f), r * 0.55f, r * 0.55f, Iron);
-                b.Rod(b.P(6 * f - back, 6 * s, up + 1.2f), b.P(far * f, far * s, up + 1.8f), r * 0.5f, r, Brass, u => u > 0.84f ? kettle : null, true);
+                b.Rod(b.P(6 * f - back, 6 * s, up + 1.2f), b.P(far * f, far * s, up + 1.8f), r * 0.5f, r, Brass, u => u > 0.68f ? lip : null, true);
             }
             if (look == Twin || look == Long)
-                foreach (int off in new[] { -44, 44, 0 }) Horn(off, 3.5f);
-            else Horn(0, 5);
+                foreach (int off in new[] { -44, 44, 0 }) Horn(off, 3.6f);
+            else Horn(0, 5.8f);
         }
 
         // 공성포: a great barrel ringed with brass on a toothed turntable, wheels at its sides, a crane with the next shell.
@@ -253,7 +262,7 @@ namespace Game.Client
             b.Rod(Along(reach - 6), Along(reach), 5.4f, 6.6f, Brass, u => u > 0.35f && u < 0.7f ? Iron : null, true, k > 0 ? Hot.Shade : (Rgba?)null);
         }
 
-        // 포대 전개's: a crate whose sides have dropped open, a short gun risen out of it on crossed arms.
+        // 포대 전개's: a crate whose pale sides have dropped open into a square plate, a short gun risen out of it on crossed arms.
         static void BuildSmall(Bench b, float o, float k, int fed)
         {
             float up = 3 + 5.5f * o, back = k * 3;
@@ -266,10 +275,13 @@ namespace Game.Client
                     double way = (a + 45) * Math.PI / 180;
                     return new V3((float)(Math.Cos(way) * outward - Math.Sin(way) * along), (float)(Math.Sin(way) * outward + Math.Cos(way) * along), high);
                 }
-                float fall = o * 4.6f, stand = 5.5f * (1 - o) + 0.7f;
-                b.Plate(Timber, Iron, Side(-4.4f, 4.4f, 0.4f), Side(4.4f, 4.4f, 0.4f), Side(4.2f, 4.4f + fall, stand), Side(-4.2f, 4.4f + fall, stand));
+                float fall = o * 4.2f, stand = 5.5f * (1 - o) + 0.7f;
+                b.Plate(Slab, Iron, Side(-4.4f, 4.4f, 0.4f), Side(4.4f, 4.4f, 0.4f), Side(4.2f, 4.4f + fall, stand), Side(-4.2f, 4.4f + fall, stand));
             }
-            b.Plate(Iron, Iron, new V3(-4.2f, -4.2f, 0.8f), new V3(4.2f, -4.2f, 0.8f), new V3(4.2f, 4.2f, 0.8f), new V3(-4.2f, 4.2f, 0.8f));
+            float half = 4.2f + 4.4f * o;
+            b.Plate(Slab, Iron, new V3(-half, -half, 0.8f), new V3(half, -half, 0.8f), new V3(half, half, 0.8f), new V3(-half, half, 0.8f));
+            // A bolt shining at each corner keeps the square to be seen.
+            for (int i = 0; i < 4; i++) b.Ball(new V3((i % 2 == 0 ? -1 : 1) * (half - 1.3f), (i < 2 ? -1 : 1) * (half - 1.3f), 1.2f), 1.1f, Pale);
             foreach (int side in new[] { -1, 1 })
             {
                 b.Rod(b.P(-3, side * 2, 1), b.P(3, side * 2, up), 0.9f, 0.9f, Iron);
@@ -279,6 +291,9 @@ namespace Game.Client
             float z = up + 3;
             b.Ball(b.P(-4 - back, 0, z), 2.9f, Iron);
             b.Rod(b.P(-4 - back, 0, z), b.P((3 + 7.5f * o) - back, 0, z + 1), 3, 2.2f, Iron, u => u > 0.86f || u > 0.28f && u < 0.42f ? Brass : null, true);
+            // The gilt mark that goes round with it, out in front over its plate: which way each of the four is looking.
+            b.Ball(b.P(6.6f * o, 0, 1.4f), 1.5f, Hot);
+            b.Rod(b.P(1.5f, 0, 1.3f), b.P(6 * o, 0, 1.3f), 0.8f, 0.8f, Brass);
             // A clip of rounds stood on it.
             for (int i = 0; i < 3; i++) b.Ball(b.P(-3 + i * 1.6f - back, 0, z + 3.6f), 1.1f, fed > 0 && (i + fed) % 2 == 0 ? Hot : Brass);
         }
@@ -301,6 +316,15 @@ namespace Game.Client
                 b.Rod(new V3(side * 6, -Y - 0.6f, 0.6f), new V3(side * 6, -Y - 0.6f, High), 0.9f, 0.9f, trim);
                 b.Ball(new V3(side * (X + 0.8f), 0, 4.5f), 1.4f, Brass);
             }
+            // Bound at its corners in metal, a hasp on its front that hangs down once it is thrown open.
+            foreach (int side in new[] { -1, 1 })
+            {
+                b.Rod(new V3(side * X, -Y - 0.4f, 0.4f), new V3(side * X, -Y - 0.4f, High + 0.3f), 1.1f, 1.1f, Pale);
+                b.Rod(new V3(side * X, Y, 0.4f), new V3(side * X, Y, High + 0.3f), 1, 1, Pale);
+                b.Ball(new V3(side * X, -Y - 0.6f, High + 0.3f), 1.4f, Brass);
+            }
+            b.Rod(new V3(-X, -Y - 0.3f, High + 0.3f), new V3(X, -Y - 0.3f, High + 0.3f), 0.7f, 0.7f, trim);
+            b.Rod(new V3(0, -Y - 0.8f, High + 1.5f * (1 - o)), new V3(0, -Y - 1, High - 2.2f - 1.4f * o), 1.2f, 1, Pale);
             b.Rod(new V3(-X, -Y - 0.5f, 3.8f), new V3(X, -Y - 0.5f, 3.8f), 0.5f, 0.5f, Iron);
             if (blast)
             {
@@ -312,7 +336,9 @@ namespace Game.Client
             // The lid, swung up and back on its hinge.
             double swing = Math.PI * 0.62 * o;
             float ly = -(float)Math.Cos(swing) * 2 * Y, lz = (float)Math.Sin(swing) * 2 * Y;
-            b.Plate(Timber, trim, new V3(-X, Y, High + 0.6f), new V3(X, Y, High + 0.6f), new V3(X, Y + ly, High + 0.6f + lz), new V3(-X, Y + ly, High + 0.6f + lz));
+            b.Plate(o > 0.5f ? Ash : Timber, trim, new V3(-X, Y, High + 0.6f), new V3(X, Y, High + 0.6f), new V3(X, Y + ly, High + 0.6f + lz), new V3(-X, Y + ly, High + 0.6f + lz));
+            foreach (int side in new[] { -1, 1 })
+                b.Rod(new V3(side * 5.5f, Y - 0.3f, High + 0.9f), new V3(side * 5.5f, Y + ly - 0.3f, High + 0.9f + lz), 0.7f, 0.7f, Pale);
             if (o > 0.4f)
                 for (int row = 0; row < 2; row++)
                     for (int i = 0; i < 5; i++)

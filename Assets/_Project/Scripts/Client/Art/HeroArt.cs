@@ -1040,7 +1040,8 @@ namespace Game.Client
             var drawn = With(nocked, (ref Pose p) =>
             {
                 p.HandL = V(-2, 7.5f, 10);
-                p.HandR = V(2.5f, big ? -3.5f : -1.5f, 10.5f);
+                // Under the jaw and back past it, so the hand is at the cheek and not over the face.
+                p.HandR = V(3, big ? -3.8f : -2.6f, 9.6f);
                 p.Draw = 1;
                 p.Twist = big ? -65 : -55;
                 p.Lean = big ? -2.5f : -1;
@@ -1061,11 +1062,19 @@ namespace Game.Client
             var kicked = With(loosed, (ref Pose p) =>
             {
                 p.Pitch = big ? 32 : 16;
-                p.HandL = V(-2, 7, big ? 12 : 11);
+                p.HandL = V(-2, 7.8f, big ? 11.6f : 10.6f);
                 p.HandR = V(2.5f, -4, 11);
                 p.Lean = big ? -2 : -0.5f;
                 p.Hop = 0;
                 p.Drop = big ? 1 : 0;
+            });
+            // The front arm stays out after the arrow, and what gives first is the wrist.
+            var eased = With(kicked, (ref Pose p) =>
+            {
+                p.Pitch = -14;
+                p.HandL = V(-2, 7.4f, 9.8f);
+                p.HandR = V(3, -3.6f, 9.6f);
+                p.Lean = big ? -1 : 0;
             });
             var reaching = With(rest, (ref Pose p) =>
             {
@@ -1091,8 +1100,9 @@ namespace Game.Client
             };
             if (big) stages.Add(St(0.02f, With(drawn, (ref Pose p) => p.Lean = -3)));
             stages.Add(St(0.03f, loosed, Ease.Even, Beat.Strike, least: 2));
-            stages.Add(St(0.1f, kicked, Ease.Out, least: 4));
-            stages.Add(St(0.12f, reaching, Ease.Both, least: 4));
+            stages.Add(St(0.08f, kicked, Ease.Out, least: 3));
+            stages.Add(St(0.05f, eased, Ease.Both, least: 2));
+            stages.Add(St(0.09f, reaching, Ease.Both, least: 4));
             stages.Add(St(0.12f, set, Ease.Both, least: 4));
             stages.Add(St(0.13f, With(rest, (ref Pose p) => p.Arrow = 0.6f), Ease.Both, least: 4));
             stages.Add(St(0.03f, rest));

@@ -42,14 +42,16 @@ namespace Game.Client
         public const string OwnAnswer = "answer";
         // And the shot itself of a skill that takes aim first, the lighter and the heavier (the gunner's 저격, 결정적 한 발).
         public const string OwnLoose = "loose", OwnLooseBig = "loose_big";
-        public static readonly string[] OwnManners = { OwnStand, OwnWalk, OwnEase, OwnHurt, OwnRoll, OwnAnswer, OwnLoose, OwnLooseBig };
+        // And coming round to face another way while at ease, by which way it goes (TurnClip).
+        public const string OwnTurnLeft = "turn_left", OwnTurnRight = "turn_right";
+        public static readonly string[] OwnManners = { OwnStand, OwnWalk, OwnEase, OwnHurt, OwnRoll, OwnAnswer, OwnLoose, OwnLooseBig, OwnTurnLeft, OwnTurnRight };
         static readonly string[] Waiting = { "foresight", "deflect", "redirect" };
 
         // The motion the caster answers with when a skill they were waiting in goes off; HeroMove.Stand for any other.
         public static HeroMove AnswerOf(string classId, string skill, HeroStyle style) =>
             Array.IndexOf(Waiting, skill) >= 0 ? OwnMove(classId, OwnAnswer, style) : HeroMove.Stand;
 
-        const int FirstOwn = 32, BlockSize = 32, FirstManner = 24;
+        const int FirstOwn = 32, BlockSize = 32, FirstManner = 20;
 
         static readonly Dictionary<string, HeroMove> OwnMoves = NumberMoves();
         static readonly Dictionary<string, string> ClassesOfSkills = MapClasses();
@@ -169,6 +171,34 @@ namespace Game.Client
             var gear = new HeroGear(HeroGear.Plain(HeroWeapon.Sword), classId);
             Wear(gear, Solve(Look.Side, RestOf(HeroWeapon.Sword), HeroWeapon.Sword), RestOf(HeroWeapon.Sword), layers);
             return Wearers[classId] = layers.Count > 0;
+        }
+
+        // ---- Coming round to face another way ----
+
+        delegate void TurnTouch(ref Pose p, int way, float left);
+
+        // Already drawn the new way, so it begins with the body still turned back to the old one and is over in a step: the
+        // head first, one foot kept and the hips brought round over it, the other set down where they end. way is 1 for the
+        // body coming round from its left and -1 from its right; carry says what the hands do with what they hold, left going
+        // from 1 to nothing.
+        static Clip TurnClip(Pose ease, int way, TurnTouch carry)
+        {
+            Pose At(float left, float lift, float drop) => With(ease, (ref Pose p) =>
+            {
+                p.Pivot = 40 * way * left;
+                p.Head = -30 * way * left;
+                p.Drop += drop;
+                p.Lean += 0.5f * left;
+                if (way > 0) { p.FootL.U = lift; p.FootL.F += 1.2f * left; p.FootR.S += 0.5f; }
+                else { p.FootR.U = lift; p.FootR.F += 1.2f * left; p.FootL.S -= 0.5f; }
+                carry(ref p, way, left);
+            });
+            var clip = Build(At(1, 1, 0.8f),
+                St(0.05f, At(0.55f, 1.6f, 1.2f), Ease.Even, Beat.Step, least: 2),
+                St(0.05f, At(0.15f, 0, 1.9f), Ease.Out, Beat.Step, least: 2),
+                St(0.05f, ease, Ease.Out, least: 2));
+            clip.AtEase = true;
+            return clip;
         }
 
         // ---- A skill's motion while they walk ----
