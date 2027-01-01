@@ -225,6 +225,8 @@ namespace Game.Core
         // The summoner's (W1, Docs/ClassW1/summoner.md; World.Summoning.cs).
         // The spirits strike with fire. 불꽃 정령.
         public const string FireSpirits = "fire_spirits";
+        // The spirits strike with cold, and stay longer. 서리 정령.
+        public const string FrostSpirits = "frost_spirits";
         // Allies within ShareReach have their summons strike harder too while it is on. 나누는 결속.
         public const string SharePact = "share_pact";
         // While it is on, BondShare of what the summons deal heals their caster. 생명 결속.
@@ -595,6 +597,7 @@ namespace Game.Core
             [Gathered] = "다섯이 한 점(반지름 2칸)",
             [StormCloud] = "4초 동안 나를 따라 1초마다 하나",
             [FireSpirits] = "화염 태그",
+            [FrostSpirits] = "냉기 태그",
             [SharePact] = "주변 5칸 동료의 소환수도",
             [LifeBond] = "소환수 피해의 2%가 내 생명력",
             [SpringPool] = "그 자리 6초 샘, 안에서 초당 9%",

@@ -175,6 +175,8 @@ namespace Game.Core.Tests
             Assert.AreEqual(World.DeathcloudFill, cloud.Width, 1e-4f);
             Assert.Greater(events.Count(e => e.Type == SimEventType.Hit && e.Target == player.Id), 0, "the blast struck");
             Assert.AreEqual(1, world.Hazards.Count(h => h.Shape == HazardShape.Balm), "one cloud, not a second for its fall");
+            Assert.Greater(player.Afflictions.PoisonTicks, 0, "the blast is poison");
+            player.Afflictions.PoisonTicks = 0;
             float before = beetle.Health;
             var after = Run(world, 2);
             Assert.Greater(beetle.Health, before + 4, "the beetle in the cloud filled");

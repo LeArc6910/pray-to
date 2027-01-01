@@ -106,7 +106,7 @@ namespace Game.Core
                     var skill = ally.Skills[slot];
                     if (!ally.HasBuff(slot) || !ally.Forked(skill, SkillForkRules.Heart)) continue;
                     if (Vec2.Distance(ally.Position, enemy.Position) > ally.RadiusOf(skill) + enemy.Definition.Radius) continue;
-                    ally.Health = Math.Min(ally.Stats.MaxHealth, ally.Health + ally.Stats.MaxHealth * SkillForkRules.HeartShare);
+                    ally.Health = Math.Min(ally.Stats.MaxHealth, ally.Health + Healed(ally, ally.Stats.MaxHealth * SkillForkRules.HeartShare));
                 }
             }
         }

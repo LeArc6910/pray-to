@@ -206,6 +206,8 @@ namespace Game.Core
         {
             if (total <= 0) return;
             _venoms.RemoveAll(v => !v.Wound && v.Owner == player.Id && v.Target == targetId);
+            // The stacks every poison shares; the coat's damage is its own, below (Docs/ElementRework.md 2.2).
+            AfflictionsOf(targetId)?.Envenom(0, Ticks(VenomStackSeconds), player.Id);
             int beats = Math.Max(1, (int)MathF.Round(CoatSeconds / VenomBeatSeconds));
             _venoms.Add(new Venom
             {
@@ -699,7 +701,7 @@ namespace Game.Core
                 if (--venom.Beat > 0) continue;
                 venom.Beat = Ticks(VenomBeatSeconds);
                 venom.BeatsLeft--;
-                TickOn(owner, venom.Target, venom.PerBeat, venom.Cause);
+                TickOn(owner, venom.Target, venom.PerBeat, venom.Cause, venom.Wound ? SkillTag.None : SkillTag.Poison);
                 if (venom.BeatsLeft <= 0) _venoms.Remove(venom);
             }
         }
@@ -719,17 +721,17 @@ namespace Game.Core
         }
 
         // Damage that ticks on: neither grown again nor ending the hiding.
-        void TickOn(Player owner, int targetId, float amount, int cause)
+        void TickOn(Player owner, int targetId, float amount, int cause, SkillTag tags = SkillTag.None)
         {
             if (amount <= 0) return;
             var enemy = FindEnemy(targetId);
             if (enemy != null && !enemy.IsDead)
             {
-                HitEnemy(owner, enemy, amount, false, enemy.Position, SkillTag.None, cause, knockback: false, thorns: true);
+                HitEnemy(owner, enemy, amount, false, enemy.Position, tags, cause, knockback: false, thorns: true);
                 return;
             }
             var boss = FindBoss(targetId);
-            if (boss != null && !boss.IsDead) HitBoss(owner, boss, amount, false, SkillTag.None, cause, thorns: true);
+            if (boss != null && !boss.IsDead) HitBoss(owner, boss, amount, false, tags, cause, thorns: true);
         }
 
         void UpdateMarks()

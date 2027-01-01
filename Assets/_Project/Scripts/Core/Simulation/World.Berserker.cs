@@ -526,6 +526,7 @@ namespace Game.Core
                 state.Pain -= wiped;
                 amount -= wiped;
             }
+            amount = Healed(player, amount);
             if (amount <= 0) return;
             float room = player.Stats.MaxHealth - player.Health;
             player.Health = Math.Min(player.Stats.MaxHealth, player.Health + amount);

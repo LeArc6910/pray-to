@@ -36,7 +36,7 @@ namespace Game.Core
             int elite = 0,
             uint look = 0,
             int aim = 0,
-            byte flags = 0,
+            ushort flags = 0,
             ItemBase shield = null)
         {
             Raging = kind == EntityKind.Boss && (flags & BossFlags.Raging) != 0;
@@ -45,12 +45,16 @@ namespace Game.Core
             Paralyzed = (kind == EntityKind.Monster || kind == EntityKind.Boss) && (flags & BossFlags.Paralyzed) != 0;
             Marked = (kind == EntityKind.Monster || kind == EntityKind.Boss) && (flags & BossFlags.Marked) != 0;
             Daunted = (kind == EntityKind.Monster || kind == EntityKind.Boss) && (flags & BossFlags.Daunted) != 0;
+            bool foe = kind == EntityKind.Monster || kind == EntityKind.Boss;
+            Weakened = foe && (flags & BossFlags.Weakened) != 0;
+            Lit = foe && (flags & BossFlags.Lit) != 0;
+            VenomStacks = foe ? BossFlags.VenomOf(flags) : 0;
             HolyShielded = kind == EntityKind.Player && (flags & PlayerFlags.HolyShield) != 0;
             Angel = kind == EntityKind.Player && (flags & PlayerFlags.Angel) != 0;
             Graced = kind == EntityKind.Player && (flags & PlayerFlags.Blessed) != 0;
             Hidden = kind == EntityKind.Player && (flags & PlayerFlags.Hidden) != 0;
             Swallowed = kind == EntityKind.Player && (flags & PlayerFlags.Swallowed) != 0;
-            Form = kind == EntityKind.Player ? PlayerFlags.FormOf(flags) : (byte)0;
+            Form = kind == EntityKind.Player ? PlayerFlags.FormOf((byte)flags) : (byte)0;
             Aim = aim;
             Look = kind == EntityKind.Player ? CharacterLook.Unpack(look) : default;
             Elite = kind == EntityKind.Monster ? (EliteRank)((elite >> 8) & World.EliteRankMask) : EliteRank.None;
@@ -161,6 +165,10 @@ namespace Game.Core
         public bool Marked { get; }
         // A monster afraid (광기의 함성) or a boss slowed or held (W1 R4 뒤 보스 제어): a dark haze over it.
         public bool Daunted { get; }
+        // What poison (0 to 5 stacks), darkness and light left on a monster or boss: their marks over its head.
+        public int VenomStacks { get; }
+        public bool Weakened { get; }
+        public bool Lit { get; }
         // A player under the priest's shield, guarded by the angel, or carrying a blessing (W1 사제): marks over them.
         public bool HolyShielded { get; }
         public bool Angel { get; }
@@ -757,6 +765,8 @@ namespace Game.Core
         public float MoveSpeed { get; private set; } = PlayerStats.BaseMoveSpeed;
         // The player's own burning and chilled marks (StatusBits).
         public byte SelfStatus { get; private set; }
+        // ElementMarkBits: shocked, weakened, judged.
+        public byte SelfMarks { get; private set; }
         public bool Sleeping => (SelfStatus & StatusBits.Sleeping) != 0;
         // The priest's marks on oneself (W1 사제), from one's own entity in the snapshot.
         public bool SelfHolyShielded { get; private set; }
@@ -2857,7 +2867,7 @@ namespace Game.Core
             buffsChanged |= Leveling.LevelFor(self.Experience) != Level;
             var me = snapshot.Entities.FirstOrDefault(e => e.Id == PlayerId);
             var pet = me.Id == PlayerId ? PlayerPhase.PetOf(me.Phase) : Pet;
-            byte holy = me.Id == PlayerId ? me.Flags : (byte)0;
+            byte holy = me.Id == PlayerId ? (byte)me.Flags : (byte)0;
             SelfHolyShielded = (holy & PlayerFlags.HolyShield) != 0;
             SelfAngel = (holy & PlayerFlags.Angel) != 0;
             SelfGraced = (holy & PlayerFlags.Blessed) != 0;
@@ -2879,6 +2889,7 @@ namespace Game.Core
             MaxMana = self.MaxMana;
             MoveSpeed = self.MoveSpeed;
             SelfStatus = self.Status;
+            SelfMarks = self.Marks;
             Bed = self.BedX >= 0 && self.BedY >= 0 ? (self.BedX, self.BedY) : ((int, int)?)null;
             Crafting = self.CraftRecipe >= 0 && _loot != null && self.CraftRecipe < _loot.Recipes.Count ? _loot.Recipes[self.CraftRecipe] : null;
             CraftProgress = self.CraftProgress;

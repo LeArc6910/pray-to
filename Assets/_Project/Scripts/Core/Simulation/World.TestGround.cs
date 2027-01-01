@@ -119,7 +119,7 @@ namespace Game.Core
                 Band = band,
                 BandArmor = DamageBands.ArmorOf(band),
                 Element = armor ? ElementOf(source) : SkillTag.None,
-                Resist = armor ? (int)MathF.Round((1 - player.Stats.ResistShare(ElementOf(source), HitKindOf(source, cause) is HitKind.Ultimate or HitKind.Doom)) * 100) : 0,
+                Resist = armor ? (int)MathF.Round((1 - ResistShare(player, ElementOf(source), HitKindOf(source, cause) is HitKind.Ultimate or HitKind.Doom)) * 100) : 0,
                 Share = armor ? DamageBands.Share(player.Stats.Armor, band, HitKindOf(source, cause)) : 1,
                 ZoneLevels = zone,
                 Saved = saved,

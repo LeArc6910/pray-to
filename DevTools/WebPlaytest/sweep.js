@@ -11072,8 +11072,9 @@ async function elements(browser) {
       await game.send('probe on; still; heal 100000; clear; clock 12');
       const read = async () => (await game.state()).elements || {};
       // A frost kind: weak to fire, hardened to cold.
-      await game.send('goto spawn; spawn ice_slime 2.5 0 5000; face 1 0');
-      await game.wait(700);
+      // Outside the towns, whose guard fells what comes in.
+      await game.send('goto wild; clear; monsters hold; spawn ice_slime 2.5 0 5000; face 1 0');
+      await game.wait(900);
       let e = await read();
       say(e.weakness === 'ice_slime:?', `처음 보는 몬스터의 약점은 물음표다 (${e.weakness})`);
       await game.shot(`elements-unknown-${screen}`, `모르는 약점 (${screen})`);
@@ -11088,6 +11089,17 @@ async function elements(browser) {
       await game.shot(`elements-resist-${screen}`, `냉기에 강한 몬스터: 작은 ▼ 숫자 (${screen})`);
       e = await read();
       say(e.resist > 0, `저항하는 속성은 ▼ 숫자로 보인다 (${e.resist})`);
+      // What poison, darkness and light leave (2.2): three layers of poison, 쇠약 and 빛 표식, an icon each over its bar;
+      // and on the player, in the buff row.
+      await game.send('clear; spawn slime 2.5 0 5000; face 1 0');
+      await game.wait(600);
+      await game.send('element poison 40; element poison 40; element poison 40; element dark 40; element holy 40');
+      await game.send('afflict lightning 20; afflict dark 20; afflict holy 20; afflict poison 20');
+      await game.wait(900);
+      e = await read();
+      say(e.left === 'venom 3 weak lit', `독 세 겹·쇠약·빛 표식이 몬스터 머리 위에 선다 (${e.left})`);
+      say(e.me === 7, `내게 걸린 감전·쇠약·심판이 버프 줄에 선다 (${e.me})`);
+      await game.shot(`elements-marks-${screen}`, `독 3겹·쇠약·빛 표식(몬스터)과 중독·감전·쇠약·심판(나) (${screen})`);
       // The boss's marks: what its fall tells is not known yet.
       await game.send('clear; bosses wake; goto boss cave_warden; boss cave_warden enter');
       await game.until(t => t.bossShown !== false && (t.entrance || t.banner), 5000, game.texts);
@@ -11099,9 +11111,10 @@ async function elements(browser) {
         if (!button) return null;
         if (game.touch) await game.tapAt(button.cx, button.cy);
         else await game.page.mouse.move(button.cx, button.cy);
-        await game.wait(400);
-        return (await read()).card;
+        const shown = await game.until(t => t.card, 2000, read);
+        return shown && shown.card;
       };
+      await game.send('heal 100000');
       let card = await open1();
       say(/약점: \?/.test(card || ''), `보스 막대의 속성 카드: 모르는 것은 물음표 (${(card || '없음').replace(/\n/g, ' / ')})`);
       await game.shot(`elements-boss-unknown-${screen}`, `보스 막대의 속성 카드, 모를 때 (${screen})`);
@@ -11144,7 +11157,7 @@ async function resists(browser) {
       await game.shot(`resists-character-${screen}`, `[캐릭터]의 속성 저항 묶음 (${screen})`);
       if (game.touch) await game.press('창 닫기'); else await game.page.keyboard.press('Escape');
       await game.wait(400);
-      await game.send('goto spawn; spawn ice_slime 1.2 0 5000; heal 1');
+      await game.send('goto wild; spawn ice_slime 1.2 0 5000; heal 1');
       const fell = await game.until(s => s.dead && s.deathElement, 15000);
       say(fell && /냉기 공격 · 내 냉기 저항 15%/.test(fell.deathElement), `쓰러진 까닭에 속성과 내 저항 (${fell ? fell.deathElement : '없음'})`);
       await game.wait(400);

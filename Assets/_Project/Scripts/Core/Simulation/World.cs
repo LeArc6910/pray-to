@@ -302,7 +302,7 @@ namespace Game.Core
         void UpdatePlayer(Player player)
         {
             EndBuffs(player);
-            player.TickSkills();
+            player.TickSkills(Lags(player));
             TickMechanic(player);
             RunCrafting(player);
             if (player.ConsumableCooldown > 0) player.ConsumableCooldown--;
@@ -332,7 +332,7 @@ namespace Game.Core
             UpdateDungeonCharge(player);
             UpdateFishing(player);
             UpdateRoll(player);
-            if (player.AttackCooldown > 0) player.AttackCooldown--;
+            if (player.AttackCooldown > 0 && !Lags(player)) player.AttackCooldown--;
             UpdateArt(player);
             UpdateTrait(player);
             // No swing comes out in the middle of a roll, nor of a weapon art (World.WeaponArts.cs).
@@ -745,7 +745,7 @@ namespace Game.Core
                 amount += player.HealPerTick;
                 player.HealTicks--;
             }
-            player.Health = Math.Min(player.Stats.MaxHealth, player.Health + amount);
+            player.Health = Math.Min(player.Stats.MaxHealth, player.Health + Healed(player, amount));
         }
 
         // For the cloud's playtests (Client/Playtest.cs): a hit on a player past armor, or on a boss, as a fight would
@@ -788,8 +788,8 @@ namespace Game.Core
             // The samurai's 간파 (World.Samurai.cs).
             if (armor && source != 0 && SamuraiParries(player, source)) return 0;
             // A boss's blow, times the world's difficulty (a monster's is already, Enemy.Fierce); not a burn or a share.
-            float onEasy = damage;
-            if (armor) damage = BossBlow(source, damage);
+            float onEasy = armor ? damage * WeakDealt(source) : damage;
+            if (armor) damage = BossBlow(source, damage * WeakDealt(source));
             int amount = armor ? DamageBands.Taken(damage, player.Stats.Armor, BandOf(source, player), HitKindOf(source, cause)) : Math.Max(1, (int)MathF.Round(damage));
             // An endgame boss's, and any boss's in a hard world: the difficulty alone never makes it more than a full bar outlasts.
             if (armor && damage > onEasy && FindBoss(source) is Boss striker && DamageBands.Spares(striker.Definition.Level, Difficulty))
@@ -899,7 +899,7 @@ namespace Game.Core
         // A hit of the band that comes as a burn or a poison's bites rather than a blow: as much as armor would let
         // through, unrounded, less the player's resistance to what it is (fire or poison).
         float Through(Player player, float damage, int source, SkillTag element) =>
-            DamageBands.Through(damage, player.Stats.Armor, BandOf(source, player), HitKindOf(source, 0)) * player.Stats.ResistShare(element);
+            DamageBands.Through(damage, player.Stats.Armor, BandOf(source, player), HitKindOf(source, 0)) * ResistShare(player, element);
 
         static float Gap(Enemy enemy, Player player) =>
             Vec2.Distance(enemy.Position, player.Position) - enemy.Definition.Radius - PlayerRadius;

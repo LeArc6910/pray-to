@@ -594,7 +594,7 @@ namespace Game.Core
 
         SkillTag MinionTags(Player owner, SkillDefinition skill) =>
             owner.ContextFor(skill) | (owner.Forked(skill, SkillForkRules.FireSpirits) ? SkillTag.Fire : SkillTag.None)
-            | (owner.Forked(skill, SkillForkRules.FrostMage) ? SkillTag.Cold : SkillTag.None);
+            | (owner.Forked(skill, SkillForkRules.FrostMage) || owner.Forked(skill, SkillForkRules.FrostSpirits) ? SkillTag.Cold : SkillTag.None);
 
         // A summon's blow: the skill's share of its player's damage for the skill's tags (and any a buff grants), as
         // the player has it now. The beast and the phantoms strike all around where they hit; the rest one target.
@@ -662,7 +662,7 @@ namespace Game.Core
             for (int slot = 0; slot < owner.Skills.Count; slot++)
             {
                 if (!owner.HasBuff(slot) || !owner.Forked(owner.Skills[slot], SkillForkRules.LifeBond)) continue;
-                owner.Health = Math.Min(owner.Stats.MaxHealth, owner.Health + dealt * BondShare);
+                owner.Health = Math.Min(owner.Stats.MaxHealth, owner.Health + Healed(owner, dealt * BondShare));
                 return;
             }
         }
@@ -955,7 +955,7 @@ namespace Game.Core
         // How much it filled.
         float HealPlayer(Player player, float amount)
         {
-            float healed = Math.Max(0, Math.Min(player.Stats.MaxHealth - player.Health, amount));
+            float healed = Math.Max(0, Math.Min(player.Stats.MaxHealth - player.Health, Healed(player, amount)));
             player.Health += healed;
             _events.Add(new SimEvent(SimEventType.Healed, player.Id, amount: (int)Math.Round(healed)));
             return healed;

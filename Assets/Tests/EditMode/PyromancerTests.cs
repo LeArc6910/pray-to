@@ -296,7 +296,7 @@ namespace Game.Core.Tests
         {
             for (int stacks = 0; stacks <= Afflictions.MaxStacks; stacks++)
             {
-                byte flags = BossFlags.WithStacks(BossFlags.Raging, stacks);
+                var flags = BossFlags.WithStacks(BossFlags.Raging, stacks);
                 Assert.AreEqual(stacks, BossFlags.StacksOf(flags));
                 Assert.AreNotEqual(0, flags & BossFlags.Raging);
             }

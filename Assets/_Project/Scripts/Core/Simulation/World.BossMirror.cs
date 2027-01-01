@@ -162,11 +162,12 @@ namespace Game.Core
 
         // ---- Puddles and lightning ----
 
-        // A lightning boss's circle that touches a puddle of its own flashes through the whole puddle as it lands: the
+        // A circle of a lightning boss, or of one whose storm floods (왕관의 망령, whose element is dark),
+        // that touches a puddle of its own flashes through the whole puddle as it lands: the
         // puddle is marked too, once whatever touches it (World.StartTelegraph, after its blasts are laid).
         void Conduct(Boss boss, int from)
         {
-            if (boss.Definition.Element != SkillTag.Lightning) return;
+            if (boss.Definition.Element != SkillTag.Lightning && !boss.Definition.Attacks.Any(a => a.Flood > 0)) return;
             var puddles = PropsOf(boss, PropKind.Puddle).ToList();
             if (puddles.Count == 0) return;
             int end = _hazards.Count;

@@ -3235,9 +3235,13 @@ namespace Game.Client
             byte status = _client.SelfStatus;
             if ((status & StatusBits.Burning) != 0) buffs.Add(new Buff { Name = "불붙음", Tip = "불이 붙었다: 잠시 피해를 입는다", Glyph = GrowthArt.Flame, Color = new Color(1f, 0.55f, 0.25f), Bad = true });
             if ((status & StatusBits.Chilled) != 0) buffs.Add(new Buff { Name = "얼어붙음", Tip = "차가워졌다: 잠시 느려진다", Glyph = GrowthArt.Snow, Color = new Color(0.65f, 0.9f, 1f), Bad = true });
-            if ((status & StatusBits.Poisoned) != 0) buffs.Add(new Buff { Name = "독", Tip = "독에 걸렸다: 잠시 피해를 입는다", Glyph = GrowthArt.Drop, Color = new Color(0.55f, 0.95f, 0.4f), Bad = true });
+            if ((status & StatusBits.Poisoned) != 0) buffs.Add(new Buff { Name = "중독", Tip = "독에 걸렸다: 잠시 피해를 입는다", Glyph = GrowthArt.Venom, Color = new Color(0.55f, 0.95f, 0.4f), Bad = true });
             if ((status & StatusBits.Snared) != 0) buffs.Add(new Buff { Name = "거미줄", Tip = "거미줄에 걸렸다: 느려진다", Glyph = GrowthArt.Boot, Color = new Color(0.9f, 0.9f, 0.9f), Bad = true });
             if ((status & StatusBits.Rooted) != 0) buffs.Add(new Buff { Name = "묶임", Tip = "발이 묶였다: 움직이지 못한다", Glyph = UiIcons.Lock, Color = new Color(0.85f, 0.75f, 0.6f), Bad = true });
+            byte marks = _client.SelfMarks;
+            if ((marks & ElementMarkBits.Shocked) != 0) buffs.Add(new Buff { Name = "감전", Tip = $"감전됐다: 공격과 재사용이 {World.PlayerShockShare:P0} 느려진다", Glyph = GrowthArt.Bolt, Color = Palette.Of(SkillTag.Lightning), Bad = true });
+            if ((marks & ElementMarkBits.Weakened) != 0) buffs.Add(new Buff { Name = "쇠약", Tip = $"쇠약해졌다: 받는 회복이 {World.WeakHealing:P0} 준다", Glyph = GrowthArt.Crescent, Color = Palette.Of(SkillTag.Dark), Bad = true });
+            if ((marks & ElementMarkBits.Judged) != 0) buffs.Add(new Buff { Name = "심판", Tip = $"심판받았다: 새로 얻는 보호막이 {World.JudgedShield:P0} 얇아진다", Glyph = GrowthArt.Sun, Color = Palette.Of(SkillTag.Holy), Bad = true });
             return buffs;
         }
 

@@ -56,7 +56,7 @@ namespace Game.Core
         // Host and client must run the same rules and sheets, so a different version is refused (Docs/CrossPlay.md 버전 정책:
         // every change to the rules, the sheets or a message goes up; PC, phone and web of the same version play together).
         // The file VERSION, the game's own version, starts with the same two numbers (Docs/Updates.md; VersionTests).
-        public const string Version = "0.215.0";
+        public const string Version = "0.216.0";
 
         // Why a joiner of another version is refused, and who has to update: the older side.
         public static string VersionRefusal(string theirs)
@@ -1336,7 +1336,7 @@ namespace Game.Core
     public readonly struct EntityState
     {
         public EntityState(int id, EntityKind kind, int type, Vec2 position, Vec2 facing, float health, float maxHealth, byte state, int phase = 0, int elite = 0,
-            int aim = 0, byte flags = 0)
+            int aim = 0, ushort flags = 0)
         {
             Flags = flags;
             Aim = aim;
@@ -1377,12 +1377,13 @@ namespace Game.Core
         // gate has branded them with (BrandKind, 0.178.0).
         public int Aim { get; }
 
-        // A boss's marks (0.120.0, R2): BossFlags.Raging; a monster's or boss's burn stacks above it (0.130.0).
-        public byte Flags { get; }
+        // A boss's marks (0.120.0, R2): BossFlags.Raging; a monster's or boss's burn stacks above it (0.130.0)
+        // and the marks of the later elements above that (0.216.0).
+        public ushort Flags { get; }
 
         public EntityState WithElite(int elite) => new EntityState(Id, Kind, Type, Position, Facing, Health, MaxHealth, State, Phase, elite, Aim, Flags);
         public EntityState WithAim(int aim) => new EntityState(Id, Kind, Type, Position, Facing, Health, MaxHealth, State, Phase, Elite, aim, Flags);
-        public EntityState WithFlags(byte flags) => new EntityState(Id, Kind, Type, Position, Facing, Health, MaxHealth, State, Phase, Elite, Aim, flags);
+        public EntityState WithFlags(ushort flags) => new EntityState(Id, Kind, Type, Position, Facing, Health, MaxHealth, State, Phase, Elite, Aim, flags);
     }
 
     // A boss's marks on the wire (EntityState.Flags).
@@ -1392,18 +1393,24 @@ namespace Game.Core
         // A monster's or boss's burn stacks (0.130.0, W1 화염술사) in the bits above the mark: 0 to 7.
         const int StackShift = 1;
         const int StackMask = 7;
-        public static byte WithStacks(byte flags, int stacks) => (byte)(flags | (Math.Clamp(stacks, 0, StackMask) << StackShift));
-        public static int StacksOf(byte flags) => (flags >> StackShift) & StackMask;
+        public static ushort WithStacks(ushort flags, int stacks) => (ushort)(flags | (Math.Clamp(stacks, 0, StackMask) << StackShift));
+        public static int StacksOf(ushort flags) => (flags >> StackShift) & StackMask;
         // Lightning's marks on a monster or boss (0.133.0, W1 전격술사): 감전 and 마비, so the client can show them.
         public const byte Shocked = 16;
         public const byte Paralyzed = 32;
         // The ranger's mark on it (0.134.0, W1 레인저), so the client can draw the reticle.
         public const byte Marked = 64;
-        // Daunted (0.138.0, W1 R4 뒤): a monster afraid (광기의 함성), or a boss slowed or its wind-up held. The last bit.
+        // Daunted (0.138.0, W1 R4 뒤): a monster afraid (광기의 함성), or a boss slowed or its wind-up held.
         public const byte Daunted = 128;
-        public static byte WithAfflictions(byte flags, Afflictions afflictions)
-            => (byte)(flags | (afflictions.Shocked ? Shocked : 0) | (afflictions.Paralyzed ? Paralyzed : 0) | (afflictions.Marked ? Marked : 0)
-                | (afflictions.Daunted ? Daunted : 0));
+        // Darkness's 쇠약, light's 빛 표식 and poison's stacks, 0 to 7 (0.216.0, Docs/ElementRework.md 2.2).
+        public const ushort Weakened = 256;
+        public const ushort Lit = 512;
+        const int VenomShift = 10;
+        public static int VenomOf(ushort flags) => (flags >> VenomShift) & StackMask;
+        public static ushort WithAfflictions(ushort flags, Afflictions afflictions)
+            => (ushort)(flags | (afflictions.Shocked ? Shocked : 0) | (afflictions.Paralyzed ? Paralyzed : 0) | (afflictions.Marked ? Marked : 0)
+                | (afflictions.Daunted ? Daunted : 0) | (afflictions.Weakened ? Weakened : 0) | (afflictions.Lit ? Lit : 0)
+                | Math.Clamp(afflictions.VenomStacks, 0, StackMask) << VenomShift);
     }
 
     // A player's holy marks (0.137.0, W1 사제), so every client can draw them over allies: the priest's shield,
@@ -1653,10 +1660,12 @@ namespace Game.Core
             int reloadTicks = 0,
             RollCharges? rolls = null,
             int tonic = -1,
-            int tonicTicks = 0)
+            int tonicTicks = 0,
+            byte marks = 0)
         {
             Tonic = tonic;
             TonicTicks = tonicTicks;
+            Marks = marks;
             Rolls = rolls ?? RollCharges.Full;
             Rounds = rounds;
             ReloadTicks = reloadTicks;
@@ -1712,6 +1721,8 @@ namespace Game.Core
         // The same for a resistance potion's.
         public int Tonic { get; }
         public int TonicTicks { get; }
+        // What the later elements left on them (ElementMarkBits).
+        public byte Marks { get; }
         // The tile of the player's bed, or -1 (World.BedOf), so the client can offer to sleep beside it.
         public int BedX { get; }
         public int BedY { get; }
@@ -1839,6 +1850,7 @@ namespace Game.Core
             w.Write((ushort)(Self.Tonic + 1));
             w.Write(Protocol.Ticks(Self.TonicTicks));
             w.Write(Self.Status);
+            w.Write(Self.Marks);
             w.Write(Self.Experience);
             w.Write((short)Math.Clamp(Self.BedX, -1, short.MaxValue));
             w.Write((short)Math.Clamp(Self.BedY, -1, short.MaxValue));
@@ -2021,6 +2033,7 @@ namespace Game.Core
             int tonic = r.ReadUInt16() - 1;
             int tonicTicks = r.ReadUInt16();
             byte status = r.ReadByte();
+            byte marks = r.ReadByte();
             int experience = r.ReadInt32();
             int bedX = r.ReadInt16();
             int bedY = r.ReadInt16();
@@ -2042,7 +2055,7 @@ namespace Game.Core
             var rolls = new RollCharges(rollsReady, r.ReadUInt16());
             var self = new SelfState(corrections, position, health, maxHealth, moveSpeed, cooldowns, buffs, consumableCooldown, food, foodTicks, status, experience,
                 bedX, bedY, mana, maxMana, craftRecipe, craftProgress, craftLeft, artCooldown, spareArtCooldown, artAge, ultimateCooldown, guardTicks, mechanic,
-                gatePassed, nextGate, sealedExperience, rounds, reloadTicks, rolls, tonic, tonicTicks);
+                gatePassed, nextGate, sealedExperience, rounds, reloadTicks, rolls, tonic, tonicTicks, marks);
 
             int entityCount = r.ReadUInt16();
             var entities = new List<EntityState>(entityCount);
@@ -2077,7 +2090,7 @@ namespace Game.Core
             for (int flagged = r.ReadByte(); flagged > 0; flagged--)
             {
                 int index = r.ReadUInt16();
-                byte flags = r.ReadByte();
+                ushort flags = r.ReadUInt16();
                 if (index < entities.Count) entities[index] = entities[index].WithFlags(flags);
             }
 

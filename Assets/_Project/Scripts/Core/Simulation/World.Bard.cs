@@ -66,8 +66,8 @@ namespace Game.Core
         const float SongRefreshSeconds = 0.5f;
         static readonly IReadOnlyList<Modifier> WarSongMods = KnightModifiers("Damage+15%");
         static readonly IReadOnlyList<Modifier> FervorSongMods = KnightModifiers("Damage+25%");
-        static readonly IReadOnlyList<Modifier> GuardSongMods = KnightModifiers("Armor+25%");
-        static readonly IReadOnlyList<Modifier> LifeTuneMods = KnightModifiers("Armor+25%;MaxHealth+10%");
+        static readonly IReadOnlyList<Modifier> GuardSongMods = KnightModifiers("Armor+25%;Resistance+10");
+        static readonly IReadOnlyList<Modifier> LifeTuneMods = KnightModifiers("Armor+25%;MaxHealth+10%;Resistance+10");
         static readonly IReadOnlyList<Modifier> GaleSongMods = KnightModifiers("MoveSpeed+10%;AttackSpeed+12%");
         static readonly IReadOnlyList<Modifier> WindStepMods = KnightModifiers("MoveSpeed+20%;AttackSpeed+12%");
         static readonly IReadOnlyList<Modifier> CalmSongMods = KnightModifiers("ManaRegen+3");

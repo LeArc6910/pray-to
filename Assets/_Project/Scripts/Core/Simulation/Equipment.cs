@@ -324,8 +324,9 @@ namespace Game.Core
         public int ResistFor(SkillTag element) => _resists.TryGetValue(element, out int percent) ? percent : 0;
 
         // The share of a blow of the element that comes through the player's resistance.
-        public float ResistShare(SkillTag element, bool ultimate = false) =>
-            1 - ResistFor(element) / 100f * (ultimate ? UltimateResistShare : 1);
+        // more: resistance from where they stand (a warden's ward), within the same cap.
+        public float ResistShare(SkillTag element, bool ultimate = false, int more = 0) =>
+            1 - (element == SkillTag.None ? 0 : Math.Min(ResistCap, ResistFor(element) + more)) / 100f * (ultimate ? UltimateResistShare : 1);
 
         // The stats a weapon gives only to the attacks made with it (and to the skills that draw on it).
         public static bool IsAttackStat(StatType stat) => stat switch

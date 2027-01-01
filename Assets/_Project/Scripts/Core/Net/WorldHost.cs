@@ -942,7 +942,8 @@ namespace Game.Core
                 World.ReloadTicksLeft(viewer),
                 viewer.RollCharges,
                 viewer.Tonic == null ? -1 : IndexOf(_loot?.Consumables, viewer.Tonic),
-                viewer.TonicTicks);
+                viewer.TonicTicks,
+                viewer.Afflictions.MarkBits);
             // A player's type is the weapon in their hands (its base's index plus one) and their elite field the shield on
             // their arm, the same way, so others can draw them.
             var players = World.Players.Select(p => new EntityState(
@@ -953,7 +954,7 @@ namespace Game.Core
                 .Where(b => !b.IsDead && (InView(b.Position, b.Definition.Radius) || World.FightsNow(b, viewer)))
                 .Select(b => new EntityState(
                     b.Id, EntityKind.Boss, IndexOf(_bosses?.Bosses, b.Definition), b.Position, b.Facing, b.Health, b.MaxHealth, World.BossStateByte(b),
-                    Protocol.WithStatus(World.BossPhaseField(b), b.Afflictions.Bits), elite: b.Awakening, aim: World.BossAim(b), flags: BossFlags.WithAfflictions(BossFlags.WithStacks(b.Raging ? BossFlags.Raging : (byte)0, b.Afflictions.BurnStacks), b.Afflictions)));
+                    Protocol.WithStatus(World.BossPhaseField(b), b.Afflictions.Bits), elite: b.Awakening, aim: World.BossAim(b), flags: BossFlags.WithAfflictions(BossFlags.WithStacks(b.Raging ? BossFlags.Raging : (ushort)0, b.Afflictions.BurnStacks), b.Afflictions)));
             // A felled boss's empty place (BE5, World.BossCall) goes as the boss asleep, its phase field saying it is away
             // or being called, so the view draws no body and offers [부르기].
             bosses = bosses.Concat(World.CallSpots

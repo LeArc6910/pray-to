@@ -156,7 +156,8 @@ namespace Game.Core
             if (target.IsDead) return 0;
             float amount = target.Stats.MaxHealth * share * HealBonus(caster);
             float healed = HealPlayer(target, amount);
-            float over = amount - healed;
+            // What 쇠약 kept out is lost, not spilled over.
+            float over = Healed(target, amount) - healed;
             if (over > 0 && overflowWard)
                 GiveShield(caster, target, Math.Min(over, target.Stats.MaxHealth * OverflowWardMost), Ticks(OverflowWardSeconds), 0, -1);
             if (over > 0 && caster != target && caster.Passives.Any(p => p.Id == TenaciousLife)) HealPlayer(caster, over * TenaciousShare);
@@ -175,6 +176,8 @@ namespace Game.Core
         void GiveShield(Player caster, Player target, float amount, int ticks, float burst, int slot)
         {
             if (target.IsDead || amount <= 0) return;
+            // 심판: light on them makes a new shield thinner (Docs/ElementRework.md 2.2).
+            if (target.Afflictions.Lit) amount *= 1 - JudgedShield;
             target.HolyShield = Math.Max(target.HolyShield, amount);
             target.HolyShieldTicks = Math.Max(target.HolyShieldTicks, ticks);
             target.ShieldFrom = caster.Id;
@@ -281,11 +284,12 @@ namespace Game.Core
             AddFaith(player, 1);
         }
 
-        // Clears burning, chill, snares, roots and poison; how many of them there were.
+        // Clears burning, chill, snares, roots, poison, shock, weakness and judgement; how many of them there were.
         static int Cleanse(Afflictions afflictions)
         {
             int cleared = (afflictions.BurnTicks > 0 ? 1 : 0) + (afflictions.ChillTicks > 0 || afflictions.FrostStacks > 0 ? 1 : 0)
-                + (afflictions.SnareTicks > 0 ? 1 : 0) + (afflictions.RootTicks > 0 ? 1 : 0) + (afflictions.PoisonTicks > 0 ? 1 : 0);
+                + (afflictions.SnareTicks > 0 ? 1 : 0) + (afflictions.RootTicks > 0 ? 1 : 0) + (afflictions.PoisonTicks > 0 ? 1 : 0)
+                + (afflictions.ShockTicks > 0 ? 1 : 0) + (afflictions.WeakTicks > 0 ? 1 : 0) + (afflictions.LitTicks > 0 ? 1 : 0);
             afflictions.BurnTicks = 0;
             afflictions.BurnStacks = 0;
             afflictions.ChillTicks = 0;
@@ -293,6 +297,9 @@ namespace Game.Core
             afflictions.SnareTicks = 0;
             afflictions.RootTicks = 0;
             afflictions.PoisonTicks = 0;
+            afflictions.ShockTicks = 0;
+            afflictions.WeakTicks = 0;
+            afflictions.LitTicks = 0;
             return cleared;
         }
 

@@ -496,6 +496,8 @@ namespace Game.Core
         public int ComboStep { get; internal set; }
         internal long LastAttackTick { get; set; } = -1;
         internal int AttackRecovery { get; set; }
+        // The health darkness may still give back now (World.DarkFeeds).
+        internal float DarkRoom { get; set; }
         // A gun's magazine (WeaponKind.Magazine, World.LoadedOf): the shots left, and the tick it is full again if none is
         // fired till then. Kept through a swap, so putting the gun away and back is no way round the loading.
         internal int Rounds { get; set; }
@@ -629,8 +631,8 @@ namespace Game.Core
             RefreshStats();
         }
 
-        // One tick of cooldowns and buffs.
-        internal void TickSkills()
+        // One tick of cooldowns and buffs; the cooldowns stand still when shock lags them (World.Lags).
+        internal void TickSkills(bool lag = false)
         {
             bool expired = false;
             if (FoodTicks > 0 && --FoodTicks == 0)
@@ -643,7 +645,7 @@ namespace Game.Core
                 Tonic = null;
                 expired = true;
             }
-            if (UltimateCooldown > 0) UltimateCooldown--;
+            if (UltimateCooldown > 0 && !lag) UltimateCooldown--;
             if (GuardTicks > 0) GuardTicks--;
             if (SharedTicks > 0 && --SharedTicks == 0) SharedTags = SkillTag.None;
             if (PactTicks > 0) PactTicks--;
@@ -654,7 +656,7 @@ namespace Game.Core
             }
             for (int slot = 0; slot < Skills.Count; slot++)
             {
-                if (_cooldowns[slot] > 0) _cooldowns[slot]--;
+                if (_cooldowns[slot] > 0 && !lag) _cooldowns[slot]--;
                 if (_buffTicks[slot] > 0 && --_buffTicks[slot] == 0) expired = true;
             }
             if (expired) RefreshStats();

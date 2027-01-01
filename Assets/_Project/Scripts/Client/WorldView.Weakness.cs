@@ -19,6 +19,11 @@ namespace Game.Client
         // For the playtests: "monster:fire" or "monster:?" as drawn, null for none.
         internal string WeaknessShown { get; private set; }
 
+        // For the playtests: the later elements' marks on the monster faced, "venom 3 weak lit" as drawn, null for none.
+        internal string ElementMarksShown { get; private set; }
+
+        string _aimedMarks;
+
         void AimAt(Body body, EntityView view)
         {
             if (view.Health <= 0 || view.Buried) return;
@@ -29,11 +34,14 @@ namespace Game.Client
             float score = along + aside * 2;
             if (_aimed != null && score >= _aimedScore) return;
             (_aimed, _aimedKind, _aimedScore) = (body, view.Monster, score);
+            _aimedMarks = view.VenomStacks == 0 && !view.Weakened && !view.Lit ? null
+                : ((view.VenomStacks > 0 ? $"venom {view.VenomStacks} " : "") + (view.Weakened ? "weak " : "") + (view.Lit ? "lit" : "")).Trim();
         }
 
         void ShowWeakness()
         {
             var (body, kind) = (_aimed, _aimedKind);
+            ElementMarksShown = body == null ? null : _aimedMarks;
             (_aimed, _aimedKind) = (null, null);
             WeaknessShown = null;
             var known = kind == null ? SkillTag.None : Records.ElementsKnown(_client.Records, kind);
@@ -56,6 +64,51 @@ namespace Game.Client
         }
 
         static Rgba ToRgba(Color color) => new Rgba(Mathf.RoundToInt(color.r * 255), Mathf.RoundToInt(color.g * 255), Mathf.RoundToInt(color.b * 255));
+
+        // What poison, darkness and light left on a monster or a boss (Docs/ElementRework.md 2.2): the element's icon over
+        // its health bar, one beside the other, poison's with a pip for each stack. Each element has its own shape, so none
+        // is told by colour alone.
+        static void ShowElementMarks(Body body, EntityView view)
+        {
+            int shown = (view.VenomStacks > 0 ? 1 : 0) + (view.Weakened ? 1 : 0) + (view.Lit ? 1 : 0);
+            if (shown == 0)
+            {
+                if (body.Afflicted != null)
+                {
+                    foreach (var mark in body.Afflicted) mark.enabled = false;
+                }
+                return;
+            }
+            body.Afflicted ??= new[] { Renderer(body.Root, "Venom", null, Color.white), Renderer(body.Root, "Weakened", null, Color.white), Renderer(body.Root, "Lit", null, Color.white) };
+            const float step = 0.5f;
+            // Above the daunted mark's place, beside a boss's other shoulder.
+            float x = view.Kind == EntityKind.Boss ? -body.Diameter * 0.5f : -(shown - 1) * step / 2;
+            float y = view.Kind == EntityKind.Boss ? body.Top + 0.1f : body.Top + 0.62f;
+            Mark(0, view.VenomStacks > 0, SkillTag.Poison, view.VenomStacks);
+            Mark(1, view.Weakened, SkillTag.Dark, 0);
+            Mark(2, view.Lit, SkillTag.Holy, 0);
+
+            void Mark(int index, bool on, SkillTag element, int pips)
+            {
+                var mark = body.Afflicted[index];
+                mark.enabled = on;
+                if (!on) return;
+                mark.sprite = Sprites.Centered($"mark/{element}/{pips}", () => UiIcons.Of(Pipped(ElementMarks.Glyph(element), pips), ToRgba(Palette.Of(element))));
+                mark.transform.localPosition = new Vector3(x, y, 0);
+                mark.sortingOrder = 20001;
+                x += step;
+            }
+        }
+
+        // An icon with a row of pips under it.
+        internal static string[] Pipped(string[] glyph, int pips)
+        {
+            if (pips <= 0) return glyph;
+            int width = Mathf.Max(glyph.Max(row => row.Length), pips * 2 - 1);
+            string dots = string.Join(".", Enumerable.Repeat("#", pips));
+            int left = (width - dots.Length) / 2;
+            return glyph.Select(row => row.PadRight(width, '.')).Append(new string('.', width)).Append(dots.PadLeft(dots.Length + left, '.').PadRight(width, '.')).ToArray();
+        }
 
         // How the one struck takes the hit's elements, 1 for anything but a monster or a boss.
         float TakenBy(Body target, SkillTag elements)

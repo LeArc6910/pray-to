@@ -67,6 +67,8 @@ namespace Game.Client
             public SpriteRenderer Shock;
             // Over the head of an afraid monster (a "!" and cold sweat) or a slowed boss (an hourglass of ice).
             public SpriteRenderer Daunt;
+            // What poison, darkness and light left on it (ShowElementMarks).
+            public SpriteRenderer[] Afflicted;
             public SpriteRenderer Mark;
             // A summon's share of health last frame and when its hurt sound last played.
             public float MinionShare;
@@ -1280,6 +1282,7 @@ namespace Game.Client
                 ShowShock(body, view);
                 ShowMark(body, view);
                 ShowDaunt(body, view);
+                ShowElementMarks(body, view);
                 if (view.IsPlayer) ShowHoly(body, view.Id, view.HolyShielded, view.Angel, view.Graced);
                 if (view.IsPlayer && view.Hidden) tint = HiddenLook(tint);
                 // In the void devourer's belly: nothing of them to be seen.
@@ -1287,6 +1290,8 @@ namespace Game.Client
                 body.Form = view.IsPlayer ? view.Form : 0;
                 // Paralysed: a pale yellow flash over the body, so a monster that stands still is seen to be held.
                 if (view.Paralyzed && glow.a < 0.3f) glow = Faded(BoltColor, 0.3f + 0.2f * Mathf.Abs(Mathf.Sin(Time.time * 23)));
+                // Poisoned deep enough to see: the body breathes green.
+                if (view.VenomStacks > 0 && glow.a < 0.01f) glow = Faded(Palette.Of(SkillTag.Poison), (0.04f + 0.035f * view.VenomStacks) * (1 + 0.5f * Mathf.Sin(Time.time * 5 + view.Id)));
                 // Daunted (W1 R4 뒤): an afraid monster flickers a dark violet; a slowed or held boss is tinted a cold blue.
                 // An afraid monster also trembles a pixel side to side, so it reads as afraid and not only as hit.
                 body.Trembling = view.Daunted && view.Kind == EntityKind.Monster;

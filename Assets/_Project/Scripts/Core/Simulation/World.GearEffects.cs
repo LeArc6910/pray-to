@@ -97,7 +97,7 @@ namespace Game.Core
         {
             var effects = player.Stats.Effects;
             if (player.IsDead || !effects.Any) return;
-            if (effects.KillHeal > 0) player.Health = Math.Min(player.Stats.MaxHealth, player.Health + player.Stats.MaxHealth * effects.KillHeal / 100f);
+            if (effects.KillHeal > 0) player.Health = Math.Min(player.Stats.MaxHealth, player.Health + Healed(player, player.Stats.MaxHealth * effects.KillHeal / 100f));
             if (effects.KillMana > 0) player.Mana = Math.Min(player.Stats.MaxMana, player.Mana + effects.KillMana);
         }
     }

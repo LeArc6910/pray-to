@@ -381,6 +381,15 @@ namespace Game.Core
                     Taunt(boss, player.Id, Math.Max(1, ticks / 2));
         }
 
+        // All allies inside any warden's ward take WardResist percent less of every element (Docs/ElementRework.md 5).
+        public const int WardResist = 10;
+
+        bool Sheltered(Player player) => _wards.Any(w => w.Counts && Shelters(w, player));
+
+        static bool Shelters(Ward ward, Player player) => ward.Holds(player)
+            || ward.Kind == WardKind.Wall && ward.Covers(player.Position, ResonanceWallReach)
+            || ward.Kind == WardKind.Circle && ward.Covers(player.Position, 0);
+
         // Inside one of a warden's wards for 끌어들이는 결계: around a wall, in a circle, around a sign's bearer.
         bool InWard(Ward ward, Vec2 at, float radius) => ward.Kind switch
         {
@@ -444,8 +453,7 @@ namespace Game.Core
                 var state = warden.Warden;
                 if (state.ResonanceTicks <= 0 || warden.IsDead) continue;
                 if (Vec2.Distance(player.Position, warden.Position) <= ResonanceSelfReach + PlayerRadius
-                    || WardsOf(warden).Any(w => w.Holds(player) || w.Kind == WardKind.Wall && w.Covers(player.Position, ResonanceWallReach)
-                        || w.Kind == WardKind.Circle && w.Covers(player.Position, 0)))
+                    || WardsOf(warden).Any(w => Shelters(w, player)))
                 {
                     left *= 1 - state.ResonanceShare;
                     break;
@@ -644,7 +652,7 @@ namespace Game.Core
                 bool second = Tick % TicksPerSecond == 0;
                 foreach (var ally in _players)
                     if (second && !ally.IsDead && ward.Covers(ally.Position, 0))
-                        ally.Health = Math.Min(ally.Stats.MaxHealth, ally.Health + ally.Stats.MaxHealth * GuardianMend);
+                        ally.Health = Math.Min(ally.Stats.MaxHealth, ally.Health + Healed(ally, ally.Stats.MaxHealth * GuardianMend));
                 foreach (var enemy in _enemies)
                     if (!enemy.IsDead && !enemy.Away && Vec2.Distance(enemy.Position, ward.At) <= ward.Radius + enemy.Definition.Radius)
                         enemy.Afflictions.ChillTicks = Math.Max(enemy.Afflictions.ChillTicks, Ticks(0.5f));

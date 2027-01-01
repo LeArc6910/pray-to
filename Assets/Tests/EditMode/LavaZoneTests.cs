@@ -130,7 +130,7 @@ namespace Game.Core.Tests
             Assert.AreSame(lord, Bosses.Shipped.Bosses[3], "fourth, for the fourth arena");
             Assert.AreEqual(40, lord.DropLevel);
             Assert.Greater(lord.Health, Titan.Health);
-            Assert.AreEqual(SkillTag.Cold, lord.Element);
+            Assert.AreEqual(SkillTag.Dark, lord.Element);
             Assert.AreEqual(30, Tiles.Shipped.Find(TileType.VoidOre).Pickaxe, "an obsidian pickaxe or better");
             Assert.AreEqual(30, Gear.Data.FindBase("obsidian_pickaxe").Level);
             Assert.IsTrue(Gear.Data.Recipes.Where(r => r.Item?.Level == 40).All(r => r.Ingredients.Any(i => i.Material.Id == "void_essence")),

@@ -641,6 +641,18 @@ namespace Game.Client
                     world.Hurt(nearest, player, Float(words[2]), struck);
                     return $"ok element {nearest.Definition.Id}";
                 }
+                case "afflict":
+                {
+                    // afflict <lightning|dark|holy|poison> <seconds>: what a blow of that element leaves on the player, for
+                    // that long (the buff row's 감전·쇠약·심판·중독).
+                    if (!Enum.TryParse<SkillTag>(words[1], true, out var left)) return $"no element '{words[1]}'";
+                    int lasting = (int)(Float(words[2]) * World.TicksPerSecond);
+                    if (left == SkillTag.Lightning) player.Afflictions.ShockTicks = lasting;
+                    if (left == SkillTag.Dark) player.Afflictions.WeakTicks = lasting;
+                    if (left == SkillTag.Holy) player.Afflictions.LitTicks = lasting;
+                    if (left == SkillTag.Poison) (player.Afflictions.PoisonTicks, player.Afflictions.PoisonBite) = (lasting, 1);
+                    return null;
+                }
                 case "spawn":
                     var enemy = world.SpawnEnemy(root.MonsterSheet.Find(words[1]) ?? throw new ArgumentException($"no monster '{words[1]}'"),
                         player.Position + new Vec2(Float(words[2]), Float(words[3])));
@@ -3542,8 +3554,10 @@ namespace Game.Client
                 .Field("sky", Rect(growth.Sky)).Field("passive", growth.Passive ?? "").Field("skill", growth.Skill ?? "")
                 .Field("sheet", growth.Sheet).Field("drawer", growth.Drawer).Field("placing", growth.Placing ?? "").Raw('}'));
             // The elements (sweep.js "elements"): the icon by the monster faced ("slime:fire", "slime:?"), how many numbers came
-            // with ▲ and ▼, and the boss bar's marks: where they are and the card's text while it is up.
+            // with ▲ and ▼, what the later elements left on the one faced ("venom 3 weak lit") and on the player
+            // (ElementMarkBits), and the boss bar's marks: where they are and the card's text while it is up.
             json.Field("elements", new Json('{').Field("weakness", root.View?.WeaknessShown).Field("weak", root.View?.WeakNumbersShown ?? 0).Field("resist", root.View?.ResistNumbersShown ?? 0)
+                .Field("left", root.View?.ElementMarksShown).Field("me", (int)(root.LocalClient?.SelfMarks ?? 0))
                 .Field("marks", Rect(root.BossShown ? GameRoot.BossMarksShown : default)).Field("card", root.BossShown ? GameRoot.BossMarksText : null).Raw('}'));
             // The records (U5): the journal's section, the codex's list (몬스터, 보스, 아이템), its open page's id, the words looked for and how many the list shows, what the goal list follows
             // (ScreenStack.Tracked); the full map's zoom (points a tile), middle tile and view (points), the legend's hidden

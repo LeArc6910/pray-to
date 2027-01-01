@@ -39,6 +39,24 @@ namespace Game.Core
         internal int PoisonTicks { get; set; }
         internal float PoisonBite { get; set; }
         internal int PoisonSource { get; set; }
+        // Bites too small to hurt by themselves, kept until they make a whole point.
+        internal float PoisonOwed { get; set; }
+        // Poison's mark on a monster or boss (Docs/ElementRework.md 2.2): 0 to MaxVenom stacks for World.VenomStackSeconds
+        // after the last poison, each taking World.VenomArmorShare off its armor, and the damage it still has to deal. Every
+        // poison shares the stacks, the rogue's coat too, which keeps its own damage (World.Poison).
+        public const int MaxVenom = 5;
+        public int VenomStacks { get; internal set; }
+        internal int VenomTicks { get; set; }
+        internal float VenomPerTick { get; set; }
+        internal float VenomOwed { get; set; }
+        internal int VenomSource { get; set; }
+        // Darkness's mark, 쇠약: a monster or boss deals World.WeakShare less; a player heals World.WeakHealing less.
+        public bool Weakened => WeakTicks > 0;
+        internal int WeakTicks { get; set; }
+        // Light's mark, 빛 표식: a monster or boss takes World.LitShare more from everyone; on a player 심판, new shields
+        // World.JudgedShield less.
+        public bool Lit => LitTicks > 0;
+        internal int LitTicks { get; set; }
         // A pyromancer's burn stacks (W1, Docs/ClassW1/pyromancer.md 화상 누적): 0 to MaxStacks, each burning for a share of
         // its lighter's fire damage a second; they go when the burn does.
         public const int MaxStacks = 5;
@@ -99,6 +117,9 @@ namespace Game.Core
         public byte Bits => (byte)((Burning ? StatusBits.Burning : 0) | (Chilled ? StatusBits.Chilled : 0) | (Snared ? StatusBits.Snared : 0)
             | (Rooted ? StatusBits.Rooted : 0) | (Poisoned ? StatusBits.Poisoned : 0));
 
+        // A player's own marks of the later elements (SelfState.Marks).
+        public byte MarkBits => (byte)((Shocked ? ElementMarkBits.Shocked : 0) | (Weakened ? ElementMarkBits.Weakened : 0) | (Lit ? ElementMarkBits.Judged : 0));
+
         internal void Clear()
         {
             BurnTicks = 0;
@@ -115,6 +136,13 @@ namespace Game.Core
             BrandTicks = 0;
             RootTicks = 0;
             PoisonTicks = 0;
+            PoisonOwed = 0;
+            VenomStacks = 0;
+            VenomTicks = 0;
+            VenomPerTick = 0;
+            VenomOwed = 0;
+            WeakTicks = 0;
+            LitTicks = 0;
             ShockTicks = 0;
             ParalyzedTicks = 0;
             ParalyzeGuard = 0;
@@ -137,6 +165,35 @@ namespace Game.Core
             BurnPerTick = total / ticks;
             BurnTicks = ticks;
             BurnSource = source;
+        }
+
+        // One more poison stack, all of them renewed for ticks. total is what this poison would deal over that time: it takes
+        // the place of what the old one has left when that is less.
+        internal void Envenom(float total, int ticks, int source)
+        {
+            VenomStacks = Math.Min(MaxVenom, VenomStacks + 1);
+            float left = VenomPerTick * VenomTicks;
+            if (total > left)
+            {
+                left = total;
+                VenomSource = source;
+            }
+            VenomPerTick = left / ticks;
+            VenomTicks = ticks;
+        }
+
+        // One tick of venom: the damage it deals now.
+        internal float TickVenom()
+        {
+            if (VenomTicks <= 0) return 0;
+            float bite = VenomPerTick;
+            VenomOwed += bite;
+            if (--VenomTicks == 0)
+            {
+                VenomStacks = 0;
+                VenomPerTick = 0;
+            }
+            return bite;
         }
 
         // Adds stacks (up to MaxStacks) and burns anew for ticks: every stack bites perStack a tick, the last lighter's.
@@ -202,6 +259,8 @@ namespace Game.Core
             if (BrandTicks > 0) BrandTicks--;
             if (RootTicks > 0) RootTicks--;
             if (ShockTicks > 0) ShockTicks--;
+            if (WeakTicks > 0) WeakTicks--;
+            if (LitTicks > 0) LitTicks--;
             if (ParalyzedTicks > 0) ParalyzedTicks--;
             if (ParalyzeGuard > 0) ParalyzeGuard--;
             if (FearTicks > 0) FearTicks--;
@@ -238,10 +297,19 @@ namespace Game.Core
         public const byte Swallowed = 128;
     }
 
+    // The marks the later elements leave on a player, in their own state beside StatusBits (which has no bit left).
+    public static class ElementMarkBits
+    {
+        public const byte Shocked = 1;
+        public const byte Weakened = 2;
+        public const byte Judged = 4;
+    }
+
     // Fire burns for a share of the hit over a few seconds, cold slows, lightning jumps to enemies nearby. A monster
     // or boss resists or is weak to each (monsters.csv and bosses.csv resist, ElementResists): that scales the damage,
-    // what burning deals included, and never keeps the effect off (Docs/ElementRework.md 3.1). Bosses burn and pass lightning on but are never slowed. Monsters whose attacks carry an element
-    // (monsters.csv element) burn or chill the players they hit.
+    // what burning deals included, and never keeps the effect off (Docs/ElementRework.md 3.1). Bosses burn and pass lightning on but are never slowed. Poison, darkness
+    // and light leave marks of their own (MarkElements). Monsters whose attacks carry an element (monsters.csv element)
+    // leave that element's mark on the players they hit (AfflictPlayer).
     public sealed partial class World
     {
         public const float BurnShare = 0.3f;
@@ -265,6 +333,31 @@ namespace Game.Core
         public const int ChainTargets = 2;
         // Burn damage is reported as one hit this often.
         const int ReportTicks = World.TicksPerSecond / 2;
+
+        // What poison, darkness and light leave behind (Docs/ElementRework.md 2.2). Venom deals VenomHitShare of the hit over
+        // VenomStackSeconds, VenomStackMore more for each stack past the first, and softens armor; darkness makes what it
+        // strikes deal less and feeds the striker a share of the blow; light makes it take more from everyone. Neither of
+        // the last two stacks, whoever put them on.
+        public const float VenomHitShare = 0.3f;
+        public const float VenomStackMore = 0.25f;
+        public const float VenomStackSeconds = 6;
+        public const float VenomArmorShare = 0.02f;
+        public const float WeakSeconds = 4;
+        public const float WeakShare = 0.08f;
+        public const float DarkLeech = 0.015f;
+        // The most darkness gives back in a second, as a share of the striker's whole health.
+        public const float DarkLeechMost = 0.03f;
+        public const float LitSeconds = 4;
+        public const float LitShare = 0.05f;
+        // And on a player: lightning slows their swings and waits, darkness their healing, light their new shields.
+        public const float PlayerShockSeconds = 3;
+        // LagTicks of every LagCycle ticks a shocked player's swings and waits stand still.
+        const int LagTicks = 3, LagCycle = 20;
+        public const float PlayerShockShare = (float)LagTicks / LagCycle;
+        public const float PlayerWeakSeconds = 3;
+        public const float WeakHealing = 0.3f;
+        public const float PlayerLitSeconds = 3;
+        public const float JudgedShield = 0.3f;
 
         // How much of a hit with these tags the monster takes: its weakest resistance among the hit's elements.
         public static float ElementFactor(MonsterDefinition monster, SkillTag tags) => monster.Resists.Factor(tags);
@@ -330,6 +423,42 @@ namespace Game.Core
             if ((tags & SkillTag.Lightning) != 0) Chain(player, boss.Id, boss.Position, damage, critical, tags, cause);
         }
 
+        // Poison, darkness and light on what a blow struck (not one ticking on or given back): dealt is what it took.
+        void MarkElements(Player player, Afflictions afflictions, SkillTag tags, int dealt, bool dead)
+        {
+            if (dealt <= 0) return;
+            if ((tags & SkillTag.Dark) != 0) DarkFeeds(player, dealt);
+            if (dead) return;
+            if ((tags & SkillTag.Poison) != 0)
+                afflictions.Envenom(dealt * VenomHitShare * (1 + VenomStackMore * Math.Min(afflictions.VenomStacks, Afflictions.MaxVenom - 1)), Ticks(VenomStackSeconds), player.Id);
+            if ((tags & SkillTag.Dark) != 0) afflictions.WeakTicks = Math.Max(afflictions.WeakTicks, Ticks(WeakSeconds));
+            if ((tags & SkillTag.Holy) != 0) afflictions.LitTicks = Math.Max(afflictions.LitTicks, Ticks(LitSeconds));
+        }
+
+        // Darkness gives its striker a share of the blow as health, up to DarkLeechMost of their whole health a second.
+        static void DarkFeeds(Player player, int dealt)
+        {
+            if (player.IsDead) return;
+            float health = Math.Min(dealt * DarkLeech, player.DarkRoom);
+            if (health <= 0) return;
+            player.DarkRoom -= health;
+            player.Health = Math.Min(player.Stats.MaxHealth, player.Health + Healed(player, health));
+        }
+
+        // Healing as it reaches a player: less while darkness weakens them.
+        static float Healed(Player player, float amount) => player.Afflictions.Weakened ? amount * (1 - WeakHealing) : amount;
+
+        // Armor as poison leaves it, and how much more a blow does to what light marked.
+        static float VenomArmor(Afflictions afflictions, float armor) => armor * (1 - VenomArmorShare * afflictions.VenomStacks);
+        static float LitFactor(Afflictions afflictions) => afflictions.Lit ? 1 + LitShare : 1;
+
+        // What a weakened monster's or boss's blow comes to.
+        float WeakDealt(int source) =>
+            (FindEnemy(source)?.Afflictions ?? FindBoss(source)?.Afflictions)?.Weakened == true ? 1 - WeakShare : 1;
+
+        // A shocked player's swings and waits stand still this tick.
+        bool Lags(Player player) => player.Afflictions.Shocked && Tick * LagTicks % LagCycle >= LagCycle - LagTicks;
+
         // Lightning jumps from what it hit to the nearest few other monsters in reach, for a share of the damage.
         // Those hits do not jump again.
         void Chain(Player player, int fromId, Vec2 from, float damage, bool critical, SkillTag tags, int cause)
@@ -360,10 +489,14 @@ namespace Game.Core
                 if (enemy.IsDead) continue;
                 var afflictions = enemy.Afflictions;
                 enemy.Health -= afflictions.TickBurn();
+                bool burned = enemy.IsDead;
+                if (!burned) enemy.Health -= afflictions.TickVenom();
+                int bitten = TakeVenom(afflictions, enemy.IsDead);
+                if (bitten > 0) _events.Add(new SimEvent(SimEventType.Hit, afflictions.VenomSource, enemy.Id, bitten));
                 if (!ReportBurn(afflictions, enemy.Id, enemy.IsDead)) continue;
-                enemy.LastTags = SkillTag.Fire;
+                enemy.LastTags = burned ? SkillTag.Fire : SkillTag.Poison;
                 _events.Add(new SimEvent(SimEventType.Died, enemy.Id));
-                DropFrom(enemy, FindPlayer(afflictions.BurnSource));
+                DropFrom(enemy, FindPlayer(burned ? afflictions.BurnSource : afflictions.VenomSource));
             }
             foreach (var boss in _bosses)
             {
@@ -373,6 +506,10 @@ namespace Game.Core
                 afflictions.TickBurn();
                 int amount = TakeOwed(afflictions, false);
                 if (amount > 0 && !boss.Invulnerable) DamageBoss(boss, afflictions.BurnSource, amount, false);
+                if (boss.IsDead) continue;
+                afflictions.TickVenom();
+                int bitten = TakeVenom(afflictions, false);
+                if (bitten > 0 && !boss.Invulnerable) DamageBoss(boss, afflictions.VenomSource, bitten, false);
             }
             foreach (var player in _players)
             {
@@ -382,7 +519,13 @@ namespace Game.Core
                 int amount = TakeOwed(afflictions, false);
                 if (amount > 0) HurtPlayer(player, afflictions.BurnSource, amount, armor: false, dodge: false, kind: "화상");
                 if (afflictions.PoisonTicks > 0 && --afflictions.PoisonTicks % Ticks(VenomSeconds) == 0 && !player.IsDead)
-                    HurtPlayer(player, afflictions.PoisonSource, afflictions.PoisonBite, armor: false, dodge: false, kind: "독");
+                {
+                    afflictions.PoisonOwed += afflictions.PoisonBite;
+                    int bite = (int)(afflictions.PoisonOwed + 0.001f);
+                    afflictions.PoisonOwed -= bite;
+                    if (bite > 0) HurtPlayer(player, afflictions.PoisonSource, bite, armor: false, dodge: false, kind: "독");
+                }
+                player.DarkRoom = Math.Min(player.Stats.MaxHealth * DarkLeechMost, player.DarkRoom + player.Stats.MaxHealth * DarkLeechMost * TickSeconds);
             }
         }
 
@@ -406,6 +549,17 @@ namespace Game.Core
             return amount;
         }
 
+        // The same for venom.
+        int TakeVenom(Afflictions afflictions, bool now)
+        {
+            if (afflictions.VenomOwed <= 0) return 0;
+            bool over = now || afflictions.VenomTicks <= 0;
+            if (!over && Tick % ReportTicks != 0) return 0;
+            int amount = over ? (int)MathF.Round(afflictions.VenomOwed) : (int)afflictions.VenomOwed;
+            afflictions.VenomOwed = over ? 0 : afflictions.VenomOwed - amount;
+            return amount;
+        }
+
         // A chilled monster skips some ticks altogether, moving and winding up more slowly.
         // Frost stacks skip one tick in five a stack; frozen, every tick (W1, 빙결술사).
         bool SkipsTick(Enemy enemy)
@@ -425,6 +579,21 @@ namespace Game.Core
             if (element == SkillTag.None || player.IsDead || dealt <= 0) return;
             if (element == SkillTag.Fire) player.Afflictions.Burn(dealt * BurnShare, Ticks(BurnSeconds), sourceId);
             if (element == SkillTag.Cold) player.Afflictions.ChillTicks = Math.Max(player.Afflictions.ChillTicks, Ticks(PlayerChillSeconds));
+            if (element == SkillTag.Lightning) player.Afflictions.ShockTicks = Math.Max(player.Afflictions.ShockTicks, Ticks(PlayerShockSeconds));
+            if (element == SkillTag.Dark) player.Afflictions.WeakTicks = Math.Max(player.Afflictions.WeakTicks, Ticks(PlayerWeakSeconds));
+            if (element == SkillTag.Holy) player.Afflictions.LitTicks = Math.Max(player.Afflictions.LitTicks, Ticks(PlayerLitSeconds));
+            if (element == SkillTag.Poison) Venomed(player, dealt * BurnShare, sourceId);
+        }
+
+        // Poisoned by a poisonous blow: total over VenomStackSeconds, unless what poisons them already has more left.
+        void Venomed(Player player, float total, int sourceId)
+        {
+            var afflictions = player.Afflictions;
+            int every = Ticks(VenomSeconds), bites = Ticks(VenomStackSeconds) / every;
+            if (total <= afflictions.PoisonBite * (afflictions.PoisonTicks / every)) return;
+            afflictions.PoisonTicks = bites * every;
+            afflictions.PoisonBite = total / bites;
+            afflictions.PoisonSource = sourceId;
         }
 
         SkillTag ElementOf(int sourceId) =>
@@ -436,15 +605,19 @@ namespace Game.Core
         void BurnInLava(Player player)
         {
             if (player.IsDead || Map[TileMap.Cell(player.Position.X), TileMap.Cell(player.Position.Y)] != TileType.Lava) return;
-            player.Afflictions.Burn(LavaBurn * player.Stats.ResistShare(SkillTag.Fire), TicksPerSecond, 0);
+            player.Afflictions.Burn(LavaBurn * ResistShare(player, SkillTag.Fire), TicksPerSecond, 0);
         }
+
+        // The share of an element that comes through to the player: their own resistance and, inside a ward, the ward's.
+        float ResistShare(Player player, SkillTag element, bool ultimate = false) =>
+            player.Stats.ResistShare(element, ultimate, _wards.Count > 0 && Sheltered(player) ? WardResist : 0);
 
         // A blow less the player's resistance to its element, at least 1. A boss's ultimate counts half the resistance
         // (Docs/ElementRework.md 4.1).
-        static int Resisted(Player player, int amount, SkillTag element, HitKind kind)
+        int Resisted(Player player, int amount, SkillTag element, HitKind kind)
         {
             if (element == SkillTag.None || amount <= 1) return amount;
-            return Math.Max(1, (int)MathF.Round(amount * player.Stats.ResistShare(element, kind == HitKind.Ultimate || kind == HitKind.Doom)));
+            return Math.Max(1, (int)MathF.Round(amount * ResistShare(player, element, kind == HitKind.Ultimate || kind == HitKind.Doom)));
         }
     }
 }

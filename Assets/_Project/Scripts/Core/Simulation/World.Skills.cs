@@ -633,7 +633,7 @@ namespace Game.Core
             // 끈적한 시간 and 시듦 (World.Chrono.cs).
             damage *= TimeTaken(enemy.Id);
             // What a hunter's trap caught, for anyone (World.Hunter.cs).
-            damage *= CaughtFactor(enemy.Id);
+            damage *= CaughtFactor(enemy.Id) * LitFactor(enemy.Afflictions);
             // 깨기: the first blow on a frozen monster, anyone's, strikes harder and breaks the ice (World.Cryomancy.cs).
             float shattered = enemy.Afflictions.Shatter(ShatterShare);
             if (shattered > 0)
@@ -641,7 +641,7 @@ namespace Game.Core
                 damage *= 1 + shattered;
                 Shattered(player, enemy);
             }
-            int amount = Combat.Mitigate(damage * ElementFactor(enemy.Definition, tags) * TakenShare(enemy, from), DiscordArmor(enemy.Id, RoaredArmor(enemy.Id, SunderedArmor(enemy.Id, CrackedArmor(enemy.Id, AcidArmor(enemy.Id, enemy.Definition.Armor))))));
+            int amount = Combat.Mitigate(damage * ElementFactor(enemy.Definition, tags) * TakenShare(enemy, from), DiscordArmor(enemy.Id, RoaredArmor(enemy.Id, SunderedArmor(enemy.Id, CrackedArmor(enemy.Id, AcidArmor(enemy.Id, VenomArmor(enemy.Afflictions, enemy.Definition.Armor)))))));
             // An execution takes just the health that is left, past armor and resistance: what grows with the damage dealt
             // (poison, leeching, burning) goes by that.
             if (execute) damage = amount = (int)MathF.Ceiling(enemy.Health);
@@ -678,6 +678,7 @@ namespace Game.Core
             }
             if (!thorns) Electrify(player, enemy, damage, critical, tags, cause, chained);
             Afflict(player, enemy, tags, amount, damage, critical, cause, chained);
+            if (!thorns) MarkElements(player, enemy.Afflictions, tags, amount, enemy.IsDead);
             if (enemy.IsDead && (tags & SkillTag.Lightning) != 0 && !chained) Chain(player, enemy.Id, enemy.Position, damage, critical, tags, cause);
             // The chronomancer's sand, 시간 화살's slow and 잔상 (World.Chrono.cs).
             if (!thorns) ChronoStruck(player, enemy, null, given, critical, tags, cause);
@@ -706,8 +707,8 @@ namespace Game.Core
             if (!thorns) damage *= RogueDealt(player, boss.Id, boss.Position, boss.Facing, boss.Health, boss.MaxHealth, true, cause, ref critical);
             else if (_deathMarks.TryGetValue(boss.Id, out var marked)) damage *= 1 + marked.Share;
             damage *= CurseFactor(boss.Id);
-            damage *= TimeTaken(boss.Id) * CaughtFactor(boss.Id);
-            int amount = Combat.Mitigate(damage * ElementFactor(boss.Definition, tags), DiscordArmor(boss.Id, RoaredArmor(boss.Id, SunderedArmor(boss.Id, CrackedArmor(boss.Id, AcidArmor(boss.Id, boss.Definition.Armor))))));
+            damage *= TimeTaken(boss.Id) * CaughtFactor(boss.Id) * LitFactor(boss.Afflictions);
+            int amount = Combat.Mitigate(damage * ElementFactor(boss.Definition, tags), DiscordArmor(boss.Id, RoaredArmor(boss.Id, SunderedArmor(boss.Id, CrackedArmor(boss.Id, AcidArmor(boss.Id, VenomArmor(boss.Afflictions, boss.Definition.Armor)))))));
             Felt(boss.Definition, tags);
             DamageBoss(boss, player.Id, amount, critical, cause, tags);
             // Struck in its noto stance, it answers (World.Counter); a thorn's sting is not a blow.
@@ -736,6 +737,7 @@ namespace Game.Core
             LifeChained(player, boss.Id, amount);
             if (!thorns) ElectrifyBoss(player, boss, tags);
             AfflictBoss(player, boss, tags, amount, damage, critical, cause);
+            if (!thorns) MarkElements(player, boss.Afflictions, tags, amount, boss.IsDead);
             if (!thorns) ChronoStruck(player, null, boss, given, critical, tags, cause);
             if (!thorns) GunnerStruck(player, null, boss, cause);
             if (!thorns) HunterStruck(player, null, boss, amount, cause);
@@ -747,7 +749,7 @@ namespace Game.Core
         {
             if (cause < 1 || cause > player.Skills.Count || amount <= 0 || player.IsDead) return;
             float share = SkillSupports.Leech(player.SupportsOf(player.Skills[cause - 1]));
-            if (share > 0) player.Health = Math.Min(player.Stats.MaxHealth, player.Health + amount * share);
+            if (share > 0) player.Health = Math.Min(player.Stats.MaxHealth, player.Health + Healed(player, amount * share));
         }
     }
 }
