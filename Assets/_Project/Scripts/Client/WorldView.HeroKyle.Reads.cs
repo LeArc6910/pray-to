@@ -44,7 +44,9 @@ namespace Game.Client
 
         sealed class KylePhantom
         {
-            public float Since, Seen, Struck = -9, Aim;
+            public float Since, Seen, Struck = -9, Due = -9, Aim, Bow, Shown, Wound, Left = -1;
+            public Vector3 Off;
+            public int From;
         }
 
         readonly List<SpriteRenderer> _kylePieces = new List<SpriteRenderer>();
@@ -116,7 +118,7 @@ namespace Game.Client
             float now = Time.time;
             bool first = !_kyleLands.Exists(l => l.Attack == attack && l.Beat == beat && now - l.When < 0.25f);
             _kyleLands.Add((hazard, attack, beat, now));
-            if (_kylePhantoms.TryGetValue(attack, out var phantom)) (phantom.Struck, phantom.Aim) = (now, hazard.Direction.Angle * Mathf.Rad2Deg);
+            if (_kylePhantoms.TryGetValue(attack, out var phantom)) (phantom.Struck, phantom.Aim) = (now - phantom.Due < 0.25f ? phantom.Struck : now, hazard.Direction.Angle * Mathf.Rad2Deg);
             ReadKyleComing();
             float soon = float.MaxValue;
             foreach (var next in _kyleComing) if (next.Attack == attack && next.State.Id != hazard.Id && next.Lands > now + 0.08f) soon = Mathf.Min(soon, next.Lands);
@@ -266,36 +268,108 @@ namespace Game.Client
             foreach (var pair in _kylePhantoms)
             {
                 var (attack, phantom) = (pair.Key, pair.Value);
-                float last = Mathf.Max(phantom.Seen, phantom.Struck + 0.3f);
-                float shown = Mathf.Clamp01((now - phantom.Since) / 0.18f) * (1 - Mathf.Clamp01((now - last) / 0.35f));
-                if (shown <= 0 && now > last)
+                // It stays a little after its last blow, long enough to be seen coming out of it.
+                bool stays = now <= Mathf.Max(phantom.Seen, phantom.Struck + 0.42f);
+                phantom.Shown = Mathf.MoveTowards(phantom.Shown, stays ? 1 : 0, Time.deltaTime / (stays ? 0.18f : 0.35f));
+                if (phantom.Shown <= 0 && !stays)
                 {
                     gone = attack;
                     continue;
                 }
-                bool struck = now - phantom.Struck < 0.32f;
-                float aim = phantom.Aim, soon = float.MaxValue;
+                // The mark goes a few frames before the blow is heard of: it has struck when it was due to, or it would be wound
+                // up again in between.
+                if (now >= phantom.Due && phantom.Struck < phantom.Due) phantom.Struck = phantom.Due;
+                float shown = phantom.Shown, since = now - phantom.Struck, next = float.MaxValue, pointed = float.MaxValue;
                 foreach (var coming in _kyleComing)
-                    if (!struck && coming.Attack == attack && coming.State.Shape != HazardShape.Circle && coming.Lands < soon) (soon, aim) = (coming.Lands, coming.State.Direction.Angle * Mathf.Rad2Deg);
-                phantom.Aim = aim;
+                {
+                    if (coming.Attack != attack || coming.Lands < phantom.Struck + 0.1f) continue;
+                    next = Mathf.Min(next, coming.Lands);
+                    if (since < 0.2f || coming.State.Shape == HazardShape.Circle || coming.Lands >= pointed) continue;
+                    (pointed, phantom.Aim) = (coming.Lands, coming.State.Direction.Angle * Mathf.Rad2Deg);
+                }
+                if (next - now < 0.12f) phantom.Due = next;
                 // Behind him, and two of them on either side of that.
                 var aside = new Vector3(-ahead.y, ahead.x, 0) * (place++ * 1.8f);
-                var at = body.Position - ahead * 1.05f + aside + new Vector3(0, 0.2f, 0);
+                // He turns on the spot; what stands behind him goes round him.
+                var off = aside - ahead * 1.05f;
+                phantom.Off = phantom.Since == now ? off : Vector3.Lerp(phantom.Off, off, 1 - Mathf.Exp(-11 * Time.deltaTime));
+                var at = Snapped(body.Position + phantom.Off + new Vector3(0, 0.2f, 0), KylePx);
                 int order = FootOrder(body.Position.y) - 2;
-                float soft = 0.95f * shown;
-                if (HeroKyleArt.HasPhantom(attack))
-                    KylePiece(Sprites.Get($"kyle/echo/{attack}/{view}/{struck}", () => HeroKyleArt.Phantom(attack, view, struck), new Vector2(0.5f, HeroKyleArt.PhantomFoot(attack))), at, order, new Color(1, 1, 1, soft), Vector2.one, 0, turned);
-                if (attack == "echo_general")
-                    KylePiece(Sprites.Centered($"kyle/echo/bow{!struck}", () => HeroKyleArt.Bow(!struck)), at + new Vector3(0, 1.9f, 0) + Turned(Vector3.right, aim) * 0.9f, order + 1, new Color(1, 1, 1, shown), Vector2.one, aim);
-                if (attack != "echo_titan") continue;
-                // His arm with the titan's fist round it: up while he winds up, and down on the floor with the blow.
-                float since = now - phantom.Struck;
-                float up = struck ? 0.3f : 3.15f + 0.14f * Mathf.Sin(now * 5);
-                int heat = since < 0.12f ? 2 : struck || soon - now < 0.25f ? 1 : 0;
-                var fist = body.Position + ahead * (struck ? 1.35f : 0.35f) + new Vector3(0, up, 0);
-                KylePiece(Sprites.Centered($"kyle/echo/fist{heat}", () => HeroKyleArt.Fist(heat)), Snapped(fist, KylePx), ReadsBodyOrder - 1, new Color(1, 1, 1, 0.9f * shown), Vector2.one);
+                if (attack == "echo_titan") KyleTitansFist(phantom, body.Position, -phantom.Off / 1.05f, now, next);
+                if (!HeroKyleArt.HasPhantom(attack)) continue;
+                var frame = KylePhantomFrame(attack, phantom, now, next, out float drawn);
+                KylePiece(Sprites.Get($"kyle/echo/{attack}/{view}/{frame}", () => HeroKyleArt.Phantom(attack, view, frame), new Vector2(0.5f, HeroKyleArt.PhantomFoot(attack))), at, order, new Color(1, 1, 1, 0.95f * shown), Vector2.one, 0, turned);
+                if (attack != "echo_general") continue;
+                // His bow: drawn as he winds up, let go with the blow (the string shakes), and turned to the next, not jumping.
+                if (phantom.Since == now) phantom.Bow = phantom.Aim;
+                phantom.Bow = Mathf.LerpAngle(phantom.Bow, phantom.Aim, 1 - Mathf.Exp(-16 * Time.deltaTime));
+                int pull = Mathf.RoundToInt(HeroKyleArt.BowDrawn * drawn);
+                if (drawn <= 0 && since < 0.3f) pull = Mathf.RoundToInt(-3.4f * Mathf.Cos(since * 42) * (1 - since / 0.3f));
+                bool nocked = drawn > 0;
+                KylePiece(Sprites.Centered($"kyle/echo/bow{pull}{nocked}", () => HeroKyleArt.Bow(pull, nocked)), at + new Vector3(0, 1.9f, 0) + Turned(Vector3.right, phantom.Bow) * 0.9f, order + 1, new Color(1, 1, 1, shown), Vector2.one, phantom.Bow);
             }
             if (gone != null) _kylePhantoms.Remove(gone);
+        }
+
+        // Which frame it is in: wound up from when it is first seen (or from where the last blow left it), swung so as to land
+        // with the mark, and on out of that until the next one is meant. drawn: how far it is wound, 0 to 1.
+        static HeroKyleArt.PhantomFrame KylePhantomFrame(string attack, KylePhantom phantom, float now, float next, out float drawn)
+        {
+            float since = now - phantom.Struck, left = next - now, swing = HeroKyleArt.PhantomSwing(attack);
+            bool again = phantom.Struck > 0, meant = next < float.MaxValue;
+            drawn = 0;
+            if (again && (!meant || since < 0.2f))
+            {
+                phantom.Left = -1;
+                var landed = HeroKyleArt.PhantomLanded(attack, since);
+                phantom.From = landed.Frame;
+                return landed;
+            }
+            drawn = 1;
+            if (left <= swing) return HeroKyleArt.PhantomSwings(attack, left);
+            if (!again)
+            {
+                float whole = Mathf.Clamp(next - phantom.Since - swing - 0.12f, 0.25f, 0.95f);
+                phantom.Wound = Mathf.Max(phantom.Wound, Mathf.Clamp01((now - phantom.Since) / whole));
+                drawn = Mathf.Clamp01(phantom.Wound * 1.1f);
+                return HeroKyleArt.PhantomWinds(attack, phantom.Wound, now);
+            }
+            if (phantom.Left < 0) (phantom.Left, phantom.Wound) = (now, 0);
+            bool slowly = next - phantom.Left > 0.6f;
+            phantom.Wound = Mathf.Max(phantom.Wound, Mathf.Clamp01((now - phantom.Left) / (slowly ? 0.42f : Mathf.Max(0.12f, next - phantom.Left - swing - 0.03f))));
+            drawn = phantom.Wound * phantom.Wound * (3 - 2 * phantom.Wound);
+            return phantom.Wound >= 1 ? HeroKyleArt.PhantomWinds(attack, 1, now) : HeroKyleArt.PhantomReturns(attack, phantom.From, phantom.Wound, slowly ? 12 : 7);
+        }
+
+        // His arm with the titan's fist round it: raised and closing while he winds up, falling faster and faster so that it
+        // is on the floor with the blow, lying there, and lifted again for the next.
+        void KyleTitansFist(KylePhantom phantom, Vector3 feet, Vector3 ahead, float now, float next)
+        {
+            const float Falls = 0.13f, Lies = 0.17f, High = 3.15f, Low = 0.3f;
+            float since = now - phantom.Struck, left = next - now;
+            bool again = phantom.Struck > 0;
+            float raised = again ? 0 : Mathf.Clamp01((now - phantom.Since) / 0.6f), clench = 3 * raised;
+            if (again && since > Lies && left < float.MaxValue)
+            {
+                if (phantom.Left < phantom.Struck) phantom.Left = now;
+                raised = Mathf.Clamp01((now - phantom.Left) / Mathf.Clamp(next - phantom.Left - Falls - 0.02f, 0.1f, 0.4f));
+                clench = 3 * Mathf.Abs(2 * raised - 1);
+            }
+            else if (again) clench = 3;
+            raised = raised * raised * (3 - 2 * raised);
+            float fallen = Mathf.Clamp01(1 - left / Falls);
+            fallen *= fallen;
+            float start = again ? Low : 1.7f, hang = 0.14f * Mathf.Sin(now * 5) * raised;
+            float up = Mathf.Lerp(Mathf.Lerp(start, High, raised) + hang, Low, fallen), reach = Mathf.Lerp(again ? Mathf.Lerp(1.35f, 0.35f, raised) : 0.35f, 1.35f, fallen);
+            float hot = since < 0.1f ? 4 : since < 0.4f ? 4 - 3 * (since - 0.1f) / 0.3f : Mathf.Lerp(0.6f + 0.5f * Mathf.Sin(now * 7), 3, 1 - Mathf.Clamp01(left / 0.45f));
+            int heat = Mathf.Clamp(Mathf.RoundToInt(hot), 0, HeroKyleArt.FistHeats - 1), shut = Mathf.Clamp(Mathf.RoundToInt(clench), 0, HeroKyleArt.FistClenched);
+            var sprite = Sprites.Centered($"kyle/echo/fist{heat}/{shut}", () => HeroKyleArt.Fist(heat, shut));
+            var fist = feet + ahead * reach + new Vector3(0, up, 0);
+            // What it leaves behind it in the air as it falls.
+            if (fallen > 0.02f)
+                for (int k = 1; k <= 2; k++)
+                    KylePiece(sprite, Snapped(fist + new Vector3(0, 0.55f * k * Mathf.Sqrt(fallen), 0) - ahead * 0.12f * k, KylePx), ReadsBodyOrder - 1 - k, new Color(1, 0.8f, 0.6f, (0.5f - 0.17f * k) * phantom.Shown), Vector2.one);
+            KylePiece(sprite, Snapped(fist, KylePx), ReadsBodyOrder - 1, new Color(1, 1, 1, 0.9f * phantom.Shown), Vector2.one);
         }
 
         // ---- On him, while he stands ----
