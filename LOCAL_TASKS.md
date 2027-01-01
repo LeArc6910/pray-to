@@ -1349,9 +1349,9 @@ GitHub가 Windows와 안드로이드 앱을 만든다. 받는 법과 업데이�
 
 ### 2027-01-01 구르기 세 칸과 키 받기 (로컬 세션 + 사람)
 
-- [ ] `git pull` 뒤 명령 한 줄(`DevTools/Local/setup.ps1 -Commit` 또는 `setup.sh --commit`). 새 `.cs`의 `.meta`를 커밋한다: `Scripts/Core/Simulation/RollCharges.cs`. `bundleVersion`이 0.205.0으로 바뀌는 것은 맞는 변화다
+- [ ] `git pull` 뒤 명령 한 줄(`DevTools/Local/setup.ps1 -Commit` 또는 `setup.sh --commit`). 새 `.cs`의 `.meta`를 커밋한다: `Scripts/Core/Simulation/RollCharges.cs`. `bundleVersion`이 0.209.0으로 바뀌는 것은 맞는 변화다
 - [ ] 기대: EditMode·PlayMode 모두 통과, Console에 컴파일 오류 없음
-- [ ] (사람) 구르기를 아꼈다가 필살기에서 몰아 쓰는 맛, 한 칸 3초가 답답하지 않은지(봇으로는 보스가 눈에 띄게 어려워졌다), 이어 구르는 간격 0.5초
+- [ ] (사람) 구르기를 아꼈다가 필살기에서 몰아 쓰는 맛, 한 칸 2초(3초에서 줄임)가 알맞은지, 보스가 너무 쉬워지지 않았는지(봇은 예전 구르기보다 더 이긴다), 이어 구르는 간격 0.5초
 - [ ] (사람) 왼쪽 Shift로 구르며 마우스 오른쪽(누르는 동안 스킬 B줄)을 함께 쓰는 손. Windows에서 Shift를 빠르게 다섯 번 누르면 고정 키 안내가 뜰 수 있다(윈도우 설정에서 끈다)
 - [ ] (사람) 휴대폰 구르기 단추의 세 칸 표시가 싸우면서 읽히는지
 - 결과: (비어 있음)

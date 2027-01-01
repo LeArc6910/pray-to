@@ -11840,8 +11840,9 @@ async function roll(browser) {
     }
     await game.shot('roll-button', '구르기 단추(세 칸이 찼다)와 스킬 단추');
 
-    // Three in a row, then none until one comes back (2027-01-01). On a slowed clock, so that the presses fall where they
-    // should however slowly the pages draw: 0.6 seconds of the game apart.
+    // Three in a row, then none until one comes back (2027-01-01). A charge is two seconds, 60 ticks, and the first is
+    // coming back from the first press: the presses go by that count on a slow clock, 17 ticks apart, so that all four
+    // fall inside it however slowly the pages draw.
     const spot = (await game.find('roll')).find(b => b.shown && b.enabled);
     const quick = async () => {
       if (game.touch) await game.tapAt(spot.cx, spot.cy);
@@ -11850,32 +11851,33 @@ async function roll(browser) {
     const begun = await game.state();
     check(begun.rollsReady === 3 && begun.rollsReadyClient === 3, `${name}: 처음에 세 칸이 차 있다 (호스트 ${begun.rollsReady}, 화면 ${begun.rollsReadyClient})`);
     check(begun.keys === 'LShift,우클릭,V', `${name}: 처음 키 (${begun.keys})`);
-    await game.send('timescale 0.4');
+    const left = ticks => game.until(t => t.rollRecharge > 0 && t.rollRecharge <= ticks, 20000);
+    await game.send('timescale 0.1');
     for (let i = 1; i <= 3; i++) {
+      if (i > 1) await left(60 - 17 * (i - 1));
       await quick();
-      await game.wait(1500);
-      // Pictured on a clock slower still: on a slow machine the pictures took longer than a charge.
-      await game.send('timescale 0.05');
-      if (i < 3) {
-        await game.shot(`roll-charges-${3 - i}`, `${i}번 구른 뒤: 남은 칸 ${3 - i}`);
-        await game.send('timescale 0.4');
-      }
+      await game.until(t => t.rolls === begun.rolls + i && t.rollsReadyClient === 3 - i, 4000);
+      await game.send('timescale 0.02');
+      await game.shot(`roll-charges-${3 - i}`, i < 3 ? `${i}번 구른 뒤: 남은 칸 ${3 - i}` : '세 번 구른 뒤: 빈 칸과 그늘, 첫 칸이 차는 중');
+      await game.send('timescale 0.1');
     }
     let charge = await game.state();
     check(charge.rolls === begun.rolls + 3 && charge.rollsReady === 0 && charge.rollsReadyClient === 0, `${name}: 세 번 이어서 구르면 칸이 빈다 (${charge.rolls - begun.rolls}번, 호스트 ${charge.rollsReady}, 화면 ${charge.rollsReadyClient})`);
-    await game.shot('roll-charges-0', '세 번 구른 뒤: 빈 칸과 그늘, 첫 칸이 차는 중');
+    // Past the half second between two rolls, so it is the empty charges that refuse the fourth.
+    await left(10);
+    await game.send('timescale 0.05');
     charge = await game.state();
     await quick();
     await game.wait(1500);
     const fourth = await game.state();
-    check(charge.rollsReady === 0 && fourth.rolls === begun.rolls + 3, `${name}: 칸이 비면 넷째는 구르지 않는다 (누르기 전 ${charge.rollsReady}칸, 다음까지 ${charge.rollRecharge}틱, 구른 횟수 ${fourth.rolls - begun.rolls}, 누른 뒤 ${fourth.rollsReady}칸)`);
+    check(charge.rollsReady === 0 && charge.rollRecharge <= 10 && fourth.rollsReady === 0 && fourth.rolls === begun.rolls + 3, `${name}: 칸이 비면 넷째는 구르지 않는다 (누르기 전 ${charge.rollsReady}칸, 다음까지 ${charge.rollRecharge}틱, 구른 횟수 ${fourth.rolls - begun.rolls}, 누른 뒤 ${fourth.rollsReady}칸, 다음까지 ${fourth.rollRecharge}틱)`);
     await game.send('timescale 1');
     charge = await game.until(t => t.rollsReady === 1, 4000);
-    check(!!charge && charge.rollRecharge > 60, `${name}: 한 칸이 돌아오고 다음 칸이 처음부터 찬다 (${charge ? `${charge.rollsReady}칸, 다음까지 ${charge.rollRecharge}틱` : '돌아오지 않음'})`);
+    check(!!charge && charge.rollRecharge > 35, `${name}: 한 칸이 돌아오고 다음 칸이 처음부터 찬다 (${charge ? `${charge.rollsReady}칸, 다음까지 ${charge.rollRecharge}틱` : '돌아오지 않음'})`);
     const since = Date.now();
     charge = await full();
     const took = (Date.now() - since) / 1000;
-    check(!!charge && took > 4.5 && took < 8.5, `${name}: 나머지 두 칸은 차례로, 3초씩 (${took.toFixed(1)}초)`);
+    check(!!charge && took > 2.8 && took < 6, `${name}: 나머지 두 칸은 차례로, 2초씩 (${took.toFixed(1)}초)`);
     // The small window is for the look only: the rest is the same as the large one's.
     if (name === 'pc-small') {
       await game.context.close();

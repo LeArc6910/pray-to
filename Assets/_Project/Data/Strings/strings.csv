@@ -224,7 +224,7 @@ title.yesterday,어제,Yesterday
 tip.screens,"가방은 Tab, 스킬은 K, 일지는 J, 지도는 M. 휴대폰은 [메뉴]에서 연다","Bag Tab, skills K, journal J, map M. On a phone they open from [Menu]"
 tip.class,클래스는 [스킬] 화면에서 고른다. 레벨이 오르면 둘째 칸이 열린다,Classes are picked on the [Skills] screen. A second slot opens as you level
 tip.roll,구르는 동안에는 맞지 않는다. 바닥의 붉은 예고를 보면 굴러서 피한다,Nothing hits you mid-roll. Roll away when red marks show on the ground
-tip.roll_charges,구르기는 세 번까지 모이고 하나에 3초씩 찬다. 아껴 두었다가 큰 공격에 몰아서 쓰자,You can store three rolls and one comes back every 3 seconds. Save them for the big attacks
+tip.roll_charges,구르기는 세 번까지 모이고 하나에 2초씩 찬다. 아껴 두었다가 큰 공격에 몰아서 쓰자,You can store three rolls and one comes back every 2 seconds. Save them for the big attacks
 tip.skill_row,둘째 줄 스킬은 마우스 오른쪽 단추를 누른 채 쓴다. 휴대폰은 [A→B]로 넘긴다,Hold the right mouse button to use the second row of skills. On a phone tap [A→B]
 tip.rest,가만히 쉬면 천천히 낫는다. 야영지·제단·물약은 더 빨리 낫게 한다,"Standing still heals slowly. Camps, shrines and potions heal faster"
 tip.fall,쓰러지면 잠시 뒤 집에서 일어난다. 던전 안에서는 입구에서,"When you fall you get up at home after a while; in a dungeon, at its entrance"

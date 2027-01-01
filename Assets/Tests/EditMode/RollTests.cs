@@ -18,7 +18,7 @@ namespace Game.Core.Tests
             Assert.AreEqual(9, World.RollTicks);
             Assert.AreEqual(6, World.DodgeTicks);
             Assert.AreEqual(3, World.MostRolls);
-            Assert.AreEqual(90, World.RollChargeTicks, "a charge is three seconds");
+            Assert.AreEqual(60, World.RollChargeTicks, "a charge is two seconds");
             Assert.AreEqual(15, World.RollGapTicks, "half a second between two rolls");
             Assert.Greater(World.RollGapTicks - World.RollSlackTicks, World.DodgeTicks + World.RollSlackTicks, "rolls in a row leave a moment to be hit between them");
             Assert.AreEqual(3.2f, World.RollSpeed * World.RollTicks * World.TickSeconds, 1e-4f);
@@ -132,7 +132,7 @@ namespace Game.Core.Tests
             for (int i = 0; i < ticks; i++) world.Step();
         }
 
-        // 사용자 결정, 2027-01-01: three rolls stored, one back every three seconds.
+        // 사용자 결정, 2027-01-01: three rolls stored, one back every two seconds.
         [Test]
         public void ThreeRollsAreStoredAndTheFourthWaitsForACharge()
         {

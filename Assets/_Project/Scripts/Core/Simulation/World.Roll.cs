@@ -12,9 +12,10 @@ namespace Game.Core
         public const float RollDistance = 3.2f;
         public const float RollSeconds = 0.3f;
         public const float DodgeSeconds = 0.2f;
-        // 사용자 결정, 2027-01-01: three rolls kept at most, one back every three seconds, one after another.
+        // 사용자 결정, 2027-01-01: three rolls kept at most, one back every two seconds (three at
+        // first; two, close to the old roll for the bots, the same day), one after another.
         public const int MostRolls = 3;
-        public const float RollChargeSeconds = 3;
+        public const float RollChargeSeconds = 2;
         // The least between the beginnings of two rolls: well past the unhurt ticks with the host's slack, so three in a
         // row leave gaps a blow can land in.
         public const float RollGapSeconds = 0.5f;
