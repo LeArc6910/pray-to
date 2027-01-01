@@ -13927,6 +13927,7 @@ async function codexPages(game, shot, records, fits) {
     await shot('codex-item', `도감 아이템 ${drop}: 얻는 곳과 쓰는 곳`);
     await fits('도감 아이템 쪽');
     for (const more of (await game.buttons()).filter(b => / 더 보기 \(\d+개 더\)$/.test(b.label))) await game.press(more.label, undefined, { quiet: true });
+    if (item === 'ice_crystal') check(/무기에 냉기 인첸트/.test(await game.allText()), '얼음 결정의 쓰는 곳에 냉기 인첸트');
     check(await game.press('얼음 슬라임', '도감 줄'), '얻는 곳의 얼음 슬라임을 누른다');
     r = await records();
     check(r.group === '몬스터' && r.entry === 'ice_slime', `몬스터 도감으로 건너간다 (${r.group} ${r.entry})`);

@@ -379,7 +379,9 @@ namespace Game.Core
                 int made = _loot.Recipes.Count(r => r.Station == placed && !r.Hidden);
                 Add("바닥에 놓아 쓴다", note: made > 0 ? $"여기서 {made}가지를 만든다" : "");
             }
-            if (material.Id == World.Essence) Add("장비 강화와 옵션 다시 굴리기");
+            foreach (var (element, from, to) in World.EnchantsWith(material.Id))
+                Add($"무기에 {StatText.TagNames(element)} 인첸트", note: $"무기 레벨 {(to > 0 ? $"{from}~{to}" : $"{from} 이상")} · 대장장이나 모루에서");
+            if (material.Id == World.Essence) Add("장비 강화와 옵션 다시 굴리기, 무기 인첸트");
             if (_loot.Recipes.Any(r => r.Item != null && !r.Hidden && r.Ingredients.OrderByDescending(i => i.Count).First().Material == material)) Add("이 재료로 만든 장비 강화");
             if (material.Fuel > 0) Add("연료", note: $"{material.Fuel:0.#}초 탄다");
             if (material.Id == World.RiftShard) Add("균열 디펜스 열기", note: "단계가 높을수록 많이 든다");

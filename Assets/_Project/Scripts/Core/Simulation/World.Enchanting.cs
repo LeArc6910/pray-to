@@ -44,6 +44,18 @@ namespace Game.Core
             return (EnchantEssence[tier], material, EnchantCount[tier]);
         }
 
+        // What a material is asked for: each element it puts on, and the weapon levels it does so at (To is 0 when there is
+        // no end). For the codex.
+        public static IEnumerable<(SkillTag Element, int From, int To)> EnchantsWith(string material)
+        {
+            foreach (var element in ElementOrder)
+            {
+                if (!EnchantMaterials.TryGetValue(element, out var materials)) continue;
+                for (int i = 0; i < materials.Length; i++)
+                    if (materials[i].Material == material) yield return (element, materials[i].Level, i + 1 < materials.Length ? materials[i + 1].Level - 1 : 0);
+            }
+        }
+
         // Before an anvil or the smith's stall, where the smith does it for them.
         public static bool NearSmith(TileMap map, Vec2 position) =>
             map != null && (map.Near(position, TileType.Anvil, StationReach) || map.Near(position, TileType.SmithStall, StationReach));

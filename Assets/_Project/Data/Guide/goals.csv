@@ -62,7 +62,7 @@ level15,레벨 15 되기,보스를 잡을 때마다 몬스터가 주는 경험�
 rank3,스킬을 3단계로 올리기,[스킬] 탭의 [올리기]로 단계를 올리면 피해가 늘고 재사용 대기시간이 준다,,rank:3,mana_potion:3,
 mad_general,미쳐 버린 장군 쓰러뜨리기,마족 둥지 곁 붉은 고리에 장군 모르그가 있다. 맞으면 불탄다,,have:general_crest,healing_potion:4,
 serpent,파도 뱀 쓰러뜨리기,깊은 아레나에서 길을 따라가면 지하 호수다. 파도 뱀은 맞으면 느려진다,,have:serpent_scale,healing_potion:4,
-wraith,왕관의 망령 쓰러뜨리기,물안개 항구 아레나에서 만난다. 불러내는 법은 이다와 에일라에게 묻는다. 번개에 맞서는 장비를 챙긴다,,boss:crown_wraith,healing_potion:4,
+wraith,왕관의 망령 쓰러뜨리기,물안개 항구 아레나에서 만난다. 불러내는 법은 이다와 에일라에게 묻는다. 암흑에 맞서는 장비를 챙긴다,,boss:crown_wraith,healing_potion:4,
 mithril_pickaxe,미스릴 곡괭이 만들기,용암 지대의 흑요석은 미스릴 곡괭이 이상이어야 캐진다. 작업대에서 미스릴 주괴 3개로 만든다,,have:mithril_pickaxe|have:obsidian_pickaxe|have:void_pickaxe|have:stardust_pickaxe|have:orichalcum_pickaxe,xp:60,
 vault,금고 열기,창살 너머 금빛이 보이는 방이 금고다. 흑요석 벽은 미스릴 곡괭이로 뚫는다,,poi:vault,xp:100,여왕이나 광부 반장이 금고의 소문을 들려준다. 창살 너머 금빛을 찾는다
 obsidian_ore,흑요석 광석 캐기,깊은 아레나 반대쪽 모퉁이가 용암 지대다. 붉게 빛나는 용암 웅덩이는 밟으면 불타니 피해 간다,,have:obsidian_ore:3,xp:80,

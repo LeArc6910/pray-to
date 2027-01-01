@@ -55,6 +55,19 @@ namespace Game.Core.Tests
         }
 
         [Test]
+        public void WhatAnEnchantAsksForSaysSo()
+        {
+            foreach (var weapon in Gear.Data.Bases.Where(b => b.Slot == ItemSlot.Weapon && !b.IsPickaxe && !b.IsHidden))
+                foreach (var element in World.ElementOrder)
+                {
+                    var (_, material, _) = World.EnchantCost(new Item(weapon, weapon.Level, Rarity.Common, Array.Empty<Modifier>(), Array.Empty<ItemAffix>(), 0), element, Gear.Data).Value;
+                    var said = World.EnchantsWith(material.Id).Where(e => e.Element == element && e.From <= Math.Max(1, weapon.Level) && (e.To == 0 || weapon.Level <= e.To));
+                    Assert.That(said.Count(), Is.EqualTo(1), $"{weapon.Id} {element}");
+                    Assert.That(Shipped.Uses(CodexRef.Of(material)).SelectMany(s => s.Lines).Any(l => l.Text == $"무기에 {StatText.TagNames(element)} 인첸트"), $"{material.Id} {element}");
+                }
+        }
+
+        [Test]
         public void EveryItemSaysWhereItComesFrom()
         {
             // What the sheets give nowhere, as their pages say: the uniques of the void band's elites (no monster that leads
