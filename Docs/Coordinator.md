@@ -56,6 +56,7 @@
 - 속성 시스템 개편(2027-01-01): 설계안 `Docs/ElementRework.md`, 페이지 https://claude.ai/artifact/MHaG87fLvbFND2h47Si3NU (하위 세션 보관). **9절의 열 가지를 사람이 고르기를 기다린다.**
 - 밸런스 보정 후 표 시험 계산: session_01SfAJxkrRsNWMjj35BsVT4B (장비 파밍 수준 세 단계 포함, 게임 안 바꿈).
 - 받은 점검 전부 반영(2027-01-02 사람 지시, 다섯 세션): 아스트라·카일·역병 session_01SfAJxhk3a82RV42ZYRukJk, 사도·옛 마왕·잿불 session_01SfAJxhkQeQCXvtetr9aFjG, 모션 뱀·개미귀신·모르그·그룸·시구레 session_01SfAJxixfrbG3q7eAGsKkBn, 모션 망령·아라네·발두인·서리 session_01SfAJxhkpSeQfd2aLEcRXYN, 총사·사냥꾼·아틸러리 session_01SfAJxkFGmds9KLez3doz45. 연금술사·나머지 직업·평타·무기 기술 점검은 아직 안 옴.
+- 속성 개편(2027-01-02 사람 결정: 반응 제외, 저항 대책은 상한·면역 없음·상태 저항 무관만, 기름 대신 대장장이 무기 인첸트, 속성 무기 없애고 다른 무기로 채움, 1~5·7단계 전부): session_01SfAJxkHYTNmRJnvnENEJDK. 몬스터·아이템 도감(검색): session_01SfAJxhJgpruASwkb6yr4Av. 재료 조합 방식은 의견만 드림, 사람 답 대기.
 - 외부 검토 범위 바로잡기(2027-01-01 사람 말: 범위를 줄이라고 한 적 없음): 남은 6종(모션 포함) → 빠진 9종 모션 → 플레이어 스킬 순으로 로컬 총괄에 보냄(그때 연결 끊김, 저장만 됨). Docs/EffectReview/INDEX.md의 "사람이 범위를 좁혀"는 틀린 기록.
 - 로컬 세션에는 send_message로 직접 시킬 수 있다(원격 제어를 켠 세션이 list_sessions에 bridge로 보일 때).
 
