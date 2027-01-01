@@ -1336,6 +1336,8 @@ namespace Game.Client
                             if (view.Boss.Id == WhaleId) glow.a *= 0.4f;
                             // The warden stays stone: its joints light up in that colour and its edge does (WardenExtras).
                             else if (view.Boss.Id == WardenId) glow.a *= 0.3f;
+                            // The kingdom colossus stays brass: the arm that strikes and its chest are lit instead (WorldView.RoyalColossus.cs).
+                            else if (view.Boss.Id == ColossusId) glow.a *= 0.16f;
                             break;
                         case BossState.Charge:
                             // The whale is stars on the dark: the rush's amber would only muddy it, and its lane is lit instead.
