@@ -118,6 +118,9 @@ namespace Game.Client
                 pose = GateTwinsPose.Broken;
                 float down = GateTwinsArt.BrokenFall * 0.06f;
                 frame = since < down ? Mathf.FloorToInt(since / 0.06f) : GateTwinsArt.BrokenFall + Mathf.FloorToInt((since - down) / 0.16f) % GateTwinsArt.BrokenBreath;
+                // The helm up first, and on its feet again as it is over, unless it is worn out besides.
+                float up = StaysDown(body, World.StunSeconds) ? -1 : since - (World.StunSeconds - GateTwinsArt.BrokenRise * GateTwinsArt.BrokenRiseSeconds);
+                if (up >= 0) frame = GateTwinsArt.BrokenFall + GateTwinsArt.BrokenBreath + Mathf.Min(GateTwinsArt.BrokenRise - 1, Mathf.FloorToInt(up / GateTwinsArt.BrokenRiseSeconds));
             }
             else if (_twinRise.TryGetValue(id, out float rose) && Time.time - rose < TwinReviveSeconds)
             {
@@ -187,24 +190,42 @@ namespace Game.Client
             bool blows = strikes > 0 && pose != GateTwinsPose.Enter && pose != GateTwinsPose.Revive, struck = blows && frame >= strikes;
             if (struck && frame == strikes) m.StruckAt = Time.time;
             // It turns through one view after another; by the strike it faces where that lands.
+            int aside = 0;
+            bool strides = pose == GateTwinsPose.Walk && walk % GateTwinsArt.StepFrames < GateTwinsArt.StepGoes, stands = !dead && !strides && (pose == GateTwinsPose.Idle || pose == GateTwinsPose.Walk);
+            bool hurts = stands && pose == GateTwinsPose.Idle && body.BossState != BossState.Dormant && SinceFlinch(m, body, TwinFlinchEvery) < GateTwinsArt.WinceFrames * GateTwinsArt.WinceSeconds;
+            if (!stands || hurts) m.Stage = -1;
             if (dead) sector = m.Shown < 0 ? sector : m.Shown;
+            else if (hurts) sector = m.Shown < 0 ? m.Shown = sector : m.Shown;
+            else if (stands)
+            {
+                int turn = TwinTurns(m, sector, ember);
+                if (turn >= 0) (pose, frame) = (GateTwinsPose.Turn, turn);
+                sector = m.Shown;
+            }
+            else if (strides)
+            {
+                int goal = sector, k = walk % GateTwinsArt.StepFrames;
+                sector = TwinStrides(m, goal, walk, ember);
+                if (k > 3) aside = TwinLooksAside(m, goal);
+            }
             else if (pose == GateTwinsPose.Enter || pose == GateTwinsPose.Asleep || struck && (m.Pose != (int)pose || m.Frame < strikes)) m.Shown = sector;
             else sector = TurnTo(m, sector, blows && !struck || pose == GateTwinsPose.Slide ? 0 : winds > 0 ? Mathf.Min(1, winds) : 1);
 
             if (pose == GateTwinsPose.Idle && !dead)
             {
-                // Two breaths and its habit; both faster after a blow, and Ember always faster than Frost.
+                // Two slow breaths and its habit; both faster after a blow, and Ember always faster than Frost.
                 bool spent = Time.time - m.StruckAt < TwinPants;
-                frame = Mathf.FloorToInt(Breathes(m, m.Pose == (int)GateTwinsPose.Idle, ember ? spent ? 2.1f : 2.9f : spent ? 2.7f : 3.6f) * GateTwinsArt.IdleFrames) % GateTwinsArt.IdleFrames;
-                int felt = body.BossState == BossState.Dormant ? GateTwinsArt.WinceFrames : Mathf.FloorToInt(SinceFlinch(m, body, TwinFlinchEvery) / 0.042f);
-                if (felt < GateTwinsArt.WinceFrames) (pose, frame) = (GateTwinsPose.Wince, felt);
+                frame = GateTwinsArt.IdleAt(Breathes(m, m.Pose == (int)GateTwinsPose.Idle, ember ? spent ? 3.2f : 4.4f : spent ? 4 : 5.3f), ember);
+                if (hurts) (pose, frame) = (GateTwinsPose.Wince, Mathf.Min(GateTwinsArt.WinceFrames - 1, Mathf.FloorToInt((Time.time - m.FlinchAt) / GateTwinsArt.WinceSeconds)));
             }
 
             bool begins = pose != (GateTwinsPose)m.Pose;
             if (!dead) frame = TwinJoint(m, pose, frame, winds, ember);
+            // The same step with the helm turned aside (GateTwinsArt.PoseOf).
+            if (aside != 0 && frame < GateTwinsArt.JointBase) frame += (aside > 0 ? 1 : 2) * GateTwinsArt.WalkFrames;
             if (!dead) _twinFaced[id] = (sector, ember, pose, frame, body.Feet);
             var (view, turned) = BossSectors[sector];
-            int phase = Mathf.Clamp(body.BossPhase, 1, 3);
+            int phase = TwinPhase(pose, frame, Mathf.Clamp(body.BossPhase, 1, 3));
             if (!dead) _twinLooks[id] = (view, pose, frame, phase);
             int code = 1200000 + ((((((int)pose * 8 + (int)view) * 4096 + frame) * 4 + phase) * 2 + (turned ? 1 : 0)) * 2 + (ember ? 1 : 0));
             if (code == body.Frame) return;
@@ -234,6 +255,7 @@ namespace Game.Client
             var feet = body.Position;
             var ahead = new Vector3(view.Facing.X, view.Facing.Y, 0);
             WatchTread(body, ember, view.BossState);
+            TwinsOverlap(body, ember);
             if (view.BossState == BossState.Charge || TwinSliding(body))
             {
                 TwinEcho(body, ember);
@@ -549,6 +571,8 @@ namespace Game.Client
         const float TwinFallFade = 1f;
         // The first frame of the fall drawn as it is; those before it come out of the pose it was in.
         const int TwinFallFrom = 2;
+        // Fallen where it knelt already: on from the frame of the fall it is as low in, over so many.
+        const int TwinFallKnelt = 7;
 
         void GateTwinFalls(int id, Vector3 at)
         {
@@ -595,7 +619,9 @@ namespace Game.Client
                 fall.Frame = frame;
                 var view = fall.View;
                 // Thrown out of the pose it was in.
-                int drawn = frame < TwinFallFrom && _twinFell.TryGetValue(fall, out var was) ? GateTwinsArt.JointFrame(was.Pose, was.Frame, GateTwinsPose.Die, TwinFallFrom, frame + 1, TwinFallFrom) : frame;
+                bool known = _twinFell.TryGetValue(fall, out var was);
+                int from = known && was.Pose == GateTwinsPose.Downed ? TwinFallKnelt : TwinFallFrom;
+                int drawn = frame < from && known ? GateTwinsArt.JointFrame(was.Pose, was.Frame, GateTwinsPose.Die, from, frame + 1, from) : frame;
                 fall.Renderer.sprite = Sprites.Get($"gatetwin/{(ember ? "e" : "f")}/{view}/{GateTwinsPose.Die}/{drawn}/1", () => GateTwinsArt.Draw(view, GateTwinsPose.Die, drawn, ember, 1),
                     new Vector2(0.5f, GateTwinsArt.Floor / (float)GateTwinsArt.Height));
                 if (last < GateTwinsArt.FallKnelt && frame >= GateTwinsArt.FallKnelt)

@@ -95,7 +95,12 @@ namespace Game.Client
             return (SpiderPose.Broken, Down(at, SpiderArt.BrokenDown, 0.045f, SpiderArt.BrokenLies));
         }
 
-        public static (GateTwinsPose, int) GateTwins(At at) => (GateTwinsPose.Broken, Down(at, GateTwinsArt.BrokenFall, 0.06f, GateTwinsArt.BrokenBreath));
+        public static (GateTwinsPose, int) GateTwins(At at)
+        {
+            const int down = GateTwinsArt.BrokenFall + GateTwinsArt.BrokenBreath;
+            if (at.Up(GateTwinsArt.BrokenRise * GateTwinsArt.BrokenRiseSeconds) is float up && up >= 0) return (GateTwinsPose.Broken, down + Rises(up, GateTwinsArt.BrokenRise));
+            return (GateTwinsPose.Broken, Down(at, GateTwinsArt.BrokenFall, 0.06f, GateTwinsArt.BrokenBreath));
+        }
 
         public static (ColossusPose, int) RoyalColossus(At at) =>
             (ColossusPose.Broken, Down(at, ColossusArt.BrokenFall, ColossusArt.FrameSeconds(ColossusPose.Broken), ColossusArt.FramesOf(ColossusPose.Broken) - ColossusArt.BrokenFall, 0.7f));

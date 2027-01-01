@@ -68,6 +68,8 @@ namespace Game.Client
         Slide,
         VowTurn,
         Wince,
+        // Turning on the spot (GateTwinsArt.Motion.cs).
+        Turn,
     }
 
     // The gate twins (2026-12-22): one picture of the local image models (Docs/ArtSources.md 로컬 AI로 보스 그림) cut to
@@ -227,6 +229,8 @@ namespace Game.Client
         {
             public float Lean, Rise, Squash, Kneel, Bow, HandF, HandR, HandU, BladeF, BladeR, BladeU, Spin, Cape, Stride, Glow, Light, Aura, Fade, Frozen, Crack,
                 Shake, Pulse, Crumble, Trail, Burst, Lift, Plant;
+            // Its joints, for the poses between its blows (GateTwinsArt.Rig.cs); all nothing in a blow.
+            public Joint Bones;
         }
 
         static Pose P(float lean = 0, float rise = 0, float squash = 0, float kneel = 0, float bow = 0, (float F, float R, float U)? hand = null,
@@ -255,7 +259,7 @@ namespace Game.Client
                 BladeU = L(a.BladeU, b.BladeU), Spin = L(a.Spin, b.Spin), Cape = L(a.Cape, b.Cape), Stride = L(a.Stride, b.Stride), Glow = L(a.Glow, b.Glow),
                 Light = L(a.Light, b.Light), Aura = L(a.Aura, b.Aura), Fade = L(a.Fade, b.Fade), Frozen = L(a.Frozen, b.Frozen), Crack = L(a.Crack, b.Crack),
                 Shake = L(a.Shake, b.Shake), Pulse = L(a.Pulse, b.Pulse), Crumble = L(a.Crumble, b.Crumble), Trail = L(a.Trail, b.Trail), Burst = L(a.Burst, b.Burst),
-                Lift = L(a.Lift, b.Lift), Plant = L(a.Plant, b.Plant),
+                Lift = L(a.Lift, b.Lift), Plant = L(a.Plant, b.Plant), Bones = Joint.Lerp(a.Bones, b.Bones, u),
             };
         }
 
@@ -467,18 +471,51 @@ namespace Game.Client
         // ---- Asleep, and the entrance out of it. ----
 
         static readonly Pose Sleeping = P(0, 0, 0, bow: 1, hand: (5, -4, -11), blade: (0, 0, -1), glow: 0, light: 0, frozen: 1);
-        static readonly (Pose[] Frames, Stage[] Stages) Entrance = Expand(Sleeping,
-            (Stage.Slow, 8, P(0, 0, 0, bow: 1, hand: (5, -4, -11), blade: (0, 0, -1), glow: 0, light: 0.2f, frozen: 1, crack: 0.5f, shake: 0.4f)),
-            (Stage.Slow, 6, P(0, 0, 0, bow: 0, hand: (5, -4, -11), blade: (0, 0, -1), glow: 0.3f, light: 0.7f, frozen: 1, crack: 1, shake: 1)),
-            // The shell bursts.
-            (Stage.Strike, 1, P(-2, 1, 0.04f, hand: (4, -2, -4), blade: (0.05f, 0, -1), cape: 6, glow: 1, light: 1, aura: 1, frozen: 0, crack: 0, shake: 1, pulse: 1, burst: 0.08f)),
-            // The sword pulled out of the floor and raised.
-            (Stage.Slow, 3, P(-3, 2, 0.05f, hand: (3, 0, 6), blade: (0.3f, 0, 0.95f), cape: 7, glow: 1, light: 1, aura: 1, pulse: 0.6f, burst: 0.5f, trail: 0.7f)),
-            (Stage.Slow, 3, P(-3, 2, 0.05f, bow: -1, hand: (2, 1, 12), blade: (0.15f, 0.05f, 1), cape: 5, glow: 1, light: 1, aura: 1, pulse: 0.4f, burst: 0.99f)),
-            (Stage.Held, 4, P(-3, 2, 0.05f, bow: -1, hand: (2, 1, 12), blade: (0.15f, 0.05f, 1), cape: 3, glow: 1, light: 1, aura: 0.8f, shake: 0.5f)),
-            // Brought down to the guard.
-            (Stage.Pull, 3, P(2, 0, -0.02f, hand: (9, 2, 0), blade: (0.95f, 0.15f, -0.15f), cape: 4, stride: 0.5f, glow: 0.7f, light: 0.9f, trail: 1)),
-            (Stage.Recover, 5, Rest));
+        static readonly (Pose[] Frames, Stage[] Stages) Entrance = Wakes(false), EmberEntrance = Wakes(true);
+
+        // The weight of Ember: deeper in the legs, further over, the cape wider.
+        static Pose Heavy(Pose p, bool ember)
+        {
+            if (!ember) return p;
+            p.Kneel *= 1.4f;
+            p.Bones.Fold *= 1.5f;
+            p.Bones.Roll *= 1.5f;
+            p.Cape *= 1.25f;
+            p.Rise -= 0.5f;
+            return Legs(p, (3, 0, 0, 1 + 3 * p.Kneel, 0), (-3, 0, 0, 2 * p.Kneel, 0));
+        }
+
+        static (Pose[], Stage[]) Wakes(bool ember)
+        {
+            Pose H(Pose p) => Heavy(p, ember);
+            return Expand(Sleeping,
+                (Stage.Slow, 8, P(0, 0, 0, bow: 1, hand: (5, -4, -11), blade: (0, 0, -1), glow: 0, light: 0.2f, frozen: 1, crack: 0.5f, shake: 0.4f)),
+                (Stage.Slow, 6, P(0, 0, 0, bow: 0, hand: (5, -4, -11), blade: (0, 0, -1), glow: 0.3f, light: 0.7f, frozen: 1, crack: 1, shake: 1)),
+                // The shell bursts.
+                (Stage.Strike, 1, H(With(P(-1, 0, 0.02f, 0.14f, hand: (4.5f, -2.5f, -8.5f), blade: (0.05f, 0, -1), cape: 6, glow: 1, light: 1, aura: 1, frozen: 0, crack: 0, shake: 1, pulse: 1, burst: 0.08f), nod: -6,
+                    elbow: (-1, 4, 0)))),
+                // Down into its knees with the hand on the hilt; the legs pushed straight, the elbow coming up and out first,
+                // the blade past the shoulder aslant behind it, and the hand and the blade up last.
+                (Stage.Slow, 1, H(With(P(1.5f, -1, -0.02f, 0.44f, 1, hand: (4, -0.5f, -9.5f), blade: (0.15f, 0.1f, -1), cape: 3, glow: 1, light: 1, aura: 1, pulse: 0.8f, burst: 0.22f), fold: 11, nod: 4, elbow: (-3, 6, 1)))),
+                (Stage.Slow, 1, H(With(P(0, -0.5f, 0, 0.2f, hand: (4, 4, -6), blade: (0.72f, 0.7f, -0.25f), cape: 4, glow: 1, light: 1, aura: 1, pulse: 0.7f, burst: 0.36f), fold: 4, roll: 5, elbow: (-3.5f, 5, 4)))),
+                (Stage.Slow, 1, H(With(P(-1, 1, 0.03f, 0.02f, hand: (3.5f, 4.5f, 1), blade: (0.5f, 0.75f, 0.5f), cape: 6, glow: 1, light: 1, aura: 1, pulse: 0.6f, burst: 0.5f), fold: -3, roll: 2, elbow: (-2, 6, 4)))),
+                (Stage.Slow, 1, H(With(P(-2, 2, 0.045f, hand: (3, 3, 7), blade: (0.3f, 0.42f, 0.86f), cape: 7, glow: 1, light: 1, aura: 1, pulse: 0.5f, burst: 0.66f), elbow: (-1, 5, 1)))),
+                (Stage.Slow, 1, With(P(-3, 2.6f, 0.06f, bow: -0.6f, hand: (2, 1.4f, 11.5f), blade: (0.1f, 0.12f, 1), cape: 6, glow: 1, light: 1, aura: 1, pulse: 0.4f, burst: 0.82f), elbow: (0, 3, 0))),
+                (Stage.Slow, 1, P(-3, 2, 0.05f, bow: -1, hand: (2, 1, 12), blade: (0.15f, 0.05f, 1), cape: 5, glow: 1, light: 1, aura: 1, pulse: 0.4f, burst: 0.99f)),
+                (Stage.Held, 2, P(-3, 2, 0.05f, bow: -1, hand: (2, 1, 12), blade: (0.15f, 0.05f, 1), cape: 4, glow: 1, light: 1, aura: 0.9f, shake: 0.3f)),
+                // Its chin up, once, its eyes on what has come; Ember throws the last of the ash off its horns.
+                (Stage.Held, 1, With(P(-3.5f, 2, 0.05f, bow: -2.6f, hand: (2, 1.4f, 11.6f), blade: (0.12f, 0.1f, 1), cape: 3, glow: 1, light: 1, aura: 0.8f), nod: ember ? -10 : -16, tilt: ember ? -12 : 0, elbow: (0, 2, 0))),
+                (Stage.Held, 1, With(P(-3, 2, 0.05f, bow: -2.6f, hand: (2, 2, 11), blade: (0.08f, 0.12f, 1), cape: 3, glow: 1, light: 1, aura: 0.7f), nod: ember ? -6 : -16, tilt: ember ? 10 : 0, elbow: (-1, 4, -1))),
+                // Brought down to the guard: the elbow first, then the hand, and the point over and down after them.
+                (Stage.Pull, 1, H(With(P(-1, 1, 0.02f, bow: -1, hand: (4.5f, 4.5f, 5), blade: (0.25f, 0.3f, 0.92f), cape: 2, glow: 0.9f, light: 1, aura: 0.4f), nod: -4, elbow: (-1, 5, -4)))),
+                (Stage.Pull, 1, H(With(P(1, 0, 0, 0.06f, hand: (8, 3, -3), blade: (0.9f, 0.3f, 0.2f), cape: 4, glow: 0.7f, light: 0.9f, trail: 1), fold: 5, roll: 4, elbow: (-2, 4, -3)))),
+                (Stage.Pull, 1, H(With(P(1.5f, -0.6f, -0.01f, 0.2f, hand: (6.5f, 3, -10), blade: (0.66f, 0.2f, -0.72f), cape: 5, glow: 0.5f, light: 0.8f, trail: 0.7f), fold: 10, roll: 9, nod: -3, elbow: (-3, 3, -1)))),
+                // The weight of it goes on into the shoulder that carries it, and that comes back up last.
+                (Stage.Recover, 1, H(With(P(0.8f, -1.2f, -0.02f, 0.27f, hand: (4.5f, 3, -11.5f), blade: (0.4f, 0.12f, -0.92f), cape: 3, glow: 0.4f, light: 0.7f), fold: 10, roll: 14, nod: -2, tilt: -6, elbow: (-3, 2, 0)))),
+                (Stage.Recover, 1, H(With(P(0.4f, -0.8f, -0.015f, 0.22f, hand: (4, 3, -11), blade: (0.38f, 0.12f, -0.92f), cape: 1, glow: 0.35f, light: 0.65f), fold: 7, roll: 12, tilt: -6, elbow: (-3.5f, 1.5f, 0)))),
+                (Stage.Recover, 1, H(With(P(0, 0, 0, 0.1f, hand: (4, 3, -10), blade: (0.5f, 0.12f, -0.85f), cape: -0.5f, glow: 0.3f, light: 0.6f), fold: 4, roll: 7, tilt: -3, elbow: (-4, 1, 0)))),
+                (Stage.Recover, 2, IdlePose(0, ember)));
+        }
 
         // The frames of the entrance: the shell bursting, the sword at its highest.
         public static int EnterBurst => System.Array.IndexOf(Entrance.Stages, Stage.Strike);
@@ -486,33 +523,136 @@ namespace Game.Client
 
         // ---- Down on a knee, raised again, and the fall of both. ----
 
-        static readonly Pose Knelt = P(3, 0, 0, 1, 3, hand: (6, -3, -5), blade: (0, 0, -1), cape: -1, stride: 0.5f, glow: 0, light: 0);
         const int DownedFrames = 64;
-        static readonly Pose Spent = P(6, -1, 0, 0.9f, 6, hand: (7, 5, -11), blade: (0.75f, 0.45f, -0.35f), cape: -2, stride: 0.6f, glow: 0.05f, light: 0.15f);
+
+        // Down on the knee behind, both its weight and its breath on the sword it has stuck in the floor. given: how far the
+        // arm has given way under it (0 to 1).
+        static Pose Knelt(float given, bool ember)
+        {
+            var p = Legs(With(P(1, 0, 0, 1.02f + 0.16f * given, 1, cape: -1, glow: 0, light: 0), fold: (ember ? 20 : 14) + 20 * given, roll: (ember ? 6 : 3) + 7 * given, hips: -1.5f - 1.5f * given, nod: 10 + 16 * given,
+                tilt: 4 * given, elbow: (-1 - 3 * given, 3 + 4 * given, -1 - 2 * given)), (6, 0, 0, 4, 0), (-6, 0, 3, 2, 1));
+            return Planted(p, ember ? 11 : 10, ember ? 3 : 0.5f, 0);
+        }
+
+        // Hanging over its own knees: both feet flat where they stood, the arm loose beside the leg, the helm at the floor.
+        // Frost's sword trails behind it; Ember's has sunk down before its feet.
+        static Pose Spent(bool ember) => ember
+            ? Legs(With(P(0, 0, 0, 0.92f, 0, hand: (1, 4.5f, -11.5f), blade: (0.9f, 0.25f, -0.32f), cape: -1.5f, glow: 0.05f, light: 0.15f), fold: 52, roll: 8, hips: -3.5f, nod: 46, tilt: 8, elbow: (-1, 2, 0)),
+                (6, 0, 0, 5, 0), (-5.5f, 0, 0, 5, 0))
+            : Legs(With(P(0, 0, 0, 0.74f, 0, hand: (-0.5f, 3.5f, -12), blade: (-0.88f, 0.3f, -0.36f), cape: -2, glow: 0.05f, light: 0.15f), fold: 56, roll: 4, hips: -3, nod: 42, elbow: (0, 1.5f, 0)),
+                (5, 0, 0, 5, 0), (-4.5f, 0, 0, 5, 0));
         // Broken: so many frames of going down, then so many of a breath, over and over.
         public const int BrokenFall = 8, BrokenBreath = 10;
+        // And so many of getting up again before it is over, each shown so long.
+        public const int BrokenRise = 7;
+        public const float BrokenRiseSeconds = 0.08f;
 
-        static readonly (Pose[] Frames, Stage[] Stages) Rising = Expand(Knelt,
-            (Stage.Slow, 3, P(3, 0, 0, 1, 2, hand: (6, -3, -5), blade: (0, 0, -1), stride: 0.5f, glow: 1, light: 1, aura: 1, shake: 0.6f, pulse: 1)),
-            (Stage.Slow, 5, P(-1, 1, 0.04f, 0.2f, hand: (4, -1, 4), blade: (0.2f, 0, 0.95f), cape: 4, stride: 0.2f, glow: 1, light: 1, aura: 1, pulse: 0.8f, trail: 0.5f)),
-            (Stage.Slow, 3, P(-2, 2, 0.05f, bow: -1, hand: (2, 1, 12), blade: (0.1f, 0.05f, 1), cape: 5, glow: 1, light: 1, aura: 1, pulse: 0.5f)),
-            (Stage.Held, 3, P(-2, 2, 0.05f, bow: -1, hand: (2, 1, 12), blade: (0.1f, 0.05f, 1), cape: 3, glow: 1, light: 1, aura: 0.6f, shake: 0.4f)),
-            (Stage.Pull, 3, P(1, 0, 0, hand: (8, 2, 0), blade: (0.95f, 0.15f, -0.15f), cape: 2, glow: 0.6f, light: 0.8f, trail: 0.8f)),
-            (Stage.Recover, 4, Rest));
+        // The knees go first, then the breast comes down, and the helm drops once more after it.
+        static Pose Breaks(int f, bool ember)
+        {
+            var spent = Spent(ember);
+            Pose At(float kneel, float fold, float nod, float tilt, float hips, float step, (float, float, float) hand, (float, float, float) blade, float cape, float light, float shake = 0, float shove = 0) =>
+                Legs(With(P(0, 0, 0, kneel * (ember ? 1.2f : 1), hand: hand, blade: blade, cape: cape, glow: light * 0.7f, light: light, shake: shake), fold, ember ? 6 : 2, shove, hips, nod, tilt, (-1, 3, 0)),
+                    (5 * step, 0, 0, 1 + 5 * kneel, 0), (-4.5f * step, 0, 0, 5 * kneel, 0));
+            return f switch
+            {
+                0 => At(0.05f, -12, -16, 0, 1, 0.8f, (-1, 6, -6), (0.5f, 0.8f, 0.1f), -4, 1, 1, -3),
+                1 => At(0.34f, -6, -4, 0, -1, 1, (1, 6, -8.5f), (0.5f, 0.75f, -0.3f), -2, 0.8f),
+                2 => At(0.66f, 4, 4, 0, -3, 1, (2, 5, -10), (0.3f, 0.7f, -0.55f), 2, 0.6f),
+                3 => At(0.8f, 24, 4, 0, -3.5f, 1, (2, 4.5f, -11), ember ? (0.7f, 0.5f, -0.5f) : (-0.1f, 0.8f, -0.6f), 3, 0.45f),
+                4 => At(0.78f, 44, 2, 0, -3.2f, 1, (1, 4, -12), ember ? (0.85f, 0.35f, -0.4f) : (-0.6f, 0.6f, -0.45f), 1, 0.35f),
+                5 => At(0.76f, 55, 8, 2, -3, 1, (0, 4, -12), ember ? (0.9f, 0.25f, -0.34f) : (-0.85f, 0.35f, -0.38f), -1, 0.25f),
+                6 => Mix(At(0.76f, 57, 30, 4, -3, 1, (0, 4, -12), ember ? (0.9f, 0.25f, -0.34f) : (-0.88f, 0.3f, -0.36f), -2, 0.2f), spent, 0.3f),
+                _ => Nods(spent, 8),
+            };
+        }
+
+        static Pose Nods(Pose p, float more)
+        {
+            p.Bones.Nod += more;
+            return p;
+        }
+
+        // Its eyes up first, a foot braced, the back straightened over it, and the sword taken up again last.
+        static Pose GetsUp(int f, bool ember)
+        {
+            var spent = Spent(ember);
+            Pose At(float kneel, float fold, float nod, float hips, (float, float, float) hand, (float, float, float) blade, float cape, float light, float stepA, float kneeA) =>
+                Legs(With(P(0, 0, 0, kneel * (ember ? 1.2f : 1), hand: hand, blade: blade, cape: cape, glow: light * 0.6f, light: light), fold, ember ? 5 : 2, 0, hips, nod, 0, (-2, 2.5f, 0)),
+                    (stepA, 0, 0, kneeA, 0), (-4.5f, 0, 0, 5 * kneel, 0));
+            var hangs = (spent.HandF, spent.HandR, spent.HandU);
+            var trails = (spent.BladeF, spent.BladeR, spent.BladeU);
+            return f switch
+            {
+                0 => At(0.76f, 52, 8, -3, hangs, trails, -1.5f, 0.35f, 5, 5),
+                1 => At(0.76f, 48, -22, -3, hangs, trails, -1, 0.6f, 5, 5),
+                2 => At(0.84f, 40, -24, -1, (1, 4, -12), trails, 0, 0.7f, 7.5f, 5.5f),
+                3 => At(0.6f, 26, -14, 1, (1.5f, 4, -12), trails, 1, 0.75f, 7, 5),
+                4 => At(0.3f, 10, -6, 0.5f, (2, 4, -12), (trails.BladeF * 0.8f, 0.4f, -0.6f), 2, 0.75f, 5.5f, 3),
+                5 => At(0.08f, -3, -2, 0, (2.5f, 4, -11.5f), ember ? (0.7f, 0.4f, -0.6f) : (-0.2f, 0.6f, -0.8f), 1.5f, 0.7f, 4, 1),
+                _ => At(0.02f, -4, 0, 0, (4, 4, -9), ember ? (0.8f, 0.3f, -0.3f) : (0.55f, 0.45f, -0.65f), 0.5f, 0.65f, 3, 0),
+            };
+        }
+
+        static readonly (Pose[] Frames, Stage[] Stages) Rising = Raised(false), EmberRising = Raised(true);
+
+        static (Pose[], Stage[]) Raised(bool ember)
+        {
+            var lit = Knelt(0.5f, ember);
+            (lit.Glow, lit.Light, lit.Aura, lit.Shake, lit.Pulse, lit.Bones.Nod) = (1, 1, 1, 0.6f, 1, -12);
+            return Expand(Knelt(1, ember),
+                (Stage.Slow, 3, lit),
+                (Stage.Slow, 5, With(P(-1, 1, 0.04f, 0.2f, hand: (4, 1, 4), blade: (0.2f, 0, 0.95f), cape: 4, stride: 0.2f, glow: 1, light: 1, aura: 1, pulse: 0.8f, trail: 0.5f), elbow: (-1, 4, 2))),
+                (Stage.Slow, 3, P(-2, 2, 0.05f, bow: -1, hand: (2, 1, 12), blade: (0.1f, 0.05f, 1), cape: 5, glow: 1, light: 1, aura: 1, pulse: 0.5f)),
+                (Stage.Held, 3, P(-2, 2, 0.05f, bow: -1, hand: (2, 1, 12), blade: (0.1f, 0.05f, 1), cape: 3, glow: 1, light: 1, aura: 0.6f, shake: 0.4f)),
+                (Stage.Pull, 3, P(1, 0, 0, hand: (8, 2, 0), blade: (0.95f, 0.15f, -0.15f), cape: 2, glow: 0.6f, light: 0.8f, trail: 0.8f)),
+                (Stage.Recover, 4, Rest));
+        }
 
         public static int ReviveStand => 3 + 5;
 
-        static readonly (Pose[] Frames, Stage[] Stages) Fall = Expand(Rest,
-            (Stage.Strike, 1, P(-5, 1, 0.03f, bow: -2, hand: (-1, 5, -8), blade: (0.5f, 0.6f, -0.3f), cape: -4, stride: -0.7f, glow: 1, light: 1, shake: 1)),
-            (Stage.Slow, 4, P(-4, 0, 0, 0.2f, hand: (1, 4, -10), blade: (0.6f, 0.4f, -0.5f), cape: -2, stride: -0.5f, glow: 0.7f, light: 0.9f, shake: 0.5f)),
-            // Down on a knee, the sword point held out to the other's.
-            (Stage.Slow, 8, P(3, 0, 0, 1, 2, hand: (9, 0, -3), blade: (1, 0, -0.22f), stride: 0.5f, glow: 0.6f, light: 0.5f)),
-            (Stage.Slow, 6, P(4, 0, 0, 1, 4, hand: (10, 0, -4), blade: (1, 0, -0.25f), stride: 0.5f, glow: 0.9f, light: 0.15f, pulse: 0.6f)),
-            // The light out; the body gone to ice or ash, crumbling from the horns down.
-            (Stage.Slow, 6, P(4, 0, 0, 1, 5, hand: (10, 0, -5), blade: (1, 0, -0.3f), stride: 0.5f, glow: 0, light: 0, frozen: 1)),
-            (Stage.Slow, 12, P(4, 0, 0, 1, 5, hand: (10, 0, -5), blade: (1, 0, -0.3f), stride: 0.5f, glow: 0, light: 0, frozen: 1, crumble: 0.85f)));
+        static readonly (Pose[] Frames, Stage[] Stages) Fall = Falls(false), EmberFall = Falls(true);
 
-        // The frames of the fall: knelt with the sword points met (the key halves appear), the light gone out.
+        // Its knees go and it is caught on the sword it drives into the floor; the arm gives way; down on its haunches, the
+        // breast after them, the hand off the hilt and the sword gone over from where its point stands; the helm down under
+        // one shoulder; then the light out, the body gone to ice or ash and crumbling from the horns down.
+        static (Pose[], Stage[]) Falls(bool ember)
+        {
+            float far = ember ? 11 : 10, aside = ember ? 3 : 0.5f;
+            Pose Lit(Pose p, float glow, float light, float shake = 0, float cape = 0, float pool = 0)
+            {
+                (p.Glow, p.Light, p.Shake, p.Cape, p.Bones.Pool) = (glow, light, shake, cape, pool);
+                return p;
+            }
+            var hit = Legs(With(P(-3, 0.5f, 0.02f, 0.1f, hand: (0, 5, -8), blade: (0.6f, 0.6f, -0.3f), cape: -4, glow: 1, light: 1, shake: 1), fold: -9, roll: -8, shove: -2, nod: -14, elbow: (-2, 4, 0)), (4, 0, 0, 1, 0), (-4, 0, 0, 2, 0));
+            var buckled = Planted(Legs(With(P(0, 0, 0, 0.62f, cape: 2, glow: 0.7f, light: 0.8f, shake: 0.4f), fold: 6, hips: -2, nod: 4, elbow: (-1, 4, 1)), (6, 0, 0, 5, 0), (-5, 0, 2, 6, 0.2f)), far, aside, 0);
+            var gives = Knelt(1, ember);
+            gives.Kneel = 1.32f;
+            (gives.Bones.Fold, gives.Bones.Nod, gives.Bones.Hips) = (38, 24, -4);
+            // Sat back on its heels: the haunches on the floor.
+            Pose Sat(float fold, float roll, float nod, float tilt, float over, float loose, (float, float, float) hand) =>
+                Planted(Legs(With(P(0, 0, 0, 1.72f, 0, hand: hand, blade: (0, 0, -1)), fold, roll, 0, ember ? -5 : -4, nod, tilt, (1, 3, 0)), (7, 0, 0, 5, 0.9f), (-5, 0, 3, 3, 1)), far, aside, over, loose);
+            var down = Sat(46, 9, 22, 4, 0.12f, 0.15f, (9, 2, -6));
+            var chest = Sat(ember ? 70 : 66, ember ? 20 : 14, 22, 8, 1, 1, (7, 5, -9));
+            var still = Sat(ember ? 76 : 72, ember ? 26 : 20, 34, ember ? 34 : 30, 1, 1, (6, 6, -10));
+            var gone = Lit(still, 0, 0, pool: 1);
+            gone.Frozen = 1;
+            var heap = gone;
+            heap.Crumble = 0.85f;
+            return Expand(Rest,
+                (Stage.Strike, 1, hit),
+                (Stage.Slow, 3, buckled),
+                (Stage.Slow, 3, Lit(Knelt(0.1f, ember), 0.6f, 0.7f, 0.2f, -1)),
+                (Stage.Slow, 2, Lit(Knelt(0.35f, ember), 0.6f, 0.6f, 0.4f, -1)),
+                (Stage.Slow, 4, Lit(gives, 0.5f, 0.5f, 0, 1)),
+                (Stage.Slow, 1, Lit(down, 0.5f, 0.45f, 0.5f, 2, 0.35f)),
+                (Stage.Slow, 5, Lit(chest, 0.35f, 0.25f, 0, 1, 0.8f)),
+                (Stage.Slow, 3, Lit(still, 0.15f, 0.1f, 0, 0, 1)),
+                (Stage.Slow, 3, gone),
+                (Stage.Slow, 12, heap));
+        }
+
+        // The frames of the fall: its haunches on the floor, the light gone out.
         public static int FallKnelt => 1 + 4 + 8;
         public static int FallDark => FallKnelt + 6 + 6;
 
@@ -551,7 +691,8 @@ namespace Game.Client
             GateTwinsPose.Wince => WinceFrames,
             GateTwinsPose.Asleep => 8,
             GateTwinsPose.Downed => DownedFrames,
-            GateTwinsPose.Broken => BrokenFall + BrokenBreath,
+            GateTwinsPose.Broken => BrokenFall + BrokenBreath + BrokenRise,
+            GateTwinsPose.Turn => TurnFrames,
             GateTwinsPose.Roar => RoarRise + 4,
             GateTwinsPose.LanceAim => 12,
             GateTwinsPose.RushCrouch => 12,
@@ -674,7 +815,14 @@ namespace Game.Client
                 case GateTwinsPose.Idle:
                     return IdlePose(f, ember);
                 case GateTwinsPose.Walk:
-                    return WalkPose(f, ember);
+                {
+                    // The helm a view on, where it has seen it has to go while this step is not yet over.
+                    var step = WalkPose(f, ember);
+                    step.Bones.Look = frame / WalkFrames == 1 ? 1 : frame / WalkFrames == 2 ? -1 : 0;
+                    return step;
+                }
+                case GateTwinsPose.Turn:
+                    return TurnPose(f, ember);
                 case GateTwinsPose.Slide:
                     return SlidePose(f);
                 case GateTwinsPose.VowTurn:
@@ -693,24 +841,25 @@ namespace Game.Client
                     // The wait to be raised: the beats come quicker and the light of each reaches further.
                     float beats = t * (5 + 9 * t);
                     float beat = (float)System.Math.Pow(System.Math.Max(0, System.Math.Sin(beats * 2 * System.Math.PI - 1.2f)), 2);
-                    var down = Knelt;
+                    // And all that while the arm it leans on gives.
+                    var down = Knelt(Smooth(t) * 0.9f + 0.05f * (float)System.Math.Sin(t * 60), ember);
                     down.Pulse = (0.12f + 0.88f * t) * beat;
                     down.Light = (0.1f + 0.6f * t) * beat;
                     down.Glow = 0.7f * t * beat;
                     down.Rise = 0.8f * t * beat;
-                    down.Bow = 3 - 1.5f * t * beat;
+                    down.Bow = 1 - 1.5f * t * beat;
                     return down;
                 }
                 case GateTwinsPose.Broken:
                 {
-                    if (f < BrokenFall)
-                        return Keys(f / (float)BrokenFall, (0, P(-6, 2, 0.04f, bow: -3, hand: (-2, 6, -4), blade: (0.3f, 0.8f, 0.2f), cape: -4, stride: -0.6f, glow: 0.8f, light: 1, shake: 1)),
-                            (0.5f, P(-1, 0, 0, 0.4f, 1, hand: (3, 6, -9), blade: (0.6f, 0.6f, -0.2f), cape: -3, glow: 0.3f, light: 0.4f)), (1, Spent));
-                    // Shoulders heaving, slower going out than coming in.
-                    float breath = 0.5f - 0.5f * (float)System.Math.Cos((f - BrokenFall) / (float)BrokenBreath * 2 * System.Math.PI);
-                    var spent = Spent;
-                    spent.Rise += 1.6f * breath;
-                    spent.Bow -= 2 * breath;
+                    if (f < BrokenFall) return Breaks(f, ember);
+                    if (f >= BrokenFall + BrokenBreath) return GetsUp(f - BrokenFall - BrokenBreath, ember);
+                    // Shoulders heaving, slower going out than coming in; the helm swings with them, late.
+                    float round = (f - BrokenFall) / (float)BrokenBreath * 2 * (float)System.Math.PI, breath = 0.5f - 0.5f * (float)System.Math.Cos(round);
+                    var spent = Spent(ember);
+                    spent.Bones.Fold -= (ember ? 9 : 6) * breath;
+                    spent.Kneel -= (ember ? 0.06f : 0.03f) * breath;
+                    spent.Bones.Nod += 4 * (float)System.Math.Cos(round - 0.9f);
                     spent.Light += 0.12f * breath;
                     return spent;
                 }
@@ -755,6 +904,9 @@ namespace Game.Client
                 default:
                 {
                     var blow = BlowOf(pose);
+                    if (ember && pose == GateTwinsPose.Enter) blow = EmberEntrance;
+                    else if (ember && pose == GateTwinsPose.Revive) blow = EmberRising;
+                    else if (ember && pose == GateTwinsPose.Die) blow = EmberFall;
                     return blow == null ? Rest : blow.Value.Frames[f];
                 }
             }
@@ -808,6 +960,11 @@ namespace Game.Client
         // (capeShift), so the cape can be drawn stretched over the gap it leaves.
         static void Map(ViewData d, in Pose p, int frame, Part part, float x, float y, out float cx, out float cy, out float capeShift)
         {
+            if (p.Bones.Any)
+            {
+                MapJointed(d, p, frame, part, x, y, d.HeadX, d.HeadY, out cx, out cy, out capeShift);
+                return;
+            }
             float h = d.Foot - y, full = d.Foot - d.Top, w = Clamp01(h / full);
             float hip = d.Foot - d.Hip;
             float legs = 1 - 0.5f * p.Kneel;
@@ -890,6 +1047,12 @@ namespace Game.Client
         // The sword hand and the blade's point in a pose (canvas pixels), and whether the sword is behind the body.
         static void Sword(ViewData d, in Pose p, int frame, out float sx, out float sy, out float hx, out float hy, out float tx, out float ty, out bool behind)
         {
+            InHand(d, p, frame, out sx, out sy, out hx, out hy, out tx, out ty, out behind);
+            if (p.Bones.Stood > 0) Stands(d, p, ref hx, ref hy, ref tx, ref ty, ref behind);
+        }
+
+        static void InHand(ViewData d, in Pose p, int frame, out float sx, out float sy, out float hx, out float hy, out float tx, out float ty, out bool behind)
+        {
             Map(d, p, frame, Part.Body, d.ShoulderX, d.ShoulderY, out sx, out sy, out _);
             double spin = p.Spin * System.Math.PI / 180;
             float cs = (float)System.Math.Cos(spin), sn = (float)System.Math.Sin(spin);
@@ -931,7 +1094,7 @@ namespace Game.Client
             ty = hy + by * SwordLength;
             behind = handDeep + bladeDeep * 6 < -3;
             // Let go as the body crumbles: the sword comes down to lie on the heap.
-            if (p.Crumble > 0)
+            if (p.Crumble > 0 && p.Bones.Stood <= 0)
             {
                 float fall = System.Math.Min(p.Crumble * 26, System.Math.Max(0, GroundRow - 2 - hy));
                 hy += fall;
@@ -967,7 +1130,10 @@ namespace Game.Client
                 }
             }
             // The arm: from the shoulder to the hand, in the plate's colours, the gauntlet at its end.
-            float armX = hx - sx, armY = hy - sy, armLength = System.Math.Max(0.01f, (float)System.Math.Sqrt(armX * armX + armY * armY));
+            bool jointed = p.Bones.Any;
+            float palmX = hx, palmY = hy;
+            if (jointed) Palm(d, p, frame, ref palmX, ref palmY);
+            float armX = palmX - sx, armY = palmY - sy, armLength = System.Math.Max(0.01f, (float)System.Math.Sqrt(armX * armX + armY * armY));
             float anx = -armY / armLength, any = armX / armLength;
             var arm = Shade(plate, 0.42f);
             var armDark = Shade(plate, 0.22f);
@@ -975,19 +1141,23 @@ namespace Game.Client
             bool plated = Traits != PlateWork.Trait.None, shelled = p.Frozen > 0.5f;
             if (keep > 0.4f)
             {
-                Line(layer, sx, sy, hx, hy, armDark, 4, anx, any);
-                Line(layer, sx - anx * 0.5f, sy - any * 0.5f - 0.5f, hx - anx * 0.5f, hy - any * 0.5f - 0.5f, arm, 2, anx, any);
-                if (plated)
+                if (jointed) BentArm(layer, d, p, sx, sy, palmX, palmY, arm, armDark, plated, ember, flip, shelled);
+                else
                 {
-                    // Finished: the same pixels, each by where it lies in the arm (GateTwinsArt.Plate.cs).
-                    float aux = armX / armLength, auy = armY / armLength;
-                    LineBy(layer, sx, sy, hx, hy, 4, anx, any, (at, across) => ArmAt(at, armLength, System.Math.Max(-1, System.Math.Min(1, across / 1.8f)), aux, auy, ember, flip, shelled));
-                    LineBy(layer, sx - anx * 0.5f, sy - any * 0.5f - 0.5f, hx - anx * 0.5f, hy - any * 0.5f - 0.5f, 2, anx, any, (at, across) => ArmAt(at, armLength, System.Math.Max(-1, System.Math.Min(1, (across - 0.5f) / 1.8f)), aux, auy, ember, flip, shelled));
+                    Line(layer, sx, sy, hx, hy, armDark, 4, anx, any);
+                    Line(layer, sx - anx * 0.5f, sy - any * 0.5f - 0.5f, hx - anx * 0.5f, hy - any * 0.5f - 0.5f, arm, 2, anx, any);
+                    if (plated)
+                    {
+                        // Finished: the same pixels, each by where it lies in the arm (GateTwinsArt.Plate.cs).
+                        float aux = armX / armLength, auy = armY / armLength;
+                        LineBy(layer, sx, sy, hx, hy, 4, anx, any, (at, across) => ArmAt(at, armLength, System.Math.Max(-1, System.Math.Min(1, across / 1.8f)), aux, auy, ember, flip, shelled));
+                        LineBy(layer, sx - anx * 0.5f, sy - any * 0.5f - 0.5f, hx - anx * 0.5f, hy - any * 0.5f - 0.5f, 2, anx, any, (at, across) => ArmAt(at, armLength, System.Math.Max(-1, System.Math.Min(1, (across - 0.5f) / 1.8f)), aux, auy, ember, flip, shelled));
+                    }
                 }
                 var glove = Shade(plate, 0.62f);
                 for (int gy = -1; gy <= 1; gy++)
                     for (int gx = -1; gx <= 1; gx++)
-                        if (layer.Inside(Round(hx) + gx, Round(hy) + gy)) layer[Round(hx) + gx, Round(hy) + gy] = plated && gy == 1 ? armDark : plated && gy == 0 && gx == 0 ? arm.Mix(armDark, 0.5f) : (plated && flip ? gy - gx : gx + gy) < 0 ? glove : arm;
+                        if (layer.Inside(Round(palmX) + gx, Round(palmY) + gy)) layer[Round(palmX) + gx, Round(palmY) + gy] = plated && gy == 1 ? armDark : plated && gy == 0 && gx == 0 ? arm.Mix(armDark, 0.5f) : (plated && flip ? gy - gx : gx + gy) < 0 ? glove : arm;
             }
             // The blade, two wide, its point one; the guard across it by the hand, the pommel behind.
             float tipKeep = len;
@@ -1068,22 +1238,28 @@ namespace Game.Client
                 ? new[] { Part.LegB, Part.LegA, Part.Body, Part.Cape, Part.Head, Part.Eye }
                 : new[] { Part.Cape, Part.LegB, Part.LegA, Part.Body, Part.Head, Part.Eye };
             float full = d.Foot - d.Top;
+            // Jointed, each part is laid by its bones; and the helm may already look where the body only turns to.
+            bool jointed = p.Bones.Any;
+            var (looks, looksBack) = LooksTo(view, p.Bones.Look);
             foreach (var part in order)
             {
                 bool far = view == BossView.Side && part == Part.LegB;
+                bool turned = looks != view && (part == Part.Head || part == Part.Eye);
+                var of = turned ? ViewOf(looks) : d;
+                var done = turned && plated ? FinishedView(looks, ember) : finish;
                 for (int y = 0; y < 64; y++)
                     for (int x = 0; x < 64; x++)
                     {
-                        if (d.Parts[x, y] != (far ? Part.LegA : part)) continue;
-                        float w = (d.Foot - y) / full;
+                        if (of.Parts[x, y] != (far ? Part.LegA : part)) continue;
+                        float w = (of.Foot - y) / full;
                         if (p.Crumble > 0 && w > 1 - p.Crumble * 0.85f + (PixelNoise.Value(x, y, 7) - 0.5f) * 0.3f) continue;
-                        var src = d.Image[x, y];
+                        var src = of.Image[x, y];
                         float l = Lum(src);
                         Rgba c;
                         if (plated && part != Part.Eye)
                         {
-                            c = FinishedAt(d, finish, part, x, y, frame, ember, far, light, flicker, frozen);
-                            l = finish.Lit[x, y];
+                            c = FinishedAt(of, done, part, x, y, frame, ember, far, light, flicker, frozen);
+                            l = done.Lit[x, y];
                         }
                         else if (part == Part.Cape)
                         {
@@ -1103,14 +1279,19 @@ namespace Game.Client
                         else
                         {
                             c = Shade(plate, l * (far ? 0.6f : 1.08f));
-                            if (ember && d.Seam[x, y]) c = c.Mix(new Rgba(150, 36, 12).Mix(new Rgba(255, 156, 44), light * flicker), 0.35f + 0.6f * light);
+                            if (ember && of.Seam[x, y]) c = c.Mix(new Rgba(150, 36, 12).Mix(new Rgba(255, 156, 44), light * flicker), 0.35f + 0.6f * light);
                             // Rime on what faces up.
-                            if (!ember && y > 0 && d.Parts[x, y - 1] == Part.None && PixelNoise.Value(x, y, 5) > 0.35f) c = c.Mix(new Rgba(236, 246, 252), 0.6f);
+                            if (!ember && y > 0 && of.Parts[x, y - 1] == Part.None && PixelNoise.Value(x, y, 5) > 0.35f) c = c.Mix(new Rgba(236, 246, 252), 0.6f);
                         }
                         if (frozen > 0)
                         {
                             float shade = 0.55f + 0.6f * l + (PixelNoise.Value(x, y, 3) - 0.5f) * 0.12f;
                             c = c.Mix(part == Part.Eye && light > 0.1f ? c : shell.Scale(System.Math.Min(1.25f, shade)), frozen * (ember ? 0.82f : 0.7f));
+                        }
+                        if (jointed)
+                        {
+                            Stamp(body, d, of, looksBack && turned, p, frame, part, x, y, c);
+                            continue;
                         }
                         Map(d, p, frame, part, x, y, out float cx, out float cy, out float capeShift);
                         Map(d, p, frame, part, x, y - 1, out _, out float above, out _);
