@@ -181,20 +181,22 @@ namespace Game.Client
         bool IsDemonLine(HazardState hazard) => hazard.Shape == HazardShape.Line && BlowOf(hazard).Boss == DemonKingId;
 
         // The ground under the child he plays hurts nobody and keeps nobody from harm (AttackShape.Lou lays it with no harm in
-        // it, and the rule is only not to strike her): its edge stays, thin, and nothing lies over her face.
+        // it, and the rule is only not to strike her). It is laid as safe ground, but a green circle would say "stand here": in
+        // its place petals of the "do not strike" blossom open out from her, with the floor seen between them and no edge.
         bool PaintLouMark(ShapeLayer layer, HazardState hazard)
         {
             if (hazard.Warning != AttackWarning.Safe || BlowOf(hazard) != (DemonKingId, "lou_face")) return false;
-            var field = layer.Field;
-            for (int y = 0; y < field.Height; y++)
-                for (int x = 0; x < field.Width; x++)
-                {
-                    int depth = field.Depth[y * field.Width + x], at = ((field.Height - 1 - y) * field.Width + x) * 4 + 3;
-                    if (depth == 0) continue;
-                    layer.Buffer[at] = (byte)(depth == 1 ? 150 : depth == 2 ? 60 : 0);
-                }
+            // By the clock of his body and of the sign over her, so that all three turn together.
+            float since = DemonBody(out _) is Body king ? Time.time - king.BossSince : 0;
+            GreatMarkArt.LouPetals(layer.Field, Settings.ReduceMotion && LouIsChild(since) ? 1 : Mathf.Clamp01((since - World.LouFlicker) / 0.5f), layer.Buffer);
             return true;
         }
+
+        // Over her head, where the sign of it stands: she is far smaller than he.
+        const float LouHead = 2.35f;
+
+        // Struck in the first flicker he is still the king and is hurt (World.LouShown).
+        static bool LouIsChild(float since) => since >= World.LouFlicker;
 
         // ---- Whoever fights, over his effects ----
 

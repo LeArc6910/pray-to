@@ -5078,6 +5078,8 @@ async function shadow(browser) {
       if (attack === 'lou_face') {
         const child = s.shadow.lou ? s : await game.until(t => t.shadow.lou, 4000, game.state);
         check(!!child, `루의 모습: 아이로 보인다 (${!!child})`);
+        const sign = await game.until(t => t.badge === 'sakura', 2000, game.state);
+        check(!!sign, `루의 모습: 머리 위에 때리지 말라는 벚꽃이 뜬다 (${sign ? sign.badge : (await game.state()).badge})`);
       }
       if (attack === 'dawn') {
         check(s.shadow.lantern, `${name}: 루의 등불이 켜졌다 (${s.shadow.lantern})`);

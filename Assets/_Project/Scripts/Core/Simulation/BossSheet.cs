@@ -1363,7 +1363,7 @@ namespace Game.Core
                     break;
                 case AttackShape.Lou:
                     Need(attack.Radius > 0 && attack.Telegraph > World.LouFlicker + 0.5f && attack.Target == AttackTarget.Self,
-                        $"radius(곁의 초록 원), telegraph({(World.LouFlicker + 0.5f).ToString(CultureInfo.InvariantCulture)}초보다 길게), target self");
+                        $"radius(곁에 피는 벚꽃 표시), telegraph({(World.LouFlicker + 0.5f).ToString(CultureInfo.InvariantCulture)}초보다 길게), target self");
                     break;
                 case AttackShape.Steps:
                     Need(attack.Radius > 0 && attack.Damage > 0 && attack.Count >= 3 && attack.Count <= World.MostSteps && attack.Target == AttackTarget.Each,

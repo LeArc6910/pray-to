@@ -109,15 +109,16 @@ namespace Game.Client
             return settle + Mathf.FloorToInt(left / Mathf.Max(0.05f, SamuraiArt.FrameSeconds(SamuraiPose.Sheathe, settle))) % loop;
         }
 
-        // The sign over a boss while it winds up: the blossom over the noto stance (do not strike), red over a blow
-        // to come in close for, blue over one to get away from.
+        // The sign over a boss while it winds up: the blossom over the noto stance and over the child the old demon king was
+        // (do not strike), red over a blow to come in close for, blue over one to get away from.
         void ShowBadge(Body body, EntityView view)
         {
             var attack = view.BossAttack;
             string kind = "";
             if (view.BossState == BossState.Telegraph && attack != null)
             {
-                if (attack.Shape == AttackShape.Counter && !body.Countered) kind = "sakura";
+                bool child = attack.Shape == AttackShape.Lou && LouIsChild(Time.time - body.BossSince);
+                if (child || attack.Shape == AttackShape.Counter && !body.Countered) kind = "sakura";
                 else if (attack.Warning == AttackWarning.Near) kind = "near";
                 else if (attack.Warning == AttackWarning.Far) kind = "far";
             }
@@ -149,7 +150,7 @@ namespace Game.Client
             else if (!body.Badge.enabled) HearWarning(body.Position);
             body.Badge.sprite = sprite;
             body.Badge.enabled = true;
-            body.Badge.transform.localPosition = new Vector3(0, body.Top + 0.55f + Mathf.Sin(Time.time * 6) * 0.05f, 0);
+            body.Badge.transform.localPosition = new Vector3(0, (attack.Shape == AttackShape.Lou ? LouHead - body.Feet : body.Top + 0.55f) + Mathf.Sin(Time.time * 6) * 0.05f, 0);
         }
 
         // The knight's last phase: its helmet comes off and rolls into the dust beside it, and lies there a while.

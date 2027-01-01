@@ -36,6 +36,34 @@ namespace Game.Client
 
         static float Mix(float low, float high, float part) => low + (high - low) * part;
 
+        // The colours of EffectArt.SakuraSign, the sign over whoever must not be struck.
+        static readonly Rgba LouTip = new Rgba(255, 236, 244), LouBody = new Rgba(255, 176, 204), LouDeep = new Rgba(200, 68, 120);
+
+        // The ground round the child, in place of a circle: that blossom lying open, five notched petals drawn in line with a
+        // vein up each, opening from her feet outward (open 0 to 1). Nothing is drawn near her, so her face stays clear.
+        public static void LouPetals(HazardField field, float open, byte[] buffer)
+        {
+            int w = field.Width, h = field.Height;
+            float whole = w / 2f - 1, size = whole * open;
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                {
+                    int at = ((h - 1 - y) * w + x) * 4;
+                    buffer[at + 3] = 0;
+                    float dx = x + 0.5f - field.OriginX, dy = field.OriginY - y - 0.5f, r = (float)Math.Sqrt(dx * dx + dy * dy);
+                    if (r > size || r < whole * 0.4f) continue;
+                    // From the middle of the nearest petal, in degrees.
+                    double a = (Math.Atan2(dy, dx) * 180 / Math.PI - 90 + 720) % 72, off = a > 36 ? 72 - a : a;
+                    float reach = size * (float)(Math.Pow(Math.Max(0, Math.Cos(off * 2.5 * Math.PI / 180)), 0.45) - (off < 7 ? 0.13 * (1 - off / 7) : 0)), deep = reach - r;
+                    if (deep < 0) continue;
+                    float line = 2f / field.Scale;
+                    if (deep < line) Put(buffer, at, LouTip, 0.9f);
+                    else if (deep < line * 2) Put(buffer, at, LouBody, 0.6f);
+                    else if (r < reach * 0.74f && r * Math.Sin(off * Math.PI / 180) < line / 2) Put(buffer, at, LouDeep, 0.6f);
+                    else Put(buffer, at, LouBody, 0.12f + 0.16f * r / whole);
+                }
+        }
+
         // Over what HazardArt.Warn wrote (rows upwards). now is how strongly it stands, from 0 (others
         // land first) to 1 (the next); a wide one shows its whole ground before it has filled. fx, fy is where one's own feet
         // are in the picture.

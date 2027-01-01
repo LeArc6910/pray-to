@@ -211,7 +211,7 @@ namespace Game.Core.Tests
             Assert.AreEqual(before - 1000, boss.Health, 1, "the first flicker: still the king");
             Run(world, World.LouFlicker + 0.1f);
             Assert.IsTrue(world.LouShown(boss));
-            Assert.IsTrue(world.Hazards.Any(h => h.Source == boss.Id && h.Safe), "marked green");
+            Assert.IsTrue(world.Hazards.Any(h => h.Source == boss.Id && h.Safe), "marked: the view opens the do-not-strike blossom there");
             before = boss.Health;
             world.DamageBoss(boss, player.Id, 1000, true, tags: SkillTag.Melee);
             Assert.AreEqual(before + 1000, boss.Health, 1);
