@@ -448,7 +448,7 @@ namespace Game.Client
                 else if (patch.Kind == BossFloor.Tide) deep++;
                 else if (patch.Kind != BossFloor.Silk) shown++;
                 if (age < 0.4f) patch.Renderer.color = new Color(1, 1, 1, alpha);
-                if (turns || patch.Renderer.sprite == null) patch.Renderer.sprite = RotSprite(patch.Kind, patch.Mask, patch.Variant, (tick + pair.Key.X * 3 + pair.Key.Y) & 3);
+                if (turns || patch.Renderer.sprite == null) patch.Renderer.sprite = RotSprite(patch.Kind, patch.Mask, EmberVariant(patch, age), (tick + pair.Key.X * 3 + pair.Key.Y) & 3);
             }
             foreach (var key in _rotGone) _rot.Remove(key);
             MarshalRotShown = shown;

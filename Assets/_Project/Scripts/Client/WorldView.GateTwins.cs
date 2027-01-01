@@ -435,13 +435,15 @@ namespace Game.Client
             void Crack(float volume) => HearOnce(ref ember ? ref _twinHeardFire : ref _twinHeardIce, ember ? Sound.GateEmbers : Sound.GateIceCrack, at, volume);
             var along = new Vector3(hazard.Direction.X, hazard.Direction.Y, 0);
             string beat = BeatOf(hazard)?.Id;
-            id = AsLaid(hazard, id);
+            string own = EmberBlow(hazard);
+            id = own ?? AsLaid(hazard, id);
             if (IsStorm(BeatOf(hazard)))
             {
                 StormLands(hazard, ember);
                 return true;
             }
             if (beat == null && hazard.Shape != HazardShape.Circle && hazard.Shape != HazardShape.Cone && hazard.Shape != HazardShape.Line) return false;
+            if (own != null) EmberLands(hazard, own, ember, at, along);
             switch (id)
             {
                 case "ice_lance":
@@ -461,14 +463,14 @@ namespace Game.Client
                     return true;
                 case "frost_sweep":
                 case "ember_sweep":
-                    // The blade through the wedge: ice standing up behind it, or fire.
-                    Lay();
+                    // The blade through the wedge: ice standing up behind it, or fire (Ember's own is laid by EmberLands).
+                    if (own == null) Lay();
                     if (hazard.Shape == HazardShape.Cone)
                     {
-                        TwinSweep(at, along, hazard, ember);
+                        if (own == null) TwinSweep(at, along, hazard, ember);
                         Hear(Sound.Hit, at, 0.7f);
                     }
-                    else
+                    else if (own == null)
                     {
                         if (hazard.Shape == HazardShape.Circle) Tread(at, ember, hazard.Id, 1);
                         StandOver(hazard, ember);
@@ -478,19 +480,29 @@ namespace Game.Client
                     Crack(0.8f);
                     return true;
                 case "ember_spiral":
-                    Lay();
-                    StandOver(hazard, ember);
+                    if (own == null)
+                    {
+                        Lay();
+                        StandOver(hazard, ember);
+                    }
                     Shake(0.08f);
                     Crack(0.55f);
                     return true;
-                case "ice_shard":
                 case "cinder_fall":
                 case "fire_wall":
+                    if (own == null)
+                    {
+                        Lay();
+                        StandOver(hazard, ember);
+                    }
+                    Shake(0.15f);
+                    Crack(0.85f);
+                    return true;
+                case "ice_shard":
                 case "bound_cord":
                     Lay(wave: hazard.Shape == HazardShape.Circle);
                     if (hazard.Shape == HazardShape.Circle) AddBossFx(ember ? BossFx.FireCall : BossFx.CrystalRing, at, c);
                     StandOver(hazard, ember);
-                    if (id == "cinder_fall" && hazard.Shape == HazardShape.Circle) LeaveCinders(hazard);
                     if (id == "ice_shard") _shardTill = Time.time + 0.7f;
                     Shake(0.15f);
                     Crack(0.85f);

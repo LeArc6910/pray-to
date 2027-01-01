@@ -28,14 +28,17 @@ namespace Game.Client
         void DrawShelters()
         {
             HazardState? storm = null;
-            bool ember = false;
+            bool ember = false, cinders = false;
+            float grown = 0;
             foreach (var view in _client.Hazards())
             {
-                var (boss, _) = BlowOf(view.State);
+                var (boss, attack) = BlowOf(view.State);
                 if (!IsGateTwin(boss) || !IsStorm(BeatOf(view.State))) continue;
                 if (storm is HazardState sooner && sooner.TicksLeft <= view.State.TicksLeft) continue;
                 storm = view.State;
                 ember = IsEmber(boss);
+                cinders = attack == "cinder_fall";
+                grown = view.Progress;
             }
             int shown = 0;
             if (storm is HazardState coming)
@@ -81,6 +84,7 @@ namespace Game.Client
                     tile.sprite = ShelterSprite(spares, mask, frame);
                     tile.transform.localPosition = new Vector3(x + 0.5f, y, 0);
                 }
+                if (cinders) CountShelters(grown);
             }
             for (int i = shown; i < _shelters.Count; i++) _shelters[i].enabled = false;
             StormSheltersShown = shown;
@@ -116,6 +120,7 @@ namespace Game.Client
             // Not the shared landing: a hall-wide shape burning whole would hide everyone on the screen for a moment.
             var middle = new Vector3(hazard.Position.X, hazard.Position.Y, 0);
             const float apart = 2.3f, wide = 11, tall = 7;
+            bool cinders = ember && BlowOf(hazard).Attack == "cinder_fall";
             int seed = hazard.Id * 7;
             for (float dy = -tall; dy <= tall; dy += apart)
                 for (float dx = -wide; dx <= wide; dx += apart)
@@ -125,10 +130,11 @@ namespace Game.Client
                     if (Vector3.Distance(at, middle) > hazard.Size || _stormSpared.Contains((Mathf.FloorToInt(at.x), Mathf.FloorToInt(at.y)))) continue;
                     // Out from the one who called it.
                     StandShard(at, ember, Time.time + 0.008f * Vector3.Distance(at, middle), seed);
+                    if (cinders) SideSparks(at, Time.time + 0.008f * Vector3.Distance(at, middle), seed);
                 }
             foreach (var (x, y) in _stormSpared)
                 if ((x + y) % 3 == 0) Chips(new Vector3(x + 0.5f, y + 0.5f, 0), Vector3.up, TwinRamp(!ember), 1, 20, 40);
-            ScreenFlash(Faded(TwinColor(ember), 0.3f), 0.22f);
+            ScreenFlash(Faded(TwinColor(ember), cinders ? 0.1f : 0.3f), cinders ? 0.14f : 0.22f);
             if (Settings.ScreenShake)
             {
                 _shake = Mathf.Max(_shake, 0.3f);

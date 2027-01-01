@@ -77,7 +77,7 @@ namespace Game.Client
         void SurgeWarns(HazardState hazard, float progress)
         {
             var beat = BeatOf(hazard);
-            if (beat == null) return;
+            if (beat == null || !WallCircleSparks(hazard, ref progress)) return;
             var c = SurgeContext(hazard, beat);
             c.Progress = progress;
             _bossDraws.Add((BossFx.SurgeGather, c, new Vector3(hazard.Position.X, hazard.Position.Y, 0)));

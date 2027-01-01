@@ -104,10 +104,10 @@ namespace Game.Client
             var feet = body.Position;
             look.Sign.sprite = Sprites.Centered($"fx/brand/{ember}/{frame}", () => GateTwinsArt.BrandSign(ember, frame));
             look.Sign.transform.localPosition = feet + new Vector3(0, body.Top + body.Feet + 0.75f + 0.8f * drop + 0.06f * Mathf.Sin(Time.time * 5), 0);
-            look.Sign.sortingOrder = 18980;
+            look.Sign.sortingOrder = SignOrder;
             look.Sign.color = new Color(1, 1, 1, faint ? 0.35f : 1);
             // On a dark plate with a tail to the head under it: the floor's own signs have none.
-            TwinPiece(-1000 - id, Sprites.Centered($"fx/brandback/{ember}", () => GateTwinsArt.SignBack(ember)), look.Sign.transform.localPosition + new Vector3(0, (19 - GateTwinsArt.BackHigh) / 2f / Sprites.PixelsPerUnit, 0), 0, faint ? 0.5f : 1, 18979);
+            TwinPiece(-1000 - id, Sprites.Centered($"fx/brandback/{ember}", () => GateTwinsArt.SignBack(ember)), look.Sign.transform.localPosition + new Vector3(0, (19 - GateTwinsArt.BackHigh) / 2f / Sprites.PixelsPerUnit, 0), 0, faint ? 0.5f : 1, SignOrder - 1);
             int step = Mathf.Clamp(Mathf.CeilToInt(left * GateTwinsArt.BrandRingSteps), 1, GateTwinsArt.BrandRingSteps);
             look.Ring.sprite = Sprites.Centered($"fx/brandring/{ember}/{step}/{frame}", () => GateTwinsArt.BrandRing(ember, step, frame));
             look.Ring.transform.localPosition = feet + new Vector3(0, 0.05f, 0);

@@ -15,11 +15,17 @@ namespace Game.Client
         {
             const int S = TileArt.Size;
             var image = new PixelImage(S, S);
+            // A tile of embers on its own, cooling: what falls off it first is its corners (WorldView.EmberVariant).
+            bool cooled = ember && variant >= PlagueMarshalArt.RotVariants;
+            if (cooled) variant -= PlagueMarshalArt.RotVariants;
+            // Each corner of embers is gone by its own measure, so that tiles laid at even steps are not one square again and
+            // again.
+            float Corner(int x, int y) => !ember ? 6 : 3.5f + (cooled ? 3.5f : 0) + 5 * PixelNoise.Value((x < S / 2 ? 0 : 1) + (y < S / 2 ? 0 : 2), variant, 919);
             float Depth(int x, int y)
             {
                 float right = (mask & 1) != 0 ? 99 : S - 1 - x, up = (mask & 2) != 0 ? 99 : y, left = (mask & 4) != 0 ? 99 : x, down = (mask & 8) != 0 ? 99 : S - 1 - y;
-                float a = Math.Min(right, left), b = Math.Min(up, down);
-                float d = a < 6 && b < 6 ? 6 - (float)Math.Sqrt((6 - a) * (6 - a) + (6 - b) * (6 - b)) : Math.Min(a, b);
+                float a = Math.Min(right, left), b = Math.Min(up, down), c = Corner(x, y);
+                float d = a < c && b < c ? c - (float)Math.Sqrt((c - a) * (c - a) + (c - b) * (c - b)) : Math.Min(a, b);
                 // Frost ends in straight cuts, embers in crumbs.
                 return d - 0.4f - (ember ? 2.6f * PixelNoise.Value(x / 2, y / 2, 901 + variant) : 2.4f * PixelNoise.Value((x + y) / 4, (x - y + 40) / 4, 907 + variant));
             }
@@ -45,7 +51,7 @@ namespace Game.Client
             if (ember)
             {
                 // Cracks glowing between the coals, breathing.
-                float beat = 0.5f + 0.5f * (float)Math.Sin((frame + variant) * Math.PI / 2);
+                float beat = (0.5f + 0.5f * (float)Math.Sin((frame + variant) * Math.PI / 2)) * (cooled ? 0.35f : 1);
                 float x = (variant * 5 + 2) % S, y = 0;
                 for (int k = 0; k < 22; k++)
                 {
@@ -278,6 +284,8 @@ namespace Game.Client
                 float sway = (float)Math.Sin(u * 5 + step * 1.3 + variant * 1.7) * 3.2f * u;
                 float half = wide * (float)(u < 0.2f ? 0.7f + u * 1.5f : Math.Pow(1 - (u - 0.2f) / 0.8f, 0.75));
                 half += (PixelNoise.Value(k / 2, step, 931 + variant) - 0.5f) * 1.8f;
+                // Its foot is round on the floor, not cut flat.
+                if (k < 3) half *= 0.45f + 0.2f * k;
                 int y = BladeHeight - 1 - k;
                 for (int x = (int)(11 + sway - half); x <= (int)(11 + sway + half); x++)
                 {

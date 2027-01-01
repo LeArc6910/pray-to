@@ -329,7 +329,7 @@ namespace Game.Client
         // Along the joints of the tiles only, thin; its rim going cold; nothing where the floor is not (closed, by tile from
         // (left, low), tilesWide to a row). worldX, worldY: the hazard's own place. Which joints crack goes by the tile, never by
         // the blow: blows that fall on one another would each fill what the last left whole, until the floor is a grid.
-        public static void FloorScar(HazardField field, float worldX, float worldY, bool ember, int seed, bool[] closed, int left, int low, int tilesWide, bool joints, byte[] buffer)
+        public static void FloorScar(HazardField field, float worldX, float worldY, bool ember, int seed, bool[] closed, int left, int low, int tilesWide, bool joints, byte[] buffer, bool rimmed = true)
         {
             int w = field.Width, h = field.Height;
             Array.Clear(buffer, 0, w * h * 4);
@@ -353,7 +353,7 @@ namespace Game.Client
                     float fx = wx - tx;
                     if (joints && (fx < per && PixelNoise.Value(tx, ty, JointSeed) > 0.68f || fy < per && PixelNoise.Value(tx, ty, JointSeed + 1) > 0.68f))
                         HazardArt.Put(buffer, row + x * 4, crack, per > 0.1f ? 0.38f : 0.55f);
-                    else if (depth < 5 + 3 * PixelNoise.Value(x >> 2, y >> 2, seed + 2)) HazardArt.Put(buffer, row + x * 4, rim, 0.3f);
+                    else if (rimmed && depth < 5 + 3 * PixelNoise.Value(x >> 2, y >> 2, seed + 2)) HazardArt.Put(buffer, row + x * 4, rim, 0.3f);
                 }
             }
         }

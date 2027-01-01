@@ -81,7 +81,7 @@ namespace Game.Client
             for (int y = 0; y < high; y++)
                 for (int x = 0; x < wide; x++) _twinClosed[y * wide + x] = Buried(new Vector3(left + x + 0.5f, low + y + 0.5f, 0));
             // The glass has cracks of its own and no tiles, and its last blow breaks the whole hall: joints drawn on either would read as a grid.
-            GateTwinsArt.FloorScar(field, hazard.Position.X, hazard.Position.Y, ember, hazard.Id, _twinClosed, left, low, wide, !OnGlass && !IsGlassMark(hazard), buffer);
+            GateTwinsArt.FloorScar(field, hazard.Position.X, hazard.Position.Y, ember, hazard.Id, _twinClosed, left, low, wide, !OnGlass && !IsGlassMark(hazard), buffer, EmberBlow(hazard) == null);
         }
 
         // The filled part of the other circles a front may run into: middle and reach, in the pixels of the mark being written.
@@ -95,8 +95,10 @@ namespace Game.Client
         // sooner is never cut by a later one.
         void EaseTwinMark(ShapeLayer layer, HazardState hazard, float progress, bool blink)
         {
-            if (hazard.Shape != HazardShape.Circle || hazard.FromMonster) return;
+            if (hazard.FromMonster) return;
             var (boss, attack) = BlowOf(hazard);
+            if (EmberBlow(hazard) is string own) EaseEmberMark(layer, hazard, own, progress);
+            if (hazard.Shape != HazardShape.Circle) return;
             if (IsGateTwin(boss) && attack == "ice_shard" && !hazard.Harmful) FillShardOnce(layer, hazard, progress);
             if (!IsGateTwin(boss) || attack != "mirror_step") return;
             bool later = hazard.TicksLeft > _greatNext + GreatTogether;
@@ -200,7 +202,8 @@ namespace Game.Client
                 if (!IsGateTwin(boss)) continue;
                 if (IsForce(hazard))
                 {
-                    ReadCord(hazard);
+                    // The cord alone: a wall of fire is a force too, and its measure is its gap, the one safe way through.
+                    if (hazard.Shape == HazardShape.Cord) ReadCord(hazard);
                     continue;
                 }
                 if (hazard.Warning == AttackWarning.Hidden) continue;
@@ -209,12 +212,14 @@ namespace Game.Client
                 var along = new Vector3(hazard.Direction.X, hazard.Direction.Y, 0);
                 bool next = hazard.TicksLeft <= _greatNext + GreatTogether;
                 long key = (long)hazard.Id << 6;
-                switch (AsLaid(hazard, attack))
+                string own = EmberBlow(hazard), laid = own ?? AsLaid(hazard, attack);
+                if (own != null) ReadEmbers(hazard, own, at, along, ember, view.Progress, next, key);
+                switch (laid)
                 {
                     case "ice_lance": ReadLance(hazard, at, along, ember, view.Progress, next, key); break;
                     case "frost_rush": ReadRush(hazard, at, along, ember, view.Progress, key); break;
                     case "frost_sweep":
-                    case "ember_sweep": ReadSweep(hazard, at, along, ember, view.Progress, next, key); break;
+                    case "ember_sweep": ReadSweep(hazard, at, along, ember, view.Progress, next, key, own == null); break;
                     case "ice_shard":
                         _shardOn = true;
                         ReadShard(hazard, at, along, view.Progress, key);
@@ -223,11 +228,13 @@ namespace Game.Client
                     case "mirror_step": ReadStep(hazard, at, ember, view.Progress, key); break;
                     case World.TwinHalves: ReadHalves(hazard, at, along, ember, view.Progress, next, key); break;
                 }
-                if (hazard.Shape != HazardShape.Cone || hazard.Beat == 0 || attack == World.TwinHalves || attack == "frost_sweep" || attack == "ember_sweep") continue;
+                if (own != null || hazard.Shape != HazardShape.Cone || hazard.Beat == 0 || attack == World.TwinHalves || attack == "frost_sweep" || attack == "ember_sweep") continue;
                 Seal(key + 40, at, along, 5, ember, view.Progress);
                 if (attack == World.DoorVow) Seal(key + 41, at, along, 9, ember, view.Progress);
             }
             if (_shardOn) ReadMirrors();
+            HubCoals();
+            SignTurns();
             SweepTwinInks();
         }
 
@@ -303,12 +310,14 @@ namespace Game.Client
             TwinPiece(key + 1, Sprites.Centered($"fx/twinstart/{ember}", () => GateTwinsArt.Start(ember)), at + along * 0.7f, TurnOf(along), beats);
         }
 
-        void ReadSweep(HazardState hazard, Vector3 at, Vector3 along, bool ember, float progress, bool next, long key)
+        void ReadSweep(HazardState hazard, Vector3 at, Vector3 along, bool ember, float progress, bool next, long key, bool reaches)
         {
             if (hazard.Shape != HazardShape.Cone) return;
             // The sign on the outer middle of its arc, and how far this one sword goes in its own colour.
             float reach = Mathf.Min(hazard.Size, 11);
             Seal(key, at, along, reach * 0.78f, ember, progress);
+            // Ember's own has its white edge instead (ReadWedge).
+            if (!reaches) return;
             int pixels = Mathf.RoundToInt(reach * Sprites.PixelsPerUnit), degrees = Mathf.RoundToInt(hazard.Width);
             TwinPiece(key + 1, Sprites.Centered($"fx/twinreach/{ember}/{pixels}/{degrees}", () => GateTwinsArt.Reach(ember, pixels, degrees)), at, TurnOf(along), next ? 0.85f : 0.4f, next ? TwinReadOrder : 47);
         }
@@ -590,10 +599,10 @@ namespace Game.Client
         }
 
         // The edge of a sword all round the outside, and two short thin traces parting from where it went.
-        void TwinSweep(Vector3 at, Vector3 along, HazardState hazard, bool ember)
+        void TwinSweep(Vector3 at, Vector3 along, HazardState hazard, bool ember, float heavy = 1.5f, int most = 13)
         {
             var stroke = ember ? BossStroke.Flame : BossStroke.Ice;
-            KyleArc(at, along, hazard.Size * 0.95f, hazard.Width, 1.5f, TwinBright(ember), stroke);
+            KyleArc(at, along, hazard.Size * 0.95f, hazard.Width, heavy, TwinBright(ember), stroke);
             float half = hazard.Width / 2, way = ember ? 1 : -1;
             for (int i = 0; i < 2; i++)
             {
@@ -609,7 +618,7 @@ namespace Game.Client
             }
             // Its pieces go along the outside.
             float reach = Mathf.Min(hazard.Size, 11);
-            int count = Mathf.Clamp(Mathf.RoundToInt(hazard.Width * Mathf.Deg2Rad * reach / 2), 5, 13);
+            int count = Mathf.Clamp(Mathf.RoundToInt(hazard.Width * Mathf.Deg2Rad * reach / 2), 5, most);
             for (int i = 0; i < count; i++)
             {
                 float u = (i + 0.5f) / count;

@@ -36,6 +36,8 @@ namespace Game.Client
             public bool Stars;
             // The silk mother's, of thread, claw and venom (SilkBlowArt).
             public SilkMark? Silk;
+            // Ember's own four blows burn down in their own way: 1 of fire, 2 of ice (WaneTwinBlast).
+            public byte Wane;
         }
 
         sealed class Scar
@@ -481,7 +483,11 @@ namespace Game.Client
             bool burns = blast.Silk is SilkMark silk ? SilkBlowArt.Blow(blast.Layer.Field, silk, blast.Age, blast.Strength, blast.Layer.Buffer) : DrawReadBlow(blast) ?? (blast.Stars ? VoidDevourerArt.StarBlast(blast.Layer.Field, blast.Ramp, blast.Age, blast.Seed, blast.Layer.Buffer, true, blast.Strength)
                 : HazardArt.Blast(blast.Layer.Field, blast.Ramp, blast.Age, blast.Seed, blast.Layer.Buffer, true, blast.Strength, blast.Look));
             if (!burns) blast.Age = float.MaxValue;
-            else Upload(blast.Layer);
+            else
+            {
+                if (blast.Wane != 0) WaneTwinBlast(blast);
+                Upload(blast.Layer);
+            }
         }
 
         void UpdateBlasts(float deltaTime)

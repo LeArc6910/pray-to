@@ -177,12 +177,12 @@ namespace Game.Client
             for (int i = 0; i < pieces.Count; i++)
             {
                 var (from, to) = pieces[i];
-                var part = Part(parts, i, DarkOrder + 12);
+                var part = Part(parts, i, fire ? 19004 : DarkOrder + 12);
                 // Laid from its right end to its left, so the picture's top (its foaming front) faces the way it runs.
                 // Morg's are ranks of phantom spearmen (R4a); the serpent's are water, Ember's is fire, the
                 // plague marshal's are rats.
                 if (phalanx) Lay(part, front + side * to, front + side * from, $"fx/phalanx/{frame}", 8, px => ForceArt.Phalanx(px, frame));
-                else if (fire) Lay(part, front + side * to, front + side * from, $"fx/firewall/{frame}", 8, px => GateTwinsArt.FireWall(px, frame));
+                else if (fire) Lay(part, front + side * to, front + side * from, $"fx/ashwall/{frame}", 8, px => GateTwinsArt.AshWall(px, frame));
                 else if (rats) Lay(part, front + side * to, front + side * from, $"fx/ratflood/{frame}", 8, px => PlagueMarshalArt.Flood(px, frame));
                 else Lay(part, front + side * to, front + side * from, $"fx/wave/{frame}", 8, px => ForceArt.WaveBand(px, frame));
                 part.color = new Color(1, 1, 1, alpha);
@@ -190,7 +190,7 @@ namespace Game.Client
                 if (wave.Width > 0)
                 {
                     bool left = to <= 0;
-                    var curl = Part(parts, pieces.Count + ends++, DarkOrder + 13);
+                    var curl = Part(parts, pieces.Count + ends++, fire ? 19005 : DarkOrder + 13);
                     var at = front + side * (left ? to : from);
                     curl.sprite = phalanx ? Sprites.Centered($"fx/phalanxend/{frame}", () => ForceArt.PhalanxEnd(frame))
                         : fire ? Sprites.Centered($"fx/firewallend/{frame}", () => GateTwinsArt.FireWallEnd(frame))
@@ -201,6 +201,7 @@ namespace Game.Client
                     curl.transform.localScale = new Vector3(left ? 1 : -1, 1, 1);
                     curl.color = new Color(1, 1, 1, alpha);
                 }
+                if (fire && moving) WallSheds(front, side, wave.Direction, from, to);
                 // Foam thrown off its leading edge as it runs.
                 if (moving && Feel.Bits && Random.value < 0.5f)
                 {
@@ -208,6 +209,7 @@ namespace Game.Client
                     Chips(new Vector3(at.X, at.Y, 0), new Vector3(wave.Direction.X, wave.Direction.Y, 0) + Vector3.up * 0.4f, fire ? FxRamp.Fire : rats ? FxRamp.Dust : FxRamp.Mist, 1, 8, 50);
                 }
             }
+            if (fire) WallGap(wave, front, moving);
             return pieces.Count > 0;
         }
 
