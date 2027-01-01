@@ -55,6 +55,7 @@
 - 점검 반영 9종과 시험판 문 뒤 보스 이동: main에 들어감(2027-01-01, 관련 세션 보관). 파도 뱀·개미귀신 예고 방향 3건은 사람이 "지금 방향 유지"로 답해 끝남.
 - 속성 시스템 개편(2027-01-01): 설계안 `Docs/ElementRework.md`, 페이지 https://claude.ai/artifact/MHaG87fLvbFND2h47Si3NU (하위 세션 보관). **9절의 열 가지를 사람이 고르기를 기다린다.**
 - 밸런스 보정 후 표 시험 계산: session_01SfAJxkrRsNWMjj35BsVT4B (장비 파밍 수준 세 단계 포함, 게임 안 바꿈).
+- 받은 점검 전부 반영(2027-01-02 사람 지시, 다섯 세션): 아스트라·카일·역병 session_01SfAJxhk3a82RV42ZYRukJk, 사도·옛 마왕·잿불 session_01SfAJxhkQeQCXvtetr9aFjG, 모션 뱀·개미귀신·모르그·그룸·시구레 session_01SfAJxixfrbG3q7eAGsKkBn, 모션 망령·아라네·발두인·서리 session_01SfAJxhkpSeQfd2aLEcRXYN, 총사·사냥꾼·아틸러리 session_01SfAJxkFGmds9KLez3doz45. 연금술사·나머지 직업·평타·무기 기술 점검은 아직 안 옴.
 - 외부 검토 범위 바로잡기(2027-01-01 사람 말: 범위를 줄이라고 한 적 없음): 남은 6종(모션 포함) → 빠진 9종 모션 → 플레이어 스킬 순으로 로컬 총괄에 보냄(그때 연결 끊김, 저장만 됨). Docs/EffectReview/INDEX.md의 "사람이 범위를 좁혀"는 틀린 기록.
 - 로컬 세션에는 send_message로 직접 시킬 수 있다(원격 제어를 켠 세션이 list_sessions에 bridge로 보일 때).
 
