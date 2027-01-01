@@ -123,20 +123,76 @@ namespace Game.Client
             fx.FadeIn = 0.15f;
             fx.FadeOut = 0.25f;
             mark.Fx.Add(fx);
+            float At(float s) => degrees + side * far * Mathf.Sin(Mathf.Clamp(s / half, -1, 1) * Mathf.PI / 2);
+            // What it was a moment ago, twice, cold and short-lived.
+            for (int ghost = 1; ghost <= 2; ghost++)
+            {
+                float late = 0.055f * ghost, faint = 0.42f / ghost;
+                var behind = WhalePut("clock-pendulum-ghost", 0, mark.Lands, -half + late, half - 0.1f, s => Sprites.Get("colossus/pendulum", () => ColossusArt.Pendulum(length), new Vector2(0, 0.5f)), s => mark.At, ClockHandOrder - 1);
+                behind.Turn = s => At(s - late);
+                behind.FadeIn = 0.2f;
+                behind.FadeOut = 0.2f;
+                behind.Tint = new Color(ClockTeal.r, ClockTeal.g, ClockTeal.b, faint);
+                mark.Fx.Add(behind);
+            }
+            // Where its weight went over the floor it leaves a cold mark each tooth, and they go out from the last back to the
+            // first: what it knocked loose runs the same way, back to where it lay.
+            const int teeth = 7;
+            for (int i = 0; i < teeth; i++)
+            {
+                float turn = -18 + 36f * i / (teeth - 1), went = half * Mathf.Asin(turn / far) / (Mathf.PI / 2), goes = half + 0.5f - 0.07f * i;
+                var spot = mark.At + WayOf(degrees + side * turn) * bob;
+                var trace = WhalePut("clock-trace", 0, mark.Lands, went, goes, s => Sprites.Centered("colossus/platerim", ColossusArt.PlateRim), s => spot, ClockHaloOrder + 2);
+                trace.Scale = s => 1.15f;
+                trace.FadeOut = 0.12f;
+                trace.Tint = new Color(ClockTeal.r, ClockTeal.g, ClockTeal.b, 0.6f);
+                mark.Fx.Add(trace);
+                var aside = spot + WayOf(degrees + side * (turn + 90)) * 1.6f + WayOf(degrees) * ((i & 1) == 0 ? 0.9f : -0.9f);
+                int kind = i % 3;
+                var shard = WhalePut("clock-shard", 0, mark.Lands, went, goes + 0.1f, s => Sprites.Centered($"colossus/shard/{kind}", () => ColossusArt.Shard(kind)), s =>
+                {
+                    float gone = Mathf.Clamp01((s - went) / 0.16f), home = Mathf.Clamp01((s - went - 0.22f) / 0.3f);
+                    return Vector3.Lerp(Vector3.Lerp(spot, aside, 1 - (1 - gone) * (1 - gone)), spot, home * home);
+                }, ClockHandOrder);
+                shard.FadeOut = 0.1f;
+                mark.Fx.Add(shard);
+            }
+            _swings[mark] = side;
         }
 
         int _pendulums;
+        // Which side each pendulum that has yet to fall comes from.
+        readonly Dictionary<ClockMark, float> _swings = new Dictionary<ClockMark, float>();
 
         // A cog as wide as its mark, held up under the roof while time stands and let down on it when its turn comes.
         void HangCog(ClockMark mark, float size)
         {
             float Fallen(float s) => Mathf.Pow(Mathf.Clamp01(1 + s / ReleaseShows), 2.4f);
-            var fx = WhalePut("clock-cog", 0, mark.Lands, Time.time - mark.Lands, 0.3f, s => WheelOf(size, s < -ReleaseShows ? ClockStuff.Ice : ClockStuff.Gold), s => mark.At + new Vector3(0, 1.6f * (1 - Fallen(s)), 0), ClockHandOrder);
+            int radius = Mathf.RoundToInt(size * Ppu);
+            var fx = WhalePut("clock-cog", 0, mark.Lands, Time.time - mark.Lands, 0.12f, s => s < -ReleaseShows ? Sprites.Centered($"colossus/held/{radius}/0", () => ColossusArt.HeldWheel(radius, 0)) : WheelOf(size, ClockStuff.Gold), s => mark.At + new Vector3(0, 1.6f * (1 - Fallen(s)), 0), ClockHandOrder);
             fx.Scale = s => 0.32f + 0.68f * Fallen(s);
             fx.Turn = s => s < -ReleaseShows ? 0 : -90 * Mathf.Clamp01(1 + s / ReleaseShows);
             fx.FadeIn = 0.25f;
-            fx.FadeOut = 0.3f;
-            fx.Tint = new Color(1, 1, 1, 0.85f);
+            fx.FadeOut = 0.12f;
+            fx.Tint = new Color(1, 1, 1, 0.9f);
+            // Let go: the ice it was in splits down the middle and the gold of it comes out of the gap.
+            for (int side = -1; side <= 1; side += 2)
+            {
+                int half = side;
+                var shell = WhalePut("clock-shell", 0, mark.Lands, -ReleaseShows, -ReleaseShows + 0.34f, s => Sprites.Centered($"colossus/held/{radius}/{half}", () => ColossusArt.HeldWheel(radius, half)), s =>
+                    mark.At + new Vector3(half * 1.1f * Mathf.Clamp01((s + ReleaseShows) / 0.3f), 1.6f - 1.4f * Mathf.Pow(Mathf.Clamp01((s + ReleaseShows) / 0.34f), 2), 0), ClockHandOrder + 1);
+                shell.Scale = s => 0.34f;
+                shell.Turn = s => -half * 40 * Mathf.Clamp01((s + ReleaseShows) / 0.34f);
+                shell.FadeOut = 0.14f;
+                mark.Fx.Add(shell);
+            }
+            // The one light still going in its chest crosses to the axle of the one it lets go.
+            var chest = ClockChest;
+            var pass = WhalePut("clock-pass", 0, mark.Lands, -ReleaseShows - 0.24f, -ReleaseShows + 0.06f, s => Sprites.Centered("colossus/handlight/0", () => ColossusArt.HandLight(0)), s =>
+                Vector3.Lerp(chest, mark.At + new Vector3(0, 1.6f, 0), Mathf.Clamp01((s + ReleaseShows + 0.24f) / 0.24f)), WhaleOverOrder);
+            pass.Scale = s => 0.8f;
+            pass.FadeOut = 0.06f;
+            mark.Fx.Add(pass);
             mark.Fx.Add(fx);
         }
 
@@ -407,16 +463,34 @@ namespace Game.Client
                 var going = new Vector3(-way.y, way.x, 0) * side;
                 for (int i = 0; i < count; i++) Chips(at + way * (first + apart * i), going, i == count - 1 ? FxRamp.Mist : FxRamp.Gold, 4, 34, 40);
             }
+            // Its blows burn low: what they strike is light, the floor between is left to be read (ColossusStrike).
+            void Lands(FxRamp ramp, bool chunks = false, float scars = 0.9f) => BlastLanded(hazard, ramp, sparks: false, chunks: chunks, light: false, wave: false, strength: ClockBurn, scars: scars);
+            // The bell of its chest, one thing after another: a white point, a thin ring over the floor, and brass settling.
+            void Rings(float far, bool big)
+            {
+                var chest = ClockChest;
+                AddFlash(chest, big ? 1.6f : 0.8f, Color.white, FlashKind.Impact);
+                ClockLater(0.05f, () => Shockwave(at, far, ColossusGold, bold: big));
+                ClockLater(0.3f, () =>
+                {
+                    for (int i = 0; i < (big ? 10 : 6); i++)
+                    {
+                        var out0 = WayOf(hazard.Id * 17 + i * (big ? 36 : 60));
+                        Chips(at + out0 * far * 0.55f + Vector3.up * 0.8f, Vector3.down, FxRamp.Gold, 1, 12, 40);
+                    }
+                });
+            }
             void Tock(float volume) => ClockHear(_clockTock ? Sound.ColossusTick : Sound.ColossusTock, at + way * 6, volume);
             if (id == "wind_back")
             {
-                // The weight goes through it: dust off the floor under it, thrown to the side it swings to.
-                BlastLanded(hazard, FxRamp.Dust, sparks: false, chunks: false, light: false, wave: false);
+                // The weight goes through it: dust off the floor behind it, never over its front nor whoever stands by it.
+                Lands(FxRamp.Dust, scars: 0.5f);
                 var under = at + way * 17;
-                float side = (_pendulums & 1) == 0 ? -1 : 1;
-                Scraped(7, 3.3f, 5, side);
-                Chips(under, new Vector3(-way.y, way.x, 0) * side, FxRamp.Dust, 8, 44, 50);
-                Shockwave(under, 3.4f, ColossusGold);
+                float side = 1;
+                foreach (var swing in _swings) if (Mathf.Abs(swing.Key.Lands - Time.time) < 0.3f) side = swing.Value;
+                var back = new Vector3(way.y, -way.x, 0) * side;
+                for (int i = 0; i < 4; i++) Chips(at + way * (9 + 4 * i) + back * 1.5f, back, FxRamp.Dust, 2, 22, 40);
+                Chips(under + back * 1.2f, back, FxRamp.Dust, 4, 26, 50);
                 _clockShift++;
                 _clockShiftAt = Time.time;
                 Shake(0.18f, 0.03f);
@@ -428,8 +502,8 @@ namespace Game.Client
             {
                 if (hazard.Shape != HazardShape.Cone) return false;
                 // The two hands clapped together.
-                BlastLanded(hazard, FxRamp.Gold, sparks: false, light: false);
-                Pillars(at, 3.5f, 3, 3, 1.1f, FxRamp.Gold);
+                Lands(FxRamp.Gold, chunks: true);
+                Pillars(at, 3.5f, 3, 3, 0.8f, FxRamp.Gold);
                 Cracks(at + way * 6, 4, 6);
                 AddFlash(at + way * 7, 2.4f, ColossusBright, FlashKind.Impact);
                 Shake(0.28f, 0.05f);
@@ -440,69 +514,80 @@ namespace Game.Client
             {
                 case "hour_bell" when hazard.Shape == HazardShape.Ring:
                     // The bell in its chest: the ring of the floor it shakes, and a ring of gold running over it.
-                    BlastLanded(hazard, FxRamp.Gold, sparks: false, chunks: false, light: false, wave: false);
-                    c.Inner = hazard.Width * Ppu;
-                    c.Ramp = FxRamp.Dust;
-                    AddBossFx(BossFx.Rumble, at, c);
-                    Shockwave(at, hazard.Size, ColossusGold, bold: true);
-                    AddFlash(at + new Vector3(0, 2.4f, 0), 2.4f, ColossusBright, FlashKind.Ring);
+                    Lands(FxRamp.Gold);
+                    Rings(hazard.Size, false);
                     CountToll();
                     Shake(0.22f, 0.05f);
                     ClockHear(Sound.ColossusBell, at, 1);
                     return true;
                 case "hour_bell" when beat.Id == "mark":
-                    // The minute's hand onto its number.
-                    BlastLanded(hazard, FxRamp.Gold, sparks: false, chunks: false, light: false, wave: false);
-                    Scraped(3.5f, 3, 4, _clockWay);
+                    // The minute's hand onto its number, and the number lit by it: a narrow ring of sound down that one way.
+                    Lands(FxRamp.Gold, scars: 0.6f);
+                    _clockPassed[HourOf(hazard.Direction)] = Time.time;
+                    for (int i = 0; i < 3; i++)
+                    {
+                        float far = 4 + 3.5f * i;
+                        ClockLater(0.05f * i, () => AddFlash(at + way * far, 0.9f, ColossusGold, FlashKind.Ring));
+                    }
+                    Scraped(3.5f, 4, 2, _clockWay);
                     Shake(0.14f);
                     Tock(0.8f);
                     return true;
                 case "hour_bell":
                     // The hour struck: the whole of it rings, and all of the floor but the numbers it spares.
-                    BlastLanded(hazard, FxRamp.Gold, sparks: false, light: false);
-                    Pillars(at, 3.5f, 3, 3, 1.1f, FxRamp.Gold);
+                    Lands(FxRamp.Gold, chunks: true);
+                    Pillars(at, 4.5f, 3.5f, 2, 0.8f, FxRamp.Gold);
                     CountToll();
-                    Shockwave(at, hazard.Size, ColossusGold, bold: true);
+                    Rings(hazard.Size, true);
                     Shake(0.34f, 0.08f);
                     ClockHear(Sound.ColossusNoon, at, 1, 0.3f);
                     ClockHear(Sound.ColossusBell, at, 1);
                     return true;
                 case "arm_slam" when beat.Id == "fist":
-                    BlastLanded(hazard, FxRamp.Dust, sparks: false, light: false);
-                    c.Ramp = FxRamp.Dust;
-                    c.Big = true;
-                    AddBossFx(BossFx.Slam, at, c);
+                    // Under the point a short hard light; then pieces thrown low to either side; then the dust, outwards.
+                    Lands(FxRamp.Dust, chunks: true);
+                    AddFlash(at, 1.1f, Color.white, FlashKind.Impact);
                     Cracks(at, hazard.Size, 8);
-                    Chips(at, Vector3.up, FxRamp.Steel, 8, 30, 140);
-                    Shockwave(at, hazard.Size * 1.6f, ColossusBright, bold: true);
+                    for (int side = -1; side <= 1; side += 2) Chips(at + new Vector3(side * 0.4f, 0.2f, 0), new Vector3(side, 0.18f, 0), FxRamp.Steel, 6, 44, 24);
+                    ClockLater(0.07f, () =>
+                    {
+                        Shockwave(at, hazard.Size * 1.3f, ColossusBright);
+                        for (int i = 0; i < 10; i++) Chips(at + WayOf(36 * i) * hazard.Size * 0.6f, WayOf(36 * i), FxRamp.Dust, 2, 24, 30);
+                    });
+                    ArmLinks(at);
                     Shake(0.34f, 0.08f);
                     ClockHear(Sound.ColossusSlam, at, 1);
                     return true;
                 case "arm_slam":
                     // A hand brought round onto its number.
-                    BlastLanded(hazard, FxRamp.Gold, sparks: false, chunks: false, light: false, wave: false);
+                    Lands(FxRamp.Gold, scars: 0.6f);
+                    _clockPassed[HourOf(hazard.Direction)] = Time.time;
                     Scraped(3, 3, beat.Id == "hour" ? 3 : 4, _clockWay * Mathf.Sign(beat.Spin));
                     AddFlash(at + way * (beat.Id == "hour" ? 9 : 12.5f), 1, ColossusBright, FlashKind.Impact);
                     Shake(0.16f, 0.02f);
                     Tock(1);
                     return true;
                 case "cog_shot":
-                    BlastLanded(hazard, FxRamp.Gold, sparks: false, light: false, wave: false);
-                    Chips(at, Vector3.up, FxRamp.Steel, 5, 26, 300);
-                    if (hazard.Size > 2.8f) Cracks(at, hazard.Size * 0.8f, 4);
+                    // The wheel bites the floor and bursts: some big teeth off along the way it was turning, then powder
+                    // settling; what it cut in the floor is soon gone, for the next one's.
+                    Lands(FxRamp.Gold, scars: 0.4f);
+                    Teeth(at, hazard.Size, hazard.Id, _clockWay * Mathf.Sign(beat.Spin == 0 ? 1 : beat.Spin), 4);
                     Shake(0.14f);
                     ClockHear(Sound.ColossusCogs, at, 0.8f, 0.2f);
                     return true;
                 case "noon_bell" when hazard.Shape == HazardShape.Cone:
                     // A toll that strikes all of the face but one number, whose light goes out with it.
-                    BlastLanded(hazard, FxRamp.Gold, sparks: false, chunks: false, light: false, wave: false);
+                    bool last = beat.Id == "noon";
+                    Lands(FxRamp.Gold, scars: 0.5f);
                     var plate = hazard.Position - hazard.Direction * World.DialPlateReach;
                     var spotAt = new Vector3(plate.X, plate.Y, 0);
                     CountToll();
-                    Chips(spotAt, Vector3.up, FxRamp.Gold, 8, 26, 360);
+                    Chips(spotAt, Vector3.up, FxRamp.Gold, last ? 8 : 3, 22, 360);
                     CrackPlate(plate);
-                    Shockwave(at, hazard.Size, ColossusGold, bold: true);
-                    Shake(0.24f, 0.04f);
+                    // One point and one thin ring for each; all there is kept for the twelfth.
+                    Rings(last ? hazard.Size : World.ClockReach, last);
+                    if (last) NoonStruck(at);
+                    Shake(last ? 0.34f : 0.16f, last ? 0.08f : 0.03f);
                     ClockHear(Sound.ColossusNoon, at, 0.9f, 0.3f);
                     Tock(1);
                     return true;
@@ -512,25 +597,24 @@ namespace Game.Client
                     return true;
                 case "noon_bell":
                     // The bell itself: struck about its own feet.
-                    BlastLanded(hazard, FxRamp.Gold, sparks: false, light: false);
-                    c.Ramp = FxRamp.Dust;
-                    c.Inner = 0;
-                    AddBossFx(BossFx.Rumble, at, c);
-                    Shockwave(at, hazard.Size * 1.4f, ColossusGold, bold: true);
-                    AddFlash(at + new Vector3(0, 2.4f, 0), 3, ColossusBright, FlashKind.Ring);
+                    Lands(FxRamp.Gold);
+                    Rings(hazard.Size * 1.2f, false);
                     Shake(0.3f, 0.06f);
                     ClockHear(Sound.ColossusBell, at, 1);
                     return true;
                 case "time_stop":
                     // A cog let down on the floor, or the bell in its own chest once time goes on.
-                    BlastLanded(hazard, FxRamp.Gold, sparks: false, light: false, wave: beat.Id == "heart");
-                    if (beat.Id != "heart")
+                    Lands(FxRamp.Gold, scars: 0.5f);
+                    if (beat.Id == "heart")
                     {
-                        Chips(at, Vector3.up, FxRamp.Steel, 8, 34, 300);
-                        for (int k = 0; k < 4; k++) Chips(at + WayOf(45 + 90 * k) * hazard.Size * 0.8f, WayOf(45 + 90 * k), FxRamp.Mist, 2, 26, 40);
-                        Cracks(at, hazard.Size * 0.7f, 5);
+                        Rings(hazard.Size * 1.2f, false);
+                        CountToll();
                     }
-                    else CountToll();
+                    else
+                    {
+                        Teeth(at, hazard.Size, hazard.Id, 1, 5);
+                        for (int k = 0; k < 4; k++) Chips(at + WayOf(45 + 90 * k) * hazard.Size * 0.8f, WayOf(45 + 90 * k), FxRamp.Mist, 1, 20, 40);
+                    }
                     Shake(0.24f, 0.03f);
                     ClockHear(beat.Id == "heart" ? Sound.ColossusBell : Sound.ColossusSlam, at, 0.8f);
                     Tock(1);
@@ -538,5 +622,131 @@ namespace Game.Client
             }
             return false;
         }
+
+        // ---- What its blows throw up, one thing after another. ----
+
+        // The middle of the dial in its chest: so far over the floor its picture stands on.
+        Vector3 ClockChest => (_colossusBody?.Shape == null ? new Vector3(_clockMiddle.X, _clockMiddle.Y - 3.6f, 0) : _colossusBody.Shape.transform.position) + new Vector3(0.22f, 1.78f, 0);
+
+        readonly List<(float At, System.Action Do)> _clockLater = new List<(float, System.Action)>();
+
+        void ClockLater(float seconds, System.Action what) => _clockLater.Add((Time.time + seconds, what));
+
+        // Broken off a wheel where it bit: along the way it turned, not outwards; and its powder a moment after, falling.
+        void Teeth(Vector3 at, float size, int seed, float spin, int count)
+        {
+            float first = seed * 47 % 360;
+            for (int i = 0; i < count; i++)
+            {
+                float turn = first + i * 360f / count + PixelNoise.Hash(i, seed, 3) % 40;
+                var from = at + WayOf(turn) * size * 0.9f;
+                var goes = WayOf(turn + 90 * spin);
+                int kind = i % 3;
+                float spun = PixelNoise.Hash(i, seed, 4) % 2 == 0 ? 620 : -620;
+                var tooth = WhalePut("clock-tooth", 0, Time.time, 0, 0.5f, s => Sprites.Centered($"colossus/shard/{kind}", () => ColossusArt.Shard(kind)), s =>
+                    from + goes * (2.6f * (1 - Mathf.Pow(1 - s / 0.5f, 2))) + new Vector3(0, 3.4f * s * (1 - s / 0.5f), 0), ClockHandOrder);
+                tooth.Turn = s => turn + spun * s;
+                tooth.FadeOut = 0.1f;
+            }
+            ClockLater(0.14f, () =>
+            {
+                for (int i = 0; i < 5; i++) Chips(at + WayOf(first + 72 * i) * size * 0.6f + Vector3.up * 0.5f, Vector3.down, FxRamp.Dust, 1, 10, 40);
+            });
+        }
+
+        // The arm that struck shown from its shoulder to the point it came down on, joint by joint, for the moment it does.
+        void ArmLinks(Vector3 at)
+        {
+            var shoulder = new Vector3(_clockMiddle.X, _clockMiddle.Y, 0) + new Vector3(at.x < _clockMiddle.X ? -1.9f : 1.9f, 3.6f, 0);
+            var top = at + new Vector3(0, 5.6f, 0);
+            float lands = Time.time;
+            for (int i = 0; i < 9; i++)
+            {
+                float share = (i + 0.5f) / 9;
+                // Over and down, as an arm reaches.
+                var joint = Vector3.Lerp(shoulder, top, share) + new Vector3(0, 1.4f * Mathf.Sin(share * Mathf.PI), 0);
+                float late = 0.012f * i;
+                var link = WhalePut("clock-joint", 0, lands, 0, 0.16f + late, s => Sprites.Centered("colossus/joint", ColossusArt.Joint), s => joint, WhaleOverOrder - 1);
+                link.FadeOut = 0.08f;
+            }
+        }
+
+        // Noon: the clock of its chest and the number over it in one line of light.
+        void NoonStruck(Vector3 at)
+        {
+            for (int i = 0; i < 7; i++)
+            {
+                var spot = at + new Vector3(0, 4.6f + 0.6f * i, 0);
+                float from = 0.02f * i;
+                var light = WhalePut("clock-noon", 0, Time.time, from, 0.5f + from, s => Sprites.Centered("colossus/handlight/0", () => ColossusArt.HandLight(0)), s => spot, WhaleOverOrder);
+                light.FadeOut = 0.3f;
+            }
+            _clockNoon = Time.time;
+            AddFlash(at + new Vector3(0, World.DialPlateReach, 0), 2, ColossusBright, FlashKind.Impact);
+        }
+
+        float _clockNoon = -10;
+
+        // A small wheel in the open of its chest, faster and faster until it is thrown.
+        void SpinChest(float seconds)
+        {
+            var fx = WhalePut("clock-chest", 0, Time.time + seconds, -seconds, 0.05f, s => WheelOf(0.6f, ClockStuff.Gold), s => ClockChest, WhaleOverOrder);
+            fx.Turn = s => -900 * (1 + s / seconds) * (1 + s / seconds);
+            fx.FadeIn = 0.15f;
+            fx.FadeOut = 0.05f;
+        }
+
+        // The hem of a bell under the dial of its chest while it strikes the hour, its weight going from side to side and
+        // touching it at each stroke.
+        SpriteRenderer _bellHem, _bellWeight;
+
+        void DrawClockBell()
+        {
+            float now = Time.time, last = -10, next = 1e9f;
+            int struck = 0;
+            bool rings = _clockAttack == "hour_bell";
+            if (rings)
+                foreach (float at in _clockStrikes)
+                {
+                    if (at <= now) (last, struck) = (at, struck + 1);
+                    else next = Mathf.Min(next, at);
+                }
+            bool shown = rings && (next < now + 2 || now - last < 0.5f);
+            if (_bellHem == null)
+            {
+                if (!shown) return;
+                _bellHem = Renderer(_root.transform, "Bell hem", Sprites.Centered("colossus/bellhem", ColossusArt.BellHem), Color.white);
+                _bellWeight = Renderer(_root.transform, "Bell weight", Sprites.Get("colossus/bellweight", ColossusArt.Clapper, new Vector2(0.5f, 1)), Color.white);
+                _bellHem.sortingOrder = ColossusOverOrder + 3;
+                _bellWeight.sortingOrder = ColossusOverOrder + 2;
+            }
+            _bellHem.enabled = _bellWeight.enabled = shown;
+            if (!shown) return;
+            var hem = ClockChest + new Vector3(0, -1.05f, 0);
+            // On one side as it strikes, at the other by the next; it hangs back first.
+            float side = (struck & 1) == 0 ? -1 : 1, left = Mathf.Clamp01((next - now) / 0.35f);
+            float swing = next > 1e8f ? side * Mathf.Exp(-(now - last) * 4) : Mathf.Lerp(-side, side, left * left * (3 - 2 * left));
+            float shake = now - last < 0.12f ? Mathf.Sin((now - last) * 90) * 1.4f : 0;
+            _bellHem.transform.localPosition = hem + new Vector3(Mathf.Round(shake) / Ppu, 0, 0);
+            _bellWeight.transform.localPosition = hem + new Vector3(0, 0.3f, 0);
+            _bellWeight.transform.localRotation = Quaternion.Euler(0, 0, 32 * swing);
+        }
+
+        void DoClockLater()
+        {
+            for (int i = _clockLater.Count - 1; i >= 0; i--)
+            {
+                if (_clockLater[i].At > Time.time) continue;
+                var what = _clockLater[i].Do;
+                _clockLater.RemoveAt(i);
+                what();
+            }
+            if (_swings.Count == 0) return;
+            _swingsGone.Clear();
+            foreach (var swing in _swings) if (swing.Key.Lands < Time.time - 1) _swingsGone.Add(swing.Key);
+            foreach (var mark in _swingsGone) _swings.Remove(mark);
+        }
+
+        readonly List<ClockMark> _swingsGone = new List<ClockMark>();
     }
 }

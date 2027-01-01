@@ -310,7 +310,7 @@ namespace Game.Client
         // It has struck: a scar the length of it, sparks thrown to the side it came round to, a flash at its point.
         void ThrownHandLanded(HazardState hazard, Vector3 at, Vector3 way)
         {
-            BlastLanded(hazard, FxRamp.Gold, sparks: false, chunks: false, light: false, wave: false);
+            BlastLanded(hazard, FxRamp.Gold, sparks: false, chunks: false, light: false, wave: false, strength: ClockBurn, scars: 0.5f);
             var going = new Vector3(-way.y, way.x, 0) * _clockWay;
             for (int i = 0; i < 6; i++) Chips(at + way * (1.5f + 3.2f * i), going, i % 5 == 0 ? FxRamp.Mist : FxRamp.Gold, 4, 38, 40);
             AddFlash(at + way * (hazard.Size - 1), 1.2f, ColossusBright, FlashKind.Impact);
