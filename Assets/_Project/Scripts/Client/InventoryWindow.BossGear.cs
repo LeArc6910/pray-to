@@ -39,6 +39,7 @@ namespace Game.Client
                 GUILayout.Label(Fit(known == 0 ? "아직 쓰러뜨린 보스가 없다. 보스를 쓰러뜨리면 그 보스의 장비가 여기에 나온다" : "지금 가진 재료로 여기서 만들 수 있는 것이 없다", _textWidth));
                 return;
             }
+            GUILayout.Space(4);
             float cell = Controls.UsingTouch ? 46 : 40;
             var grid = Grid(beaten.Count, cell);
             for (int i = 0; i < beaten.Count; i++)

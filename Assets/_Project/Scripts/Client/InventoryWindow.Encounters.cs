@@ -786,7 +786,13 @@ namespace Game.Client
                     Send(_client.RefineCommand(InventoryCommand.TransferUpgrade, item.Id), Sound.Craft);
                 GUI.enabled = enabled;
             }
-            if (worn == null && Ui.LayoutButton($"분해 (정수 +{World.SalvageValue(item)}{string.Concat(_client.Forge.SalvageOf(item.Base).Select(t => $", {t.Material.Name} +{t.Count}"))})", Ui.Look.Danger, height)) Send(_client.RefineCommand(InventoryCommand.Salvage, item.Id), Sound.Break);
+            if (worn == null)
+            {
+                if (Ui.LayoutButton($"분해 (정수 +{World.SalvageValue(item)})", Ui.Look.Danger, height)) Send(_client.RefineCommand(InventoryCommand.Salvage, item.Id), Sound.Break);
+                // Under the button, where it can wrap: a pair's two materials are wider than the pane.
+                string trophies = TrophyText(_client.Forge.SalvageOf(item.Base));
+                if (trophies.Length > 0) GUILayout.Label(Fit($"분해하면 {trophies}도 나온다", _textWidth));
+            }
             if (item.Sockets.Any(r => r != null))
             {
                 GUI.enabled = enabled && have >= World.UnsocketEssence;

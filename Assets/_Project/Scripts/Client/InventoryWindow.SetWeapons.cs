@@ -80,7 +80,7 @@ namespace Game.Client
             var lines = new List<string> { item.Name, $"  착용 레벨 {item.RequiredLevel}" };
             if (item.Kind != null) lines.Add("  " + ItemText.KindLine(item));
             lines.AddRange(item.Implicits.Select(m => "  " + StatText.Describe(m)));
-            lines.AddRange(item.Effects.Select(e => $"  ★ {e.Describe()}"));
+            lines.AddRange(item.Effects.Select(e => $"  ◆ {e.Describe()}"));
             if (item.Set is GearSet set)
             {
                 lines.Add($"  세트: {set.Name}");

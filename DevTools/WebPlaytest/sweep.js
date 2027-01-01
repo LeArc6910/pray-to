@@ -11284,7 +11284,8 @@ async function bossgear(browser) {
       const small = game.touch ? mine.filter(b => b.rect[3] < 40 - 0.5) : [];
       say(mine.length > 0 && out.length === 0 && small.length === 0, `${where}: 단추 ${mine.length}개가 화면 안${game.touch ? '이고 손가락 크기' : ''} (${[...out, ...small].map(b => b.label).join(', ') || '모두'})`);
     };
-    const made = base => game.until(i => (i.items || []).some(item => item.base === base), 15000, game.inventory);
+    // Making one takes 8.5 game seconds, and three browsers at once draw slower than that.
+    const made = base => game.until(i => (i.items || []).some(item => item.base === base), 45000, game.inventory);
     const spent = (before, after, prices) => Object.entries(prices).every(([id, price]) => count(before, id) - count(after, id) === price);
     try {
       await game.startSolo();
@@ -11298,8 +11299,11 @@ async function bossgear(browser) {
       say(/아직 쓰러뜨린 보스가 없다/.test(await game.allText()), '잡은 보스가 없으면 그렇게 적혀 있다');
       await game.shot(`bossgear-none-${screen}`, `보스를 잡기 전의 [보스 장비] (${screen})`);
       await game.send('scene bossbeaten');
-      await game.wait(800);
-      const bosses = (await game.find(/^보스 (?!장비)/)).length;
+      let bosses = 0;
+      for (let t = 0; t < 20 && bosses < 21; t++) {
+        await game.wait(500);
+        bosses = (await game.find(/^보스 (?!장비)/)).length;
+      }
       say(bosses === 21, `잡은 보스가 모두 나온다 (${bosses}칸)`);
       await game.shot(`bossgear-all-${screen}`, `보스를 모두 잡은 뒤 (${screen})`);
 
@@ -11324,18 +11328,20 @@ async function bossgear(browser) {
       before = await game.inventory();
       const had = new Set((before.items || []).map(i => i.id));
       say(await game.press('만들기', undefined), '동굴 수호자의 방어구를 만든다');
-      after = await game.until(i => (i.items || []).some(item => !had.has(item.id)), 15000, game.inventory);
+      after = await game.until(i => (i.items || []).some(item => !had.has(item.id)), 45000, game.inventory);
       say(after, `만들어졌다 (${((after || {}).items || []).filter(i => !had.has(i.id)).map(i => i.base).join(', ')})`);
       await game.press('모두 보기', undefined, { quiet: true });
       await game.send('screen off');
       await game.until(s => !s.window, 2000);
 
       say(await meet(game, '모루'), '[모루 열기]');
+      say(await pick(game, /쌍날/), '모루에서 가방의 쌍날을 고른다');
       say(await game.press('다듬기', /쌍날/), '모루에서 쌍날의 [다듬기]를 누른다');
       await game.wait(300);
       await fits('모루', /^분해 \(정수/);
       const scrap = (await game.find(/^분해 \(정수/))[0];
-      say(scrap && /조각 \+2, .*조각 \+2/.test(scrap.label), `분해 단추에 돌려받을 재료가 적혀 있다 (${(scrap || {}).label})`);
+      say(scrap && /^분해 \(정수 \+\d+\)$/.test(scrap.label), `분해 단추는 칸에 들어가게 짧다 (${(scrap || {}).label})`);
+      say(/분해하면 문지기의 흰 조각 2개, 문지기의 잿빛 조각 2개도 나온다/.test((await game.allText()).replace(/\s+/g, ' ')), '단추 밑에 돌려받을 재료가 적혀 있다');
       await game.shot(`bossgear-anvil-${screen}`, `모루의 분해 단추 (${screen})`);
       before = await game.inventory();
       say(await game.press(/^분해 \(정수/), '[분해]를 누른다');

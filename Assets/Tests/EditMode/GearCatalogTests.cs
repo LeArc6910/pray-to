@@ -162,7 +162,7 @@ namespace Game.Core.Tests
             var unique = Data.Bases.First(b => b.IsEliteUnique);
             var item = new LootGenerator(Data).RollLegendary(unique, new GameRandom(1));
             Assert.IsTrue(ItemText.Describe(item)[0].StartsWith("[고유]"));
-            Assert.IsTrue(ItemText.Describe(item).Any(l => l.Contains("★")));
+            Assert.IsTrue(ItemText.Describe(item).Any(l => l.Contains("◆")));
         }
     }
 }

@@ -114,7 +114,7 @@ namespace Game.Core
                 lines.Add($"  · {StatText.Describe(affix.Modifier)}{tier}");
             }
 
-            lines.AddRange(item.Base.Effects.Select(e => $"  ★ {e.Describe()}"));
+            lines.AddRange(item.Base.Effects.Select(e => $"  ◆ {e.Describe()}"));
             if (item.Base.ClassBonus.Count > 0) lines.Add("  " + ClassLine(item.Base.ClassId, item.Base.ClassBonus, classes));
             if (item.Base.Set is GearSet set)
             {

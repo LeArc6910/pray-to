@@ -26,7 +26,7 @@ namespace Game.Core
                 if (gear.Slot == ItemSlot.Weapon && gear.Kind != null) lines.Add(ItemText.KindLine(gear));
                 if (gear.Slot == ItemSlot.Shield) lines.Add(ItemText.ShieldLine);
                 lines.AddRange(gear.Implicits.Select(StatText.Describe));
-                lines.AddRange(gear.Effects.Select(e => $"★ {e.Describe()}"));
+                lines.AddRange(gear.Effects.Select(e => $"◆ {e.Describe()}"));
                 if (gear.ClassBonus.Count > 0) lines.Add(ItemText.ClassLine(gear.ClassId, gear.ClassBonus, null));
                 if (gear.Set is GearSet set)
                     foreach (var bonus in set.AllBonuses)
