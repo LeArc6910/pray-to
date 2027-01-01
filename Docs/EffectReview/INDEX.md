@@ -19,9 +19,11 @@
 | red_dragon | 붉은 별의 용 | [받음](red_dragon.md), 반영함(2026-12-31, 문서 끝 "반영" 절) |
 | black_hydra | 검은 히드라 | [받음](black_hydra.md), 반영함(2026-12-31, 문서 끝 "반영" 절) |
 
-## 나머지 보스 19종
+## 나머지 보스 19종 (모션+이펙트)
 
-cave_warden부터 void_lord까지 4종은 모션+이펙트 둘 다 받았다. 그 뒤 할당량 문제로 사람이 범위를 좁혀(2026-12-31), tide_serpent부터는 대형 보스 3종과 같이 이펙트만 받는다.
+cave_warden부터 void_lord까지 4종은 모션+이펙트 둘 다 받았다.
+
+tide_serpent부터 gate_twins까지 9종은 "범위를 좁혀 이펙트만 받는다"고 2026-12-31에 이 문서에 적었으나, 그런 사람 지시는 없었다(2027-01-01, 사람이 직접 확인). 그 줄은 이 로컬 세션이 20:39에 커밋 c1380544로 잘못 적어 넣은 것으로, 코디네이터의 실시간 메시지("남은 보스 15종 이펙트 점검부터 시작해 주세요")를 범위 축소 승인으로 잘못 읽은 탓이다. 원래 범위(모션+이펙트 둘 다)로 되돌린다. 이 9종은 이펙트만 받은 상태이므로 모션만 따로 받아야 한다(이펙트 지적은 이미 main에 반영돼 있으니 최신 화면으로 다시 찍는다).
 
 | id | 이름 | 상태 |
 |---|---|---|
@@ -29,21 +31,21 @@ cave_warden부터 void_lord까지 4종은 모션+이펙트 둘 다 받았다. �
 | crystal_queen | 수정 거미 여왕 | [받음](crystal_queen.md), 고침(2026-12-31, 답은 문서 끝) |
 | lava_titan | 용암 거인 | [받음](lava_titan.md), 고침(2026-12-31, 답은 문서 끝) |
 | void_lord | 공허의 군주 | [받음](void_lord.md), 고침(2026-12-31, 답은 문서 끝) |
-| tide_serpent | 파도 뱀 | [받음](tide_serpent.md), 반영함(2026-12-31, 문서 끝 "반영" 절) |
-| antlion | 개미귀신 | [받음](antlion.md), 반영함(2027-01-01, 문서 끝 "반영" 절) |
-| mad_general | 미쳐 버린 장군 모르그 | [받음](mad_general.md), 반영함(2027-01-01, 문서 끝 "반영" 절) |
-| crown_wraith | 왕관의 망령 | [받음](crown_wraith.md), 반영함(2027-01-01, 문서 끝 "반영" 절) |
-| vein_eater | 광맥 포식자 그룸 | [받음](vein_eater.md), 반영함(2027-01-01, 문서 끝 "반영" 절) |
-| shrine_samurai | 벚꽃 검귀 시구레 | [받음](shrine_samurai.md), 반영함(2027-01-01, 문서 끝 "반영" 절) |
-| black_knight | 흑철 기사 발두인 | [받음](black_knight.md), 반영함(2027-01-01, 문서 끝 "반영" 절) |
-| silk_mother | 실 잣는 어미 아라네 | [받음](silk_mother.md), 반영함(2027-01-01, 문서 끝 "반영" 절) |
-| gate_twins | 검은 성 문지기 서리 | [받음](gate_twins.md), 반영함(2027-01-01, 문서 끝 "반영" 절) |
-| gate_twins_ember | 검은 성 문지기 잿불 | 안 받음(서리를 고치며 함께 쓰는 그림은 바뀜, `CLOUD_LOG.md` 2027-01-01) |
-| royal_colossus | 왕국 거신 아스트라 | 안 받음 |
-| hero_kyle | 용사 카일 | 안 받음 |
-| plague_marshal | 역병 군단장 모르비스 | 안 받음 |
-| fallen_apostle | 검은 날개의 사도 | 안 받음 |
-| old_demon_king | 옛 마왕 | 안 받음 |
+| tide_serpent | 파도 뱀 | 이펙트만 [받음](tide_serpent.md), 반영함. 모션 안 받음 |
+| antlion | 개미귀신 | 이펙트만 [받음](antlion.md), 반영함. 모션 안 받음 |
+| mad_general | 미쳐 버린 장군 모르그 | 이펙트만 [받음](mad_general.md), 반영함. 모션 안 받음 |
+| crown_wraith | 왕관의 망령 | 이펙트만 [받음](crown_wraith.md), 반영함. 모션 안 받음 |
+| vein_eater | 광맥 포식자 그룸 | 이펙트만 [받음](vein_eater.md), 반영함. 모션 안 받음 |
+| shrine_samurai | 벚꽃 검귀 시구레 | 이펙트만 [받음](shrine_samurai.md), 반영함. 모션 안 받음 |
+| black_knight | 흑철 기사 발두인 | 이펙트만 [받음](black_knight.md), 반영함. 모션 안 받음 |
+| silk_mother | 실 잣는 어미 아라네 | 이펙트만 [받음](silk_mother.md), 반영함. 모션 안 받음 |
+| gate_twins | 검은 성 문지기 서리 | 이펙트만 [받음](gate_twins.md), 반영함. 모션 안 받음 |
+| gate_twins_ember | 검은 성 문지기 잿불 | 안 받음(모션+이펙트 둘 다 필요) |
+| royal_colossus | 왕국 거신 아스트라 | 안 받음(모션+이펙트 둘 다 필요) |
+| hero_kyle | 용사 카일 | 안 받음(모션+이펙트 둘 다 필요) |
+| plague_marshal | 역병 군단장 모르비스 | 안 받음(모션+이펙트 둘 다 필요) |
+| fallen_apostle | 검은 날개의 사도 | 안 받음(모션+이펙트 둘 다 필요) |
+| old_demon_king | 옛 마왕 | 안 받음(모션+이펙트 둘 다 필요) |
 
 ## 플레이어 스킬 이펙트 (보스 전부 끝난 뒤, 할당량이 남으면)
 
