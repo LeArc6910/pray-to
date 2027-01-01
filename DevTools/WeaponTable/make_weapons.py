@@ -24,7 +24,7 @@ if os.path.exists(gain_file):
             name, value = line.strip().split(",")[:2]
             GAIN[name] = float(value)
 
-# 사냥 세트: 구간, 이름 앞부분, 색, 세트에 이미 있는 종류(속성 무기는 세지 않는다), 재료
+# 사냥 세트: 구간, 이름 앞부분, 색, 세트에 이미 있는 종류(표 밖의 apart는 세지 않는다), 재료
 SETS = [
     ("beetle", 0, "딱정벌레 껍질", "#6E8A4A", "sword"), ("slime", 0, "슬라임 젤", "#7CD94D", "staff"),
     ("frostwolf", 1, "서리 늑대", "#C8E4F0", "bow"), ("scorpion", 1, "전갈 독침", "#C8962E", ""),
@@ -34,7 +34,8 @@ SETS = [
     ("comet", 5, "혜성 조각", "#F0A060", "sword"), ("nebula", 5, "성운 비단", "#9AB8FF", "bow"),
     ("starlion", 6, "별사자 갈기", "#F2B84A", "greatsword"), ("corona", 6, "해무리 비단", "#FFE6A8", "staff"),
 ]
-# 속성 지팡이가 이미 있는 세트의 속성 없는 지팡이는 이름이 겹치지 않게 부른다.
+# 표 밖의 지팡이(apart, 옛 속성 지팡이 자리)가 이미 있는 세트: 그 id와, 이름이 겹치지 않게 부르는 표의 지팡이.
+FIRST_STAFF = {"scorpion": "scorpion_tail_staff", "salamander": "salamander_spine_staff", "silk": "silk_wheel_staff", "rift": "rift_edge_staff"}
 PLAIN_STAFF = {"scorpion": "전갈 꼬리 지팡이", "salamander": "불도롱뇽 뼈 지팡이", "silk": "거미 다리 지팡이", "rift": "균열 조각 지팡이"}
 
 # 정예 고유: 구간마다 종류 순서대로 이름(이미 있는 칸은 "-"), 색
@@ -111,7 +112,7 @@ BOSSES = [
     ("black_hydra", 60, 1.7, 5, "", "CritChance+5", "roll_ward:14/3/5", "trait_heads:85", dict(
         gauntlet="아홉 머리의 턱", gun="아홉 머리의 연발총")),
 ]
-# 이미 있던 속성 없는 보스 무기에도 그 보스의 특성을 주고 기본 피해를 같은 규칙으로 맞춘다. 속성 무기는 그대로 둔다.
+# 이미 있던 보스 무기에도 그 보스의 특성을 주고 기본 피해를 같은 규칙으로 맞춘다. 표 밖의 무기(apart)는 그대로 둔다.
 OLD_BOSS = ["warden_maul", "queen_fang", "antlion_mandible", "vein_staff", "sakura_blade", "knight_greatsword", "mother_staff", "rat_king_spear",
             "star_breath_staff", "unswung_sword", "nameless_sword"]
 
@@ -170,7 +171,7 @@ def main():
 
     out.append("# 사냥 세트: 세트마다 15종 가운데 하나를 골라 만든다. 세트 효과는 같다")
     for set_id, b, prefix, tint, have in SETS:
-        base = recipe_of[set_id + "_weapon"]
+        base = recipe_of[FIRST_STAFF.get(set_id, set_id + "_weapon")]
         trophies = base[3].split("|")
         for kind in KINDS:
             if kind == have: continue
@@ -190,7 +191,7 @@ def main():
             out.append(row(id=f"elite{WEAR[b]}_{kind}", name=name, slot="weapon", level=STEPS[b], tags=TAG[kind], implicit=stats(b, kind, 1.30, magic_more=5 if b < 6 else 0),
                            sockets=3, weight=0, legendary="elite", chance=10, require=WEAR[b], effects=effect(ELITE_EFFECTS[kind][b % 2], b), tint=tint, kind=kind))
             made.append("elite")
-        # 서리 송곳니 활은 속성 무기라 속성 없는 활이 따로 있다.
+        # 늑대 송곳니 활은 표 밖의 무기(apart)라 표의 활이 따로 있다.
 
     out.append("# 균열 전설(착용 5부터 구간마다 15종)")
     for b, source, prefix, crit, damage, mana, have, tint in RIFT:

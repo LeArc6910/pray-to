@@ -740,6 +740,9 @@ namespace Game.Core
                 case InventoryCommand.Reroll:
                     World.RerollItem(player.Id, command.Item);
                     break;
+                case InventoryCommand.Enchant:
+                    World.EnchantItem(player.Id, command.Item, World.ElementsFromBits(command.Index));
+                    break;
                 case InventoryCommand.TransferUpgrade:
                     World.TransferUpgrade(player.Id, command.Item);
                     break;
@@ -949,7 +952,7 @@ namespace Game.Core
             var players = World.Players.Select(p => new EntityState(
                 p.Id, EntityKind.Player, Worn(p, ItemSlot.Weapon), p.Position, p.Facing, p.Health, p.Stats.MaxHealth, BuffBits(p),
                 Protocol.WithStatus((p.Sleeping ? PlayerPhase.Sleeping : 0) | Pets.IndexOf(p.Pet) << PlayerPhase.PetShift, p.Afflictions.Bits),
-                elite: Worn(p, ItemSlot.Shield), aim: (int)p.Afflictions.Brand, flags: PlayerFlags.Of(p)));
+                elite: Worn(p, ItemSlot.Shield), aim: (int)p.Afflictions.Brand, flags: (ushort)(PlayerFlags.Of(p) | PlayerFlags.EnchantBits(p.Stats.Enchant))));
             var bosses = World.Bosses
                 .Where(b => !b.IsDead && (InView(b.Position, b.Definition.Radius) || World.FightsNow(b, viewer)))
                 .Select(b => new EntityState(

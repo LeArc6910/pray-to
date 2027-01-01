@@ -277,7 +277,7 @@ namespace Game.Core.Tests
             Assert.AreEqual(1234, CharacterSave.Read(CharacterSave.Write(gear, bag, 1234), Gear.Data).Experience);
 
             // A format 1 save: the same bytes without the experience at the end, and version 1 in the header.
-            byte[] old = CharacterSave.Write(gear, bag, 0);
+            byte[] old = Gear.BeforeEnchants(CharacterSave.Write(gear, bag, 0), gear[ItemSlot.Weapon], bag.Items[0]);
             old = old.Take(old.Length - 4).ToArray();
             BitConverter.GetBytes(1).CopyTo(old, 4);
             var loaded = CharacterSave.Read(old, Gear.Data);

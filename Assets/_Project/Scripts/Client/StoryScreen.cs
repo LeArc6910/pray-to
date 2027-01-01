@@ -842,10 +842,15 @@ namespace Game.Client
         }
 
         // A stall keeper's choices (Docs/UiRework.md 4-2), with the shop's tab each opens; [말 걸기] once a day.
-        static readonly (string Label, string Tab)[] MerchantChoices = { ("거래", "사기"), ("부탁", "부탁"), ("선물", "선물"), ("이야기", "이야기"), ("말 걸기", null), ("닫기", null) };
+        static readonly (string Label, string Tab)[] PlainChoices = { ("거래", "사기"), ("부탁", "부탁"), ("선물", "선물"), ("이야기", "이야기"), ("말 걸기", null), ("닫기", null) };
+
+        // The smith enchants besides (InventoryWindow.Enchant.cs).
+        static readonly (string Label, string Tab)[] SmithChoices = { ("거래", "사기"), ("인첸트", "인첸트"), ("부탁", "부탁"), ("선물", "선물"), ("이야기", "이야기"), ("말 걸기", null), ("닫기", null) };
+
+        (string Label, string Tab)[] MerchantChoices => InventoryWindow.Enchants(_merchant) ? SmithChoices : PlainChoices;
 
         // Three to a row in a box across a phone held upright, else all in one row.
-        static int MerchantColumns => TalkWidth < 520 ? 3 : MerchantChoices.Length;
+        int MerchantColumns => TalkWidth < 520 ? 3 : MerchantChoices.Length;
 
         bool MerchantActions(Rect area, bool typing)
         {

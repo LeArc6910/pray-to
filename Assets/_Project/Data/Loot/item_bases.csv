@@ -1,4 +1,4 @@
-id,name,slot,level,tags,implicit,sockets,weight,tool,legendary,chance,require,set,effects,class,class_bonus,tint,kind
+id,name,slot,level,tags,implicit,sockets,weight,tool,legendary,chance,require,set,effects,class,class_bonus,tint,kind,apart
 # 1단계: 구리
 copper_sword,구리 검,weapon,1,melee,Damage+4~6,3,28
 copper_bow,구리 활,weapon,1,ranged,Damage+3~5;AttackSpeed+5%,3,28
@@ -14,8 +14,8 @@ iron_sword,철 검,weapon,10,melee,Damage+9~12,3,28
 iron_bow,철 활,weapon,10,ranged,Damage+7~10;AttackSpeed+5%,3,28
 iron_staff,철 지팡이,weapon,10,magic,Damage+7~10;Magic:Damage+35%;AttackSpeed-15%,3,28
 iron_pickaxe,철 곡괭이,weapon,10,melee,Damage+5~6;MiningSpeed+60%,1,0,pickaxe
-frost_staff,서리 지팡이,weapon,10,magic|cold,Damage+7~10;Magic:Damage+30%;AttackSpeed-15%,3,0
-storm_bow,폭풍 활,weapon,10,ranged|lightning,Damage+6~9;AttackSpeed+5%,3,0
+oak_staff,떡갈나무 지팡이,weapon,10,magic,Damage+7~10;Magic:Damage+30%;AttackSpeed-15%;ManaRegen+1,3,0,,,,,,,,,,,yes
+falconer_bow,매잡이 활,weapon,10,ranged,Damage+6~9;AttackSpeed+15%,3,0,,,,,,,,,,,yes
 iron_helmet,철 투구,helmet,10,,Armor+7~10,2,100
 iron_armor,철 갑옷,chest,10,,Armor+13~17;MaxHealth+12~18,3,100
 iron_boots,철 장화,boots,10,,Armor+5~7,2,100
@@ -25,9 +25,9 @@ iron_amulet,철 목걸이,amulet,10,,Damage+5~7%,1,60
 mithril_sword,미스릴 검,weapon,20,melee,Damage+21~26,3,28
 mithril_bow,미스릴 활,weapon,20,ranged,Damage+17~22;AttackSpeed+5%,3,28
 mithril_staff,미스릴 지팡이,weapon,20,magic,Damage+17~22;Magic:Damage+40%;AttackSpeed-15%,3,28
-flame_blade,불꽃 칼,weapon,20,melee,Damage+17~21;FireDamage+7~9,3,40
-frost_bow,서리 활,weapon,20,ranged,Damage+14~18;ColdDamage+7~9;AttackSpeed+5%,3,40
-thunder_staff,벼락 지팡이,weapon,20,magic,Damage+14~18;Magic:Damage+30%;LightningDamage+8~10;AttackSpeed-15%,3,40
+serrated_blade,톱니 칼,weapon,20,melee,Damage+23~29;CritDamage+20,3,40,,,,,,,,,,,yes
+horn_bow,뿔 활,weapon,20,ranged,Damage+20~26;AttackSpeed+5%;CritChance+4,3,40,,,,,,,,,,,yes
+silver_ring_staff,은고리 지팡이,weapon,20,magic,Damage+21~27;Magic:Damage+30%;AttackSpeed-15%;MaxMana+20,3,40,,,,,,,,,,,yes
 mithril_pickaxe,미스릴 곡괭이,weapon,20,melee,Damage+9~11;MiningSpeed+120%,1,0,pickaxe
 mithril_helmet,미스릴 투구,helmet,20,,Armor+15~19,2,100
 mithril_armor,미스릴 갑옷,chest,20,,Armor+27~33;MaxHealth+24~32,3,100
@@ -173,13 +173,13 @@ warden_maul,수호자의 바위망치,weapon,10,melee,Damage+25~28;Armor+8~10;At
 warden_heart,수호자의 심장석,amulet,10,,MaxHealth+20~25;HealthRegen+2;Armor+4~6,1,0,,cave_warden,12.5,,warden
 queen_fang,여왕의 독니,weapon,20,ranged,Damage+21~24;AttackSpeed+15%;CritChance+4,2,0,,crystal_queen,12.5,,queen,trait_seed:50/1.2,,,,throwing
 queen_crown,수정 왕관,helmet,20,,Armor+25~29;Magic:Damage+20%;CritDamage+20,2,0,,crystal_queen,12.5,,queen
-titan_cinder,거인의 불씨,weapon,30,magic|fire,Damage+68~80;Magic:Damage+50%;Fire:Damage+25%,3,0,,lava_titan,12.5,,titan,,,,,orb
+titan_heartstone,거인의 심장석,weapon,30,magic,Damage+74~88;Magic:Damage+64%;AttackSpeed-8%,3,0,,lava_titan,12.5,,titan,,,,,orb,yes
 titan_plate,용암 거인의 갑주,chest,30,,Armor+83~97;MaxHealth+75~88;HealthRegen+3,3,0,,lava_titan,12.5,,titan
-lord_scepter,공허 군주의 홀,weapon,40,magic|lightning,Damage+55~65;Magic:Damage+60%;Lightning:Damage+30%,3,0,,void_lord,12.5,,voidlord,,,,,wand
+gatelord_scepter,문지기 군주의 홀,weapon,40,magic,Damage+59~70;Magic:Damage+68%;CooldownRecovery+8%,3,0,,void_lord,12.5,,voidlord,,,,,wand,yes
 void_band,공허의 고리,ring,40,,MaxHealth+127~149;Damage+15%;CritChance+5;AttackSpeed+8%,1,0,,void_lord,12.5,,voidlord
-general_blade,모르그의 불꽃 대검,weapon,20,melee,Damage+58~68;FireDamage+22~29;CritDamage+20;AttackSpeed-10%,2,0,,mad_general,12.5,,general,,,,,greatsword
+morg_executioner,모르그의 처형 대검,weapon,20,melee,Damage+62~74;Melee:Damage+26%;CritDamage+25;AttackSpeed-10%,2,0,,mad_general,12.5,,general,,,,,greatsword,yes
 legion_mantle,군단장의 망토,chest,20,,Armor+43~51;MaxHealth+41~48;MoveSpeed+5%,2,0,,mad_general,12.5,,general
-wraith_circlet,망령의 관,helmet,30,,Armor+48~56;MaxMana+71~85;Lightning:Damage+20%,2,0,,crown_wraith,12.5,,wraith
+wraith_circlet,망령의 관,helmet,30,,Armor+48~56;MaxMana+71~85;Dark:Damage+20%,2,0,,crown_wraith,12.5,,wraith
 drowned_mantle,물에 젖은 왕의 망토,chest,30,,Armor+83~97;MaxHealth+75~88;HealthRegen+2,2,0,,crown_wraith,12.5,,wraith
 # 균열 전설(2026-11-04): 균열을 깨면 떨어진다(chance% + 단계마다 3%). 셋은 공허 순례자 세트(sets.csv). 45는 스타더스트 × 1.15, 48은 × 1.3, 55(별빛)는 오리하르콘 × 1.15(2026-12-29 LC7)
 pilgrim_hood,공허 순례자의 두건,helmet,45,,Armor+118~139;MaxHealth+90~105;CritChance+3,2,0,,rift,4,,pilgrim
@@ -194,7 +194,7 @@ tide_amulet,파도의 목걸이,amulet,25,,MaxMana+30~40;ManaRegen+3~4,1,0,,,,,,
 sandstride_boots,모래걸음 장화,boots,15,,Armor+7~9;MoveSpeed+6~8%,2,0,,,,,,,,,#D8B060
 antlion_mandible,개미귀신의 턱칼,weapon,20,melee,Damage+19~23;CritChance+13;AttackSpeed+10%,2,0,,antlion,12.5,,antlion,trait_sandpit:55/1.8,,,,dagger
 sandwhirl_boots,모래 회오리 장화,boots,20,,Armor+17~20;MaxHealth+35~42;MoveSpeed+8%,2,0,,antlion,12.5,,antlion
-abyssal_harpoon,심해의 작살,weapon,30,ranged,Damage+125~147;ColdDamage+37~48;CritChance+3,2,0,,tide_serpent,12.5,,serpent,,,,,crossbow
+serpent_hunter_harpoon,뱀 사냥꾼의 작살,weapon,30,ranged,Damage+136~160;Ranged:Damage+18%;CritChance+4,2,0,,tide_serpent,12.5,,serpent,,,,,crossbow,yes
 scale_mail,뱀비늘 갑옷,chest,30,,Armor+83~97;MaxHealth+75~88;HealthRegen+2,2,0,,tide_serpent,12.5,,serpent
 rift_scepter,끝없는 균열의 홀,weapon,48,magic,Damage+218~256;Magic:Damage+55%;CritChance+5,3,0,,rift,1,,,,,,,orb
 rift_loop,끝없는 고리,ring,48,,Damage+15~18%;MaxHealth+191~228;CooldownRecovery+8~10%,1,0,,rift,1
@@ -222,7 +222,7 @@ frostwolf_armor,서리 늑대 갑옷,chest,10,,Armor+16~19;MaxHealth+16~19,3,0,,
 frostwolf_boots,서리 늑대 장화,boots,10,,Armor+6~7,2,0,,,,5,frostwolf,,,,#C8E4F0
 frostwolf_ring,서리 늑대 반지,ring,10,,MaxHealth+13~16,1,0,,,,5,frostwolf,,,,#C8E4F0
 frostwolf_amulet,서리 늑대 목걸이,amulet,10,,Damage+6~7%,1,0,,,,5,frostwolf,,,,#C8E4F0
-scorpion_weapon,전갈 독침 지팡이,weapon,10,magic|lightning,Damage+9~11;Magic:Damage+37%;AttackSpeed-15%,3,0,,,,5,scorpion,,,,#C8962E
+scorpion_tail_staff,전갈 집게 지팡이,weapon,10,magic,Damage+9~11;Magic:Damage+31%;AttackSpeed-15%;CritDamage+15,3,0,,,,5,scorpion,,,,#C8962E,,yes
 scorpion_helmet,전갈 독침 투구,helmet,10,,Armor+9~11,2,0,,,,5,scorpion,,,,#C8962E
 scorpion_armor,전갈 독침 갑옷,chest,10,,Armor+16~19;MaxHealth+16~19,3,0,,,,5,scorpion,,,,#C8962E
 scorpion_boots,전갈 독침 장화,boots,10,,Armor+6~7,2,0,,,,5,scorpion,,,,#C8962E
@@ -234,7 +234,7 @@ crab_armor,게 껍데기 갑옷,chest,20,,Armor+32~37;MaxHealth+30~35,3,0,,,,15,
 crab_boots,게 껍데기 장화,boots,20,,Armor+13~15,2,0,,,,15,crab,,,,#D2603C
 crab_ring,게 껍데기 반지,ring,20,,MaxHealth+25~30,1,0,,,,15,crab,,,,#D2603C
 crab_amulet,게 껍데기 목걸이,amulet,20,,Damage+9~11%,1,0,,,,15,crab,,,,#D2603C
-salamander_weapon,불도롱뇽 비늘 지팡이,weapon,20,magic|fire,Damage+21~24;Magic:Damage+42%;AttackSpeed-15%,3,0,,,,15,salamander,,,,#E8502A
+salamander_spine_staff,불도롱뇽 볏 지팡이,weapon,20,magic,Damage+20~23;Magic:Damage+42%;AttackSpeed-15%;MaxMana+25,3,0,,,,15,salamander,,,,#E8502A,,yes
 salamander_helmet,불도롱뇽 비늘 투구,helmet,20,,Armor+18~21,2,0,,,,15,salamander,,,,#E8502A
 salamander_armor,불도롱뇽 비늘 갑옷,chest,20,,Armor+32~37;MaxHealth+30~35,3,0,,,,15,salamander,,,,#E8502A
 salamander_boots,불도롱뇽 비늘 장화,boots,20,,Armor+13~15,2,0,,,,15,salamander,,,,#E8502A
@@ -252,13 +252,13 @@ voideye_armor,공허 눈 갑옷,chest,30,,Armor+60~71;MaxHealth+55~65,3,0,,,,25,
 voideye_boots,공허 눈 장화,boots,30,,Armor+24~29,2,0,,,,25,voideye,,,,#8C5AE8
 voideye_ring,공허 눈 반지,ring,30,,MaxHealth+50~58,1,0,,,,25,voideye,,,,#8C5AE8
 voideye_amulet,공허 눈 목걸이,amulet,30,,Damage+13~16%,1,0,,,,25,voideye,,,,#8C5AE8
-silk_weapon,거미 비단 지팡이,weapon,40,magic|fire,Damage+83~97;Magic:Damage+52%;AttackSpeed-15%,3,0,,,,35,silk,,,,#E8E0D0
+silk_wheel_staff,비단 물레 지팡이,weapon,40,magic,Damage+77~90;Magic:Damage+52%;AttackSpeed-8%,3,0,,,,35,silk,,,,#E8E0D0,,yes
 silk_helmet,거미 비단 투구,helmet,40,,Armor+65~76,2,0,,,,35,silk,,,,#E8E0D0
 silk_armor,거미 비단 갑옷,chest,40,,Armor+110~129;MaxHealth+101~118,3,0,,,,35,silk,,,,#E8E0D0
 silk_boots,거미 비단 장화,boots,40,,Armor+44~52,2,0,,,,35,silk,,,,#E8E0D0
 silk_ring,거미 비단 반지,ring,40,,MaxHealth+93~109,1,0,,,,35,silk,,,,#E8E0D0
 silk_amulet,거미 비단 목걸이,amulet,40,,Damage+19~24%,1,0,,,,35,silk,,,,#E8E0D0
-rift_weapon,균열 정수 지팡이,weapon,40,magic|cold,Damage+83~97;Magic:Damage+52%;AttackSpeed-15%,3,0,,,,35,rift,,,,#5AE8D2
+rift_edge_staff,균열 모서리 지팡이,weapon,40,magic,Damage+80~94;Magic:Damage+52%;AttackSpeed-15%;MaxMana+20,3,0,,,,35,rift,,,,#5AE8D2,,yes
 rift_helmet,균열 정수 투구,helmet,40,,Armor+65~76,2,0,,,,35,rift,,,,#5AE8D2
 rift_armor,균열 정수 갑옷,chest,40,,Armor+110~129;MaxHealth+101~118,3,0,,,,35,rift,,,,#5AE8D2
 rift_boots,균열 정수 장화,boots,40,,Armor+44~52,2,0,,,,35,rift,,,,#5AE8D2
@@ -293,7 +293,7 @@ chief_fang,우두머리의 송곳니 목걸이,amulet,1,,Damage+4~5%,1,0,,elite,
 champion_spikes,챔피언의 가시 장화,boots,1,,Armor+3~4,2,0,,elite,10,1,,thorns:40,,,#A07050
 ratking_dagger,쥐왕의 단검,weapon,1,melee,Damage+3~5;CritChance+8,3,0,,elite,10,1,,first_strike:50,,,#C8B090,dagger
 moss_ring,이끼 반지,ring,1,,MaxHealth+8~9,1,0,,elite,10,1,,low_health:35/25/15,,,#6EA050
-frostfang_bow,서리 송곳니 활,weapon,10,ranged|cold,Damage+10~12;AttackSpeed+5%,3,0,,elite,10,5,,vs_chilled:30,,,#A8E8FF
+wolf_fang_bow,늑대 송곳니 활,weapon,10,ranged,Damage+10~12;AttackSpeed+5%,3,0,,elite,10,5,,first_strike:55,,,#A8E8FF,,yes
 stinger_ring,전갈 꼬리 반지,ring,10,,MaxHealth+15~18,1,0,,elite,10,5,,crit_burn:30,,,#E8A040
 spore_cloak,포자 망토,chest,10,,Armor+18~21;MaxHealth+18~21,3,0,,elite,10,5,,kill_heal:3,,,#B08CE8
 desertwind_boots,사막 바람 장화,boots,10,,Armor+7~8,2,0,,elite,10,5,,roll_ward:10/3/6,,,#E8C878
@@ -323,7 +323,7 @@ antlion_carapace,개미귀신 껍질 갑옷,chest,20,,Armor+43~51;MaxHealth+41~4
 queen_shroud,여왕의 실 망토,chest,20,,Armor+43~51;MaxHealth+41~48;CritChance+3,2,0,,crystal_queen,12.5,,queen
 general_greaves,장군의 군화,boots,20,,Armor+17~20;Fire:Damage+10%,2,0,,mad_general,12.5,,general
 serpent_helm,파도 비늘 투구,helmet,30,,Armor+48~56;Cold:Damage+10%,2,0,,tide_serpent,12.5,,serpent
-wraith_staff,망령의 홀,weapon,30,magic|lightning,Damage+28~33;Magic:Damage+54%;MaxMana+20,2,0,,crown_wraith,12.5,,wraith,,,,,wand
+ball_scepter,무도회의 홀,weapon,30,magic,Damage+28~33;Magic:Damage+54%;MaxMana+30,2,0,,crown_wraith,12.5,,wraith,,,,,wand,yes
 titan_treads,거인의 용암 장화,boots,30,,Armor+33~39;Fire:Damage+10%,2,0,,lava_titan,12.5,,titan
 vein_staff,포식자의 광맥 지팡이,weapon,30,magic,Damage+55~65;Magic:Damage+54%;AttackSpeed-15%;MiningSpeed+40%,2,0,,vein_eater,12.5,,vein,trait_gnaw:5/6
 vein_plate,광맥 갑주,chest,30,,Armor+83~97;MaxHealth+75~88;HealthRegen+2,2,0,,vein_eater,12.5,,vein
@@ -341,7 +341,7 @@ mother_ring,어미의 반지,ring,50,,MaxHealth+232~276;ManaRegen+3,1,0,,silk_mo
 gate_helm,문지기의 가면,helmet,55,,Armor+243~286;CritChance+4,2,0,,gate_twins,12.5,,gatekeeper
 gate_plate,문지기의 판금,chest,55,,Armor+418~487;MaxHealth+368~455;HealthRegen+3,2,0,,gate_twins,12.5,,gatekeeper
 gate_boots,문지기의 장화,boots,55,,Armor+166~200;MoveSpeed+8%,2,0,,gate_twins,12.5,,gatekeeper
-frost_and_ember,서리와 잿불,weapon,55,melee,Damage+379~441;ColdDamage+23~29;FireDamage+23~29;AttackSpeed+10%,3,0,,gate_twins,5,,,crit_burn:40;vs_chilled:35
+twin_keepers_blade,두 문지기의 쌍날,weapon,55,melee,Damage+425~499;AttackSpeed+15%,3,0,,gate_twins,5,,,first_strike:60;kill_heal:30,,,,,yes
 whale_helm,별고래의 눈,helmet,60,,Armor+267~312;CritChance+5,2,0,,void_devourer,12.5,,starwhale
 whale_mantle,별고래의 외투,chest,60,,Armor+452~530;MaxHealth+431~533;HealthRegen+4,2,0,,void_devourer,12.5,,starwhale
 whale_ring,별고래의 반지,ring,60,,MaxHealth+407~483;ManaRegen+4,1,0,,void_devourer,12.5,,starwhale
@@ -367,18 +367,18 @@ apostle_charm,이름 없는 깃,amulet,60,,Damage+37~43%;CritDamage+20,1,0
 nameless_sword,이름을 지운 칼,weapon,60,melee,Damage+430~500;AttackSpeed+12%;CritChance+5,3,0,,fallen_apostle,5,,,trait_feather:40;ward_damage:45;roll_ward:12/3/5
 throne_crown,옛 왕의 뿔 왕관,helmet,55,,Armor+261~306;CritChance+4,2,0,,old_demon_king,12.5,,old_throne
 throne_cloak,옛 왕의 검은 털옷,chest,55,,Armor+446~519;MaxHealth+408~504;HealthRegen+4,2,0,,old_demon_king,12.5,,old_throne
-throne_signet,쐐기 문장 반지,ring,55,,MaxHealth+396~471;Fire:Damage+12%,1,0,,old_demon_king,12.5,,old_throne
-crown_scepter,재로 돌아간 왕홀,weapon,55,magic,Damage+348~405;Fire:Damage+75%;AttackSpeed-12%;MaxMana+40,3,0,,old_demon_king,5,,,vs_burning:40;kill_heal:30
+throne_signet,쐐기 문장 반지,ring,55,,MaxHealth+396~471;Dark:Damage+12%,1,0,,old_demon_king,12.5,,old_throne
+empty_throne_scepter,빈 왕좌의 왕홀,weapon,55,magic,Damage+348~405;Magic:Damage+75%;AttackSpeed-12%;MaxMana+40,3,0,,old_demon_king,5,,,kill_heal:30;low_health:50/30/0,,,,,yes
 dragonscale_mail,붉은 비늘 갑옷,chest,60,,Armor+444~519;MaxHealth+452~549;Damage+7%,2,0,,red_dragon,12.5,,red_star
 dragonscale_boots,재를 밟는 비늘 장화,boots,60,,Armor+177~213;MoveSpeed+8%,2,0,,red_dragon,12.5,,red_star
 dragon_ring,용의 눈 반지,ring,60,,MaxHealth+407~483;Fire:Damage+14%,1,0,,red_dragon,12.5,,red_star
 dragon_heartstone,식지 않는 심장 조각,amulet,60,,Damage+37~43%;Fire:Damage+16%,1,0
-red_star_blade,별을 가른 대검,weapon,60,melee,Damage+441~510;Fire:Damage+45%;AttackSpeed-10%,3,0,,red_dragon,5,,,vs_burning:45;kill_heal:30
+scale_cleaver,용 비늘을 가른 대검,weapon,60,melee,Damage+441~510;Melee:Damage+7%;AttackSpeed-10%;CritDamage+25,3,0,,red_dragon,5,,,first_strike:60;kill_heal:30,,,,,yes
 black_water_mail,검은 물 갑옷,chest,60,,Armor+429~501;MaxHealth+477~579;Damage+7%,2,0,,black_hydra,12.5,,black_water
 black_water_hood,세 갈래 뿔 두건,helmet,60,,Armor+231~279;MaxHealth+294~357;CritChance+5,2,0,,black_hydra,12.5,,black_water
 black_water_boots,호수 밑을 걷는 장화,boots,60,,Armor+171~207;MoveSpeed+9%,2,0,,black_hydra,12.5,,black_water
-mother_fang_spear,어미의 송곳니 창,weapon,60,melee,Damage+456~528;Cold:Damage+40%;AttackSpeed+8%,3,0,,black_hydra,5,,,vs_chilled:45;kill_heal:30,,,,spear
-spring_eye,마르지 않는 샘의 눈,amulet,60,,Damage+37~43%;Cold:Damage+16%,1,0
+nine_heads_spear,아홉 머리의 창,weapon,60,melee,Damage+500~578;AttackSpeed+8%,3,0,,black_hydra,5,,,kill_heal:30;roll_ward:12/3/5,,,,spear,yes
+spring_eye,마르지 않는 샘의 눈,amulet,60,,Damage+37~43%;Poison:Damage+16%,1,0
 # >>> weapon table (DevTools/WeaponTable/make_weapons.py)
 # 사냥 세트: 세트마다 15종 가운데 하나를 골라 만든다. 세트 효과는 같다
 beetle_weapon_dagger,딱정벌레 껍질 단검,weapon,1,melee,Damage+3~4;CritChance+8,3,0,,,,1,beetle,,,,#6E8A4A,dagger

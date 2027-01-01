@@ -135,7 +135,7 @@ namespace Game.Core.Tests
         public void TheGuideNamesPetsRunesRequestsAndDefense()
         {
             var ids = Guide.Shipped.Goals.Select(g => g.Id).ToList();
-            foreach (string id in new[] { "cook", "request", "rune", "belt", "harvester", "pen", "ward", "turret", "pet", "wraith" })
+            foreach (string id in new[] { "cook", "request", "rune", "enchant", "belt", "harvester", "pen", "ward", "turret", "pet", "wraith" })
                 Assert.Contains(id, ids);
             Assert.Less(ids.IndexOf("request"), ids.IndexOf("friend"), "a request before two hearts");
             Assert.Less(ids.IndexOf("ward"), ids.IndexOf("turret"));
@@ -151,7 +151,9 @@ namespace Game.Core.Tests
             var world = new World(Maps.Room(12), TileMap.Center(6, 6), Monsters.Shipped, 1, new WorldConfig { EnemyTarget = 0 }, Gear.Data, Tiles.Shipped);
             var player = world.AddPlayer("a", null);
             var facts = GuideFacts.Of(world, player);
-            Assert.IsFalse(facts.HasPet || facts.HasRune || facts.DidRequest);
+            Assert.IsFalse(facts.HasPet || facts.HasRune || facts.DidRequest || facts.HasEnchant);
+            world.Give(player, Gear.Enchanted("iron_sword", SkillTag.Holy).Items.Single());
+            Assert.IsTrue(GuideProgress.IsMet(Shipped("enchant").Conditions.Single(), GuideFacts.Of(world, player)), "a weapon with an element on it");
             player.Friendships["merchant"] = new Friendship { RequestDay = 1 };
             Assert.IsTrue(GuideFacts.Of(world, player).DidRequest);
         }

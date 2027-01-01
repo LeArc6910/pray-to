@@ -67,7 +67,7 @@ namespace CoreSandbox
         {
             string Source(ItemBase b) => b.IsEliteUnique ? "정예" : World.IsRiftSource(b.Legendary) ? "균열" : b.Trait != null ? "보스" : !b.IsLegendary && b.Set != null ? "사냥" : null;
             int Band(ItemBase b) => DamageBands.BandOfLevel(StepOf(b));
-            var rows = loot.Bases.Where(b => b.Slot == ItemSlot.Weapon && !b.IsElemental).Select(b => (Weapon: b, Source: Source(b))).Where(r => r.Source != null)
+            var rows = loot.Bases.Where(b => b.Slot == ItemSlot.Weapon && !b.IsApart).Select(b => (Weapon: b, Source: Source(b))).Where(r => r.Source != null)
                 .SelectMany(r => r.Source == "보스" ? new[] { (r.Weapon, r.Source, Plain: false), (r.Weapon, Source: "보스(특성 없이)", Plain: true) } : new[] { (r.Weapon, r.Source, Plain: false) })
                 .AsParallel().AsOrdered().Select(r => (r.Weapon, r.Source, One: Fight(loot, r.Weapon, 1, r.Plain, 1), Pack: Fight(loot, r.Weapon, 4, r.Plain, 1), Skill: SkillHit(loot, r.Weapon)))
                 .ToList();

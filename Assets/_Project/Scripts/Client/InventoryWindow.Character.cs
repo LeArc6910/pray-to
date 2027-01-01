@@ -113,7 +113,7 @@ namespace Game.Client
                 // A floor under the feet.
                 Fill(new Rect(stage.x + 12, stage.yMax - 22, stage.width - 24, 6), new Color(0, 0, 0, 0.35f));
                 var weapon = _client.Equipment[ItemSlot.Weapon];
-                var gear = ItemArt.Held(weapon?.Base, _client.Equipment[ItemSlot.Shield]?.Base);
+                var gear = ItemArt.Held(weapon?.Base, _client.Equipment[ItemSlot.Shield]?.Base, weapon?.Enchant ?? SkillTag.None);
                 var sprite = Sprites.Centered($"sheethero/{gear.Key}", () => GrowthArt.Hero(gear, WorldView.SelfTunic));
                 int scale = Mathf.Max(2, Mathf.FloorToInt(Mathf.Min((stage.width - 8) / GrowthArt.HeroWidth, (stage.height - 12) / GrowthArt.HeroHeight)));
                 Picture(new Rect(stage.x, stage.y + 2, stage.width, stage.height - 10), sprite, scale);
@@ -138,7 +138,7 @@ namespace Game.Client
                     EmptyCell(area, slot is ItemSlot empty ? ItemText.SlotName(empty) : ItemText.SpareName);
                     continue;
                 }
-                if (Cell(area, Sprites.Icon(item.Base), ItemText.Name(item), item.Upgrade > 0 ? $"+{item.Upgrade}" : null, Palette.Of(item.Rarity), _picked == item.Id, ItemTooltip(item)))
+                if (Cell(area, Sprites.Icon(item), ItemText.Name(item), item.Upgrade > 0 ? $"+{item.Upgrade}" : null, Palette.Of(item.Rarity), _picked == item.Id, ItemTooltip(item), item: item))
                     Pick(item.Id, null);
             }
         }

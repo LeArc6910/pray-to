@@ -56,6 +56,11 @@ namespace Game.Core
             return $"{kind.Name} · {branch}{pace}" + (kind.Description.Length > 0 ? $" — {kind.Description}" : "");
         }
 
+        // What an enchant does, for the card and the smith's window (Docs/ElementRework.md 4.4).
+        public const string EnchantHelp = "무기 하나에 속성 하나. 평타와 제 속성이 없는 스킬이 그 속성이 되고, 제 속성이 있는 스킬은 그대로지만 상대가 그 속성에 강하면 인첸트 속성이 절반을 덜어 준다. 새 무기는 늘 무속성이다.";
+
+        public static string EnchantLine(SkillTag enchant) => $"{StatText.TagName(enchant)} 인첸트: 평타와 제 속성 없는 스킬이 {StatText.TagName(enchant)} 피해를 준다";
+
         public const string ShieldLine = "기사만 방패 칸에 낀다 · 막기 자세가 180° · 80%";
 
         public static string SlotName(ItemSlot slot) => slot switch
@@ -94,6 +99,7 @@ namespace Game.Core
         {
             var lines = new List<string> { $"[{GradeName(item)}] {Name(item)} (레벨 {item.Level})", $"  착용 레벨 {item.Base.RequiredLevel}" };
             if (item.Base.Slot == ItemSlot.Weapon) lines.Add("  " + KindLine(item.Base));
+            if (item.Enchant != SkillTag.None) lines.Add("  " + EnchantLine(item.Enchant));
             if (item.Base.Slot == ItemSlot.Shield)
             {
                 lines.Add("  " + ShieldLine);

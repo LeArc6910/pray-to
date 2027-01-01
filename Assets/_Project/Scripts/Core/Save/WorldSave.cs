@@ -38,7 +38,9 @@ namespace Game.Core
         // the head after the progress level, so the world list shows it. Before it, a world is easy.
         // 20 (2026-12-29, Docs/LevelCap60.md LC7): whether the great star has fallen (World.GreatStarFallen), last. Before it,
         // a world whose progress level reached 54 has it fall when it loads.
-        public const int FormatVersion = 20;
+        // 21 (2027-01-02): a weapon in a chest keeps its enchant (SavedItems), as in format 33 of a character.
+        public const int FormatVersion = 21;
+        public const int EnchantVersion = 21;
         // How long each crop took to grow before format 7, in seconds, so a crop from then comes back as far along.
         static readonly Dictionary<string, float> SecondsBeforeDays = new Dictionary<string, float>
         {
@@ -409,7 +411,7 @@ namespace Game.Core
                     int items = r.ReadUInt16();
                     for (int i = 0; i < items; i++)
                     {
-                        var item = loot == null ? SavedItems.Skip(r) : SavedItems.Read(r, loot, warnings);
+                        var item = loot == null ? SavedItems.Skip(r, version >= EnchantVersion) : SavedItems.Read(r, loot, warnings, version >= EnchantVersion);
                         if (item != null) contents.TryAdd(item);
                     }
                     var runes = SavedItems.ReadCounts(r);
@@ -442,7 +444,7 @@ namespace Game.Core
                     int affection = version >= 10 ? r.ReadByte() : 0;
                     int pettedDay = version >= 10 ? r.ReadInt32() : -1;
                     machines.Add(new SavedMachine(x, y, direction, timer, carried.Length > 0 ? Find(carried) : null, along, Resolve(input), Resolve(output),
-                        picks, setting.Length > 0 ? loot?.Recipes.FirstOrDefault(rc => rc.Id == setting) : null, affection, pettedDay));
+                        picks, setting.Length > 0 ? loot?.Recipes.FirstOrDefault(rc => rc.Id == OldWeapons.NowCalled(setting)) : null, affection, pettedDay));
                 }
                 var beds = new List<(int, int, string)>();
                 for (int count = version >= 5 ? r.ReadInt32() : 0; count > 0; count--)

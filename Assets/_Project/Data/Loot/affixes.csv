@@ -35,6 +35,21 @@ shocking,,,,10,560,Lightning:Damage+16~22%
 shocking,,,,20,320,Lightning:Damage+23~30%
 shocking,,,,30,160,Lightning:Damage+31~40%
 shocking,,,,50,80,Lightning:Damage+42~54%
+venomous,prefix,독 오른,weapon|ring|amulet,1,800,Poison:Damage+10~15%
+venomous,,,,10,560,Poison:Damage+16~22%
+venomous,,,,20,320,Poison:Damage+23~30%
+venomous,,,,30,160,Poison:Damage+31~40%
+venomous,,,,50,80,Poison:Damage+42~54%
+darkened,prefix,어두운,weapon|ring|amulet,1,800,Dark:Damage+10~15%
+darkened,,,,10,560,Dark:Damage+16~22%
+darkened,,,,20,320,Dark:Damage+23~30%
+darkened,,,,30,160,Dark:Damage+31~40%
+darkened,,,,50,80,Dark:Damage+42~54%
+hallowed,prefix,거룩한,weapon|ring|amulet,1,800,Holy:Damage+10~15%
+hallowed,,,,10,560,Holy:Damage+16~22%
+hallowed,,,,20,320,Holy:Damage+23~30%
+hallowed,,,,30,160,Holy:Damage+31~40%
+hallowed,,,,50,80,Holy:Damage+42~54%
 wise,prefix,지혜로운,helmet|ring|amulet,1,800,MaxMana+10~15
 wise,,,,10,560,MaxMana+18~24
 wise,,,,20,320,MaxMana+28~36
@@ -127,6 +142,21 @@ thundering,,,,10,420,LightningDamage+3~6
 thundering,,,,20,240,LightningDamage+6~10
 thundering,,,,30,120,LightningDamage+10~15
 thundering,,,,50,60,LightningDamage+16~24
+festering,suffix,맹독의,weapon,1,600,PoisonDamage+1~3
+festering,,,,10,420,PoisonDamage+3~6
+festering,,,,20,240,PoisonDamage+6~10
+festering,,,,30,120,PoisonDamage+10~15
+festering,,,,50,60,PoisonDamage+16~24
+shaded,suffix,그늘의,weapon,1,600,DarkDamage+1~3
+shaded,,,,10,420,DarkDamage+3~6
+shaded,,,,20,240,DarkDamage+6~10
+shaded,,,,30,120,DarkDamage+10~15
+shaded,,,,50,60,DarkDamage+16~24
+radiant,suffix,빛살의,weapon,1,600,HolyDamage+1~3
+radiant,,,,10,420,HolyDamage+3~6
+radiant,,,,20,240,HolyDamage+6~10
+radiant,,,,30,120,HolyDamage+10~15
+radiant,,,,50,60,HolyDamage+16~24
 # 접미사: 속성 저항(Docs/ElementRework.md 4.1). 플레이어 저항은 속성마다 50%까지만 센다
 fireproof,suffix,불막이의,armor|jewelry,1,250,Fire:Resistance+4~6
 fireproof,,,,10,175,Fire:Resistance+6~8

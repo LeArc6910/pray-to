@@ -254,7 +254,7 @@ namespace Game.Core.Tests
                 }
             }
             int cut = (int)layout.Length;
-            var old = bytes.Take(bytes.Length - cut).ToArray();
+            var old = Gear.BeforeEnchants(bytes.Take(bytes.Length - cut).ToArray(), bag.Items.ToArray());
             int at = FindVersion(old);
             System.BitConverter.GetBytes(24).CopyTo(old, at);
             return old;

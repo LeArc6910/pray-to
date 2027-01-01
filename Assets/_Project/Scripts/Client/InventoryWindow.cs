@@ -392,7 +392,7 @@ namespace Game.Client
 
         static readonly Color EpicEdge = Palette.Of(Rarity.Epic), LegendEdge = Palette.Of(Rarity.Legendary);
 
-        static bool Cell(Rect area, Sprite icon, string name, string corner, Color edge, bool picked, string tooltip, bool dim = false)
+        static bool Cell(Rect area, Sprite icon, string name, string corner, Color edge, bool picked, string tooltip, bool dim = false, Item item = null)
         {
             Ui.Probe(name, area);
             var e = Event.current;
@@ -414,6 +414,7 @@ namespace Game.Client
             var face = UiMotion.Face(area, hover, down);
             Sprites.DrawInGui(new Rect(face.x + inset, face.y + inset, face.width - inset * 2, face.height - inset * 2), icon);
             GUI.color = previous;
+            EnchantMark(area, item);
             if (!string.IsNullOrEmpty(corner))
             {
                 _countStyle ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.LowerRight, padding = new RectOffset(0, 0, 0, 0), margin = new RectOffset(0, 0, 0, 0) };
@@ -734,10 +735,13 @@ namespace Game.Client
             Gift,
             Request,
             Story,
+            // The smith's alone (InventoryWindow.Enchant.cs).
+            Enchant,
         }
 
         ShopMode _shopMode;
         static readonly string[] ShopModeNames = { "사기", "팔기", "선물", "부탁", "이야기" };
+        static readonly string[] SmithModeNames = ShopModeNames.Append("인첸트").ToArray();
 
         // Whether the person lives in a room and why they could not move in, worked out from the map once a frame
         // (IMGUI draws the window several times a frame).
@@ -987,7 +991,7 @@ namespace Game.Client
 
         void ItemLabel(Item item)
         {
-            Icon(Sprites.Icon(item.Base));
+            Icon(Sprites.Icon(item));
             var previous = GUI.color;
             GUI.color = Palette.Of(item.Rarity);
             string sockets = item.Sockets.Count == 0 ? "" : " " + string.Concat(item.Sockets.Select(r => r == null ? "○" : "●"));

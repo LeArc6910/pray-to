@@ -28,6 +28,7 @@ wanderer,떠돌이 상인에게 지도 조각 사기,떠돌이 상인 모아는 
 waystone,웨이포인트 만지기,야영지의 푸른 불 돌 곁에 가면 열리고 그리로 순간이동한다,,stone,xp:40,신전지기나 소녀 루가 푸른 불 돌의 소문을 들려준다
 iron_bar,철 주괴 만들기,시작 지점에서 30칸 밖에 푸른 회색 철 광맥이 있다. 구리 곡괭이면 캔다. 철 광석 2개를 화로에서 녹인다,,have:iron_bar,iron_ore:4|xp:30,
 anvil,모루 세우기,작업대에서 철 주괴 5·돌 6으로 만든다. 곁에서 장비를 [다듬기],,place:Anvil,essence:3|xp:20,
+enchant,무기에 속성 인첸트하기,모루의 [다듬기]에서 무기를 고르고 속성을 누른다. 강화 정수와 속성 재료(화염은 횃불)가 든다,,enchant,essence:2|xp:30,
 minecart,광차 선로 고치기,끊긴 광차역에서 철 주괴 5로 고치면 양쪽 역에서 광차를 탄다,,rail,iron_bar:2,항구지기나 광부 반장이 끊긴 광차역의 소문을 들려준다
 iron_gear,철 장비 하나 만들기,작업대 옆에서 철 주괴와 수호자의 핵으로 만든다,,have:iron_sword|have:iron_bow|have:iron_staff|have:iron_helmet|have:iron_armor|have:iron_boots,xp:120,
 iron_pickaxe,철 곡괭이 만들기,미스릴은 철 곡괭이 이상이어야 캐진다. 작업대에서 철 주괴로 만든다,,have:iron_pickaxe|have:mithril_pickaxe|have:obsidian_pickaxe|have:void_pickaxe|have:stardust_pickaxe|have:orichalcum_pickaxe,xp:40,

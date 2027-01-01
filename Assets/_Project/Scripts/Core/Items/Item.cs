@@ -51,6 +51,9 @@ namespace Game.Core
         public IReadOnlyList<ItemAffix> Affixes { get; private set; }
         // +0 to +MaxUpgrade.
         public int Upgrade { get; internal set; }
+        // The one element a smith put on a weapon (World.EnchantItem, Docs/ElementRework.md 4.4), or None: what its blows
+        // strike as. Rerolling, taking runes out and moving an upgrade leave it be.
+        public SkillTag Enchant { get; internal set; }
         // One entry per socket; null means the socket is still empty.
         public IReadOnlyList<RuneDefinition> Sockets => _sockets;
         public Runeword Runeword { get; private set; }

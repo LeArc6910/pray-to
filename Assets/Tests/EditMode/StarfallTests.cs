@@ -214,7 +214,7 @@ namespace Game.Core.Tests
 
             // A save of format 19 ended with the first stars.
             byte[] older = bytes.Take(bytes.Length - 1).ToArray();
-            Assert.AreEqual(20, System.BitConverter.ToInt32(older, 4));
+            Assert.AreEqual(WorldSave.FormatVersion, System.BitConverter.ToInt32(older, 4));
             older[4] = 19;
             var old = WorldSave.Read(older, Tiles.Shipped);
             Assert.IsTrue(old.StarsFallen);

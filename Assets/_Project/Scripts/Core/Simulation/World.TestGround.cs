@@ -383,6 +383,17 @@ namespace Game.Core
             player.EquipSpare(item);
         }
 
+        // The element put on the weapon in hand (None takes it off), nothing paid; the weapon, or null when it takes none.
+        public Item EnchantForTest(Player player, SkillTag element)
+        {
+            var held = player?.Equipment[ItemSlot.Weapon];
+            if (!Enchantable(held) || element != SkillTag.None && (element & ElementTags) != element) return null;
+            held.Enchant = element;
+            player.RefreshStats();
+            player.InventoryVersion++;
+            return held;
+        }
+
         // Whole again, mana full, a burn or poison washed off, potions back up to the count.
         public void RefillForTest(Player player, ConsumableDefinition potion, int potions)
         {

@@ -24,6 +24,10 @@ namespace Game.Core
         Duration,
         // Drinking: a share of what the skill deals heals its player; softer hits.
         Leech,
+        // The other three elements (Docs/ElementRework.md 4.1), at the end since a save keeps the ids and the wire the order.
+        Poison,
+        Dark,
+        Holy,
     }
 
     // Skill supports (Docs/Classes.md, 스킬 변형): crystals made at the anvil (materials.csv, recipes.csv) that a
@@ -44,6 +48,9 @@ namespace Game.Core
             ["support_pierce"] = SupportKind.Pierce,
             ["support_duration"] = SupportKind.Duration,
             ["support_leech"] = SupportKind.Leech,
+            ["support_poison"] = SupportKind.Poison,
+            ["support_dark"] = SupportKind.Dark,
+            ["support_holy"] = SupportKind.Holy,
         };
 
         public static IEnumerable<string> Ids => ById.Keys;
@@ -109,6 +116,10 @@ namespace Game.Core
             // Spirits hit often and lightly, and a burn only takes over from a bigger one, so it adds little to them.
             SupportKind.Fire => skill.Kind == SkillKind.Summon ? 1 : 0.9f,
             SupportKind.Lightning => 0.7f,
+            // Venom gathers to about what a burn does and wears armor down; light's mark is worth its 5% to the whole
+            // party and the dark's healing to its player.
+            SupportKind.Poison => skill.Kind == SkillKind.Summon ? 1 : 0.85f,
+            SupportKind.Dark or SupportKind.Holy => 0.95f,
             SupportKind.Leech => 0.9f,
             _ => 1,
         };
@@ -159,6 +170,9 @@ namespace Game.Core
             SupportKind.Fire => SkillTag.Fire,
             SupportKind.Cold => SkillTag.Cold,
             SupportKind.Lightning => SkillTag.Lightning,
+            SupportKind.Poison => SkillTag.Poison,
+            SupportKind.Dark => SkillTag.Dark,
+            SupportKind.Holy => SkillTag.Holy,
             _ => SkillTag.None,
         };
 
@@ -184,6 +198,10 @@ namespace Game.Core
             SupportKind.Lightning => "번개 태그가 붙는다(옆의 둘에게 튄다, 번개 피해 증가), 피해 30% 덜",
             SupportKind.Pierce => "투사체가 적 둘을 더 뚫고 간다(뚫을 때마다 피해 60% 덜), 마나 20% 더",
             SupportKind.Duration => "지속 시간 40% 길게, 마나 20% 더",
+            SupportKind.Poison when skill != null && skill.Kind == SkillKind.Summon => "독 태그가 붙는다(쌓이는 중독, 독 피해 증가)",
+            SupportKind.Poison => "독 태그가 붙는다(쌓이는 중독, 독 피해 증가), 피해 15% 덜(소환은 그대로)",
+            SupportKind.Dark => "암흑 태그가 붙는다(쇠약과 흡수, 암흑 피해 증가), 피해 5% 덜",
+            SupportKind.Holy => "신성 태그가 붙는다(빛나는 적은 피해를 더 받는다, 신성 피해 증가), 피해 5% 덜",
             _ => "준 피해의 4%만큼 생명력이 찬다, 피해 10% 덜",
         };
 

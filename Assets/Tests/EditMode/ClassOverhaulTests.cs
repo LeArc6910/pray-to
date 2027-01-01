@@ -110,6 +110,7 @@ namespace Game.Core.Tests
             Assert.IsFalse(now.Reshaped, "a save of this format stays as written");
             Assert.AreEqual(3, now.SkillRanks.Count);
 
+            bytes = Gear.BeforeEnchants(bytes, gear[ItemSlot.Weapon]);
             BitConverter.GetBytes(CharacterSave.OverhaulVersion - 1).CopyTo(bytes, 4);
             var old = CharacterSave.Read(bytes, Gear.Data);
             Assert.IsTrue(old.Reshaped);

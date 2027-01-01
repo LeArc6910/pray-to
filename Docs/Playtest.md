@@ -287,6 +287,8 @@ node DevTools/WebPlaytest/sweep.js --only menu,npc,touch
 
 전체 점검(`sweep.js`)의 부분: `resists`(2027-01-02, `Docs/ElementRework.md` 4.2절: 저항 물약을 마신 버프 아이콘, [캐릭터]의 속성 저항 묶음, 쓰러진 카드의 "냉기 공격 · 내 냉기 저항 15%". 상태의 `deathElement`)
 
+전체 점검(`sweep.js`)의 부분: `enchant`(2027-01-02, `Docs/ElementRework.md` 4.4절: 마을 대장장이 강철의 [인첸트] 탭과 모루의 [다듬기]에서 속성 붙이기·바꾸기·지우기, 장비 카드의 줄과 무기의 빛, 맞은 숫자의 색, 여섯 속성의 무기. 장면 `scene enchant`, 명령 `enchant <fire|cold|lightning|poison|dark|holy|none>`과 시험장의 `test enchant <속성|none>`, 상태의 `enchant`·`shownEnchant`. 사진 `enchant-*`)
+
 결과는 `DevTools/WebPlaytest/out/`에 사진(`<화면>-<장면>.png`)과 `report.md`(확인 항목마다 통과·실패, 브라우저가 본 에러)로 남는다(커밋하지 않는다). 클라우드는 사진을 열어 보고, 사람에게는 사진과 숫자로 알 수 없는 것만 맡긴다.
 
 ## 무엇을 해 보는지

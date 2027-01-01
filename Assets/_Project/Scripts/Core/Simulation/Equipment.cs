@@ -85,7 +85,10 @@ namespace Game.Core
         readonly double _weaponHit;
         PlayerStats _weaker;
 
-        PlayerStats(StatSheet sheet, WeaponKind kind, SkillTag weaponTags, SkillTag grantedTags, bool armed, double weaponHit, float share = 1)
+        // What the basic attack strikes as before the weapon's enchant.
+        readonly SkillTag _plain;
+
+        PlayerStats(StatSheet sheet, WeaponKind kind, SkillTag weaponTags, SkillTag grantedTags, SkillTag enchant, bool armed, double weaponHit, float share = 1)
         {
             _weaponHit = weaponHit;
             _sheet = sheet;
@@ -94,7 +97,9 @@ namespace Game.Core
             Kind = kind ?? WeaponKind.Fists;
             Attack = Kind.Attack;
             GrantedTags = grantedTags;
-            AttackTags = weaponTags | grantedTags;
+            Enchant = enchant;
+            _plain = weaponTags | grantedTags;
+            AttackTags = WithEnchant(_plain);
             MaxHealth = (float)sheet.Get(StatType.MaxHealth, BaseHealth);
             HealthRegen = (float)sheet.Get(StatType.HealthRegen);
             MaxMana = Math.Max(1, (float)sheet.Get(StatType.MaxMana, BaseMana));
@@ -122,8 +127,8 @@ namespace Game.Core
             // The flat damage of the element, grown by whatever grows the basic attack and that element's attacks.
             float Added(StatType stat, SkillTag element)
             {
-                double flat = sheet.Get(stat, 0, AttackTags | element);
-                return flat <= 0 ? 0 : (float)(flat * sheet.Scale(StatType.Damage, AttackTags | element)) * share;
+                double flat = sheet.Get(stat, 0, _plain | element);
+                return flat <= 0 ? 0 : (float)(flat * sheet.Scale(StatType.Damage, _plain | element)) * share;
             }
         }
 
@@ -154,6 +159,14 @@ namespace Game.Core
         public PlayerStats Spare { get; private set; }
         // Tags of the basic attack: the weapon's, or melee when bare-handed, plus whatever buffs grant.
         public SkillTag AttackTags { get; internal set; }
+        // The element a smith put on the weapon in hand (Item.Enchant), or None.
+        public SkillTag Enchant { get; }
+        // A blow with no element of its own strikes as the weapon's enchant (Docs/ElementRework.md 4.4).
+        internal SkillTag WithEnchant(SkillTag tags) =>
+            Enchant == SkillTag.None || World.ElementsOf(tags) != SkillTag.None ? tags : tags | Enchant | SkillTag.Enchanted;
+        // The basic attack's tags with more on them (a hot round's fire), which an enchant gives way to.
+        internal SkillTag AttackTagsWith(SkillTag more) =>
+            World.ElementsOf(more) == SkillTag.None ? AttackTags | more : _plain | more;
         // Tags buffs add to every attack and skill.
         public SkillTag GrantedTags { get; }
         // What the worn gear and its sets do besides their stats (Docs/Gear.md).
@@ -183,8 +196,16 @@ namespace Game.Core
         // Percent more wall each hit digs away, written like item rarity.
         public float MiningSpeed { get; }
 
-        // The tags a skill hits with: its own and whatever buffs grant.
-        public SkillTag ContextFor(SkillDefinition skill) => skill.Tags | GrantedTags;
+        // The tags a skill hits with: its own, whatever buffs grant and more (its supports', a branch's), and the weapon's
+        // enchant when none of those is an element. Summons and turrets strike with their own hands, so not with it.
+        public SkillTag ContextFor(SkillDefinition skill, SkillTag more = SkillTag.None)
+        {
+            var tags = skill.Tags | GrantedTags | more;
+            return TakesEnchant(skill) ? WithEnchant(tags) : tags;
+        }
+
+        public static bool TakesEnchant(SkillDefinition skill) =>
+            (skill.Tags & SkillTag.Summon) == 0 && skill.Kind != SkillKind.Summon && !World.IsTurretRule(skill.Rule);
 
         // Damage, crit chance and crit damage for an attack or skill with these tags.
         public float DamageFor(SkillTag context) => (float)_sheet.Get(StatType.Damage, _armed ? 0 : 1, context) * _share;
@@ -205,8 +226,8 @@ namespace Game.Core
             if (branch == SkillTag.None || Kind.Branch == branch) return this;
             if (Spare != null && Spare.Kind.Branch == branch) return Spare;
             var stronger = Spare != null && Spare.SkillDamageFor(context) > SkillDamageFor(context) ? Spare : this;
-            return stronger._weaker ??= new PlayerStats(stronger._sheet, stronger.Kind, stronger.AttackTags & ~stronger.GrantedTags, stronger.GrantedTags,
-                stronger._armed, stronger._weaponHit, OffBranchShare) { Effects = stronger.Effects };
+            return stronger._weaker ??= new PlayerStats(stronger._sheet, stronger.Kind, stronger._plain & ~stronger.GrantedTags, stronger.GrantedTags,
+                stronger.Enchant, stronger._armed, stronger._weaponHit, OffBranchShare) { Effects = stronger.Effects };
         }
 
         // Whether a class of this branch has a weapon of it worn (else its skills draw at OffBranchShare).
@@ -301,7 +322,7 @@ namespace Game.Core
                 sheet.Add(common);
                 sheet.Add(WeaponStats(hand, attack: true));
                 sheet.Add(WeaponStats(other, attack: false));
-                return new PlayerStats(sheet, hand?.Base.Kind ?? WeaponKind.Fists, hand?.Base.Tags ?? SkillTag.Melee, granted, hand != null, WeaponHit(hand)) { Effects = gear };
+                return new PlayerStats(sheet, hand?.Base.Kind ?? WeaponKind.Fists, hand?.Base.Tags ?? SkillTag.Melee, granted, hand?.Enchant ?? SkillTag.None, hand != null, WeaponHit(hand)) { Effects = gear };
             }
 
             static double WeaponHit(Item weapon) => weapon == null ? 0 : weapon.Implicits.Concat(weapon.UpgradeModifiers())

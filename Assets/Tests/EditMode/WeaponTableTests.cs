@@ -13,7 +13,7 @@ namespace Game.Core.Tests
         static readonly Vec2 Right = new Vec2(1, 0);
         static readonly MonsterDefinition Slime = Monsters.Shipped.Find("slime");
 
-        static List<ItemBase> Table() => Data.Bases.Where(b => b.Slot == ItemSlot.Weapon && !b.IsPickaxe && !b.IsElemental && !b.IsHidden).ToList();
+        static List<ItemBase> Table() => Data.Bases.Where(b => b.Slot == ItemSlot.Weapon && !b.IsPickaxe && !b.IsApart && !b.IsHidden).ToList();
         static int BandOf(ItemBase b) => DamageBands.BandOfLevel(b.Level);
 
         // The wear band a rift's weapon is for: its own level is the level it is worn at.
@@ -48,8 +48,8 @@ namespace Game.Core.Tests
         {
             foreach (var set in Data.Sets.Where(s => Data.Bases.Any(b => b.Set == s && !b.IsLegendary)))
             {
-                // The scorpion's own first staff is one of the old elemental ones.
-                var weapons = set.WeaponsIn(Data).Where(w => !w.IsElemental && !w.IsHidden).ToList();
+                // The scorpion's own first staff is a weapon apart.
+                var weapons = set.WeaponsIn(Data).Where(w => !w.IsApart && !w.IsHidden).ToList();
                 CollectionAssert.AreEquivalent(Kinds, weapons.Select(w => w.Kind.Id), set.Id);
                 foreach (var weapon in weapons) Assert.IsTrue(Data.Recipes.Any(r => r.Item == weapon), weapon.Id);
                 foreach (var weapon in weapons)
@@ -78,13 +78,32 @@ namespace Game.Core.Tests
         }
 
         [Test]
-        public void TheOldElementalWeaponsAreAsTheyWere()
+        public void TheWeaponsApartTookThePlacesOfTheElementalOnes()
         {
-            Assert.IsTrue(Data.Bases.Where(b => b.IsElemental).All(b => b.Trait == null));
-            Assert.IsTrue(Data.Bases.Where(b => b.IsElemental && b.Kind.Hidden).All(b => b.IsHidden), "a hidden kind's elemental weapon waits for the rework");
-            Assert.IsFalse(Data.FindBase("abyssal_harpoon").IsHidden, "crossbows are back, this one with them");
+            var apart = Data.Bases.Where(b => b.IsApart).ToList();
+            CollectionAssert.AreEquivalent(OldWeapons.Ids.Select(OldWeapons.NowCalled), apart.Select(b => b.Id), "nineteen for nineteen");
+            Assert.AreEqual(19, apart.Count);
+            Assert.IsTrue(apart.All(b => b.Trait == null), "a boss's trait is on its table weapons");
+            foreach (string id in OldWeapons.Ids) Assert.IsNull(Data.Bases.FirstOrDefault(b => b.Id == id), id + " is gone");
+            foreach (var weapon in apart)
+                Assert.IsTrue(weapon.Weight > 0 || weapon.IsLegendary || Data.Recipes.Any(r => r.Item == weapon), weapon.Id + " is still had somewhere");
             Assert.IsTrue(Data.FindBase("iron_spear").IsHidden, "the ore weapon of a hidden kind stays put away");
             Assert.IsFalse(Data.FindBase("beetle_weapon_spear").IsHidden);
+        }
+
+        // The user's rule of 2027-01-02: no weapon comes with an element; the smith puts one on (Docs/ElementRework.md 4.4).
+        [Test]
+        public void NoWeaponHasAnElementOfItsOwn()
+        {
+            foreach (var weapon in Data.Bases.Where(b => b.Slot == ItemSlot.Weapon))
+            {
+                Assert.AreEqual(SkillTag.None, World.ElementsOf(weapon.Tags), weapon.Id);
+                foreach (var range in weapon.Implicits)
+                {
+                    Assert.AreEqual(SkillTag.None, World.ElementOfAdded(range.Stat), weapon.Id);
+                    Assert.AreEqual(SkillTag.None, World.ElementsOf(range.Tags), weapon.Id);
+                }
+            }
         }
 
         [Test]

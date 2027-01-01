@@ -63,6 +63,22 @@ namespace Game.Core.Tests
             return new Item(itemBase, itemBase.Level, rarity, implicits, affixes, sockets);
         }
 
+        // A save's bytes with these items as they were written before enchants: each without its last byte. For tests
+        // that put an older version on a save of now (CharacterSave.EnchantVersion, WorldSave.EnchantVersion).
+        public static byte[] BeforeEnchants(byte[] save, params Item[] items)
+        {
+            foreach (var item in items)
+            {
+                using var stream = new System.IO.MemoryStream();
+                using (var w = new System.IO.BinaryWriter(stream, System.Text.Encoding.UTF8, leaveOpen: true)) SavedItems.Write(w, item);
+                var written = stream.ToArray();
+                int at = save.AsSpan().IndexOf(written);
+                if (at < 0) throw new InvalidOperationException($"{item.Base.Id} is not in the save");
+                save = save.Take(at + written.Length - 1).Concat(save.Skip(at + written.Length)).ToArray();
+            }
+            return save;
+        }
+
         // The affix's first tier with a chosen value.
         public static ItemAffix Affix(string id, int value)
         {
@@ -74,6 +90,16 @@ namespace Game.Core.Tests
         {
             var equipment = new Equipment();
             foreach (string id in baseIds) equipment.Equip(Plain(id));
+            return equipment;
+        }
+
+        // A weapon in hand with an element put on it at the smith's (World.EnchantItem).
+        public static Equipment Enchanted(string baseId, SkillTag element)
+        {
+            var weapon = Plain(baseId);
+            weapon.Enchant = element;
+            var equipment = new Equipment();
+            equipment.Equip(weapon);
             return equipment;
         }
     }

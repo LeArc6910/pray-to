@@ -32,6 +32,7 @@ namespace Game.Core
 
             writer.Write((byte)item.Sockets.Count);
             foreach (var rune in item.Sockets) writer.Write(rune == null ? EmptySocket : (byte)Index(data.Runes, rune));
+            writer.Write((byte)World.ElementBits(item.Enchant));
         }
 
         public static Item Read(BinaryReader reader, LootData data)
@@ -65,6 +66,7 @@ namespace Game.Core
                 byte rune = reader.ReadByte();
                 if (rune != EmptySocket) item.TryInsertRune(socket, At(data.Runes, rune), data.Runewords);
             }
+            item.Enchant = World.ElementsFromBits(reader.ReadByte());
             return item;
         }
 
@@ -336,6 +338,9 @@ namespace Game.Core
         TalkQuest,
         ChooseQuest,
         LookQuest,
+        // At an anvil or the smith's stall: puts an element (Index, World.ElementBits; 0 takes it off) on the weapon Item
+        // (World.EnchantItem), 0.217.0.
+        Enchant,
     }
 
     // A player asking the host to change their gear, use a consumable, craft or build. Item is an item id; Slot is

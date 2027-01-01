@@ -56,7 +56,7 @@ namespace Game.Core
         // Host and client must run the same rules and sheets, so a different version is refused (Docs/CrossPlay.md 버전 정책:
         // every change to the rules, the sheets or a message goes up; PC, phone and web of the same version play together).
         // The file VERSION, the game's own version, starts with the same two numbers (Docs/Updates.md; VersionTests).
-        public const string Version = "0.216.0";
+        public const string Version = "0.217.0";
 
         // Why a joiner of another version is refused, and who has to update: the older side.
         public static string VersionRefusal(string theirs)
@@ -1431,6 +1431,17 @@ namespace Game.Core
         public static byte Of(Player player)
             => (byte)((player.HolyShield > 0 ? HolyShield : 0) | (player.AngelTicks > 0 ? Angel : 0) | (player.Blessed ? Blessed : 0) | (player.Concealed ? Hidden : 0)
                 | ((player.Form << FormShift) & FormMask) | (player.SwallowedBy != 0 ? Swallowed : 0));
+
+        // 0.217.0: the enchant of the weapon in hand, above the byte Of gives (EntityState.Flags has sixteen bits): its
+        // place in World.ElementOrder plus one.
+        public const int EnchantShift = 8;
+        public const int EnchantMask = 7;
+        public static ushort EnchantBits(SkillTag enchant) => (ushort)((Array.IndexOf(World.ElementOrder, enchant) + 1) << EnchantShift);
+        public static SkillTag EnchantOf(ushort flags)
+        {
+            int at = (flags >> EnchantShift) & EnchantMask;
+            return at > 0 && at <= World.ElementOrder.Length ? World.ElementOrder[at - 1] : SkillTag.None;
+        }
 
         public static byte FormOf(byte flags) => (byte)((flags & FormMask) >> FormShift);
     }

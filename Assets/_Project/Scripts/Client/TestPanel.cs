@@ -331,6 +331,9 @@ namespace Game.Client
             Heading("전설 (보스·균열, 무기 말고)");
             Grid("전설", width, 150, loot.Bases.Where(b => b.IsLegendary && !b.IsEliteUnique && b.Slot != ItemSlot.Weapon).OrderBy(b => b.Level).Select(Piece));
 
+            Heading("속성 인첸트 (든 무기에)");
+            Grid("인첸트", width, 76, World.ElementOrder.Append(SkillTag.None).Select(element => Cell(element == SkillTag.None ? "지우기" : StatText.TagName(element),
+                element != SkillTag.None && player.Equipment[ItemSlot.Weapon]?.Enchant == element, () => Run(root, $"test enchant {element}"))));
             Heading("룬 (입은 것의 빈 홈에)");
             Grid("룬", width, 76, loot.Runes.OrderBy(r => r.Level).Select(r => Cell(r.Name, false, () => Run(root, $"test rune {r.Id}"))));
             Grid("룬 빼기", width, 120, new[] { Cell("룬 모두 빼기", false, () => Run(root, "test runes clear")) });

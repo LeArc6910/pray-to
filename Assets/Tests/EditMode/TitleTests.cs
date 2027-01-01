@@ -61,7 +61,9 @@ namespace Game.Core.Tests
         [Test]
         public void ACharacterFromBeforeFormat20ReadsWithTheDefaults()
         {
-            byte[] data = CharacterSave.Write(Gear.Wearing("copper_sword"), new Inventory(), 50, look: Picked, playedSeconds: 10, createdAt: 5, lastPlayedAt: 6, visited: 3);
+            var gear = Gear.Wearing("copper_sword");
+            byte[] data = CharacterSave.Write(gear, new Inventory(), 50, look: Picked, playedSeconds: 10, createdAt: 5, lastPlayedAt: 6, visited: 3);
+            data = Gear.BeforeEnchants(data, gear[ItemSlot.Weapon]);
             // Format 19: the same bytes without the look, the time, the two clocks and the biomes at the end.
             byte[] old = data.Take(data.Length - (4 + 8 + 8 + 8 + 2)).ToArray();
             BitConverter.GetBytes(19).CopyTo(old, 4);

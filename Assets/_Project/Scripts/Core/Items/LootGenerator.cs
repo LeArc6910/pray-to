@@ -120,8 +120,8 @@ namespace Game.Core
 
         // What a source drops besides its weapons (each with its own chance), and its weapons of the fourteen kinds, which
         // share one roll and then one is picked (Docs/WeaponTable.md 3절). The old elemental weapons keep their own chance.
-        public List<ItemBase> OthersOf(string source) => DropsOf(source).Where(b => b.Slot != ItemSlot.Weapon || b.IsElemental).ToList();
-        public List<ItemBase> WeaponsOf(string source) => DropsOf(source).Where(b => b.Slot == ItemSlot.Weapon && !b.IsElemental).ToList();
+        public List<ItemBase> OthersOf(string source) => DropsOf(source).Where(b => b.Slot != ItemSlot.Weapon || b.IsApart).ToList();
+        public List<ItemBase> WeaponsOf(string source) => DropsOf(source).Where(b => b.Slot == ItemSlot.Weapon && !b.IsApart).ToList();
 
         // One of them, each as likely; where a lone boss has every kind of its band, the kind in hand comes far more often.
         public static ItemBase PickWeapon(IReadOnlyList<ItemBase> weapons, WeaponKind held, GameRandom random)

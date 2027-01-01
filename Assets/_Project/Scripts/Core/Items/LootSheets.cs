@@ -221,10 +221,20 @@ namespace Game.Core
                         ClassBonus = ClassBonusOf(row),
                         Tint = TintOf(row["tint"]),
                         KindId = row["kind"],
+                        IsApart = ApartOf(row, slot),
                     });
                 });
             }
             return bases;
+        }
+
+        static bool ApartOf(CsvRow row, ItemSlot slot)
+        {
+            string apart = row["apart"];
+            if (apart.Length == 0) return false;
+            if (apart != "yes") throw new FormatException($"apart '{apart}'은 모릅니다(비우거나 yes).");
+            if (slot != ItemSlot.Weapon) throw new FormatException("apart는 무기에만 씁니다.");
+            return true;
         }
 
         // One row per tier. Later rows of the same id may leave kind, name and slots blank.

@@ -64,7 +64,7 @@ namespace Game.Core.Tests
             Assert.IsFalse(World.Assembles(RecipeFor("iron_bar")), "the furnace's, which the smelter does");
             // Since 2026-11-09 gear too, so what takes long by hand can be left to it (Docs/Automation.md).
             Assert.IsTrue(World.Assembles(RecipeFor("copper_sword")), "gear from the workbench");
-            Assert.IsTrue(World.Assembles(RecipeFor("flame_blade")), "and from the anvil");
+            Assert.IsTrue(World.Assembles(RecipeFor("serrated_blade")), "and from the anvil");
         }
 
         [Test]

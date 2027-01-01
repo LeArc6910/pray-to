@@ -38,13 +38,13 @@ namespace Game.Client
         // The shop of the stall keeper in reach on its tab by name (사기, 팔기, 선물, 부탁, 이야기): a choice of her talk.
         internal void ShowShop(string tab)
         {
-            int index = Array.IndexOf(ShopModeNames, tab);
+            int index = Array.IndexOf(SmithModeNames, tab);
             if (index >= 0) _shopMode = (ShopMode)index;
             _screens.Show(GameScreen.Shop);
         }
 
         // The shop's tab, for the playtests.
-        internal string ShopTab => ShopModeNames[(int)_shopMode];
+        internal string ShopTab => SmithModeNames[(int)_shopMode];
 
         // Whether what the window is for is still in reach: GameRoot shuts it once it is not (walked away).
         internal bool InReach(GameScreen screen) => screen switch
@@ -327,7 +327,7 @@ namespace Game.Client
             foreach (var item in items)
             {
                 var at = CellAt(grid, index++, cell);
-                Cell(at, Sprites.Icon(item.Base), ItemText.Name(item), null, Palette.Of(item.Rarity), false, ItemTooltip(item));
+                Cell(at, Sprites.Icon(item), ItemText.Name(item), null, Palette.Of(item.Rarity), false, ItemTooltip(item), item: item);
                 Source(at, item);
             }
             foreach (var (consumable, number) in consumables)
@@ -361,7 +361,8 @@ namespace Game.Client
             int coins = coin == null ? 0 : _client.Bag.CountOf(coin);
             var strip = DrawKeeper(inside, npc, hearts, near.X, near.Y);
             var tabs = new Rect(inside.x, strip.yMax + 4, inside.width, TabRowHeight);
-            int mode = RowTabs(tabs, ShopModeNames, (int)_shopMode);
+            if (_shopMode == ShopMode.Enchant && !Enchants(npc)) _shopMode = ShopMode.Buy;
+            int mode = RowTabs(tabs, Enchants(npc) ? SmithModeNames : ShopModeNames, (int)_shopMode);
             if (mode != (int)_shopMode)
             {
                 _shopMode = (ShopMode)mode;
@@ -389,10 +390,12 @@ namespace Game.Client
                 else if (_shopMode == ShopMode.Sell) DrawSellingCards(npc, hearts);
                 else if (_shopMode == ShopMode.Gift) DrawGiftCards(npc);
                 else if (_shopMode == ShopMode.Request) DrawRequest(npc);
+                else if (_shopMode == ShopMode.Enchant) DrawSmithTab();
                 else DrawStoryTab(npc, hearts);
             });
             SpotClip(bag);
-            _bagScroll = Pane(bag, _bagScroll, () => BagGrid(drag: trading ? DragKind.Wares : (DragKind?)null), $"가방 {_client.Bag.Items.Count}/{Inventory.Capacity}");
+            if (_shopMode == ShopMode.Enchant) _bagScroll = Pane(bag, _bagScroll, () => AnvilGear(weapons: true), "무기");
+            else _bagScroll = Pane(bag, _bagScroll, () => BagGrid(drag: trading ? DragKind.Wares : (DragKind?)null), $"가방 {_client.Bag.Items.Count}/{Inventory.Capacity}");
             SpotClip(Rect.zero);
             if (DragNote != null) GUI.Label(new Rect(inside.x, inside.yMax - 22, inside.width, 22), Ui.Wrap(DragNote, GUI.skin.label, inside.width));
             DragEnd();
@@ -532,7 +535,7 @@ namespace Game.Client
                 string sockets = item.Sockets.Count == 0 ? "" : " " + string.Concat(item.Sockets.Select(r => r == null ? "○" : "●"));
                 string name = ItemText.Name(item) + sockets;
                 int value = World.ItemValue(item, hearts);
-                var room = Card(Sprites.Icon(item.Base), Palette.Of(item.Rarity), name, ItemText.SlotName(item.Base.Slot), name, value, 92, tooltip: ItemTooltip(item));
+                var room = Card(Sprites.Icon(item), Palette.Of(item.Rarity), name, ItemText.SlotName(item.Base.Slot), name, value, 92, tooltip: ItemTooltip(item));
                 float x = 0;
                 if (CardButton(room, ref x, 88, $"팔기 {value}")) Send(_client.SellItemCommand(item), Sound.Pickup);
             }
@@ -715,7 +718,7 @@ namespace Game.Client
             }
             var (gear, work) = Split(rest, 0.5f);
             PaneTouch(gear, work);
-            _thingScroll = Pane(gear, _thingScroll, AnvilGear);
+            _thingScroll = Pane(gear, _thingScroll, () => AnvilGear());
             _bagScroll = Pane(work, _bagScroll, () =>
             {
                 if (_client.Equipment.Items.Concat(_client.Bag.Items).All(i => i.Id != _refining)) _refining = 0;
@@ -724,7 +727,7 @@ namespace Game.Client
                     var essence = _client.Loot?.FindMaterial(World.Essence);
                     int have = essence == null ? 0 : _client.Bag.CountOf(essence);
                     GUILayout.Label(Fit($"장비를 고른다. 강화 정수 {have}개", _textWidth));
-                    HowTo("anvil", "고른 장비를 여기서 강화하고, 강화를 옮기고, 분해하고, 룬을 빼고, 접사를 다시 굴린다.", _textWidth);
+                    HowTo("anvil", "고른 장비를 여기서 강화하고, 강화를 옮기고, 분해하고, 룬을 빼고, 접사를 다시 굴린다. 무기에는 속성 인첸트를 붙인다.", _textWidth);
                     return;
                 }
                 DrawAnvilWork();
@@ -732,7 +735,7 @@ namespace Game.Client
         }
 
         // What the anvil does to the picked piece, one full-width button a line (the words the bag's anvil lines had before U3): its card with
-        // the essence at hand, [강화 +N (...)], [강화 옮기기: ...], [분해 (...)], [룬 빼기 (...)], [접사 다시 (...)].
+        // the essence at hand, [강화 +N (...)], [강화 옮기기: ...], [분해 (...)], [룬 빼기 (...)], [접사 다시 (...)], and a weapon's enchants.
         void DrawAnvilWork()
         {
             var loot = _client.Loot;
@@ -741,7 +744,7 @@ namespace Game.Client
             var worn = _client.Equipment.Items.FirstOrDefault(i => i.Id == _refining);
             var item = worn ?? _client.Bag.Find(_refining);
             if (item == null) return;
-            Card(Sprites.Icon(item.Base), Palette.Of(item.Rarity), ItemText.Name(item), $"강화 +{item.Upgrade}/{Item.MaxUpgrade} · 강화 정수 {have}개",
+            Card(Sprites.Icon(item), Palette.Of(item.Rarity), ItemText.Name(item), $"강화 +{item.Upgrade}/{Item.MaxUpgrade} · 강화 정수 {have}개",
                 $"모루: {ItemText.Name(item)} · 강화 정수 {have}개", -1, 0, tooltip: ItemTooltip(item));
             var enabled = GUI.enabled;
             var height = GUILayout.Height(ButtonHeight);
@@ -780,38 +783,40 @@ namespace Game.Client
                 if (Ui.LayoutButton($"접사 다시 (정수 {reroll})", height)) Send(_client.RefineCommand(InventoryCommand.Reroll, item.Id), Sound.Craft);
                 GUI.enabled = enabled;
             }
+            DrawEnchant(item);
         }
 
         // The worn pieces, then the carried ones, as squares; picking one works it at the anvil. The picked piece's name and
-        // [다듬기] under them.
-        void AnvilGear()
+        // [다듬기] under them. `weapons`: only what the smith enchants, on her tab, where picking one is enough.
+        void AnvilGear(bool weapons = false)
         {
             float cell = Controls.UsingTouch ? 48 : 44;
             GUILayout.Label(Fit("착용", _textWidth));
-            var worn = _client.Equipment.Items.ToList();
+            var worn = _client.Equipment.Items.Where(i => !weapons || World.Enchantable(i)).ToList();
+            int chosen = weapons ? WeaponToEnchant()?.Id ?? 0 : _picked;
             if (worn.Count > 0)
             {
                 var grid = Grid(worn.Count, cell);
                 for (int i = 0; i < worn.Count; i++)
-                    if (Cell(CellAt(grid, i, cell), Sprites.Icon(worn[i].Base), ItemText.Name(worn[i]), worn[i].Upgrade > 0 ? $"+{worn[i].Upgrade}" : null, Palette.Of(worn[i].Rarity),
-                        _picked == worn[i].Id, ItemTooltip(worn[i]))) PickForAnvil(worn[i]);
+                    if (Cell(CellAt(grid, i, cell), Sprites.Icon(worn[i]), ItemText.Name(worn[i]), worn[i].Upgrade > 0 ? $"+{worn[i].Upgrade}" : null, Palette.Of(worn[i].Rarity),
+                        chosen == worn[i].Id, ItemTooltip(worn[i]), item: worn[i])) PickForAnvil(worn[i]);
             }
             GUILayout.Space(4);
-            var items = _client.Bag.Items.ToList();
-            GUILayout.Label(Fit($"소지품 {items.Count}/{Inventory.Capacity}", _textWidth));
+            var items = _client.Bag.Items.Where(i => !weapons || World.Enchantable(i)).ToList();
+            GUILayout.Label(Fit(weapons ? "소지품" : $"소지품 {items.Count}/{Inventory.Capacity}", _textWidth));
             if (items.Count > 0)
             {
                 var grid = Grid(items.Count, cell);
                 for (int i = 0; i < items.Count; i++)
-                    if (Cell(CellAt(grid, i, cell), Sprites.Icon(items[i].Base), ItemText.Name(items[i]), items[i].Upgrade > 0 ? $"+{items[i].Upgrade}" : null, Palette.Of(items[i].Rarity),
-                        _picked == items[i].Id, ItemTooltip(items[i]))) PickForAnvil(items[i]);
+                    if (Cell(CellAt(grid, i, cell), Sprites.Icon(items[i]), ItemText.Name(items[i]), items[i].Upgrade > 0 ? $"+{items[i].Upgrade}" : null, Palette.Of(items[i].Rarity),
+                        chosen == items[i].Id, ItemTooltip(items[i]), item: items[i])) PickForAnvil(items[i]);
             }
-            else GUILayout.Label(Fit("가방에 장비가 없다", _textWidth));
+            else GUILayout.Label(Fit(weapons ? "가방에 무기가 없다" : "가방에 장비가 없다", _textWidth));
             var picked = worn.Concat(items).FirstOrDefault(i => i.Id == _picked);
-            if (picked == null) return;
+            if (picked == null || weapons) return;
             GUILayout.Space(6);
             GUILayout.BeginHorizontal();
-            Icon(Sprites.Icon(picked.Base));
+            Icon(Sprites.Icon(picked));
             var previous = GUI.color;
             GUI.color = Palette.Of(picked.Rarity);
             GUILayout.Label(Fit(ItemText.Name(picked), _textWidth - IconRoom - 64), GUILayout.Width(_textWidth - IconRoom - 64));

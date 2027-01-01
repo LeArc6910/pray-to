@@ -346,11 +346,11 @@ namespace Game.Client
             var previous = GUI.color;
             GUI.color = spare != null || held == null ? Color.white : new Color(1, 1, 1, 0.6f);
             float big = area.width - Inner * 2 - 10;
-            if (held != null) Sprites.DrawInGui(new Rect(area.x + Inner + 1, area.y + Inner + 1, big, big), Sprites.Icon(held.Base));
+            if (held != null) Sprites.DrawInGui(new Rect(area.x + Inner + 1, area.y + Inner + 1, big, big), Sprites.Icon(held));
             float small = area.width * 0.42f;
             var corner = new Rect(area.xMax - Inner - small, area.yMax - Inner - small, small, small);
             Fill(corner, new Color(0, 0, 0, 0.45f));
-            if (spare != null) Sprites.DrawInGui(corner, Sprites.Icon(spare.Base));
+            if (spare != null) Sprites.DrawInGui(corner, Sprites.Icon(spare));
             GUI.color = previous;
             if (client.Magazine > 0) DrawRounds(client, new Rect(area.x + Inner + 1, area.yMax - Inner - 9, area.width - Inner * 2 - small - 3, 8));
             if (!Controls.UsingTouch) GUI.Label(KeyArea(area), Controls.SwapKeyName, _keyStyle);

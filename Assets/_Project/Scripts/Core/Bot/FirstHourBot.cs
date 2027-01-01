@@ -217,6 +217,9 @@ namespace Game.Core
                     case "request":
                         Request(goal);
                         return;
+                    case "enchant":
+                        Enchant(goal);
+                        return;
                     case "place" when condition.Tile == TileType.Soil:
                         Till(goal);
                         return;
@@ -380,6 +383,36 @@ namespace Game.Core
             Memory.Refresh();
             Doing = $"{recipe.Name} 만들기";
             return Count(recipe) > before;
+        }
+
+        // Fire on the weapon in hand, at the anvil it has made (Docs/ElementRework.md 4.4).
+        void Enchant(Goal goal)
+        {
+            var weapon = _player.Equipment.Items.Concat(_player.Inventory.Items).FirstOrDefault(World.Enchantable);
+            if (weapon == null || !(World.EnchantCost(weapon, SkillTag.Fire, _loot) is var (essence, material, count)))
+            {
+                Skip(goal, "인첸트할 무기가 없음");
+                return;
+            }
+            Doing = $"{weapon.Base.Name}에 화염 인첸트";
+            if (_player.Inventory.CountOf(_loot.FindMaterial(World.Essence)) < essence)
+            {
+                Skip(goal, "강화 정수가 모자람");
+                return;
+            }
+            if (_player.Inventory.CountOf(material) < count)
+            {
+                if (!Obtain(goal, material.Id)) Skip(goal, $"{material.Name}을(를) 구할 길이 없음");
+                return;
+            }
+            if (!World.NearSmith(_world.Map, _player.Position))
+            {
+                if (HasAny(TileType.Anvil)) Go(BotTarget.Beside(TileType.Anvil));
+                else Place(goal, TileType.Anvil);
+                return;
+            }
+            _world.SetAttacking(_player.Id, false);
+            if (!_world.EnchantItem(_player.Id, weapon.Id, SkillTag.Fire) && ++_tries > 20) Skip(goal, "인첸트할 수 없음");
         }
 
         int Count(Recipe recipe) =>

@@ -274,7 +274,7 @@ namespace Game.Client
 
         static Sprite IconOf(object thing) => thing switch
         {
-            Item item => Sprites.Icon(item.Base),
+            Item item => Sprites.Icon(item),
             RuneDefinition rune => Sprites.Icon(rune),
             ConsumableDefinition consumable => Sprites.Icon(consumable),
             MaterialDefinition material => Sprites.Icon(material),

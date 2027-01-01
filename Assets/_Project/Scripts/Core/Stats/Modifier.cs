@@ -118,6 +118,6 @@ namespace Game.Core
         }
 
         internal static IEnumerable<SkillTag> TagsIn(SkillTag tags) =>
-            ((SkillTag[])Enum.GetValues(typeof(SkillTag))).Where(tag => tag != SkillTag.None && (tags & tag) == tag);
+            ((SkillTag[])Enum.GetValues(typeof(SkillTag))).Where(tag => tag != SkillTag.None && tag != SkillTag.Enchanted && (tags & tag) == tag);
     }
 }

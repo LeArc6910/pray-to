@@ -56,7 +56,7 @@ namespace Game.Core.Tests
             Assert.AreEqual(SkillTag.None, Gear.Data.FindBase("copper_pickaxe").Kind.Branch, "a pickaxe is no class's weapon");
             Assert.AreEqual("dagger", Gear.Data.FindBase("ratking_dagger").Kind.Id);
             Assert.AreEqual("hammer", Gear.Data.FindBase("warden_maul").Kind.Id);
-            Assert.AreEqual("orb", Gear.Data.FindBase("titan_cinder").Kind.Id);
+            Assert.AreEqual("orb", Gear.Data.FindBase("titan_heartstone").Kind.Id);
         }
 
         // Damage a second of the basic attack at the middle roll, against one target (a thrown weapon strikes it twice).

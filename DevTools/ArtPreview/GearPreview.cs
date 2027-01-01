@@ -42,7 +42,7 @@ namespace Game.Client
         static void WriteTable(string output, LootData loot)
         {
             string[] kinds = TestKit.Weapons.Select(k => k == "boomerang" ? "throwing" : k).ToArray();
-            var weapons = loot.Bases.Where(b => b.Slot == ItemSlot.Weapon && b.Weight == 0 && !b.IsPickaxe && !b.IsElemental && b.Kind != null).ToList();
+            var weapons = loot.Bases.Where(b => b.Slot == ItemSlot.Weapon && b.Weight == 0 && !b.IsPickaxe && !b.IsApart && b.Kind != null).ToList();
             var rows = weapons.GroupBy(b => (Band: DamageBands.BandOfLevel(b.Level), Order: b.IsEliteUnique ? 1 : !b.IsLegendary ? 0 : World.IsRiftSource(b.Legendary) ? 2 : 3,
                 Source: b.IsLegendary ? b.Legendary : b.SetId)).OrderBy(g => g.Key).ToList();
             var sheet = new PixelImage((kinds.Length * 2 + 1) * Cell + 4, (rows.Count + 1) / 2 * Cell + 4);

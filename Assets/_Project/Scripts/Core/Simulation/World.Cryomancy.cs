@@ -332,7 +332,7 @@ namespace Game.Core
                 {
                     var owner = FindPlayer(ice.OwnerId);
                     if (second && owner != null && owner.Forked(ice.Skill, SkillForkRules.Spiked))
-                        HitArea(owner, new Vec2(ice.X + 0.5f, ice.Y + 0.5f), 1f, SpikeDamage(owner, ice.Skill), false, ice.Cause, owner.ContextFor(ice.Skill) | SkillTag.Cold);
+                        HitArea(owner, new Vec2(ice.X + 0.5f, ice.Y + 0.5f), 1f, SpikeDamage(owner, ice.Skill), false, ice.Cause, owner.ContextFor(ice.Skill, SkillTag.Cold));
                     continue;
                 }
                 if (Map[ice.X, ice.Y] == TileType.Wall) SetTile(ice.X, ice.Y, TileType.Floor);
@@ -359,7 +359,7 @@ namespace Game.Core
             float damage = strike ? RollSkill(player, skill, out critical) : 0;
             if (damage > 0)
             {
-                HitArea(player, player.Position, radius, damage, critical, cause, player.ContextFor(skill) | SkillTag.Cold);
+                HitArea(player, player.Position, radius, damage, critical, cause, player.ContextFor(skill, SkillTag.Cold));
                 return;
             }
             foreach (var enemy in EnemiesNear(player.Position, radius))
@@ -368,7 +368,7 @@ namespace Game.Core
 
         float SpikeDamage(Player player, SkillDefinition skill)
         {
-            var context = player.ContextFor(skill) | SkillTag.Cold;
+            var context = player.ContextFor(skill, SkillTag.Cold);
             return player.Stats.SkillDamageFor(context) * SkillForkRules.SpikedShare / 100f * SkillRules.DamageScale(player.PowerOf(skill));
         }
     }

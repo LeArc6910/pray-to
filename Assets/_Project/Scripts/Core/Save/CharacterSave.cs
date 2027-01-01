@@ -45,7 +45,10 @@ namespace Game.Core
         // 31: where it is in each side quest (Player.Quests, quests.csv), by id, last; none for a save from before.
         // 32: nothing new is written, but a shield is worn in its own slot now (ItemSlot.Shield, 2026-12-29); one held or
         // spare in a save from before goes there, and to the bag when its wearer is no knight (Player.StowShield).
-        public const int FormatVersion = 32;
+        // 33: a weapon's enchant (Item.Enchant) as a byte after its runes, and the weapons that had an element of their own read
+        // as the ones that took their place (OldWeapons, 2027-01-02).
+        public const int FormatVersion = 33;
+        public const int EnchantVersion = 33;
         public const int QuestVersion = 31;
         public const int AskedVersion = 30;
         public const int ClueTimeVersion = 29;
@@ -455,7 +458,7 @@ namespace Game.Core
                 int worn = r.ReadByte();
                 for (int i = 0; i < worn; i++)
                 {
-                    var item = loot == null ? SavedItems.Skip(r) : SavedItems.Read(r, loot, warnings);
+                    var item = loot == null ? SavedItems.Skip(r, version >= EnchantVersion) : SavedItems.Read(r, loot, warnings, version >= EnchantVersion);
                     if (item == null) continue;
                     if (equipment[item.Base.Slot] == null) equipment.Equip(item);
                     // A second weapon is the spare (Docs/Weapons.md); a save from before had one at most.
@@ -467,7 +470,7 @@ namespace Game.Core
                 var carriedItems = new List<Item>();
                 for (int i = 0; i < carried; i++)
                 {
-                    var item = loot == null ? SavedItems.Skip(r) : SavedItems.Read(r, loot, warnings);
+                    var item = loot == null ? SavedItems.Skip(r, version >= EnchantVersion) : SavedItems.Read(r, loot, warnings, version >= EnchantVersion);
                     bag.Restore(item);
                     carriedItems.Add(item);
                 }
@@ -515,7 +518,11 @@ namespace Game.Core
                 var supports = new List<(string, string)>();
                 for (int count = version >= 10 ? r.ReadUInt16() : 0; count > 0; count--) supports.Add((NowCalled(r.ReadString()), r.ReadString()));
                 var records = new List<(string, string, int)>();
-                for (int count = version >= 11 ? r.ReadUInt16() : 0; count > 0; count--) records.Add((r.ReadString(), r.ReadString(), r.ReadInt32()));
+                for (int count = version >= 11 ? r.ReadUInt16() : 0; count > 0; count--) 
+                {
+                    string kind = r.ReadString(), id = r.ReadString();
+                    records.Add((kind, kind == nameof(RecordKind.Gear) ? OldWeapons.NowCalled(id) : id, r.ReadInt32()));
+                }
                 var achievements = new List<string>();
                 for (int count = version >= 11 ? r.ReadUInt16() : 0; count > 0; count--) achievements.Add(r.ReadString());
                 string pet = version >= 12 ? r.ReadString() : "";
@@ -624,7 +631,7 @@ namespace Game.Core
         }
 
         // Reads past an item without the sheets to build it.
-        public static Item Skip(BinaryReader r)
+        public static Item Skip(BinaryReader r, bool enchanted)
         {
             r.ReadString();
             r.ReadInt16();
@@ -637,6 +644,7 @@ namespace Game.Core
                 r.ReadInt32();
             }
             for (int count = r.ReadByte(); count > 0; count--) r.ReadString();
+            if (enchanted) r.ReadByte();
             return null;
         }
 
@@ -657,10 +665,11 @@ namespace Game.Core
             }
             w.Write((byte)item.Sockets.Count);
             foreach (var rune in item.Sockets) w.Write(rune?.Id ?? "");
+            w.Write((byte)World.ElementBits(item.Enchant));
         }
 
         // Null, with a warning, when the item's base is gone.
-        public static Item Read(BinaryReader r, LootData loot, List<string> warnings)
+        public static Item Read(BinaryReader r, LootData loot, List<string> warnings, bool enchanted)
         {
             string baseId = r.ReadString();
             int level = r.ReadInt16();
@@ -672,13 +681,15 @@ namespace Game.Core
             for (int count = r.ReadByte(); count > 0; count--) affixes.Add((r.ReadString(), r.ReadByte(), r.ReadInt32()));
             var runes = new List<string>();
             for (int count = r.ReadByte(); count > 0; count--) runes.Add(r.ReadString());
+            var enchant = enchanted ? World.ElementsFromBits(r.ReadByte()) : OldWeapons.ElementOf(baseId);
 
-            var itemBase = loot.Bases.FirstOrDefault(b => b.Id == baseId);
+            var itemBase = loot.Bases.FirstOrDefault(b => b.Id == OldWeapons.NowCalled(baseId));
             if (itemBase == null)
             {
                 warnings.Add($"없어진 아이템 '{baseId}'를 건너뛰었습니다.");
                 return null;
             }
+            if (itemBase.Id != baseId) implicitValues = OldWeapons.Implicits(baseId, implicitValues, itemBase);
             // Implicits by position: a base that gained one gets its lowest roll for it.
             // A shield of before 2026-12-29 was a weapon with its damage first; what it guards came after it.
             if (itemBase.Slot == ItemSlot.Shield && implicitValues.Count > itemBase.Implicits.Count)
@@ -701,6 +712,7 @@ namespace Game.Core
             var item = new Item(itemBase, level, rarity, implicits, rolled, Math.Min(runes.Count, itemBase.MaxSockets))
             {
                 Upgrade = Math.Min(Item.MaxUpgrade, rarityByte >> 4),
+                Enchant = itemBase.Slot == ItemSlot.Weapon && !itemBase.IsPickaxe ? enchant : SkillTag.None,
             };
             for (int socket = 0; socket < item.Sockets.Count; socket++)
             {

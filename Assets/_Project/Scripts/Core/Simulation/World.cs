@@ -442,7 +442,7 @@ namespace Game.Core
                 // One that comes back has the way back too, and a little over.
                 shot.Returns ? flight * 3 : flight,
                 friendly: true,
-                tags: stats.AttackTags | hot.Tags,
+                tags: stats.AttackTagsWith(hot.Tags),
                 critical: critical,
                 more: finisher ? FinisherDamagePercent / 100f : 1)
             {

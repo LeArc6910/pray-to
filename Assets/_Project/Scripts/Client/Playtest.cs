@@ -106,6 +106,8 @@ namespace Game.Client
     //   goto droom <letter> [n]   in the dungeon: just inside the nth room of that letter (E C K L M R B X T S H), on its way in;
     //   goto chest                by the end chest;   goto stone   by the rest room's shortcut stone
     //   scene dungeon             on the nearest dungeon gate, the monsters held
+    //   enchant <element|none>    the weapon in hand given that element at once (4.4 of Docs/ElementRework.md)
+    //   scene enchant             an iron sword in hand, an anvil two tiles north, essence and every element's materials
     //   scene encounter           (U3) a chest west, a workbench east, an anvil two north, stone, ore, essence and bars
     //   traps                     JSON: the nearest trap room: phase, band, wave, the grates down on host and screen, who is
     //                             shut in, the chest (opened, usable on host and screen), the banners shown
@@ -640,6 +642,14 @@ namespace Game.Client
                     if (nearest == null) return "no monster near";
                     world.Hurt(nearest, player, Float(words[2]), struck);
                     return $"ok element {nearest.Definition.Id}";
+                }
+                case "enchant":
+                {
+                    // enchant <fire|cold|lightning|poison|dark|holy|none>: the weapon in hand struck with that element at once,
+                    // no anvil and nothing paid (Docs/ElementRework.md 4.4, sweep.js "enchant").
+                    if (!Enum.TryParse<SkillTag>(words[1], true, out var put)) return $"no element '{words[1]}'";
+                    var held = world.EnchantForTest(player, put);
+                    return held == null ? "error enchant: no weapon in hand that takes one" : $"ok enchant {held.Base.Id} {held.Enchant}";
                 }
                 case "afflict":
                 {
@@ -2671,6 +2681,20 @@ namespace Game.Client
                     }
                     player.InventoryVersion++;
                     break;
+                // The smith's work (Docs/ElementRework.md 4.4): an iron sword in hand, an anvil two tiles north, and the
+                // essence and materials to put each element on it, twice over.
+                case "enchant":
+                    for (int dx = -3; dx <= 3; dx++)
+                        for (int dy = -2; dy <= 2; dy++)
+                            if (dx != 0 || dy != 0) Lay((px + dx, py + dy, TileType.Floor));
+                    Lay((px, py + 2, TileType.Anvil));
+                    player.Equip(Plain(loot, "iron_sword", Rarity.Rare, 0));
+                    player.Inventory.AddMaterial(loot.FindMaterial(World.Essence), 40);
+                    foreach (var element in World.ElementOrder)
+                        if (World.EnchantCost(player.Equipment[ItemSlot.Weapon], element, loot) is var (_, needed, each))
+                            player.Inventory.AddMaterial(needed, each * 2);
+                    player.InventoryVersion++;
+                    break;
                 // On the nearest dungeon gate with the monsters held (묶음 5a): its button shows over it.
                 case "dungeon":
                     var gate = world.Gates.Where(g => !g.Cellar).OrderBy(g => Vec2.Distance(g.Center, player.Position)).FirstOrDefault()
@@ -3378,7 +3402,7 @@ namespace Game.Client
         {
             var items = new Json('[');
             foreach (var item in player.Inventory.Items) items.Item(new Json('{').Field("id", item.Id).Field("base", item.Base.Id).Field("upgrade", item.Upgrade)
-                .Field("slot", (int)item.Base.Slot).Field("level", item.Level).Raw('}'));
+                .Field("slot", (int)item.Base.Slot).Field("level", item.Level).Field("enchant", item.Enchant.ToString()).Raw('}'));
             var worn = new Json('{');
             foreach (ItemSlot slot in Enum.GetValues(typeof(ItemSlot)))
             {
@@ -3388,6 +3412,9 @@ namespace Game.Client
             return new Json('{')
                 .Field("items", items.Raw(']'))
                 .Field("worn", worn.Raw('}'))
+                // The element on the weapon in hand ("None" for none): the host's, and the client's as it was sent.
+                .Field("enchant", (player.Equipment[ItemSlot.Weapon]?.Enchant ?? SkillTag.None).ToString())
+                .Field("shownEnchant", (client?.Equipment[ItemSlot.Weapon]?.Enchant ?? SkillTag.None).ToString())
                 // The bag's slots in order (Inventory.Layout): the item base or the stack's id, "" for an empty slot; the
                 // host's, and the client's as it was sent.
                 .Field("bagSlots", Slots(player.Inventory))

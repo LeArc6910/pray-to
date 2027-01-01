@@ -211,7 +211,7 @@ namespace Game.Core
 
         bool CanUseArtillery(Player player, SkillDefinition skill) => !NeedsTurret(skill.Rule) || TurretsOf(player) > 0;
 
-        static bool IsTurretRule(string rule) =>
+        internal static bool IsTurretRule(string rule) =>
             rule == SkillRuleNames.GunTurret || rule == SkillRuleNames.MortarTurret || rule == SkillRuleNames.ScatterTurret
             || rule == SkillRuleNames.SiegeCannon || rule == SkillRuleNames.Battery;
 

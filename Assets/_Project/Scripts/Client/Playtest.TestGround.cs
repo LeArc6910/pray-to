@@ -18,6 +18,7 @@ namespace Game.Client
     //   test classes <id,id>      those classes at once
     //   test gear <band 1-7> [sword|bow|staff] [rarity] [low|middle|high] [upgrade]   the band's full set worn
     //   test piece <base> [rarity] [roll] [upgrade]   one item worn;   test bare   nothing worn
+    //   test enchant <element|none>     the weapon in hand, nothing paid
     //   test rune <id> | runes clear    test eat <food>    test heal    test undying on|off    test rising here|off
     //   test hits show|hide|clear       test home        test boss <id> | revive <id>   test dungeon <id>
     //   test field <biome> <zone>       test mob <id> [normal|leader|champion|pack]   test clear   test hold on|off
@@ -133,6 +134,13 @@ namespace Game.Client
                         if (player.Equipment[slot] != null) player.Unequip(slot);
                     if (player.Equipment.Spare != null) player.UnequipSpare();
                     return Done("bare", "맨몸 · " + Stats(player));
+                case "enchant":
+                {
+                    var element = (SkillTag)Enum.Parse(typeof(SkillTag), words[2], ignoreCase: true);
+                    var held = world.EnchantForTest(player, element);
+                    return held == null ? Done("enchant none", "속성을 붙일 무기를 먼저 든다")
+                        : Done("enchant", $"{ItemText.Name(held)}: {(element == SkillTag.None ? "인첸트를 지웠다" : StatText.TagName(element) + " 인첸트")} · {Stats(player)}");
+                }
                 case "rune":
                 {
                     var rune = loot.Runes.FirstOrDefault(r => r.Id == words[2]) ?? throw new ArgumentException($"no rune '{words[2]}'");

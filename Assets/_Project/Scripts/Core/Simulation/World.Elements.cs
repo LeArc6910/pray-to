@@ -50,6 +50,11 @@ namespace Game.Core
         internal float VenomPerTick { get; set; }
         internal float VenomOwed { get; set; }
         internal int VenomSource { get; set; }
+        // How much of each mark's strength it has (1, or World.EnchantShare or EnchantHoldShare from a weapon's enchant): the strongest put on it
+        // while it lasts.
+        internal float VenomPower { get; set; } = 1;
+        internal float WeakPower { get; set; } = 1;
+        internal float LitPower { get; set; } = 1;
         // Darkness's mark, 쇠약: a monster or boss deals World.WeakShare less; a player heals World.WeakHealing less.
         public bool Weakened => WeakTicks > 0;
         internal int WeakTicks { get; set; }
@@ -143,6 +148,7 @@ namespace Game.Core
             VenomOwed = 0;
             WeakTicks = 0;
             LitTicks = 0;
+            VenomPower = WeakPower = LitPower = 1;
             ShockTicks = 0;
             ParalyzedTicks = 0;
             ParalyzeGuard = 0;
@@ -169,8 +175,9 @@ namespace Game.Core
 
         // One more poison stack, all of them renewed for ticks. total is what this poison would deal over that time: it takes
         // the place of what the old one has left when that is less.
-        internal void Envenom(float total, int ticks, int source)
+        internal void Envenom(float total, int ticks, int source, float power = 1)
         {
+            VenomPower = VenomStacks > 0 ? Math.Max(VenomPower, power) : power;
             VenomStacks = Math.Min(MaxVenom, VenomStacks + 1);
             float left = VenomPerTick * VenomTicks;
             if (total > left)
@@ -182,6 +189,21 @@ namespace Game.Core
             VenomTicks = ticks;
         }
 
+        // Darkness's and light's marks: a weaker one neither weakens nor lengthens a stronger one still there.
+        internal void Weaken(int ticks, float power)
+        {
+            if (Weakened && power < WeakPower) return;
+            WeakPower = power;
+            WeakTicks = Math.Max(WeakTicks, ticks);
+        }
+
+        internal void Light(int ticks, float power)
+        {
+            if (Lit && power < LitPower) return;
+            LitPower = power;
+            LitTicks = Math.Max(LitTicks, ticks);
+        }
+
         // One tick of venom: the damage it deals now.
         internal float TickVenom()
         {
@@ -191,6 +213,7 @@ namespace Game.Core
             if (--VenomTicks == 0)
             {
                 VenomStacks = 0;
+                VenomPower = 1;
                 VenomPerTick = 0;
             }
             return bite;
@@ -259,8 +282,8 @@ namespace Game.Core
             if (BrandTicks > 0) BrandTicks--;
             if (RootTicks > 0) RootTicks--;
             if (ShockTicks > 0) ShockTicks--;
-            if (WeakTicks > 0) WeakTicks--;
-            if (LitTicks > 0) LitTicks--;
+            if (WeakTicks > 0 && --WeakTicks == 0) WeakPower = 1;
+            if (LitTicks > 0 && --LitTicks == 0) LitPower = 1;
             if (ParalyzedTicks > 0) ParalyzedTicks--;
             if (ParalyzeGuard > 0) ParalyzeGuard--;
             if (FearTicks > 0) FearTicks--;
@@ -359,6 +382,29 @@ namespace Game.Core
         public const float PlayerLitSeconds = 3;
         public const float JudgedShield = 0.3f;
 
+        // What a weapon's enchant (Item.Enchant) leaves behind is this share of what the element does elsewhere: an enchant
+        // is for picking the element, not for more damage (Docs/ElementRework.md 4.4).
+        // What deals damage (burn, poison, light's mark, lightning's jump) is the lesser share: with it the slowest weapons stay
+        // within three hundredths of the same weapon plain (EnchantTests). Cold's chill and darkness's mark deal none.
+        public const float EnchantShare = 0.2f;
+        public const float EnchantHoldShare = 1f / 3;
+        public const int EnchantChainTargets = 1;
+
+        // A hit's tags less an element that came from the weapon's enchant: what the classes' own gauges look at.
+        static SkillTag OwnElements(SkillTag tags) => (tags & SkillTag.Enchanted) != 0 ? tags & ~(ElementTags | SkillTag.Enchanted) : tags;
+
+        // How much of a player's hit gets through a monster's or boss's resistances. A hit with an element of its own goes
+        // half by the enchant of the weapon in hand, when that is the better for it (Docs/ElementRework.md 4.4): how a class
+        // of one element gets at what resists it. Not for summons, turrets, thorns or the damage a weapon adds.
+        static float ElementTaken(Player player, ElementResists resists, SkillTag tags, int cause, bool thorns)
+        {
+            float own = resists.Factor(tags);
+            var enchant = player.Stats.Enchant;
+            if (enchant == SkillTag.None || thorns || (tags & (SkillTag.Enchanted | SkillTag.Summon)) != 0 || ElementsOf(tags) == SkillTag.None
+                || ElementOfCause(cause) != SkillTag.None || IsTurretRule(SkillOfCause(player, cause)?.Rule)) return own;
+            return Math.Max(own, (own + resists.Factor(enchant)) / 2);
+        }
+
         // How much of a hit with these tags the monster takes: its weakest resistance among the hit's elements.
         public static float ElementFactor(MonsterDefinition monster, SkillTag tags) => monster.Resists.Factor(tags);
         public static float ElementFactor(BossDefinition boss, SkillTag tags) => boss.Resists.Factor(tags);
@@ -410,16 +456,21 @@ namespace Game.Core
         void Afflict(Player player, Enemy enemy, SkillTag tags, int dealt, float damage, bool critical, int cause, bool chained)
         {
             if (enemy.IsDead) return;
-            if ((tags & SkillTag.Fire) != 0) Scorch(player, enemy.Afflictions, dealt, cause);
-            if ((tags & SkillTag.Cold) != 0) Frost(player, enemy, cause);
+            if ((tags & SkillTag.Fire) != 0) Scorch(player, enemy.Afflictions, dealt, cause, tags);
+            if ((tags & SkillTag.Cold) != 0)
+            {
+                // A weapon's enchant only chills as of old and for less long: it gathers no frost.
+                if ((tags & SkillTag.Enchanted) != 0) enemy.Afflictions.ChillTicks = Math.Max(enemy.Afflictions.ChillTicks, Ticks(ChillSeconds * EnchantHoldShare));
+                else Frost(player, enemy, cause);
+            }
             if ((tags & SkillTag.Lightning) != 0 && !chained) Chain(player, enemy.Id, enemy.Position, damage, critical, tags, cause);
         }
 
         void AfflictBoss(Player player, Boss boss, SkillTag tags, int dealt, float damage, bool critical, int cause)
         {
             if (boss.IsDead) return;
-            if ((tags & SkillTag.Fire) != 0) Scorch(player, boss.Afflictions, dealt, cause);
-            if ((tags & SkillTag.Cold) != 0) FrostBoss(player, boss, cause);
+            if ((tags & SkillTag.Fire) != 0) Scorch(player, boss.Afflictions, dealt, cause, tags);
+            if ((tags & SkillTag.Cold) != 0 && (tags & SkillTag.Enchanted) == 0) FrostBoss(player, boss, cause);
             if ((tags & SkillTag.Lightning) != 0) Chain(player, boss.Id, boss.Position, damage, critical, tags, cause);
         }
 
@@ -427,16 +478,18 @@ namespace Game.Core
         void MarkElements(Player player, Afflictions afflictions, SkillTag tags, int dealt, bool dead)
         {
             if (dealt <= 0) return;
-            if ((tags & SkillTag.Dark) != 0) DarkFeeds(player, dealt);
+            bool enchanted = (tags & SkillTag.Enchanted) != 0;
+            float part = enchanted ? EnchantShare : 1, hold = enchanted ? EnchantHoldShare : 1;
+            if ((tags & SkillTag.Dark) != 0) DarkFeeds(player, dealt * hold);
             if (dead) return;
             if ((tags & SkillTag.Poison) != 0)
-                afflictions.Envenom(dealt * VenomHitShare * (1 + VenomStackMore * Math.Min(afflictions.VenomStacks, Afflictions.MaxVenom - 1)), Ticks(VenomStackSeconds), player.Id);
-            if ((tags & SkillTag.Dark) != 0) afflictions.WeakTicks = Math.Max(afflictions.WeakTicks, Ticks(WeakSeconds));
-            if ((tags & SkillTag.Holy) != 0) afflictions.LitTicks = Math.Max(afflictions.LitTicks, Ticks(LitSeconds));
+                afflictions.Envenom(dealt * part * VenomHitShare * (1 + VenomStackMore * Math.Min(afflictions.VenomStacks, Afflictions.MaxVenom - 1)), Ticks(VenomStackSeconds), player.Id, part);
+            if ((tags & SkillTag.Dark) != 0) afflictions.Weaken(Ticks(WeakSeconds), hold);
+            if ((tags & SkillTag.Holy) != 0) afflictions.Light(Ticks(LitSeconds), part);
         }
 
         // Darkness gives its striker a share of the blow as health, up to DarkLeechMost of their whole health a second.
-        static void DarkFeeds(Player player, int dealt)
+        static void DarkFeeds(Player player, float dealt)
         {
             if (player.IsDead) return;
             float health = Math.Min(dealt * DarkLeech, player.DarkRoom);
@@ -449,12 +502,15 @@ namespace Game.Core
         static float Healed(Player player, float amount) => player.Afflictions.Weakened ? amount * (1 - WeakHealing) : amount;
 
         // Armor as poison leaves it, and how much more a blow does to what light marked.
-        static float VenomArmor(Afflictions afflictions, float armor) => armor * (1 - VenomArmorShare * afflictions.VenomStacks);
-        static float LitFactor(Afflictions afflictions) => afflictions.Lit ? 1 + LitShare : 1;
+        static float VenomArmor(Afflictions afflictions, float armor) => armor * (1 - VenomArmorShare * afflictions.VenomStacks * afflictions.VenomPower);
+        static float LitFactor(Afflictions afflictions) => afflictions.Lit ? 1 + LitShare * afflictions.LitPower : 1;
 
         // What a weakened monster's or boss's blow comes to.
-        float WeakDealt(int source) =>
-            (FindEnemy(source)?.Afflictions ?? FindBoss(source)?.Afflictions)?.Weakened == true ? 1 - WeakShare : 1;
+        float WeakDealt(int source)
+        {
+            var afflictions = FindEnemy(source)?.Afflictions ?? FindBoss(source)?.Afflictions;
+            return afflictions?.Weakened == true ? 1 - WeakShare * afflictions.WeakPower : 1;
+        }
 
         // A shocked player's swings and waits stand still this tick.
         bool Lags(Player player) => player.Afflictions.Shocked && Tick * LagTicks % LagCycle >= LagCycle - LagTicks;
@@ -463,7 +519,9 @@ namespace Game.Core
         // Those hits do not jump again.
         void Chain(Player player, int fromId, Vec2 from, float damage, bool critical, SkillTag tags, int cause)
         {
-            if (player.Mechanic?.Id == ClassMechanics.Charge)
+            // A weapon's enchant jumps weakly to one, whoever holds it, and never again.
+            bool enchanted = (tags & SkillTag.Enchanted) != 0;
+            if (player.Mechanic?.Id == ClassMechanics.Charge && !enchanted)
             {
                 ElectroChain(player, fromId, from, damage, critical, tags, cause);
                 return;
@@ -471,12 +529,12 @@ namespace Game.Core
             var targets = _enemies
                 .Where(e => !e.IsDead && e.Id != fromId && Vec2.Distance(e.Position, from) <= ChainRange + e.Definition.Radius)
                 .OrderBy(e => Vec2.Distance(e.Position, from))
-                .Take(ChainTargets)
+                .Take(enchanted ? EnchantChainTargets : ChainTargets)
                 .ToList();
             foreach (var target in targets)
             {
                 _events.Add(new SimEvent(SimEventType.Chained, fromId, target.Id));
-                HitEnemy(player, target, damage * ChainShare, critical, from, tags, cause, knockback: false, chained: true);
+                HitEnemy(player, target, damage * ChainShare * (enchanted ? EnchantShare : 1), critical, from, tags, cause, knockback: false, chained: true);
             }
         }
 

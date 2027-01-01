@@ -87,8 +87,14 @@ namespace Game.Core
         }
 
         // What fire leaves on what it hit: stacks while a pyromancer plays, the old burn (a share of the hit) without.
-        void Scorch(Player player, Afflictions afflictions, int dealt, int cause)
+        // A weapon's enchant only ever lights a small old burn, and none where stacks burn.
+        void Scorch(Player player, Afflictions afflictions, int dealt, int cause, SkillTag tags)
         {
+            if ((tags & SkillTag.Enchanted) != 0)
+            {
+                if (afflictions.BurnStacks == 0) afflictions.Burn(dealt * BurnShare * EnchantShare, Ticks(BurnSeconds), player.Id);
+                return;
+            }
             if (!PyromancerAbout)
             {
                 afflictions.Burn(dealt * BurnShare, Ticks(BurnSeconds), player.Id);
@@ -235,7 +241,7 @@ namespace Game.Core
                     Damage = damage / beats,
                     Critical = critical,
                     // 불화살 비: the rain burns as fire does.
-                    Tags = player.ContextFor(skill) | (player.Forked(skill, SkillForkRules.FireRain) ? SkillTag.Fire : SkillTag.None),
+                    Tags = player.ContextFor(skill, player.Forked(skill, SkillForkRules.FireRain) ? SkillTag.Fire : SkillTag.None),
                     TicksLeft = player.DurationFor(skill),
                     BeatIn = 0,
                 };

@@ -23,7 +23,7 @@ namespace Game.Core.Tests
         static ItemBase Ore(int band, string piece) => Data.FindBase($"{Bands[band - 1]}_{piece}");
 
         // A weapon of the thirteen kinds with no element (Docs/WeaponTable.md).
-        static bool InTable(ItemBase b) => b.Slot == ItemSlot.Weapon && !b.IsPickaxe && !b.IsElemental;
+        static bool InTable(ItemBase b) => b.Slot == ItemSlot.Weapon && !b.IsPickaxe && !b.IsApart;
 
         static int BandOf(ItemBase b) => DamageBands.BandOfLevel(b.Level);
 

@@ -87,7 +87,7 @@ namespace CoreSandbox
                 return worn;
             }
             Add("광석", ore.Id, Hold(ore));
-            foreach (var b in loot.Bases.Where(b => b.Slot == ItemSlot.Weapon && !b.IsHidden && !b.IsPickaxe && !b.IsElemental && b.Kind.Id == kind
+            foreach (var b in loot.Bases.Where(b => b.Slot == ItemSlot.Weapon && !b.IsHidden && !b.IsPickaxe && !b.IsApart && b.Kind.Id == kind
                 && Math.Max(b.Level, b.RequiredLevel) <= stage.Level && SourceOf(b) != "광석"))
             {
                 // A rift's weapon is worn five levels before the tier it hits like, so at 25 and 45 the newest one is a

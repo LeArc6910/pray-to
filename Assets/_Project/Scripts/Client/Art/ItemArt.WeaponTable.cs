@@ -94,7 +94,7 @@ namespace Game.Client
         // Whose crest a weapon of the table wears; null for the ore weapons and the older pieces with their own drawings.
         static string CrestOf(ItemBase item)
         {
-            if (item.Slot != ItemSlot.Weapon || item.IsPickaxe || item.IsElemental || item.Kind == null || !CrestPlaces.ContainsKey(item.Kind.Id)) return null;
+            if (item.Slot != ItemSlot.Weapon || item.IsPickaxe || item.IsApart || item.Kind == null || !CrestPlaces.ContainsKey(item.Kind.Id)) return null;
             if (item.IsEliteUnique) return EliteCrests[DamageBands.BandOfLevel(item.Level) - 1];
             string source = item.IsLegendary ? item.Legendary : item.SetId;
             return source != null && Crests.TryGetValue(source, out string crest) ? crest : null;

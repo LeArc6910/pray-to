@@ -421,7 +421,7 @@ namespace Game.Core
             if (owner == null || !owner.Forked(cover.Skill, SkillForkRules.PowderCover)) return;
             float damage = RollShare(owner, cover.Skill, PowderCoverDamage, out bool critical);
             _events.Add(new SimEvent(SimEventType.Burst, owner.Id, amount: cover.Slot, position: at));
-            HitArea(owner, at, PowderCoverRadius, damage, critical, cover.Slot + 1, owner.ContextFor(cover.Skill) | SkillTag.Fire);
+            HitArea(owner, at, PowderCoverRadius, damage, critical, cover.Slot + 1, owner.ContextFor(cover.Skill, SkillTag.Fire));
         }
 
         bool ByCover(Player player) => _barriers.Any(b => !b.Fence && b.Gap(player.Position) <= CoverReach);

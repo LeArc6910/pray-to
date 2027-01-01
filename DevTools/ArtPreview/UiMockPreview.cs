@@ -154,7 +154,7 @@ namespace Game.Client
         // The bag's things: id, rarity (0 common to 4 legendary, -1 for what has none), count.
         static readonly (string Id, int Rarity, string Count)[] Things =
         {
-            ("copper_pickaxe", 0, null), ("iron_bow", 1, null), ("frost_staff", 2, null), ("iron_boots", 1, null), ("flame_blade", 3, null),
+            ("copper_pickaxe", 0, null), ("iron_bow", 1, null), ("oak_staff", 2, null), ("iron_boots", 1, null), ("serrated_blade", 3, null),
             ("warden_maul", 4, null), ("mithril_helmet", 2, null), ("copper_amulet", 0, null), ("queen_crown", 4, null), ("iron_ring", 1, null),
             ("healing_potion", -1, "6"), ("mana_potion", -1, "3"), ("grilled_fish", -1, "2"), ("mushroom_soup", -1, "4"), ("recall_scroll", -1, "1"),
             ("torch", -1, "16"), ("stone", -1, "40"), ("copper_ore", -1, "12"), ("iron_ore", -1, "28"), ("iron_bar", -1, "5"),
@@ -268,8 +268,8 @@ namespace Game.Client
             int ty = gy - 34;
             ItemCard(g, s, x - 244, ty, 116, 124, "IRON SWORD", 2, "SWORD  LV 9", Icon("iron_sword"), "EQUIPPED",
                 new (string, string, string, int)[] { ("ATTACK", "24", null, 0), ("SPEED", "1.2", null, 0) }, new[] { "+6% CRIT CHANCE", "+12 MAX LIFE" }, "38");
-            ItemCard(g, s, x - 124, ty, 116, 124, "FLAME BLADE", 3, "SWORD  LV 14", Icon("flame_blade"), null,
-                new (string, string, string, int)[] { ("ATTACK", "31", "+7", 1), ("SPEED", "1.1", "-0.1", -1) }, new[] { "+18% FIRE DAMAGE", "+4 FIRE ON HIT", "BURNS FOR 3 SEC" }, "120");
+            ItemCard(g, s, x - 124, ty, 116, 124, "SERRATED BLADE", 3, "SWORD  LV 14", Icon("serrated_blade"), null,
+                new (string, string, string, int)[] { ("ATTACK", "31", "+7", 1), ("SPEED", "1.1", "-0.1", -1) }, new[] { "FIRE ENCHANT", "+18% FIRE DAMAGE", "+20% CRIT DAMAGE" }, "120");
             MockGlyph.Draw(g, gx + hover * 24 + 14, gy + 13, MockGlyph.Pointer, Rgba.Hex("#1A1410"));
             MockGlyph.Draw(g, gx + hover * 24 + 13, gy + 12, MockGlyph.Pointer, Rgba.White);
             return g;
@@ -905,7 +905,7 @@ namespace Game.Client
             g.Small(cx + cw - MockFont.SmallWidth("28/60") - 2, gy + rows * 24 + 4, "28/60", s.Dim(Bag), s.Shadow(Bag));
             int ay = y + h - 9 - 22;
             s.Rule(g, cx, ay - 5, cw, Bag);
-            g.Small(cx + 2, ay + 2, "FLAME BLADE", MockSkin.RarityColors[3], s.Shadow(Bag));
+            g.Small(cx + 2, ay + 2, "SERRATED BLADE", MockSkin.RarityColors[3], s.Shadow(Bag));
             g.Small(cx + 2, ay + 10, "HOLD FOR CARD", s.Dim(Bag), s.Shadow(Bag));
             s.Button(g, cx + 58, ay, 44, 22, Bag, "EQUIP", null, MockSkin.Press.Primary);
             s.Button(g, cx + 104, ay, 38, 22, Bag, "QUICK");

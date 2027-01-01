@@ -6,7 +6,7 @@
 //
 //   node DevTools/WebPlaytest/sweep.js [--wait [SHA]] [--only menu,basics,...] [--profile pc] [--url URL] [--out DIR]
 //
-// Sections: classfx bossmotion elements resists bosscard bosswords wordsclear sidequests endings apostlestory fxink menu gates gimmick bosscall bosscontrol title ultimate pyromancer cryomancer electromancer knightclass rogue samuraiclass necromancer druid monk wardenclass bardclass chronoclass gunner hunter artillery alchemist summoner skillrows forks testground cornerbuttons hunt harvest zones towns time difficulty basics first firstphone hour bag combat hero roll weapons bossweapons arts bosses patterns tempo finishers groggy finisherturns finishersongs reviewb review2 review3 review4 ground props forces order veineater samurai knight bosstalk warden antlion serpent titan voidlord wraith queen general spider bossplain clues talkbox arenas world farm life npc factory defense riftdef riftbuild riftmachines gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs starfall
+// Sections: classfx bossmotion elements resists enchant bosscard bosswords wordsclear sidequests endings apostlestory fxink menu gates gimmick bosscall bosscontrol title ultimate pyromancer cryomancer electromancer knightclass rogue samuraiclass necromancer druid monk wardenclass bardclass chronoclass gunner hunter artillery alchemist summoner skillrows forks testground cornerbuttons hunt harvest zones towns time difficulty basics first firstphone hour bag combat hero roll weapons bossweapons arts bosses patterns tempo finishers groggy finisherturns finishersongs reviewb review2 review3 review4 ground props forces order veineater samurai knight bosstalk warden antlion serpent titan voidlord wraith queen general spider bossplain clues talkbox arenas world farm life npc factory defense riftdef riftbuild riftmachines gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs starfall
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -5854,15 +5854,13 @@ async function gear(browser) {
   check(!!changed && count(changed, 'coin') === goldBefore - price, `작업대 곁에서 금화를 내고 클래스를 바꾼다 (${changed && changed.classes}, 금화 ${goldBefore} → ${changed && count(changed, 'coin')})`);
   await closeBag(game);
   await game.shot('archer', '궁수가 된 스킬 칸');
-  // An elemental weapon (2026-11-09): the character tab shows the fire it adds, and a blow is followed by a fire hit.
-  await game.send('equip flame_blade; clear');
+  // An enchanted weapon (Docs/ElementRework.md 4.4): a blow is of its element, in that element's colour.
+  await game.send('equip iron_sword; enchant fire; clear');
   await game.wait(600);
-  await bagTab(game, '캐릭터');
-  check(/피해 [\d.]+ \+ 화염 [\d.]+/.test(await game.allText()), '불꽃 칼을 들면 [캐릭터]의 능력치에 "피해 N + 화염 M"');
-  await closeBag(game);
+  check((await game.inventory()).shownEnchant === 'Fire', '철 검에 화염 인첸트가 화면에도 온다');
   await game.send('spawn slime 1 0 400; face 1 0; attack on 1 0');
   await game.wait(700);
-  await game.shot('flame-blade', '불꽃 칼로 친 슬라임(주황 숫자와 화상)');
+  await game.shot('enchant-fire-hit', '화염 인첸트 철 검으로 친 슬라임(주황 숫자와 화상)');
   await game.send('attack off');
   await game.context.close();
 }
@@ -11169,6 +11167,87 @@ async function resists(browser) {
   }));
   for (const [screen, said] of Object.entries(lines)) {
     note(`\n## 내 속성 저항 (${screen})\n`);
+    for (const [ok, text] of said) check(ok, text);
+  }
+}
+
+// The smith's enchants (Docs/ElementRework.md 4.4): each element put on a sword at the anvil, changed and taken off with
+// what it costs, the same at the smith's stall in town, and what it looks like in hand and on the number.
+async function enchant(browser) {
+  const lines = {};
+  const names = { 화염: 'Fire', 냉기: 'Cold', 번개: 'Lightning', 독: 'Poison', 암흑: 'Dark', 신성: 'Holy' };
+  await Promise.all(['pc', 'phone', 'phone-wide'].filter(p => !profile || p === profile).map(async screen => {
+    const game = await open(browser, run, Profiles[screen], url);
+    const said = lines[screen] = [];
+    const say = (ok, text) => said.push([!!ok, `${screen} ${text}`]);
+    const on = async element => !!(await game.until(i => i.enchant === element && i.shownEnchant === element, 4000, game.inventory));
+    const { width } = Profiles[screen].context.viewport;
+    const fits = async where => {
+      const mine = (await game.buttons()).filter(b => /인첸트/.test(b.label) && b.shown !== false);
+      const out = mine.filter(b => b.rect[0] < -0.5 || b.rect[0] + b.rect[2] > width + 0.5);
+      const small = game.touch ? mine.filter(b => b.rect[3] < 40 - 0.5) : [];
+      say(mine.length > 0 && out.length === 0 && small.length === 0, `${where}: 인첸트 단추 ${mine.length}개가 화면 안${game.touch ? '이고 손가락 크기' : ''} (${[...out, ...small].map(b => b.label).join(', ') || '모두'})`);
+    };
+    const shut = async () => {
+      await game.send('screen off');
+      await game.until(s => !s.window && !s.talking, 2000);
+    };
+    try {
+      await game.startSolo();
+      await game.wait(1000);
+      await game.send('still; clear; clock 12; goto wild; clear; monsters hold; scene enchant');
+      await game.wait(800);
+      say(await meet(game, '모루'), '[모루 열기]');
+      say(await pick(game, /철 검/, undefined), '모루에서 철 검을 고른다');
+      await game.wait(300);
+      say(/속성 인첸트: 없음/.test(await game.allText()), '인첸트 없는 무기는 "속성 인첸트: 없음"');
+      await game.shot(`enchant-anvil-none-${screen}`, `모루의 인첸트 줄, 없을 때 (${screen})`);
+      for (const [name, element] of Object.entries(names)) {
+        const essence = count(await game.inventory(), 'essence');
+        const button = (await game.find(new RegExp(`^${name} 인첸트 \\(`)))[0];
+        const pressed = await game.press(new RegExp(`^${name} 인첸트 \\(`));
+        const cost = button ? Number((button.label.match(/정수 (\d+)/) || [])[1]) : NaN;
+        say(pressed && await on(element) && count(await game.inventory(), 'essence') === essence - cost, `${name} 인첸트를 붙인다 (정수 ${cost})`);
+      }
+      await game.wait(300);
+      await fits('모루');
+      await game.shot(`enchant-anvil-${screen}`, `모루의 인첸트 줄, 신성을 붙인 뒤 (${screen})`);
+      say(await game.press(/^인첸트 지우기/) && await on('None'), '[인첸트 지우기]로 지운다');
+      await shut();
+      for (const [name, element] of Object.entries(names)) {
+        await game.send(`enchant ${element.toLowerCase()}; clear; spawn slime 1 0 4000; face 1 0; attack on 1 0`);
+        await game.wait(650);
+        await game.shot(`enchant-hit-${element.toLowerCase()}-${screen}`, `${name} 인첸트로 친 숫자와 무기의 빛 (${screen})`);
+        await game.send('attack off; clear');
+      }
+      await openScreen(game, '가방');
+      await game.wait(500);
+      await game.shot(`enchant-bag-${screen}`, `가방의 인첸트한 무기 (${screen})`);
+      await shut();
+      // The smith in town does the same.
+      await game.send('enchant none; goto near SmithStall');
+      await game.wait(1200);
+      const keeper = (await game.state()).shopkeeper;
+      say(/강철/.test(keeper || '') && await game.press(new RegExp(`^${keeper}(와|과) 말하기`)), `[${keeper}과 말하기]`);
+      await game.until(s => s.talking, 3000);
+      await game.wait(400);
+      await game.shot(`enchant-smith-talk-${screen}`, `강철의 고를 것 (${screen})`);
+      const choices = (await game.buttons()).filter(b => /^(거래|인첸트|부탁|선물|이야기|말 걸기|닫기)$/.test(b.label));
+      const bad = choices.filter(b => b.rect[0] < -0.5 || b.rect[0] + b.rect[2] > width + 0.5 || (game.touch && b.rect[3] < 40 - 0.5));
+      say(choices.length === 7 && bad.length === 0, `강철의 고를 것 ${choices.length}개가 화면 안 (${bad.map(b => b.label).join(', ') || '모두'})`);
+      say(await game.press('인첸트') && !!(await game.until(s => s.window === '상점', 3000)), '[인첸트]로 강철의 창');
+      await game.wait(400);
+      await fits('강철');
+      say(await game.press(/^화염 인첸트 \(/) && await on('Fire'), '강철에게 화염 인첸트를 받는다');
+      await game.wait(300);
+      await game.shot(`enchant-smith-${screen}`, `강철의 [인첸트] 탭 (${screen})`);
+    } catch (e) {
+      say(false, `중단: ${e.message.split('\n')[0]}`);
+    }
+    await game.context.close();
+  }));
+  for (const [screen, said] of Object.entries(lines)) {
+    note(`\n## 속성 인첸트 (${screen})\n`);
     for (const [ok, text] of said) check(ok, text);
   }
 }
@@ -18778,7 +18857,7 @@ async function cornerbuttons(browser) {
   }
 }
 
-const Sections = { classfx, bossmotion, elements, resists, bosscard, bosswords, wordsclear, alertroom, endings, apostlestory, fxink, menu, twins, dial, echo, swarm, devourer, hydra, dragon, apostle, shadow, gates, gimmick, clues, cluesall, cluesasked, talkbox, sidequests, bosscall, bosscontrol, title, ultimate, pyromancer, cryomancer, electromancer, knightclass, rogue, samuraiclass, necromancer, druid, monk, wardenclass, bardclass, chronoclass, gunner, hunter, artillery, alchemist, ranger, priest, berserker, summoner, forks, testground, cornerbuttons, hunt, harvest, zones, towns, time, difficulty, basics, first, firstphone, hour, bag, bagdrag, shopdrag, combat, hero, roll, weapons, bossweapons, arts, bosses, patterns, tempo, finishers, groggy, finisherturns, finishersongs, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, bossplain, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, riftmachines, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, lifeskills, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall, skillrows, hints };
+const Sections = { classfx, bossmotion, elements, resists, enchant, bosscard, bosswords, wordsclear, alertroom, endings, apostlestory, fxink, menu, twins, dial, echo, swarm, devourer, hydra, dragon, apostle, shadow, gates, gimmick, clues, cluesall, cluesasked, talkbox, sidequests, bosscall, bosscontrol, title, ultimate, pyromancer, cryomancer, electromancer, knightclass, rogue, samuraiclass, necromancer, druid, monk, wardenclass, bardclass, chronoclass, gunner, hunter, artillery, alchemist, ranger, priest, berserker, summoner, forks, testground, cornerbuttons, hunt, harvest, zones, towns, time, difficulty, basics, first, firstphone, hour, bag, bagdrag, shopdrag, combat, hero, roll, weapons, bossweapons, arts, bosses, patterns, tempo, finishers, groggy, finisherturns, finishersongs, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, bossplain, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, riftmachines, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, lifeskills, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall, skillrows, hints };
 
 (async () => {
   fs.mkdirSync(out, { recursive: true });

@@ -113,6 +113,15 @@ namespace Game.Client
 
         public static Sprite Icon(ItemBase item) => Known(item) ?? MakeIcon(item);
 
+        // A piece of gear itself: an enchanted weapon in its element's faint light (Docs/ElementRework.md 4.4).
+        public static Sprite Icon(Item item) => item.Enchant == SkillTag.None ? Icon(item.Base)
+            : Enchanted.TryGetValue((item.Base, item.Enchant), out var sprite) && sprite != null ? sprite : MakeIcon(item.Base, item.Enchant);
+
+        static readonly Dictionary<(ItemBase, SkillTag), Sprite> Enchanted = new Dictionary<(ItemBase, SkillTag), Sprite>();
+
+        static Sprite MakeIcon(ItemBase item, SkillTag enchant) =>
+            Enchanted[(item, enchant)] = Centered($"gear/{item.Id}/{enchant}", () => ItemArt.Enchanted(ItemArt.Gear(item), enchant));
+
         public static Sprite Icon(RuneDefinition rune) => Known(rune) ?? MakeIcon(rune);
 
         public static Sprite Icon(ConsumableDefinition consumable) => Known(consumable) ?? MakeIcon(consumable);

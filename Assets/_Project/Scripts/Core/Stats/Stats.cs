@@ -51,6 +51,9 @@ namespace Game.Core
         Holy = 1 << 7,
         Poison = 1 << 8,
         Dark = 1 << 9,
+        // Not an element but how a blow came by its one: from the enchant on the weapon in hand (Item.Enchant). The blow
+        // is then weaker in what the element leaves behind (World.EnchantShare). Never in a sheet.
+        Enchanted = 1 << 10,
     }
 
     public enum ModifierKind

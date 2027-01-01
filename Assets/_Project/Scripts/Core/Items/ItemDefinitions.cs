@@ -107,12 +107,11 @@ namespace Game.Core
             internal set => _kind = value;
         }
         // An ordinary weapon of a kind no class uses now (WeaponKind.Hidden), or any of a kind hidden everywhere
-        // (WeaponKind.HiddenEverywhere, the boomerang): it does not drop, is not made and is not sold. A set's, a boss's, an elite's or a rift's of the same kind is had like any other (Docs/WeaponTable.md),
-        // but for the old elemental ones, which wait for the elements' rework.
-        public bool IsHidden => Kind?.Hidden == true && (Kind.HiddenEverywhere || IsElemental || !IsLegendary && SetId.Length == 0);
-        // A weapon of an element: by its tags or by what it adds.
-        public bool IsElemental => Slot == ItemSlot.Weapon && ((Tags & World.ElementTags) != 0
-            || Implicits.Any(m => (m.Tags & World.ElementTags) != 0 || World.ElementOfAdded(m.Stat) != SkillTag.None));
+        // (WeaponKind.HiddenEverywhere, the boomerang): it does not drop, is not made and is not sold. A set's, a boss's, an elite's or a rift's of the same kind is had like any other (Docs/WeaponTable.md).
+        public bool IsHidden => Kind?.Hidden == true && (Kind.HiddenEverywhere || !IsLegendary && SetId.Length == 0);
+        // A weapon made outside the weapon table (item_bases.csv apart; Docs/ElementRework.md 4.5): the ones that took the
+        // place of the old elemental weapons. It has its own numbers and no trait, and drops besides the table's.
+        public bool IsApart { get; internal set; }
         // The boss that drops this as a legendary, or empty for an ordinary base; and the chance (%) each fighter
         // gets one when it falls, to a tenth (12.5).
         public string Legendary { get; }

@@ -11,6 +11,12 @@ namespace Game.Core.Tests
         static readonly ClassDefinition Brander = ClassSheet.Parse("id,name,description,passive,weapon\nbrander,불칼잡이,,,melee\n",
             "id,name,class,kind,tags,damage,cooldown,mana,radius,speed,range,duration,count,modifiers,grants,description,level\n" +
             "test_brand,불칼,brander,buff,fire,,24,22,,,,8,,,fire,,1\n").Classes[0];
+        // The same of cold and of lightning.
+        static ClassDefinition BranderOf(string id, string element) => ClassSheet.Parse("id,name,description,passive,weapon\nbrander,칼잡이,,,melee\n",
+            "id,name,class,kind,tags,damage,cooldown,mana,radius,speed,range,duration,count,modifiers,grants,description,level\n" +
+            $"{id},속성 칼,brander,buff,{element},,24,22,,,,8,,,{element},,1\n").Classes[0];
+        static readonly ClassDefinition FrostBrander = BranderOf("test_frost", "cold");
+        static readonly ClassDefinition StormBrander = BranderOf("test_storm", "lightning");
         static readonly ClassDefinition StormCaller = Classes.Shipped.Find("storm_caller");
         static readonly ClassDefinition Cryomancer = Classes.Shipped.Find("cryomancer");
         static readonly MonsterDefinition Dummy = Monsters.Dummy;
@@ -113,7 +119,7 @@ namespace Game.Core.Tests
         {
             var world = Room(40);
             // Two lanes far apart: in each a player shoots a slime six tiles off once, with cold in one and not the other.
-            var frost = Learned(world.AddPlayer("frost", Gear.Wearing("frost_staff")));
+            var frost = Learned(world.AddPlayer("frost", Gear.Wearing("copper_staff"), FrostBrander));
             var plain = Learned(world.AddPlayer("plain", Gear.Wearing("copper_staff")));
             Moves.Walk(world, frost, TileMap.Center(5, 10));
             Moves.Walk(world, plain, TileMap.Center(5, 30));
@@ -121,6 +127,7 @@ namespace Game.Core.Tests
             world.MovePlayer(plain.Id, plain.Position, new Vec2(1, 0), 1);
             var chilled = world.SpawnEnemy(Slime, TileMap.Center(11, 10));
             var free = world.SpawnEnemy(Slime, TileMap.Center(11, 30));
+            Assert.IsTrue(world.UseSkill(frost.Id, Slot(frost, "test_frost"), Vec2.Zero));
             world.SetAttacking(frost.Id, true);
             world.SetAttacking(plain.Id, true);
             world.Step();
@@ -141,8 +148,9 @@ namespace Game.Core.Tests
         public void LightningJumpsToTheTwoNearestForHalf()
         {
             var world = Room();
-            var player = Learned(world.AddPlayer("a", Gear.Wearing("storm_bow")));
+            var player = Learned(world.AddPlayer("a", Gear.Wearing("copper_bow"), StormBrander));
             world.MovePlayer(player.Id, player.Position, new Vec2(1, 0), 1);
+            Assert.IsTrue(world.UseSkill(player.Id, Slot(player, "test_storm"), Vec2.Zero));
             var target = world.SpawnEnemy(Dummy, player.Position + new Vec2(4, 0));
             var near = world.SpawnEnemy(Dummy, target.Position + new Vec2(0, 1.5f));
             var nearer = world.SpawnEnemy(Dummy, target.Position + new Vec2(0, -1));
@@ -273,11 +281,13 @@ namespace Game.Core.Tests
         }
 
         [Test]
-        public void AFlameBladeAddsAFireHitThatBurnsAndThatFireResistanceCuts()
+        public void AddedFireIsAHitOfItsOwnThatBurnsAndThatFireResistanceCuts()
         {
             var world = Room();
-            var player = world.AddPlayer("a", Gear.Wearing("flame_blade"));
-            Assert.That(player.Stats.FireAdded, Is.InRange(5f, 7f), "the blade's own 5 to 7");
+            var worn = new Equipment();
+            worn.Equip(Gear.Plain("iron_sword", 0, Rarity.Uncommon, Gear.Affix("embered", 6)));
+            var player = world.AddPlayer("a", worn);
+            Assert.AreEqual(6, player.Stats.FireAdded, 0.001f, "what the affix adds");
             Assert.AreEqual(0, player.Stats.ColdAdded);
             var dummy = world.SpawnEnemy(Dummy, player.Position + new Vec2(0, -1));
 
@@ -298,11 +308,10 @@ namespace Game.Core.Tests
         }
 
         [Test]
-        public void ElementalWeaponsAreMadeAndTheirAffixesAndTreeGrowTheFire()
+        public void AffixesAddEveryElementToWeaponsAndTheTreeGrowsIt()
         {
-            foreach (string id in new[] { "flame_blade", "frost_bow", "thunder_staff" })
-                Assert.IsTrue(Gear.Data.Recipes.Any(r => r.Item?.Id == id && r.Station == TileType.Anvil), id);
-            Assert.IsTrue(Gear.Data.Affixes.Any(a => a.Id == "embered"), "an affix adds fire to weapons");
+            foreach (var element in World.ElementOrder)
+                Assert.IsTrue(Gear.Data.Affixes.Any(a => a.Tiers.Count > 0 && a.Tiers.All(t => World.ElementOfAdded(t.Modifier.Stat) == element)), $"an affix adds {element}");
             // The tree's weapon-fire points add to it, and "Fire:Damage" grows it.
             var sheet = new StatSheet();
             sheet.Add(new Modifier(StatType.FireDamage, ModifierKind.Flat, 10));
@@ -319,11 +328,6 @@ namespace Game.Core.Tests
             CollectionAssert.AreEqual(new[] { "chain_lightning", "static_charge", "lightning_leap", "thunderclap", "overload", "ball_lightning", "storm_mantle",
                 "current_chain", "lightning_rod", "static_field", "thunderfall", "thunder_god", "thunder_storm" }, StormCaller.Skills.Select(s => s.Id));
             Assert.IsTrue(StormCaller.Skills.All(s => (s.Tags & SkillTag.Lightning) != 0));
-            foreach (string id in new[] { "frost_staff", "storm_bow" })
-            {
-                var recipe = Gear.Data.Recipes.Single(r => r.Item?.Id == id);
-                Assert.IsTrue(recipe.Ingredients.Any(i => i.Material.Id == "ice_crystal" || i.Material.Id == "glow_spore"), id);
-            }
         }
     }
 }

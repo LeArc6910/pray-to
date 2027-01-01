@@ -94,7 +94,7 @@ namespace Game.Core
             var attack = AttackOf(player.Form);
             if (attack == null) return;
             stats.Attack = attack;
-            stats.AttackTags = (player.Form == Dragon ? SkillTag.Fire : SkillTag.Melee) | stats.GrantedTags;
+            stats.AttackTags = stats.WithEnchant((player.Form == Dragon ? SkillTag.Fire : SkillTag.Melee) | stats.GrantedTags);
         }
     }
 

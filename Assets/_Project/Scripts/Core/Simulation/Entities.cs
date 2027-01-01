@@ -194,8 +194,10 @@ namespace Game.Core
                 ? gems.Select(SkillSupports.KindOf).Where(k => k != null).Select(k => k.Value).ToArray()
                 : NoSupports;
 
-        // The tags a skill hits with: its own, what buffs grant and the elements its supports add.
-        public SkillTag ContextFor(SkillDefinition skill) => Stats.ContextFor(skill) | SkillSupports.Tags(SupportsOf(skill)) | (SharedTicks > 0 ? SharedTags : SkillTag.None);
+        // The tags a skill hits with: its own, what buffs grant and the elements its supports add (and more, a branch's
+        // own); with no element among those, the weapon's enchant (PlayerStats.ContextFor).
+        public SkillTag ContextFor(SkillDefinition skill, SkillTag more = SkillTag.None) =>
+            Stats.ContextFor(skill, SkillSupports.Tags(SupportsOf(skill)) | (SharedTicks > 0 ? SharedTags : SkillTag.None) | more);
 
         // Tags an ally's buff shares for a while (나누는 불, SkillForkRules.Share).
         internal SkillTag SharedTags { get; set; }

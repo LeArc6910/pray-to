@@ -245,7 +245,7 @@ namespace Game.Client
             if (_client.NearAnvil)
             {
                 GUILayout.BeginHorizontal();
-                GUILayout.Label(Fit("모루 곁: 장비를 고르고 [다듬기], 또는 모루 창에서 강화·분해·룬 빼기·접사 다시", _textWidth - 104), GUILayout.Width(_textWidth - 104));
+                GUILayout.Label(Fit("모루 곁: 장비를 고르고 [다듬기], 또는 모루 창에서 강화·분해·룬 빼기·접사 다시·인첸트", _textWidth - 104), GUILayout.Width(_textWidth - 104));
                 if (Ui.LayoutButton("모루 열기", GUILayout.Width(96))) ShowEncounter(GameScreen.Anvil);
                 GUILayout.EndHorizontal();
                 GUILayout.Space(4);
@@ -264,7 +264,7 @@ namespace Game.Client
                     var item = i < slots.Length ? _client.Equipment[slots[i]] : _client.Equipment.Spare;
                     var area = CellAt(worn, i, cell);
                     if (item == null) EmptyCell(area, i < slots.Length ? ItemText.SlotName(slots[i]) : ItemText.SpareName);
-                    else if (Cell(area, Sprites.Icon(item.Base), ItemText.Name(item), item.Upgrade > 0 ? $"+{item.Upgrade}" : null, Palette.Of(item.Rarity), _picked == item.Id, ItemTooltip(item)))
+                    else if (Cell(area, Sprites.Icon(item), ItemText.Name(item), item.Upgrade > 0 ? $"+{item.Upgrade}" : null, Palette.Of(item.Rarity), _picked == item.Id, ItemTooltip(item), item: item))
                         Pick(item.Id, null);
                     if (i < slots.Length) Spot(DragKind.Worn, (int)slots[i], item, area);
                     else Spot(DragKind.Spare, 0, item, area);
@@ -296,7 +296,7 @@ namespace Game.Client
                         bool wearable = item.Base.RequiredLevel <= _client.Level;
                         cells.Add(area =>
                         {
-                            if (Cell(area, Sprites.Icon(item.Base), ItemText.Name(item), wearable ? null : $"Lv{item.Base.RequiredLevel}", Palette.Of(item.Rarity), _picked == item.Id,
+                            if (Cell(area, Sprites.Icon(item), ItemText.Name(item), wearable ? null : $"Lv{item.Base.RequiredLevel}", Palette.Of(item.Rarity), _picked == item.Id,
                                 ItemTooltip(item), dim: !wearable))
                                 Pick(item.Id, null);
                             Spot(DragKind.Bag, at, item, area);
@@ -441,7 +441,7 @@ namespace Game.Client
             bool spare = _client.Equipment.Spare == item;
             var card = new BagCard
             {
-                Icon = Sprites.Icon(item.Base),
+                Icon = Sprites.Icon(item),
                 Title = ItemText.Name(item) + (wearing ? " (착용 중)" : spare ? " (보조 무기)" : ""),
                 TitleColor = Palette.Of(item.Rarity),
             };

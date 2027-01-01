@@ -347,7 +347,7 @@ namespace Game.Core
             if (owner == null || !owner.Forked(decoy.Skill, SkillForkRules.BlastDecoy)) return;
             float damage = RollSkill(owner, decoy.Skill, out bool critical);
             _events.Add(new SimEvent(SimEventType.Burst, owner.Id, amount: decoy.Slot, position: decoy.At));
-            HitArea(owner, decoy.At, DecoyBlastRadius, damage, critical, decoy.Slot + 1, owner.ContextFor(decoy.Skill) | SkillTag.Fire);
+            HitArea(owner, decoy.At, DecoyBlastRadius, damage, critical, decoy.Slot + 1, owner.ContextFor(decoy.Skill, SkillTag.Fire));
         }
 
         void ClearHunter(Player player)

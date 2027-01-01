@@ -55,6 +55,7 @@ namespace Game.Core
             Hidden = kind == EntityKind.Player && (flags & PlayerFlags.Hidden) != 0;
             Swallowed = kind == EntityKind.Player && (flags & PlayerFlags.Swallowed) != 0;
             Form = kind == EntityKind.Player ? PlayerFlags.FormOf((byte)flags) : (byte)0;
+            Enchant = kind == EntityKind.Player ? PlayerFlags.EnchantOf(flags) : SkillTag.None;
             Aim = aim;
             Look = kind == EntityKind.Player ? CharacterLook.Unpack(look) : default;
             Elite = kind == EntityKind.Monster ? (EliteRank)((elite >> 8) & World.EliteRankMask) : EliteRank.None;
@@ -194,6 +195,8 @@ namespace Game.Core
         public Rarity DropRarity => (Rarity)State;
         // For a player: the weapon in their hands, or null.
         public ItemBase Weapon { get; }
+        // For a player: the element a smith put on it (Item.Enchant), or None.
+        public SkillTag Enchant { get; }
         // For a player: the shield on their arm, or null.
         public ItemBase Shield { get; }
         // For a summoned spirit: the skill that called it. Its Health share is how much of its time is left.
@@ -845,6 +848,12 @@ namespace Game.Core
 
         // Standing by an anvil, so gear can be worked (World.Refining.cs).
         public bool NearAnvil => Map != null && Map.Near(Position, TileType.Anvil, World.StationReach);
+
+        // Standing where a weapon can be enchanted: an anvil or the smith's stall (World.Enchanting.cs).
+        public bool NearSmith => World.NearSmith(Map, Position);
+
+        public byte[] EnchantCommand(int itemId, SkillTag element) =>
+            new InventoryCommandMessage(InventoryCommand.Enchant, itemId, index: World.ElementBits(element)).Encode();
 
         public byte[] RefineCommand(InventoryCommand how, int itemId) => new InventoryCommandMessage(how, itemId).Encode();
 

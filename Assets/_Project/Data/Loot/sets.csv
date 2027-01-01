@@ -49,7 +49,7 @@ vein,광맥 포식자,2,Armor+15%
 vein,,3,,thorns:60;kill_heal:3,summoner,Summon:Damage+30%;MaxHealth+10%
 samurai,벚꽃 검귀,2,AttackSpeed+10%
 samurai,,3,,first_strike:80;roll_ward:12/2/5,warrior,Melee:Damage+25%
-voidlord,공허의 군주,2,Lightning:Damage+25%;Dark:Resistance+15
+voidlord,공허의 군주,2,Dark:Damage+25%;Dark:Resistance+15
 voidlord,,3,,kill_mana:10;vs_chilled:30,storm_caller,Lightning:Damage+30%;Cold:Damage+30%
 knight,흑철 기사,2,Armor+15%
 knight,,3,,roll_ward:20/3/6;low_health:50/40/25,warrior,Melee:Damage+20%;MaxHealth+15%
@@ -83,5 +83,5 @@ old_throne,옛 왕좌,2,Damage+10%;MaxHealth+6%;Dark:Resistance+15
 old_throne,,3,,vs_burning:20;low_health:40/40/0,fire_mage,Fire:Damage+30%;MaxHealth+10%
 red_star,붉은 별,2,Fire:Damage+16%;MaxHealth+8%;Fire:Resistance+15
 red_star,,3,Fire:Damage+24%;CritChance+6,vs_burning:35
-black_water,검은 물,2,Cold:Damage+16%;MaxHealth+8%;Poison:Resistance+15
-black_water,,3,Cold:Damage+24%;CritChance+6,vs_chilled:35
+black_water,검은 물,2,Poison:Damage+16%;MaxHealth+8%;Poison:Resistance+15
+black_water,,3,Poison:Damage+24%;CritChance+6,vs_chilled:35

@@ -129,10 +129,13 @@ namespace Game.Core
         }
 
         // The player and their item by id, worn or in the bag, when they stand by an anvil.
-        (Player Player, Item Item, bool Worn) Refinable(int playerId, int itemId)
+        (Player Player, Item Item, bool Worn) Refinable(int playerId, int itemId) => Workable(playerId, itemId, smith: false);
+
+        // The same, where the smith's stall will do as well as an anvil.
+        (Player Player, Item Item, bool Worn) Workable(int playerId, int itemId, bool smith)
         {
             var player = FindPlayer(playerId);
-            if (player == null || player.IsDead || !NearAnvil(player) || EssenceMaterial == null) return (player, null, false);
+            if (player == null || player.IsDead || !(smith ? NearSmith(Map, player.Position) : NearAnvil(player)) || EssenceMaterial == null) return (player, null, false);
             var worn = player.Equipment.Items.FirstOrDefault(i => i.Id == itemId);
             return worn != null ? (player, worn, true) : (player, player.Inventory.Find(itemId), false);
         }

@@ -603,8 +603,8 @@ namespace Game.Client
             if (item.Tint.Length > 0) metal = Ramp.Of(item.Tint);
             // A boss's weapons are its own all through: its colour over the gold.
             else if (item.Trait != null) metal = Ramp.Of(Rgba.Hex("#C8B48C").Mix(LegendaryStones(item.Legendary).Light, 0.4f).Mix(LegendaryStones(item.Legendary).Dark, 0.35f));
-            // The mother's fang is bone in the hand too, not gold.
-            if (item.Id == "mother_fang_spear") metal = Ramp.Of("#D8D6BC");
+            // The mother's nine fangs are bone in the hand too, not gold.
+            if (item.Id == "nine_heads_spear") metal = Ramp.Of("#D8D6BC");
             var stones = item.Slot == ItemSlot.Weapon ? (Rgba.Hex("#C88CFF"), Rgba.Hex("#7E46D0")) : (Rgba.Hex("#E8485A"), Rgba.Hex("#9A2234"));
             if (item.IsLegendary) stones = LegendaryStones(item.Legendary);
             // A weapon that adds an element's damage (2026-11-09) wears that element's stone: ember, frost or spark.
@@ -677,10 +677,52 @@ namespace Game.Client
             return new HeroGear(kind, item.Id, metal.Light, metal.Main, metal.Shade, stone, stoneDark, HeroGear.ShapeOf(id));
         }
 
-        // The weapon with the shield worn beside it (the knight's slot), in the shield's metal.
-        public static HeroGear Held(ItemBase item, ItemBase shield)
+        // An enchant's light and its darker rim, by element (the smith's, Docs/ElementRework.md 4.4).
+        static (Rgba Light, Rgba Dark) ElementStone(SkillTag element) => element switch
+        {
+            SkillTag.Fire => (Rgba.Hex("#FF9A3C"), Rgba.Hex("#C8401A")),
+            SkillTag.Cold => (Rgba.Hex("#A8E8FF"), Rgba.Hex("#3E8CC8")),
+            SkillTag.Poison => (Rgba.Hex("#A0F060"), Rgba.Hex("#3C8A2A")),
+            SkillTag.Dark => (Rgba.Hex("#B878F0"), Rgba.Hex("#4E2490")),
+            SkillTag.Holy => (Rgba.Hex("#FFFBE0"), Rgba.Hex("#D8B868")),
+            _ => (Rgba.Hex("#FFF06A"), Rgba.Hex("#C8A020")),
+        };
+
+        // A weapon's picture in the faint light of its enchant: a soft rim of the element's colour round it, and its bright
+        // pixels a little toward it. The weapon itself stays what it was.
+        public static PixelImage Enchanted(PixelImage image, SkillTag enchant)
+        {
+            var (light, dark) = ElementStone(enchant);
+            var lit = new PixelImage(image.Width + 2, image.Height + 2);
+            for (int y = 0; y < lit.Height; y++)
+            {
+                for (int x = 0; x < lit.Width; x++)
+                {
+                    var own = image[x - 1, y - 1];
+                    if (own.A > 0)
+                    {
+                        bool bright = own.R + own.G + own.B > 380;
+                        lit[x, y] = bright ? own.Mix(light, 0.3f).WithAlpha(own.A) : own;
+                    }
+                    else if (image.IsSet(x - 2, y - 1) || image.IsSet(x, y - 1) || image.IsSet(x - 1, y - 2) || image.IsSet(x - 1, y))
+                    {
+                        lit[x, y] = ((x + y) % 2 == 0 ? light : dark).WithAlpha(150);
+                    }
+                }
+            }
+            return lit;
+        }
+
+        // The weapon with the shield worn beside it (the knight's slot), in the shield's metal, and in the hand its
+        // enchant's light: its bright edge and its stone in the element's colour.
+        public static HeroGear Held(ItemBase item, ItemBase shield, SkillTag enchant = SkillTag.None)
         {
             var held = Held(item);
+            if (enchant != SkillTag.None && held.Kind != HeroWeapon.None)
+            {
+                var (light, dark) = ElementStone(enchant);
+                held = new HeroGear(held.Kind, held.Key + "~" + enchant, held.Light.Mix(light, 0.55f), held.Main.Mix(light, 0.15f), held.Shade, light, dark, held.Shape);
+            }
             if (shield == null) return held;
             var metal = Metal(shield.Level);
             return new HeroGear(held, shield.Id, new ShieldMetal(metal.Light, metal.Main, metal.Shade, metal.Dark));
@@ -727,7 +769,7 @@ namespace Game.Client
                     (Rgba.Hex("#8CEBDD"), Rgba.Hex("#38A9B4"), Rgba.Hex("#F0FFFA"), Rgba.Hex("#1F6F8A"), Rgba.Hex("#0B2A3A"), Rgba.Hex("#8E9C98"));
                 return PixelImage.FromRows(colors, SpringEye).Outlined(Outline);
             }
-            if (item.Id == "mother_fang_spear")
+            if (item.Id == "nine_heads_spear")
             {
                 (colors['h'], colors['H'], colors['R'], colors['r'], colors['y']) = (Rgba.Hex("#4D6664"), Rgba.Hex("#22302F"), Rgba.Hex("#2A7A66"), Rgba.Hex("#173A34"), Rgba.Hex("#7FE0BE"));
                 return PixelImage.FromRows(colors, MotherFang).Outlined(Outline);
@@ -744,12 +786,12 @@ namespace Game.Client
                     (Rgba.Hex("#B48CFF"), Rgba.Hex("#F0E6FF"), Rgba.Hex("#A89AD0"), Rgba.Hex("#4A3E68"), Rgba.Hex("#2C2440"));
                 return PixelImage.FromRows(colors, QuillCharm).Outlined(Outline);
             }
-            if (item.SetId == "old_throne" || item.Id == "crown_scepter")
+            if (item.SetId == "old_throne" || item.Id == "empty_throne_scepter")
             {
                 (colors['L'], colors['M'], colors['m'], colors['d']) = (Rgba.Hex("#6E6488"), Rgba.Hex("#3E3654"), Rgba.Hex("#2A2438"), Rgba.Hex("#1A1624"));
                 (colors['h'], colors['H'], colors['S'], colors['R']) = (Rgba.Hex("#B87A48"), Rgba.Hex("#7A4A2C"), Rgba.Hex("#A89CB0"), Rgba.Hex("#7A1E2C"));
-                if (item.Id == "crown_scepter") (colors['g'], colors['G'], colors['w']) = (Rgba.Hex("#FF8A3A"), Rgba.Hex("#A83246"), Rgba.Hex("#FFE8A0"));
-                return PixelImage.FromRows(colors, item.Id == "crown_scepter" ? AshScepter : item.Slot == ItemSlot.Helmet ? HornCrown : item.Slot == ItemSlot.Chest ? FurCloak : WedgeRing).Outlined(Outline);
+                if (item.Id == "empty_throne_scepter") (colors['g'], colors['G'], colors['w']) = (Rgba.Hex("#FF8A3A"), Rgba.Hex("#A83246"), Rgba.Hex("#FFE8A0"));
+                return PixelImage.FromRows(colors, item.Id == "empty_throne_scepter" ? AshScepter : item.Slot == ItemSlot.Helmet ? HornCrown : item.Slot == ItemSlot.Chest ? FurCloak : WedgeRing).Outlined(Outline);
             }
             // The table's weapons wear their source's crest (ItemArt.WeaponTable.cs).
             string crest = CrestOf(item);
@@ -2075,6 +2117,9 @@ namespace Game.Client
                 case "support_fire": return RampedOwn(Gem15, Ramp.Of("#FF9A3C"));
                 case "support_cold": return RampedOwn(Gem15, Ramp.Of("#B4ECFF"));
                 case "support_lightning": return RampedOwn(Gem15, Ramp.Of("#FFF6A0"));
+                case "support_poison": return RampedOwn(Gem15, Ramp.Of("#7ED957"));
+                case "support_dark": return RampedOwn(Gem15, Ramp.Of("#8A5AC8"));
+                case "support_holy": return RampedOwn(Gem15, Ramp.Of("#FFE9A8"));
                 case "support_pierce": return RampedOwn(Gem15, Ramp.Of("#C8C8D8"));
                 case "support_duration": return RampedOwn(Gem15, Ramp.Of("#B48CFF"));
                 case "support_leech": return RampedOwn(Gem15, Ramp.Of("#C83C5A"));
