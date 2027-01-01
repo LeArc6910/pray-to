@@ -44,6 +44,15 @@ namespace Game.Client
         Chime,
         Jam,
         Free,
+        // Hit on the right of the screen (Hurt: on the left).
+        HurtR,
+        // Turned to whoever it watches, to the left of the screen or the right: the arms drawn in, the eyes, the head, the
+        // trunk by the tooth, the shoulders last; then the arms out again, the near one first.
+        TurnL,
+        TurnR,
+        // Straining after one who keeps away: its collar walked a tooth round over the floor and slipping back.
+        StepL,
+        StepR,
     }
 
     // The royal colossus (2026-12-22): the trunk, head and shoulder plates of the picture (ColossusArt.Rows.cs) stood in
@@ -88,9 +97,14 @@ namespace Game.Client
         }
 
         // Tilt: its shoulder plates out of step with each other (the right one of the screen up). Hat: the crown off its brow.
+        // Look, Yaw, Swing: how far its head, its trunk and its shoulders are turned (1 to the right of the screen). Tip: how
+        // many dots its head hangs aside. Bite, Stand, Drag: its collar down on one side, off the floor, aside (dots). Cant,
+        // CrownX: the crown askew (degrees) and off to one side. Spin: the loose cog over it going round (0 none). Dark: the
+        // light gone out of the clock in its chest.
         public struct Pose
         {
             public float Rise, Lean, Bow, Eyes, Heat, Shake, Key, Gear, Steam, Pads, Dim, Tilt, Hat;
+            public float Look, Yaw, Swing, Tip, Bite, Stand, Drag, Cant, CrownX, Spin, Dark;
             public Reach Left, Right;
         }
 
@@ -115,6 +129,8 @@ namespace Game.Client
             Rise = L(a.Rise, b.Rise, u), Lean = L(a.Lean, b.Lean, u), Bow = L(a.Bow, b.Bow, u), Eyes = L(a.Eyes, b.Eyes, u), Heat = L(a.Heat, b.Heat, u), Shake = L(a.Shake, b.Shake, u),
             Key = L(a.Key, b.Key, u), Gear = L(a.Gear, b.Gear, u), Steam = L(a.Steam, b.Steam, u), Pads = L(a.Pads, b.Pads, u), Dim = L(a.Dim, b.Dim, u),
             Tilt = L(a.Tilt, b.Tilt, u), Hat = L(a.Hat, b.Hat, u),
+            Look = L(a.Look, b.Look, u), Yaw = L(a.Yaw, b.Yaw, u), Swing = L(a.Swing, b.Swing, u), Tip = L(a.Tip, b.Tip, u), Bite = L(a.Bite, b.Bite, u), Stand = L(a.Stand, b.Stand, u),
+            Drag = L(a.Drag, b.Drag, u), Cant = L(a.Cant, b.Cant, u), CrownX = L(a.CrownX, b.CrownX, u), Spin = a.Spin > 0 && b.Spin > 0 ? L(a.Spin, b.Spin, u) : u < 0.5f ? a.Spin : b.Spin, Dark = L(a.Dark, b.Dark, u),
             Left = Lerp(a.Left, b.Left, u), Right = Lerp(a.Right, b.Right, u),
         };
 
@@ -158,8 +174,21 @@ namespace Game.Client
         {
             int x = OffX + (int)Math.Round(p.Lean) + Jolt(p, frame), y = OffY - (int)Math.Round(p.Rise);
             var (sx, sy) = hand == 0 ? (45, 48) : hand == 1 ? (110, 43) : (79, 34);
-            if (hand < 2) y -= (int)Math.Round(p.Pads + (hand == 0 ? -p.Tilt : p.Tilt));
+            if (hand < 2)
+            {
+                var (aside, down) = Swung(p.Swing, hand == 1);
+                x += aside;
+                y += down - (int)Math.Round(p.Pads + (hand == 0 ? -p.Tilt : p.Tilt));
+            }
+            x += Tipped(p.Tip, y + sy);
             return (x + sx - Width / 2, Base - (y + sy));
+        }
+
+        // The middle of the clock in its chest, from the foot of the picture in the same way.
+        public static (int X, int Y) Chest(Pose p, int frame)
+        {
+            int y = OffY - (int)Math.Round(p.Rise) + (int)DialY, x = OffX + (int)Math.Round(p.Lean) + Jolt(p, frame) + (int)Math.Round(DialX + 7.5f * p.Yaw) + Tipped(p.Tip, y);
+            return (x - Width / 2, Base - y);
         }
 
         // ---- The body. ----
@@ -203,18 +232,11 @@ namespace Game.Client
         {
             var image = new PixelImage(Width, Height);
             int x = OffX + (int)Math.Round(p.Lean) + Jolt(p, frame), y = OffY - (int)Math.Round(p.Rise);
-            int pads = (int)Math.Round(p.Pads), padL = (int)Math.Round(p.Pads - p.Tilt), padR = (int)Math.Round(p.Pads + p.Tilt), bow = (int)Math.Round(p.Bow);
-            Collar(image, false, p.Gear);
-            Key(image, x + 78, y + 27, p.Key);
-            Put(image, Piece("Torso"), x + TorsoX, y + TorsoY);
-            Dial(image, x + DialX, y + DialY, p, phase);
-            Put(image, Piece("PadL"), x + PadLX, y + PadLY - padL);
-            Put(image, Piece("PadR"), x + PadRX, y + PadRY - padR);
-            Put(image, Piece("Head"), x + HeadX, y + HeadY + bow);
-            Crown(image, x + 78, y + 16 + bow - (int)Math.Round(p.Hat));
-            Eyes(image, x, y + bow, p.Eyes, phase);
-            if (phase >= 2) Seams(image, x, y, padL, padR, phase);
-            Collar(image, true, p.Gear);
+            int pads = (int)Math.Round(p.Pads);
+            Stood(image, false, p);
+            Key(image, x + 78 - (int)Math.Round(5 * p.Yaw) + Tipped(p.Tip, y + 27), y + 27, p.Key);
+            Lay(image, Body(p, x, y, phase), p.Tip);
+            Stood(image, true, p);
             if (p.Dim > 0.02f) Dim(image, p.Dim);
             if (p.Steam > 0.05f) Steam(image, x, y - pads, p.Steam, frame);
             return image;
@@ -347,10 +369,10 @@ namespace Game.Client
         }
 
         // The clock in the chest: twelve old letters round a steel ring, a gear turning under the glass, two small hands.
-        static void Dial(PixelImage image, float cx, float cy, Pose p, int phase)
+        static void Dial(PixelImage image, float cx, float cy, Pose p, int phase, float narrow = 1)
         {
-            float heat = Math.Max(p.Heat, phase >= 4 ? 1 : 0);
-            const float rx = 13.6f, ry = 14.2f;
+            float heat = Math.Max(p.Heat, phase >= 4 ? 1 : 0), rx = 13.6f * narrow;
+            const float ry = 14.2f;
             bool open = phase >= 3;
             for (int y = (int)(cy - 16); y <= cy + 16; y++)
                 for (int x = (int)(cx - 16); x <= cx + 16; x++)
@@ -388,14 +410,14 @@ namespace Game.Client
                         c = r > rim ? new Rgba(56, 44, 44) : r > 0.33f || spoke < 0.32f || r < 0.14f ? Brass[dy < 0 ? 4 : 3] : new Rgba(56, 44, 44);
                         c = c.Mix(Gold, heat * 0.4f);
                     }
-                    image[x, y] = c;
+                    image[x, y] = p.Dark > 0 ? c.Mix(new Rgba(16, 20, 32), 0.78f * p.Dark) : c;
                 }
             if (!open)
             {
                 Hand(image, cx, cy, -0.9f, 7, Black);
                 Hand(image, cx, cy, 0.25f + p.Gear * 4 * (float)Math.PI, 10, Black);
                 // The light across the glass.
-                for (int i = 0; i < 7; i++)
+                for (int i = 0; i < 7 && p.Dark < 0.5f; i++)
                 {
                     image.Blend((int)cx + 4 + i, (int)cy + 9 - i, new Rgba(120, 226, 255, 190));
                     image.Blend((int)cx + 5 + i, (int)cy + 9 - i, new Rgba(120, 226, 255, 110));
