@@ -54,12 +54,13 @@ namespace Game.Client
                 ramp = BossEffects.QueenBentTo(_queenPaths.TryGetValue(hazard.Id, out var path) ? path.Turn : 0);
                 glow = form == HazardForm.Cone ? FxRamp.Crystal : ramp;
             }
-            return new BossContext
+            var c = new BossContext
             {
                 Motif = motif, Ramp = ramp, Glow = glow, Form = form,
                 Dir = hazard.Direction.Angle * Mathf.Rad2Deg, Size = hazard.Size * Ppu, Inner = ring ? hazard.Width * Ppu : 0,
                 Width = form == HazardForm.Cone ? hazard.Width : hazard.Width * Ppu, Count = beat.Count, Seed = hazard.Id & 0xFFFF, Shut = boss == CrownWraithId && CrownLeavesBare(beat) ? 1 : 0,
             };
+            return boss == MarshalId ? PlagueSurge(c, hazard, beat) : c;
         }
 
         static HazardForm FieldFormOf(HazardState hazard) => hazard.Shape switch

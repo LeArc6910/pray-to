@@ -72,6 +72,12 @@ namespace Game.Client
         // A plate of the armour carried along: a shoulder, a gauntlet, a knee, the breastplate's half.
         static void Scrap(PixelImage image, int number, int x, int y)
         {
+            // His spear's head, upright.
+            if ((number & 3) == 1)
+            {
+                image.Draw(BladeAmong(), x - 4, y - 13);
+                return;
+            }
             for (int dy = -5; dy <= 6; dy++)
                 for (int dx = -9; dx <= 9; dx++)
                 {
@@ -79,12 +85,12 @@ namespace Game.Client
                     {
                         0 => dx * dx / 64f + dy * dy / 30f < 1 && dy < 4,
                         1 => Math.Abs(dy) < 4 - Math.Abs(dx) * 0.16f && Math.Abs(dx) < 9,
-                        2 => dx * dx + dy * dy < 30,
-                        _ => Math.Abs(dx) < 8 - Math.Max(0, dy) * 0.5f && dy > -5,
+                        2 => dx * dx + dy * dy < 34 && (dy > -2 || ((dx % 3) + 3) % 3 != 0),
+                        _ => Math.Abs(dx) < 9 - Math.Max(0, dy) * 0.7f && (dy > -3 || Math.Abs(dx) > 3),
                     };
                     if (!inside || !image.Inside(x + dx, y + dy)) continue;
                     float l = 0.62f - dx * 0.03f - dy * 0.06f;
-                    bool seam = (number & 3) == 1 ? dx == 3 || dx == -2 : dy == 2;
+                    bool seam = (number & 3) == 3 ? dx == 0 : dy == 2;
                     image[x + dx, y + dy] = seam ? Brass[0] : PixelNoise.Value(dx + 9, dy + 9, number) > 0.93f ? Rust[3] : Tone(Brass, l);
                 }
         }
@@ -203,8 +209,9 @@ namespace Game.Client
 
         public const int BannerFrames = 8;
 
+        // bend: how far the cloth is thrown to one side of its pole (-3 to 3). lit: the skull's eyes alight.
         // Its banner in the ground: the shaft of a spear, the rotten cloth over it, rats' tails for tassels.
-        public static PixelImage BannerStand(int frame)
+        public static PixelImage BannerStand(int frame, int bend = 0, bool lit = false)
         {
             const int W = 48, H = 84;
             var image = new PixelImage(W, H);
@@ -223,8 +230,10 @@ namespace Game.Client
                     if (v > 45 - 9 * PixelNoise.Value(u / 4, 2, 67)) continue;
                     if (PixelNoise.Value(u / 3, v / 3, 68) > 0.955f) continue;
                     float wave = Sin(v * 0.16f - beat + u * 0.12f);
-                    int x = pole - 1 + u + (int)Math.Round(wave * v * 0.05f), y = 15 + v;
-                    if (image.Inside(x, y)) image[x, y] = FlagAt(u * 0.78f, v * 0.66f, 0.52f + wave * 0.18f);
+                    int x = pole - 1 + u + (int)Math.Round(wave * v * 0.05f + bend * 2.6f * Math.Pow(v / 47f, 1.5)), y = 15 + v - (int)Math.Round(Math.Abs(bend) * 1.4f * (v / 47f) * (v / 47f));
+                    if (!image.Inside(x, y)) continue;
+                    float ex = Math.Abs(u * 0.78f - 10), ey = v * 0.66f - 11 + 0.3f;
+                    image[x, y] = lit && Math.Abs(ex - 2) < 1.5f && Math.Abs(ey) < 1.5f ? Rot[4] : FlagAt(u * 0.78f, v * 0.66f, 0.52f + wave * 0.18f + bend * 0.05f * Sin(u * 0.25f));
                 }
             for (int k = 0; k < 14; k++)
             {

@@ -25,6 +25,8 @@ namespace Game.Client
             public int Mark;
             public float Lands;
             public Color Tint = Color.white;
+            // Runs by behind a player it comes near.
+            public bool Under;
         }
 
         readonly List<PlagueFx> _plagueFx = new List<PlagueFx>();
@@ -67,6 +69,7 @@ namespace Game.Client
                 fx.Renderer.transform.localPosition = at;
                 if (fx.Turn != null) fx.Renderer.transform.localRotation = Quaternion.Euler(0, 0, fx.Turn(age));
                 fx.Renderer.sortingOrder = fx.Order >= 0 ? fx.Order : FootOrder(at.y);
+                if (fx.Under && _self != null && (at - _self.Position).sqrMagnitude < 2.6f) fx.Renderer.sortingOrder = Mathf.Min(fx.Renderer.sortingOrder, FootOrder(_self.Position.y) - 3);
                 var tint = fx.Tint;
                 tint.a *= fx.Fade <= 0 ? 1 : Mathf.Clamp01((fx.Life - age) / fx.Fade);
                 fx.Renderer.color = tint;
@@ -117,11 +120,29 @@ namespace Game.Client
             if (hazard.Shape == HazardShape.Line) return;
             if (hazard.Shape == HazardShape.Herd)
             {
-                Vanguard(at, along, hazard.Size, hazard.Width, hazard.Id, lands);
+                // Its leaders are drawn with its front (HerdReads). Out of his own cloak to the way's mouth, where he stands by it.
+                if (!_marshalApart && Vector3.Distance(at, _marshalAt) < 7) Procession(_marshalAt, at + along * 0.6f, 5, Time.time, left * 0.8f, hazard.Id, lands);
                 return;
             }
-            if (jaws) Jaws(at, hazard.Id, lands);
-            else if (heap) RatWheel(at, 0.4f, hazard.Width, left, 3, 6);
+            if (jaws)
+            {
+                bool small = beat.Id == "snout";
+                Jaws(at, hazard.Id, lands, small);
+                // The first run out of the nests' mouths and under it, or his cloak runs out to either jaw and home again once it has bitten.
+                if (small)
+                {
+                    foreach (var thing in _plagueThings.Values)
+                        if (thing.Kind == PropKind.Nest && Vector3.Distance(thing.At, at) < 9) Procession(thing.At, Vector3.Lerp(at, thing.At, 1.6f / Mathf.Max(1.6f, Vector3.Distance(thing.At, at))), 3, Time.time, left * 0.7f, hazard.Id, lands);
+                }
+                else if (!_marshalApart)
+                    for (int side = -1; side <= 1; side += 2)
+                    {
+                        var jaw = at + new Vector3(side * (hazard.Size + 0.3f), 0, 0);
+                        Procession(_marshalAt + new Vector3(side * 0.3f, 0.1f, 0), jaw, 5, Time.time, left * 0.85f, hazard.Id, lands);
+                        Procession(jaw, _marshalAt + new Vector3(side * 0.3f, 0.1f, 0), 5, lands + 0.35f, 0.5f, 0, lands);
+                    }
+            }
+            else if (heap) RatWheel(at, 0.4f, hazard.Width, left, 3, 5);
             else if (hazard.Shape == HazardShape.Circle && beat.Id == "burst" || beat.Id == "step") return;
             // His finishers' last word, over the whole floor (WorldView.PlagueMarshal.Ultimates.cs).
             else if (beat.Id == "bloom") BloomSprouts(hazard.Id, lands);
@@ -133,6 +154,17 @@ namespace Game.Client
         void Sprouts(HazardState hazard, float lands)
         {
             var at = new Vector3(hazard.Position.X, hazard.Position.Y, 0);
+            string attack = BlowOf(hazard).Attack;
+            bool breath = attack == "spore_breath", spat = attack == "spear_thrust";
+            var beak = _marshalAt + new Vector3(0, -0.2f, 0);
+            void Sprout(Vector3 spot, int mark, float falls)
+            {
+                // Nothing large at its beak nor at the feet of who it is aimed at.
+                if (breath && (Vector3.Distance(spot, beak) < 1.5f || Vector3.Distance(spot, _self.Position) < 0.8f)) return;
+                float far = Vector3.Distance(spot, beak);
+                // His breath goes over them from the nearest to the farthest; what fell off his spear, along its line.
+                this.Sprout(spot, mark, falls, breath ? 0.01f + far * 0.024f : spat ? 0.01f + far * 0.016f : 0, breath ? Mathf.Clamp(-(spot.x - beak.x) * 14, -38, 38) : 0);
+            }
             void Ring(float radius, float gap, float shift)
             {
                 int count = Mathf.Clamp(Mathf.RoundToInt(6.2832f * radius / gap), 3, 36);
@@ -147,7 +179,7 @@ namespace Game.Client
                 case HazardShape.Blot:
                 {
                     float seed = hazard.Direction.Angle;
-                    int count = Mathf.Clamp(Mathf.RoundToInt(hazard.Size * hazard.Width * 0.9f), 6, 40);
+                    int count = Mathf.Clamp(Mathf.RoundToInt(hazard.Size * hazard.Width * (breath || spat ? 0.6f : 0.9f)), 5, 40);
                     for (int k = 0; k < count; k++)
                         Sprout(at + InBlot(k, count, seed, hazard.Size, hazard.Width), hazard.Id, lands);
                     return;
@@ -182,20 +214,24 @@ namespace Game.Client
             }
         }
 
-        void Sprout(Vector3 at, int mark, float lands)
+        // late: how much after the blow it bursts; bow: how far it is blown over as it does (degrees). While another warning falls first it
+        // stays a bud; then all of one warning open together.
+        void Sprout(Vector3 at, int mark, float lands, float late = 0, float bow = 0)
         {
             if (_client.Map.IsSolid(Mathf.FloorToInt(at.x), Mathf.FloorToInt(at.y)) || Vector3.Distance(at, _self.Position) > 16) return;
-            float start = Time.time + Random.Range(0, 0.12f), left = Mathf.Max(0.15f, lands - start), late = Random.Range(0, 0.07f);
+            float start = Time.time + Random.Range(0, 0.12f), left = Mathf.Max(0.15f, lands - start);
+            if (late <= 0) late = Random.Range(0, 0.07f);
             int number = Random.Range(0, 3);
-            var fx = Plague(start, left + 1.2f, 0.35f, age =>
+            var fx = Plague(start, left + late + 1.1f, 0.35f, age =>
             {
-                float over = age - left - late;
-                int step = over < 0 ? Mathf.Clamp(Mathf.FloorToInt(age / left * 4.4f), 0, 3) : over < 0.12f ? 4 : over < 0.55f ? 5 : 6;
+                float over = age - left - late, togo = left - age;
+                int step = over >= 0 ? over < 0.12f ? 4 : over < 0.5f ? 5 : 6 : togo > 0.5f || !PlagueNext(mark) ? age < 0.15f ? 0 : 1 : togo > 0.24f ? 2 : 3;
                 return SproutSprite(number, step);
             }, _ => at);
             if (fx == null) return;
             fx.Mark = mark;
             fx.Lands = lands;
+            if (bow != 0) fx.Turn = age => bow * Mathf.Clamp01((age - left - late + 0.14f) / 0.14f);
         }
 
         static Sprite SproutSprite(int number, int step)
@@ -204,20 +240,31 @@ namespace Game.Client
             return PropAtlas.TryGet(key, out var sprite) ? sprite : PropAtlas.Get(key, () => PlagueMarshalArt.Sprout(number, step));
         }
 
-        // Up through the floor under a circle: the ears and the eyes in good time, the mouth as it falls.
-        void Jaws(Vector3 at, int mark, float lands)
+        // Up through the floor under a circle: the ears and the eyes in good time, the mouth just before it falls, shut as it does and held
+        // shut a moment. small: one of the nests', later and lower.
+        void Jaws(Vector3 at, int mark, float lands, bool small = false)
         {
-            float left = Mathf.Max(0.2f, lands - Time.time), peeks = left * 0.4f;
-            var foot = at + new Vector3(0, -1.3f, 0);
-            var fx = Plague(Time.time, left + 0.6f, 0.12f, age =>
+            float left = Mathf.Max(0.2f, lands - Time.time), peeks = left * (small ? 0.7f : 0.45f);
+            var foot = at + new Vector3(0, small ? -1.1f : -1.3f, 0);
+            var fx = Plague(Time.time, left + 0.72f, 0.12f, age =>
             {
                 float over = age - left;
-                int step = over < -0.07f ? 0 : over < 0.08f ? 1 : over < 0.3f ? 2 : over < 0.44f ? 3 : 4;
+                int step = over < -0.2f ? 0 : over < -0.01f ? 1 : over < 0.4f ? 2 : over < 0.54f ? 3 : 4;
                 return age < peeks ? null : Sprites.Get($"fx/plaguemaw/{step}", () => PlagueMarshalArt.Maw(step), new Vector2(0.5f, 9f / PlagueMarshalArt.MawHeight));
-            }, age => foot + new Vector3(age > peeks && age < left - 0.07f ? Mathf.Sin(Time.time * 60) * 0.04f : 0, 0, 0));
+            }, age => foot + new Vector3(age > peeks && age < left - 0.2f ? Mathf.Sin(Time.time * 60) * 0.04f : 0, 0, 0));
             if (fx == null) return;
             fx.Mark = mark;
             fx.Lands = lands;
+            fx.Under = true;
+            if (small) fx.Renderer.transform.localScale = new Vector3(0.85f, 0.85f, 1);
+            var meet = Plague(lands, 0.2f, 0, age =>
+            {
+                int step = Mathf.Min(2, Mathf.FloorToInt(age / 0.067f));
+                return Sprites.Centered($"fx/teethmeet/{step}", () => PlagueMarshalArt.TeethMeet(step));
+            }, _ => at);
+            if (meet == null) return;
+            meet.Order = PlagueOver;
+            (meet.Mark, meet.Lands) = (mark, lands);
         }
 
         // ---- Rats by the hundred ----
@@ -239,29 +286,23 @@ namespace Game.Client
             return new Vector3(Mathf.Cos(turn), Mathf.Sin(turn), 0) * far;
         }
 
-        // Before a herd, the first few: along both streams, parting and meeting as the rest will.
-        void Vanguard(Vector3 from, Vector3 along, float length, float width, int mark, float lands)
+        // A few in file from one place to another, their tails behind them, the last of them there at the end of it.
+        void Procession(Vector3 from, Vector3 to, int count, float start, float seconds, int mark, float lands)
         {
-            const float Pace = 5;
-            float left = Mathf.Max(0.1f, lands - Time.time);
-            for (int side = -1; side <= 1; side += 2)
-                for (float d = 0.5f + Random.value; d < length; d += 2.6f)
-                {
-                    float start = d, aside = Random.Range(-0.3f, 0.3f) * PlagueShapes.StreamOf(width);
-                    int own = side, shift = Random.Range(0, 4);
-                    if (Vector3.Distance(from + along * d, _self.Position) > 15) continue;
-                    var over = new Vector3(-along.y, along.x, 0) * aside;
-                    var fx = Plague(Time.time, left, 0.1f, age =>
-                    {
-                        float at = start + Pace * age;
-                        if (at > length) return null;
-                        float turn = HerdTurn(along, width, at, own) * Mathf.Deg2Rad;
-                        return SmallRatSprite((Mathf.FloorToInt(age * 14) + shift) & 3, Mathf.Cos(turn) < 0);
-                    }, age => InHerd(from, along, width, start + Pace * age, own) + over);
-                    if (fx == null) return;
-                    fx.Mark = mark;
-                    fx.Lands = lands;
-                }
+            if (seconds < 0.15f) return;
+            float way = seconds * 0.55f;
+            for (int k = 0; k < count; k++)
+            {
+                int shift = k;
+                float born = start + (seconds - way) * k / Mathf.Max(1, count - 1), bend = 0.25f * (k % 2 == 0 ? 1 : -1);
+                var side = new Vector3(from.y - to.y, to.x - from.x, 0).normalized;
+                var fx = Plague(born, way, 0.1f, age => SmallRatSprite((Mathf.FloorToInt(age * 16) + shift) & 3, to.x < from.x),
+                    age => Vector3.Lerp(from, to, age / way) + side * (bend * Mathf.Sin(age / way * Mathf.PI)));
+                if (fx == null) return;
+                fx.Mark = mark;
+                fx.Lands = lands;
+                fx.Under = true;
+            }
         }
 
         static Sprite SmallRatSprite(int frame, bool toLeft)
@@ -270,26 +311,40 @@ namespace Game.Client
             return PropAtlas.TryGet(key, out var sprite) ? sprite : PropAtlas.Get(key, () => PlagueMarshalArt.SmallRat(frame, toLeft));
         }
 
-        // Down both streams of it, all of it at once, each pack of them running on as it thins out.
-        void Stampede(Vector3 from, Vector3 along, float length, float width)
+        // Down both streams of it, all of it at once: at the head of each pack a few large ones, backs and tails after them, eyes in the dust
+        // last. They crowd to the outside of a bend, and where the streams are one only one of them is drawn. blade: the head of his spear
+        // goes down with them.
+        void Stampede(Vector3 from, Vector3 along, float length, float width, bool blade = false)
         {
-            const float Every = 2, Run = 0.55f, Pace = 13;
-            int broad = Mathf.Max(8, Mathf.RoundToInt(PlagueShapes.StreamOf(width) * Ppu / 2) * 2);
+            const float Every = 2.3f, Run = 0.55f, Pace = 13;
+            int broad = Mathf.Max(14, Mathf.RoundToInt(PlagueShapes.StreamOf(width) * Ppu / 2) * 2);
+            var aside = new Vector3(-along.y, along.x, 0);
+            Vector3 On(float d, int side) => InHerd(from, along, width, d, side) + aside * (side * 0.09f * PlagueShapes.Swung(d, width));
             for (int side = -1; side <= 1; side += 2)
-                for (float d = side > 0 ? 0.6f : 1.6f; d < length - 0.5f; d += Every)
+            {
+                int own = side, number = 0;
+                for (float d = length - 0.8f - (side > 0 ? 0 : 1.1f); d > 0.4f; d -= Every)
                 {
-                    if (Vector3.Distance(from + along * d, _self.Position) > 18) continue;
-                    int own = side, shift = Random.Range(0, 4);
+                    int part = number++ % 4, shift = Random.Range(0, 4);
                     float start = d;
+                    if (Vector3.Distance(from + along * d, _self.Position) > 18) continue;
                     var fx = Plague(Time.time, Run, 0.22f, age =>
                     {
-                        if (start + Pace * age > length) return null;
+                        float at = start + Pace * age;
+                        if (at > length || own < 0 && Mathf.Abs(PlagueShapes.Swung(at, width)) < 0.35f * PlagueShapes.StreamOf(width)) return null;
                         int frame = (Mathf.FloorToInt(age * 22) + shift) & 3;
-                        return Sprites.Centered($"fx/ratpack/{broad}/{frame}", () => PlagueMarshalArt.Pack(broad, frame));
-                    }, age => InHerd(from, along, width, start + Pace * age, own));
+                        return Sprites.Centered($"fx/ratpack/{broad}/{part}/{frame}", () => PlagueMarshalArt.Pack(broad, frame, part));
+                    }, age => On(start + Pace * age, own));
                     if (fx == null) return;
                     fx.Turn = age => HerdTurn(along, width, start + Pace * age, own) - 90;
+                    fx.Under = true;
                 }
+            }
+            if (!blade) return;
+            var head = Plague(Time.time, length / Pace, 0.05f, _ => Sprites.Centered("fx/bladeamong", PlagueMarshalArt.BladeAmong), age => On(Pace * age, 1));
+            if (head == null) return;
+            head.Turn = age => HerdTurn(along, width, Pace * age, 1) - 90 + 12 * Mathf.Sin(age * 30);
+            head.Order = PlagueOver;
         }
 
         // The floor clawed along both streams of a herd, the ground between them whole.
@@ -344,6 +399,24 @@ namespace Game.Client
                     return SmallRatSprite(frame, Mathf.Sin(turn + fast * age) > 0);
                 }, age => middle + new Vector3(Mathf.Cos(turn + fast * age), Mathf.Sin(turn + fast * age), 0) * radius);
                 if (fx == null) return;
+            }
+        }
+
+        // The gold of the spear's head from his hand out to its farthest, and short ends of it left hanging behind.
+        void SpearLight(Vector3 from, Vector3 along, float length)
+        {
+            const float Out = 0.13f;
+            float turn = Mathf.Atan2(along.y, along.x) * Mathf.Rad2Deg - 90;
+            for (int k = 0; k < 4; k++)
+            {
+                float behind = k * 1.1f;
+                bool head = k == 0;
+                var fx = Plague(Time.time, Out + 0.05f + 0.05f * k, 0.08f, _ => head ? Sprites.Centered("fx/bladeamong", PlagueMarshalArt.BladeAmong) : Sprites.Centered("fx/spearlight", PlagueMarshalArt.SpearLight),
+                    age => from + along * Mathf.Max(0, length * Mathf.Min(1, age / Out) - behind));
+                if (fx == null) return;
+                fx.Order = PlagueOver;
+                fx.Turn = _ => turn;
+                fx.Tint = new Color(1, 1, 1, 1 - 0.22f * k);
             }
         }
 
