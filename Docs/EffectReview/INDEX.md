@@ -41,7 +41,7 @@ tide_serpent부터 gate_twins까지 9종은 "범위를 좁혀 이펙트만 받�
 | silk_mother | 실 잣는 어미 아라네 | 이펙트만 [받음](silk_mother.md), 반영함. 모션 안 받음 |
 | gate_twins | 검은 성 문지기 서리 | [받음](gate_twins.md)(모션+이펙트), 이펙트 반영함(모션은 아직) |
 | gate_twins_ember | 검은 성 문지기 잿불 | 이펙트만 [받음](gate_twins_ember.md). 모션은 못 그림(아래 "못 그린 것") |
-| royal_colossus | 왕국 거신 아스트라 | 안 받음(모션+이펙트 둘 다 필요) |
+| royal_colossus | 왕국 거신 아스트라 | [받음](royal_colossus.md)(모션+이펙트) |
 | hero_kyle | 용사 카일 | 안 받음(모션+이펙트 둘 다 필요) |
 | plague_marshal | 역병 군단장 모르비스 | 안 받음(모션+이펙트 둘 다 필요) |
 | fallen_apostle | 검은 날개의 사도 | 안 받음(모션+이펙트 둘 다 필요) |
