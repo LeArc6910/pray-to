@@ -38,7 +38,7 @@ tide_serpent부터 gate_twins까지 9종은 "범위를 좁혀 이펙트만 받�
 | vein_eater | 광맥 포식자 그룸 | [받음](vein_eater.md)(모션+이펙트), 이펙트 반영함(모션은 아직) |
 | shrine_samurai | 벚꽃 검귀 시구레 | [받음](shrine_samurai.md)(모션+이펙트), 이펙트 반영함(모션은 아직) |
 | black_knight | 흑철 기사 발두인 | [받음](black_knight.md)(모션+이펙트), 이펙트 반영함(모션은 아직) |
-| silk_mother | 실 잣는 어미 아라네 | 이펙트만 [받음](silk_mother.md), 반영함. 모션 안 받음 |
+| silk_mother | 실 잣는 어미 아라네 | [받음](silk_mother.md)(모션+이펙트), 이펙트 반영함(모션은 아직) |
 | gate_twins | 검은 성 문지기 서리 | [받음](gate_twins.md)(모션+이펙트), 이펙트 반영함(모션은 아직) |
 | gate_twins_ember | 검은 성 문지기 잿불 | 이펙트만 [받음](gate_twins_ember.md). 모션은 못 그림(아래 "못 그린 것") |
 | royal_colossus | 왕국 거신 아스트라 | [받음](royal_colossus.md)(모션+이펙트) |
