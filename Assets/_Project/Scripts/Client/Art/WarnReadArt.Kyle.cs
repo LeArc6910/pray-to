@@ -121,7 +121,7 @@ namespace Game.Client
                     // The bar of time keeps its front; what it has passed runs out as grains, fewer the longer ago.
                     if (!s.Come) return 0;
                     float thick = 0.5f - 0.44f * Math.Min(1, gone / (s.Length * 0.6f));
-                    if (PixelNoise.Value((int)s.X >> 1, ((int)s.Y >> 1) + (int)(s.P * 18), 89) < thick * 0.55f) { own = KyleLilac; return 7; }
+                    if (PixelNoise.Value((int)s.X >> 1, ((int)s.Y >> 1) + (int)(s.P * 18), 89) < thick * 0.3f) { own = KyleLilac; return 7; }
                     return gone < 10 ? 1 : 0;
                 }
                 case KyleStar:
@@ -147,7 +147,7 @@ namespace Game.Client
                 }
                 case KyleEight:
                     // One way of the eight: a hair down its middle to count it by, and the floor clear beside it.
-                    if (s.Dv < 1 && Frac(s.U / 16f) < 0.6f) { own = s.Next ? KyleSilver : KyleBlood; return s.Next ? 3 : 5; }
+                    if (s.Dv < 1 && Frac(s.U / 24f) < 0.34f) { own = s.Next ? KyleSilver : KyleBlood; return s.Next ? 3 : 1; }
                     return s.Come && gone < 24 ? 1 : 0;
                 case KyleJaw:
                     // The two halves of the field: nothing within but by the front.

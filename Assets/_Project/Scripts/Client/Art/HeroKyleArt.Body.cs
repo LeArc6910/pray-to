@@ -728,7 +728,8 @@ namespace Game.Client
                     float l = (c.R * 0.3f + c.G * 0.59f + c.B * 0.11f) / 255f;
                     var dark = new Rgba(20, 10, 22).Mix(new Rgba(92, 46, 74), l * 0.8f);
                     if (l > 0.93f) dark = new Rgba(214, 84, 92);
-                    if (edge) dark = new Rgba(128, 34, 52);
+                    // A thin red border, brighter about his head and the sword than lower down.
+                    if (edge) dark = new Rgba(232, 74, 76).Mix(new Rgba(112, 30, 48), Clamp01((y - (GroundRow - 34)) / 14f));
                     // Smoke eats the lower half of him.
                     float low = Clamp01((y - (GroundRow - 24)) / 26f);
                     int alpha = (int)(c.A * (0.86f - 0.5f * low * PixelNoise.Value(x / 2, y / 2, 5)));

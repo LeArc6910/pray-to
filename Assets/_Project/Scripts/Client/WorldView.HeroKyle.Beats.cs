@@ -258,6 +258,7 @@ namespace Game.Client
             };
             var kyle = _others.Values.FirstOrDefault(b => b.Kind == BodyKind.Boss && b.Id == KyleId);
 
+            KyleReadsLanded(hazard, id, beat?.Id ?? "", kyle);
             // Whose matter it throws up with it (BossEffects.KyleWake).
             c.Count = black || day ? 0 : id switch { "echo_general" => BossEffects.WakeGeneral, "echo_samurai" => BossEffects.WakeSamurai, "echo_knight" => BossEffects.WakeKnight, "echo_titan" => BossEffects.WakeTitan, "echo_void" => BossEffects.WakeVoid, _ => 0 };
             BlastLanded(hazard, ramp, sparks: false, chunks: heavy && once, light: false, wave: false);
@@ -406,6 +407,8 @@ namespace Game.Client
             renderer.flipX = turned;
             renderer.sortingOrder = FootOrder(stands.y) + 1;
             Chips(stands, Vector3.up, FxRamp.Smoke, 6, 18, 160);
+            // Out of his shoulder.
+            KyleTie(body.Position + _kyleHead - new Vector3(0, 0.3f, 0), stands + new Vector3(0, 1.2f, 0), new Color(0.24f, 0.05f, 0.12f), 0.3f, 6);
             _kyleShades.Add(new Shade { Renderer = renderer, Blow = blow, View = view, Since = Time.time, Lands = lands });
         }
 
