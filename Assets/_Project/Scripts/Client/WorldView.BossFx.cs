@@ -83,6 +83,9 @@ namespace Game.Client
             if (boss == CrystalQueenId && !QueenWarns(hazard, progress) && (attack == "crystal_rain" || attack == "shard_hail"))
                 _bossDraws.Add((BossFx.ShardDrop, new BossContext { Size = hazard.Size * Ppu, Progress = progress, Big = attack == "shard_hail", Ramp = FxRamp.Crystal }, at));
             if (boss == GeneralId) GeneralWarns(hazard, progress);
+            if (boss == ColossusId) ColossusWarns(hazard, progress);
+            if (boss == KyleId) KyleWarns(hazard, progress);
+            if (boss == MarshalId) PlagueWarns(hazard, progress);
             // The general's fire called down where he pointed, and the volley's burning arrows.
             if (boss == "mad_general" && hazard.Beat > 0)
             {

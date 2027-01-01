@@ -95,6 +95,9 @@ namespace Game.Client
             foreach (int id in _readsGone) _reads.Remove(id);
             KeepBodiesOver();
             KeepFeetOver();
+            ColossusReads();
+            KyleReads();
+            PlagueReads();
         }
 
         static bool LandsWith(Read a, Read b) => a != b && b.Seen && a.Safe == b.Safe && a.State.Harmful == b.State.Harmful && (Mathf.Abs(a.Lands - b.Lands) < ReadsTogether || Chained(a, b))
@@ -212,6 +215,9 @@ namespace Game.Client
                 case GeneralId: return GeneralFill(hazard, attack, beat);
                 case KnightId: return KnightFill(hazard, attack, beat);
                 case SamuraiId: return SamuraiFill(hazard, attack, beat);
+                case ColossusId: return ColossusFill(hazard, attack, beat);
+                case KyleId: return KyleFill(hazard, attack, beat);
+                case MarshalId: return PlagueFill(hazard, attack, beat);
             }
             bool line = hazard.Shape == HazardShape.Line, circle = hazard.Shape == HazardShape.Circle, big = hazard.Size > 12;
             switch (attack)

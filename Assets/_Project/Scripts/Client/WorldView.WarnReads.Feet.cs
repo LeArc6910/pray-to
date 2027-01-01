@@ -3,16 +3,18 @@ using UnityEngine;
 
 namespace Game.Client
 {
-    // ---- What the mad general's, the black knight's and the shrine samurai's screens have besides the order of their
+    // ---- What the mad general's, the black knight's, the shrine samurai's, the kingdom colossus's, the hero Kyle's and the
+    // plague marshal's screens have besides the order of their
     // warnings (WorldView.WarnReads.cs): a ring at one's own feet over every effect, and small pieces of a blow thinner over it
     // (the external review, Docs/EffectReview). How each fills its warnings is in its own file (GeneralFill, KnightFill,
-    // SamuraiFill in WorldView.ShrineSamurai.Signs.cs). ----
+    // SamuraiFill in WorldView.ShrineSamurai.Signs.cs, ColossusFill, KyleFill and PlagueFill in the .Reads.cs of each). ----
     sealed partial class WorldView
     {
         SpriteRenderer _readsFoot;
         float _readsFootShown;
 
-        bool ReadsFeet => _bossInView != null && (_bossInView.Id == GeneralId || _bossInView.Id == KnightId || _bossInView.Id == SamuraiId);
+        bool ReadsFeet => _bossInView != null && (_bossInView.Id == GeneralId || _bossInView.Id == KnightId || _bossInView.Id == SamuraiId
+            || _bossInView.Id == ColossusId || _bossInView.Id == KyleId || _bossInView.Id == MarshalId);
 
         // While the boss is out of sight himself nothing of him is laid over the red.
         bool BossHides => _readsBoss?.Shape == null || !_readsBoss.Shape.enabled || _readsBoss.Shape.color.a < 0.5f;

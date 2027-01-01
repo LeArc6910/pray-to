@@ -56,6 +56,7 @@ namespace Game.Client
 
         void ColossusExtras(Body body, EntityView view)
         {
+            (_readsBoss, _readsBossAt) = (body, Time.time);
             // What it does is seen over the marks it lays about its own feet (its arms are ordered by its body).
             if (view.BossState != BossState.Down && (_clockMarks.Count > 0 || _clockStrikes.Count > 0))
             {
