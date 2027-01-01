@@ -16,8 +16,7 @@ namespace Game.Client
     //  - 이야기: the main story chapter by chapter (the steps passed, the answers given, the step on now), each side story
     //    and each stall keeper's story with the person's portrait and how far along.
     //  - 소문: the rumours heard (묶음 4c), each which way and in which biome, [지도에서 보기] opening the map on its faint ring.
-    //  - 도감: the bestiary as a grid of pictures, found ones in colour with their count, unknown ones a dark silhouette with
-    //    a question mark; one pressed shows its card at the top.
+    //  - 도감: the monsters, the bosses and every item, each with a page of its own (InventoryWindow.Codex.cs).
     //  - 업적: each achievement as a note with its progress bar and reward, a red wax seal once done (rewards are handed out
     //    the moment it is reached, so there is nothing to claim).
     // [추적] on a side story, a stall keeper's story or a request makes the goal list (GameRoot.DrawTracker) show it first
@@ -40,8 +39,6 @@ namespace Game.Client
         JournalSection _journalSection;
         readonly Vector2[] _journalScroll = new Vector2[5];
         bool _showPassedGoals;
-        RecordGroup _bestiaryGroup = RecordGroup.Monsters;
-        string _bestiaryPick;
         // The steps being read over again (다시 읽기, Docs/StoryReview.md 2.3절) and where the page was scrolled before; null
         // while the story's page is shown.
         List<StoryStep> _reread;
@@ -53,8 +50,6 @@ namespace Game.Client
         internal Func<MapView> Map { get; set; }
 
         internal string JournalSectionName => JournalNames[(int)_journalSection];
-        internal string BestiaryGroupName => Records.GroupName(_bestiaryGroup);
-        internal string BestiaryPick => _bestiaryPick ?? "";
 
         // Opens the journal on a section (the playtests, the folded goal list).
         internal void ShowJournal(JournalSection section)
@@ -260,14 +255,8 @@ namespace Game.Client
                     return HeardNow().Count(r => !r.Found).ToString();
                 case JournalSection.Bestiary:
                 {
-                    int found = 0, all = 0;
-                    foreach (var group in BestiaryGroups)
-                    {
-                        var entries = _client.RecordEntries(group);
-                        all += entries.Count;
-                        found += Records.Progress(group, _client.Records, entries);
-                    }
-                    return $"{found}/{all}";
+                    var counts = new[] { CodexCount(CodexTab.Monsters), CodexCount(CodexTab.Bosses), CodexCount(CodexTab.Items) };
+                    return $"{counts.Sum(c => c.Found)}/{counts.Sum(c => c.All)}";
                 }
                 default:
                     return $"{Records.Achievements.Count(a => _client.Achievements.Contains(a.Id))}/{Records.Achievements.Count}";
@@ -937,179 +926,7 @@ namespace Game.Client
             }
         }
 
-        // ---- 도감 ----
-
-        static readonly RecordGroup[] BestiaryGroups = { RecordGroup.Monsters, RecordGroup.Bosses, RecordGroup.Fish, RecordGroup.Crops, RecordGroup.Gear };
-
-        void DrawBestiaryPage()
-        {
-            var records = _client.Records;
-            // The groups as small tabs, each with how many are found.
-            var groups = BestiaryGroups.Where(g => _client.RecordEntries(g).Count > 0).ToList();
-            if (groups.Count == 0)
-            {
-                PageLine("도감에 적을 것이 없다", InkFaint);
-                return;
-            }
-            if (!groups.Contains(_bestiaryGroup)) _bestiaryGroup = groups[0];
-            float tab = GrowthButton;
-            int perRow = Mathf.Max(1, Mathf.FloorToInt((_textWidth + 4) / 104));
-            int tabRows = (groups.Count + perRow - 1) / perRow;
-            var strip = Room(tabRows * (tab + 4));
-            float tabWidth = (strip.width - 4 * (Math.Min(perRow, groups.Count) - 1)) / Math.Min(perRow, groups.Count);
-            Ui.Row("도감 묶음");
-            for (int i = 0; i < groups.Count; i++)
-            {
-                var group = groups[i];
-                var entries = _client.RecordEntries(group);
-                int found = Records.Progress(group, records, entries);
-                var rect = new Rect(strip.x + i % perRow * (tabWidth + 4), strip.y + i / perRow * (tab + 4), tabWidth, tab);
-                string label = $"{Records.GroupName(group)} {found}/{entries.Count}";
-                if (Ui.Button(rect, label, Records.GroupName(group), group == _bestiaryGroup ? Ui.Look.Primary : Ui.Look.Normal) && group != _bestiaryGroup)
-                {
-                    var chosen = group;
-                    _journalAfter = () =>
-                    {
-                        _bestiaryGroup = chosen;
-                        _bestiaryPick = null;
-                    };
-                }
-            }
-            int felled = Records.Progress(RecordGroup.Felled, records, Array.Empty<(RecordKind, string, string)>());
-            PageLine($"잡은 몬스터 모두 {felled}마리", InkFaint);
-
-            var shown = _client.RecordEntries(_bestiaryGroup);
-            if (_bestiaryPick != null && shown.Any(s => s.Id == _bestiaryPick)) DrawEntryCard(shown.First(s => s.Id == _bestiaryPick));
-
-            float cell = Controls.UsingTouch ? 52 : 46;
-            int columns = Mathf.Max(1, Mathf.FloorToInt((_textWidth + 6) / (cell + 6)));
-            int gridRows = (shown.Count + columns - 1) / columns;
-            var grid = Room(gridRows * (cell + 6));
-            Ui.Row("도감");
-            var e = Event.current;
-            for (int i = 0; i < shown.Count; i++)
-            {
-                var entry = shown[i];
-                var rect = new Rect(grid.x + i % columns * (cell + 6), grid.y + i / columns * (cell + 6), cell, cell);
-                int count = records.TryGetValue((entry.Kind, entry.Id), out int c) ? c : 0;
-                bool known = count > 0;
-                bool picked = entry.Id == _bestiaryPick;
-                if (e.type == EventType.Repaint)
-                {
-                    UiSkin.SlotFrame(rect, picked ? UiSkin.Gold : known ? new Color(0.75f, 0.62f, 0.4f) : (Color?)null, picked);
-                    var inner = new Rect(rect.x + 5, rect.y + 5, rect.width - 10, rect.height - 10);
-                    var sprite = EntrySprite(entry);
-                    if (known) FitSprite(inner, sprite, Color.white);
-                    else
-                    {
-                        FitSprite(inner, sprite, new Color(0.08f, 0.06f, 0.05f, 0.92f));
-                        Write(rect, "?", new Color(0.95f, 0.85f, 0.6f), 12, TextAnchor.MiddleCenter, shadow: true);
-                    }
-                    if (known && (entry.Kind == RecordKind.Kill || entry.Kind == RecordKind.Boss))
-                        Write(new Rect(rect.x, rect.yMax - 15, rect.width - 4, 13), count > 999 ? "999+" : count.ToString(), Ink, 12, TextAnchor.LowerRight, shadow: true);
-                }
-                Ui.Probe(known ? entry.Name : "모르는 것", rect);
-                if (GUI.Button(rect, GUIContent.none, GUIStyle.none))
-                {
-                    UiMotion.Confirm();
-                    string id = entry.Id;
-                    _journalAfter = () => _bestiaryPick = _bestiaryPick == id ? null : id;
-                }
-            }
-        }
-
-        // The card of the picked entry: its picture large, its name (or ??? while unknown), the count, and what is known.
-        void DrawEntryCard((RecordKind Kind, string Id, string Name) entry)
-        {
-            int count = _client.Records.TryGetValue((entry.Kind, entry.Id), out int c) ? c : 0;
-            bool known = count > 0;
-            var lines = new List<string>();
-            switch (entry.Kind)
-            {
-                case RecordKind.Kill:
-                {
-                    var monster = _client.MonsterKinds.Find(entry.Id);
-                    if (known && monster != null)
-                    {
-                        lines.Add($"Lv {monster.Level} · 생명력 {monster.Health} · 피해 {monster.Damage}");
-                        if (monster.Biome is Biome biome) lines.Add($"사는 곳: {BiomeMap.Name(biome)}");
-                    }
-                    if (monster != null) lines.AddRange(ElementMarks.Lines(monster.Element, monster.Resists, Records.ElementsKnown(_client.Records, monster)));
-                    lines.Add(known ? $"잡은 수 {count}" : "아직 잡지 못했다");
-                    break;
-                }
-                case RecordKind.Boss:
-                    lines.Add(known ? $"쓰러뜨린 수 {count}" : "아직 쓰러뜨리지 못했다");
-                    if (_client.BossKind(entry.Id) is BossDefinition boss) lines.AddRange(ElementMarks.Lines(boss.Element, boss.Resists, Records.ElementsKnown(_client.Records, boss)));
-                    if (_client.HintsOf(entry.Id) is BossHints hints && _client.ClueOf(entry.Id) is BossClue clue && clue.Open) lines.Add($"깨우는 법: {hints.Known}");
-                    break;
-                case RecordKind.Gear:
-                {
-                    var item = _client.Loot?.Bases.FirstOrDefault(b => b.Id == entry.Id);
-                    if (known && item != null) lines.Add($"{ItemText.SlotName(item.Slot)} · Lv {item.RequiredLevel}");
-                    lines.Add(known ? "가져 본 적이 있다" : "아직 가져 본 적이 없다");
-                    break;
-                }
-                default:
-                {
-                    var material = _client.Loot?.Materials.FirstOrDefault(m => m.Id == entry.Id);
-                    if (known && material != null && !string.IsNullOrEmpty(material.Description)) lines.Add(material.Description);
-                    if (material?.Fish is Biome water) lines.Add($"낚는 곳: {BiomeMap.Name(water)}{(material.FishAtNight ? " · 밤에" : "")}");
-                    lines.Add(known ? "가져 본 적이 있다" : "아직 모른다");
-                    break;
-                }
-            }
-            float picture = 64;
-            float textWidth = _textWidth - picture - 32;
-            float height = 10 + 20 + lines.Sum(l => TextHeight(l, textWidth) + 2) + 10;
-            height = Mathf.Max(height, picture + 20);
-            var r = Room(height + 8);
-            r = new Rect(r.x, r.y, r.width, height);
-            if (Event.current.type == EventType.Repaint)
-            {
-                UiSkin.Card(r);
-                var well = new Rect(r.x + 10, r.y + 10, picture, picture);
-                UiSkin.Inset(well);
-                FitSprite(new Rect(well.x + 6, well.y + 6, well.width - 12, well.height - 12), EntrySprite(entry), known ? Color.white : new Color(0.08f, 0.06f, 0.05f, 0.92f));
-            }
-            float x = r.x + picture + 22, y = r.y + 10;
-            Write(new Rect(x, y, textWidth, 18), known ? entry.Name : "???", UiSkin.Gold);
-            y += 20;
-            foreach (string line in lines)
-            {
-                float h = TextHeight(line, textWidth);
-                Write(new Rect(x, y, textWidth, h), line, Ink, align: TextAnchor.UpperLeft, wrap: true);
-                y += h + 2;
-            }
-        }
-
-        static readonly Rgba BossColor = new Rgba(158, 143, 128);
-
-        // The picture of a bestiary entry: a monster or boss as it stands, a fish, crop or piece of gear as its icon.
-        Sprite EntrySprite((RecordKind Kind, string Id, string Name) entry)
-        {
-            switch (entry.Kind)
-            {
-                case RecordKind.Kill:
-                {
-                    var monster = _client.MonsterKinds.Find(entry.Id);
-                    var color = Rgba.Hex(string.IsNullOrEmpty(monster?.Color) ? "#8CD94D" : monster.Color);
-                    return Sprites.Centered($"bestiary/{entry.Id}/{Sprites.Key(color)}", () => CreatureArt.Monster(entry.Id, color, 0));
-                }
-                case RecordKind.Boss:
-                    return Sprites.Centered($"bestiary/boss/{entry.Id}", () => CreatureArt.Boss(entry.Id, BossColor, 0));
-                case RecordKind.Gear:
-                {
-                    var item = _client.Loot?.Bases.FirstOrDefault(b => b.Id == entry.Id);
-                    return item == null ? null : Sprites.Icon(item);
-                }
-                default:
-                {
-                    var material = _client.Loot?.Materials.FirstOrDefault(m => m.Id == entry.Id);
-                    return material == null ? null : Sprites.Icon(material);
-                }
-            }
-        }
+        // ---- 도감 (InventoryWindow.Codex.cs) ----
 
         // The sprite as large as fits in the rect (a whole number of times when it fits once or more), tinted: white for
         // its own colours, near black for an unknown one's silhouette.

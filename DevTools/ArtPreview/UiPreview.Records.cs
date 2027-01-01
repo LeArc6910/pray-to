@@ -12,10 +12,11 @@ namespace Game.Client
     // the marks drawn in code, the legend's toggles, the zoom buttons, the compass and a mark's card. The map is a real
     // generated world (seed 1) with an explored patch about the spawn; the portraits and icons are the game's art. The
     // writing is the preview's Latin font.
-    //  - records.png: a PC 1280 x 720: the journal's goals, its story, its bestiary with a picked entry, its deeds, the map
-    //    with a waypoint's card, and the map zoomed out with a rumour's ring.
-    //  - records_phone.png: a phone held upright (390 x 844): the journal's goals under its tab strip, the bestiary, the map
-    //    with the legend under it, the map with a card; a phone held sideways (740 x 360): the journal and the map.
+    //  - records.png: a PC 1280 x 720: the journal's goals, its story, its codex on the monsters' list, its deeds, the map
+    //    with a waypoint's card, the map zoomed out with a rumour's ring, the codex on a monster's page and on the items.
+    //  - records_phone.png: a phone held upright (390 x 844): the journal's goals under its tab strip, the codex's list, the
+    //    map with the legend under it, the map with a card, the codex on a monster's page and on the items; a phone held
+    //    sideways (740 x 360): the journal, the map, a monster's page.
     static partial class UiPreview
     {
         static readonly Rgba InkDark = Rgba.Hex("#3A2414");
@@ -28,15 +29,17 @@ namespace Game.Client
         {
             Faces.Clear();
             Pictures.Clear();
-            var g = Canvas(1300, 1130);
+            var g = Canvas(1300, 1505);
             Floor(g, 0, 0, g.Width, g.Height, 23);
-            g.Small(10, 2, "U5 RECORDS ON A PC 1280X720, ONE PIXEL A POINT: JOURNAL (J) GOALS, STORY, BESTIARY, DEEDS; MAP (M) WITH A CARD, ZOOMED OUT", Dim);
+            g.Small(10, 2, "U5 RECORDS ON A PC 1280X720, ONE PIXEL A POINT: JOURNAL (J) GOALS, STORY, CODEX, DEEDS; MAP (M) WITH A CARD, ZOOMED OUT; CODEX ON A MONSTER AND ON THE ITEMS", Dim);
             PcScreen(g, 5, 10, s => Journal(g, s, 0, phone: false, low: false, loot, monsters));
             PcScreen(g, 655, 10, s => Journal(g, s, 1, phone: false, low: false, loot, monsters));
             PcScreen(g, 5, 385, s => Journal(g, s, 3, phone: false, low: false, loot, monsters));
             PcScreen(g, 655, 385, s => Journal(g, s, 4, phone: false, low: false, loot, monsters));
             PcScreen(g, 5, 760, s => MapScreen(g, s, world, phone: false, low: false, card: true, zoom: 1));
             PcScreen(g, 655, 760, s => MapScreen(g, s, world, phone: false, low: false, card: false, zoom: 0.4f));
+            PcScreen(g, 5, 1135, s => Journal(g, s, 3, phone: false, low: false, loot, monsters, CodexFace.Foe));
+            PcScreen(g, 655, 1135, s => Journal(g, s, 3, phone: false, low: false, loot, monsters, CodexFace.Items));
             return Finish(g);
         }
 
@@ -44,9 +47,9 @@ namespace Game.Client
         {
             Faces.Clear();
             Pictures.Clear();
-            var g = Canvas(1196, 640);
+            var g = Canvas(1196, 870);
             Floor(g, 0, 0, g.Width, g.Height, 29);
-            g.Small(6, 2, "PHONE 390X844: JOURNAL GOALS AND BESTIARY (TAB STRIP), MAP WITH THE LEGEND UNDER IT, A MARK'S CARD. 740X360: JOURNAL, MAP", Dim);
+            g.Small(6, 2, "PHONE 390X844: JOURNAL GOALS AND CODEX (TAB STRIP), MAP WITH THE LEGEND UNDER IT, A MARK'S CARD. 740X360: JOURNAL, MAP", Dim);
             for (int i = 0; i < 4; i++)
             {
                 int px = 6 + i * 201;
@@ -56,12 +59,17 @@ namespace Game.Client
                 else if (i == 1) Journal(g, area, 3, phone: true, low: false, loot, monsters);
                 else MapScreen(g, area, world, phone: true, low: false, card: i == 3, zoom: i == 3 ? 1.6f : 1);
             }
+            for (int i = 0; i < 2; i++)
+            {
+                Phone(g, 6 + i * 201, 442, 195, 422);
+                Journal(g, (8 + i * 201, 444, 191, 418), 3, phone: true, low: false, loot, monsters, i == 0 ? CodexFace.Foe : CodexFace.Items);
+            }
             Phone(g, 812, 12, 370, 180);
             Journal(g, (814, 14, 366, 176), 0, phone: true, low: true, loot, monsters);
             Phone(g, 812, 200, 370, 180);
             MapScreen(g, (814, 202, 366, 176), world, phone: true, low: true, card: true, zoom: 1);
             Phone(g, 812, 400, 370, 180);
-            Journal(g, (814, 402, 366, 176), 1, phone: true, low: true, loot, monsters);
+            Journal(g, (814, 402, 366, 176), 3, phone: true, low: true, loot, monsters, CodexFace.Foe);
             return Finish(g);
         }
 
@@ -117,7 +125,7 @@ namespace Game.Client
         static readonly string[][] SectionIcons = { MapIcons.Pin, UiIcons.Book, UiIcons.Talk, MapIcons.Skull, UiIcons.Check };
         static readonly string[] SectionCounts = { "4", "9", "2", "23/96", "3/14" };
 
-        static void Journal(PixelImage g, (int X, int Y, int W, int H) a, int section, bool phone, bool low, LootData loot, MonsterData monsters)
+        static void Journal(PixelImage g, (int X, int Y, int W, int H) a, int section, bool phone, bool low, LootData loot, MonsterData monsters, CodexFace face = CodexFace.Monsters)
         {
             int top = Window(g, a.X, a.Y, a.W, a.H, UiKind.Journal, phone ? "JOURNAL" : "JOURNAL (J)", UiIcons.Book, default);
             if (a.W >= 150)
@@ -199,7 +207,7 @@ namespace Game.Client
             };
             if (section == 3)
             {
-                Bestiary(g, px, y, pw, pbottom, loot, monsters, phone);
+                CodexPage(g, px, y, pw, pbottom, loot, monsters, phone, face);
                 return;
             }
             foreach (var item in notes)
@@ -368,51 +376,150 @@ namespace Game.Client
             new PNote { Tag = "MONSTERS", Title = "[DONE] SLAY 5 KINDS (5/5)", Icon = UiIcons.Check, IconColor = Rgba.Hex("#4C9A40"), Accent = InkGreen, Share = 1, Bar = "5/5", Sealed = true, Lines = { ("REWARD COIN 100 - RECEIVED", InkGreen) } },
         };
 
-        // The bestiary: the groups as small tabs, the felled count, the picked entry's card, the grid of found pictures and
-        // dark silhouettes.
-        static void Bestiary(PixelImage g, int x, int y, int w, int bottom, LootData loot, MonsterData monsters, bool phone)
+        enum CodexFace
         {
-            string[] groups = { "MONSTERS 8/31", "BOSSES 1/9", "FISH 1/8", "CROPS 3/9", "GEAR 10/39" };
-            int tab = phone ? 20 : 14;
-            int perRow = Math.Max(1, (w + 2) / 52);
-            int tabWidth = (w - 2 * (Math.Min(perRow, groups.Length) - 1)) / Math.Min(perRow, groups.Length);
-            for (int i = 0; i < groups.Length; i++)
-                Button(g, x + i % perRow * (tabWidth + 2), y + i / perRow * (tab + 2), tabWidth, tab, Clip(groups[i], tabWidth - 4), i == 0 ? Press.Primary : Press.Normal);
-            y += (groups.Length + perRow - 1) / perRow * (tab + 2) + 2;
-            g.Small(x + 2, y + 1, "MONSTERS FELLED 412", InkFaint);
-            y += 9;
-            var kinds = monsters?.Monsters.Where(m => m.Weight > 0).Take(30).ToList() ?? new List<MonsterDefinition>();
-            // The picked one's card.
-            var picked = kinds.Count > 2 ? kinds[2] : null;
-            if (picked != null)
+            Monsters,
+            Foe,
+            Items,
+        }
+
+        // Every element there is (this class has a World of its own, a picture).
+        static readonly SkillTag[] Elements = Game.Core.World.ElementOrder;
+
+        static string Plain(string id) => id.Replace('_', ' ').ToUpperInvariant();
+
+        static PixelImage MonsterFace(MonsterDefinition monster, int size, bool known = true)
+        {
+            var image = CreatureArt.Monster(monster.Id, Rgba.Hex(monster.Color), 0);
+            if (image.Width > size || image.Height > size) image = Shrink(image, size);
+            return known ? image : Dark(image);
+        }
+
+        // The codex (InventoryWindow.Codex.cs): its three lists as tabs, the row of words looked for, and under them the
+        // monsters' cards (a shadow for one not yet felled), a monster's page (its plates of elements, where it lives, what it
+        // drops) or the items with their filters.
+        static void CodexPage(PixelImage g, int x, int y, int w, int bottom, LootData loot, MonsterData monsters, bool phone, CodexFace face)
+        {
+            string[] tabs = { "MONSTERS 8/76", "BOSSES 1/13", "ITEMS 41/386" };
+            int tab = phone ? 20 : 15;
+            int tabWidth = (w - 4) / 3;
+            int open = face == CodexFace.Items ? 2 : 0;
+            for (int i = 0; i < 3; i++) Button(g, x + i * (tabWidth + 2), y, tabWidth, tab, Clip(tabs[i], tabWidth - 4), i == open ? Press.Primary : Press.Normal);
+            y += tab + 3;
+            int at = x;
+            if (face == CodexFace.Foe)
             {
-                int h = 40;
-                Card(g, x, y, w - 2, h);
-                Slice(g, UiArt.Inset, UiArt.InsetBorder, x + 5, y + 5, 30, 30);
-                var image = CreatureArt.Monster(picked.Id, Rgba.Hex(picked.Color), 0);
-                g.Draw(image, x + 5 + (30 - image.Width) / 2, y + 5 + (30 - image.Height) / 2);
-                g.Text(x + 40, y + 6, "SLIME (PICKED)", Rgba.Hex("#F2C76B"), Shadow);
-                g.Small(x + 40, y + 17, $"LV {picked.Level} - LIFE {picked.Health} - HIT {picked.Damage}", Ink);
-                g.Small(x + 40, y + 25, "LIVES IN: CAVE", Ink);
-                g.Small(x + 40, y + 33, "FELLED 37", Ink);
-                y += h + 4;
+                Button(g, at, y, 26, tab, "BACK");
+                at += 29;
             }
-            int cell = phone ? 26 : 23;
-            int columns = Math.Max(1, (w + 3) / (cell + 3));
-            for (int i = 0; i < kinds.Count; i++)
+            g.Text(at, y + (tab - 7) / 2, "FIND", InkDark);
+            at += 26;
+            Slice(g, UiArt.Inset, UiArt.InsetBorder, at, y + (tab - 13) / 2, Math.Min(130, x + w - at), 13);
+            y += tab + 3;
+            var kinds = monsters?.Monsters.Where(m => m.Weight > 0).ToList() ?? new List<MonsterDefinition>();
+            if (face == CodexFace.Foe && kinds.Count > 0) FoePage(g, x, y, w, bottom, loot, kinds[Math.Min(2, kinds.Count - 1)], phone);
+            else if (face == CodexFace.Items) ItemList(g, x, y, w, bottom, loot, phone, tab);
+            else
             {
-                int cx = x + i % columns * (cell + 3), cy = y + i / columns * (cell + 3);
-                if (cy + cell > bottom) break;
-                bool known = i % 4 != 3 && i < 18;
-                Slot(g, cx, cy, cell, i == 2 ? Rgba.Hex("#F2C76B") : known ? Rgba.Hex("#BF9E66") : (Rgba?)null, null, null, glow: i == 2);
-                var image = CreatureArt.Monster(kinds[i].Id, Rgba.Hex(kinds[i].Color), 0);
-                var shown = image.Width > cell - 6 || image.Height > cell - 6 ? Shrink(image, cell - 6) : image;
-                if (!known) shown = Dark(shown);
-                g.Draw(shown, cx + (cell - shown.Width) / 2, cy + (cell - shown.Height) / 2);
-                if (!known) g.Text(cx + (cell - 5) / 2, cy + (cell - 7) / 2, "?", Rgba.Hex("#F2DA9A"), Shadow);
-                else g.Small(cx + cell - 2 - MockFont.SmallWidth((i * 7 % 40 + 1).ToString()), cy + cell - 7, (i * 7 % 40 + 1).ToString(), Rgba.White, new Rgba(0, 0, 0, 230));
+                y = CodexHeading(g, x, y, w, "CAVE");
+                CodexCards(g, x, y, w, bottom, phone, kinds.Select((m, i) => (Plain(m.Id), $"LV {m.Level}", MonsterFace(m, 18, i % 4 != 3), i % 4 != 3, (Rgba?)null)).ToList());
             }
         }
+
+        static int CodexHeading(PixelImage g, int x, int y, int w, string text)
+        {
+            g.Text(x, y + 1, text, InkRed);
+            g.BlendFill(x, y + 10, w, 1, new Rgba(110, 80, 46, 120));
+            return y + 13;
+        }
+
+        static void CodexCards(PixelImage g, int x, int y, int w, int bottom, bool phone, List<(string Name, string Under, PixelImage Picture, bool Known, Rgba? Frame)> cards)
+        {
+            const int high = 26;
+            int columns = Math.Max(1, (w + 3) / (phone ? 73 : 83));
+            int width = (w - 3 * (columns - 1)) / columns;
+            for (int i = 0; i < cards.Count; i++)
+            {
+                var card = cards[i];
+                int cx = x + i % columns * (width + 3), cy = y + i / columns * (high + 2);
+                if (cy + high > bottom) break;
+                g.BlendFill(cx, cy, width, high, new Rgba(158, 112, 56, 26));
+                Slot(g, cx + 2, cy + 2, 22, card.Frame, card.Picture);
+                if (!card.Known) g.Text(cx + 11, cy + 10, "?", Rgba.Hex("#F2DA9A"), Shadow);
+                g.Small(cx + 27, cy + 7, Clip(card.Name, width - 29, small: true), InkDark);
+                g.Small(cx + 27, cy + 15, Clip(card.Under, width - 29, small: true), InkFaint);
+            }
+        }
+
+        static void FoePage(PixelImage g, int x, int y, int w, int bottom, LootData loot, MonsterDefinition monster, bool phone)
+        {
+            int box = w >= 210 ? 44 : 32;
+            Card(g, x, y, w - 2, box + 10);
+            Slice(g, UiArt.Inset, UiArt.InsetBorder, x + 5, y + 5, box, box);
+            var face = MonsterFace(monster, box - 6);
+            g.Draw(face, x + 5 + (box - face.Width) / 2, y + 5 + (box - face.Height) / 2);
+            g.Text(x + box + 11, y + 6, Plain(monster.Id), Rgba.Hex("#F2C76B"), Shadow);
+            g.Small(x + box + 11, y + 17, $"LV {monster.Level} - LIFE {monster.Health} - HIT {monster.Damage}", Ink);
+            g.Small(x + box + 11, y + 25, "FELLED 37", Ink);
+            y = CodexHeading(g, x, y + box + 14, w, "ELEMENTS");
+            // A plate for each element there is; the last stands for one not yet found out.
+            int columns = Math.Clamp((w + 2) / 62, 1, Elements.Length);
+            int width = Math.Min(80, (w - 2 * (columns - 1)) / columns);
+            for (int i = 0; i < Elements.Length; i++)
+            {
+                int px = x + i % columns * (width + 2), py = y + i / columns * 17;
+                if (py + 15 > bottom) break;
+                bool known = i < Elements.Length - 1;
+                int resist = known ? monster.Resists.Of(Elements[i]) : 0;
+                var ink = resist < 0 ? Rgba.Hex("#99F273") : resist > 0 ? Rgba.Hex("#FF8C6B") : Rgba.Hex("#B8A88F");
+                g.BlendFill(px, py, width, 15, new Rgba(43, 31, 20, 235));
+                if (resist != 0) g.Box(px, py, width, 15, ink);
+                string said = !known ? "?" : resist < 0 ? $"WEAK {-resist}" : resist > 0 ? $"RES {resist}" : "-";
+                g.Small(px + 3, py + 5, Clip(Elements[i].ToString().ToUpperInvariant(), width - 8 - MockFont.SmallWidth(said), small: true), Ink);
+                g.Small(px + width - 3 - MockFont.SmallWidth(said), py + 5, said, ink);
+            }
+            y += (Elements.Length + columns - 1) / columns * 17 + 2;
+            if (y + 13 > bottom) return;
+            y = CodexHeading(g, x, y, w, "DROPS");
+            int row = phone ? 20 : 15, n = 0;
+            foreach (var material in loot.Materials)
+            {
+                if (y + row > bottom || n == 12) break;
+                g.BlendFill(x, y, w, row, new Rgba(158, 112, 56, 26));
+                var icon = ItemArt.Material(material);
+                if (icon.Width > 13 || icon.Height > 13) icon = Shrink(icon, 13);
+                g.Draw(icon, x + 2 + (13 - icon.Width) / 2, y + (row - icon.Height) / 2);
+                g.Small(x + 18, y + (row - 5) / 2, Clip(Plain(material.Id), w - 60, small: true), InkDark);
+                string chance = $"{60 - n * 5}%";
+                g.Small(x + w - 10 - MockFont.SmallWidth(chance), y + (row - 5) / 2, chance, InkRed);
+                g.Small(x + w - 6, y + (row - 5) / 2, ">", InkFaint);
+                y += row + 1;
+                n++;
+            }
+        }
+
+        static void ItemList(PixelImage g, int x, int y, int w, int bottom, LootData loot, bool phone, int tab)
+        {
+            string[] kinds = { "ALL", "WEAPON", "ARMOR", "CHARM", "MATERIAL", "USE", "RUNE" };
+            int at = x, height = phone ? 18 : tab;
+            for (int i = 0; i < kinds.Length; i++)
+            {
+                int width = MockFont.Width(kinds[i]) + 10;
+                if (at + width > x + w)
+                {
+                    at = x;
+                    y += height + 2;
+                }
+                Button(g, at, y, width, height, kinds[i], i == 1 ? Press.Primary : Press.Normal);
+                at += width + 2;
+            }
+            y += height + 4;
+            g.Small(x, y, "42 KINDS", InkFaint);
+            y += 9;
+            CodexCards(g, x, y, w, bottom, phone, loot.Bases.Where(b => b.Slot == ItemSlot.Weapon).Select((b, i) => (Plain(b.Id), $"LV {b.RequiredLevel}", Small(ItemArt.Gear(b), 20), true, (Rgba?)null)).ToList());
+        }
+
+        static PixelImage Small(PixelImage image, int size) => image.Width > size || image.Height > size ? Shrink(image, size) : image;
 
         static PixelImage Dark(PixelImage image)
         {

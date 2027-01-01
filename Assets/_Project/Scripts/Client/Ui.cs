@@ -338,7 +338,7 @@ namespace Game.Client
             return words;
         }
 
-        static float TextWidth(GUIStyle style, string text)
+        internal static float TextWidth(GUIStyle style, string text)
         {
             Measured.text = text;
             return style.CalcSize(Measured).x;

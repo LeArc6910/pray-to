@@ -55,7 +55,7 @@ namespace Game.Core
         // Potions rolled as monsters drop them.
         Potions,
         Coins,
-        // The ore of where it stands (World.OreAt).
+        // The ore of where it stands (World.OreIn).
         Ore,
         // What grows in its biome (World.Forage).
         Forage,

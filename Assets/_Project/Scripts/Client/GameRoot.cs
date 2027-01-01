@@ -1480,10 +1480,13 @@ namespace Game.Client
         internal InventoryWindow.GrowthState Growth => _inventory?.Growth ?? default;
         // The records (U5): the journal's section, the bestiary's group and picked entry, what the goal list follows.
         internal string JournalSection => _inventory?.JournalSectionName ?? "";
-        internal string BestiaryGroup => _inventory?.BestiaryGroupName ?? "";
-        internal string BestiaryPick => _inventory?.BestiaryPick ?? "";
+        internal string BestiaryGroup => _inventory?.CodexTabName ?? "";
+        internal string BestiaryPick => _inventory?.CodexPage ?? "";
+        internal string CodexWords => _inventory?.CodexWords ?? "";
+        internal int CodexListed => _inventory?.CodexListed ?? 0;
         internal string Tracked => _screens?.Tracked ?? "";
         internal void ShowJournal(InventoryWindow.JournalSection section) => _inventory?.ShowJournal(section);
+        internal bool ShowCodex(string what) => _inventory?.ShowCodex(what) ?? false;
         internal string Shopkeeper => _client?.NpcNear()?.Npc.Name ?? "";
         internal string LastRumor => _storyScreen?.LastRumor;
         internal MapView Map => _map;

@@ -13741,10 +13741,114 @@ async function growth(browser) {
   }
 }
 
+// ---------------------------------------------------------------- 도감
+// The codex in the journal (Docs/Guide.md 도감과 업적, 2027-01-02): monsters, bosses and items. A monster never felled has
+// its weaknesses as "?" and all else open; struck by an element, that one is told; felled, all. A drop pressed opens the
+// item's page, whose source leads back. The items are looked for by name (Korean typed in the page's box on a PC, in the
+// phone's keyboard box on a touch screen), by initials, and narrowed with the buttons.
+async function codexPages(game, shot, records, fits) {
+  const shown = async row => (await game.buttons()).filter(b => b.row === row);
+  const plates = async () => (await shown('도감 속성')).map(b => b.label);
+  const names = ['몬스터', '보스', '아이템'];
+  const tabs = (await shown('도감 묶음')).map(b => b.label);
+  check(names.every(n => tabs.includes(n)), `도감에 몬스터·보스·아이템 묶음 (${tabs.join(', ')})`);
+  check(await game.press('몬스터', '도감 묶음', { quiet: true }), '도감의 [몬스터]');
+  let r = await records();
+  const monsters = r.listed;
+  check(monsters > 50, `몬스터가 사는 곳마다 모두 보인다 (${monsters})`);
+  await shot('codex-monsters', '도감 몬스터: 사는 곳마다 그림 칸, 못 잡은 것은 실루엣과 이름');
+  await fits('도감 몬스터');
+
+  // ---- 몬스터 쪽 ----
+  check(await game.press('얼음 슬라임', '도감'), '얼음 슬라임의 칸을 누른다');
+  r = await records();
+  check(r.entry === 'ice_slime', `얼음 슬라임 쪽이 열린다 (${r.entry})`);
+  let felt = await plates();
+  check(felt.length >= 6 && felt.every(l => / \?$/.test(l)), `잡기 전에는 속성마다 물음표 (${felt.join(', ')})`);
+  let text = await game.allText();
+  check(/나오는 곳/.test(text) && /공략/.test(text) && /공격 속성: /.test(text), '잡기 전에도 나오는 곳·공략·공격 속성이 보인다');
+  await shot('codex-unknown', '도감 얼음 슬라임: 잡기 전, 약점은 물음표');
+  await game.send('spawn ice_slime 2.5 0 5000; face 1 0; element fire 10');
+  await game.wait(600);
+  felt = await plates();
+  check(felt.some(l => /^화염 .*약점/.test(l)) && felt.some(l => / \?$/.test(l)), `화염으로 때리면 화염만 밝혀진다 (${felt.join(', ')})`);
+  await game.send('element fire 100000');
+  await game.wait(900);
+  felt = await plates();
+  check(felt.length >= 6 && felt.every(l => !/ \?$/.test(l)) && felt.some(l => /저항 \d+%/.test(l)), `한 번 잡으면 모두 적힌다 (${felt.join(', ')})`);
+  await shot('codex-monster', '도감 얼음 슬라임: 잡은 뒤, 속성 판과 나오는 곳·공략·드랍');
+  await fits('도감 몬스터 쪽');
+
+  // ---- 드랍 → 아이템 → 그 몬스터 ----
+  const drops = (await shown('도감 줄')).filter(b => b.enabled);
+  check(drops.length > 0, `드랍 줄을 누를 수 있다 (${drops.slice(0, 5).map(b => b.label).join(', ')})`);
+  if (drops.length > 0) {
+    const drop = (drops.find(b => b.label === '얼음 결정') || drops[0]).label;
+    await game.press(drop, '도감 줄');
+    r = await records();
+    const item = r.entry;
+    check(r.group === '아이템' && item !== '' && item !== 'ice_slime', `드랍 [${drop}]을 누르면 아이템 도감의 그 쪽 (${r.group} ${item})`);
+    text = await game.allText();
+    check(/몬스터와 보스/.test(text), '아이템 쪽에 얻는 곳(몬스터와 보스)');
+    await shot('codex-item', `도감 아이템 ${drop}: 얻는 곳과 쓰는 곳`);
+    await fits('도감 아이템 쪽');
+    for (const more of (await game.buttons()).filter(b => / 더 보기 \(\d+개 더\)$/.test(b.label))) await game.press(more.label, undefined, { quiet: true });
+    check(await game.press('얼음 슬라임', '도감 줄'), '얻는 곳의 얼음 슬라임을 누른다');
+    r = await records();
+    check(r.group === '몬스터' && r.entry === 'ice_slime', `몬스터 도감으로 건너간다 (${r.group} ${r.entry})`);
+    await game.press('뒤로', '도감 쪽');
+    check((await records()).entry === item, '[뒤로]는 보던 아이템 쪽');
+  }
+
+  // ---- 보스 ----
+  await game.press('보스', '도감 묶음');
+  await shot('codex-bosses', '도감 보스: 모두, 못 쓰러뜨린 것은 실루엣과 이름');
+  // A boss felled shows as it stands in the fight: the crowned wraith's page once held an older picture (2026-12-31).
+  await game.ask('clue crown_wraith felled');
+  await game.wait(500);
+  check(await game.press('왕관의 망령', '도감'), '도감 [보스]에서 쓰러뜨린 왕관의 망령을 누른다');
+  r = await records();
+  check(r.entry === 'crown_wraith', `왕관의 망령 쪽이 열린다 (${r.entry})`);
+  felt = await plates();
+  check(felt.length >= 6 && felt.every(l => !/ \?$/.test(l)), `쓰러뜨린 보스의 약점과 저항 (${felt.join(', ')})`);
+  await shot('journal-wraith', '일지 도감: 왕관의 망령 쪽(금 왕관, 청록 망토의 실제 그림, 속성, 공략, 드랍)');
+  await fits('도감 보스 쪽');
+
+  // ---- 아이템: 찾기와 거르기 ----
+  await game.press('아이템', '도감 묶음');
+  r = await records();
+  const all = r.listed;
+  check(all > 300, `모든 아이템이 목록에 있다 (${all})`);
+  await shot('codex-items', '도감 아이템: 종류 단추와 목록');
+  await fits('도감 아이템');
+  for (const [words, want] of [['구리', '구리 검'], ['ㄱㄹ', '구리 검']]) {
+    check(await game.typeInto('도감 찾기', words), `찾기 칸에 "${words}"`);
+    await game.page.keyboard.press('Enter');
+    const found = await game.until(s => s.records && s.records.words === words, 3000);
+    r = await records();
+    const list = (await shown('도감')).map(b => b.label);
+    check(!!found && r.listed > 0 && r.listed < all && list.includes(want), `${game.touch ? '휴대폰 글자 칸' : '글자 칸'}에 "${words}"를 적으면 ${want}이 나온다 (적힌 글자 "${r.words}", ${r.listed}가지: ${list.slice(0, 4).join(', ')})`);
+    if (words === '구리') await shot('codex-search', `도감 아이템: "${words}" 찾기`);
+  }
+  if ((await game.find('찾기 지움')).length > 0) await game.press('찾기 지움');
+  check((await records()).listed === all, '[지움]이면 다시 모두');
+  check(await game.press('무기', '도감 종류'), '[무기]로 거른다');
+  const weapons = (await records()).listed;
+  check(weapons > 0 && weapons < all, `무기만 (${weapons})`);
+  await game.press('더 거르기', '도감 거르기', { quiet: true });
+  const grade = (await shown('도감 등급')).map(b => b.label);
+  check(grade.length > 2, `등급 단추 (${grade.join(', ')})`);
+  await game.press('전설', '도감 등급');
+  const legends = (await records()).listed;
+  check(legends > 0 && legends < weapons, `전설 무기만 (${legends})`);
+  await shot('codex-filter', '도감 아이템: 전설 무기로 거른 목록');
+  await fits('도감 거르기');
+}
+
 // ---------------------------------------------------------------- 기록: 일지와 지도 (U5)
 // The records laid out anew (Docs/UiRework.md U5) on a PC, a small phone held upright and a small one on its side: the
 // journal as a parchment book (J or the [메뉴] hub) on each of its sections, a goal's note, the story's chapters, a
-// rumour's [지도에서 보기] opening the map on its ring, a bestiary entry's card, the deeds, [추적] on a request; then the
+// rumour's [지도에서 보기] opening the map on its ring, the codex (codexPages), the deeds, [추적] on a request; then the
 // map (M or the minimap) dragged, zoomed (wheel or two fingers, [+]/[-]/[◇]), a legend toggle, a mark's card and
 // [여기로 길 안내] the goal list then follows.
 async function records(browser) {
@@ -13768,7 +13872,7 @@ async function records(browser) {
       check(out.length === 0, `${what}: 단추가 화면 안 (${out.map(b => b.label).slice(0, 4).join(', ') || '모두'})`);
       if (!game.touch) return;
       const words = /^(목표|이야기|소문|도감|업적|지도에서 보기|추적|추적 그만|마친 목표|여기로 길 안내|길 안내 그만|이동|확대|축소|가운데로)/;
-      const small = shown.filter(b => (words.test(b.label) || b.row === '범례' || b.row === '도감 묶음') && b.rect[3] < 39.5);
+      const small = shown.filter(b => (words.test(b.label) || ['범례', '도감 묶음', '도감', '도감 쪽', '도감 줄'].includes(b.row)) && b.rect[3] < 39.5);
       check(small.length === 0, `${what}: 손가락 단추 40점 이상 (${small.map(b => `${b.label} ${Math.round(b.rect[3])}`).slice(0, 4).join(', ') || '모두'})`);
     };
     await game.send('monsters hold; still; xp 2000; hearts merchant 1; give copper_ore 5');
@@ -13823,25 +13927,7 @@ async function records(browser) {
     } else note('  - 들은 소문이 없어 [지도에서 보기]를 건너뛴다');
     check(await game.press('도감', '일지'), '목차의 [도감]');
     await game.wait(300);
-    await game.press('장비', '도감 묶음');
-    await game.wait(300);
-    const found = (await game.buttons()).filter(b => b.row === '도감' && b.label !== '모르는 것');
-    check(found.length > 0, `도감에 찾은 것의 그림 칸 (${found.length}) · 모르는 것은 실루엣`);
-    if (found.length > 0) {
-      await game.press(found[0].label, '도감');
-      r = await records();
-      check(r.entry !== '', `그림 칸을 누르면 위에 그 카드 (${r.group} ${r.entry})`);
-    }
-    await shot('journal-bestiary', '일지 도감: 묶음 탭, 고른 것의 카드, 그림 칸과 실루엣');
-    await fits('[일지] 도감');
-    // A boss felled shows as it stands in the fight: the crowned wraith's page once held an older picture (2026-12-31).
-    await game.ask('clue crown_wraith felled');
-    await game.press('보스', '도감 묶음');
-    await game.wait(500);
-    check(await game.press('왕관의 망령', '도감'), '도감 [보스]에서 쓰러뜨린 왕관의 망령을 누른다');
-    r = await records();
-    check(r.entry === 'crown_wraith', `왕관의 망령 카드가 뜬다 (${r.entry})`);
-    await shot('journal-wraith', '일지 도감: 왕관의 망령 카드(금 왕관, 청록 망토의 실제 그림)');
+    await codexPages(game, shot, records, fits);
     check(await game.press('업적', '일지'), '목차의 [업적]');
     await game.wait(300);
     check(/업적 \d+\/\d+/.test(await game.allText()), '업적 쪽: 업적 수와 진행 막대 쪽지');

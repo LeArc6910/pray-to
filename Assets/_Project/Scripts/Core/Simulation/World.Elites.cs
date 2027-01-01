@@ -422,7 +422,7 @@ namespace Game.Core
             }
         }
 
-        const int BandUniques = 4;
+        public const int BandUniques = 4;
         // The chance of a unique weapon against a unique's.
         public const float EliteWeaponShare = 0.5f;
 

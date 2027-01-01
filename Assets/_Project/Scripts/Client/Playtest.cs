@@ -127,6 +127,8 @@ namespace Game.Client
     //                             도감 업적 open the journal on that one, U5), none, or the touch hub; "bag <tab>"
     //                             opens the old tab names on the screen that has them now (U2; 상인 and 상자 the shop and
     //                             chest windows, U3). An encounter window shuts at once with nothing of its kind in reach
+    //   codex monsters|bosses|items | codex <kind>:<id>   the codex (도감) on a list or a page: monster:slime, boss:cave_warden,
+    //                             gear:copper_sword, material:stone, consumable:..., rune:...; "records" tells where it is
     //   bag filter <chip>         (U6) the bag's kind chip: 전체 장비 재료 먹을것 놓을것; "screen 설정" the settings (U7)
     //   bag move <from> <to>      a bag slot's thing to another slot (0 first), as a drag would; "inventory" bagSlots shows them
     //   shop drop buy|sell <id>   the shop window's drag let go (Docs/UiRework.md 상점 끌어 놓기): one of her row <id> onto the
@@ -1160,6 +1162,9 @@ namespace Game.Client
                     // tracker fold|unfold: the goal list folded by hand or not ([목표 접기], U7).
                     GameRoot.TrackerFoldedByHand = words[1] == "fold";
                     return null;
+                case "codex":
+                    // codex monsters|bosses|items | codex <kind>:<id>: the journal on that list or page of the codex.
+                    return root.ShowCodex(words[1]) ? null : $"error codex: no page '{words[1]}'";
                 case "screen":
                     // screen <가방|스킬|특성|캐릭터|생활|일지|지도|off|hub>: a screen by its name (U2), none, or the touch hub.
                     if (words[1] == "off" || words[1] == "none") root.ShowScreen(GameScreen.None);
@@ -3539,11 +3544,12 @@ namespace Game.Client
             // with ▲ and ▼, and the boss bar's marks: where they are and the card's text while it is up.
             json.Field("elements", new Json('{').Field("weakness", root.View?.WeaknessShown).Field("weak", root.View?.WeakNumbersShown ?? 0).Field("resist", root.View?.ResistNumbersShown ?? 0)
                 .Field("marks", Rect(root.BossShown ? GameRoot.BossMarksShown : default)).Field("card", root.BossShown ? GameRoot.BossMarksText : null).Raw('}'));
-            // The records (U5): the journal's section, the bestiary's group and picked entry, what the goal list follows
+            // The records (U5): the journal's section, the codex's list (몬스터, 보스, 아이템), its open page's id, the words looked for and how many the list shows, what the goal list follows
             // (ScreenStack.Tracked); the full map's zoom (points a tile), middle tile and view (points), the legend's hidden
             // toggles, the mark whose card shows, and the spot the journal asked the map to show.
             var map = root.Map;
             json.Field("records", new Json('{').Field("section", root.JournalSection).Field("group", root.BestiaryGroup).Field("entry", root.BestiaryPick)
+                .Field("words", root.CodexWords).Field("listed", root.CodexListed)
                 .Field("tracked", root.Tracked).Field("zoom", map?.Zoom ?? 0).Field("cx", map?.Middle.x ?? 0).Field("cy", map?.Middle.y ?? 0)
                 .Field("view", Rect(map?.ViewShown ?? default)).Field("hidden", map?.HiddenNames ?? "").Field("mark", map?.Picked ?? "")
                 .Field("focus", map?.FocusName ?? "").Raw('}'));

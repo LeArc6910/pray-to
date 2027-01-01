@@ -76,6 +76,7 @@ namespace Game.Core
 
         public MaterialDefinition Material { get; }
         public ConsumableDefinition Consumable { get; }
+        public object Thing => (object)Material ?? Consumable;
         // How many, or how much experience when there is neither.
         public int Count { get; }
         public bool IsExperience => Material == null && Consumable == null;

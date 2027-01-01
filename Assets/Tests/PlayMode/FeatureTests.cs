@@ -387,6 +387,13 @@ namespace Game.Client.Tests
                         Assert.AreEqual(InventoryWindow.JournalNames[i], _root.JournalSection, "On the section asked for.");
                         yield return Screens.Take($"records-journal-{i}{(touch ? "-touch" : "")}");
                     }
+                    // The codex's pages (도감, 2027-01-02): a monster's, a boss's, an item's and the items' list.
+                    foreach (string page in new[] { "monster:ice_slime", "boss:crown_wraith", "gear:copper_sword", "items" })
+                    {
+                        Assert.IsTrue(_root.ShowCodex(page), $"The codex has {page}.");
+                        yield return new WaitForSecondsRealtime(0.6f);
+                        yield return Screens.Take($"records-codex-{page.Split(':')[0]}{(touch ? "-touch" : "")}");
+                    }
                     _root.ShowScreen(GameScreen.Map);
                     yield return new WaitForSecondsRealtime(0.8f);
                     Assert.IsTrue(_root.MapOpen, "The map is up.");

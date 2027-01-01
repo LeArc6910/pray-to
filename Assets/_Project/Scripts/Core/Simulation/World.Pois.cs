@@ -194,7 +194,7 @@ namespace Game.Core
                         AddMaterial(player, Coin, count);
                         break;
                     case PoiRewardKind.Ore:
-                        AddMaterial(player, poi.Biome == Biome.Abyss ? StarOre ?? OreAt(poi) : OreAt(poi), count);
+                        AddMaterial(player, poi.Biome == Biome.Abyss ? StarOre ?? OreIn(poi.Biome) : OreIn(poi.Biome), count);
                         break;
                     case PoiRewardKind.Forage:
                         AddMaterial(player, ForageOf.TryGetValue(poi.Biome, out string forage) ? forage : null, count);
@@ -219,7 +219,7 @@ namespace Game.Core
         }
 
         // The vault that pays star ore besides, and how much.
-        const string StarVault = "vault_void";
+        public const string StarVault = "vault_void";
         public const int StarVaultOreMin = 4;
         public const int StarVaultOreMax = 6;
 
@@ -231,7 +231,7 @@ namespace Game.Core
 
         // The ore of the stage where a thing stands, as the ore rooms round it have (WorldGenerator.Veins): copper in
         // the first caves, iron, mithril by the crystal and the lake, obsidian in the lava fields, void stone in the abyss.
-        static string OreAt(Poi poi) => poi.Biome switch
+        public static string OreIn(Biome biome) => biome switch
         {
             Biome.Abyss => "void_ore",
             Biome.Lava => "obsidian_ore",

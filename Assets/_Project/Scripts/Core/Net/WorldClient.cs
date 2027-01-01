@@ -1109,6 +1109,24 @@ namespace Game.Core
         public IReadOnlyList<(RecordKind Kind, string Id, string Name)> RecordEntries(RecordGroup group) =>
             Game.Core.Records.Entries(group, _monsters, _bosses?.Fights.ToList(), _loot, Tiles);
 
+        // The codex (Core/Codex): the monsters, bosses and items as the sheets here have them. Made when first asked for, and
+        // again if the people, the story or the guide were handed over since.
+        public Codex Codex
+        {
+            get
+            {
+                if (_codex == null || _codexOf != (Npcs, Story, Guide))
+                {
+                    _codex = new Codex(_monsters, _bosses?.Bosses, _loot, Tiles, Npcs, Story, Guide);
+                    _codexOf = (Npcs, Story, Guide);
+                }
+                return _codex;
+            }
+        }
+
+        Codex _codex;
+        (NpcData, StoryData, GuideData) _codexOf;
+
         // Experience in each life skill (LifeSkill order): from the save, and as the host tells.
         public int[] LifeExperience => _life ??= ReadLife();
 

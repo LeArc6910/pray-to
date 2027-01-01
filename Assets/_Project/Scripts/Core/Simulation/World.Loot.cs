@@ -56,10 +56,10 @@ namespace Game.Core
         const float KillerLootSeconds = 30;
         // The chance a monster drops coins, and how many: one, and one more for every CoinLevels of its level, and up
         // to as many again.
-        const float CoinChance = 0.35f;
-        const int CoinLevels = 4;
+        public const float CoinChance = 0.35f;
+        public const int CoinLevels = 4;
         // A boss's coins for each fighter: this many for each level of its drops.
-        const int BossCoinsPerLevel = 5;
+        public const int BossCoinsPerLevel = 5;
 
         // Marks what dropped since the floor held `before` things as the player's, until the tick given.
         void Own(int before, Player owner, long until)
