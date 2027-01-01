@@ -1784,7 +1784,7 @@ M3에서 만든 보스전 규칙과 시트 작성법이다. 코드는 `Assets/_P
   - `boss`: 보스 id. 짝 보스는 첫 몸만 적으면 둘 다 쓴다
   - `stage`: 1부터 그 보스의 `awaken`(`bosses.csv`)까지 차례로 빠짐없이
   - `health`, `damage`: 각성하지 않았을 때를 1로 본 최대 체력과 피해 배수(0보다 커야 함)
-  - 룬 수와 전설 확률은 이 표에 없다. 모든 보스가 균열 표의 것을 쓴다
+  - 룬 수와 전설 확률은 이 표에 없다. 룬 수는 모든 보스가 균열 표의 것을 쓰고, 전설 확률은 단계마다 1.5%p다
 
 - **시트에 더하는 열 둘**(비우면 지금까지와 같다)
   - `bosses.csv`의 `awaken`: 몇 단계까지 있는지(0~10). 0이면 부를 때 단계 칸이 없다
@@ -1792,7 +1792,7 @@ M3에서 만든 보스전 규칙과 시트 작성법이다. 코드는 `Assets/_P
 - **코드**: `Boss.Awakening`(지금 단계), `boss.Uses(attack)`(페이즈와 단계를 함께 본다. 공격을 고를 때 `InPhase` 대신 쓴다), `World.AwakeningOf(보스 id)`(쓰러뜨린 가장 높은 단계), `World.AwakeningsOpen(정의)`(고를 수 있는 가장 높은 단계). 시트로 안 되는 변화(부위가 다시 자람 등)는 `boss.Awakening >= 6`처럼 자기 파일에서 본다
 - **화면**: `EntityView.Awakening`(엔티티의 `elite` 자리), 이름은 `EntityView.BossTitle`("이름 · 각성 3"). 부르기 단추 곁의 단계 칸은 `awaken`이 있는 보스면 저절로 나온다
 - **저장**: 월드 기록 `awaken:<보스 id>`의 단계로 남는다. 저장 판은 올리지 않았다. 협동에서는 호스트의 월드 기록이다
-- **보상**: 균열 단계 표의 룬 수만큼 룬이 더 나오고, 전설 확률이 단계마다 3%p 오른다. 신화 룬은 아직 게임에 없어서(`Docs/RunesCrystals.md`의 기획만 있음) 확률에 넣지 못했다. 생기면 `AwakenedRunes` 곁에 더한다
+- **보상**: 균열 단계 표의 룬 수만큼 룬이 더 나오고, 전설 확률이 단계마다 1.5%p 오른다(2027-01-01에 절반으로, 전에는 균열과 같은 3%p. `World.AwakeningLegendaryPerStep`). 신화 룬은 아직 게임에 없어서(`Docs/RunesCrystals.md`의 기획만 있음) 확률에 넣지 못했다. 생기면 `AwakenedRunes` 곁에 더한다
 - **필살기 95% 상한**: 각성 배수도 상한 안이다. 각성 10에서도 가득 찬 체력을 한 방에 쓰러뜨리지 않는다(`BossAwakenTests`)
 - **시험·점검**: `World.ForceAwakening(boss, n)`, 웹 점검 명령 `boss <id> awaken <n>`. 이어서 `boss <id> fell`을 하면 그 단계를 깬 것으로 남는다
 

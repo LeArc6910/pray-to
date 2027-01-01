@@ -385,8 +385,10 @@ namespace Game.Core.Tests
 
         // What lies there after many kills: each of its other legendaries by its own roll, its weapons by one for them all.
         [Test]
-        public void ABossDropsItsLegendariesAtHalfTheOldChanceAndAnAwakeningStillAddsThreeAStep([Values(0, 3)] int awakening)
+        public void ABossDropsItsLegendariesAtHalfTheOldChanceAndSoDoesAnAwakening([Values(0, 3)] int awakening)
         {
+            Assert.AreEqual(1.5f, World.AwakeningLegendaryPerStep, "half the three a step it was");
+            Assert.AreEqual(3, World.RiftLegendaryPerStage, "a rift's stages add what they did");
             const int Kills = 60;
             var generator = new LootGenerator(Gear.Data);
             double expected = 0;
@@ -396,7 +398,7 @@ namespace Game.Core.Tests
                 var world = Room(40);
                 var boss = world.PlaceBoss(definition, TileMap.Center(20, 20), 12);
                 world.ForceAwakening(boss, awakening);
-                int luck = 3 * boss.Awakening;
+                float luck = 1.5f * boss.Awakening;
                 var weapons = generator.WeaponsOf(definition.Id);
                 expected += Kills * (generator.OthersOf(definition.Id).Sum(b => b.LegendaryChance + luck) + (weapons.Count > 0 ? weapons[0].LegendaryChance + luck : 0)) / 100;
                 Assert.AreEqual(1, Math.Max(1, weapons.Select(w => w.LegendaryChance).Distinct().Count()), $"{definition.Id}: one roll for its weapons, so one chance");

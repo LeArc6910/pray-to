@@ -193,7 +193,8 @@ namespace Game.Core
             // Each fighter's share is rolled for them and lies there for them alone (others do not see it).
             var owners = everyone.Count > 0 ? everyone : new List<Player> { null };
             var bossMaterial = Loot.Materials.FirstOrDefault(m => m.Id == definition.MaterialId);
-            int runes = definition.RuneCount + AwakenedRunes(boss), luck = AwakenedLuck(boss);
+            int runes = definition.RuneCount + AwakenedRunes(boss);
+            float luck = AwakenedLuck(boss);
             foreach (var owner in owners)
             {
                 int before = _groundLoot.Count;

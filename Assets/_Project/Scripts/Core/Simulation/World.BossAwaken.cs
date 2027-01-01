@@ -8,7 +8,7 @@ namespace Game.Core
     // far, from 0 (as it first was) to one past the furthest it was felled at in this world, up to the sheet's. Each step
     // is a row of rift_stages.csv, the rift defence's own table: its health and its blows times the row's, more runes and
     // a better chance of its legendaries. A boss with rows in boss_awaken.csv takes its health and blows from those instead
-    // (BossDefinition.AwakenStep, 2026-12-24); its runes and legendaries stay the rift's. What a step adds to the fight is
+    // (BossDefinition.AwakenStep, 2026-12-24); its runes stay the rift's. What a step adds to the fight is
     // the boss's own: attacks by boss_attacks.csv awaken, and the rest asked of Boss.Awakening in its file.
     //
     // The furthest one is a record of the world's ("awaken:<id>" among World.DungeonRecords, Clears the step), so the save
@@ -16,6 +16,10 @@ namespace Game.Core
     public sealed partial class World
     {
         const string AwakenKey = "awaken:";
+
+        // What each step adds to a boss's legendaries, in points of a hundred. Half a rift stage's (RiftLegendaryPerStage),
+        // as the bosses' own chances are half what they were (2027-01-01).
+        public const float AwakeningLegendaryPerStep = 1.5f;
 
         // The awakened bosses placed in this world and what their blows are times, kept after they go as _bossIds is, for
         // what they left.
@@ -58,9 +62,9 @@ namespace Game.Core
             }
         }
 
-        // What an awakening adds for each fighter: the row's runes, and a point in a hundred a step to its legendaries.
+        // What an awakening adds for each fighter: the row's runes, and a better chance of its legendaries.
         static int AwakenedRunes(Boss boss) => boss.Awakening > 0 ? RiftStageSheet.Current.Of(boss.Awakening).Runes : 0;
-        static int AwakenedLuck(Boss boss) => boss.Awakening * RiftLegendaryPerStage;
+        static float AwakenedLuck(Boss boss) => boss.Awakening * AwakeningLegendaryPerStep;
 
         // An empty place's word on the wire (EntityState.Elite): the furthest it may be called at above the one it is
         // being called at. A boss's own is its awakening alone.
