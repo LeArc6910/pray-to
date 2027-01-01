@@ -121,14 +121,43 @@ namespace Game.Client
             _keptRims.Add(new KeptRim { Layer = layer, Until = Time.time + seconds, Over = seconds });
         }
 
+        // A mark is out of the world some tenth of a second before its blow is told of: until then its picture stays as it
+        // was, so there is never a bare floor between the two. One that ends with time left was called off: it goes at once.
+        const float MarkHeld = 0.22f;
+        // When each of its warnings is due, as last seen: one that goes well before its time was called off.
+        readonly Dictionary<int, float> _marksDue = new Dictionary<int, float>();
+        readonly Dictionary<int, KeptRim> _heldMarks = new Dictionary<int, KeptRim>();
+
+        bool HoldApostleMark(Mark mark)
+        {
+            int id = mark.State.Id;
+            bool known = _marksDue.TryGetValue(id, out float due);
+            _marksDue.Remove(id);
+            if (!known || due - Time.time > 0.25f || mark.Warn == null || _heldMarks.Count >= 40) return false;
+            mark.Warn.Renderer.transform.SetParent(_root.transform, true);
+            _heldMarks[id] = new KeptRim { Layer = mark.Warn, Until = Time.time + MarkHeld, Over = MarkHeld };
+            return true;
+        }
+
+        void LetMarkGo(int id)
+        {
+            if (!_heldMarks.TryGetValue(id, out var held)) return;
+            Free(held.Layer);
+            _heldMarks.Remove(id);
+        }
+
         void FreeKeptRims()
         {
+            foreach (var held in _heldMarks.Values) Free(held.Layer);
+            _heldMarks.Clear();
+            _marksDue.Clear();
             foreach (var rim in _keptRims) Free(rim.Layer);
             _keptRims.Clear();
         }
 
         void FadeKeptRims()
         {
+            foreach (int id in _heldMarks.Where(h => h.Value.Until <= Time.time).Select(h => h.Key).ToList()) LetMarkGo(id);
             for (int i = _keptRims.Count - 1; i >= 0; i--)
             {
                 var rim = _keptRims[i];
@@ -185,7 +214,11 @@ namespace Game.Client
             if (_bossInView?.Id == ApostleId && ActiveBoss is EntityView boss)
             {
                 foreach (var view in _client.Hazards())
-                    if (BlowOf(view.State).Boss == ApostleId && view.State.Warning != AttackWarning.Safe && view.State.Warning != AttackWarning.Hidden) _apostleNow.Add(view.State);
+                {
+                    if (BlowOf(view.State).Boss != ApostleId || view.State.Warning == AttackWarning.Safe || view.State.Warning == AttackWarning.Hidden) continue;
+                    _apostleNow.Add(view.State);
+                    _marksDue[view.State.Id] = Time.time + (1 - view.Progress) * view.State.Duration / World.TicksPerSecond;
+                }
                 _apostleNow.Sort((a, b) => a.TicksLeft != b.TicksLeft ? a.TicksLeft.CompareTo(b.TicksLeft) : a.Id.CompareTo(b.Id));
                 TellLandings();
                 TellSnuffs();
@@ -285,11 +318,12 @@ namespace Game.Client
                 var bit = LayPlume(lamp + new Vector3(0.62f * side, 1.55f, 0), side > 0 ? -38 : 218, 24, 0.42f, 19502, false);
                 bit.Spin = -90 * side;
                 bit.Velocity = new Vector3(0.5f * side, -1.2f, 0);
-                var tongue = Renderer(_root.transform, "Flame pressed out", Sprites.Centered("fx/apostleflame/3/0", () => FallenApostleArt.LampFlame(3, 0)), Color.white);
-                tongue.transform.localPosition = lamp + new Vector3(0.4f * side, 0.75f, 0);
-                tongue.transform.localRotation = Quaternion.Euler(0, 0, -80 * side);
+                // Low and long, out from under the roof.
+                var tongue = Renderer(_root.transform, "Flame pressed out", Sprites.Centered("fx/apostleleak", FallenApostleArt.LampLeak), Color.white);
+                tongue.transform.localPosition = lamp + new Vector3(0.95f * side, 0.72f, 0);
+                tongue.flipX = side < 0;
                 tongue.sortingOrder = 19503;
-                _bits.Add(new Bit { Renderer = tongue, Velocity = new Vector3(3.4f * side, 0.3f, 0), Color = Color.white, Life = 0.3f, LateFade = true });
+                _bits.Add(new Bit { Renderer = tongue, Velocity = new Vector3(2.6f * side, 0, 0), Color = Color.white, Life = 0.2f, LateFade = true });
             }
         }
 
@@ -363,7 +397,7 @@ namespace Game.Client
                 float size = left / lands;
                 bool next = i == 0 || glares[i - 1].At + glares[i - 1].Tell <= since;
                 int grown = Mathf.Clamp(Mathf.CeilToInt(size * FallenApostleArt.FlameSteps), 0, FallenApostleArt.FlameSteps), beat = Settings.ReduceMotion ? 0 : Mathf.FloorToInt(Time.time * 9) % 2;
-                Sign(Sprites.Centered($"fx/apostleflame/{grown}/{beat}", () => FallenApostleArt.LampFlame(grown, beat)), lamp + new Vector3(0, 1.3f, 0), OverSignOrder, next ? Color.white : new Color(1, 1, 1, 0.8f), 0, 1.25f + 0.5f * size);
+                Sign(Sprites.Centered($"fx/apostleflame/{grown}/{beat}", () => FallenApostleArt.LampFlame(grown, beat)), lamp + new Vector3(0, 1.1f, 0), OverSignOrder, next ? Color.white : new Color(1, 1, 1, 0.75f), 0, next ? 1 : 0.85f);
                 if (next) PointOffScreen(lamp, Color.white);
             }
         }
@@ -389,7 +423,7 @@ namespace Game.Client
             }
         }
 
-        // ---- Three slashes: a point of light at the hilt for each still to come ----
+        // ---- Three slashes: a point of light over it for each still to come ----
 
         int _slashesLeft;
         float _slashTold;
@@ -408,9 +442,10 @@ namespace Game.Client
                 _slashesLeft = 0;
                 return;
             }
-            var hilt = _apostleFeet + _apostleHand + new Vector3(0, 0.75f, 0);
+            // Over the halo: at the hilt itself they would lie on its face as the blade is drawn back.
+            var over = _apostleFeet + new Vector3(0, 5.7f, 0);
             for (int i = 0; i < _slashesLeft; i++)
-                Sign(Sprites.Centered("fx/apostleslashpoint", FallenApostleArt.SlashPoint), hilt + new Vector3((i - 1) * 0.5f, i == 1 ? 0.12f : 0, 0), OverSignOrder, Color.white, 0, 1.1f);
+                Sign(Sprites.Centered("fx/apostleslashpoint", FallenApostleArt.SlashPoint), over + new Vector3((i - 1) * 0.7f, i == 1 ? 0.16f : 0, 0), OverSignOrder, Color.white, 0, 1.25f);
             // Drawn back first: a short bow on the side the blade comes from.
             if (FirstOf("triple_slash", k => k == "pin1" || k == "pin2" || k == "cut4") is HazardState cut && cut.Id != _slashWound && Told(cut) > 0.12f)
             {
@@ -435,15 +470,15 @@ namespace Game.Client
             float wide = cut.Width, size = cut.Size;
             Vector3 On(float u) => Quaternion.Euler(0, 0, hand * wide * (u - 0.5f)) * along;
             // The white edge leaves the hand first.
-            ApostleLine(at + On(0.04f) * 0.9f + new Vector3(0, 0.4f, 0), at + On(0.08f) * size * 0.8f, 0.35f, Color.white);
+            ApostleLine(at + On(0.04f) * 0.9f + new Vector3(0, 0.4f, 0), at + On(0.08f) * Mathf.Min(3.2f, size * 0.5f), 0.3f, Color.white);
             const int parts = 4;
             for (int i = 0; i < parts; i++)
             {
                 float u = (i + 0.5f) / parts, heavy = 0.5f + 0.9f * u;
                 void Edge()
                 {
-                    ApostleArc(at, On(u), size * (0.88f + 0.08f * u), wide / parts + 8, heavy, ApostleLilac);
-                    ApostleArc(at, On(u), size * (0.74f + 0.08f * u), wide / parts, heavy * 0.7f, ApostleInk);
+                    ApostleArc(at, On(u), size * (0.88f + 0.08f * u), wide / parts * 1.8f, heavy, ApostleLilac);
+                    ApostleArc(at, On(u), size * (0.74f + 0.08f * u), wide / parts * 1.6f, heavy * 0.7f, ApostleInk);
                     if (i == 1 || i == 3) LayPlume(at + On(u) * size * 0.84f, Mathf.Atan2(On(u).y, On(u).x) * Mathf.Rad2Deg + hand * 70, 17, 0.45f, 19498, false).Velocity = On(u + 0.2f) * 1.6f;
                 }
                 if (i == 0) Edge();

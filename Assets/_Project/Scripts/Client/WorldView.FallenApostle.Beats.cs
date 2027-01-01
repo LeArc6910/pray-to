@@ -395,6 +395,7 @@ namespace Game.Client
         {
             var (boss, id) = BlowOf(hazard);
             if (boss != ApostleId) return false;
+            LetMarkGo(hazard.Id);
             // A feather's shade is no blow.
             if (hazard.Warning == AttackWarning.Safe)
             {
@@ -479,7 +480,8 @@ namespace Game.Client
                 Plain(FxRamp.Violet, 0.6f);
                 // Bright at its front alone; what it has passed is ink, torn thin, and gone at once.
                 SpendQuill(at, end, kind == "star" ? 1.5f : 1.1f, 0.22f, 0.8f);
-                ApostleLine(end - along * 2.6f, end, kind == "star" ? 0.9f : 0.8f, ApostleLilac);
+                // It ends short of where the body now stands, so nothing white lies over it.
+                ApostleLine(end - along * Mathf.Min(4.4f, hazard.Size * 0.6f), end - along * 1.9f, 0.55f, ApostleLilac);
                 Chips(end, along, FxRamp.Dust, 5, 22, 80);
                 if (kind == "star") TurnWing(end, along);
                 else SplitFeather(at + along * hazard.Size * 0.5f, along);

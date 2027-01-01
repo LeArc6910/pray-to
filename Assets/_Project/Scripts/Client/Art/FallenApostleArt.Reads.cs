@@ -72,7 +72,7 @@ namespace Game.Client
                     if (grain == ApostleGrain.Rays) (along, aside) = (wx - lampX, wy - lampY);
                     float ahead = field.Fill[i] - filled;
                     // 1 lit, -1 dark, 0 nothing; over 1 it is as bright ahead of the front as behind it.
-                    float told = band ? Banded(grain, along, aside, length, half, ahead * length / 255, progress) : Rounded(grain, along, aside, length, wide, field.Turn, progress);
+                    float told = band ? Banded(grain, along, aside, length, half, ahead * length / 255, progress) : Rounded(grain, along, aside, length, wide, scale, progress);
                     if (told == 0) continue;
                     if (told <= -2) { buffer[at + 3] = (byte)(buffer[at + 3] * 0.25f); continue; }
                     if (told > 1) Over(buffer, at, tone[0], 0.95f);
@@ -161,7 +161,7 @@ namespace Game.Client
             return 0;
         }
 
-        static float Rounded(ApostleGrain grain, float along, float aside, float reach, float hole, float turn, float progress)
+        static float Rounded(ApostleGrain grain, float along, float aside, float reach, float hole, int scale, float progress)
         {
             float r = (float)Math.Sqrt(along * along + aside * aside), way = (float)Math.Atan2(aside, along), round = (float)(way / (2 * Math.PI) + 1) % 1;
             switch (grain)
@@ -169,7 +169,7 @@ namespace Game.Client
                 case ApostleGrain.Slash:
                 {
                     float bent = Wrap(way * 9 - r * 0.035f, 1);
-                    return r > reach * 0.3f && bent < 0.09f ? 0.8f : r > reach * 0.3f && bent < 0.3f && Wrap(r + bent * 60, 16) < 6 ? -0.7f : 0;
+                    return r > reach * 0.3f && bent * r / 9 < Math.Max(0.9f * scale, r * 0.008f) ? 0.8f : r > reach * 0.3f && bent < 0.3f && Wrap(r + bent * 60, 16) < 6 ? -0.7f : 0;
                 }
                 case ApostleGrain.Turning:
                 {
@@ -203,9 +203,12 @@ namespace Game.Client
                     // along and aside are turned with the shape's way; a circle's is 0, so the roof stands upright.
                     if (grain == ApostleGrain.Lamp)
                     {
-                        float up = aside, side = Math.Abs(along);
-                        if (up > 2 && up < 13 && side < 15 - up) return side > 12.6f - up || up < 4 ? 1.5f : -1;
-                        if (up <= 2 && up > -9 && side < 8) return side > 6.4f || up < -7.5f ? 1.5f : up > -6 && side < 2.5f ? 1.5f : -1;
+                        // A stone lamp's shadow under it: a knob, a roof with its eaves turned up, the fire's box, a post, a foot.
+                        float up = aside + 2, side = Math.Abs(along);
+                        bool In(float u, float s) => u < 22 && u >= 17 && s < 2.2f || u < 17 && u >= 7 && s < 4.5f + (17 - u) * (17 - u) * 0.1f
+                            || u < 7 && u >= -3 && s < 7 || u < -3 && u >= -14 && s < 3.6f || u < -14 && u >= -19 && s < 9;
+                        if (In(up, side)) return up < 5 && up > -1 && side < 3.4f ? 1.5f : -1.6f;
+                        if (In(up - 1.2f, side) || In(up + 1.2f, side) || In(up, side - 1.2f)) return 1.2f;
                     }
                     int many = reach > 40 ? 8 : 5;
                     float one = Wrap(round * many + 0.25f, 1), off = Math.Abs(one - 0.5f) * 2 * (float)Math.PI * r / many;
@@ -217,10 +220,12 @@ namespace Game.Client
                 }
                 case ApostleGrain.Rays:
                 {
-                    // The lamp itself, its roof and its flame, are left bare.
+                    // The lamp itself, its roof and its flame, are left bare. A ray is never thinner than the mark's own
+                    // points (a far-reaching cone is drawn coarsely), and dies away with the distance.
                     if (r < 22) return -2;
-                    float one = Wrap(way * 11, 1);
-                    return one < 0.06f + 1.5f / r ? 0.55f : 0;
+                    const float rays = 5;
+                    float off = Math.Abs(Wrap(way * rays, 1) - 0.5f) * r / rays;
+                    return off < 0.9f * scale + 0.006f * r ? Math.Max(0.18f, 0.6f - r * 0.0022f) : 0;
                 }
             }
             return 0;
@@ -324,13 +329,13 @@ namespace Game.Client
         {
             const int w = 17, h = 21;
             var image = new PixelImage(w, h);
-            float tall = 4 + 2.6f * grown, wide = 1.4f + 0.85f * grown;
+            float tall = 4 + 2.4f * grown, wide = 1.1f + 0.62f * grown;
             bool In(int x, int y, float more)
             {
                 float up = h - 3 - y, u = (up + more) / (tall + 2 * more);
                 if (u < 0 || u > 1) return false;
                 float sway = (beat == 0 ? 0.5f : -0.5f) * u * 1.6f;
-                return Math.Abs(x - w / 2 - sway) <= (wide + more) * Math.Pow(Math.Sin(Math.PI * Math.Min(1, 0.22 + 0.78 * u)), 0.8) + 0.2;
+                return Math.Abs(x - w / 2 - sway) <= (wide + more) * Math.Pow(Math.Sin(Math.PI * Math.Min(1, 0.3 + 0.7 * u)), 1.2) + 0.2;
             }
             for (int y = 0; y < h; y++)
                 for (int x = 0; x < w; x++)
@@ -338,6 +343,21 @@ namespace Game.Client
                     if (In(x, y, -1.6f)) image[x, y] = Rgba.White;
                     else if (In(x, y, 0)) image[x, y] = new Rgba(255, 208, 112);
                     else if (In(x, y, 1.6f)) image[x, y] = new Rgba(24, 12, 30);
+                }
+            return image;
+        }
+
+        // Light pressed out from under a lamp's roof: a low tongue running to the right, thinner toward its end.
+        public static PixelImage LampLeak()
+        {
+            const int w = 22, h = 7;
+            var image = new PixelImage(w, h);
+            for (int x = 0; x < w; x++)
+                for (int y = 0; y < h; y++)
+                {
+                    float half = 2.6f * (1 - x / (float)w), off = Math.Abs(y - h / 2);
+                    if (off > half) continue;
+                    image[x, y] = off < half - 1.4f ? Rgba.White : x > w / 2 && (x + y) % 3 == 0 ? Rgba.Clear : new Rgba(255, 208, 112);
                 }
             return image;
         }

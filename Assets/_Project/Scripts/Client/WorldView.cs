@@ -1675,7 +1675,7 @@ namespace Game.Client
             {
                 if (_seen.Contains(pair.Key)) continue;
                 if (pair.Value.Rock != null) Object.Destroy(pair.Value.Rock.gameObject);
-                Free(pair.Value.Warn);
+                if (!HoldApostleMark(pair.Value)) Free(pair.Value.Warn);
                 Object.Destroy(pair.Value.Root.gameObject);
                 _gone.Add(pair.Key);
                 _landed[pair.Key] = (pair.Value.State, Time.time);
