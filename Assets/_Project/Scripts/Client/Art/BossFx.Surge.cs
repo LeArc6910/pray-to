@@ -84,12 +84,12 @@ namespace Game.Client
                 case "gate_twins_ember":
                     return new SurgeTheme(SurgeMotif.Flame, FxRamp.Fire, FxRamp.Fire, FxRamp.Danger);
 
-                // His own sword leaves only cut grass; an echo is as dressed as the boss it is of.
-                case "hero_kyle" when attack != null && !attack.StartsWith("echo_"):
-                    return new SurgeTheme(SurgeMotif.Grass, FxRamp.Leaf, FxRamp.Dawn, FxRamp.Smoke);
-
+                // His sword leaves only cut grass; an echo's own matter comes with the blow (KyleWake).
                 case "hero_kyle":
-                    return new SurgeTheme(SurgeMotif.Blade, FxRamp.Violet, FxRamp.Steel, FxRamp.Smoke);
+                    return new SurgeTheme(SurgeMotif.Grass, FxRamp.Leaf, attack switch
+                    {
+                        "echo_general" or "echo_titan" => FxRamp.Fire, "echo_samurai" => FxRamp.Blossom, "echo_knight" => FxRamp.Steel, "echo_void" => FxRamp.Violet, _ => FxRamp.Dawn,
+                    }, FxRamp.Smoke);
 
                 case "royal_colossus" when attack == "wind_back":
                     return new SurgeTheme(SurgeMotif.Gear, FxRamp.Dust, FxRamp.Gold, FxRamp.Mist);

@@ -335,7 +335,7 @@ namespace Game.Client
                 // Where the void devourer strikes the floor wears through to the stars.
                 else if (_bossInView?.Id == WhaleId) VoidDevourerArt.StarScar(field, hazard.Id, scar.Buffer, true);
                 else if (BlowOf(hazard).Boss == ColossusId) ColossusArt.TickScar(field, hazard.Id, scar.Buffer, true);
-                else if (KyleSlits(hazard)) HazardArt.CutScar(field, hazard.Id, scar.Buffer, true);
+                else if (KyleScar(hazard, field, scar.Buffer)) { }
                 else if (IsGateTwin(_bossInView?.Id)) TwinScar(field, hazard, element == FxRamp.Fire, scar.Buffer);
                 else if (_bossInView?.Id == ApostleId) HazardArt.FeatherScar(field, hazard.Id, scar.Buffer, true);
                 else HazardArt.Scar(field, stuff, hazard.Id, scar.Buffer, true);

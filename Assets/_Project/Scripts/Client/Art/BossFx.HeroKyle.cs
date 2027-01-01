@@ -23,154 +23,248 @@ namespace Game.Client
             }
         }
 
-        // Where his sword went, over all of the shape a beat struck (Form; the origin and Dir are its): the blade seen many
-        // times over along its way, each fainter than the next, and what it cut thrown off square to it. A straight cut
-        // runs from end to end; a wide one is swept from one side to the other; a round one is two crossing it; a ring is
-        // the blade gone all the way round.
+        // Whose blow an echo of his is (BossContext.Count of a KyleWake): 0 is his own.
+        public const int WakeGeneral = 1, WakeSamurai = 2, WakeKnight = 3, WakeTitan = 4, WakeVoid = 5;
+
+        // Where his sword went: one clean stroke, and for an echo the matter of the boss it is of besides: burning arrows, blades
+        // that follow the white one, iron off a hammer, clods with melt under them, sand running back to the sword.
         static float KyleWake(in BossContext c, float t, List<FxStamp> o)
         {
-            const float life = 0.5f, run = 0.13f;
-            float R = Math.Max(16, c.Size);
-            var m = c.Ramp;
-            int seed = c.Seed;
-            void Blade(float x0, float y0, float x1, float y1, float born, float lasts, float strong)
+            float life = KyleClean(c, t, o, c.Count);
+            return c.Count switch
             {
-                float u = (t - born) / lasts;
-                if (u < 0 || u >= 1) return;
-                float shown = strong * Math.Min(1, 2.2f * (1 - u));
-                LineB(o, m, x0, y0, x1, y1, u < 0.6f ? 3 : 2, shown);
-                // Its bright edge, shorter than its light, so that it reads over the floor burning in the same colour.
-                if (u < 0.7f) LineB(o, FxRamp.Steel, x0 + (x1 - x0) * 0.15f, y0 + (y1 - y0) * 0.15f, x1 - (x1 - x0) * 0.04f, y1 - (y1 - y0) * 0.04f, u < 0.35f ? 2 : 1, shown);
-            }
-            void Thrown(float x, float y, float way, float born, int i)
-            {
-                float u = (t - born) / (0.3f + 0.1f * Rnd(seed, i, 871));
-                if (u < 0 || u >= 1) return;
-                float far = 26 * Out(u);
-                Put(o, i % 3 == 0 ? FxShape.Shard : FxShape.Streak, i % 4 == 0 ? FxRamp.Steel : m, i % 3 == 0 ? 6 : 8, i % 3 == 0 ? 1 : 2, x + Cos(way) * far, y + Sin(way) * far + 10 * u * (1 - u), 1 - u, i % 3 == 0 ? way + 400 * u : way);
-            }
-            // His own cuts and his shade's are one clean stroke; the echoes below are the blows of others.
-            if (m == FxRamp.Dawn || m == FxRamp.Blood) return KyleClean(c, t, o);
+                WakeGeneral => Math.Max(life, KyleFletched(c, t, o)),
+                WakeSamurai => Math.Max(life, KyleFollowed(c, t, o)),
+                WakeKnight => Math.Max(life, KyleHammered(c, t, o)),
+                WakeTitan => Math.Max(life, KyleMolten(c, t, o)),
+                WakeVoid => Math.Max(life, KyleRunBack(c, t, o)),
+                _ => life,
+            };
+        }
+
+        // The i-th of n places over the shape of a blow, and the way out of it from there.
+        static (float X, float Y, float Way) WakeSpot(in BossContext c, int i, int n, int salt)
+        {
+            float R = Math.Max(16, c.Size), share = (i + 0.5f) / n, off = Rnd(c.Seed, i, salt) - 0.5f;
             switch (c.Form)
             {
                 case HazardForm.Band:
                 {
-                    float dx = Cos(c.Dir), dy = Sin(c.Dir);
-                    // The blades side by side fill its width.
-                    int blades = Math.Clamp((int)(c.Width / 13), 2, 9);
-                    for (int i = 0; i < blades; i++)
-                    {
-                        float off = ((i + 0.5f) / blades - 0.5f) * c.Width * 0.9f, born = 0.02f * ((i * 2 + 1) % blades), head = R * Out(U(t, born, born + run));
-                        float from = R * 0.04f * (1 + i % 3), tail = Math.Max(from, head - R * (0.75f - 0.5f * U(t, 0.15f, life)));
-                        Blade(dx * tail - dy * off, dy * tail + dx * off, dx * head - dy * off, dy * head + dx * off, born, life - born, i == blades / 2 ? 1 : 0.65f);
-                    }
-                    for (int i = 0; i < 14; i++)
-                    {
-                        float at = R * (i + 0.5f) / 14, side = (i & 1) == 0 ? 1 : -1;
-                        Thrown(dx * at - dy * side * c.Width * 0.3f, dy * at + dx * side * c.Width * 0.3f, c.Dir + side * (70 - 20 * Rnd(c.Seed, i, 872)), run * at / R, i);
-                    }
-                    break;
+                    float u = R * (0.04f + 0.94f * share), v = c.Width * 0.8f * off;
+                    return (Cos(c.Dir) * u - Sin(c.Dir) * v, Sin(c.Dir) * u + Cos(c.Dir) * v, c.Dir + (off > 0 ? 75 : -75));
                 }
                 case HazardForm.Cone:
                 {
-                    int blades = Math.Clamp((int)(c.Width / 14), 5, 15);
-                    for (int i = 0; i < blades; i++)
-                    {
-                        float share = (i + 0.5f) / blades, a = c.Dir + (share - 0.5f) * c.Width, born = run * share;
-                        float near = R * (0.16f + 0.1f * (i % 3)), far = R * (0.97f - 0.05f * (i % 2));
-                        Blade(Cos(a) * near, Sin(a) * near, Cos(a) * far, Sin(a) * far, born, 0.16f + 0.2f * share, 0.55f + 0.45f * share);
-                        Thrown(Cos(a) * R * 0.85f, Sin(a) * R * 0.85f, a + 40, born, i);
-                    }
-                    break;
+                    float a = c.Dir + (share - 0.5f) * c.Width * 0.94f, r = R * (0.72f + 0.5f * off);
+                    return (Cos(a) * r, Sin(a) * r, a);
                 }
                 case HazardForm.Donut:
                 case HazardForm.Gapped:
                 {
-                    const int blades = 16;
-                    float middle = (c.Inner + R) / 2, half = Math.Max(10, (R - c.Inner) * 0.46f);
-                    for (int i = 0; i < blades; i++)
-                    {
-                        float share = i / (float)blades, a = c.Dir + share * 360, born = run * 1.4f * share;
-                        // Leaning into its way round.
-                        float lean = a + 62, x = Cos(a) * middle, y = Sin(a) * middle;
-                        Blade(x - Cos(lean) * half, y - Sin(lean) * half, x + Cos(lean) * half, y + Sin(lean) * half, born, 0.24f, 0.9f);
-                        Thrown(x, y, a, born, i);
-                    }
-                    break;
+                    float a = share * 360, r = (c.Inner + R) / 2 + (R - c.Inner) * 0.8f * off;
+                    return (Cos(a) * r, Sin(a) * r, a);
                 }
                 default:
                 {
-                    for (int i = 0; i < 6; i++)
-                    {
-                        // Two sets crossing, one after the other.
-                        float a = (i < 3 ? -34 : 34) + 180 * Rnd(c.Seed, 1, 873) + 5 * (i % 3 - 1), off = (i % 3 - 1) * R * 0.3f, reach = R * (i % 3 == 1 ? 1 : 0.85f);
-                        float ox = -Sin(a) * off, oy = Cos(a) * off;
-                        Blade(ox - Cos(a) * reach, oy - Sin(a) * reach, ox + Cos(a) * reach, oy + Sin(a) * reach, i < 3 ? 0 : 0.07f, 0.32f, i % 3 == 1 ? 1 : 0.6f);
-                    }
-                    for (int i = 0; i < 12; i++) Thrown(Cos(i * 30) * R * 0.3f, Sin(i * 30) * R * 0.3f, i * 30, 0.02f, i);
-                    break;
+                    float a = i * 137.5f, r = R * 0.9f * (float)Math.Sqrt(share);
+                    return (Cos(a) * r, Sin(a) * r, a);
+                }
+            }
+        }
+
+        // The general's: arrows come down slantwise and burn by their feathers, ankle high; a tail of fire falls in, sparks go aside.
+        static float KyleFletched(in BossContext c, float t, List<FxStamp> o)
+        {
+            const float life = 0.75f;
+            bool band = c.Form == HazardForm.Band;
+            int n = band ? Math.Clamp((int)(c.Size / 30), 4, 14) : 14;
+            for (int i = 0; i < n; i++)
+            {
+                var (x, y, way) = WakeSpot(c, i, n, 901);
+                float born = 0.09f * Rnd(c.Seed, i, 902), u = (t - born) / (life - born);
+                if (u < 0) continue;
+                float drop = Math.Max(0, 1 - (t - born) / 0.07f), shown = Math.Min(1, 2.5f * (1 - u));
+                // The shaft, then its fire low down by its feathers.
+                float fx = x + 5 + 24 * drop, fy = y + 11 + 54 * drop;
+                LineB(o, FxRamp.Dust, x + 24 * drop, y + 54 * drop, fx, fy, 1, shown);
+                if (drop > 0) LineB(o, FxRamp.Fire, fx, fy, fx + 11, fy + 25, 2, 0.8f);
+                else if (i % 2 == 0) Put(o, FxShape.Flame, FxRamp.Fire, 7, (int)(t * 12 + i) & 3, x, y + 3, shown, 0);
+                float s = (t - born - 0.06f) / 0.3f;
+                if (s is > 0 and < 1) Put(o, FxShape.Dot, FxRamp.Fire, 2, 1, x + (i % 2 == 0 ? 1 : -1) * 20 * Out(s), y + 9 * s * (1 - s), 1 - s);
+            }
+            if (band) return life;
+            // Feathers alight thrown on by the sword's sweep.
+            for (int i = 0; i < 9; i++)
+            {
+                float u = (t - 0.012f * i) / 0.4f;
+                if (u < 0 || u >= 1) continue;
+                var (x, y, way) = WakeSpot(c, i, 9, 903);
+                float far = 22 * Out(u), turn = way + 90 - 60 * u;
+                LineB(o, FxRamp.Fire, x + Cos(turn) * far, y + Sin(turn) * far, x + Cos(turn) * (far + 8), y + Sin(turn) * (far + 8), 2, 1 - u);
+            }
+            return life;
+        }
+
+        // The samurai's: two blades in his violet a beat behind the white one, shorter than it.
+        static float KyleFollowed(in BossContext c, float t, List<FxStamp> o)
+        {
+            const float life = 0.5f;
+            float R = Math.Max(16, c.Size);
+            for (int i = 0; i < 2; i++)
+            {
+                float u = (t - 0.08f - 0.06f * i) / 0.28f;
+                if (u < 0 || u >= 1) continue;
+                float shown = (0.85f - 0.25f * i) * Math.Min(1, 2 * (1 - u));
+                if (c.Form == HazardForm.Cone) KyleRim(o, FxRamp.Violet, c, R * (0.86f - 0.12f * i), Out(Math.Min(1, 2.4f * u)), 0.34f - 0.08f * i, 2, shown);
+                else
+                {
+                    float a = (c.Form == HazardForm.Band ? c.Dir : 180 * Rnd(c.Seed, 1, 873) - 36 + 72 * i) + 3, from = c.Form == HazardForm.Band ? 0.1f : -0.8f, to = from + (0.85f - from) * Out(Math.Min(1, 2.4f * u));
+                    LineB(o, FxRamp.Violet, Cos(a) * R * from, Sin(a) * R * from, Cos(a) * R * to, Sin(a) * R * to, 2, shown);
                 }
             }
             return life;
         }
 
-        // One stroke and nothing over: the blade's light thick down the middle of a straight cut, gone round the rim of a
-        // wide one with a short tail behind it, once each way across a round one; and at the edge of the shape a hair of
-        // light that is gone first. The floor beneath says how wide it was.
-        static float KyleClean(in BossContext c, float t, List<FxStamp> o)
+        // The knight's: one flat flash where the head of the hammer meets the floor, and its iron thrown low.
+        static float KyleHammered(in BossContext c, float t, List<FxStamp> o)
+        {
+            const float life = 0.5f;
+            bool cone = c.Form == HazardForm.Cone;
+            float x = cone ? Cos(c.Dir) * c.Size * 0.55f : 0, y = cone ? Sin(c.Dir) * c.Size * 0.55f : 0;
+            if (c.Form == HazardForm.Band)
+            {
+                x = Cos(c.Dir) * 14;
+                y = Sin(c.Dir) * 14;
+            }
+            else if (t < 0.12f)
+            {
+                LineB(o, FxRamp.Steel, x - 26 + 90 * t, y, x + 26 - 90 * t, y, 3, 1);
+                LineB(o, FxRamp.Gold, x - 14, y + 2, x + 14, y + 2, 2, 0.9f);
+            }
+            // A square of iron going out from under it once.
+            float ring = U(t, 0.02f, 0.3f);
+            if (ring < 1 && c.Form != HazardForm.Band)
+            {
+                float h = 12 + 34 * Out(ring);
+                for (int k = 0; k < 4; k++)
+                {
+                    float a = 90 * k, cx = x + Cos(a) * h, cy = y + Sin(a) * h * 0.75f, l = h * 0.7f;
+                    if (k % 2 == 0) LineB(o, FxRamp.Steel, cx, cy - l * 0.75f, cx, cy + l * 0.75f, 1, 0.8f * (1 - ring));
+                    else LineB(o, FxRamp.Steel, cx - l, cy, cx + l, cy, 1, 0.8f * (1 - ring));
+                }
+            }
+            for (int i = 0; i < 9; i++)
+            {
+                float u = t / (0.28f + 0.16f * Rnd(c.Seed, i, 911));
+                if (u >= 1) continue;
+                float a = c.Form == HazardForm.Band || cone ? c.Dir + (i - 4) * 19 : i * 40, far = (18 + 38 * Rnd(c.Seed, i, 912)) * Out(u);
+                Put(o, FxShape.Shard, i % 3 == 0 ? FxRamp.Dust : FxRamp.Steel, 5, 1, x + Cos(a) * far, y + Sin(a) * far * 0.6f + 9 * u * (1 - u), 1 - u * u, a + 300 * u);
+            }
+            return life;
+        }
+
+        // The titan's: clods go up first, then the melt shows under them and goes black from its sides; embers run out along it.
+        static float KyleMolten(in BossContext c, float t, List<FxStamp> o)
+        {
+            const float life = 0.8f;
+            bool band = c.Form == HazardForm.Band;
+            int n = band ? Math.Clamp((int)(c.Size / 26), 5, 14) : 14;
+            for (int i = 0; i < n; i++)
+            {
+                var (x, y, _) = WakeSpot(c, i, n, 921);
+                float born = band ? 0.1f * i / n : 0.05f * Rnd(c.Seed, i, 922), u = (t - born) / 0.42f;
+                if (u is > 0 and < 1) Put(o, FxShape.Chunk, i % 3 == 0 ? FxRamp.Fire : FxRamp.Dust, 7 + 2 * (i % 3), i & 1, x, y + 62 * u * (1 - u), Math.Min(1, 3 * (1 - u)), 200 * u);
+                float e = (t - 0.14f - born) / 0.5f;
+                if (e is > 0 and < 1)
+                {
+                    float run = band ? 30 * e : 0;
+                    Put(o, FxShape.Dot, FxRamp.Fire, 3, e < 0.5f ? 1 : 0, x + Cos(c.Dir) * run, y + Sin(c.Dir) * run + 5 * e, 1 - e);
+                }
+            }
+            return life;
+        }
+
+        // The void lord's: its grains gather out of what has been passed and run back to where the sword is.
+        static float KyleRunBack(in BossContext c, float t, List<FxStamp> o)
+        {
+            const float life = 0.6f;
+            for (int i = 0; i < 16; i++)
+            {
+                var (x, y, _) = WakeSpot(c, i, 16, 931);
+                float u = (t - 0.1f - 0.1f * Rnd(c.Seed, i, 932)) / 0.38f;
+                if (u < 0 || u >= 1) continue;
+                float back = c.Form == HazardForm.Band ? 0.3f * u * u : u * u;
+                Put(o, i % 3 == 0 ? FxShape.Shard : FxShape.Dot, FxRamp.Violet, i % 3 == 0 ? 5 : 2, 1, x * (1 - back), y * (1 - back) + 6 * u * (1 - u), 1 - 0.6f * u, 300 * u);
+            }
+            return life;
+        }
+
+        // A piece of a wide cut's rim, from a share of its sweep back over a tail: widest at the blade and a hair at its end.
+        static void KyleRim(List<FxStamp> o, FxRamp m, in BossContext c, float r, float head, float tail, int wide, float alpha)
+        {
+            const int parts = 7;
+            for (int i = 0; i < parts; i++)
+            {
+                float s1 = head - tail * i / parts, s0 = Math.Max(0, head - tail * (i + 1) / parts);
+                if (s1 <= 0) break;
+                float a0 = c.Dir + (s0 - 0.5f) * c.Width, a1 = c.Dir + (s1 - 0.5f) * c.Width;
+                LineB(o, m, Cos(a0) * r, Sin(a0) * r, Cos(a1) * r, Sin(a1) * r, Math.Max(1, wide - wide * i / parts), alpha * (1 - 0.1f * i));
+            }
+        }
+
+        // One stroke and nothing over. A straight cut is silver and narrows to its point, hairs at its two edges till it is out; a
+        // wide one is only its rim, the strand at the blade leading, with a short light by the hand; a round one is once each way.
+        static float KyleClean(in BossContext c, float t, List<FxStamp> o, int echo = 0)
         {
             const float life = 0.42f, run = 0.1f;
             float R = Math.Max(16, c.Size), fade = Math.Min(1, 2.4f * (1 - t / life));
             var m = c.Ramp;
             void Stroke(float x0, float y0, float x1, float y1, float strong)
             {
-                float nx = -(y1 - y0), ny = x1 - x0, l = Math.Max(1, (float)Math.Sqrt(nx * nx + ny * ny));
-                nx /= l;
-                ny /= l;
-                int wide = t < 0.16f ? 1 : 0;
-                for (int side = -1; side <= 1; side += 2) LineB(o, m, x0 + nx * side * 3, y0 + ny * side * 3, x1, y1, 2 + wide, 0.85f * strong);
-                LineB(o, FxRamp.Steel, x0 + (x1 - x0) * 0.08f, y0 + (y1 - y0) * 0.08f, x1, y1, t < 0.2f ? 3 : 1, strong);
+                float dx = x1 - x0, dy = y1 - y0, l = Math.Max(1, (float)Math.Sqrt(dx * dx + dy * dy)), nx = -dy / l, ny = dx / l;
+                for (int side = -1; side <= 1; side += 2) LineB(o, m, x0 + nx * side * 3, y0 + ny * side * 3, x0 + dx * 0.86f, y0 + dy * 0.86f, t < 0.12f ? 2 : 1, 0.7f * strong);
+                // In three lengths, each thinner than the last.
+                int thick = t < 0.14f ? 3 : t < 0.24f ? 2 : 1;
+                for (int i = 0; i < 3; i++) LineB(o, FxRamp.Steel, x0 + dx * (0.04f + 0.34f * i), y0 + dy * (0.04f + 0.34f * i), x0 + dx * Math.Min(1, 0.4f + 0.34f * i), y0 + dy * Math.Min(1, 0.4f + 0.34f * i), Math.Max(1, thick - i), strong);
             }
             switch (c.Form)
             {
                 case HazardForm.Band:
                 {
-                    float dx = Cos(c.Dir), dy = Sin(c.Dir), head = R * Out(U(t, 0, run)), tail = R * 0.92f * U(t, 0.2f, life);
+                    float dx = Cos(c.Dir), dy = Sin(c.Dir), head = R * Out(U(t, 0, run)), tail = R * 0.92f * U(t, echo == WakeKnight ? 0.08f : 0.2f, echo == WakeKnight ? 0.26f : life);
                     if (head > tail) Stroke(dx * tail, dy * tail, dx * head, dy * head, fade);
-                    float hair = Math.Min(1, 1 - U(t, 0.12f, 0.3f));
+                    float hair = Math.Min(1, 1 - U(t, 0.16f, 0.36f));
                     if (hair > 0)
                         for (int side = -1; side <= 1; side += 2)
-                            LineB(o, m, -dy * side * c.Width * 0.46f, dx * side * c.Width * 0.46f, dx * head - dy * side * c.Width * 0.46f, dy * head + dx * side * c.Width * 0.46f, 1, 0.7f * hair);
-                    if (t < 0.24f) Put(o, FxShape.Glint, FxRamp.Steel, Odd(19 - 50 * t), 2, dx * head, dy * head, 1, c.Dir);
+                            LineB(o, m, -dy * side * c.Width * 0.46f, dx * side * c.Width * 0.46f, dx * head - dy * side * c.Width * 0.46f, dy * head + dx * side * c.Width * 0.46f, 1, 0.8f * hair);
+                    if (t < 0.2f) Put(o, FxShape.Glint, FxRamp.Steel, Odd(15 - 50 * t), 2, dx * head, dy * head, 1, c.Dir);
                     break;
                 }
                 case HazardForm.Cone:
                 {
-                    // From one side to the other: the blade itself, three of it behind.
-                    float swept = Out(U(t, 0, 0.16f));
-                    for (int i = 0; i < 4; i++)
-                    {
-                        float share = swept - 0.09f * i * (1 - U(t, 0.14f, 0.3f));
-                        if (share < 0) continue;
-                        float a = c.Dir + (share - 0.5f) * c.Width;
-                        if (i == 0) Stroke(Cos(a) * R * 0.12f, Sin(a) * R * 0.12f, Cos(a) * R * 0.96f, Sin(a) * R * 0.96f, fade);
-                        else LineB(o, m, Cos(a) * R * 0.3f, Sin(a) * R * 0.3f, Cos(a) * R * 0.94f, Sin(a) * R * 0.94f, 2, fade * (0.75f - 0.18f * i));
-                    }
+                    // (A hammer does not sweep.)
+                    if (echo == WakeKnight) break;
+                    float swept = Out(U(t, 0, 0.16f)), a = c.Dir + (swept - 0.5f) * c.Width, late = 1 - U(t, 0.14f, 0.34f);
+                    KyleRim(o, m, c, R * 0.93f, swept, 0.5f * late + 0.08f, 3, 0.9f * fade);
+                    KyleRim(o, FxRamp.Steel, c, R * 0.965f, swept, 0.34f * late + 0.05f, 3, fade);
+                    if (t < 0.13f) LineB(o, FxRamp.Steel, Cos(a) * R * 0.1f, Sin(a) * R * 0.1f, Cos(a) * R * 0.3f, Sin(a) * R * 0.3f, 2, 0.9f);
                     break;
                 }
                 case HazardForm.Donut:
                 case HazardForm.Gapped:
                 {
+                    if (echo == WakeKnight) break;
                     float turned = 360 * Out(U(t, 0, 0.24f)), middle = (c.Inner + R) / 2, half = Math.Max(10, (R - c.Inner) * 0.46f);
-                    for (int i = 0; i < 6; i++)
+                    for (int i = 0; i < 5; i++)
                     {
                         float a = c.Dir + turned - 14 * i, lean = a + 62, x = Cos(a) * middle, y = Sin(a) * middle;
                         if (i == 0) Stroke(x - Cos(lean) * half, y - Sin(lean) * half, x + Cos(lean) * half, y + Sin(lean) * half, fade);
-                        else LineB(o, m, x - Cos(lean) * half, y - Sin(lean) * half, x + Cos(lean) * half, y + Sin(lean) * half, 2, fade * (0.8f - 0.12f * i));
+                        else LineB(o, m, x - Cos(lean) * half, y - Sin(lean) * half, x + Cos(lean) * half, y + Sin(lean) * half, 1, fade * (0.7f - 0.12f * i));
                     }
                     break;
                 }
                 default:
+                    if (echo == WakeKnight) break;
                     for (int i = 0; i < 2; i++)
                     {
                         float born = 0.08f * i, a = 180 * Rnd(c.Seed, 1, 873) + (i == 0 ? -36 : 36), drawn = Out(U(t, born, born + run));
