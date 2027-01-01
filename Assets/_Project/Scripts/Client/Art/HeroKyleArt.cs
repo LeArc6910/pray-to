@@ -16,9 +16,10 @@ namespace Game.Client
         Enter,
         // The end: he does not die. The sword planted, down on a knee, then the scabbard held out.
         Yield,
-        // Spent after the last day: leaning on the sword, breathing (the opening); a loop.
+        // Spent: leaning on the sword, whose point keeps to its spot on the floor, breathing (the opening); a loop.
         Spent,
-        // Broken by the end of his own finisher: on both knees, his hands on the ground and the sword lying by them; a loop.
+        // Broken by the end of his own finisher: bent double over the sword stuck in ahead of him, but on his feet (only when
+        // he yields does a knee touch the ground); a loop.
         Broken,
         ThrustAim,
         Thrust,
@@ -59,6 +60,11 @@ namespace Game.Client
         Step,
         Regrip,
         Jolt,
+        // Into being stunned (the point finds the floor, then the wrist gives and the elbow) and out of it (the head first,
+        // the rear foot pushes, the sword comes up); and the walk stopped on the front knee.
+        Reel,
+        Rally,
+        Halt,
     }
 
     // Whose light is on his sword.
@@ -106,6 +112,11 @@ namespace Game.Client
         {
             public float Lean, Side, Rise, Drop, Twist, RightF, RightR, RightU, LeftF, LeftR, LeftU, Knee, HandF, HandR, HandU, BladeF, BladeR, BladeU, Spin, Off, Cape, Bow, Turn, Sheath,
                 Lend, Glow, Eye, Grit, Smoke, Shake, Pulse, Fade, Trail, Over, Tuck;
+            // Set after P: the hips over to one foot (pixels, above 0 to his right); the right elbow out to the side and the
+            // flat of the blade shown (0 to 1); the fist slid down the grip, and the sword fallen out of it (0 to 1); the
+            // cape's hem spread on the floor, lifted at one side (above 0 his right) and left behind in a turn (degrees);
+            // the empty hand let go (0 to 1) and how far ahead it swings (-1 to 1).
+            public float Hips, Elbow, Flat, Slip, Topple, Spread, Lift, Wrap, Free, Swing;
         }
 
         static Pose P(float lean = 1, float side = 0, float rise = 0, float drop = 2f, float twist = -12, (float F, float R, float U)? right = null, (float F, float R, float U)? left = null,
@@ -137,6 +148,8 @@ namespace Game.Client
                 Spin = L(a.Spin, b.Spin), Off = L(a.Off, b.Off), Cape = L(a.Cape, b.Cape), Bow = L(a.Bow, b.Bow), Turn = L(a.Turn, b.Turn), Sheath = L(a.Sheath, b.Sheath), Lend = L(a.Lend, b.Lend),
                 Glow = L(a.Glow, b.Glow), Eye = L(a.Eye, b.Eye), Grit = L(a.Grit, b.Grit), Smoke = L(a.Smoke, b.Smoke), Shake = L(a.Shake, b.Shake), Pulse = L(a.Pulse, b.Pulse), Fade = L(a.Fade, b.Fade),
                 Trail = L(a.Trail, b.Trail), Over = L(a.Over, b.Over), Tuck = L(a.Tuck, b.Tuck),
+                Hips = L(a.Hips, b.Hips), Elbow = L(a.Elbow, b.Elbow), Flat = L(a.Flat, b.Flat), Slip = L(a.Slip, b.Slip), Topple = L(a.Topple, b.Topple), Spread = L(a.Spread, b.Spread),
+                Lift = L(a.Lift, b.Lift), Wrap = L(a.Wrap, b.Wrap), Free = L(a.Free, b.Free), Swing = L(a.Swing, b.Swing),
             };
         }
 
@@ -362,12 +375,24 @@ namespace Game.Client
             return Expand(LastUp, stages.ToArray());
         }
 
-        static readonly Pose SpentPose = P(6, drop: 5.5f, twist: -4, right: (-6, 5, 0), left: (5, -5, 0), hand: (8, -6, -6), blade: (0.05f, 0, -1), cape: 0, bow: 3, eye: -1);
+        // The sword stood on one spot of the floor (ahead, to his right), whatever he does over it.
+        static Pose Planted(Pose p, float ahead, float right)
+        {
+            p.Spin = 0;
+            var way = new V3(ahead, right, 0) - RigOf(p).Hand;
+            way *= 1 / System.Math.Max(0.01f, way.Length);
+            (p.BladeF, p.BladeR, p.BladeU) = (way.F, way.R, way.U);
+            return p;
+        }
+
+        // Where the sword stands while he leans on it, and where it is stuck in when he is bent double over it.
+        const float SpentAhead = 15, SpentRight = 0, BrokenAhead = 27, BrokenRight = 1;
+        static readonly Pose SpentPose = Planted(P(5, drop: 4, twist: -4, right: (-7, 6, 0), left: (6, -6, 0), hand: (9, -5.5f, -5), cape: 0, bow: 3, eye: -1), SpentAhead, SpentRight);
 
         // (After the pose it ends in: fields are set from the top down.)
         static readonly (Pose[] Frames, Stage[] Stages) LastBlow = LastStrokes();
 
-        static readonly Pose BrokenPose = P(11, drop: 11.5f, twist: -6, right: (-6, 5, 0), left: (-8, -5, 0), knee: 1, hand: (13, -5, -12), blade: (0.8f, -0.6f, -0.04f), cape: -1.5f, bow: 5, eye: -1);
+        static readonly Pose BrokenPose = Planted(P(10, drop: 6.5f, twist: -8, right: (-7, 6.5f, 0), left: (6, -6.5f, 0), hand: (10, -5, -8), cape: -1.5f, bow: 5, eye: -1), BrokenAhead, BrokenRight);
 
         static readonly (Pose[] Frames, Stage[] Stages) Flinch = Expand(Rest,
             (Stage.Strike, 1, P(-4, 1, drop: 2.5f, twist: 24, right: (-7, 5, 0), hand: (4, 0, -8), blade: (0.6f, 0.4f, 0.65f), off: 0.3f, cape: -2, bow: -1, eye: -1, grit: 1, shake: 1)),
@@ -383,40 +408,73 @@ namespace Game.Client
             (Stage.Slow, 5, P(0, drop: 0, twist: 0, right: (-1, 4, 0), left: (1, -4, 0), hand: (7, -6, -8), blade: (0, 0, -1), cape: 1.5f, bow: 0)),
             // The sword out of the ground.
             (Stage.Slow, 3, P(-1, rise: 1, drop: 0, twist: 8, right: (-3, 4, 0), left: (3, -4, 0), hand: (7, -3, 4), blade: (0.05f, 0, -1), off: 0, cape: 3)),
-            (Stage.Strike, 1, P(-1, rise: 1, drop: 0, twist: 14, right: (-3, 4, 0), left: (3, -4, 0), hand: (8, 1, 6), blade: (0.8f, 0.2f, -0.6f), off: 0, cape: 4, glow: 0.8f, trail: 1)),
+            (Stage.Strike, 1, P(-1, rise: 1, drop: 0, twist: 14, right: (-3, 4, 0), left: (3, -4, 0), hand: (8, 1, 6), blade: (0.8f, 0.2f, -0.6f), off: 0, cape: 4, glow: 0.8f, trail: 1).Wrist(1, 0.6f)),
             // Turned over once and up: the first light on it.
-            (Stage.Slow, 2, P(-2, rise: 1, drop: 0, twist: 16, right: (-4, 4, 0), left: (4, -4, 0), hand: (5, 2, 9), blade: (0.6f, 0.1f, 0.8f), off: 0, cape: 5, glow: 1, trail: 1)),
-            (Stage.Slow, 2, P(-2, rise: 1.5f, drop: 0, twist: 14, right: (-4, 4, 0), left: (4, -4, 0), hand: (2, 0, 13), blade: (0.12f, 0, 1), off: 0, cape: 5, glow: 1, pulse: 0.3f, trail: 0.4f)),
+            (Stage.Slow, 2, P(-2, rise: 1, drop: 0, twist: 16, right: (-4, 4, 0), left: (4, -4, 0), hand: (5, 3, 8), blade: (0.6f, 0.25f, 0.8f), off: 0, cape: 5, glow: 1, trail: 1).Wrist(1, 1)),
+            (Stage.Slow, 2, P(-2, rise: 1.5f, drop: 0, twist: 14, right: (-4, 4, 0), left: (4, -4, 0), hand: (2, 0, 13), blade: (0.12f, 0, 1), off: 0, cape: 5, glow: 1, pulse: 0.3f, trail: 0.4f).Wrist(0.5f, 0.4f)),
             (Stage.Held, 5, P(-2, rise: 1.5f, drop: 0, twist: 14, right: (-4, 4, 0), left: (4, -4, 0), hand: (2, 0, 13), blade: (0.12f, 0, 1), off: 0, cape: 3, glow: 1)),
+            // His eyes go to whoever came and the front foot after them, before the sword does.
+            (Stage.Slow, 2, P(-1, rise: 1, drop: 0.6f, twist: 8, right: (-4.5f, 4, 0), left: (6, -4.5f, 3), hand: (2, 0, 13), blade: (0.2f, 0, 1), off: 0, cape: 3.5f, glow: 1).Wrist(0.5f, 0.2f)),
+            (Stage.Slow, 2, P(0.5f, drop: 2, twist: 2, right: (-5, 4, 0), left: (7, -4.5f, 0), hand: (3.5f, 0, 11.5f), blade: (0.35f, 0, 0.95f), off: 0, cape: 4, glow: 1).Wrist(0.7f, 0.3f)),
+            // Down past his chest: the knees take it, and the cape comes down after them.
+            (Stage.Recover, 2, P(2.5f, drop: 4.2f, twist: -8, right: (-5, 4, 0), left: (7, -4.5f, 0), hand: (9, -2, 4), blade: (0.85f, -0.05f, 0.5f), off: 0, cape: 8, glow: 0.9f, trail: 0.6f).Wrist(0.8f, 0.5f)),
             // Levelled at whoever came: raise your sword.
-            (Stage.Recover, 3, P(3, drop: 2, twist: -20, right: (-5, 4, 0), left: (6, -4, 0), hand: (13, -3, 1), blade: (1, 0, 0.08f), off: 0, cape: 6, glow: 0.8f, trail: 0.8f)),
+            (Stage.Recover, 2, P(3, drop: 2.6f, twist: -20, right: (-5, 4, 0), left: (6, -4, 0), hand: (13, -3, 1), blade: (1, 0, 0.08f), off: 0, cape: 6, glow: 0.8f, trail: 0.8f)),
             (Stage.Long, 5, P(3, drop: 2, twist: -20, right: (-5, 4, 0), left: (6, -4, 0), hand: (13, -3, 1), blade: (1, 0, 0.08f), off: 0, cape: 2, glow: 0.3f)),
             (Stage.Recover, 6, Rest));
 
-        // The frames of the entrance: he has looked up, the sword comes free, it is at its highest, it is levelled.
+        // The frames of the entrance: he has looked up, the sword comes free, it is at its highest, he turns to whoever came,
+        // it is levelled.
         public static int EnterLook => 9;
         public static int EnterDraw => System.Array.IndexOf(Entrance.Stages, Stage.Strike);
         public static int EnterRaised => EnterDraw + 5;
-        public static int EnterLevel => EnterRaised + 13;
+        public static int EnterTurns => EnterRaised + 10;
+        public static int EnterLevel => EnterTurns + 8;
 
-        static readonly Pose YieldKnelt = P(4, drop: 8.5f, twist: 0, right: (7, 5, 0), left: (-9, -4.5f, 1), knee: 1, hand: (9, -4, -4), blade: (0, 0, -1), cape: -0.5f, bow: 3, eye: -1);
+        // He does not fall: the sword is planted, one knee goes down, the shoulders after it with the fist slipping down the
+        // grip; the sword tips out of his hand, and only then does he look up and hold the scabbard out.
+        const float YieldAhead = 13, YieldRight = 2;
+        static readonly Pose YieldKnee = Planted(P(4, drop: 8.5f, twist: 2, right: (7, 5, 0), left: (-9, -4.5f, 1), knee: 1, hand: (8, -3, -4), off: 0.3f, cape: 2.5f, bow: 2, eye: -1), YieldAhead, YieldRight);
+        static readonly Pose YieldSunk = Planted(P(6.5f, drop: 9.3f, twist: 8, right: (7, 5, 0), left: (-9, -4.5f, 1), knee: 1, hand: (7, -2.5f, -6), off: 0, cape: -1, bow: 4, eye: -1).Knelt(1, 0), YieldAhead, YieldRight);
+        static readonly Pose YieldDropped = YieldSunk.Knelt(1, 1);
+        static readonly Pose YieldUp = Planted(P(3, drop: 8.7f, twist: 2, right: (7, 5, 0), left: (-9, -4.5f, 1), knee: 1, hand: (7, -2.5f, -6), off: 0, cape: 0, bow: -0.5f).Knelt(1, 1), YieldAhead, YieldRight);
+        static readonly Pose YieldLent = Planted(P(6, drop: 8.7f, twist: 14, right: (7, 5, 0), left: (-9, -4.5f, 1), knee: 1, hand: (7, -2.5f, -6), off: 0, cape: 0.4f, bow: 0, lend: 1).Knelt(1, 1), YieldAhead, YieldRight);
         static readonly (Pose[] Frames, Stage[] Stages) End = Expand(Rest,
             (Stage.Strike, 1, P(-6, 1, drop: 3, twist: 30, right: (-9, 5, 0), hand: (3, 2, -6), blade: (0.5f, 0.6f, 0.4f), off: 0, cape: -3, bow: -2, eye: -1, grit: 1, shake: 1)),
-            (Stage.Slow, 4, P(-3, drop: 3, twist: 10, right: (-6, 5, 0), left: (5, -4, 0), hand: (7, -2, -4), blade: (0.4f, 0, -0.9f), off: 0.5f, cape: 0, bow: 1, grit: 1)),
-            // The sword planted, down on a knee behind it.
-            (Stage.Slow, 7, YieldKnelt),
-            (Stage.Long, 6, YieldKnelt),
+            // The sword planted, still on his feet; down on a knee behind it; and lower yet.
+            (Stage.Slow, 4, Planted(P(1, drop: 3.5f, twist: 10, right: (-4, 5, 0), left: (-3, -4.5f, 0), hand: (9, -3, -4), off: 0.3f, cape: 0, bow: 1, grit: 1), YieldAhead, YieldRight)),
+            (Stage.Slow, 4, YieldKnee),
+            (Stage.Slow, 3, YieldSunk),
+            (Stage.Long, 2, YieldSunk),
+            // It tips over, out of his hand.
+            (Stage.Slow, 4, YieldDropped),
+            (Stage.Long, 2, YieldDropped),
             // He looks up. "...됐어. 너라면 돼."
-            (Stage.Slow, 5, P(3, drop: 8.5f, twist: 0, right: (7, 5, 0), left: (-9, -4.5f, 1), knee: 1, hand: (9, -4, -4), blade: (0, 0, -1), cape: 0, bow: 0)),
-            (Stage.Long, 4, P(3, drop: 8.5f, twist: 0, right: (7, 5, 0), left: (-9, -4.5f, 1), knee: 1, hand: (9, -4, -4), blade: (0, 0, -1), cape: 0.4f, bow: 0)),
+            (Stage.Slow, 5, YieldUp),
+            (Stage.Long, 4, YieldUp),
             // The scabbard held out.
-            (Stage.Slow, 6, P(6, drop: 8.5f, twist: 14, right: (7, 5, 0), left: (-9, -4.5f, 1), knee: 1, hand: (8, -2, -4), blade: (0, 0, -1), off: 0, cape: 0.4f, bow: 0, lend: 1)),
-            (Stage.Long, 8, P(6, drop: 8.5f, twist: 14, right: (7, 5, 0), left: (-9, -4.5f, 1), knee: 1, hand: (8, -2, -4), blade: (0, 0, -1), off: 0, cape: 0.6f, bow: 1, lend: 1)));
+            (Stage.Slow, 6, YieldLent),
+            (Stage.Long, 8, Breathed(YieldLent)));
 
-        // The frames of the end: knelt, looking up, the scabbard out.
-        public static int YieldKneeling => 1 + 4 + 7;
-        public static int YieldLooks => YieldKneeling + 6 + 4;
+        static Pose Breathed(Pose p)
+        {
+            (p.Cape, p.Bow) = (p.Cape + 0.2f, p.Bow + 1);
+            return p;
+        }
+
+        // The frames of the end: the knee down, the sword on the floor, looking up, the scabbard out.
+        public static int YieldKneeling => 1 + 4 + 3;
+        public static int YieldDrops => YieldKneeling + 1 + 3 + 2 + 3;
+        public static int YieldLooks => YieldDrops + 1 + 2 + 4;
         public static int YieldLends => YieldLooks + 1 + 4 + 5;
+
+        // How long until his knee is down (seconds).
+        public static float YieldKneels()
+        {
+            float sum = 0;
+            for (int f = 0; f <= YieldKneeling; f++) sum += FrameSeconds(KylePose.Yield, f);
+            return sum;
+        }
 
         const int RoarRise = 8;
         static readonly Pose RoarTop = P(2, rise: 0.5f, drop: 3, twist: 20, right: (-6, 6, 0), left: (6, -5, 0), hand: (3, 7, -4), blade: (0.5f, 0.75f, 0.2f), off: 0, cape: 9, bow: -1, glow: 1, eye: 0.8f, grit: 1, shake: 0.6f, pulse: 0.6f);
@@ -448,11 +506,14 @@ namespace Game.Client
         public static int FramesOf(KylePose pose) => pose switch
         {
             KylePose.Idle => BreathFrames * 2,
-            KylePose.Walk => 12,
+            KylePose.Walk => WalkFrames * 3,
             KylePose.Sidle => 10,
-            KylePose.Step => 4,
+            KylePose.Step => StepFrames * 4,
             KylePose.Regrip => HabitFrames,
             KylePose.Jolt => JoltFrames,
+            KylePose.Reel => ReelFrames,
+            KylePose.Rally => RallyFrames,
+            KylePose.Halt => HaltFrames,
             KylePose.Roll => RollFrames,
             KylePose.Asleep => 8,
             KylePose.Spent => 8,
@@ -616,11 +677,14 @@ namespace Game.Client
                     }
                     return waits;
                 }
-                case KylePose.Walk: return Walking(f / (float)count);
+                case KylePose.Walk: return Walking(f % WalkFrames / (float)WalkFrames, f / WalkFrames / 2f);
                 case KylePose.Sidle: return Sidling(f / (float)count);
                 case KylePose.Step: return Stepping(f);
                 case KylePose.Regrip: return Regrips(f);
                 case KylePose.Jolt: return Jolted(f);
+                case KylePose.Reel: return Reeling(f);
+                case KylePose.Rally: return Rallying(f);
+                case KylePose.Halt: return Halting(f);
                 case KylePose.Roll: return Rolling(f);
                 case KylePose.Asleep:
                     return P(1, drop: 0.2f + 0.2f * s, twist: 0, right: (-1, 4, 0), left: (1, -4, 0), hand: (7, -6, -8), blade: (0, 0, -1), cape: 0.8f + 0.7f * c, bow: 2.5f, eye: -1);
@@ -630,8 +694,10 @@ namespace Game.Client
                     spent.Drop += 0.9f * s;
                     spent.Bow += 0.6f * s;
                     spent.Lean += 0.5f * s;
+                    spent.Side = 0.9f * c;
                     spent.Cape = 0.4f * c;
-                    return spent;
+                    spent.Elbow = 0.8f;
+                    return Planted(spent, SpentAhead, SpentRight);
                 }
                 case KylePose.Broken:
                 {
@@ -639,7 +705,8 @@ namespace Game.Client
                     broken.Drop += 0.6f * s;
                     broken.Bow += 0.9f * s;
                     broken.Lean += 0.7f * s;
-                    return broken;
+                    broken.Side = 0.7f * c;
+                    return Planted(broken, BrokenAhead, BrokenRight);
                 }
                 case KylePose.Roar:
                     if (f < RoarRise)

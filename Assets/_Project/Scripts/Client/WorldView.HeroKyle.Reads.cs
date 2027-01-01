@@ -306,6 +306,20 @@ namespace Game.Client
             var feet = body.Position;
             Vector3 tip = feet + _kyleTip, hip = feet + body.Hip, head = feet + _kyleHead;
             const int over = ReadsBodyOrder + 1;
+            // The way in: the first light stays on the point of the sword as it comes round.
+            if (Entering(body) && body.EnterFrame > HeroKyleArt.EnterRaised - 3 && body.EnterFrame < HeroKyleArt.EnterLevel + 2)
+            {
+                KyleSparkAt(tip, 1 + Mathf.FloorToInt(now * 9) % 2, new Color(1, 0.86f, 0.5f), over, 1.2f);
+                KyleSparkAt(tip, 0, Color.white, over + 1);
+            }
+            // Stunned: two stars going slowly round over his head.
+            if (body.BossState == BossState.Stun && now - body.BossSince > HeroKyleArt.ReelSeconds * HeroKyleArt.ReelFrames && (StaysDown(body, KyleStunned(body)) || now - body.BossSince < KyleStunned(body) - 0.35f))
+                for (int k = 0; k < 2; k++)
+                {
+                    float round = now * 2.6f + k * Mathf.PI;
+                    bool behind = Mathf.Sin(round) > 0;
+                    KylePiece(Sprites.Centered("fx/kylereads/star", HeroKyleArt.Star), Snapped(head + new Vector3(0.75f * Mathf.Cos(round), 0.62f + 0.18f * Mathf.Sin(round), 0), KylePx), over, new Color(1, 1, 1, behind ? 0.7f : 1), Vector2.one * (behind ? 0.85f : 1.1f));
+                }
             bool winding = body.BossState == BossState.Telegraph && attack != null;
             float since = now - body.BossSince, progress = winding ? Mathf.Clamp01(since / TelegraphOf(body, attack)) : 0;
             if (winding && attack.Shape == AttackShape.Counter && !body.Countered)

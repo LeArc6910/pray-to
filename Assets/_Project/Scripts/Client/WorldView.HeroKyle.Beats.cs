@@ -163,7 +163,7 @@ namespace Game.Client
 
         void KyleHabitLight(Body body, EntityView view)
         {
-            bool on = view.Habit != RollHabit.None && !view.IsDead && !Entering(body) && body.BossState != BossState.Dormant;
+            bool on = view.Habit != RollHabit.None && !view.IsDead && !Entering(body) && body.BossState != BossState.Dormant && body.BossState != BossState.Stun && body.BossState != BossState.Groggy;
             if (!on)
             {
                 if (_kyleHabitLight != null) _kyleHabitLight.enabled = false;
@@ -189,7 +189,19 @@ namespace Game.Client
             float fresh = 1 - Mathf.Clamp01((Time.time - _kyleHabitAt) / 0.35f);
             _kyleHabitLight.enabled = true;
             _kyleHabitLight.sprite = Sprites.Centered($"fx/kylehabit/{step}", () => HeroKyleArt.HabitMark(step));
-            _kyleHabitLight.transform.localPosition = tip + way * (0.6f + 0.25f * fresh);
+            // Ahead of the point of the sword. Seen from the front, where that would lie over his face and the blade, on the
+            // empty floor before his feet; and while he only waits or walks it does not go up and down with the sword.
+            var m = MotionOf<KyleMotion>(body);
+            bool strikes = body.BossState == BossState.Telegraph || body.BossState == BossState.Recover && _kyleStrokes.Count > 0;
+            bool front = !strikes && m.Shown >= 0 && BossSectors[m.Shown].View == BossView.Front;
+            var goal = front ? new Vector3(0, -1.25f, 0) : _kyleTip + way * 0.6f;
+            if (!strikes && !front) goal.y = Mathf.Lerp(0.95f, goal.y, 0.25f);
+            // Turned to somewhere else, it does not cross him to get there: it goes out and comes up again on the other side.
+            if (m.Mark is Vector3 left && (left - goal).magnitude > 0.9f) (m.Mark, m.MarkedAt) = (goal, Time.time);
+            m.Mark = m.Mark is Vector3 mark ? Vector3.Lerp(mark, goal, 1 - Mathf.Exp(-Time.deltaTime / (strikes ? 0.05f : 0.14f))) : goal;
+            _kyleHabitLight.transform.localPosition = body.Position + m.Mark.Value + way * (0.25f * fresh);
+            // A blow felt: dim for a moment, so that the blow is what is seen.
+            _kyleHabitLight.color = new Color(1, 1, 1, (Time.time - m.FlinchAt < 0.4f ? 0.35f : 1) * Mathf.Clamp01((Time.time - m.MarkedAt) / 0.2f));
             _kyleHabitLight.transform.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(way.y, way.x) * Mathf.Rad2Deg);
             _kyleHabitLight.transform.localScale = Vector3.one * (1 + 0.5f * fresh);
         }

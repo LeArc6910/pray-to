@@ -180,6 +180,10 @@ namespace Game.Client
             return image;
         }
 
+        // What goes round over his head while he is stunned.
+        public static PixelImage Star() => PixelImage.FromRows(new System.Collections.Generic.Dictionary<char, Rgba> { ['k'] = new Rgba(92, 52, 14), ['y'] = new Rgba(255, 206, 74), ['w'] = new Rgba(255, 246, 190) },
+            new[] { "....k....", "...kyk...", "kkkkykkkk", "kyywwwyyk", ".kywwwyk.", "..kywyk..", ".kyykyyk.", ".kyk.kyk.", ".kk...kk." });
+
         public static PixelImage Petal(int look)
         {
             string[] rows = look == 0 ? new[] { ".a..", "aba.", ".bba", "..b." } : look == 1 ? new[] { "aab.", ".bbb", "..c." } : new[] { ".ab", "abc", "bc." };

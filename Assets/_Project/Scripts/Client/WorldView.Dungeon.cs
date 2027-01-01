@@ -128,7 +128,8 @@ namespace Game.Client
                 }
                 case World.DungeonBossDown:
                     Hear(Sound.Victory, at, 1);
-                    AddFlash(at, 3f, EliteKeyGold, FlashKind.Burst);
+                    // (The hero yields: his own rings are at his feet, KyleBeatenRings.)
+                    if (_kyleHall == null) AddFlash(at, 3f, EliteKeyGold, FlashKind.Burst);
                     ShowDungeonCard("주인을 쓰러뜨렸다", "끝 방의 창살이 열렸다" + Hints.Tail("banner.spoils", " · 보상 상자를 열자"));
                     break;
                 case World.DungeonRoomCleared:

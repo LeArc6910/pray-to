@@ -32,11 +32,12 @@ namespace Game.Client
             {
                 ("enter", Run(KylePose.Asleep, 0.14f).Concat(Blow(KylePose.Enter)).Concat(rest).ToArray()),
                 ("idle", Run(KylePose.Idle, 0.12f)),
-                ("walk", Run(KylePose.Walk, 0.08f).Concat(Run(KylePose.Walk, 0.08f)).ToArray()),
+                ("walk", Run(KylePose.Walk, 0.08f, 24, 29).Concat(Run(KylePose.Walk, 0.08f, 18, 23)).Concat(Run(KylePose.Walk, 0.08f, 0, 11)).Concat(Run(KylePose.Halt, HeroKyleArt.HaltSeconds)).Concat(rest).ToArray()),
                 // Aside and up again with the sword already back, then the cut from there (BeatFrom.Step).
                 ("roll", rest.Concat(Run(KylePose.Roll, 0.05f)).Concat(Run(KylePose.CutAim, 0.4f / HeroKyleArt.FramesOf(KylePose.CutAim))).Concat(Blow(KylePose.Cut)).ToArray()),
                 ("sidle", Run(KylePose.Sidle, 0.08f).Concat(Run(KylePose.Sidle, 0.08f)).ToArray()),
-                ("step", rest.Concat(Run(KylePose.Step, 0.0325f)).Concat(Run(KylePose.Step, 0.0325f)).Concat(rest).ToArray()),
+                ("step", rest.Concat(Run(KylePose.Step, 0.065f, 0, 3)).Concat(Run(KylePose.Step, 0.065f, 4, 7)).Concat(rest).ToArray()),
+                ("stunned", rest.Concat(Run(KylePose.Reel, HeroKyleArt.ReelSeconds)).Concat(Run(KylePose.Spent, 0.2f)).Concat(Run(KylePose.Rally, HeroKyleArt.RallySeconds)).Concat(rest).ToArray()),
                 ("regrip", rest.Concat(Run(KylePose.Regrip, HeroKyleArt.HabitSeconds / HeroKyleArt.HabitFrames)).Concat(rest).ToArray()),
                 ("jolt", rest.Concat(Run(KylePose.Jolt, 0.04f)).Concat(rest).ToArray()),
                 ("hurt", rest.Concat(Blow(KylePose.Hurt)).ToArray()),

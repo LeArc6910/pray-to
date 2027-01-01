@@ -80,6 +80,8 @@ namespace Game.Client
                     act.Pose = KylePose.Enter;
                     act.Frame = HeroKyleArt.FrameAt(act.Pose, Mathf.Clamp01(since / body.EnterSeconds));
                     body.EnterFrame = act.Frame;
+                    // He looks to whoever came before the sword comes down to them.
+                    if (act.Frame >= HeroKyleArt.EnterTurns && KyleComer(body.Position) is Vector3 comer) act.Goal = SectorOf(new Vec2(comer.x - body.Position.x, comer.y - body.Position.y));
                 }
             }
             else if (state == BossState.Roar)
@@ -94,6 +96,7 @@ namespace Game.Client
             {
                 (act.Pose, act.Frame) = BossTired.HeroKyle(TiredOf(body));
                 act.Loops = true;
+                KyleRallies(since - (body.TiredFor - HeroKyleArt.RallySeconds * HeroKyleArt.RallyFrames), ref act);
             }
             else if (state != BossState.Stun && KyleRollPose(body, m, ref act)) stroke = true;
             // Every stroke on its landing, whatever attack it is of.
@@ -147,8 +150,21 @@ namespace Game.Client
                 else if (attack.Id == "last_day") Loop(KylePose.Spent, 5);
                 else waits = true;
             }
-            // Thrown over, on one leg and his sword; got through his finisher to its end, on both knees, the sword let go.
-            else if (state == BossState.Stun) Loop(_kyleBroke > body.BossSince - 0.6f ? KylePose.Broken : KylePose.Spent, 5);
+            // Thrown over: the sword's point finds the floor and he folds over it; got through his finisher to its end, bent
+            // double. The head comes up first, and he is on his feet as it ends.
+            else if (state == BossState.Stun)
+            {
+                float lasts = KyleStunned(body);
+                bool broken = _kyleBroke > body.BossSince - 0.6f;
+                int reels = Mathf.FloorToInt(since / HeroKyleArt.ReelSeconds);
+                if (since > lasts && !StaysDown(body, lasts)) waits = true;
+                else
+                {
+                    if (!broken && reels < HeroKyleArt.ReelFrames) (act.Pose, act.Frame) = (KylePose.Reel, reels);
+                    else Loop(broken ? KylePose.Broken : KylePose.Spent, 5);
+                    if (!StaysDown(body, lasts)) KyleRallies(since - (lasts - HeroKyleArt.RallySeconds * HeroKyleArt.RallyFrames), ref act);
+                }
+            }
             else waits = true;
 
             if (waits) KyleWaits(body, m, !dead && state != BossState.Telegraph && state != BossState.Dormant, ref act);
@@ -182,6 +198,25 @@ namespace Game.Client
             body.Hip = new Vector3((turned ? -places.SheathX : places.SheathX) / Ppu, -body.Feet + places.SheathY / Ppu, 0);
             _kyleHead = new Vector3((turned ? -places.HeadX : places.HeadX) / Ppu, places.HeadY / Ppu, 0);
             _kyleTip = new Vector3((turned ? -places.TipX : places.TipX) / Ppu, places.TipY / Ppu, 0);
+        }
+
+        // How long he is stunned for (seconds): longer when his finisher was broken.
+        float KyleStunned(Body body) => !(_kyleBroke > body.BossSince - 0.6f) ? World.StunSeconds : body.BossTook?.Id == "flash" ? World.FlashBrokenSeconds : World.LastDayBrokenSeconds;
+
+        // Up off his sword, so many seconds into it (below 0: not yet).
+        static void KyleRallies(float since, ref KyleAct act)
+        {
+            if (since < 0) return;
+            (act.Pose, act.Frame, act.Loops) = (KylePose.Rally, Mathf.Min(HeroKyleArt.RallyFrames - 1, Mathf.FloorToInt(since / HeroKyleArt.RallySeconds)), false);
+        }
+
+        // Whoever of the players is nearest to a spot.
+        Vector3? KyleComer(Vector3 at)
+        {
+            Vector3? nearest = null;
+            foreach (var body in _others.Values.Append(_self))
+                if (body != null && body.Kind == BodyKind.Player && (nearest == null || Vector3.Distance(body.Position, at) < Vector3.Distance(nearest.Value, at))) nearest = body.Position;
+            return nearest;
         }
 
         // His head and the point of his sword, from his feet.
@@ -226,6 +261,16 @@ namespace Game.Client
                 Chips(feet + body.Hip, Vector3.up, FxRamp.Smoke, 1, 12, 50);
 
             KyleHabitLight(body, view);
+            // A blow felt: bits off the shoulder it fell on, and off nothing else of him.
+            var moves = MotionOf<KyleMotion>(body);
+            if (moves.FlinchAt > moves.SparkedAt && !view.IsDead && moves.Pose == (int)KylePose.Jolt)
+            {
+                moves.SparkedAt = moves.FlinchAt;
+                var struck = ((KyleComer(feet) ?? feet + Vector3.down) - feet).normalized;
+                var spot = feet + new Vector3(0, 1.45f, 0) + struck * 0.45f;
+                Chips(spot, struck + Vector3.up * 0.5f, FxRamp.Steel, 4, 12, 60);
+                Chips(spot, struck, FxRamp.Dawn, 2, 8, 40);
+            }
             KyleNotoRing(body, winding && attack.Shape == AttackShape.Counter && !body.Countered, progress);
             NameEchoes(feet);
             // The colour of the next stroke gathering along the blade.
@@ -327,12 +372,12 @@ namespace Game.Client
             if (Reached(HeroKyleArt.EnterRaised))
             {
                 AddFlash(feet + _kyleTip, 1f, KyleWhite, FlashKind.Impact);
-                AddFlash(feet + _kyleTip, 0.8f, new Color(1f, 0.86f, 0.6f), FlashKind.Sparkles);
             }
             if (Reached(HeroKyleArt.EnterLevel))
             {
                 Hear(Sound.KyleCut, feet, 0.6f);
-                AddFlash(feet, 1.6f, KyleWhite, FlashKind.Ring);
+                // On the floor behind him, so that it does not lie over his waist as the blade comes level.
+                AddFlash(feet, 1.6f, KyleWhite, FlashKind.Ring, behind: true);
             }
             else if (puff && frame > HeroKyleArt.EnterDraw && frame < HeroKyleArt.EnterLevel)
             {
@@ -535,7 +580,20 @@ namespace Game.Client
             UpdateKyleFall(fall);
             _kyleBeaten = true;
             KyleYielded++;
+            // He reads nobody any more. What he leaves comes once his knee is down, and lies to the sides of him while he is there.
+            if (_kyleHabitLight != null) _kyleHabitLight.enabled = false;
+            float kneels = _kyleFellJoints * JointSeconds + HeroKyleArt.YieldKneels();
+            HoldLoot(at, kneels + 0.2f, 1.5f, HeroKyleArt.Seconds(KylePose.Yield) + KyleKneels - kneels);
+            _lootApart = true;
             Hear(Sound.KyleYieldEnd, at, 1);
+        }
+
+        // The word that it is over, kept to the ground at his feet: a thin ring that is gone before it has gone far.
+        void KyleBeatenRings(Vector3 at)
+        {
+            at.y -= _kyleFeet;
+            Shockwave(at, 2.2f, new Color(1, 1, 1, 0.45f));
+            Shockwave(at, 1.4f, new Color(1, 0.84f, 0.4f, 0.4f));
         }
 
         bool UpdateKyleFall(Fall fall)
@@ -560,6 +618,12 @@ namespace Game.Client
                 {
                     Hear(Sound.Thump, at, 0.6f);
                     Chips(at, Vector3.up, FxRamp.Dust, 5, 14, 160);
+                }
+                if (last < HeroKyleArt.YieldDrops && frame >= HeroKyleArt.YieldDrops)
+                {
+                    // The sword on the ground.
+                    Hear(Sound.Thump, at, 0.35f);
+                    Chips(at + new Vector3(0, -0.2f, 0), Vector3.up, FxRamp.Dust, 3, 10, 160);
                 }
                 if (last < HeroKyleArt.YieldLends && frame >= HeroKyleArt.YieldLends)
                 {
