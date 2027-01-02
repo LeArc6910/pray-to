@@ -10,16 +10,6 @@ namespace Game.Client
     {
         const int Orb = 15, Middle = 7;
 
-        static readonly Dictionary<GearCore, UnityEngine.Color> Lights = new Dictionary<GearCore, UnityEngine.Color>();
-
-        // The light a core lies in and its words are written in (cores.csv).
-        internal static UnityEngine.Color ColorOf(GearCore core)
-        {
-            if (!Lights.TryGetValue(core, out var color))
-                Lights[core] = color = UnityEngine.ColorUtility.TryParseHtmlString(core.Color, out var parsed) ? parsed : UnityEngine.Color.white;
-            return color;
-        }
-
         // The marks, seven by seven: w bright, d dark.
         static readonly Dictionary<string, string[]> Marks = new Dictionary<string, string[]>
         {

@@ -1499,7 +1499,7 @@ namespace Game.Client
                 // A core to combine with (cores.csv) lies in a light of its own colour, so it is not lost among the spoils.
                 if (view.DropMaterial != null && _client.Loot?.CoreOf(view.DropMaterial.Id) is GearCore core)
                 {
-                    color = CoreArt.ColorOf(core);
+                    color = Palette.Of(core);
                     drop.Color = Color.Lerp(color, Color.white, 0.25f);
                     drop.Glow = Renderer(_root.transform, "DropGlow", Shapes.Circle, Faded(color, 0.45f));
                     drop.Glow.transform.localPosition = drop.Position;

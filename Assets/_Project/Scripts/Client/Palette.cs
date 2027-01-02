@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Game.Core;
 using UnityEngine;
 
@@ -42,6 +43,16 @@ namespace Game.Client
             Rarity.Legendary => new Color(1f, 0.62f, 0.18f),
             _ => new Color(0.85f, 0.85f, 0.85f),
         };
+
+        static readonly Dictionary<GearCore, Color> Cores = new Dictionary<GearCore, Color>();
+
+        // The light a gear core lies in and its words are written in (cores.csv).
+        public static Color Of(GearCore core)
+        {
+            if (!Cores.TryGetValue(core, out var color))
+                Cores[core] = color = ColorUtility.TryParseHtmlString(core.Color, out var parsed) ? parsed : Color.white;
+            return color;
+        }
 
         // A skill's colour from its tags, elements first: a fire whirlwind burns orange, a plain one is steel.
         public static Color Of(SkillTag tags)

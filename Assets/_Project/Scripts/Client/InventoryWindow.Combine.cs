@@ -176,7 +176,7 @@ namespace Game.Client
                 int held = Held(core);
                 var area = CellAt(grid, i, cell);
                 // One not had is faint, and a press on it still shows what it does and where it comes from.
-                bool pressed = Cell(area, Sprites.Icon(_client.Loot.FindMaterial(core.Id)), $"핵심 {core.Name}", $"{held}", CoreArt.ColorOf(core), core == picked,
+                bool pressed = Cell(area, Sprites.Icon(_client.Loot.FindMaterial(core.Id)), $"핵심 {core.Name}", $"{held}", Palette.Of(core), core == picked,
                     string.Join("\n", new[] { core.Name }.Concat(CoreLines(core))), dim: held == 0);
                 if (core.GuardsIn(piece.Category) && Event.current.type == EventType.Repaint) GuardMark(new Vector2(area.x + 3, area.y + 3));
                 if (!pressed) continue;
@@ -195,7 +195,7 @@ namespace Game.Client
             var result = item != null ? Combining.With(item, core, loot) : Combining.Sample(frame, core);
             string what = $"{piece.Kind?.Name ?? ItemText.SlotName(piece.Slot)} · 레벨 {result.Level}";
             Card(item != null ? Sprites.Icon(item) : Sprites.Icon(piece), Palette.Of(result.Rarity), ItemText.Name(result), what, $"결과 {ItemText.Name(result)}", -1, 0, tooltip: ItemTooltip(result), whole: true);
-            Coloured(CoreArt.ColorOf(core), string.Join("\n", core.EffectsFor(piece.Category).Select(e => $"◆ {e.Describe()}")));
+            Coloured(Palette.Of(core), string.Join("\n", core.EffectsFor(piece.Category).Select(e => $"◆ {e.Describe()}")));
             string off = OffNote(item, core, piece);
             if (off != null) Coloured(new Color(1f, 0.82f, 0.45f), off);
             if (item?.Core != null && !same) Coloured(Worse, $"지금 든 {item.Core.Name}{(StoryScreen.Final(item.Core.Name) ? "은" : "는")} 사라진다");
@@ -336,7 +336,7 @@ namespace Game.Client
             var size = UiSkin.IconSize(UiIcons.Core);
             var at = new Rect(area.xMax - 3 - size.x, area.y + 3, size.x, size.y);
             UiSkin.Icon(new Rect(at.x + 1, at.y + 1, at.width, at.height), UiIcons.Core, new Color(0, 0, 0, 0.85f));
-            UiSkin.Icon(at, UiIcons.Core, CoreArt.ColorOf(item.Core));
+            UiSkin.Icon(at, UiIcons.Core, Palette.Of(item.Core));
         }
     }
 }
