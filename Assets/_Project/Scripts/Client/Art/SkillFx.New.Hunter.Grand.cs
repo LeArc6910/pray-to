@@ -132,22 +132,29 @@ namespace Game.Client
                 if (t < set) HunterDriven(o, HunterHide, i & 3, t, at, set, 0.01f, 32, x, y);
                 HunterLow(o, t, at, x, y, 14, seed + k, 4);
                 // Each stake is a blow of its own: the floor lit round it, splinters and earth up.
-                Warmth(o, HunterHide, t, at, 0.34f, 88, x, y, 0.9f);
-                FxLayers.Rubble(o, HunterDust, 2, t, at, 24, seed + 20 + k, x, y);
-                Burning(o, FxRamp.Gold, 2, t, at, 26, seed + 30 + k, x, y + 8, 160, 90);
+                Warmth(o, HunterHide, t, at, 0.5f, 176, x, y, 1);
+                FxLayers.Splits(o, FxRamp.Gold, 3, t, at, set + 0.1f, 30, seed + 60 + k, x, y);
+                FxLayers.Rubble(o, HunterDust, 2, t, at, 34, seed + 20 + k, x, y);
+                Spray(o, FxRamp.Gold, SkillFxArt.Outward, t, at, 0.4f, 96, x, y + 4, seed + k, 0.95f, true);
+                Burning(o, FxRamp.Gold, 3, t, at, 40, seed + 30 + k, x, y + 8, 160, 90);
                 if (In(t, set, set + 0.16f)) Put(o, FxShape.Glint, HunterHide, 9, 2, x, y + 12, 1 - U(t, set + 0.06f, set + 0.16f));
             }
             if (t >= set) HunterGround(o, R, t, 1 - gone, t < set + 0.3f ? 1.4f * (1 - U(t, set, set + 0.3f)) : 0, U(t, set - 0.02f, set + 0.08f));
             // Hauled tight all at once: gold runs along the floor at the edge, not over the middle, and dust rolls out past it.
-            Warmth(o, FxRamp.Gold, t, set - 0.02f, 0.5f, R * 3, 0, 0, 1, true);
-            Roller(o, HunterDust, 10, t, set, 0.5f, R, R + 30, 14, seed + 40, alpha: 0.7f);
+            Night(o, FxRamp.Night, t, 0.1f, 0.35f, set, 0.3f, 0.32f);
+            Warmth(o, FxRamp.Gold, t, set - 0.02f, 0.55f, R * 4.2f, 0, 0, 1, true);
+            Roller(o, HunterDust, 18, t, set, 0.55f, R + 10, R + 62, 48, seed + 40, alpha: 0.85f);
+            Spray(o, FxRamp.Gold, SkillFxArt.Motes, t, set, 0.55f, R * 3.4f, 0, 0, seed + 41, 0.9f, true);
             for (int i = 0; i < HunterPosts; i++)
             {
                 var (x, y) = HunterPost(i, R);
-                Burning(o, FxRamp.Gold, 2, t, set, 40, seed + 50 + i, x, y + 10, 120, 90 - 45 * i);
+                // Every stake answers in gold where it stands: a shaft of light as tall as itself and half again, its ground lit, sparks outward.
+                Column(o, FxRamp.Gold, t, set, set + 0.42f, x, y, 26, 60, 0.95f, true);
+                Warmth(o, FxRamp.Gold, t, set, 0.5f, 144, x, y, 1);
+                Burning(o, FxRamp.Gold, 4, t, set, 76, seed + 50 + i, x, y + 10, 120, (float)Math.Atan2(y, x) * Deg);
             }
             Quake(o, t, 1.0f, 0.1f);
-            Quake(o, t, set, 0.35f, 0.12f);
+            Quake(o, t, set, 0.6f, 0.15f);
         }
 
         // A thin true edge at the radius given, with gaps in it.
@@ -217,11 +224,14 @@ namespace Game.Client
                 {
                     float at = 0.1f + 0.36f * wave + 0.02f * (i * 5 % 6), way = 60 * i + 30 * wave + 14, from = R * (1.04f - 0.2f * wave), to = Math.Max(HunterJawR + 14, R * (0.74f - 0.16f * wave));
                     HunterRuns(o, t, at, Math.Min(at + 0.42f, end - 0.02f), Cos(way) * from, Sin(way) * from, Cos(way) * to, Sin(way) * to, 40, seed + i, 1, wave == 0 ? HunterFar : 0xFFFFFFu);
+                    // Each of them lights the ground it runs over, more the nearer it is.
+                    Warmth(o, HunterHide, t, at + 0.1f, 0.4f, 72 + 16 * wave, Cos(way) * (from + to) / 2, Sin(way) * (from + to) / 2, 0.6f + 0.15f * wave);
                     // Dust at the heels, and none after the last stride.
-                    if (t < 1.25f) Puffs(o, HunterDust, 2, t, at + 0.06f, at + 0.44f, 2, 12, seed + i, 8, 0.6f, Cos(way) * (from + to) / 2, Sin(way) * (from + to) / 2, 2);
+                    if (t < 1.25f) Puffs(o, HunterDust, 3, t, at + 0.06f, at + 0.44f, 3, 18, seed + i, 11, 0.7f, Cos(way) * (from + to) / 2, Sin(way) * (from + to) / 2, 2);
                 }
-            Quake(o, t, 0.4f, 0.1f);
-            Quake(o, t, 1.0f, 0.14f);
+            Quake(o, t, 0.4f, 0.16f);
+            Quake(o, t, 0.76f, 0.2f);
+            Quake(o, t, 1.12f, 0.28f);
         }
 
         // The jaws shut, once: the teeth go in from the ring, one light where the last two meet, and then the outside goes
@@ -232,10 +242,14 @@ namespace Game.Client
             float size = 2 * R * 1.08f, gone = U(t, 0.24f, 0.7f), rim = 1 - U(t, 0.1f, 0.34f), in_ = Out(U(t, 0, shut));
             // The ground gives under it: lit, split, and its dust thrown outward from the edge.
             Night(o, FxRamp.Night, t, 0, 0.02f, 0.16f, 0.4f, 0.34f);
-            Warmth(o, HunterHide, t, shut, 0.65f, R * 7, 0, 0, 1, true);
-            FxLayers.Splits(o, HunterIron, 9, t, shut, 0.74f, R * 2.3f, seed);
-            Roller(o, HunterDust, 9, t, shut, 0.66f, R * 1.25f, R * 2.7f, 48, seed);
-            HunterBits(o, 12, t, shut, 0.6f, R, R * 2.8f, seed, 0, 6, 26, size: 10);
+            Warmth(o, HunterHide, t, shut, 0.7f, R * 9.5f, 0, 0, 1, true);
+            Warmth(o, FxRamp.Gold, t, shut, 0.45f, R * 6, 0, 0, 1, true);
+            FxLayers.Splits(o, FxRamp.Gold, 10, t, shut, 0.5f, R * 2.6f, seed);
+            Roller(o, HunterDust, 11, t, shut, 0.66f, R * 1.35f, R * 2.7f, 48, seed);
+            Roller(o, HunterDust, 15, t, shut + 0.05f, 0.64f, R * 2.2f, R * 4.1f, 64, seed + 7, alpha: 0.8f);
+            Spray(o, HunterIron, SkillFxArt.Outward, t, shut, 0.5f, R * 7, 0, 0, seed, 0.95f, true);
+            Spray(o, FxRamp.Gold, SkillFxArt.Motes, t, shut + 0.05f, 0.65f, R * 7, 0, 0, seed + 1, 0.9f, true);
+            HunterBits(o, 18, t, shut, 0.6f, R, R * 2.8f, seed, 0, 6, 26, size: 10);
             HunterEdge(o, R, 0.9f * rim, HunterIron);
             for (int i = 0; i < 16; i++)
             {
@@ -246,10 +260,14 @@ namespace Game.Client
             if (In(t, shut, shut + 0.12f))
             {
                 float hot = 1 - U(t, shut + 0.04f, shut + 0.12f);
-                for (int k = -1; k < 2; k += 2) Put(o, FxShape.Glint, HunterIron, 21, 2, k * R * 0.86f, 2, hot);
+                for (int k = -1; k < 2; k += 2) 
+                {
+                    Put(o, FxShape.Glint, HunterIron, 27, 2, k * R * 0.86f, 2, hot);
+                    Flare(o, HunterIron, t, shut, 0.2f, 112, k * R * 1.05f, 2, seed + k, 1, true);
+                }
                 FxLayers.Light(o, HunterIron, 30, 0.5f * hot, 0, 8);
             }
-            for (int k = -1; k < 2; k += 2) Burning(o, HunterIron, 14, t, shut, R * 2, seed + k, k * R * 0.9f, 2, 130, k > 0 ? 20 : 160);
+            for (int k = -1; k < 2; k += 2) Burning(o, HunterIron, 20, t, shut, R * 3.2f, seed + k, k * R * 0.9f, 2, 130, k > 0 ? 20 : 160);
             HunterLow(o, t, shut, -R * 0.9f, -2, 10, seed, 3);
             HunterLow(o, t, shut, R * 0.9f, -2, 10, seed + 1, 3);
             Quake(o, t, shut, 0.7f, 0.14f);

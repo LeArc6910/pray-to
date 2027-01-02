@@ -323,22 +323,28 @@ namespace Game.Client
                 case TurretArt.Siege:
                 {
                     // One heavy shot: all the flame forward, all the dust back where the wheels ran to.
-                    Warmth(o, ArtyFire, t, 0, 0.5f, 224, dx * 30, dy * 30, 1);
-                    ArtyBlastAt(o, t, 0, 0.26f, 112, x - 6 * dx, y - 6 * dy, face, seed);
+                    Warmth(o, ArtyFire, t, 0, 0.65f, 352, dx * 40, dy * 40, 1);
+                    ArtyBlastAt(o, t, 0, 0.34f, 176, x - 6 * dx, y - 6 * dy, face, seed);
+                    for (int side = -1; side <= 1; side += 2) ArtyBlastAt(o, t, 0.02f, 0.26f, 80, x - 4 * dx, y - 4 * dy, face + 52 * side, seed + side);
+                    Spray(o, ArtyFire, SkillFxArt.Outward, t, 0, 0.5f, 256, x + dx * 30, y + dy * 30, seed, 0.95f, true);
+                    // The ground cracks under the trail, and what it was standing on is thrown out behind.
+                    FxLayers.Splits(o, ArtyFire, 7, t, 0, 0.9f, 58, seed + 6, -dx * 14, -dy * 14 - 2);
+                    Roller(o, ArtyDust, 9, t, 0.01f, 0.6f, 20, 66, 40, seed + 7, -dx * 44, -dy * 44, 0.8f);
                     ArtyBlastAt(o, t, 0, 0.16f, 56, x - 6 * dx, y - 6 * dy, face, seed, 1, false);
-                    Burning(o, ArtyFire, 10, t, 0, 90, seed + 3, x, y, 60, face);
+                    Burning(o, ArtyFire, 24, t, 0, 160, seed + 3, x, y, 64, face);
                     if (t < 0.06f) Put(o, FxShape.Glint, ArtyFire, 15, 3, x, y);
                     for (int side = -1; side <= 1; side += 2) ArtyPush(o, ArtyDust, 4, t, 0.01f, 0.5f, -dx * 14 - dy * 11 * side, -dy * 10 + dx * 9 * side, face + 180, 50, 4, 40, seed + side, 9, 0.8f);
                     ArtyRise(o, ArtySmoke, 5, t, 0.1f, 0.6f, x + dx * 6, y + dy * 6, 30, seed, 8, 0.6f);
                     ArtySparks(o, 7, t, 0, x, y, face, 50, 64, seed);
                     ArtyCase(o, t, 0.16f, 0.95f, 24, -dx * 16, 14, -dx * 40, -12);
-                    Quake(o, t, 0, 0.12f);
+                    Quake(o, t, 0, 0.3f);
                     return 0.95f;
                 }
                 case TurretArt.Small:
                     // Four of these bark one after another: a lick of flame and a curl of smoke.
-                    Warmth(o, ArtyFire, t, 0, 0.18f, 64, dx * 12, dy * 12, 0.65f);
-                    ArtySparks(o, 2, t, 0, x, y, face, 50, 26, seed);
+                    Warmth(o, ArtyFire, t, 0, 0.24f, 112, dx * 16, dy * 16, 0.9f);
+                    ArtySparks(o, 4, t, 0, x, y, face, 50, 42, seed);
+                    ArtyBlastAt(o, t, 0, 0.13f, 48, x - 2 * dx, y - 2 * dy, face, seed);
                     ArtyBlastAt(o, t, 0, 0.09f, 24, x - 2 * dx, y - 2 * dy, face, seed, 1, false);
                     if (t < 0.05f) Put(o, FxShape.Glint, ArtyFire, 7, 1, x, y);
                     ArtyRise(o, ArtySmoke, 1, t, 0.06f, 0.3f, x, y + 2, 10, seed, 4, 0.5f);

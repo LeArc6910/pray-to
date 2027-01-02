@@ -343,14 +343,17 @@ namespace Game.Client
             {
                 float at = 0.3f + 0.34f * k;
                 ArtySparks(o, 8, t, at, hx, hy - 2, 90 - 40 * dx, 130, 40, seed + k);
-                Warmth(o, ArtyFire, t, at, 0.3f, 96, hx, hy - Body, 0.7f);
+                Warmth(o, ArtyFire, t, at, 0.34f, 144, hx, hy - Body, 0.9f);
+                Burning(o, ArtyFire, 5, t, at, 56, seed + 40 + k, hx, hy - 2, 150, 90);
                 if (In(t, at, at + 0.07f)) Put(o, FxShape.Glint, ArtyBrass, 13, 1, hx, hy - 2);
                 ArtyPush(o, ArtyDust, 2, t, at, 0.25f, 0, 0, 90 * k, 200, 4, 12, seed + k, 5, 0.5f);
             }
             if (In(t, hush, fire)) Put(o, FxShape.Glint, ArtyFire, 5 + 2 * ((int)(t * 24) & 1), 1, 0, 36);
-            Warmth(o, ArtyFire, t, fire, 0.5f, 224, 0, 0, 0.9f);
-            ArtyPush(o, ArtyDust, 9, t, fire, 0.5f, 0, 0, 90, 360, 6, 34, seed, 9, 0.75f);
-            Quake(o, t, fire, 0.1f);
+            Warmth(o, ArtyFire, t, fire, 0.54f, 320, 0, 0, 1);
+            FxLayers.Splits(o, ArtyFire, 7, t, fire, fire + 0.52f, 52, seed + 8, 0, -3);
+            Roller(o, ArtyDust, 11, t, fire, 0.52f, 26, 76, 40, seed + 9, 0, -2, 0.8f);
+            Spray(o, ArtyFire, SkillFxArt.Outward, t, fire, 0.5f, 224, 0, 0, seed, 0.95f, true);
+            Quake(o, t, fire, 0.3f);
             return 2.6f;
         }
 
@@ -370,14 +373,25 @@ namespace Game.Client
                 // A ring of teeth at its end bites once round and lets go.
                 ArtyPiece(o, SkillFxArt.ArtyGear, (int)(12 * (t - at) / 0.5f) & 7, 16, ax * reach, ay * reach, 0, 1, gone);
                 ArtySparks(o, 5, t, at + 0.14f, ax * reach, 3 + ay * reach, a, 120, 30, seed + k);
-                Warmth(o, ArtyFire, t, at + 0.14f, 0.36f, 112, ax * 26, ay * 26, 0.8f);
+                Warmth(o, ArtyFire, t, at + 0.14f, 0.42f, 160, ax * 30, ay * 30, 1);
+                Burning(o, ArtyFire, 6, t, at + 0.14f, 56, seed + 20 + k, ax * reach, 3 + ay * reach, 90, a);
             }
             ArtyPush(o, ArtyDust, 5, t, 0.05f, 0.35f, 0, 0, 90, 360, 6, 20, seed, 6, 0.55f);
             if (In(t, order, order + 0.09f)) Put(o, FxShape.Glint, ArtyFire, 11, 1, hx, hy + 4);
-            Warmth(o, ArtyFire, t, order, 0.31f, 224, 0, 0, 1);
-            Burning(o, ArtyFire, 10, t, order, 58, seed, hx, hy + 4, 110, face);
-            ArtyPush(o, ArtyDust, 7, t, order, 0.31f, 0, 0, 90, 360, 7, 28, seed + 1, 7, 0.65f);
-            return 1.63f;
+            // The order: fire goes out four ways at once, between the guns, and the dust is thrown clear of them and gone before they speak.
+            Warmth(o, ArtyFire, t, order, 0.6f, 352, 0, 0, 1);
+            if (t >= order)
+                for (int k = 0; k < 4; k++)
+                {
+                    float a = 90 * k, ax = Cos(a), ay = Sin(a), at = order + 0.03f * k;
+                    ArtyBlastAt(o, t, at, 0.28f, 80, ax * 22, ay * 22, a, seed + k);
+                    Burning(o, ArtyFire, 7, t, at, 120, seed + 30 + k, ax * 20, 4 + ay * 20, 60, a);
+                }
+            FxLayers.Splits(o, ArtyFire, 9, t, order, order + 0.62f, 78, seed + 31, 0, -2);
+            Roller(o, ArtyDust, 13, t, order, 0.5f, 48, 104, 48, seed + 32, 0, 0, 0.8f);
+            Spray(o, ArtyFire, SkillFxArt.Outward, t, order, 0.5f, 256, 0, 0, seed, 0.95f, true);
+            Quake(o, t, order, 0.45f, 0.14f);
+            return 1.95f;
         }
 
         // ---- in flight ----

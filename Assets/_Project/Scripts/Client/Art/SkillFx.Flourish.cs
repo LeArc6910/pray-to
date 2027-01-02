@@ -37,5 +37,35 @@ namespace Game.Client
                 Warmth(o, ramp, t, d / speed, life, diameter, x + dx * d, y + dy * d, strength);
             }
         }
+
+        // ---- what only an ultimate does ----
+
+        // The ground heaved up by one great blow: a flood of light, cracks running out with fire in them, the dust rolled out
+        // past the reach in one thick bank, and a field of sparks that swells over the floor. All of it lies under every body
+        // and mark; hollow keeps the light off the middle. R is as far as the cracks go.
+        static void Upheaval(List<FxStamp> o, FxRamp ramp, FxRamp earth, float t, float from, float R, int seed, float x, float y, float strength = 1, bool hollow = false, int banks = 14, int cracks = 10)
+        {
+            Warmth(o, ramp, t, from, 0.9f, 3.6f * R, x, y, strength, hollow);
+            // A second, hotter light inside the first, gone in a quarter of a second.
+            if (!hollow) Warmth(o, ramp, t, from, 0.34f, 2 * R, x, y, strength);
+            FxLayers.Splits(o, ramp, cracks, t, from, from + 1f, R, seed, x, y);
+            Roller(o, earth, banks, t, from, 0.75f, 0.55f * R, 1.5f * R, 0.5f * R, seed + 21, x, y, 0.85f);
+            Spray(o, ramp, SkillFxArt.Outward, t, from, 0.6f, 3.4f * R, x, y, seed, 0.95f, true);
+            Spray(o, ramp, SkillFxArt.Motes, t, from + 0.08f, 0.9f, 2.6f * R, x, y, seed + 1, 0.9f, true);
+        }
+
+        // Banks of earth thrown up along a line on both sides of it, as what flies down it goes by: the line itself stays clear.
+        static void Furrow(List<FxStamp> o, FxRamp earth, float t, float speed, float length, float half, float width, float x, float y, float dx, float dy, int seed)
+        {
+            int count = Math.Min(9, (int)(length / 26));
+            for (int i = 0; i < count; i++)
+                for (int s = -1; s <= 1; s += 2)
+                {
+                    float d = (i + 0.5f + 0.3f * (Rnd(seed, 2 * i + s, 771) - 0.5f)) * length / count, u = (t - d / speed) / (0.6f + 0.25f * Rnd(seed, 2 * i + s, 772));
+                    if (u < 0 || u >= 1) continue;
+                    float off = s * (half + width * (0.55f + 0.8f * Out(u)));
+                    Bank(o, earth, width * (0.55f + 0.5f * Out(u)), x + dx * d - dy * off, y + dy * d + dx * off + 6 * u, i + seed, (int)(u * 3.9f), 0.85f * (1 - 0.6f * u), true, u < 0.25f);
+                }
+        }
     }
 }

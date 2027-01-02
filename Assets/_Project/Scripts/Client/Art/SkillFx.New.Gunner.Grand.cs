@@ -82,6 +82,9 @@ namespace Game.Client
         {
             float dx = (float)Math.Cos(c.Dir), dy = (float)Math.Sin(c.Dir), stay = GunnerStood(c), left = 1 - stay;
             int seed = c.Seed;
+            // Dusk over the field while the stand lasts, so that every blow is seen to light it; it lifts as the whole rank speaks.
+            Night(o, FxRamp.Night, t, 0.06f, 0.3f, GunnerAll, 0.5f, 0.34f * stay);
+            if (stay > 0.5f) GunnerStand(c, t, o);
             // Above the gunner, out of the way of the rounds; fired up the screen, below.
             float bx = -dx * 16, by = dy > 0.4f ? -72 : 92;
             for (int n = 6; n >= 0; n--)
@@ -104,8 +107,9 @@ namespace Game.Client
                     // Every blow lights the floor before its own mouth and spits fire down off it.
                     if (stay > 0.5f)
                     {
-                        Warmth(o, GunnerPowder, age, 0, 0.36f, 104, mx, my - 8, 0.85f * stay);
-                        FxLayers.Embers(o, GunnerPowder, 5, age, 0, 34, seed + k * 11 + i, mx, my - 2, 150, 270, 0.3f);
+                        Warmth(o, GunnerPowder, age, 0, 0.4f, 176, mx, my - 14, 0.95f * stay);
+                        GunnerTongue(o, age, 0, 0.13f, 40, mx, my - 2, 270, k + i, 0.95f);
+                        FxLayers.Embers(o, GunnerPowder, 7, age, 0, 48, seed + k * 11 + i, mx, my - 2, 150, 270, 0.3f);
                     }
                     if (stay > 0.5f && age < 0.1f) Put(o, FxShape.Glint, GunnerPowder, age < 0.05f ? 17 : 11, 2, mx, my, 0.9f * (1 - U(age, 0.05f, 0.1f)), 0, true);
                     if (stay > 0.5f) Puffs(o, GunnerSmoke, 1, age, 0.04f, 0.4f, 0, 3, seed + k * 7 + i, 8, 0.45f, mx, my + 12, 16);
@@ -116,7 +120,9 @@ namespace Game.Client
                     near = 0;
                     step = age < 0.08f ? 2 : 3;
                     kick = 5 * (float)Math.Exp(-Math.Max(0, age) * 10);
-                    if (stay > 0.5f && In(age, 0, 0.1f)) Put(o, FxShape.Glint, GunnerPowder, 11, 2, mx, my, 1 - age * 6, 0, true);
+                    if (stay > 0.5f && In(age, 0, 0.1f)) Put(o, FxShape.Glint, GunnerPowder, 17, 2, mx, my, 1 - age * 6, 0, true);
+                    // Every mouth at once, the middle one longest: a wall of fire hanging off the rank.
+                    if (stay > 0.5f) GunnerTongue(o, age, 0, 0.3f, 72 - 8 * out_, mx, my - 2, 270 + 5 * (i - 3), i, 0.95f);
                 }
                 // Broken off, the fire goes out of it with the rest.
                 if (stay < 0.5f) step = 0;
@@ -136,15 +142,45 @@ namespace Game.Client
             // The whole rank at once: one broad light under it, sparks out over the field from both wings, smoke going up.
             if (stay > 0.5f)
             {
-                Warmth(o, GunnerPowder, t, GunnerAll, 0.7f, 360, bx, by - 14, stay);
-                for (int s = -1; s <= 1; s += 2) Burning(o, GunnerPowder, 12, t, GunnerAll, 96, seed + 60 + s, bx + s * GunnerRank * 1.5f, by, 200, 270);
-                FxLayers.Plumes(o, 6, t, GunnerAll + 0.08f, 84, seed + 63, bx, by + 14);
+                Warmth(o, GunnerPowder, t, GunnerAll, 0.85f, 448, bx, by - 20, stay);
+                Warmth(o, GunnerPowder, t, GunnerAll, 0.5f, 288, bx, by - 10, stay);
+                for (int s = -1; s <= 1; s += 2) Burning(o, GunnerPowder, 16, t, GunnerAll, 130, seed + 60 + s, bx + s * GunnerRank * 1.5f, by, 200, 270);
+                FxLayers.Plumes(o, 8, t, GunnerAll + 0.08f, 120, seed + 63, bx, by + 18);
             }
             if (stay > 0.5f)
             {
                 for (int k = 0; k < GunnerBlows; k += 2) Quake(o, t, GunnerOpens + GunnerBeat * k, 0.12f, 0.05f);
-                Quake(o, t, GunnerAll, 0.35f, 0.12f);
+                Quake(o, t, GunnerAll, 0.6f, 0.16f);
             }
+        }
+
+        // What the gunner's own gun does in the stand: every blow throws fire and light down the fan it really fires over (15
+        // degrees to each side), longer from one to the next, and the last one fills it. It lies on the floor: the rounds and
+        // whoever they strike are seen over it.
+        static void GunnerStand(in FxContext c, float t, List<FxStamp> o)
+        {
+            float dx = (float)Math.Cos(c.Dir), dy = (float)Math.Sin(c.Dir), face = c.Dir * Deg, hx = dx * 14, hy = Body + dy * 14;
+            int seed = c.Seed;
+            for (int k = 0; k < GunnerBlows; k++)
+            {
+                float at = GunnerOpens + GunnerBeat * k, grown = k / (GunnerBlows - 1f), lean = k % 3 == 0 ? 0 : k % 3 == 1 ? 9 : -9;
+                if (t < at || t > at + 0.5f) continue;
+                Warmth(o, GunnerPowder, t, at, 0.42f, 144 + 112 * grown, dx * (34 + 18 * grown), dy * (34 + 18 * grown), 0.8f + 0.2f * grown);
+                GunnerTongue(o, t, at, 0.15f, 40 + 40 * grown, hx, hy, face + lean, k, 0.95f);
+                FxLayers.Embers(o, GunnerPowder, 4 + (int)(4 * grown), t, at, 50 + 50 * grown, seed + 200 + k, hx, hy, 34, face, 0.26f);
+                // The heels give a little more each time.
+                Puffs(o, GunnerDust, 2, t, at, at + 0.3f, 3, 12 + 8 * grown, seed + k, 7, 0.55f, -dx * 7, -dy * 7 - 1, 2);
+            }
+            if (t < GunnerAll) return;
+            for (int i = -1; i <= 1; i++) GunnerTongue(o, t, GunnerAll + 0.015f * Math.Abs(i), 0.3f, i == 0 ? 128 : 104, hx, hy, face + 15 * i, 3 + i, 0.95f);
+            GunnerTongue(o, t, GunnerAll, 0.1f, 48, hx, hy, face, 2, 1, false);
+            Warmth(o, GunnerPowder, t, GunnerAll, 0.8f, 352, dx * 76, dy * 76, 1);
+            Burning(o, GunnerPowder, 26, t, GunnerAll, 170, seed + 231, hx, hy, 44, face);
+            Spray(o, GunnerPowder, SkillFxArt.Motes, t, GunnerAll, 0.85f, 288, dx * 70, dy * 70, seed, 0.9f, true);
+            // Dust rolled off to both sides and behind, and the floor cracked under the feet that held.
+            FxLayers.Splits(o, GunnerPowder, 7, t, GunnerAll, GunnerAll + 0.8f, 46, seed + 5, -dx * 6, -dy * 6 - 2);
+            Roller(o, GunnerDust, 11, t, GunnerAll, 0.7f, 30, 92, 44, seed + 6, -dx * 10, -dy * 10, 0.8f);
+            FxLayers.Rubble(o, GunnerDust, 7, t, GunnerAll, 56, seed + 7, -dx * 12, -dy * 12);
         }
 
         // Whether the i-th of the rank speaks at the k-th blow: one at a time, two from the sixth, three from the tenth.
@@ -221,18 +257,26 @@ namespace Game.Client
             // One thin white line.
             Slash(o, GunnerPowder, t, 0, 0.1f, far, 1, hx + dx * far / 2, hy + dy * far / 2, face);
             // The floor takes the fire's colour at the mouth and then all along the way it went.
-            Warmth(o, GunnerPowder, t, 0, 0.7f, 288, hx + dx * 30, hy - Body + dy * 30, 1);
-            Wake(o, GunnerPowder, t, speed, far, 128, dx * 16, dy * 16, dx, dy, 0.6f, 0.85f);
+            Warmth(o, GunnerPowder, t, 0, 0.95f, 448, hx + dx * 30, hy - Body + dy * 30, 1);
+            Warmth(o, GunnerPowder, t, 0, 0.4f, 256, hx + dx * 24, hy - Body + dy * 24, 1);
+            Wake(o, GunnerPowder, t, speed, far, 192, dx * 16, dy * 16, dx, dy, 0.85f, 1);
+            // The ground goes up along both sides of it, and where the slug ends it breaks.
+            Furrow(o, GunnerDust, t, speed, far, half + 4, 48, dx * 16, dy * 16, dx, dy, seed + 30);
+            Spray(o, GunnerPowder, SkillFxArt.Outward, t, 0, 0.55f, 320, hx + dx * 40, hy - Body + dy * 40, seed, 0.95f, true);
+            Spray(o, GunnerPowder, SkillFxArt.Motes, t, 0.1f, 1.1f, 320, hx + dx * 90, hy - Body + dy * 90, seed + 1, 0.9f, true);
+            FxLayers.Splits(o, GunnerPowder, 9, t, 0, 1.2f, 74, seed + 2, -dx * 4, -dy * 4 - 2);
             for (int s = -1; s <= 1; s += 2)
             {
-                GunnerTongue(o, t, 0, 0.2f, 80, hx, hy, face + 26 * s, 4 + s, 0.95f);
-                GunnerTongue(o, t, 0, 0.16f, 48, hx, hy, face + 75 * s, 1 + s, 0.9f, false);
+                GunnerTongue(o, t, 0, 0.26f, 128, hx, hy, face + 24 * s, 4 + s, 0.95f);
+                GunnerTongue(o, t, 0, 0.16f, 56, hx, hy, face + 75 * s, 1 + s, 0.9f, false);
+                GunnerTongue(o, t, 0.01f, 0.2f, 56, hx, hy, face + 62 * s, 5 + s, 0.95f);
             }
-            GunnerTongue(o, t, 0, 0.2f, 128, hx, hy, face);
+            GunnerTongue(o, t, 0, 0.3f, 192, hx, hy, face);
             GunnerTongue(o, t, 0, 0.1f, 56, hx, hy, face, 0, 1, false);
-            Burning(o, GunnerPowder, 20, t, 0, 120, seed, hx, hy, 70, face);
-            GunnerBanks(o, 6, t, 0.08f, 1.1f, -dx * 14, 10 - dy * 14, 34, 10, 72, seed, 30, 0.7f, true);
-            FxLayers.Rubble(o, GunnerDust, 6, t, 0.02f, 46, seed, -dx * 18, -dy * 18);
+            Burning(o, GunnerPowder, 34, t, 0, 190, seed, hx, hy, 80, face);
+            Roller(o, GunnerDust, 11, t, 0, 0.8f, 30, 84, 52, seed + 9, -dx * 62, -dy * 62, 0.8f);
+            GunnerBanks(o, 5, t, 0.08f, 1.1f, -dx * 30, 14 - dy * 24, 40, 10, 64, seed, 34, 0.6f, true);
+            FxLayers.Rubble(o, GunnerDust, 10, t, 0.02f, 78, seed, -dx * 18, -dy * 18);
             // What still burns when it is over, floating up off both sides of the line.
             for (int i = 0; i < 14; i++)
             {

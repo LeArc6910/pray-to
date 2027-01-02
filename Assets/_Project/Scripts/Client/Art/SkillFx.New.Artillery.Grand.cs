@@ -287,7 +287,11 @@ namespace Game.Client
                     // Bolted down on teeth no wider than its own carriage: they turn while it is built and are gone with the last bolt, before it first fires.
                     const float built = 0.36f;
                     float gone = U(t, built, built + 0.12f);
-                    Warmth(o, ArtyFire, t, 0.02f, 0.9f, 176, 0, 0, 0.85f);
+                    Warmth(o, ArtyFire, t, 0.02f, 0.9f, 208, 0, 0, 0.9f);
+                    // The last bolt takes the weight: the ground splits under the trail and its dust is pressed out flat.
+                    Upheaval(o, ArtyFire, ArtyDust, t, built, 62, seed + 11, 0, -4, 1, banks: 12, cracks: 8);
+                    Burning(o, ArtyFire, 16, t, built, 96, seed + 12, 0, 6);
+                    Quake(o, t, built, 0.45f, 0.14f);
                     ArtyPiece(o, SkillFxArt.ArtyGear, (int)(10 * Out(U(t, 0, built))) & 7, 64, 0, -2, 0, 0.9f, gone, 1);
                     for (int k = 0; k < 4; k++)
                     {
@@ -303,8 +307,11 @@ namespace Game.Client
                 {
                     // One small gun down on its square plate: a puff, a glint, and a stroke of brass on the side it looks to.
                     ArtyPush(o, ArtyDust, 5, t, 0.02f, 0.38f, 0, 0, 45, 360, 9, 24, seed, 6, 0.6f);
-                    Warmth(o, ArtyFire, t, 0.02f, 0.4f, 96, 0, 0, 0.7f);
-                    ArtySparks(o, 6, t, 0.04f, 0, 3, 90, 210, 30, seed);
+                    Warmth(o, ArtyFire, t, 0.02f, 0.5f, 152, 0, 0, 0.9f);
+                    FxLayers.Splits(o, ArtyFire, 5, t, 0.02f, 0.62f, 32, seed + 4, 0, -2);
+                    Spray(o, ArtyFire, SkillFxArt.Outward, t, 0.02f, 0.42f, 112, 0, 0, seed, 0.95f, true);
+                    Burning(o, ArtyFire, 7, t, 0.02f, 56, seed + 5, 0, 4);
+                    ArtySparks(o, 8, t, 0.04f, 0, 3, 90, 210, 40, seed);
                     for (int i = -1; i <= 1; i++)
                         if (In(t, 0.1f, 0.5f)) Put(o, FxShape.Streak, ArtyBrass, 6, 2, Cos(face + 24 * i) * 15, 1 + Sin(face + 24 * i) * 15 * 0.8f, 0.95f * (1 - U(t, 0.3f, 0.5f)), face + 24 * i + 90, true);
                     if (In(t, 0.1f, 0.18f)) Put(o, FxShape.Glint, ArtyBrass, 7, 1, dx * 8, 8 + dy * 8);
@@ -449,7 +456,11 @@ namespace Game.Client
                 case "siege_cannon":
                 {
                     ArtyImpact(o, t, R, -1, seed, 3);
-                    FxLayers.Splits(o, ArtyFire, 6, t, 0.02f, 1f, R, seed, 0, 0);
+                    // The one shell that turns the ground over: cracks past its reach, a bank of earth rolled outward, sparks over the floor.
+                    Upheaval(o, ArtyFire, ArtyDust, t, 0.01f, 1.35f * R, seed, 0, 0, 1, banks: 15, cracks: 11);
+                    for (int s = -1; s <= 1; s += 2) ArtyFountainAt(o, t, 0.04f, 0.3f, 72, s * 0.95f * R, -2, 4 + (seed + s & 1), ground: true);
+                    Burning(o, ArtyFire, 16, t, 0.02f, 2.1f * R, seed + 9, 0, 6);
+                    Quake(o, t, 0.02f, 0.4f, 0.14f);
                     ArtyRise(o, ArtySmoke, 4, t, 0.25f, 0.7f, 0, 8, 40, seed, 9, 0.6f);
                     return 1.25f;
                 }
