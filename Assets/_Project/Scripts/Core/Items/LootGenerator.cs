@@ -118,7 +118,7 @@ namespace Game.Core
         // (Docs/ClassOverhaul.md 2절, decided 2026-11-29). The sheet rows and the ones people already have stay.
         public IEnumerable<ItemBase> DropsOf(string bossId) => LegendariesOf(bossId).Where(b => !b.IsHidden);
 
-        // What a source drops besides its weapons (each with its own chance), and its weapons of the fourteen kinds, which
+        // What a source drops besides its weapons (each with its own chance), and its weapons of the twelve kinds, which
         // share one roll and then one is picked (Docs/WeaponTable.md 3절). The old elemental weapons keep their own chance.
         public List<ItemBase> OthersOf(string source) => DropsOf(source).Where(b => b.Slot != ItemSlot.Weapon || b.IsApart).ToList();
         public List<ItemBase> WeaponsOf(string source) => DropsOf(source).Where(b => b.Slot == ItemSlot.Weapon && !b.IsApart).ToList();
@@ -130,10 +130,10 @@ namespace Game.Core
             return random.PickWeighted(weapons, b => every && held != null && b.Kind.Id == held.Id ? HeldKindWeight : 1);
         }
 
-        // Sword, dagger, gauntlet, greatsword, spear, hammer, bow, crossbow, gun, cannon, staff, lute, wand and orb (the
-        // boomerang is hidden everywhere).
-        public const int WeaponKinds = 14;
-        public const int HeldKindWeight = 6;
+        // Sword, dagger, gauntlet, greatsword, bow, crossbow, gun, cannon, staff, lute, wand and orb (the spear, the hammer
+        // and the boomerang are hidden everywhere).
+        public const int WeaponKinds = 12;
+        public const int HeldKindWeight = 5;
 
         // A legendary as the boss drops it: its own stats, rolled within their ranges, every socket, no affixes.
         public Item RollLegendary(ItemBase itemBase, GameRandom random)

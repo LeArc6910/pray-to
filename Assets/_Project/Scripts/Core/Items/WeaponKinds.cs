@@ -70,7 +70,7 @@ namespace Game.Core
         // sheets and in what players have, but no longer dropped, made or sold, until a class takes it up again.
         public bool Hidden { get; internal set; }
         // Hidden from every source (hidden=all): a boss's, a set's, an elite's and a rift's weapon of it too, not the ore ones
-        // alone (the boomerang, Docs/RangedExpansion.md).
+        // alone. All three kinds put away are, by the user's word (spear, hammer, boomerang; 2027-01-02).
         public bool HiddenEverywhere { get; internal set; }
 
         // The kind a base is without a kind of its own: by its tool and tags.

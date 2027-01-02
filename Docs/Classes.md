@@ -14,7 +14,7 @@ M4에서 만든 클래스 조합 규칙과 시트 작성법이다. 코드는 `As
 - **대기 상한과 방어 스킬**(W1, 2026-12-01, `Docs/SkillBalance.md`): 단계·재사용 회복·결정·룬 등 대기를 줄이는 모든 것을 곱한 뒤 시트 `cooldown`의 절반 아래로 내려가지 않는다(`SkillRules.MaxCooldownCut` 0.5, `SkillRules.CooldownTicks` 한 곳에서 계산하고 호스트·클라이언트·설명 글이 같이 쓴다). 새 열 `defensive`(yes: 효과가 끝난 뒤 대기가 돈다, `SkillRules.WaitTicks` = 지속 + 대기, duration 필수)와 `min_cooldown`(초, 0~cooldown: 줄어도 이 아래로 가지 않는다, 죽음 막기 스킬 60)
 - **`classes.csv` 새 열**: `role`(tank·damage·control·support. 전사 tank, 폭풍술사 control, 나머지 damage), `mechanic`(고유 장치 이름, W0c), `old`(이 클래스로 옮겨 올 옛 클래스 id, W1에서 채운다. `ClassRules.Migrate`)
 - **옛 저장본**(캐릭터 형식 22, `CharacterSave.ReshapeForOverhaul`): 형식 21 이하는 클래스를 처음 둘만 남기고(`old`로 새 클래스로), 배운 스킬·칸 순서·특성을 비워 스킬 포인트와 특성 포인트를 모두 돌려준다(첫 스킬은 다시 공짜로 1단계, 다른 스킬의 결정은 가방으로). 경고 줄로 "클래스가 바뀌었습니다… [스킬] 창에서 다시 배웁니다"를 알린다. 기기의 칸 순서 키는 `skillorder4`
-- **무기 숨기기**(2026-12-30에 바뀜: 석궁은 다시 켰고, 부메랑은 보스·세트·정예·균열까지 모두 숨겼다. 창·망치는 광석만): `weapon_kinds.csv`의 `hidden=yes`(창·망치·석궁·부메랑)는 드랍(`LootGenerator.BasesAt`)과 제작(`Recipe.Hidden`, 제작 목록·호스트 제작)에서 빠진다. 시트와 가진 것은 그대로. 보스 고유(바위망치 등)는 보스 쪽이라 그대로 둔다(사람 확인 거리)
+- **무기 숨기기**(2026-12-30에 바뀜: 석궁은 다시 켰고, 부메랑은 보스·세트·정예·균열까지 모두 숨겼다. 창·망치도 2027-01-02에 모두 숨겼다): `weapon_kinds.csv`의 `hidden=yes`(창·망치·석궁·부메랑)는 드랍(`LootGenerator.BasesAt`)과 제작(`Recipe.Hidden`, 제작 목록·호스트 제작)에서 빠진다. 시트와 가진 것은 그대로. 보스 고유(바위망치 등)는 보스 쪽이라 그대로 둔다(사람 확인 거리)
 - **안내 목표**: 셋째 클래스 목표를 뺐고, 둘째 클래스 목표는 비단 어미 다음(Lv 25 무렵)으로 옮겼다
 - **화면**: "클래스 N/2", 클래스 카드 위 역할 띠([전체]·[탱 1]·[딜 3]·[제어 1], 18장 카드 틀)
 

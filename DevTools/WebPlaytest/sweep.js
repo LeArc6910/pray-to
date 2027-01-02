@@ -11878,7 +11878,7 @@ async function bossweapons(browser) {
     check(await game.press('종류', /^딱정벌레 껍질 검/), `${name}: [종류]를 누른다`);
     await game.wait(400);
     const cells = (await game.buttons()).filter(b => /^종류 /.test(b.label));
-    check(cells.length === 14, `${name}: 종류 14칸이 펼쳐진다 (${cells.length})`);
+    check(cells.length === 12, `${name}: 종류 12칸이 펼쳐진다 (${cells.length})`);
     check(cells.every(b => b.shown), `${name}: 14칸이 목록 밖으로 밀리지 않고 다 보인다 (${cells.filter(b => b.shown).length})`);
     await game.shot(`setweapon-kinds-${name}`, '세트 무기의 종류 14칸');
     await game.press('종류 대검');

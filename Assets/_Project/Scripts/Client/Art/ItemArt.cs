@@ -558,23 +558,23 @@ namespace Game.Client
             }),
         };
 
-        // One of her fangs on a haft of black bone, bound in hide: water still runs out of the hollow of it.
+        // One of her fangs on a short grip of black bone, bound in hide: water still runs out of the hollow of it.
         static readonly string[] MotherFang =
         {
-            "..........LL.",
-            ".........LLMm",
-            "........LLMm.",
-            ".......LLMMm.",
-            "......LLMgm..",
-            "......LMgGm..",
-            ".....RrMGm.g.",
-            "....yRRrm..G.",
-            "....hyRr.....",
-            "...hH.y...g..",
-            "..hH.........",
-            ".hH..........",
-            "hH...........",
-            "H............",
+            "..........L.",
+            ".........LL.",
+            "........LLM.",
+            ".......LLMm.",
+            "......LLMg..",
+            "......LMgGm.",
+            ".y...LLMmg..",
+            ".RrrLLMm..G.",
+            "..yRrMm.....",
+            "...RRrr..g..",
+            "..hH.yRr....",
+            ".hH....y....",
+            "hH..........",
+            "H...........",
         };
 
         // The eye of the spring that does not run dry: clear water standing in the shape of an eye, three threads of it
@@ -683,7 +683,7 @@ namespace Game.Client
             // A boss's weapons are its own all through: its colour over the gold.
             else if (item.Trait != null) metal = Ramp.Of(Rgba.Hex("#C8B48C").Mix(LegendaryStones(item.Legendary).Light, 0.4f).Mix(LegendaryStones(item.Legendary).Dark, 0.35f));
             // The mother's nine fangs are bone in the hand too, not gold.
-            if (item.Id == "nine_heads_spear") metal = Ramp.Of("#D8D6BC");
+            if (item.Id == "nine_heads_fang") metal = Ramp.Of("#D8D6BC");
             var stones = item.Slot == ItemSlot.Weapon ? (Rgba.Hex("#C88CFF"), Rgba.Hex("#7E46D0")) : (Rgba.Hex("#E8485A"), Rgba.Hex("#9A2234"));
             if (item.IsLegendary) stones = LegendaryStones(item.Legendary);
             // A weapon that adds an element's damage (2026-11-09) wears that element's stone: ember, frost or spark.
@@ -848,7 +848,7 @@ namespace Game.Client
                     (Rgba.Hex("#8CEBDD"), Rgba.Hex("#38A9B4"), Rgba.Hex("#F0FFFA"), Rgba.Hex("#1F6F8A"), Rgba.Hex("#0B2A3A"), Rgba.Hex("#8E9C98"));
                 return PixelImage.FromRows(colors, SpringEye).Outlined(Outline);
             }
-            if (item.Id == "nine_heads_spear")
+            if (item.Id == "nine_heads_fang")
             {
                 (colors['h'], colors['H'], colors['R'], colors['r'], colors['y']) = (Rgba.Hex("#4D6664"), Rgba.Hex("#22302F"), Rgba.Hex("#2A7A66"), Rgba.Hex("#173A34"), Rgba.Hex("#7FE0BE"));
                 return PixelImage.FromRows(colors, MotherFang).Outlined(Outline);

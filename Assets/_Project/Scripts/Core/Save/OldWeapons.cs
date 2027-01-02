@@ -30,7 +30,9 @@ namespace Game.Core
             ["frost_and_ember"] = ("twin_keepers_blade", SkillTag.Cold, 379, 441),
             ["crown_scepter"] = ("empty_throne_scepter", SkillTag.Fire, 348, 405),
             ["red_star_blade"] = ("scale_cleaver", SkillTag.Fire, 441, 510),
-            ["mother_fang_spear"] = ("nine_heads_spear", SkillTag.Cold, 456, 528),
+            ["mother_fang_spear"] = ("nine_heads_fang", SkillTag.Cold, 456, 528),
+            // Not one of an element: the spear it came back as at first, before its kind was put away (0.221.0).
+            ["nine_heads_spear"] = ("nine_heads_fang", SkillTag.None, 509, 588),
         };
 
         public static IEnumerable<string> Ids => Table.Keys;

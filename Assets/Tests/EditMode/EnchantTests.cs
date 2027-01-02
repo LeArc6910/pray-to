@@ -318,7 +318,7 @@ namespace Game.Core.Tests
         [Test]
         public void EveryOldElementalWeaponComesBackAsTheNewOneWithItsElement()
         {
-            Assert.AreEqual(19, OldWeapons.Ids.Count());
+            Assert.AreEqual(20, OldWeapons.Ids.Count(), "nineteen, and the hydra's spear that was one of them for a while");
             foreach (string id in OldWeapons.Ids)
             {
                 var warnings = new List<string>();

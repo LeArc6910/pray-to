@@ -377,7 +377,7 @@ scale_cleaver,용 비늘을 가른 대검,weapon,60,melee,Damage+441~510;Melee:D
 black_water_mail,검은 물 갑옷,chest,60,,Armor+429~501;MaxHealth+477~579;Damage+7%,2,0,,black_hydra,12.5,,black_water
 black_water_hood,세 갈래 뿔 두건,helmet,60,,Armor+231~279;MaxHealth+294~357;CritChance+5,2,0,,black_hydra,12.5,,black_water
 black_water_boots,호수 밑을 걷는 장화,boots,60,,Armor+171~207;MoveSpeed+9%,2,0,,black_hydra,12.5,,black_water
-nine_heads_spear,아홉 머리의 창,weapon,60,melee,Damage+509~588;AttackSpeed+12%;CritDamage+25,3,0,,black_hydra,5,,,kill_heal:30;roll_ward:12/3/5,,,,spear,yes
+nine_heads_fang,아홉 머리의 송곳니,weapon,60,melee,Damage+252~292;CritChance+8;AttackSpeed+12%;CritDamage+25,3,0,,black_hydra,5,,,kill_heal:30;roll_ward:12/3/5,,,,dagger,yes
 spring_eye,마르지 않는 샘의 눈,amulet,60,,Damage+37~43%;Poison:Damage+16%,1,0
 # >>> weapon table (DevTools/WeaponTable/make_weapons.py)
 # 사냥 세트: 세트마다 15종 가운데 하나를 골라 만든다. 세트 효과는 같다

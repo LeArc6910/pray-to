@@ -107,7 +107,8 @@ namespace Game.Core
             internal set => _kind = value;
         }
         // An ordinary weapon of a kind no class uses now (WeaponKind.Hidden), or any of a kind hidden everywhere
-        // (WeaponKind.HiddenEverywhere, the boomerang): it does not drop, is not made and is not sold. A set's, a boss's, an elite's or a rift's of the same kind is had like any other (Docs/WeaponTable.md).
+        // (WeaponKind.HiddenEverywhere: spears, hammers and boomerangs): it does not drop, is not made and is not sold,
+        // and stays with whoever has one (Docs/WeaponTable.md).
         public bool IsHidden => Kind?.Hidden == true && (Kind.HiddenEverywhere || !IsLegendary && SetId.Length == 0);
         // A weapon made outside the weapon table (item_bases.csv apart; Docs/ElementRework.md 4.5): the ones that took the
         // place of the old elemental weapons. It has its own numbers and no trait, and drops besides the table's.
@@ -299,7 +300,7 @@ namespace Game.Core
         // One piece for each place: a set comes with a weapon of every kind (Docs/WeaponTable.md), so that of the kind, or
         // the set's own first one.
         public List<ItemBase> PiecesFor(LootData loot, WeaponKind kind) => loot.Bases.Where(b => b.Set == this).GroupBy(b => b.Slot)
-            .Select(slot => slot.FirstOrDefault(b => kind != null && b.Slot == ItemSlot.Weapon && b.Kind.Id == kind.Id) ?? slot.First()).ToList();
+            .Select(slot => slot.FirstOrDefault(b => kind != null && !b.IsHidden && b.Slot == ItemSlot.Weapon && b.Kind.Id == kind.Id) ?? slot.FirstOrDefault(b => !b.IsHidden) ?? slot.First()).ToList();
         // Its weapons, one of each kind.
         public List<ItemBase> WeaponsIn(LootData loot) => loot.Bases.Where(b => b.Set == this && b.Slot == ItemSlot.Weapon).ToList();
 

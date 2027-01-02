@@ -210,18 +210,20 @@ namespace Game.Core.Tests
             Assert.AreEqual(0, Lost(behind));
         }
 
-        // Boomerangs are put away whatever they come from; the one somebody has is still theirs, and works.
-        [Test]
-        public void ABoomerangComesFromNowhereButStaysWithWhoHasOne()
+        // Boomerangs, spears and hammers are put away whatever they come from; the one somebody has is still theirs, and works.
+        [TestCase("throwing", "iron_boomerang")]
+        [TestCase("spear", "iron_spear")]
+        [TestCase("hammer", "iron_hammer")]
+        public void AHiddenKindComesFromNowhereButStaysWithWhoHasOne(string kind, string held)
         {
-            var all = Gear.Data.Bases.Where(b => b.Kind?.Id == "throwing").ToList();
+            var all = Gear.Data.Bases.Where(b => b.Kind?.Id == kind).ToList();
             Assert.IsTrue(all.Any(b => b.IsEliteUnique) && all.Any(b => b.Trait != null) && all.Any(b => b.Set != null) && all.Any(b => World.IsRiftSource(b.Legendary)), "kept in the sheets");
             Assert.IsTrue(all.All(b => b.IsHidden));
-            Assert.IsTrue(Gear.Data.Recipes.Where(r => r.Item?.Kind?.Id == "throwing").All(r => r.Hidden));
+            Assert.IsTrue(Gear.Data.Recipes.Where(r => r.Item?.Kind?.Id == kind).All(r => r.Hidden));
             foreach (var id in new[] { "crossbow", "gun", "cannon", "bow" })
                 Assert.IsTrue(Gear.Data.Bases.Where(b => b.Kind?.Id == id).All(b => !b.IsHidden), id);
-            var (world, player) = Holding("iron_boomerang");
-            var slime = Tough(world, player, 2);
+            var (world, player) = Holding(held);
+            var slime = Tough(world, player, kind == "throwing" ? 2 : 1);
             Fire(world, player, 1);
             Run(world, World.TicksPerSecond * 2);
             Assert.Greater(Lost(slime), 0);

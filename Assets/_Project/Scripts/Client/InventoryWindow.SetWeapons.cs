@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace Game.Client
 {
-    // A set comes with a weapon of every kind (Docs/WeaponTable.md): fourteen recipes (the hidden boomerang aside) that
+    // A set comes with a weapon of every kind (Docs/WeaponTable.md): twelve recipes (the hidden kinds aside) that
     // would drown the crafting list. The list shows one row for the set's weapon, of the kind in hand, and [종류] opens
     // the kinds under it to choose from, by mouse and by finger alike.
     sealed partial class InventoryWindow

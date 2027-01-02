@@ -9,7 +9,7 @@ namespace Game.Core.Tests
     public class WeaponTableTests
     {
         static readonly LootData Data = Gear.Data;
-        static readonly string[] Kinds = { "sword", "dagger", "gauntlet", "greatsword", "spear", "hammer", "bow", "crossbow", "gun", "cannon", "staff", "lute", "wand", "orb" };
+        static readonly string[] Kinds = { "sword", "dagger", "gauntlet", "greatsword", "bow", "crossbow", "gun", "cannon", "staff", "lute", "wand", "orb" };
         static readonly Vec2 Right = new Vec2(1, 0);
         static readonly MonsterDefinition Slime = Monsters.Shipped.Find("slime");
 
@@ -81,14 +81,13 @@ namespace Game.Core.Tests
         public void TheWeaponsApartTookThePlacesOfTheElementalOnes()
         {
             var apart = Data.Bases.Where(b => b.IsApart).ToList();
-            CollectionAssert.AreEquivalent(OldWeapons.Ids.Select(OldWeapons.NowCalled), apart.Select(b => b.Id), "nineteen for nineteen");
+            CollectionAssert.AreEquivalent(OldWeapons.Ids.Select(OldWeapons.NowCalled).Distinct(), apart.Select(b => b.Id), "nineteen for nineteen");
             Assert.AreEqual(19, apart.Count);
             Assert.IsTrue(apart.All(b => b.Trait == null), "a boss's trait is on its table weapons");
             foreach (string id in OldWeapons.Ids) Assert.IsNull(Data.Bases.FirstOrDefault(b => b.Id == id), id + " is gone");
             foreach (var weapon in apart)
                 Assert.IsTrue(weapon.Weight > 0 || weapon.IsLegendary || Data.Recipes.Any(r => r.Item == weapon), weapon.Id + " is still had somewhere");
-            Assert.IsTrue(Data.FindBase("iron_spear").IsHidden, "the ore weapon of a hidden kind stays put away");
-            Assert.IsFalse(Data.FindBase("beetle_weapon_spear").IsHidden);
+            Assert.IsTrue(apart.All(b => !b.IsHidden), "none of a kind put away");
         }
 
         // The user's rule of 2027-01-02: no weapon comes with an element; the smith puts one on (Docs/ElementRework.md 4.4).
@@ -112,11 +111,11 @@ namespace Game.Core.Tests
             var generator = new LootGenerator(Data);
             var random = new GameRandom(4);
             var warden = generator.WeaponsOf("cave_warden");
-            Assert.AreEqual(14, warden.Count);
+            Assert.AreEqual(LootGenerator.WeaponKinds, warden.Count);
             var bow = Data.FindBase("iron_bow").Kind;
             int bows = Enumerable.Range(0, 3600).Count(_ => LootGenerator.PickWeapon(warden, bow, random).Kind.Id == "bow");
-            // Six in eighteen.
-            Assert.That(bows, Is.InRange(1050, 1350));
+            // Five in sixteen.
+            Assert.That(bows, Is.InRange(1000, 1250));
             var queen = generator.WeaponsOf("crystal_queen");
             bows = Enumerable.Range(0, 4000).Count(_ => LootGenerator.PickWeapon(queen, bow, random).Kind.Id == "bow");
             Assert.That(bows / 4000f, Is.EqualTo(1f / queen.Count).Within(0.04f), "a boss that shares its band gives each alike");
