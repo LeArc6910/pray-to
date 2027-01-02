@@ -196,6 +196,34 @@ namespace Game.Core.Tests
                 Assert.AreEqual(2, Math.Min((lamps.IndexOf(seen[i]) - lamps.IndexOf(seen[i - 1]) + 6) % 6, (lamps.IndexOf(seen[i - 1]) - lamps.IndexOf(seen[i]) + 6) % 6), "two lamps on");
         }
 
+        // What a screen is told as the attack begins (the lamp that burns, PropState.LampSide) is the order the lamps go
+        // out in, whichever way round and also when someone has just struck the light to another lamp.
+        [Test]
+        public void TheOrderTheLampsGoOutInIsToldFromTheStart()
+        {
+            var sides = new HashSet<int>();
+            for (ulong seed = 1; seed <= 12; seed++)
+                foreach (bool struck in new[] { false, true })
+                {
+                    string where = $"seed {seed}, struck {struck}";
+                    var world = Lair(out var boss, out var player, seed: seed);
+                    if (struck) world.ForceStrike(Lamps(world, boss).First(l => !l.Lit), player.Id);
+                    Force(world, boss, "snuff_lamp", 3);
+                    var told = Lamps(world, boss).OrderBy(l => l.Id).Select(l => new PropState(l.Id, l.Kind, l.Position, l.Radius, 255, world.PropMark(l, player))).ToList();
+                    int lit = told.FindIndex(l => l.Lit), side = told[0].LampSide;
+                    Assert.IsTrue(told.All(l => l.LampSide == side) && told.Count(l => l.Lit) == 1, where);
+                    sides.Add(side);
+                    var from = new List<Vec2>();
+                    var ids = new HashSet<int>();
+                    // Its own sheets only: the attack before may have left one, the next may lay one.
+                    Run(world, 2.8f, () => { foreach (var h in world.Hazards.Where(h => h.Source == boss.Id && h.Id > _before && h.LampReach > 0 && ids.Add(h.Id))) from.Add(h.LightAt); });
+                    Assert.AreEqual(3, from.Count, where);
+                    for (int i = 0; i < from.Count; i++)
+                        Assert.Less(Vec2.Distance(from[i], told[((lit + 2 * i * side) % 6 + 6) % 6].Position), 1, $"{where}: lamp {i + 1}");
+                }
+            Assert.AreEqual(2, sides.Count, "it goes both ways round");
+        }
+
         [Test]
         public void AWhiteFeatherTouchedStillsItsNeighbours()
         {

@@ -4875,6 +4875,10 @@ async function apostle(browser) {
       const marked = (s.marksShown || 0) > 0 ? s : await game.until(t => (t.marksShown || 0) > 0 && has(t.bosses, `:Telegraph:${attack}`), 2500, game.state);
       check(!!marked, `${name}: 전조 동안 바닥 표시가 있다 (${marked ? marked.marksShown : 0})`);
       check(!!s.warningSign === strong, `${name}: 경고 표지 ${strong ? '있음' : '없음'} (${s.warningSign})`);
+      // The lamps to be put out are told in their order from the first moment ("turn:x,y" each), and go out in it.
+      const turns = t => (t.apostle.snuffs || '').split(' ').filter(Boolean).map(o => o.split(':')[1]);
+      const order = attack === 'snuff_lamp' ? turns(s) : [];
+      if (attack === 'snuff_lamp') check(order.length === 3 && new Set(order).size === 3, `${name}: 꺼질 석등 셋의 순서가 전조부터 보인다 (${s.apostle.snuffs})`);
       if (attack === 'wing_guard') check(s.apostle.guard, `날개 막기: 접은 날개의 막는 쪽이 보인다 (${s.apostle.guard})`);
       if (attack === 'fallen_rain' || attack === 'nameless_judgment') check(s.apostle.lamps === 1, `${name}: 석등 하나만 탄다 (${s.apostle.lamps})`);
       const shade = attack === 'nameless_judgment' ? await game.until(t => t.apostle.shades > 0, 9000, game.state) : null;
@@ -4893,6 +4897,11 @@ async function apostle(browser) {
         check(!!fell, `${judgment}: 심판이 이어서 떨어진다 (${fell ? fell.apostle.judged - before.judged : 0})`);
         await shot('judged', `${judgment}: 빛이 옮겨 가 그늘이 돌아누운 모습`);
       } else if (pins.includes(attack)) {
+        for (const left of order.length === 3 ? [2, 1] : []) {
+          const gone = await game.until(t => turns(t).length === left, 12000, game.state);
+          check(!!gone && turns(gone).join(' ') === order.slice(3 - left).join(' '), `${name}: 보인 순서대로 석등이 꺼진다 (남은 ${left}: ${gone ? gone.apostle.snuffs : '없음'})`);
+          await shot(`snuff_lamp-left${left}`, `${name}: 남은 석등 ${left}`);
+        }
         const stuck = await game.until(t => t.apostle.quills > 0 && t.apostle.glints > 0, 9000, game.state);
         check(!!stuck, `${name}: 깃털이 박히고 등불 쪽으로 빛이 붙는다 (깃 ${stuck ? stuck.apostle.quills : 0}, 빛 ${stuck ? stuck.apostle.glints : 0})`);
         await shot(`${attack}-stuck`, `${name}: 박힌 깃털과 돌아갈 길`);

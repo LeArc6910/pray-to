@@ -340,36 +340,24 @@ namespace Game.Client
 
         // ---- The lamps to be put out: the flame on each sinks in the order they go ----
 
-        int _lampSide = 1, _lampLitWas = -1;
-        float _snuffBegan = -99, _lampTurned = -99;
+        float _snuffBegan = -99;
         readonly List<Vector3> _snuffed = new List<Vector3>();
-        readonly List<BossProp> _ringLamps = new List<BossProp>();
 
-        // All of the court's lamps in the order the light goes round them.
-        List<Vector3> LampRing(out int lit)
+        // All of the court's lamps in the order of the ring, the one that burns, and which way round the light goes this attack.
+        List<Vector3> LampRing(out int lit, out int side)
         {
             var ring = _client.Props().Where(p => p.Kind == PropKind.Lamp).OrderBy(p => p.Id).ToList();
             lit = ring.FindIndex(p => p.Lit);
+            side = lit < 0 ? 1 : ring[lit].LampSide;
             return ring.Select(p => At3(p.Position)).ToList();
         }
 
-        // One step or two at a time: which way round it goes this attack.
-        void ReadLampSide()
-        {
-            var ring = LampRing(out int lit);
-            if (ring.Count == 0 || lit < 0) return;
-            int by = _lampLitWas < 0 ? 0 : ((lit - _lampLitWas) % ring.Count + ring.Count) % ring.Count;
-            if (by != 0 && by * 2 != ring.Count)
-            {
-                _lampSide = by * 2 < ring.Count ? 1 : -1;
-                _lampTurned = Time.time;
-            }
-            _lampLitWas = lit;
-        }
+        /// <summary>The lamps to be put out as they are told now, in order ("turn:x,y" each), for the playtest.</summary>
+        public string ApostleSnuffOrder { get; private set; } = "";
 
         void TellSnuffs()
         {
-            ReadLampSide();
+            ApostleSnuffOrder = "";
             if (FirstOf("snuff_lamp", k => k == "dark1") is HazardState dark)
             {
                 float began = Time.time - (dark.Duration - dark.TicksLeft) / (float)World.TicksPerSecond;
@@ -379,21 +367,30 @@ namespace Game.Client
             float since = Time.time - _snuffBegan;
             if (since > 5.5f) return;
             var attack = _bossInView.Attacks.FirstOrDefault(a => a.Id == "snuff_lamp");
-            var ring = LampRing(out int lit);
+            var ring = LampRing(out int lit, out int side);
             if (attack == null || lit < 0 || ring.Count == 0) return;
             var glares = attack.Beats.Where(b => FallenApostleArt.Glares(b.Id) && b.InPhase(_bossPhaseInView)).OrderBy(b => b.At).ToList();
             int laid = glares.Count(b => b.At <= since);
             // Each glare as it is laid comes from the lamp that burns then; those still to come go on from it two by two.
             while (_snuffed.Count < laid) _snuffed.Add(ring[lit]);
             if (laid > 0 && since - glares[laid - 1].At < 0.1f) _snuffed[laid - 1] = ring[lit];
-            // A light that someone has turned stays where it is as the attack begins, and nothing tells yet which way round it
-            // will go: until it moves, those to come sink alike, none shown before the other.
-            bool turned = laid > 1 || _lampTurned > _snuffBegan - 0.5f;
+            // The lamps are told a moment before the marks (WorldClient's render clock): a light that is already on the next
+            // one's lamp is not counted on from there until its glare is laid.
+            int from = lit;
+            if (laid > 0 && laid < glares.Count && glares[laid].At - since < 0.3f)
+            {
+                int last = ring.IndexOf(_snuffed[laid - 1]);
+                if (last >= 0 && ((last + 2 * side) % ring.Count + ring.Count) % ring.Count == lit) from = last;
+            }
+            // Each flame is a step lower than the one that goes after it, from the first moment to the last.
+            float Lands(BossBeat b) => b.At + b.Tell;
+            float apart = glares.Count > 1 ? (Lands(glares[glares.Count - 1]) - Lands(glares[0])) / (glares.Count - 1) : 1;
+            int turn = 0;
             for (int i = 0; i < glares.Count; i++)
             {
-                int step = i < laid ? 0 : 2 * (i - Mathf.Max(0, laid - 1)) * _lampSide;
-                var lamp = i < laid && i < _snuffed.Count ? _snuffed[i] : ring[((lit + step) % ring.Count + ring.Count) % ring.Count];
-                float lands = glares[i].At + glares[i].Tell, left = lands - since;
+                int step = i < laid ? 0 : 2 * (i - Mathf.Max(0, laid - 1)) * side;
+                var lamp = i < laid && i < _snuffed.Count ? _snuffed[i] : ring[((from + step) % ring.Count + ring.Count) % ring.Count];
+                float left = Lands(glares[i]) - since;
                 ApostleLampSigns++;
                 if (left <= 0)
                 {
@@ -401,11 +398,12 @@ namespace Game.Client
                     Sign(LampFeatherSprite, lamp + new Vector3(0, 1.15f, 0), OverSignOrder, new Color(1, 1, 1, Mathf.Clamp01((5.5f - since) * 2)), 0, 0.8f);
                     continue;
                 }
-                float size = left / lands;
-                if (!turned && i >= Mathf.Max(1, laid)) size = (glares[glares.Count - 1].At + glares[glares.Count - 1].Tell - since) / (glares[glares.Count - 1].At + glares[glares.Count - 1].Tell);
-                bool next = i == 0 || glares[i - 1].At + glares[i - 1].Tell <= since;
-                int grown = Mathf.Clamp(Mathf.CeilToInt(size * FallenApostleArt.FlameSteps), 0, FallenApostleArt.FlameSteps), beat = Settings.ReduceMotion ? 0 : Mathf.FloorToInt(Time.time * 9) % 2;
-                Sign(Sprites.Centered($"fx/apostleflame/{grown}/{beat}", () => FallenApostleArt.LampFlame(grown, beat)), lamp + new Vector3(0, 1.1f, 0), OverSignOrder, next ? Color.white : new Color(1, 1, 1, 0.75f), 0, next ? 1 : 0.85f);
+                // Over it, as many sparks as its turn: one goes out next.
+                bool next = ++turn == 1;
+                int sparks = turn, grown = Mathf.Clamp(Mathf.FloorToInt(left / apart), 0, FallenApostleArt.FlameSteps), beat = Settings.ReduceMotion ? 0 : Mathf.FloorToInt(Time.time * 9) % 2;
+                Sign(Sprites.Centered($"fx/apostleflame/{grown}/{beat}", () => FallenApostleArt.LampFlame(grown, beat)), lamp + new Vector3(0, 1.1f, 0), OverSignOrder, next ? Color.white : new Color(1, 1, 1, 0.85f));
+                Sign(Sprites.Centered($"fx/apostleturn/{sparks}", () => FallenApostleArt.LampTurn(sparks)), lamp + new Vector3(0, 2f, 0), OverSignOrder, Color.white);
+                ApostleSnuffOrder += $"{(sparks > 1 ? " " : "")}{sparks}:{lamp.x:0},{lamp.y:0}";
                 if (next) PointOffScreen(lamp, Color.white);
             }
         }
@@ -615,7 +613,7 @@ namespace Game.Client
             if (FirstOf("nameless_judgment", k => k == "pin") is HazardState pin) _pairsBegan = Time.time - (pin.Duration - pin.TicksLeft) / (float)World.TicksPerSecond;
             float since = Time.time - _pairsBegan;
             if (since > PairsLast) return;
-            var ring = LampRing(out _);
+            var ring = LampRing(out _, out _);
             int half = ring.Count / 2;
             var sprite = Sprites.Get("fx/apostlepairshade", FallenApostleArt.PairShade, new Vector2(0, 0.5f));
             for (int i = 0; i < half; i++)

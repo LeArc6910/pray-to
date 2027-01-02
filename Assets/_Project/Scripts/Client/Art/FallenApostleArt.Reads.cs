@@ -353,6 +353,24 @@ namespace Game.Client
             return image;
         }
 
+        // Over a lamp that is to be put out: as many sparks in a row as its turn, each in a dark line of its own.
+        public static PixelImage LampTurn(int turn)
+        {
+            const int step = 6, h = 7;
+            var image = new PixelImage(step * turn + 1, h);
+            for (int i = 0; i < turn; i++)
+                for (int x = -3; x <= 3; x++)
+                    for (int y = -3; y <= 3; y++)
+                    {
+                        int off = Math.Abs(x) + Math.Abs(y);
+                        if (off > 3) continue;
+                        int px = 3 + step * i + x, py = 3 + y;
+                        if (off == 3 && image[px, py].A > 0) continue;
+                        image[px, py] = off == 0 ? Rgba.White : off < 3 ? new Rgba(255, 208, 112) : new Rgba(24, 12, 30);
+                    }
+            return image;
+        }
+
         // Light pressed out from under a lamp's roof: a low tongue running to the right, thinner toward its end.
         public static PixelImage LampLeak()
         {

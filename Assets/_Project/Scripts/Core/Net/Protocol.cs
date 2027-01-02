@@ -56,7 +56,7 @@ namespace Game.Core
         // Host and client must run the same rules and sheets, so a different version is refused (Docs/CrossPlay.md 버전 정책:
         // every change to the rules, the sheets or a message goes up; PC, phone and web of the same version play together).
         // The file VERSION, the game's own version, starts with the same two numbers (Docs/Updates.md; VersionTests).
-        public const string Version = "0.219.0";
+        public const string Version = "0.220.0";
 
         // Why a joiner of another version is refused, and who has to update: the older side.
         public static string VersionRefusal(string theirs)
@@ -1470,6 +1470,9 @@ namespace Game.Core
         public byte Mark { get; }
         public bool Lit => (Mark & 1) != 0;
         public int Order => Mark >> 1;
+        // A lamp of the black-winged apostle's fight (0.220.0): its light goes round the lamps backward (Boss.LampSide).
+        public const byte Backward = 128;
+        public int LampSide => (Mark & Backward) != 0 ? -1 : 1;
     }
 
     // A sleeping boss's gimmick under way (0.129.0, Docs/BossEncounters.md 3절): the step it is on and what of it is

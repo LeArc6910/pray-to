@@ -395,6 +395,9 @@ namespace Game.Core
             if (prop.Kind == PropKind.Fallen) return (byte)((prop.Lit ? 1 : 0) | prop.Order << 1);
             // A dummy the hero has cut shows which echo comes next (World.HeroKyle.Feet.cs).
             if (prop.Kind == PropKind.Pillar && !prop.Wakes) return (byte)(prop.Order << 1);
+            // The lamps of the apostle's fight say which way round the light goes, so the order they go out in can be told
+            // before it has moved (World.FallenApostle.Quills.cs).
+            if (prop.Kind == PropKind.Lamp && !prop.Wakes && FindBoss(prop.Owner) is Boss keeper && keeper.Plumes) return (byte)((prop.Lit ? 1 : 0) | (keeper.LampSide < 0 ? PropState.Backward : 0));
             // A plate of the fight itself (N7) says which line it holds to everyone.
             int order = prop.Order > 0 && (prop.Kind == PropKind.Plate && !prop.Wakes || prop.Kind == PropKind.Rats || prop.Kind == PropKind.Shade || prop.Kind == PropKind.Cap || prop.Kind == PropKind.Slab || prop.Kind == PropKind.Lode || prop.Kind == PropKind.Vein && !prop.Wakes || IsPart(prop.Kind) || FindBoss(prop.Owner) is Boss boss && SeesOrder(viewer, boss)) ? Math.Min(prop.Order, 15) : 0;
             return (byte)((prop.Lit ? 1 : 0) | order << 1);
