@@ -6,7 +6,7 @@
 //
 //   node DevTools/WebPlaytest/sweep.js [--wait [SHA]] [--only menu,basics,...] [--profile pc] [--url URL] [--out DIR]
 //
-// Sections: classfx bossmotion elements resists enchant bossgear bosscard bosswords wordsclear sidequests endings apostlestory fxink menu gates gimmick bosscall bosscontrol title ultimate pyromancer cryomancer electromancer knightclass rogue samuraiclass necromancer druid monk wardenclass bardclass chronoclass gunner hunter artillery alchemist summoner skillrows forks testground cornerbuttons hunt harvest zones towns time difficulty basics first firstphone hour bag combat hero roll weapons bossweapons arts bosses patterns tempo finishers groggy finisherturns finishersongs reviewb review2 review3 review4 ground props forces order veineater samurai knight bosstalk warden antlion serpent titan voidlord wraith queen general spider bossplain clues talkbox arenas world farm life npc factory defense riftdef riftbuild riftmachines gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs starfall
+// Sections: classfx bossmotion elements resists enchant bossgear bosscard bosswords wordsclear sidequests endings apostlestory fxink menu gates gimmick bosscall bosscontrol title ultimate pyromancer cryomancer electromancer knightclass rogue samuraiclass necromancer druid monk wardenclass bardclass chronoclass gunner hunter artillery alchemist summoner skillrows forks testground cornerbuttons hunt harvest zones towns time difficulty basics first firstphone hour bag combat hero roll weapons bossweapons weaponkinds arts bosses patterns tempo finishers groggy finisherturns finishersongs reviewb review2 review3 review4 ground props forces order veineater samurai knight bosstalk warden antlion serpent titan voidlord wraith queen general spider bossplain clues talkbox arenas world farm life npc factory defense riftdef riftbuild riftmachines gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs starfall
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -11857,7 +11857,10 @@ async function bossweapons(browser) {
     }
     await game.context.close();
   }
+}
 
+// A set's weapon is one row, and [종류] opens the kinds it is made in: only the twelve that are still found.
+async function weaponkinds(browser) {
   for (const name of ['pc', 'phone', 'phone-wide']) {
     note(`\n## 세트 무기의 종류 고르기 (${name})\n`);
     const game = await open(browser, run, Profiles[name], url);
@@ -11879,8 +11882,8 @@ async function bossweapons(browser) {
     await game.wait(400);
     const cells = (await game.buttons()).filter(b => /^종류 /.test(b.label));
     check(cells.length === 12, `${name}: 종류 12칸이 펼쳐진다 (${cells.length})`);
-    check(cells.every(b => b.shown), `${name}: 14칸이 목록 밖으로 밀리지 않고 다 보인다 (${cells.filter(b => b.shown).length})`);
-    await game.shot(`setweapon-kinds-${name}`, '세트 무기의 종류 14칸');
+    check(cells.every(b => b.shown), `${name}: 12칸이 목록 밖으로 밀리지 않고 다 보인다 (${cells.filter(b => b.shown).length})`);
+    await game.shot(`setweapon-kinds-${name}`, '세트 무기의 종류 12칸');
     await game.press('종류 대검');
     await game.wait(400);
     check((await game.find('만들기', /^딱정벌레 껍질 대검/)).length === 1, `${name}: 대검을 고르면 줄이 딱정벌레 껍질 대검으로 바뀐다`);
@@ -18975,7 +18978,7 @@ async function cornerbuttons(browser) {
   }
 }
 
-const Sections = { classfx, bossmotion, elements, resists, enchant, bossgear, bosscard, bosswords, wordsclear, alertroom, endings, apostlestory, fxink, menu, twins, dial, echo, swarm, devourer, hydra, dragon, apostle, shadow, gates, gimmick, clues, cluesall, cluesasked, talkbox, sidequests, bosscall, bosscontrol, title, ultimate, pyromancer, cryomancer, electromancer, knightclass, rogue, samuraiclass, necromancer, druid, monk, wardenclass, bardclass, chronoclass, gunner, hunter, artillery, alchemist, ranger, priest, berserker, summoner, forks, testground, cornerbuttons, hunt, harvest, zones, towns, time, difficulty, basics, first, firstphone, hour, bag, bagdrag, shopdrag, combat, hero, roll, weapons, bossweapons, arts, bosses, patterns, tempo, finishers, groggy, finisherturns, finishersongs, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, bossplain, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, riftmachines, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, lifeskills, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall, skillrows, hints };
+const Sections = { classfx, bossmotion, elements, resists, enchant, bossgear, bosscard, bosswords, wordsclear, alertroom, endings, apostlestory, fxink, menu, twins, dial, echo, swarm, devourer, hydra, dragon, apostle, shadow, gates, gimmick, clues, cluesall, cluesasked, talkbox, sidequests, bosscall, bosscontrol, title, ultimate, pyromancer, cryomancer, electromancer, knightclass, rogue, samuraiclass, necromancer, druid, monk, wardenclass, bardclass, chronoclass, gunner, hunter, artillery, alchemist, ranger, priest, berserker, summoner, forks, testground, cornerbuttons, hunt, harvest, zones, towns, time, difficulty, basics, first, firstphone, hour, bag, bagdrag, shopdrag, combat, hero, roll, weapons, bossweapons, weaponkinds, arts, bosses, patterns, tempo, finishers, groggy, finisherturns, finishersongs, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, bossplain, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, riftmachines, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, lifeskills, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall, skillrows, hints };
 
 (async () => {
   fs.mkdirSync(out, { recursive: true });

@@ -105,7 +105,7 @@
 - 2026-12-30: 총·대포도 특성 21개가 모두 일어나고, 더해 주는 피해는 다른 종류와 같은 범위다. 견주기는 총·대포를 넣어도 정예 1.13~1.31, 균열 1.03~1.25, 보스 1.34~1.53(구간마다의 가운데 값)
 - 시험: `WeaponTableTests`(빈 칸, 특성 21개, 드롭, 제작), `GearCatalogTests`, `HuntingTests`, `LootDropTests`
 - 그림: `--only gear` → `out/weapon_table.png`(종류 열 × 얻는 곳 줄), `--only weapontraits` → `out/weapon_traits.png`(특성 21개)
-- 웹 점검: `node DevTools/WebPlaytest/sweep.js --wait <커밋> --only bossweapons`(특성 21개와 [종류] 고르기, PC·휴대폰)
+- 웹 점검: `node DevTools/WebPlaytest/sweep.js --wait <커밋> --only bossweapons,weaponkinds`(특성 21개와 [종류] 고르기, PC·휴대폰)
 - 시험장: 시험판 [장비]에서 세트를 입으면 손에 든 종류의 무기를 입는다. 보스 무기는 이름으로 찾아 입는다
 
 ## 7. 남은 것
