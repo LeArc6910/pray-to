@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Text.RegularExpressions;
 using NUnit.Framework;
 
 namespace Game.Core.Tests
@@ -15,10 +16,7 @@ namespace Game.Core.Tests
         [Test]
         public void TheFontHasEveryLetterTheSheetsShow()
         {
-            var font = File.ReadAllBytes(RepoFile.Find(Font));
-            // A clone without the large files has a note of a few lines in its place. The test run on GitHub fetches the font.
-            if (font.Length < 1000) Assert.Ignore("the font is not here: git lfs pull --include " + Font);
-            var letters = Letters(font);
+            var letters = FontLetters();
             Assert.Greater(letters.Count, 2000);
             Assert.IsTrue(letters.Contains('가') && letters.Contains('◆') && !letters.Contains('★'));
             string data = Path.GetDirectoryName(Path.GetDirectoryName(RepoFile.Find("Assets/_Project/Data/Loot/" + LootSheets.BasesFile)));
@@ -35,6 +33,58 @@ namespace Game.Core.Tests
             }
             foreach (var change in SkillForkRules.AllTexts) foreach (char c in change.Where(c => c >= ' ' && !letters.Contains(c)).Distinct()) missing.Add($"SkillForks '{change}' '{c}'");
             CollectionAssert.IsEmpty(missing);
+        }
+
+        // In the code but not drawn with the font: the names of languages the string sheet has no column for yet, which
+        // need a font of their own (Docs/Strings.md), the last Hangul syllable as the end of a range, a file's first mark.
+        static readonly Dictionary<string, string> NotDrawn = new Dictionary<string, string>
+        {
+            ["Strings.cs"] = "简体中文日本語",
+            ["Codex.cs"] = "\uD7A3",
+            ["World.Gates.cs"] = "\uD7A3",
+            ["CsvTable.cs"] = "\uFEFF",
+        };
+
+        // The screens' own words are in the code. Outside comments and quotes it is plain ASCII, so whole lines are read.
+        [Test]
+        public void TheFontHasEveryLetterTheCodeShows()
+        {
+            var letters = FontLetters();
+            string scripts = Path.Combine(Path.GetDirectoryName(RepoFile.Find("VERSION")), "Assets/_Project/Scripts");
+            var missing = new List<string>();
+            foreach (var file in Directory.GetFiles(scripts, "*.cs", SearchOption.AllDirectories).OrderBy(f => f))
+            {
+                if (file.Replace('\\', '/').Contains("/Editor/")) continue;
+                string name = Path.GetFileName(file);
+                NotDrawn.TryGetValue(name, out string allowed);
+                int number = 0;
+                foreach (var line in File.ReadLines(file))
+                {
+                    number++;
+                    foreach (char c in Shown(line).Where(c => c >= ' ' && !letters.Contains(c) && (allowed == null || allowed.IndexOf(c) < 0)).Distinct())
+                        missing.Add($"{name}:{number} '{c}'");
+                }
+            }
+            CollectionAssert.IsEmpty(missing);
+        }
+
+        [Test]
+        public void ACommentIsNotShownAndAnEscapeIs()
+        {
+            Assert.AreEqual("T(\"\u2605\"); ", Shown("T(\"\\u2605\"); // \u2212"));
+            Assert.AreEqual("\"https://a\" + \"\u2605\"", Shown("\"https://a\" + \"\u2605\""));
+        }
+
+        // The line without its comment (the // of an address follows a colon) and with its \u escapes read.
+        static string Shown(string line) => Regex.Replace(Regex.Replace(line, @"(?<!:)//.*$", ""), @"\\u([0-9a-fA-F]{4})",
+            m => ((char)Convert.ToInt32(m.Groups[1].Value, 16)).ToString());
+
+        static HashSet<int> FontLetters()
+        {
+            var font = File.ReadAllBytes(RepoFile.Find(Font));
+            // A clone without the large files has a note of a few lines in its place. The test run on GitHub fetches the font.
+            if (font.Length < 1000) Assert.Ignore("the font is not here: git lfs pull --include " + Font);
+            return Letters(font);
         }
 
         // The characters of a TrueType font's cmap (formats 4 and 12).
