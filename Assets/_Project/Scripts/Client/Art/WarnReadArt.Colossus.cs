@@ -78,6 +78,10 @@ namespace Game.Client
                 case ColossusFist:
                     // The shadow of what comes down, and the metal of the floor split away from it.
                     if (Math.Abs(s.X) + Math.Abs(s.Y) * 0.55f < 9) { own = ClockShade; return 7; }
+                    // A toothed ring of brass closes from the rim on the middle and arrives as the fist does. The warning itself still fills from the middle.
+                    float shuts = s.Rim * (1 - s.P) + 4 * s.P, off = s.R - shuts, tooth = Frac((float)(Math.Atan2(s.Y, s.X) / (2 * Math.PI)) * 24);
+                    if (s.P > 0.02f && Math.Abs(off) < 1.1f) { own = ClockGilt; return s.Next ? 3 : 7; }
+                    if (s.P > 0.02f && off > 0 && off < 4 && tooth < 0.45f) { own = ClockGilt; return 7; }
                     return s.Come && MetalSplit(s, 11, 7) ? 6 : plain;
                 case ColossusSplit:
                     return s.Come && MetalSplit(s, 30, 11) ? 6 : plain;
