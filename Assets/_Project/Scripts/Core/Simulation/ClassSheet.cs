@@ -1264,10 +1264,11 @@ namespace Game.Core
             var stages = text.Split('/').Select(p => SheetValues.ParseNumber(p.Trim(), "level_damage")).ToList();
             if (stages.Count != Leveling.ClassStages.Length || stages.Any(s => s < 50 || s > 200))
                 throw new FormatException($"level_damage는 레벨 {string.Join("/", Leveling.ClassStages)}의 값(50~200)을 /로 나눠 {Leveling.ClassStages.Length}개 적습니다.");
-            for (int level = 2; level <= Leveling.MaxLevel; level++)
+            for (int i = 0; i < stages.Count; i++)
             {
-                if (Leveling.GrownAt(level, stages) < Leveling.GrownAt(level - 1, stages))
-                    throw new FormatException($"level_damage가 너무 빨리 줄어 레벨 {level}에서 피해가 내려갑니다.");
+                double step = Leveling.ClassStep(stages, i);
+                if (step < Leveling.LeastClassStep || step > Leveling.MostClassStep)
+                    throw new FormatException($"level_damage대로면 레벨 {Leveling.ClassStages[i]}까지의 계단(10레벨마다)이 하나에 피해 {step:0.#}%씩입니다. {Leveling.LeastClassStep}~{Leveling.MostClassStep}% 안이어야 레벨이 올라도 안 세지거나 한꺼번에 세지는 구간이 없습니다.");
             }
             return stages;
         }

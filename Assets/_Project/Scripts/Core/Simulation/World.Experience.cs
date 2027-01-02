@@ -32,25 +32,34 @@ namespace Game.Core
         // sheet are measured (Docs/BalanceCheck.md 20).
         public static readonly int[] ClassStages = { 10, 25, 45, MaxLevel };
 
-        // The damage these classes get from the level, in percent: the common growth, less or more by the class. It starts
-        // where everyone does and each stretch between two stages follows the common growth, so no level takes damage away
-        // (ClassSheet refuses a sheet that would). Two classes take the middle of theirs.
+        // The least and the most a class's step may add, in percent (the common one is StepDamage): a step is always felt,
+        // and no stretch of levels holds most of what the class grows by.
+        public const int LeastClassStep = 3;
+        public const int MostClassStep = 25;
+
+        // The damage these classes get from the level, in percent. Every level adds what it adds to everyone: classes
+        // differ only in how big their steps are (every tenth level), so no level is an empty one. Two classes take the
+        // middle of theirs.
         public static int DamageAt(int level, IReadOnlyCollection<ClassDefinition> classes) =>
             classes == null || classes.Count == 0 ? DamageAt(level) : (int)Math.Round(classes.Average(c => GrownAt(level, c.LevelDamage)) - 100, MidpointRounding.AwayFromZero);
 
         // The whole of the damage at the level, in percent of level 1's.
         internal static double GrownAt(int level, IReadOnlyList<int> stages)
         {
-            double at = 100 + DamageAt(level);
-            if (stages.Count == 0) return at;
-            double fromCommon = 100, from = 100;
-            for (int i = 0; i < ClassStages.Length; i++)
-            {
-                double toCommon = 100 + DamageAt(ClassStages[i]), to = toCommon * stages[i] / 100;
-                if (at <= toCommon || i == ClassStages.Length - 1) return from + (to - from) * (at - fromCommon) / (toCommon - fromCommon);
-                (fromCommon, from) = (toCommon, to);
-            }
-            return at;
+            level = Math.Clamp(level, 1, MaxLevel);
+            if (stages.Count == 0) return 100 + DamageAt(level);
+            double grown = 100 + (level - 1) * DamagePerLevel;
+            for (int i = 0, from = 1; i < ClassStages.Length && from < level; from = ClassStages[i++])
+                grown += ClassStep(stages, i) * (StepsAt(Math.Min(level, ClassStages[i])) - StepsAt(from));
+            return grown;
+        }
+
+        // What each step on the way to the stage adds: what is left of the class's growth once every level has its own.
+        internal static double ClassStep(IReadOnlyList<int> stages, int i)
+        {
+            int from = i == 0 ? 1 : ClassStages[i - 1], to = ClassStages[i];
+            double At(int k) => k < 0 ? 100 : (100 + DamageAt(ClassStages[k])) * stages[k] / 100.0;
+            return (At(i) - At(i - 1) - (to - from) * DamagePerLevel) / (StepsAt(to) - StepsAt(from));
         }
 
         // One line for the character page: what the level has added so far and where the next step is.

@@ -38,20 +38,26 @@ namespace CoreSandbox
             var gear = row.Gear.Select((g, i) => i == 0 ? OldWeapons.NowCalled(id) + first.Substring(id.Length) : g).ToList();
             var build = new BalanceBuild { Classes = new[] { owner }, Level = stage.Level, Rank = row.Rank };
             build.Passives = Spend(classes, build, row.Keystones.Select(k => nodes[k]).ToList());
-            double single = row.Single, pack = row.Pack, burstSingle = row.BurstSingle, burstPack = row.BurstPack, best = 0;
+            double single = row.Single, pack = row.Pack, burstSingle = row.BurstSingle, burstPack = row.BurstPack, away = row.Away, best = 0;
             string Fought(SkillTag put)
             {
+                BalanceResult alone, crowd, rush, flood;
                 BalanceResult Of(string text, bool many, bool burst)
                 {
                     build.Items = BalanceGear.Make(loot, stage, gear.Select(g => Piece(loot, g)));
                     build.Enchant = put;
                     return Average(loot, build, Fit(Plan(text ?? row.Plan), build), many, burst ? Burst : Long, burst);
                 }
-                double a = Of(row.Plan, false, false).Main, b = Of(row.PackPlan, true, false).Pack, c = Of(row.BurstPlan, false, true).Main, d = Of(row.BurstPackPlan, true, true).Pack;
+                (alone, crowd) = (Of(row.Plan, false, false), Of(row.PackPlan, true, false));
+                (rush, flood) = (Of(row.BurstPlan, false, true), Of(row.BurstPackPlan, true, true));
+                double a = alone.Main, b = crowd.Pack, c = rush.Main, d = flood.Pack;
                 if (a * b * c * d > best)
                 {
                     best = a * b * c * d;
                     (row.Single, row.Pack, row.BurstSingle, row.BurstPack) = (a, b, c, d);
+                    // What did it, too; what it deals from afar was not fought again, and moves with the rest.
+                    (row.By, row.PackBy, row.BurstPackBy) = (alone.By, crowd.By, flood.By);
+                    row.Away = single > 0 ? away * a / single : 0;
                 }
                 return $"{a / single:0.00} | {b / pack:0.00} | {c / burstSingle:0.00} | {d / burstPack:0.00} |";
             }

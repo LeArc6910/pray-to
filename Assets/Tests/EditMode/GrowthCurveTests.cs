@@ -38,10 +38,10 @@ namespace Game.Core.Tests
         [Test]
         public void AClassGrowsByItsOwnShareOfTheCommonGrowth()
         {
-            var data = ClassOf("90/100/110/95");
+            var data = ClassOf("96/100/105/102");
             Assert.IsTrue(data.Success, string.Join("\n", data.Errors));
             ClassDefinition[] own = { data.Find("own") }, common = { data.Find("common") };
-            foreach (var (level, share) in new[] { (10, 90), (25, 100), (45, 110), (60, 95) })
+            foreach (var (level, share) in new[] { (10, 96), (25, 100), (45, 105), (60, 102) })
                 Assert.AreEqual((100 + Leveling.DamageAt(level)) * share / 100f - 100, Leveling.DamageAt(level, own), 0.51f, $"level {level}");
             Assert.AreEqual(0, Leveling.DamageAt(1, own), "everyone starts alike");
             Assert.AreEqual(Leveling.DamageAt(30), Leveling.DamageAt(30, common), "a class with none of its own takes the common growth");
@@ -50,13 +50,25 @@ namespace Game.Core.Tests
             Assert.Greater(PlayerStats.From(new Equipment(), classes: own, level: 45).Damage, PlayerStats.From(new Equipment(), classes: common, level: 45).Damage);
         }
 
+        // Classes differ in how big their steps are, never in the levels between them: a class whose growth stood still for
+        // thirty levels read as "피해 +0%" level after level (Docs/BalanceCheck.md 21).
         [Test]
-        public void NoLevelTakesDamageAwayFromAClass()
+        public void EveryClassGrowsAtEveryLevelAndMoreAtEveryStep()
         {
             foreach (var one in Classes.Shipped.Classes)
                 for (int level = 2; level <= Leveling.MaxLevel; level++)
-                    Assert.GreaterOrEqual(Leveling.DamageAt(level, new[] { one }), Leveling.DamageAt(level - 1, new[] { one }), $"{one.Name} level {level}");
-            foreach (string wrong in new[] { "90/100/130/80", "90/100", "90/100/100/900" })
+                {
+                    int up = Leveling.DamageAt(level, new[] { one }) - Leveling.DamageAt(level - 1, new[] { one });
+                    if (level % Leveling.StepLevels != 0) Assert.AreEqual(Leveling.DamagePerLevel, up, 1, $"{one.Name} level {level}");
+                    Assert.GreaterOrEqual(up, level % Leveling.StepLevels == 0 ? Leveling.LeastClassStep : Leveling.DamagePerLevel, $"{one.Name} level {level}");
+                    Assert.LessOrEqual(up, Leveling.MostClassStep + Leveling.DamagePerLevel + 1, $"{one.Name} level {level}");
+                }
+        }
+
+        [Test]
+        public void AClassWhoseGrowthStallsOrJumpsIsRefused()
+        {
+            foreach (string wrong in new[] { "90/100/105/102", "100/100/110/90", "100/100/80/120", "90/100", "100/100/100/900" })
                 Assert.IsTrue(ClassOf(wrong).Errors.Any(e => e.Contains("level_damage")), wrong);
         }
 
