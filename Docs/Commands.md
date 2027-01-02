@@ -492,6 +492,8 @@ node DevTools/WebPlaytest/sweep.js --wait <커밋> --only bosscard
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only elements
 # 속성 저항: 저항 물약의 아이콘, [캐릭터]의 저항 묶음, 쓰러진 까닭의 속성
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only resists
+# 직업 균형: 평타 몫 줄과 직업별 레벨 성장 글
+node DevTools/WebPlaytest/sweep.js --wait <커밋> --only balance
 # 보스의 말이 가리지 않는지: 말하는 보스의 모든 대사(등장, 공격 때, 쓰러질 때)를 휴대폰 세로 둘·가로 둘과 작은 PC 창에서. BOSSES=id,id로 보스를, --profile phone-wide로 화면을 좁힌다
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only bosswords
 # 화면 위의 다른 글(내 필살기 이름, 보스 필살기 이름 글자, 뱃속 안내, 주민의 한마디, 혼잣말)이 가리지 않는지와, 필살기 이름이 뜬 동안 작은 이름표가 숨었다가 돌아오는지: 휴대폰 가로 둘(--profile phone, pc-small도). PART=cut,town,thought,names,belly로 글을, BOSSES=로 필살기 보스를 좁힌다

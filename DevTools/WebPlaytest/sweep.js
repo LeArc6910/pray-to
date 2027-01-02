@@ -6,7 +6,7 @@
 //
 //   node DevTools/WebPlaytest/sweep.js [--wait [SHA]] [--only menu,basics,...] [--profile pc] [--url URL] [--out DIR]
 //
-// Sections: classfx bossmotion elements resists enchant bossgear combine bosscard bosswords wordsclear sidequests endings apostlestory fxink menu gates gimmick bosscall bosscontrol title ultimate pyromancer cryomancer electromancer knightclass rogue samuraiclass necromancer druid monk wardenclass bardclass chronoclass gunner hunter artillery alchemist summoner skillrows forks testground cornerbuttons hunt harvest zones towns time difficulty basics first firstphone hour bag combat hero roll weapons bossweapons weaponkinds arts bosses patterns tempo finishers groggy finisherturns finishersongs reviewb review2 review3 review4 ground props forces order veineater samurai knight bosstalk warden antlion serpent titan voidlord wraith queen general spider bossplain clues talkbox arenas world farm life npc factory defense riftdef riftbuild riftmachines gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs starfall
+// Sections: classfx bossmotion elements balance resists enchant bossgear combine bosscard bosswords wordsclear sidequests endings apostlestory fxink menu gates gimmick bosscall bosscontrol title ultimate pyromancer cryomancer electromancer knightclass rogue samuraiclass necromancer druid monk wardenclass bardclass chronoclass gunner hunter artillery alchemist summoner skillrows forks testground cornerbuttons hunt harvest zones towns time difficulty basics first firstphone hour bag combat hero roll weapons bossweapons weaponkinds arts bosses patterns tempo finishers groggy finisherturns finishersongs reviewb review2 review3 review4 ground props forces order veineater samurai knight bosstalk warden antlion serpent titan voidlord wraith queen general spider bossplain clues talkbox arenas world farm life npc factory defense riftdef riftbuild riftmachines gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs starfall
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -11155,6 +11155,55 @@ async function elements(browser) {
   }
 }
 
+// The classes' balance (Docs/BalanceCheck.md 20절): a bow's and a staff's card say what share of the damage their basic
+// attack deals and a sword's says nothing, and the character window's growth line is the class's own.
+async function balance(browser) {
+  const lines = {};
+  await Promise.all(['pc', 'phone', 'phone-wide'].filter(p => !profile || p === profile).map(async screen => {
+    const game = await open(browser, run, Profiles[screen], url);
+    const said = lines[screen] = [];
+    const say = (ok, text) => said.push([!!ok, `${screen} ${text}`]);
+    try {
+      await game.startSolo();
+      await game.wait(1000);
+      await game.send('still; clear; clock 12; goto spawn');
+      for (const [id, name, share] of [['iron_bow', /철 활/, '75%'], ['iron_staff', /철 지팡이/, '60%'], ['iron_sword', /철 검/, '']]) {
+        await game.send(`equip ${id}`);
+        await game.wait(300);
+        say(await openScreen(game, '가방'), '[가방]을 연다');
+        await game.wait(300);
+        say(await pick(game, name, '착용'), `${id}를 고른다`);
+        await game.wait(300);
+        const text = await game.allText();
+        say(share ? text.includes(`평타는 피해의 ${share}`) : !text.includes('평타는 피해의'), `${id}의 설명: ${share ? `평타는 피해의 ${share}` : '평타 줄이 없다'}`);
+        await game.shot(`balance-${id}-${screen}`, `${id}의 설명 (${screen})`);
+        await game.send('screen off');
+        await game.until(s => !s.window, 2000);
+      }
+      const grown = {};
+      await game.send('xp 30000');
+      for (const id of ['rogue', 'berserker']) {
+        await game.send(`classes ${id}`);
+        await game.wait(400);
+        await openScreen(game, '캐릭터');
+        await game.wait(500);
+        grown[id] = ((await game.allText()).match(/레벨 성장 생명력 \+\d+ · 피해 \+(\d+)%/) || [])[1];
+        await game.shot(`balance-growth-${id}-${screen}`, `[캐릭터]의 레벨 성장, ${id} (${screen})`);
+        await game.send('screen off');
+        await game.until(s => !s.window, 2000);
+      }
+      say(grown.rogue && grown.berserker && grown.rogue !== grown.berserker, `직업마다 다른 레벨 성장 (도적 +${grown.rogue}%, 버서커 +${grown.berserker}%)`);
+    } catch (e) {
+      say(false, `중단: ${e.message.split('\n')[0]}`);
+    }
+    await game.context.close();
+  }));
+  for (const [screen, said] of Object.entries(lines)) {
+    note(`\n## 직업 균형 (${screen})\n`);
+    for (const [ok, text] of said) check(ok, text);
+  }
+}
+
 // A player's own resistances (Docs/ElementRework.md 4.1): a potion's icon and its share on the character window, and the
 // card of the fallen telling the element that did it.
 async function resists(browser) {
@@ -19075,7 +19124,7 @@ async function cornerbuttons(browser) {
   }
 }
 
-const Sections = { classfx, bossmotion, elements, resists, enchant, bossgear, combine, bosscard, bosswords, wordsclear, alertroom, endings, apostlestory, fxink, menu, twins, dial, echo, swarm, devourer, hydra, dragon, apostle, shadow, gates, gimmick, clues, cluesall, cluesasked, talkbox, sidequests, bosscall, bosscontrol, title, ultimate, pyromancer, cryomancer, electromancer, knightclass, rogue, samuraiclass, necromancer, druid, monk, wardenclass, bardclass, chronoclass, gunner, hunter, artillery, alchemist, ranger, priest, berserker, summoner, forks, testground, cornerbuttons, hunt, harvest, zones, towns, time, difficulty, basics, first, firstphone, hour, bag, bagdrag, shopdrag, combat, hero, roll, weapons, bossweapons, weaponkinds, arts, bosses, patterns, tempo, finishers, groggy, finisherturns, finishersongs, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, bossplain, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, riftmachines, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, lifeskills, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall, skillrows, hints };
+const Sections = { classfx, bossmotion, elements, balance, resists, enchant, bossgear, combine, bosscard, bosswords, wordsclear, alertroom, endings, apostlestory, fxink, menu, twins, dial, echo, swarm, devourer, hydra, dragon, apostle, shadow, gates, gimmick, clues, cluesall, cluesasked, talkbox, sidequests, bosscall, bosscontrol, title, ultimate, pyromancer, cryomancer, electromancer, knightclass, rogue, samuraiclass, necromancer, druid, monk, wardenclass, bardclass, chronoclass, gunner, hunter, artillery, alchemist, ranger, priest, berserker, summoner, forks, testground, cornerbuttons, hunt, harvest, zones, towns, time, difficulty, basics, first, firstphone, hour, bag, bagdrag, shopdrag, combat, hero, roll, weapons, bossweapons, weaponkinds, arts, bosses, patterns, tempo, finishers, groggy, finisherturns, finishersongs, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, bossplain, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, riftmachines, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, lifeskills, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall, skillrows, hints };
 
 (async () => {
   fs.mkdirSync(out, { recursive: true });
