@@ -39,7 +39,7 @@
 
 - **2027-01-02 정리**: 끝난 하위 세션 일곱(도감, 속성 원 세션, 전투 박자, 점검 반영 넷) 보관. 남은 하위 세션: 속성 이어받기 session_01SfAJxjps6VwvU7zbFxZbPS(B안 적용 중), 조합 session_01SfAJxhSe4XVEUxyJkBVYo7(사람이 이어 시켜 3단계까지 넣음, 0.225.0), 밸런스 session_01SfAJxkrRsNWMjj35BsVT4B(사람 지시로 보정표를 넣음, 0.224.0, 수정 중).
 - 총사·사냥꾼·아틸러리 session_01SfAJxkFGmds9KLez3doz45: 시안 36개를 게임에 넣을지 **사람의 답 대기**(초안 가지 `class-flourish-draft`, 페이지 https://claude.ai/artifact/6C2kzyu4hj8B72CzPgPzPx).
-- 새로 올라온 직업 점검 12건(전사~소환사, `Docs/EffectReview/`)은 아직 반영 안 함. 사람에게 물음.
+- 직업 점검 12건 반영(2027-01-02 사람 지시: 총사 등의 화려함 수치 참고, **게임에 넣기 전에 시안부터**): 근접 session_01SfAJxjPV7VkSRc8yKhGAAq(`class-review-draft-melee`), 날쌘 session_01SfAJxjhijE62hzwLUKq3bQ(`class-review-draft-agile`), 마법 session_01SfAJxjuvgxXNfpzf2LxD1R(`class-review-draft-magic`). main에는 사람이 시안을 보고 정한 뒤.
 
 - 외부 점검(2026-12-31, 03:18 KST 확인): 보스 22 중 16 받음. 앞의 7건은 반영(대형 3종·수호자·여왕 세션은 보관). tide_serpent~gate_twins 9건은 사람이 반영을 시켜(2027-01-01) 셋이 고친다: 뱀·개미귀신·광맥 session_01SfAJxkPrDJpM3AdCCRYhvK, 모르그·흑기사·시구레 session_01SfAJxhRuejff4cU4pZzwv2, 망령·아라네·서리 session_01SfAJxmpJfHjWxYDiQQfmwP. 남은 것은 보스 6(잿불·거신·카일·역병·사도·옛 마왕)과 플레이어 스킬 전체, 7:25 AM KST 할당량 재개(로컬 session_01SfAJxi24ivS6mebn8oWYBT, "이어서"가 필요할 수 있음). 용암 거인·공허 군주 session_01SfAJxih2GfgtYRj1pYf1WS는 워닝 방향 시안 7가지(https://claude.ai/artifact/QGQ1DiFFAtJExBaPFgJxSr, 가지 mock/warn-directions)를 사람이 보고 "용암 고리 빼고 여섯 넣기"로 골라 여섯을 main에 넣었다(2026-12-31, 용암 고리는 지금 그대로).
 - 외부 검토(로컬 세션): 대형 보스 3종은 이펙트만, 나머지 보스 전부는 모션·이펙트, 할당량이 남으면 플레이어 스킬 이펙트 전체. 결과는 Docs/EffectReview/. 점검만 하고 고치는 것은 사람이 보고 정한다.
