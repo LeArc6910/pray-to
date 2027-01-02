@@ -7,6 +7,9 @@ the 2,350 syllables of KS X 1001, and every character in the game's scripts and 
 pixels or a multiple, with nearest-pixel filtering, so its pixels stay square (Ui.Text, Docs/WebDemo.md). Its line
 is moved so the letters sit in the middle of it (center_vertically).
 
+It also writes the characters the font really has to pixel-font-characters.txt, which FontCharacterTests checks the
+game's text against: Galmuri lacks some of the wanted ones (U+2212, the minus sign), and those draw as empty boxes.
+
     curl -fsSL -o galmuri.tgz https://registry.npmjs.org/galmuri/-/galmuri-2.40.3.tgz && tar xzf galmuri.tgz
     python3 DevTools/Fonts/make-pixel-font.py package/dist/Galmuri11-Bold.ttf Assets/_Project/Resources/Fonts/Galmuri11Bold-Game.ttf
 
@@ -43,6 +46,22 @@ def center_vertically(font):
     os2.usWinDescent = max(-DESCENT, -font["head"].yMin)
 
 
+LIST = HERE / "pixel-font-characters.txt"
+
+
+def write_list(codes):
+    """The characters as ranges of code points, one a line: 0020-007E."""
+    runs = []
+    for code in sorted(codes):
+        if runs and code == runs[-1][1] + 1:
+            runs[-1][1] = code
+        else:
+            runs.append([code, code])
+    lines = [f"{first:04X}-{last:04X}" for first, last in runs]
+    head = "# The characters in Galmuri11Bold-Game.ttf, written by make-pixel-font.py. Not edited by hand.\n"
+    LIST.write_text(head + "\n".join(lines) + "\n", encoding="utf-8", newline="\n")
+
+
 def main(source, target):
     font = TTFont(source)
     options = subset.Options()
@@ -59,6 +78,7 @@ def main(source, target):
     missing = sorted(c for c in wanted if c not in have)
     pathlib.Path(target).parent.mkdir(parents=True, exist_ok=True)
     font.save(target)
+    write_list(have)
     print(f"{target}: {len(have)} characters, {pathlib.Path(target).stat().st_size / 1024:.0f} KB")
     if missing:
         print("Missing:", "".join(chr(c) for c in missing))
