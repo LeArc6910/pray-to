@@ -103,6 +103,8 @@ dotnet run --project DevTools/CoreSandbox -c Release --no-build -- --balance-far
 dotnet run --project DevTools/CoreSandbox -c Release --no-build -- --balance-kill all all --from better.jsonl
 # 셋째 칸에 best를 주면 보스마다 여섯 속성 인첸트와 맨 무기를 다 써 보고 가장 빠른 것을(속성 하나만은 fire처럼), 비우면 맨 무기로 잰다
 dotnet run --project DevTools/CoreSandbox -c Release --no-build -- --balance-kill all 최종 best --from better.jsonl
+# 칸: 직업·단계·인첸트·장비 수준·가장 긴 초·보스. 장비 수준은 found(찾은 그대로)·맨장비·막옴·보통·거의끝·끝, 뒤에 +평범을 붙이면 핵심 특성을 안 찾고 결정·갈래도 없는 빌드다. 체력을 바꿔 재려면 --edit bosses.<보스>.health=*배수(Docs/BossHealthPlan.md)
+dotnet run --project DevTools/CoreSandbox -c Release --no-build -- --balance-kill all 최종 none 보통+평범 600 fallen_apostle,red_dragon --from better.jsonl --edit bosses.red_dragon.health=*2
 # 찾은 빌드가 제 속성을 막는 상대에게 얼마나 잃고 인첸트로 얼마나 되찾나(Docs/ElementRework.md 4.4, Docs/BalanceCheck.md 19절). 칸: 직업·단계
 dotnet run --project DevTools/CoreSandbox -c Release --no-build -- --balance-enchant all 최종 --from better.jsonl
 # 찾은 빌드에 핵심을 하나씩, 그리고 가장 좋은 셋을 넣어 다시 싸운다(Docs/CraftingCombos.md 7.3). 상대가 때리지 않아 낮은 생명력·구르기·맞은 뒤의 효과는 안 보인다. 칸: 직업·단계

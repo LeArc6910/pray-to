@@ -307,10 +307,11 @@ namespace CoreSandbox
                 case "--balance-farm":
                     BalanceSim.RunFarm(data, LoadClassData(), args.Length > 1 ? args[1] : "all", args.Length > 2 ? args[2] : "all", args.Length > 3 ? args[3] : "farm.jsonl", Number(4, 20));
                     break;
-                // --balance-kill [직업|all] [단계|all] [none|원소|best] --from <--balance의 결과>: how soon those builds fell the game's bosses of the level.
+                // --balance-kill [직업|all] [단계|all] [none|원소|best] [found|맨장비|막옴|보통|거의끝|끝, 뒤에 +평범] [초] [보스,..|all] --from <--balance의 결과>: how soon those builds fell the game's bosses of the level.
                 case "--balance-kill":
                     var preyMonsters = LoadMonsters();
-                    BalanceSim.RunKills(data, LoadClassData(), LoadBosses(preyMonsters), preyMonsters, args.Length > 1 ? args[1] : "all", args.Length > 2 ? args[2] : "all", args.Length > 3 ? args[3] : "none");
+                    BalanceSim.RunKills(data, LoadClassData(), LoadBosses(preyMonsters), preyMonsters, args.Length > 1 ? args[1] : "all", args.Length > 2 ? args[2] : "all", args.Length > 3 ? args[3] : "none",
+                        args.Length > 4 ? args[4] : "found", Number(5, 300), args.Length > 6 ? args[6] : "all");
                     break;
                 // --balance-again [직업|all] [단계|all] [file] --from <--balance의 결과>: those builds fought again under the rules as they are now.
                 case "--balance-again":
@@ -696,7 +697,7 @@ namespace CoreSandbox
         {
             string folder = FindFolder(Path.Combine("Assets", "_Project", "Data", "Bosses"));
             var data = BossSheet.Parse(
-                File.ReadAllText(Path.Combine(folder, BossSheet.BossesFile)),
+                ReadEdited(Path.Combine(folder, BossSheet.BossesFile)),
                 File.ReadAllText(Path.Combine(folder, BossSheet.AttacksFile)),
                 monsters,
                 File.ReadAllText(Path.Combine(folder, BossBeatSheet.BeatsFile)),
