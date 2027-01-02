@@ -66,6 +66,7 @@ tide_serpent부터 gate_twins까지 9종은 "범위를 좁혀 이펙트만 받�
 | 궁수 | [받음](archer.md) |
 | 화염술사 | [받음](fire_mage.md) |
 | 빙결술사 | [받음](cryomancer.md) |
+| 전격술사 | [받음](storm_caller.md) |
 | (그 외 전 직업, 평타·무기 기술 포함) | 안 받음 |
 
 ## 할당량 (2027-01-01 03:13 바닥남, 7:25 AM 재개 예정)
