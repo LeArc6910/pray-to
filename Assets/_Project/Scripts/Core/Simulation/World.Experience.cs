@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 
 namespace Game.Core
@@ -27,10 +28,35 @@ namespace Game.Core
 
         public static int DamageAt(int level) => (Math.Clamp(level, 1, MaxLevel) - 1) * DamagePerLevel + StepsAt(level) * StepDamage;
 
-        // One line for the character page: what the level has added so far and where the next step is.
-        public static string Summary(int level)
+        // The levels a class's own growth is written at (ClassDefinition.LevelDamage): where the four stages of the balance
+        // sheet are measured (Docs/BalanceCheck.md 20).
+        public static readonly int[] ClassStages = { 10, 25, 45, MaxLevel };
+
+        // The damage these classes get from the level, in percent: the common growth, less or more by the class. It starts
+        // where everyone does and each stretch between two stages follows the common growth, so no level takes damage away
+        // (ClassSheet refuses a sheet that would). Two classes take the middle of theirs.
+        public static int DamageAt(int level, IReadOnlyCollection<ClassDefinition> classes) =>
+            classes == null || classes.Count == 0 ? DamageAt(level) : (int)Math.Round(classes.Average(c => GrownAt(level, c.LevelDamage)) - 100, MidpointRounding.AwayFromZero);
+
+        // The whole of the damage at the level, in percent of level 1's.
+        internal static double GrownAt(int level, IReadOnlyList<int> stages)
         {
-            string so = $"레벨 성장 생명력 +{HealthAt(level)} · 피해 +{DamageAt(level)}%";
+            double at = 100 + DamageAt(level);
+            if (stages.Count == 0) return at;
+            double fromCommon = 100, from = 100;
+            for (int i = 0; i < ClassStages.Length; i++)
+            {
+                double toCommon = 100 + DamageAt(ClassStages[i]), to = toCommon * stages[i] / 100;
+                if (at <= toCommon || i == ClassStages.Length - 1) return from + (to - from) * (at - fromCommon) / (toCommon - fromCommon);
+                (fromCommon, from) = (toCommon, to);
+            }
+            return at;
+        }
+
+        // One line for the character page: what the level has added so far and where the next step is.
+        public static string Summary(int level, IReadOnlyCollection<ClassDefinition> classes = null)
+        {
+            string so = $"레벨 성장 생명력 +{HealthAt(level)} · 피해 +{DamageAt(level, classes)}%";
             int next = NextStep(level);
             return next > 0 ? $"{so} · 다음 계단 Lv {next}" : so;
         }

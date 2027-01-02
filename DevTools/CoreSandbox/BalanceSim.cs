@@ -89,7 +89,8 @@ namespace CoreSandbox
             string[] inside = text.Substring(open + 1).TrimEnd(']').Split('|');
             return new BalancePiece
             {
-                Base = loot.FindBase(text.Substring(0, open)),
+                // A weapon the game no longer has comes back as an older save's does.
+                Base = loot.FindBase(OldWeapons.NowCalled(text.Substring(0, open))),
                 Affixes = inside[0].Split(',', StringSplitOptions.RemoveEmptyEntries).Select(id => loot.Affixes.First(a => a.Id == id)).ToList(),
                 Runes = inside[1].Split(',', StringSplitOptions.RemoveEmptyEntries).Select(id => loot.Runes.First(r => r.Id == id)).ToList(),
             };

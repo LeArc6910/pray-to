@@ -821,8 +821,9 @@ namespace Game.Core
         readonly List<SkillDefinition> _skills = new List<SkillDefinition>();
 
         internal ClassDefinition(string id, string name, string description, IReadOnlyList<Modifier> passive, SkillTag weapon = SkillTag.None,
-            ClassRole role = ClassRole.Damage, string mechanic = "", IReadOnlyList<string> old = null)
+            ClassRole role = ClassRole.Damage, string mechanic = "", IReadOnlyList<string> old = null, IReadOnlyList<int> levelDamage = null)
         {
+            LevelDamage = levelDamage ?? Array.Empty<int>();
             Role = role;
             Mechanic = mechanic ?? "";
             Old = old ?? Array.Empty<string>();
@@ -848,6 +849,9 @@ namespace Game.Core
         // Ids of classes from before the overhaul that a saved character's class turns into this one
         // (classes.csv old, Docs/ClassOverhaul.md 5절). Empty until the new classes come (W1).
         public IReadOnlyList<string> Old { get; }
+        // How much of the common damage growth it has reached by each of Leveling.ClassStages, in percent (classes.csv
+        // level_damage), or empty for all of it throughout.
+        public IReadOnlyList<int> LevelDamage { get; }
         // In the order they take skill slots.
         public IReadOnlyList<SkillDefinition> Skills => _skills;
         // Its ultimates (none, one or two).
@@ -1247,10 +1251,25 @@ namespace Game.Core
                     if (!ClassMechanics.Known(mechanic))
                         throw new FormatException($"mechanic '{mechanic}'은 없는 규칙입니다({string.Join(", ", ClassMechanics.All.Select(r => r.Id).Prepend(ClassMechanics.None))}).");
                     var old = row["old"].Split('|').Select(p => p.Trim()).Where(p => p.Length > 0).ToList();
-                    classes.Add(new ClassDefinition(id, Required(row, "name"), row["description"], FixedModifiers(row["passive"]), weapon, role, mechanic, old));
+                    classes.Add(new ClassDefinition(id, Required(row, "name"), row["description"], FixedModifiers(row["passive"]), weapon, role, mechanic, old,
+                        LevelDamage(row["level_damage"])));
                 });
             }
             return classes;
+        }
+
+        static IReadOnlyList<int> LevelDamage(string text)
+        {
+            if (text.Length == 0) return Array.Empty<int>();
+            var stages = text.Split('/').Select(p => SheetValues.ParseNumber(p.Trim(), "level_damage")).ToList();
+            if (stages.Count != Leveling.ClassStages.Length || stages.Any(s => s < 50 || s > 200))
+                throw new FormatException($"level_damage는 레벨 {string.Join("/", Leveling.ClassStages)}의 값(50~200)을 /로 나눠 {Leveling.ClassStages.Length}개 적습니다.");
+            for (int level = 2; level <= Leveling.MaxLevel; level++)
+            {
+                if (Leveling.GrownAt(level, stages) < Leveling.GrownAt(level - 1, stages))
+                    throw new FormatException($"level_damage가 너무 빨리 줄어 레벨 {level}에서 피해가 내려갑니다.");
+            }
+            return stages;
         }
 
         static List<SkillDefinition> ParseSkills(string csv, List<ClassDefinition> classes, List<string> errors)

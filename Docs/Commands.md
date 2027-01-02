@@ -108,7 +108,7 @@ dotnet run --project DevTools/CoreSandbox -c Release --no-build -- --balance-enc
 # 찾은 빌드에 핵심을 하나씩, 그리고 가장 좋은 셋을 넣어 다시 싸운다(Docs/CraftingCombos.md 7.3). 상대가 때리지 않아 낮은 생명력·구르기·맞은 뒤의 효과는 안 보인다. 칸: 직업·단계
 dotnet run --project DevTools/CoreSandbox -c Release --no-build -- --balance-cores all 중반,최종 --from better.jsonl
 # 규칙이나 시트를 바꾼 뒤, 전에 찾아 둔 빌드를 그대로 다시 때려 전과 견준다(빌드 찾기의 흔들림이 안 섞인다). 적힌 값이 1.00. 칸: 직업·단계
-dotnet run --project DevTools/CoreSandbox -c Release --no-build -- --balance-again all 최종 --from before.jsonl
+dotnet run --project DevTools/CoreSandbox -c Release --no-build -- --balance-again all 최종 after.jsonl --from before.jsonl
 # 같은 직업을 종이로(시트 계수·대기·장치). 셋째 칸이 0이면 종이만(몇 초), 60쯤이면 같은 빌드로 싸워 본 값과 견준다
 dotnet run --project DevTools/CoreSandbox -c Release --no-build -- --balance-theory all 최종 0
 # 고칠 안 시험: --edit 시트.아이디.칸=값(또는 *배)은 시트 파일을 고치지 않고 이번 실행에서만 바꿔 읽는다. 여러 번 쓸 수 있고 @직업은 그 직업의 줄 모두.

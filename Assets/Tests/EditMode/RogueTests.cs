@@ -25,9 +25,11 @@ namespace Game.Core.Tests
             }
         }
 
-        static Player With(World world, params string[] ids)
+        static Player With(World world, params string[] ids) => Armed(world, "copper_dagger", ids);
+
+        static Player Armed(World world, string dagger, params string[] ids)
         {
-            var player = world.AddPlayer("a", Gear.Wearing("copper_dagger"), Rogue);
+            var player = world.AddPlayer("a", Gear.Wearing(dagger), Rogue);
             player.Experience = Leveling.TotalFor(45);
             World.TeachAll(player, SkillRules.MaxRank);
             var natural = ClassRules.AllSkillsFor(player.Classes);
@@ -173,8 +175,8 @@ namespace Game.Core.Tests
         {
             float front = FirstStrike("vital_stab");
             Assert.AreEqual(2f, FirstStrike("vital_stab", behind: true) / front, 0.06f);
-            Assert.AreEqual(2.6f, FirstStrike("vital_stab", behind: true, fork: 2) / front, 0.08f, "약점 노리기");
-            Assert.AreEqual(2 * 0.7f, FirstStrike("vital_stab", fork: 1) / front, 0.25f, "연속 찌르기: two at −30%");
+            Assert.AreEqual(2.6f * 0.65f, FirstStrike("vital_stab", behind: true, fork: 2) / front, 0.08f, "약점 노리기, whose blow is 35% less");
+            Assert.AreEqual(2 * 0.5f, FirstStrike("vital_stab", fork: 1) / front, 0.25f, "연속 찌르기: two at −50%");
             Assert.AreEqual(1.3f, FirstStrike("rend", behind: true) / FirstStrike("rend"), 0.06f, "any other blow +30%");
         }
 
@@ -250,7 +252,8 @@ namespace Game.Core.Tests
         public void RendWoundsAndTheWoundsStack()
         {
             var world = Room();
-            var player = With(world, "rend");
+            // Bleeding takes whole numbers: a dagger that hits hard enough not to weigh the rounding.
+            var player = Armed(world, "void_dagger", "rend");
             var dummy = Ahead(world, player);
             // What a wound takes goes by the hit that opened it, and hits differ (criticals): each second's bleeding is
             // looked at beside the last hit.

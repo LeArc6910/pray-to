@@ -53,6 +53,7 @@ namespace Game.Core
             string branch = kind.Branch == SkillTag.None ? "클래스 무기 아님" : StatText.TagName(kind.Branch);
             string pace = Math.Abs(kind.Speed - 1) < 0.01f ? "" : $" · 공격 속도 ×{kind.Speed:0.##}";
             if (kind.Magazine > 0) pace += $" · 탄창 {kind.Magazine}발 · 장전 {kind.Reload:0.##}초";
+            if (kind.BasicPercent != 100) pace += $" · 평타는 피해의 {kind.BasicPercent}%";
             return $"{kind.Name} · {branch}{pace}" + (kind.Description.Length > 0 ? $" — {kind.Description}" : "");
         }
 

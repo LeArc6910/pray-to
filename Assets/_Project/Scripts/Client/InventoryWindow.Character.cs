@@ -82,7 +82,7 @@ namespace Game.Client
                 x += width + 4;
             }
             // What the level alone gives, and the level of the next step (Docs/Bosses.md, 계단식 성장).
-            GUILayout.Label(Fit(Leveling.Summary(_client.Level), _textWidth));
+            GUILayout.Label(Fit(Leveling.Summary(_client.Level, _client.Classes), _textWidth));
             GUILayout.Space(4);
             DrawDoll();
             DrawPicked();

@@ -431,8 +431,10 @@ namespace Game.Core.Tests
         {
             float plain = FirstStrike("whirlwind");
             Assert.Greater(plain, 0, "behind too");
-            Assert.AreEqual(plain * World.CleaveFactor, FirstStrike("whirlwind", 2, World.CleaveResolve), plain * 0.05f, "결의 베기 spends two for twice");
-            Assert.AreEqual(plain, FirstStrike("whirlwind", 2, 1), plain * 0.05f, "not without two");
+            // The branch's own share of damage (damage in the sheet) is there with and without the two.
+            float fork = FirstStrike("whirlwind", 2, 1);
+            Assert.AreEqual(plain * 1.55f, fork, plain * 0.05f, "the branch's own, without two");
+            Assert.AreEqual(fork * World.CleaveFactor, FirstStrike("whirlwind", 2, World.CleaveResolve), fork * 0.05f, "결의 베기 spends two for twice");
             Assert.AreEqual(0, FirstStrike("whirlwind", 1), "회오리 strikes in beats");
             Assert.Greater(FirstStrike("whirlwind", 1, after: World.CycloneSeconds + 0.1f), plain * 1.2f, "more in all");
         }

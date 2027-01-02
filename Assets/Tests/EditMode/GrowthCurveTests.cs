@@ -31,6 +31,35 @@ namespace Game.Core.Tests
         static float WorstHit(BossDefinition boss, PlayerStats stats) =>
             boss.Attacks.Where(a => DamageBands.KindOf(a) != HitKind.Doom).Max(a => DamageBands.Taken(a.Damage, stats.Armor, DamageBands.BandOfLevel(boss.Level), DamageBands.KindOf(a))) / stats.MaxHealth;
 
+        static ClassData ClassOf(string stages) =>
+            ClassSheet.Parse("id,name,description,passive,level_damage\nown,제 성장,,," + stages + "\ncommon,같은 성장,,,\n",
+                "id,name,class,kind,tags,damage,cooldown,radius,speed,range,duration,modifiers,grants,description\na,가,own,nova,fire,50,2,1,,,,,,\nb,나,common,nova,fire,50,2,1,,,,,,\n");
+
+        [Test]
+        public void AClassGrowsByItsOwnShareOfTheCommonGrowth()
+        {
+            var data = ClassOf("90/100/110/95");
+            Assert.IsTrue(data.Success, string.Join("\n", data.Errors));
+            ClassDefinition[] own = { data.Find("own") }, common = { data.Find("common") };
+            foreach (var (level, share) in new[] { (10, 90), (25, 100), (45, 110), (60, 95) })
+                Assert.AreEqual((100 + Leveling.DamageAt(level)) * share / 100f - 100, Leveling.DamageAt(level, own), 0.51f, $"level {level}");
+            Assert.AreEqual(0, Leveling.DamageAt(1, own), "everyone starts alike");
+            Assert.AreEqual(Leveling.DamageAt(30), Leveling.DamageAt(30, common), "a class with none of its own takes the common growth");
+            Assert.AreEqual(Leveling.DamageAt(30), Leveling.DamageAt(30, Array.Empty<ClassDefinition>()));
+            Assert.AreEqual((Leveling.DamageAt(45, own) + Leveling.DamageAt(45)) / 2f, Leveling.DamageAt(45, own.Concat(common).ToList()), 1f, "two classes take the middle of theirs");
+            Assert.Greater(PlayerStats.From(new Equipment(), classes: own, level: 45).Damage, PlayerStats.From(new Equipment(), classes: common, level: 45).Damage);
+        }
+
+        [Test]
+        public void NoLevelTakesDamageAwayFromAClass()
+        {
+            foreach (var one in Classes.Shipped.Classes)
+                for (int level = 2; level <= Leveling.MaxLevel; level++)
+                    Assert.GreaterOrEqual(Leveling.DamageAt(level, new[] { one }), Leveling.DamageAt(level - 1, new[] { one }), $"{one.Name} level {level}");
+            foreach (string wrong in new[] { "90/100/130/80", "90/100", "90/100/100/900" })
+                Assert.IsTrue(ClassOf(wrong).Errors.Any(e => e.Contains("level_damage")), wrong);
+        }
+
         [Test]
         public void EveryLevelAddsHealthAndDamageAndEveryTenthIsAStep()
         {

@@ -102,13 +102,13 @@ namespace Game.Core.Tests
         [Test]
         public void SkillsDescribeTheirNumbers()
         {
-            Assert.AreEqual("피해 250% · 주변 1.8칸 · 마나 15 · 재사용 6초", SkillText.Numbers(Classes.Skill("whirlwind")));
-            Assert.AreEqual("피해 30% · 사거리 10칸 · 폭발 1.2칸 · 마나 8 · 재사용 2초", SkillText.Numbers(Classes.Skill("fireball")));
+            Assert.AreEqual("피해 470% · 주변 1.8칸 · 마나 15 · 재사용 6초", SkillText.Numbers(Classes.Skill("whirlwind")));
+            Assert.AreEqual("피해 36% · 사거리 10칸 · 폭발 1.2칸 · 마나 8 · 재사용 2초", SkillText.Numbers(Classes.Skill("fireball")));
             Assert.AreEqual(WarCryNumbers, SkillText.Numbers(Classes.Skill("war_cry")));
             Assert.AreEqual("8초 동안 모든 공격에 화염 태그 · 마나 22 · 재사용 24초", SkillText.Numbers(Classes.Skill("flame_brand")));
             Assert.AreEqual(KnightPassive, SkillText.Passive(Warrior));
-            Assert.AreEqual("피해 45% × 5발 · 사거리 9칸 · 마나 18 · 재사용 6초", SkillText.Numbers(Classes.Skill("volley")));
-            Assert.AreEqual("2마리 · 15초 · 한 번에 피해 15% · 7칸 안의 적 · 마나 38 · 재사용 27초", SkillText.Numbers(Classes.Skill("spirits")));
+            Assert.AreEqual("피해 205% × 5발 · 사거리 9칸 · 마나 18 · 재사용 6초", SkillText.Numbers(Classes.Skill("volley")));
+            Assert.AreEqual("2마리 · 15초 · 한 번에 피해 51% · 7칸 안의 적 · 마나 38 · 재사용 27초", SkillText.Numbers(Classes.Skill("spirits")));
         }
 
         [Test]
@@ -211,9 +211,9 @@ namespace Game.Core.Tests
             Assert.IsTrue(world.UseSkill(player.Id, slot, Vec2.Zero));
             var events = world.TakeEvents();
 
-            // 4 × 250% = 10, or 15 on a crit; one roll for every target.
+            // 4 × 470% = 19, or 28 on a crit; one roll for every target.
             int dealt = Slime.Health - (int)near[0].Health;
-            Assert.That(dealt, Is.EqualTo(10).Or.EqualTo(15));
+            Assert.That(dealt, Is.EqualTo(19).Or.EqualTo(28));
             foreach (var enemy in near) Assert.AreEqual(Slime.Health - dealt, enemy.Health);
             Assert.AreEqual(Slime.Health, far.Health);
             Assert.AreEqual(3, events.Count(e => e.Type == SimEventType.Hit && e.Source == player.Id));

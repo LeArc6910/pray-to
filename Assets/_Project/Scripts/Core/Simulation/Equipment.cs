@@ -108,7 +108,8 @@ namespace Game.Core
             ManaRegen = Math.Max(0, (float)sheet.Get(StatType.ManaRegen, BaseManaRegen));
             Armor = (float)sheet.Get(StatType.Armor) * (1 + effects.ArmorMore / 100f);
             MoveSpeed = (float)sheet.Get(StatType.MoveSpeed, BaseMoveSpeed) * (1 + effects.MoveSpeed / 100f);
-            Damage = DamageFor(AttackTags);
+            float basic = Kind.BasicPercent / 100f;
+            Damage = DamageFor(AttackTags) * basic;
             AttacksPerSecond = (float)sheet.Get(StatType.AttackSpeed, BaseAttacksPerSecond * Kind.Speed, _plain) * (1 + effects.AttackSpeed / 100f);
             CritChance = CritChanceFor(AttackTags);
             CritDamage = CritDamageFor(AttackTags);
@@ -130,7 +131,7 @@ namespace Game.Core
             float Added(StatType stat, SkillTag element)
             {
                 double flat = sheet.Get(stat, 0, _plain | element);
-                return flat <= 0 ? 0 : (float)(flat * sheet.Scale(StatType.Damage, _plain | element)) * share;
+                return flat <= 0 ? 0 : (float)(flat * sheet.Scale(StatType.Damage, _plain | element)) * share * basic;
             }
         }
 
@@ -274,12 +275,12 @@ namespace Game.Core
                 common.AddRange(point.Modifiers);
                 effects.AddRange(point.Effects);
             }
+            var picked = (classes ?? Enumerable.Empty<ClassDefinition>()).ToList();
             if (level > 1)
             {
                 common.Add(new Modifier(StatType.MaxHealth, ModifierKind.Flat, Leveling.HealthAt(level)));
-                common.Add(new Modifier(StatType.Damage, ModifierKind.More, Leveling.DamageAt(level)));
+                common.Add(new Modifier(StatType.Damage, ModifierKind.More, Leveling.DamageAt(level, picked)));
             }
-            var picked = (classes ?? Enumerable.Empty<ClassDefinition>()).ToList();
             var held = equipment[ItemSlot.Weapon];
             var spare = equipment.Spare;
             foreach (var item in equipment.Items)

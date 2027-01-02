@@ -78,13 +78,17 @@ namespace Game.Core.Tests
                 foreach (string kind in new[] { "dagger", "greatsword", "spear", "hammer" })
                     Assert.That(PerSecond($"{tier}_{kind}") / sword, Is.InRange(0.85f, 1.12f), $"{tier} {kind}");
                 foreach (string kind in new[] { "crossbow", "boomerang", "gun", "cannon" })
-                    Assert.That(PerSecond($"{tier}_{kind}") / bow, Is.InRange(0.85f, 1.12f), $"{tier} {kind}");
+                    Assert.That(PerSecond($"{tier}_{kind}") / bow, Is.InRange(0.8f, 1.2f), $"{tier} {kind}");
                 foreach (string kind in new[] { "wand", "orb" })
-                    Assert.That(PerSecond($"{tier}_{kind}") / staff, Is.InRange(0.8f, 1.15f), $"{tier} {kind}");
-                // Reach costs a little: a bow or staff a little under a sword.
-                Assert.That(bow / sword, Is.InRange(0.75f, 1f), tier);
+                    Assert.That(PerSecond($"{tier}_{kind}") / staff, Is.InRange(LeastToStaff(tier, kind), 1.15f), $"{tier} {kind}");
+                // Reach costs: a bow under a sword, most in the middle tiers (Docs/BalanceCheck.md 20).
+                Assert.That(bow / sword, Is.InRange(0.5f, 1f), tier);
             }
         }
+
+        // Lightning and fire are learned early with a wand in hand, and were twice as strong as anyone: the first two tiers'
+        // wands are held back for it (Docs/BalanceCheck.md 20).
+        static float LeastToStaff(string tier, string kind) => kind == "wand" && (tier == "copper" || tier == "iron") ? 0.5f : 0.75f;
 
         [Test]
         public void TheKindSetsThePaceAndTheShapeOfTheBasicAttack()
@@ -186,6 +190,20 @@ namespace Game.Core.Tests
             Assert.IsFalse(PlayerStats.From(Gear.Wearing("copper_pickaxe"), classes).Wields(SkillTag.Melee));
         }
 
+        // Docs/BalanceCheck.md 20: a ranged or magic weapon's basic attack strikes with a part of the weapon's damage
+        // (weapon_kinds.csv basic), its added elements too; a class's skills take the whole of it.
+        [Test]
+        public void ABasicAttackFromAfarStrikesWithAPartOfTheWeapon()
+        {
+            foreach (var (id, percent) in new[] { ("iron_sword", 100), ("iron_bow", 75), ("iron_gun", 75), ("iron_staff", 60), ("iron_wand", 60) })
+            {
+                var stats = PlayerStats.From(Gear.Wearing(id));
+                Assert.AreEqual(percent, stats.Kind.BasicPercent, id);
+                Assert.AreEqual(stats.DamageFor(stats.AttackTags) * percent / 100f, stats.Damage, 1e-3, id);
+                Assert.AreEqual(percent != 100, ItemText.KindLine(Gear.Data.FindBase(id)).Contains($"평타는 피해의 {percent}%"), id);
+            }
+        }
+
         // Docs/BalanceCheck.md 11: a skill's damage counts the pace of the weapon's kind, so that a slow heavy weapon does
         // not make every skill stronger than a quick light one of the same worth.
         [Test]
@@ -201,7 +219,7 @@ namespace Game.Core.Tests
                         return PlayerStats.From(Gear.Wearing($"{tier}_{kind}")).SkillDamageFor(SkillTag.None) * (damage.Min + damage.Max) / 2f / damage.Min;
                     }
                     foreach (string kind in kinds.Skip(1))
-                        Assert.That(Skilled(kind) / Skilled(kinds[0]), Is.InRange(0.8f, 1.15f), $"{tier} {kind}");
+                        Assert.That(Skilled(kind) / Skilled(kinds[0]), Is.InRange(kinds[0] == "staff" ? LeastToStaff(tier, kind) : 0.8f, 1.2f), $"{tier} {kind}");
                 }
             var hammer = PlayerStats.From(Gear.Wearing("iron_hammer"));
             Assert.AreEqual(hammer.Damage * hammer.Kind.Pace, hammer.SkillDamageFor(SkillTag.None), 1e-3, "a skill");

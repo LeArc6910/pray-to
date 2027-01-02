@@ -62,6 +62,10 @@ namespace Game.Core
         }
 
         public BasicAttack Attack { get; }
+        // How much of the weapon's damage the basic attack (and what goes by it: the weapon's own art) strikes with, in
+        // percent. Ranged and magic weapons are under 100, since they are safe to swing from afar and their classes'
+        // skills take the whole of it (Docs/BalanceCheck.md 20).
+        public int BasicPercent { get; internal set; } = 100;
         // What the tooltip says of it.
         public string Description { get; }
         // Its own art (Docs/Weapons.md 묶음 C), or null for a pickaxe, fists and a kind with none.
@@ -128,6 +132,8 @@ namespace Game.Core
                     float reload = Decimal(row, "reload", 0);
                     if (magazine < 0 || magazine > 100) throw new FormatException("magazine은 0~100입니다.");
                     if (magazine > 0 && (!attack.Shoots || reload <= 0)) throw new FormatException("탄창이 있는 무기는 쏘는 무기이고 reload가 0보다 커야 합니다.");
+                    int basic = row["basic"].Length > 0 ? SheetValues.ParseNumber(row["basic"], "basic") : 100;
+                    if (basic < 10 || basic > 200) throw new FormatException("basic은 10~200입니다.");
                     bool everywhere = string.Equals(row["hidden"], "all", StringComparison.OrdinalIgnoreCase);
                     if (attack.Shoots && (attack.Speed <= 0 || attack.Range <= 0)) throw new FormatException("쏘는 무기는 shot_speed와 range가 0보다 커야 합니다.");
                     if (!attack.Shoots && (attack.Reach <= 0 || attack.Arc <= 0 || attack.Arc > 360)) throw new FormatException("휘두르는 무기는 reach가 0보다, arc가 0~360이어야 합니다.");
@@ -135,6 +141,7 @@ namespace Game.Core
                     {
                         Hidden = everywhere || row["hidden"].Length > 0 && SheetValues.ParseBool(row["hidden"], "hidden"),
                         HiddenEverywhere = everywhere,
+                        BasicPercent = basic,
                         Magazine = magazine,
                         Reload = magazine > 0 ? reload : 0,
                     });

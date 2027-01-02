@@ -3431,7 +3431,7 @@ namespace Game.Client
                     // of several levels at once (the last banner wins) still says it.
                     // What the level gave (2026-11-19, Leveling): health and damage, more on a step (every tenth level).
                     int gainedHealth = Leveling.HealthAt(e.Amount) - Leveling.HealthAt(e.Amount - 1);
-                    int gainedDamage = Leveling.DamageAt(e.Amount) - Leveling.DamageAt(e.Amount - 1);
+                    int gainedDamage = Leveling.DamageAt(e.Amount, _client.Classes) - Leveling.DamageAt(e.Amount - 1, _client.Classes);
                     bool stepped = Leveling.StepsAt(e.Amount) > Leveling.StepsAt(e.Amount - 1);
                     string gained = $"{(stepped ? "계단! " : "")}생명력 +{gainedHealth} · 피해 +{gainedDamage}%";
                     ShowBanner(ClassRules.SlotsAt(e.Amount) > ClassRules.SlotsAt(e.Amount - 1) || _client.Classes.Count > 0 && _client.Classes.Count < ClassRules.SlotsAt(e.Amount)

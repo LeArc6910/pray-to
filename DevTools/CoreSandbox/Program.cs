@@ -312,9 +312,9 @@ namespace CoreSandbox
                     var preyMonsters = LoadMonsters();
                     BalanceSim.RunKills(data, LoadClassData(), LoadBosses(preyMonsters), preyMonsters, args.Length > 1 ? args[1] : "all", args.Length > 2 ? args[2] : "all", args.Length > 3 ? args[3] : "none");
                     break;
-                // --balance-again [직업|all] [단계|all] --from <--balance의 결과>: those builds fought again under the rules as they are now.
+                // --balance-again [직업|all] [단계|all] [file] --from <--balance의 결과>: those builds fought again under the rules as they are now.
                 case "--balance-again":
-                    BalanceSim.RunAgain(data, LoadClassData(), args.Length > 1 ? args[1] : "all", args.Length > 2 ? args[2] : "all");
+                    BalanceSim.RunAgain(data, LoadClassData(), args.Length > 1 ? args[1] : "all", args.Length > 2 ? args[2] : "all", args.Length > 3 ? args[3] : null);
                     break;
                 // --balance-cores [직업|all] [단계|all] --from <--balance의 결과>: those builds with each core, and with the best three.
                 case "--balance-cores":

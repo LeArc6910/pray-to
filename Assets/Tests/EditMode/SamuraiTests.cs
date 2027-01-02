@@ -130,7 +130,7 @@ namespace Game.Core.Tests
             float none = FirstStrike("iaido");
             // Blows are whole numbers: half a point either way in both.
             Assert.AreEqual(1.9f, FirstStrike("iaido", 3) / none, 1.5f / none, "+30% a point");
-            Assert.AreEqual(1 + 3 * 0.45f, FirstStrike("iaido", 3, fork: 2) / none, 1.7f / none, "거합 숙련");
+            Assert.AreEqual(1.15f * (1 + 3 * 0.45f), FirstStrike("iaido", 3, fork: 2) / none, 1.7f / none, "거합 숙련, whose branch hits 15% harder");
 
             var world = Room();
             var player = With(world, "iaido");

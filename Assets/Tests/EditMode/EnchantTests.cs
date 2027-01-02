@@ -36,7 +36,7 @@ namespace Game.Core.Tests
         static MonsterDefinition Resisting(string resists)
         {
             var sheet = MonsterSheet.Parse(
-            Monsters.Header.Replace("weight\n", "weight,resists\n") + $"wall,벽,1,1000000,0,0,1,0.4,0,0.5,0.5,1,1,{resists}\n");
+            Monsters.Header.Replace("weight\n", "weight,resist\n") + $"wall,벽,1,1000000,0,0,1,0.4,0,0.5,0.5,1,1,{resists}\n");
             CollectionAssert.IsEmpty(sheet.Errors);
             return sheet.Find("wall");
         }
@@ -165,8 +165,10 @@ namespace Game.Core.Tests
 
         static int Dealt(MonsterDefinition monster, SkillTag enchant, SkillTag skill)
         {
+            // A weapon strong enough that rounding to whole damage does not hide the half.
+            const string strong = "empty_throne_scepter";
             var world = Room();
-            var player = world.AddPlayer("a", enchant == SkillTag.None ? Gear.Wearing("iron_staff") : Gear.Enchanted("iron_staff", enchant), FireMage);
+            var player = world.AddPlayer("a", enchant == SkillTag.None ? Gear.Wearing(strong) : Gear.Enchanted(strong, enchant), FireMage);
             var enemy = world.SpawnEnemy(monster, player.Position + new Vec2(3, 0));
             World.TeachAll(player, 1);
             var fireball = player.Skills.First(k => k != null && k.Id == "fireball");

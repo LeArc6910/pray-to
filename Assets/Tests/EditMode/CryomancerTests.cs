@@ -46,7 +46,8 @@ namespace Game.Core.Tests
 
         static Enemy Sturdy(Enemy enemy)
         {
-            enemy.Health = 1e9f;
+            // Not more: a float keeps whole numbers only up to 16 million, and the tests take one health from another.
+            enemy.Health = 1e6f;
             return enemy;
         }
 

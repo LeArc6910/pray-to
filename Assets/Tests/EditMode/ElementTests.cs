@@ -104,10 +104,10 @@ namespace Game.Core.Tests
             var player = Learned(world.AddPlayer("a", Gear.Wearing("mithril_sword"), FireMage));
             var target = world.SpawnEnemy(weak.Monsters[0], player.Position + new Vec2(0, -1));
             world.UseSkill(player.Id, Slot(player, "flame_brand"), Vec2.Zero);
-            // The sword's lowest 21, fire mage's 15% more: 24 of 30, and the burn's 30% of 24 finishes it.
+            // The sword's lowest 22, fire mage's 15% more: 25 of 30, and the burn's 30% of 25 finishes it.
             var hit = AttackOnce(world, player);
             Assume.That(target.IsDead, Is.False, "a critical hit killed it at once");
-            Assert.AreEqual(24, hit.Single(e => e.Type == SimEventType.Hit).Amount);
+            Assert.AreEqual(25, hit.Single(e => e.Type == SimEventType.Hit).Amount);
 
             var events = Run(world, World.BurnSeconds + 0.5f);
             Assert.IsTrue(events.Any(e => e.Type == SimEventType.Died && e.Source == target.Id));

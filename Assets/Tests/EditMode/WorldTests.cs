@@ -170,8 +170,8 @@ namespace Game.Core.Tests
             world.SetAttacking(player.Id, false);
             events.AddRange(Run(world, World.TicksPerSecond));
 
-            // The bow's lowest roll is 3; a critical hit deals 150%, rounded to even.
-            Assert.That(Monsters.Dummy.Health - first.Health, Is.EqualTo(3).Or.EqualTo(4));
+            // The bow's lowest roll is 3 and its basic attack deals 75% of it (weapon_kinds.csv, basic); a critical hit deals 150%.
+            Assert.That(Monsters.Dummy.Health - first.Health, Is.EqualTo(2).Or.EqualTo(3));
             Assert.AreEqual(Monsters.Dummy.Health, behind.Health);
             Assert.AreEqual(friend.Stats.MaxHealth, friend.Health);
             Assert.AreEqual(BasicAttackKind.Arrow, World.AttackKindOf(events.Single(e => e.Type == SimEventType.Attack).Amount));
@@ -336,7 +336,7 @@ namespace Game.Core.Tests
             Assert.AreEqual(105, player.Stats.MaxHealth, 0.001f);
             Assert.AreEqual(105, player.Health, 0.001f);
             Assert.AreEqual(6, player.Stats.Armor, 0.001f);
-            Assert.AreEqual(3, player.Stats.Damage, 0.001f);
+            Assert.AreEqual(2.25f, player.Stats.Damage, 0.001f, "3, and a bow's basic attack deals 75%");
             Assert.AreEqual(2.1f, player.Stats.AttacksPerSecond, 0.001f);
             Assert.AreEqual(SkillTag.Ranged, player.Stats.AttackTags);
 

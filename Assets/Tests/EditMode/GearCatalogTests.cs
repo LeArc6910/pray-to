@@ -15,6 +15,9 @@ namespace Game.Core.Tests
                 && (m.Stat == StatType.Damage || m.Stat == StatType.Armor || m.Stat == StatType.MaxHealth))
             .Sum(m => (m.Min + m.Max) / 2f);
 
+        static float MagicOf(ItemBase b) => b.Implicits.Where(m => m.Kind == ModifierKind.Increased && m.Tags == SkillTag.Magic && m.Stat == StatType.Damage)
+            .Sum(m => (m.Min + m.Max) / 2f) / 100f;
+
         // A weapon is held against the ore weapon of its own kind (Docs/Weapons.md): each kind writes its damage for its pace.
         static string Piece(ItemBase b) => b.Slot == ItemSlot.Weapon
             ? b.Kind.Id == "throwing" ? "boomerang" : b.Kind.Id
@@ -87,13 +90,16 @@ namespace Game.Core.Tests
         // Ore < crafted < elite in a band; a boss's piece a little over the next band's ore at +5.
         public void GearLinesUpOreCraftedEliteBoss()
         {
+            var off = new List<string>();
+            void Check(bool right, string what) { if (!right) off.Add(what); }
             foreach (var b in Data.Bases.Where(b => b.Set != null && !b.IsLegendary || b.IsEliteUnique))
             {
                 var ore = Ore(BandOf(b), Piece(b));
                 if (MainOf(ore) == 0) continue;
-                float ratio = MainOf(b) / MainOf(ore);
-                if (b.IsEliteUnique) Assert.That(ratio, Is.InRange(1.2f, 1.45f), b.Id);
-                else Assert.That(ratio, Is.InRange(1.05f, 1.3f), b.Id);
+                // The first wands hit for one or two (Docs/BalanceCheck.md 20절): a step between whole numbers is given in their magic.
+                float ratio = MainOf(b) * (1 + MagicOf(b)) / (MainOf(ore) * (1 + MagicOf(ore)));
+                if (MainOf(ore) >= 3) ratio = MainOf(b) / MainOf(ore);
+                Check(b.IsEliteUnique ? ratio >= 1.2f && ratio <= 1.45f : ratio >= 1.05f && ratio <= 1.3f, $"{b.Id} {ratio:0.00} of {ore.Id}");
             }
             foreach (var boss in Bosses.Shipped.Fights)
             {
@@ -109,12 +115,13 @@ namespace Game.Core.Tests
                     // What its trait gives is taken off its damage (Docs/WeaponTable.md 4절): the least is the lone boss's of the first bands.
                     if (b.Trait != null)
                     {
-                        Assert.That(mine / upgraded, Is.InRange(0.8f, 1.15f), $"{b.Id} against {next.Id} +5");
+                        Check(mine / upgraded >= 0.8f && mine / upgraded <= 1.15f, $"{b.Id} {mine / upgraded:0.00} of {next.Id} +5");
                         continue;
                     }
-                    Assert.That(mine / upgraded, Is.InRange(0.97f, 1.15f), $"{b.Id} against {next.Id} +5");
+                    Check(mine / upgraded >= 0.97f && mine / upgraded <= 1.15f, $"{b.Id} {mine / upgraded:0.00} of {next.Id} +5");
                 }
             }
+            Assert.IsEmpty(off, string.Join("\n", off));
         }
 
         // Every step has its shield and its pickaxe, each better than the step before; the shield guards as the step's
