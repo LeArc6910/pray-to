@@ -80,13 +80,13 @@
 
 ## 효과 틀 (`Core/Items/GearEffects.cs`, `World.GearEffects.cs`)
 
-`item_bases.csv`·`sets.csv`의 `effects` 칸에 `이름:숫자`(숫자 여럿은 `/`, 효과 여럿은 `;`). 같은 효과는 더한다(보호막은 가장 큰 몫·긴 시간·짧은 대기).
+`item_bases.csv`·`sets.csv`의 `effects` 칸에 `이름:숫자`(숫자 여럿은 `/`, 효과 여럿은 `;`). 같은 효과는 더한다. 보호막은 가장 큰 것 하나만 그 시간과 대기로 쓰고, 보호막 중 피해도 가장 큰 것 하나만 쓴다(0.221.0, `Docs/CraftingCombos.md` 3.5). 장비 보호막은 방어도와 피해 감소보다 먼저, 줄이기 전 피해를 받는다. 직업 스킬의 보호막은 전처럼 방어도 뒤에 받는다.
 
 | 이름 | 하는 일 |
 |---|---|
 | `kill_heal:A` | 처치하면 최대 생명력 A% 회복 |
 | `kill_mana:A` | 처치하면 마나 A |
-| `roll_ward:A/B/C` | 구르면 B초 동안 최대 생명력 A%의 보호막, C초마다 한 번 |
+| `roll_ward:A/B/C` | 구르면 B초 동안 최대 생명력 A%의 보호막, C초마다 한 번. 방어도로 줄이기 전 피해를 받는다. 여럿이면 A가 가장 큰 하나만 |
 | `thorns:A` | 맞은 피해의 A%를 때린 몬스터·보스에게 되돌림 |
 | `low_health:A/B/C` | 생명력 A% 아래면 주는 피해 B% 더, 받는 피해 C% 덜(덜 받기는 모두 합쳐 50%까지) |
 | `berserk_blood:A/B` | 광전사는 분노가 가득(100)할 때, 다른 클래스는 생명력 A% 아래일 때 주는 피해 B% 더(키스톤 광전사의 피, `Docs/ClassW1/berserker.md`) |
@@ -95,7 +95,7 @@
 | `vs_burning:A`, `vs_chilled:A` | 불타는·느려진 적에게 A% 더 |
 | `vs_stacked:A/B` | 화상 B층 이상인 적에게 A% 더(화염술사가 없으면 불타는 적 모두) |
 | `crit_stacks:A` | 치명타가 화상 A층을 쌓음(화염술사가 없으면 피해의 A×10% 화상) |
-| `ward_damage:A` | 보호막이 있는 동안 A% 더 |
+| `ward_damage:A` | 보호막이 있는 동안 A% 더. 여럿이면 가장 큰 하나만 |
 | `crit_chill:A` | 치명타가 적을 A초 느리게(가장 긴 것, 특성 `int_k5` 영구 동토, `Docs/PassiveTreeP1b.md`) |
 
 - **클래스 보너스**: `class`(클래스 id)와 `class_bonus`(능력치). 그 클래스를 골랐을 때만 붙는다(`PlayerStats.From`). 여러 클래스가 함께 쓰는 보너스는 id를 `|`로 잇는다(예: 원거리 갈래의 `archer|gunner|hunter|artillery|alchemist`). 클래스 자체는 바꾸지 않았다

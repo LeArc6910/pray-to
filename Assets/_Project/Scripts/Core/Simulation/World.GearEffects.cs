@@ -20,28 +20,32 @@ namespace Game.Core
         {
             if (player.WardCooldown > 0) player.WardCooldown--;
             if (player.WardTicks > 0 && --player.WardTicks == 0) player.Ward = 0;
+            if (player.SwapWardTicks > 0 && --player.SwapWardTicks == 0) player.SwapWard = 0;
         }
 
-        // A blow on the player as gear changes it: less at low health, then the ward takes what it can. Gives part
-        // of it back to the monster or boss that struck (thorns).
-        int GearTaken(Player player, int source, int amount)
+        // What of a blow the ward takes, as it was struck: neither armor nor any lessening helps it (Docs/CraftingCombos.md 3.5).
+        static float WardHolds(Player player, float damage)
+        {
+            if (player.Ward <= 0 || damage <= 0) return 0;
+            float held = Math.Min(player.Ward, damage);
+            player.Ward -= held;
+            if (player.Ward <= 0)
+            {
+                player.Ward = 0;
+                player.WardTicks = 0;
+            }
+            return held;
+        }
+
+        // What got past the ward and the armor as gear changes it: less at low health. Gives part of the whole blow (with
+        // what the ward took) back to the monster or boss that struck (thorns).
+        int GearTaken(Player player, int source, int amount, int whole)
         {
             var effects = player.Stats.Effects;
-            if (!effects.Any || amount <= 0) return amount;
-            float taken = amount * effects.TakenFactor(player.Health, player.Stats.MaxHealth);
-            if (effects.Thorns > 0 && source != 0) GiveBack(player, source, taken * effects.Thorns / 100f);
-            if (player.Ward > 0)
-            {
-                float held = Math.Min(player.Ward, taken);
-                player.Ward -= held;
-                taken -= held;
-                if (player.Ward <= 0)
-                {
-                    player.Ward = 0;
-                    player.WardTicks = 0;
-                }
-            }
-            return Math.Max(0, (int)MathF.Round(taken));
+            if (!effects.Any) return amount;
+            float factor = effects.TakenFactor(player.Health, player.Stats.MaxHealth);
+            if (effects.Thorns > 0 && source != 0) GiveBack(player, source, whole * factor * effects.Thorns / 100f);
+            return Math.Max(0, (int)MathF.Round(amount * factor));
         }
 
         void GiveBack(Player player, int source, float damage)
@@ -65,7 +69,7 @@ namespace Game.Core
             // Stacked as 업화의 군주 asks: enough stacks, or a burn that has none (no pyromancer lit it).
             bool stacked = effects.VsStacked > 0 && afflictions.Burning
                 && (afflictions.BurnStacks >= effects.VsStackedAt || afflictions.BurnStacks == 0);
-            return effects.DealtFactor(player.Health, player.Stats.MaxHealth, player.Ward > 0, health >= maxHealth, afflictions.Burning, afflictions.Chilled, stacked,
+            return effects.DealtFactor(player.Health, player.Stats.MaxHealth, player.Ward > 0 || player.SwapWard > 0, health >= maxHealth, afflictions.Burning, afflictions.Chilled, stacked,
                 afflictions.Paralyzed, afflictions.Burning && afflictions.Chilled && afflictions.Shocked, afflictions.MarkStacks >= Afflictions.MaxMark,
                 IsBerserker(player), IsBerserker(player) && player.MechanicValue >= ClassMechanics.RageMax);
         }

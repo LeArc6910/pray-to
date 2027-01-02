@@ -411,6 +411,9 @@ namespace Game.Core
         // A gear ward (Docs/Gear.md, roll_ward): health it takes blows from before the player's own, for WardTicks more.
         public float Ward { get; internal set; }
         internal int WardTicks { get; set; }
+        // 지키는 바꾸기's ward (World.Summoning.cs): a skill's, kept apart from gear's, which armor does not help.
+        internal float SwapWard { get; set; }
+        internal int SwapWardTicks { get; set; }
         internal int WardCooldown { get; set; }
         // Ticks until a recall scroll takes the player home, or 0.
         public int RecallTicks { get; internal set; }

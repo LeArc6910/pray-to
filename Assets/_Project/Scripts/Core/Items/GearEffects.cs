@@ -233,7 +233,7 @@ namespace Game.Core
     }
 
     // All a player's gear effects worn at once, added up (PlayerStats.Effects). The same kind twice adds its numbers;
-    // a ward takes the biggest share, the longest time and the shortest wait.
+    // of wards, and of the damage a ward gives, only the biggest counts.
     public sealed class GearEffects
     {
         public static readonly GearEffects None = new GearEffects(Array.Empty<GearEffect>());
@@ -250,9 +250,11 @@ namespace Game.Core
                     case GearEffectKind.KillHeal: KillHeal += effect.A; break;
                     case GearEffectKind.KillMana: KillMana += effect.A; break;
                     case GearEffectKind.RollWard:
-                        WardShare = Math.Max(WardShare, effect.A);
-                        WardSeconds = Math.Max(WardSeconds, effect.B);
-                        WardCooldown = WardCooldown > 0 ? Math.Min(WardCooldown, effect.C) : effect.C;
+                        // One ward only, the biggest, with its own time and wait (Docs/CraftingCombos.md 3.5).
+                        if (effect.A <= WardShare) break;
+                        WardShare = effect.A;
+                        WardSeconds = effect.B;
+                        WardCooldown = effect.C;
                         break;
                     case GearEffectKind.Thorns: Thorns += effect.A; break;
                     case GearEffectKind.LowHealth:
@@ -264,7 +266,7 @@ namespace Game.Core
                     case GearEffectKind.CritBurn: CritBurn += effect.A; break;
                     case GearEffectKind.VsBurning: VsBurning += effect.A; break;
                     case GearEffectKind.VsChilled: VsChilled += effect.A; break;
-                    case GearEffectKind.WardDamage: WardDamage += effect.A; break;
+                    case GearEffectKind.WardDamage: WardDamage = Math.Max(WardDamage, effect.A); break;
                     case GearEffectKind.CritChill: CritChill = Math.Max(CritChill, effect.A); break;
                     case GearEffectKind.VsStacked:
                         VsStacked += effect.A;

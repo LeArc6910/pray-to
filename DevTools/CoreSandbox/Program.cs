@@ -406,6 +406,11 @@ namespace CoreSandbox
                     var hitMonsters = LoadMonsters();
                     HitsSim.Run(data, hitMonsters, LoadBosses(hitMonsters), args.Length > 1 ? args[1] : "all");
                     break;
+                // --wards (Docs/CraftingCombos.md 3.5): what a boss's blow takes through a gear ward.
+                case "--wards":
+                    var wardMonsters = LoadMonsters();
+                    WardSim.Run(data, wardMonsters, LoadBosses(wardMonsters));
+                    break;
                 // --patterns <boss,boss|new|all> [seed] [--md] (Docs/BossRework.md): what each attack takes and asks.
                 case "--patterns":
                     var patternMonsters = LoadMonsters();

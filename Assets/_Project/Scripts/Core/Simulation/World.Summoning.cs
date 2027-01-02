@@ -920,8 +920,8 @@ namespace Game.Core
 
         void Shield(Player player)
         {
-            player.Ward = Math.Max(player.Ward, player.Stats.MaxHealth * GuardSwapShare);
-            player.WardTicks = Math.Max(player.WardTicks, Ticks(GuardSwapSeconds));
+            player.SwapWard = player.Stats.MaxHealth * GuardSwapShare;
+            player.SwapWardTicks = Ticks(GuardSwapSeconds);
         }
 
         static float SegmentDistance(Vec2 point, Vec2 a, Vec2 b)
@@ -988,7 +988,7 @@ namespace Game.Core
         }
 
         // A blow on a player a guardian keeps: less of it, or (막아서는 정령) none of a big one, the guardian gone for
-        // it. Then a ward from 지키는 바꾸기 takes what it can (gear's ward is taken in GearTaken).
+        // it. Then a ward from 지키는 바꾸기 takes what it can (a skill's, so what armor let through; gear's ward stood before, WardHolds).
         int GuardTaken(Player player, int amount)
         {
             if (amount <= 0) return amount;
@@ -1003,15 +1003,15 @@ namespace Game.Core
                 }
                 amount = Math.Max(1, (int)MathF.Round(amount * GuardTakenFactor));
             }
-            if (player.Ward > 0)
+            if (player.SwapWard > 0)
             {
-                float held = Math.Min(player.Ward, amount);
-                player.Ward -= held;
+                float held = Math.Min(player.SwapWard, amount);
+                player.SwapWard -= held;
                 amount -= (int)MathF.Round(held);
-                if (player.Ward <= 0)
+                if (player.SwapWard <= 0)
                 {
-                    player.Ward = 0;
-                    player.WardTicks = 0;
+                    player.SwapWard = 0;
+                    player.SwapWardTicks = 0;
                 }
             }
             return Math.Max(0, amount);

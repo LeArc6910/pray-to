@@ -769,6 +769,19 @@ namespace Game.Core
             if (!boss.IsDead) DamageBoss(boss, 0, amount, false);
         }
 
+        // A blow past the player's armor and resistance. onEasy: what it would be in an easy world.
+        int ThroughArmor(Player player, int source, float damage, float onEasy, HitKind kind)
+        {
+            int band = BandOf(source, player);
+            int amount = DamageBands.Taken(damage, player.Stats.Armor, band, kind);
+            // An endgame boss's, and any boss's in a hard world: the difficulty alone never makes it more than a full bar outlasts.
+            if (damage > onEasy && FindBoss(source) is Boss striker && DamageBands.Spares(striker.Definition.Level, Difficulty))
+                amount = DamageBands.Spared(amount, DamageBands.Taken(onEasy, player.Stats.Armor, band, kind), player.Stats.MaxHealth);
+            // The player's resistance to the attacker's element (Docs/ElementRework.md 4.1). A burn has it already, as a
+            // share of the blow that lit it.
+            return Resisted(player, amount, ElementOf(source), kind);
+        }
+
         // Returns the damage dealt. A burn's damage is not lessened again by armor (a pool's burn and a poison are worked
         // out from what got through, World.Through). A blow (dodge) passes through a player in
         // the unhurt ticks of a roll (World.Roll.cs); a burn already on them does not.
@@ -790,15 +803,18 @@ namespace Game.Core
             // A boss's blow, times the world's difficulty (a monster's is already, Enemy.Fierce); not a burn or a share.
             float onEasy = armor ? damage * WeakDealt(source) : damage;
             if (armor) damage = BossBlow(source, damage * WeakDealt(source));
-            int amount = armor ? DamageBands.Taken(damage, player.Stats.Armor, BandOf(source, player), HitKindOf(source, cause)) : Math.Max(1, (int)MathF.Round(damage));
-            // An endgame boss's, and any boss's in a hard world: the difficulty alone never makes it more than a full bar outlasts.
-            if (armor && damage > onEasy && FindBoss(source) is Boss striker && DamageBands.Spares(striker.Definition.Level, Difficulty))
-                amount = DamageBands.Spared(amount, DamageBands.Taken(onEasy, player.Stats.Armor, BandOf(source, player), HitKindOf(source, cause)), player.Stats.MaxHealth);
-            // The player's resistance to the attacker's element (Docs/ElementRework.md 4.1). A burn has it already, as a
-            // share of the blow that lit it.
-            if (armor) amount = Resisted(player, amount, ElementOf(source), HitKindOf(source, cause));
-            // Gear's ward, low-health guard and thorns (World.GearEffects.cs); nothing for a hit that is no attack.
-            if (armor) amount = GearTaken(player, source, amount);
+            int amount;
+            if (armor)
+            {
+                // Gear's ward stands before the armor: it takes the blow as it was struck, and only what is left is
+                // lessened (Docs/CraftingCombos.md 3.5). Thorns give back of the whole blow (World.GearEffects.cs).
+                var kindOfHit = HitKindOf(source, cause);
+                int whole = ThroughArmor(player, source, damage, onEasy, kindOfHit);
+                float held = WardHolds(player, damage);
+                amount = held <= 0 ? whole : held >= damage ? 0 : ThroughArmor(player, source, damage - held, onEasy * (1 - held / damage), kindOfHit);
+                amount = GearTaken(player, source, amount, whole);
+            }
+            else amount = Math.Max(1, (int)MathF.Round(damage));
             if (armor && source != 0) TraitHurt(player);
             // 화염 방패 lessens the blow and burns the striker (World.Pyromancy.cs).
             if (armor) amount = ShieldTaken(player, source, amount);

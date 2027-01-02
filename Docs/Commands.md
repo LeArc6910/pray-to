@@ -115,6 +115,8 @@ dotnet run --project DevTools/CoreSandbox -c Release --no-build -- --balance chr
 dotnet run --project DevTools/CoreSandbox -c Release -- --traits
 # 얻는 곳끼리(사냥·정예·균열·보스) 같은 종류의 피해를 견준다(12초, 5절)
 dotnet run --project DevTools/CoreSandbox -c Release -- --traits compare
+# 장비 보호막이 보스 한 대를 얼마나 막나: 구간마다 그 구간 보스 장비를 갖춘 사람이 보통 공격/필살기에 잃는 최대 생명력의 몫(Docs/CraftingCombos.md 7.1절)
+dotnet run --project DevTools/CoreSandbox -c Release -- --wards
 # 무기 표 다시 쓰기: item_bases.csv와 recipes.csv의 "weapon table" 사이. 이름·색·기능·배수는 이 파일의 표에서 고친다
 python3 DevTools/WeaponTable/make_weapons.py
 # 보스 패턴의 난이도를 네 요소(위험 범위·해야 하는 행동·속도·겹침)로 재서 쉬움/보통/어려움을 매긴다(점수표는 Docs/BossRework.md 2절). new = 엔드게임 일곱. --md는 문서에 붙일 표(시드를 꼭 적는다)

@@ -181,6 +181,40 @@ namespace Game.Core.Tests
         }
 
         [Test]
+        public void AWardTakesTheBlowBeforeAnyArmorLessensIt()
+        {
+            // The same blow on two players in heavy armor, one with a ward up: the ward loses the blow as it was struck,
+            // and only the rest goes through the armor.
+            (int Taken, float Ward, float Lost) Struck(float damage, bool ward)
+            {
+                var world = Room();
+                var player = world.AddPlayer("a", Wearing("ward_boots"));
+                player.Ward = ward ? 30 : 0;
+                player.WardTicks = ward ? 100 : 0;
+                float before = player.Health;
+                int taken = world.Hurt(player, world.SpawnEnemy(Monsters.Brute.Monsters[0], player.Position + new Vec2(5, 0)), damage);
+                return (taken, player.Ward, before - player.Health);
+            }
+            var bare = Struck(40, false);
+            var warded = Struck(40, true);
+            Assert.AreEqual(Struck(10, false).Taken, warded.Taken, 1.01f, "what is left of it, 10, is a blow of 10");
+            Assert.Less(warded.Taken, bare.Taken);
+            Assert.AreEqual(0, warded.Ward, 1e-3f);
+            var small = Struck(12, true);
+            Assert.AreEqual(0, small.Taken);
+            Assert.AreEqual(18, small.Ward, 1e-3f, "the whole 12, not what armor would have let by");
+        }
+
+        [Test]
+        public void OnlyTheBiggestWardAndWardDamageCount()
+        {
+            var two = new GearEffects(new[] { GearEffect.Parse("roll_ward:10/5/2"), GearEffect.Parse("roll_ward:20/3/6"), GearEffect.Parse("roll_ward:12/9/1"),
+                GearEffect.Parse("ward_damage:15"), GearEffect.Parse("ward_damage:40"), GearEffect.Parse("ward_damage:25") });
+            Assert.AreEqual((20f, 3f, 6f), (two.WardShare, two.WardSeconds, two.WardCooldown), "with its own time and wait");
+            Assert.AreEqual(40, two.WardDamage, 1e-3f);
+        }
+
+        [Test]
         public void ACriticalChillReadsAndAddsUp()
         {
             var chill = GearEffect.Parse("crit_chill:2");

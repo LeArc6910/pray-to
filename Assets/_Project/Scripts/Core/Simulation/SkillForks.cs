@@ -766,14 +766,14 @@ namespace Game.Core
             [RoundVeil] = "앞 120° → 주변 전체",
             [TightSeal] = "묶임 1.5초 → 2.5초",
             [PullingWard] = "끌린 몬스터를 결계 한가운데로 1칸 당긴다",
-            [DeepResonance] = "받는 피해 −20% → −30%",
+            [DeepResonance] = "받는 피해 -20% → -30%",
             [RingingResonance] = "그동안 결계가 초당 생명력 2%를 되찾는다",
             [ChainBurst] = "결계가 없으면 나 주변에서 200%",
             [EmberWard] = "가장 최근 결계 하나는 남긴다",
             [FirmGuard] = "진이 받는 몫 30% → 50%",
             [Fervor] = "피해 +15% → +25%, 주변 4칸",
             [LifeTune] = "최대 생명력 +10%도",
-            [DeepDiscord] = "방어도 −30% → −45%",
+            [DeepDiscord] = "방어도 -30% → -45%",
             [Dream] = "자는 몬스터를 깨우는 첫 타격 +50%",
             [WindStep] = "이동 속도 +10% → +20%",
             [Ovation] = "쓸 때 노래 주변 동료 생명력 10%",
@@ -781,7 +781,7 @@ namespace Game.Core
             [TwoHeroes] = "그다음 가까운 동료 하나도",
             [ClearSong] = "2초마다 동료의 상태 이상을 씻는다",
             [WideHaste] = "주변 5칸 동료 모두 2초씩",
-            [DeepHaste] = "재사용 대기시간 −3초 → −5초",
+            [DeepHaste] = "재사용 대기시간 -3초 → -5초",
             [StayRewind] = "자리는 두고 생명력 10% 더",
             [StickyTime] = "안의 적이 받는 피해 +15%",
             [TwinImage] = "잔상 40% → 70%",
@@ -860,6 +860,7 @@ namespace Game.Core
             [MixedVial] = "적에게는 산, 동료에게는 힘의 병 효과를 3초 준다",
         };
 
+        internal static IEnumerable<string> AllTexts => Texts.Values;
         public static bool Known(string rule) => string.IsNullOrEmpty(rule) || Texts.ContainsKey(rule);
         public static string Text(string rule) => rule != null && Texts.TryGetValue(rule, out var text) ? text : rule ?? "";
     }

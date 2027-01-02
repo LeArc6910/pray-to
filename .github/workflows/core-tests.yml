@@ -14,6 +14,10 @@ jobs:
         with:
           dotnet-version: 8.0.x
 
+      # The one large file a test reads: whether every letter the sheets show is in the game's font (FontTests).
+      - name: Fetch the font
+        run: git lfs pull --include "Assets/_Project/Resources/Fonts/Galmuri11Bold-Game.ttf"
+
       - name: Unit tests
         run: dotnet test -c Release DevTools/Game.Core.Tests --logger "console;verbosity=normal"
 
