@@ -33,6 +33,7 @@ namespace Game.Core
 
         readonly Dictionary<string, List<BossGear>> _byBoss = new Dictionary<string, List<BossGear>>();
         readonly Dictionary<string, IReadOnlyList<(MaterialDefinition Material, int Count)>> _trophies = new Dictionary<string, IReadOnlyList<(MaterialDefinition, int)>>();
+        readonly Dictionary<string, (BossDefinition Boss, MaterialDefinition Material, int Count)> _own = new Dictionary<string, (BossDefinition, MaterialDefinition, int)>();
         readonly List<BossDefinition> _bosses = new List<BossDefinition>();
         readonly Dictionary<Recipe, int> _index = new Dictionary<Recipe, int>();
 
@@ -59,7 +60,11 @@ namespace Game.Core
                     {
                         var material = Find(one.TrophyId);
                         if (material == null) errors.Add($"bosses.csv: '{one.Id}'의 재료 '{one.TrophyId}'가 materials.csv에 없습니다.");
-                        else trophies.Add((material, one.TrophyCount));
+                        else
+                        {
+                            trophies.Add((material, one.TrophyCount));
+                            _own[one.Id] = (one, material, one.TrophyCount);
+                        }
                     }
                 if (trophies.Count == 0) continue;
                 _trophies[boss.Id] = trophies;
@@ -95,6 +100,13 @@ namespace Game.Core
         // What one fight with the boss leaves each fighter of its own material (two kinds for a pair).
         public IReadOnlyList<(MaterialDefinition Material, int Count)> TrophiesOf(string bossId) =>
             bossId != null && _trophies.TryGetValue(bossId, out var trophies) ? trophies : Array.Empty<(MaterialDefinition, int)>();
+
+        // What one fight leaves of this one's own material: one of a pair has its own (Combining.TradeFor).
+        public (MaterialDefinition Material, int Count)? OwnTrophyOf(string bossId) =>
+            bossId != null && _own.TryGetValue(bossId, out var own) ? (own.Material, own.Count) : ((MaterialDefinition, int)?)null;
+
+        // A boss by its id, either of a pair; null for one that leaves nothing of its own.
+        public BossDefinition BossOf(string bossId) => bossId != null && _own.TryGetValue(bossId, out var own) ? own.Boss : null;
 
         // What breaking a boss's piece down gives besides the essence; nothing for any other gear.
         public IReadOnlyList<(MaterialDefinition Material, int Count)> SalvageOf(ItemBase item) =>

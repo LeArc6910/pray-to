@@ -19,6 +19,8 @@ dotnet run --project DevTools/CoreSandbox -- --boss 300 1 --boss-id antlion --ge
 dotnet run --project DevTools/CoreSandbox -- --boss 400 1 --boss-id crystal_queen --gear iron_sword,iron_armor --reaction 0.5
 # 그 레벨의 캐릭터처럼: 스킬 포인트, 숙련 특성, 결정을 다 쓴 봇 (Docs/Bosses.md 성장 곡선)
 dotnet run --project DevTools/CoreSandbox -- --boss 600 1 --boss-id void_lord --gear obsidian_sword,obsidian_armor,obsidian_helmet,obsidian_boots,obsidian_ring,obsidian_amulet --classes warrior,fire_mage --level 34 --build
+# 장비에 핵심을 넣고 싸우려면 베이스 뒤에 +핵심을 붙인다(Docs/CraftingCombos.md 7.3)
+dotnet run --project DevTools/CoreSandbox -- --boss 600 1 --boss-id old_demon_king --arena form --gear stardust_sword,stardust_armor+core_hero_kyle,stardust_helmet,stardust_boots,stardust_ring,stardust_amulet --classes warrior,fire_mage --reaction 0.5 --level 57 --build
 # 쌍둥이 보스(EB1). 그림 미리보기는 --only gate_twins, 웹 점검 구역은 twins
 dotnet run --project DevTools/CoreSandbox -- --boss 600 1 --boss-id gate_twins --arena form --gear stardust_sword,stardust_armor,stardust_helmet,stardust_boots,stardust_ring,stardust_amulet --classes warrior,fire_mage --reaction 0.5 --level 53 --build
 # 왕국 거신(EB3). 그림·모션 GIF·소리는 out/anim/royal_colossus/(lair.png, beats.png 멎은 바늘·숫자·톱니, motion/*.gif, sound/*.wav), 웹 점검 구역은 dial
@@ -253,7 +255,7 @@ dotnet run --project DevTools/ArtPreview -- --only items fire_tonic cold_tonic r
 dotnet run --project DevTools/ArtPreview -- --only weapons
 # 무기 점검: 무기마다 연타 1~3단의 호·탄 그림, 휘두르기·맞힘 소리, 손에 든 그림, 종류의 동작·느낌(out/weapon_audit.md, 빠지면 실패). Docs/WeaponAudit.md
 dotnet run --project DevTools/ArtPreview -- --only weaponaudit
-# 보스 무기 특성 21개와 정예 핵심 특성 넷의 이펙트(out/weapon_traits.png). Docs/WeaponTable.md 4절
+# 보스 무기 특성 21개와 정예 핵심 특성 넷, 잿불의 홑 그림자, 구른 자리의 실, 생명력 1로 버티기의 이펙트(out/weapon_traits.png). Docs/WeaponTable.md 4절
 dotnet run --project DevTools/ArtPreview -- --only weapontraits
 # 필살기 이름 글자: 지금 시트의 필살기 이름마다 세 글씨체로 한 줄·두 줄(out/letters.png). 뒤에 이름을 적으면 그 이름만
 dotnet run --project DevTools/ArtPreview -- --only letters '연화 삼섬' '오의 천섬'

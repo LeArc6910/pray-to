@@ -31,6 +31,12 @@ namespace Game.Core
         public void Tick()
         {
             if (Gap > 0) Gap--;
+            Hasten();
+        }
+
+        // A tick of charging alone, the wait between two rolls as it was.
+        public void Hasten()
+        {
             if (Ready >= World.MostRolls || --Recharge > 0) return;
             Ready++;
             Recharge = Ready < World.MostRolls ? World.RollChargeTicks : 0;

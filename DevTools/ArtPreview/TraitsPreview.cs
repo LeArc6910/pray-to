@@ -25,6 +25,9 @@ namespace Game.Client
             foreach (var core in loot.Cores)
                 foreach (var effect in core.Weapon)
                     if (effect.Kind.ToString().StartsWith("Trait", StringComparison.Ordinal) && rows.All(x => x.Trait.Kind != effect.Kind)) rows.Add((sword, core.Id, effect));
+            // And what the armour cores show: the threads a roll leaves, and Kyle's last stand.
+            rows.Add((sword, "core_silk_mother", new GearEffect(GearEffectKind.TraitSilk, 1.2f)));
+            rows.Add((sword, "core_hero_kyle", new GearEffect(GearEffectKind.TraitLastStand, 1.2f)));
             int half = (rows.Count + 1) / 2, rowH = H + Label + Gap;
             var sheet = new PixelImage(8 * (W + Gap), half * rowH);
             sheet.Fill(0, 0, sheet.Width, sheet.Height, Backdrop);
@@ -60,6 +63,9 @@ namespace Game.Client
                 GearEffectKind.TraitTide => new[] { (S, 0.1f), (S, 0.3f), (S, 0.5f), (S, 0.65f) },
                 GearEffectKind.TraitScorch => new[] { (S, 0.06f), (S, 0.3f), (S, 1.5f), (S, 2.9f) },
                 GearEffectKind.TraitWorker => new[] { (B, 0.1f), (B, 0.35f), (S, 0.1f), (S, 0.3f) },
+                GearEffectKind.TraitLone => new[] { (B, 0.08f), (B, 0.3f), (S, 0.06f), (S, 0.2f) },
+                GearEffectKind.TraitSilk => new[] { (S, 0.06f), (S, 0.3f), (S, 1.5f), (S, 2.95f) },
+                GearEffectKind.TraitLastStand => new[] { (S, 0.05f), (S, 0.2f), (S, 0.4f), (S, 0.7f) },
                 _ => new[] { (S, 0.04f), (S, 0.12f), (S, 0.22f), (S, 0.38f) },
             };
         }
@@ -83,12 +89,15 @@ namespace Game.Client
                 GearEffectKind.TraitIai or GearEffectKind.TraitEcho or GearEffectKind.TraitRats or GearEffectKind.TraitTwin => 1.2f,
                 GearEffectKind.TraitSplash => 2.5f,
                 GearEffectKind.TraitFrost or GearEffectKind.TraitWorker => 1,
+                GearEffectKind.TraitLone => 1.9f,
+                GearEffectKind.TraitSilk or GearEffectKind.TraitLastStand => trait.A,
                 _ => trait.B,
             };
             bool own = trait.Kind == GearEffectKind.TraitWave || trait.Kind == GearEffectKind.TraitTide || trait.Kind == GearEffectKind.TraitGrudge || trait.Kind == GearEffectKind.TraitDawn
-                || trait.Kind == GearEffectKind.TraitHeads || trait.Kind == GearEffectKind.TraitBreath;
+                || trait.Kind == GearEffectKind.TraitHeads || trait.Kind == GearEffectKind.TraitBreath
+                || trait.Kind is GearEffectKind.TraitLone or GearEffectKind.TraitSilk or GearEffectKind.TraitLastStand;
             bool feet = phase == TraitPhase.Mark && trait.Kind != GearEffectKind.TraitFeather || trait.Kind == GearEffectKind.TraitEcho && phase == TraitPhase.Start;
-            float ox = own ? 8 : Foe, oy = feet ? 0 : 8;
+            float ox = trait.Kind is GearEffectKind.TraitSilk or GearEffectKind.TraitLastStand ? 0 : own ? 8 : Foe, oy = feet ? 0 : 8;
             var ways = trait.Kind == GearEffectKind.TraitHeads ? new[] { -32f, 0, 32 } : trait.Kind == GearEffectKind.TraitTwin || trait.Kind == GearEffectKind.TraitFeather ? new[] { 180f } : new[] { 0f };
             var stamps = new List<FxStamp>();
             foreach (float way in ways)

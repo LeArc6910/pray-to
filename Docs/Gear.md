@@ -98,7 +98,7 @@
 | `ward_damage:A` | 보호막이 있는 동안 A% 더. 여럿이면 가장 큰 하나만 |
 | `crit_chill:A` | 치명타가 적을 A초 느리게(가장 긴 것, 특성 `int_k5` 영구 동토, `Docs/PassiveTreeP1b.md`) |
 
-핵심(`cores.csv`, `Docs/CraftingCombos.md`)만 쓰는 효과다(0.223.0). 가까운 적은 5칸 안, 보스는 하나로 센다.
+핵심(`cores.csv`, `Docs/CraftingCombos.md`)만 쓰는 효과다(0.223.0, 0.225.0에 27가지를 더했다). 가까운 적은 5칸 안, 보스는 하나로 센다.
 
 | 이름 | 하는 일 |
 |---|---|
@@ -116,9 +116,28 @@
 | `roll_scorch:A/B/C` | 구른 자리에 반지름 B칸의 불자국 C초(초당 한 타격의 A%) |
 | `hurt_chill:A` | 나를 때린 적을 A초 느리게 |
 | `summon_health:A`, `summon_more:A` | 소환물의 생명력 / 피해 A% 더 |
+| `again_guard:A/B/C` | C초 안에 다시 맞을 때마다 받는 피해 A% 덜(최대 B%) |
+| `next_guard:A/B` | B초마다 한 번, 맞는 피해 A% 덜 |
+| `near_take:A` | 가까운 적에게 받는 피해 A% 덜 |
+| `ally_guard:A/B`, `alone_guard:A/B` | B칸 안에 동료가 있으면 / 없으면 받는 피해 A% 덜(소환물은 동료로 세지 않는다) |
+| `ally_more:A/B`, `alone_more:A/B` | B칸 안에 동료가 있으면 / 없으면 주는 피해 A% 더 |
+| `last_stand:A` | 쓰러질 피해를 받아도 생명력 1로 버틴다. 보스전마다 A번, 깨어 있는 보스와 싸울 때만. 버틴 뒤 0.5초는 맞지 않는다 |
+| `heal_more:A` | 받는 회복 A% 더 |
+| `near_heal:A/B`, `lost_heal:A/B` | 가까운 적이 A마리 이상이면 1초마다 생명력 B% / B초마다 잃은 생명력의 A% 회복 |
+| `spend_ward:A/B` | 스킬에 쓴 마나의 A%만큼 보호막 5초(최대 생명력의 B%까지) |
+| `same_more:A/B` | 같은 적에게 스킬을 이어 맞힐수록 피해 A% 더(최대 B%, 6초 안, 한 번 쓸 때 한 번만 센다) |
+| `vs_winding:A`, `vs_held:A`, `vs_groggy:A`, `vs_low:A/B` | 공격을 준비하는 / 느려지거나 묶인 / 그로기에 빠진 적에게 피해 A% 더, 생명력 A% 아래인 적에게 B% 더 |
+| `high_more:A/B` | 내 생명력이 A% 위면 피해 B% 더 |
+| `hurt_more:A/B`, `calm_more:A/B`, `ultimate_more:A/B` | 맞으면 B초 동안 / B초 동안 맞지 않으면 / 필살기를 맞고 살아남으면 B초 동안 피해 A% 더 |
+| `skill_strike:A` | 스킬을 쓴 뒤 첫 기본 공격 피해 A% 더(근접은 맞혔을 때, 쏘기는 쏜 때 쓴 것으로 친다) |
+| `three_skills:A/B` | 서로 다른 스킬 셋을 이어 쓰면 B초 동안 피해 A% 더 |
+| `kill_cool:A` | 적을 쓰러뜨리면 스킬 재사용 A초 줄어듦(필살기 제외) |
+| `roll_faster:A`, `sign_haste:A` | 구르기가 A% 빨리 참 / 공격 예고가 떠 있는 동안 이동 속도 A% 더 |
+| `roll_silk:A/B/C` | 구른 자리에 반지름 A칸의 실 C초, 닿은 적을 B초 느리게 |
+| `trait_lone:A` | 다섯 번째 공격을 홀로 남은 그림자가 그 자리에서 한 번 더(피해 A%) |
 | `trait_splash`, `trait_scorch`, `trait_frost`, `trait_worker` | 정예 핵심의 무기 특성 넷. 나머지 `trait_*`는 `Docs/WeaponTable.md` 4절 |
 
-장비 보호막(세트·고유)이 켜져 있는 동안 핵심의 받는 피해 감소는 꺼진다. 보호막을 내는 것은 구르기·크게 맞기·타격 수 셋이고, 모두 합쳐 가장 큰 것 하나만 쓴다.
+장비 보호막(세트·고유)이 켜져 있는 동안 핵심의 받는 피해 감소는 꺼진다. 보호막을 내는 것은 구르기·크게 맞기·타격 수·쓴 마나 넷이고, 모두 합쳐 가장 큰 것 하나만 쓴다.
 
 - **클래스 보너스**: `class`(클래스 id)와 `class_bonus`(능력치). 그 클래스를 골랐을 때만 붙는다(`PlayerStats.From`). 여러 클래스가 함께 쓰는 보너스는 id를 `|`로 잇는다(예: 원거리 갈래의 `archer|gunner|hunter|artillery|alchemist`). 클래스 자체는 바꾸지 않았다
 - **사냥 재료**: `materials.csv`의 `drops`(`몬스터id:확률|…`, `rift`는 균열 몬스터 아무나). 한 무리의 몫(`reward`)만큼 나눈다

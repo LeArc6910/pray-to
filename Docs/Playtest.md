@@ -293,7 +293,7 @@ node DevTools/WebPlaytest/sweep.js --only menu,npc,touch
 
 전체 점검(`sweep.js`)의 부분: `bossgear`(2027-01-02, `Docs/Crafting.md`의 "보스 장비": 작업대의 [보스 장비] 탭에서 잡기 전의 안내, 잡은 보스와 조각 고르기, 만들기와 줄어든 재료, [만들 수 있는 것만], 모루의 분해로 돌려받는 재료. PC와 휴대폰 세로·가로. 장면 `scene bossgear`(작업대·모루와 두 벌의 재료), `scene bossbeaten`(장비가 있는 보스를 모두 잡은 기록). 사진 `bossgear-*`)
 
-전체 점검(`sweep.js`)의 부분: `combine`(2027-01-02, `Docs/Crafting.md`의 "조합": 바닥에 떨어진 핵심의 빛, 작업대의 [조합] 탭에서 핵심 목록과 핵심 바꾸기, 새로 만들며 넣기, 가진 장비에 넣기와 이미 든 핵심을 바꿀 때의 물음, 가방의 설명. PC와 휴대폰 세로·가로. 장면 `scene combine`. 사진 `combine-*`)
+전체 점검(`sweep.js`)의 부분: `combine`(2027-01-02, `Docs/Crafting.md`의 "조합": 바닥에 떨어진 핵심의 빛, 작업대의 [조합] 탭에서 핵심 목록과 핵심 바꾸기, 새로 만들며 넣기, 가진 장비에 넣기와 이미 든 핵심을 바꿀 때의 물음, 가방의 설명. 0.225.0부터 핵심 30칸, 쌍둥이 문지기 잿불의 핵심 교환, 구른 자리의 실, 홀로 남은 그림자, 보스 앞에서만 생명력 1로 버티기도 본다. PC와 휴대폰 세로·가로. 장면 `scene combine`, 핵심이 든 장비를 바로 입는 명령 `core <베이스> <핵심>`. 사진 `combine-*`)
 
 결과는 `DevTools/WebPlaytest/out/`에 사진(`<화면>-<장면>.png`)과 `report.md`(확인 항목마다 통과·실패, 브라우저가 본 에러)로 남는다(커밋하지 않는다). 클라우드는 사진을 열어 보고, 사람에게는 사진과 숫자로 알 수 없는 것만 맡긴다.
 
@@ -497,6 +497,7 @@ dotnet run --project DevTools/CoreSandbox -- --hour 60 1,2,3,4,5,6,7,8
 | `boss <id> groggy` | 그 보스를 바로 그로기(지친 자세 4초)로. JSON `bossTired`(지금 지친 자세로 그려지는 보스 수)·`bossBreaths`(헐떡임 수). 웹 점검 구역 `groggy` |
 | `boss <id> echoes` | 그 보스의 메아리가 나온 보스들을 쓰러뜨린 것으로 친다. 용사 카일이 메아리를 쓰게 한다 |
 | `boss <id> awaken <n>` | 서 있는 보스를 각성 n단계로 바꾸고 체력을 다시 채운다(각성이 있는 보스만). 이어서 `boss <id> fell`을 하면 그 단계를 깬 기록이 남아 다음 단계를 부를 수 있다 |
+| `core <베이스> <핵심>` | 그 핵심이 든 장비를 바로 입는다(`core stardust_armor core_hero_kyle`) |
 | `hurt <양>`, `boss <id> hurt <비율>`, `xp <양>`, `heal`, `clear`, `equip <베이스...>`, `face <x> <y>\|off` | 싸움과 같은 길로 다치고, 레벨을 올리고, 바라본다 |
 | `scene biomes`, `biomes`, `biomes at <lamp\|sac\|cap\|grass\|crystal\|urn\|pillar\|ribs\|cluster\|clam\|leaning>` | (2026-11-24, `Docs/BiomeRework.md` 묶음 B1a) `scene biomes`는 플레이어가 선 생물군계의 소품 한 벌을 둘레에 세운다(북쪽 줄에 하나씩, 켜진 등잔 또는 거대 갓, 장소의 큰 나무). `biomes`는 JSON: `biome`, `generator`, `tint`(빛 색), `glow`, `ambience`(깔린 환경음), `kinds`(9칸 안 소품 종류마다 수), `lit`·`unlit`(등잔), `trees`, `clouds`(포자 구름), `litHere`(선 자리가 6칸 안 빛 안인가), `props`·`decor`·`skipped`·`renderers`(서 있는 층), `rustled`, `motes`/`moteCap`, `critters`/`critterCap`/`critterKinds`, `lamps`(화면 안 등잔·횃불), `cells`(소품마다 `dx`,`dy`,`type`,`kind`,`shape`,`order`,`alpha`). `biomes at lamp|sac`는 꺼진 등잔·포자 주머니 바로 남쪽에 북쪽을 보고, `cap`은 거대 갓 바로 뒤에, `grass`는 가장 가까운 흔들리는 꾸밈 위에 세운다 |
 | `scene places`, `places`, `places at <behind\|cap\|under\|hut\|frame\|ring\|beast\|ruin\|temple\|skull\|geode\|arch\|boat\|wheel>` | (2026-11-24, `Docs/BiomeRework.md` 묶음 B1c) `scene places`는 플레이어 둘레를 바닥으로 깔고 북서에 집과 오두막, 북동에 우물·가로등·표지판·긴 의자·화단·상자 더미를 세운다. 남쪽에는 선 곳이 흙 동굴이면 옛 광부 오두막(울타리 마당)과 바위 아래 갱도 입구 틀, 아니면 요정 고리 큰 것과 작은 것. `places`는 JSON: `biome`, `generator`, `looks`·`marks`(둘레의 다시 그린 것·랜드마크 칸 수), `huts`·`frames`·`rings`(생성기가 이 월드에 놓은 수), `under`·`solidUnder`(발밑 칸과 막힘), `skipped`, `renderers`, `cells`(칸마다 `type`, `kind`, `shape`: 1 흙 동굴 그림·2 버섯 숲 그림·0 예전 그림, `alpha`: 지붕의 흐려짐). `places at behind`는 집 바로 뒤로, `at cap`은 고리의 갓 위로, `at hut\|frame\|ring`은 생성기가 놓은 가장 가까운 그 랜드마크 앞으로(없으면 `error … none`) |

@@ -20,13 +20,13 @@ namespace Game.Core
         // ---- Where they come from ----
 
         // For one fighter; rolled only for a boss with a core, so older sheets keep their random sequence. The fight is in
-        // their records by now, so the first is a count of 1.
+        // their records by now, so the first is a count of 1. Each of a pair leaves its own, kept in the first one's record.
         void DropBossCore(BossDefinition boss, Player owner, float luck, Vec2 at)
         {
-            var core = Loot.Cores.FirstOrDefault(c => c.FromBoss && c.From == boss.Id);
-            if (core == null || !(Loot.FindMaterial(core.Id) is MaterialDefinition material)) return;
             bool first = owner != null && owner.Records.TryGetValue((RecordKind.Boss, boss.Id), out int felled) && felled == 1;
-            if (RollLegendaryChance(BossCoreChance + luck) || first) DropMaterial(material, Scatter(at, 2));
+            foreach (var one in new[] { boss, boss.Twin })
+                if (one != null && Loot.Cores.FirstOrDefault(c => c.FromBoss && c.From == one.Id) is GearCore core && Loot.FindMaterial(core.Id) is MaterialDefinition material)
+                    if (RollLegendaryChance(BossCoreChance + luck) || first) DropMaterial(material, Scatter(at, 2));
         }
 
         // For everyone who shares in its experience, each their own roll: a core of one of its affixes, and a mark from a

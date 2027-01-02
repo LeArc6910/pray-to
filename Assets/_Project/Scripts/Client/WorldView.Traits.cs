@@ -45,14 +45,14 @@ namespace Game.Client
             if (mine && phase == TraitPhase.Strike)
                 _shake = Mathf.Max(_shake, kind switch
                 {
-                    GearEffectKind.TraitStar => 0.12f,
+                    GearEffectKind.TraitStar or GearEffectKind.TraitLastStand => 0.12f,
                     GearEffectKind.TraitSentence or GearEffectKind.TraitStand or GearEffectKind.TraitGrudge => 0.09f,
                     GearEffectKind.TraitWave or GearEffectKind.TraitLava or GearEffectKind.TraitDawn or GearEffectKind.TraitBreath => 0.06f,
                     GearEffectKind.TraitRats or GearEffectKind.TraitGnaw or GearEffectKind.TraitFeather or GearEffectKind.TraitThread
-                        or GearEffectKind.TraitSplash or GearEffectKind.TraitScorch or GearEffectKind.TraitWorker => 0,
+                        or GearEffectKind.TraitSplash or GearEffectKind.TraitScorch or GearEffectKind.TraitWorker or GearEffectKind.TraitSilk => 0,
                     _ => 0.03f,
                 });
-            if (phase == TraitPhase.Mark || kind == GearEffectKind.TraitEcho && phase == TraitPhase.Start) return;
+            if (phase == TraitPhase.Mark || kind is GearEffectKind.TraitEcho or GearEffectKind.TraitLone && phase == TraitPhase.Start) return;
             Hear(kind switch
             {
                 GearEffectKind.TraitWave or GearEffectKind.TraitStand => Sound.Thump,
@@ -70,9 +70,11 @@ namespace Game.Client
                 GearEffectKind.TraitRats => Sound.Skitter,
                 GearEffectKind.TraitDawn or GearEffectKind.TraitBreath => Sound.Nova,
                 GearEffectKind.TraitStar => phase == TraitPhase.Start ? Sound.Cast : Sound.Boom,
+                GearEffectKind.TraitSilk => Sound.Squelch,
+                GearEffectKind.TraitLastStand => Sound.Nova,
                 _ => Sound.Swing,
             }, at, kind == GearEffectKind.TraitRats || kind == GearEffectKind.TraitGnaw || kind == GearEffectKind.TraitFeather
-                || kind == GearEffectKind.TraitSplash || kind == GearEffectKind.TraitScorch || kind == GearEffectKind.TraitWorker ? 0.4f : 0.65f);
+                || kind == GearEffectKind.TraitSplash || kind == GearEffectKind.TraitScorch || kind == GearEffectKind.TraitWorker || kind == GearEffectKind.TraitSilk ? 0.4f : 0.65f);
         }
 
         // The blow a mark waited for: on the same one, or for a feather the one stuck where it left from.

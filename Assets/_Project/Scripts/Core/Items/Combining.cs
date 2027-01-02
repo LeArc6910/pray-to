@@ -53,7 +53,10 @@ namespace Game.Core
         public static List<(MaterialDefinition Material, int Count)> TradeFor(GearCore core, BossForge forge, LootData loot)
         {
             var cost = new List<(MaterialDefinition, int)>();
-            if (core.FromBoss) foreach (var (material, count) in forge?.TrophiesOf(core.From) ?? Array.Empty<(MaterialDefinition, int)>()) Add(cost, material, count * TradeFights);
+            if (core.FromBoss)
+            {
+                if (forge?.OwnTrophyOf(core.From) is var (material, count)) Add(cost, material, count * TradeFights);
+            }
             else Add(cost, Find(loot, Mark), TradeMarks);
             return cost;
         }

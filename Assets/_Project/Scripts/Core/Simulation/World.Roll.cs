@@ -51,6 +51,7 @@ namespace Game.Core
             player.AttackCooldown = 0;
             RaiseWard(player, WardTrigger.Roll);
             if (player.Stats.Effects.RollScorch is GearEffect scorch) Scorch(player, scorch, player.Position, player.RollDirection);
+            if (player.Stats.Effects.RollSilk is GearEffect silk) LaySilk(player, silk);
             RogueRolled(player);
             ReadRoll(player);
             _events.Add(new SimEvent(SimEventType.Rolled, player.Id, direction: player.RollDirection));
@@ -61,6 +62,13 @@ namespace Game.Core
         {
             var charges = player.RollCharges;
             charges.Tick();
+            // Rolls that come back faster (roll_faster): the part of a tick gained each tick, a whole one at a time.
+            player.RollAhead += player.Stats.Effects.RollFaster / 100f;
+            if (player.RollAhead >= 1)
+            {
+                player.RollAhead--;
+                charges.Hasten();
+            }
             player.RollCharges = charges;
             if (player.RollTicks > 0 && --player.RollTicks == 0)
             {

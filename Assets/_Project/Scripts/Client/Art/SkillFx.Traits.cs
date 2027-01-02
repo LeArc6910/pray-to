@@ -13,7 +13,7 @@ namespace Game.Client
         const string TraitPrefix = "trait_";
 
         // How long each lasting one goes on, as World.WeaponTraits.cs has it.
-        const float SandLife = 1.2f, LavaLife = 2.5f, StarFall = 0.7f, SoulTime = 0.3f, ScorchLife = 3, WorkerBeat = 0.5f, WaveRun = 13 * 16, TideRun = 9 * 16, FeatherRun = 26 * 16;
+        const float SandLife = 1.2f, LavaLife = 2.5f, StarFall = 0.7f, SoulTime = 0.3f, ScorchLife = 3, SilkLife = 3, WorkerBeat = 0.5f, WaveRun = 13 * 16, TideRun = 9 * 16, FeatherRun = 26 * 16;
 
         public static string TraitId(GearEffectKind kind, TraitPhase phase) =>
             TraitPrefix + kind.ToString().Substring("Trait".Length).ToLowerInvariant() + (phase == TraitPhase.Start ? "_start" : phase == TraitPhase.Mark ? "_mark" : "");
@@ -279,6 +279,83 @@ namespace Game.Client
                         Put(o, FxShape.Crescent, FxRamp.Steel, 12, 110, -dx * 5, -dy * 5, 0.7f * fade, face);
                     }
                     FxLayers.Embers(o, FxRamp.Night, 5, t, strike, 14, seed, cone: 120, toward: face, life: 0.2f);
+                    return life;
+                }
+                // The ember keeper, alone: their shadow stays where they stood, then swings the same way once more. Embers in
+                // place of its twin's night.
+                case "trait_lone_start":
+                {
+                    const float wait = 0.35f;
+                    if (t >= wait) return wait;
+                    float rise = Out(U(t, 0, 0.14f)), drawn = 150 - 40 * U(t, 0.1f, wait);
+                    Put(o, FxShape.Puddle, FxRamp.Shade, SkillFxArt.Even(16 * rise), (int)(t * 6) & 3, 0, -5, 0.7f, 0, true);
+                    Put(o, FxShape.Lump, FxRamp.Shade, 9, 0, 0, -6 + 4 * rise, 0.9f * rise);
+                    Put(o, FxShape.Lump, FxRamp.Shade, 6, 0, 0, -6 + 11 * rise, 0.9f * rise);
+                    Put(o, FxShape.Blade, FxRamp.Fire, 14, 0, Cos(face + drawn) * 8, Sin(face + drawn) * 8, rise, face + drawn);
+                    Float(o, FxShape.Ember, FxRamp.Fire, 3, 1, 4, t, 0.04f, 0.32f, 7, 11, seed);
+                    return wait;
+                }
+                case "trait_lone":
+                {
+                    const float life = 0.4f;
+                    float u = Out(U(t, 0, 0.12f)), fade = 1 - U(t, 0.16f, life);
+                    if (t < 0.2f)
+                    {
+                        Put(o, FxShape.Lump, FxRamp.Shade, 9, 0, 0, -2, 0.9f * (1 - U(t, 0.08f, 0.2f)));
+                        Put(o, FxShape.Lump, FxRamp.Shade, 6, 0, 0, 5, 0.9f * (1 - U(t, 0.08f, 0.2f)));
+                    }
+                    if (t < life)
+                    {
+                        int wide = 10 * (int)Math.Round((30 + 100 * u) / 10);
+                        Put(o, FxShape.Smear, FxRamp.Shade, (int)R, wide, 0, 0, fade, face - 65 + wide / 2f);
+                        Put(o, FxShape.Crescent, FxRamp.Fire, (int)(R * 0.85f), wide, 0, 0, fade, face - 65 + wide / 2f);
+                    }
+                    FxLayers.Embers(o, FxRamp.Fire, 8, t, 0.05f, R, seed, cone: 130, toward: face, life: 0.3f);
+                    if (t < 0.25f) FxLayers.Light(o, FxRamp.Fire, R * 1.2f, 0.5f * fade);
+                    return 0.5f;
+                }
+                // The silk mother's armour: threads spun flat over the ground they rolled from, sagging away at the end. The
+                // host's reach to the pixel, drawn thin, for it only slows.
+                case "trait_silk":
+                {
+                    const float end = SilkLife + 0.3f;
+                    if (t >= end) return end;
+                    float open = Out(U(t, 0, 0.18f)), fade = 1 - U(t, SilkLife - 0.2f, end), far = R * open;
+                    int turn = seed % 45;
+                    for (int i = 0; i < 8; i++)
+                    {
+                        // A spoke, and the threads from it to the next at three rounds.
+                        float way = i * 45 + turn, mid = way + 22.5f;
+                        Put(o, FxShape.Streak, FxRamp.Steel, SkillFxArt.Step4(far), 1, Cos(way) * far / 2, Sin(way) * far / 2, 0.8f * fade, way, true);
+                        for (int k = 1; k <= 3; k++)
+                        {
+                            float round = far * (0.1f + 0.3f * k), chord = 2 * round * Sin(22.5f), sag = round * (k == 3 ? 0.96f : 0.88f);
+                            Put(o, FxShape.Streak, k == 3 ? FxRamp.Steel : FxRamp.Plain, Math.Max(4, SkillFxArt.Step4(chord)), 1, Cos(mid) * sag, Sin(mid) * sag, 0.75f * fade, mid + 90, true);
+                        }
+                    }
+                    for (int i = 0; i < 3; i++)
+                    {
+                        float beat = Frac(t / 0.9f + i * 0.33f), angle = i * 125 + seed % 60;
+                        if (beat < 0.3f) Put(o, FxShape.Glint, FxRamp.Steel, 5, 0, Cos(angle) * far * 0.7f, Sin(angle) * far * 0.7f, fade);
+                    }
+                    return end;
+                }
+                // Kyle's crest: at the last moment daybreak closes round them and holds.
+                case "trait_laststand":
+                {
+                    const float life = 0.9f;
+                    if (t >= life) return life;
+                    float fade = 1 - U(t, 0.5f, life);
+                    Ring(o, FxRamp.Dawn, t, 0, R * 1.5f, 2, 0.16f, 0.45f);
+                    if (t < 0.5f) Put(o, FxShape.Shield, FxRamp.Holy, 20, 1, 0, 2, 1 - U(t, 0.35f, 0.5f));
+                    if (t < 0.16f) Put(o, FxShape.Glint, FxRamp.Holy, 21, 2, 0, 2);
+                    for (int i = 0; i < 8; i++)
+                    {
+                        float out_ = R * (0.5f + 0.7f * Out(U(t, 0.04f, 0.3f)));
+                        Put(o, FxShape.Streak, FxRamp.Dawn, 8, 2, Cos(i * 45) * out_, 2 + Sin(i * 45) * out_, fade, i * 45);
+                    }
+                    Float(o, FxShape.Ember, FxRamp.Gold, 3, 1, 8, t, 0.05f, 0.8f, 10, 20, seed);
+                    FxLayers.Light(o, FxRamp.Dawn, R * 2, 0.8f * fade);
                     return life;
                 }
                 // Hero Kyle: the walk gathered into one broad arc of daybreak; for a shot, a dawn where it lands.

@@ -312,7 +312,7 @@ namespace Game.Client
         string WhereFrom(GearCore core)
         {
             if (!core.FromBoss) return $"'{World.AffixName(core.Elite)}' 정예가 가끔 남긴다";
-            string boss = _client.Forge.Bosses.FirstOrDefault(b => b.Id == core.From)?.Name ?? core.Name;
+            string boss = _client.Forge.BossOf(core.From)?.Name ?? core.Name;
             return $"{boss}에게서 나온다. 처음 쓰러뜨리면 반드시 하나";
         }
 

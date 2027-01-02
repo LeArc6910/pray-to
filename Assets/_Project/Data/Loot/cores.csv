@@ -6,6 +6,21 @@ core_mad_general,장군의 문장 핵심,군단의,mad_general,15,#B83A4A,trait_
 core_tide_serpent,뱀 비늘 핵심,물살의,tide_serpent,20,#4AB8D8,trait_tide:7.5/3,roll_ward:10/3/6,mana_more:50/3
 core_crown_wraith,가라앉은 왕관 핵심,가라앉은,crown_wraith,22,#6E7ED8,trait_soul:22.5/6,potion_more:12.5,kill_heal:1.5
 core_lava_titan,용암 심장 핵심,달군,lava_titan,23,#F0702A,trait_lava:40/1.3/2.5,low_guard:40/7.5,low_more:50/6
+core_vein_eater,광맥 이빨 핵심,파고드는,vein_eater,27,#B8743A,trait_gnaw:1.25/6,again_guard:2/6/5,same_more:1/5
+core_shrine_samurai,꽃잎 칼날 핵심,발도의,shrine_samurai,30,#F29AB8,trait_iai:37.5/2,sign_haste:6,vs_winding:5
+core_void_lord,공허의 정수 핵심,잔상의,void_lord,32,#8A4AE0,trait_echo:15,next_guard:25/20,ward_damage:6
+core_black_knight,흑철 징 핵심,앙갚음의,black_knight,40,#7A8494,trait_grudge:42.5/1.8,hurt_more:4/3,heal_more:6
+core_silk_mother,어미의 실타래 핵심,실 잇는,silk_mother,43,#E8E0D0,trait_thread:5.5/4.5,roll_silk:1.2/1/3,vs_held:5
+core_plague_marshal,썩은 군기 핵심,쥐 떼의,plague_marshal,45,#9AB83A,trait_rats:5.5/3,near_heal:3/0.3,fight_more:1/5/10
+core_royal_colossus,거신의 태엽 핵심,버티는,royal_colossus,48,#C8A85A,trait_stand:7/1.5,hurt_ward:25/15/12,vs_groggy:10
+core_gate_twins,문지기의 흰 조각 핵심,짝 그림자의,gate_twins,51,#DCE8F4,trait_twin:11,ally_guard:3/10,ally_more:3/10
+core_gate_twins_ember,문지기의 잿빛 조각 핵심,홑 그림자의,gate_twins_ember,51,#B86A52,trait_lone:25,alone_guard:3/10,alone_more:3/10
+core_hero_kyle,빛바랜 휘장 핵심,새벽의,hero_kyle,54,#F4D878,trait_dawn:55/4,last_stand:1,high_more:80/4
+core_old_demon_king,부러진 왕홀 핵심,선고의,old_demon_king,57,#B0305A,trait_sentence:7.5/3,near_take:2.5,vs_low:30/6
+core_void_devourer,별고래의 수염 핵심,삼키는,void_devourer,60,#3E8C9C,trait_breath:11/4,spend_ward:20/10,kill_cool:0.5
+core_fallen_apostle,검은 날개깃 핵심,깃털의,fallen_apostle,60,#6A6AA0,trait_feather:10,roll_faster:6,calm_more:5/5
+core_red_dragon,붉은 용비늘 핵심,별똥의,red_dragon,60,#E8402E,trait_star:24/2,ultimate_more:7.5/5,skill_strike:20
+core_black_hydra,어미의 검은 비늘 핵심,세 머리의,black_hydra,60,#3E6A5A,trait_heads:21,lost_heal:1/3,three_skills:5/6
 core_swift,날쌘 힘줄,날쌘,Swift,1,#8AD86A,attack_speed:2.5,move_speed:2.5,roll_more:4/2
 core_tough,굳은 껍데기,굳은,Tough,1,#A08A6A,hit_guard:0.5/2.5/3,armor_more:4,health_more:3
 core_fierce,핏빛 송곳니,사나운,Fierce,1,#D83A3A,crit_more:6,low_more:35/7.5,kill_heal:1

@@ -99,6 +99,60 @@ namespace Game.Core
         SummonHealth,
         // Summons deal A% more damage.
         SummonMore,
+        // Struck again within C seconds: A% less damage taken each time, B% at most.
+        AgainGuard,
+        // Each skill in a row on one target deals A% more, B% at most.
+        SameMore,
+        // Moves A% faster while a foe near winds up a blow.
+        SignHaste,
+        // A% more damage to a foe winding up a blow.
+        VsWinding,
+        // Once in B seconds a blow deals A% less.
+        NextGuard,
+        // For B seconds after being struck: A% more damage.
+        HurtMore,
+        // Healing does A% more.
+        HealMore,
+        // A roll leaves threads of radius A for C seconds that slow for B seconds.
+        RollSilk,
+        // A% more damage to a slowed or bound target.
+        VsHeld,
+        // With A monsters near or more: B% of the most health back each second.
+        NearHeal,
+        // A% more damage to a groggy boss.
+        VsGroggy,
+        // A% less damage taken with a fellow within B tiles.
+        AllyGuard,
+        // A% more damage with a fellow within B tiles.
+        AllyMore,
+        // A% less damage taken with no fellow within B tiles.
+        AloneGuard,
+        // A% more damage with no fellow within B tiles.
+        AloneMore,
+        // A times in a boss fight what would fell the player leaves them at 1 health.
+        LastStand,
+        // Above A% health: B% more damage.
+        HighMore,
+        // A% less damage taken from a striker near.
+        NearTake,
+        // B% more damage to a target below A% health.
+        VsLow,
+        // A% of the mana a skill spends becomes a ward, B% of the most health at most.
+        SpendWard,
+        // A kill brings the skills back A seconds sooner.
+        KillCool,
+        // Rolls come back A% faster.
+        RollFaster,
+        // Not struck for B seconds: A% more damage.
+        CalmMore,
+        // For B seconds after living through an ultimate: A% more damage.
+        UltimateMore,
+        // The first basic attack after a skill deals A% more.
+        SkillStrike,
+        // Each B seconds A% of the health lost comes back.
+        LostHeal,
+        // Three different skills in a row: A% more damage for B seconds.
+        ThreeSkills,
         // The boss weapons' traits (Docs/WeaponTable.md 4절, World.WeaponTraits.cs): how the basic attack changes, one for
         // each boss. Kept last and together (GearEffect.FirstTrait).
         // The cave warden: a finisher sends a shockwave B tiles straight on for A% of a hit.
@@ -152,6 +206,11 @@ namespace Game.Core
         TraitFrost,
         // Summon: every tenth hit calls a shadow worker for B seconds that strikes what is near for A% each half second.
         TraitWorker,
+        // The gate twin of embers: every fifth attack a lone shadow stays behind and does it over for A%.
+        TraitLone,
+        // Not traits of a weapon, only what shows an armor's: the threads a roll leaves (roll_silk) and the last stand.
+        TraitSilk,
+        TraitLastStand,
     }
 
     public readonly struct GearEffect
@@ -188,6 +247,16 @@ namespace Game.Core
             GearEffectKind.ArmorMore => true,
             GearEffectKind.HealthMore => true,
             GearEffectKind.SummonHealth => true,
+            GearEffectKind.AgainGuard => true,
+            GearEffectKind.NextGuard => true,
+            GearEffectKind.HealMore => true,
+            GearEffectKind.NearHeal => true,
+            GearEffectKind.AllyGuard => true,
+            GearEffectKind.AloneGuard => true,
+            GearEffectKind.LastStand => true,
+            GearEffectKind.NearTake => true,
+            GearEffectKind.SpendWard => true,
+            GearEffectKind.LostHeal => true,
             _ => false,
         };
 
@@ -237,6 +306,33 @@ namespace Game.Core
             ("hits_ward", GearEffectKind.HitsWard, 3),
             ("summon_health", GearEffectKind.SummonHealth, 1),
             ("summon_more", GearEffectKind.SummonMore, 1),
+            ("again_guard", GearEffectKind.AgainGuard, 3),
+            ("same_more", GearEffectKind.SameMore, 2),
+            ("sign_haste", GearEffectKind.SignHaste, 1),
+            ("vs_winding", GearEffectKind.VsWinding, 1),
+            ("next_guard", GearEffectKind.NextGuard, 2),
+            ("hurt_more", GearEffectKind.HurtMore, 2),
+            ("heal_more", GearEffectKind.HealMore, 1),
+            ("roll_silk", GearEffectKind.RollSilk, 3),
+            ("vs_held", GearEffectKind.VsHeld, 1),
+            ("near_heal", GearEffectKind.NearHeal, 2),
+            ("vs_groggy", GearEffectKind.VsGroggy, 1),
+            ("ally_guard", GearEffectKind.AllyGuard, 2),
+            ("ally_more", GearEffectKind.AllyMore, 2),
+            ("alone_guard", GearEffectKind.AloneGuard, 2),
+            ("alone_more", GearEffectKind.AloneMore, 2),
+            ("last_stand", GearEffectKind.LastStand, 1),
+            ("high_more", GearEffectKind.HighMore, 2),
+            ("near_take", GearEffectKind.NearTake, 1),
+            ("vs_low", GearEffectKind.VsLow, 2),
+            ("spend_ward", GearEffectKind.SpendWard, 2),
+            ("kill_cool", GearEffectKind.KillCool, 1),
+            ("roll_faster", GearEffectKind.RollFaster, 1),
+            ("calm_more", GearEffectKind.CalmMore, 2),
+            ("ultimate_more", GearEffectKind.UltimateMore, 2),
+            ("skill_strike", GearEffectKind.SkillStrike, 1),
+            ("lost_heal", GearEffectKind.LostHeal, 2),
+            ("three_skills", GearEffectKind.ThreeSkills, 2),
             ("trait_wave", GearEffectKind.TraitWave, 2),
             ("trait_sandpit", GearEffectKind.TraitSandpit, 2),
             ("trait_seed", GearEffectKind.TraitSeed, 2),
@@ -262,6 +358,7 @@ namespace Game.Core
             ("trait_scorch", GearEffectKind.TraitScorch, 3),
             ("trait_frost", GearEffectKind.TraitFrost, 2),
             ("trait_worker", GearEffectKind.TraitWorker, 2),
+            ("trait_lone", GearEffectKind.TraitLone, 1),
         };
 
         public static GearEffect Parse(string text)
@@ -328,6 +425,34 @@ namespace Game.Core
             GearEffectKind.HitsWard => $"{N(B)}번 맞힐 때마다 {N(C)}초 동안 생명력 {N(A)}% 보호막",
             GearEffectKind.SummonHealth => $"소환물의 생명력 {N(A)}% 더",
             GearEffectKind.SummonMore => $"소환물이 주는 피해 {N(A)}% 더",
+            GearEffectKind.AgainGuard => $"{N(C)}초 안에 다시 맞을 때마다 받는 피해 {N(A)}% 덜(최대 {N(B)}%)",
+            GearEffectKind.SameMore => $"같은 적에게 스킬을 이어 맞힐수록 피해 {N(A)}% 더(최대 {N(B)}%)",
+            GearEffectKind.SignHaste => $"적의 공격 예고가 떠 있는 동안 이동 속도 {N(A)}% 더",
+            GearEffectKind.VsWinding => $"공격을 준비하는 적에게 피해 {N(A)}% 더",
+            GearEffectKind.NextGuard => $"{N(B)}초마다 한 번, 맞는 피해 {N(A)}% 덜",
+            GearEffectKind.HurtMore => $"맞으면 {N(B)}초 동안 피해 {N(A)}% 더",
+            GearEffectKind.HealMore => $"받는 회복 {N(A)}% 더",
+            GearEffectKind.RollSilk => $"구른 자리에 실이 {N(C)}초 동안 남아 적을 {N(B)}초 느리게 함",
+            GearEffectKind.VsHeld => $"느려지거나 묶인 적에게 피해 {N(A)}% 더",
+            GearEffectKind.NearHeal => $"가까운 적이 {N(A)}마리 이상이면 1초마다 생명력 {N(B)}% 회복",
+            GearEffectKind.VsGroggy => $"그로기에 빠진 적에게 피해 {N(A)}% 더",
+            GearEffectKind.AllyGuard => $"{N(B)}칸 안에 동료가 있으면 받는 피해 {N(A)}% 덜",
+            GearEffectKind.AllyMore => $"{N(B)}칸 안에 동료가 있으면 피해 {N(A)}% 더",
+            GearEffectKind.AloneGuard => $"{N(B)}칸 안에 동료가 없으면 받는 피해 {N(A)}% 덜",
+            GearEffectKind.AloneMore => $"{N(B)}칸 안에 동료가 없으면 피해 {N(A)}% 더",
+            GearEffectKind.LastStand => $"쓰러질 피해를 받아도 생명력 1로 버팀(보스전마다 {N(A)}번)",
+            GearEffectKind.HighMore => $"생명력 {N(A)}% 위면 피해 {N(B)}% 더",
+            GearEffectKind.NearTake => $"가까운 적에게 받는 피해 {N(A)}% 덜",
+            GearEffectKind.VsLow => $"생명력 {N(A)}% 아래인 적에게 피해 {N(B)}% 더",
+            GearEffectKind.SpendWard => $"스킬에 쓴 마나의 {N(A)}%만큼 보호막(최대 생명력의 {N(B)}%까지)",
+            GearEffectKind.KillCool => $"적을 쓰러뜨리면 스킬 재사용 {N(A)}초 줄어듦",
+            GearEffectKind.RollFaster => $"구르기가 {N(A)}% 빨리 다시 참",
+            GearEffectKind.CalmMore => $"{N(B)}초 동안 맞지 않으면 피해 {N(A)}% 더",
+            GearEffectKind.UltimateMore => $"필살기를 맞고 살아남으면 {N(B)}초 동안 피해 {N(A)}% 더",
+            GearEffectKind.SkillStrike => $"스킬을 쓴 뒤 첫 기본 공격의 피해 {N(A)}% 더",
+            GearEffectKind.LostHeal => $"{N(B)}초마다 잃은 생명력의 {N(A)}% 회복",
+            GearEffectKind.ThreeSkills => $"서로 다른 스킬 셋을 이어 쓰면 {N(B)}초 동안 피해 {N(A)}% 더",
+            GearEffectKind.TraitLone => $"다섯 번째 공격을 홀로 남은 그림자가 그대로 한 번 더 함(피해 {N(A)}%)",
             GearEffectKind.TraitSplash => $"때리면 가까운 다른 적 하나에게도 튐(피해 {N(A)}%)",
             GearEffectKind.TraitScorch => $"맞은 자리가 {N(C)}초 동안 타오름(1초마다 피해 {N(A)}%)",
             GearEffectKind.TraitFrost => $"{N(A)}번째 타격마다 적을 {N(B)}초 동안 느리게 함",
@@ -358,7 +483,7 @@ namespace Game.Core
     }
 
     // What raises the one ward gear gives.
-    public enum WardTrigger { Roll, Hurt, Hits }
+    public enum WardTrigger { Roll, Hurt, Hits, Spend }
 
     // All a player's gear effects worn at once, added up (PlayerStats.Effects). The same kind twice adds its numbers;
     // of wards, and of the damage a ward gives, only the biggest counts.
@@ -481,6 +606,86 @@ namespace Game.Core
                     case GearEffectKind.HurtChill: HurtChill = Math.Max(HurtChill, effect.A); break;
                     case GearEffectKind.SummonHealth: SummonHealth += effect.A; break;
                     case GearEffectKind.SummonMore: SummonMore += effect.A; break;
+                    case GearEffectKind.AgainGuard:
+                        AgainGuard += effect.A;
+                        AgainGuardMost += effect.B;
+                        AgainGuardSeconds = Math.Max(AgainGuardSeconds, effect.C);
+                        break;
+                    case GearEffectKind.SameMore:
+                        SameMore += effect.A;
+                        SameMoreMost += effect.B;
+                        break;
+                    case GearEffectKind.SignHaste: SignHaste += effect.A; break;
+                    case GearEffectKind.VsWinding: VsWinding += effect.A; break;
+                    case GearEffectKind.NextGuard:
+                        NextGuard += effect.A;
+                        NextGuardSeconds = Math.Max(NextGuardSeconds, effect.B);
+                        break;
+                    case GearEffectKind.HurtMore:
+                        HurtMore += effect.A;
+                        HurtMoreSeconds = Math.Max(HurtMoreSeconds, effect.B);
+                        break;
+                    case GearEffectKind.HealMore: HealMore += effect.A; break;
+                    case GearEffectKind.RollSilk: RollSilk = effect; break;
+                    case GearEffectKind.VsHeld: VsHeld += effect.A; break;
+                    case GearEffectKind.NearHeal:
+                        NearHeal += effect.B;
+                        NearHealAt = Math.Max(NearHealAt, effect.A);
+                        break;
+                    case GearEffectKind.VsGroggy: VsGroggy += effect.A; break;
+                    case GearEffectKind.AllyGuard:
+                        AllyGuard += effect.A;
+                        AllyGuardTiles = Math.Max(AllyGuardTiles, effect.B);
+                        break;
+                    case GearEffectKind.AllyMore:
+                        AllyMore += effect.A;
+                        AllyMoreTiles = Math.Max(AllyMoreTiles, effect.B);
+                        break;
+                    case GearEffectKind.AloneGuard:
+                        AloneGuard += effect.A;
+                        AloneGuardTiles = Math.Max(AloneGuardTiles, effect.B);
+                        break;
+                    case GearEffectKind.AloneMore:
+                        AloneMore += effect.A;
+                        AloneMoreTiles = Math.Max(AloneMoreTiles, effect.B);
+                        break;
+                    case GearEffectKind.LastStand: LastStand += (int)effect.A; break;
+                    case GearEffectKind.HighMore:
+                        HighMore += effect.B;
+                        HighMoreAbove = Math.Max(HighMoreAbove, effect.A);
+                        break;
+                    case GearEffectKind.NearTake: NearTake += effect.A; break;
+                    case GearEffectKind.VsLow:
+                        VsLow += effect.B;
+                        VsLowBelow = Math.Max(VsLowBelow, effect.A);
+                        break;
+                    case GearEffectKind.SpendWard:
+                        if (effect.B <= WardShare) break;
+                        WardOn = WardTrigger.Spend;
+                        WardAt = effect.A;
+                        WardShare = effect.B;
+                        WardSeconds = HurtWardSeconds;
+                        WardCooldown = 0;
+                        break;
+                    case GearEffectKind.KillCool: KillCool += effect.A; break;
+                    case GearEffectKind.RollFaster: RollFaster += effect.A; break;
+                    case GearEffectKind.CalmMore:
+                        CalmMore += effect.A;
+                        CalmMoreSeconds = Math.Max(CalmMoreSeconds, effect.B);
+                        break;
+                    case GearEffectKind.UltimateMore:
+                        UltimateMore += effect.A;
+                        UltimateMoreSeconds = Math.Max(UltimateMoreSeconds, effect.B);
+                        break;
+                    case GearEffectKind.SkillStrike: SkillStrike += effect.A; break;
+                    case GearEffectKind.LostHeal:
+                        LostHeal += effect.A;
+                        LostHealSeconds = Math.Max(LostHealSeconds, effect.B);
+                        break;
+                    case GearEffectKind.ThreeSkills:
+                        ThreeSkills += effect.A;
+                        ThreeSkillsSeconds = Math.Max(ThreeSkillsSeconds, effect.B);
+                        break;
                 }
                 Any = true;
             }
@@ -518,7 +723,7 @@ namespace Game.Core
 
         // What only cores give (GearEffectKind has what each means).
         readonly List<GearEffect> _lows;
-        // What raises the one ward: a roll, a heavy blow past WardAt% of the most health, or every WardAt hits.
+        // What raises the one ward: a roll, a heavy blow past WardAt% of the most health, every WardAt hits, or WardAt% of the mana a skill spends.
         public WardTrigger WardOn { get; }
         public float WardAt { get; }
         public float StillGuard { get; }
@@ -550,6 +755,48 @@ namespace Game.Core
         public float HurtChill { get; }
         public float SummonHealth { get; }
         public float SummonMore { get; }
+        public float AgainGuard { get; }
+        public float AgainGuardMost { get; }
+        public float AgainGuardSeconds { get; }
+        public float SameMore { get; }
+        public float SameMoreMost { get; }
+        public float SignHaste { get; }
+        public float VsWinding { get; }
+        public float NextGuard { get; }
+        public float NextGuardSeconds { get; }
+        public float HurtMore { get; }
+        public float HurtMoreSeconds { get; }
+        public float HealMore { get; }
+        public GearEffect? RollSilk { get; }
+        public float VsHeld { get; }
+        public float NearHeal { get; }
+        public float NearHealAt { get; }
+        public float VsGroggy { get; }
+        public float AllyGuard { get; }
+        public float AllyGuardTiles { get; }
+        public float AllyMore { get; }
+        public float AllyMoreTiles { get; }
+        public float AloneGuard { get; }
+        public float AloneGuardTiles { get; }
+        public float AloneMore { get; }
+        public float AloneMoreTiles { get; }
+        public int LastStand { get; }
+        public float HighMore { get; }
+        public float HighMoreAbove { get; }
+        public float NearTake { get; }
+        public float VsLow { get; }
+        public float VsLowBelow { get; }
+        public float KillCool { get; }
+        public float RollFaster { get; }
+        public float CalmMore { get; }
+        public float CalmMoreSeconds { get; }
+        public float UltimateMore { get; }
+        public float UltimateMoreSeconds { get; }
+        public float SkillStrike { get; }
+        public float LostHeal { get; }
+        public float LostHealSeconds { get; }
+        public float ThreeSkills { get; }
+        public float ThreeSkillsSeconds { get; }
 
         // What the health at hand adds to the damage dealt.
         public float LowMoreAt(float health, float maxHealth)

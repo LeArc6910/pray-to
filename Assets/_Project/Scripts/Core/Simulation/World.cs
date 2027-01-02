@@ -425,7 +425,8 @@ namespace Game.Core
             var stats = player.Stats;
             var shot = stats.Attack;
             bool critical = _random.Chance(stats.CritChance / 100f);
-            float damage = stats.Damage * (critical ? stats.CritDamage / 100f : 1f) * (finisher ? FinisherDamagePercent / 100f : 1) * ShotMore(player);
+            float damage = stats.Damage * (critical ? stats.CritDamage / 100f : 1f) * (finisher ? FinisherDamagePercent / 100f : 1) * ShotMore(player) * StrikeMore(player);
+            player.StrikeReady = false;
             // 즉시 장전's charged rounds (World.Gunner.cs).
             var hot = TakeHotRound(player);
             damage *= hot.More;
@@ -470,7 +471,7 @@ namespace Game.Core
             // A finisher reaches further out and wider round than the weapon's own swing (a sword's 120° becomes 170°).
             float reach = swing.Reach + (finisher ? FinisherReach : 0);
             float arc = finisher ? Math.Min(360, swing.Arc + FinisherArcDegrees - MeleeArcDegrees) : swing.Arc;
-            float more = finisher ? FinisherDamagePercent / 100f : 1;
+            float more = (finisher ? FinisherDamagePercent / 100f : 1) * StrikeMore(player);
             float push = swing.Push * (finisher ? FinisherPush : 1);
             var struck = new List<(object Target, float Damage, bool Critical)>();
 
@@ -510,6 +511,7 @@ namespace Game.Core
             if (SwingProps(player, reach, arc, () => RollDamage(stats, out _) * more)) hit = true;
             // A boss's thread in the swing is cut once (R3).
             if (SwingThreads(player, reach, arc)) hit = true;
+            if (hit) player.StrikeReady = false;
             return hit;
         }
 
@@ -745,6 +747,7 @@ namespace Game.Core
                 amount += player.HealPerTick;
                 player.HealTicks--;
             }
+            amount += GearMend(player);
             player.Health = Math.Min(player.Stats.MaxHealth, player.Health + Healed(player, amount));
         }
 
@@ -848,9 +851,11 @@ namespace Game.Core
             // 피의 광란 and 최후의 저항 hold a berserker at 1 (World.Berserker.cs).
             BerserkerHoldOn(player);
             if (player.IsDead && player.AngelTicks > 0) SaveByAngel(player);
+            // Kyle's core, once a boss fight (World.GearEffects.cs).
+            if (player.IsDead) StandLast(player);
             if (!player.IsDead)
             {
-                if (armor) GearHurt(player, source, amount);
+                if (armor) GearHurt(player, source, cause, amount);
                 return amount;
             }
 

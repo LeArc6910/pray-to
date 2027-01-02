@@ -11449,7 +11449,7 @@ async function combine(browser) {
 
       await narrow('고른 핵심');
       const cores = await game.find(/^핵심 (?!과)/);
-      say(cores.length === 15, `핵심 15칸이 모두 나온다 (${cores.length}칸)`);
+      say(cores.length === 30, `핵심 30칸이 모두 나온다 (${cores.length}칸)`);
       await game.shot(`combine-cores-${screen}`, `핵심 목록 (${screen})`);
       say(await game.press('핵심 개미귀신 턱 핵심'), '없는 핵심도 눌러 볼 수 있다');
       await game.wait(300);
@@ -11459,6 +11459,18 @@ async function combine(browser) {
       let after = await game.until(i => count(i, 'core_antlion') === 1, 8000, game.inventory);
       say(after && count(before, 'core_antlion') === 0, '여섯 판 몫의 재료가 개미귀신 턱 핵심 하나가 된다');
       await game.shot(`combine-trade-${screen}`, `재료를 핵심과 바꾼 뒤 (${screen})`);
+
+      // The twin keepers' two cores are traded for apart, each for its own shards.
+      say(await game.press('핵심 문지기의 잿빛 조각 핵심'), '잿빛 조각 핵심을 고른다');
+      await game.wait(300);
+      say(/문지기 잿불에게서 나온다/.test(await words()), '쌍둥이 가운데 누구의 것인지 적혀 있다');
+      before = await game.inventory();
+      say(await game.press('핵심과 바꾸기', undefined), '[핵심과 바꾸기]');
+      after = await game.until(i => count(i, 'core_gate_twins_ember') === 1, 8000, game.inventory);
+      say(after && count(after, 'core_gate_twins') === count(before, 'core_gate_twins'), '잿불의 핵심만 하나 늘어난다');
+      say(await game.press('핵심 부러진 왕홀 핵심'), '부러진 왕홀 핵심을 고른다');
+      await game.wait(300);
+      await game.shot(`combine-late-${screen}`, `후반 보스 핵심의 설명 (${screen})`);
 
       say(await game.press('핵심 수호자의 핵심'), '수호자의 핵심을 고른다');
       await narrow('고른 장비');
@@ -11504,6 +11516,38 @@ async function combine(browser) {
       await game.press(/철 갑옷/, undefined, { quiet: true });
       await game.wait(400);
       await game.shot(`combine-bag-${screen}`, `가방에서 본 핵심 든 장비 (${screen})`);
+
+      // What the cores do in play: the threads a roll leaves, the lone shadow's blow, and Kyle's last stand at a boss.
+      const trait = (kind, before, wait) => game.until(s => s.traitsShown > before && String(s.lastTrait).startsWith(`Trait${kind}`), wait, game.state);
+      await game.send('screen off; bag off; clear; goto wild; clear; monsters hold; scene roll; heal; core iron_armor core_silk_mother; face 1 0');
+      await game.wait(800);
+      let shown = (await game.state()).traitsShown;
+      await game.send('roll');
+      say(await trait('Silk', shown, 4000), '실타래 핵심의 갑옷: 구른 자리에 실이 깔린다');
+      await game.shot(`combine-silk-${screen}`, `구른 자리의 실 (${screen})`);
+      await game.send('clear; scene cryo; heal; core iron_sword core_gate_twins_ember; face 1 0');
+      await game.wait(500);
+      let lone = null;
+      for (let i = 0; i < 40 && !lone; i++) {
+        shown = (await game.state()).traitsShown;
+        if (i % 5 === 0) await game.send('heal');
+        const [fx, fy] = String((await game.state()).foe || '1,0').split(',');
+        await game.send(`attack on ${fx} ${fy}`);
+        lone = await trait('Lone', shown, 400);
+      }
+      if (lone) await game.shot(`combine-lone-${screen}`, `다섯 번째 공격을 되풀이하는 홑 그림자 (${screen})`);
+      say(lone, '잿빛 조각 핵심의 검: 다섯 번째 공격을 그림자가 되풀이한다');
+      await game.send('attack off; face off; clear; core iron_armor core_hero_kyle; hurt 100000');
+      await game.wait(600);
+      say(!((await game.state()).health > 1.5), '보스와 싸우지 않을 때는 버티지 않는다');
+      await game.until(s => s.health > 1.5, 20000, game.state);
+      await game.send('heal; bosses wake; goto boss cave_warden; boss cave_warden enter');
+      await game.wait(3500);
+      shown = (await game.state()).traitsShown;
+      await game.send('heal; hurt 100000');
+      const stood = await trait('LastStand', shown, 3000);
+      await game.shot(`combine-laststand-${screen}`, `생명력 1로 버틴 순간 (${screen})`);
+      say(stood && stood.health > 0, `빛바랜 휘장 핵심의 갑옷: 보스와 싸우다 쓰러질 피해에도 버틴다 (생명력 ${(stood || {}).health})`);
     } catch (e) {
       say(false, `중단: ${e.message.split('\n')[0]}`);
     }

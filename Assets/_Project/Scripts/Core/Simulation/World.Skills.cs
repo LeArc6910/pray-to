@@ -239,6 +239,7 @@ namespace Game.Core
             if (aim.IsFinite && aim.LengthSquared > 1e-6f) player.Facing = aim.Normalized;
 
             player.Mana -= player.ManaCost(skill);
+            GearSpend(player, player.ManaCost(skill));
             PayBerserker(player, skill, slot);
             player.StartCooldown(slot);
             Perform(player, skill, slot, aim);
@@ -264,6 +265,7 @@ namespace Game.Core
             if (aim.IsFinite && aim.LengthSquared > 1e-6f) player.Facing = aim.Normalized;
 
             player.Mana -= player.ManaCost(skill);
+            GearSpend(player, player.ManaCost(skill));
             PayBerserker(player, skill, ClassRules.UltimateSlot);
             player.UltimateCooldown = player.CooldownFor(skill);
             player.GuardTicks = Math.Max(player.GuardTicks, skill.GuardTicks);
@@ -280,6 +282,7 @@ namespace Game.Core
             // The skill itself rides as the target (its index + 1), so others draw the right one.
             _events.Add(new SimEvent(SimEventType.SkillUsed, player.Id, target: skill.Index + 1, amount: slot, direction: player.Facing));
             FeedMechanic(player, MechanicHook.Skill);
+            GearSkill(player, skill, slot);
             SpendCharge(player, skill, slot);
             player.Bard.Boost = BeatBoost(player);
             if (PerformPriest(player, skill, slot, aim)) return;
@@ -615,7 +618,7 @@ namespace Game.Core
             if (enemy.IsDead || enemy.Away) return;
             float given = damage;
             // Gear's effects (World.GearEffects.cs); a blow given back by thorns is not grown again.
-            if (!thorns) damage *= GearDealt(player, enemy.Health, enemy.MaxHealth, enemy.Afflictions, tags);
+            if (!thorns) damage *= GearDealt(player, enemy, enemy.Health, enemy.MaxHealth, enemy.Afflictions, tags, cause);
             // The ranger's marks (World.Ranger.cs).
             if (!thorns) damage *= MarkDealt(player, enemy.Afflictions, enemy.Position, tags, cause, ref critical);
             // The gunner's aim, and a hunter's shot at what a trap holds (World.Gunner.cs, World.Hunter.cs).
@@ -699,7 +702,7 @@ namespace Game.Core
                 return;
             }
             float given = damage;
-            if (!thorns) damage *= GearDealt(player, boss.Health, boss.MaxHealth, boss.Afflictions, tags);
+            if (!thorns) damage *= GearDealt(player, boss, boss.Health, boss.MaxHealth, boss.Afflictions, tags, cause);
             if (!thorns) damage *= MarkDealt(player, boss.Afflictions, boss.Position, tags, cause, ref critical);
             if (!thorns) damage *= GunnerDealt(player, tags, cause, ref critical) * HunterDealt(player, boss.Id, cause) * ArtilleryDealt(player, boss.Id, cause);
             if (!thorns) damage *= BerserkerDealt(player, boss.Id, boss.Health, boss.MaxHealth, cause);

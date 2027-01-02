@@ -86,8 +86,11 @@ namespace CoreSandbox
                 var equipment = new Equipment();
                 foreach (string id in gear)
                 {
-                    var itemBase = loot.FindBase(id);
+                    // "--gear stardust_armor+core_hero_kyle": the piece with that gear core in it.
+                    var cored = id.Split('+');
+                    var itemBase = loot.FindBase(cored[0]);
                     var item = generator.RollItem(itemBase, itemBase.Level, Rarity.Common, random);
+                    if (cored.Length > 1) item.Core = loot.CoreOf(cored[1]) ?? throw new ArgumentException($"No core '{cored[1]}' in cores.csv.");
                     // A second weapon goes to the spare slot (Docs/Weapons.md): "--gear iron_bow,iron_sword" holds the bow.
                     if (itemBase.Slot == ItemSlot.Weapon && equipment[ItemSlot.Weapon] != null) equipment.EquipSpare(item);
                     else equipment.Equip(item);

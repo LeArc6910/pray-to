@@ -142,8 +142,9 @@ namespace Game.Core
             if (boss.MaterialCount > 0) Put(own, Thing(boss.MaterialId, 100, boss.MaterialCount, boss.MaterialCount));
             foreach (var one in new[] { boss, boss.Twin })
                 if (one != null && one.HasTrophy) Put(own, Thing(one.TrophyId, 100, one.TrophyCount, one.TrophyCount));
-            if (_loot.Cores.FirstOrDefault(c => c.FromBoss && c.From == boss.Id) is GearCore core)
-                Put(own, Thing(core.Id, World.BossCoreChance, note: "처음 쓰러뜨리면 반드시 하나. 각성시키면 더 자주 나온다"));
+            foreach (var one in new[] { boss, boss.Twin })
+                if (one != null && _loot.Cores.FirstOrDefault(c => c.FromBoss && c.From == one.Id) is GearCore core)
+                    Put(own, Thing(core.Id, World.BossCoreChance, note: "처음 쓰러뜨리면 반드시 하나. 각성시키면 더 자주 나온다"));
             if (boss.DropCount > 0 && HasGear(level)) own.Add(GearLine(level, 100, boss.DropCount, Chances(boss.DropRarity, boss: true)));
             if (boss.RuneCount > 0 && HasRunes(level)) own.Add(RuneLine(level, 100, boss.RuneCount));
             if (boss.PotionCount > 0 && HasPotions(level)) own.Add(PotionLine(level, 100, boss.PotionCount));

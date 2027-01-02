@@ -66,6 +66,8 @@ namespace Game.Core
         const float GatherReach = 1.4f;
         const int WorkerHits = 10;
         const float WorkerBeat = 0.5f, WorkerReach = 4;
+        const int LoneEvery = 5;
+        const float LoneSeconds = 0.35f, LoneRadius = 1.1f;
 
         readonly List<TraitBlow> _traitBlows = new List<TraitBlow>();
 
@@ -409,6 +411,14 @@ namespace Game.Core
                     Later(player, trait.Kind, WorkerBeat, place, direction, 0, TraitDamage(player, trait.A, true, out critical), critical,
                         Math.Max(1, (int)MathF.Round(trait.B / WorkerBeat)), WorkerBeat);
                     break;
+                case GearEffectKind.TraitLone when !again && state.Attacks % LoneEvery == 0:
+                    // The shadow stays where the attack was made from and swings the same way again; a shot's, where it struck.
+                    var swing = player.Stats.Attack;
+                    var stand = shoot ? place : player.Position;
+                    TraitEvent(player, trait.Kind, TraitPhase.Start, stand, direction, shoot ? LoneRadius : swing.Reach);
+                    Later(player, trait.Kind, LoneSeconds, stand, direction, shoot ? LoneRadius : swing.Reach, TraitDamage(player, trait.A, false, out critical), critical,
+                        length: shoot ? 360 : swing.Arc);
+                    break;
             }
             state.LastHit = Tick;
         }
@@ -514,6 +524,14 @@ namespace Game.Core
                     return Beat(blow, () => TraitWhere(player, (spot, radius) => Combat.DistanceToSegment(spot, blow.Position, end) <= blow.Radius + radius, blow.Damage, blow.Critical,
                         blow.Position, blow.Tags));
                 }
+                case GearEffectKind.TraitLone:
+                    TraitEvent(player, blow.Kind, TraitPhase.Strike, blow.Position, blow.Direction, blow.Radius);
+                    // blow.Length: the arc of the attack it does over.
+                    TraitWhere(player, (spot, size) => Combat.InArc(blow.Position, blow.Direction, spot, size, blow.Radius, blow.Length), blow.Damage, blow.Critical,
+                        blow.Position, blow.Tags);
+                    return false;
+                case GearEffectKind.TraitSilk:
+                    return Beat(blow, () => SlowIn(blow));
                 case GearEffectKind.TraitTwin:
                     TraitArea(player, blow.Position, blow.Radius, blow.Damage, blow.Critical, blow.Tags);
                     return false;

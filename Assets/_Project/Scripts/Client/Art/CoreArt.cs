@@ -27,6 +27,36 @@ namespace Game.Client
             ["core_crown_wraith"] = new[] { ".......", "w..w..w", "ww.w.ww", "wwwwwww", "wdwdwdw", "wwwwwww", "......." },
             // A flame.
             ["core_lava_titan"] = new[] { "...w...", "..ww...", "..wwww.", ".wwdww.", ".wdddww", ".wdddw.", "..www.." },
+            // A curved fang.
+            ["core_vein_eater"] = new[] { ".wwww..", "..wwww.", "...wwww", "...wdww", "...wdw.", "..wdw..", ".www..." },
+            // A cherry blossom.
+            ["core_shrine_samurai"] = new[] { "..w.w..", ".wwwww.", "ww.d.ww", "wwdddww", ".w.d.w.", ".wwwww.", "..w.w.." },
+            // A hole with a ring about it.
+            ["core_void_lord"] = new[] { "..www..", ".w...w.", "w..d..w", "w.ddd.w", "w..d..w", ".w...w.", "..www.." },
+            // A rivet's square head.
+            ["core_black_knight"] = new[] { "wwwwwww", "w.....w", "w.www.w", "w.wdw.w", "w.www.w", "w.....w", "wwwwwww" },
+            // A web.
+            ["core_silk_mother"] = new[] { "w..w..w", ".w.w.w.", "..www..", "wwwdwww", "..www..", ".w.w.w.", "w..w..w" },
+            // A torn banner.
+            ["core_plague_marshal"] = new[] { "wwwwww.", "wdwwww.", "wwwdww.", "wwwwww.", "ww.w.w.", "w......", "w......" },
+            // A gear.
+            ["core_royal_colossus"] = new[] { "..w.w..", ".wwwww.", "www.www", ".w.d.w.", "www.www", ".wwwww.", "..w.w.." },
+            // The left half of a mask.
+            ["core_gate_twins"] = new[] { "...wwww", "..wwwww", ".wwwwww", ".wddwww", ".wwwwww", "..wwwww", "...wwww" },
+            // Its right half.
+            ["core_gate_twins_ember"] = new[] { "wwww...", "wwwww..", "wwwwww.", "wwwddw.", "wwwwww.", "wwwww..", "wwww..." },
+            // A crest with the sun coming up.
+            ["core_hero_kyle"] = new[] { "wwwwwww", "w..w..w", "w.www.w", "wwwdwww", "wdddddw", ".wdddw.", "..www.." },
+            // A scepter broken in two.
+            ["core_old_demon_king"] = new[] { ".www...", "wwdww..", ".www...", "..w....", "......w", "....ww.", ".....ww" },
+            // Baleen, hanging.
+            ["core_void_devourer"] = new[] { "wwwwwww", "wdwdwdw", "w.w.w.w", "w.w.w.w", "w.w.w.w", "..w.w.w", "....w.w" },
+            // A feather.
+            ["core_fallen_apostle"] = new[] { ".....ww", "...wwdw", "..wwdw.", ".wwdww.", ".wdww..", ".dww...", "w......" },
+            // A falling star.
+            ["core_red_dragon"] = new[] { "w......", ".w..w..", "..w.w..", "...www.", ".wwwwww", "...www.", "...w.w." },
+            // Three heads on their necks.
+            ["core_black_hydra"] = new[] { ".w.w.w.", "wwwwwww", ".w.w.w.", ".w.w.w.", ".ww.ww.", "..www..", "...w..." },
         };
 
         static string[] OrbRows(string[] mark)
@@ -199,6 +229,11 @@ namespace Game.Client
         {
             ["core_cave_warden"] = "#E0A93C", ["core_antlion"] = "#D8B46A", ["core_crystal_queen"] = "#C88CF0", ["core_mad_general"] = "#B83A4A",
             ["core_tide_serpent"] = "#4AB8D8", ["core_crown_wraith"] = "#6E7ED8", ["core_lava_titan"] = "#F0702A",
+            ["core_vein_eater"] = "#B8743A", ["core_shrine_samurai"] = "#F29AB8", ["core_void_lord"] = "#8A4AE0",
+            ["core_black_knight"] = "#7A8494", ["core_silk_mother"] = "#E8E0D0", ["core_plague_marshal"] = "#9AB83A",
+            ["core_royal_colossus"] = "#C8A85A", ["core_gate_twins"] = "#DCE8F4", ["core_gate_twins_ember"] = "#B86A52",
+            ["core_hero_kyle"] = "#F4D878", ["core_old_demon_king"] = "#B0305A", ["core_void_devourer"] = "#3E8C9C",
+            ["core_fallen_apostle"] = "#6A6AA0", ["core_red_dragon"] = "#E8402E", ["core_black_hydra"] = "#3E6A5A",
             ["core_swift"] = "#8AD86A", ["core_tough"] = "#A08A6A", ["core_fierce"] = "#D83A3A", ["core_swarm"] = "#C8A04A",
             ["core_fire"] = "#F0862A", ["core_frost"] = "#9AD8F0", ["core_guard"] = "#8A9AB8", ["core_summon"] = "#C890D8", ["elite_mark"] = "#E8DCC0",
         };

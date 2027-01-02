@@ -81,11 +81,11 @@ namespace Game.Core.Tests
         // ---- The sheet ----
 
         [Test]
-        public void TheFirstFifteenCoresEachDoThreeThings()
+        public void TheThirtyCoresEachDoThreeThings()
         {
             CollectionAssert.IsEmpty(Data.Errors);
-            Assert.AreEqual(15, Data.Cores.Count);
-            CollectionAssert.AreEquivalent(new[] { "cave_warden", "antlion", "crystal_queen", "mad_general", "tide_serpent", "crown_wraith", "lava_titan" }, Data.Cores.Where(c => c.FromBoss).Select(c => c.From));
+            Assert.AreEqual(30, Data.Cores.Count);
+            CollectionAssert.AreEquivalent(Bosses.Shipped.Bosses.Where(b => b.HasTrophy || Data.Bases.Any(i => i.Legendary == b.Id)).Select(b => b.Id), Data.Cores.Where(c => c.FromBoss).Select(c => c.From), "one for each boss, both of a pair");
             CollectionAssert.AreEquivalent(Enum.GetValues(typeof(RiftAffix)).Cast<RiftAffix>().Where(a => a != RiftAffix.None), Data.Cores.Where(c => !c.FromBoss).Select(c => c.Elite), "one for each affix of an elite");
             foreach (var core in Data.Cores)
             {
@@ -109,7 +109,10 @@ namespace Game.Core.Tests
             Assert.AreEqual(10, Core("tide_serpent").Armor.Single().A);
             Assert.AreEqual(6, Core("guard").Armor.Single().A);
             Assert.AreEqual(3, Core("guard").Weapon.Single().A);
-            foreach (var core in Data.Cores.Where(c => c.FromBoss))
+            Assert.AreEqual(15, Core("royal_colossus").Armor.Single().B);
+            Assert.AreEqual(20, Core("void_devourer").Armor.Single().A);
+            // The pair's weapons all strike with the twin shadow; the lone one is the ember keeper's core's alone.
+            foreach (var core in Data.Cores.Where(c => c.FromBoss && c.From != "gate_twins_ember"))
             {
                 var weapon = Data.Bases.First(b => b.Trait != null && b.Legendary == core.From).Trait.Value;
                 var trait = core.Weapon.Single();
@@ -192,7 +195,9 @@ namespace Game.Core.Tests
                 foreach (SlotCategory category in Enum.GetValues(typeof(SlotCategory)))
                 {
                     var with = new GearEffects(core.EffectsFor(category));
-                    bool guards = with.WardShare > 0 || with.KillHeal > 0 || with.StillGuard > 0 || with.NearGuard > 0 || with.LowGuard > 0 || with.HitGuard > 0;
+                    bool guards = with.WardShare > 0 || with.KillHeal > 0 || with.StillGuard > 0 || with.NearGuard > 0 || with.LowGuard > 0 || with.HitGuard > 0
+                        || with.AgainGuard > 0 || with.NextGuard > 0 || with.AllyGuard > 0 || with.AloneGuard > 0 || with.NearTake > 0 || with.NearHeal > 0 || with.LostHeal > 0
+                        || with.LastStand > 0 || with.HealMore > 0;
                     if (guards) Assert.IsTrue(core.GuardsIn(category), $"{core.Id} {category}");
                 }
         }
@@ -397,16 +402,33 @@ namespace Game.Core.Tests
                 var world = Room(out var player, Combining.With(Gear.Plain("iron_sword"), core, Data));
                 var enemy = Put(world, player, 1);
                 var beside = Put(world, player, 1.2f, 1.6f);
-                var events = Strike(world, player, 16, enemy);
-                for (int i = 0; i < World.Ticks(2); i++)
+                var kind = core.Weapon.Single().Kind;
+                var home = player.Position;
+                if (kind == GearEffectKind.TraitIai) (enemy.State, enemy.StateTicks) = (EnemyState.Windup, 10000);
+                if (kind == GearEffectKind.TraitGrudge) Taken(world, player, enemy);
+                if (kind == GearEffectKind.TraitDawn)
+                    for (int i = 0; i < 24; i++)
+                    {
+                        Assert.IsTrue(world.MovePlayer(player.Id, player.Position + new Vec2(0, i < 12 ? -0.2f : 0.2f), player.Facing, 1));
+                        world.Step();
+                    }
+                if (kind == GearEffectKind.TraitHeads)
+                {
+                    Assert.IsTrue(world.Roll(player.Id, Up));
+                    Run(world, 0.7f);
+                }
+                if (Vec2.Distance(player.Position, home) > 0.01f) Moves.Walk(world, player, home);
+                world.Step();
+                // An afterimage waits for a critical hit.
+                var events = Strike(world, player, kind == GearEffectKind.TraitEcho ? 80 : 16, enemy);
+                for (int i = 0; i < World.Ticks(3.2f); i++)
                 {
                     world.Step();
                     events.AddRange(world.TakeEvents());
                 }
-                var kind = core.Weapon.Single().Kind;
                 Assert.IsTrue(events.Any(e => e.Type == SimEventType.Trait && World.TraitKindOf(e.Amount) == kind), core.Id);
-                // Frost only slows; what the wraith's soul strikes is another.
-                if (kind != GearEffectKind.TraitFrost) Assert.IsTrue(events.Any(e => e.Type == SimEventType.Hit && e.Cause == World.TraitCause), core.Id + " strikes");
+                // Frost only slows, and gnawing makes the blows themselves harder.
+                if (kind != GearEffectKind.TraitFrost && kind != GearEffectKind.TraitGnaw) Assert.IsTrue(events.Any(e => e.Type == SimEventType.Hit && e.Cause == World.TraitCause), core.Id + " strikes");
                 Assert.IsNotNull(beside);
             }
         }
@@ -476,6 +498,321 @@ namespace Game.Core.Tests
                 world.Hurt(enemy, player, 1e9f, tags);
                 Assert.AreEqual(3.5f, player.Mana, 0.01f, tags.ToString());
             }
+        }
+
+        // ---- The later bosses' ----
+
+        static float More(string core, Action<World, Player, Enemy> ready, SkillTag tags = SkillTag.None)
+        {
+            float With(Item ring)
+            {
+                var world = Room(out var player, ring);
+                var enemy = Put(world, player, 2);
+                Run(world, 0.2f);
+                ready(world, player, enemy);
+                return Dealt(world, player, enemy, tags);
+            }
+            return With(GearCoreTests.With("iron_ring", core)) / With(Gear.Plain("iron_ring"));
+        }
+
+        [Test]
+        public void TheStateOfTheStruckAndTheWearerChangeWhatIsDealt()
+        {
+            void Is(float more, string core, Action<World, Player, Enemy> ready, string why) => Assert.AreEqual(1 + more / 100, More(core, ready), 0.003f, core + ": " + why);
+            Is(0, "shrine_samurai", (w, p, e) => { }, "at rest");
+            Is(5, "shrine_samurai", (w, p, e) => e.State = EnemyState.Windup, "winding up");
+            Is(0, "silk_mother", (w, p, e) => { }, "free");
+            Is(5, "silk_mother", (w, p, e) => e.Afflictions.ChillTicks = 30, "slowed");
+            Is(0, "old_demon_king", (w, p, e) => e.Health = e.MaxHealth * 0.31f, "over 30%");
+            Is(6, "old_demon_king", (w, p, e) => e.Health = e.MaxHealth * 0.29f, "under 30%");
+            Is(4, "hero_kyle", (w, p, e) => p.Health = p.Stats.MaxHealth, "whole");
+            Is(0, "hero_kyle", (w, p, e) => p.Health = p.Stats.MaxHealth * 0.79f, "hurt");
+            Is(5, "fallen_apostle", (w, p, e) => Run(w, 5.1f), "calm");
+            Is(0, "fallen_apostle", (w, p, e) => { Run(w, 5.1f); Taken(w, p, e, 5); }, "just struck");
+            Is(0, "gate_twins", (w, p, e) => { }, "alone");
+            Is(3, "gate_twins_ember", (w, p, e) => { }, "alone");
+            Is(3, "gate_twins", (w, p, e) => w.AddPlayer("b", null), "a fellow near");
+            Is(0, "gate_twins_ember", (w, p, e) => w.AddPlayer("b", null), "a fellow near");
+            Is(0, "void_lord", (w, p, e) => { }, "no ward");
+            Is(6, "void_lord", (w, p, e) => { p.Ward = 10; p.WardTicks = 100; }, "a ward");
+        }
+
+        [Test]
+        public void AFallenGuardAndALivedThroughUltimateAreTimesToStrike()
+        {
+            float Boss(Item ring, Action<World, Player, Boss> ready)
+            {
+                var world = Room(out var player, ring);
+                var boss = world.PlaceBoss(Bosses.Shipped.Find("royal_colossus"), player.Position + new Vec2(5, 0), 8);
+                world.WakeNow(boss);
+                world.JoinFight(boss, player);
+                ready(world, player, boss);
+                float before = boss.Health;
+                world.Hurt(boss, player, 10000);
+                return before - boss.Health;
+            }
+            void Is(float more, string core, Action<World, Player, Boss> ready) =>
+                Assert.AreEqual(1 + more / 100, Boss(With("iron_ring", core), ready) / Boss(Gear.Plain("iron_ring"), ready), 0.003f, core);
+            Is(0, "royal_colossus", (w, p, b) => { });
+            Is(10, "royal_colossus", (w, p, b) => b.State = BossState.Groggy);
+
+            float Armor(string armor, bool ultimate)
+            {
+                return Boss(armor == null ? Gear.Plain("iron_armor") : With("iron_armor", armor), (w, p, b) =>
+                {
+                    int attack = b.Definition.Attacks.ToList().FindIndex(a => DamageBands.KindOf(a) == HitKind.Ultimate == ultimate) + 1;
+                    Assert.Greater(attack, 0);
+                    p.Health = p.Stats.MaxHealth;
+                    w.Hurt(p, b, attack, 5);
+                });
+            }
+            Assert.AreEqual(1.075f, Armor("red_dragon", true) / Armor(null, true), 0.003f);
+            Assert.AreEqual(1, Armor("red_dragon", false) / Armor(null, false), 0.003f);
+            Assert.AreEqual(1.04f, Armor("black_knight", false) / Armor(null, false), 0.003f, "struck in any way");
+        }
+
+        [Test]
+        public void BlowsAreLessenedByWhatIsAroundAndBefore()
+        {
+            float Less(string core, Action<World, Player, Enemy> ready)
+            {
+                float With(Item armor)
+                {
+                    var world = Room(out var player, armor);
+                    var enemy = Put(world, player, 2);
+                    Run(world, 0.2f);
+                    ready(world, player, enemy);
+                    return Taken(world, player, enemy, 20000);
+                }
+                return 100 - 100 * With(GearCoreTests.With("iron_armor", core)) / With(Gear.Plain("iron_armor"));
+            }
+            void Is(float less, string core, Action<World, Player, Enemy> ready) => Assert.AreEqual(less, Less(core, ready), 0.1f, core);
+            void Struck(World w, Player p, Enemy e, int times)
+            {
+                for (int i = 0; i < times; i++)
+                {
+                    Taken(w, p, e, 20000);
+                    Run(w, 1);
+                }
+            }
+            Is(0, "vein_eater", (w, p, e) => { });
+            Is(2, "vein_eater", (w, p, e) => Struck(w, p, e, 1));
+            Is(6, "vein_eater", (w, p, e) => Struck(w, p, e, 5));
+            Is(0, "vein_eater", (w, p, e) => { Struck(w, p, e, 5); Run(w, 5); });
+            Is(25, "void_lord", (w, p, e) => { });
+            Is(0, "void_lord", (w, p, e) => Struck(w, p, e, 1));
+            Is(25, "void_lord", (w, p, e) => { Struck(w, p, e, 1); Run(w, 19.1f); });
+            Is(3, "gate_twins_ember", (w, p, e) => { });
+            Is(0, "gate_twins", (w, p, e) => { });
+            Is(3, "gate_twins", (w, p, e) => w.AddPlayer("b", null));
+            Is(0, "gate_twins_ember", (w, p, e) => w.AddPlayer("b", null));
+            Is(2.5f, "old_demon_king", (w, p, e) => { });
+            Is(0, "old_demon_king", (w, p, e) => e.Position = p.Position + new Vec2(9, 0));
+        }
+
+        // The user's rule (2027-01): a blow that leaves nothing comes back at 1, once a boss fight.
+        [Test]
+        public void KylesCrestHoldsAtOneOnceInABossFight()
+        {
+            var world = Room(out var player, With("iron_armor", "hero_kyle"));
+            var enemy = Put(world, player, 3);
+            var boss = world.PlaceBoss(Bosses.With("dummy,hit,치기,,circle,self,1,10,1,0,0,0,1,0,0,1,1,\n", health: 100000), player.Position + new Vec2(5, 0), 8);
+            world.WakeNow(boss);
+            world.JoinFight(boss, player);
+            world.Hurt(player, boss, 1, 1e6f);
+            Assert.AreEqual(1, player.Health);
+            Assert.IsFalse(player.IsDead);
+            Assert.IsTrue(player.Guarded, "a flurry's next blow comes to nothing");
+            Run(world, 0.6f);
+            Assert.IsFalse(player.Guarded);
+            world.Hurt(player, boss, 1, 1e6f);
+            Assert.IsTrue(player.IsDead, "not twice in a fight");
+
+            world = Room(out player, With("iron_armor", "hero_kyle"));
+            enemy = Put(world, player, 3);
+            world.Hurt(player, enemy, 1e6f);
+            Assert.IsTrue(player.IsDead, "only in a boss fight");
+        }
+
+        [Test]
+        public void HealthComesBackInACrowdAndForWhatIsLost()
+        {
+            float Back(Item armor, int near, float seconds)
+            {
+                var world = Room(out var player, armor);
+                for (int i = 0; i < near; i++) Put(world, player, 1.5f, i - 1);
+                world.Step();
+                player.Health = player.Stats.MaxHealth / 2;
+                Run(world, seconds);
+                return (player.Health - player.Stats.MaxHealth / 2) / player.Stats.MaxHealth * 100;
+            }
+            float plain = Back(Gear.Plain("iron_armor"), 3, 6);
+            Assert.AreEqual(1.8f, Back(With("iron_armor", "plague_marshal"), 3, 6) - plain, 0.1f);
+            Assert.AreEqual(0, Back(With("iron_armor", "plague_marshal"), 2, 6) - plain, 0.05f);
+            Assert.AreEqual(1, Back(With("iron_armor", "black_hydra"), 0, 6) - plain, 0.1f, "1% of the lost half, twice");
+        }
+
+        [Test]
+        public void HealsAreMoreAndAHeavyBlowWardsColossusArmor()
+        {
+            float Healed(Item ring)
+            {
+                var world = Room(out var player, ring);
+                var potion = Data.Consumables.First(c => !c.IsFood && c.Heal > 0);
+                player.Inventory.AddConsumable(potion);
+                player.Health = 1;
+                Assert.IsTrue(world.UseConsumable(player.Id, potion));
+                Run(world, 0.1f);
+                return player.Health - 1;
+            }
+            Assert.AreEqual(1.06f, Healed(With("iron_ring", "black_knight")) / Healed(Gear.Plain("iron_ring")), 0.02f);
+
+            var room = Room(out var wearer, With("iron_armor", "royal_colossus"));
+            var enemy = Put(room, wearer, 3);
+            wearer.Health = 100000;
+            room.Hurt(wearer, enemy, wearer.Stats.MaxHealth * 0.2f);
+            Assert.AreEqual(0, wearer.Ward, "not a light one");
+            room.Hurt(wearer, enemy, wearer.Stats.MaxHealth * 3);
+            Assert.AreEqual(wearer.Stats.MaxHealth * 0.15f, wearer.Ward, 0.01f);
+        }
+
+        [Test]
+        public void ASignQuickensTheStepAndARollLeavesThreads()
+        {
+            var world = Room(out var player, With("iron_armor", "shrine_samurai"));
+            var enemy = Put(world, player, 4);
+            world.Step();
+            float walk = player.MoveSpeed;
+            enemy.State = EnemyState.Windup;
+            world.Step();
+            Assert.AreEqual(walk * 1.06f, player.MoveSpeed, 0.01f);
+            enemy.Position = player.Position + new Vec2(12, 0);
+            world.Step();
+            Assert.AreEqual(walk, player.MoveSpeed, 0.01f, "too far away");
+
+            world = Room(out player, With("iron_armor", "silk_mother"));
+            enemy = Put(world, player, 0.8f);
+            Assert.IsTrue(world.Roll(player.Id, Up));
+            Run(world, 0.5f);
+            Assert.IsTrue(enemy.Afflictions.Chilled);
+            Assert.AreEqual(enemy.MaxHealth, enemy.Health, "threads do not hurt");
+            Run(world, 4.5f);
+            Assert.IsFalse(enemy.Afflictions.Chilled, "they are gone");
+        }
+
+        [Test]
+        public void RollsComeBackSooner()
+        {
+            int Wait(Item armor)
+            {
+                var world = Room(out var player, armor);
+                Assert.IsTrue(world.Roll(player.Id, Up));
+                int left = player.RollCharges.Ready;
+                int ticks = 0;
+                while (player.RollCharges.Ready == left && ticks++ < 1000) world.Step();
+                return ticks;
+            }
+            Assert.AreEqual(1 / 1.06f, Wait(With("iron_armor", "fallen_apostle")) / (float)Wait(Gear.Plain("iron_armor")), 0.02f);
+        }
+
+        // ---- With skills ----
+
+        static World Caster(out Player player, out Enemy enemy, params Item[] worn)
+        {
+            var world = new World(Maps.Room(40), TileMap.Center(20, 20), Monsters.Shipped, 1, new WorldConfig { EnemyTarget = 0 }, Data, Tiles.Shipped);
+            player = world.AddPlayer("a", Wearing(worn.Append(Gear.Plain("iron_sword")).ToArray()), Classes.Shipped.Find("warrior"));
+            world.MonstersHold = true;
+            player.Experience = Leveling.TotalFor(45);
+            World.TeachAll(player, SkillRules.MaxRank);
+            player.ChangeKit(player.Classes, null);
+            player.RefreshStats();
+            enemy = Put(world, player, 1.5f);
+            return world;
+        }
+
+        static void Use(World world, Player player, int slot)
+        {
+            player.ClearCooldown(player.Skills[slot]);
+            player.Mana = player.Stats.MaxMana;
+            Assert.IsTrue(world.UseSkill(player.Id, slot, Right * 1.5f));
+            Run(world, 1.5f);
+        }
+
+        [Test]
+        public void ManaSpentStandsAsAWard()
+        {
+            var world = Caster(out var player, out _, With("iron_armor", "void_devourer"));
+            player.Mana = player.Stats.MaxMana;
+            float before = player.Mana;
+            Assert.IsTrue(world.UseSkill(player.Id, 0, Right * 1.5f));
+            float spent = before - player.Mana;
+            Assert.Greater(spent, 0);
+            Assert.AreEqual(Math.Min(player.Stats.MaxHealth * 0.1f, spent * 0.2f), player.Ward, 0.05f);
+        }
+
+        [Test]
+        public void SkillsInARowAndThreeDifferentOnesAndTheBlowAfterOne()
+        {
+            var world = Caster(out var player, out var enemy, With("iron_ring", "black_hydra"));
+            float first = Dealt(world, player, enemy);
+            Use(world, player, 0);
+            Use(world, player, 1);
+            Use(world, player, 0);
+            Assert.AreEqual(1, Dealt(world, player, enemy) / first, 0.003f, "two kinds");
+            Use(world, player, 2);
+            Use(world, player, 1);
+            Assert.Greater(player.ThreeUntil, world.Tick, "three in a row");
+
+            world = Caster(out player, out enemy, With("iron_ring", "red_dragon"));
+            Assert.IsFalse(player.StrikeReady);
+            Use(world, player, 0);
+            Assert.IsTrue(player.StrikeReady);
+            player.Position = enemy.Position - Right;
+            Strike(world, player, 1, enemy);
+            Assert.IsFalse(player.StrikeReady, "spent by the blow");
+
+            world = Caster(out player, out enemy, With("iron_ring", "vein_eater"));
+            var (home, place) = (player.Position, enemy.Position);
+            for (int i = 0; i < 8; i++)
+            {
+                (player.Position, enemy.Position) = (home, place);
+                Use(world, player, 0);
+            }
+            Assert.IsTrue(player.SkillRow.TryGetValue(enemy.Id, out var row), "it struck");
+            Assert.AreEqual(7, row.Count, "each use once, however often it strikes");
+        }
+
+        [Test]
+        public void AKillShortensTheWaits()
+        {
+            var world = Caster(out var player, out _, With("iron_ring", "void_devourer"));
+            player.Mana = player.Stats.MaxMana;
+            Assert.IsTrue(world.UseSkill(player.Id, 0, Right * 1.5f));
+            int wait = player.CooldownTicks(0);
+            var prey = world.SpawnEnemy(Monsters.Dummy, player.Position + new Vec2(1, 0));
+            world.Hurt(prey, player, 1e9f);
+            Assert.AreEqual(wait - World.Ticks(0.5f), player.CooldownTicks(0));
+        }
+
+        [Test]
+        public void EitherOfThePairLeavesItsOwnCore()
+        {
+            int white = 0, ash = 0;
+            for (int i = 0; i < 200; i++)
+            {
+                var world = new World(Maps.Room(20), TileMap.Center(10, 10), Monsters.Shipped, (ulong)(i + 1), new WorldConfig { EnemyTarget = 0 }, Data) { Forge = Forge };
+                var player = world.AddPlayer("a", null);
+                int felled = i < 20 ? 1 : 2;
+                for (int k = 0; k < felled; k++) world.ForceRecord(player, RecordKind.Boss, "gate_twins");
+                var boss = world.PlaceBoss(Bosses.Shipped.Find("gate_twins"), player.Position + new Vec2(2, 0), 8);
+                world.Wake(boss);
+                world.DropFrom(boss);
+                white += Cores(world, "core_gate_twins");
+                ash += Cores(world, "core_gate_twins_ember");
+                if (felled == 1) Assert.AreEqual((i + 1, i + 1), (white, ash), "the first time both");
+            }
+            Assert.That(white - 20, Is.InRange(27, 65));
+            Assert.That(ash - 20, Is.InRange(27, 65));
         }
 
         // ---- Where they come from ----
@@ -625,7 +962,10 @@ namespace Game.Core.Tests
                 var cost = Combining.TradeFor(core, Forge, Data);
                 CollectionAssert.IsNotEmpty(cost, core.Id);
                 if (core.FromBoss)
-                    foreach (var (material, count) in Forge.TrophiesOf(core.From)) Assert.AreEqual(6 * count, cost.Single(c => c.Material == material).Count);
+                {
+                    var (material, count) = Forge.OwnTrophyOf(core.From).Value;
+                    Assert.AreEqual((material, 6 * count), cost.Single(), "its own alone, for one of a pair too");
+                }
                 else Assert.AreEqual((Material(Combining.Mark), 12), cost.Single());
                 Assert.IsFalse(world.TradeCore(player.Id, core));
                 Pay(player.Inventory, cost);

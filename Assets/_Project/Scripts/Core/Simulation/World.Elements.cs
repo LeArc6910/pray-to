@@ -498,8 +498,9 @@ namespace Game.Core
             player.Health = Math.Min(player.Stats.MaxHealth, player.Health + Healed(player, health));
         }
 
-        // Healing as it reaches a player: less while darkness weakens them.
-        static float Healed(Player player, float amount) => player.Afflictions.Weakened ? amount * (1 - WeakHealing) : amount;
+        // Healing as it reaches a player: less while darkness weakens them, more with a core for it (heal_more).
+        static float Healed(Player player, float amount) =>
+            amount * (player.Afflictions.Weakened ? 1 - WeakHealing : 1) * (1 + player.Stats.Effects.HealMore / 100f);
 
         // Armor as poison leaves it, and how much more a blow does to what light marked.
         static float VenomArmor(Afflictions afflictions, float armor) => armor * (1 - VenomArmorShare * afflictions.VenomStacks * afflictions.VenomPower);

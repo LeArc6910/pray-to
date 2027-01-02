@@ -427,6 +427,27 @@ namespace Game.Core
         internal long FightLast { get; set; } = -100000;
         internal int NearCount { get; set; }
         internal long NearTick { get; set; } = -1;
+        // The later bosses' cores: the blows in a row, a foe near winding one up, when the next lessened blow is ready, when
+        // they were last struck and last lived through an ultimate, the part of a tick their rolls are ahead, the skills used
+        // (how many, by which cause each, on whom in a row, the last two and how long three different ones help), a basic
+        // attack waiting to hit harder, and the boss fight the last stand was spent in.
+        internal int AgainHits { get; set; }
+        internal int AgainTicks { get; set; }
+        internal bool SignNear { get; set; }
+        internal long NextGuardAt { get; set; }
+        internal long LastHurt { get; set; } = -100000;
+        internal long LastUltimate { get; set; } = -100000;
+        internal float RollAhead { get; set; }
+        internal int SkillUses { get; set; }
+        internal Dictionary<int, int> UseOfCause { get; } = new Dictionary<int, int>();
+        internal Dictionary<int, (int Count, int Use, long At)> SkillRow { get; } = new Dictionary<int, (int Count, int Use, long At)>();
+        internal int LastSkill { get; set; } = -1;
+        internal int SkillBefore { get; set; } = -1;
+        internal long ThreeUntil { get; set; }
+        internal bool StrikeReady { get; set; }
+        internal int LostHealTicks { get; set; }
+        internal int StoodFor { get; set; }
+        internal int Stands { get; set; }
         // Ticks until a recall scroll takes the player home, or 0.
         public int RecallTicks { get; internal set; }
         public bool Recalling => RecallTicks > 0;
@@ -442,7 +463,8 @@ namespace Game.Core
         public float MoveSpeed => Afflictions.Rooted ? 0
             : Stats.MoveSpeed * (Afflictions.Chilled ? World.PlayerChillSpeed : 1) * (Afflictions.Snared ? World.PlayerSnareSpeed : 1)
                 * (Afflictions.Wading ? World.PlayerWadeSpeed : 1) * (ThunderGodTicks > 0 ? 1 + World.ThunderGodSpeed : 1)
-                * (1 + LifeSpeedPercent / 100f) * (RollHasteTicks > 0 ? 1 + Stats.Effects.RollHaste / 100f : 1);
+                * (1 + LifeSpeedPercent / 100f) * (RollHasteTicks > 0 ? 1 + Stats.Effects.RollHaste / 100f : 1)
+                * (SignNear ? 1 + Stats.Effects.SignHaste / 100f : 1);
         // An electromancer's own timers (World.Electromancy.cs): 뇌신 강림 still on, the cause a full charge was spent
         // on and how long its two jumps more hold, 두 번 도약's second leap, and 충전 완드's swings.
         internal int ThunderGodTicks { get; set; }

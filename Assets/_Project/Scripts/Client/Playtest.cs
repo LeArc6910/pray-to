@@ -47,6 +47,7 @@ namespace Game.Client
     //   clock [day] <hour>        weather clear|rain|storm|fog      speed <host ticks a step>
     //   give <material> <count>   potion <consumable> <count>   drink <consumable>   mana <amount>   heal   hurt <amount>
     //   equip <base> ...          clear (the monsters nearby fall)   xp <amount>   learn <skill> (a point, as the button would)   resetskills
+    //   core <base> <core>        the base with that gear core in it, worn at once
     //   teach [rank]              every skill of the player's classes at the rank, no points needed
     //   unlearn <skill id>        forgets the skill (an ultimate, to learn the class's other one)
     //   classes <id,id> [order]   other classes at once, no workbench needed; order: which of their skills in each slot
@@ -572,6 +573,12 @@ namespace Game.Client
                 case "equip":
                     // Each base given at its best plain rolls, worn at once whatever its level.
                     foreach (string id in words.Skip(1)) player.Equip(Plain(loot, id, Rarity.Rare, 0));
+                    return null;
+                case "core":
+                    // core <base> <core>: the base with that gear core in it, worn at once (Docs/CraftingCombos.md).
+                    var cored = Plain(loot, words[1], Rarity.Rare, 0);
+                    cored.Core = loot.CoreOf(words[2]) ?? throw new ArgumentException($"no core '{words[2]}'");
+                    player.Equip(cored);
                     return null;
                 case "spare":
                     // The second weapon (Docs/Weapons.md, 무기 두 벌): a base into the spare slot, or "none" to take it off.
@@ -2711,7 +2718,7 @@ namespace Game.Client
                         foreach (var (material, count) in wanted.Recipe.Ingredients) player.Inventory.AddMaterial(material, count);
                     player.InventoryVersion++;
                     break;
-                // The gear cores (Docs/CraftingCombos.md): every core but the antlion's, which is to be traded for; the
+                // The gear cores (Docs/CraftingCombos.md): every core but the antlion's and the ember keeper's, which are to be traded for; the
                 // makings of an iron sword and of two cores put into the armour worn; two cores on the ground.
                 case "combine":
                 {
@@ -2729,8 +2736,10 @@ namespace Game.Client
                     var traded = loot.CoreOf("core_antlion");
                     Give(Combining.CostOf(Combining.Frames(loot).First(r => r.Item.Id == "iron_sword"), first, loot), first);
                     for (int i = 0; i < 2; i++) Give(Combining.CostOf(player.Equipment[ItemSlot.Chest], first, loot), first);
-                    Give(Combining.TradeFor(traded, world.Forge, loot), traded);
-                    foreach (var core in loot.Cores) if (core != traded) player.Inventory.AddMaterial(loot.FindMaterial(core.Id), 1);
+                    // Of the twin keepers each has a core of its own, for shards of its own.
+                    var twin = loot.CoreOf("core_gate_twins_ember");
+                    foreach (var core in new[] { traded, twin }) Give(Combining.TradeFor(core, world.Forge, loot), core);
+                    foreach (var core in loot.Cores) if (core != traded && core != twin) player.Inventory.AddMaterial(loot.FindMaterial(core.Id), 1);
                     world.DropMaterial(loot.FindMaterial("core_lava_titan"), player.Position + new Vec2(-4, 1));
                     world.DropMaterial(loot.FindMaterial("core_frost"), player.Position + new Vec2(-4, -1));
                     player.InventoryVersion++;
