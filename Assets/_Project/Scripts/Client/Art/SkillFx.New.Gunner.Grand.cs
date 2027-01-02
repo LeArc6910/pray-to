@@ -176,11 +176,21 @@ namespace Game.Client
                 if (u < 0) break;
                 float glow = u < 0.07f ? 1 : 0.6f;
                 Put(o, FxShape.Streak, GunnerPowder, 9, u < 0.07f ? 3 : 2, dx * d, Body + dy * d, stay * glow, face + 90);
-                if (u < 0.09f) Put(o, FxShape.Glint, GunnerPowder, 9, 2, dx * d, Body + dy * d, stay);
+                if (u < 0.09f) Put(o, FxShape.Glint, GunnerPowder, 13, 2, dx * d, Body + dy * d, stay);
+                // Each throws sparks up and lays its light on the floor, and the light stays.
+                GunnerSparks(o, 5, t, at, dx * d, Body + dy * d, 90, 150, 26, c.Seed + k);
+                Lit(o, GunnerPowder, 72, dx * d, dy * d, stay * (u < 0.07f ? 0.9f : 0.5f));
             }
             // Where the hands' own gun meets the line.
             float near = U(t, 1.3f, GunnerDraws);
-            if (near > 0) Put(o, FxShape.Glint, GunnerPowder, near < 0.5f ? 5 : 9, 2, dx * 16, Body + 2 + dy * 16, stay * (0.5f + 0.5f * near));
+            // Motes drawn along the barrel to the mouth, quicker and quicker.
+            if (t > 0.3f)
+                for (int i = 0; i < 9; i++)
+                {
+                    float go = Frac(t * (0.9f + 0.5f * U(t, 0.3f, GunnerDraws)) + i / 9f), d = GunnerLies + GunnerLong * (-0.5f + 0.5f * go), off = (i % 2 == 0 ? 1 : -1) * (14 + 8 * Rnd(c.Seed, i, 748)) * (1 - go);
+                    Put(o, FxShape.Streak, GunnerPowder, 5 + (int)(4 * go), go > 0.6f ? 2 : 1, dx * d - dy * off, Body + dy * d + dx * off, stay * go * U(t, 0.3f, 0.6f), face);
+                }
+            if (near > 0) Put(o, FxShape.Glint, GunnerPowder, near < 0.5f ? 9 : 15, 2, dx * 16, Body + 2 + dy * 16, stay * (0.5f + 0.5f * near));
         }
 
         static void GunnerGreatShot(in FxContext c, float t, List<FxStamp> o)
@@ -197,17 +207,37 @@ namespace Game.Client
             GunnerPiece(o, SkillFxArt.GunRifle, 6, GunnerLong, dx * at, Body + dy * at, face, 0.72f, U(t, 0.4f, 0.95f), 0, t < 0.08f ? GunnerFar : GunnerShade);
             // One thin white line.
             Slash(o, GunnerPowder, t, 0, 0.1f, far, 1, hx + dx * far / 2, hy + dy * far / 2, face);
-            GunnerTongue(o, t, 0, 0.14f, 72, hx, hy, face, 0, 1, false);
+            // The floor takes the fire's colour at the mouth and then all along the way it went.
+            Warmth(o, GunnerPowder, t, 0, 0.7f, 288, hx + dx * 30, hy - Body + dy * 30, 1);
+            Wake(o, GunnerPowder, t, speed, far, 128, dx * 16, dy * 16, dx, dy, 0.6f, 0.85f);
+            for (int s = -1; s <= 1; s += 2)
+            {
+                GunnerTongue(o, t, 0, 0.2f, 80, hx, hy, face + 26 * s, 4 + s, 0.95f);
+                GunnerTongue(o, t, 0, 0.16f, 48, hx, hy, face + 75 * s, 1 + s, 0.9f, false);
+            }
+            GunnerTongue(o, t, 0, 0.2f, 128, hx, hy, face);
+            GunnerTongue(o, t, 0, 0.1f, 56, hx, hy, face, 0, 1, false);
+            Burning(o, GunnerPowder, 20, t, 0, 120, seed, hx, hy, 70, face);
+            GunnerBanks(o, 6, t, 0.08f, 1.1f, -dx * 14, 10 - dy * 14, 34, 10, 72, seed, 30, 0.7f, true);
+            FxLayers.Rubble(o, GunnerDust, 6, t, 0.02f, 46, seed, -dx * 18, -dy * 18);
+            // What still burns when it is over, floating up off both sides of the line.
+            for (int i = 0; i < 14; i++)
+            {
+                float d = 20 + (far - 20) * Rnd(seed, i, 749), when = 0.3f + 0.5f * Rnd(seed, i, 750), u = U(t, when, when + 0.9f);
+                if (u <= 0 || u >= 1) continue;
+                float off = (i % 2 == 0 ? 1 : -1) * (half + 10 * Rnd(seed, i, 751));
+                Put(o, FxShape.Ember, GunnerPowder, 3, u < 0.5f ? 0 : 1, hx + dx * d - dy * off + 3 * (float)Math.Sin(u * 6 + i), hy + dy * d + dx * off + 30 * u, 1 - u * u, 90);
+            }
             GunnerGrains(o, 7, t, 0, 0.3f, hx, hy, face, 44, 60, seed);
             // What the slug leaves: the middle clears behind it, and heat lies in pieces along both edges of its true width.
-            int count = Math.Min(22, (int)(far / 12));
+            int count = Math.Min(28, (int)(far / 9));
             for (int i = 0; i < count; i++)
                 for (int s = -1; s <= 1; s += 2)
                 {
                     float d = (i + 0.3f + 0.6f * Rnd(seed, i * 2 + s, 742)) * far / count, when = d / speed, until = when + 0.34f + 0.4f * Rnd(seed, i * 2 + s, 743);
                     if (!In(t, when, until)) continue;
                     float u = U(t, when, until);
-                    Put(o, FxShape.Streak, GunnerPowder, 5 + (int)(8 * Rnd(seed, i * 2 + s, 744)), u < 0.3f ? 3 : u < 0.65f ? 2 : 1, hx + dx * d - dy * half * s, hy + dy * d + dx * half * s, 1 - u * u, face);
+                    Put(o, FxShape.Streak, GunnerPowder, 7 + (int)(11 * Rnd(seed, i * 2 + s, 744)), u < 0.3f ? 3 : u < 0.65f ? 2 : 1, hx + dx * d - dy * half * s, hy + dy * d + dx * half * s, 1 - u * u, face);
                 }
             // Smoke over and under it, never along it.
             for (int i = 0; i < 10; i++)

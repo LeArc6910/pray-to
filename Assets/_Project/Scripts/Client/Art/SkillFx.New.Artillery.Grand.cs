@@ -259,6 +259,7 @@ namespace Game.Client
                 {
                     // The ground that is named: one line, run out from the middle to where the shells may still fall.
                     float reach = Math.Max(28, R);
+                    Warmth(o, ArtyFire, t, 0.02f, 1.3f, 2.3f * reach, 0, 0, 0.75f);
                     Reach(o, ArtyFire, t, 0.02f, reach, 2, 0.5f, true);
                     if (In(t, 0, 0.3f)) Put(o, FxShape.Glint, ArtyFire, t < 0.08f ? 11 : 7, 1, 0, 2, 1 - U(t, 0.15f, 0.3f));
                     FxLayers.Embers(o, ArtyFire, 4, t, 0.02f, 16, seed, 0, 2, 140, 90, 0.5f);
@@ -269,11 +270,12 @@ namespace Game.Client
                     // Bolted down on teeth no wider than its own carriage: they turn while it is built and are gone with the last bolt, before it first fires.
                     const float built = 0.36f;
                     float gone = U(t, built, built + 0.12f);
+                    Warmth(o, ArtyFire, t, 0.02f, 0.9f, 176, 0, 0, 0.85f);
                     ArtyPiece(o, SkillFxArt.ArtyGear, (int)(10 * Out(U(t, 0, built))) & 7, 64, 0, -2, 0, 0.9f, gone, 1);
                     for (int k = 0; k < 4; k++)
                     {
                         float at = 0.06f + 0.09f * k, a = 45 + 90 * (k * 3 % 4), x = Cos(a) * 22, y = 2 + Sin(a) * 13;
-                        ArtySparks(o, 4, t, at, x, y, 90, 130, 24, seed + k);
+                        ArtySparks(o, 7, t, at, x, y, 90, 140, 42, seed + k);
                         if (In(t, at, at + 0.08f)) Put(o, FxShape.Glint, ArtyBrass, 9, 1, x, y);
                         ArtyPush(o, ArtyDust, 2, t, at, 0.3f, x, y, a, 80, 4, 15, seed + k, 6, 0.6f);
                     }
@@ -341,20 +343,31 @@ namespace Game.Client
         {
             ArtyCraterAt(o, t, 0, 0.55f + 0.2f * weight, weight == 3 ? 64 : weight == 2 ? 48 : 40, 0, 0, seed & 1);
             Reach(o, ArtyFire, t, 0, R, 1 + Math.Min(2, weight), 0.26f + 0.03f * weight, true);
-            if (t < 0.13f) Aura(o, ArtyFire, 1.1f * R, 0, 4, 0.6f * (1 - U(t, 0.05f, 0.13f)), true);
+            // A mortar's is small, for there are many; the field gun's and the great one's light the ground past their reach.
+            if (weight == 1 && t < 0.13f) Aura(o, ArtyFire, 1.1f * R, 0, 4, 0.6f * (1 - U(t, 0.05f, 0.13f)), true);
+            if (weight > 1)
+            {
+                Warmth(o, ArtyFire, t, 0, 0.35f + 0.1f * weight, (2.6f + 0.5f * weight) * R, 0, 0, 1);
+                Burning(o, ArtyFire, 6 + 4 * weight, t, 0, (1.1f + 0.15f * weight) * R, seed + 3, 0, 4);
+                if (t < 0.4f) FxLayers.Light(o, ArtyFire, 2 * R, 0.9f * (1 - t / 0.4f), 0, 4);
+            }
             if (t < 0.07f) Put(o, FxShape.Glint, ArtyFire, t < 0.035f ? 11 + 3 * weight : 9, 2, 0, 5, 0.9f);
             if (way >= 0)
             {
                 // Torn forward along the way it came in, and the dust swept after it: nothing round about this one.
-                ArtyBlastAt(o, t, 0, 0.3f, 56, -Cos(way) * 12, 4 - Sin(way) * 12, way, seed);
+                ArtyBlastAt(o, t, 0, 0.34f, 96, -Cos(way) * 16, 4 - Sin(way) * 16, way, seed);
+                ArtyFountainAt(o, t, 0.02f, 0.4f, 80, 0, 0, 4 + (seed & 1), ground: true);
                 ArtyPush(o, ArtyDust, 7, t, 0.03f, 0.55f, 0, 0, way, 110, 8, 1.15f * R, seed, 9, 0.8f);
                 ArtyPush(o, ArtySmoke, 5, t, 0.1f, 0.6f, 0, 4, way, 70, 4, 0.8f * R, seed + 5, 11, 0.7f);
                 ArtySparks(o, 6, t, 0, 0, 4, way, 80, 1.1f * R, seed);
             }
             else
             {
-                float size = weight == 3 ? 112 : weight == 2 ? 80 : 64;
-                ArtyFountainAt(o, t, 0, 0.36f + 0.05f * weight, size, 0, 0, hot ? 4 + (seed & 1) : seed & 1);
+                float size = weight == 3 ? 144 : weight == 2 ? 112 : 64;
+                ArtyFountainAt(o, t, 0, 0.36f + 0.05f * weight, size, 0, 0, hot ? 4 + (seed & 1) : seed & 1, ground: weight > 1);
+                if (weight > 1)
+                    // Fire beside the earth, lower and a moment behind it, to each side.
+                    for (int s = -1; s <= 1; s += 2) ArtyFountainAt(o, t, 0.03f + 0.02f * (s + 1), 0.34f, size * 0.55f, s * R * 0.5f, -2, 4 + (seed + s & 1), ground: true);
                 // Two banks of dust, and a gap between them.
                 for (int side = 0; side < 2; side++) ArtyPush(o, ArtyDust, 2 + weight, t, 0.03f, 0.45f + 0.08f * weight, 0, 0, 25 * (seed & 3) + 180 * side, 120, 0.35f * R, R, seed + side, 6 + weight, 0.7f);
                 ArtySparks(o, 3 + weight, t, 0, 0, 4, 90, 170, 0.9f * R, seed);

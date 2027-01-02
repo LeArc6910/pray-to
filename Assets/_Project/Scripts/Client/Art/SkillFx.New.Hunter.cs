@@ -116,7 +116,15 @@ namespace Game.Client
                         float at = 0.05f + 0.09f * i, turn = face + (i == 0 ? 0 : i == 1 ? 9 : -9);
                         if (In(t, at, at + 0.05f)) Put(o, FxShape.Glint, HunterIron, 7, 2, hx + Cos(turn) * 8, hy + Sin(turn) * 8, 1);
                     }
-                    HunterLow(o, t, 0.24f, -dx * 4, -dy * 4, 8, seed, 3);
+                    // Each string sings: light on the floor the way it went, and bits of fletching shaken off.
+                    for (int i = 0; i < 3; i++)
+                    {
+                        float at = 0.05f + 0.09f * i, turn = face + (i == 0 ? 0 : i == 1 ? 9 : -9);
+                        Warmth(o, HunterHide, t, at, 0.3f, 112, Cos(turn) * 30, Sin(turn) * 30, 0.8f);
+                        Slash(o, HunterIron, t, at, 0.1f, 40, 1, hx + Cos(turn) * 26, hy + Sin(turn) * 26, turn, 0.85f);
+                        HunterBits(o, 3, t, at, 0.34f, 4, 26, seed + i, hx, hy, 6, 70, turn, 6);
+                    }
+                    HunterLow(o, t, 0.06f, -dx * 4, -dy * 4, 12, seed, 5);
                     return 0.56f;
                 }
                 case "net_throw":
@@ -307,12 +315,19 @@ namespace Game.Client
                     // behind is short, and its tail goes out from the bow's end first.
                     Put(o, FxShape.OfHunter, HunterIron, 12, SkillFxArt.HunterScrap + SkillFxArt.ScrapTooth, 0, 0, 1, face);
                     for (int side = -1; side < 2; side += 2) Put(o, FxShape.Shard, HunterIron, 7, 0, -dx * 4 - dy * side * 3, -dy * 4 + dx * side * 3, 1, face + 180 - 32 * side);
-                    for (int i = 0; i < 3; i++)
+                    for (int i = 0; i < 5; i++)
                     {
-                        float back = 11 + 8 * i;
-                        if (back + 4 < come) Put(o, FxShape.Streak, HunterHide, 10 - 2 * i, i == 0 ? 2 : 1, -dx * back, -dy * back, 0.8f - 0.27f * i, face);
+                        float back = 11 + 9 * i;
+                        if (back + 4 < come) Put(o, FxShape.Streak, i == 0 ? HunterIron : HunterHide, 11 - i, i < 2 ? 2 : 1, -dx * back, -dy * back, 0.9f - 0.17f * i, face);
                     }
-                    FxLayers.Light(o, HunterIron, 12, 0.25f);
+                    // Sparks shed off the head, and its light running along the floor under it.
+                    for (int i = 0; i < 4; i++)
+                    {
+                        float u = Frac(t * 6 + i * 0.25f), off = (i % 2 == 0 ? 1 : -1) * (2 + 6 * u);
+                        if (8 + 30 * u < come) Put(o, FxShape.Dot, HunterIron, u < 0.5f ? 2 : 1, 2, -dx * (8 + 30 * u) - dy * off, -dy * (8 + 30 * u) + dx * off, 1 - u);
+                    }
+                    Lit(o, HunterHide, 64, -dx * 6, -3 - dy * 6, 0.8f);
+                    FxLayers.Light(o, HunterIron, 24, 0.4f);
                     return 0;
                 }
                 case "net_throw":
@@ -366,7 +381,9 @@ namespace Game.Client
                 }
                 case "hunters_shot":
                     // In, and out on the far side: the feathers go on past the body, and nothing comes back.
-                    if (t < 0.08f) Put(o, FxShape.Glint, HunterIron, 9, 2, 0, 0, 1);
+                    if (t < 0.08f) Put(o, FxShape.Glint, HunterIron, t < 0.04f ? 17 : 11, 2, 0, 0, 1);
+                    Warmth(o, HunterHide, t, 0, 0.36f, 112, 0, -3, 1);
+                    Burning(o, HunterIron, 8, t, 0, 30, seed, 0, 0, 70, face);
                     if (t < 0.22f)
                     {
                         float on = 4 + 24 * Out(U(t, 0, 0.22f)), a = 1 - U(t, 0.1f, 0.22f);
@@ -405,12 +422,21 @@ namespace Game.Client
                 case "blast_trap":
                 {
                     // White, then fire, then smoke. The edge is the real reach, and the fire gets to it in many tongues, not as a band.
+                    Warmth(o, FxRamp.Powder, t, 0, 0.6f, R * 4.6f, 0, 0, 1);
+                    if (t < 0.12f) Put(o, FxShape.Rays, FxRamp.Powder, SkillFxArt.Wide(R * 3), seed & 3, 0, 2, 0.9f * (1 - U(t, 0.04f, 0.12f)), 0, true);
+                    FxLayers.Splits(o, FxRamp.Powder, 7, t, 0.02f, 1.1f, R * 1.15f, seed);
                     FxLayers.Ball(o, FxRamp.Powder, t, 0, R * 0.78f, seed, 0, 2);
-                    HunterTongues(o, t, 0.03f, R, 11, seed);
-                    FxLayers.Embers(o, FxRamp.Powder, 6, t, 0.05f, R * 0.7f, seed, 0, 2, life: 0.26f);
-                    FxLayers.Rubble(o, HunterDust, 3, t, 0.04f, R * 0.7f, seed);
+                    // Two more go off in the first one's fire, each to a side, both inside the reach.
+                    for (int k = 0; k < 2; k++)
+                    {
+                        float a = 40 + 180 * k + 60 * Rnd(seed, k, 873);
+                        FxLayers.Ball(o, FxRamp.Powder, t, 0.03f + 0.03f * k, R * 0.34f, seed + k + 1, Cos(a) * R * 0.6f, 2 + Sin(a) * R * 0.5f);
+                    }
+                    HunterTongues(o, t, 0.03f, R, 13, seed);
+                    Burning(o, FxRamp.Powder, 18, t, 0.03f, R * 1.5f, seed, 0, 4);
+                    FxLayers.Rubble(o, HunterDust, 6, t, 0.04f, R * 1.1f, seed);
                     FxLayers.Pall(o, t, 0.2f, R * 0.8f, 0, 4);
-                    FxLayers.Plumes(o, 3, t, 0.3f, R * 0.7f, seed, 0, 6);
+                    FxLayers.Plumes(o, 6, t, 0.26f, R * 0.9f, seed, 0, 10);
                     FxLayers.Scorch(o, t, 0.12f, 1.2f, R, seed);
                     if (t < 0.4f) FxLayers.Light(o, FxRamp.Powder, R * 1.5f, 0.8f * (1 - U(t, 0.06f, 0.4f)), 0, 2);
                     Quake(o, t, 0, 0.3f);

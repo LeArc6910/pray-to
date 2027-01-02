@@ -156,8 +156,12 @@ namespace Game.Client
                 case "shell_shot":
                 {
                     // All the kick goes back: a short torn flame at the muzzle, a thread of smoke, and dust ploughed up behind the heels.
+                    Warmth(o, ArtyFire, t, 0.02f, 0.5f, 176, hx + dx * 20, hy - Body + dy * 20, 0.95f);
+                    for (int s = -1; s <= 1; s += 2) ArtyBlastAt(o, t, 0.02f, 0.2f, 48, hx, hy, face + 48 * s, seed + s, 0.9f);
+                    ArtyBlastAt(o, t, 0.02f, 0.24f, 96, hx, hy, face, seed);
                     ArtyBlastAt(o, t, 0.02f, 0.16f, 48, hx, hy, face, seed, 1, false);
-                    ArtySparks(o, 5, t, 0.02f, hx, hy, face, 50, 36, seed);
+                    ArtySparks(o, 6, t, 0.02f, hx, hy, face, 50, 50, seed);
+                    Burning(o, ArtyFire, 12, t, 0.02f, 74, seed, hx, hy, 60, face);
                     ArtyRise(o, ArtySmoke, 4, t, 0.08f, 0.5f, hx + dx * 6, hy + dy * 6 + 2, 22, seed, 5, 0.55f);
                     ArtyPush(o, ArtyDust, 7, t, 0.03f, 0.5f, -dx * 6, -dy * 5, face + 180, 80, 4, 34, seed, 8, 0.8f);
                     FxLayers.Rubble(o, ArtyDust, 3, t, 0.04f, 20, seed + 3, -dx * 10, -dy * 8);
@@ -284,10 +288,25 @@ namespace Game.Client
                     {
                         float fires = order + (side > 0 ? 0.13f : 0), shown = U(t, 0.1f, 0.3f) * (1 - U(t, fires + 0.06f, fires + 0.24f)), kick = t > fires ? 5 * (float)Math.Exp(-(t - fires) * 8) : 0;
                         float gx = side * (104 + kick), gy = 46;
-                        ArtyPiece(o, SkillFxArt.ArtySiege, t < fires ? 4 : 6, 48, gx, gy, 0, 0.8f * shown, 0, side > 0 ? 0 : 1, t < fires ? ArtyDeep : ArtyShade, true, ArtyIron);
-                        ArtyBlastAt(o, t, fires, 0.14f, 32, gx + side * 20, gy + 11, side > 0 ? 27 : 153, seed + side);
+                        Warmth(o, ArtyFire, t, fires, 0.4f, 208, gx + side * 10, gy, 1);
+                        ArtyPiece(o, SkillFxArt.ArtySiege, t < fires ? 4 : 6, 80, gx, gy, 0, 0.8f * shown, 0, side > 0 ? 0 : 1, t < fires ? ArtyDeep : ArtyShade, true, ArtyIron);
+                        ArtyBlastAt(o, t, fires, 0.24f, 96, gx + side * 30, gy + 18, side > 0 ? 27 : 153, seed + side);
+                        Burning(o, ArtyFire, 8, t, fires, 64, seed + side, gx + side * 34, gy + 20, 60, side > 0 ? 27 : 153);
+                        // Their shells, up and over.
+                        for (int i = 0; i < 3; i++)
+                        {
+                            float at = fires + 0.03f + 0.05f * i, u = U(t, at, at + 0.26f), a = side > 0 ? 50 : 130;
+                            if (u > 0 && u < 1) Put(o, FxShape.Streak, ArtyFire, 20, 3, gx + side * 34 + Cos(a) * 130 * u, gy + 20 + Sin(a) * 130 * u, 1 - u * u, a);
+                        }
                     }
-                    ArtyFlare(o, t, 0.035f, 0.32f, 1.1f, dx * 5, Body + 12, 0, 84, 40, seed);
+                    // The flare's own light lies on the floor as long as it burns, and its sparks rain down.
+                    if (In(t, 0.035f, 1.11f)) Lit(o, ArtyFire, 256, 0, 14, 0.6f * U(t, 0.03f, 0.3f) * (1 - U(t, 0.75f, 1.11f)) * (0.85f + 0.15f * (float)Math.Sin(t * 40)));
+                    ArtyFlare(o, t, 0.035f, 0.32f, 1.1f, dx * 5, Body + 12, 0, 84, 64, seed);
+                    for (int i = 0; i < 14; i++)
+                    {
+                        float at = 0.32f + 0.5f * Rnd(seed, i, 891), u = U(t, at, at + 0.5f);
+                        if (u > 0 && u < 1) Put(o, FxShape.Ember, ArtyFire, 3, u < 0.5f ? 0 : 1, (Rnd(seed, i, 892) - 0.5f) * 110 * (0.3f + u), 84 - 62 * u * u, 1 - u * u, 90);
+                    }
                     ArtyPush(o, ArtyDust, 3, t, order, 0.3f, 0, 0, 90, 360, 3, 13, seed, 5, 0.55f);
                     return 1.11f;
                 }
@@ -305,12 +324,14 @@ namespace Game.Client
             for (int k = 0; k < 4; k++)
             {
                 float at = 0.3f + 0.34f * k;
-                ArtySparks(o, 5, t, at, hx, hy - 2, 90 - 40 * dx, 120, 24, seed + k);
-                if (In(t, at, at + 0.07f)) Put(o, FxShape.Glint, ArtyBrass, 9, 1, hx, hy - 2);
+                ArtySparks(o, 8, t, at, hx, hy - 2, 90 - 40 * dx, 130, 40, seed + k);
+                Warmth(o, ArtyFire, t, at, 0.3f, 96, hx, hy - Body, 0.7f);
+                if (In(t, at, at + 0.07f)) Put(o, FxShape.Glint, ArtyBrass, 13, 1, hx, hy - 2);
                 ArtyPush(o, ArtyDust, 2, t, at, 0.25f, 0, 0, 90 * k, 200, 4, 12, seed + k, 5, 0.5f);
             }
             if (In(t, hush, fire)) Put(o, FxShape.Glint, ArtyFire, 5 + 2 * ((int)(t * 24) & 1), 1, 0, 36);
-            ArtyPush(o, ArtyDust, 6, t, fire, 0.45f, 0, 0, 90, 360, 5, 22, seed, 7, 0.7f);
+            Warmth(o, ArtyFire, t, fire, 0.5f, 224, 0, 0, 0.9f);
+            ArtyPush(o, ArtyDust, 9, t, fire, 0.5f, 0, 0, 90, 360, 6, 34, seed, 9, 0.75f);
             Quake(o, t, fire, 0.1f);
             return 2.6f;
         }

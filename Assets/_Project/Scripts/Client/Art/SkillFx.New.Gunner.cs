@@ -76,7 +76,13 @@ namespace Game.Client
                 if (t < 0.08f) Put(o, FxShape.Dot, GunnerPowder, 1, 2, 0, 0, 0.6f * (1 - t / 0.08f));
                 return;
             }
-            if (t < 0.06f) Put(o, FxShape.Glint, GunnerPowder, t < 0.03f ? 9 : 5, 2, 0, 0);
+            if (t < 0.06f) Put(o, FxShape.Glint, GunnerPowder, (t < 0.03f ? 9 : 5) + (far > 15 ? 6 : 0), 2, 0, 0);
+            if (far > 15)
+            {
+                // The heavy rounds: fire on the floor under the one it struck, and sparks carried on past.
+                Warmth(o, GunnerPowder, t, 0, 0.34f, far * 5, 0, -Body, 0.8f);
+                Burning(o, GunnerPowder, count + 4, t, 0, far * 2.2f, c.Seed + 9, 0, 0, 80, face);
+            }
             Fly(o, FxShape.Dot, GunnerPowder, 1, 2, count, t, 0, 0.22f, 2, far, c.Seed, 4, -6, 0, 0, false, 110, face + 180);
             Fly(o, FxShape.Dot, GunnerDust, 2, 1, count / 2 + 1, t, 0.02f, 0.28f, 1, far * 0.7f, c.Seed + 4, 3, -6, 0, 0, false, 140, face + 180);
         }
@@ -135,7 +141,13 @@ namespace Game.Client
                     // Seven lines out of one point at once, and all of them stop at the true reach at once.
                     float R = Math.Max(16, c.Radius > 0 ? c.Radius : 56), sx = dx * 12, sy = Body + dy * 12;
                     const float there = 0.1f;
-                    GunnerTongue(o, t, 0, 0.1f, 48, sx, sy, face, 2, 1, false);
+                    Warmth(o, GunnerPowder, t, 0, 0.42f, 3f * R, dx * R * 0.55f, dy * R * 0.55f, 0.85f);
+                    // Three tongues out of the one mouth, the middle the longest.
+                    for (int s = -1; s <= 1; s += 2) GunnerTongue(o, t, 0, 0.13f, 48, sx, sy, face + 24 * s, 4 + s, 0.9f);
+                    GunnerTongue(o, t, 0, 0.15f, 88, sx, sy, face, 2);
+                    GunnerTongue(o, t, 0, 0.08f, 40, sx, sy, face, 2, 1, false);
+                    Burning(o, GunnerPowder, 14, t, 0.02f, R * 1.25f, seed, sx, sy, c.Mark > 0 ? c.Mark : 60, face);
+                    GunnerBanks(o, 4, t, 0.06f, 0.56f, sx + dx * 8, sy + 8, 10, 4, 36, seed, 26, 0.6f, true);
                     if (t < 0.24f)
                     {
                         float cone = c.Mark > 0 ? c.Mark / 2 : 30;
@@ -342,8 +354,23 @@ namespace Game.Client
                 {
                     float dx = (float)Math.Cos(c.Dir), dy = (float)Math.Sin(c.Dir), face = c.Dir * Deg, hx = dx * 15, hy = Body + dy * 15, far = Math.Max(48, c.Length);
                     // One thin white line along the whole of it, once; a ring at the muzzle alone.
-                    Slash(o, GunnerPowder, t, 0, 0.14f, far, 1, hx + dx * far / 2, hy + dy * far / 2, face, 0.95f);
-                    GunnerTongue(o, t, 0, 0.1f, 40, hx, hy, face, 2, 1, false);
+                    Warmth(o, GunnerPowder, t, 0, 0.45f, 144, hx + dx * 16, hy - Body + dy * 16, 0.9f);
+                    Wake(o, GunnerPowder, t, 1600, far, 80, dx * 15, dy * 15, dx, dy, 0.4f, 0.6f);
+                    Slash(o, GunnerPowder, t, 0, 0.16f, far, t < 0.05f ? 2 : 1, hx + dx * far / 2, hy + dy * far / 2, face, 0.95f);
+                    // Out of the mouth, and out of its two side vents.
+                    for (int s = -1; s <= 1; s += 2) GunnerTongue(o, t, 0, 0.12f, 32, hx, hy, face + 68 * s, 4 + s, 0.9f);
+                    GunnerTongue(o, t, 0, 0.15f, 80, hx, hy, face, 2);
+                    GunnerTongue(o, t, 0, 0.09f, 40, hx, hy, face, 2, 1, false);
+                    Burning(o, GunnerPowder, 10, t, 0, 64, c.Seed, hx, hy, 50, face);
+                    // Heat in short pieces either side of the line, going out from the near end.
+                    for (int i = 0; i < 18; i++)
+                    {
+                        float d = 12 + (far - 16) * (i + Rnd(c.Seed, i, 745)) / 18, until = 0.16f + 0.34f * Rnd(c.Seed, i, 746), u = t / until;
+                        if (u >= 1) continue;
+                        float off = (i % 2 == 0 ? 1 : -1) * (3 + 5 * u);
+                        Put(o, FxShape.Streak, GunnerPowder, 5 + (int)(7 * Rnd(c.Seed, i, 747)), u < 0.4f ? 2 : 1, hx + dx * d - dy * off, hy + dy * d + dx * off, 1 - u * u, face);
+                    }
+                    Puffs(o, GunnerDust, 5, t, 0.02f, 0.5f, 4, 24, c.Seed, 8, 0.6f, -dx * 6, -dy * 5 - 2, 4);
                     Ring(o, GunnerPowder, t, 0, 8, 1, 0.05f, 0.16f, hx, hy);
                     GunnerGrains(o, 4, t, 0, 0.24f, hx, hy, face, 30, 34, c.Seed);
                     // The smoke goes up and down off the line, which stays clear at the height of the barrel.
