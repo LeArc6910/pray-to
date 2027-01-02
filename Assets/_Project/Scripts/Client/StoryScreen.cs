@@ -210,7 +210,7 @@ namespace Game.Client
         static string TalkLabel(string name) => $"{name}{(Final(name) ? "과" : "와")} 말하기";
 
         // Whether the name ends in a closed Hangul syllable (세라핀 → 과, 바르도 → 와).
-        static bool Final(string name)
+        internal static bool Final(string name)
         {
             if (string.IsNullOrEmpty(name)) return false;
             char last = name[name.Length - 1];

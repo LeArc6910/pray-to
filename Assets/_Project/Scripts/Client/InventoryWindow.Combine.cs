@@ -17,6 +17,8 @@ namespace Game.Client
         int _combineItem;
         string _combineFrame, _combineCore;
         int _combineLevel;
+        // The least room for the tab of a level, with the gap after it.
+        const float LevelTabWidth = 32;
         // In a narrow window, whether the list is of the cores.
         bool _combineCores;
         // [조합하기] pressed once on a piece whose core would be lost: what it was pressed for.
@@ -118,10 +120,19 @@ namespace Game.Client
             }
             GUILayout.Space(6);
             GUILayout.Label(Fit("새로 만들며 넣기: 장비 레벨", _textWidth));
-            var row = GUILayoutUtility.GetRect(_textWidth, TabRowHeight, GUILayout.Width(_textWidth));
-            int at = RowTabs(row, levels.Select(l => l.ToString()).ToArray(), levels.IndexOf(_combineLevel));
-            if (at >= 0) _combineLevel = levels[at];
-            GUILayout.Space(4);
+            // In rows of as many as keep both figures whole.
+            int across = Mathf.Clamp(Mathf.FloorToInt((_textWidth + 4) / LevelTabWidth), 1, levels.Count);
+            across = Mathf.CeilToInt(levels.Count / Mathf.Ceil(levels.Count / (float)across));
+            for (int from = 0; from < levels.Count; from += across)
+            {
+                var some = levels.GetRange(from, Mathf.Min(across, levels.Count - from));
+                var row = GUILayoutUtility.GetRect(_textWidth, TabRowHeight, GUILayout.Width(_textWidth));
+                // A last row of fewer keeps the width of the others.
+                row.width = (row.width + 4) * some.Count / across - 4;
+                int at = RowTabs(row, some.Select(l => l.ToString()).ToArray(), some.IndexOf(_combineLevel));
+                if (at >= 0) _combineLevel = some[at];
+                GUILayout.Space(4);
+            }
             var made = frames.Where(r => r.Item.Level == _combineLevel && (!_craftableOnly || Affords(Combining.CostOf(r, core, _client.Loot)))).OrderBy(r => r.Item.Slot == ItemSlot.Weapon).ToList();
             if (made.Count == 0)
             {
@@ -165,7 +176,7 @@ namespace Game.Client
                 int held = Held(core);
                 var area = CellAt(grid, i, cell);
                 // One not had is faint, and a press on it still shows what it does and where it comes from.
-                bool pressed = Cell(area, Sprites.Icon(_client.Loot.FindMaterial(core.Id)), $"핵심 {core.Name}", $"{held}", ColorOf(core), core == picked,
+                bool pressed = Cell(area, Sprites.Icon(_client.Loot.FindMaterial(core.Id)), $"핵심 {core.Name}", $"{held}", CoreArt.ColorOf(core), core == picked,
                     string.Join("\n", new[] { core.Name }.Concat(CoreLines(core))), dim: held == 0);
                 if (core.GuardsIn(piece.Category) && Event.current.type == EventType.Repaint) GuardMark(new Vector2(area.x + 3, area.y + 3));
                 if (!pressed) continue;
@@ -184,10 +195,10 @@ namespace Game.Client
             var result = item != null ? Combining.With(item, core, loot) : Combining.Sample(frame, core);
             string what = $"{piece.Kind?.Name ?? ItemText.SlotName(piece.Slot)} · 레벨 {result.Level}";
             Card(item != null ? Sprites.Icon(item) : Sprites.Icon(piece), Palette.Of(result.Rarity), ItemText.Name(result), what, $"결과 {ItemText.Name(result)}", -1, 0, tooltip: ItemTooltip(result), whole: true);
-            Coloured(ColorOf(core), string.Join("\n", core.EffectsFor(piece.Category).Select(e => $"◆ {e.Describe()}")));
+            Coloured(CoreArt.ColorOf(core), string.Join("\n", core.EffectsFor(piece.Category).Select(e => $"◆ {e.Describe()}")));
             string off = OffNote(item, core, piece);
             if (off != null) Coloured(new Color(1f, 0.82f, 0.45f), off);
-            if (item?.Core != null && !same) Coloured(Worse, $"지금 든 {item.Core.Name}은 사라진다");
+            if (item?.Core != null && !same) Coloured(Worse, $"지금 든 {item.Core.Name}{(StoryScreen.Final(item.Core.Name) ? "은" : "는")} 사라진다");
             GUILayout.Space(2);
             if (same) GUILayout.Label(Fit("이미 이 핵심이 들어 있다", _textWidth));
             else CostLines(cost);
@@ -214,7 +225,9 @@ namespace Game.Client
                 if (worn != null)
                 {
                     GUILayout.Label(Fit($"지금 낀 {ItemText.Name(worn)}보다 (새로 붙을 접사는 빼고):", _textWidth));
-                    foreach (var (text, up) in Compare(result, worn)) Coloured(up ? Better : Worse, "  " + text);
+                    var differs = Compare(result, worn);
+                    foreach (var (text, up) in differs) Coloured(up ? Better : Worse, "  " + text);
+                    if (differs.Count == 0) GUILayout.Label(Fit("  수치가 같다", _textWidth));
                 }
             }
             GUILayout.Label(Fit("다른 곳에 넣으면", _textWidth));
@@ -310,14 +323,6 @@ namespace Game.Client
                     yield return $"{name}: {string.Join(", ", core.EffectsFor(category).Select(e => e.Describe()))}";
         }
 
-        static readonly Dictionary<GearCore, Color> CoreColors = new Dictionary<GearCore, Color>();
-
-        internal static Color ColorOf(GearCore core)
-        {
-            if (!CoreColors.TryGetValue(core, out var color)) CoreColors[core] = color = ColorUtility.TryParseHtmlString(core.Color, out var parsed) ? parsed : Color.white;
-            return color;
-        }
-
         static void GuardMark(Vector2 at)
         {
             var size = UiSkin.IconSize(UiIcons.Shield);
@@ -331,7 +336,7 @@ namespace Game.Client
             var size = UiSkin.IconSize(UiIcons.Core);
             var at = new Rect(area.xMax - 3 - size.x, area.y + 3, size.x, size.y);
             UiSkin.Icon(new Rect(at.x + 1, at.y + 1, at.width, at.height), UiIcons.Core, new Color(0, 0, 0, 0.85f));
-            UiSkin.Icon(at, UiIcons.Core, ColorOf(item.Core));
+            UiSkin.Icon(at, UiIcons.Core, CoreArt.ColorOf(item.Core));
         }
     }
 }

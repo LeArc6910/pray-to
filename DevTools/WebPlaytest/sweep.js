@@ -11418,7 +11418,7 @@ async function combine(browser) {
       await game.wait(300);
       say(await game.press('조합 틀 철 검'), '새로 만들 철 검을 고른다');
       await game.wait(300);
-      say((await game.find(/^결과 파수의/)).length > 0, '결과 카드의 이름 앞에 핵심의 말이 붙는다');
+      say((await game.find(/./, /^결과 파수의/)).length > 0, '결과 카드의 이름 앞에 핵심의 말이 붙는다');
       await fits('조합하기', /^조합하기$/);
       await game.shot(`combine-new-${screen}`, `새 철 검에 수호자의 핵심 (${screen})`);
       say(await game.press('조합하기', undefined), '[조합하기]를 누른다');
