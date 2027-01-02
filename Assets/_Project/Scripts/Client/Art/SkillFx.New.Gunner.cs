@@ -102,7 +102,11 @@ namespace Game.Client
                     for (int k = 0; k < 3; k++)
                     {
                         float at = 0.1f * k;
+                        // A big fire low on the floor each time, and the small one at the mouth over it.
+                        Warmth(o, GunnerPowder, t, at, 0.26f, 120 + 16 * k, dx * 26, dy * 26, 0.8f);
+                        GunnerTongue(o, t, at, 0.1f, 56, hx, hy, face, k);
                         GunnerTongue(o, t, at, 0.07f, 32, hx, hy, face, k, 1, false);
+                        Burning(o, GunnerPowder, 6, t, at, 52, seed + 20 * k, hx, hy, 44, face);
                         // The air shoved out at both sides of the muzzle.
                         if (In(t, at, at + 0.06f))
                             for (int s = -1; s <= 1; s += 2)
@@ -119,7 +123,11 @@ namespace Game.Client
                 {
                     float gone = (float)Math.Sqrt(c.AwayX * c.AwayX + c.AwayY * c.AwayY), back = gone > 2 ? (float)Math.Atan2(-c.AwayY, -c.AwayX) * Deg : face;
                     // One tongue, from just ahead of the muzzle, so the arms and the gun are not in it.
-                    GunnerTongue(o, t, 0, 0.16f, 96, dx * 17, Body + dy * 17, face, 1, 1, false);
+                    Warmth(o, GunnerPowder, t, 0, 0.45f, 184, dx * 34, dy * 34, 0.95f);
+                    for (int s = -1; s <= 1; s += 2) GunnerTongue(o, t, 0, 0.13f, 48, dx * 15, Body + dy * 15, face + 30 * s, 4 + s, 0.9f);
+                    GunnerTongue(o, t, 0, 0.17f, 104, dx * 17, Body + dy * 17, face, 1);
+                    GunnerTongue(o, t, 0, 0.09f, 48, dx * 17, Body + dy * 17, face, 1, 1, false);
+                    Burning(o, GunnerPowder, 14, t, 0.01f, 84, seed + 8, hx, hy, 60, face);
                     GunnerGrains(o, 5, t, 0.01f, 0.26f, hx, hy, face, 40, 62, seed);
                     GunnerBanks(o, 2, t, 0.1f, 0.7f, dx * 30, Body + 6 + dy * 24, 9, 4, 32, seed, 16, 0.6f, false, false);
                     GunnerBrass(o, t, 0.06f, 1f, dx * 2, Body + 4, side * 12 - dx * 4, -4, 16, seed);
@@ -133,7 +141,8 @@ namespace Game.Client
                     }
                     // And the dust of stopping, low, behind the heels alone.
                     Fly(o, FxShape.Dot, GunnerDust, 2, 2, 9, t, 0.26f, 0.34f, 4, 17, seed + 5, 3, 0, c.AwayX, c.AwayY - 3, false, 140, back + 180);
-                    Puffs(o, GunnerDust, 3, t, 0.26f, 0.62f, 3, 10, seed + 6, 6, 0.55f, c.AwayX - Cos(back) * 5, c.AwayY - 3 - Sin(back) * 4, 4);
+                    Puffs(o, GunnerDust, 5, t, 0.26f, 0.7f, 3, 14, seed + 6, 8, 0.6f, c.AwayX - Cos(back) * 15, c.AwayY - 4 - Sin(back) * 12, 5);
+                    FxLayers.Rubble(o, GunnerDust, 3, t, 0.26f, 22, seed + 7, c.AwayX - Cos(back) * 14, c.AwayY - 3);
                     return 1f;
                 }
                 case "buckshot":
@@ -196,6 +205,12 @@ namespace Game.Client
                     }
                     // The last of the light is the count's: it runs once along the six as the drum locks.
                     if (In(t, shut, shut + 0.12f)) Put(o, FxShape.Glint, GunnerPowder, 7, 2, c.AwayX - 12 + 24 * U(t, shut, shut + 0.12f), c.AwayY + HeroArt.Tall + 4, 0.9f);
+                    // Six seat with a spark each; the lock throws its own fire off to the drum's side and lights the floor there.
+                    for (int i = 0; i < 6; i += 2) GunnerSparks(o, 2, t, 0.04f + 0.02f * i, x, y, side > 0 ? 30 : 150, 120, 22, seed + i);
+                    Warmth(o, GunnerPowder, t, 0.04f, 0.24f, 80, x, c.AwayY, 0.5f);
+                    Warmth(o, GunnerPowder, t, shut, 0.42f, 136, x + side * 6, c.AwayY, 0.9f);
+                    if (In(t, shut, shut + 0.06f)) Put(o, FxShape.Glint, GunnerPowder, 13, 2, x + side * 9, y, 1);
+                    Burning(o, GunnerPowder, 12, t, shut, 44, seed + 30, x + side * 6, y, 130, side > 0 ? 30 : 150);
                     for (int i = 0; i < 4; i++) GunnerBrass(o, t, 0.02f + 0.02f * i, 0.75f, c.AwayX + side * 3, c.AwayY + Body - 3, c.AwayX + side * (8 + 6 * i), c.AwayY - 2 - 3 * (i % 3), 12, seed + i);
                     return 0.8f;
                 }
@@ -215,9 +230,20 @@ namespace Game.Client
                         // The lowest row down: its dust goes off past both ends, not over the wall.
                         Puffs(o, GunnerDust, 3, t, 0.08f, 0.46f, 2, 10, seed + s, 7, 0.6f, ex, ey - 1, 3);
                     }
+                    // The weight of it: earth rolled out past both ends, stones with it, and the floor lit along its foot.
+                    Warmth(o, GunnerDust, t, 0.06f, 0.4f, 136, wx, wy, 0.8f);
+                    for (int s = -1; s <= 1; s += 2)
+                    {
+                        float ex = wx - dy * 22 * s, ey = wy + dx * 22 * s, off = (float)Math.Atan2(dx * s, -dy * s) * Deg;
+                        for (int i = 0; i < 3; i++) Puffs(o, GunnerDust, 2, t, 0.08f + 0.04f * i, 0.54f + 0.04f * i, 1, 6, seed + 5 * i + s, 9 - i, 0.6f, ex + Cos(off) * 8 * i, ey - 1 + Sin(off) * 7 * i, 5);
+                        FxLayers.Rubble(o, GunnerDust, 4, t, 0.08f, 24, seed + 11 + s, ex, ey);
+                    }
                     // The top row still: grit off it, and the gun laid over it.
                     Fly(o, FxShape.Chunk, GunnerDust, 2, 4, 6, t, 0.3f, 0.3f, 4, 20, seed, 4, 0, wx, wy + 6, false, 360);
-                    if (In(t, 0.42f, 0.62f)) Put(o, FxShape.Glint, GunnerPowder, t < 0.5f ? 9 : 7, 1, dx * 17, Body + 4 + dy * 17, 1 - U(t, 0.5f, 0.62f));
+                    // The gun home on it: a few sparks off the barrel and its light on the sacks.
+                    Warmth(o, GunnerPowder, t, 0.42f, 0.22f, 96, wx, wy, 0.6f);
+                    GunnerSparks(o, 5, t, 0.42f, dx * 17, Body + 4 + dy * 17, 90, 150, 24, seed + 14);
+                    if (In(t, 0.42f, 0.62f)) Put(o, FxShape.Glint, GunnerPowder, t < 0.5f ? 11 : 7, 1, dx * 17, Body + 4 + dy * 17, 1 - U(t, 0.5f, 0.62f));
                     return 0.64f;
                 }
                 case "snipe":
@@ -235,15 +261,21 @@ namespace Game.Client
                     return home + 0.1f;
                 }
                 case "flash_round":
+                    Warmth(o, GunnerPowder, t, 0, 0.34f, 128, dx * 24, dy * 24, 0.85f);
+                    GunnerTongue(o, t, 0, 0.13f, 56, hx, hy + 1, face, 5);
                     GunnerTongue(o, t, 0, 0.1f, 28, hx, hy + 1, face, 5, 1, false);
+                    Burning(o, GunnerPowder, 8, t, 0, 46, seed + 4, hx, hy, 60, face);
                     GunnerBanks(o, 2, t, 0.05f, 0.6f, hx, hy + 6, 4, 3, 24, seed, 16, 0.6f, false, false);
                     GunnerBrass(o, t, 0.06f, 0.95f, 0, Body + 2, side * 15, -4, 16, seed);
                     return 0.95f;
                 case "powder_keg":
                     // The keg itself comes down where the host stands it, which may be tiles away (MarkKeg); here only the
                     // dust off the boot that stepped after the swing.
-                    Puffs(o, GunnerDust, 3, t, 0.06f, 0.36f, 2, 9, seed, 5, 0.5f, dx * 6, dy * 6 - 3, 2);
-                    return 0.36f;
+                    Puffs(o, GunnerDust, 5, t, 0.06f, 0.42f, 3, 15, seed, 7, 0.55f, dx * 6, dy * 6 - 3, 3);
+                    // Its fuse spits as it leaves the hand.
+                    Warmth(o, GunnerPowder, t, 0, 0.3f, 88, dx * 12, dy * 12, 0.7f);
+                    Burning(o, GunnerPowder, 8, t, 0, 34, seed + 2, hx, hy, 90, face);
+                    return 0.42f;
                 case "rapid_stance":
                 {
                     // The feet go down one and the other; the carriage itself is what stays on (the loop below).
@@ -251,15 +283,24 @@ namespace Game.Client
                     for (int s = -1; s <= 1; s += 2)
                     {
                         float at = s < 0 ? 0.05f : 0.27f;
-                        Puffs(o, GunnerDust, 4, t, at, at + 0.4f, 2, 11, seed + s, 7, 0.6f, x + 22 * s, y - 5, 3);
+                        // Each spade bites: sparks off the iron, earth rolled away from it, and the floor lit under that leg.
+                        Warmth(o, GunnerPowder, t, at, 0.36f, 136, x + 22 * s, y - 4, 1);
+                        GunnerSparks(o, 5, t, at, x + 22 * s, y - 3, s > 0 ? 30 : 150, 90, 32, seed + 9 + s);
+                        FxLayers.Rubble(o, GunnerDust, 3, t, at, 20, seed + 12 + s, x + 22 * s, y - 5);
+                        Puffs(o, GunnerDust, 5, t, at, at + 0.46f, 3, 17, seed + s, 9, 0.6f, x + 24 * s, y - 5, 4);
                         Fly(o, FxShape.Chunk, GunnerDust, 2, 5, 4, t, at, 0.3f, 2, 12, seed + 3 + s, 5, 0, x + 22 * s, y - 5, false, 150, s > 0 ? 0 : 180);
                     }
                     // The belt's first round home.
+                    Warmth(o, GunnerPowder, t, 0.56f, 0.19f, 152, x + dx * 14, y + dy * 14, 1);
+                    GunnerSparks(o, 5, t, 0.58f, x + dx * 4, y + Body + 2, dx >= 0 ? 150 : 30, 90, 26, seed + 16);
                     if (In(t, 0.58f, 0.7f)) Put(o, FxShape.Glint, GunnerPowder, t < 0.64f ? 11 : 7, 2, x + dx * 4, y + Body + 2, 1 - U(t, 0.64f, 0.7f));
                     return 0.75f;
                 }
                 case "ricochet":
+                    Warmth(o, GunnerPowder, t, 0, 0.32f, 136, dx * 28, dy * 28, 0.85f);
+                    GunnerTongue(o, t, 0, 0.12f, 64, hx, hy, face, 6);
                     GunnerTongue(o, t, 0, 0.08f, 32, hx, hy, face, 6, 1, false);
+                    Burning(o, GunnerPowder, 8, t, 0, 54, seed + 4, hx, hy, 46, face);
                     GunnerBrass(o, t, 0.05f, 0.9f, 0, Body + 3, side * 14, -4, 16, seed);
                     return 0.9f;
                 case "barrage":
@@ -289,6 +330,10 @@ namespace Game.Client
                 {
                     // White, once; and how far it truly went. Who is left standing dazed is shown on them (MarkDazed).
                     if (t < 0.09f) GunnerPiece(o, SkillFxArt.GunFlash, t < 0.05f ? 0 : 1, 72, 0, 6, 0, 1, 0, 0, 0, false);
+                    // The glare goes over the floor well past it, in rays, and white sparks rain off it; it stays under everyone.
+                    Warmth(o, FxRamp.Steel, t, 0, 0.5f, R * 4.4f, 0, 0, 1);
+                    if (t < 0.14f) Put(o, FxShape.Rays, GunnerPowder, SkillFxArt.Wide(R * 3), seed & 3, 0, 2, 0.95f * (1 - U(t, 0.05f, 0.14f)), 0, true);
+                    Burning(o, FxRamp.Steel, 16, t, 0.01f, R * 1.7f, seed + 3, 0, 6);
                     FxLayers.Light(o, GunnerPowder, R * 2.2f, 1 - U(t, 0.02f, 0.22f), 0, 6, 3);
                     Reach(o, GunnerPowder, t, 0, R, 3, 0.3f, true);
                     Puffs(o, GunnerSmoke, 6, t, 0.1f, 0.62f, R * 0.35f, R * 0.85f, seed, 7, 0.4f, 0, 2, 9);
@@ -302,8 +347,18 @@ namespace Game.Client
                     const float open = 0.16f;
                     if (t < 0.03f) GunnerPiece(o, SkillFxArt.GunKeg, 1, 48 * k, 0, 6, 0, 1, 0, 0, 0, false);
                     else if (t < open) GunnerPiece(o, SkillFxArt.GunKeg, 2, (64 + 20 * Out(U(t, 0.03f, open))) * k, 0, 4, 0, 1 - 0.5f * U(t, 0.1f, open), 0, 0, 0, false);
-                    FxLayers.Light(o, GunnerPowder, R * 2.4f, 1 - U(t, 0.04f, 0.3f), 0, 4, 3);
-                    if (t < 0.12f) Put(o, FxShape.Rays, GunnerPowder, SkillFxArt.Wide(R * 2), seed & 3, 0, 2, 0.9f * (1 - U(t, 0.05f, 0.12f)));
+                    // The floor is lit far past the rim, great fire opens under everyone, and two smaller ones go off at its sides.
+                    Warmth(o, GunnerPowder, t, 0, 0.65f, R * 4.6f, 0, 0, 1);
+                    FxLayers.Ball(o, GunnerPowder, t, 0.02f, R * 0.7f, seed, 0, 2, true);
+                    for (int i = 0; i < 2; i++)
+                    {
+                        float a = 30 + 180 * i + 50 * Rnd(seed, i, 742);
+                        FxLayers.Ball(o, GunnerPowder, t, 0.05f + 0.03f * i, R * 0.34f, seed + i + 1, Cos(a) * R * 0.6f, 2 + Sin(a) * R * 0.5f, true);
+                    }
+                    Burning(o, GunnerPowder, 16, t, 0.03f, R * 1.6f, seed + 8, 0, 4);
+                    FxLayers.Plumes(o, 5, t, 0.24f, R * 0.9f, seed + 7, 0, 10, ground: true);
+                    FxLayers.Light(o, GunnerPowder, R * 1.8f, 1 - U(t, 0.04f, 0.3f), 0, 4, 3);
+                    if (t < 0.12f) Put(o, FxShape.Rays, GunnerPowder, SkillFxArt.Wide(R * 3), seed & 3, 0, 2, 0.9f * (1 - U(t, 0.05f, 0.12f)), 0, true);
                     Reach(o, GunnerPowder, t, 0.02f, R, 3, 0.46f, true);
                     // The fire runs out to the rim and burns there in separate tongues.
                     for (int i = 0; i < 10; i++)
@@ -336,7 +391,10 @@ namespace Game.Client
                         for (int i = 0; i < 2; i++) Put(o, FxShape.Streak, Gold, 20, i == 0 && t < 0.08f ? 2 : 1, -dx * (12 + 20 * i), -dy * (12 + 20 * i), pale * (0.7f - 0.3f * i), face);
                     }
                     if (t < 0.07f) Put(o, FxShape.Glint, GunnerPowder, 9, 2, 0, 0);
-                    GunnerSparks(o, 4, t, 0, 0, 0, face + 180, 110, 20, seed);
+                    // Each wall or body it rings off throws a sheaf of brass fire, and lights the floor at its foot.
+                    Warmth(o, Gold, t, 0, 0.36f, 112, 0, -6, 0.9f);
+                    GunnerSparks(o, 7, t, 0, 0, 0, face + 180, 120, 34, seed);
+                    Burning(o, Gold, 8, t, 0, 42, seed + 6, 0, 0, 150, face + 180);
                     if (In(t, 0.04f, 0.4f)) Put(o, FxShape.Crack, FxRamp.Steel, 9, seed & 3, 0, 0, 0.8f * (1 - U(t, 0.2f, 0.4f)));
                     return 0.45f;
                 }
@@ -450,6 +508,8 @@ namespace Game.Client
             GunnerFeed(o, dx, dy, fires ? t * 9 : 0, fires, U(age, 0.3f, 0.55f));
             if (fires)
             {
+                // The fire of it flickers on the floor ahead.
+                Lit(o, GunnerPowder, 112, dx * 24, dy * 24, 0.5f * (1 - Frac(t * 9)));
                 float side = dx >= 0 ? -1 : 1, u = Frac(t * 3);
                 int n = (int)(t * 3);
                 Put(o, FxShape.OfGunner, GunnerPowder, 12, SkillFxArt.GunFrame(SkillFxArt.GunRound, 1), side * (4 + (9 + 6 * Rnd(c.Seed, n, 736)) * u), Body - 11 * u + 8 * GunnerHump(Math.Min(1, u * 1.3f)), U(1 - u, 0, 0.2f), side * 700 * u);

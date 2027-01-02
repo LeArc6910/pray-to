@@ -34,11 +34,11 @@ namespace Game.Client
         }
 
         // The ball alone: a white flash for 0.05 s, then lumps swelling for 0.2 s and hollowing into smoke.
-        public static void Ball(List<FxStamp> o, FxRamp ramp, float t, float from, float R, int variant = 0, float cx = 0, float cy = 0)
+        public static void Ball(List<FxStamp> o, FxRamp ramp, float t, float from, float R, int variant = 0, float cx = 0, float cy = 0, bool ground = false)
         {
             float age = t - from;
             if (age < 0 || age >= SkillFxArt.BurstLife) return;
-            SkillFx.Put(o, FxShape.Burst, ramp, SkillFxArt.Even(2 * R), SkillFxArt.BurstFrame(age, variant), cx, cy);
+            SkillFx.Put(o, FxShape.Burst, ramp, SkillFxArt.Even(2 * R), SkillFxArt.BurstFrame(age, variant), cx, cy, 1, 0, ground);
         }
 
         // What the ball leaves where it was: smoke that empties from the middle as it lifts.
@@ -50,14 +50,14 @@ namespace Game.Client
         }
 
         // Smoke rising after: puffs born one after another over the place, swelling as they lift and thin.
-        public static void Plumes(List<FxStamp> o, int count, float t, float from, float R, int seed, float cx = 0, float cy = 0, float life = 0.7f)
+        public static void Plumes(List<FxStamp> o, int count, float t, float from, float R, int seed, float cx = 0, float cy = 0, float life = 0.7f, bool ground = false)
         {
             for (int i = 0; i < count; i++)
             {
                 float p = (t - from - i * 0.05f) / life;
                 if (p < 0 || p >= 1) continue;
                 float x = cx + (Rnd(seed, i, 41) - 0.5f) * R * 1.1f, y = cy + (Rnd(seed, i, 42) - 0.5f) * R * 0.6f + p * (12 + R * 0.25f);
-                SkillFx.Put(o, FxShape.Plume, FxRamp.Smoke, SkillFxArt.Even(2 * (R * 0.16f + 3 + 3 * p)), Math.Min(5, (int)(p * 6)), x, y, 0.9f * (1 - 0.5f * p));
+                SkillFx.Put(o, FxShape.Plume, FxRamp.Smoke, SkillFxArt.Even(2 * (R * 0.16f + 3 + 3 * p)), Math.Min(5, (int)(p * 6)), x, y, 0.9f * (1 - 0.5f * p), 0, ground);
             }
         }
 

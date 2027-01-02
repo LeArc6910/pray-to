@@ -101,7 +101,13 @@ namespace Game.Client
                     if (age < 0 || age > 0.4f) continue;
                     step = age < 0.07f ? 2 : 3;
                     kick = 4 * (float)Math.Exp(-age * 15);
-                    if (stay > 0.5f && age < 0.1f) Put(o, FxShape.Glint, GunnerPowder, age < 0.05f ? 11 : 7, 2, mx, my, 0.9f * (1 - U(age, 0.05f, 0.1f)), 0, true);
+                    // Every blow lights the floor before its own mouth and spits fire down off it.
+                    if (stay > 0.5f)
+                    {
+                        Warmth(o, GunnerPowder, age, 0, 0.36f, 104, mx, my - 8, 0.85f * stay);
+                        FxLayers.Embers(o, GunnerPowder, 5, age, 0, 34, seed + k * 11 + i, mx, my - 2, 150, 270, 0.3f);
+                    }
+                    if (stay > 0.5f && age < 0.1f) Put(o, FxShape.Glint, GunnerPowder, age < 0.05f ? 17 : 11, 2, mx, my, 0.9f * (1 - U(age, 0.05f, 0.1f)), 0, true);
                     if (stay > 0.5f) Puffs(o, GunnerSmoke, 1, age, 0.04f, 0.4f, 0, 3, seed + k * 7 + i, 8, 0.45f, mx, my + 12, 16);
                 }
                 if (t >= GunnerAll)
@@ -126,6 +132,13 @@ namespace Game.Client
                 float at = GunnerOpens + 0.17f * i, far = 8 + 18 * Rnd(seed, i, 734), wide = 12 * (Rnd(seed, i, 735) - 0.5f);
                 if (left > 0.5f) break;
                 GunnerBrass(o, t, at, Math.Min(GunnerStays - 0.05f, at + 1.6f), 0, Body + 3, -dx * far - dy * wide, -5 - dy * far * 0.7f + dx * wide * 0.6f, 14, seed + i);
+            }
+            // The whole rank at once: one broad light under it, sparks out over the field from both wings, smoke going up.
+            if (stay > 0.5f)
+            {
+                Warmth(o, GunnerPowder, t, GunnerAll, 0.7f, 360, bx, by - 14, stay);
+                for (int s = -1; s <= 1; s += 2) Burning(o, GunnerPowder, 12, t, GunnerAll, 96, seed + 60 + s, bx + s * GunnerRank * 1.5f, by, 200, 270);
+                FxLayers.Plumes(o, 6, t, GunnerAll + 0.08f, 84, seed + 63, bx, by + 14);
             }
             if (stay > 0.5f)
             {

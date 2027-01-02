@@ -285,8 +285,9 @@ namespace Game.Client
                     // A cough straight up: a short flame, and its smoke goes after the shell.
                     float up = dx >= 0 ? 78 : 102;
                     for (int i = 0; i < (look == TurretArt.Twin ? 2 : 1); i++) ArtyBlastAt(o, t, 0.12f * i, 0.16f, 32, x + (i == 0 ? 0 : -4 * dx), y, up, seed + i, 1, false);
-                    ArtyPush(o, ArtyDust, 4, t, 0, 0.3f, 0, 0, 0, 360, 12, 19, seed, 5, 0.55f);
-                    ArtySparks(o, 3, t, 0, x, y, up, 40, 26, seed);
+                    Warmth(o, ArtyFire, t, 0, 0.32f, 112, 0, 0, 0.8f);
+                    ArtyPush(o, ArtyDust, 6, t, 0, 0.4f, 0, 0, 0, 360, 14, 30, seed, 7, 0.65f);
+                    ArtySparks(o, 6, t, 0, x, y, up, 50, 44, seed);
                     ArtyRise(o, ArtySmoke, 3, t, 0.05f, 0.45f, x, y + 6, 24, seed, 6, 0.6f);
                     if (fed && t < 0.12f) Put(o, FxShape.Glint, ArtyBrass, t < 0.06f ? 9 : 7, 1, x, y);
                     return 0.6f;
@@ -298,11 +299,13 @@ namespace Game.Client
                     bool cold = look == TurretArt.Charged, wide = look == TurretArt.Twin || look == TurretArt.Long;
                     var ramp = cold ? FxRamp.Cold : ArtyFire;
                     float half = wide ? 60 : 40;
+                    Warmth(o, ramp, t, 0, 0.3f, 144, dx * 30, dy * 30, 0.85f);
+                    Burning(o, ramp, 6, t, 0.02f, 62, seed, x, y, 2 * half, face);
                     if (t < 0.05f) for (int side = -1; side <= 1; side += 2) Put(o, FxShape.Glint, ramp, 9, 1, x - dy * 6 * side, y + dx * 6 * side);
                     if (In(t, 0.02f, 0.2f))
                     {
                         float u = (t - 0.02f) / 0.18f;
-                        ArtyPiece(o, SkillFxArt.ArtyFan, (int)(4.9f * u), 40, x + dx * 18, y + dy * 18, face, 0.9f - 0.4f * u, 0, cold ? 2 : wide ? 1 : 0, 0, true, ramp);
+                        ArtyPiece(o, SkillFxArt.ArtyFan, (int)(4.9f * u), 64, x + dx * 30, y + dy * 30, face, 0.9f - 0.4f * u, 0, cold ? 2 : wide ? 1 : 0, 0, true, ramp);
                     }
                     for (int i = 0; i < 8; i++)
                     {
@@ -320,7 +323,10 @@ namespace Game.Client
                 case TurretArt.Siege:
                 {
                     // One heavy shot: all the flame forward, all the dust back where the wheels ran to.
-                    ArtyBlastAt(o, t, 0, 0.24f, 88, x - 6 * dx, y - 6 * dy, face, seed, 1, false);
+                    Warmth(o, ArtyFire, t, 0, 0.5f, 224, dx * 30, dy * 30, 1);
+                    ArtyBlastAt(o, t, 0, 0.26f, 112, x - 6 * dx, y - 6 * dy, face, seed);
+                    ArtyBlastAt(o, t, 0, 0.16f, 56, x - 6 * dx, y - 6 * dy, face, seed, 1, false);
+                    Burning(o, ArtyFire, 10, t, 0, 90, seed + 3, x, y, 60, face);
                     if (t < 0.06f) Put(o, FxShape.Glint, ArtyFire, 15, 3, x, y);
                     for (int side = -1; side <= 1; side += 2) ArtyPush(o, ArtyDust, 4, t, 0.01f, 0.5f, -dx * 14 - dy * 11 * side, -dy * 10 + dx * 9 * side, face + 180, 50, 4, 40, seed + side, 9, 0.8f);
                     ArtyRise(o, ArtySmoke, 5, t, 0.1f, 0.6f, x + dx * 6, y + dy * 6, 30, seed, 8, 0.6f);
@@ -331,6 +337,8 @@ namespace Game.Client
                 }
                 case TurretArt.Small:
                     // Four of these bark one after another: a lick of flame and a curl of smoke.
+                    Warmth(o, ArtyFire, t, 0, 0.18f, 64, dx * 12, dy * 12, 0.65f);
+                    ArtySparks(o, 2, t, 0, x, y, face, 50, 26, seed);
                     ArtyBlastAt(o, t, 0, 0.09f, 24, x - 2 * dx, y - 2 * dy, face, seed, 1, false);
                     if (t < 0.05f) Put(o, FxShape.Glint, ArtyFire, 7, 1, x, y);
                     ArtyRise(o, ArtySmoke, 1, t, 0.06f, 0.3f, x, y + 2, 10, seed, 4, 0.5f);
@@ -338,13 +346,14 @@ namespace Game.Client
                 default:
                 {
                     bool longer = look == TurretArt.Long, twin = look == TurretArt.Twin;
+                    Warmth(o, ArtyFire, t, 0, 0.2f, longer ? 96 : 80, dx * 14, dy * 14, 0.7f);
                     if (twin) for (int side = -1; side <= 1; side += 2) ArtyBlastAt(o, t, side > 0 ? 0.03f : 0, 0.08f, 24, x - 2 * dx - dy * 3 * side, y - 2 * dy + dx * 2 * side, face, seed + side, 1, false);
                     else ArtyBlastAt(o, t, 0, longer ? 0.1f : 0.08f, longer ? 32 : 24, x - 2 * dx, y - 2 * dy, face, seed, 1, false);
                     // The line of its fire, thin, for a blink.
                     int line = longer ? 38 : 26;
                     if (t < 0.07f) Put(o, FxShape.Streak, ArtyFire, line, 1, x + dx * (line / 2 + 6), y + dy * (line / 2 + 6), 0.9f * (1 - U(t, 0.03f, 0.07f)), face);
                     if (t < 0.05f) Put(o, FxShape.Glint, ArtyFire, fed ? 11 : 9, 1, x, y);
-                    ArtySparks(o, fed ? 4 : 2, t, 0, x, y, face, 40, fed ? 28 : 20, seed);
+                    ArtySparks(o, fed ? 6 : 4, t, 0, x, y, face, 50, fed ? 40 : 32, seed);
                     ArtyRise(o, ArtySmoke, 2, t, 0.07f, 0.38f, x - dx * 3, y - dy * 3 + 3, 15, seed, 5, 0.5f);
                     // The case, hopping out of the breech.
                     if (t < 0.4f)

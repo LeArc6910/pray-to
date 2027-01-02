@@ -130,10 +130,22 @@ namespace Game.Client
                 float at = stakes + each * k;
                 var (x, y) = HunterPost(i, R);
                 if (t < set) HunterDriven(o, HunterHide, i & 3, t, at, set, 0.01f, 32, x, y);
-                HunterLow(o, t, at, x, y, 8, seed + k, 3);
+                HunterLow(o, t, at, x, y, 14, seed + k, 4);
+                // Each stake is a blow of its own: the floor lit round it, splinters and earth up.
+                Warmth(o, HunterHide, t, at, 0.34f, 88, x, y, 0.9f);
+                FxLayers.Rubble(o, HunterDust, 2, t, at, 24, seed + 20 + k, x, y);
+                Burning(o, FxRamp.Gold, 2, t, at, 26, seed + 30 + k, x, y + 8, 160, 90);
                 if (In(t, set, set + 0.16f)) Put(o, FxShape.Glint, HunterHide, 9, 2, x, y + 12, 1 - U(t, set + 0.06f, set + 0.16f));
             }
             if (t >= set) HunterGround(o, R, t, 1 - gone, t < set + 0.3f ? 1.4f * (1 - U(t, set, set + 0.3f)) : 0, U(t, set - 0.02f, set + 0.08f));
+            // Hauled tight all at once: gold runs along the floor at the edge, not over the middle, and dust rolls out past it.
+            Warmth(o, FxRamp.Gold, t, set - 0.02f, 0.5f, R * 3, 0, 0, 1, true);
+            Roller(o, HunterDust, 10, t, set, 0.5f, R, R + 30, 14, seed + 40, alpha: 0.7f);
+            for (int i = 0; i < HunterPosts; i++)
+            {
+                var (x, y) = HunterPost(i, R);
+                Burning(o, FxRamp.Gold, 2, t, set, 40, seed + 50 + i, x, y + 10, 120, 90 - 45 * i);
+            }
             Quake(o, t, 1.0f, 0.1f);
             Quake(o, t, set, 0.35f, 0.12f);
         }

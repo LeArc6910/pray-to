@@ -86,14 +86,19 @@ namespace Game.Client
                 case "snare":
                     // Only what the hand does: the loop leaves it, and the end left in it is hauled. The rope itself is the trap's.
                     if (t < 0.06f) Put(o, FxShape.Glint, HunterHide, 9, 2, hx, hy - 4, 1);
-                    HunterLow(o, t, 0.26f, -dx * 3, -dy * 3, 9, seed, 3);
+                    Warmth(o, HunterHide, t, 0, 0.3f, 88, dx * 16, dy * 16, 0.7f);
+                    Slash(o, HunterHide, t, 0, 0.13f, 30, 2, hx + dx * 16, hy + dy * 16, face, 0.9f);
+                    HunterBits(o, 4, t, 0, 0.34f, 4, 24, seed + 1, hx, hy, 6, 80, face, 6);
+                    HunterLow(o, t, 0.26f, -dx * 5, -dy * 5, 13, seed, 5);
                     if (In(t, 0.26f, 0.38f)) Put(o, FxShape.Glint, HunterHide, 7, 1, hx, hy - 5, 1 - U(t, 0.32f, 0.38f));
                     return 0.56f;
                 case "bear_trap":
                     HunterLow(o, t, 0.05f, dx * 12, dy * 12, 10, seed);
-                    HunterBits(o, 2, t, 0.03f, 0.3f, 3, 14, seed, hx, 5 + dy * 8, 6, 120, face, 6);
+                    HunterBits(o, 4, t, 0.03f, 0.34f, 3, 22, seed, hx, 5 + dy * 8, 8, 140, face, 6);
+                    Warmth(o, HunterIron, t, 0.05f, 0.3f, 80, dx * 13, dy * 13, 0.45f);
                     // The boot that holds the spring down; it lets go of nothing.
-                    HunterLow(o, t, 0.25f, dx * 13, dy * 13, 10, seed + 5, 3);
+                    HunterLow(o, t, 0.25f, dx * 13, dy * 13, 15, seed + 5, 5);
+                    Burning(o, HunterIron, 5, t, 0.25f, 26, seed + 6, dx * 13, dy * 13 + 2, 180, 90);
                     return 0.56f;
                 case "hunters_shot":
                 {
@@ -130,18 +135,22 @@ namespace Game.Client
                 case "net_throw":
                     // Swung once about the head and let go.
                     Sweep(o, HunterHide, t, 0, 0.14f, 18, 170, 0, Body + 6, face - 30, true, 0.8f);
-                    Slash(o, HunterHide, t, 0.09f, 0.14f, 20, 2, hx + dx * 10, hy + dy * 10, face);
-                    HunterLow(o, t, 0.09f, -dx * 4, -dy * 4, 9, seed, 3);
+                    Warmth(o, HunterHide, t, 0.08f, 0.34f, 120, dx * 26, dy * 26, 0.8f);
+                    for (int i = -1; i < 2; i++) Slash(o, HunterHide, t, 0.09f, 0.14f, i == 0 ? 34 : 24, i == 0 ? 2 : 1, hx + Cos(face + 16 * i) * 16, hy + Sin(face + 16 * i) * 16, face + 16 * i);
+                    HunterBits(o, 5, t, 0.09f, 0.36f, 5, 30, seed + 2, hx, hy, 7, 80, face, 6);
+                    HunterLow(o, t, 0.09f, -dx * 6, -dy * 6, 14, seed, 5);
                     return 0.56f;
                 case "thorn_fence":
                     // The cord out of the pouch and the first stake struck by hand; the fence draws itself where it stands.
-                    HunterBits(o, 3, t, 0, 0.3f, 3, 14, seed + 5, hx, hy, 6, 120, face, 6);
+                    HunterBits(o, 6, t, 0, 0.36f, 3, 24, seed + 5, hx, hy, 8, 140, face, 6);
+                    Warmth(o, HunterHide, t, 0.06f, 0.3f, 88, dx * 12, dy * 12, 0.7f);
                     if (In(t, 0.06f, 0.16f)) Put(o, FxShape.Glint, HunterHide, 9, 2, dx * 11, dy * 11 + 8, 1 - U(t, 0.1f, 0.16f));
                     HunterLow(o, t, 0.06f, dx * 10, dy * 10, 9, seed);
                     HunterLow(o, t, 0.36f, -dx * 3, -dy * 3, 8, seed + 2, 3);
                     return 0.7f;
                 case "decoy":
-                    HunterBits(o, 3, t, 0.08f, 0.34f, 3, 16, seed, hx, hy, 9, 90, face, 6);
+                    HunterBits(o, 6, t, 0.08f, 0.38f, 3, 26, seed, hx, hy, 11, 110, face, 6);
+                    Warmth(o, HunterHide, t, 0.06f, 0.32f, 96, dx * 12, dy * 12, 0.7f);
                     HunterLow(o, t, 0.1f, dx * 6, dy * 6, 9, seed);
                     return 0.5f;
                 case "hunter_roll":
@@ -164,6 +173,20 @@ namespace Game.Client
                     for (int k = 0; k < 2; k++)
                         if (In(t, 0.28f + 0.04f * k, 0.9f)) Put(o, Sg, HunterHide, 1, SkillFxArt.SignStep, dx * (3 * k - 5) - dy * (k == 0 ? 4 : -4), dy * (3 * k - 5) + dx * (k == 0 ? 4 : -4), 1 - U(t, 0.55f, 0.9f), face - 90, true);
                     HunterLow(o, t, 0.28f, -dx * 5, -dy * 5, 7, seed, 3);
+                    // Where it kicked off: earth thrown back the way it came from, and light where the boot bit. Dust rolls off
+                    // both sides of the way, never on it; coming up, the heels throw a little more out behind.
+                    Warmth(o, HunterDust, t, 0, 0.36f, 120, -dx * L, -dy * L, 0.9f);
+                    HunterLow(o, t, 0.01f, -dx * (L + 7), -dy * (L + 7), 20, seed + 11, 6, 0.6f);
+                    FxLayers.Rubble(o, HunterDust, 4, t, 0.01f, 24, seed + 12, -dx * (L + 4), -dy * (L + 4));
+                    HunterBits(o, 4, t, 0.02f, 0.36f, 4, 28, seed + 13, -dx * L, -dy * L, 8, 90, face + 180, 6);
+                    for (int i = 0; i < 4; i++)
+                        for (int k = -1; k < 2; k += 2)
+                        {
+                            float far = -L * (0.85f - 0.22f * i);
+                            Puffs(o, HunterDust, 1, t, 0.05f + 0.05f * i, 0.46f + 0.05f * i, 1, 5, seed + 3 * i + k, 7, 0.5f, dx * far - dy * (9 + 2 * i) * k, dy * far + dx * (9 + 2 * i) * k, 3);
+                        }
+                    Warmth(o, HunterDust, t, 0.28f, 0.3f, 88, -dx * 4, -dy * 4, 0.7f);
+                    HunterLow(o, t, 0.29f, -dx * 12, -dy * 12, 13, seed + 14, 4, 0.55f);
                     return 0.9f;
                 }
                 case "blast_trap":
@@ -175,6 +198,13 @@ namespace Game.Client
                     float x = c.AwayX, y = c.AwayY;
                     // One great pad under the feet, pressed once.
                     if (In(t, 0.05f, 0.6f)) HunterPiece(o, HunterHide, SkillFxArt.HunterPaw, 34, x, y, 0.4f * U(t, 0.05f, 0.1f), U(t, 0.3f, 0.6f), 0, true, HunterDeep);
+                    // The ground answers: gold runs out over it from the pad, and motes of it go up well clear of the hunter.
+                    Warmth(o, FxRamp.Gold, t, 0.05f, 0.6f, 176, x, y, 0.9f, true);
+                    Burning(o, FxRamp.Gold, 12, t, 0.07f, 60, seed + 4, x, y + 4);
+                    FxLayers.Rubble(o, HunterDust, 4, t, 0.05f, 30, seed + 5, x, y - 2);
+                    // And once more, smaller, when all of it has come home.
+                    Warmth(o, FxRamp.Gold, t, 0.52f, 0.5f, 120, x, y, 0.8f);
+                    Burning(o, FxRamp.Gold, 8, t, 0.52f, 40, seed + 6, x + hx, y + hy, 200, 90);
                     // The tracks it has read come in to the hunter, left and right by turns, from everywhere but before the bow,
                     // and they move as the hunter moves.
                     for (int i = 0; i < 4; i++)
@@ -199,14 +229,22 @@ namespace Game.Client
                 }
                 case "trap_volley":
                     // Three ropes part in the hand; each is then its own trap's.
-                    for (int i = -1; i <= 1; i++) Slash(o, HunterHide, t, 0.06f, 0.16f, 20, 2, hx + Cos(face + 35 * i) * 12, hy + Sin(face + 35 * i) * 12, face + 35 * i);
-                    HunterLow(o, t, 0.13f, -dx * 4, -dy * 4, 9, seed, 3);
+                    for (int i = -1; i <= 1; i++) Slash(o, HunterHide, t, 0.06f, 0.16f, 34, 2, hx + Cos(face + 35 * i) * 18, hy + Sin(face + 35 * i) * 18, face + 35 * i);
+                    // Each goes off with its own light down its own way, and scraps of cord after it.
+                    for (int i = -1; i <= 1; i++)
+                    {
+                        float way = face + 35 * i;
+                        Warmth(o, HunterHide, t, 0.05f, 0.34f, 104, Cos(way) * 32, Sin(way) * 32, 0.8f);
+                        HunterBits(o, 3, t, 0.06f, 0.34f, 5, 30, seed + 3 + i, hx, hy, 7, 34, way, 6);
+                    }
+                    HunterLow(o, t, 0.13f, -dx * 6, -dy * 6, 14, seed, 5);
                     return 0.42f;
                 case "hunting_field":
                 {
                     // Both fists to the ground, then three hauls on the ropes.
                     float x = c.AwayX, y = c.AwayY;
-                    HunterLow(o, t, 0.07f, x, y, 13, seed, 5);
+                    HunterLow(o, t, 0.07f, x, y, 18, seed, 7);
+                    FxLayers.Rubble(o, HunterDust, 5, t, 0.07f, 30, seed + 1, x, y - 2);
                     for (int i = 0; i < 3; i++) HunterLow(o, t, 0.36f + 0.24f * i, x, y - 2, 9, seed + i, 3, 0.4f);
                     HunterLow(o, t, 1.25f, x, y - 2, 12, seed + 9);
                     return 1.55f;
@@ -249,7 +287,9 @@ namespace Game.Client
                     if (far > 10 && far < 110 && back < 1) HunterRope(o, ax, ay, 7, 0, 5 * (1 - U(t, 0.1f, 0.3f)), 0.95f, back, fly);
                     if (t < 0.12f) Put(o, FxShape.Shadow, FxRamp.Smoke, 12, 0, 0, -1, 0.5f * fly, 0, true);
                     if (In(t, 0.06f, 0.4f)) HunterPiece(o, HunterHide, SkillFxArt.HunterNoose + 1, 19, 0, 0, 1 - U(t, 0.26f, 0.4f), 0, far > 10 ? (float)Math.Atan2(ay, ax) * Deg : 0);
-                    HunterLow(o, t, 0.12f, 0, -1, 9, seed, 4, 0.45f);
+                    Warmth(o, HunterHide, t, 0.1f, 0.3f, 72, 0, 0, 0.7f);
+                    HunterLow(o, t, 0.12f, 0, -1, 15, seed, 6, 0.5f);
+                    HunterBits(o, 3, t, 0.12f, 0.28f, 6, 18, seed + 2, 0, 0, 5, 360, 0, 6);
                     if (In(t, 0.2f, 0.34f)) Put(o, FxShape.Glint, HunterHide, 7, 1, 7, 1, 1 - U(t, 0.27f, 0.34f));
                     return 0.45f;
                 }
@@ -258,6 +298,9 @@ namespace Game.Client
                     HunterJaws(o, HunterHide, t, 0, 0.22f, false, 0.34f, 0.01f, 30, 0, -1, 1 - U(t, 0.26f, 0.34f));
                     HunterLow(o, t, 0.05f, -12, -2, 7, seed, 3, 0.45f);
                     HunterLow(o, t, 0.05f, 12, -2, 7, seed + 1, 3, 0.45f);
+                    // Steel grates over the springs: sparks at either hinge.
+                    Warmth(o, HunterIron, t, 0.02f, 0.34f, 80, 0, -1, 0.5f);
+                    for (int k = -1; k < 2; k += 2) Burning(o, HunterIron, 5, t, 0.08f, 28, seed + 3 + k, 14 * k, 1, 110, k > 0 ? 35 : 145);
                     return 0.4f;
                 case LaidBlast:
                     // Only the fuse on the pan is lit.
@@ -277,7 +320,9 @@ namespace Game.Client
                         Put(o, FxShape.Streak, HunterHide, 18, 2, 0, 23 + up, a);
                         Put(o, FxShape.Blob, HunterHide, 8, 1, 0, 26 + up, a);
                     }
-                    HunterLow(o, t, 0.06f, 0, 0, 10, seed, 4, 0.5f);
+                    Warmth(o, HunterHide, t, 0.05f, 0.3f, 88, 0, 0, 0.75f);
+                    HunterLow(o, t, 0.06f, 0, 0, 17, seed, 7, 0.55f);
+                    FxLayers.Rubble(o, HunterDust, 4, t, 0.05f, 24, seed + 1);
                     return 0.36f;
                 default:
                 {
@@ -289,13 +334,18 @@ namespace Game.Client
                         float ex = wx * half * side, ey = wy * half * side;
                         HunterRope(o, ex, ey + 9, 0, 9, 3, a, 0, run, false);
                         if (In(t, 0.01f, 0.14f)) Put(o, FxShape.Glint, HunterHide, 9, 2, ex, ey + 14, 1 - U(t, 0.07f, 0.14f));
-                        HunterLow(o, t, 0.02f, ex, ey, 6, seed + side, 3, 0.4f);
+                        HunterLow(o, t, 0.02f, ex, ey, 12, seed + side, 5, 0.5f);
+                        Warmth(o, HunterHide, t, 0.01f, 0.34f, 88, ex, ey, 0.8f);
+                        FxLayers.Rubble(o, HunterDust, 3, t, 0.01f, 22, seed + 4 + side, ex, ey);
                     }
+                    Warmth(o, HunterHide, t, 0.2f, 0.34f, 120, 0, 0, 0.7f);
                     int feet = Math.Max(2, (int)Math.Round(c.Length / 11f));
                     for (int i = 1; i < feet; i++)
                     {
                         float off = (float)i / feet - 0.5f;
-                        HunterLow(o, t, 0.1f + 0.5f * Math.Abs(off), wx * c.Length * off, wy * c.Length * off, 4, seed + i, 2, 0.4f);
+                        HunterLow(o, t, 0.1f + 0.5f * Math.Abs(off), wx * c.Length * off, wy * c.Length * off, 9, seed + i, 3, 0.45f);
+                        // Thorns snap up along it as the briar is hauled tight.
+                        HunterBits(o, 2, t, 0.1f + 0.5f * Math.Abs(off), 0.34f, 3, 20, seed + 20 + i, wx * c.Length * off, wy * c.Length * off + 6, 9, 150, 90, 6);
                     }
                     return 0.7f;
                 }
@@ -336,6 +386,13 @@ namespace Game.Client
                     // it will be when it is down.
                     float open = U(t, 0.02f, 0.3f), size = 24 + 20 * Out(open);
                     HunterPiece(o, HunterHide, SkillFxArt.HunterNet + (open < 0.12f ? SkillFxArt.NetRolled : SkillFxArt.NetFlies), size, 0, 2 * Sin(t * 900), 1, 0, face + 4 * Sin(t * 1100), false);
+                    // Its light runs over the floor beneath, and knots shake loose behind.
+                    Lit(o, HunterHide, 88, 0, -6, 0.6f);
+                    for (int i = 0; i < 4; i++)
+                    {
+                        float u = Frac(t * 5 + i * 0.25f), off = (i % 2 == 0 ? 1 : -1) * (5 + 8 * u), behind = size * 0.4f + 26 * u;
+                        if (behind < come) Put(o, FxShape.Dot, HunterHide, u < 0.5f ? 3 : 2, 1, -dx * behind - dy * off, -dy * behind + dx * off, 1 - u);
+                    }
                     for (int side = -1; side < 2; side += 2)
                     {
                         float ahead = size * 0.46f, wide = size * 0.15f;
@@ -366,6 +423,11 @@ namespace Game.Client
                     if (t < 0.16f) HunterRope(o, R * (1.5f - 0.6f * U(t, 0, 0.1f)), 1, R * 0.3f, 1, 0, 1 - U(t, 0.1f, 0.16f));
                     if (In(t, 0.1f, 0.22f)) Put(o, FxShape.Glint, HunterHide, 9, 2, R * 0.55f, 2, 1 - U(t, 0.15f, 0.22f));
                     HunterLow(o, t, 0.1f, 0, 0, R * 0.9f, seed, 6);
+                    // Hauled tight: what lay round it jumps away from it, and the floor about it, not under it, is lit.
+                    Warmth(o, HunterHide, t, 0.08f, 0.42f, Math.Max(120, R * 6), 0, 0, 1, true);
+                    Roller(o, HunterDust, 8, t, 0.1f, 0.5f, R * 0.9f, R + 20, 11, seed + 2, alpha: 0.7f);
+                    HunterBits(o, 7, t, 0.1f, 0.42f, R, R + 30, seed + 3, 0, 2, 10, 360, 0, 6);
+                    Burning(o, HunterHide, 8, t, 0.1f, R + 32, seed + 4, 0, 2);
                     return 0.64f;
                 }
                 case "bear_trap":
@@ -377,6 +439,12 @@ namespace Game.Client
                     if (In(t, 0.06f, 0.14f)) Put(o, FxShape.Glint, HunterIron, 11, 2, 0, R * 0.55f, 1 - U(t, 0.1f, 0.14f));
                     HunterDrops(o, t, 0.08f, 5, R * 0.6f, 7, seed);
                     HunterLow(o, t, 0.06f, 0, -2, R, seed, 4);
+                    // Iron on iron: a fan of sparks off both hinges, the floor round it white for an instant, and clods kicked out.
+                    Warmth(o, HunterIron, t, 0.05f, 0.44f, Math.Max(136, R * 6), 0, 0, 1, true);
+                    for (int k = -1; k < 2; k += 2) Burning(o, FxRamp.Powder, 9, t, 0.065f, 54, seed + 5 + k, k * R * 0.95f, 2, 110, k > 0 ? 25 : 155);
+                    Roller(o, HunterDust, 8, t, 0.065f, 0.5f, R, R + 22, 12, seed + 7, alpha: 0.7f);
+                    FxLayers.Rubble(o, HunterDust, 6, t, 0.06f, R + 28, seed + 8);
+                    Quake(o, t, 0.06f, 0.16f);
                     return 0.82f;
                 }
                 case "hunters_shot":
@@ -397,6 +465,8 @@ namespace Game.Client
                     // The weights open from the middle to the real edge and touch down there, and the mesh between them settles after.
                     const float down = 0.12f;
                     float open = Out(U(t, 0, down)), size = R * 208 / 92 * (0.35f + 0.65f * open), gone = U(t, 0.6f, 0.92f);
+                    // The floor round it lit as it comes down, under the mesh so that every cord still shows.
+                    Warmth(o, HunterHide, t, down - 0.04f, 0.46f, R * 4, 0, 0, 1, true);
                     HunterPiece(o, HunterHide, SkillFxArt.HunterNet + (t < 0.3f ? SkillFxArt.NetOpen : SkillFxArt.NetFallen), size, 0, t < down ? 5 * (1 - open) : t < 0.3f ? 2 * (1 - U(t, down, 0.3f)) : 0, 0.95f, gone, 0, true);
                     for (int i = 0; i < 12; i++)
                     {
@@ -404,13 +474,20 @@ namespace Game.Client
                         // The heavy things go first when it is taken up, too.
                         if (t < 0.92f) Put(o, FxShape.Dot, HunterIron, 4, t < 0.2f ? 2 : 1, Cos(a) * far, Sin(a) * far - sink, 1 - U(t, 0.62f, 0.9f), 0, true);
                         if (i % 2 == 0) HunterLow(o, t, down, Cos(a) * R, Sin(a) * R, 4, seed + i, 2, 0.45f);
+                        if (i % 3 == 0) Burning(o, HunterIron, 3, t, down, 24, seed + 30 + i, Cos(a) * R, Sin(a) * R, 100, a);
                     }
+                    // All the weights down at once: dust rolled out from under its edge.
+                    Roller(o, HunterDust, 12, t, down, 0.5f, R, R + 22, 11, seed + 5, alpha: 0.65f);
+                    FxLayers.Rubble(o, HunterDust, 6, t, down, R + 24, seed + 6);
                     return 0.94f;
                 }
                 case "decoy":
                 {
                     float blast = FxLayers.Blast(o, t, R, HunterHide, seed, 8, 4, true, 0.9f);
-                    HunterBits(o, 7, t, 0.02f, 0.6f, 4, R * 1.1f, seed + 3, 0, 8, 18);
+                    Warmth(o, FxRamp.Powder, t, 0, 0.5f, R * 4.4f, 0, 0, 1);
+                    if (t < 0.12f) Put(o, FxShape.Rays, FxRamp.Powder, SkillFxArt.Wide(R * 2.6f), seed & 3, 0, 2, 0.85f * (1 - U(t, 0.04f, 0.12f)), 0, true);
+                    Burning(o, FxRamp.Powder, 12, t, 0.02f, R * 1.6f, seed + 4, 0, 5);
+                    HunterBits(o, 12, t, 0.02f, 0.64f, 4, R * 1.5f, seed + 3, 0, 8, 22);
                     // Its bell, thrown up.
                     if (In(t, 0.03f, 0.7f))
                     {
@@ -436,7 +513,7 @@ namespace Game.Client
                     Burning(o, FxRamp.Powder, 18, t, 0.03f, R * 1.5f, seed, 0, 4);
                     FxLayers.Rubble(o, HunterDust, 6, t, 0.04f, R * 1.1f, seed);
                     FxLayers.Pall(o, t, 0.2f, R * 0.8f, 0, 4);
-                    FxLayers.Plumes(o, 6, t, 0.26f, R * 0.9f, seed, 0, 10);
+                    FxLayers.Plumes(o, 6, t, 0.26f, R * 0.9f, seed, 0, 10, ground: true);
                     FxLayers.Scorch(o, t, 0.12f, 1.2f, R, seed);
                     if (t < 0.4f) FxLayers.Light(o, FxRamp.Powder, R * 1.5f, 0.8f * (1 - U(t, 0.06f, 0.4f)), 0, 2);
                     Quake(o, t, 0, 0.3f);
@@ -490,6 +567,7 @@ namespace Game.Client
             // Let go: the string's own line in gold across the bow's end, closing on the grip and gone. It stays off the arrow's way.
             if (c.Mark > 0)
             {
+                Lit(o, FxRamp.Gold, 88, (float)Math.Cos(c.Dir) * 22, (float)Math.Sin(c.Dir) * 22, 0.7f * c.Mark);
                 float way = c.Dir * Deg, far = 11 - 3 * (1 - c.Mark), x = Cos(way) * far, y = Body + Sin(way) * far, half = 2 + 4 * c.Mark;
                 for (int k = -1; k < 2; k += 2) Put(o, FxShape.Streak, FxRamp.Gold, 6, 0, x - Sin(way) * half * k, y + Cos(way) * half * k, 0.9f * c.Mark, way + 90 - 16 * k);
             }
