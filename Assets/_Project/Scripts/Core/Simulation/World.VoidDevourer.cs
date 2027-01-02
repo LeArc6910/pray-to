@@ -94,7 +94,7 @@ namespace Game.Core
         // What being snapped up itself does of the attack's damage; the rest comes if nobody gets them out in time.
         const float SnapShare = 0.35f;
         // The scales over its throat: what a companion must do to them to have it spit out whoever is inside.
-        const float ThroatShare = 0.015f / LongHealthGrown;
+        const float ThroatShare = 0.015f / (LongHealthGrown * EndHealthGrown);
 
         // Caught in the snap (UpdateHazards): in, unless it holds as many as it can already.
         void Swallow(Boss boss, Player player, int most, int damage, int cause)
@@ -108,7 +108,7 @@ namespace Game.Core
             player.Position = boss.Position;
             player.Corrections++;
             if (!PropsOf(boss, PropKind.Throat).Any())
-                _props.Add(new BossProp(_nextId++, boss.Id, PropKind.Throat, ThroatAt(boss), 0.9f, Math.Max(1, boss.MaxHealth * ThroatShare)));
+                _props.Add(new BossProp(_nextId++, boss.Id, PropKind.Throat, ThroatAt(boss), 0.9f, Math.Max(1, boss.MaxHealth * ThroatShare * DeviceShare(boss))));
         }
 
         static Vec2 ThroatAt(Boss boss) => boss.Position + boss.BodyWay * (boss.Definition.Radius * 0.7f);

@@ -106,19 +106,19 @@ namespace Game.Client
             public Vector3 HeadOnScreen(int head) => Mouth[head] - Along[head] * 0.6f;
 
             // How long the necks have in all is not told: with others about it is shorter, and the way it runs out says which.
-            public void ReadWindow(float share, int alive)
+            public void ReadWindow(float share, int alive, float together, float alone)
             {
                 if (share <= 0) WindowFrom = -1;
                 else if (WindowFrom < 0)
                 {
                     WindowFrom = Time.time;
                     _windowWas = share;
-                    WindowFor = alive > 1 ? World.HydraWindow : World.HydraWindowAlone;
+                    WindowFor = alive > 1 ? together : alone;
                 }
                 else if (Time.time - WindowFrom > 1 && _windowWas - share > 0.02f)
                 {
                     float all = (Time.time - WindowFrom) / (_windowWas - share);
-                    if (all < World.HydraWindowAlone + 2) WindowFor = all < (World.HydraWindow + World.HydraWindowAlone) / 2 ? World.HydraWindow : World.HydraWindowAlone;
+                    if (all < alone * 1.15f) WindowFor = all < (together + alone) / 2 ? together : alone;
                 }
                 Window = share;
             }
@@ -334,7 +334,9 @@ namespace Game.Client
                 alive = _client.IsDead ? 0 : 1;
                 foreach (var other in _client.Others()) if (other.Kind == EntityKind.Player && !other.IsDead) alive++;
             }
-            hydra.ReadWindow(window, alive);
+            // Awakened it has longer (World.HydraTime).
+            if (!(ActiveBoss is EntityView fought) || fought.Boss?.Id != HydraId) hydra.ReadWindow(window, alive, World.HydraWindow, World.HydraWindowAlone);
+            else hydra.ReadWindow(window, alive, World.HydraTime(fought.Boss, fought.Awakening, false), World.HydraTime(fought.Boss, fought.Awakening, true));
             (hydra.Cut, hydra.Low, hydra.Sunk) = (cut, low, sunk);
             var way = facing;
             if (tail is Vec2 behind && breast is Vec2 before)

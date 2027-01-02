@@ -195,14 +195,14 @@ namespace Game.Core.Tests
             Assert.AreEqual(2 + RiftStageSheet.Current.Of(10).Runes, Runes(10));
         }
 
-        // boss_awaken.csv: the apostle's own steps, milder than the rift's, which it used to share.
+        // boss_awaken.csv: the four of level 60 have steps of their own, each with four tenths more health than the last, so that
+        // whoever is far stronger than they first were finds a fight (Docs/BossHealthPlan.md). Their blows are what they were.
         [Test]
-        public void TheApostleHasStepsOfItsOwnAndTheOthersTheRifts()
+        public void TheLastFourHaveStepsOfTheirOwnAndTheOthersTheRifts()
         {
             Assert.IsEmpty(Bosses.Shipped.Errors);
-            var apostle = Bosses.Shipped.Find("fallen_apostle");
-            // The red dragon's and the black hydra's too (EB8, EB9): all three are fought at the end, where the rifts' steps would stand too steep.
-            foreach (var own in new[] { apostle, Bosses.Shipped.Find("red_dragon"), Bosses.Shipped.Find("black_hydra") })
+            var last = new[] { "fallen_apostle", "void_devourer", "red_dragon", "black_hydra" };
+            foreach (var own in last.Select(Bosses.Shipped.Find))
             {
                 Assert.AreEqual(10, own.AwakenSteps.Count, own.Id);
                 Assert.AreEqual(1, own.AwakenStep(0).Health, own.Id);
@@ -210,14 +210,18 @@ namespace Game.Core.Tests
                 for (int i = 1; i <= 10; i++)
                 {
                     var step = own.AwakenStep(i);
-                    Assert.Greater(step.Health, own.AwakenStep(i - 1).Health, $"{own.Id} health at {i}");
-                    Assert.Greater(step.Damage, own.AwakenStep(i - 1).Damage, $"{own.Id} damage at {i}");
+                    Assert.AreEqual(1.4f, step.Health / own.AwakenStep(i - 1).Health, 0.02f, $"{own.Id} health at {i}");
+                    Assert.LessOrEqual(step.Device, step.Health, $"{own.Id} devices at {i}");
+                    Assert.GreaterOrEqual(step.Device, own.AwakenStep(i - 1).Device, $"{own.Id} devices at {i}");
+                    if (own.Id == "void_devourer") Assert.AreEqual(RiftStageSheet.Current.Of(i).Damage, step.Damage, $"{own.Id} damage at {i}");
+                    else Assert.Greater(step.Damage, own.AwakenStep(i - 1).Damage, $"{own.Id} damage at {i}");
                 }
             }
-            foreach (var other in Bosses.Shipped.Bosses.Where(b => b.Awakenings > 0 && b != apostle && b.Id != "red_dragon" && b.Id != "black_hydra"))
+            foreach (var other in Bosses.Shipped.Bosses.Where(b => b.Awakenings > 0 && !last.Contains(b.Id)))
                 for (int i = 1; i <= other.Awakenings; i++)
                 {
                     Assert.AreEqual(RiftStageSheet.Current.Of(i).Health, other.AwakenStep(i).Health, other.Id);
+                    Assert.AreEqual(RiftStageSheet.Current.Of(i).Health, other.AwakenStep(i).Device, other.Id);
                     Assert.AreEqual(RiftStageSheet.Current.Of(i).Damage, other.AwakenStep(i).Damage, other.Id);
                 }
         }
@@ -250,6 +254,20 @@ namespace Game.Core.Tests
         [TestCase("dummy,1,1.5,1.2\ndummy,2,2,x\n", TestName = "Not a number")]
         [TestCase("nobody,1,1.5,1.2\n", TestName = "No such boss")]
         public void StepsThatCannotStandAreSaid(string rows) => Assert.IsNotEmpty(OwnSteps(rows).Errors);
+
+        // What its devices grow by may be a column of its own; left out or blank, it is its health's.
+        [Test]
+        public void ItsDevicesMayGrowBySlowerStepsThanItsHealth()
+        {
+            var with = BossSheet.Parse(BossHeader + "dummy,허수아비,1000,50,0,2,1,,1,3,10,1,2\n", AttackHeader + Slam("a", ""), Monsters.Shipped,
+                awakenCsv: "boss,stage,health,damage,device\ndummy,1,2,1.1,1.5\ndummy,2,4,1.2,\n");
+            Assert.IsEmpty(with.Errors);
+            Assert.AreEqual(1.5f, with.Find("dummy").AwakenStep(1).Device);
+            Assert.AreEqual(4, with.Find("dummy").AwakenStep(2).Device);
+            Assert.AreEqual(3, OwnSteps("dummy,1,1.5,1.25\ndummy,2,3,2\n").Find("dummy").AwakenStep(2).Device);
+            Assert.IsNotEmpty(BossSheet.Parse(BossHeader + "dummy,허수아비,1000,50,0,2,1,,1,3,10,1,1\n", AttackHeader + Slam("a", ""), Monsters.Shipped,
+                awakenCsv: "boss,stage,health,damage,device\ndummy,1,2,1.1,0\n").Errors);
+        }
 
         // The dummy, awakening twice, with these rows of boss_awaken.csv.
         static BossData OwnSteps(string rows) => BossSheet.Parse(BossHeader + "dummy,허수아비,1000,50,0,2,1,,1,3,10,1,2\n", AttackHeader + Slam("a", ""),

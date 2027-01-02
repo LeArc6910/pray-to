@@ -303,6 +303,34 @@ namespace Game.Core.Tests
             Assert.IsFalse(world.Hazards.Any(h => h.Source == boss.Id && h.Damage > 0), "and nothing of it is left to come");
         }
 
+        // Twice the health, and up to 28.9 times that awakened (Docs/BossHealthPlan.md): what must be cut in time is what it was
+        // of the 750000 it had, times the steps it had then.
+        [Test]
+        public void HoweverMuchHealthItHasItsLightAndItsRedStarAskForNoMore([Values(0, 5, 10)] int awakening)
+        {
+            float before = 750000 * (awakening == 0 ? 1 : awakening == 5 ? 1.35f : 1.85f);
+            var world = Lair(out var boss, out var player, awakening: awakening);
+            // The world's difficulty.
+            before *= boss.MaxHealth / (boss.Definition.Health * boss.Definition.AwakenStep(awakening).Health);
+            Force(world, boss, "star_draw");
+            Run(world, 0.1f);
+            Assert.AreEqual(before * 0.13f * 0.22f / 1.25f, Body(boss).LightLeft * boss.MaxHealth * 0.13f, before * 1e-4f, "the light");
+
+            boss.Health = boss.MaxHealth * 0.2f;
+            Run(world, 4);
+            Force(world, boss, "red_nova", 3);
+            Run(world, 1);
+            float from = boss.Health, blow = 0;
+            for (int i = 0; i < 400 && boss.State != BossState.Stun; i++)
+            {
+                float was = boss.Health;
+                world.Hurt(boss, player, 4000);
+                blow = Math.Max(blow, was - boss.Health);
+            }
+            Assert.AreEqual(BossState.Stun, boss.State);
+            Assert.That(from - boss.Health, Is.InRange(before * 0.22f * 0.15f / 1.25f - blow, before * 0.22f * 0.15f / 1.25f + blow * 2), "the red star");
+        }
+
         static bool Falls(World world, Boss boss, Hazard h, string id) => h.Source == boss.Id && h.Beat != 0 && h.Damage > 0 && h.ResolveTick - world.Tick == 1 && boss.Attack?.BeatAt(h.Beat)?.Id.StartsWith(id) == true;
 
         static string BeatAt(Boss boss, Hazard h) => boss.Attack.BeatAt(h.Beat).Id;

@@ -632,6 +632,9 @@ namespace Game.Core
         // a share of its boss's health: divided by these, it takes as long as it did.
         // (The old demon king, of level 57, a tenth: level with the least of those of 60, not over them all.)
         internal const float HealthGrown = 1.5f, LongHealthGrown = 1.25f, KingHealthGrown = 1.1f;
+        // The apostle, the devourer and the red dragon had twice as much again on 2027-01-02 (Docs/BossHealthPlan.md), on top of
+        // LongHealthGrown; what their awakenings add is the sheet's (DeviceShare).
+        internal const float EndHealthGrown = 2;
         // What its last stroke takes to play out before it sags.
         public const float FollowThrough = 0.4f;
         // The breath between a finisher and plain blows where no groggy comes between them, and before a finisher's telegraph

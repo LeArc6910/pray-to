@@ -18,7 +18,7 @@ namespace Game.Core
         // What falling in does of its first attack's damage.
         const float HoleShare = 0.3f;
         // A light's share of its health, how many put out bring it down, and for how long.
-        public const float BellyShare = 0.012f / LongHealthGrown;
+        public const float BellyShare = 0.012f / (LongHealthGrown * EndHealthGrown);
         public const int LightsToFell = 3;
         public const float FelledSeconds = 6;
         // Where the lights are along the body from the head.
@@ -115,7 +115,7 @@ namespace Game.Core
             while (boss.Holes.Count >= MostHoles(boss.Phase)) CloseHole(boss, boss.Holes[0]);
             var hole = new DevouredGround { At = at, Radius = HoleRadius, Opened = Tick };
             int place = Enumerable.Range(0, BellyBack.Length).First(i => boss.Holes.All(h => h.Light == null || h.Light.Order != i));
-            hole.Light = new BossProp(_nextId++, boss.Id, PropKind.Belly, BellyAt(boss.Position, boss.BodyWay, place), PropRadius(PropKind.Belly), Math.Max(1, boss.MaxHealth * BellyShare)) { Order = place };
+            hole.Light = new BossProp(_nextId++, boss.Id, PropKind.Belly, BellyAt(boss.Position, boss.BodyWay, place), PropRadius(PropKind.Belly), Math.Max(1, boss.MaxHealth * BellyShare * DeviceShare(boss))) { Order = place };
             _props.Add(hole.Light);
             boss.Holes.Add(hole);
             PaintHoles(boss);

@@ -56,7 +56,7 @@ namespace Game.Core
         // Host and client must run the same rules and sheets, so a different version is refused (Docs/CrossPlay.md 버전 정책:
         // every change to the rules, the sheets or a message goes up; PC, phone and web of the same version play together).
         // The file VERSION, the game's own version, starts with the same two numbers (Docs/Updates.md; VersionTests).
-        public const string Version = "0.225.0";
+        public const string Version = "0.226.0";
 
         // Why a joiner of another version is refused, and who has to update: the older side.
         public static string VersionRefusal(string theirs)
@@ -150,21 +150,31 @@ namespace Game.Core
 
         internal static ushort Whole(float value) => (ushort)Math.Clamp((int)MathF.Ceiling(value), 0, ushort.MaxValue);
 
-        // An entity's health in two bytes: whole points up to 32767, and above that (the later bosses and the rift's
+        // An entity's health, in two bytes: whole points up to 32767, and above that (the later bosses and the rift's
         // guardians, with more players) in steps of 64 with the top bit set, up to about a million. Rounded up, so
         // something alive never reads as dead.
-        // Past a million (an endgame boss before four, awakened ones) the steps are of 1024.
-        public const int CoarseHealthStep = 64, VastHealthStep = 1024;
+        // Past a million (an endgame boss, and the awakened ones up to hundreds of millions before four) it goes as whole
+        // points again, in two bytes more: only such a boss costs them.
+        public const int CoarseHealthStep = 64, MostHealth = 0x3FFFFFFF;
 
-        internal static ushort Health(float value)
+        internal static void WriteHealth(this BinaryWriter writer, float value)
         {
-            int whole = Math.Max(0, (int)MathF.Ceiling(value));
-            if (whole <= 0x7FFF) return (ushort)whole;
-            if (whole <= 0x3FFF * CoarseHealthStep) return (ushort)(0x8000 | (whole + CoarseHealthStep - 1) / CoarseHealthStep);
-            return (ushort)(0xC000 | Math.Min(0x3FFF, (whole + VastHealthStep - 1) / VastHealthStep));
+            int whole = (int)Math.Clamp(Math.Ceiling((double)value), 0, MostHealth);
+            if (whole <= 0x7FFF) writer.Write((ushort)whole);
+            else if (whole <= 0x3FFF * CoarseHealthStep) writer.Write((ushort)(0x8000 | (whole + CoarseHealthStep - 1) / CoarseHealthStep));
+            else
+            {
+                writer.Write((ushort)(0xC000 | whole >> 16));
+                writer.Write((ushort)whole);
+            }
         }
 
-        internal static float ReadHealth(ushort packed) => (packed & 0x8000) == 0 ? packed : (packed & 0x3FFF) * (float)((packed & 0x4000) == 0 ? CoarseHealthStep : VastHealthStep);
+        internal static float ReadHealth(this BinaryReader reader)
+        {
+            int packed = reader.ReadUInt16();
+            if ((packed & 0x8000) == 0) return packed;
+            return (packed & 0x4000) == 0 ? (packed & 0x3FFF) * (float)CoarseHealthStep : (packed & 0x3FFF) << 16 | reader.ReadUInt16();
+        }
 
         internal static ushort Eighths(float value) => (ushort)Math.Clamp((int)MathF.Round(value * 8), 0, ushort.MaxValue);
 
@@ -1895,8 +1905,8 @@ namespace Game.Core
                 else w.Write((byte)entity.Type);
                 w.WriteNear(entity.Position, Self.Position);
                 w.Write(Protocol.PackDirection(entity.Facing));
-                w.Write(Protocol.Health(entity.Health));
-                w.Write(Protocol.Health(entity.MaxHealth));
+                w.WriteHealth(entity.Health);
+                w.WriteHealth(entity.MaxHealth);
                 w.Write(entity.State);
                 w.Write((byte)entity.Phase);
             }
@@ -2083,8 +2093,8 @@ namespace Game.Core
                     EntityState.IsWide(kind) ? r.ReadUInt16() : r.ReadByte(),
                     r.ReadNear(position),
                     Protocol.UnpackDirection(r.ReadByte()),
-                    Protocol.ReadHealth(r.ReadUInt16()),
-                    Protocol.ReadHealth(r.ReadUInt16()),
+                    r.ReadHealth(),
+                    r.ReadHealth(),
                     r.ReadByte(),
                     r.ReadByte()));
             }

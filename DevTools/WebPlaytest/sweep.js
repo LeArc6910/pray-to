@@ -4771,6 +4771,13 @@ async function hydra(browser) {
     check(!!again && again.hydra.awakening === 1, `각성 1로 온다 (${again ? again.hydra.awakening : '안 옴'})`);
     await rest(1500);
     await shot('awakened-enter', '각성 1의 등장: 물이 다시 검어진다');
+    // At the last awakening its heads have far more, and the clock to cut the others is as much longer (World.HydraTime):
+    // alone 15 seconds at none, some 59 here.
+    await game.until(t => /:(Approach|Telegraph|Recover)/.test(state(t)), 9000, game.state);
+    await game.send(`heal; boss ${id} awaken 10; boss ${id} breakpart 0`);
+    const late = await game.until(t => t.hydra.window > 0, 4000, game.state);
+    check(!!late && late.hydra.awakening === 10 && late.hydra.window > 45 && late.hydra.window < 62, `각성 10의 머리 시계는 약 59초 (${late ? late.hydra.window : '없음'})`);
+    await shot('awakened-window', '각성 10에서 머리 하나를 벤 뒤: 긴 시계');
     await game.context.close();
   }
 }

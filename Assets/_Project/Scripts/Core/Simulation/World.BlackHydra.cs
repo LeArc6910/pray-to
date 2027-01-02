@@ -22,6 +22,9 @@ namespace Game.Core
         public const int HydraFirst = 10, HydraTailMark = 13, HydraBreastMark = 14;
         // From the first head cut off until they grow back: with others about, and alone. What of a head grows back.
         public const float HydraWindow = 8 * LongHealthGrown, HydraWindowAlone = 12 * LongHealthGrown, HydraGrown = 0.3f;
+        // Awakened, its heads have many times as much: the time grows by the root of it, so that whoever cuts them evenly has
+        // no more of it than they need, and whoever takes one at a time still gets somewhere.
+        public static float HydraTime(BossDefinition boss, int awakening, bool alone) => (alone ? HydraWindowAlone : HydraWindow) * MathF.Sqrt(1 / DeviceShare(boss, awakening));
         public const float HydraReel = 2;
         // How long ago the slow head saw one where it strikes.
         const float DrowsyBehind = 1.4f;
@@ -238,7 +241,7 @@ namespace Game.Core
                 head.Lands = head.Stays = -1;
                 _fell.Add(at);
                 if (_until >= 0) return;
-                _window = Ticks(_fighters.Count(p => !p.IsDead) > 1 ? HydraWindow : HydraWindowAlone);
+                _window = Ticks(HydraTime(Boss.Definition, Boss.Awakening, _fighters.Count(p => !p.IsDead) <= 1));
                 _until = World.Tick + _window;
             }
 

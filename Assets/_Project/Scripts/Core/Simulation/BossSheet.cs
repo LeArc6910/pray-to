@@ -820,7 +820,7 @@ namespace Game.Core
             if (awakening <= 0) return BossAwakenStep.None;
             if (AwakenSteps.Count > 0) return AwakenSteps[Math.Min(awakening, AwakenSteps.Count) - 1];
             var row = RiftStageSheet.Current.Of(awakening);
-            return new BossAwakenStep(row.Health, row.Damage);
+            return new BossAwakenStep(row.Health, row.Damage, row.Health);
         }
     }
 

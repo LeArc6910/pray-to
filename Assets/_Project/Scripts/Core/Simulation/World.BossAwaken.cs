@@ -35,6 +35,16 @@ namespace Game.Core
         // A boss's health for one fighter in this world, at its awakening.
         internal float BossHealth(Boss boss) => BossHealth(boss.Definition) * boss.Definition.AwakenStep(boss.Awakening).Health;
 
+        // What of its share of the boss's health a device (scales, a light, a lit part) still asks at its awakening: those
+        // of the sheet's device column grow more slowly than the boss's health, or not at all.
+        static float DeviceShare(Boss boss) => DeviceShare(boss.Definition, boss.Awakening);
+
+        static float DeviceShare(BossDefinition boss, int awakening)
+        {
+            var step = boss.AwakenStep(awakening);
+            return step.Device / step.Health;
+        }
+
         void Awaken(Boss boss)
         {
             if (boss.Awakening > 0) _awakened[boss.Id] = boss.Definition.AwakenStep(boss.Awakening).Damage;

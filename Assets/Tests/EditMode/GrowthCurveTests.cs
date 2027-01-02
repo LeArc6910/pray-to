@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Linq;
 using NUnit.Framework;
 
@@ -141,9 +142,10 @@ namespace Game.Core.Tests
         {
             // A pair is one fight: both of its healths together. All grew half as much again, but those of level 60,
             // long already, only by a quarter, and the old demon king by a tenth, to be no more than they are (a person's
-            // choices, 2027-01-01): the ladder is that of the healths before.
+            // choices, 2027-01-01), and three of the last four twice that (2027-01-02): the ladder is that of the healths before.
             static float Whole(BossDefinition boss) => (boss.Health + (boss.Twin?.Health ?? 0))
-                / (boss.Id == "old_demon_king" ? World.KingHealthGrown : boss.Level >= 60 ? World.LongHealthGrown : World.HealthGrown);
+                / (boss.Id == "old_demon_king" ? World.KingHealthGrown
+                    : boss.Level < 60 ? World.HealthGrown : World.LongHealthGrown * (boss.Id == "black_hydra" ? 1 : World.EndHealthGrown));
             Assert.LessOrEqual(Bosses.Shipped.Find("old_demon_king").Health, Bosses.Shipped.Bosses.Where(b => b.Level >= 60).Min(b => b.Health));
             var ladder = Bosses.Shipped.Fights.OrderBy(b => b.Level).ToList();
             for (int i = 1; i < ladder.Count; i++)
@@ -188,20 +190,37 @@ namespace Game.Core.Tests
         [Test]
         public void TheBiggestBossesHealthStillFitsInASnapshot()
         {
-            // Small numbers go exactly, as before.
-            foreach (float health in new[] { 0f, 0.2f, 1, 690, 32767 })
+            float Sent(float health)
             {
-                Assert.AreEqual(MathF.Ceiling(health), Protocol.ReadHealth(Protocol.Health(health)), $"{health}");
+                var data = new MemoryStream();
+                using var writer = new BinaryWriter(data);
+                writer.WriteHealth(health);
+                data.Position = 0;
+                using var reader = new BinaryReader(data);
+                float read = reader.ReadHealth();
+                Assert.AreEqual(data.Length, data.Position, $"{health}: all that was written is read");
+                return read;
             }
-            // The last boss with four players, and far more: within a step (64 up to a million, 1024 past it), never less
-            // than the truth, never dead while alive.
-            var last = Bosses.Shipped.Bosses.OrderByDescending(b => b.Health).First();
-            float four = last.Health * (1 + 3 * last.HealthPerPlayer / 100f);
-            Assert.Greater(four, ushort.MaxValue, "the case two bytes of whole points could not hold");
-            foreach (float health in new[] { 32768f, 65535, 82000, four, four - 1, 1_000_000, 1_048_512, 1_048_513, four * 3 })
+            // Small numbers go exactly.
+            foreach (float health in new[] { 0f, 0.2f, 1, 690, 32767 }) Assert.AreEqual(MathF.Ceiling(health), Sent(health), $"{health}");
+            // Up to a million within a step of 64, never less than the truth, never dead while alive.
+            foreach (float health in new[] { 32768f, 65535, 82000, 1_000_000, 1_048_512 })
             {
-                float read = Protocol.ReadHealth(Protocol.Health(health));
-                Assert.That(read - health, Is.InRange(0f, health > 0x3FFF * Protocol.CoarseHealthStep ? Protocol.VastHealthStep : Protocol.CoarseHealthStep), $"{health}");
+                Assert.That(Sent(health) - health, Is.InRange(0f, Protocol.CoarseHealthStep), $"{health}");
+            }
+            // Past it exactly: every boss at each awakening, alone and before four, on the hardest.
+            float hardest = DifficultySheet.Current.Levels.Max(l => l.Health);
+            foreach (var boss in Bosses.Shipped.Bosses)
+            {
+                for (int stage = 0; stage <= 10; stage++)
+                {
+                    foreach (float four in new[] { 1, 1 + 3 * boss.HealthPerPlayer / 100f })
+                    {
+                        float health = boss.Health * four * hardest * boss.AwakenStep(stage).Health;
+                        Assert.Less(health, Protocol.MostHealth, $"{boss.Id} {stage}");
+                        if (health > 1_048_512) Assert.AreEqual(MathF.Ceiling(health), Sent(health), $"{boss.Id} {stage}");
+                    }
+                }
             }
         }
 

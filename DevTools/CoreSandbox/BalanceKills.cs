@@ -37,8 +37,13 @@ namespace CoreSandbox
             var puts = enchant == "best" ? Puts : new[] { enchant == "none" ? SkillTag.None : ElementResists.Element(enchant) };
             foreach (var stage in BalanceStage.All.Where(s => stages == "all" || stages.Split(',').Contains(s.Name)))
             {
-                List<(BossDefinition Boss, int Awaken)> preys = (which == "all" ? Preys[stage.Name] : which.Split(',')).Select(id => bosses.Bosses.First(b => b.Id == id)).SelectMany(b => b.Awakenings > 0 && stage.Name == "최종"
-                    ? new[] { (Boss: b, Awaken: 0), (Boss: b, Awaken: 10) } : new[] { (Boss: b, Awaken: 0) }).ToList();
+                // A boss as named, or at one awakening with @ after it (red_dragon@5). Unnamed stages: none and the last.
+                var preys = (which == "all" ? Preys[stage.Name] : which.Split(',')).SelectMany(name =>
+                {
+                    var boss = bosses.Bosses.First(b => b.Id == name.Split('@')[0]);
+                    if (name.Contains('@')) return new[] { (Boss: boss, Awaken: int.Parse(name.Split('@')[1])) };
+                    return boss.Awakenings > 0 && stage.Name == "최종" ? new[] { (Boss: boss, Awaken: 0), (Boss: boss, Awaken: 10) } : new[] { (Boss: boss, Awaken: 0) };
+                }).ToList();
                 var owners = classes.Classes.Where(c => only == "all" || only.Split(',').Contains(c.Id)).ToList();
                 var jobs = owners.SelectMany(o => preys.Select(p => (Owner: o, Prey: p))).ToList();
                 var times = jobs.AsParallel().AsOrdered().Select(job =>

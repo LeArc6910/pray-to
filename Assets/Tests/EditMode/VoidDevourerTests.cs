@@ -325,6 +325,28 @@ namespace Game.Core.Tests
             }
         }
 
+        // Twice the health, and up to 28.9 times that awakened (Docs/BossHealthPlan.md): the scales over its throat and the
+        // lights of its belly are what they were of the 825000 it had, times the rift's steps it took then. Its parts are its body.
+        [Test]
+        public void HoweverMuchHealthItHasItsThroatAndItsLightsAskForNoMore([Values(0, 5, 10)] int awakening)
+        {
+            var world = Lair(out var boss, out var player, out _, players: 2);
+            world.ForceAwakening(boss, awakening);
+            float before = 825000 * (awakening == 0 ? 1 : RiftStageSheet.Current.Of(awakening).Health)
+                * boss.MaxHealth / (boss.Definition.Health * boss.Definition.AwakenStep(awakening).Health);
+            world.Players[1].Position = boss.Home + new Vec2(0, 5);
+            Snap(world, boss, player);
+            Assert.AreEqual(before * 0.015f / 1.25f, world.Props.Single(p => p.Kind == PropKind.Throat).MaxHealth, before * 1e-4f);
+            var old = new HashSet<int>(world.Props.Select(p => p.Id));
+            foreach (var hole in boss.Holes.ToList()) world.ForceBreak(hole.Light);
+            for (int i = 0; i < 40 && world.Props.All(p => p.Kind != PropKind.Belly || old.Contains(p.Id)); i++)
+            {
+                if (boss.Attack == null) world.ForceAttack(boss, "swallow");
+                Run(world, 0.5f);
+            }
+            Assert.AreEqual(before * 0.012f / 1.25f, world.Props.First(p => p.Kind == PropKind.Belly && !old.Contains(p.Id)).MaxHealth, before * 1e-4f);
+        }
+
         [Test]
         public void WhoeverIsInsideAsItCrossesBeyondTheRimIsStillInTheFight()
         {

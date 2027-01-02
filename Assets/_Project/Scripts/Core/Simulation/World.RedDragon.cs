@@ -23,9 +23,9 @@ namespace Game.Core
         public const float DragonFlat = 0.64f, DragonRise = 0.77f;
         // Shut away behind its scales in its last phase, its chest takes this much of a blow.
         const float ChestShut = 0.4f;
-        const float DrawSeconds = 12, DrawAlone = 18, DrawSpine = 2, DrawNeeds = 0.22f / LongHealthGrown, DrawBlast = 6;
+        const float DrawSeconds = 12, DrawAlone = 18, DrawSpine = 2, DrawNeeds = 0.22f / (LongHealthGrown * EndHealthGrown), DrawBlast = 6;
         public const float PartStun = 3, NovaStun = 5;
-        const float NovaNeeds = 0.15f / LongHealthGrown;
+        const float NovaNeeds = 0.15f / (LongHealthGrown * EndHealthGrown);
         const float DragonTurn = 90, DragonTurnFast = 210;
 
         // Where a part is from the middle of the body: ahead, to its left, up; and its round. With its head low, or up.
@@ -125,6 +125,8 @@ namespace Game.Core
             float _turn;
 
             public float LeftOf(DragonPart part) => _left[(int)part];
+            // What is still to be cut from the part the light is drawn into, of the whole of that part.
+            internal float LightLeft => _lit < 0 ? 0 : _litLeft;
             public bool Broken(DragonPart part) => _left[(int)part] <= 0;
             public int Count => _left.Take((int)DragonPart.Chest).Count(l => l <= 0);
             public int Lit => _lit;
@@ -305,7 +307,7 @@ namespace Game.Core
                     // It reels, unless it rears up for a new phase or is at its great blow.
                     if (!Boss.IsDead && Boss.State != BossState.Roar && Boss.Attack?.Warning != AttackWarning.Strong && !Flown) Reel(PartStun);
                 }
-                if (!_cut && _nova >= NovaNeeds && Boss.Attack?.Id == RedNova && !Boss.IsDead)
+                if (!_cut && _nova >= NovaNeeds * DeviceShare(Boss) && Boss.Attack?.Id == RedNova && !Boss.IsDead)
                 {
                     _cut = true;
                     World._hazards.RemoveAll(h => h.Source == Boss.Id);
@@ -366,7 +368,7 @@ namespace Game.Core
                 var whole = Enumerable.Range(0, 9).Where(i => _left[i] > 0).ToList();
                 if (whole.Count == 0 || Boss.Phase >= 3) return;
                 _lit = whole[World._random.Next(whole.Count)];
-                _litLeft = Math.Min(DrawNeeds, _left[_lit]);
+                _litLeft = Math.Min(DrawNeeds * DeviceShare(Boss), _left[_lit]);
                 int spines = new[] { DragonPart.Nape, DragonPart.Back, DragonPart.Rump }.Count(Broken);
                 _litUntil = World.Tick + Ticks((World.Players.Count(p => !p.IsDead) > 1 ? DrawSeconds : DrawAlone) + DrawSpine * spines);
             }

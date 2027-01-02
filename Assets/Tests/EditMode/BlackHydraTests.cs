@@ -139,6 +139,23 @@ namespace Game.Core.Tests
             Assert.AreEqual(left, boss.Health / (float)boss.MaxHealth, 0.01f, "its health is that of its heads");
         }
 
+        // Awakened, its heads have many times as much (Docs/BossHealthPlan.md), and the time grows by the root of it.
+        [Test]
+        public void AwakenedTheTimeToCutTheOthersIsLonger([Values(1, 2)] int players)
+        {
+            float last = 0;
+            foreach (int awakening in new[] { 0, 1, 5, 10 })
+            {
+                var world = Lair(out var boss, out var player, players, awakening: awakening);
+                Body(boss).Force((int)World.HydraHead.Fierce);
+                var step = boss.Definition.AwakenStep(awakening);
+                float window = (players > 1 ? World.HydraWindow : World.HydraWindowAlone) * MathF.Sqrt(step.Health / step.Device);
+                Assert.AreEqual(window, Body(boss).WindowSeconds, 0.1f, $"awakening {awakening}");
+                Assert.Greater(window, last);
+                last = window;
+            }
+        }
+
         [Test]
         public void GrowingBackItDoesNotGoBackAPhase()
         {
