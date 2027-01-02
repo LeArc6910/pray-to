@@ -37,6 +37,10 @@
 
 ## 진행 중·기다리는 일 (2026-12-29)
 
+- **2027-01-02 정리**: 끝난 하위 세션 일곱(도감, 속성 원 세션, 전투 박자, 점검 반영 넷) 보관. 남은 하위 세션: 속성 이어받기 session_01SfAJxjps6VwvU7zbFxZbPS(B안 적용 중), 조합 session_01SfAJxhSe4XVEUxyJkBVYo7(사람이 이어 시켜 3단계까지 넣음, 0.225.0), 밸런스 session_01SfAJxkrRsNWMjj35BsVT4B(사람 지시로 보정표를 넣음, 0.224.0, 수정 중).
+- 총사·사냥꾼·아틸러리 session_01SfAJxkFGmds9KLez3doz45: 시안 36개를 게임에 넣을지 **사람의 답 대기**(초안 가지 `class-flourish-draft`, 페이지 https://claude.ai/artifact/6C2kzyu4hj8B72CzPgPzPx).
+- 새로 올라온 직업 점검 12건(전사~소환사, `Docs/EffectReview/`)은 아직 반영 안 함. 사람에게 물음.
+
 - 외부 점검(2026-12-31, 03:18 KST 확인): 보스 22 중 16 받음. 앞의 7건은 반영(대형 3종·수호자·여왕 세션은 보관). tide_serpent~gate_twins 9건은 사람이 반영을 시켜(2027-01-01) 셋이 고친다: 뱀·개미귀신·광맥 session_01SfAJxkPrDJpM3AdCCRYhvK, 모르그·흑기사·시구레 session_01SfAJxhRuejff4cU4pZzwv2, 망령·아라네·서리 session_01SfAJxmpJfHjWxYDiQQfmwP. 남은 것은 보스 6(잿불·거신·카일·역병·사도·옛 마왕)과 플레이어 스킬 전체, 7:25 AM KST 할당량 재개(로컬 session_01SfAJxi24ivS6mebn8oWYBT, "이어서"가 필요할 수 있음). 용암 거인·공허 군주 session_01SfAJxih2GfgtYRj1pYf1WS는 워닝 방향 시안 7가지(https://claude.ai/artifact/QGQ1DiFFAtJExBaPFgJxSr, 가지 mock/warn-directions)를 사람이 보고 "용암 고리 빼고 여섯 넣기"로 골라 여섯을 main에 넣었다(2026-12-31, 용암 고리는 지금 그대로).
 - 외부 검토(로컬 세션): 대형 보스 3종은 이펙트만, 나머지 보스 전부는 모션·이펙트, 할당량이 남으면 플레이어 스킬 이펙트 전체. 결과는 Docs/EffectReview/. 점검만 하고 고치는 것은 사람이 보고 정한다.
 - 직업 스킬 그림 비교 페이지: 끝(하위 세션 보관). 사람 판정 대기.
@@ -51,12 +55,7 @@
 - 붉은 용·검은 히드라 모션 개선(2026-12-30 사람 요청): 끝(1a05fc15, df81c0c4, 하위 세션 보관). 비교 페이지의 사람 판정 대기.
 - 붉은 용 외형 다듬기(2026-12-31 사람 요청): 끝. 사람이 "본판에 넣기"를 골라 가지 `look/red-dragon`의 외형만 main에 넣었다. 그 가지에 깔린 모션 판(`motion/alt-red_dragon`과 같은 것)은 넣지 않았고, 모션마다 사람의 판정을 기다린다. 하위 세션 보관(2026-12-31). 남음: 휴대폰에서 직접 싸워 보는 확인.
 - 보스 외형 점검·후처리(2026-12-30 사람 요청, 히드라 필수): 끝. 보스 27·몬스터 17의 새 그림 44종을 main에 넣음(3433ad47, 594bf6e8, Core tests·Web demo 성공, 하위 세션 보관). 점검 `Docs/BossLook.md`. 남음: 휴대폰 화면·깨어난 던전 보스전 확인, 로컬의 새 .meta 커밋.
-- 보스 전투 박자(2027-01-01 사람 요청 "일단 이대로 모든 보스에게 적용해줘"): session_01SfAJxiVZwvG4oHiKXZAJAE. 휴식 2~2.5초, 필살기 뒤 그로기 4초(추가 피해 없음, 지친 자세), 필살 간격 실제 25~30초(첫 5초 유지), 체력 1.5배(60레벨 1.25배). 초당 피해 상한은 사람이 아직 고르지 않아 넣지 않음.
-- 점검 반영 9종과 시험판 문 뒤 보스 이동: main에 들어감(2027-01-01, 관련 세션 보관). 파도 뱀·개미귀신 예고 방향 3건은 사람이 "지금 방향 유지"로 답해 끝남.
 - 속성 시스템 개편(2027-01-01): 설계안 `Docs/ElementRework.md`, 페이지 https://claude.ai/artifact/MHaG87fLvbFND2h47Si3NU (하위 세션 보관). **9절의 열 가지를 사람이 고르기를 기다린다.**
-- 밸런스 보정 후 표 시험 계산: session_01SfAJxkrRsNWMjj35BsVT4B (장비 파밍 수준 세 단계 포함, 게임 안 바꿈).
-- 받은 점검 전부 반영(2027-01-02 사람 지시, 다섯 세션): 아스트라·카일·역병 session_01SfAJxhk3a82RV42ZYRukJk, 사도·옛 마왕·잿불 session_01SfAJxhkQeQCXvtetr9aFjG, 모션 뱀·개미귀신·모르그·그룸·시구레 session_01SfAJxixfrbG3q7eAGsKkBn, 모션 망령·아라네·발두인·서리 session_01SfAJxhkpSeQfd2aLEcRXYN, 총사·사냥꾼·아틸러리 session_01SfAJxkFGmds9KLez3doz45. 연금술사·나머지 직업·평타·무기 기술 점검은 아직 안 옴.
-- 속성 개편(2027-01-02 사람 결정: 반응 제외, 저항 대책은 상한·면역 없음·상태 저항 무관만, 기름 대신 대장장이 무기 인첸트, 속성 무기 없애고 다른 무기로 채움, 1~5·7단계 전부): session_01SfAJxkHYTNmRJnvnENEJDK. 몬스터·아이템 도감(검색): session_01SfAJxhJgpruASwkb6yr4Av. 재료 조합 방식은 의견만 드림, 사람 답 대기.
 - 외부 검토 범위 바로잡기(2027-01-01 사람 말: 범위를 줄이라고 한 적 없음): 남은 6종(모션 포함) → 빠진 9종 모션 → 플레이어 스킬 순으로 로컬 총괄에 보냄(그때 연결 끊김, 저장만 됨). Docs/EffectReview/INDEX.md의 "사람이 범위를 좁혀"는 틀린 기록.
 - 로컬 세션에는 send_message로 직접 시킬 수 있다(원격 제어를 켠 세션이 list_sessions에 bridge로 보일 때).
 
