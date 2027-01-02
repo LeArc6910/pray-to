@@ -124,7 +124,7 @@ namespace Game.Core.Tests
             string Read(string file) => File.ReadAllText(RepoFile.Find("Assets/_Project/Data/Loot/" + file));
             string bases = Regex.Replace(Read(LootSheets.BasesFile), @"^(\w+_shield,[^,]*),shield,(\d+),,(Armor[^,\r]*)", "$1,weapon,$2,melee,Damage+40~50;$3", RegexOptions.Multiline);
             var data = LootSheets.Parse(bases, Read(LootSheets.AffixesFile), Read(LootSheets.RunesFile), Read(LootSheets.RunewordsFile),
-                Read(LootSheets.ConsumablesFile), Read(LootSheets.MaterialsFile), Read(LootSheets.RecipesFile), Read(LootSheets.SetsFile), Read(WeaponKind.File));
+                Read(LootSheets.ConsumablesFile), Read(LootSheets.MaterialsFile), Read(LootSheets.RecipesFile), Read(LootSheets.SetsFile), Read(WeaponKind.File), Read(LootSheets.CoresFile));
             Assert.AreEqual(ItemSlot.Weapon, data.FindBase("copper_shield").Slot);
             return data;
         }

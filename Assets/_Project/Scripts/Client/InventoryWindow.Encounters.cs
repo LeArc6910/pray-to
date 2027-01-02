@@ -22,13 +22,19 @@ namespace Game.Client
     sealed partial class InventoryWindow
     {
         Vector2 _thingScroll, _bagScroll;
-        // The pane a finger started dragging in (0 the thing's, 1 the bag's).
+        // The pane a finger started dragging in (0 the thing's, 1 the bag's, 2 a third one's).
         int _dragPane;
         GameScreen _encounterSeen;
         // The station's tab: a station in reach, or null for what is made by hand; the anvil's tab.
         TileType? _stationTab;
-        // Its [보스 장비] beside the workbench's own.
-        bool _stationBosses;
+        // Its [보스 장비] and [조합] beside the workbench's own.
+        enum BenchPage
+        {
+            Recipes,
+            Bosses,
+            Combine,
+        }
+        BenchPage _stationPage;
         // False when the station window has just opened: the first tab is the station nearest (null is 손 제작, so
         // a null tab alone cannot mean "not chosen yet").
         bool _stationTabPicked;
@@ -46,7 +52,10 @@ namespace Game.Client
         }
 
         // The workbench's window on the bosses' gear, for the picture tests. The window must have drawn once before.
-        internal void ShowBossGear() => (_stationTab, _stationBosses, _stationTabPicked) = (TileType.Workbench, true, true);
+        internal void ShowBossGear() => (_stationTab, _stationPage, _stationTabPicked) = (TileType.Workbench, BenchPage.Bosses, true);
+
+        // And on [조합].
+        internal void ShowCombine() => (_stationTab, _stationPage, _stationTabPicked) = (TileType.Workbench, BenchPage.Combine, true);
 
         // The shop's tab, for the playtests.
         internal string ShopTab => SmithModeNames[(int)_shopMode];
@@ -190,11 +199,12 @@ namespace Game.Client
         float? _showDownTo;
 
         // A finger dragging scrolls the pane it started in (Ui.TouchScroll keeps one drag at a time).
-        void PaneTouch(Rect first, Rect second)
+        void PaneTouch(Rect first, Rect second, Rect third = default)
         {
             var e = Event.current;
-            if (e.type == EventType.MouseDown) _dragPane = second.Contains(e.mousePosition) ? 1 : 0;
+            if (e.type == EventType.MouseDown) _dragPane = second.Contains(e.mousePosition) ? 1 : third.Contains(e.mousePosition) ? 2 : 0;
             if (_dragPane == 1) Ui.TouchScroll(second, ref _bagScroll);
+            else if (_dragPane == 2) Ui.TouchScroll(third, ref _coreScroll);
             else Ui.TouchScroll(first, ref _thingScroll);
         }
 
@@ -635,33 +645,36 @@ namespace Game.Client
                 UiSkin.Bar(new Rect(inside.x, top + bar, inside.width, 10), _client.CraftProgress, "");
                 top += bar + 16;
             }
-            // The bosses' gear has a tab of its own after the workbench's (InventoryWindow.BossGear.cs).
-            var tabs = new List<(TileType? Station, bool Bosses)>();
+            // The bosses' gear and the cores have tabs of their own after the workbench's (InventoryWindow.BossGear.cs, .Combine.cs).
+            var tabs = new List<(TileType? Station, BenchPage Page)>();
             foreach (var near in stations)
             {
-                tabs.Add((near, false));
-                if (near == TileType.Workbench) tabs.Add((near, true));
+                tabs.Add((near, BenchPage.Recipes));
+                if (near != TileType.Workbench) continue;
+                tabs.Add((near, BenchPage.Bosses));
+                if (_client.Loot.Cores.Count > 0) tabs.Add((near, BenchPage.Combine));
             }
-            tabs.Add((null, false));
-            if (!_stationTabPicked || !tabs.Contains((_stationTab, _stationBosses))) (_stationTab, _stationBosses) = tabs[0];
+            tabs.Add((null, BenchPage.Recipes));
+            if (!_stationTabPicked || !tabs.Contains((_stationTab, _stationPage))) (_stationTab, _stationPage) = tabs[0];
             _stationTabPicked = true;
-            var names = tabs.Select(t => t.Bosses ? BossTab : t.Station == null ? "손 제작" : StationName(t.Station.Value)).ToArray();
+            var names = tabs.Select(t => t.Page == BenchPage.Bosses ? BossTab : t.Page == BenchPage.Combine ? CombineTab : t.Station == null ? "손 제작" : StationName(t.Station.Value)).ToArray();
             // [만들 수 있는 것만] beside the tabs, or under them in a narrow window.
             float toggle = 156;
             bool narrow = inside.width < 520;
             var row = new Rect(inside.x, top, narrow ? inside.width : inside.width - toggle - 6, TabRowHeight);
-            int chosen = RowTabs(row, names, tabs.IndexOf((_stationTab, _stationBosses)));
-            if (tabs[chosen] != (_stationTab, _stationBosses))
+            int chosen = RowTabs(row, names, tabs.IndexOf((_stationTab, _stationPage)));
+            if (tabs[chosen] != (_stationTab, _stationPage))
             {
-                (_stationTab, _stationBosses) = tabs[chosen];
-                _thingScroll = _bagScroll = Vector2.zero;
+                (_stationTab, _stationPage) = tabs[chosen];
+                _thingScroll = _bagScroll = _coreScroll = Vector2.zero;
             }
             var toggleRect = narrow ? new Rect(inside.xMax - toggle, row.yMax + 4, toggle, ButtonHeight) : new Rect(row.xMax + 6, top, toggle, TabRowHeight);
             if (Ui.Button(toggleRect, _craftableOnly ? "모두 보기" : "만들 수 있는 것만")) _craftableOnly = !_craftableOnly;
             var rest = Rect.MinMaxRect(inside.x, Mathf.Max(row.yMax, toggleRect.yMax) + 6, inside.xMax, inside.yMax);
-            if (_stationBosses)
+            if (_stationPage != BenchPage.Recipes)
             {
-                DrawBossGear(rest);
+                if (_stationPage == BenchPage.Bosses) DrawBossGear(rest);
+                else DrawCombine(rest);
                 return;
             }
             var (list, bag) = Split(rest, 0.62f);

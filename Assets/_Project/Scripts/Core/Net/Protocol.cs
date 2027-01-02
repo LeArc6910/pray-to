@@ -56,7 +56,7 @@ namespace Game.Core
         // Host and client must run the same rules and sheets, so a different version is refused (Docs/CrossPlay.md 버전 정책:
         // every change to the rules, the sheets or a message goes up; PC, phone and web of the same version play together).
         // The file VERSION, the game's own version, starts with the same two numbers (Docs/Updates.md; VersionTests).
-        public const string Version = "0.222.0";
+        public const string Version = "0.223.0";
 
         // Why a joiner of another version is refused, and who has to update: the older side.
         public static string VersionRefusal(string theirs)

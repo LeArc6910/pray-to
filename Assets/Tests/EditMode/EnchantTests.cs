@@ -323,7 +323,7 @@ namespace Game.Core.Tests
             {
                 var warnings = new List<string>();
                 using var r = new BinaryReader(new MemoryStream(AsOld(Worked(OldWeapons.NowCalled(id)), id, 100000)));
-                var item = SavedItems.Read(r, Data, warnings, enchanted: false);
+                var item = SavedItems.Read(r, Data, warnings, enchanted: false, cored: false);
                 CollectionAssert.IsEmpty(warnings);
                 IsTheOldOne(item, id);
                 Assert.AreEqual(item.Base.Implicits[0].Max, (int)item.Implicits[0].Value, "the best of the old is the best of the new");

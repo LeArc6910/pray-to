@@ -39,8 +39,11 @@ namespace Game.Core
         // 20 (2026-12-29, Docs/LevelCap60.md LC7): whether the great star has fallen (World.GreatStarFallen), last. Before it,
         // a world whose progress level reached 54 has it fall when it loads.
         // 21 (2027-01-02): a weapon in a chest keeps its enchant (SavedItems), as in format 33 of a character.
-        public const int FormatVersion = 21;
+        // 22: the core in a piece of gear in a chest (SavedItems), as in format 34 of a character.
+        public const int FormatVersion = 22;
         public const int EnchantVersion = 21;
+        // The core in a piece of gear, by its id.
+        public const int CoreVersion = 22;
         // How long each crop took to grow before format 7, in seconds, so a crop from then comes back as far along.
         static readonly Dictionary<string, float> SecondsBeforeDays = new Dictionary<string, float>
         {
@@ -411,7 +414,7 @@ namespace Game.Core
                     int items = r.ReadUInt16();
                     for (int i = 0; i < items; i++)
                     {
-                        var item = loot == null ? SavedItems.Skip(r, version >= EnchantVersion) : SavedItems.Read(r, loot, warnings, version >= EnchantVersion);
+                        var item = loot == null ? SavedItems.Skip(r, version >= EnchantVersion, version >= CoreVersion) : SavedItems.Read(r, loot, warnings, version >= EnchantVersion, version >= CoreVersion);
                         if (item != null) contents.TryAdd(item);
                     }
                     var runes = SavedItems.ReadCounts(r);

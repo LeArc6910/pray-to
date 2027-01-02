@@ -291,6 +291,8 @@ node DevTools/WebPlaytest/sweep.js --only menu,npc,touch
 
 전체 점검(`sweep.js`)의 부분: `bossgear`(2027-01-02, `Docs/Crafting.md`의 "보스 장비": 작업대의 [보스 장비] 탭에서 잡기 전의 안내, 잡은 보스와 조각 고르기, 만들기와 줄어든 재료, [만들 수 있는 것만], 모루의 분해로 돌려받는 재료. PC와 휴대폰 세로·가로. 장면 `scene bossgear`(작업대·모루와 두 벌의 재료), `scene bossbeaten`(장비가 있는 보스를 모두 잡은 기록). 사진 `bossgear-*`)
 
+전체 점검(`sweep.js`)의 부분: `combine`(2027-01-02, `Docs/Crafting.md`의 "조합": 바닥에 떨어진 핵심의 빛, 작업대의 [조합] 탭에서 핵심 목록과 핵심 바꾸기, 새로 만들며 넣기, 가진 장비에 넣기와 이미 든 핵심을 바꿀 때의 물음, 가방의 설명. PC와 휴대폰 세로·가로. 장면 `scene combine`. 사진 `combine-*`)
+
 결과는 `DevTools/WebPlaytest/out/`에 사진(`<화면>-<장면>.png`)과 `report.md`(확인 항목마다 통과·실패, 브라우저가 본 에러)로 남는다(커밋하지 않는다). 클라우드는 사진을 열어 보고, 사람에게는 사진과 숫자로 알 수 없는 것만 맡긴다.
 
 ## 무엇을 해 보는지

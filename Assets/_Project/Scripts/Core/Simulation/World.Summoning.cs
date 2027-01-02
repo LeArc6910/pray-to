@@ -165,7 +165,7 @@ namespace Game.Core
                 }
                 if (DrawsMonsters(player, skill))
                 {
-                    minion.MaxHealth = player.Stats.MaxHealth * StruckHealthShare * (100 + LifeBonus(player, LifeEffect.MinionHealth)) / 100f;
+                    minion.MaxHealth = player.Stats.MaxHealth * StruckHealthShare * (100 + LifeBonus(player, LifeEffect.MinionHealth)) / 100f * (1 + player.Stats.Effects.SummonHealth / 100f);
                     minion.Health = minion.MaxHealth;
                 }
                 _minions.Add(minion);

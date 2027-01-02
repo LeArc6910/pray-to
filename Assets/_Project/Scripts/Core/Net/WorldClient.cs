@@ -2481,6 +2481,17 @@ namespace Game.Core
         public byte[] CraftCommand(BossGear gear) =>
             new InventoryCommandMessage(InventoryCommand.CraftBossGear, 0, index: Forge.IndexOf(gear.Recipe)).Encode();
 
+        // ---- Combining (Docs/CraftingCombos.md 3절) ----
+
+        public byte[] CombineCommand(Recipe frame, GearCore core) =>
+            new InventoryCommandMessage(InventoryCommand.Combine, ItemCodec.Index(_loot.Recipes, frame), index: ItemCodec.Index(_loot.Cores, core)).Encode();
+
+        public byte[] PutCoreCommand(Item item, GearCore core) =>
+            new InventoryCommandMessage(InventoryCommand.PutCore, item.Id, index: ItemCodec.Index(_loot.Cores, core)).Encode();
+
+        public byte[] TradeCoreCommand(GearCore core) =>
+            new InventoryCommandMessage(InventoryCommand.TradeCore, 0, index: ItemCodec.Index(_loot.Cores, core)).Encode();
+
         // World.CraftIndex back: the sheet's recipes, then the boss gear.
         Recipe RecipeAt(int index)
         {

@@ -49,7 +49,8 @@ namespace Game.Core
             player.Dodged = false;
             player.Rolls++;
             player.AttackCooldown = 0;
-            RaiseWard(player);
+            RaiseWard(player, WardTrigger.Roll);
+            if (player.Stats.Effects.RollScorch is GearEffect scorch) Scorch(player, scorch, player.Position, player.RollDirection);
             RogueRolled(player);
             ReadRoll(player);
             _events.Add(new SimEvent(SimEventType.Rolled, player.Id, direction: player.RollDirection));
@@ -65,10 +66,12 @@ namespace Game.Core
             {
                 player.RolledTo = player.Position;
                 player.RolledTick = Tick;
+                player.RollHasteTicks = Ticks(player.Stats.Effects.RollHasteSeconds);
                 KeepRolledWay(player);
             }
             if (player.DodgeTicks > 0) player.DodgeTicks--;
             UpdateWard(player);
+            UpdateGear(player);
         }
 
         static void EndRoll(Player player)

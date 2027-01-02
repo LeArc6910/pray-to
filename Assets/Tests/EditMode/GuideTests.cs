@@ -135,7 +135,7 @@ namespace Game.Core.Tests
         public void TheGuideNamesPetsRunesRequestsAndDefense()
         {
             var ids = Guide.Shipped.Goals.Select(g => g.Id).ToList();
-            foreach (string id in new[] { "cook", "request", "rune", "enchant", "belt", "harvester", "pen", "ward", "turret", "pet", "wraith" })
+            foreach (string id in new[] { "cook", "request", "rune", "enchant", "core", "belt", "harvester", "pen", "ward", "turret", "pet", "wraith" })
                 Assert.Contains(id, ids);
             Assert.Less(ids.IndexOf("request"), ids.IndexOf("friend"), "a request before two hearts");
             Assert.Less(ids.IndexOf("ward"), ids.IndexOf("turret"));

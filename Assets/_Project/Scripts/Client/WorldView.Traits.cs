@@ -48,7 +48,8 @@ namespace Game.Client
                     GearEffectKind.TraitStar => 0.12f,
                     GearEffectKind.TraitSentence or GearEffectKind.TraitStand or GearEffectKind.TraitGrudge => 0.09f,
                     GearEffectKind.TraitWave or GearEffectKind.TraitLava or GearEffectKind.TraitDawn or GearEffectKind.TraitBreath => 0.06f,
-                    GearEffectKind.TraitRats or GearEffectKind.TraitGnaw or GearEffectKind.TraitFeather or GearEffectKind.TraitThread => 0,
+                    GearEffectKind.TraitRats or GearEffectKind.TraitGnaw or GearEffectKind.TraitFeather or GearEffectKind.TraitThread
+                        or GearEffectKind.TraitSplash or GearEffectKind.TraitScorch or GearEffectKind.TraitWorker => 0,
                     _ => 0.03f,
                 });
             if (phase == TraitPhase.Mark || kind == GearEffectKind.TraitEcho && phase == TraitPhase.Start) return;
@@ -56,7 +57,9 @@ namespace Game.Client
             {
                 GearEffectKind.TraitWave or GearEffectKind.TraitStand => Sound.Thump,
                 GearEffectKind.TraitSandpit => Sound.Dig,
-                GearEffectKind.TraitSeed => Sound.Ice,
+                GearEffectKind.TraitSeed or GearEffectKind.TraitFrost => Sound.Ice,
+                GearEffectKind.TraitScorch => Sound.Zap,
+                GearEffectKind.TraitWorker => phase == TraitPhase.Start ? Sound.Cast : Sound.Swing,
                 GearEffectKind.TraitPlague => Sound.Squelch,
                 GearEffectKind.TraitTide => Sound.Splash,
                 GearEffectKind.TraitSoul or GearEffectKind.TraitEcho => Sound.Zap,
@@ -68,7 +71,8 @@ namespace Game.Client
                 GearEffectKind.TraitDawn or GearEffectKind.TraitBreath => Sound.Nova,
                 GearEffectKind.TraitStar => phase == TraitPhase.Start ? Sound.Cast : Sound.Boom,
                 _ => Sound.Swing,
-            }, at, kind == GearEffectKind.TraitRats || kind == GearEffectKind.TraitGnaw || kind == GearEffectKind.TraitFeather ? 0.4f : 0.65f);
+            }, at, kind == GearEffectKind.TraitRats || kind == GearEffectKind.TraitGnaw || kind == GearEffectKind.TraitFeather
+                || kind == GearEffectKind.TraitSplash || kind == GearEffectKind.TraitScorch || kind == GearEffectKind.TraitWorker ? 0.4f : 0.65f);
         }
 
         // The blow a mark waited for: on the same one, or for a feather the one stuck where it left from.

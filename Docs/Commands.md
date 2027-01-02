@@ -105,6 +105,8 @@ dotnet run --project DevTools/CoreSandbox -c Release --no-build -- --balance-kil
 dotnet run --project DevTools/CoreSandbox -c Release --no-build -- --balance-kill all 최종 best --from better.jsonl
 # 찾은 빌드가 제 속성을 막는 상대에게 얼마나 잃고 인첸트로 얼마나 되찾나(Docs/ElementRework.md 4.4, Docs/BalanceCheck.md 19절). 칸: 직업·단계
 dotnet run --project DevTools/CoreSandbox -c Release --no-build -- --balance-enchant all 최종 --from better.jsonl
+# 찾은 빌드에 핵심을 하나씩, 그리고 가장 좋은 셋을 넣어 다시 싸운다(Docs/CraftingCombos.md 7.3). 상대가 때리지 않아 낮은 생명력·구르기·맞은 뒤의 효과는 안 보인다. 칸: 직업·단계
+dotnet run --project DevTools/CoreSandbox -c Release --no-build -- --balance-cores all 중반,최종 --from better.jsonl
 # 규칙이나 시트를 바꾼 뒤, 전에 찾아 둔 빌드를 그대로 다시 때려 전과 견준다(빌드 찾기의 흔들림이 안 섞인다). 적힌 값이 1.00. 칸: 직업·단계
 dotnet run --project DevTools/CoreSandbox -c Release --no-build -- --balance-again all 최종 --from before.jsonl
 # 같은 직업을 종이로(시트 계수·대기·장치). 셋째 칸이 0이면 종이만(몇 초), 60쯤이면 같은 빌드로 싸워 본 값과 견준다
@@ -249,7 +251,7 @@ dotnet run --project DevTools/ArtPreview -- --only items fire_tonic cold_tonic r
 dotnet run --project DevTools/ArtPreview -- --only weapons
 # 무기 점검: 무기마다 연타 1~3단의 호·탄 그림, 휘두르기·맞힘 소리, 손에 든 그림, 종류의 동작·느낌(out/weapon_audit.md, 빠지면 실패). Docs/WeaponAudit.md
 dotnet run --project DevTools/ArtPreview -- --only weaponaudit
-# 보스 무기 특성 21개의 이펙트(out/weapon_traits.png). Docs/WeaponTable.md 4절
+# 보스 무기 특성 21개와 정예 핵심 특성 넷의 이펙트(out/weapon_traits.png). Docs/WeaponTable.md 4절
 dotnet run --project DevTools/ArtPreview -- --only weapontraits
 # 필살기 이름 글자: 지금 시트의 필살기 이름마다 세 글씨체로 한 줄·두 줄(out/letters.png). 뒤에 이름을 적으면 그 이름만
 dotnet run --project DevTools/ArtPreview -- --only letters '연화 삼섬' '오의 천섬'

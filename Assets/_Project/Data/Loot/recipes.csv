@@ -9,6 +9,8 @@ copper_staff,copper_staff,1,copper_bar:3|slime_gel:2,Workbench
 copper_helmet,copper_helmet,1,copper_bar:2,Workbench
 copper_armor,copper_armor,1,copper_bar:4,Workbench
 copper_boots,copper_boots,1,copper_bar:2,Workbench
+copper_ring,copper_ring,1,copper_bar:2,Workbench
+copper_amulet,copper_amulet,1,copper_bar:2,Workbench
 copper_bar,copper_bar,1,copper_ore:2,Furnace
 iron_bar,iron_bar,1,iron_ore:2,Furnace
 iron_sword,iron_sword,1,iron_bar:4|warden_core:1,Workbench
@@ -20,6 +22,8 @@ iron_staff,iron_staff,1,iron_bar:4|warden_core:1,Workbench
 iron_helmet,iron_helmet,1,iron_bar:3|warden_core:1,Workbench
 iron_armor,iron_armor,1,iron_bar:5|warden_core:1,Workbench
 iron_boots,iron_boots,1,iron_bar:3|warden_core:1,Workbench
+iron_ring,iron_ring,1,iron_bar:3|warden_core:1,Workbench
+iron_amulet,iron_amulet,1,iron_bar:3|warden_core:1,Workbench
 mithril_bar,mithril_bar,1,mithril_ore:2,Furnace
 mithril_sword,mithril_sword,1,mithril_bar:4|queen_heart:1,Workbench
 mithril_pickaxe,mithril_pickaxe,1,mithril_bar:3,Workbench
@@ -31,6 +35,8 @@ silver_ring_staff,silver_ring_staff,1,mithril_bar:4|queen_heart:1|pearl:4,Anvil
 mithril_helmet,mithril_helmet,1,mithril_bar:3|queen_heart:1,Workbench
 mithril_armor,mithril_armor,1,mithril_bar:5|queen_heart:1,Workbench
 mithril_boots,mithril_boots,1,mithril_bar:3|queen_heart:1,Workbench
+mithril_ring,mithril_ring,1,mithril_bar:3|queen_heart:1,Workbench
+mithril_amulet,mithril_amulet,1,mithril_bar:3|queen_heart:1,Workbench
 obsidian_bar,obsidian_bar,1,obsidian_ore:2,Furnace
 obsidian_sword,obsidian_sword,1,obsidian_bar:4|titan_heart:1,Workbench
 obsidian_bow,obsidian_bow,1,obsidian_bar:4|titan_heart:1,Workbench
@@ -38,6 +44,8 @@ obsidian_staff,obsidian_staff,1,obsidian_bar:4|titan_heart:1,Workbench
 obsidian_helmet,obsidian_helmet,1,obsidian_bar:3|titan_heart:1,Workbench
 obsidian_armor,obsidian_armor,1,obsidian_bar:5|titan_heart:1,Workbench
 obsidian_boots,obsidian_boots,1,obsidian_bar:3|titan_heart:1,Workbench
+obsidian_ring,obsidian_ring,1,obsidian_bar:3|titan_heart:1,Workbench
+obsidian_amulet,obsidian_amulet,1,obsidian_bar:3|titan_heart:1,Workbench
 obsidian_pickaxe,obsidian_pickaxe,1,obsidian_bar:3|titan_heart:1,Workbench
 void_bar,void_bar,1,void_ore:2,Furnace
 void_sword,void_sword,1,void_bar:4|void_essence:1,Workbench
@@ -112,6 +120,8 @@ void_shield,void_shield,1,void_bar:4|void_essence:1,Workbench
 void_helmet,void_helmet,1,void_bar:3|void_essence:1,Workbench
 void_armor,void_armor,1,void_bar:5|void_essence:1,Workbench
 void_boots,void_boots,1,void_bar:3|void_essence:1,Workbench
+void_ring,void_ring,1,void_bar:3|void_essence:1,Workbench
+void_amulet,void_amulet,1,void_bar:3|void_essence:1,Workbench
 void_pickaxe,void_pickaxe,1,void_bar:3|void_essence:1,Workbench
 stardust_bar,stardust_bar,1,stardust_ore:2,Furnace
 stardust_sword,stardust_sword,1,stardust_bar:4|star_shard:2,Workbench
@@ -133,6 +143,8 @@ stardust_shield,stardust_shield,1,stardust_bar:4|star_shard:2,Workbench
 stardust_helmet,stardust_helmet,1,stardust_bar:3|star_shard:2,Workbench
 stardust_armor,stardust_armor,1,stardust_bar:5|star_shard:2,Workbench
 stardust_boots,stardust_boots,1,stardust_bar:3|star_shard:2,Workbench
+stardust_ring,stardust_ring,1,stardust_bar:3|star_shard:2,Workbench
+stardust_amulet,stardust_amulet,1,stardust_bar:3|star_shard:2,Workbench
 stardust_pickaxe,stardust_pickaxe,1,stardust_bar:3|star_shard:2,Workbench
 orichalcum_bar,orichalcum_bar,1,orichalcum_ore:2,Furnace
 orichalcum_sword,orichalcum_sword,1,orichalcum_bar:4|star_ember:2,Workbench
@@ -154,6 +166,8 @@ orichalcum_shield,orichalcum_shield,1,orichalcum_bar:4|star_ember:2,Workbench
 orichalcum_helmet,orichalcum_helmet,1,orichalcum_bar:3|star_ember:2,Workbench
 orichalcum_armor,orichalcum_armor,1,orichalcum_bar:5|star_ember:2,Workbench
 orichalcum_boots,orichalcum_boots,1,orichalcum_bar:3|star_ember:2,Workbench
+orichalcum_ring,orichalcum_ring,1,orichalcum_bar:3|star_ember:2,Workbench
+orichalcum_amulet,orichalcum_amulet,1,orichalcum_bar:3|star_ember:2,Workbench
 orichalcum_pickaxe,orichalcum_pickaxe,1,orichalcum_bar:3|star_ember:2,Workbench
 iron_gear,iron_gear,2,iron_bar:1,Workbench
 copper_wire,copper_wire,2,copper_ore:1,Workbench

@@ -1,0 +1,16 @@
+id,name,prefix,from,level,color,weapon,armor,trinket
+core_cave_warden,수호자의 핵심,파수의,cave_warden,3,#E0A93C,trait_wave:15/5,still_guard:4,hurt_ward:20/12/12
+core_antlion,개미귀신 턱 핵심,모래턱의,antlion,10,#D8B46A,trait_sandpit:14/1.8,roll_haste:10/2,first_strike:17.5
+core_crystal_queen,수정 심장 핵심,수정실의,crystal_queen,12,#C88CF0,trait_seed:12.5/1.2,thorns:25,kill_mana:2.5
+core_mad_general,장군의 문장 핵심,군단의,mad_general,15,#B83A4A,trait_plague:27.5/1.8,near_guard:1/5,near_more:1/5
+core_tide_serpent,뱀 비늘 핵심,물살의,tide_serpent,20,#4AB8D8,trait_tide:7.5/3,roll_ward:10/3/6,mana_more:50/3
+core_crown_wraith,가라앉은 왕관 핵심,가라앉은,crown_wraith,22,#6E7ED8,trait_soul:22.5/6,potion_more:12.5,kill_heal:1.5
+core_lava_titan,용암 심장 핵심,달군,lava_titan,23,#F0702A,trait_lava:40/1.3/2.5,low_guard:40/7.5,low_more:50/6
+core_swift,날쌘 힘줄,날쌘,Swift,1,#8AD86A,attack_speed:2.5,move_speed:2.5,roll_more:4/2
+core_tough,굳은 껍데기,굳은,Tough,1,#A08A6A,hit_guard:0.5/2.5/3,armor_more:4,health_more:3
+core_fierce,핏빛 송곳니,사나운,Fierce,1,#D83A3A,crit_more:6,low_more:35/7.5,kill_heal:1
+core_swarm,무리의 목걸이,무리의,Swarm,1,#C8A04A,trait_splash:7.5/3,near_guard:0.75/3,near_more:0.75/3
+core_fire,꺼지지 않는 숯,꺼지지 않는,Fire,1,#F0862A,trait_scorch:4/1/3,roll_scorch:4/1/3,fight_more:0.5/3/10
+core_frost,녹지 않는 얼음,녹지 않는,Frost,1,#9AD8F0,trait_frost:4/0.75,hurt_chill:0.75,vs_chilled:3
+core_guard,파수꾼의 방패못,지키는,Guard,1,#8A9AB8,hits_ward:3/10/3,roll_ward:6/3/8,ward_damage:4
+core_summon,갈라진 뿔피리,부르는,Summon,1,#C890D8,trait_worker:5/4,summon_health:4,summon_more:2.5

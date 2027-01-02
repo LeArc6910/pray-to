@@ -78,7 +78,7 @@ namespace Game.Core
         // Uncommon items are named after their affixes ("신속의 날카로운 구리 검"). Rarer items have too many
         // affixes for that, so they keep the base name and list the affixes below it.
         // "+3 철 검" once an anvil has worked it.
-        public static string Name(Item item) => item.Upgrade > 0 ? $"+{item.Upgrade} {BaseName(item)}" : BaseName(item);
+        public static string Name(Item item) => (item.Upgrade > 0 ? $"+{item.Upgrade} " : "") + (item.Core != null ? item.Core.Prefix + " " : "") + BaseName(item);
 
         static string BaseName(Item item)
         {
@@ -115,6 +115,13 @@ namespace Game.Core
             }
 
             lines.AddRange(item.Base.Effects.Select(e => $"  ◆ {e.Describe()}"));
+            if (item.Core != null)
+            {
+                // Worn, it says whether the core works, and if not why.
+                var state = worn == null ? new List<WornCore>() : GearCores.Of(worn, worn[ItemSlot.Weapon]).Where(w => w.Item == item).ToList();
+                string mark = state.Count == 0 ? "" : state[0].State == CoreState.On ? " (켜짐)" : $" ({GearCores.Why(state[0])})";
+                lines.AddRange(item.Core.EffectsFor(item.Base.Category).Select(e => $"  ◆ {item.Core.Name}: {e.Describe()}{mark}"));
+            }
             if (item.Base.ClassBonus.Count > 0) lines.Add("  " + ClassLine(item.Base.ClassId, item.Base.ClassBonus, classes));
             if (item.Base.Set is GearSet set)
             {

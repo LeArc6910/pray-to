@@ -643,6 +643,15 @@ namespace Game.Core
                 case InventoryCommand.CraftBossGear:
                     if (command.Index < World.Forge.All.Count) World.StartCrafting(player.Id, World.Forge.All[command.Index].Recipe, 1);
                     break;
+                case InventoryCommand.Combine:
+                    if (command.Index < _loot.Cores.Count && command.Item >= 0 && command.Item < _loot.Recipes.Count) World.Combine(player.Id, _loot.Recipes[command.Item], _loot.Cores[command.Index]);
+                    break;
+                case InventoryCommand.PutCore:
+                    if (command.Index < _loot.Cores.Count) World.PutCore(player.Id, command.Item, _loot.Cores[command.Index]);
+                    break;
+                case InventoryCommand.TradeCore:
+                    if (command.Index < _loot.Cores.Count) World.TradeCore(player.Id, _loot.Cores[command.Index]);
+                    break;
                 case InventoryCommand.StopCraft:
                     World.StopCrafting(player.Id);
                     break;

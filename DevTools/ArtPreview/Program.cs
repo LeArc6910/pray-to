@@ -1814,7 +1814,8 @@ namespace Game.Client
                 Read(LootSheets.MaterialsFile),
                 Read(LootSheets.RecipesFile),
                 Read(LootSheets.SetsFile),
-                Read(WeaponKind.File));
+                Read(WeaponKind.File),
+                Read(LootSheets.CoresFile));
         }
 
         internal static string FindFolder(string relativePath)

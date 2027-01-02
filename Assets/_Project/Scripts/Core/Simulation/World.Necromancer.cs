@@ -252,7 +252,7 @@ namespace Game.Core
                 WanderPoint = at,
             };
             float health = SkeletonHealthShare * (KnownRule(player, SkillRuleNames.LordOfDead) != null ? 1 + LordShare : 1);
-            minion.MaxHealth = player.Stats.MaxHealth * health * (100 + LifeBonus(player, LifeEffect.MinionHealth)) / 100f;
+            minion.MaxHealth = player.Stats.MaxHealth * health * (100 + LifeBonus(player, LifeEffect.MinionHealth)) / 100f * (1 + player.Stats.Effects.SummonHealth / 100f);
             minion.Health = minion.MaxHealth;
             _minions.Add(minion);
             _events.Add(new SimEvent(SimEventType.Burst, player.Id, amount: slot, position: at));

@@ -471,6 +471,9 @@ namespace Game.Client
         };
         public static readonly string[] Coin = { "..###..", ".#ooo#.", "#oo#oo#", "#oo#oo#", "#oo#oo#", ".#ooo#.", "..###.." };
         public static readonly string[] Heart = { ".##.##.", "#o#####", "#######", ".#####.", "..###..", "...#..." };
+        // A core that guards (InventoryWindow.Combine.cs), and the mark of one in a piece of gear.
+        public static readonly string[] Shield = { "#######", "#oo####", "#oo####", "#o####x", ".####x.", "..##x..", "...#..." };
+        public static readonly string[] Core = { "..#..", ".#o#.", "#oo##", ".##x.", "..x.." };
         public static readonly string[] Lock = { "..###..", ".#...#.", ".#...#.", "#######", "###o###", "###o###", "#######" };
         public static readonly string[] Check = { "......#", ".....##", "#...##.", "##.##..", ".###...", "..#...." };
 

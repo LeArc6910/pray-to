@@ -2232,6 +2232,7 @@ namespace Game.Client
 
         static PixelImage MaterialIcon(MaterialDefinition material)
         {
+            if (CoreArt.Draw(material.Id) is PixelImage core) return core;
             // A silver or gold crop: the plain one with a star in its corner.
             if (material.Base != null)
             {

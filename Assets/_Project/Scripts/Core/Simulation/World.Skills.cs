@@ -615,7 +615,7 @@ namespace Game.Core
             if (enemy.IsDead || enemy.Away) return;
             float given = damage;
             // Gear's effects (World.GearEffects.cs); a blow given back by thorns is not grown again.
-            if (!thorns) damage *= GearDealt(player, enemy.Health, enemy.MaxHealth, enemy.Afflictions);
+            if (!thorns) damage *= GearDealt(player, enemy.Health, enemy.MaxHealth, enemy.Afflictions, tags);
             // The ranger's marks (World.Ranger.cs).
             if (!thorns) damage *= MarkDealt(player, enemy.Afflictions, enemy.Position, tags, cause, ref critical);
             // The gunner's aim, and a hunter's shot at what a trap holds (World.Gunner.cs, World.Hunter.cs).
@@ -699,7 +699,7 @@ namespace Game.Core
                 return;
             }
             float given = damage;
-            if (!thorns) damage *= GearDealt(player, boss.Health, boss.MaxHealth, boss.Afflictions);
+            if (!thorns) damage *= GearDealt(player, boss.Health, boss.MaxHealth, boss.Afflictions, tags);
             if (!thorns) damage *= MarkDealt(player, boss.Afflictions, boss.Position, tags, cause, ref critical);
             if (!thorns) damage *= GunnerDealt(player, tags, cause, ref critical) * HunterDealt(player, boss.Id, cause) * ArtilleryDealt(player, boss.Id, cause);
             if (!thorns) damage *= BerserkerDealt(player, boss.Id, boss.Health, boss.MaxHealth, cause);

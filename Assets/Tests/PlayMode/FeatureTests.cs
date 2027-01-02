@@ -507,6 +507,16 @@ namespace Game.Client.Tests
                 Controls.ForceTouch(false);
                 yield return new WaitForSecondsRealtime(0.6f);
                 yield return Screens.Take("encounter-bossgear");
+
+                // Its [조합]: two cores had, one of them for the weapon in hand.
+                foreach (var core in World.Loot.Cores.Take(2)) Give(core.Id, 1);
+                _root.ShowCombine();
+                yield return new WaitForSecondsRealtime(0.6f);
+                yield return Screens.Take("encounter-combine");
+                Controls.ForceTouch(true);
+                yield return new WaitForSecondsRealtime(0.6f);
+                yield return Screens.Take("encounter-combine-touch");
+                Controls.ForceTouch(false);
                 _root.ShowScreen(GameScreen.None);
 
                 // The merchant at a stall of her own away from the rest: walking off the chest shuts its window.

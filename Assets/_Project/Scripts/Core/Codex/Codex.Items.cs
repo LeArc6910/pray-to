@@ -273,6 +273,22 @@ namespace Game.Core
                 if (monster == World.RiftTrophy) Add("균열 디펜스의 몬스터", chance * 0.5f, note: "어느 몬스터든");
             if (SkillSupports.KindOf(material) != null) Add("균열 디펜스 상자", note: "룬 대신 절반은 보조 수정");
             if (World.CallBands.Contains(material.Id)) Add("균열 디펜스 상자", note: $"이기면. {World.CallTwoFromStage}단계부터 2개");
+            if (_loot.Cores.FirstOrDefault(c => c.Id == material.Id) is GearCore core)
+            {
+                if (!core.FromBoss)
+                {
+                    Add($"「{World.AffixName(core.Elite)}」 정예 대장", World.LeaderCoreChance);
+                    Add($"「{World.AffixName(core.Elite)}」 챔피언", World.ChampionCoreChance, note: "셋 모두 따로 굴린다");
+                }
+                var cost = Combining.TradeFor(core, _forge, _loot);
+                if (cost.Count > 0) Add("작업대의 [조합]에서 바꾸기", 100, note: string.Join(" + ", cost.Select(c => $"{c.Material.Name} {c.Count}")));
+            }
+            if (material.Id == Combining.Mark)
+            {
+                Add("정예 대장", 100, note: "싸운 사람마다 하나");
+                Add("챔피언 무리의 마지막", 100, note: "싸운 사람마다 하나");
+                Add("균열 디펜스 상자", 100, World.RiftMarks, World.RiftMarks, "이기면");
+            }
             if (material.Id == World.Coin)
             {
                 Add("낚시 보물 상자");
@@ -395,6 +411,13 @@ namespace Game.Core
             }
             foreach (var (element, from, to) in World.EnchantsWith(material.Id))
                 Add($"무기에 {StatText.TagNames(element)} 인첸트", note: $"무기 레벨 {(to > 0 ? $"{from}~{to}" : $"{from} 이상")} · 대장장이나 모루에서");
+            if (_loot.Cores.FirstOrDefault(c => c.Id == material.Id) is GearCore core)
+                foreach (var (name, effects) in new[] { ("무기", core.Weapon), ("방어구", core.Armor), ("장신구", core.Trinket) })
+                    Add($"{name}에 넣기", note: string.Join(". ", effects.Select(e => e.Describe())));
+            if (material.Id == Combining.Mark) Add("정예의 핵심과 바꾸기", note: $"작업대의 [조합] · {Combining.TradeMarks}개에 하나");
+            foreach (var traded in _loot.Cores)
+                if (traded.FromBoss && Combining.TradeFor(traded, _forge, _loot).FirstOrDefault(c => c.Material == material) is var (_, many) && many > 0)
+                    Add($"바꾸기: {traded.Name}", CodexRef.Of(_loot.FindMaterial(traded.Id)), $"작업대의 [조합] · {many}개");
             if (material.Id == World.Essence) Add("장비 강화와 옵션 다시 굴리기, 무기 인첸트");
             if (_loot.Recipes.Any(r => r.Item != null && !r.Hidden && r.Ingredients.OrderByDescending(i => i.Count).First().Material == material)) Add("이 재료로 만든 장비 강화");
             if (material.Fuel > 0) Add("연료", note: $"{material.Fuel:0.#}초 탄다");

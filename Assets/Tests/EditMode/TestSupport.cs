@@ -35,9 +35,13 @@ namespace Game.Core.Tests
 
     public static class ShippedLoot
     {
-        public static LootData Load()
+        public static LootData Load() => WithCores(Read(LootSheets.CoresFile));
+
+        static string Read(string file) => File.ReadAllText(RepoFile.Find("Assets/_Project/Data/Loot/" + file));
+
+        // The shipped sheets with another cores.csv.
+        public static LootData WithCores(string cores)
         {
-            string Read(string file) => File.ReadAllText(RepoFile.Find("Assets/_Project/Data/Loot/" + file));
             return LootSheets.Parse(
                 Read(LootSheets.BasesFile),
                 Read(LootSheets.AffixesFile),
@@ -47,7 +51,8 @@ namespace Game.Core.Tests
                 Read(LootSheets.MaterialsFile),
                 Read(LootSheets.RecipesFile),
                 Read(LootSheets.SetsFile),
-                Read(WeaponKind.File));
+                Read(WeaponKind.File),
+                cores);
         }
     }
 
@@ -74,7 +79,8 @@ namespace Game.Core.Tests
                 var written = stream.ToArray();
                 int at = save.AsSpan().IndexOf(written);
                 if (at < 0) throw new InvalidOperationException($"{item.Base.Id} is not in the save");
-                save = save.Take(at + written.Length - 1).Concat(save.Skip(at + written.Length)).ToArray();
+                // The element and the (empty) core after it.
+                save = save.Take(at + written.Length - 2).Concat(save.Skip(at + written.Length)).ToArray();
             }
             return save;
         }

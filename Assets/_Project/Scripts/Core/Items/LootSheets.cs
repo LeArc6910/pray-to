@@ -38,6 +38,8 @@ namespace Game.Core
         public IReadOnlyList<GearSet> Sets { get; internal set; } = Array.Empty<GearSet>();
         // The kinds of weapon (weapon_kinds.csv, Docs/Weapons.md); without the sheet, the sword, bow, staff and pickaxe.
         public IReadOnlyList<WeaponKind> WeaponKinds { get; internal set; } = WeaponKind.Defaults;
+        // What bosses and elites leave to put into gear (cores.csv, Docs/CraftingCombos.md).
+        public IReadOnlyList<GearCore> Cores { get; internal set; } = Array.Empty<GearCore>();
         public IReadOnlyList<string> Errors { get; }
         public bool Success => Errors.Count == 0;
 
@@ -52,6 +54,9 @@ namespace Game.Core
 
         public ConsumableDefinition FindConsumable(string id) =>
             Consumables.FirstOrDefault(c => c.Id == id) ?? throw new ArgumentException($"Unknown consumable '{id}'.", nameof(id));
+
+        // Null for a material that is no core.
+        public GearCore CoreOf(string id) => Cores.FirstOrDefault(c => c.Id == id);
 
         public MaterialDefinition FindMaterial(string id) =>
             Materials.FirstOrDefault(m => m.Id == id) ?? throw new ArgumentException($"Unknown material '{id}'.", nameof(id));
@@ -69,6 +74,7 @@ namespace Game.Core
         public const string MaterialsFile = "materials.csv";
         public const string RecipesFile = "recipes.csv";
         public const string SetsFile = "sets.csv";
+        public const string CoresFile = "cores.csv";
 
         const int MaxSockets = 6;
 
@@ -82,7 +88,8 @@ namespace Game.Core
             string materialsCsv = "",
             string recipesCsv = "",
             string setsCsv = "",
-            string kindsCsv = "")
+            string kindsCsv = "",
+            string coresCsv = "")
         {
             var errors = new List<string>();
             var bases = ParseBases(basesCsv, errors);
@@ -117,6 +124,7 @@ namespace Game.Core
             return new LootData(bases, affixes, runes, runewords, consumables, materials, recipes, errors)
             {
                 Sets = sets,
+                Cores = ParseCores(coresCsv, materials, errors),
                 WeaponKinds = kinds.Count > 0 ? kinds : WeaponKind.Defaults,
             };
         }
@@ -147,6 +155,33 @@ namespace Game.Core
             if (tint.Length == 0) return "";
             if (tint.Length != 7 || tint[0] != '#' || !tint.Skip(1).All(Uri.IsHexDigit)) throw new FormatException($"tint '{tint}'는 #RRGGBB로 적습니다.");
             return tint;
+        }
+
+        // A core to a row: where it comes from and what it does in a weapon, in armor and in jewelry. Each is also a material.
+        static List<GearCore> ParseCores(string csv, List<MaterialDefinition> materials, List<string> errors)
+        {
+            var cores = new List<GearCore>();
+            if (string.IsNullOrWhiteSpace(csv)) return cores;
+            var table = Read(csv, CoresFile, errors, "id", "name", "prefix", "from", "level", "color", "weapon", "armor", "trinket");
+            if (table == null) return cores;
+            foreach (var row in table.Rows)
+            {
+                TryRow(CoresFile, row, errors, () =>
+                {
+                    string id = row["id"];
+                    if (cores.Any(c => c.Id == id)) throw new FormatException($"id '{id}'가 두 번 나옵니다.");
+                    if (materials.All(m => m.Id != id)) throw new FormatException($"'{id}'가 {MaterialsFile}에 없습니다.");
+                    string color = Required(row, "color");
+                    if (color.Length != 7 || color[0] != '#' || !color.Skip(1).All(Uri.IsHexDigit)) throw new FormatException($"color '{color}'는 #RRGGBB로 씁니다.");
+                    var weapon = GearEffect.ParseList(Required(row, "weapon"));
+                    var armor = GearEffect.ParseList(Required(row, "armor"));
+                    var trinket = GearEffect.ParseList(Required(row, "trinket"));
+                    if (armor.Concat(trinket).Any(e => e.IsTrait)) throw new FormatException("타격 특성(trait_…)은 weapon 칸에만 씁니다.");
+                    cores.Add(new GearCore(id, Required(row, "name"), Required(row, "prefix"), Required(row, "from"),
+                        SheetValues.ParseNumber(row["level"], "level"), color, weapon, armor, trinket));
+                });
+            }
+            return cores;
         }
 
         // One row per threshold: the set's id, its name on the first row, how many pieces, and what they give.

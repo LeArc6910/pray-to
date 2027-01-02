@@ -88,8 +88,10 @@ namespace Game.Core
         // What the basic attack strikes as before the weapon's enchant.
         readonly SkillTag _plain;
 
-        PlayerStats(StatSheet sheet, WeaponKind kind, SkillTag weaponTags, SkillTag grantedTags, SkillTag enchant, bool armed, double weaponHit, float share = 1)
+        PlayerStats(StatSheet sheet, WeaponKind kind, SkillTag weaponTags, SkillTag grantedTags, SkillTag enchant, bool armed, double weaponHit, GearEffects effects,
+            float share = 1)
         {
+            Effects = effects;
             _weaponHit = weaponHit;
             _sheet = sheet;
             _armed = armed;
@@ -100,14 +102,14 @@ namespace Game.Core
             Enchant = enchant;
             _plain = weaponTags | grantedTags;
             AttackTags = WithEnchant(_plain);
-            MaxHealth = (float)sheet.Get(StatType.MaxHealth, BaseHealth);
+            MaxHealth = (float)sheet.Get(StatType.MaxHealth, BaseHealth) * (1 + effects.HealthMore / 100f);
             HealthRegen = (float)sheet.Get(StatType.HealthRegen);
             MaxMana = Math.Max(1, (float)sheet.Get(StatType.MaxMana, BaseMana));
             ManaRegen = Math.Max(0, (float)sheet.Get(StatType.ManaRegen, BaseManaRegen));
-            Armor = (float)sheet.Get(StatType.Armor);
-            MoveSpeed = (float)sheet.Get(StatType.MoveSpeed, BaseMoveSpeed);
+            Armor = (float)sheet.Get(StatType.Armor) * (1 + effects.ArmorMore / 100f);
+            MoveSpeed = (float)sheet.Get(StatType.MoveSpeed, BaseMoveSpeed) * (1 + effects.MoveSpeed / 100f);
             Damage = DamageFor(AttackTags);
-            AttacksPerSecond = (float)sheet.Get(StatType.AttackSpeed, BaseAttacksPerSecond * Kind.Speed, _plain);
+            AttacksPerSecond = (float)sheet.Get(StatType.AttackSpeed, BaseAttacksPerSecond * Kind.Speed, _plain) * (1 + effects.AttackSpeed / 100f);
             CritChance = CritChanceFor(AttackTags);
             CritDamage = CritDamageFor(AttackTags);
             // The sheets write item rarity as "+N%", an increase, so it is worked out on a base of 100 and given
@@ -170,7 +172,9 @@ namespace Game.Core
         // Tags buffs add to every attack and skill.
         public SkillTag GrantedTags { get; }
         // What the worn gear and its sets do besides their stats (Docs/Gear.md).
-        public GearEffects Effects { get; private set; } = GearEffects.None;
+        public GearEffects Effects { get; }
+        // What the core in the weapon in hand does on its basic hits, beside the weapon's own trait, or null.
+        public GearEffect? CoreTrait { get; private set; }
         public float MaxHealth { get; }
         // Per second.
         public float HealthRegen { get; }
@@ -230,7 +234,7 @@ namespace Game.Core
             if (Spare != null && Spare.Kind.Branch == branch) return Spare;
             var stronger = Spare != null && Spare.SkillDamageFor(context) > SkillDamageFor(context) ? Spare : this;
             return stronger._weaker ??= new PlayerStats(stronger._sheet, stronger.Kind, stronger._plain & ~stronger.GrantedTags, stronger.GrantedTags,
-                stronger.Enchant, stronger._armed, stronger._weaponHit, OffBranchShare) { Effects = stronger.Effects };
+                stronger.Enchant, stronger._armed, stronger._weaponHit, stronger.Effects, OffBranchShare);
         }
 
         // Whether a class of this branch has a weapon of it worn (else its skills draw at OffBranchShare).
@@ -238,7 +242,7 @@ namespace Game.Core
 
         public float CritChanceFor(SkillTag context) => (float)_sheet.Get(StatType.CritChance, BaseCritChance, World.OwnElements(context));
 
-        public float CritDamageFor(SkillTag context) => (float)_sheet.Get(StatType.CritDamage, BaseCritDamage, World.OwnElements(context));
+        public float CritDamageFor(SkillTag context) => (float)_sheet.Get(StatType.CritDamage, BaseCritDamage, World.OwnElements(context)) + Effects.CritMore;
 
         // What the passive tree and gear add to a skill with these tags: ranks over the ones learned, percent faster
         // cooldowns and percent longer buffs and spirits (SkillRules).
@@ -312,7 +316,6 @@ namespace Game.Core
                 common.AddRange(buff.Modifiers);
                 granted |= buff.Grants;
             }
-            var gear = effects.Count > 0 ? new GearEffects(effects) : GearEffects.None;
             var stats = Make(held, spare);
             if (spare != null) stats.Spare = Make(spare, held);
             return stats;
@@ -325,7 +328,14 @@ namespace Game.Core
                 sheet.Add(common);
                 sheet.Add(WeaponStats(hand, attack: true));
                 sheet.Add(WeaponStats(other, attack: false));
-                return new PlayerStats(sheet, hand?.Base.Kind ?? WeaponKind.Fists, hand?.Base.Tags ?? SkillTag.Melee, granted, hand?.Enchant ?? SkillTag.None, hand != null, WeaponHit(hand)) { Effects = gear };
+                // The cores that work with this weapon in hand (GearCores.Of): one of each kind of piece.
+                var cores = GearCores.Of(equipment, hand).Where(c => c.State == CoreState.On).SelectMany(c => c.Effects).ToList();
+                var all = effects.Concat(cores).ToList();
+                return new PlayerStats(sheet, hand?.Base.Kind ?? WeaponKind.Fists, hand?.Base.Tags ?? SkillTag.Melee, granted, hand?.Enchant ?? SkillTag.None, hand != null, WeaponHit(hand),
+                    all.Count > 0 ? new GearEffects(all) : GearEffects.None)
+                {
+                    CoreTrait = cores.Where(e => e.IsTrait).Select(e => (GearEffect?)e).FirstOrDefault(),
+                };
             }
 
             static double WeaponHit(Item weapon) => weapon == null ? 0 : weapon.Implicits.Concat(weapon.UpgradeModifiers())

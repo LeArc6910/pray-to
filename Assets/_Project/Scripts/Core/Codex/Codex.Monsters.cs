@@ -87,9 +87,11 @@ namespace Game.Core
             if (HasGear(level)) elite.Add(GearLine(level, 100, 1, Chances(Rarity.Rare)));
             if (HasPotions(level)) elite.Add(PotionLine(level, 100));
             if (HasRunes(level)) elite.Add(RuneLine(level, World.LeaderRuneChance * 100));
+            if (_loot.Cores.Any(c => !c.FromBoss)) elite.Add(new CodexLine("정예의 핵심", default, World.LeaderCoreChance, note: "가진 접사의 것 가운데 하나. 작업대의 [조합]에서 장비에 넣는다"));
+            if (_loot.FindMaterial(Combining.Mark) is MaterialDefinition mark) elite.Add(new CodexLine(mark.Name, default, 100, note: "정예의 핵심과 바꾼다"));
             Put(elite, Thing(World.Coin, 100, 2 * (1 + coins), 2 * (1 + 2 * coins)));
             sections.Add(new CodexSection("정예 대장으로 나왔을 때", elite,
-                $"셋이 함께 나오는 정예(챔피언)는 고유 장비 확률이 절반이고, {World.ChampionItemChance * 100:0}%로 고급 이상 장비를 준다."));
+                $"셋이 함께 나오는 정예(챔피언)는 고유 장비 확률이 절반이고, {World.ChampionItemChance * 100:0}%로 고급 이상 장비를 준다. 핵심은 챔피언마다 {World.ChampionCoreChance:0.#}%이고, 표식은 마지막 챔피언이 준다."));
         }
 
         // Whether it may lead an elite's camp: the one its pack would put first (World.LeaderKind).
@@ -140,6 +142,8 @@ namespace Game.Core
             if (boss.MaterialCount > 0) Put(own, Thing(boss.MaterialId, 100, boss.MaterialCount, boss.MaterialCount));
             foreach (var one in new[] { boss, boss.Twin })
                 if (one != null && one.HasTrophy) Put(own, Thing(one.TrophyId, 100, one.TrophyCount, one.TrophyCount));
+            if (_loot.Cores.FirstOrDefault(c => c.FromBoss && c.From == boss.Id) is GearCore core)
+                Put(own, Thing(core.Id, World.BossCoreChance, note: "처음 쓰러뜨리면 반드시 하나. 각성시키면 더 자주 나온다"));
             if (boss.DropCount > 0 && HasGear(level)) own.Add(GearLine(level, 100, boss.DropCount, Chances(boss.DropRarity, boss: true)));
             if (boss.RuneCount > 0 && HasRunes(level)) own.Add(RuneLine(level, 100, boss.RuneCount));
             if (boss.PotionCount > 0 && HasPotions(level)) own.Add(PotionLine(level, 100, boss.PotionCount));

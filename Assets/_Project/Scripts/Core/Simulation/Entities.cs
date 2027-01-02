@@ -415,6 +415,18 @@ namespace Game.Core
         internal float SwapWard { get; set; }
         internal int SwapWardTicks { get; set; }
         internal int WardCooldown { get; set; }
+        // What the cores' effects go by (World.GearEffects.cs): since when the player stands still and where, how much
+        // longer they are quick from a roll, the hits that steady them, the fight going on, and the monsters near.
+        internal long StillSince { get; set; }
+        internal Vec2 StillAt { get; set; }
+        internal int RollHasteTicks { get; set; }
+        internal int SteadyHits { get; set; }
+        internal int SteadyTicks { get; set; }
+        internal int WardHits { get; set; }
+        internal long FightSince { get; set; }
+        internal long FightLast { get; set; } = -100000;
+        internal int NearCount { get; set; }
+        internal long NearTick { get; set; } = -1;
         // Ticks until a recall scroll takes the player home, or 0.
         public int RecallTicks { get; internal set; }
         public bool Recalling => RecallTicks > 0;
@@ -430,7 +442,7 @@ namespace Game.Core
         public float MoveSpeed => Afflictions.Rooted ? 0
             : Stats.MoveSpeed * (Afflictions.Chilled ? World.PlayerChillSpeed : 1) * (Afflictions.Snared ? World.PlayerSnareSpeed : 1)
                 * (Afflictions.Wading ? World.PlayerWadeSpeed : 1) * (ThunderGodTicks > 0 ? 1 + World.ThunderGodSpeed : 1)
-                * (1 + LifeSpeedPercent / 100f);
+                * (1 + LifeSpeedPercent / 100f) * (RollHasteTicks > 0 ? 1 + Stats.Effects.RollHaste / 100f : 1);
         // An electromancer's own timers (World.Electromancy.cs): 뇌신 강림 still on, the cause a full charge was spent
         // on and how long its two jumps more hold, 두 번 도약's second leap, and 충전 완드's swings.
         internal int ThunderGodTicks { get; set; }
@@ -513,6 +525,8 @@ namespace Game.Core
         public ActiveArt Art { get; internal set; }
         // What the boss weapon in hand has gathered for its trait (World.WeaponTraits.cs).
         internal TraitState Trait { get; set; }
+        // And what the core in it has (PlayerStats.CoreTrait).
+        internal TraitState CoreTrait { get; set; }
         internal int RespawnTicks { get; set; }
         // How many times the player has fallen since joining (the playtest bot's numbers, BotMemory.Deaths).
         public int Falls { get; internal set; }

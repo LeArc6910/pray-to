@@ -33,6 +33,8 @@ namespace Game.Core
             writer.Write((byte)item.Sockets.Count);
             foreach (var rune in item.Sockets) writer.Write(rune == null ? EmptySocket : (byte)Index(data.Runes, rune));
             writer.Write((byte)World.ElementBits(item.Enchant));
+            // 0 is no core.
+            writer.Write((byte)(item.Core == null ? 0 : Index(data.Cores, item.Core) + 1));
         }
 
         public static Item Read(BinaryReader reader, LootData data)
@@ -67,6 +69,8 @@ namespace Game.Core
                 if (rune != EmptySocket) item.TryInsertRune(socket, At(data.Runes, rune), data.Runewords);
             }
             item.Enchant = World.ElementsFromBits(reader.ReadByte());
+            int core = reader.ReadByte();
+            if (core > 0) item.Core = At(data.Cores, core - 1);
             return item;
         }
 
@@ -344,6 +348,11 @@ namespace Game.Core
         Enchant,
         // Makes piece Index of the boss gear (BossForge.All) at a workbench, 0.219.0.
         CraftBossGear,
+        // At a workbench (World.Combine.cs), 0.223.0, with the core in Index as it stands in cores.csv: Combine makes the
+        // recipe at Item with it, PutCore puts it into the item with the id in Item, TradeCore gets the core itself.
+        Combine,
+        PutCore,
+        TradeCore,
     }
 
     // A player asking the host to change their gear, use a consumable, craft or build. Item is an item id; Slot is

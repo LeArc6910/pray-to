@@ -109,6 +109,8 @@ namespace Game.Client
     //   enchant <element|none>    the weapon in hand given that element at once (4.4 of Docs/ElementRework.md)
     //   scene bossgear            a workbench east, an anvil two tiles north, materials for two pieces of boss gear;
     //   scene bossbeaten          every boss with gear beaten once
+    //   scene combine             iron sword and armour worn, a workbench east, every core but the antlion's with what two
+    //                             pieces take, what the antlion's trades for, and two cores lying four tiles west
     //   scene enchant             an iron sword in hand, an anvil two tiles north, essence and every element's materials
     //   scene encounter           (U3) a chest west, a workbench east, an anvil two north, stone, ore, essence and bars
     //   traps                     JSON: the nearest trap room: phase, band, wave, the grates down on host and screen, who is
@@ -2709,6 +2711,31 @@ namespace Game.Client
                         foreach (var (material, count) in wanted.Recipe.Ingredients) player.Inventory.AddMaterial(material, count);
                     player.InventoryVersion++;
                     break;
+                // The gear cores (Docs/CraftingCombos.md): every core but the antlion's, which is to be traded for; the
+                // makings of an iron sword and of two cores put into the armour worn; two cores on the ground.
+                case "combine":
+                {
+                    for (int dx = -5; dx <= 3; dx++)
+                        for (int dy = -2; dy <= 2; dy++)
+                            if (dx != 0 || dy != 0) Lay((px + dx, py + dy, TileType.Floor));
+                    Lay((px + 1, py, TileType.Workbench));
+                    world.WearForTest(player, Plain(loot, "iron_sword", Rarity.Rare, 0));
+                    world.WearForTest(player, Plain(loot, "iron_armor", Rarity.Rare, 0));
+                    void Give(IEnumerable<(MaterialDefinition Material, int Count)> cost, GearCore but)
+                    {
+                        foreach (var (material, count) in cost) if (material.Id != but.Id) player.Inventory.AddMaterial(material, count);
+                    }
+                    var first = loot.CoreOf("core_cave_warden");
+                    var traded = loot.CoreOf("core_antlion");
+                    Give(Combining.CostOf(Combining.Frames(loot).First(r => r.Item.Id == "iron_sword"), first, loot), first);
+                    for (int i = 0; i < 2; i++) Give(Combining.CostOf(player.Equipment[ItemSlot.Chest], first, loot), first);
+                    Give(Combining.TradeFor(traded, world.Forge, loot), traded);
+                    foreach (var core in loot.Cores) if (core != traded) player.Inventory.AddMaterial(loot.FindMaterial(core.Id), 1);
+                    world.DropMaterial(loot.FindMaterial("core_lava_titan"), player.Position + new Vec2(-4, 1));
+                    world.DropMaterial(loot.FindMaterial("core_frost"), player.Position + new Vec2(-4, -1));
+                    player.InventoryVersion++;
+                    break;
+                }
                 // Every boss that leaves gear beaten once: the fullest that window gets.
                 case "bossbeaten":
                     foreach (var beaten in world.Forge.Bosses) world.ForceRecord(player, RecordKind.Boss, beaten.Id);
@@ -3420,16 +3447,19 @@ namespace Game.Client
         {
             var items = new Json('[');
             foreach (var item in player.Inventory.Items) items.Item(new Json('{').Field("id", item.Id).Field("base", item.Base.Id).Field("upgrade", item.Upgrade)
-                .Field("slot", (int)item.Base.Slot).Field("level", item.Level).Field("enchant", item.Enchant.ToString()).Raw('}'));
+                .Field("slot", (int)item.Base.Slot).Field("level", item.Level).Field("enchant", item.Enchant.ToString()).Field("core", item.Core?.Id ?? "").Raw('}'));
             var worn = new Json('{');
+            var cores = new Json('{');
             foreach (ItemSlot slot in Enum.GetValues(typeof(ItemSlot)))
             {
                 var item = player.Equipment[slot];
                 if (item != null) worn.Field(slot.ToString(), item.Base.Id);
+                if (item?.Core != null) cores.Field(slot.ToString(), item.Core.Id);
             }
             return new Json('{')
                 .Field("items", items.Raw(']'))
                 .Field("worn", worn.Raw('}'))
+                .Field("cores", cores.Raw('}'))
                 // The element on the weapon in hand ("None" for none): the host's, and the client's as it was sent.
                 .Field("enchant", (player.Equipment[ItemSlot.Weapon]?.Enchant ?? SkillTag.None).ToString())
                 .Field("shownEnchant", (client?.Equipment[ItemSlot.Weapon]?.Enchant ?? SkillTag.None).ToString())

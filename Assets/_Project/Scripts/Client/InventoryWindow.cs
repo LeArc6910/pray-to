@@ -415,6 +415,7 @@ namespace Game.Client
             Sprites.DrawInGui(new Rect(face.x + inset, face.y + inset, face.width - inset * 2, face.height - inset * 2), icon);
             GUI.color = previous;
             EnchantMark(area, item);
+            CoreMark(area, item);
             if (!string.IsNullOrEmpty(corner))
             {
                 _countStyle ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.LowerRight, padding = new RectOffset(0, 0, 0, 0), margin = new RectOffset(0, 0, 0, 0) };

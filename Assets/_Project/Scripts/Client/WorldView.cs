@@ -267,6 +267,8 @@ namespace Game.Client
             public bool Hidden;
             public SpriteRenderer Renderer;
             public SpriteRenderer Glow;
+            // A core's light standing over it.
+            public SpriteRenderer Beam;
             public Vector3 Position;
             public string Name;
             public Color Color;
@@ -1494,6 +1496,19 @@ namespace Game.Client
                     drop.Glow.transform.localScale = Vector3.one * 0.8f;
                     drop.Glow.sortingOrder = -11;
                 }
+                // A core to combine with (cores.csv) lies in a light of its own colour, so it is not lost among the spoils.
+                if (view.DropMaterial != null && _client.Loot?.CoreOf(view.DropMaterial.Id) is GearCore core)
+                {
+                    color = InventoryWindow.ColorOf(core);
+                    drop.Color = Color.Lerp(color, Color.white, 0.25f);
+                    drop.Glow = Renderer(_root.transform, "DropGlow", Shapes.Circle, Faded(color, 0.45f));
+                    drop.Glow.transform.localPosition = drop.Position;
+                    drop.Glow.sortingOrder = -11;
+                    drop.Beam = Renderer(drop.Glow.transform, "CoreBeam", Shapes.Circle, Faded(color, 0.4f));
+                    drop.Beam.transform.localPosition = new Vector3(0, 0.8f, 0);
+                    drop.Beam.transform.localScale = new Vector3(0.28f, 1.9f, 1);
+                    drop.Beam.sortingOrder = -11;
+                }
                 _drops[view.Id] = drop;
             }
             // Under a boss that is still coming down it is not seen yet (RewardsWait).
@@ -1505,6 +1520,11 @@ namespace Game.Client
             drop.Hidden = !bare || shown <= 0;
             drop.Renderer.enabled = !drop.Hidden;
             if (drop.Glow != null) (drop.Glow.enabled, drop.Glow.transform.localPosition) = (bare && shown >= 1, LootRests(drop));
+            if (drop.Beam != null)
+            {
+                drop.Beam.enabled = drop.Glow.enabled;
+                drop.Beam.color = Faded(drop.Beam.color, 0.34f + 0.1f * Mathf.Sin(Time.time * 2.4f + view.Id));
+            }
             drop.Renderer.transform.localPosition = LootFrom(drop, shown) + new Vector3(0, bob, 0);
         }
 

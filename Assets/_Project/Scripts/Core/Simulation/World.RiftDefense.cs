@@ -633,6 +633,7 @@ namespace Game.Core
             }
             if (won)
             {
+                GiveMarks(player, RiftMarks);
                 int level = player.Level;
                 int one = Leveling.TotalFor(level + 1) - Leveling.TotalFor(level);
                 GainExperience(player, (int)MathF.Round(one * RiftClearLevelShare * run.Stage * share));

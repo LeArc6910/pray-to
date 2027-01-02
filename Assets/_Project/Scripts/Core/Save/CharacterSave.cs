@@ -47,8 +47,11 @@ namespace Game.Core
         // spare in a save from before goes there, and to the bag when its wearer is no knight (Player.StowShield).
         // 33: a weapon's enchant (Item.Enchant) as a byte after its runes, and the weapons that had an element of their own read
         // as the ones that took their place (OldWeapons, 2027-01-02).
-        public const int FormatVersion = 33;
+        // 34: the core in a piece of gear (Item.Core) by its id, after the enchant.
+        public const int FormatVersion = 34;
         public const int EnchantVersion = 33;
+        // The core in a piece of gear, by its id.
+        public const int CoreVersion = 34;
         public const int QuestVersion = 31;
         public const int AskedVersion = 30;
         public const int ClueTimeVersion = 29;
@@ -458,7 +461,7 @@ namespace Game.Core
                 int worn = r.ReadByte();
                 for (int i = 0; i < worn; i++)
                 {
-                    var item = loot == null ? SavedItems.Skip(r, version >= EnchantVersion) : SavedItems.Read(r, loot, warnings, version >= EnchantVersion);
+                    var item = loot == null ? SavedItems.Skip(r, version >= EnchantVersion, version >= CoreVersion) : SavedItems.Read(r, loot, warnings, version >= EnchantVersion, version >= CoreVersion);
                     if (item == null) continue;
                     if (equipment[item.Base.Slot] == null) equipment.Equip(item);
                     // A second weapon is the spare (Docs/Weapons.md); a save from before had one at most.
@@ -470,7 +473,7 @@ namespace Game.Core
                 var carriedItems = new List<Item>();
                 for (int i = 0; i < carried; i++)
                 {
-                    var item = loot == null ? SavedItems.Skip(r, version >= EnchantVersion) : SavedItems.Read(r, loot, warnings, version >= EnchantVersion);
+                    var item = loot == null ? SavedItems.Skip(r, version >= EnchantVersion, version >= CoreVersion) : SavedItems.Read(r, loot, warnings, version >= EnchantVersion, version >= CoreVersion);
                     bag.Restore(item);
                     carriedItems.Add(item);
                 }
@@ -631,7 +634,7 @@ namespace Game.Core
         }
 
         // Reads past an item without the sheets to build it.
-        public static Item Skip(BinaryReader r, bool enchanted)
+        public static Item Skip(BinaryReader r, bool enchanted, bool cored)
         {
             r.ReadString();
             r.ReadInt16();
@@ -645,6 +648,7 @@ namespace Game.Core
             }
             for (int count = r.ReadByte(); count > 0; count--) r.ReadString();
             if (enchanted) r.ReadByte();
+            if (cored) r.ReadString();
             return null;
         }
 
@@ -666,10 +670,11 @@ namespace Game.Core
             w.Write((byte)item.Sockets.Count);
             foreach (var rune in item.Sockets) w.Write(rune?.Id ?? "");
             w.Write((byte)World.ElementBits(item.Enchant));
+            w.Write(item.Core?.Id ?? "");
         }
 
         // Null, with a warning, when the item's base is gone.
-        public static Item Read(BinaryReader r, LootData loot, List<string> warnings, bool enchanted)
+        public static Item Read(BinaryReader r, LootData loot, List<string> warnings, bool enchanted, bool cored)
         {
             string baseId = r.ReadString();
             int level = r.ReadInt16();
@@ -682,6 +687,7 @@ namespace Game.Core
             var runes = new List<string>();
             for (int count = r.ReadByte(); count > 0; count--) runes.Add(r.ReadString());
             var enchant = enchanted ? World.ElementsFromBits(r.ReadByte()) : OldWeapons.ElementOf(baseId);
+            string coreId = cored ? r.ReadString() : "";
 
             var itemBase = loot.Bases.FirstOrDefault(b => b.Id == OldWeapons.NowCalled(baseId));
             if (itemBase == null)
@@ -713,7 +719,9 @@ namespace Game.Core
             {
                 Upgrade = Math.Min(Item.MaxUpgrade, rarityByte >> 4),
                 Enchant = itemBase.Slot == ItemSlot.Weapon && !itemBase.IsPickaxe ? enchant : SkillTag.None,
+                Core = coreId.Length == 0 ? null : loot.CoreOf(coreId),
             };
+            if (coreId.Length > 0 && item.Core == null) warnings.Add($"{itemBase.Name}에 넣은 없어진 핵심 '{coreId}'를 건너뛰었습니다.");
             for (int socket = 0; socket < item.Sockets.Count; socket++)
             {
                 if (runes[socket].Length == 0) continue;

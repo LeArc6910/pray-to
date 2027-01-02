@@ -191,6 +191,8 @@ namespace Game.Core.Tests
             Assert.Greater(player.Experience, experience);
             // One calling item of the level's band (BE5, World.BossCall), two only from stage 6.
             Assert.AreEqual(1, player.Inventory.CountOf(world.Loot.FindMaterial(World.CallBandFor(run.Level))), "a calling item");
+            // Marks for the cores (Docs/CraftingCombos.md 5.3).
+            Assert.AreEqual(World.RiftMarks, player.Inventory.CountOf(world.Loot.FindMaterial(Combining.Mark)), "elites' marks");
             Assert.IsTrue(world.TakeEvents().Any(e => e.Type == SimEventType.Rift && e.Amount == World.RiftCleared));
 
             // Back at the portal when the end's time is up, the slot back to rock.

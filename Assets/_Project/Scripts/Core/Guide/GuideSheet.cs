@@ -15,7 +15,7 @@ namespace Game.Core
             Tile = tile;
         }
 
-        // "have", "place", "plant", "boss", "pet", "rune", "enchant", "request", "reach", "level", "passive", "life", "rift", "friend", "skills", "rank",
+        // "have", "place", "plant", "boss", "pet", "rune", "enchant", "core", "request", "reach", "level", "passive", "life", "rift", "friend", "skills", "rank",
         // "classes", or the things to find of 묶음 4c: "poi" (Id the kind), "stone", "rail" and "rarity" (Count the rarity), or
         // "armor" (Id the tier, Count the level of the tier's gear: a helmet, chest and boots of that tier or later).
         public string Kind { get; }
@@ -103,8 +103,9 @@ namespace Game.Core
             int passives = 0, Func<LifeSkill, int> lifeLevel = null, int riftStage = 1, int hearts = 0, int skillsSpent = 0, int topRank = 0,
             int classes = 0, Func<string, int> bossesFelled = null, bool hasPet = false, bool hasRune = false, bool didRequest = false,
             Func<string, bool> found = null, bool hasStone = false, bool railFixed = false, Rarity bestRarity = Rarity.Common,
-            Func<ItemSlot, int> gearLevel = null, bool hasEnchant = false)
+            Func<ItemSlot, int> gearLevel = null, bool hasEnchant = false, bool hasCore = false)
         {
+            HasCore = hasCore;
             HasEnchant = hasEnchant;
             GearLevel = gearLevel ?? (_ => 0);
             Found = found ?? (_ => false);
@@ -152,6 +153,8 @@ namespace Game.Core
         public bool HasRune { get; }
         // A weapon carried or held with an element put on it by the smith (Docs/ElementRework.md 4.4).
         public bool HasEnchant { get; }
+        // Gear carried or worn with a core in it (Docs/CraftingCombos.md).
+        public bool HasCore { get; }
         public bool DidRequest { get; }
         // The things to find (묶음 4c, Docs/Guide.md): whether the player has rested at a camp ("camp") or prayed at a
         // shrine ("shrine"), and whether a chest ("chest"), one behind a cracked wall ("hidden"), a vault ("vault") or a
@@ -209,7 +212,8 @@ namespace Game.Core
                 client.Friendships.Values.Any(f => f.RequestDay > 0),
                 Found, client.OpenStones.Any(), client.Lines.Any(l => client.RailFixed(l.Index)), BestOf(client.Bag.Items.Concat(client.Equipment.Items)),
                 GearLevels(client.Bag.Items.Concat(client.Equipment.Items)),
-                client.Bag.Items.Concat(client.Equipment.Items).Any(i => i.Enchant != SkillTag.None));
+                client.Bag.Items.Concat(client.Equipment.Items).Any(i => i.Enchant != SkillTag.None),
+                client.Bag.Items.Concat(client.Equipment.Items).Any(i => i.Core != null));
         }
 
         // What an opened thing to find counts as for "poi": a chest of a treasure or trap room "chest", of a hidden room
@@ -253,7 +257,8 @@ namespace Game.Core
                 player.Friendships.Values.Any(f => f.RequestDay > 0),
                 Found, world.OpenStones(player).Any(), world.FixedRails.Any(), BestOf(player.Inventory.Items.Concat(player.Equipment.Items)),
                 GearLevels(player.Inventory.Items.Concat(player.Equipment.Items)),
-                player.Inventory.Items.Concat(player.Equipment.Items).Any(i => i.Enchant != SkillTag.None));
+                player.Inventory.Items.Concat(player.Equipment.Items).Any(i => i.Enchant != SkillTag.None),
+                player.Inventory.Items.Concat(player.Equipment.Items).Any(i => i.Core != null));
         }
     }
 
@@ -350,6 +355,7 @@ namespace Game.Core
             "pet" => facts.HasPet,
             "rune" => facts.HasRune,
             "enchant" => facts.HasEnchant,
+            "core" => facts.HasCore,
             "request" => facts.DidRequest,
             "reach" => facts.DistanceFromSpawn >= condition.Count,
             "level" => facts.Level >= condition.Count,
@@ -443,10 +449,11 @@ namespace Game.Core
                 case "plant":
                     if (parts.Length != 1) throw new FormatException("plant에는 덧붙이는 값이 없습니다.");
                     return new GoalCondition("plant", null, 0, default);
-                // pet: a pet follows; rune: a rune is set in worn gear; enchant: a weapon has an element put on; request: a person's request done (2026-11-11).
+                // pet: a pet follows; rune: a rune is set in worn gear; enchant: a weapon has an element put on; core: gear has a core in it; request: a person's request done (2026-11-11).
                 case "pet":
                 case "rune":
                 case "enchant":
+                case "core":
                 case "request":
                     if (parts.Length != 1) throw new FormatException($"{parts[0]}에는 덧붙이는 값이 없습니다.");
                     return new GoalCondition(parts[0], null, 0, default);

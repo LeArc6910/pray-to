@@ -101,6 +101,7 @@ namespace Game.Core
             if (enemy.Rift == RiftMonster || enemy.Rift == RiftGuardian) DropFromRiftMonster(enemy, killer);
             else DropFromMonster(enemy, killer);
             Own(before, killer, Tick + Ticks(KillerLootSeconds));
+            if (enemy.Elite != EliteRank.None && enemy.Rift == 0) DropEliteCores(enemy);
         }
 
         void DropFromMonster(Enemy enemy, Player killer)
@@ -233,6 +234,7 @@ namespace Game.Core
                 foreach (var one in new[] { definition, definition.Twin })
                     if (one != null && one.HasTrophy && Loot.FindMaterial(one.TrophyId) is MaterialDefinition trophy)
                         for (int i = 0; i < one.TrophyCount; i++) DropMaterial(trophy, Scatter(boss.Position, 2));
+                DropBossCore(definition, owner, luck, boss.Position);
                 Own(before, owner, long.MaxValue);
             }
         }
@@ -391,7 +393,7 @@ namespace Game.Core
             if (consumable.ReadsMap) _events.Add(new SimEvent(SimEventType.MapRead, player.Id, position: player.Position));
 
             // The alchemist's potion_power fills more from what is not food.
-            float potion = consumable.IsFood ? 1 : (100 + LifeBonus(player, LifeEffect.PotionPower)) / 100f;
+            float potion = consumable.IsFood ? 1 : (100 + LifeBonus(player, LifeEffect.PotionPower)) / 100f * (1 + player.Stats.Effects.PotionMore / 100f);
             if (consumable.IsFood)
             {
                 player.Eat(consumable, LifeBonus(player, LifeEffect.FoodTime));

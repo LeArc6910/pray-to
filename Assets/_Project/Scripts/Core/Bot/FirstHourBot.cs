@@ -220,6 +220,9 @@ namespace Game.Core
                     case "enchant":
                         Enchant(goal);
                         return;
+                    case "core":
+                        PutCore(goal);
+                        return;
                     case "place" when condition.Tile == TileType.Soil:
                         Till(goal);
                         return;
@@ -413,6 +416,33 @@ namespace Game.Core
             }
             _world.SetAttacking(_player.Id, false);
             if (!_world.EnchantItem(_player.Id, weapon.Id, SkillTag.Fire) && ++_tries > 20) Skip(goal, "인첸트할 수 없음");
+        }
+
+        // A core it has into the first worn piece it may go into, at its workbench (Docs/CraftingCombos.md).
+        void PutCore(Goal goal)
+        {
+            var core = _loot.Cores.FirstOrDefault(c => _player.Inventory.CountOf(_loot.FindMaterial(c.Id)) > 0);
+            var item = _player.Equipment.Items.FirstOrDefault(i => Combining.Takes(i, core));
+            if (item == null)
+            {
+                Skip(goal, core == null ? "핵심 재료가 없음" : "핵심을 넣을 장비가 없음");
+                return;
+            }
+            Doing = $"{item.Base.Name}에 {core.Name} 넣기";
+            foreach (var (material, count) in Combining.CostOf(item, core, _loot))
+            {
+                if (_player.Inventory.CountOf(material) >= count) continue;
+                if (material.Id == World.Essence || !Obtain(goal, material.Id)) Skip(goal, $"{material.Name}이(가) 모자람");
+                return;
+            }
+            if (!_world.Map.Near(_player.Position, TileType.Workbench, World.StationReach))
+            {
+                if (HasAny(TileType.Workbench)) Go(BotTarget.Beside(TileType.Workbench));
+                else Place(goal, TileType.Workbench);
+                return;
+            }
+            _world.SetAttacking(_player.Id, false);
+            if (!_world.PutCore(_player.Id, item.Id, core) && ++_tries > 20) Skip(goal, "핵심을 넣을 수 없음");
         }
 
         int Count(Recipe recipe) =>

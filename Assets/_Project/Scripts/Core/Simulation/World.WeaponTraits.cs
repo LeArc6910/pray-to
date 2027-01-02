@@ -64,12 +64,36 @@ namespace Game.Core
         const float DawnReach = 1.4f, DawnArc = 200, DawnRadius = 1.8f;
         const float HeadReach = 3.2f, HeadWidth = 0.5f, HeadSpread = 32;
         const float GatherReach = 1.4f;
+        const int WorkerHits = 10;
+        const float WorkerBeat = 0.5f, WorkerReach = 4;
 
         readonly List<TraitBlow> _traitBlows = new List<TraitBlow>();
 
         // The trait of the weapon in hand, or null.
         // Only the weapon in hand's: the spare one's other effects count (PlayerStats.From), its trait does not.
         GearEffect? TraitOf(Player player) => NoTraits ? null : player.Equipment[ItemSlot.Weapon]?.Base.Trait;
+
+        // The weapon's trait, or the one its core adds, with what it has gathered: each keeps its own. False without one.
+        bool TraitIn(Player player, bool core, out GearEffect trait, out TraitState state)
+        {
+            var found = core ? NoTraits ? null : player.Stats.CoreTrait : TraitOf(player);
+            state = core ? player.CoreTrait : player.Trait;
+            if (found is GearEffect has)
+            {
+                trait = has;
+                if (state == null || state.Kind != has.Kind)
+                {
+                    state = new TraitState { Kind = has.Kind, At = player.Position, RestSince = Tick, StillSince = Tick };
+                    if (core) player.CoreTrait = state;
+                    else player.Trait = state;
+                }
+                return true;
+            }
+            trait = default;
+            if (core) player.CoreTrait = null;
+            else player.Trait = null;
+            return false;
+        }
 
         // Weapons without their traits, to weigh what a trait is worth (CoreSandbox --traits).
         internal bool NoTraits { get; set; }
@@ -85,14 +109,7 @@ namespace Game.Core
         void TraitEvent(Player player, GearEffectKind kind, TraitPhase phase, Vec2 at, Vec2 direction, float size, int target = 0) =>
             _events.Add(new SimEvent(SimEventType.Trait, player.Id, target, amount: TraitAmount(kind, phase, size), direction: direction, position: at));
 
-        static void ClearTrait(Player player) => player.Trait = null;
-
-        TraitState StateOf(Player player, GearEffectKind kind)
-        {
-            if (player.Trait == null || player.Trait.Kind != kind)
-                player.Trait = new TraitState { Kind = kind, At = player.Position, RestSince = Tick, StillSince = Tick };
-            return player.Trait;
-        }
+        static void ClearTrait(Player player) => player.Trait = player.CoreTrait = null;
 
         // A blow of the trait's: percent of the weapon's hit. timed: what comes by time rather than by blows, so a slow
         // weapon's heavy hit does not make it worth more than a quick one's.
@@ -114,21 +131,24 @@ namespace Game.Core
         // How much more this basic hit deals for the trait: the vein eater's gnawing grows on one target.
         float TraitMore(Player player, int target)
         {
-            if (!(TraitOf(player) is GearEffect trait) || trait.Kind != GearEffectKind.TraitGnaw) return 1;
-            var state = StateOf(player, trait.Kind);
-            bool same = state.Last == target && Tick - state.LastHit <= Ticks(GnawSeconds);
-            return same ? 1 + trait.A / 100f * Math.Min(state.Stack, trait.B) : 1;
+            float more = 1;
+            for (int i = 0; i < 2; i++)
+            {
+                if (!TraitIn(player, i == 1, out var trait, out var state) || trait.Kind != GearEffectKind.TraitGnaw) continue;
+                if (state.Last == target && Tick - state.LastHit <= Ticks(GnawSeconds)) more += trait.A / 100f * Math.Min(state.Stack, trait.B);
+            }
+            return more;
         }
 
         // Every tick, while alive: how far the player walked, and since when they stood still.
         void UpdateTrait(Player player)
         {
-            if (!(TraitOf(player) is GearEffect trait))
-            {
-                player.Trait = null;
-                return;
-            }
-            var state = StateOf(player, trait.Kind);
+            for (int i = 0; i < 2; i++)
+                if (TraitIn(player, i == 1, out var trait, out var state)) UpdateTrait(player, trait, state);
+        }
+
+        void UpdateTrait(Player player, GearEffect trait, TraitState state)
+        {
             float moved = Vec2.Distance(state.At, player.Position);
             state.At = player.Position;
             if (moved > 1e-3f)
@@ -144,14 +164,19 @@ namespace Game.Core
 
         internal void TraitHurt(Player player)
         {
-            if (TraitOf(player) is GearEffect trait && trait.Kind == GearEffectKind.TraitGrudge) StateOf(player, trait.Kind).Struck = true;
+            for (int i = 0; i < 2; i++)
+                if (TraitIn(player, i == 1, out var trait, out var state) && trait.Kind == GearEffectKind.TraitGrudge) state.Struck = true;
         }
 
         // A basic attack went out. origin and facing are the player's; hits come by TraitHits.
         void TraitAttack(Player player, bool finisher, bool shoot)
         {
-            if (!(TraitOf(player) is GearEffect trait)) return;
-            var state = StateOf(player, trait.Kind);
+            for (int i = 0; i < 2; i++)
+                if (TraitIn(player, i == 1, out var trait, out var state)) TraitAttack(player, trait, state, finisher, shoot);
+        }
+
+        void TraitAttack(Player player, GearEffect trait, TraitState state, bool finisher, bool shoot)
+        {
             state.Attacks++;
             state.RestSince = Tick + player.AttackRecovery;
             var facing = player.Facing;
@@ -195,8 +220,15 @@ namespace Game.Core
         // shot that went through or came back strikes more, but what a trait does once an attack is not done again.
         void TraitHits(Player player, Vec2 at, Vec2 direction, bool shoot, bool finisher, List<(object Target, float Damage, bool Critical)> hits, bool again = false)
         {
-            if (hits.Count == 0 || !(TraitOf(player) is GearEffect trait) || player.IsDead) return;
-            var state = StateOf(player, trait.Kind);
+            if (hits.Count == 0 || player.IsDead) return;
+            if (!again) GearStruck(player);
+            for (int i = 0; i < 2; i++)
+                if (TraitIn(player, i == 1, out var trait, out var state)) TraitHits(player, trait, state, at, direction, shoot, finisher, hits, again);
+        }
+
+        void TraitHits(Player player, GearEffect trait, TraitState state, Vec2 at, Vec2 direction, bool shoot, bool finisher,
+            List<(object Target, float Damage, bool Critical)> hits, bool again)
+        {
             var first = hits[0];
             var place = shoot ? at : PlaceOf(first.Target);
             int id = IdOf(first.Target);
@@ -353,8 +385,41 @@ namespace Game.Core
                     TraitEvent(player, trait.Kind, TraitPhase.Start, place, direction, trait.B);
                     Later(player, trait.Kind, StarSeconds, place, direction, trait.B, TraitDamage(player, trait.A, false, out critical), critical);
                     break;
+                // The elites' (cores.csv).
+                case GearEffectKind.TraitSplash when !again:
+                    var beside = TraitNearest(place, trait.B, o => o != id, _ => true);
+                    if (beside == null) break;
+                    TraitEvent(player, trait.Kind, TraitPhase.Strike, place, (PlaceOf(beside) - place).Normalized, Vec2.Distance(place, PlaceOf(beside)));
+                    TraitStrike(player, beside, TraitDamage(player, trait.A, false, out critical), critical, place, player.Stats.AttackTags);
+                    break;
+                case GearEffectKind.TraitScorch when !again:
+                    Scorch(player, trait, place, direction);
+                    break;
+                case GearEffectKind.TraitFrost when !again:
+                    if (++state.Hits < trait.A) break;
+                    state.Hits = 0;
+                    TraitEvent(player, trait.Kind, TraitPhase.Strike, place, direction, 1, id);
+                    var cold = first.Target is Enemy one ? one.Afflictions : ((Boss)first.Target).Afflictions;
+                    cold.ChillTicks = Math.Max(cold.ChillTicks, Ticks(trait.B));
+                    break;
+                case GearEffectKind.TraitWorker when !again:
+                    if (++state.Hits < WorkerHits) break;
+                    state.Hits = 0;
+                    TraitEvent(player, trait.Kind, TraitPhase.Start, place, direction, 1);
+                    Later(player, trait.Kind, WorkerBeat, place, direction, 0, TraitDamage(player, trait.A, true, out critical), critical,
+                        Math.Max(1, (int)MathF.Round(trait.B / WorkerBeat)), WorkerBeat);
+                    break;
             }
             state.LastHit = Tick;
+        }
+
+        // Burning ground, from a hit or a roll. Where the player's own still burns it does not burn twice.
+        void Scorch(Player player, GearEffect effect, Vec2 at, Vec2 direction)
+        {
+            if (_traitBlows.Any(b => b.Kind == GearEffectKind.TraitScorch && b.Player == player.Id && Vec2.Distance(b.Position, at) <= b.Radius)) return;
+            TraitEvent(player, GearEffectKind.TraitScorch, TraitPhase.Strike, at, direction, effect.B);
+            Later(player, GearEffectKind.TraitScorch, 0, at, direction, effect.B, TraitDamage(player, effect.A, true, out bool critical), critical,
+                Math.Max(1, (int)MathF.Round(effect.C)), 1);
         }
 
         void Wave(Player player, GearEffect trait, Vec2 at, Vec2 direction)
@@ -427,6 +492,20 @@ namespace Game.Core
                 }
                 case GearEffectKind.TraitSandpit:
                     return Beat(blow, () => TraitArea(player, blow.Position, blow.Radius, blow.Damage, blow.Critical, blow.Tags), everyTick: () => Draw(blow.Position, blow.Radius));
+                case GearEffectKind.TraitWorker:
+                {
+                    var struck = TraitNearest(blow.Position, WorkerReach, _ => true, _ => true);
+                    if (struck != null)
+                    {
+                        var from = blow.Position;
+                        blow.Position = PlaceOf(struck);
+                        TraitEvent(player, blow.Kind, TraitPhase.Strike, blow.Position, (blow.Position - from).Normalized, 1, IdOf(struck));
+                        TraitStrike(player, struck, blow.Damage, blow.Critical, from, blow.Tags);
+                    }
+                    blow.At = Tick + blow.Every;
+                    return --blow.Beats > 0;
+                }
+                case GearEffectKind.TraitScorch:
                 case GearEffectKind.TraitLava:
                     return Beat(blow, () => TraitArea(player, blow.Position, blow.Radius, blow.Damage, blow.Critical, blow.Tags));
                 case GearEffectKind.TraitBreath:
@@ -464,7 +543,7 @@ namespace Game.Core
                         blow.Target = IdOf(bitten);
                     }
                     blow.Position = PlaceOf(bitten);
-                    if (!(TraitOf(player) is GearEffect trait) || trait.Kind != blow.Kind) return false;
+                    if (!(TraitIn(player, false, out var trait, out _) && trait.Kind == blow.Kind) && !(TraitIn(player, true, out trait, out _) && trait.Kind == blow.Kind)) return false;
                     TraitEvent(player, blow.Kind, TraitPhase.Strike, blow.Position, blow.Direction, 1, IdOf(bitten));
                     TraitStrike(player, bitten, TraitDamage(player, trait.A, true, out bool critical), critical, blow.Position, blow.Tags);
                     blow.At = Tick + blow.Every;

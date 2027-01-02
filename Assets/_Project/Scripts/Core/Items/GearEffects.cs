@@ -54,6 +54,51 @@ namespace Game.Core
         BlockReflect,
         // The knight's resolve holds A more at most (철벽).
         ResolveMore,
+        // What only cores give (cores.csv, Docs/CraftingCombos.md 3절). "Near" is within GearEffects.NearTiles, a boss is one.
+        // A% less damage taken while standing still for a second or more.
+        StillGuard,
+        // After a roll, A% faster for B seconds.
+        RollHaste,
+        // A% less damage taken for each monster near, B% at most.
+        NearGuard,
+        // Potions heal A% more.
+        PotionMore,
+        // Under A% health: B% less damage taken.
+        LowGuard,
+        // A blow that takes A% of the most health raises a ward of B%, at most once in C seconds.
+        HurtWard,
+        // A% more damage for each monster near, B% at most.
+        NearMore,
+        // Over A% mana: B% more damage.
+        ManaMore,
+        // Under A% health: B% more damage.
+        LowMore,
+        // Attacks A% faster.
+        AttackSpeed,
+        // Moves A% faster.
+        MoveSpeed,
+        // For B seconds after a roll: A% more damage.
+        RollMore,
+        // Each basic hit: A% less damage taken for C seconds, B% at most.
+        HitGuard,
+        // A% more armor.
+        ArmorMore,
+        // A% more of the most health.
+        HealthMore,
+        // Critical hits deal A more percent.
+        CritMore,
+        // A roll leaves burning ground of radius B for C seconds, A% of a hit each second.
+        RollScorch,
+        // Each C seconds of fighting: A% more damage, B% at most.
+        FightMore,
+        // Whoever strikes the player is slowed for A seconds.
+        HurtChill,
+        // Every B basic hits raise a ward of A% for C seconds.
+        HitsWard,
+        // Summons have A% more health.
+        SummonHealth,
+        // Summons deal A% more damage.
+        SummonMore,
         // The boss weapons' traits (Docs/WeaponTable.md 4절, World.WeaponTraits.cs): how the basic attack changes, one for
         // each boss. Kept last and together (GearEffect.FirstTrait).
         // The cave warden: a finisher sends a shockwave B tiles straight on for A% of a hit.
@@ -98,6 +143,15 @@ namespace Game.Core
         TraitStar,
         // The black hydra: the first attack after a roll splits three ways, A% each.
         TraitHeads,
+        // The elites' cores (cores.csv); no weapon has these of its own.
+        // Swarm: a hit leaps to one other within B for A%.
+        TraitSplash,
+        // Fire: a hit leaves burning ground of radius B for C seconds, A% each second.
+        TraitScorch,
+        // Frost: every A-th hit slows for B seconds.
+        TraitFrost,
+        // Summon: every tenth hit calls a shadow worker for B seconds that strikes what is near for A% each half second.
+        TraitWorker,
     }
 
     public readonly struct GearEffect
@@ -117,6 +171,25 @@ namespace Game.Core
 
         public const GearEffectKind FirstTrait = GearEffectKind.TraitWave;
         public bool IsTrait => Kind >= FirstTrait;
+
+        // What keeps its wearer alive: of cores that do, only one works on the whole body (Docs/CraftingCombos.md 3.1).
+        public bool Guards => Kind switch
+        {
+            GearEffectKind.StillGuard => true,
+            GearEffectKind.NearGuard => true,
+            GearEffectKind.LowGuard => true,
+            GearEffectKind.HitGuard => true,
+            GearEffectKind.LowHealth => true,
+            GearEffectKind.RollWard => true,
+            GearEffectKind.HurtWard => true,
+            GearEffectKind.HitsWard => true,
+            GearEffectKind.KillHeal => true,
+            GearEffectKind.PotionMore => true,
+            GearEffectKind.ArmorMore => true,
+            GearEffectKind.HealthMore => true,
+            GearEffectKind.SummonHealth => true,
+            _ => false,
+        };
 
         static readonly (string Name, GearEffectKind Kind, int Numbers)[] Names =
         {
@@ -142,6 +215,28 @@ namespace Game.Core
             ("pair_resonance", GearEffectKind.PairResonance, 1),
             ("vs_marked", GearEffectKind.VsMarked, 1),
             ("berserk_blood", GearEffectKind.BerserkBlood, 2),
+            ("still_guard", GearEffectKind.StillGuard, 1),
+            ("roll_haste", GearEffectKind.RollHaste, 2),
+            ("near_guard", GearEffectKind.NearGuard, 2),
+            ("potion_more", GearEffectKind.PotionMore, 1),
+            ("low_guard", GearEffectKind.LowGuard, 2),
+            ("hurt_ward", GearEffectKind.HurtWard, 3),
+            ("near_more", GearEffectKind.NearMore, 2),
+            ("mana_more", GearEffectKind.ManaMore, 2),
+            ("low_more", GearEffectKind.LowMore, 2),
+            ("attack_speed", GearEffectKind.AttackSpeed, 1),
+            ("move_speed", GearEffectKind.MoveSpeed, 1),
+            ("roll_more", GearEffectKind.RollMore, 2),
+            ("hit_guard", GearEffectKind.HitGuard, 3),
+            ("armor_more", GearEffectKind.ArmorMore, 1),
+            ("health_more", GearEffectKind.HealthMore, 1),
+            ("crit_more", GearEffectKind.CritMore, 1),
+            ("roll_scorch", GearEffectKind.RollScorch, 3),
+            ("fight_more", GearEffectKind.FightMore, 3),
+            ("hurt_chill", GearEffectKind.HurtChill, 1),
+            ("hits_ward", GearEffectKind.HitsWard, 3),
+            ("summon_health", GearEffectKind.SummonHealth, 1),
+            ("summon_more", GearEffectKind.SummonMore, 1),
             ("trait_wave", GearEffectKind.TraitWave, 2),
             ("trait_sandpit", GearEffectKind.TraitSandpit, 2),
             ("trait_seed", GearEffectKind.TraitSeed, 2),
@@ -163,6 +258,10 @@ namespace Game.Core
             ("trait_feather", GearEffectKind.TraitFeather, 1),
             ("trait_star", GearEffectKind.TraitStar, 2),
             ("trait_heads", GearEffectKind.TraitHeads, 1),
+            ("trait_splash", GearEffectKind.TraitSplash, 2),
+            ("trait_scorch", GearEffectKind.TraitScorch, 3),
+            ("trait_frost", GearEffectKind.TraitFrost, 2),
+            ("trait_worker", GearEffectKind.TraitWorker, 2),
         };
 
         public static GearEffect Parse(string text)
@@ -181,7 +280,7 @@ namespace Game.Core
             string.IsNullOrWhiteSpace(text) ? Array.Empty<GearEffect>()
             : text.Split(';').Where(p => p.Trim().Length > 0).Select(Parse).ToList();
 
-        static string N(float value) => value.ToString("0.#", CultureInfo.InvariantCulture);
+        static string N(float value) => value.ToString("0.##", CultureInfo.InvariantCulture);
 
         public string Describe() => Kind switch
         {
@@ -207,6 +306,32 @@ namespace Game.Core
             GearEffectKind.BlockLonger => $"(기사) 막기 자세 {N(A)}초 더",
             GearEffectKind.BlockReflect => $"(기사) 막은 피해의 {N(A)}%를 그 적에게 되돌림",
             GearEffectKind.ResolveMore => $"(기사) 결의 최대 +{N(A)}",
+            GearEffectKind.StillGuard => $"1초 넘게 제자리에 서 있으면 받는 피해 {N(A)}% 덜",
+            GearEffectKind.RollHaste => $"구른 뒤 {N(B)}초 동안 이동 속도 {N(A)}% 더",
+            GearEffectKind.NearGuard => $"가까운 적 하나마다 받는 피해 {N(A)}% 덜(최대 {N(B)}%)",
+            GearEffectKind.PotionMore => $"물약 회복량 {N(A)}% 더",
+            GearEffectKind.LowGuard => $"생명력 {N(A)}% 아래면 받는 피해 {N(B)}% 덜",
+            GearEffectKind.HurtWard => $"한 번에 생명력 {N(A)}% 넘게 잃으면 {N(GearEffects.HurtWardSeconds)}초 동안 생명력 {N(B)}% 보호막({N(C)}초마다)",
+            GearEffectKind.NearMore => $"가까운 적 하나마다 피해 {N(A)}% 더(최대 {N(B)}%)",
+            GearEffectKind.ManaMore => $"마나가 {N(A)}% 넘으면 피해 {N(B)}% 더",
+            GearEffectKind.LowMore => $"생명력 {N(A)}% 아래면 피해 {N(B)}% 더",
+            GearEffectKind.AttackSpeed => $"공격 속도 {N(A)}% 더",
+            GearEffectKind.MoveSpeed => $"이동 속도 {N(A)}% 더",
+            GearEffectKind.RollMore => $"구른 뒤 {N(B)}초 동안 피해 {N(A)}% 더",
+            GearEffectKind.HitGuard => $"때릴 때마다 {N(C)}초 동안 받는 피해 {N(A)}% 덜(최대 {N(B)}%)",
+            GearEffectKind.ArmorMore => $"방어 {N(A)}% 더",
+            GearEffectKind.HealthMore => $"최대 생명력 {N(A)}% 더",
+            GearEffectKind.CritMore => $"치명타 피해 +{N(A)}%",
+            GearEffectKind.RollScorch => $"구른 자리가 {N(C)}초 동안 타오름(1초마다 피해 {N(A)}%)",
+            GearEffectKind.FightMore => $"싸움이 {N(C)}초 이어질 때마다 피해 {N(A)}% 더(최대 {N(B)}%)",
+            GearEffectKind.HurtChill => $"나를 때린 적을 {N(A)}초 동안 느리게 함",
+            GearEffectKind.HitsWard => $"{N(B)}번 맞힐 때마다 {N(C)}초 동안 생명력 {N(A)}% 보호막",
+            GearEffectKind.SummonHealth => $"소환물의 생명력 {N(A)}% 더",
+            GearEffectKind.SummonMore => $"소환물이 주는 피해 {N(A)}% 더",
+            GearEffectKind.TraitSplash => $"때리면 가까운 다른 적 하나에게도 튐(피해 {N(A)}%)",
+            GearEffectKind.TraitScorch => $"맞은 자리가 {N(C)}초 동안 타오름(1초마다 피해 {N(A)}%)",
+            GearEffectKind.TraitFrost => $"{N(A)}번째 타격마다 적을 {N(B)}초 동안 느리게 함",
+            GearEffectKind.TraitWorker => $"열 번째 타격마다 그림자 일꾼을 {N(B)}초 동안 부름(0.5초마다 피해 {N(A)}%)",
             GearEffectKind.TraitWave => $"연타의 끝타가 앞으로 {N(B)}칸 뻗는 충격파를 냄(피해 {N(A)}%)",
             GearEffectKind.TraitSandpit => $"연타의 끝타가 맞은 자리에 모래 구덩이를 파 적을 끌어당김(피해 {N(A)}%)",
             GearEffectKind.TraitSeed => $"맞은 적에게 수정 씨앗을 심고 다음 타격에 터뜨림(피해 {N(A)}%)",
@@ -232,6 +357,9 @@ namespace Game.Core
         };
     }
 
+    // What raises the one ward gear gives.
+    public enum WardTrigger { Roll, Hurt, Hits }
+
     // All a player's gear effects worn at once, added up (PlayerStats.Effects). The same kind twice adds its numbers;
     // of wards, and of the damage a ward gives, only the biggest counts.
     public sealed class GearEffects
@@ -240,6 +368,10 @@ namespace Game.Core
 
         // Less damage taken never goes past this, however many pieces give it.
         public const float MostLessTaken = 50;
+        // How near a monster has to be for what counts the monsters near.
+        public const float NearTiles = 5;
+        // How long the ward a heavy blow raises stays.
+        public const float HurtWardSeconds = 5;
 
         public GearEffects(IEnumerable<GearEffect> effects)
         {
@@ -252,9 +384,26 @@ namespace Game.Core
                     case GearEffectKind.RollWard:
                         // One ward only, the biggest, with its own time and wait (Docs/CraftingCombos.md 3.5).
                         if (effect.A <= WardShare) break;
+                        WardOn = WardTrigger.Roll;
                         WardShare = effect.A;
                         WardSeconds = effect.B;
                         WardCooldown = effect.C;
+                        break;
+                    case GearEffectKind.HurtWard:
+                        if (effect.B <= WardShare) break;
+                        WardOn = WardTrigger.Hurt;
+                        WardAt = effect.A;
+                        WardShare = effect.B;
+                        WardSeconds = HurtWardSeconds;
+                        WardCooldown = effect.C;
+                        break;
+                    case GearEffectKind.HitsWard:
+                        if (effect.A <= WardShare) break;
+                        WardOn = WardTrigger.Hits;
+                        WardAt = effect.B;
+                        WardShare = effect.A;
+                        WardSeconds = effect.C;
+                        WardCooldown = 0;
                         break;
                     case GearEffectKind.Thorns: Thorns += effect.A; break;
                     case GearEffectKind.LowHealth:
@@ -285,6 +434,53 @@ namespace Game.Core
                     case GearEffectKind.BlockLonger: BlockLonger += effect.A; break;
                     case GearEffectKind.BlockReflect: BlockReflect += effect.A; break;
                     case GearEffectKind.ResolveMore: ResolveMore += (int)effect.A; break;
+                    case GearEffectKind.StillGuard: StillGuard += effect.A; break;
+                    case GearEffectKind.RollHaste:
+                        RollHaste = Math.Max(RollHaste, effect.A);
+                        RollHasteSeconds = Math.Max(RollHasteSeconds, effect.B);
+                        break;
+                    case GearEffectKind.NearGuard:
+                        NearGuard += effect.A;
+                        NearGuardMost += effect.B;
+                        break;
+                    case GearEffectKind.PotionMore: PotionMore += effect.A; break;
+                    case GearEffectKind.LowGuard:
+                        LowGuardBelow = Math.Max(LowGuardBelow, effect.A);
+                        LowGuard += effect.B;
+                        break;
+                    case GearEffectKind.NearMore:
+                        NearMore += effect.A;
+                        NearMoreMost += effect.B;
+                        break;
+                    case GearEffectKind.ManaMore:
+                        ManaMoreAbove = Math.Max(ManaMoreAbove, effect.A);
+                        ManaMore += effect.B;
+                        break;
+                    // Each keeps its own line of health: two cores ask for different ones.
+                    case GearEffectKind.LowMore: (_lows ??= new List<GearEffect>()).Add(effect); break;
+                    case GearEffectKind.AttackSpeed: AttackSpeed += effect.A; break;
+                    case GearEffectKind.MoveSpeed: MoveSpeed += effect.A; break;
+                    case GearEffectKind.RollMore:
+                        RollMore += effect.A;
+                        RollMoreSeconds = Math.Max(RollMoreSeconds, effect.B);
+                        break;
+                    case GearEffectKind.HitGuard:
+                        HitGuard += effect.A;
+                        HitGuardMost += effect.B;
+                        HitGuardSeconds = Math.Max(HitGuardSeconds, effect.C);
+                        break;
+                    case GearEffectKind.ArmorMore: ArmorMore += effect.A; break;
+                    case GearEffectKind.HealthMore: HealthMore += effect.A; break;
+                    case GearEffectKind.CritMore: CritMore += effect.A; break;
+                    case GearEffectKind.RollScorch: RollScorch = effect; break;
+                    case GearEffectKind.FightMore:
+                        FightMore += effect.A;
+                        FightMoreMost += effect.B;
+                        FightMoreSeconds = Math.Max(FightMoreSeconds, effect.C);
+                        break;
+                    case GearEffectKind.HurtChill: HurtChill = Math.Max(HurtChill, effect.A); break;
+                    case GearEffectKind.SummonHealth: SummonHealth += effect.A; break;
+                    case GearEffectKind.SummonMore: SummonMore += effect.A; break;
                 }
                 Any = true;
             }
@@ -320,13 +516,58 @@ namespace Game.Core
         public float BlockReflect { get; }
         public int ResolveMore { get; }
 
+        // What only cores give (GearEffectKind has what each means).
+        readonly List<GearEffect> _lows;
+        // What raises the one ward: a roll, a heavy blow past WardAt% of the most health, or every WardAt hits.
+        public WardTrigger WardOn { get; }
+        public float WardAt { get; }
+        public float StillGuard { get; }
+        public float RollHaste { get; }
+        public float RollHasteSeconds { get; }
+        public float NearGuard { get; }
+        public float NearGuardMost { get; }
+        public float PotionMore { get; }
+        public float LowGuardBelow { get; }
+        public float LowGuard { get; }
+        public float NearMore { get; }
+        public float NearMoreMost { get; }
+        public float ManaMoreAbove { get; }
+        public float ManaMore { get; }
+        public float AttackSpeed { get; }
+        public float MoveSpeed { get; }
+        public float RollMore { get; }
+        public float RollMoreSeconds { get; }
+        public float HitGuard { get; }
+        public float HitGuardMost { get; }
+        public float HitGuardSeconds { get; }
+        public float ArmorMore { get; }
+        public float HealthMore { get; }
+        public float CritMore { get; }
+        public GearEffect? RollScorch { get; }
+        public float FightMore { get; }
+        public float FightMoreMost { get; }
+        public float FightMoreSeconds { get; }
+        public float HurtChill { get; }
+        public float SummonHealth { get; }
+        public float SummonMore { get; }
+
+        // What the health at hand adds to the damage dealt.
+        public float LowMoreAt(float health, float maxHealth)
+        {
+            float more = 0;
+            if (_lows == null || maxHealth <= 0) return more;
+            foreach (var low in _lows) if (health < maxHealth * low.A / 100f) more += low.B;
+            return more;
+        }
+
         public bool Low(float health, float maxHealth) => LowHealthBelow > 0 && maxHealth > 0 && health < maxHealth * LowHealthBelow / 100f;
 
         // How much more a blow of the player's deals for what the effects ask of the moment.
         public float DealtFactor(float health, float maxHealth, bool warded, bool targetFull, bool targetBurning, bool targetChilled, bool targetStacked = false,
-            bool targetParalyzed = false, bool targetTriple = false, bool targetMarked = false, bool rages = false, bool fullRage = false)
+            bool targetParalyzed = false, bool targetTriple = false, bool targetMarked = false, bool rages = false, bool fullRage = false, float moment = 0)
         {
-            float more = 0;
+            // moment: what the world adds for what only it knows (monsters near, mana, a roll just done, a long fight).
+            float more = moment + LowMoreAt(health, maxHealth);
             // 광전사의 피: full rage for one with rage, low health for the rest.
             if (BloodMore > 0 && (rages ? fullRage : maxHealth > 0 && health < maxHealth * BloodBelow / 100f)) more += BloodMore;
             if (Low(health, maxHealth)) more += LowHealthMore;

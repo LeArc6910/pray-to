@@ -6,7 +6,7 @@
 //
 //   node DevTools/WebPlaytest/sweep.js [--wait [SHA]] [--only menu,basics,...] [--profile pc] [--url URL] [--out DIR]
 //
-// Sections: classfx bossmotion elements resists enchant bossgear bosscard bosswords wordsclear sidequests endings apostlestory fxink menu gates gimmick bosscall bosscontrol title ultimate pyromancer cryomancer electromancer knightclass rogue samuraiclass necromancer druid monk wardenclass bardclass chronoclass gunner hunter artillery alchemist summoner skillrows forks testground cornerbuttons hunt harvest zones towns time difficulty basics first firstphone hour bag combat hero roll weapons bossweapons weaponkinds arts bosses patterns tempo finishers groggy finisherturns finishersongs reviewb review2 review3 review4 ground props forces order veineater samurai knight bosstalk warden antlion serpent titan voidlord wraith queen general spider bossplain clues talkbox arenas world farm life npc factory defense riftdef riftbuild riftmachines gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs starfall
+// Sections: classfx bossmotion elements resists enchant bossgear combine bosscard bosswords wordsclear sidequests endings apostlestory fxink menu gates gimmick bosscall bosscontrol title ultimate pyromancer cryomancer electromancer knightclass rogue samuraiclass necromancer druid monk wardenclass bardclass chronoclass gunner hunter artillery alchemist summoner skillrows forks testground cornerbuttons hunt harvest zones towns time difficulty basics first firstphone hour bag combat hero roll weapons bossweapons weaponkinds arts bosses patterns tempo finishers groggy finisherturns finishersongs reviewb review2 review3 review4 ground props forces order veineater samurai knight bosstalk warden antlion serpent titan voidlord wraith queen general spider bossplain clues talkbox arenas world farm life npc factory defense riftdef riftbuild riftmachines gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs starfall
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -11369,6 +11369,103 @@ async function bossgear(browser) {
   }
 }
 
+// The gear cores (Docs/CraftingCombos.md): the workbench's [조합]. A core is traded for, a sword made with one, and one put
+// into the armour worn twice, the second time over the first.
+async function combine(browser) {
+  const lines = {};
+  await Promise.all(['pc', 'phone', 'phone-wide'].filter(p => !profile || p === profile).map(async screen => {
+    const game = await open(browser, run, Profiles[screen], url);
+    const said = lines[screen] = [];
+    const say = (ok, text) => said.push([!!ok, `${screen} ${text}`]);
+    const { width, height } = Profiles[screen].context.viewport;
+    const narrow = async side => { if ((await game.find(side)).length) await game.press(side); await game.wait(250); };
+    const fits = async (where, which) => {
+      const mine = (await game.buttons()).filter(b => which.test(b.label) && b.shown !== false);
+      const out = mine.filter(b => b.rect[0] < -0.5 || b.rect[0] + b.rect[2] > width + 0.5 || b.rect[1] + b.rect[3] > height + 0.5);
+      const small = game.touch ? mine.filter(b => b.rect[3] < 40 - 0.5) : [];
+      say(mine.length > 0 && out.length === 0 && small.length === 0, `${where}: ${mine.length}개가 화면 안${game.touch ? '이고 손가락 크기' : ''} (${[...out, ...small].map(b => b.label).join(', ') || '모두'})`);
+    };
+    const words = async () => (await game.allText()).replace(/\s+/g, ' ');
+    try {
+      await game.startSolo();
+      await game.wait(1000);
+      await game.send('still; clear; clock 12; goto wild; clear; monsters hold; scene combine');
+      await game.wait(900);
+      await game.shot(`combine-drops-${screen}`, `바닥에 떨어진 핵심 둘의 빛 (${screen})`);
+      say(await meet(game, '작업대'), '[작업대 열기]');
+      await fits('작업대의 탭', /^(작업대|조합|보스 장비|손 제작|만들 수 있는 것만)$/);
+      say(await game.press('조합'), '[조합] 탭을 누른다');
+      await game.wait(400);
+      await game.shot(`combine-open-${screen}`, `[조합]을 연 모습 (${screen})`);
+
+      await narrow('고른 핵심');
+      const cores = await game.find(/^핵심 (?!과)/);
+      say(cores.length === 15, `핵심 15칸이 모두 나온다 (${cores.length}칸)`);
+      await game.shot(`combine-cores-${screen}`, `핵심 목록 (${screen})`);
+      say(await game.press('핵심 개미귀신 턱 핵심'), '없는 핵심도 눌러 볼 수 있다');
+      await game.wait(300);
+      say(/개미귀신.*에게서 나온다/.test(await words()), '어디서 나오는지 적혀 있다');
+      let before = await game.inventory();
+      say(await game.press('핵심과 바꾸기', undefined), '[핵심과 바꾸기]를 누른다');
+      let after = await game.until(i => count(i, 'core_antlion') === 1, 8000, game.inventory);
+      say(after && count(before, 'core_antlion') === 0, '여섯 판 몫의 재료가 개미귀신 턱 핵심 하나가 된다');
+      await game.shot(`combine-trade-${screen}`, `재료를 핵심과 바꾼 뒤 (${screen})`);
+
+      say(await game.press('핵심 수호자의 핵심'), '수호자의 핵심을 고른다');
+      await narrow('고른 장비');
+      await fits('레벨 탭', /^\d+$/);
+      say(await game.press('10'), '레벨 10 탭');
+      await game.wait(300);
+      say(await game.press('조합 틀 철 검'), '새로 만들 철 검을 고른다');
+      await game.wait(300);
+      say((await game.find(/^결과 파수의/)).length > 0, '결과 카드의 이름 앞에 핵심의 말이 붙는다');
+      await fits('조합하기', /^조합하기$/);
+      await game.shot(`combine-new-${screen}`, `새 철 검에 수호자의 핵심 (${screen})`);
+      say(await game.press('조합하기', undefined), '[조합하기]를 누른다');
+      after = await game.until(i => (i.items || []).some(item => item.base === 'iron_sword' && item.core === 'core_cave_warden'), 45000, game.inventory);
+      say(after && count(after, 'core_cave_warden') === 0, '핵심이 든 철 검이 가방에 들어오고 핵심이 줄어든다');
+
+      say(await game.press(/^조합 (?!틀).*철 갑옷/), '입은 철 갑옷을 고른다');
+      await narrow('고른 핵심');
+      say(await game.press('핵심 굳은 껍데기'), '굳은 껍데기를 고른다');
+      await game.wait(300);
+      say(await game.press('조합하기', undefined), '입은 갑옷에 [조합하기]');
+      after = await game.until(i => (i.cores || {}).Chest === 'core_tough', 8000, game.inventory);
+      say(after, '입은 갑옷에 핵심이 들어간다');
+      say(await game.press('핵심 뱀 비늘 핵심'), '다른 핵심을 고른다');
+      await game.wait(300);
+      say(/지금 든 굳은 껍데기.{1,2} ?사라진다/.test(await words()), '옛 핵심이 사라진다고 적혀 있다');
+      say(await game.press('조합하기', undefined), '[조합하기]');
+      await game.wait(300);
+      say(((await game.inventory()).cores || {}).Chest === 'core_tough', '한 번 더 묻는다');
+      await fits('되묻는 단추', /^(옛 핵심 버리고 넣기|그만두기)$/);
+      await game.shot(`combine-ask-${screen}`, `옛 핵심을 버릴지 묻는 단추 (${screen})`);
+      say(await game.press('그만두기', undefined), '[그만두기]');
+      await game.wait(300);
+      say(((await game.inventory()).cores || {}).Chest === 'core_tough', '그만두면 그대로다');
+      await game.press('조합하기', undefined);
+      await game.wait(300);
+      say(await game.press('옛 핵심 버리고 넣기', undefined), '[옛 핵심 버리고 넣기]');
+      after = await game.until(i => (i.cores || {}).Chest === 'core_tide_serpent', 8000, game.inventory);
+      say(after && count(after, 'core_tough') === 0, '새 핵심으로 바뀌고 옛 핵심은 돌아오지 않는다');
+      await game.wait(400);
+      await game.shot(`combine-put-${screen}`, `갑옷의 핵심을 바꾼 뒤 (${screen})`);
+      await game.send('screen off; bag on');
+      await game.wait(600);
+      await game.press(/철 갑옷/, undefined, { quiet: true });
+      await game.wait(400);
+      await game.shot(`combine-bag-${screen}`, `가방에서 본 핵심 든 장비 (${screen})`);
+    } catch (e) {
+      say(false, `중단: ${e.message.split('\n')[0]}`);
+    }
+    await game.context.close();
+  }));
+  for (const [screen, said] of Object.entries(lines)) {
+    note(`\n## 조합 (${screen})\n`);
+    for (const [ok, text] of said) check(ok, text);
+  }
+}
+
 async function bosscard(browser) {
   // BOSSES=boss,boss narrows the list; --profile one screen.
   const bosses = CardBosses.filter(([id]) => !process.env.BOSSES || process.env.BOSSES.split(',').includes(id));
@@ -18978,7 +19075,7 @@ async function cornerbuttons(browser) {
   }
 }
 
-const Sections = { classfx, bossmotion, elements, resists, enchant, bossgear, bosscard, bosswords, wordsclear, alertroom, endings, apostlestory, fxink, menu, twins, dial, echo, swarm, devourer, hydra, dragon, apostle, shadow, gates, gimmick, clues, cluesall, cluesasked, talkbox, sidequests, bosscall, bosscontrol, title, ultimate, pyromancer, cryomancer, electromancer, knightclass, rogue, samuraiclass, necromancer, druid, monk, wardenclass, bardclass, chronoclass, gunner, hunter, artillery, alchemist, ranger, priest, berserker, summoner, forks, testground, cornerbuttons, hunt, harvest, zones, towns, time, difficulty, basics, first, firstphone, hour, bag, bagdrag, shopdrag, combat, hero, roll, weapons, bossweapons, weaponkinds, arts, bosses, patterns, tempo, finishers, groggy, finisherturns, finishersongs, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, bossplain, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, riftmachines, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, lifeskills, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall, skillrows, hints };
+const Sections = { classfx, bossmotion, elements, resists, enchant, bossgear, combine, bosscard, bosswords, wordsclear, alertroom, endings, apostlestory, fxink, menu, twins, dial, echo, swarm, devourer, hydra, dragon, apostle, shadow, gates, gimmick, clues, cluesall, cluesasked, talkbox, sidequests, bosscall, bosscontrol, title, ultimate, pyromancer, cryomancer, electromancer, knightclass, rogue, samuraiclass, necromancer, druid, monk, wardenclass, bardclass, chronoclass, gunner, hunter, artillery, alchemist, ranger, priest, berserker, summoner, forks, testground, cornerbuttons, hunt, harvest, zones, towns, time, difficulty, basics, first, firstphone, hour, bag, bagdrag, shopdrag, combat, hero, roll, weapons, bossweapons, weaponkinds, arts, bosses, patterns, tempo, finishers, groggy, finisherturns, finishersongs, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, bossplain, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, riftmachines, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, lifeskills, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall, skillrows, hints };
 
 (async () => {
   fs.mkdirSync(out, { recursive: true });

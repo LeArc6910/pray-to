@@ -316,6 +316,10 @@ namespace CoreSandbox
                 case "--balance-again":
                     BalanceSim.RunAgain(data, LoadClassData(), args.Length > 1 ? args[1] : "all", args.Length > 2 ? args[2] : "all");
                     break;
+                // --balance-cores [직업|all] [단계|all] --from <--balance의 결과>: those builds with each core, and with the best three.
+                case "--balance-cores":
+                    BalanceSim.RunCores(data, LoadClassData(), args.Length > 1 ? args[1] : "all", args.Length > 2 ? args[2] : "all");
+                    break;
                 // --balance-enchant [직업|all] [단계] --from <--balance의 결과>: those builds with each element on the weapon, against what resists them or is weak to them.
                 case "--balance-enchant":
                     BalanceSim.RunEnchants(data, LoadClassData(), args.Length > 1 ? args[1] : "all", args.Length > 2 ? args[2] : "최종");
@@ -617,7 +621,8 @@ namespace CoreSandbox
                 Read(LootSheets.MaterialsFile),
                 Read(LootSheets.RecipesFile),
                 Read(LootSheets.SetsFile),
-                Read(WeaponKind.File));
+                Read(WeaponKind.File),
+                Read(LootSheets.CoresFile));
             if (data.Success) return data;
 
             foreach (string error in data.Errors) Console.Error.WriteLine(error);

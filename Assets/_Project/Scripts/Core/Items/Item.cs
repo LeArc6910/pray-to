@@ -54,6 +54,8 @@ namespace Game.Core
         // The one element a smith put on a weapon (World.EnchantItem, Docs/ElementRework.md 4.4), or None: what its blows
         // strike as. Rerolling, taking runes out and moving an upgrade leave it be.
         public SkillTag Enchant { get; internal set; }
+        // The core put into it (World.Combine, Docs/CraftingCombos.md), or null; another put in takes its place.
+        public GearCore Core { get; internal set; }
         // One entry per socket; null means the socket is still empty.
         public IReadOnlyList<RuneDefinition> Sockets => _sockets;
         public Runeword Runeword { get; private set; }

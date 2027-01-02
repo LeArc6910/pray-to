@@ -13,7 +13,7 @@ namespace Game.Client
         const string TraitPrefix = "trait_";
 
         // How long each lasting one goes on, as World.WeaponTraits.cs has it.
-        const float SandLife = 1.2f, LavaLife = 2.5f, StarFall = 0.7f, SoulTime = 0.3f, WaveRun = 13 * 16, TideRun = 9 * 16, FeatherRun = 26 * 16;
+        const float SandLife = 1.2f, LavaLife = 2.5f, StarFall = 0.7f, SoulTime = 0.3f, ScorchLife = 3, WorkerBeat = 0.5f, WaveRun = 13 * 16, TideRun = 9 * 16, FeatherRun = 26 * 16;
 
         public static string TraitId(GearEffectKind kind, TraitPhase phase) =>
             TraitPrefix + kind.ToString().Substring("Trait".Length).ToLowerInvariant() + (phase == TraitPhase.Start ? "_start" : phase == TraitPhase.Mark ? "_mark" : "");
@@ -404,8 +404,84 @@ namespace Game.Client
                     FxLayers.Embers(o, FxRamp.Blood, 5, t, 0.14f, 10, seed, dx * L, dy * L, 160, face, 0.18f);
                     return 0.5f;
                 }
+                // ---- The elites' cores ----
+                // The swarm: a spark hops from the struck one to the one beside it.
+                case "trait_splash":
+                {
+                    const float run = 0.12f;
+                    float u = U(t, 0, run), far = L * u, hop = 7 * (float)Math.Sin(u * Math.PI);
+                    if (t < run)
+                        for (int i = 0; i < 4; i++)
+                        {
+                            float lag = Math.Max(0, u - i * 0.13f), rise = 7 * (float)Math.Sin(lag * Math.PI);
+                            Put(o, FxShape.Shard, i == 0 ? FxRamp.Gold : FxRamp.Sand, 7 - i, 0, dx * L * lag, dy * L * lag + rise, 1 - i * 0.2f, face + 50 * (float)Math.Cos(lag * Math.PI));
+                        }
+                    if (In(t, run, run + 0.1f)) Put(o, FxShape.Glint, FxRamp.Gold, 13, 1, dx * L, dy * L);
+                    FxLayers.Embers(o, FxRamp.Gold, 6, t, run, 12, seed, dx * L, dy * L, 150, face, 0.2f);
+                    return run + 0.28f;
+                }
+                // The coal: the struck ground keeps burning, low and in patches; the host's ring of it to the pixel.
+                case "trait_scorch":
+                {
+                    float open = Out(U(t, 0, 0.16f)), fade = 1 - U(t, ScorchLife - 0.35f, ScorchLife);
+                    FxLayers.Scorch(o, t, 0, ScorchLife + 0.3f, R, seed);
+                    FxLayers.Embers(o, FxRamp.Fire, 5, t, 0, R, seed);
+                    if (t < ScorchLife)
+                    {
+                        Put(o, FxShape.Dashes, FxRamp.Fire, SkillFxArt.Even(2 * R * open), (int)(t * 5) & 1, 0, 0, 0.7f * fade, 0, true);
+                        Flames(o, 3, t, 0.05f, ScorchLife - 0.2f, R * 0.6f, seed);
+                        FxLayers.Light(o, FxRamp.Fire, R * 1.3f, 0.35f * fade);
+                    }
+                    return ScorchLife + 0.3f;
+                }
+                // The ice: spikes shut in from all round the struck one, and cold mist sinks off it.
+                case "trait_frost":
+                {
+                    float shut = Out(U(t, 0, 0.08f)), fade = 1 - U(t, 0.3f, 0.5f);
+                    for (int i = 0; i < 6; i++)
+                    {
+                        float angle = i * 60 + 30, far = 15 - 7 * shut;
+                        Put(o, FxShape.Shard, FxRamp.Cold, 7, i & 1, Cos(angle) * far, Sin(angle) * far * 0.8f, fade, angle + 180);
+                    }
+                    if (In(t, 0.06f, 0.16f)) Put(o, FxShape.Glint, FxRamp.Cold, 13, 2, 0, 0);
+                    Ring(o, FxRamp.Cold, t, 0.05f, 13, 1, 0.1f, 0.25f);
+                    Puffs(o, FxRamp.Mist, 5, t, 0.08f, 0.6f, 3, 12, seed, 7, 0.5f);
+                    return 0.6f;
+                }
+                // The horn: a shadow rises where the tenth blow fell, then leaps from foe to foe, a claw at a time.
+                case "trait_worker_start":
+                {
+                    if (t >= WorkerBeat) return WorkerBeat;
+                    float up = Out(U(t, 0, 0.2f));
+                    Put(o, FxShape.Puddle, FxRamp.Shade, SkillFxArt.Even(18 * up), (int)(t * 6) & 3, 0, -4, 0.8f, 0, true);
+                    Worker(o, t, 0, -4 + 7 * up, up, dx < 0);
+                    Ring(o, FxRamp.Shade, t, 0, 13, 1, 0.14f, 0.3f);
+                    Float(o, FxShape.Wisp, FxRamp.Shade, 4, 0, 4, t, 0.05f, 0.45f, 9, 12, seed);
+                    return WorkerBeat;
+                }
+                case "trait_worker":
+                {
+                    if (t >= WorkerBeat) return WorkerBeat;
+                    float leap = Out(U(t, 0, 0.1f)), fade = 1 - U(t, WorkerBeat - 0.1f, WorkerBeat), side = dx < 0 ? 1 : -1;
+                    Worker(o, t, side * (18 - 7 * leap), 2 + 6 * (float)Math.Sin(leap * Math.PI), fade, side > 0);
+                    if (In(t, 0.06f, 0.24f))
+                        for (int i = -1; i <= 1; i++) Put(o, FxShape.Cut, FxRamp.Shade, 20, t < 0.13f ? 2 : 1 + 4, i * 4, i * 2, 0.95f, side > 0 ? 125 : 55);
+                    FxLayers.Embers(o, FxRamp.Shade, 5, t, 0.07f, 11, seed, life: 0.2f);
+                    return WorkerBeat;
+                }
                 default: return 0;
             }
+        }
+
+        // The shadow worker: a smoky body with two pale eyes, bobbing.
+        static void Worker(List<FxStamp> o, float t, float x, float y, float alpha, bool left)
+        {
+            float bob = (float)Math.Sin(t * 16);
+            Put(o, FxShape.Lump, FxRamp.Shade, 6, 16, x + (left ? 3 : -3), y - 5, alpha * 0.7f);
+            Put(o, FxShape.Lump, FxRamp.Shade, 13, 12 + ((int)(t * 8) & 3), x, y + bob * 0.5f, alpha * 0.9f);
+            Put(o, FxShape.Lump, FxRamp.Shade, 11, 16 + ((int)(t * 8) & 3), x, y + bob * 0.5f, alpha);
+            Put(o, FxShape.Lump, FxRamp.Shade, 9, 16, x, y + 6 + bob, alpha);
+            for (int i = 0; i < 2; i++) Put(o, FxShape.Lump, FxRamp.Violet, 2, 0, x + (left ? -3 : 0) + i * 3, y + 7 + bob, alpha);
         }
     }
 }

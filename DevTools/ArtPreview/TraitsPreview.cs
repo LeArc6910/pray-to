@@ -19,16 +19,22 @@ namespace Game.Client
             var floor = TileArt.Ground(TileArt.Index(GroundKind.Floor, 0, 0));
             var slime = CreatureArt.Monster("slime", Rgba.Hex("#6FCF5A"), 0);
             var bosses = loot.Bases.Where(b => b.Trait != null).GroupBy(b => b.Trait.Value.Kind).OrderBy(g => g.Key).Select(g => g.First()).ToList();
-            int half = (bosses.Count + 1) / 2, rowH = H + Label + Gap;
+            // The elites' cores' beside them, on a plain sword.
+            var rows = bosses.Select(b => (Weapon: b, From: b.Legendary, Trait: b.Trait.Value)).ToList();
+            var sword = loot.FindBase("iron_sword");
+            foreach (var core in loot.Cores)
+                foreach (var effect in core.Weapon)
+                    if (effect.Kind.ToString().StartsWith("Trait", StringComparison.Ordinal) && rows.All(x => x.Trait.Kind != effect.Kind)) rows.Add((sword, core.Id, effect));
+            int half = (rows.Count + 1) / 2, rowH = H + Label + Gap;
             var sheet = new PixelImage(8 * (W + Gap), half * rowH);
             sheet.Fill(0, 0, sheet.Width, sheet.Height, Backdrop);
-            for (int r = 0; r < bosses.Count; r++)
+            for (int r = 0; r < rows.Count; r++)
             {
-                var trait = bosses[r].Trait.Value;
+                var trait = rows[r].Trait;
                 int left = r / half * 4 * (W + Gap), top = r % half * rowH;
-                sheet.Small(left + 2, top + 1, $"{bosses[r].Legendary.ToUpperInvariant().Replace('_', ' ')}  {trait.Kind.ToString().Substring(5).ToUpperInvariant()}", Tag);
+                sheet.Small(left + 2, top + 1, $"{rows[r].From.ToUpperInvariant().Replace('_', ' ')}  {trait.Kind.ToString().Substring(5).ToUpperInvariant()}", Tag);
                 var moments = MomentsOf(trait);
-                for (int i = 0; i < 4; i++) sheet.Draw(Render(bosses[r], trait, moments[i].Phase, moments[i].Time, floor, slime), left + i * (W + Gap), top + Label);
+                for (int i = 0; i < 4; i++) sheet.Draw(Render(rows[r].Weapon, trait, moments[i].Phase, moments[i].Time, floor, slime), left + i * (W + Gap), top + Label);
             }
             string path = Path.Combine(output, "weapon_traits.png");
             Png.Save(SkillFxPreview.Scaled(sheet, Scale), path);
@@ -52,6 +58,8 @@ namespace Game.Client
                 GearEffectKind.TraitStar => new[] { (B, 0.2f), (B, 0.6f), (S, 0.1f), (S, 0.3f) },
                 GearEffectKind.TraitThread => new[] { (S, 0.04f), (S, 0.15f), (S, 0.3f), (M, 0.12f) },
                 GearEffectKind.TraitTide => new[] { (S, 0.1f), (S, 0.3f), (S, 0.5f), (S, 0.65f) },
+                GearEffectKind.TraitScorch => new[] { (S, 0.06f), (S, 0.3f), (S, 1.5f), (S, 2.9f) },
+                GearEffectKind.TraitWorker => new[] { (B, 0.1f), (B, 0.35f), (S, 0.1f), (S, 0.3f) },
                 _ => new[] { (S, 0.04f), (S, 0.12f), (S, 0.22f), (S, 0.38f) },
             };
         }
@@ -73,6 +81,8 @@ namespace Game.Client
                 GearEffectKind.TraitFeather => Foe / 16f,
                 GearEffectKind.TraitGnaw => 1,
                 GearEffectKind.TraitIai or GearEffectKind.TraitEcho or GearEffectKind.TraitRats or GearEffectKind.TraitTwin => 1.2f,
+                GearEffectKind.TraitSplash => 2.5f,
+                GearEffectKind.TraitFrost or GearEffectKind.TraitWorker => 1,
                 _ => trait.B,
             };
             bool own = trait.Kind == GearEffectKind.TraitWave || trait.Kind == GearEffectKind.TraitTide || trait.Kind == GearEffectKind.TraitGrudge || trait.Kind == GearEffectKind.TraitDawn

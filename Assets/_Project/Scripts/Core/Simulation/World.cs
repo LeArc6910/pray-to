@@ -810,9 +810,10 @@ namespace Game.Core
                 // lessened (Docs/CraftingCombos.md 3.5). Thorns give back of the whole blow (World.GearEffects.cs).
                 var kindOfHit = HitKindOf(source, cause);
                 int whole = ThroughArmor(player, source, damage, onEasy, kindOfHit);
+                bool warded = player.Ward > 0;
                 float held = WardHolds(player, damage);
                 amount = held <= 0 ? whole : held >= damage ? 0 : ThroughArmor(player, source, damage - held, onEasy * (1 - held / damage), kindOfHit);
-                amount = GearTaken(player, source, amount, whole);
+                amount = GearTaken(player, source, amount, whole, warded || kindOfHit is HitKind.Ultimate or HitKind.Doom);
             }
             else amount = Math.Max(1, (int)MathF.Round(damage));
             if (armor && source != 0) TraitHurt(player);
@@ -847,7 +848,11 @@ namespace Game.Core
             // 피의 광란 and 최후의 저항 hold a berserker at 1 (World.Berserker.cs).
             BerserkerHoldOn(player);
             if (player.IsDead && player.AngelTicks > 0) SaveByAngel(player);
-            if (!player.IsDead) return amount;
+            if (!player.IsDead)
+            {
+                if (armor) GearHurt(player, source, amount);
+                return amount;
+            }
 
             player.Health = 0;
             EndRoll(player);

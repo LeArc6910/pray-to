@@ -9,7 +9,7 @@ namespace Game.Core.Tests
     public class NetTests
     {
         // A host and its clients in one process, passing the encoded messages straight across.
-        sealed class Session
+        internal sealed class Session
         {
             public readonly WorldHost Host;
             public readonly Dictionary<ulong, WorldClient> Clients = new Dictionary<ulong, WorldClient>();

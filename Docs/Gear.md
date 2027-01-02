@@ -98,6 +98,28 @@
 | `ward_damage:A` | 보호막이 있는 동안 A% 더. 여럿이면 가장 큰 하나만 |
 | `crit_chill:A` | 치명타가 적을 A초 느리게(가장 긴 것, 특성 `int_k5` 영구 동토, `Docs/PassiveTreeP1b.md`) |
 
+핵심(`cores.csv`, `Docs/CraftingCombos.md`)만 쓰는 효과다(0.223.0). 가까운 적은 5칸 안, 보스는 하나로 센다.
+
+| 이름 | 하는 일 |
+|---|---|
+| `still_guard:A` | 1초 넘게 서 있으면 받는 피해 A% 덜 |
+| `near_guard:A/B`, `near_more:A/B` | 가까운 적 하나마다 받는 피해 A% 덜 / 주는 피해 A% 더(최대 B%) |
+| `low_guard:A/B`, `low_more:A/B` | 생명력 A% 아래면 받는 피해 B% 덜 / 주는 피해 B% 더 |
+| `hit_guard:A/B/C` | 기본 공격을 맞힐 때마다 C초 동안 받는 피해 A% 덜(최대 B%) |
+| `hurt_ward:A/B/C` | 한 번에 생명력 A% 넘게 잃으면 B% 보호막, C초마다 |
+| `hits_ward:A/B/C` | 기본 공격을 B번 맞힐 때마다 A% 보호막 C초 |
+| `potion_more:A`, `armor_more:A`, `health_more:A` | 물약 회복, 방어도, 최대 생명력 A% 더 |
+| `roll_haste:A/B`, `roll_more:A/B` | 구른 뒤 B초 동안 이동 속도 / 주는 피해 A% 더 |
+| `mana_more:A/B` | 마나가 A% 넘게 있으면 주는 피해 B% 더 |
+| `fight_more:A/B/C` | 싸움이 C초 이어질 때마다 주는 피해 A% 더(최대 B%). 5초 동안 때리지도 맞지도 않으면 끝난다 |
+| `attack_speed:A`, `move_speed:A`, `crit_more:A` | 공격 속도, 이동 속도, 치명타 피해 A% 더 |
+| `roll_scorch:A/B/C` | 구른 자리에 반지름 B칸의 불자국 C초(초당 한 타격의 A%) |
+| `hurt_chill:A` | 나를 때린 적을 A초 느리게 |
+| `summon_health:A`, `summon_more:A` | 소환물의 생명력 / 피해 A% 더 |
+| `trait_splash`, `trait_scorch`, `trait_frost`, `trait_worker` | 정예 핵심의 무기 특성 넷. 나머지 `trait_*`는 `Docs/WeaponTable.md` 4절 |
+
+장비 보호막(세트·고유)이 켜져 있는 동안 핵심의 받는 피해 감소는 꺼진다. 보호막을 내는 것은 구르기·크게 맞기·타격 수 셋이고, 모두 합쳐 가장 큰 것 하나만 쓴다.
+
 - **클래스 보너스**: `class`(클래스 id)와 `class_bonus`(능력치). 그 클래스를 골랐을 때만 붙는다(`PlayerStats.From`). 여러 클래스가 함께 쓰는 보너스는 id를 `|`로 잇는다(예: 원거리 갈래의 `archer|gunner|hunter|artillery|alchemist`). 클래스 자체는 바꾸지 않았다
 - **사냥 재료**: `materials.csv`의 `drops`(`몬스터id:확률|…`, `rift`는 균열 몬스터 아무나). 한 무리의 몫(`reward`)만큼 나눈다
 - **색**: `tint`(#RRGGBB)가 있으면 아이콘과 손에 든 무기를 그 색으로 칠한다
